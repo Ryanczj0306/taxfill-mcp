@@ -456,7 +456,7 @@ def test_estimate_mfs_worst_case_disclosed_and_withholding_line_negative():
     est = estimate_refund(undecided, 2023, income)
     assert any("worst-case" in a for a in est.assumptions)          # MFS combined-income bound disclosed
     labels = {c.label: c.amount for c in est.composition}
-    assert labels["Less: federal tax withheld / payments"] == -9_000  # sign matches other "Less:" lines
+    assert labels["Less: federal income tax withheld"] == -9_000  # sign matches other "Less:" lines
     assert any("Not modeled in this estimate" in a for a in est.assumptions)
 
 
@@ -3877,6 +3877,7 @@ def test_p013_combined_with_spouse_sums_every_amount_field():
 # fails until it is classified; a classified field the joint view drops fails by name.
 _SPOUSE_SUMMED = frozenset({
     "wages", "federal_withholding", "interest", "bank_deposit_interest",
+    "estimated_payments",            # F2: Form 1040 line 26 — a couple's joint 1040-ES payments land on the MFJ return
     "bank_deposit_interest_nonresident_period", "dividends", "qualified_dividends",
     "capital_gain_long", "capital_gain_short", "self_employment_net",
     "retirement_income_taxable", "social_security_benefits", "other_income",
@@ -5318,3 +5319,49 @@ def test_jt2a_the_2026_itemized_limitation_is_disclosed_at_the_screen():
     assert not any("may be LIMITED" in a for a in low.assumptions)
     standard = estimate_refund(profile, 2026, IncomeSnapshot(wages=450_000, federal_withholding=120_000))
     assert not any("may be LIMITED" in a for a in standard.assumptions)
+
+
+# ---------------------------------------------------------------------------
+# F2: estimated payments (Form 1040 line 26, a Form 4868 payment) are their own input, never
+# IRC 31 withholding — the safe harbor deems only withholding paid ratably (6654(g)(1)).
+# ---------------------------------------------------------------------------
+
+def test_f2_estimated_payments_sum_on_mfj_and_stay_with_each_spouse_on_mfs():
+    income = IncomeSnapshot(
+        wages=90_000, federal_withholding=9_000, estimated_payments=2_000,
+        spouse=IncomeSnapshot(wages=20_000, federal_withholding=1_500, estimated_payments=500),
+    )
+    mfj = estimate_refund(_mfj_confirmed(), 2023, income)
+    assert [c.amount for c in mfj.composition if c.slot == "estimated_payments"] == [-2_500]
+    assert [c.amount for c in mfj.composition if c.slot == "withholding"] == [-10_500]
+    assert mfj.point == _independent_refund(110_000, 13_000, "married_filing_jointly")
+
+    mfs_profile = Profile(
+        household=Household(marital_status=_ans("married"), filing_status=_ans("married_filing_separately"))
+    )
+    mfs = estimate_refund(mfs_profile, 2023, income)
+    assert [c.amount for c in mfs.composition if c.slot == "estimated_payments"] == [-2_000]
+    assert mfs.point == (_independent_refund(90_000, 11_000, "married_filing_separately")
+                         + _independent_refund(20_000, 2_000, "married_filing_separately"))
+
+
+def test_f2_legacy_estimates_folded_into_withholding_are_disclosed():
+    from taxfill_core.estimate import RetirementDistribution, W2Facts  # noqa: PLC0415
+    w2 = W2Facts(employer="Demo Corp", box1=60_000, box2=4_000, box3=60_000, box4=3_720, box5=60_000, box6=870)
+
+    def note(est):
+        return [a for a in est.assumptions if "pass it as estimated_payments" in a]
+
+    legacy = estimate_refund(_single(), 2025, IncomeSnapshot(w2s=[w2], federal_withholding=12_000))
+    assert len(note(legacy)) == 1 and "$8,000" in note(legacy)[0]
+    split = estimate_refund(_single(), 2025, IncomeSnapshot(w2s=[w2], estimated_payments=8_000))
+    assert note(split) == [] and split.point == legacy.point     # the bottom line is the same
+    # A 1099-R's box 4 withholding explains the excess: no note.
+    rd = RetirementDistribution(gross=10_000, taxable_amount=10_000, codes="7", federal_withholding=8_000)
+    ira = estimate_refund(_single(), 2025, IncomeSnapshot(w2s=[w2], federal_withholding=12_000,
+                                                          retirement_distributions=[rd]))
+    assert note(ira) == []
+    # Estimates given in their own field silence it even with other withholding above box 2.
+    both = estimate_refund(_single(), 2025, IncomeSnapshot(w2s=[w2], federal_withholding=5_000,
+                                                           estimated_payments=1_000))
+    assert note(both) == []

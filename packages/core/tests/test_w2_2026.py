@@ -54,8 +54,11 @@ def test_jt4a_the_aggregates_derive_from_the_w2s_and_a_mismatch_raises():
     a = estimate_refund(_single(), 2025, derived)
     b = estimate_refund(_single(), 2025, hand)
     assert (a.low, a.point, a.high) == (b.low, b.point, b.high)
-    # Estimated payments may sit on top of box 2 — never below it.
+    # Other withholding (1099 box 4, backup withholding) may sit on top of box 2 — never below it.
     assert IncomeSnapshot(w2s=[_A, _B], federal_withholding=9_000).federal_withholding == 9_000
+    # F2: estimated payments are their own input — box 2 stays the withholding default beside them.
+    split = IncomeSnapshot(w2s=[_A, _B], estimated_payments=2_000)
+    assert (split.federal_withholding, split.estimated_payments) == (7_500, 2_000)
     for bad in ({"wages": 75_000}, {"medicare_wages": 80_000}, {"federal_withholding": 7_000},
                 {"ss_withheld_by_employer": [3_968]}):
         with pytest.raises(ValidationError, match="the W-2 facts and the aggregates disagree"):

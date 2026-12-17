@@ -1695,16 +1695,19 @@ def _deductions_payments_questions(profile: Profile, out: list[IntakeQuestion], 
         f"Federal estimated payments are payments on the return. State ones belong on the state return; for an "
         f"itemized deduction what counts is state estimated payments made during {yr} (by payment date, including "
         f"a state refund from {prior} applied to {yr}), not the year a payment is for.",
-        "Federal estimated payments go in estimate_refund's federal_withholding.")
+        "Federal estimated payments go in estimate_refund's estimated_payments (Form 1040 line 26), never in "
+        "federal_withholding.")
     ask("extension",
         f"Did you file an extension for {yr} (federal Form 4868, or a state extension), and did you pay anything "
         f"with it?",
         "An amount paid with an extension request is a payment on the return (Schedule 3); the extension gives "
-        "more time to file, not to pay.")
+        "more time to file, not to pay.",
+        "A federal amount paid with Form 4868 goes in estimate_refund's estimated_payments.")
     ask("prior_year_overpayment_applied",
         f"Was any of your {prior} refund applied to {yr} estimated tax instead of being paid out (federal or "
         f"state)?",
-        "An overpayment applied from the prior return counts as an estimated payment for this year.")
+        "An overpayment applied from the prior return counts as an estimated payment for this year.",
+        "The federal amount goes in estimate_refund's estimated_payments.")
     if any(_mentions_w2(k) for k in kinds):
         ask("w2_box14",
             f"On each W-2, what does {box14} show? Give each label and amount — for example a state disability "

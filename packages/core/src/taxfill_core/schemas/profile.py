@@ -668,7 +668,7 @@ class DeductionsAndPaymentsYear(BaseModel):
     Each field holds the filer's answer IN WORDS, with amounts as printed — "none" and "unknown" are answers
     (they end the question); a field left None was never asked. The dollar figures go to the tools as their own
     inputs (estimate_refund's other_state_local_taxes / itemized_deductions / federal_withholding /
-    foreign_tax_paid, the calc ops): this section records that the question was put and what came back, so
+    estimated_payments / foreign_tax_paid, the calc ops): this section records that the question was put and what came back, so
     intake's ready_to_fill can wait for it. Every field is optional, so a profile saved before this section
     existed still loads.
     """

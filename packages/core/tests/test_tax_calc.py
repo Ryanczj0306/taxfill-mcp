@@ -4600,6 +4600,33 @@ def test_jf4_safe_harbor_inputs_come_off_the_estimate_ledger():
     assert r.inputs["additional_medicare_withheld"] == 540
 
 
+def test_f2_estimated_payments_stay_out_of_the_safe_harbor_withholding():
+    # F2 repro: 1040-ES payments folded into federal_withholding were deemed paid ratably and shrank the
+    # 6654(e)(1) $1,000 balance (measured after section 31 withholding only).
+    from taxfill_core.estimate import (  # noqa: PLC0415
+        IncomeSnapshot,
+        W2Facts,
+        estimate_refund,
+        safe_harbor_inputs_from_estimate,
+    )
+    from taxfill_core.schemas.profile import Answer, Household, Profile, Provenance  # noqa: PLC0415
+    us = Provenance.user_stated()
+    profile = Profile(household=Household(filing_status=Answer(value="single", provenance=us),
+                                          marital_status=Answer(value="unmarried", provenance=us)))
+    w2 = W2Facts(employer="Demo Corp", box1=70_000, box2=4_000, box3=70_000, box4=4_340, box5=70_000,
+                 box6=1_015)
+    split = estimate_refund(profile, 2025, IncomeSnapshot(w2s=[w2], estimated_payments=8_000))
+    legacy = estimate_refund(profile, 2025, IncomeSnapshot(w2s=[w2], federal_withholding=12_000))
+    assert (split.low, split.point, split.high) == (legacy.low, legacy.point, legacy.high)
+    inputs = safe_harbor_inputs_from_estimate(split)
+    assert inputs["expected_withholding"] == 4_000 and "estimated_payments" not in inputs
+    assert inputs["projected_tax"] - inputs["expected_withholding"] >= 1_000
+    r = estimated_tax_safe_harbor(**inputs, filing_status="single", year=2025)
+    assert r.estimated_payments_required is True
+    folded = estimated_tax_safe_harbor(**safe_harbor_inputs_from_estimate(legacy), filing_status="single", year=2025)
+    assert folded.estimated_payments_required is False
+
+
 def test_jf4_the_prior_year_prong_is_net_of_that_years_refundable_credits():
     # The 2025 Instructions for Form 2210: "To figure your 2024 tax, first add the amounts listed in (1)
     # below, then subtract from that total amount the refundable credits listed in (2)".

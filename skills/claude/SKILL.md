@@ -154,7 +154,7 @@ Call `calc(op, args)`; each result returns its inputs, the work shown and the da
 ### Recipe A — simple W-2 federal return (2023)
 
 1. `intake_checklist({})` → ask the opening questions; record answers into a profile.
-2. After the W-2 is confirmed: `estimate_refund(profile, 2023, {"wages": ..., "federal_withholding": ...})` → tell the user the range.
+2. After the W-2 is confirmed: `estimate_refund(profile, 2023, {"wages": ..., "federal_withholding": ...})` → tell the user the range. A 1040-ES filer adds `"estimated_payments": ...` (Form 1040 line 26, plus any Form 4868 payment) — never folded into `federal_withholding`.
 3. `get_form_map("f1040", 2023)` → the line ids to fill.
 4. `calc("standard_deduction", {"filing_status": "single", "year": 2023})` and `calc("tax", {"taxable_income": ..., "filing_status": "single", "year": 2023})` → the computed lines.
 5. `fill_form("f1040", 2023, values, "/tmp/1040.pdf")`.
@@ -281,7 +281,9 @@ drafts, some figures are still unannounced, and every result carries the plannin
    the estimate's `income.w2s`.
 3. `calc("estimated_tax_safe_harbor", {projected_tax, expected_withholding, year: 2026, prior_year_agi,
    prior_year_total_tax, remaining_pay_dates})` → the required annual payment, the shortfall and the Form W-4
-   Step 4(c) amount per remaining check.
+   Step 4(c) amount per remaining check. `expected_withholding` = withholding only
+   (`safe_harbor_inputs_from_estimate` gives it); 1040-ES payments and an applied overpayment go to step 4's
+   `payments` with their dates.
 4. If the user would rather wait: `calc("underpayment_penalty", {required_annual_payment, payments, withholding,
    year: 2026})` prices the Form 2210 penalty of waiting — it REFUSES to price days after December 31, 2026
    until the Q1 2027 rate is announced; say so rather than guessing a rate. Uneven income: add `annualized`
