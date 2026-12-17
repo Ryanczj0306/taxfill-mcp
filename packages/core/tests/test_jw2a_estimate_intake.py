@@ -256,13 +256,24 @@ def test_1c_the_phase_down_limits_the_itemized_outcome_in_the_range():
 
 
 def test_1c_a_year_whose_pack_has_no_limit_says_the_comparison_was_not_made():
+    # P1-09 (2026-12-17) gave 2023 and 2024 their printed $10,000 cap (tax.salt_cap), so 2022 is the year without one.
     profile = _filer(_doc("W-2"))
-    est = estimate_refund(profile, 2024, IncomeSnapshot(w2s=[{"box1": 150_000, "box2": 25_000, "box17": 12_000}]))
+    est = estimate_refund(profile, 2022, IncomeSnapshot(w2s=[{"box1": 150_000, "box2": 25_000, "box17": 12_000}]))
     cmp = est.itemizing_comparison
     assert cmp.verdict == "not_estimated" and cmp.limit is None and cmp.deductible is None
     assert est.low == est.high
     assert any(b.block == "tax.salt_cap" for b in est.missing_blocks)
     assert "NOT ESTIMATED" in cmp.message and cmp.message in est.assumptions
+
+
+def test_1c_2024_weighs_the_tax_after_its_printed_10000_cap():
+    # P1-09: Schedule A (2024) line 5e, "Enter the smaller of line 5d or $10,000 ($5,000 if married filing
+    # separately)", carried in the 2024 pack's tax.salt_cap; no income phase-down that year.
+    profile = _filer(_doc("W-2"))
+    est = estimate_refund(profile, 2024, IncomeSnapshot(w2s=[{"box1": 150_000, "box2": 25_000, "box17": 12_000}]))
+    cmp = est.itemizing_comparison
+    assert (cmp.state_local_tax_paid, cmp.limit, cmp.deductible) == (12_000, 10_000, 10_000)
+    assert not any(b.block == "tax.salt_cap" for b in est.missing_blocks)
 
 
 def test_1c_a_candidate_status_whose_standard_deduction_the_tax_beats_is_priced_in_the_range():

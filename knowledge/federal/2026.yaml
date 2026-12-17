@@ -158,6 +158,10 @@ provisional:
     # Phase K JW2d (2026-11-16): the Form 8995 block (calc op qbi_deduction) ships for 2025 only; the 2026
     # taxable-income thresholds are read off the 2026 Form 8995 and its instructions when JT6 ports the pack.
     - qbi_deduction
+    # Phase K P1-09 (2026-12-17): Schedule A's own figures (calc op schedule_a_deductions) ship for
+    # 2023-2025. The 2026 Schedule A renumbers its lines and adds the IRC 68 Itemized Deductions
+    # Worksheet and the 0.5%-of-AGI charitable floor; the op refuses 2026 until JT6 ports them.
+    - schedule_a
 
 tax:
   # Section 1(j)(2) rate schedules for 2026, transcribed exactly as published in
@@ -482,6 +486,13 @@ tax:
       single: 200000
       head_of_household: 200000
       qualifying_surviving_spouse: 200000
+    # Phase K P1-09 (calc op form_8959), read 2026-12-17: Form 8959 (2026) line 21, "Multiply line 20 by
+    # 1.45% (0.0145). This is your regular Medicare tax withholding on Medicare wages"; Instructions for
+    # Form 8959 (2026), Who Must File: "Your Medicare wages and tips on any single Form W-2 (box 5) are
+    # greater than $200,000" and "Your RRTA compensation on any single Form W-2 (box 14a) is greater than
+    # $200,000".
+    regular_medicare_withholding_rate: 0.0145
+    single_w2_filing_trigger: 200000
   # CORRECTION 2026-08-26: qualifying_surviving_spouse was 200000 here — the ONLY
   # shipped year that got it wrong (2019-2025 all carry 250000), and the value
   # appears to have been copied from the additional_medicare_tax block directly
@@ -637,7 +648,9 @@ tax:
   # than $10,000". The draft Schedule A (2026) (Created 5/12/26) line 5e: "Enter the
   # smaller of line 5d or $40,400 ($20,200 if married filing separately). If Form 1040
   # or 1040-SR, line 11b, is more than $505,000 ($252,500 if married filing
-  # separately) ... see instructions". Data (no calc op reads it; the 2025 precedent).
+  # separately) ... see instructions". Data: estimate_refund's itemizing comparison reads it; calc op
+  # schedule_a_deductions REFUSES 2026 (P1-09: the 2026 Schedule A instructions and their worksheets are
+  # not read yet).
   salt_cap:
     citation:
       source: "IRC 164(b)(6)-(7) as amended by P.L. 119-21 §70120; checked against the draft Schedule A (Form 1040) 2026 (Created 5/12/26) line 5e"
@@ -2376,3 +2389,148 @@ form_lines:
     read: '2026-12-17'
     printed: Charitable contribution deduction for non-itemizers (see instructions) 12b
     note: NEW 2026 (IRC 170(p)); JF9. Who may take it on a 1040-NR awaits the 2026 instructions.
+  # Phase K P1-09 (read 2026-12-17 off the 2026 face): Form 8959, every line calc op form_8959 fills (the 2026 face renumbers: RRTA is Part II, lines 8-11; line 12 adds the wage and RRTA taxes; self-employment is Part IV, lines 13-18).
+  f8959.medicare_wages:
+    line: '1'
+    line_source: final
+    url: https://www.irs.gov/pub/irs-prior/f8959--2026.pdf
+    read: '2026-12-17'
+    printed: '1 Medicare wages and tips from Form W-2, box 5. If you have more than one Form W-2, enter the total of the amounts from box 5'
+  f8959.unreported_tips:
+    line: '2'
+    line_source: final
+    url: https://www.irs.gov/pub/irs-prior/f8959--2026.pdf
+    read: '2026-12-17'
+    printed: '2 Unreported tips from Form 4137, line 6'
+  f8959.form_8919_wages:
+    line: '3'
+    line_source: final
+    url: https://www.irs.gov/pub/irs-prior/f8959--2026.pdf
+    read: '2026-12-17'
+    printed: '3 Wages from Form 8919, line 6'
+  f8959.total_wages:
+    line: '4'
+    line_source: final
+    url: https://www.irs.gov/pub/irs-prior/f8959--2026.pdf
+    read: '2026-12-17'
+    printed: '4 Add lines 1 through 3'
+  f8959.wage_threshold:
+    line: '5'
+    line_source: final
+    url: https://www.irs.gov/pub/irs-prior/f8959--2026.pdf
+    read: '2026-12-17'
+    printed: '5 Enter the following amount for your filing status: Married filing jointly $250,000 Married filing separately $125,000 Single, Head of household, or Qualifying surviving spouse $200,000'
+  f8959.wage_excess:
+    line: '6'
+    line_source: final
+    url: https://www.irs.gov/pub/irs-prior/f8959--2026.pdf
+    read: '2026-12-17'
+    printed: '6 Subtract line 5 from line 4. If zero or less, enter -0-'
+  f8959.wage_tax:
+    line: '7'
+    line_source: final
+    url: https://www.irs.gov/pub/irs-prior/f8959--2026.pdf
+    read: '2026-12-17'
+    printed: '7 Additional Medicare Tax on Medicare wages. Multiply line 6 by 0.9% (0.009). Enter here and go to Part II'
+  f8959.rrta_compensation:
+    line: '8'
+    line_source: final
+    url: https://www.irs.gov/pub/irs-prior/f8959--2026.pdf
+    read: '2026-12-17'
+    printed: '8 RRTA compensation and tips from Form(s) W-2, box 14a (see instructions)'
+  f8959.rrta_threshold:
+    line: '9'
+    line_source: final
+    url: https://www.irs.gov/pub/irs-prior/f8959--2026.pdf
+    read: '2026-12-17'
+    printed: '9 Enter the following amount for your filing status: Married filing jointly $250,000 Married filing separately $125,000 Single, Head of household, or Qualifying surviving spouse $200,000'
+  f8959.rrta_excess:
+    line: '10'
+    line_source: final
+    url: https://www.irs.gov/pub/irs-prior/f8959--2026.pdf
+    read: '2026-12-17'
+    printed: '10 Subtract line 9 from line 8. If zero or less, enter -0-'
+  f8959.rrta_tax:
+    line: '11'
+    line_source: final
+    url: https://www.irs.gov/pub/irs-prior/f8959--2026.pdf
+    read: '2026-12-17'
+    printed: '11 Additional Medicare Tax on RRTA compensation. Multiply line 10 by 0.9% (0.009). Enter here and go to Part III'
+  f8959.wage_rrta_tax:
+    line: '12'
+    line_source: final
+    url: https://www.irs.gov/pub/irs-prior/f8959--2026.pdf
+    read: '2026-12-17'
+    printed: '12 Add lines 7 and 11. Also enter this amount on Schedule 2 (Form 1040), line 17b, or Form 1040-SS, Part I, line 5b. Go to Part IV'
+  f8959.se_income:
+    line: '13'
+    line_source: final
+    url: https://www.irs.gov/pub/irs-prior/f8959--2026.pdf
+    read: '2026-12-17'
+    printed: '13 Self-employment income from Schedule SE (Form 1040), Part I, line 6. If you had a loss, enter -0-'
+  f8959.se_threshold:
+    line: '14'
+    line_source: final
+    url: https://www.irs.gov/pub/irs-prior/f8959--2026.pdf
+    read: '2026-12-17'
+    printed: '14 Enter the following amount for your filing status: Married filing jointly $250,000 Married filing separately $125,000 Single, Head of household, or Qualifying surviving spouse $200,000'
+  f8959.se_wages:
+    line: '15'
+    line_source: final
+    url: https://www.irs.gov/pub/irs-prior/f8959--2026.pdf
+    read: '2026-12-17'
+    printed: '15 Enter the amount from line 4'
+  f8959.se_threshold_reduced:
+    line: '16'
+    line_source: final
+    url: https://www.irs.gov/pub/irs-prior/f8959--2026.pdf
+    read: '2026-12-17'
+    printed: '16 Subtract line 15 from line 14. If zero or less, enter -0-'
+  f8959.se_excess:
+    line: '17'
+    line_source: final
+    url: https://www.irs.gov/pub/irs-prior/f8959--2026.pdf
+    read: '2026-12-17'
+    printed: '17 Subtract line 16 from line 13. If zero or less, enter -0-'
+  f8959.se_tax:
+    line: '18'
+    line_source: final
+    url: https://www.irs.gov/pub/irs-prior/f8959--2026.pdf
+    read: '2026-12-17'
+    printed: '18 Additional Medicare Tax on self-employment income. Multiply line 17 by 0.9% (0.009). Enter here and on Schedule 2 (Form 1040), line 11, or Form 1040-SS, Part I, line 5a. Go to Part V'
+  f8959.medicare_withheld:
+    line: '19'
+    line_source: final
+    url: https://www.irs.gov/pub/irs-prior/f8959--2026.pdf
+    read: '2026-12-17'
+    printed: '19 Medicare tax withheld from Form W-2, box 6. If you have more than one Form W-2, enter the total of the amounts from box 6'
+  f8959.withholding_wages:
+    line: '20'
+    line_source: final
+    url: https://www.irs.gov/pub/irs-prior/f8959--2026.pdf
+    read: '2026-12-17'
+    printed: '20 Enter the amount from line 1'
+  f8959.regular_medicare_withholding:
+    line: '21'
+    line_source: final
+    url: https://www.irs.gov/pub/irs-prior/f8959--2026.pdf
+    read: '2026-12-17'
+    printed: '21 Multiply line 20 by 1.45% (0.0145). This is your regular Medicare tax withholding on Medicare wages'
+  f8959.wage_withholding:
+    line: '22'
+    line_source: final
+    url: https://www.irs.gov/pub/irs-prior/f8959--2026.pdf
+    read: '2026-12-17'
+    printed: '22 Subtract line 21 from line 19. If zero or less, enter -0-. This is your Additional Medicare Tax withholding on Medicare wages'
+  f8959.rrta_withholding:
+    line: '23'
+    line_source: final
+    url: https://www.irs.gov/pub/irs-prior/f8959--2026.pdf
+    read: '2026-12-17'
+    printed: '23 Additional Medicare Tax withholding on RRTA compensation from Form W-2, box 14a (see instructions)'
+  f8959.withholding_total:
+    line: '24'
+    line_source: final
+    url: https://www.irs.gov/pub/irs-prior/f8959--2026.pdf
+    read: '2026-12-17'
+    printed: '24 Total Additional Medicare Tax withholding. Add lines 22 and 23. Also include this amount with federal income tax withholding on Form 1040, 1040-SR, or 1040-NR, line 25c, or Form 1040-SS, Part I, line 11a'

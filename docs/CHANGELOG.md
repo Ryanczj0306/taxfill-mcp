@@ -27,7 +27,7 @@ person checks, signs and files.
 ### Coverage
 
 <!-- BEGIN GENERATED release counts: scripts/sync_doc_counts.py --write rewrites this block until the section heading is dated -->
-- **23 MCP tools** over stdio, among them `calc` with **41 deterministic ops** over cited per-year tax data; `taxfill call` runs the same tools from a shell for agents without MCP.
+- **23 MCP tools** over stdio, among them `calc` with **43 deterministic ops** over cited per-year tax data; `taxfill call` runs the same tools from a shell for agents without MCP.
 - **29 tax-document kinds** that `extract_document` structures and validates (W-2, the 1099s, the 1098s, 1042-S, the K-1s, …).
 - **155 federal form packs**: TY2019 1 · TY2020 1 · TY2021 1 · TY2022 5 · TY2023 35 · TY2024 35 · TY2025 38; planning year TY2026 39.
 - **130 fillable state packs** (TY2023 48 · TY2024 41 · TY2025 41) plus **13 print-and-hand-fill state worksheets** (CT, HI, NM and SC for 2023–2025; WV for 2025). Of the 42 income-tax jurisdictions, a state return fills for all 42 in TY2023, 41 in TY2024 and all 42 in TY2025.
@@ -92,6 +92,22 @@ person checks, signs and files.
   The bottom line is unchanged, but the estimated-tax safe harbor no longer counts 1040-ES payments as withholding
   paid evenly through the year (IRC 6654(g)). The ledger row for withholding now reads "Less: federal income tax
   withheld", and estimated payments get their own row.
+- **Schedule A and Form 8959 are computed.** `calc` `schedule_a_deductions` works Schedule A for TY2023-2025 line
+  by line in the pack's own keys: the medical floor, the state and local tax limit (the 2025 phase-down worksheet
+  included; married filing separately halves it) and the total against the standard deduction. It refuses mortgage
+  interest the filer has not confirmed within the limits, gifts past Pub 526's simple limits, gambling losses
+  (bingo, lottery and raffle tickets included) without the winnings, a negative AGI with medical expenses, and
+  TY2026. `calc` `form_8959` works the whole Form 8959 for TY2023-2026, the withholding
+  reconciliation (Part V) included. `verify_form` checks both through their `independent` values. The Schedule A
+  line 5e rule is now an upper bound, so a correct married-filing-separately return passes, and Form 8959's line 10
+  (line 15 in 2026) is checked only when there is self-employment income, so a wage-only return passes.
+  `estimate_refund` weighs state and local tax against the $10,000 cap in TY2023 and TY2024 too. Its 2025-2026
+  state and local tax limit now rounds each worksheet line to whole dollars like the op, which moves the limit by
+  $1 near the phase-down threshold (single, modified AGI $500,005: $39,998, was $39,999). It also credits
+  Additional Medicare Tax withholding (Form 8959 Part V) for TY2023 and TY2024, which it used to leave out.
+- **`calc` `additional_medicare_tax` rounds each Form 8959 line once.** It used to round each part to cents and
+  then to dollars, which came out $1 high when a part ended in half a cent (wages $200,055: $0, was $1).
+  `estimate_refund` prices the tax through it.
 - **The refund-claim window ends on a business day.** `file_and_pay` and `filing_summary` move a window that ends on
   a weekend or DC legal holiday to the next business day (IRC 7503): TY2025's runs to 2029-04-17.
 

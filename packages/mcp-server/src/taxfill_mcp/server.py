@@ -987,6 +987,38 @@ _CALC_OP_DOCS: dict[str, str] = {
         "  keyed by the f8995 pack's keys (`lines`, for fill_form; the carryforward boxes are positive amounts)\n"
         "  and `independent` for verify_form's recompute; `confirm` carries the box 5 holding-period check)"
     ),
+    "schedule_a_deductions": (
+        "args {agi, filing_status, year, medical_expenses?, state_local_income_taxes?, general_sales_taxes?,\n"
+        "  elect_general_sales_tax?, real_estate_taxes?, personal_property_taxes?, other_taxes?: [{type, amount}],\n"
+        "  salt_magi_additions?: {puerto_rico?, form_2555?, form_4563?}, mortgage_interest_1098?,\n"
+        "  mortgage_interest_not_1098?, seller_financed_payee?, mortgage_paid_to_seller?, points_not_1098?,\n"
+        "  acquisition_debt_within_limit?, mortgage_all_for_home?, investment_interest?, gifts_cash?, gifts_noncash?,\n"
+        "  gifts_carryover?, cash_gifts_all_to_60_percent_organizations?, casualty_theft_loss?, other_itemized?:\n"
+        "  [{type, amount}], gambling_losses?, gambling_winnings?, age_65_plus?, blind?, standard_deduction_amount?,\n"
+        "  spouse_itemizes?, elect_itemize?, nonresident_alien?} (Schedule A (Form 1040), TY2023-2025, every line\n"
+        "  in whole dollars: the medical floor, the year's SALT limit (tax.salt_cap; 2025's income phase-down\n"
+        "  worksheet, each step rounded, halved for a separate return), gambling losses (gambling_losses and any\n"
+        "  other_itemized gambling, bingo, lottery, raffle or wagering row) capped at gambling_winnings, the\n"
+        "  itemized total against the standard deduction. REFUSES, with no number: 2026 (renumbered face, the IRC\n"
+        "  68 worksheet unread) and TY2022 and earlier (no pack); mortgage interest unless the debt is confirmed\n"
+        "  within the limits and all for the home (no Pub 936 worksheet); line 8b interest to the seller without\n"
+        "  the payee; gifts over 20% of AGI unless cash alone to 60%-limit organizations within 60% (no Pub 526\n"
+        "  Worksheet 2); gambling losses without the winnings; a negative AGI with medical expenses; a line 6 or\n"
+        "  8b write-in longer than the pack's field (line 16 reads 'See attached statement' instead); a 1040-NR\n"
+        "  filer (Schedule A (Form 1040-NR)). Returns `lines` keyed by the sched_a pack, `independent` for\n"
+        "  verify_form's recompute, `salt` with the worksheet's steps, `confirm`)"
+    ),
+    "form_8959": (
+        "args {filing_status, year, w2s?: [{box5, box6, uncollected_medicare?}] (box6 required), unreported_tips?,\n"
+        "  form_8919_wages?, se_income? (Schedule SE's Part I net earnings line — never Schedule C profit; one\n"
+        "  number or one per Schedule SE, a loss read as zero, added with cents), rrta?: [{compensation,\n"
+        "  additional_medicare_withheld?}]} (Form 8959, the WHOLE form, TY2023-2026: Additional Medicare Tax on\n"
+        "  wages, self-employment (threshold reduced by the wages) and RRTA compensation (compared on its own),\n"
+        "  and Part V, the withholding reconciliation (box 6 less 1.45% of box 5, plus RRTA withholding). Each\n"
+        "  line in whole dollars from the rounded lines above it; a part is filled only when it has something in\n"
+        "  it. Returns `lines` keyed by the f8959 pack (2026 renumbered), `independent`, `destinations` (the\n"
+        "  Schedule 2 lines and the Form 1040 withholding line), `file_required` and `confirm`)"
+    ),
     "withholding_projection": (
         "args {employers: [{label, pay_frequency, wages_per_period, pay_dates? |\n"
         "  first_pay_date?, employment_end?, first_period_wages?, fica_wages_per_period?, w4?: {form (2020_or_later |\n"
@@ -1632,7 +1664,7 @@ def calc(op: str, args: dict[str, Any]) -> dict:
     dependent_care_credit, treaty_benefit, schedule_1a_deductions, charitable_deduction, qbi_deduction,
     withholding_projection, employee_fica, estimated_tax_safe_harbor, underpayment_penalty, paystub_to_w2,
     claim_of_right_repayment, annualize_ytd, ira_net_income_attributable, ira_recharacterization, elective_deferral_room,
-    contribution_limits,
+    contribution_limits, schedule_a_deductions, form_8959,
     ira_contribution_eligibility, marginal_dollar_savings, magi_ladder, ira_pro_rata, roth_conversion,
     hsa_deduction, espp_disposition, capital_loss_limitation, foreign_tax_credit_election, foreign_asset_reporting,
     state_tax}.
@@ -1727,6 +1759,14 @@ def _calc_dispatch(op: str, args: dict[str, Any]) -> dict:
         from taxfill_core.qbi import qbi_deduction as _qbi_deduction  # noqa: PLC0415
 
         return _stamp_provisional(_dump(_qbi_deduction(**args)), args)
+    if op == "schedule_a_deductions":
+        from taxfill_core.schedule_a import schedule_a_deductions as _schedule_a_deductions  # noqa: PLC0415
+
+        return _stamp_provisional(_dump(_schedule_a_deductions(**args)), args)
+    if op == "form_8959":
+        from taxfill_core.form_8959 import form_8959 as _form_8959  # noqa: PLC0415
+
+        return _stamp_provisional(_dump(_form_8959(**args)), args)
     if op == "employee_fica":
         return _stamp_provisional(_dump(_employee_fica(**args)), args)
     if op == "withholding_projection":

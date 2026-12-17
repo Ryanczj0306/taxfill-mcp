@@ -644,20 +644,20 @@ def test_additional_medicare_qss_uses_the_200k_bucket_not_mfj():
 
 def test_additional_medicare_se_component_uses_wage_reduced_threshold():
     # Form 8959 Part II: wages 150,000 leave a reduced threshold of 50,000; SE net
-    # earnings = 100,000 x 0.9235 = 92,350; excess 42,350 x 0.9% = 381.15 -> 381.
+    # earnings = 100,000 x 0.9235 = 92,350; excess 42,350 x 0.9% = 381.15 -> 381 (each line whole dollars).
     result = additional_medicare_tax(150_000, "single", 2023, se_net_profit=100_000, knowledge_dir=KNOWLEDGE_DIR)
     assert result.wage_portion == Decimal("0.00")
-    assert result.se_portion == Decimal("381.15")
+    assert result.se_portion == Decimal("381")
     assert result.additional_medicare_tax == 381
 
 
 def test_additional_medicare_wages_and_se_both_bite():
     # Wages 250,000 single: Part I = 0.9% x 50,000 = 450.00. Reduced threshold 0;
     # SE net earnings = 50,000 x 0.9235 = 46,175; Part II = 0.9% x 46,175 = 415.575
-    # -> 415.58 cents; total 865.58 -> 866.
+    # -> line 13 = 416 (each Form 8959 line in whole dollars); total 450 + 416 = 866.
     result = additional_medicare_tax(250_000, "single", 2023, se_net_profit=50_000, knowledge_dir=KNOWLEDGE_DIR)
     assert result.wage_portion == Decimal("450.00")
-    assert result.se_portion == Decimal("415.58")
+    assert result.se_portion == Decimal("416")
     assert result.additional_medicare_tax == 866
 
 

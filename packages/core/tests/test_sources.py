@@ -965,3 +965,91 @@ def test_a_hand_authored_state_block_wins_for_every_year(tmp_path):
         r = get_sources("filing logistics", year, "states/al", base_dir=tmp_path)
         assert [s.url for s in r.sources] == ["https://www.revenue.alabama.gov/individual-corporate/"], year
         assert not r.notes, (year, r.notes)
+
+
+# ── P1-09 (P-040, 2026-12-17): the Form 8959 topic and the SALT worksheet sentence. The route probe over every
+# registry n-gram (15,321 queries, .cache/probe_before.json against the base commit) moved these 24 first routes and
+# no others; each is pinned here with its whole topic set. The topic is keyed `form_8959`, not
+# `additional_medicare_tax`: under that key the word "additional" scored as a key token and pulled every
+# "additional tax ..." fragment off the early-distribution topic (the P1-09 review's route probe).
+_P109_ROUTES = (
+    ("additional medicare tax", {"form_8959"}),      # was ira_basis_and_roth_conversions
+    ("additional medicare", {"form_8959"}),          # was ira_basis_and_roth_conversions
+    ("form 8959", {"form_8959"}),                    # was a miss
+    ("8959", {"form_8959"}),                         # was a miss
+    ("rrta", {"form_8959"}),                         # was a miss
+    ("rrta compensation", {"form_8959"}),            # was commuter / other income / W-2 codes
+    ("0.9%", {"form_8959"}),                         # was charitable_nonitemizer
+    ("medicare", {"form_8959"}),                     # was wage_reporting_w2
+    ("and medicare", {"form_8959"}),                 # was wage_reporting_w2
+    ("for medicare", {"form_8959"}),                 # was wage_reporting_w2
+    ("medicare tax", {"form_8959"}),                 # was wage_reporting_w2
+    ("for medicare tax", {"form_8959"}),             # was wage_reporting_w2
+    ("medicare wages", {"form_8959"}),               # was wage_reporting_w2
+    ("medicare wages the", {"form_8959"}),           # was wage_reporting_w2
+    ("5 medicare", {"form_8959"}),                   # was wage_reporting_w2
+    ("5 medicare wages", {"form_8959", "wage_reporting_w2"}),   # was wage_reporting_w2 alone
+    ("medicare tax withheld", {"form_8959"}),        # was ira_basis_and_roth_conversions
+    ("uncollected medicare tax", {"form_8959"}),     # was wage_reporting_w2
+    ("withholding reconciliation", {"form_8959"}),   # was payroll_withholding
+    ("box 6", {"form_8959"}),                        # was ira_recharacterization_and_excess_contributions
+    ("exceeding", {"form_8959", "wage_repayment_claim_of_right"}),  # was the claim-of-right topic alone
+    ("5", {"form_8959"}),                            # a fragment: was a three-way tie
+    ("9", {"form_8959"}),                            # a fragment: was commuter / IRA basis
+    ("schedule a form", {"itemized_salt"}),          # was a tie with itemized_limitation_2026
+    # Topic sets that only gained the new topic in a tie (the first route did not move):
+    ("threshold", {"form_8959", "foreign_asset_and_fbar_reporting", "qbi_deduction"}),
+    ("the threshold", {"form_8959", "foreign_asset_and_fbar_reporting", "qbi_deduction"}),
+    ("compensation", {"form_8959", "commuter_and_fringe_benefits", "other_income_and_rewards",
+                      "w2_2026_codes_tp_tt"}),
+)
+
+
+def test_p040_the_form_8959_topic_and_the_moved_routes():
+    for query, expected in _P109_ROUTES:
+        r = get_sources(query, 2025)
+        assert r.matched and {s.topic for s in r.sources} == expected, (
+            f"{query!r} -> {sorted(s.topic for s in r.sources)}, expected {sorted(expected)}"
+        )
+
+
+def test_p040_the_new_text_does_not_steal_the_neighbours_queries():
+    for query, expected in (
+        ("Form W-2", "wage_reporting_w2"),
+        ("w-2 box 6", "wage_reporting_w2"),
+        ("box 5 medicare wages", "wage_reporting_w2"),          # the W-2 topic quotes box 5 (Medicare wages)
+        ("10% additional tax", "ira_basis_and_roth_conversions"),
+        ("additional tax on early distributions", "retirement"),
+        # The P1-09 review: these "additional tax" fragments keep the early-distribution topic they had.
+        ("additional", "ira_basis_and_roth_conversions"),
+        ("additional tax", "ira_basis_and_roth_conversions"),
+        ("additional tax on", "ira_basis_and_roth_conversions"),
+        ("additional tax an", "ira_basis_and_roth_conversions"),
+        ("and additional", "ira_basis_and_roth_conversions"),
+        ("the additional", "ira_basis_and_roth_conversions"),
+        ("and the additional", "ira_basis_and_roth_conversions"),
+        ("self-employment tax", "self_employment"),
+        ("salt cap", "itemized_salt"),
+        ("state and local tax deduction", "itemized_salt"),
+    ):
+        r = get_sources(query, 2025)
+        assert r.matched and {s.topic for s in r.sources} == {expected}, (
+            f"{query!r} -> {sorted(s.topic for s in r.sources)}, expected {expected}"
+        )
+
+
+@pytest.mark.xfail(strict=True, reason="known misroute, older than P1-09: 'schedule a' scores the Schedule 1-A "
+                                       "topic (obbba_schedule_1a_deductions) above the Schedule A itemized topics")
+def test_p040_schedule_a_routes_to_an_itemized_topic():
+    r = get_sources("schedule a", 2025)
+    assert r.matched and all(s.topic.startswith("itemized_") for s in r.sources), sorted(
+        s.topic for s in r.sources)
+
+
+def test_p040_the_topics_carry_the_rules_the_ops_follow():
+    text = " ".join(s.answers for s in get_sources("additional medicare tax", 2025).sources)
+    assert "Who Must File" in text and "Withholding Reconciliation" in text and "under zero read as zero" in text
+    assert {s.url for s in get_sources("form 8959", 2025).sources} == {
+        "https://www.irs.gov/forms-pubs/about-form-8959", "https://www.irs.gov/pub/irs-pdf/i8959.pdf"}
+    salt = " ".join(s.answers for s in get_sources("salt cap", 2025).sources)
+    assert "30% of modified AGI over $500,000" in salt and "schedule_a_deductions" in salt

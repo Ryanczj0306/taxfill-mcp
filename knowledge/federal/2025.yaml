@@ -166,6 +166,13 @@ tax:
       single: 200000
       head_of_household: 200000
       qualifying_surviving_spouse: 200000
+    # Phase K P1-09 (calc op form_8959), read 2026-12-17: Form 8959 (2025) line 21, "Multiply line 20 by
+    # 1.45% (0.0145). This is your regular Medicare tax withholding on Medicare wages"; Instructions for
+    # Form 8959 (2025), Who Must File: "Your Medicare wages and tips on any single Form W-2 (box 5) are
+    # greater than $200,000" and "Your RRTA compensation on any single Form W-2 (box 14) is greater than
+    # $200,000".
+    regular_medicare_withholding_rate: 0.0145
+    single_w2_filing_trigger: 200000
   niit:
     citation:
       source: "IRS Topic No. 559, Net Investment Income Tax (Form 8960): 3.8% of the lesser of net investment income or MAGI above the filing-status threshold; thresholds statutory under IRC section 1411, not indexed"
@@ -663,8 +670,8 @@ tax:
   # below $10,000 ($5,000 MFS). MAGI here = Form 1040 line 11b + excluded
   # Puerto Rico income + Form 2555 lines 45/50 + Form 4563 line 15 (State and
   # Local Tax Deduction Worksheet lines 2-4; the MFS halving happens at
-  # worksheet line 10). Engine-extra DATA — the Schedule A form pack encodes
-  # the line 5e worksheet; recorded here so the 2025 figures are cited once.
+  # worksheet line 10). Read by calc op schedule_a_deductions (the worksheet line by line, P1-09) and
+  # by estimate_refund's itemizing comparison; the 2025 figures are cited once, here.
   salt_cap:
     citation:
       source: "2025 Instructions for Schedule A (Form 1040), line 5e State and Local Tax Deduction Worksheet (OBBBA, P.L. 119-21)"
@@ -677,6 +684,29 @@ tax:
       reduction_rate: 0.30
       floor: 10000
       floor_mfs: 5000
+
+  # Phase K P1-09 (calc op schedule_a_deductions), read 2026-12-17. Schedule A (Form 1040) 2025 line 3:
+  # "Multiply line 2 by 7.5% (0.075)" (line 2 is Form 1040 line 11b). Instructions for Schedule A (2025),
+  # Limits on home mortgage interest: "you can only deduct home mortgage interest on up to $1,000,000 ($500,000
+  # if you are married filing separately)" of debt taken out on or before December 15, 2017, and "up to $750,000
+  # ($375,000 if you are married filing separately)" after it. Publication 526 (2025), Limits on Deductions: "If
+  # your total contributions for the year are 20% or less of your AGI, you don't need to read the rest of this
+  # section", and "Your deduction for cash contributions is limited to 60% of your AGI minus your deductions for
+  # all other contributions". The op works no Pub 526 Worksheet 2 and no Pub 936 worksheet: past these it refuses.
+  schedule_a:
+    citation:
+      source: "Schedule A (Form 1040) 2025, line 3 ('Multiply line 2 by 7.5% (0.075)'); Instructions for Schedule A (2025), Limits on home mortgage interest"
+      url: "https://www.irs.gov/pub/irs-prior/i1040sca--2025.pdf"
+    charitable_citation:
+      source: "Publication 526 (2025), Limits on Deductions ('20% or less of your AGI'; cash 'limited to 60% of your AGI minus your deductions for all other contributions')"
+      url: "https://www.irs.gov/pub/irs-prior/p526--2025.pdf"
+    medical_agi_floor_rate: 0.075
+    charitable_lowest_limit_rate: 0.20
+    charitable_cash_limit_rate: 0.60
+    acquisition_debt_limit: 750000
+    acquisition_debt_limit_mfs: 375000
+    grandfathered_debt_limit: 1000000
+    grandfathered_debt_limit_mfs: 500000
 
 # Pub 501 (2025) Table 1 (Filing Requirements Chart for Most Taxpayers): the
 # gross-income level at or above which a return is required, by status and age.
@@ -803,9 +833,9 @@ credits:
 # citations and statuses are untouched. All four are modeled: true because THIS
 # pack already carries the figures (tax.standard_deduction, tax.obbba_schedule_1a,
 # tax.salt_cap, credits.child_tax_credit); note that obbba_schedule_1a and
-# salt_cap are engine-extra DATA (see their block comments — no calc op consumes
-# obbba_schedule_1a yet, and the Schedule A form pack encodes the line 5e
-# worksheet), so a consumer must read the block rather than expect a bottom line.
+# salt_cap are engine-extra DATA (see their block comments; P1-09, 2026-12-17: calc op
+# schedule_a_deductions now works the line 5e worksheet from salt_cap), so a consumer must read the
+# block rather than expect a bottom line.
 effective_law_changes:
   - description: >-
       OBBBA raised the 2025 standard deduction to $15,750 single/MFS, $31,500
@@ -2061,3 +2091,294 @@ form_lines:
     read: '2026-11-16'
     printed: '16 Combine lines 7 and 15 and enter the result'
     note: 'See sched_d.long_term.'
+  # Phase K P1-09 (read 2026-12-17 off the 2025 face): Form 8959, every line calc op form_8959 fills.
+  f8959.medicare_wages:
+    line: '1'
+    line_source: final
+    url: https://www.irs.gov/pub/irs-prior/f8959--2025.pdf
+    read: '2026-12-17'
+    printed: '1 Medicare wages and tips from Form W-2, box 5. If you have more than one Form W-2, enter the total of the amounts from box 5'
+  f8959.unreported_tips:
+    line: '2'
+    line_source: final
+    url: https://www.irs.gov/pub/irs-prior/f8959--2025.pdf
+    read: '2026-12-17'
+    printed: '2 Unreported tips from Form 4137, line 6'
+  f8959.form_8919_wages:
+    line: '3'
+    line_source: final
+    url: https://www.irs.gov/pub/irs-prior/f8959--2025.pdf
+    read: '2026-12-17'
+    printed: '3 Wages from Form 8919, line 6'
+  f8959.total_wages:
+    line: '4'
+    line_source: final
+    url: https://www.irs.gov/pub/irs-prior/f8959--2025.pdf
+    read: '2026-12-17'
+    printed: '4 Add lines 1 through 3'
+  f8959.wage_threshold:
+    line: '5'
+    line_source: final
+    url: https://www.irs.gov/pub/irs-prior/f8959--2025.pdf
+    read: '2026-12-17'
+    printed: '5 Enter the following amount for your filing status: Married filing jointly $250,000 Married filing separately $125,000 Single, Head of household, or Qualifying surviving spouse $200,000'
+  f8959.wage_excess:
+    line: '6'
+    line_source: final
+    url: https://www.irs.gov/pub/irs-prior/f8959--2025.pdf
+    read: '2026-12-17'
+    printed: '6 Subtract line 5 from line 4. If zero or less, enter -0-'
+  f8959.wage_tax:
+    line: '7'
+    line_source: final
+    url: https://www.irs.gov/pub/irs-prior/f8959--2025.pdf
+    read: '2026-12-17'
+    printed: '7 Additional Medicare Tax on Medicare wages. Multiply line 6 by 0.9% (0.009). Enter here and go to Part II'
+  f8959.se_income:
+    line: '8'
+    line_source: final
+    url: https://www.irs.gov/pub/irs-prior/f8959--2025.pdf
+    read: '2026-12-17'
+    printed: '8 Self-employment income from Schedule SE (Form 1040), Part I, line 6. If you had a loss, enter -0-'
+  f8959.se_threshold:
+    line: '9'
+    line_source: final
+    url: https://www.irs.gov/pub/irs-prior/f8959--2025.pdf
+    read: '2026-12-17'
+    printed: '9 Enter the following amount for your filing status: Married filing jointly $250,000 Married filing separately $125,000 Single, Head of household, or Qualifying surviving spouse $200,000'
+  f8959.se_wages:
+    line: '10'
+    line_source: final
+    url: https://www.irs.gov/pub/irs-prior/f8959--2025.pdf
+    read: '2026-12-17'
+    printed: '10 Enter the amount from line 4'
+  f8959.se_threshold_reduced:
+    line: '11'
+    line_source: final
+    url: https://www.irs.gov/pub/irs-prior/f8959--2025.pdf
+    read: '2026-12-17'
+    printed: '11 Subtract line 10 from line 9. If zero or less, enter -0-'
+  f8959.se_excess:
+    line: '12'
+    line_source: final
+    url: https://www.irs.gov/pub/irs-prior/f8959--2025.pdf
+    read: '2026-12-17'
+    printed: '12 Subtract line 11 from line 8. If zero or less, enter -0-'
+  f8959.se_tax:
+    line: '13'
+    line_source: final
+    url: https://www.irs.gov/pub/irs-prior/f8959--2025.pdf
+    read: '2026-12-17'
+    printed: '13 Additional Medicare Tax on self-employment income. Multiply line 12 by 0.9% (0.009). Enter here and go to Part III'
+  f8959.rrta_compensation:
+    line: '14'
+    line_source: final
+    url: https://www.irs.gov/pub/irs-prior/f8959--2025.pdf
+    read: '2026-12-17'
+    printed: '14 Railroad retirement (RRTA) compensation and tips from Form(s) W-2, box'
+  f8959.rrta_threshold:
+    line: '15'
+    line_source: final
+    url: https://www.irs.gov/pub/irs-prior/f8959--2025.pdf
+    read: '2026-12-17'
+    printed: '15 Enter the following amount for your filing status: Married filing jointly $250,000 Married filing separately $125,000 Single, Head of household, or Qualifying surviving spouse $200,000'
+  f8959.rrta_excess:
+    line: '16'
+    line_source: final
+    url: https://www.irs.gov/pub/irs-prior/f8959--2025.pdf
+    read: '2026-12-17'
+    printed: '16 Subtract line 15 from line 14. If zero or less, enter -0-'
+  f8959.rrta_tax:
+    line: '17'
+    line_source: final
+    url: https://www.irs.gov/pub/irs-prior/f8959--2025.pdf
+    read: '2026-12-17'
+    printed: '17 Additional Medicare Tax on railroad retirement (RRTA) compensation. Multiply line 16 by 0.9% (0.009). Enter here and go to Part IV'
+  f8959.medicare_withheld:
+    line: '19'
+    line_source: final
+    url: https://www.irs.gov/pub/irs-prior/f8959--2025.pdf
+    read: '2026-12-17'
+    printed: '19 Medicare tax withheld from Form W-2, box 6. If you have more than one Form W-2, enter the total of the amounts from box 6'
+  f8959.withholding_wages:
+    line: '20'
+    line_source: final
+    url: https://www.irs.gov/pub/irs-prior/f8959--2025.pdf
+    read: '2026-12-17'
+    printed: '20 Enter the amount from line 1'
+  f8959.regular_medicare_withholding:
+    line: '21'
+    line_source: final
+    url: https://www.irs.gov/pub/irs-prior/f8959--2025.pdf
+    read: '2026-12-17'
+    printed: '21 Multiply line 20 by 1.45% (0.0145). This is your regular Medicare tax withholding on Medicare wages'
+  f8959.wage_withholding:
+    line: '22'
+    line_source: final
+    url: https://www.irs.gov/pub/irs-prior/f8959--2025.pdf
+    read: '2026-12-17'
+    printed: '22 Subtract line 21 from line 19. If zero or less, enter -0-. This is your Additional Medicare Tax withholding on Medicare wages'
+  f8959.rrta_withholding:
+    line: '23'
+    line_source: final
+    url: https://www.irs.gov/pub/irs-prior/f8959--2025.pdf
+    read: '2026-12-17'
+    printed: '23 Additional Medicare Tax withholding on railroad retirement (RRTA) compensation from Form W-2, box 14 (see instructions)'
+  f8959.withholding_total:
+    line: '24'
+    line_source: final
+    url: https://www.irs.gov/pub/irs-prior/f8959--2025.pdf
+    read: '2026-12-17'
+    printed: '24 Total Additional Medicare Tax withholding. Add lines 22 and 23. Also include this amount with federal income tax withholding on Form 1040, 1040-SR, or 1040-NR, line 25c (Form 1040-SS filers, see instructions)'
+  f8959.wage_rrta_tax:
+    line: null
+    line_source: final
+    url: https://www.irs.gov/pub/irs-prior/f8959--2025.pdf
+    read: '2026-12-17'
+    absent: 'one total line adds the wage, self-employment and RRTA taxes (f8959.total_tax); the 2026 face first gives the wage and RRTA taxes a line of their own'
+    printed: 'Add lines 7, 13, and 17.'
+  # Phase K P1-09 (read 2026-12-17 off the 2025 face): Schedule A (Form 1040), the lines calc op schedule_a_deductions fills.
+  sched_a.medical_expenses:
+    line: '1'
+    line_source: final
+    url: https://www.irs.gov/pub/irs-prior/f1040sa--2025.pdf
+    read: '2026-12-17'
+    printed: '1 Medical and dental expenses (see instructions)'
+  sched_a.agi:
+    line: '2'
+    line_source: final
+    url: https://www.irs.gov/pub/irs-prior/f1040sa--2025.pdf
+    read: '2026-12-17'
+    printed: '2 Enter amount from Form 1040 or 1040-SR, line 11b'
+  sched_a.medical_floor:
+    line: '3'
+    line_source: final
+    url: https://www.irs.gov/pub/irs-prior/f1040sa--2025.pdf
+    read: '2026-12-17'
+    printed: '3 Multiply line 2 by 7.5% (0.075)'
+  sched_a.medical_deduction:
+    line: '4'
+    line_source: final
+    url: https://www.irs.gov/pub/irs-prior/f1040sa--2025.pdf
+    read: '2026-12-17'
+    printed: '4 Subtract line 3 from line 1. If line 3 is more than line 1, enter -0-'
+  sched_a.income_or_sales_tax:
+    line: '5a'
+    line_source: final
+    url: https://www.irs.gov/pub/irs-prior/f1040sa--2025.pdf
+    read: '2026-12-17'
+    printed: '5a State and local income taxes or general sales taxes. You may include either income taxes or general sales taxes on line 5a, but not both. If you elect to include general sales taxes instead of income taxes, check this box'
+  sched_a.real_estate_tax:
+    line: '5b'
+    line_source: final
+    url: https://www.irs.gov/pub/irs-prior/f1040sa--2025.pdf
+    read: '2026-12-17'
+    printed: '5b State and local real estate taxes (see instructions)'
+  sched_a.personal_property_tax:
+    line: '5c'
+    line_source: final
+    url: https://www.irs.gov/pub/irs-prior/f1040sa--2025.pdf
+    read: '2026-12-17'
+    printed: '5c State and local personal property taxes'
+  sched_a.salt_total:
+    line: '5d'
+    line_source: final
+    url: https://www.irs.gov/pub/irs-prior/f1040sa--2025.pdf
+    read: '2026-12-17'
+    printed: '5d Add lines 5a through 5c'
+  sched_a.salt_deduction:
+    line: '5e'
+    line_source: final
+    url: https://www.irs.gov/pub/irs-prior/f1040sa--2025.pdf
+    read: '2026-12-17'
+    printed: '5e Enter the smaller of line 5d or $40,000 ($20,000 if married filing separately). If Form 1040 or 1040-SR, line 11b is more than $500,000 ($250,000 if married filing separately), or if you completed Form 2555, Form 4563, or excluded income from Puerto Rico, see instructions'
+  sched_a.other_taxes:
+    line: '6'
+    line_source: final
+    url: https://www.irs.gov/pub/irs-prior/f1040sa--2025.pdf
+    read: '2026-12-17'
+    printed: '6 Other taxes. List type and amount:'
+  sched_a.taxes_total:
+    line: '7'
+    line_source: final
+    url: https://www.irs.gov/pub/irs-prior/f1040sa--2025.pdf
+    read: '2026-12-17'
+    printed: '7 Add lines 5e and 6'
+  sched_a.mortgage_1098:
+    line: '8a'
+    line_source: final
+    url: https://www.irs.gov/pub/irs-prior/f1040sa--2025.pdf
+    read: '2026-12-17'
+    printed: '8a Home mortgage interest and points reported to you on Form 1098. See instructions if limited'
+  sched_a.mortgage_not_1098:
+    line: '8b'
+    line_source: final
+    url: https://www.irs.gov/pub/irs-prior/f1040sa--2025.pdf
+    read: '2026-12-17'
+    printed: '8b Home mortgage interest not reported to you on Form 1098. See instructions if limited. If paid to the person from whom you bought the home, see instructions and show that person''s name, identifying no., and address'
+  sched_a.points_not_1098:
+    line: '8c'
+    line_source: final
+    url: https://www.irs.gov/pub/irs-prior/f1040sa--2025.pdf
+    read: '2026-12-17'
+    printed: '8c Points not reported to you on Form 1098. See instructions for special rules'
+  sched_a.mortgage_total:
+    line: '8e'
+    line_source: final
+    url: https://www.irs.gov/pub/irs-prior/f1040sa--2025.pdf
+    read: '2026-12-17'
+    printed: '8e Add lines 8a through 8c'
+  sched_a.investment_interest:
+    line: '9'
+    line_source: final
+    url: https://www.irs.gov/pub/irs-prior/f1040sa--2025.pdf
+    read: '2026-12-17'
+    printed: '9 Investment interest. Attach Form 4952 if required. See instructions'
+  sched_a.interest_total:
+    line: '10'
+    line_source: final
+    url: https://www.irs.gov/pub/irs-prior/f1040sa--2025.pdf
+    read: '2026-12-17'
+    printed: '10 Add lines 8e and 9'
+  sched_a.gifts_cash:
+    line: '11'
+    line_source: final
+    url: https://www.irs.gov/pub/irs-prior/f1040sa--2025.pdf
+    read: '2026-12-17'
+    printed: '11 Gifts by cash or check. If you made any gift of $250 or more, see instructions'
+  sched_a.gifts_noncash:
+    line: '12'
+    line_source: final
+    url: https://www.irs.gov/pub/irs-prior/f1040sa--2025.pdf
+    read: '2026-12-17'
+    printed: '12 Other than by cash or check. If you made any gift of $250 or more, see instructions. You must attach Form 8283 if over $500'
+  sched_a.gifts_carryover:
+    line: '13'
+    line_source: final
+    url: https://www.irs.gov/pub/irs-prior/f1040sa--2025.pdf
+    read: '2026-12-17'
+    printed: '13 Carryover from prior year'
+  sched_a.gifts_total:
+    line: '14'
+    line_source: final
+    url: https://www.irs.gov/pub/irs-prior/f1040sa--2025.pdf
+    read: '2026-12-17'
+    printed: '14 Add lines 11 through 13'
+  sched_a.casualty_theft:
+    line: '15'
+    line_source: final
+    url: https://www.irs.gov/pub/irs-prior/f1040sa--2025.pdf
+    read: '2026-12-17'
+    printed: '15 Casualty and theft loss(es) from a federally declared disaster (other than net qualified disaster losses). Attach Form 4684 and enter the amount from line 18 of that form. See instructions'
+  sched_a.other_itemized:
+    line: '16'
+    line_source: final
+    url: https://www.irs.gov/pub/irs-prior/f1040sa--2025.pdf
+    read: '2026-12-17'
+    printed: '16 Other—from list in instructions. List type and amount:'
+  sched_a.total:
+    line: '17'
+    line_source: final
+    url: https://www.irs.gov/pub/irs-prior/f1040sa--2025.pdf
+    read: '2026-12-17'
+    printed: '17 Add the amounts in the far right column for lines 4 through 16. Also, enter this amount on Form 1040 or 1040-SR, line 12e'

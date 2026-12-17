@@ -372,7 +372,31 @@ class _SurtaxParams(BaseModel):
 
 class AdditionalMedicareTaxParams(_SurtaxParams):
     """Form 8959 parameters: 0.9% Additional Medicare Tax on Medicare wages + SE
-    earnings above the filing-status threshold (statutory since 2013, not indexed)."""
+    earnings above the filing-status threshold (statutory since 2013, not indexed).
+
+    Phase K P1-09 (calc op ``form_8959``) adds two optional figures, each read off the year's Form 8959 face or
+    its instructions: ``regular_medicare_withholding_rate`` is the Part V rate ("Multiply line 20 by 1.45%
+    (0.0145). This is your regular Medicare tax withholding on Medicare wages"), and ``single_w2_filing_trigger``
+    the instructions' Who Must File amount ("Your Medicare wages and tips on any single Form W-2 (box 5) are
+    greater than $200,000"; the same for RRTA compensation in box 14). A year without them still loads; the op
+    refuses that year."""
+
+    regular_medicare_withholding_rate: Decimal | None = Field(
+        default=None, description="Form 8959 Part V: the regular Medicare tax withholding rate (0.0145)."
+    )
+    single_w2_filing_trigger: int | None = Field(
+        default=None, gt=0,
+        description="Who Must File: one Form W-2's box 5 (or RRTA box 14) above this requires Form 8959 ($200,000).",
+    )
+
+    _coerce_regular_rate = field_validator("regular_medicare_withholding_rate", mode="before")(_as_exact_decimal)
+
+    @field_validator("regular_medicare_withholding_rate")
+    @classmethod
+    def _check_regular_rate(cls, value: Decimal | None) -> Decimal | None:
+        if value is not None and not (Decimal("0") < value < Decimal("1")):
+            raise ValueError(f"regular_medicare_withholding_rate must be a fraction between 0 and 1, got {value}")
+        return value
 
 
 class NiitParams(_SurtaxParams):
@@ -387,6 +411,50 @@ class QbiDeductionParams(_SurtaxParams):
     deduction, is at or below ..."). Above it the filer uses Form 8995-A, which calc does not compute. The
     thresholds are indexed every year; all five statuses are explicit (only married filing jointly takes the
     higher figure: "$394,600 if married filing jointly, and $197,300 for all other returns", 2025)."""
+
+
+class ScheduleAParams(BaseModel):
+    """Schedule A (Form 1040) figures the face and its sources print, for calc op ``schedule_a_deductions``
+    (Phase K P1-09). The SALT limit itself stays in ``tax.salt_cap`` (the worksheet's data); this block carries
+    the rest, each quoted in the year's YAML:
+
+    * ``medical_agi_floor_rate``: line 3, "Multiply line 2 by 7.5% (0.075)".
+    * ``charitable_lowest_limit_rate`` (0.20) and ``charitable_cash_limit_rate`` (0.60): Pub 526, Limits on
+      Deductions — "If your total contributions for the year are 20% or less of your AGI, you don't need to read
+      the rest of this section", and "Your deduction for cash contributions is limited to 60% of your AGI minus
+      your deductions for all other contributions". The op computes no Pub 526 Worksheet 2: past these it refuses.
+    * ``acquisition_debt_limit`` / ``_mfs`` and ``grandfathered_debt_limit`` / ``_mfs``: the instructions' Limits
+      on home mortgage interest ($750,000 / $375,000 after December 15, 2017; $1,000,000 / $500,000 on or
+      before). The op computes no Pub 936 worksheet: it asks the filer to confirm the debt is within them.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    citation: Citation
+    charitable_citation: Citation
+    medical_agi_floor_rate: Decimal = Field(description="Schedule A line 3: the share of AGI medical costs must pass.")
+    charitable_lowest_limit_rate: Decimal = Field(description="Pub 526: total gifts at or below this share of AGI "
+                                                              "meet every limit.")
+    charitable_cash_limit_rate: Decimal = Field(description="Pub 526: the limit on cash gifts to 60%-limit "
+                                                            "organizations, as a share of AGI.")
+    acquisition_debt_limit: int = Field(gt=0)
+    acquisition_debt_limit_mfs: int = Field(gt=0)
+    grandfathered_debt_limit: int = Field(gt=0)
+    grandfathered_debt_limit_mfs: int = Field(gt=0)
+
+    _coerce_rates = field_validator(
+        "medical_agi_floor_rate", "charitable_lowest_limit_rate", "charitable_cash_limit_rate", mode="before"
+    )(_as_exact_decimal)
+
+    @model_validator(mode="after")
+    def _check_rates(self) -> "ScheduleAParams":
+        for name in ("medical_agi_floor_rate", "charitable_lowest_limit_rate", "charitable_cash_limit_rate"):
+            value = getattr(self, name)
+            if not (Decimal("0") < value < Decimal("1")):
+                raise ValueError(f"{name} must be a fraction strictly between 0 and 1, got {value}")
+        if self.charitable_lowest_limit_rate >= self.charitable_cash_limit_rate:
+            raise ValueError("charitable_lowest_limit_rate must be below charitable_cash_limit_rate (20% < 60%)")
+        return self
 
 
 # ── Phase F tax blocks: preferential rates, SS benefits, adjustments, education
@@ -2235,6 +2303,9 @@ class TaxKnowledge(BaseModel):
     niit: NiitParams | None = None
     # Phase K JW2d: Form 8995, the simplified QBI deduction (calc op qbi_deduction). TY2025 only so far.
     qbi_deduction: QbiDeductionParams | None = None
+    # Phase K P1-09: Schedule A's own figures (calc op schedule_a_deductions), TY2023-2025; 2026 declares it
+    # deliberately absent until the 2026 Schedule A instructions (and their worksheets) post.
+    schedule_a: ScheduleAParams | None = None
     # Phase F blocks — also optional so older packs still load; calc raises a
     # prescriptive error when a year lacks a block an operation needs.
     capital_gains_brackets: CapitalGainsBrackets | None = None

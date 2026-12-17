@@ -25,7 +25,11 @@ OLD_ESTIMATE = (FIXTURES / "estimate_refund_description_75a72e2.txt").read_text(
 OLD_BULLETS = dict(re.findall(r"^- ([a-z0-9_]+): (.*?)(?=\n- [a-z0-9_]+: |\Z)", OLD_CALC, flags=re.S | re.M))
 LIMIT = 4096
 # Ops added after 75a72e2, which have no frozen bullet: each is held to the same describe contract below.
-ADDED_SINCE = {"qbi_deduction"}  # Phase K JW2d: Form 8995, the simplified QBI deduction
+ADDED_SINCE = {
+    "qbi_deduction",           # Phase K JW2d: Form 8995, the simplified QBI deduction
+    "schedule_a_deductions",   # Phase K P1-09: Schedule A (Form 1040), TY2023-2025
+    "form_8959",               # Phase K P1-09: Form 8959, the whole form, TY2023-2026
+}
 
 
 def _flat(text: str) -> str:

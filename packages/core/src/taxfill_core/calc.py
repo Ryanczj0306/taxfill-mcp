@@ -785,8 +785,10 @@ class AdditionalMedicareTaxResult(BaseModel):
         description="Form 8959's total, rounded to whole dollars (to Schedule 2 — the lines are named in the work "
                     "from form_lines; the 2026 drafts split wages and self-employment)."
     )
-    wage_portion: Decimal = Field(description="Part I tax on Medicare wages above the threshold, in cents.")
-    se_portion: Decimal = Field(description="Part II tax on SE earnings above the wage-reduced threshold, in cents.")
+    wage_portion: Decimal = Field(description="Part I tax on Medicare wages above the threshold: Form 8959's wage "
+                                              "tax line, rounded to whole dollars.")
+    se_portion: Decimal = Field(description="Part II tax on SE earnings above the wage-reduced threshold: Form 8959's "
+                                            "self-employment tax line, rounded to whole dollars.")
     threshold: int = Field(description="The filing-status threshold applied (statutory, not indexed).")
     inputs: dict[str, Any]
     work: str
@@ -852,31 +854,37 @@ def additional_medicare_tax(
         "year": year,
     }
 
-    wage_excess = max(Decimal(0), wages - threshold)
-    wage_portion = _cents(wage_excess * params.rate)
+    # P1-09 review (2026-12-17): every Form 8959 line is a whole-dollar line figured from the rounded lines above
+    # it — line 1 the wages, line 6 the excess, line 7 = 0.9% of line 6 rounded once. Rounding the 0.9% product to
+    # cents first and then to dollars double-rounded (excess $55: 0.495 -> 0.50 -> $1, where the face gives $0).
+    wage_line = irs_round(wages)
+    wage_excess = Decimal(max(0, wage_line - threshold))
+    wage_portion = Decimal(irs_round(wage_excess * params.rate))
 
     # Part II: SE net earnings above the wage-reduced threshold. Reuse the Schedule SE
     # parameters so the 92.35% factor and the $400 minimum stay single-sourced.
     se_params = pack.tax.se_tax
     net_earnings = _cents(profit * se_params.net_earnings_factor) if profit > 0 else Decimal(0)
-    se_portion = Decimal("0.00")
-    reduced_threshold = max(Decimal(0), Decimal(threshold) - wages)
+    se_line = Decimal(irs_round(profit * se_params.net_earnings_factor)) if profit > 0 else Decimal(0)
+    se_portion = Decimal(0)
+    reduced_threshold = Decimal(max(0, threshold - wage_line))
     if net_earnings >= se_params.minimum_net_earnings:
-        se_excess = max(Decimal(0), net_earnings - reduced_threshold)
-        se_portion = _cents(se_excess * params.rate)
+        se_excess = max(Decimal(0), se_line - reduced_threshold)
+        se_portion = Decimal(irs_round(se_excess * params.rate))
 
     # The form rounds line 7 (wages) and line 13 (SE) SEPARATELY, then sums on line 18 —
     # rounding the cents-sum once diverges by $1 when the two fractions straddle .50.
-    total = irs_round(wage_portion) + irs_round(se_portion)
+    total = int(wage_portion) + int(se_portion)
     rate_pct = f"{params.rate * 100:.1f}%"
     work = (
         f"Form 8959 ({year}), {filing_status} threshold {_dollars(threshold)}: "
-        f"Part I wages {_money(wages)} - threshold = {_money(wage_excess)} excess, "
-        f"x {rate_pct} = {_money(wage_portion)}"
+        f"Part I wages {_money(wages)} ({_dollars(wage_line)}) - threshold = {_dollars(wage_excess)} excess, "
+        f"x {rate_pct} = ${(wage_excess * params.rate).normalize():,f} -> {_dollars(wage_portion)}"
         + (
-            f"; Part II SE net earnings {_money(net_earnings)} vs threshold reduced by wages "
-            f"to {_money(reduced_threshold)} = {_money(max(Decimal(0), net_earnings - reduced_threshold))} "
-            f"excess, x {rate_pct} = {_money(se_portion)}"
+            f"; Part II SE net earnings {_dollars(se_line)} vs threshold reduced by wages "
+            f"to {_dollars(reduced_threshold)} = {_dollars(max(Decimal(0), se_line - reduced_threshold))} "
+            f"excess, x {rate_pct} = ${(max(Decimal(0), se_line - reduced_threshold) * params.rate).normalize():,f} -> "
+            f"{_dollars(se_portion)}"
             if net_earnings >= se_params.minimum_net_earnings
             else "; Part II: no SE component (below the $400 Schedule SE minimum)"
         )

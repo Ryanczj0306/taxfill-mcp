@@ -373,6 +373,9 @@ GUARDED: dict[str, Path] = {
     "estimate.py": REPO_ROOT / "packages" / "core" / "src" / "taxfill_core" / "estimate.py",
     "intake.py": REPO_ROOT / "packages" / "core" / "src" / "taxfill_core" / "intake.py",
     "server.py": REPO_ROOT / "packages" / "mcp-server" / "src" / "taxfill_mcp" / "server.py",
+    # Phase K P1-09: the Schedule A and Form 8959 ops name their lines through form_line() too.
+    "schedule_a.py": REPO_ROOT / "packages" / "core" / "src" / "taxfill_core" / "schedule_a.py",
+    "form_8959.py": REPO_ROOT / "packages" / "core" / "src" / "taxfill_core" / "form_8959.py",
 }
 
 

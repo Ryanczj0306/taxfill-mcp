@@ -87,7 +87,11 @@ relations:
   - "4 == 1 + 2 + 3"           # "Add lines 1 through 3"
   - "6 == max(0, 4 - 5)"       # "Subtract line 5 from line 4. If zero or less, enter -0-"
   - "7 == 6 * 0.009"           # "Multiply line 6 by 0.9% (0.009)"
-  - "10 == 4"                  # "Enter the amount from line 4"
+  # P1-11 (2026-12-17): "Enter the amount from line 4" binds only when Part II is filled. The instructions: "If
+  # you (and your spouse if filing a joint return) didn't have self-employment income, skip Part II and go to
+  # Part III", so a wage-only return leaves line 10 blank and the old `10 == 4` failed it. Multiplied through by
+  # line 8 the copy is checked whenever there is self-employment income and holds trivially when there is none.
+  - "10 * 8 == 4 * 8"          # "Enter the amount from line 4"
   - "11 == max(0, 9 - 10)"     # "Subtract line 10 from line 9. If zero or less, enter -0-"
   - "12 == max(0, 8 - 11)"     # "Subtract line 11 from line 8. If zero or less, enter -0-"
   - "13 == 12 * 0.009"         # "Multiply line 12 by 0.9% (0.009)"

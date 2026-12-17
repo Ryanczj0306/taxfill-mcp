@@ -84,6 +84,7 @@ from taxfill_core.calc import (
     treaty_benefit,
 )
 from taxfill_core.knowledge import Citation, form_line, load_knowledge, load_treaty, provisional_marker
+from taxfill_core.schedule_a import salt_limit
 from taxfill_core.schemas.profile import Profile
 
 __all__ = [
@@ -3707,28 +3708,16 @@ _ITEMS_TO_COLLECT: tuple[str, ...] = (
 )
 
 
-# The State and Local Tax Deduction Worksheet, Instructions for Schedule A (2025), read 2026-11-12 and again
-# 2026-11-13: line 1 "Enter $40,000"; lines 5-7, the amount over "$500,000 ($250,000 if married filing separately)"
-# times "30% (0.30)"; line 9 "Enter the larger of the amount on line 8 or $10,000"; line 10 "the smaller of the
-# amount on line 9 (half the amount on line 9 if married filing separately) or the amount from Schedule A, line
-# 5d". So a separate return halves the RESULT (the block's cap_mfs / cap), which is also what makes its floor the
-# block's floor_mfs. The worksheet's income figure is AGI plus the Puerto Rico, Form 2555 and Form 4563 amounts.
+# The State and Local Tax Deduction Worksheet, Instructions for Schedule A (2025), read 2026-11-12, 2026-11-13 and
+# 2026-12-17: the worksheet lives in schedule_a.salt_limit (P1-09), shared with calc op schedule_a_deductions, which
+# rounds each worksheet line to whole dollars and halves the rounded result for a separate return. The worksheet's
+# income figure is AGI plus the Puerto Rico, Form 2555 and Form 4563 amounts; the estimate passes AGI alone.
 def _salt_limit(block: dict, agi: int, status: str) -> tuple[int, bool]:
     """(the year's limit on the state and local tax deduction for one return, whether the income phase-down
-    reduced it) — knowledge ``tax.salt_cap``, applied as the Schedule A instructions' State and Local Tax
-    Deduction Worksheet applies it (quoted in the comment above). AGI stands in for the worksheet's income
-    figure: the Puerto Rico, Form 2555 and Form 4563 add-backs are not modeled."""
-    phase = block.get("phase_down") or {}
-    mfs = status == _MFS
-    cap = Decimal(str(block["cap"]))
-    limit, reduced = cap, False
-    threshold = phase.get("magi_threshold_mfs" if mfs else "magi_threshold")
-    if threshold is not None and agi > int(threshold):
-        limit = max(cap - Decimal(str(phase["reduction_rate"])) * (agi - int(threshold)), Decimal(str(phase["floor"])))
-        reduced = limit < cap
-    if mfs:
-        limit = limit * Decimal(str(block["cap_mfs"])) / cap
-    return irs_round(limit), reduced
+    reduced it) — :func:`taxfill_core.schedule_a.salt_limit` without its steps. AGI stands in for the worksheet's
+    income figure: the Puerto Rico, Form 2555 and Form 4563 add-backs are not modeled."""
+    limit, reduced, _ = salt_limit(block, agi, status)
+    return limit, reduced
 
 
 def _salt_source(paid_box17: int, paid_other: int) -> str:
@@ -4821,13 +4810,20 @@ def _bottom_line(
     if groups:
         ess = pack_tax.employee_social_security
         rate = ess.medicare_rate if ess is not None else None
+        if rate is None and pack_tax.additional_medicare_tax is not None:
+            # P1-09 review: 2023 and 2024 carry no employee_social_security.medicare_rate (adding one would arm the
+            # employee_fica guard), but every year 2023-2026 carries Form 8959 line 21's own rate.
+            rate = pack_tax.additional_medicare_tax.regular_medicare_withholding_rate
         if rate is None:
             if notes is not None:
                 notes.add("addmed_withholding_not_priced")
         else:
             box6 = sum(sum(g[0]) for g in groups)
             box5 = sum(g[1] for g in groups)
-            addmed_withheld = irs_round(max(Decimal(0), Decimal(box6) - Decimal(box5) * rate))
+            # Form 8959 Part V line by line, as calc op form_8959 fills it: line 19 (box 6) and line 20 (box 5) are
+            # whole dollars, line 21 is the rate times line 20 rounded, line 22 the difference, never below zero.
+            regular = irs_round(Decimal(irs_round(Decimal(box5))) * rate)
+            addmed_withheld = max(0, irs_round(Decimal(box6)) - regular)
             if addmed_withheld:
                 payments += addmed_withheld
                 comp.append(_line(
@@ -6060,7 +6056,8 @@ def estimate_refund(
     if "addmed_withholding_not_priced" in notes:
         assumptions.append(
             f"NOT ESTIMATED — Additional Medicare Tax withholding: W-2 box 6 was supplied, but the {year} pack "
-            "carries no employee Medicare rate (employee_social_security.medicare_rate), so the credit for box 6 "
+            "carries no employee Medicare rate (employee_social_security.medicare_rate, or Form 8959's own "
+            "tax.additional_medicare_tax.regular_medicare_withholding_rate), so the credit for box 6 "
             "above the regular 1.45% of box 5 is not in this figure. This bottom line likely UNDERSTATES your refund."
         )
     if "Form 8960" in labels:

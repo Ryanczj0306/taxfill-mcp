@@ -5028,8 +5028,10 @@ def test_p019_box_6_above_the_regular_rate_is_credited():
     assert f"Form 1040 line {form_line(2025, 'f1040.additional_medicare_withholding')}" in line.label
     assert est.point == estimate_refund(_single_filer(), 2025, income.model_copy(
         update={"medicare_tax_withheld": []})).point + 540
-    # A year whose pack has no employee Medicare rate says so, never a silent $0.
-    old = estimate_refund(_single_filer(), 2023, income)
+    # P1-09 review: 2023 has no employee Medicare rate but Form 8959 line 21's own rate, so it is credited too.
+    assert _slot(estimate_refund(_single_filer(), 2023, income), "additional_medicare_withholding") == -540
+    # A year whose pack has neither rate says so, never a silent $0.
+    old = estimate_refund(_single_filer(), 2022, income)
     assert _slot(old, "additional_medicare_withholding") is None
     assert any(a.startswith("NOT ESTIMATED — Additional Medicare Tax withholding") for a in old.assumptions)
     with pytest.raises(ValueError, match="requires medicare_wages"):

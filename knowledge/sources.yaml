@@ -234,7 +234,10 @@ federal:
         answers: >-
           Instructions for Schedule A (Form 1040): the state-and-local-tax
           (SALT) deduction and its dollar cap (income/sales taxes plus
-          property taxes), and which taxes are deductible.
+          property taxes), and which taxes are deductible. TY2025's State and
+          Local Tax Deduction Worksheet for line 5e: the $40,000 limit cut by
+          30% of modified AGI over $500,000, floored at $10,000, and halved
+          on a separate return (calc op schedule_a_deductions works it).
         cadence: annual (per tax year; cap is set by statute — confirm via Congress.gov)
 
     itemized_medical:
@@ -311,6 +314,21 @@ federal:
         answers: >-
           Form 8995-A, the QBI deduction above the Form 8995 threshold, with the wage and UBIA limits and its
           Schedules A-D (taxfill computes and maps neither).
+        cadence: annual (per tax year)
+
+    # P1-09 (2026-12-17): Form 8959, the whole form (calc op form_8959). Read 2026-12-17.
+    form_8959:
+      - url: https://www.irs.gov/forms-pubs/about-form-8959
+        answers: >-
+          Form 8959, Additional Medicare Tax: the 0.9% tax on Medicare wages, RRTA and self-employment income
+          exceeding the filing status's threshold amount.
+        cadence: annual (per tax year)
+      - url: https://www.irs.gov/pub/irs-pdf/i8959.pdf
+        answers: >-
+          Instructions for Form 8959: Who Must File (one employer's box 5 Medicare wages over $200,000); RRTA
+          compensation compared to the threshold on its own; Schedule SE net earnings under zero read as zero; Part V,
+          Withholding Reconciliation: the Medicare tax withheld (box 6, box 12 codes B and N) and the Additional
+          Medicare Tax withheld reported with the Form 1040 withholding.
         cadence: annual (per tax year)
 
     # ── Retirement ──

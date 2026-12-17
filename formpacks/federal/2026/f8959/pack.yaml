@@ -90,7 +90,10 @@ relations:
   - "10 == max(0, 8 - 9)"      # "Subtract line 9 from line 8. If zero or less, enter -0-"
   - "11 == 10 * 0.009"         # "Multiply line 10 by 0.9% (0.009)"
   - "12 == 7 + 11"             # "Add lines 7 and 11"
-  - "15 == 4"                  # "Enter the amount from line 4"
+  # P1-11 (2026-12-17): "Enter the amount from line 4" binds only when Part IV is filled ("If you (and your
+  # spouse if filing a joint return) didn't have self-employment income, skip Part IV and go to Part V",
+  # Instructions for Form 8959 (2026)); multiplied through by line 13 it holds trivially on a wage-only return.
+  - "15 * 13 == 4 * 13"        # "Enter the amount from line 4"
   - "16 == max(0, 14 - 15)"    # "Subtract line 15 from line 14. If zero or less, enter -0-"
   - "17 == max(0, 13 - 16)"    # "Subtract line 16 from line 13. If zero or less, enter -0-"
   - "18 == 17 * 0.009"         # "Multiply line 17 by 0.9% (0.009)"

@@ -1675,7 +1675,7 @@ def test_jt3b_the_2026_f8959_reorders_its_parts_under_the_same_field_names():
     # 2025: SE in Part II (8-13), RRTA in Part III (14-17), one total on line 18 -> Schedule 2 line 11.
     assert "18 == 7 + 13 + 17" in old.relations and old.cross_form == ["18 == sched_2.11"]
     # 2026: RRTA in Part II (8-11), the wages+RRTA total on 12 -> Schedule 2 line 17b, SE in Part IV (13-18).
-    for rule in ("10 == max(0, 8 - 9)", "11 == 10 * 0.009", "12 == 7 + 11", "15 == 4",
+    for rule in ("10 == max(0, 8 - 9)", "11 == 10 * 0.009", "12 == 7 + 11", "15 * 13 == 4 * 13",
                  "17 == max(0, 13 - 16)", "18 == 17 * 0.009"):
         assert rule in new.relations
     assert new.cross_form == ["12 == sched_2.17b", "18 == sched_2.11"]

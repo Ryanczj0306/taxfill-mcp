@@ -2394,3 +2394,37 @@ pitfalls:
       line number. Tests, P-039-tagged, in
       packages/core/tests/test_qbi_jw2d.py and
       packages/mcp-server/tests/test_jw2d_qbi.py.
+  - id: P-040
+    incident: >-
+      Schedule A and Form 8959 were the agent's own arithmetic. In the first
+      end-to-end walkthrough (2026-11-12) every Schedule A figure (the
+      medical floor, the state and local tax limit, the totals) and Form
+      8959's withholding reconciliation came from the agent, since no calc
+      op computed them and tax.salt_cap was read by no op (finding P1-09).
+      The packs' relations could not catch a wrong limit either: Schedule A
+      2023/2024 held line 5e EQUAL to min(5d, 10000), which failed every
+      correct married-filing-separately return with line 5d over $5,000, the
+      2025 pack had no line 5e rule at all, and Form 8959's `10 == 4` failed
+      every wage-only return, whose Part II is blank (finding P1-11).
+    countermeasure: >-
+      calc op schedule_a_deductions (TY2023-2025): Schedule A line by line in
+      the sched_a pack's keys, the SALT limit from tax.salt_cap applied as the
+      instructions' worksheet (each step rounded to whole dollars, halved for
+      a separate return, the 2025 modified-AGI additions), the medical floor
+      from tax.schedule_a, the itemized total against the standard deduction.
+      It REFUSES, with no number, where it would have to guess: 2026 (the
+      renumbered face and the IRC 68 worksheet), mortgage interest not
+      confirmed within the limits and all for the home (Pub 936), gifts past
+      Pub 526's 20%-of-AGI shortcut except cash alone within 60%, gambling
+      losses without the winnings (a lottery, bingo, raffle or wagering loss
+      is a gambling loss: the line 16 instructions), a negative AGI with
+      medical expenses, a 1040-NR filer. calc op form_8959
+      (TY2023-2026): the whole form, Part V included, in the f8959 pack's keys
+      (the 2026 renumbering read from form_lines), each Schedule SE loss read
+      as zero before the spouses' amounts combine with their cents (Instructions
+      for Form 8959: "negative amounts shouldn't be considered"). estimate_refund
+      shares the SALT worksheet (schedule_a.salt_limit). The relations are
+      now an upper bound (`5e == min(5e, 5d, cap)`, plus the 2025 medical
+      floor) and `10 * 8 == 4 * 8` (2026 `15 * 13 == 4 * 13`). Tests,
+      P-040-tagged, in packages/core/tests/test_schedule_a_p109.py and
+      packages/core/tests/test_form_8959_p109.py.
