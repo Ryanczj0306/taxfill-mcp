@@ -320,7 +320,19 @@ class IncomeSnapshot(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     wages: int = Field(default=0, ge=0, description="W-2 box 1 wages (all W-2s).")
-    federal_withholding: int = Field(default=0, ge=0, description="Federal income tax withheld + estimated payments.")
+    federal_withholding: int = Field(
+        default=0, ge=0,
+        description="Federal income tax WITHHELD (IRC 31: W-2 box 2, 1099-R/1099/W-2G box 4, backup withholding; "
+                    "Form 1040 line 25). Estimated payments, an applied overpayment and an extension payment go in "
+                    "`estimated_payments`, never here.",
+    )
+    estimated_payments: int = Field(
+        default=0, ge=0,
+        description="Federal payments that are NOT withholding: Form 1040-ES payments and a prior-year overpayment "
+                    "applied (Form 1040 line 26), plus an amount paid with Form 4868 (Schedule 3). Not deemed paid "
+                    "ratably (IRC 6654(g)(1) covers withholding only). For MFS, a couple's JOINT 1040-ES payments "
+                    "are split between the two snapshots as the spouses agree (Pub 505).",
+    )
     interest: int = Field(
         default=0, ge=0,
         description=(
@@ -600,8 +612,9 @@ class IncomeSnapshot(BaseModel):
         default_factory=list,
         description="THIS person's Forms W-2 (boxes 1-7, 10, 12, 14b). wages, ss_wages, medicare_wages, "
                     "ss_withheld_by_employer, medicare_tax_withheld and dependent_care_benefits derive from them; "
-                    "federal_withholding defaults to the box 2 total and may only be larger (estimated payments, other "
-                    "withholding); qualified_overtime_premium defaults to the code TT total.",
+                    "federal_withholding defaults to the box 2 total and may only be larger (other withholding: "
+                    "1099/W-2G box 4, backup withholding; estimated payments go in estimated_payments); "
+                    "qualified_overtime_premium defaults to the code TT total.",
     )
     dependent_care_benefits: int = Field(
         default=0, ge=0,
@@ -705,7 +718,7 @@ class IncomeSnapshot(BaseModel):
             **{
                 f: getattr(self, f) + getattr(s, f)
                 for f in (
-                    "wages", "federal_withholding", "interest", "bank_deposit_interest",
+                    "wages", "federal_withholding", "estimated_payments", "interest", "bank_deposit_interest",
                     "bank_deposit_interest_nonresident_period", "dividends", "qualified_dividends",
                     "capital_gain_long", "capital_gain_short", "self_employment_net",
                     "social_security_benefits", "other_income",
@@ -990,6 +1003,7 @@ _LEDGER_SLOTS: dict[str, str] = {
     "early_distribution_additional_tax": _OPERAND,
     "ira_excess_contribution_excise": _OPERAND,
     "withholding": _OPERAND,
+    "estimated_payments": _OPERAND,
     "additional_medicare_withholding": _OPERAND,
     "excess_ss_credit": _OPERAND,
     "actc_refundable": _OPERAND,
@@ -3120,7 +3134,12 @@ def safe_harbor_inputs_from_estimate(estimate: "RefundEstimate") -> dict[str, in
     the primary figure's slots: ``projected_tax`` (total tax), ``expected_withholding`` (the withholding
     row — the Additional Medicare Tax withholding is its own input), ``excess_ss_credit``,
     ``additional_medicare_withheld`` and ``refundable_credits``. The filing status, year and prior-year
-    figures are the caller's."""
+    figures are the caller's.
+
+    F2: ``expected_withholding`` is the section 31 withholding row only. The ``estimated_payments`` row
+    (1040-ES, applied overpayment, extension payment) is NOT withholding: it is not deemed paid ratably
+    (6654(g)(1)), nor does it reduce the 6654(e)(1) $1,000 balance. Price those payments with calc
+    underpayment_penalty's dated ``payments``."""
     by: dict[str, int] = {}
     for line in estimate.composition:
         by[line.slot] = by.get(line.slot, 0) + line.amount
@@ -4780,8 +4799,17 @@ def _bottom_line(
 
     # ── Payments and refundable credits ─────────────────────────────────────
     # Negative, like every other "Less:" composition line (they reduce what you owe).
-    comp.append(_line("withholding", label="Less: federal tax withheld / payments", amount=-income.federal_withholding))
+    comp.append(_line("withholding", label="Less: federal income tax withheld", amount=-income.federal_withholding))
     payments = income.federal_withholding
+    # F2: Form 1040 line 26 (1040-ES payments, a prior-year overpayment applied) and a Form 4868 payment
+    # (Schedule 3) — payments, never IRC 31 withholding, so they get their own row (not deemed paid ratably).
+    if income.estimated_payments:
+        comp.append(_line(
+            "estimated_payments",
+            label="Less: estimated tax payments, prior-year overpayment applied, extension payment",
+            amount=-income.estimated_payments,
+        ))
+        payments += income.estimated_payments
 
     # JF3: Additional Medicare Tax withholding — box 6 less "your regular Medicare tax withholding on
     # Medicare wages" (1.45% of box 5); "If zero or less, enter -0-" (Form 8959, 2025). It goes with
@@ -6049,6 +6077,20 @@ def estimate_refund(
             "deferrals box 1 leaves out, so enter ss_wages (W-2 boxes 3 + 7)."
         )
 
+    # F2: a legacy caller may still fold 1040-ES payments into federal_withholding. The bottom line is the
+    # same, but the estimated-tax safe harbor would count them as ratable withholding — say so.
+    for who, snap in (("", income), ("the spouse's ", income.spouse)):
+        if snap is None or not snap.w2s or snap.estimated_payments:
+            continue
+        excess = snap.federal_withholding - _whole(w.box2 for w in snap.w2s) - sum(
+            rd.federal_withholding for rd in snap.retirement_distributions)
+        if excess > 0:
+            assumptions.append(
+                f"{who}federal_withholding exceeds the W-2 box 2 (+ 1099-R box 4) total by ${excess:,}. If that is "
+                "Form 1040-ES payments or a prior-year overpayment applied, pass it as estimated_payments: the "
+                "bottom line is the same, but the estimated-tax safe harbor counts withholding as paid ratably."
+            )
+
     # Married-status candidates: worst-case bound vs true two-return split.
     if (
         status_assumed
@@ -6056,7 +6098,7 @@ def estimate_refund(
         and income.spouse is None
     ):
         assumptions.append(
-            "The married-filing-separately figure puts ALL combined income and withholding on one MFS "
+            "The married-filing-separately figure puts ALL combined income, withholding and estimated payments on one MFS "
             "return — a worst-case bound, not a real two-return MFS outcome. Provide each spouse's own "
             "amounts for a true MFJ-vs-MFS comparison."
         )
@@ -6083,7 +6125,7 @@ def estimate_refund(
         # the marital-status fact is confirmed — disclosed loudly, never silently.
         assumptions.append(
             "IMPORTANT: a spouse income snapshot was provided but marital status is NOT confirmed as "
-            "married, so the spouse's amounts (wages, withholding, everything) were NOT included in "
+            "married, so the spouse's amounts (wages, withholding, estimated payments, everything) were NOT included in "
             "this estimate. Confirm your marital status to enable the MFJ/MFS spouse-split comparison."
         )
 
@@ -6898,7 +6940,11 @@ def estimate_refund(
         "directional — providing them changes the number."
     )
     if income.self_employment_net >= 400:
-        changes.append("Self-employment tax is included; quarterly estimated payments you already made would reduce what you owe.")
+        changes.append(
+            "Self-employment tax is included; quarterly estimated payments you already made (pass them as "
+            "estimated_payments) would reduce what you owe." if not income.estimated_payments else
+            "Self-employment tax is included."
+        )
     if status_assumed:
         changes.append(
             "Confirming your filing status narrows the range (the residency reading keeps a range of its own)."

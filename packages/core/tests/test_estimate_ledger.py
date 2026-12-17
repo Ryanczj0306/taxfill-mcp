@@ -76,12 +76,15 @@ def _random_snapshot(rng: random.Random, *, with_spouse: bool) -> IncomeSnapshot
         qualified_overtime_premium=rng.choice([0, 0, 4000]),
         car_loan_interest=rng.choice([0, 0, 2500]),
         senior_taxpayer=rng.choice([None, None, True]),
+        # F2: Form 1040 line 26 — its own operand row, never folded into withholding.
+        estimated_payments=rng.choice([0, 0, 3000]),
     )
     if with_spouse:
         fields["spouse"] = IncomeSnapshot(
             wages=rng.choice([0, 30000, 90000]),
             federal_withholding=rng.choice([0, 4000]),
             self_employment_net=rng.choice([0, 12000]),
+            estimated_payments=rng.choice([0, 1000]),
         )
     return IncomeSnapshot(**fields)
 
@@ -211,7 +214,7 @@ def test_the_runtime_invariants_actually_bite():
 
     # (1) an operand added without its effect (the classic: a new tax line whose
     #     author forgot the ledger) -> the sum no longer reaches the bottom.
-    good = [_line("withholding", label="Less: federal tax withheld / payments", amount=-5000)]
+    good = [_line("withholding", label="Less: federal income tax withheld", amount=-5000)]
     bad = [*good, CompositionLine(label="Plus: some new tax", amount=700, slot="niit", role="operand", effect=0)]
     with pytest.raises(RuntimeError, match="does not reconcile"):
         _reconcile(5000 - 700, bad)
@@ -230,3 +233,17 @@ def test_the_runtime_invariants_actually_bite():
 
     # And the healthy path stays healthy.
     _reconcile(5000, good)
+
+
+def test_f2_estimated_payments_are_their_own_operand_row():
+    profile = _profile("single", "unmarried", [])
+    with_est = estimate_refund(profile, 2025, IncomeSnapshot(wages=80_000, federal_withholding=6_000,
+                                                             estimated_payments=4_000))
+    rows = [ln for ln in with_est.composition if ln.slot == "estimated_payments"]
+    assert len(rows) == 1 and rows[0].role == "operand" and rows[0].amount == -4_000
+    assert sum(ln.effect for ln in with_est.composition) == with_est.point
+    withheld = next(ln for ln in with_est.composition if ln.slot == "withholding")
+    assert withheld.amount == -6_000 and withheld.label == "Less: federal income tax withheld"
+    without = estimate_refund(profile, 2025, IncomeSnapshot(wages=80_000, federal_withholding=6_000))
+    assert not any(ln.slot == "estimated_payments" for ln in without.composition)
+    assert with_est.point == without.point + 4_000

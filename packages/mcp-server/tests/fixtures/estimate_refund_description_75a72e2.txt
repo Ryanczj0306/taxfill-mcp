@@ -3,7 +3,8 @@ year and PROJECTION for a planning year (a provisional knowledge pack, today TY2
 
 `income` fields (whole dollars, W-2 boxes as printed; every field optional, defaults 0; unknown fields
 rejected):
-- income: wages (W-2 box 1), federal_withholding (withheld + estimated payments), interest,
+- income: wages (W-2 box 1), federal_withholding (income tax withheld: W-2 box 2, 1099 box 4),
+  estimated_payments (1040-ES, prior-year overpayment applied, extension payment), interest,
   bank_deposit_interest (the DEPOSIT subset of interest — US bank / savings institution /
   insurance-company deposit, not effectively connected; excluded for a nonresident under
   IRC 871(i)(2)(A), taxed under a §6013(g)/(h) election, joint or separate),

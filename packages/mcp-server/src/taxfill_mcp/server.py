@@ -1424,7 +1424,8 @@ _ESTIMATE_REFUND_GUIDE = (
     "\n"
     "`income` fields (whole dollars, W-2 boxes as printed; every field optional, defaults 0; unknown fields\n"
     "rejected):\n"
-    "- income: wages (W-2 box 1), federal_withholding (withheld + estimated payments), interest,\n"
+    "- income: wages (W-2 box 1), federal_withholding (income tax withheld: W-2 box 2, 1099 box 4),\n"
+    "  estimated_payments (1040-ES, prior-year overpayment applied, extension payment), interest,\n"
     "  bank_deposit_interest (the DEPOSIT subset of interest — US bank / savings institution /\n"
     "  insurance-company deposit, not effectively connected; excluded for a nonresident under\n"
     "  IRC 871(i)(2)(A), taxed under a §6013(g)/(h) election, joint or separate),\n"
@@ -1979,8 +1980,8 @@ def estimate_refund(profile: dict, year: int, income: dict) -> dict:
     dual-status year, or a married couple with a nonresident spouse.
 
     `income` (whole dollars, W-2 boxes as printed; every field optional, defaults 0; unknown fields rejected):
-    wages (W-2 box 1), federal_withholding (withheld + estimated payments), interest, bank_deposit_interest (the
-    deposit SUBSET of interest) and its bank_deposit_interest_nonresident_period part, dividends (1099-DIV 1a),
+    wages (W-2 box 1), federal_withholding (income tax withheld only), estimated_payments (1040-ES, applied
+    overpayment, Form 4868 payment), interest, bank_deposit_interest (the deposit SUBSET of interest) and its bank_deposit_interest_nonresident_period part, dividends (1099-DIV 1a),
     qualified_dividends (the 1b SUBSET), capital_gain_long and capital_gain_short (signed), self_employment_net,
     retirement_income_taxable (the TAXABLE amount, not simply 1099-R box 2a) OR retirement_distributions (each
     1099-R as read, priced per box 7 code; never both; a traditional-IRA 1099-R with box 2b checked needs that
