@@ -814,7 +814,7 @@ def test_jt0c_the_2026_topics_carry_their_law_verbatim():
     assert "shall not exceed $5,000" in text and "Is born after December 31, 2024, and before January 1, 2029" in text
     text, urls = blob("tax table")
     assert "First, they find the $25,300–25,350 taxable income line." in text
-    assert "https://www.irs.gov/pub/irs-dft/p1040--dft.pdf" in urls
+    assert "https://www.irs.gov/pub/irs-prior/p1040--2026.pdf" in urls
 
 
 def test_jt0c_the_2026_topics_do_not_steal_their_neighbours_queries():

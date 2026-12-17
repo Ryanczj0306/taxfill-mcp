@@ -15,18 +15,18 @@ so this page is always current.
 
 | Form | 2022 | 2023 | 2024 | 2025 | 2026 † |
 |---|---|---|---|---|---|
-| Form 1040 | — | ✓ | ✓ | ✓ | draft |
-| Schedule 1 (Form 1040) | ✓ | ✓ | ✓ | ✓ | draft |
-| Schedule 1-A (Form 1040) | — | — | — | ✓ | draft |
-| Schedule 2 (Form 1040) | — | ✓ | ✓ | ✓ | draft |
-| Schedule 3 (Form 1040) | — | ✓ | ✓ | ✓ | draft |
+| Form 1040 | — | ✓ | ✓ | ✓ | rehearsal |
+| Schedule 1 (Form 1040) | ✓ | ✓ | ✓ | ✓ | rehearsal |
+| Schedule 1-A (Form 1040) | — | — | — | ✓ | rehearsal |
+| Schedule 2 (Form 1040) | — | ✓ | ✓ | ✓ | rehearsal |
+| Schedule 3 (Form 1040) | — | ✓ | ✓ | ✓ | rehearsal |
 | Schedule 3-A (Form 1040) | — | — | — | — | draft |
 | Schedule 8812 (Form 1040) | — | ✓ | ✓ | ✓ | rehearsal |
 | Schedule A (Form 1040) | — | ✓ | ✓ | ✓ | draft |
-| Schedule B (Form 1040) | — | ✓ | ✓ | ✓ | draft |
+| Schedule B (Form 1040) | — | ✓ | ✓ | ✓ | rehearsal |
 | Schedule C (Form 1040) | ✓ | ✓ | ✓ | ✓ | rehearsal |
-| Schedule D (Form 1040) | — | ✓ | ✓ | ✓ | draft |
-| Schedule E (Form 1040) | — | ✓ | ✓ | ✓ | draft |
+| Schedule D (Form 1040) | — | ✓ | ✓ | ✓ | rehearsal |
+| Schedule E (Form 1040) | — | ✓ | ✓ | ✓ | rehearsal |
 | Schedule SE (Form 1040) | — | ✓ | ✓ | ✓ | rehearsal |
 
 The 2022 schedule packs serve Form 1040-NR, which attaches them; there is no Form 1040 pack for 2022.
@@ -35,10 +35,10 @@ The 2022 schedule packs serve Form 1040-NR, which attaches them; there is no For
 
 | Form | 2019 | 2020 | 2021 | 2022 | 2023 | 2024 | 2025 | 2026 † |
 |---|---|---|---|---|---|---|---|---|
-| Form 1040-NR | — | — | — | ✓ | ✓ | ✓ | ✓ | draft |
+| Form 1040-NR | — | — | — | ✓ | ✓ | ✓ | ✓ | rehearsal |
 | Schedule A (Form 1040-NR) | — | — | — | — | ✓ | ✓ | ✓ | draft |
-| Schedule NEC (Form 1040-NR) | — | — | — | — | ✓ | ✓ | ✓ | — |
-| Schedule OI (Form 1040-NR) | — | — | — | ✓ | ✓ | ✓ | ✓ | — |
+| Schedule NEC (Form 1040-NR) | — | — | — | — | ✓ | ✓ | ✓ | rehearsal |
+| Schedule OI (Form 1040-NR) | — | — | — | ✓ | ✓ | ✓ | ✓ | rehearsal |
 | Form 8843 | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | rehearsal |
 
 ### Estimated tax, extensions and amended returns
@@ -54,22 +54,22 @@ The 2022 schedule packs serve Form 1040-NR, which attaches them; there is no For
 | Form | 2023 | 2024 | 2025 | 2026 † |
 |---|---|---|---|---|
 | Form 843 | ✓ | ✓ | ✓ | rehearsal |
-| Form 1116 | ✓ | ✓ | ✓ | draft |
+| Form 1116 | ✓ | ✓ | ✓ | rehearsal |
 | Form 2210 | — | — | ✓ | draft |
-| Form 2441 | ✓ | ✓ | ✓ | draft |
+| Form 2441 | ✓ | ✓ | ✓ | rehearsal |
 | Form 2555 | ✓ | ✓ | ✓ | rehearsal |
-| Form 5329 | ✓ | ✓ | ✓ | draft |
+| Form 5329 | ✓ | ✓ | ✓ | rehearsal |
 | Form 8316 | ✓ | ✓ | ✓ | rehearsal |
 | Form 8606 | ✓ | ✓ | ✓ | rehearsal |
 | Form 8833 | ✓ | ✓ | ✓ | rehearsal |
-| Form 8863 | ✓ | ✓ | ✓ | draft |
-| Form 8889 | ✓ | ✓ | ✓ | draft |
-| Form 8938 | ✓ | ✓ | ✓ | draft |
+| Form 8863 | ✓ | ✓ | ✓ | rehearsal |
+| Form 8889 | ✓ | ✓ | ✓ | rehearsal |
+| Form 8938 | ✓ | ✓ | ✓ | rehearsal |
 | Form 8949 | ✓ | ✓ | ✓ | draft |
-| Form 8959 | ✓ | ✓ | ✓ | draft |
-| Form 8960 | ✓ | ✓ | ✓ | draft |
-| Form 8962 | ✓ | ✓ | ✓ | draft |
-| Form 8995 | — | — | ✓ | — |
+| Form 8959 | ✓ | ✓ | ✓ | rehearsal |
+| Form 8960 | ✓ | ✓ | ✓ | rehearsal |
+| Form 8962 | ✓ | ✓ | ✓ | rehearsal |
+| Form 8995 | — | — | ✓ | draft |
 | Form W-7 | ✓ | ✓ | ✓ | rehearsal |
 
 ### Reporting worksheets (filed outside the return)
@@ -78,7 +78,7 @@ The 2022 schedule packs serve Form 1040-NR, which attaches them; there is no For
 |---|---|---|---|---|
 | FinCEN Form 114 | worksheet | worksheet | worksheet | worksheet |
 
-**152 federal form packs** plus 4 reporting worksheets.
+**155 federal form packs** plus 4 reporting worksheets.
 
 ✓ = fills the final IRS form · draft = mapped from the IRS early-release draft; fills in rehearsal mode only, until the final form posts · rehearsal = a final revision used in a planning year; rehearsal mode only · worksheet = values to key into another filing system · † = planning year (2026): for projections and dress rehearsals — its return is filed after the year ends.
 

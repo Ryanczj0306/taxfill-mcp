@@ -1,3 +1,4 @@
+# RE-PINNED TO THE IRS FINAL 2026-12-17, verdict identical (scripts/repin_final.py; formpacks/federal/repins.yaml).
 # Form 1116 (2026) — Foreign Tax Credit (Individual, Estate, or Trust) — DRAFTS-FIRST (Phase J JT5e,
 # read 2026-09-28).
 #
@@ -32,10 +33,9 @@
 form: "1116"
 jurisdiction: federal
 tax_year: 2026
-source_url: https://www.irs.gov/pub/irs-dft/f1116--dft.pdf
-pdf_sha256: "9899d7fbd5401ca26d5677cbc87e221c983c86f8f43130347e8f2329cc6c9779"
-source_status: draft
-draft_created: "7/1/26"
+source_url: https://www.irs.gov/pub/irs-prior/f1116--2026.pdf
+pdf_sha256: "de2091db7845ee7e6ac4a0a2ee0b493787651205d90817378d2cc034e1697691"
+source_status: final
 acroform_root: "topmostSubform[0]"
 fields:
   - { line: "name", field: "Page1[0].f1_01[0]", type: text }

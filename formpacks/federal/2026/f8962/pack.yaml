@@ -1,3 +1,4 @@
+# RE-PINNED TO THE IRS FINAL 2026-12-17, verdict identical (scripts/repin_final.py; formpacks/federal/repins.yaml).
 # Form 8962 (2026) — Premium Tax Credit (PTC) — DRAFTS-FIRST (Phase J JT5e, read 2026-09-28).
 #
 # Mapped from the IRS early-release DRAFT (irs.gov/pub/irs-dft/f8962--dft.pdf, footer "Form 8962 (2026)
@@ -26,10 +27,9 @@
 form: "8962"
 jurisdiction: federal
 tax_year: 2026
-source_url: https://www.irs.gov/pub/irs-dft/f8962--dft.pdf
-pdf_sha256: "5b692171ee43a4596eabfcaad83bea920e6356c492656a1648f2aaf018cd1d35"
-source_status: draft
-draft_created: "4/21/26"
+source_url: https://www.irs.gov/pub/irs-prior/f8962--2026.pdf
+pdf_sha256: "19388aeb13202fbffcc118935845fdf8d5499d17e832a4476997e65a3a8cca53"
+source_status: final
 acroform_root: "topmostSubform[0]"
 fields:
   - { line: "name", field: "Page1[0].f1_1[0]", type: text }

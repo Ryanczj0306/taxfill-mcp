@@ -133,7 +133,7 @@ An abbreviated, synthetic walkthrough (a hypothetical filer with demo numbers: a
 >
 > **Agent:** *(calls `calc`: the 2025 tax on $152,350 of taxable income is $29,411; then `fill_form` for Form 1040 and `verify_form`)* Filled and verified — all math checks pass. *(calls `render_form`)* Here are your pages — please look them over. *(shows images)*
 >
-> **Agent:** *(calls `filing_summary`)* **Bottom line — Federal 2025: refund $1,076 (direct deposit)**, because your employer withheld more than you owe. The refund-claim deadline is around 2029-04-15. Approve and I'll prepare the mailing checklist?
+> **Agent:** *(calls `filing_summary`)* **Bottom line — Federal 2025: refund $1,076 (direct deposit)**, because your employer withheld more than you owe. The refund-claim deadline is around 2029-04-17. Approve and I'll prepare the mailing checklist?
 >
 > **You:** Approved.
 >
@@ -186,6 +186,7 @@ demo GIF are still to come. A state return fills for all 42 income-tax jurisdict
 TY2024 — check your state in [COVERAGE.md](COVERAGE.md). For TY2024 and TY2025, separate nonresident / part-year
 returns are mapped only for California (Form 540NR) and New York (IT-203) (TY2023 adds Alabama, Arkansas, Arizona
 and Delaware); where one return serves every filer (PA-40, for example), the residency boxes are mapped but most
-nonresident apportionment schedules are not yet. State amended returns get a checklist pointer, not a filled form. Most TY2026 forms are mapped from the IRS early-release drafts and
-fill in rehearsal mode only until the IRS posts the finals (the 2026 Form 1040-ES vouchers are final). Maintainers
+nonresident apportionment schedules are not yet. State amended returns get a checklist pointer, not a filled form. TY2026 remains in rehearsal mode for returns even where a final IRS PDF is available.
+As of December 17, 2026, eight packs still use drafts, including Form 8949. Only the 1040-ES vouchers
+are enabled outside rehearsal. Check [form coverage](COVERAGE.md) before use. Maintainers
 track the remaining work in [dev/ROADMAP.md](dev/ROADMAP.md).

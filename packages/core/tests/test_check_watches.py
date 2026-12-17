@@ -41,7 +41,8 @@ TODAY = dt.date(2026, 10, 24)
 
 # The TY2026 packs that never were drafts, form key -> IRS file stem. A re-pinned draft joins the non-draft set
 # through its ledger row (formpacks/federal/repins.yaml), never by an edit here.
-NEVER_DRAFTS_2026 = {"f1040es": "f1040es", "f8316": "f8316", "f843": "f843", "f8833": "f8833", "fw7": "fw7"}
+NEVER_DRAFTS_2026 = {"f1040es": "f1040es", "f8316": "f8316", "f843": "f843", "f8833": "f8833", "fw7": "fw7",
+                     "sched_oi": "f1040nro", "sched_nec": "f1040nrn"}
 
 
 def _nondraft_stems_2026() -> list[str]:

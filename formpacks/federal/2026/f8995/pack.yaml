@@ -1,0 +1,106 @@
+# Form 8995 (2026) — Qualified Business Income Deduction Simplified Computation — DRAFTS-FIRST.
+# Checked against the pinned IRS blank on 2026-12-17. TY2026 remains rehearsal-only.
+# Draft only. 36 widgets. New minimum deduction and carryforward lines. No TY2026 QBI calculation.
+#
+# NOT declared (ported from the TY2025 pack's list; the line numbers are the 2026 face's):
+# - "2 == 1.i.c + ... + 1.v.c". Line 2 combines lines 1i through 1v, column (c), but the instructions add businesses
+#   beyond the five rows on an attached statement (Instructions for Form 8995 (2025), Line 2), so the sum would fail
+#   a correct return with a sixth business.
+# - line 11 against Form 1040: line 11a minus lines 12e and 13b is a three-operand difference; a cross_form rule is
+#   one line equal to one line.
+# - line 12 against Form 1040 line 3a: line 12 adds the net capital gain, so 12 equals 3a only when there is none.
+# - the threshold by filing status. "11 == min(11, 403500)" (below) refuses a line 11 above the largest printed
+#   figure, but the face has no filing-status box: a return that is not married filing jointly with line 11 from
+#   201,751 to 403,500 passes every relation.
+# - line 16, the new minimum deduction for active qualified business income: whether a business counts as active
+#   is a fact the face does not carry, so line 16 is checked only through "17 == max(15, 16)". No calc op computes
+#   TY2026 Form 8995 yet (qbi_deduction covers TY2025).
+
+form: "8995"
+jurisdiction: federal
+tax_year: 2026
+source_url: https://www.irs.gov/pub/irs-dft/f8995--dft.pdf
+pdf_sha256: "d698390e2990de21b8df9ccb485f9309b817707d4871581118337bf7c1b14fd8"
+source_status: draft
+draft_created: "5/1/26"
+acroform_root: "topmostSubform[0]"
+
+fields:
+  # ---- header ---------------------------------------------------------------
+  - { line: "name", field: "Page1[0].f1_1[0]", type: text }   # "Name(s) shown on return"
+  - { line: "identifying_number", field: "Page1[0].f1_2[0]", type: text, maxlen: 11, format: ssn_digits_only }   # "Your taxpayer identification number"
+
+  # ---- line 1 table: "(a) Trade, business, or aggregation name", "(b) Taxpayer identification number",
+  #      "(c) Qualified business income or (loss)", rows i-v ------------------------------------------
+  - { line: "1.i.a", field: "Page1[0].Table[0].Row1i[0].f1_3[0]", type: text }
+  - { line: "1.i.b", field: "Page1[0].Table[0].Row1i[0].f1_4[0]", type: text, maxlen: 11, format: ssn_digits_only }
+  - { line: "1.i.c", field: "Page1[0].Table[0].Row1i[0].f1_5[0]", type: money }
+  - { line: "1.ii.a", field: "Page1[0].Table[0].Row1ii[0].f1_6[0]", type: text }
+  - { line: "1.ii.b", field: "Page1[0].Table[0].Row1ii[0].f1_7[0]", type: text, maxlen: 11, format: ssn_digits_only }
+  - { line: "1.ii.c", field: "Page1[0].Table[0].Row1ii[0].f1_8[0]", type: money }
+  - { line: "1.iii.a", field: "Page1[0].Table[0].Row1iii[0].f1_9[0]", type: text }
+  - { line: "1.iii.b", field: "Page1[0].Table[0].Row1iii[0].f1_10[0]", type: text, maxlen: 11, format: ssn_digits_only }
+  - { line: "1.iii.c", field: "Page1[0].Table[0].Row1iii[0].f1_11[0]", type: money }
+  - { line: "1.iv.a", field: "Page1[0].Table[0].Row1iv[0].f1_12[0]", type: text }
+  - { line: "1.iv.b", field: "Page1[0].Table[0].Row1iv[0].f1_13[0]", type: text, maxlen: 11, format: ssn_digits_only }
+  - { line: "1.iv.c", field: "Page1[0].Table[0].Row1iv[0].f1_14[0]", type: money }
+  - { line: "1.v.a", field: "Page1[0].Table[0].Row1v[0].f1_15[0]", type: text }
+  - { line: "1.v.b", field: "Page1[0].Table[0].Row1v[0].f1_16[0]", type: text, maxlen: 11, format: ssn_digits_only }
+  - { line: "1.v.c", field: "Page1[0].Table[0].Row1v[0].f1_17[0]", type: money }
+
+  # ---- lines 2-20 -------------------------------------------------------------
+  - { line: "2", field: "Page1[0].f1_18[0]", type: money }   # Total qualified business income or (loss). Combine lines 1i through 1v, column (c)
+  - { line: "3", field: "Page1[0].f1_19[0]", type: money }    # Qualified business net (loss) carryforward from the prior year — box inside "( )"
+  - { line: "4", field: "Page1[0].f1_20[0]", type: money }    # Total qualified business income. Combine lines 2 and 3. If zero or less, enter -0-
+  - { line: "5", field: "Page1[0].f1_21[0]", type: money }    # Qualified business income component. Multiply line 4 by 20% (0.20)
+  - { line: "6", field: "Page1[0].f1_22[0]", type: money }   # Qualified REIT dividends and publicly traded partnership (PTP) income or (loss)
+  - { line: "7", field: "Page1[0].f1_23[0]", type: money }    # Qualified REIT dividends and qualified PTP (loss) carryforward from the prior year — box inside "( )"
+  - { line: "8", field: "Page1[0].f1_24[0]", type: money }    # Total qualified REIT dividends and PTP income. Combine lines 6 and 7. If zero or less, enter -0-
+  - { line: "9", field: "Page1[0].f1_25[0]", type: money }    # REIT and PTP component. Multiply line 8 by 20% (0.20)
+  - { line: "10", field: "Page1[0].f1_26[0]", type: money }   # Qualified business income deduction before the income limitation. Add lines 5 and 9
+  - { line: "11", field: "Page1[0].f1_27[0]", type: money }   # Taxable income before qualified business income deduction
+  - { line: "12", field: "Page1[0].f1_28[0]", type: money }   # Enter your net capital gain, if any, increased by any qualified dividends
+  - { line: "13", field: "Page1[0].f1_29[0]", type: money }   # Subtract line 12 from line 11. If zero or less, enter -0-
+  - { line: "14", field: "Page1[0].f1_30[0]", type: money }   # Income limitation. Multiply line 13 by 20% (0.20)
+  - { line: "15", field: "Page1[0].f1_31[0]", type: money }   # Qualified business income deduction before the minimum deduction for active qualified business income. Enter the smaller of line 10 or line 14
+  - { line: "16", field: "Page1[0].f1_32[0]", type: money }   # NEW: Minimum deduction for active qualified business income (see instructions)
+  - { line: "17", field: "Page1[0].f1_33[0]", type: money }   # NEW: Qualified business income deduction. Enter the greater of line 15 or line 16
+  - { line: "18", field: "Page1[0].f1_34[0]", type: money }   # Total qualified business (loss) carryforward — box inside "( )" (2025 line 16)
+  - { line: "19", field: "Page1[0].f1_35[0]", type: money }   # Total qualified REIT dividends and PTP (loss) carryforward — box inside "( )" (2025 line 17)
+  - { line: "20", field: "Page1[0].Checkbox8pt[0]", type: checkbox, on_state: "/1" }   # NEW: ESBT box; on_state read off the draft's /AP
+
+relations:
+  - "4 == max(0, 2 - max(3, -3))"     # "4 Total qualified business income. Combine lines 2 and 3. If zero or less, enter -0-"
+  - "5 == 4 * 0.20"                   # "5 Qualified business income component. Multiply line 4 by 20% (0.20)"
+  - "8 == max(0, 6 - max(7, -7))"     # "8 Total qualified REIT dividends and PTP income. Combine lines 6 and 7. If zero or less, enter -0-"
+  - "9 == 8 * 0.20"                   # "9 REIT and PTP component. Multiply line 8 by 20% (0.20)"
+  - "10 == 5 + 9"                     # "10 Qualified business income deduction before the income limitation. Add lines 5 and 9"
+  - "13 == max(0, 11 - 12)"           # "13 Subtract line 12 from line 11. If zero or less, enter -0-"
+  - "14 == 13 * 0.20"                 # "14 Income limitation. Multiply line 13 by 20% (0.20)"
+  # "15 Qualified business income deduction before the minimum deduction for active qualified business income.
+  # Enter the smaller of line 10 or line 14"
+  - "15 == min(10, 14)"
+  - "17 == max(15, 16)"               # "17 Qualified business income deduction. Enter the greater of line 15 or line 16"
+  # "18 Total qualified business (loss) carryforward. Combine lines 2 and 3. If greater than zero, enter -0-": the
+  # box is printed inside "( )", so its absolute value is the loss left after line 2 absorbs the line 3 carryforward.
+  - "max(18, -18) == max(0, max(3, -3) - 2)"
+  # "19 Total qualified REIT dividends and PTP (loss) carryforward. Combine lines 6 and 7. If greater than zero,
+  # enter -0-"
+  - "max(19, -19) == max(0, max(7, -7) - 6)"
+  # Who may file this form: the note above line 1, "Use this form if your taxable income, before your qualified
+  # business income deduction, is at or below $201,750 ($201,775 if married filing separately; $403,500 if married
+  # filing jointly)", and line 11 is "11 Taxable income before qualified business income deduction". 403,500 is
+  # the largest printed figure, so a line 11 above it is never a correct Form 8995. The filing-status residual is
+  # under NOT declared at the top of this file.
+  - "11 == min(11, 403500)"
+
+cross_form:
+  - "17 == f1040.13b"                 # 2026 Form 1040: "13b Qualified business income deduction from Form 8995 or Form 8995-A"
+  - "17 == f1040nr.13b"               # 2026 Form 1040-NR: the same caption on 13b
+
+identity_fields: [name, identifying_number]
+
+# Attachment-only form: no signature block of its own; mailed inside the parent return's envelope
+# (formpacks/CONVENTIONS.md, "Signature and mailing").
+signature: null
+mailing: null

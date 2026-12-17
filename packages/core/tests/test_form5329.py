@@ -147,7 +147,7 @@ def test_jr4b_the_2023_part_ix_is_the_pre_2024_layout():
     assert (lines["preparer.firm_address"], lines["preparer.firm_ein"]) == ("Page2[0].f2_34[0]", "Page2[0].f2_35[0]")
 
 
-def test_jr4b_the_2026_draft_moves_page_1_by_two_and_adds_the_trump_account_parts():
+def test_jr4b_the_2026_final_moves_page_1_by_two_and_adds_the_trump_account_parts():
     pack = _pack(2026)
     lines = {f.line: f.field for f in pack.fields}
     assert (draft_created(pack), page_on_draft(pack, pack.signature.page)) == ("7/31/26", 4)
@@ -156,9 +156,10 @@ def test_jr4b_the_2026_draft_moves_page_1_by_two_and_adds_the_trump_account_part
     assert (lines["1"], lines["2.exception_number"], lines["25"]) == (
         "Page1[0].f1_11[0]", "Page1[0].f1_12[0]", "Page1[0].f1_36[0]")
     assert [lines[str(n)] for n in range(56, 64)] == [f"Page3[0].f3_{n}[0]" for n in range(8, 16)]
-    # Part X's 6% has no "smaller of ... or the value" clause, and Part XI is 100%: both declared.
-    assert {"58 == 56 + 57", "60 == max(0, 58 - 59)", "61 == 60 * 0.06", "63 == 62"} <= set(pack.relations)
-    assert lines["preparer.firm_ein"] == "Page3[0].f3_19[0]" and lines["preparer.firm_address"] == "Page3[0].f3_20[0]"
+    # The final caps the line 61 basis at account value, an input not on this form.
+    assert "61 == 60 * 0.06" not in pack.relations
+    assert {"58 == 56 + 57", "60 == max(0, 58 - 59)", "63 == 62"} <= set(pack.relations)
+    assert lines["preparer.firm_ein"] == "Page3[0].f3_20[0]" and lines["preparer.firm_address"] == "Page3[0].f3_19[0]"
 
 
 @pytest.mark.parametrize("year", [2023, 2024, 2026])

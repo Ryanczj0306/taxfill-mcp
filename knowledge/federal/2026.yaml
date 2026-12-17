@@ -57,8 +57,8 @@
 #      filing_thresholds (the 2026 Pub 501 / Form 1040 instructions — JT6). The no-payment
 #      and Form 1040-NR addresses in mailing_addresses are None for the same reason.
 #   2. tax_table.row_bands still rests on a carried-forward STRUCTURE
-#      (provisional.still_assumed). The draft Pub 1040 (2026) now prints the 2026 Tax
-#      Table, so its rows are a projection-grade check; the final booklet decides.
+#      (provisional.still_assumed). Final Pub 1040 (2026) table entries matched the
+#      checked draft on 2026-12-17. The year remains provisional.
 #   3. Every form line a 2026 return uses is read off the FINAL 2026 face (form_lines
 #      below). The drafts renumber: the draft Form 1040 puts Schedule 1-A line 44 on
 #      13a and QBI on 13b, and adds 12f, 24a-24c and 32a-32c.
@@ -108,26 +108,21 @@ provisional:
         interest "up to $10,000" under $100,000 ($200,000 MFJ); seniors "$6,000" under $75,000
         ($150,000 MFJ). The worksheet prints no phase-out slopes or rounding.
     # JT1a: tax.ptc (pass 1 = Rev. Proc. 2025-25 + the 2025 HHS guidelines + Rev. Proc. 2025-32 §2.04).
-    - date: "2026-09-27"
-      source: "Draft Form 8962 (2026), Created 4/21/26 — lines 5-6 and 28-29"
-      url: "https://www.irs.gov/pub/irs-dft/f8962--dft.pdf"
-      source_status: draft
-      draft_created: "4/21/26"
+    - date: "2026-12-17"
+      source: "Form 8962 (2026), Created 4/21/26 — lines 5-6 and 28-29"
+      url: "https://www.irs.gov/pub/irs-prior/f8962--2026.pdf"
       verified_blocks: [ptc.no_400_pct_cliff, ptc.repayment_limitation]
       result: >-
         line 6 "Did you enter 401% on line 5?" with "Yes. You are not eligible to take the PTC" — the
         bounded top band; lines 28 and 29 "Reserved for future use" — no repayment limitation. The
         applicable percentages and the FPL table are not printed on the form.
-    - date: "2026-09-27"
-      source: "Draft Schedule 1-A (Form 1040) 2026, Created 6/16/26 — Parts I-VI"
-      url: "https://www.irs.gov/pub/irs-dft/f1040s1a--dft.pdf"
-      source_status: draft
-      draft_created: "6/16/26"
+    - date: "2026-12-17"
+      source: "Schedule 1-A (Form 1040) 2026, Created 6/16/26 — Parts I-VI"
+      url: "https://www.irs.gov/pub/irs-prior/f1040s1a--2026.pdf"
       verified_blocks: [obbba_schedule_1a]
-    - date: "2026-09-27"
-      source: "Pub 1040 (2026), Tax and Earned Income Credit Tables, DRAFT dated Aug 28, 2026 — the 2026 Tax Table, all 8,248 cells"
-      url: "https://www.irs.gov/pub/irs-dft/p1040--dft.pdf"
-      source_status: draft
+    - date: "2026-12-17"
+      source: "Pub 1040 (2026), Tax and Earned Income Credit Tables — the 2026 Tax Table, all 8,248 cells"
+      url: "https://www.irs.gov/pub/irs-prior/p1040--2026.pdf"
       verified_blocks: [tax_table.row_bands]
     - date: "2026-09-27"
       source: "Pub 915 (2026), DRAFT dated Aug 17, 2026 — the base amounts and Worksheet 1"
@@ -246,14 +241,10 @@ tax:
   tax_table:
     citation:
       source: >-
-        PROVISIONAL (authored 2026-08-04): the IRS has not released the final 2026
-        Tax Table (Publication 1040). Underlying tax authority is Rev. Proc.
-        2025-32, Section 4.01; the row-band structure is carried forward from the
-        published 2019-2025 tables. The DRAFT Pub 1040 (2026) (Aug 28, 2026)
-        agrees on all 8,248 cells of its 2026 Tax Table (Phase J JT2a,
-        2026-09-27). MUST be re-verified against the final before any 2026
-        return is filed.
-      url: "https://www.irs.gov/pub/irs-drop/rp-25-32.pdf"
+        IRS Publication 1040 (2026), final Tax Table. The numeric table entries
+        match the draft checked against all 8,248 calculated cells. Rechecked
+        2026-12-17. Underlying rates from Rev. Proc. 2025-32, section 4.01.
+      url: "https://www.irs.gov/pub/irs-prior/p1040--2026.pdf"
     applies_below: 100000
     rounding: half_up
     row_bands:
@@ -1224,8 +1215,8 @@ credits:
     eic_table:
       band_width: 50
       phaseout_from: rounded_maximum
-      verified: "11176 cells, the DRAFT Pub 1040 (2026), Tax and Earned Income Credit Tables (Aug 28, 2026), 2026-09-27"
-      source_url: "https://www.irs.gov/pub/irs-dft/p1040--dft.pdf"
+      verified: "11176 cells, final Publication 1040 (2026), numeric entries compared to the verified draft on 2026-12-17"
+      source_url: "https://www.irs.gov/pub/irs-prior/p1040--2026.pdf"
 
 # ─────────────────────────────────────────────────────────────────────────────
 # payroll_withholding (Phase J JP1b) — Publication 15-T (2026), Federal Income Tax
@@ -1905,27 +1896,27 @@ foreign_account_reporting:
 form_lines:
   sched1.other_income:
     line: "8z"
-    line_source: "draft Created 4/24/26"
-    url: "https://www.irs.gov/pub/irs-dft/f1040s1--dft.pdf"
-    read: "2026-09-24"
+    line_source: final
+    url: "https://www.irs.gov/pub/irs-prior/f1040s1--2026.pdf"
+    read: "2026-12-17"
     printed: "8z Other income. List type and amount: … 9 Total other income. Add lines 8a through 8z"
     note: >-
       The catch-all "z" item under "8 Other income:"; the lettered lines above it
       name specific kinds of other income, and line 9 totals 8a through 8z.
   f1040nr.treaty_exempt:
     line: "1k"
-    line_source: "draft Created 8/19/26"
-    url: "https://www.irs.gov/pub/irs-dft/f1040nr--dft.pdf"
-    read: "2026-09-24"
+    line_source: final
+    url: "https://www.irs.gov/pub/irs-prior/f1040nr--2026.pdf"
+    read: "2026-12-17"
     printed: "1k Total income exempt by a treaty from Schedule OI (Form 1040-NR), item L, line 1(e)"
     note: >-
       Reported, not added: "z Add lines 1a through 1h" (line 1z), and line 9 adds
       1z.
   f8959.withholding_part:
     line: "V"
-    line_source: "draft Created 5/27/26"
-    url: "https://www.irs.gov/pub/irs-dft/f8959--dft.pdf"
-    read: "2026-09-24"
+    line_source: final
+    url: "https://www.irs.gov/pub/irs-prior/f8959--2026.pdf"
+    read: "2026-12-17"
     printed: "Part V Withholding Reconciliation"
     note: >-
       Part V line 24: "Total Additional Medicare Tax withholding. Add lines 22 and
@@ -1936,9 +1927,9 @@ form_lines:
       V is unchanged.
   f1040.additional_medicare_withholding:
     line: "25c"
-    line_source: "draft Created 8/19/26"
-    url: "https://www.irs.gov/pub/irs-dft/f1040--dft.pdf"
-    read: "2026-09-24"
+    line_source: final
+    url: "https://www.irs.gov/pub/irs-prior/f1040--2026.pdf"
+    read: "2026-12-17"
     printed: "25 Federal income tax withheld from: … c Other forms (see instructions) 25c"
     note: >-
       Form 8959 (2026 draft) Part V line 24 sends its total "with federal income
@@ -1955,9 +1946,9 @@ form_lines:
       wage base for self-employment earnings.
   f1040.agi:
     line: "11a"
-    line_source: "draft Created 8/19/26"
-    url: "https://www.irs.gov/pub/irs-dft/f1040--dft.pdf"
-    read: "2026-09-27"
+    line_source: final
+    url: "https://www.irs.gov/pub/irs-prior/f1040--2026.pdf"
+    read: "2026-12-17"
     printed: "11a Subtract line 10 from line 9. This is your adjusted gross income 11a"
     note: >-
       The prior-year AGI the IRC 6654(d)(1)(C) 110% test reads (estimated_tax_safe_harbor, JF4).
@@ -1968,228 +1959,228 @@ form_lines:
       22 and 23. This is your total tax" and "24c Add lines 24a and 24b" (24b the Form 1062 amount), and
       which one the IRC 6654(d)(1)(B)(ii) prior-year prong reads is not yet shown anywhere. Nothing reads it
       before tax year 2027.
-    line_source: "draft Created 8/19/26"
-    url: "https://www.irs.gov/pub/irs-dft/f1040--dft.pdf"
-    read: "2026-09-27"
+    line_source: final
+    url: "https://www.irs.gov/pub/irs-prior/f1040--2026.pdf"
+    read: "2026-12-17"
     printed: "Add lines 22 and 23. This is your total tax 24a 24b Enter amount from Form 1062, line 15 24b 24c Add lines 24a and 24b"
   f1040.ira_distributions:
     line: "4a"
-    line_source: "draft Created 8/19/26"
-    url: "https://www.irs.gov/pub/irs-dft/f1040--dft.pdf"
-    read: "2026-09-27"
+    line_source: final
+    url: "https://www.irs.gov/pub/irs-prior/f1040--2026.pdf"
+    read: "2026-12-17"
     printed: "4a IRA distributions"
     note: >-
       The gross IRA distribution line a recharacterization's statement names (statements.py, JR2a).
   f1040.ira_taxable:
     line: "4b"
-    line_source: "draft Created 8/19/26"
-    url: "https://www.irs.gov/pub/irs-dft/f1040--dft.pdf"
-    read: "2026-09-27"
+    line_source: final
+    url: "https://www.irs.gov/pub/irs-prior/f1040--2026.pdf"
+    read: "2026-12-17"
     printed: "4a IRA distributions … 4b Taxable amount"
     note: >-
       The taxable IRA distribution line; the 2025 line 4c instructions' multi-exception statement names it.
   # JF6b (read 2026-09-27): every line calc.py names, read off this year's face (the 2026 drafts; re-read at the finals).
   f1040.wages:
     line: 1a
-    line_source: draft Created 8/19/26
-    url: https://www.irs.gov/pub/irs-dft/f1040--dft.pdf
-    read: '2026-09-27'
+    line_source: final
+    url: https://www.irs.gov/pub/irs-prior/f1040--2026.pdf
+    read: '2026-12-17'
     printed: Total amount from Form(s) W-2, box 1 (see instructions) 1a
   f1040.qualified_dividends:
     line: 3a
-    line_source: draft Created 8/19/26
-    url: https://www.irs.gov/pub/irs-dft/f1040--dft.pdf
-    read: '2026-09-27'
+    line_source: final
+    url: https://www.irs.gov/pub/irs-prior/f1040--2026.pdf
+    read: '2026-12-17'
     printed: Qualified dividends 3a
   f1040.pensions:
     line: 5a
-    line_source: draft Created 8/19/26
-    url: https://www.irs.gov/pub/irs-dft/f1040--dft.pdf
-    read: '2026-09-27'
+    line_source: final
+    url: https://www.irs.gov/pub/irs-prior/f1040--2026.pdf
+    read: '2026-12-17'
     printed: Pensions and annuities 5a
   f1040.pensions_taxable:
     line: 5b
-    line_source: draft Created 8/19/26
-    url: https://www.irs.gov/pub/irs-dft/f1040--dft.pdf
-    read: '2026-09-27'
+    line_source: final
+    url: https://www.irs.gov/pub/irs-prior/f1040--2026.pdf
+    read: '2026-12-17'
     printed: Pensions and annuities 5a 5b
     note: The pensions-and-annuities 'Taxable amount', printed beside the gross line.
   f1040.ss_benefits:
     line: 6a
-    line_source: draft Created 8/19/26
-    url: https://www.irs.gov/pub/irs-dft/f1040--dft.pdf
-    read: '2026-09-27'
+    line_source: final
+    url: https://www.irs.gov/pub/irs-prior/f1040--2026.pdf
+    read: '2026-12-17'
     printed: Social security benefits 6a
   f1040.ss_taxable:
     line: 6b
-    line_source: draft Created 8/19/26
-    url: https://www.irs.gov/pub/irs-dft/f1040--dft.pdf
-    read: '2026-09-27'
+    line_source: final
+    url: https://www.irs.gov/pub/irs-prior/f1040--2026.pdf
+    read: '2026-12-17'
     printed: Social security benefits 6a 6b
     note: The social security benefits' 'Taxable amount', printed beside the benefits line.
   f1040.capital_gain:
     line: 7a
-    line_source: draft Created 8/19/26
-    url: https://www.irs.gov/pub/irs-dft/f1040--dft.pdf
-    read: '2026-09-27'
+    line_source: final
+    url: https://www.irs.gov/pub/irs-prior/f1040--2026.pdf
+    read: '2026-12-17'
     printed: Capital gain or (loss). Attach Schedule D if required 7a
   f1040.deduction:
     line: 12e
-    line_source: draft Created 8/19/26
-    url: https://www.irs.gov/pub/irs-dft/f1040--dft.pdf
-    read: '2026-09-27'
+    line_source: final
+    url: https://www.irs.gov/pub/irs-prior/f1040--2026.pdf
+    read: '2026-12-17'
     printed: Standard deduction or itemized deductions (from Schedule A) 12e
   f1040.taxable_income:
     line: '15'
-    line_source: draft Created 8/19/26
-    url: https://www.irs.gov/pub/irs-dft/f1040--dft.pdf
-    read: '2026-09-27'
+    line_source: final
+    url: https://www.irs.gov/pub/irs-prior/f1040--2026.pdf
+    read: '2026-12-17'
     printed: 15 This is your taxable income
   f1040.tax:
     line: '16'
-    line_source: draft Created 8/19/26
-    url: https://www.irs.gov/pub/irs-dft/f1040--dft.pdf
-    read: '2026-09-27'
+    line_source: final
+    url: https://www.irs.gov/pub/irs-prior/f1040--2026.pdf
+    read: '2026-12-17'
     printed: '16 Tax (see instructions). Check if any from Form(s): 1 8814 2 4972 3'
   f1040.ctc:
     line: '19'
-    line_source: draft Created 8/19/26
-    url: https://www.irs.gov/pub/irs-dft/f1040--dft.pdf
-    read: '2026-09-27'
+    line_source: final
+    url: https://www.irs.gov/pub/irs-prior/f1040--2026.pdf
+    read: '2026-12-17'
     # Phase K JK31 (2026-10-25): `printed` re-read on the face (e044e765ace334c7..., downloaded twice, identical sha256); the caption had lost its first letter.
     printed: 19 Child tax credit or credit for other dependents from Schedule 8812
   f1040.eic:
     line: 27a
-    line_source: draft Created 8/19/26
-    url: https://www.irs.gov/pub/irs-dft/f1040--dft.pdf
-    read: '2026-09-27'
+    line_source: final
+    url: https://www.irs.gov/pub/irs-prior/f1040--2026.pdf
+    read: '2026-12-17'
     printed: Earned income credit (EIC) 27a
   f1040.actc:
     line: '28'
-    line_source: draft Created 8/19/26
-    url: https://www.irs.gov/pub/irs-dft/f1040--dft.pdf
-    read: '2026-09-27'
+    line_source: final
+    url: https://www.irs.gov/pub/irs-prior/f1040--2026.pdf
+    read: '2026-12-17'
     # Phase K JK31 (2026-10-25): `printed` re-read on the face (e044e765ace334c7..., downloaded twice, identical sha256); the caption had lost its first letter.
     printed: 28 Additional child tax credit (ACTC) from Schedule 8812
   f1040.sched_1a:
     line: 13a
-    line_source: draft Created 8/19/26
-    url: https://www.irs.gov/pub/irs-dft/f1040--dft.pdf
-    read: '2026-09-27'
+    line_source: final
+    url: https://www.irs.gov/pub/irs-prior/f1040--2026.pdf
+    read: '2026-12-17'
     printed: Schedule 1-A, line 44 13a
   f1040nr.sched_1a:
     line: 13a
-    line_source: draft Created 8/19/26
-    url: https://www.irs.gov/pub/irs-dft/f1040nr--dft.pdf
-    read: '2026-09-27'
+    line_source: final
+    url: https://www.irs.gov/pub/irs-prior/f1040nr--2026.pdf
+    read: '2026-12-17'
     printed: Schedule 1-A, line 44 13a
   sched1.hsa_deduction:
     line: '13'
-    line_source: draft Created 4/24/26
-    url: https://www.irs.gov/pub/irs-dft/f1040s1--dft.pdf
-    read: '2026-09-27'
+    line_source: final
+    url: https://www.irs.gov/pub/irs-prior/f1040s1--2026.pdf
+    read: '2026-12-17'
     printed: 13 Health savings account deduction. Attach Form 8889
   sched1.se_deduction:
     line: '15'
-    line_source: draft Created 4/24/26
-    url: https://www.irs.gov/pub/irs-dft/f1040s1--dft.pdf
-    read: '2026-09-27'
+    line_source: final
+    url: https://www.irs.gov/pub/irs-prior/f1040s1--2026.pdf
+    read: '2026-12-17'
     printed: 15 Deductible part of self-employment tax. Attach Schedule SE
   sched1.student_loan_interest:
     line: '21'
-    line_source: draft Created 4/24/26
-    url: https://www.irs.gov/pub/irs-dft/f1040s1--dft.pdf
-    read: '2026-09-27'
+    line_source: final
+    url: https://www.irs.gov/pub/irs-prior/f1040s1--2026.pdf
+    read: '2026-12-17'
     printed: 21 Student loan interest deduction
   sched1.stock_options:
     line: 8k
-    line_source: draft Created 4/24/26
-    url: https://www.irs.gov/pub/irs-dft/f1040s1--dft.pdf
-    read: '2026-09-27'
+    line_source: final
+    url: https://www.irs.gov/pub/irs-prior/f1040s1--2026.pdf
+    read: '2026-12-17'
     printed: Stock options 8k
     note: 'Before 2021 there are no lettered other-income lines: ''8 Other income. List type and amount''.'
   sched1.hsa_distributions:
     line: 8f
-    line_source: draft Created 4/24/26
-    url: https://www.irs.gov/pub/irs-dft/f1040s1--dft.pdf
-    read: '2026-09-27'
+    line_source: final
+    url: https://www.irs.gov/pub/irs-prior/f1040s1--2026.pdf
+    read: '2026-12-17'
     printed: Income from Form 8889 8f
     note: Form 8889 line 16 (taxable HSA distributions) sends its amount here; before 2021 it is the unlettered '8
       Other income'.
   sched1.hsa_testing_income:
     line: 8f
-    line_source: draft Created 4/24/26
-    url: https://www.irs.gov/pub/irs-dft/f1040s1--dft.pdf
-    read: '2026-09-27'
+    line_source: final
+    url: https://www.irs.gov/pub/irs-prior/f1040s1--2026.pdf
+    read: '2026-12-17'
     printed: Income from Form 8889 8f
     note: 'Form 8889 line 20 (the testing-period income): the 2021 Form 8889 says ''Schedule 1 (Form 1040), Part I,
       line 8z, and enter "HSA" and the amount on the dotted line''; from 2022 it shares 8f with line 16.'
   sched2.ftc_regular_tax_addition:
     line: 1z
-    line_source: draft Created 4/27/26
-    url: https://www.irs.gov/pub/irs-dft/f1040s2--dft.pdf
-    read: '2026-09-27'
+    line_source: final
+    url: https://www.irs.gov/pub/irs-prior/f1040s2--2026.pdf
+    read: '2026-12-17'
     printed: Add lines 1a through 1y 1z
     note: 'The Schedule 2 amount Form 1116 line 20 adds to the Form 1040 tax for an individual''s regular tax: Instructions
       for Form 1116, Line 20, ''Enter the total of Form 1040, 1040-SR, or 1040-NR, line 16, and Schedule 2 (Form 1040),
       Part I, line 2'' through 2023 (''line 12a'' in 2019), ''line 1z'' from 2024 (read 2026-09-27, i1116--2019..2025).'
   sched2.se_tax:
     line: '4'
-    line_source: draft Created 4/27/26
-    url: https://www.irs.gov/pub/irs-dft/f1040s2--dft.pdf
-    read: '2026-09-27'
+    line_source: final
+    url: https://www.irs.gov/pub/irs-prior/f1040s2--2026.pdf
+    read: '2026-12-17'
     printed: '4 Self-employment tax. Attach Schedule SE. Check if any exemption from (see instructions): 1 4361 2
       4029 3'
   sched2.additional_medicare:
     line: 17b
-    line_source: draft Created 4/27/26
-    url: https://www.irs.gov/pub/irs-dft/f1040s2--dft.pdf
-    read: '2026-09-27'
+    line_source: final
+    url: https://www.irs.gov/pub/irs-prior/f1040s2--2026.pdf
+    read: '2026-12-17'
     printed: Additional Medicare tax on Medicare wages and RRTA compensation. Attach Form 8959 17b
     note: '2019/2020: ''8 Taxes from: a Form 8959 b Form 8960'' (check box a). 2026 (draft): Additional Medicare Tax
       on wages and RRTA compensation moves to 17b and the self-employment part stays on 11.'
   sched2.additional_medicare_se:
     line: '11'
-    line_source: draft Created 4/27/26
-    url: https://www.irs.gov/pub/irs-dft/f1040s2--dft.pdf
-    read: '2026-09-27'
+    line_source: final
+    url: https://www.irs.gov/pub/irs-prior/f1040s2--2026.pdf
+    read: '2026-12-17'
     printed: 11 Additional Medicare Tax on self-employment income. Attach Form 8959
   sched2.niit:
     line: '6'
-    line_source: draft Created 4/27/26
-    url: https://www.irs.gov/pub/irs-dft/f1040s2--dft.pdf
-    read: '2026-09-27'
+    line_source: final
+    url: https://www.irs.gov/pub/irs-prior/f1040s2--2026.pdf
+    read: '2026-12-17'
     printed: 6 Net investment income tax. Attach Form 8960
     note: '2019/2020: ''8 Taxes from: a Form 8959 b Form 8960'' (check box b).'
   sched2.hsa_distribution_tax:
     line: 13c
-    line_source: draft Created 4/27/26
-    url: https://www.irs.gov/pub/irs-dft/f1040s2--dft.pdf
-    read: '2026-09-27'
+    line_source: final
+    url: https://www.irs.gov/pub/irs-prior/f1040s2--2026.pdf
+    read: '2026-12-17'
     printed: Additional tax on HSA distributions. Attach Form 8889 13c
   sched2.hsa_eligibility_tax:
     line: 13d
-    line_source: draft Created 4/27/26
-    url: https://www.irs.gov/pub/irs-dft/f1040s2--dft.pdf
-    read: '2026-09-27'
+    line_source: final
+    url: https://www.irs.gov/pub/irs-prior/f1040s2--2026.pdf
+    read: '2026-12-17'
     printed: eligible individual. Attach Form 8889 13d
   sched3.foreign_tax_credit:
     line: '1'
-    line_source: draft Created 4/27/26
-    url: https://www.irs.gov/pub/irs-dft/f1040s3--dft.pdf
-    read: '2026-09-27'
+    line_source: final
+    url: https://www.irs.gov/pub/irs-prior/f1040s3--2026.pdf
+    read: '2026-12-17'
     printed: 1 Foreign tax credit. Attach Form 1116 if required
   sched3.dependent_care:
     line: '2'
-    line_source: draft Created 4/27/26
-    url: https://www.irs.gov/pub/irs-dft/f1040s3--dft.pdf
-    read: '2026-09-27'
+    line_source: final
+    url: https://www.irs.gov/pub/irs-prior/f1040s3--2026.pdf
+    read: '2026-12-17'
     printed: 2 Credit for child and dependent care expenses from Form 2441, line 11. Attach Form 2441
   sched3.excess_ss:
     line: '11'
-    line_source: draft Created 4/27/26
-    url: https://www.irs.gov/pub/irs-dft/f1040s3--dft.pdf
-    read: '2026-09-27'
+    line_source: final
+    url: https://www.irs.gov/pub/irs-prior/f1040s3--2026.pdf
+    read: '2026-12-17'
     printed: 11 Excess social security and tier 1 RRTA tax withheld
   scheda.claim_of_right:
     line: '17h'
@@ -2201,187 +2192,187 @@ form_lines:
       The 2026 draft gives the claim-of-right deduction its own line in the new 17a-17k ladder. (JP4)
   sched3.section_1341_credit:
     line: '13b'
-    line_source: draft Created 4/27/26
-    url: https://www.irs.gov/pub/irs-dft/f1040s3--dft.pdf
-    read: '2026-09-28'
+    line_source: final
+    url: https://www.irs.gov/pub/irs-prior/f1040s3--2026.pdf
+    read: '2026-12-17'
     printed: "b Section 1341 credit for repayment of amounts included in income from earlier years 13b"
   sched1a.total:
     line: '44'
-    line_source: draft Created 6/16/26
-    url: https://www.irs.gov/pub/irs-dft/f1040s1a--dft.pdf
-    read: '2026-09-27'
+    line_source: final
+    url: https://www.irs.gov/pub/irs-prior/f1040s1a--2026.pdf
+    read: '2026-12-17'
     printed: 44 Enter here and on Form 1040, 1040-SR, or 1040-NR, line 13a
   f8959.total_tax:
     line: null
-    line_source: draft Created 5/27/26
-    url: https://www.irs.gov/pub/irs-dft/f8959--dft.pdf
-    read: '2026-09-27'
+    line_source: final
+    url: https://www.irs.gov/pub/irs-prior/f8959--2026.pdf
+    read: '2026-12-17'
     absent: 'the draft splits the total: line 12 (Medicare wages and RRTA compensation) goes to Schedule 2 line 17b
       and line 18 (self-employment income) to line 11'
     printed: Additional Medicare Tax on self-employment income. Multiply line 17 by 0.9% (0.009).
   f8889.contributions:
     line: '2'
-    line_source: draft Created 4/30/26
-    url: https://www.irs.gov/pub/irs-dft/f8889--dft.pdf
-    read: '2026-09-27'
+    line_source: final
+    url: https://www.irs.gov/pub/irs-prior/f8889--2026.pdf
+    read: '2026-12-17'
     printed: 2 that were for 2026. Do not include employer contributions, contributions through a cafeteria plan,
       or rollovers. See instructions
   f8889.limitation:
     line: '3'
-    line_source: draft Created 4/30/26
-    url: https://www.irs.gov/pub/irs-dft/f8889--dft.pdf
-    read: '2026-09-27'
+    line_source: final
+    url: https://www.irs.gov/pub/irs-prior/f8889--2026.pdf
+    read: '2026-12-17'
     printed: 3 same coverage, enter $4,400 ($8,750 for family coverage). All others, see the instructions for the
       amount to enter
   f8889.employer_contributions:
     line: '9'
-    line_source: draft Created 4/30/26
-    url: https://www.irs.gov/pub/irs-dft/f8889--dft.pdf
-    read: '2026-09-27'
+    line_source: final
+    url: https://www.irs.gov/pub/irs-prior/f8889--2026.pdf
+    read: '2026-12-17'
     printed: 9 9 Employer contributions made to your HSAs for 2026
   f8889.deduction:
     line: '13'
-    line_source: draft Created 4/30/26
-    url: https://www.irs.gov/pub/irs-dft/f8889--dft.pdf
-    read: '2026-09-27'
+    line_source: final
+    url: https://www.irs.gov/pub/irs-prior/f8889--2026.pdf
+    read: '2026-12-17'
     printed: 13 13 HSA deduction (see instructions)
   f8889.rolled_over:
     line: 14b
-    line_source: draft Created 4/30/26
-    url: https://www.irs.gov/pub/irs-dft/f8889--dft.pdf
-    read: '2026-09-27'
+    line_source: final
+    url: https://www.irs.gov/pub/irs-prior/f8889--2026.pdf
+    read: '2026-12-17'
     printed: excess contributions) included on line 14a that were withdrawn by the due date of your return. See instructions
       14b
   f8889.taxable_distributions:
     line: '16'
-    line_source: draft Created 4/30/26
-    url: https://www.irs.gov/pub/irs-dft/f8889--dft.pdf
-    read: '2026-09-27'
+    line_source: final
+    url: https://www.irs.gov/pub/irs-prior/f8889--2026.pdf
+    read: '2026-12-17'
     printed: 16 enter -0-. Also, include this amount in the total on Schedule 1 (Form 1040), Part I, line 8f
   f8889.distribution_tax:
     line: 17b
-    line_source: draft Created 4/30/26
-    url: https://www.irs.gov/pub/irs-dft/f8889--dft.pdf
-    read: '2026-09-27'
+    line_source: final
+    url: https://www.irs.gov/pub/irs-prior/f8889--2026.pdf
+    read: '2026-12-17'
     printed: 20% tax. Also include this amount in the total on Schedule 2 (Form 1040), Part II, line 13c 17b
   f8889.last_month_income:
     line: '18'
-    line_source: draft Created 4/30/26
-    url: https://www.irs.gov/pub/irs-dft/f8889--dft.pdf
-    read: '2026-09-27'
+    line_source: final
+    url: https://www.irs.gov/pub/irs-prior/f8889--2026.pdf
+    read: '2026-12-17'
     printed: 18 18 Last-month rule
   f8889.funding_distribution:
     line: '19'
-    line_source: draft Created 4/30/26
-    url: https://www.irs.gov/pub/irs-dft/f8889--dft.pdf
-    read: '2026-09-27'
+    line_source: final
+    url: https://www.irs.gov/pub/irs-prior/f8889--2026.pdf
+    read: '2026-12-17'
     printed: 19 19 Qualified HSA funding distribution
   f8889.testing_income:
     line: '20'
-    line_source: draft Created 4/30/26
-    url: https://www.irs.gov/pub/irs-dft/f8889--dft.pdf
-    read: '2026-09-27'
+    line_source: final
+    url: https://www.irs.gov/pub/irs-prior/f8889--2026.pdf
+    read: '2026-12-17'
     printed: 20 Add lines 18 and 19. Include this amount on Schedule 1 (Form 1040), Part I, line 8f .
   f8889.testing_tax:
     line: '21'
-    line_source: draft Created 4/30/26
-    url: https://www.irs.gov/pub/irs-dft/f8889--dft.pdf
-    read: '2026-09-27'
+    line_source: final
+    url: https://www.irs.gov/pub/irs-prior/f8889--2026.pdf
+    read: '2026-12-17'
     printed: 21 by 10% (0.10). Include this amount in the total on Schedule 2 (Form 1040), Part II, line 13d
   # JF6c (read 2026-09-27): the 1040-NR lines and the Schedule 1-A part totals.
   f1040nr.taxable_interest:
     line: 2b
-    line_source: draft Created 8/19/26
-    url: https://www.irs.gov/pub/irs-dft/f1040nr--dft.pdf
-    read: '2026-09-27'
+    line_source: final
+    url: https://www.irs.gov/pub/irs-prior/f1040nr--2026.pdf
+    read: '2026-12-17'
     printed: Taxable interest 2b
   f1040nr.itemized:
     line: 12a
-    line_source: draft Created 8/19/26
-    url: https://www.irs.gov/pub/irs-dft/f1040nr--dft.pdf
-    read: '2026-09-27'
+    line_source: final
+    url: https://www.irs.gov/pub/irs-prior/f1040nr--2026.pdf
+    read: '2026-12-17'
     printed: Itemized deductions (from Schedule A (Form 1040-NR)) or, for certain residents of India, standard deduction
       (see instructions) 12a
   f1040nr.agi:
     line: 11a
-    line_source: draft Created 8/19/26
-    url: https://www.irs.gov/pub/irs-dft/f1040nr--dft.pdf
-    read: '2026-09-27'
+    line_source: final
+    url: https://www.irs.gov/pub/irs-prior/f1040nr--2026.pdf
+    read: '2026-12-17'
     printed: This is your adjusted gross income 11a
   sched1a.tips:
     line: '15'
-    line_source: draft Created 6/16/26
-    url: https://www.irs.gov/pub/irs-dft/f1040s1a--dft.pdf
-    read: '2026-09-27'
+    line_source: final
+    url: https://www.irs.gov/pub/irs-prior/f1040s1a--2026.pdf
+    read: '2026-12-17'
     printed: 15 Qualified tips deduction. Subtract line 14 from line 9. If zero or less, enter -0-
   sched1a.overtime:
     line: '27'
-    line_source: draft Created 6/16/26
-    url: https://www.irs.gov/pub/irs-dft/f1040s1a--dft.pdf
-    read: '2026-09-27'
+    line_source: final
+    url: https://www.irs.gov/pub/irs-prior/f1040s1a--2026.pdf
+    read: '2026-12-17'
     printed: 27 Qualified overtime compensation deduction. Subtract line 26 from line 21. If zero or less, enter -0-
   sched1a.car_loan:
     line: '36'
-    line_source: draft Created 6/16/26
-    url: https://www.irs.gov/pub/irs-dft/f1040s1a--dft.pdf
-    read: '2026-09-27'
+    line_source: final
+    url: https://www.irs.gov/pub/irs-prior/f1040s1a--2026.pdf
+    read: '2026-12-17'
     printed: 36 Qualified passenger vehicle loan interest deduction. Subtract line 35 from line 30. If zero or less,
       enter -0-
   sched1a.senior:
     line: '43'
-    line_source: draft Created 6/16/26
-    url: https://www.irs.gov/pub/irs-dft/f1040s1a--dft.pdf
-    read: '2026-09-27'
+    line_source: final
+    url: https://www.irs.gov/pub/irs-prior/f1040s1a--2026.pdf
+    read: '2026-12-17'
     printed: 43 Enhanced deduction for seniors. Add lines 42a and 42b
   # JR3c (read 2026-09-27): Form 5329 and its Schedule 2 lines.
   sched2.retirement_additional_tax:
     line: '5'
-    line_source: draft Created 4/27/26
-    url: https://www.irs.gov/pub/irs-dft/f1040s2--dft.pdf
-    read: '2026-09-27'
+    line_source: final
+    url: https://www.irs.gov/pub/irs-prior/f1040s2--2026.pdf
+    read: '2026-12-17'
     printed: 5 Additional tax on IRAs or other tax-favored accounts. Attach Form 5329 if required. If not required,
       check here
     note: Form 5329's additional taxes (early distributions; through 2025 the excess-contribution excise too).
   sched2.ira_excess_excise:
     line: '18'
-    line_source: draft Created 4/27/26
-    url: https://www.irs.gov/pub/irs-dft/f1040s2--dft.pdf
-    read: '2026-09-27'
+    line_source: final
+    url: https://www.irs.gov/pub/irs-prior/f1040s2--2026.pdf
+    read: '2026-12-17'
     printed: 18 Additional tax on excess contributions or accumulations in IRAs or other tax-favored accounts. Attach
       Form 5329
     note: 'Where Form 5329 lines 17 and 25 go: the one additional-tax line through 2025; its own line 18 on the 2026
       draft.'
   f5329.early_distribution_tax:
     line: '4'
-    line_source: draft Created 7/31/26
-    url: https://www.irs.gov/pub/irs-dft/f5329--dft.pdf
-    read: '2026-09-27'
+    line_source: final
+    url: https://www.irs.gov/pub/irs-prior/f5329--2026.pdf
+    read: '2026-12-17'
     printed: 4 Additional tax. Enter 10% (0.10) of line 3. Include this amount on Schedule 2 (Form 1040), line 5
   f5329.traditional_excess_tax:
     line: '17'
-    line_source: draft Created 7/31/26
-    url: https://www.irs.gov/pub/irs-dft/f5329--dft.pdf
-    read: '2026-09-27'
+    line_source: final
+    url: https://www.irs.gov/pub/irs-prior/f5329--2026.pdf
+    read: '2026-12-17'
     printed: 17 2026 (including 2026 contributions made in 2027). Include this amount on Schedule 2 (Form 1040), line
       18 .
   f5329.roth_excess_tax:
     line: '25'
-    line_source: draft Created 7/31/26
-    url: https://www.irs.gov/pub/irs-dft/f5329--dft.pdf
-    read: '2026-09-27'
+    line_source: final
+    url: https://www.irs.gov/pub/irs-prior/f5329--2026.pdf
+    read: '2026-12-17'
     printed: 25 31, 2026 (including 2026 contributions made in 2027). Include this amount on Schedule 2 (Form 1040),
       line 18
   f1040.charitable_nonitemizer:
     line: 12f
-    line_source: draft Created 8/19/26
-    url: https://www.irs.gov/pub/irs-dft/f1040--dft.pdf
-    read: '2026-09-27'
+    line_source: final
+    url: https://www.irs.gov/pub/irs-prior/f1040--2026.pdf
+    read: '2026-12-17'
     printed: Charitable contribution deduction for non-itemizers (see instructions) 12f
     note: NEW 2026 (IRC 170(p)); JF9. Line 14 adds it with 12e, 13a and 13b.
   f1040nr.charitable_nonitemizer:
     line: 12b
-    line_source: draft Created 8/19/26
-    url: https://www.irs.gov/pub/irs-dft/f1040nr--dft.pdf
-    read: '2026-09-27'
+    line_source: final
+    url: https://www.irs.gov/pub/irs-prior/f1040nr--2026.pdf
+    read: '2026-12-17'
     printed: Charitable contribution deduction for non-itemizers (see instructions) 12b
     note: NEW 2026 (IRC 170(p)); JF9. Who may take it on a 1040-NR awaits the 2026 instructions.

@@ -1,3 +1,4 @@
+# RE-PINNED TO THE IRS FINAL 2026-12-17, verdict identical (scripts/repin_final.py; formpacks/federal/repins.yaml).
 # Schedule 2 (Form 1040) — Additional Taxes — 2026 DRAFT.
 #
 # Mapped from the IRS early-release DRAFT (irs.gov/pub/irs-dft/f1040s2--dft.pdf,
@@ -51,10 +52,9 @@
 form: Schedule 2 (Form 1040)
 jurisdiction: federal
 tax_year: 2026
-source_url: https://www.irs.gov/pub/irs-dft/f1040s2--dft.pdf
-pdf_sha256: 0e3d4faa4b96f692bc31119d2c86189c3d8b9263e8f3aaaf7c3da371887ebc56
-source_status: draft
-draft_created: "4/27/26"
+source_url: https://www.irs.gov/pub/irs-prior/f1040s2--2026.pdf
+pdf_sha256: f77ecdf5d4cd5096e544e4f93c3263bbb0bd444f4dc20b08c627b6d01190ae88
+source_status: final
 acroform_root: form1[0]
 fields:
   # ---- header ----

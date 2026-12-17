@@ -110,7 +110,8 @@ def test_a_territory_or_foreign_state_gets_no_guess():
 def test_a_1040x_refund_comes_by_check_within_the_claim_window():
     ret = _one(form="1040-X", tax_year=2024, bottom_line=300, state="CA", attached_forms=["1040"], direct_deposit=True)
     assert any("can't be deposited directly" in p for p in ret.payment)
-    assert any("2028-04-15" in d and "within 3 years" in d for d in ret.deadlines)
+    # 2028-04-15 is a Saturday and Emancipation Day is observed Monday 04-17, so IRC 7503 moves the end to 04-18.
+    assert any("2028-04-18" in d and "within 3 years" in d for d in ret.deadlines)
     assert any("cannot request it" in n for n in ret.notes)
 
 

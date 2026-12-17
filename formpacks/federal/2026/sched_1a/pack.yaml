@@ -1,3 +1,4 @@
+# RE-PINNED TO THE IRS FINAL 2026-12-17, verdict geometry_moved (scripts/repin_final.py; formpacks/federal/repins.yaml).
 # Schedule 1-A (Form 1040) — Additional Deductions — 2026 DRAFT.
 #
 # Mapped from the IRS early-release DRAFT (irs.gov/pub/irs-dft/f1040s1a--dft.pdf,
@@ -50,10 +51,9 @@
 form: "Schedule 1-A (Form 1040)"
 jurisdiction: federal
 tax_year: 2026
-source_url: https://www.irs.gov/pub/irs-dft/f1040s1a--dft.pdf
-pdf_sha256: "e22aec7feb2f5b734e16ee74d70acfdfdc0d66a5292f69cf0ced3b87543d95ac"
-source_status: draft
-draft_created: "6/16/26"
+source_url: https://www.irs.gov/pub/irs-prior/f1040s1a--2026.pdf
+pdf_sha256: "d9fa8bcd087b92d10cad7be644b7369e18ecd719d9524f5b0849d2a9a2840b54"
+source_status: final
 acroform_root: "form1[0]"
 fields:
   # ---- header ----

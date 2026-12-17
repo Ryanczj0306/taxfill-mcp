@@ -1,3 +1,4 @@
+# RE-PINNED TO THE IRS FINAL 2026-12-17, verdict identical (scripts/repin_final.py; formpacks/federal/repins.yaml).
 # f8960 2026 — DRAFTS-FIRST (Phase J JT5a, read 2026-09-27). Mapped from the IRS early-release DRAFT
 # (irs.gov/pub/irs-dft/f8960--dft.pdf, footer "Created 6/1/26"). Its cover sheet: "there are
 # never any changes to the last posted draft of the form and the final revision of the form". PDF page
@@ -67,10 +68,9 @@
 form: "8960"
 jurisdiction: federal
 tax_year: 2026
-source_url: https://www.irs.gov/pub/irs-dft/f8960--dft.pdf
-pdf_sha256: "2306f4f334a8b3b1ed73fd5045dec86eed194902923462bf485431c756f66982"
-source_status: draft
-draft_created: "6/1/26"
+source_url: https://www.irs.gov/pub/irs-prior/f8960--2026.pdf
+pdf_sha256: "1f830ecfc27b7500bb3057fd9a8836f521f27532d9d5d2e3a0360cc801b2c42b"
+source_status: final
 acroform_root: "topmostSubform[0]"
 
 fields:

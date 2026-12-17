@@ -1,3 +1,4 @@
+# RE-PINNED TO THE IRS FINAL 2026-12-17, verdict identical (scripts/repin_final.py; formpacks/federal/repins.yaml).
 # Form 1040 (2026) — U.S. Individual Income Tax Return — DRAFTS-FIRST
 #
 # Mapped from the IRS early-release DRAFT (irs.gov/pub/irs-dft/f1040--dft.pdf,
@@ -60,10 +61,9 @@
 form: "1040"
 jurisdiction: federal
 tax_year: 2026
-source_url: https://www.irs.gov/pub/irs-dft/f1040--dft.pdf
-pdf_sha256: "e044e765ace334c76bda7910bd3193fc813c7789d06340124359b885c98d58d0"
-source_status: draft
-draft_created: "8/19/26"
+source_url: https://www.irs.gov/pub/irs-prior/f1040--2026.pdf
+pdf_sha256: "b9c7d6f6027374fdd5dc4688bd9c8b1098084fabe719910aa2607c8e897ee2ef"
+source_status: final
 acroform_root: "topmostSubform[0]"
 fields:
   # --- page 1: fiscal-year header (calendar-year filers leave these blank) ---
@@ -344,6 +344,6 @@ cross_form:
   - "31 == sched_3.15"   # "Amount from Schedule 3, line 15"
 identity_fields: [identifying_number]
 # PDF page 3 of the draft (page 1 is the IRS cover sheet); page 2 on the final.
-signature: { page: 3 }
+signature: { page: 2 }   # the final's page 2 (page 3 of the draft, behind its cover sheet)
 # State-dependent where-to-file — knowledge packs own it (CONVENTIONS.md).
 mailing: null

@@ -17,7 +17,7 @@
 # retired_items: verdicts on disagreements a later pack fix removed (Phase K JK10, 2026-10-24: the pack re-keyed to
 # the line the verdict saw, so the widget now agrees and is scored like any other agreement); kept, never joined.
 items:
-- id: federal/2026/f8938:p3:topmostSubform[0].Page2[0].c2_2[0]:w0
+- id: federal/2026/f8938:p2:topmostSubform[0].Page2[0].c2_2[0]:w0
   seen_line: 22a
   ambiguous: false
   reason: outlined checkbox follows printed "22a" (Account opened during tax year) on row 22

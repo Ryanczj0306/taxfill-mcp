@@ -1,3 +1,18 @@
+# MIGRATED TO THE IRS FINAL 2026-12-17 BY MANUAL REMAPPING: scripts/repin_final.py judged this form
+# needs_remap, which its --write refuses. Final https://www.irs.gov/pub/irs-prior/f8863--2026.pdf (sha256 290771de5dbbbede…,
+# posted 2026-11-17, footer "Created 4/28/26"), 2 page(s), 77 widgets; the draft's cover sheet is gone, so every page is one lower.
+# NO LINE REBOUND. The same 77 widget names, types, flags and states. Page 1 is re-spaced on a regular
+# 12 pt row grid (the draft's rows were about 11.74 pt apart), so from line 1 down the boxes drift lower,
+# 0.26 pt at line 1 (f1_5) to 10.8 pt at line 19 (f1_25), same columns, same order; the 17 from line 6
+# (f1_10/f1_11) down, with line 7's checkbox c1_1, leave a quarter of their draft height (repin_final's
+# OUT OF PLACE). The printed lines and captions are unchanged; that each box still sits on its own row is
+# what the label-adjacency preview and the render must confirm. Page 2: the 22a/22b address boxes
+# (f2_10, f2_21) are 4 pt shorter at the top, in place. Words: the title block's order, and one printed
+# "." (a decimal point) - no caption change.
+# Checked during migration against both blanks: each line's final widget has the /FT, /Ff, /MaxLen, /Q, states,
+# /F and page of its draft widget and sits where it was or moved as documented; the row order
+# was verified on the final; the label-adjacency preview brings no new disagreement.
+#
 # f8863 2026 — DRAFTS-FIRST (Phase J JT5b, read 2026-09-27). Mapped from the IRS early-release DRAFT
 # (irs.gov/pub/irs-dft/f8863--dft.pdf, footer "Created 4/28/26"). PDF page 1 is that cover sheet, so the form's pages
 # are PDF pages 2 onward. When the final posts at irs-prior/f8863--2026.pdf (scripts/check_finals.py opens the re-pin
@@ -169,10 +184,9 @@
 form: Form 8863
 jurisdiction: federal
 tax_year: 2026
-source_url: https://www.irs.gov/pub/irs-dft/f8863--dft.pdf
-pdf_sha256: "b037225d76b74a73740398c3ea757d2cde892d4fc1cfe65da35659de8bbddd90"
-source_status: draft
-draft_created: "4/28/26"
+source_url: https://www.irs.gov/pub/irs-prior/f8863--2026.pdf
+pdf_sha256: "290771de5dbbbede2de9e7cb2ba8a7d51a08aa10e89b4ed74cfdbdb631af167f"
+source_status: final
 acroform_root: topmostSubform[0]
 fields:
   # ---- Page 1 header ----

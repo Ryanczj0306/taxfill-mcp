@@ -1,3 +1,4 @@
+# RE-PINNED TO THE IRS FINAL 2026-12-17, verdict identical (scripts/repin_final.py; formpacks/federal/repins.yaml).
 # Schedule 3 (Form 1040) — Additional Credits and Payments — 2026 DRAFT.
 #
 # Mapped from the IRS early-release DRAFT (irs.gov/pub/irs-dft/f1040s3--dft.pdf,
@@ -33,10 +34,9 @@
 form: "Schedule 3 (Form 1040)"
 jurisdiction: federal
 tax_year: 2026
-source_url: https://www.irs.gov/pub/irs-dft/f1040s3--dft.pdf
-pdf_sha256: "5feb6f8d0f08191a2da153573d195fc354f385e26915b99b57d4588893b7cef0"
-source_status: draft
-draft_created: "4/27/26"
+source_url: https://www.irs.gov/pub/irs-prior/f1040s3--2026.pdf
+pdf_sha256: "86c6d0c15c80a287c61cbc01fa9c15690aaa4bec6f4d5a918eef2c3b1703f92c"
+source_status: final
 acroform_root: "topmostSubform[0]"
 fields:
   # ---- header ----

@@ -5,6 +5,11 @@
 # provisional federal year (the season in progress: a next-year pack started early must not move the
 # watches) plus Pub 1040, the Form 1040 instructions and Pub 501, and opens or updates ONE issue
 # labeled `ty<year>-finals: re-pin now` when any final has posted (JT6's trigger).
+# It also HEADs the finals of UNPORTED forms (a pack in the newest earlier year, none in the watched
+# year, so no draft to watch; first needed for TY2026 Schedule NEC / OI of Form 1040-NR and Form 8995, all three
+# since ported, so the TY2026 list is empty) and files them
+# to their own issue, `ty<year>-finals: port new packs`, never the re-pin issue: repin_final.py has no
+# pack to compare. Both issues only read and file issues; the job writes nothing to the repository.
 #
 # check_watches.py (JK8, KG4: every dated tranche has an automated trigger) watches four named targets,
 # each routed to ITS OWN issue so one signal cannot hide another:

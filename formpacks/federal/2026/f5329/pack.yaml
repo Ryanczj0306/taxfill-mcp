@@ -1,3 +1,22 @@
+# MIGRATED TO THE IRS FINAL 2026-12-17 BY MANUAL REMAPPING: scripts/repin_final.py judged this form
+# needs_remap, which its --write refuses. Final https://www.irs.gov/pub/irs-prior/f5329--2026.pdf (sha256 ebc438f7a9402858…,
+# posted 2026-11-17, footer "Created 11/12/26"), 3 page(s), 85 widgets; the draft's cover sheet is gone, so every page is one lower.
+# PAGE 3 REMAP. Line 61 now wraps to two rows ("Enter 6% (0.06) of the smaller of line 60 or the value of
+# your Trump account on December 31, 2026"), so every box from line 61 down sits 12 pt lower and keeps its
+# name (61 f3_13, 62 f3_14, 63 f3_15, preparer f3_16 / c3_1 / f3_17 / f3_18 / f3_21) EXCEPT the firm
+# rows: the final SWAPS f3_19 and f3_20. Draft: f3_19 Firm's EIN (/MaxLen 10, x 475), f3_20 Firm's
+# address (DoNotScroll, x 144). Final: f3_19 Firm's address (x 144-431, y 324-336, DoNotScroll, no
+# /MaxLen), f3_20 Firm's EIN (x 475-576, y 336-348, /MaxLen 10, beside Firm's name f3_18, above Phone
+# no. f3_21). preparer.firm_ein -> f3_20, preparer.firm_address -> f3_19. The relation "61 == 60 * 0.06"
+# is WITHDRAWN (the 2026-09-28 header below reasons from the draft's wording). Words read on the final:
+# Part X "has not reached age 18" (draft "attained"); 59 "under section 530A(d)(5)"; 60 "Subtract
+# line 59 from line 58"; 62 "from box 7d of Form 1099-R"; "Preparer's name" (draft "Print/Type
+# preparer's name"); lines 12, 14, 22, 30, 38, 46 "prior-year". Pages 1-2: 66 boxes 0.25-0.75 pt wider
+# on the left, in place. The 2026-09-28 vision audit below read the DRAFT.
+# Checked during migration against both blanks: each line's final widget has the /FT, /Ff, /MaxLen, /Q, states,
+# /F and page of its draft widget and sits where it was or moved as documented; the row order
+# was verified on the final; the label-adjacency preview brings no new disagreement.
+#
 # Form 5329 (2026) — Additional Taxes on Qualified Plans (Including IRAs) and
 # Other Tax-Favored Accounts — DRAFTS-FIRST. Phase J JR4b.
 #
@@ -62,10 +81,9 @@
 form: "5329"
 jurisdiction: federal
 tax_year: 2026
-source_url: https://www.irs.gov/pub/irs-dft/f5329--dft.pdf
-pdf_sha256: "f8822ccc8d14eca9424255d3b9606a8c210143ad8a317018f50222d03740edbe"
-source_status: draft
-draft_created: "7/31/26"
+source_url: https://www.irs.gov/pub/irs-prior/f5329--2026.pdf
+pdf_sha256: "ebc438f7a940285815d43980a59c6cd5fed3ac76c4aab0e85ce0895df53fca2e"
+source_status: final
 acroform_root: "topmostSubform[0]"
 fields:
   # ---- header (page 1) ----
@@ -173,7 +191,7 @@ fields:
     field: "Page1[0].f1_22[0]"
     type: money
   - line: "12"
-    # "2026 distributions of prior year excess contributions to traditional IRAs (see instructions)" — inset
+    # "2026 distributions of prior-year excess contributions to traditional IRAs (see instructions)" — inset
     field: "Page1[0].f1_23[0]"
     type: money
   - line: "13"
@@ -181,7 +199,7 @@ fields:
     field: "Page1[0].f1_24[0]"
     type: money
   - line: "14"
-    # "Prior year excess contributions. Subtract line 13 from line 9. If zero or less, enter -0-"
+    # "Prior-year excess contributions. Subtract line 13 from line 9. If zero or less, enter -0-"
     field: "Page1[0].f1_25[0]"
     type: money
   - line: "15"
@@ -214,7 +232,7 @@ fields:
     field: "Page1[0].f1_32[0]"
     type: money
   - line: "22"
-    # "Prior year excess contributions. Subtract line 21 from line 18. If zero or less, enter -0-"
+    # "Prior-year excess contributions. Subtract line 21 from line 18. If zero or less, enter -0-"
     field: "Page1[0].f1_33[0]"
     type: money
   - line: "23"
@@ -247,7 +265,7 @@ fields:
     field: "Page2[0].f2_4[0]"
     type: money
   - line: "30"
-    # "Prior year excess contributions. Subtract line 29 from line 26. If zero or less, enter -0-"
+    # "Prior-year excess contributions. Subtract line 29 from line 26. If zero or less, enter -0-"
     field: "Page2[0].f2_5[0]"
     type: money
   - line: "31"
@@ -280,7 +298,7 @@ fields:
     field: "Page2[0].f2_12[0]"
     type: money
   - line: "38"
-    # "Prior year excess contributions. Subtract line 37 from line 34. If zero or less, enter -0-"
+    # "Prior-year excess contributions. Subtract line 37 from line 34. If zero or less, enter -0-"
     field: "Page2[0].f2_13[0]"
     type: money
   - line: "39"
@@ -313,7 +331,7 @@ fields:
     field: "Page2[0].f2_20[0]"
     type: money
   - line: "46"
-    # "Prior year excess contributions. Subtract line 45 from line 42. If zero or less, enter -0-"
+    # "Prior-year excess contributions. Subtract line 45 from line 42. If zero or less, enter -0-"
     field: "Page2[0].f2_21[0]"
     type: money
   - line: "47"
@@ -337,7 +355,7 @@ fields:
     # "Additional tax. Enter 6% (0.06) of the smaller of line 50 or the value of your ABLE account on December 31, 2026. Include this amount on Schedule 2 (Form 1040), line 18" — no relation
     field: "Page2[0].f2_26[0]"
     type: money
-  # ---- Part IX: Additional Tax on Excess Accumulation in Qualified Retirement Plans (Including IRAs) (page 3, PDF page 4) ----
+  # ---- Part IX: Additional Tax on Excess Accumulation in Qualified Retirement Plans (Including IRAs) (page 3; PDF page 3 of the final, 4 of the draft) ----
   - line: "52a"
     # "Minimum required distribution for 2026 from all qualified plans for which you received a distribution of the full amount of the excess accumulation during the correction window"
     field: "Page3[0].f3_1[0]"
@@ -380,29 +398,29 @@ fields:
     field: "Page3[0].f3_10[0]"
     type: money
   - line: "59"
-    # "Distributions of excess contributions (not including earnings) under 530A(d)(5) (see instructions)"
+    # "Distributions of excess contributions (not including earnings) under section 530A(d)(5) (see instructions)"
     field: "Page3[0].f3_11[0]"
     type: money
   - line: "60"
-    # "Total excess contributions for 2026. Subtract line 59 from 58. If zero or less, enter -0-"
+    # "Total excess contributions for 2026. Subtract line 59 from line 58. If zero or less, enter -0-"
     field: "Page3[0].f3_12[0]"
     type: money
   - line: "61"
-    # "Additional tax. Enter 6% (0.06) of line 60. Include this amount on Schedule 2 (Form 1040), line 18" — unlike lines 17-51, no "smaller of ... or the value" on the face, so the relation is declared
+    # "Additional tax. Enter 6% (0.06) of the smaller of line 60 or the value of your Trump account on December 31, 2026. Include this amount on Schedule 2 (Form 1040), line 18" — the FINAL adds the "smaller of ... or the value" clause the draft lacked, so, as on lines 17-51, the year-end value is off the form and NO relation is declared (the draft's "61 == 60 * 0.06" is withdrawn)
     field: "Page3[0].f3_13[0]"
     type: money
   # ---- Part XI: Additional Tax on Income Attributable to Excess Contributions Distributed From Trump Accounts (NEW) ----
   - line: "62"
-    # "Enter the earnings attributable to the excess contributions distributed from Form 1099-R, box 7d"
+    # "Enter the earnings attributable to the excess contributions distributed from box 7d of Form 1099-R"
     field: "Page3[0].f3_14[0]"
     type: money
   - line: "63"
     # "Additional tax. Enter 100% of line 62. Include this amount on Schedule 2 (Form 1040), line 5"
     field: "Page3[0].f3_15[0]"
     type: money
-  # ---- Paid Preparer Use Only (page 3, PDF page 4). The signature and date boxes have no widget ----
+  # ---- Paid Preparer Use Only (page 3; PDF page 3 of the final, 4 of the draft). The signature and date boxes have no widget ----
   - line: "preparer.name"
-    # "Print/Type preparer's name"
+    # "Preparer's name" (the draft printed "Print/Type preparer's name")
     field: "Page3[0].f3_16[0]"
     type: text
   - line: "preparer.self_employed"
@@ -420,13 +438,13 @@ fields:
     field: "Page3[0].f3_18[0]"
     type: text
   - line: "preparer.firm_ein"
-    # "Firm's EIN" — widget /MaxLen 10
-    field: "Page3[0].f3_19[0]"
+    # "Firm's EIN" — widget /MaxLen 10. f3_20 on the final (f3_19 on the draft: the final swapped the two names, see the header)
+    field: "Page3[0].f3_20[0]"
     type: text
     maxlen: 10
   - line: "preparer.firm_address"
-    # "Firm's address"
-    field: "Page3[0].f3_20[0]"
+    # "Firm's address" — f3_19 on the final (f3_20 on the draft), DoNotScroll, no /MaxLen
+    field: "Page3[0].f3_19[0]"
     type: text
   - line: "preparer.firm_phone"
     # "Phone no."
@@ -437,24 +455,24 @@ relations:
   - "7 == 5 - 6"                    # "7 Amount subject to additional tax. Subtract line 6 from line 5"
   - "8 == 7 * 0.10"                 # "8 Additional tax. Enter 10% (0.10) of line 7"
   - "13 == 10 + 11 + 12"            # "13 Add lines 10, 11, and 12"
-  - "14 == max(0, 9 - 13)"          # "14 Prior year excess contributions. Subtract line 13 from line 9. If zero or less, enter -0-"
+  - "14 == max(0, 9 - 13)"          # "14 Prior-year excess contributions. Subtract line 13 from line 9. If zero or less, enter -0-"
   - "16 == 14 + 15"                 # "16 Total excess contributions. Add lines 14 and 15"
   - "21 == 19 + 20"                 # "21 Add lines 19 and 20"
-  - "22 == max(0, 18 - 21)"         # "22 Prior year excess contributions. Subtract line 21 from line 18. If zero or less, enter -0-"
+  - "22 == max(0, 18 - 21)"         # "22 Prior-year excess contributions. Subtract line 21 from line 18. If zero or less, enter -0-"
   - "24 == 22 + 23"                 # "24 Total excess contributions. Add lines 22 and 23"
   - "29 == 27 + 28"                 # "29 Add lines 27 and 28"
-  - "30 == max(0, 26 - 29)"         # "30 Prior year excess contributions. Subtract line 29 from line 26. If zero or less, enter -0-"
+  - "30 == max(0, 26 - 29)"         # "30 Prior-year excess contributions. Subtract line 29 from line 26. If zero or less, enter -0-"
   - "32 == 30 + 31"                 # "32 Total excess contributions. Add lines 30 and 31"
   - "37 == 35 + 36"                 # "37 Add lines 35 and 36"
-  - "38 == max(0, 34 - 37)"         # "38 Prior year excess contributions. Subtract line 37 from line 34. If zero or less, enter -0-"
+  - "38 == max(0, 34 - 37)"         # "38 Prior-year excess contributions. Subtract line 37 from line 34. If zero or less, enter -0-"
   - "40 == 38 + 39"                 # "40 Total excess contributions. Add lines 38 and 39"
   - "45 == 43 + 44"                 # "45 Add lines 43 and 44"
-  - "46 == max(0, 42 - 45)"         # "46 Prior year excess contributions. Subtract line 45 from line 42. If zero or less, enter -0-"
+  - "46 == max(0, 42 - 45)"         # "46 Prior-year excess contributions. Subtract line 45 from line 42. If zero or less, enter -0-"
   - "48 == 46 + 47"                 # "48 Total excess contributions. Add lines 46 and 47"
   - "55 == 54a + 54b"               # "55 Add lines 54a and 54b"
   - "58 == 56 + 57"                 # "58 Add lines 56 and 57"
-  - "60 == max(0, 58 - 59)"         # "60 Total excess contributions for 2026. Subtract line 59 from 58. If zero or less, enter -0-"
-  - "61 == 60 * 0.06"               # "61 Additional tax. Enter 6% (0.06) of line 60"
+  - "60 == max(0, 58 - 59)"         # "60 Total excess contributions for 2026. Subtract line 59 from line 58. If zero or less, enter -0-"
+  # "61 == 60 * 0.06" WITHDRAWN on the final: line 61 reads "Enter 6% (0.06) of the smaller of line 60 or the value of your Trump account on December 31, 2026" (the value is off the form)
   - "63 == 62"                      # "63 Additional tax. Enter 100% of line 62"
 cross_form: []
 identity_fields: [name, identifying_number]
@@ -467,6 +485,6 @@ identity_per_person: [name, identifying_number]
 # 1040-SR, 1040-NR or 1040-X; verified alone, the form counts as filed by itself (Phase K JK27, 2026-10-16).
 standalone_only_lines: [mailing_address.street, mailing_address.apt, mailing_address.city, mailing_address.state, mailing_address.zip, mailing_address.foreign_country, mailing_address.foreign_province, mailing_address.foreign_postal_code]
 signature:
-  page: 4                                   # PDF page 4 of the draft (page 1 is the IRS cover sheet); page 3 on the final
+  page: 3   # the final's page 3 (page 4 of the draft, behind its cover sheet)
   standalone_only: true
 mailing: null

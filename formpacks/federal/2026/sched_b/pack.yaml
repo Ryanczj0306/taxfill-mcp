@@ -1,3 +1,15 @@
+# MIGRATED TO THE IRS FINAL 2026-12-17 BY MANUAL REMAPPING: scripts/repin_final.py judged this form
+# needs_remap, which its --write refuses. Final https://www.irs.gov/pub/irs-prior/f1040sb--2026.pdf (sha256 f4b1827b12113dcd…,
+# posted 2026-11-24, footer "Created 6/9/26"), 1 page(s), 72 widgets; the draft's cover sheet is gone, so every page is one lower.
+# No widget changed name, type, flag, state or place (72 widgets, none moved). The verdict is needs_remap
+# for WORDS only, read on the final: the Part I and II side notes print "instructions for Form 1040"
+# (draft "Instructions for"); line 1 prints "Also show that buyer's social security number" (draft
+# "Also,"); line 7b prints its own "7". No caption this pack quotes changed, so no line is rebound.
+# 66 text widgets' /DA font is 9 pt on the final (draft 8): clipping capacities shrink by about 1/9.
+# Checked during migration against both blanks: each line's final widget has the /FT, /Ff, /MaxLen, /Q, states,
+# /F and page of its draft widget and sits where it was or moved as documented; the row order
+# was verified on the final; the label-adjacency preview brings no new disagreement.
+#
 # Schedule B (Form 1040) — Interest and Ordinary Dividends — 2026 DRAFT.
 #
 # Mapped from the IRS early-release DRAFT (irs.gov/pub/irs-dft/f1040sb--dft.pdf,
@@ -18,10 +30,9 @@
 form: "Schedule B (Form 1040)"
 jurisdiction: federal
 tax_year: 2026
-source_url: https://www.irs.gov/pub/irs-dft/f1040sb--dft.pdf
-pdf_sha256: "aa6272f6b3b8a8c6a2aa6ef9d1069f1edb88fb9df4df60278d198da89cdfd93f"
-source_status: draft
-draft_created: "4/7/26"
+source_url: https://www.irs.gov/pub/irs-prior/f1040sb--2026.pdf
+pdf_sha256: "f4b1827b12113dcdc2b5e14181b3c658fa5553a277dea02e5106000b592815af"
+source_status: final
 acroform_root: "topmostSubform[0]"
 
 fields:

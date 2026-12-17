@@ -1,3 +1,18 @@
+# MIGRATED TO THE IRS FINAL 2026-12-17 BY MANUAL REMAPPING: scripts/repin_final.py judged this form
+# needs_remap, which its --write refuses. Final https://www.irs.gov/pub/irs-prior/f8938--2026.pdf (sha256 dbc61d2a5b9828fe…,
+# posted 2026-12-10, footer "Created 9/2/26"), 2 page(s), 131 widgets; the draft's cover sheet is gone, so every page is one lower.
+# HEADER REMAP. The five period boxes moved from Page1[0].Pg1Header[0] to Page1[0].PgHeader[0] (same
+# leaves f1_1..f1_5, same /FT /Ff /MaxLen /Q, the header's printed words unchanged, each box inside its
+# draft rectangle): calendar_year, tax_year_begin.month_day / .year and tax_year_end.month_day / .year are
+# rebound. Widths on the final: f1_1 14.4 pt (draft 16.6), f1_2 43.2 (43.4), f1_3 14.4, f1_4 39.6 (43.0:
+# the "December 31" finding below is worse, 3.4 pt narrower), f1_5 14.4. Other moves are in place (35
+# boxes, largest 3.6 pt). /DA 9 pt on f1_6 and f2_1 (draft 8). Page 2 loses two leader dots. The final is
+# irs-prior/f8938--2026.pdf (the header below expected irs-pdf/f8938.pdf). The vision audit below read
+# the draft and Rev. 11-2021.
+# Checked during migration against both blanks: each line's final widget has the /FT, /Ff, /MaxLen, /Q, states,
+# /F and page of its draft widget and sits where it was or moved as documented; the row order
+# was verified on the final; the label-adjacency preview brings no new disagreement.
+#
 # Form 8938 (Rev. December 2026) — Statement of Specified Foreign Financial Assets — DRAFTS-FIRST (Phase J
 # JT5e, read 2026-09-28). The IRC 6038D disclosure; the 2025 pack's banner (Rev. November 2021) carries the
 # penalty exposure, the FBAR distinction and the threshold knowledge block, all unchanged in law.
@@ -249,34 +264,33 @@ form: the pack binds no ReadOnly widget, so it needs
 form: "8938"
 jurisdiction: federal
 tax_year: 2026
-source_url: https://www.irs.gov/pub/irs-dft/f8938--dft.pdf
-pdf_sha256: "39a92cb3e8c67dc507a1fd53ff031081b8070f853da8574eace54e3f0e2b8a4c"
-source_status: draft
-draft_created: "9/2/26"
+source_url: https://www.irs.gov/pub/irs-prior/f8938--2026.pdf
+pdf_sha256: "dbc61d2a5b9828fed2471ff356e7af00b09b1f01ab46661e1a6f6ba23f47072e"
+source_status: final
 acroform_root: "topmostSubform[0]"
 
 fields:
   # ---- page 1 header — the period boxes and the additional-statements pair -
   - line: "calendar_year"
-    field: Page1[0].Pg1Header[0].f1_1[0]
+    field: Page1[0].PgHeader[0].f1_1[0]
     type: text
     maxlen: 2
     # header "For calendar year 20__" — the 2-digit year suffix (/MaxLen 2)
   - line: "tax_year_begin.month_day"
-    field: Page1[0].Pg1Header[0].f1_2[0]
+    field: Page1[0].PgHeader[0].f1_2[0]
     type: text
     # header "or tax year beginning ____" — the month/day
   - line: "tax_year_begin.year"
-    field: Page1[0].Pg1Header[0].f1_3[0]
+    field: Page1[0].PgHeader[0].f1_3[0]
     type: text
     maxlen: 2
     # header ", 20__" after "beginning" — the 2-digit year suffix (/MaxLen 2)
   - line: "tax_year_end.month_day"
-    field: Page1[0].Pg1Header[0].f1_4[0]
+    field: Page1[0].PgHeader[0].f1_4[0]
     type: text
     # header ", and ending ____" — the month/day
   - line: "tax_year_end.year"
-    field: Page1[0].Pg1Header[0].f1_5[0]
+    field: Page1[0].PgHeader[0].f1_5[0]
     type: text
     maxlen: 2
     # header ", 20__" after "ending" — the 2-digit year suffix (/MaxLen 2)

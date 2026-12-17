@@ -7,12 +7,12 @@ dev:
 - family: federal/f1040
   pack: federal/2026/f1040
   year: 2026
-  pdf_sha256: e044e765ace334c76bda7910bd3193fc813c7789d06340124359b885c98d58d0
+  pdf_sha256: b9c7d6f6027374fdd5dc4688bd9c8b1098084fabe719910aa2607c8e897ee2ef
   scorable: 70
 - family: federal/f1040nr
   pack: federal/2026/f1040nr
   year: 2026
-  pdf_sha256: 7c485abc05922620b55f1322089a08e5ab806412e32c26d6f74213e2af6f2642
+  pdf_sha256: 53aa0b5ecd9e2730156d0bed5707be4a23b31cdbbb83be0ba69934dbb16457b0
   scorable: 73
 - family: federal/f1040x
   pack: federal/2026/f1040x
@@ -22,7 +22,7 @@ dev:
 - family: federal/f1116
   pack: federal/2026/f1116
   year: 2026
-  pdf_sha256: 9899d7fbd5401ca26d5677cbc87e221c983c86f8f43130347e8f2329cc6c9779
+  pdf_sha256: de2091db7845ee7e6ac4a0a2ee0b493787651205d90817378d2cc034e1697691
   scorable: 69
 - family: federal/f2555
   pack: federal/2026/f2555
@@ -42,22 +42,22 @@ dev:
 - family: federal/f8959
   pack: federal/2026/f8959
   year: 2026
-  pdf_sha256: 8f663b2ca3dd052537a4d8aea4ae9aada0606b0f7dc7711fa8948489ef870d2f
+  pdf_sha256: ee48624dcd7a58e11f907e6c9ff832df605a536d6f286724683467f9bc6717fe
   scorable: 24
 - family: federal/f8962
   pack: federal/2026/f8962
   year: 2026
-  pdf_sha256: 5b692171ee43a4596eabfcaad83bea920e6356c492656a1648f2aaf018cd1d35
+  pdf_sha256: 19388aeb13202fbffcc118935845fdf8d5499d17e832a4476997e65a3a8cca53
   scorable: 127
 - family: federal/sched_1
   pack: federal/2026/sched_1
   year: 2026
-  pdf_sha256: a017a1b717d1c70ff8d831ef8b73c730e5b24f147c394c37f792035a9df22fad
+  pdf_sha256: 975a0829bf951d2fd8e9120a7e24b795eed4d7651b0fd5969cca2c7188cb62c7
   scorable: 62
 - family: federal/sched_2
   pack: federal/2026/sched_2
   year: 2026
-  pdf_sha256: 0e3d4faa4b96f692bc31119d2c86189c3d8b9263e8f3aaaf7c3da371887ebc56
+  pdf_sha256: f77ecdf5d4cd5096e544e4f93c3263bbb0bd444f4dc20b08c627b6d01190ae88
   scorable: 50
 - family: federal/sched_8812
   pack: federal/2026/sched_8812
@@ -72,7 +72,7 @@ dev:
 - family: federal/sched_e
   pack: federal/2026/sched_e
   year: 2026
-  pdf_sha256: 0bee231f1ecb2470fb884b1f9cee7707eddee8994ce479fc563850b2dd3c5aed
+  pdf_sha256: e42733cb9e7e8de228a0d8d98a0194600d62d344db5e41c77fe3f8b66e64dafa
   scorable: 19
 - family: federal/sched_nec
   pack: federal/2025/sched_nec
@@ -173,12 +173,12 @@ test:
 - family: federal/f2441
   pack: federal/2026/f2441
   year: 2026
-  pdf_sha256: 67eca7567ce5ff06e72d40a07db487f406da33139e664c0c0d9c67a4e31e9385
+  pdf_sha256: c2ce8c73aba7257f08716ea4345b47c1284fda17b05d77807b5ac7582447a360
   scorable: 31
 - family: federal/f5329
   pack: federal/2026/f5329
   year: 2026
-  pdf_sha256: f8822ccc8d14eca9424255d3b9606a8c210143ad8a317018f50222d03740edbe
+  pdf_sha256: ebc438f7a940285815d43980a59c6cd5fed3ac76c4aab0e85ce0895df53fca2e
   scorable: 66
 - family: federal/f8606
   pack: federal/2026/f8606
@@ -188,32 +188,32 @@ test:
 - family: federal/f8863
   pack: federal/2026/f8863
   year: 2026
-  pdf_sha256: b037225d76b74a73740398c3ea757d2cde892d4fc1cfe65da35659de8bbddd90
+  pdf_sha256: 290771de5dbbbede2de9e7cb2ba8a7d51a08aa10e89b4ed74cfdbdb631af167f
   scorable: 23
 - family: federal/f8889
   pack: federal/2026/f8889
   year: 2026
-  pdf_sha256: c94550b7d4b735b11e9901c5dbff5dab0aa6dcbbefab04864c61cd5275cafec8
+  pdf_sha256: e206d84f0ce3b2a4add7a97e5de8f873b11bd0a16e34e7cd98f9c4dcc87a178d
   scorable: 23
 - family: federal/f8938
   pack: federal/2026/f8938
   year: 2026
-  pdf_sha256: 39a92cb3e8c67dc507a1fd53ff031081b8070f853da8574eace54e3f0e2b8a4c
+  pdf_sha256: dbc61d2a5b9828fed2471ff356e7af00b09b1f01ab46661e1a6f6ba23f47072e
   scorable: 45
 - family: federal/f8960
   pack: federal/2026/f8960
   year: 2026
-  pdf_sha256: 2306f4f334a8b3b1ed73fd5045dec86eed194902923462bf485431c756f66982
+  pdf_sha256: 1f830ecfc27b7500bb3057fd9a8836f521f27532d9d5d2e3a0360cc801b2c42b
   scorable: 33
 - family: federal/sched_1a
   pack: federal/2026/sched_1a
   year: 2026
-  pdf_sha256: e22aec7feb2f5b734e16ee74d70acfdfdc0d66a5292f69cf0ced3b87543d95ac
+  pdf_sha256: d9fa8bcd087b92d10cad7be644b7369e18ecd719d9524f5b0849d2a9a2840b54
   scorable: 44
 - family: federal/sched_3
   pack: federal/2026/sched_3
   year: 2026
-  pdf_sha256: 5feb6f8d0f08191a2da153573d195fc354f385e26915b99b57d4588893b7cef0
+  pdf_sha256: 86c6d0c15c80a287c61cbc01fa9c15690aaa4bec6f4d5a918eef2c3b1703f92c
   scorable: 32
 - family: federal/sched_a_nr
   pack: federal/2026/sched_a_nr

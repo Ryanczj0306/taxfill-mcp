@@ -426,3 +426,101 @@ def test_check_finals_a_closed_issue_edited_by_a_person_is_still_acknowledged(ca
     grown: list = []
     assert cf.main([], head=_head({"p1040", "p501"}), runner=closed_runner(grown)) == 0
     assert ["issue", "create"] in [c[:2] for c in grown]
+
+
+# ── unported finals (TY2026 fix, 2026-12-17): forms with a prior-year pack and no draft pack ──────────────────────
+
+UNPORTED_2026 = {"f1040nrn", "f1040nro", "f8995"}   # Schedule NEC / OI (Form 1040-NR), Form 8995
+
+
+def _pack(repo: Path, year: int, key: str, url: str, status: str = "final") -> None:
+    folder = repo / "formpacks" / "federal" / str(year) / key
+    folder.mkdir(parents=True)
+    (folder / "pack.yaml").write_text(yaml.safe_dump({"source_url": url, "source_status": status}))
+
+
+def test_unported_list_is_the_prior_years_stems_with_no_pack_this_year_and_rolls_over(tmp_path: Path):
+    repo = _draft_repo(tmp_path)                                             # 2026 sched_1a, a draft
+    _pack(repo, 2025, "sched_1a", "https://www.irs.gov/pub/irs-prior/f1040s1a--2025.pdf")
+    _pack(repo, 2025, "f8995", "https://www.irs.gov/pub/irs-prior/f8995--2025.pdf")
+    _pack(repo, 2025, "sched_nec", "https://www.irs.gov/pub/irs-prior/f1040nrn--2025.pdf")
+    _pack(repo, 2024, "f8829", "https://www.irs.gov/pub/irs-prior/f8829--2024.pdf")  # older baseline: not read
+    assert cf.baseline_year(2026, repo) == 2025
+    unported = cf.unported_list(2026, repo)
+    assert [w.stem for w in unported] == ["f8995", "f1040nrn"]
+    assert "formpacks/federal/2025/sched_nec" in unported[1].why
+    assert unported[0].final_url(2026) == "https://www.irs.gov/pub/irs-prior/f8995--2026.pdf"
+    # The re-pin list (what repin_final.py reads) is unchanged by them.
+    assert [w.stem for w in cf.watch_list(2026, repo=repo)] == ["f1040s1a", "p1040", "i1040gi", "p501"]
+    # Rollover: TY2027 with no packs yet takes TY2026 as its baseline, with no edit to the script.
+    assert cf.baseline_year(2027, repo) == 2026
+    assert [w.stem for w in cf.unported_list(2027, repo)] == ["f1040s1a"]
+    # Porting the pack (draft or final) takes the stem off the list.
+    _pack(repo, 2026, "f8995", "https://www.irs.gov/pub/irs-prior/f8995--2026.pdf")
+    assert [w.stem for w in cf.unported_list(2026, repo)] == ["f1040nrn"]
+    assert cf.unported_list(2026, repo, exclude=frozenset({"f1040nrn"})) == []
+
+
+@pytest.fixture
+def pre_port_watch(tmp_path, monkeypatch):
+    """Reproduce the gap before the December ports, independent of the real pack inventory."""
+    repo = _draft_repo(tmp_path)
+    for stem in sorted(UNPORTED_2026):
+        _pack(repo, 2025, stem, f"https://www.irs.gov/pub/irs-prior/{stem}--2025.pdf")
+    original_watch, original_port = cf.watch_list, cf.unported_list
+    monkeypatch.setattr(cf, "watch_list", lambda year: original_watch(year, repo=repo))
+    monkeypatch.setattr(cf, "unported_list", lambda year, **kw: original_port(year, repo=repo, **kw))
+
+
+def test_pre_port_finals_include_nec_oi_and_8995_and_never_reach_the_repin_list(pre_port_watch):
+    watched = {w.stem for w in cf.watch_list(2026)}
+    unported = {w.stem for w in cf.unported_list(2026, exclude=frozenset(watched))}
+    assert UNPORTED_2026 == unported
+    assert not unported & watched
+
+
+def _issue_bodies(calls: list[list[str]]) -> dict[str, str]:
+    return {c[c.index("--label") + 1]: c[c.index("--body") + 1] for c in calls if c[:2] == ["issue", "create"]}
+
+
+def test_posted_unported_finals_file_their_own_issue_and_leave_the_repin_issue_alone(capsys, pre_port_watch):
+    fresh = _Runner()
+    assert cf.main([], head=_head(UNPORTED_2026 | {"p1040"}), runner=fresh) == 0
+    out = capsys.readouterr().out
+    assert "Re-pin list (1): p1040" in out
+    assert all(s in out.split("Port list", 1)[1].splitlines()[0] for s in UNPORTED_2026)
+    bodies = _issue_bodies(fresh.calls)
+    assert set(bodies) == {"ty2026-finals: re-pin now", "ty2026-finals: port new packs"}
+    assert not any(s in bodies["ty2026-finals: re-pin now"] for s in UNPORTED_2026)
+    assert "<!-- finals-signature: p1040 -->" in bodies["ty2026-finals: re-pin now"]
+    port = bodies["ty2026-finals: port new packs"]
+    assert "<!-- unported-finals-signature: f1040nrn,f1040nro,f8995 -->" in port
+    assert "https://www.irs.gov/pub/irs-prior/f1040nro--2026.pdf" in port and cf.CLOSING_NOTE in port
+
+    # Only unported finals posted: no re-pin issue at all (JT6's trigger stays quiet).
+    only = _Runner()
+    assert cf.main([], head=_head(UNPORTED_2026), runner=only) == 0
+    assert set(_issue_bodies(only.calls)) == {"ty2026-finals: port new packs"}
+    assert "Re-pin list (0): none yet" in capsys.readouterr().out
+
+    # The same open issue is not echoed; a closed one with the same signature is acknowledged, not re-filed.
+    same = _Runner(open_issue="21", body=port)
+    assert cf.main([], head=_head(UNPORTED_2026), runner=same) == 0
+    assert [c[:2] for c in same.calls] == [["label", "create"], ["issue", "list"], ["issue", "view"]]
+    acked: list = []
+
+    def closed(cmd, check, capture_output, text):
+        acked.append(cmd[1:])
+        out = json.dumps([{"number": 21, "body": port.replace("- [ ]", "- [x]")}]) \
+            if cmd[1:3] == ["issue", "list"] and "closed" in cmd else ""
+        return subprocess.CompletedProcess(cmd, 0, stdout=out)
+
+    assert cf.main([], head=_head(UNPORTED_2026), runner=closed) == 0
+    assert ["issue", "create"] not in [c[:2] for c in acked]
+
+
+def test_a_blind_unported_final_fails_the_watch(capsys, pre_port_watch):
+    blind = next(iter(UNPORTED_2026))
+    head = lambda url: 503 if f"/{blind}--" in url else 404  # noqa: E731
+    assert cf.main([], head=head, runner=_Runner()) == 1
+    assert "WATCH BLIND for 1 URL(s)" in capsys.readouterr().out

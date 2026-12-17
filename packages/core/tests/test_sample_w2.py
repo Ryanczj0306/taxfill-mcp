@@ -235,7 +235,7 @@ def _section(text: str, start: str, end: str) -> str:
 
 def test_the_walkthrough_quotes_the_tools_answers(walkthrough):
     assert walkthrough["headline"] == "Federal 2025: refund $1,076 (direct deposit)"
-    assert (walkthrough["sol"], walkthrough["address"]) == ("2029-04-15", "Ogden, UT 84201-0002")
+    assert (walkthrough["sol"], walkthrough["address"]) == ("2029-04-17", "Ogden, UT 84201-0002")
     guide = GUIDE.read_text(encoding="utf-8")
     section = guide.split("## Your first return in ~15 minutes", 1)[1].split("\n## ", 1)[0]
     for name, text in walkthrough.items():

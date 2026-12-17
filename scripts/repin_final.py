@@ -498,10 +498,10 @@ LEDGER_HEADER = """\
 #                       draft); cover_sheet_dropped: the draft's page 1 was the IRS cover sheet
 #   rects_moved         widgets with a /Rect edge 0.1 pt or more off the draft's; largest_rect_delta is the largest
 #                       difference of any edge in points, a nudge under 0.1 pt included
-#   words_changed       page words that differ beyond the DRAFT banners and the footer date (0 on every row:
-#                       anything else is needs_remap and is never written)
+#   words_changed       page words that differ beyond the DRAFT banners and the footer date. A needs_remap row records the
+#                       original comparison after a separately reviewed manual migration.
 #   exceptions_cleared  label-adjacency exception rows the final cleared (formpacks/label_adjacency_exceptions.yaml)
-#   verdict             identical | geometry_moved (boxes moved inside their own draft rectangles; --write takes
+#   verdict             identical | needs_remap (manual only) | geometry_moved (including appearance changes; --write takes
 #                       it only with --moved-read STEM, the operator's statement that the render was read);
 #                       repinned: the date the pack moved
 

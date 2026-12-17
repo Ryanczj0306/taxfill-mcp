@@ -1,3 +1,4 @@
+# RE-PINNED TO THE IRS FINAL 2026-12-17, verdict geometry_moved (scripts/repin_final.py; formpacks/federal/repins.yaml).
 # Schedule D (Form 1040) — Capital Gains and Losses — 2026 DRAFT.
 #
 # Mapped from the IRS early-release DRAFT (irs.gov/pub/irs-dft/f1040sd--dft.pdf,
@@ -18,10 +19,9 @@
 form: "Schedule D (Form 1040)"
 jurisdiction: federal
 tax_year: 2026
-source_url: https://www.irs.gov/pub/irs-dft/f1040sd--dft.pdf
-pdf_sha256: "0df9af0711964b3198ea04bb0037b29d6afa85578a671553daed46251630b5f1"
-source_status: draft
-draft_created: "4/1/26"
+source_url: https://www.irs.gov/pub/irs-prior/f1040sd--2026.pdf
+pdf_sha256: "740d5abb79630ef1ef30e2b199e53685b666f9ec8aaf3137b221204eca6d0f9e"
+source_status: final
 acroform_root: "topmostSubform[0]"
 fields:
   # --- Header ---

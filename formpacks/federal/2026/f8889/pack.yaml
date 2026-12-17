@@ -1,3 +1,4 @@
+# RE-PINNED TO THE IRS FINAL 2026-12-17, verdict identical (scripts/repin_final.py; formpacks/federal/repins.yaml).
 # Form 8889 (2026) — Health Savings Accounts (HSAs) — DRAFTS-FIRST.
 #
 # Mapped from the IRS early-release DRAFT (irs.gov/pub/irs-dft/f8889--dft.pdf,
@@ -32,10 +33,9 @@
 form: "8889"
 jurisdiction: federal
 tax_year: 2026
-source_url: https://www.irs.gov/pub/irs-dft/f8889--dft.pdf
-pdf_sha256: "c94550b7d4b735b11e9901c5dbff5dab0aa6dcbbefab04864c61cd5275cafec8"
-source_status: draft
-draft_created: "4/30/26"
+source_url: https://www.irs.gov/pub/irs-prior/f8889--2026.pdf
+pdf_sha256: "e206d84f0ce3b2a4add7a97e5de8f873b11bd0a16e34e7cd98f9c4dcc87a178d"
+source_status: final
 acroform_root: "topmostSubform[0]"
 
 fields:

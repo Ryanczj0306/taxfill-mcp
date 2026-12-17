@@ -30,7 +30,7 @@
 #   states/ca/2024/sched_ca_540      e6efd18c0b45a097    states/ca/2025/sched_ca_540      0927485bff61e49f
 #   federal/2025/f2210               6899ce672648b280    federal/2026/f2210               d195d1eb96f53224
 #   federal/2023/sched_e             5252b9584187a583    federal/2024/sched_e             92b044d286bae28a
-#   federal/2025/sched_e             c5e2c8fa0ec5ee91    federal/2026/sched_e             0bee231f1ecb2470
+#   federal/2025/sched_e             c5e2c8fa0ec5ee91    federal/2026/sched_e             e42733cb9e7e8de2
 #   states/oh/2023/it1040_oh         c8d35ebb84d5bf48    states/oh/2024/it1040_oh         123ef74533bb449f
 #   states/oh/2025/it1040_oh         4e6432e23df3bf18    states/ga/2023/ga500             3f7d6e068976d865
 #   states/ga/2024/ga500             56251bd42f103e63    states/ga/2025/ga500             c7d56d972dab40bc
@@ -340,7 +340,7 @@ shapes:
   #   states/az/2023/az140   6ac62b1984154d2a    states/az/2023/az140py 082ee7ac0e2b9a50    states/az/2023/az140nr c7b67205786808aa
   #   states/az/2024/az140   3bcbe35485f97d52    states/az/2025/az140   2acdda2a07ab46d7 (the 2026-11-02 re-issue; no printed word, rule or box moved)    states/md/2023/md502   0f690e03e385c768
   #   states/md/2024/md502   e72500955f3c032c    states/md/2025/md502   4f4d604f27cf6995    states/ny/2023/it201   b0c12743b32fb723
-  #   states/ny/2024/it201   dc1562c7b4ddbf40    states/ny/2025/it201   cfe63039ffa4374f    federal/2026/sched_1a  e22aec7feb2f5b73
+  #   states/ny/2024/it201   dc1562c7b4ddbf40    states/ny/2025/it201   cfe63039ffa4374f    federal/2026/sched_1a  d9fa8bcd087b92d1
   #   federal/2023/f8863     dae8814d278f144b    federal/2024/f8863     71644cc3a12e89de    federal/2025/f8863     a251a1cfbd613d5d
   #   federal/2019/f8843     d5d66a664defad8d    federal/2020/f8843     b4f0feb8735537b0    federal/2021/f8843     1a96573dd5179b94
   #   federal/2022/f8843     23e9e02f763c7216    federal/2023/f8843     b70a3950b138a515    federal/2024/f8843     41f1a4ba4227a9b5
@@ -990,7 +990,7 @@ shapes:
             federal/2025/f843, federal/2025/f8606, federal/2025/f8833, federal/2025/f8843, federal/2025/f8863,
             federal/2025/f8889, federal/2025/f8938, federal/2025/f8962, federal/2025/sched_1, federal/2025/sched_2,
             federal/2025/sched_8812, federal/2025/sched_a, federal/2025/sched_c, federal/2025/sched_d,
-            federal/2025/sched_e, federal/2025/sched_nec, federal/2026/f1040, federal/2026/f1040nr,
+            federal/2025/sched_e, federal/2025/sched_nec, federal/2026/sched_nec, federal/2026/f1040, federal/2026/f1040nr,
             federal/2026/f1040x, federal/2026/f1116, federal/2026/f2441, federal/2026/f2555, federal/2026/f4868, federal/2026/f5329,
             federal/2026/f843, federal/2026/f8606, federal/2026/f8833, federal/2026/f8843, federal/2026/f8863,
             federal/2026/f8889, federal/2026/f8938, federal/2026/f8962, federal/2026/sched_1, federal/2026/sched_1a,

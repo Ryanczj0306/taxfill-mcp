@@ -1,3 +1,4 @@
+# RE-PINNED TO THE IRS FINAL 2026-12-17, verdict identical (scripts/repin_final.py; formpacks/federal/repins.yaml).
 # Schedule 1 (Form 1040) 2026 — Additional Income and Adjustments to Income — DRAFT.
 #
 # Mapped from the IRS early-release DRAFT (irs.gov/pub/irs-dft/f1040s1--dft.pdf,
@@ -29,10 +30,9 @@
 form: "1040 Schedule 1"
 jurisdiction: federal
 tax_year: 2026
-source_url: https://www.irs.gov/pub/irs-dft/f1040s1--dft.pdf
-pdf_sha256: "a017a1b717d1c70ff8d831ef8b73c730e5b24f147c394c37f792035a9df22fad"
-source_status: draft
-draft_created: "4/24/26"
+source_url: https://www.irs.gov/pub/irs-prior/f1040s1--2026.pdf
+pdf_sha256: "975a0829bf951d2fd8e9120a7e24b795eed4d7651b0fd5969cca2c7188cb62c7"
+source_status: final
 acroform_root: "topmostSubform[0]"
 
 fields:

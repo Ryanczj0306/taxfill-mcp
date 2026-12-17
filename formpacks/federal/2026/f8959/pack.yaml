@@ -1,3 +1,14 @@
+# MIGRATED TO THE IRS FINAL 2026-12-17 BY MANUAL REMAPPING: scripts/repin_final.py judged this form
+# needs_remap, which its --write refuses. Final https://www.irs.gov/pub/irs-prior/f8959--2026.pdf (sha256 ee48624dcd7a58e1…,
+# posted 2026-12-11, footer "Created 5/27/26"), 1 page(s), 26 widgets; the draft's cover sheet is gone, so every page is one lower.
+# NO LINE REBOUND. No widget changed (26 widgets; the largest edge difference is 0.003 pt). The only
+# difference repin_final reports is WHERE in the page's text line 16's caption comes ("Subtract line 15
+# from line 14. If zero or less, enter -0-"): the draft draws it after the page's other text, the final
+# in its row. The words are the same.
+# Checked during migration against both blanks: each line's final widget has the /FT, /Ff, /MaxLen, /Q, states,
+# /F and page of its draft widget and sits where it was or moved as documented; the row order
+# was verified on the final; the label-adjacency preview brings no new disagreement.
+#
 # Form 8959 (2026) — Additional Medicare Tax — DRAFTS-FIRST.
 #
 # Mapped from the IRS early-release DRAFT (irs.gov/pub/irs-dft/f8959--dft.pdf,
@@ -31,10 +42,9 @@
 form: "8959"
 jurisdiction: federal
 tax_year: 2026
-source_url: https://www.irs.gov/pub/irs-dft/f8959--dft.pdf
-pdf_sha256: "8f663b2ca3dd052537a4d8aea4ae9aada0606b0f7dc7711fa8948489ef870d2f"
-source_status: draft
-draft_created: "5/27/26"
+source_url: https://www.irs.gov/pub/irs-prior/f8959--2026.pdf
+pdf_sha256: "ee48624dcd7a58e11f907e6c9ff832df605a536d6f286724683467f9bc6717fe"
+source_status: final
 acroform_root: "topmostSubform[0]"
 fields:
   # ---- header ----------------------------------------------------------------

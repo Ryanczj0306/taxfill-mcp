@@ -1499,15 +1499,14 @@ federal:
           return is filed."
         cadence: as revised (the form carries a Rev. date, not a tax year)
     tax_tables:
-      - url: https://www.irs.gov/pub/irs-dft/p1040--dft.pdf
+      - url: https://www.irs.gov/pub/irs-prior/p1040--2026.pdf
         answers: >-
-          DRAFT Publication 1040 (2026)
-          (posted 09/16/2026), the Tax Table and EIC Table booklet drawn from
+          Publication 1040 (2026), the Tax Table and EIC Table booklet drawn from
           the Instructions for Form 1040 (and 1040-SR). Its worked example: "Their taxable income on Form 1040, line 15, is
           $25,300. First, they find the $25,300–25,350 taxable income line." The
           married-filing-jointly amount there is $2,543. The final 2025 edition
           is irs.gov/pub/irs-prior/p1040--2025.pdf.
-        cadence: annual (the draft posts in autumn, the final in January)
+        cadence: annual
 
   change_channels:
     - url: https://www.irs.gov/newsroom

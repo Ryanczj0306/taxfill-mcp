@@ -1,3 +1,4 @@
+# RE-PINNED TO THE IRS FINAL 2026-12-17, verdict identical (scripts/repin_final.py; formpacks/federal/repins.yaml).
 # Schedule E (Form 1040), TAX YEAR 2026 — Supplemental Income and Loss — DRAFTS-FIRST (Phase J JT5d,
 # read 2026-09-27).
 #
@@ -31,10 +32,9 @@
 form: Schedule E (Form 1040)
 jurisdiction: federal
 tax_year: 2026
-source_url: https://www.irs.gov/pub/irs-dft/f1040se--dft.pdf
-pdf_sha256: 0bee231f1ecb2470fb884b1f9cee7707eddee8994ce479fc563850b2dd3c5aed
-source_status: draft
-draft_created: "5/6/26"
+source_url: https://www.irs.gov/pub/irs-prior/f1040se--2026.pdf
+pdf_sha256: e42733cb9e7e8de228a0d8d98a0194600d62d344db5e41c77fe3f8b66e64dafa
+source_status: final
 acroform_root: topmostSubform[0]
 fields:
   - { line: "name", field: "Page1[0].f1_1[0]", type: text }

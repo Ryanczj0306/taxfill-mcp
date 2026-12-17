@@ -1,3 +1,4 @@
+# RE-PINNED TO THE IRS FINAL 2026-12-17, verdict identical (scripts/repin_final.py; formpacks/federal/repins.yaml).
 # Form 1040-NR (2026) — U.S. Nonresident Alien Income Tax Return — DRAFTS-FIRST
 #
 # Mapped from the IRS early-release DRAFT (irs.gov/pub/irs-dft/f1040nr--dft.pdf,
@@ -52,18 +53,16 @@
 # (Schedule 8812) — the sched_8812 pack carries "14 == f1040nr.19" and "27 ==
 # f1040nr.28"; 12a's either/or (Schedule A (Form 1040-NR) or the India
 # standard deduction) lives on the sched_a_nr pack ("9 == f1040nr.12a"); 23a's
-# Schedule NEC carry waits for the 2026 sched_nec pack (JT5g); 24b (Form
+# Schedule NEC carry is checked by sched_nec; 24b (Form
 # 1062), 29 (Form 1040-C) and 30 (Form 8839) have no form key yet; 32b's Schedule
 # 3-A carry is conditional (line 6 or 8), so the sched_3a pack (JT5f) encodes only
-# "3 == f1040nr.24a". The 1k leg names Schedule OI, whose 2026 pack also waits for its
-# draft (JT5g) — test_pack_invariants allowlists that one target until then.
+# "3 == f1040nr.24a". Line 1k references Schedule OI item L, line 1(e).
 form: 1040-NR
 jurisdiction: federal
 tax_year: 2026
-source_url: https://www.irs.gov/pub/irs-dft/f1040nr--dft.pdf
-pdf_sha256: "7c485abc05922620b55f1322089a08e5ab806412e32c26d6f74213e2af6f2642"
-source_status: draft
-draft_created: "8/19/26"
+source_url: https://www.irs.gov/pub/irs-prior/f1040nr--2026.pdf
+pdf_sha256: "53aa0b5ecd9e2730156d0bed5707be4a23b31cdbbb83be0ba69934dbb16457b0"
+source_status: final
 acroform_root: "topmostSubform[0]"
 fields:
   # --- header: "or other tax year beginning ..., 2026, ending ..., 20.." ---
@@ -351,7 +350,7 @@ identity_fields:
   - mailing_address.city
 # PDF page 3 of the draft (page 1 is the IRS cover sheet); page 2 on the final.
 signature:
-  page: 3
+  page: 2   # the final's page 2 (page 3 of the draft, behind its cover sheet)
   standalone_only: false
 # The 2026 Form 1040-NR instructions (where the addresses print) are not
 # posted, so no address is stated — never carried from 2025 (JT2b; the

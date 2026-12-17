@@ -22,9 +22,9 @@
 #   states/de/2023/pit_res   448045f09af6c9b3    states/de/2024/pit_res   8c98cff70f22addb
 #   states/de/2025/pit_res   7b7ae51e2ede9141    states/de/2023/pit_non   0646ee65db626f71
 #   federal/2023/f8962       74c8dae38348e523    federal/2024/f8962       9a422c51981856da
-#   federal/2025/f8962       dc7d2c6b566cac66    federal/2026/f8962       5b692171ee43a459
+#   federal/2025/f8962       dc7d2c6b566cac66    federal/2026/f8962       19388aeb13202fbf
 #   federal/2023/sched_nec   a821d10fb9b332e0    federal/2024/sched_nec   58d024881987afca
-#   federal/2025/sched_nec   07d08b371a8c09de
+#   federal/2025/sched_nec   07d08b371a8c09de    federal/2026/sched_nec   07ca2b168191e2e9
 conventions:
   - id: de-pit-res-2023
     packs: [states/de/2023/pit_res]
@@ -91,7 +91,7 @@ conventions:
       - "(c) Alternative start month (d) Alternative stop month"
 
   - id: sched-nec-rate-columns
-    packs: [federal/2023/sched_nec, federal/2024/sched_nec, federal/2025/sched_nec]
+    packs: [federal/2023/sched_nec, federal/2024/sched_nec, federal/2025/sched_nec, federal/2026/sched_nec]
     lines: "3-9, 11-14"
     letters:
       a: "(a) 10%"

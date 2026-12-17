@@ -12,6 +12,15 @@ not in freshness.yml, whose failures carry other reds. The workflow also runs sc
 JK8), the named watches that each file their own issue (JT5g drafts, the next year's Rev. Proc., revised
 non-draft forms, the tier-1 state blanks).
 
+Unported finals (TY2026 fix, 2026-12-17): a form the newest EARLIER year ships a pack for, with no pack at all in
+the watched year (Schedule NEC / OI of Form 1040-NR, f1040nrn / f1040nro, and f8995 for TY2026), has no draft to
+watch, so its final was never HEADed. unported_list() derives those stems from the packs themselves (the baseline
+year moves with the watched year, so rollover needs no edit) and HEADs their irs-prior finals too. A posted one
+goes to its OWN issue, ``ty<year>-finals: port new packs``, never into the re-pin issue or watch_list(): there
+is no pack to re-pin, and scripts/repin_final.py reads watch_list() only. A stem leaves the list once its pack
+is ported: all three TY2026 stems were ported 2026-12-17 (f8995 as a draft, so it is now on watch_list()), so the
+TY2026 unported list is empty; the mechanism stays for the next year's new forms.
+
     python scripts/check_finals.py                 # HEAD, then file/update the issue via gh
     python scripts/check_finals.py --dry-run       # HEAD, print the re-pin list and the issue; file nothing
     python scripts/check_finals.py --dry-run --assume-posted f1040es   # rehearse the issue offline
@@ -31,6 +40,8 @@ import urllib.request
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable
+
+import yaml
 
 REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO / "packages" / "core" / "src"))
@@ -90,6 +101,40 @@ def watch_list(year: int, repo: Path = REPO) -> list[Watched]:
     for stem in PUBLICATIONS:
         watched.setdefault(stem, Watched(stem, "publication"))
     return list(watched.values())
+
+
+def _stem(source_url: str) -> str:
+    """The IRS file stem of any pack's source: irs-dft f1040s1a--dft.pdf, irs-prior f8995--2025.pdf and irs-pdf
+    f1040es.pdf all reduce to the form's stem."""
+    return source_url.rstrip("/").rsplit("/", 1)[-1].removesuffix(".pdf").split("--")[0]
+
+
+def _federal_stems(year: int, repo: Path) -> dict[str, str]:
+    """IRS file stem -> pack directory for every federal pack of ``year``, whatever its source_status."""
+    out: dict[str, str] = {}
+    for path in sorted((repo / "formpacks" / "federal" / str(year)).glob("*/pack.yaml")):
+        url = (yaml.safe_load(path.read_text(encoding="utf-8")) or {}).get("source_url") or ""
+        if url:
+            out.setdefault(_stem(url), path.parent.relative_to(repo).as_posix())
+    return out
+
+
+def baseline_year(year: int, repo: Path = REPO) -> int | None:
+    """The newest federal pack year before ``year`` (the forms the tool already supports)."""
+    prior = [int(p.name) for p in (repo / "formpacks" / "federal").glob("[0-9][0-9][0-9][0-9]")
+             if p.is_dir() and int(p.name) < year]
+    return max(prior, default=None)
+
+
+def unported_list(year: int, repo: Path = REPO, exclude: frozenset[str] = frozenset()) -> list[Watched]:
+    """Every stem the baseline year ships a pack for that has NO ``year`` pack (no draft to watch, nothing to
+    re-pin), minus ``exclude`` (the watch_list stems). Never part of watch_list(), so never fed to repin_final.py."""
+    base = baseline_year(year, repo)
+    if base is None:
+        return []
+    skip = set(_federal_stems(year, repo)) | set(exclude)
+    return [Watched(stem, f"no TY{year} pack; last ported as {rel} (TY{base}): port, not a re-pin")
+            for stem, rel in _federal_stems(base, repo).items() if stem not in skip]
 
 
 def head_status(url: str, sleep: Callable[[float], None] = time.sleep) -> int:
@@ -251,6 +296,44 @@ def file_issue(result: WatchResult, dry_run: bool, runner=subprocess.run) -> Non
                  runner=runner, signature=signature)
 
 
+def port_issue_label(year: int) -> str:
+    return f"ty{year}-finals: port new packs"
+
+
+def port_signature(result: WatchResult) -> str:
+    """Its own marker, so it can never match (or be matched by) the re-pin issue's finals-signature."""
+    return f"<!-- unported-finals-signature: {','.join(sorted(w.stem for w in result.posted))} -->"
+
+
+def port_issue_body(result: WatchResult) -> str:
+    lines = [
+        f"The finals watch (scripts/check_finals.py) found {len(result.posted)} TY{result.year} final(s) on "
+        f"irs.gov/pub/irs-prior/ for forms with NO TY{result.year} pack (no draft was ever watched):",
+        "",
+    ]
+    lines += [f"- [ ] `{w.stem}` — {w.final_url(result.year)} ({w.why})" for w in result.posted]
+    lines += [
+        "",
+        f"Still 404 ({len(result.missing)}): " + (", ".join(f"`{w.stem}`" for w in result.missing) or "none"),
+        "",
+        f"Port each as a new TY{result.year} pack authored against the FINAL (source_status: final, its pdf_sha256, "
+        "every form_line read off the final), per docs/dev/CONTRIBUTING-PACKS.md. These are not re-pins: "
+        "scripts/repin_final.py has no pack to compare and must not be run on them. A ported stem leaves this list.",
+        "",
+        CLOSING_NOTE,
+    ]
+    return "\n".join(lines)
+
+
+def file_port_issue(result: WatchResult, dry_run: bool, runner=subprocess.run) -> None:
+    signature = port_signature(result)
+    upsert_issue(port_issue_label(result.year), f"TY{result.year} finals posted for unported forms: port new packs",
+                 f"{port_issue_body(result)}\n\n{signature}",
+                 comment=f"Finals watch: now {len(result.posted)} unported final(s) posted.", color="BFD4F2",
+                 description=f"TY{result.year} IRS finals posted for forms with no TY{result.year} pack: port them",
+                 dry_run=dry_run, runner=runner, signature=signature)
+
+
 def main(argv: list[str] | None = None, head: Callable[[str], int] = head_status, runner=subprocess.run) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--dry-run", action="store_true", help="print the re-pin list and the issue; file nothing")
@@ -270,6 +353,15 @@ def main(argv: list[str] | None = None, head: Callable[[str], int] = head_status
     print(f"\nRe-pin list ({len(result.posted)}): " + (", ".join(w.stem for w in result.posted) or "none yet"))
     if result.posted:
         file_issue(result, args.dry_run, runner)
+    # Unported finals: HEADed like the rest, filed apart, never in the re-pin list (see the module docstring).
+    unported = unported_list(year, exclude=frozenset(w.stem for w in watched))
+    if unported:
+        print(f"\n=== TY{year} finals of unported forms ({len(unported)} watched; port, never re-pin) ===")
+        port = run_watch(year, unported, head=head, assume_posted=assume)
+        print(f"\nPort list ({len(port.posted)}): " + (", ".join(w.stem for w in port.posted) or "none yet"))
+        if port.posted:
+            file_port_issue(port, args.dry_run, runner)
+        result.errors += port.errors
     if result.errors:
         print(f"\nWATCH BLIND for {len(result.errors)} URL(s):")
         for e in result.errors:

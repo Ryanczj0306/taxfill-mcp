@@ -28,9 +28,8 @@ from taxfill_core.file_and_pay import (
     _is_nr_form,
     _is_standalone_8843,
     _pack_address_entry,
-    _plus_years,
     _amended_pointer_citations,
-    _refund_window_anchor,
+    _refund_window_expiry,
     _STATE_REVENUE_SITES,
 )
 from taxfill_core.knowledge import Citation, load_knowledge, load_state_knowledge
@@ -122,7 +121,9 @@ def _federal_item(item: FilingManifestItem, today: date, knowledge_dir) -> Filin
         due = d.filing_due_date
         if refund:
             sol = d.refund_statute_of_limitations
-            expiry = _plus_years(due, sol.years_from_filing)
+            # TY2025 audit F1: the same anchor as the Form 1040-X item below (April 15 unless a postponement
+            # moved the due date) — a weekend-shifted April 18 due date no longer keeps the window "open" 3 days late.
+            expiry = _refund_window_expiry(item.tax_year, due, sol.years_from_filing)
             if today.isoformat() <= expiry:
                 deadline_status = (
                     f"Original due date {due}. Refund claim window is open until ~{expiry} "
@@ -175,7 +176,7 @@ def _amended_federal_item(item: FilingManifestItem, today: date, pack) -> Filing
         )
         # An original filed early or on time "is considered filed on the due date (generally April 15)" (Form
         # 1040-X instructions, When To File): April 15, unless a postponement moved the due date itself.
-        expiry = _plus_years(_refund_window_anchor(y, due), 3)
+        expiry = _refund_window_expiry(y, due, 3)
         if today.isoformat() <= expiry:
             deadline_status += f" For an original filed on time that is ~{expiry}."
         else:

@@ -4,7 +4,7 @@
 
 ![Status: pre-release](https://img.shields.io/badge/status-pre--release-orange)
 ![CI](https://github.com/Ryanczj0306/taxfill-mcp/actions/workflows/ci.yml/badge.svg)
-![Tests: 16,366 passing](https://img.shields.io/badge/tests-16%2C366%20passing-brightgreen)
+![Tests: 16,472 passing](https://img.shields.io/badge/tests-16%2C472%20passing-brightgreen)
 ![License: MIT](https://img.shields.io/badge/license-MIT-green)
 
 > [!WARNING]
@@ -84,7 +84,7 @@ recorded with its authority in `RECONCILIATION.md`, your audit trail. Progress i
 
 | | Coverage |
 |---|---|
-| **Federal forms** | Form 1040 with its schedules and attachments for TY2023–2025, Form 1040-NR from TY2022, Form 8843 from TY2019 — 152 packs, including TY2026 planning drafts |
+| **Federal forms** | Form 1040 with its schedules and attachments for TY2023–2025, Form 1040-NR from TY2022, Form 8843 from TY2019 — 155 packs, including TY2026 planning drafts |
 | **Federal tax law** | 2019–2026 (2026 is planning-only) |
 | **State forms** | Resident returns for 42 of the 42 income-tax jurisdictions in TY2025, 41 in TY2024, all 42 in TY2023; separate nonresident returns for CA and NY — [check your state](docs/COVERAGE.md#state-forms) |
 | **Print-and-hand-fill** | 13 state-return worksheets for years whose form is not a fillable PDF (CT, HI, NM, SC; WV for 2025) — the values are stamped onto the official blank |
@@ -92,8 +92,9 @@ recorded with its authority in `RECONCILIATION.md`, your audit trail. Progress i
 | **State tax law** | All 50 states + DC, 2023–2025 |
 | **Documents read** | 29 tax-document kinds (W-2, 1099s, 1098s, 1042-S, …) |
 
-Most TY2026 forms are mapped from the IRS early-release drafts and fill in rehearsal mode only until the final forms
-post (the 2026 Form 1040-ES vouchers are final).
+TY2026 remains in rehearsal mode for returns even where a final IRS PDF is available.
+As of December 17, 2026, eight packs still use drafts, including Form 8949. Only the 1040-ES vouchers
+are enabled outside rehearsal. Check [form coverage](docs/COVERAGE.md) before use.
 Full form-by-year matrix: [docs/COVERAGE.md](docs/COVERAGE.md).
 
 ## Read more

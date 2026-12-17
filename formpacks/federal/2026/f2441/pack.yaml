@@ -1,3 +1,4 @@
+# RE-PINNED TO THE IRS FINAL 2026-12-17, verdict identical (scripts/repin_final.py; formpacks/federal/repins.yaml).
 # Form 2441 (2026) — Child and Dependent Care Expenses — DRAFTS-FIRST (Phase J JT5e, read 2026-09-28).
 #
 # Mapped from the IRS early-release DRAFT (irs.gov/pub/irs-dft/f2441--dft.pdf, footer "Form 2441 (2026)
@@ -26,10 +27,9 @@
 form: "2441"
 jurisdiction: federal
 tax_year: 2026
-source_url: https://www.irs.gov/pub/irs-dft/f2441--dft.pdf
-pdf_sha256: "67eca7567ce5ff06e72d40a07db487f406da33139e664c0c0d9c67a4e31e9385"
-source_status: draft
-draft_created: "4/30/26"
+source_url: https://www.irs.gov/pub/irs-prior/f2441--2026.pdf
+pdf_sha256: "c2ce8c73aba7257f08716ea4345b47c1284fda17b05d77807b5ac7582447a360"
+source_status: final
 acroform_root: "topmostSubform[0]"
 
 fields:
