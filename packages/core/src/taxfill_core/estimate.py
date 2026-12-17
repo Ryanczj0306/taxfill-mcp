@@ -323,14 +323,14 @@ class IncomeSnapshot(BaseModel):
     federal_withholding: int = Field(
         default=0, ge=0,
         description="Federal income tax WITHHELD (IRC 31: W-2 box 2, 1099-R/1099/W-2G box 4, backup withholding; "
-                    "Form 1040 line 25). Estimated payments, an applied overpayment and an extension payment go in "
-                    "`estimated_payments`, never here.",
+                    "the Form 1040 withholding lines). Estimated payments, an applied overpayment and an extension "
+                    "payment go in `estimated_payments`, never here.",
     )
     estimated_payments: int = Field(
         default=0, ge=0,
         description="Federal payments that are NOT withholding: Form 1040-ES payments and a prior-year overpayment "
-                    "applied (Form 1040 line 26), plus an amount paid with Form 4868 (Schedule 3). Not deemed paid "
-                    "ratably (IRC 6654(g)(1) covers withholding only). For MFS, a couple's JOINT 1040-ES payments "
+                    "applied (the Form 1040 estimated tax payments line), plus an amount paid with Form 4868 "
+                    "(Schedule 3). Not deemed paid ratably (IRC 6654(g)(1) covers withholding only). For MFS, a couple's JOINT 1040-ES payments "
                     "are split between the two snapshots as the spouses agree (Pub 505).",
     )
     interest: int = Field(
@@ -6079,7 +6079,9 @@ def estimate_refund(
 
     # F2: a legacy caller may still fold 1040-ES payments into federal_withholding. The bottom line is the
     # same, but the estimated-tax safe harbor would count them as ratable withholding — say so.
-    for who, snap in (("", income), ("the spouse's ", income.spouse)):
+    # Only W-2 filers: with no box 2 to compare against there is nothing to measure the excess from (a self-employed
+    # 1040-ES filer who folds estimates in gets no note). The spouse is checked only when the spouse's amounts are in.
+    for who, snap in (("", income), ("the spouse's ", income.spouse if spouse_split else None)):
         if snap is None or not snap.w2s or snap.estimated_payments:
             continue
         excess = snap.federal_withholding - _whole(w.box2 for w in snap.w2s) - sum(
@@ -6088,7 +6090,9 @@ def estimate_refund(
             assumptions.append(
                 f"{who}federal_withholding exceeds the W-2 box 2 (+ 1099-R box 4) total by ${excess:,}. If that is "
                 "Form 1040-ES payments or a prior-year overpayment applied, pass it as estimated_payments: the "
-                "bottom line is the same, but the estimated-tax safe harbor counts withholding as paid ratably."
+                "bottom line is the same, but the estimated-tax safe harbor counts withholding as paid ratably. "
+                "Other withholding (SSA-1099 voluntary, 1099-G box 4, backup withholding, W-2G box 4) belongs in "
+                "federal_withholding; then ignore this note."
             )
 
     # Married-status candidates: worst-case bound vs true two-return split.

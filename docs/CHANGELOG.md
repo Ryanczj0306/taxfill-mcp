@@ -87,6 +87,13 @@ person checks, signs and files.
 - **Form W-2 code titles follow the W-2's own year**, and code II is accepted from 2024 W-2s on.
 - **SSN digits clear the printed dashes.** On the 2023-2026 Form 1040 and 1040-X, `fill_form` aligns the SSN boxes
   with the separators printed in them (`combs_aligned`).
+- **Estimated tax payments are their own `estimate_refund` input.** `income.estimated_payments` takes Form 1040-ES
+  payments, a prior-year overpayment applied and a Form 4868 payment; `federal_withholding` is withholding only.
+  The bottom line is unchanged, but the estimated-tax safe harbor no longer counts 1040-ES payments as withholding
+  paid evenly through the year (IRC 6654(g)). The ledger row for withholding now reads "Less: federal income tax
+  withheld", and estimated payments get their own row.
+- **The refund-claim window ends on a business day.** `file_and_pay` and `filing_summary` move a window that ends on
+  a weekend or DC legal holiday to the next business day (IRC 7503): TY2025's runs to 2029-04-17.
 
 ### Not in this release
 

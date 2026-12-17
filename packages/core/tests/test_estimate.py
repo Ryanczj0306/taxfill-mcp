@@ -5365,3 +5365,7 @@ def test_f2_legacy_estimates_folded_into_withholding_are_disclosed():
     both = estimate_refund(_single(), 2025, IncomeSnapshot(w2s=[w2], federal_withholding=5_000,
                                                            estimated_payments=1_000))
     assert note(both) == []
+    # A spouse snapshot left out of an unmarried filer's estimate gets no note either (review of F2).
+    unmarried = estimate_refund(_single(), 2025, IncomeSnapshot(
+        w2s=[w2], spouse=IncomeSnapshot(w2s=[w2], federal_withholding=9_000)))
+    assert not any(a.startswith("the spouse's federal_withholding") for a in unmarried.assumptions)

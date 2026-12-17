@@ -57,23 +57,22 @@ Not reviewed (out of the 35-call budget): bracket/table tax internals (`tax_from
   holiday an April deadline meets (2029 meets it).
 * **Test:** `test_refund_window_ending_on_a_weekend_or_holiday_rolls_under_irc_7503`.
 
-### F2 — P2 — OPEN: estimated payments are folded into "withholding"
+### F2 — P2 — FIXED: estimated payments were folded into "withholding"
 
-* **Where:** `estimate.py:323` (`IncomeSnapshot.federal_withholding`: "Federal income tax withheld +
-  estimated payments"), `estimate.py:603,631-634` (may exceed W-2 box 2), `estimate.py:4783`
-  (one "withholding" composition slot), `estimate.py:3118-3133` (`safe_harbor_inputs_from_estimate` passes
-  that slot as `expected_withholding`).
-* **Risk:** `estimated_tax_safe_harbor` treats the whole amount as section 31 withholding — deemed paid
-  ratably (IRC 6654(g)(1), quoted in its own work text) — and can report `estimated_payments_required=False`
-  / a smaller `shortfall` when the "withholding" is really Form 1040-ES payments or a prior-year overpayment
-  applied, which count only from the day paid (`penalty.py` handles this correctly when callers separate
-  them). The bottom-line refund/owe figure is unaffected (both are payments on Form 1040).
-* **Repro (synthetic):** snapshot with W-2 box 2 = 4,000 and `federal_withholding=12,000` (8,000 of
-  estimates) → `safe_harbor_inputs_from_estimate(...)["expected_withholding"] == 12000`.
-* **Why not fixed:** needs a schema split (withholding vs estimated payments vs applied overpayment, Form 1040
-  lines 25 / 26) across estimate, intake and MCP surfaces — not a safe single-site change. Recommend: add
-  `estimated_tax_payments` to `IncomeSnapshot`, keep `federal_withholding` = section 31 only, emit a separate
-  composition slot, and have `safe_harbor_inputs_from_estimate` exclude it.
+* **Was:** `IncomeSnapshot.federal_withholding` meant "withheld + estimated payments", and
+  `safe_harbor_inputs_from_estimate` passed the whole amount as `expected_withholding`, which
+  `estimated_tax_safe_harbor` treats as section 31 withholding deemed paid ratably (IRC 6654(g)(1)) and nets
+  against the IRC 6654(e)(1) $1,000 balance. Repro: W-2 box 2 = 4,000 plus 8,000 of 1040-ES payments said no
+  estimated payments were required.
+* **Fix:** a new input `estimated_payments` (Form 1040 line 26 and a Form 4868 payment; the name the intake profile
+  and `SafeHarborResult.estimated_payments_required` already use, in place of this report's suggested
+  `estimated_tax_payments`); `federal_withholding` is section 31 withholding only; the ledger gets its own
+  `estimated_payments` row; MFJ sums both spouses', MFS keeps each spouse's own. `safe_harbor_inputs_from_estimate`
+  keeps its keys and reads the withholding row only; the calc op is unchanged. A caller who still folds estimates into
+  `federal_withholding` gets the same bottom line plus an assumption note when it exceeds W-2 box 2 + 1099-R box 4
+  (W-2 filers only: a self-employed filer with no W-2 has nothing to compare against).
+* **Tests:** `test_f2_*` in test_tax_calc.py, test_estimate_ledger.py and test_estimate.py. Reviewed adversarially:
+  the spouse note fired for a spouse left out of an unmarried filer's estimate (fixed, tested).
 
 ### F3 — P3 — OPEN (documented in code): 2210 installment on a weekend
 

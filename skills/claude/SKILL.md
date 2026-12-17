@@ -154,7 +154,7 @@ Call `calc(op, args)`; each result returns its inputs, the work shown and the da
 ### Recipe A — simple W-2 federal return (2023)
 
 1. `intake_checklist({})` → ask the opening questions; record answers into a profile.
-2. After the W-2 is confirmed: `estimate_refund(profile, 2023, {"wages": ..., "federal_withholding": ...})` → tell the user the range. A 1040-ES filer adds `"estimated_payments": ...` (Form 1040 line 26, plus any Form 4868 payment) — never folded into `federal_withholding`.
+2. After the W-2 is confirmed: `estimate_refund(profile, 2023, {"wages": ..., "federal_withholding": ...})` → tell the user the range. A 1040-ES filer adds `"estimated_payments": ...` (Form 1040's estimated tax payments line, plus any Form 4868 payment) — never folded into `federal_withholding`.
 3. `get_form_map("f1040", 2023)` → the line ids to fill.
 4. `calc("standard_deduction", {"filing_status": "single", "year": 2023})` and `calc("tax", {"taxable_income": ..., "filing_status": "single", "year": 2023})` → the computed lines.
 5. `fill_form("f1040", 2023, values, "/tmp/1040.pdf")`.

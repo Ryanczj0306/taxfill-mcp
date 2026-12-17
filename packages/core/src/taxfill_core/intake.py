@@ -1695,8 +1695,8 @@ def _deductions_payments_questions(profile: Profile, out: list[IntakeQuestion], 
         f"Federal estimated payments are payments on the return. State ones belong on the state return; for an "
         f"itemized deduction what counts is state estimated payments made during {yr} (by payment date, including "
         f"a state refund from {prior} applied to {yr}), not the year a payment is for.",
-        "Federal estimated payments go in estimate_refund's estimated_payments (Form 1040 line 26), never in "
-        "federal_withholding.")
+        "Federal estimated payments go in estimate_refund's estimated_payments (Form 1040's estimated tax "
+        "payments line), never in federal_withholding.")
     ask("extension",
         f"Did you file an extension for {yr} (federal Form 4868, or a state extension), and did you pay anything "
         f"with it?",
