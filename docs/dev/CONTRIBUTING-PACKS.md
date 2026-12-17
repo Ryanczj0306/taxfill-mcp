@@ -203,6 +203,16 @@ and its vouchers fall due before the year's return forms are final. Its pack set
 The basis is allowlisted (`OWN_FINAL_REVISION_FORMS`, federal 1040-ES only) and needs a FINAL pack on an
 `irs-prior` URL; every other pack keeps the default `year_knowledge`.
 
+## Next year's pack from last year's (rollover draft)
+
+`scripts/rollover_draft.py --prior federal/<year>/<form> --new-blank <new blank> --source-url <url> --out <dir>`
+carries the prior pack to the new blank and writes a DRAFT plus a risk-ranked review list. It accepts a binding only
+when carry-forward and the label anchor agree and the printed caption is unchanged; everything else is a review item.
+The draft is refused by `load_pack` until you close the list, remove every `# REVIEW` / `# LOST` marker and delete its
+`rollover_draft` block (`test_no_rollover_draft_is_under_formpacks` refuses a pack that still carries any of them),
+and it is never written under `formpacks/`. Then continue from Step 3 above. See [ROLLOVER.md](ROLLOVER.md) for the rule and the
+backtest.
+
 ## What reviewers will do
 
 Re-render your filled golden PDF and look at it; spot-check two or three cited

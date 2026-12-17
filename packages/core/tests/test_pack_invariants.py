@@ -2134,3 +2134,46 @@ def test_every_declared_shared_field_is_on_the_blank_with_widgets_on_more_than_o
         assert widgets.get(qualified, 0) >= 2, (
             f"{_pack_id(pack_path)} line {line}: declared shared field {entry.field!r} has "
             f"{widgets.get(qualified, 0)} widget(s) on the blank — it must name a field the blank prints on two rows")
+
+
+# ---------------------------------------------------------------------------
+# rollover drafts (scripts/rollover_draft.py, docs/dev/ROLLOVER.md) never ship
+# ---------------------------------------------------------------------------
+
+
+# What scripts/rollover_draft.py writes and a promoted pack must no longer carry: the block and header, every
+# review marker of draft_pack.yaml (deleting only the block and header gives a file load_pack accepts), and the
+# title of review.md. The LOST marker is matched in full: hand-written comments say "LOST" too.
+_ROLLOVER_MARKERS = re.compile(
+    r"rollover_draft|ROLLOVER DRAFT|#\s*REVIEW R\d{3}|#\s*LOST \S+ \(prior [^)]*\): no widget found"
+    r"|auto: carry-forward \+ label anchor|Rollover review:"
+)
+
+
+def test_no_rollover_draft_is_under_formpacks():
+    """A rollover draft is promoted only by a person who closes its review list: every ``# REVIEW Rnnn`` and
+    ``# LOST`` marker resolved and removed, its ``rollover_draft`` block and ROLLOVER DRAFT header deleted. Nothing
+    under formpacks/ may still carry any of them, nor a copied review.md."""
+    marked = []
+    for path in sorted(FORMPACKS.rglob("*")):
+        if not path.is_file():
+            continue
+        try:
+            text = path.read_text(encoding="utf-8")
+        except (UnicodeDecodeError, OSError):
+            continue
+        if (m := _ROLLOVER_MARKERS.search(text)) is not None:
+            marked.append(f"{path.relative_to(FORMPACKS)}: {m.group(0)!r}")
+    assert marked == [], f"rollover draft material under formpacks/: {marked}"
+
+
+@pytest.mark.parametrize("line, flagged", [
+    ('  - {line: "2", field: Page1[0].f1_3[0], type: money}   # REVIEW R012', True),
+    ("  # LOST 5 (prior 5): no widget found — REVIEW R001", True),
+    ('  - {line: "1", field: Page1[0].f1_2[0]}   # auto: carry-forward + label anchor + same caption', True),
+    ("# Rollover review: federal/2025/f1040 -> TY2026 (rollover_draft output, not a form pack)", True),
+    ("#     LOST A WHOLE ROW. 2023 printed ...", False),
+    ("# REVIEWED 2026-01-02 against the final", False),
+])
+def test_rollover_markers_catch_a_draft_stripped_of_only_its_block(line, flagged):
+    assert bool(_ROLLOVER_MARKERS.search(line)) is flagged
