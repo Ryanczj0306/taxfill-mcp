@@ -1,4 +1,4 @@
-"""P1-09b: calc op form_8949, every Form 8949 row, page and copy for TY2023-2026, and Schedule D's inputs.
+"""P1-09b (P-041): calc op form_8949, every Form 8949 row, page and copy for TY2023-2026, and Schedule D's inputs.
 
 Every expected figure is worked by hand from the printed Form 8949 columns ("(h) ... Subtract column (e) from column
 (d) and combine the result with column (g)"; line 2 "Add the amounts in columns (d), (e), (g), and (h)") and the

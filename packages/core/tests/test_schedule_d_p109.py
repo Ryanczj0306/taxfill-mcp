@@ -1,4 +1,4 @@
-"""P1-09b: calc op schedule_d, Schedule D (Form 1040) for TY2023-2026 (2026 a rehearsal).
+"""P1-09b (P-041): calc op schedule_d, Schedule D (Form 1040) for TY2023-2026 (2026 a rehearsal).
 
 Every expected figure is worked by hand from the printed Schedule D lines (quoted in taxfill_core/schedule_d.py and
 the sched_d packs) and the acceptance cases of docs/dev/P1-09-INVESTMENT.md (S2, S3). The Form 8949 pages are passed

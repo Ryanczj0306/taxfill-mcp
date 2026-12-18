@@ -27,7 +27,7 @@ person checks, signs and files.
 ### Coverage
 
 <!-- BEGIN GENERATED release counts: scripts/sync_doc_counts.py --write rewrites this block until the section heading is dated -->
-- **23 MCP tools** over stdio, among them `calc` with **43 deterministic ops** over cited per-year tax data; `taxfill call` runs the same tools from a shell for agents without MCP.
+- **23 MCP tools** over stdio, among them `calc` with **46 deterministic ops** over cited per-year tax data; `taxfill call` runs the same tools from a shell for agents without MCP.
 - **29 tax-document kinds** that `extract_document` structures and validates (W-2, the 1099s, the 1098s, 1042-S, the K-1s, …).
 - **155 federal form packs**: TY2019 1 · TY2020 1 · TY2021 1 · TY2022 5 · TY2023 35 · TY2024 35 · TY2025 38; planning year TY2026 39.
 - **130 fillable state packs** (TY2023 48 · TY2024 41 · TY2025 41) plus **13 print-and-hand-fill state worksheets** (CT, HI, NM and SC for 2023–2025; WV for 2025). Of the 42 income-tax jurisdictions, a state return fills for all 42 in TY2023, 41 in TY2024 and all 42 in TY2025.
@@ -108,6 +108,33 @@ person checks, signs and files.
 - **`calc` `additional_medicare_tax` rounds each Form 8959 line once.** It used to round each part to cents and
   then to dollars, which came out $1 high when a part ended in half a cent (wages $200,055: $0, was $1).
   `estimate_refund` prices the tax through it.
+- **Form 8949, Schedule D and Schedule B are computed.** `calc` `form_8949` (TY2023-2026) puts each sale on its
+  Part, box, row and copy of Form 8949, or on Schedule D line 1a or 8a when Exception 1 applies (a sale can opt
+  out), works each row and each page's totals in whole dollars, and returns the exact arguments `schedule_d` takes.
+  `calc` `schedule_d` (TY2023-2026) works the whole Schedule D from those pages, the line 1a and 8a totals, the
+  other forms' and K-1 results, capital gain distributions and last year's carryover: lines 7, 15 and 16, line 21
+  (the $3,000 loss limit, $1,500 married filing separately), the Form 1040 capital gain line, which tax worksheet
+  applies, and the carryover to next year. `calc` `schedule_b` (TY2023-2026) lays out Schedule B payer by payer, with
+  the nominee, accrued interest, OID and bond premium subtractions under a subtotal, the rows that do not fit on an
+  attached statement, and Part III, and returns taxable interest, ordinary dividends, tax-exempt interest and
+  qualified dividends for Form 1040. They refuse, with no number, a missing basis, a statement imported twice, a sale
+  outside the year, a wash-sale amount above the loss, a missing foreign-account, foreign-trust or QOF answer, a
+  dividend nominee amount without its qualified part, and a sale counted both on Form 8949 and on line 1a.
+  `verify_filing` now ties Schedule D rows 1b, 2, 3, 8b, 9 and 10 to the totals of every Form 8949 copy in the
+  filing, the Form 1040 capital gain line to line 16 or line 21, and line 21 to the loss limit. A Form 8949 part
+  with no box or two boxes, another year's Form 8949 and the same page attached twice fail. The 2023, 2024 and 2026
+  Schedule D packs now check lines 7 and 15, as the 2025 pack did. Knowledge for 2019-2026 names the Form 1040 lines
+  for tax-exempt interest, taxable interest and ordinary dividends (`form_lines` `f1040.tax_exempt_interest`,
+  `f1040.taxable_interest`, `f1040.ordinary_dividends`). Not covered: Exception 2 summary rows and codes M, P, Y, Z
+  and 2026's F, Form 1040-NR filers, qualified opportunity fund rows, the 28% Rate Gain, Unrecaptured Section 1250
+  Gain and Schedule D Tax Worksheets (lines 18 and 19 are inputs), and Form 8815, Form 4797, Form 6252 and the other
+  forms that feed these schedules (their results are inputs).
+- **TY2026 Form 8949 exists only as a draft.** The IRS has posted no final 2026 Form 8949 and no 2026 instructions
+  for it: the file at irs-dft/i8949--dft.pdf is the 2025 instructions' October 2025 draft. TY2026 Form 8949 and
+  Schedule D results are rehearsals worked under the 2025 instructions, and code F, new for 2026, is refused. The 2026
+  Schedule D face is final, so `schedule_d` carries a 2026 loss to 2027 and `capital_loss_limitation` cites the 2026
+  face. The carryover of a 2025 loss into 2026 rests on the draft 2026 Schedule D instructions (December 2, 2026),
+  whose worksheet matches 2025's word for word, and its citation now says so.
 - **The refund-claim window ends on a business day.** `file_and_pay` and `filing_summary` move a window that ends on
   a weekend or DC legal holiday to the next business day (IRC 7503): TY2025's runs to 2029-04-17.
 

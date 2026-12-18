@@ -2428,3 +2428,52 @@ pitfalls:
       floor) and `10 * 8 == 4 * 8` (2026 `15 * 13 == 4 * 13`). Tests,
       P-040-tagged, in packages/core/tests/test_schedule_a_p109.py and
       packages/core/tests/test_form_8959_p109.py.
+  - id: P-041
+    incident: >-
+      Schedule B and Schedule D were the agent's own arithmetic. In the first
+      end-to-end walkthrough (2026-11-12) the Schedule B and D totals came
+      from the agent, since no calc op computed them (finding P1-09): the
+      payer rows, the nominee subtotal and the attached statements of
+      Schedule B, every Form 8949 row, page and copy, and the Schedule D
+      lines built from them. No rule caught a wrong one either. The packs
+      cannot tie Schedule D rows 1b-10 to Form 8949 (each row adds every page
+      with its box checked, on any copy; `cross_form` is one line == one
+      line), so a dropped or doubled page passed; the 2023, 2024 and 2026
+      Schedule D packs had no line 7 or 15 rule; and after `16 == f1040.7a`
+      was removed (P1-04/P1-05), nothing checked the Form 1040 capital gain
+      line or line 21's $3,000 / $1,500 cap, so a loss left uncapped, or a
+      separate return capped at $3,000, passed.
+    countermeasure: >-
+      calc op form_8949 (TY2023-2026): each lot routed to its Part, box, row,
+      page and copy from the f8949 pack, or to Schedule D line 1a / 8a under
+      Exception 1 (a per-lot choice), the column (f) codes with the year's
+      column (g) rules, and the exact arguments schedule_d takes. calc op
+      schedule_d (TY2023-2026): the whole face from those pages, the line 1a
+      / 8a totals, the other forms' results, capital gain distributions and
+      the carryover; line 21's cap; the Form 1040 capital gain line from
+      form_lines f1040.capital_gain; the carryover to next year through
+      calc's worksheet. calc op schedule_b (TY2023-2026): payer rows rounded
+      each, the Subtotal and the subtraction rows, statements past the face's
+      rows, Part III, and the four Form 1040 destinations. They REFUSE, with
+      no number: a missing or null basis, a statement imported twice (an
+      identical row without allow_identical, the same transaction id on a
+      page and in line 1a, the same source and amounts without distinct), a
+      sale outside the year, a code W amount below zero or above the loss
+      (-0- is accepted: "If no part of the loss is a nondeductible loss from
+      a wash sale transaction, enter -0- in column (g)"), a leap-day holding
+      period without an explicit term, codes M, P, Y, Z and 2026's F
+      (Exception 2, 1040-NR and QOF rows), a missing Part III, QOF, line 20
+      or line 22 answer, a dividend nominee subtraction without its
+      qualified part (Pub 550), a missing line 18 / 19 input when a source is
+      possible, and a Form 1040-NR filer. verify_filing
+      (verify._investment_checks) checks Schedule D rows 1b, 2, 3, 8b, 9 and
+      10 against the line 2 totals of EVERY Form 8949 item by the box checked
+      (a part with no box or two boxes, another year's Form 8949 and a page
+      attached twice FAIL), the Form 1040 capital gain line against line 16
+      or minus line 21, and line 21 against the cap (blank on a gain or
+      zero); the 2023, 2024 and 2026 sched_d packs gain the line 7 and 15
+      relations. Tests, P-041-tagged, in
+      packages/core/tests/test_form_8949_p109.py,
+      packages/core/tests/test_schedule_b_p109.py,
+      packages/core/tests/test_schedule_d_p109.py and
+      packages/core/tests/test_investment_verify_p109.py.

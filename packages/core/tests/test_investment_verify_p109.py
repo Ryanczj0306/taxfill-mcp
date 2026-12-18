@@ -1,4 +1,4 @@
-"""P1-09b: verify_filing's investment chain — Form 8949 -> Schedule D -> Form 1040.
+"""P1-09b (P-041): verify_filing's investment chain — Form 8949 -> Schedule D -> Form 1040.
 
 The faces the checks are read from (pdftotext -layout of the IRS PDFs):
 

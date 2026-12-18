@@ -1,4 +1,4 @@
-"""P1-09b: calc op schedule_b, Schedule B (Form 1040) for TY2023-2026.
+"""P1-09b (P-041): calc op schedule_b, Schedule B (Form 1040) for TY2023-2026.
 
 Every expected figure is worked by hand from the printed Schedule B lines ("Add the amounts on line 1", "Subtract line
 3 from line 2", "Add the amounts on line 5") and the Instructions for Schedule B (quoted in taxfill_core/schedule_b.py).
