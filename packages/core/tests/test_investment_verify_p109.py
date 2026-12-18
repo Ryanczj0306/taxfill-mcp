@@ -23,9 +23,11 @@ import pytest
 
 from taxfill_core.fetch import cached_blank_path
 from taxfill_core.filler import fill_form
+from taxfill_core.form_8949 import form_8949
 from taxfill_core.knowledge import ProvisionalPackError, form_line_entry
+from taxfill_core.schedule_d import schedule_d
 from taxfill_core.schemas.formpack import load_pack
-from taxfill_core.verify import FilingItem, qualified_field_name, verify_filing
+from taxfill_core.verify import FilingItem, _is_ssn_identity_line, qualified_field_name, verify_filing
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 
@@ -332,13 +334,63 @@ def test_line_21_on_a_gain_fails():
 
 
 def test_without_a_filing_status_the_cap_is_bounded_not_guessed():
-    # No Form 1040 in the filing: a 21 between the two caps (1,500 .. 3,000) cannot be judged -> SKIPPED; one outside
-    # them is wrong under every filing status -> FAIL.
+    # No Form 1040 in the filing, a loss of 5,000: a 21 of 3,000 (every status but separate) cannot be judged ->
+    # SKIPPED; one that is neither 1,500 nor 3,000 is wrong under every filing status -> FAIL.
     alone = verify_filing([_item("sched_d", _pack(2025, "sched_d"), {"qof.no": True, **LOSS})])
     (cap,) = _checks(alone, "sched_d.21 == min(")
     assert cap.status == "SKIPPED" and "filing status" in cap.detail
     over = verify_filing([_item("sched_d", _pack(2025, "sched_d"), {"qof.no": True, **LOSS, "21": 5000})])
     assert [c.status for c in _checks(over, "sched_d.21 == min(")] == ["FAIL"]
+
+
+# The ways a filing leaves no filing status to read: Schedule D alone, a Form 1040-NR filing, a Form 1040 with no box.
+_NO_STATUS = {
+    "sched_d alone": [],
+    "with a Form 1040-NR": [("f1040nr", {})],
+    "with a Form 1040, no status checked": [("f1040", {})],
+}
+
+
+def _line_21_without_a_status(loss: int, line_21: int, companion: str = "sched_d alone"):
+    """Schedule D with a 1b loss carried to line 16 and the given line 21, and no filing status to read."""
+    sched_d = {"qof.no": True, "1b.d": 1000, "1b.e": 1000 + loss, "1b.h": -loss, "7": -loss, "16": -loss,
+               "21": line_21, "22.no": True}
+    items = [_item("sched_d", _pack(2025, "sched_d"), sched_d)]
+    items += [_item(key, _pack(2025, key), values) for key, values in _NO_STATUS[companion]]
+    (cap,) = _checks(verify_filing(items), "sched_d.21 == min(")
+    return cap
+
+
+@pytest.mark.parametrize("companion", list(_NO_STATUS))
+def test_without_a_filing_status_a_line_21_between_the_two_amounts_fails(companion):
+    # Review V2: a loss of 2,500 -> line 21 is min(2,500, 1,500) = 1,500 (separate) or min(2,500, 3,000) = 2,500;
+    # 2,000 is neither, so it is wrong under every filing status.
+    cap = _line_21_without_a_status(2500, 2000, companion)
+    assert cap.status == "FAIL" and (cap.lhs, cap.rhs) == (2000, 2500)
+    assert "1500 or 2500 by filing status, never 2000" in cap.detail
+
+
+@pytest.mark.parametrize("line_21, other", [(1500, 2500), (2500, 1500)])
+def test_without_a_filing_status_a_line_21_equal_to_one_amount_is_skipped(line_21, other):
+    # Review V2: a loss of 2,500 with line 21 at 1,500 (separate) or 2,500 (every other status) needs the status.
+    cap = _line_21_without_a_status(2500, line_21)
+    assert cap.status == "SKIPPED"
+    assert "the amount for every other status is min(loss, 3,000) = 2500" in cap.detail
+    assert "married filing separately is min(loss, 1,500) = 1500" in cap.detail
+    assert "cap for every other status" not in cap.detail
+
+
+@pytest.mark.parametrize("companion", list(_NO_STATUS))
+def test_without_a_filing_status_a_loss_of_1500_or_less_passes_when_line_21_is_the_loss(companion):
+    # Review V2: a loss of 800 -> min(800, 1,500) == min(800, 3,000) == 800 whatever the status: PASS, not SKIPPED.
+    cap = _line_21_without_a_status(800, 800, companion)
+    assert cap.status == "PASS" and (cap.lhs, cap.rhs) == (800, 800)
+    assert "filing status is not needed" in cap.detail
+    # The edge: a loss of exactly 1,500 is 1,500 under every status.
+    assert _line_21_without_a_status(1500, 1500).status == "PASS"
+    # Any other line 21 on a small loss FAILs and names the one amount.
+    wrong = _line_21_without_a_status(800, 700)
+    assert wrong.status == "FAIL" and "800 under every filing status, never 700" in wrong.detail
 
 
 def test_a_1040_nr_filing_is_skipped_with_a_note():
@@ -362,19 +414,92 @@ def test_a_form_8949_of_another_year_fails_and_is_not_counted():
     assert _status(report, "sched_d.1b.d == sum(f8949[A|G].short_term.2.d)") == "FAIL"  # 4,200 against 3,500
 
 
-def test_the_same_page_attached_twice_fails():
-    # A re-imported statement: f8949_4 repeats f8949's box A page row for row. Schedule D was figured WITH the
-    # duplicate (1b d 4,200 + 3,500 = 7,700), so the row sum alone would pass; the repeat is the failure.
+def test_a_repeated_page_that_schedule_d_counts_is_skipped_with_a_caution_and_counted():
+    # Review V1 (changes what the former test_the_same_page_attached_twice_fails pinned): f8949_4 repeats f8949's box A
+    # page row for row. Identical pages can be separate sales, so the repeat is SKIPPED with a caution, never FAIL,
+    # and the page IS counted. Schedule D figured with both pages (1b d 4,200 + 3,500 = 7,700; e 3,850 + 3,200 =
+    # 7,050; g 100 + 100 = 200; h 450 + 400 = 850; 7 = 850; 16 = 850 - 2,500 = -1,650; 21 = 1,650) therefore passes.
     f8949 = _pack(2025, "f8949")
     items = _three_pages(2025, sched_d={**SCHED_D, "1b.d": 7700, "1b.e": 7050, "1b.g": 200, "1b.h": 850, "7": 850,
                                         "16": -1650, "21": 1650})
     items.append(_item("f8949_4", f8949, _part("short_term", "a", BOX_A_1)))
     report = verify_filing(items)
     (dup,) = [c for c in report.cross_form if c.relation == "f8949_4.short_term != f8949.short_term"]
-    assert dup.status == "FAIL" and "twice" in dup.detail
-    # Not counted: line 1b now disagrees with the pages counted once (4,200).
-    assert _status(report, "sched_d.1b.d == sum(f8949[A|G].short_term.2.d)") == "FAIL"
+    assert dup.status == "SKIPPED" and dup.form_key == "f8949_4"
+    assert "attached twice" in dup.detail and "CONFIRM" in dup.detail
+    assert "counted toward Schedule D line 1b" in dup.detail
+    check = next(c for c in report.cross_form if c.relation == "sched_d.1b.d == sum(f8949[A|G].short_term.2.d)")
+    assert check.status == "PASS" and (check.lhs, check.rhs) == (7700, 7700) and "f8949_4 box A 3500" in check.detail
+    assert _investment_relations_ok(report, ("f8949", "f8949_2", "f8949_3", "f8949_4", "sched_d")) == []
+
+
+def test_a_page_attached_twice_that_schedule_d_counts_once_fails_the_schedule_d_row():
+    # Review V1: a re-imported statement calc did not count. f8949_4 repeats f8949's box A page; Schedule D line 1b
+    # holds the pages counted once (d 4,200). The repeat is only SKIPPED, but the page is counted, so line 1b against
+    # every page (4,200 + 3,500 = 7,700) FAILs and the filing is not ok.
+    f8949 = _pack(2025, "f8949")
+    items = _three_pages(2025)
+    items.append(_item("f8949_4", f8949, _part("short_term", "a", BOX_A_1)))
+    report = verify_filing(items)
+    assert _status(report, "f8949_4.short_term != f8949.short_term") == "SKIPPED"
+    failed = {c.relation: (c.lhs, c.rhs) for c in report.cross_form if c.status == "FAIL"}
+    assert failed == {
+        "sched_d.1b.d == sum(f8949[A|G].short_term.2.d)": (4200, 7700),
+        "sched_d.1b.e == sum(f8949[A|G].short_term.2.e)": (3850, 7050),
+        "sched_d.1b.g == sum(f8949[A|G].short_term.2.g)": (100, 200),
+        "sched_d.1b.h == sum(f8949[A|G].short_term.2.h)": (450, 850),
+    }
     assert not report.ok
+
+
+# The same SSN and name on every item, with the Form 8949 page 2 header mirrors fill_form builds.
+_IDENTITY = {"name": "[NAME]", "identifying_number": "999881234"}
+_F8949_MIRRORS = {"page2_name": "[NAME]", "page2_identifying_number": "999881234"}
+
+
+def test_two_identical_full_pages_from_allow_identical_lots_pass_and_line_2_counts_both():
+    # Review V1 / e2e E5: 22 identical box B sales (1099-B, basis not reported) the filer confirmed with
+    # allow_identical. calc form_8949 lays them out 11 to a page: two identical pages, each d 11 x 1,100 = 12,100,
+    # e 11 x 1,000 = 11,000, h 1,100. Schedule D line 2 = both pages: d 24,200, e 22,000, h 2,200; 7 = 16 = 2,200
+    # (a gain, no line 21).
+    lots = [dict(id=f"L{n}", source=f"Sample Bank 01 1099-B 2025, row {n}", description="100 sh SAMPLE",
+                 date_acquired="2025-01-02", date_sold="2025-06-02", proceeds=1100, cost_basis=1000,
+                 reported_on="1099-B", basis_reported_to_irs=False, allow_identical=True) for n in range(1, 23)]
+    r8 = form_8949(2025, lots)
+    assert [(p.form_key, p.box, p.totals["d"], p.totals["h"]) for p in r8.pages] == [
+        ("f8949", "B", 12100, 1100), ("f8949_2", "B", 12100, 1100)]
+    sd = schedule_d(2025, "single", qof_disposed=False, **r8.schedule_d_input, has_qualified_dividends=False)
+    assert (sd.lines["2.d"], sd.lines["2.e"], sd.lines["2.h"], sd.lines["16"]) == (24200, 22000, 2200, 2200)
+    f8949 = _pack(2025, "f8949")
+    items = [_item(c.form_key, f8949, {**_IDENTITY, **_F8949_MIRRORS, **c.lines}) for c in r8.copies]
+    items.append(_item("sched_d", _pack(2025, "sched_d"), {**_IDENTITY, **sd.lines}))
+    independent = {**{c.form_key: c.independent for c in r8.copies}, "sched_d": sd.independent}
+    report = verify_filing(items, independent=independent)
+    assert report.ok, _no_fail(report, "cross_form", "relations", "identity", "checkboxes", "recompute")
+    assert _status(report, "f8949_2.short_term != f8949.short_term") == "SKIPPED"
+    for column, total in (("d", 24200), ("e", 22000), ("h", 2200)):
+        relation = f"sched_d.2.{column} == sum(f8949[B|H].short_term.2.{column})"
+        check = next(c for c in report.cross_form if c.relation == relation)
+        assert check.status == "PASS" and (check.lhs, check.rhs) == (total, total)
+        assert "f8949 box B" in check.detail and "f8949_2 box B" in check.detail
+
+
+def test_spouse_separate_pages_with_the_same_trade_both_count():
+    # Review V1: i8949 (2025) "You and your spouse may list your transactions on separate forms or you may combine
+    # them. However, you must include on your Schedule D the totals from all Forms 8949 for both you and your spouse."
+    # Each spouse's box B page holds one 10 sh trade, 1,100 - 1,000 = 100: line 2 = d 2,200, e 2,000, h 200.
+    f8949 = _pack(2025, "f8949")
+    trade = [("10 sh Sample Index Fund", 1100, 1000, "", 0)]
+    items = [
+        _item("f8949", f8949, _part("short_term", "b", trade)),
+        _item("f8949_spouse", f8949, _part("short_term", "b", trade)),
+        _item("sched_d", _pack(2025, "sched_d"), {"qof.no": True, "2.d": 2200, "2.e": 2000, "2.h": 200, "7": 200,
+                                                  "16": 200, "17.no": True, "22.no": True}),
+    ]
+    report = verify_filing(items)
+    assert _status(report, "f8949_spouse.short_term != f8949.short_term") == "SKIPPED"
+    assert _investment_relations_ok(report, ("f8949", "f8949_spouse", "sched_d")) == []
+    assert _status(report, "sched_d.2.d == sum(f8949[B|H].short_term.2.d)") == "PASS"
 
 
 def test_identical_rows_under_different_boxes_are_not_a_duplicate():
@@ -402,6 +527,75 @@ def test_a_form_1040_of_another_year_fails():
     items.append(_item("f1040", _pack(2024, "f1040"), {"filing_status.single": True, "7": -2050}))
     report = verify_filing(items)
     assert _status(report, "f1040.tax_year == sched_d.tax_year") == "FAIL"
+
+
+# ── identity: one SSN written with or without dashes ─────────────────────────────────────────────────────────────────
+
+# Schedule D's header prints "Your social security number" and Form 8949's "Social security number or taxpayer
+# identification number": the same filer's SSN. The f8949 and f1040 packs carry `format: ssn_digits_only` (the box
+# holds 999881234); the sched_d and sched_b packs do not, so a dashed entry stays as typed there.
+
+
+def _ssn_filing(sched_d_ssn: str, sched_b_ssn: str | None = None) -> list[FilingItem]:
+    items = [
+        _item("f8949", _pack(2025, "f8949"), {"name": "[NAME]", "identifying_number": "999-88-1234",
+                                              **_part("short_term", "a", BOX_A_2)}),
+        _item("sched_d", _pack(2025, "sched_d"), {"name": "[NAME]", "identifying_number": sched_d_ssn, "qof.no": True,
+                                                  "1b.d": 700, "1b.e": 650, "1b.h": 50, "7": 50, "16": 50}),
+        _item("f1040", _pack(2025, "f1040"), {"identifying_number": "999881234", "filing_status.single": True,
+                                              "7a": 50}),
+    ]
+    if sched_b_ssn is not None:
+        items.append(_item("sched_b", _pack(2025, "sched_b"), {"name": "[NAME]", "identifying_number": sched_b_ssn}))
+    return items
+
+
+def _identity(report, field: str):
+    (check,) = [c for c in report.identity if c.field == field]
+    return check
+
+
+def test_an_ssn_with_dashes_or_spaces_on_schedules_d_and_b_matches_the_digits_on_form_8949_and_1040():
+    # e2e E1: '999-88-1234' on Schedule D and '999 88 1234' on Schedule B are 999881234, the number the Form 8949 and
+    # Form 1040 boxes hold.
+    report = verify_filing(_ssn_filing("999-88-1234", "999 88 1234"))
+    check = _identity(report, "identifying_number")
+    assert check.status == "PASS", check.detail
+    assert check.values == {"f8949": "999881234", "sched_d": "999-88-1234", "f1040": "999881234",
+                            "sched_b": "999 88 1234"}
+    assert "compared as SSN digits" in check.detail
+
+
+@pytest.mark.parametrize("sched_d_ssn", ["999-88-1235", "999-88-123", "NRA", "999-88-1234-0"])
+def test_a_different_or_malformed_ssn_still_fails_the_identity_check(sched_d_ssn):
+    # A different number, 8 digits, 'NRA' or 10 digits is not the 9-digit SSN on the other forms: compared as written.
+    check = _identity(verify_filing(_ssn_filing(sched_d_ssn)), "identifying_number")
+    assert check.status == "FAIL" and "differs across the filing" in check.detail
+    assert "compared as SSN digits" not in check.detail
+
+
+def test_identity_lines_other_than_an_ssn_still_compare_as_written():
+    # The digits rule is for SSN / TIN lines only: a name that differs by a hyphen still differs.
+    items = _ssn_filing("999881234")
+    items[1] = _item("sched_d", _pack(2025, "sched_d"), {"name": "[NAME]-X", "identifying_number": "999881234",
+                                                         "qof.no": True, "1b.d": 700, "1b.e": 650, "1b.h": 50,
+                                                         "7": 50, "16": 50})
+    items[0] = _item("f8949", _pack(2025, "f8949"), {"name": "[NAME] X", "identifying_number": "999881234",
+                                                     **_part("short_term", "a", BOX_A_2)})
+    report = verify_filing(items)
+    assert _identity(report, "name").status == "FAIL"
+    assert _identity(report, "identifying_number").status == "PASS"
+
+
+def test_which_identity_lines_compare_as_ssn_digits():
+    items = _ssn_filing("999881234")
+    assert _is_ssn_identity_line("identifying_number", [])
+    assert _is_ssn_identity_line("spouse.identifying_number", []) and _is_ssn_identity_line("spouse_ssn", [])
+    # Any line some item's pack formats as an SSN: Form 8949's page 2 header box carries format ssn_digits_only.
+    assert _is_ssn_identity_line("page2_identifying_number", items)
+    assert not _is_ssn_identity_line("page2_identifying_number", items[1:])  # no Form 8949: nothing formats it
+    assert not _is_ssn_identity_line("name", items)
+    assert not _is_ssn_identity_line("mailing_address.zip", items)
 
 
 # ── acceptance case S2 (TY2025, married filing separately), on synthetic fields ─────────────────────────────────────

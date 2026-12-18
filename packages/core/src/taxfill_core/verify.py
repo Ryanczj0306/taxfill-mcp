@@ -2655,14 +2655,16 @@ def _investment_checks(
     * Schedule D rows 1b, 2, 3, 8b, 9 and 10, columns (d), (e), (g) and (h), each equal the sum of the line 2 totals of
       EVERY Form 8949 item in the filing whose part has that row's box checked (A or G -> 1b, B or H -> 2, C or I -> 3,
       D or J -> 8b, E or K -> 9, F or L -> 10), whatever its form_key. A part with amounts and no box, or with two
-      boxes, FAILs; so does a Form 8949 of another tax year, the same page attached twice, and more than one
-      Schedule D. Form 8949 with no Schedule D (and a nonzero Schedule D row with no Form 8949) is SKIPPED with a
-      caution naming the amounts.
+      boxes, FAILs; so does a Form 8949 of another tax year and more than one Schedule D. A part that repeats another
+      (same part, box and rows) is SKIPPED with a caution that it may be a statement attached twice, and IS counted:
+      the Schedule D row decides. Form 8949 with no Schedule D (and a nonzero Schedule D row with no Form 8949) is
+      SKIPPED with a caution naming the amounts.
     * The Form 1040 capital gain line (form_lines ``f1040.capital_gain``: 7 to 2024, 7a from 2025) equals line 16 when
       it is a gain, minus line 21 (read as an absolute value) when it is a loss, and 0 when it is zero. SKIPPED when
       either form is absent; a Form 1040-NR filing is SKIPPED (outside P1-09b).
     * Line 21 is the smaller of the loss on line 16 and $3,000 ($1,500 when the filing's Form 1040 has married filing
-      separately checked), and blank when line 16 is not a loss.
+      separately checked), and blank when line 16 is not a loss. With no readable filing status it PASSes when
+      min(loss, 1,500) == min(loss, 3,000) == line 21, is SKIPPED when it equals one of the two, and FAILs otherwise.
 
     A filing with neither a Schedule D nor a Form 8949 gets a check only when its Form 1040 capital gain line is
     nonzero (SKIPPED, a caution: that amount is correct without Schedule D only when the form says Schedule D is not
@@ -2688,7 +2690,7 @@ def _investment_checks(
         )]
     sched_d = sched_ds[0] if sched_ds else None
 
-    # Form 8949: route every part by its box; refuse a page of another year and a page attached twice.
+    # Form 8949: route every part by its box; refuse a page of another year; caution on a page that repeats another.
     reference = sched_d or (f1040s[0] if len(f1040s) == 1 else None)
     routed: list[_RoutedPart] = []
     letters_by_row: dict[str, set[str]] = {}
@@ -2728,17 +2730,28 @@ def _investment_checks(
             if signature:
                 first = seen_pages.setdefault((routed_part.part, routed_part.box, signature), key)
                 if first != key:
+                    # A page that repeats another row for row is not proof of a re-import: calc form_8949 itself lays
+                    # out two identical pages for 22 identical sales the filer confirmed with allow_identical, and on
+                    # a joint return i8949 (2025) says "You and your spouse may list your transactions on separate
+                    # forms or you may combine them. However, you must include on your Schedule D the totals from all
+                    # Forms 8949 for both you and your spouse." So the repeat is SKIPPED with a caution and the page
+                    # IS counted; the Schedule D row then decides (a re-import that Schedule D did not count FAILs
+                    # there). Review V1, 2026-12.
+                    row = _F8949_BOX_ROUTE[routed_part.box][1]
                     checks.append(CrossFormCheck(
                         form_key=key, relation=f"{key}.{routed_part.part} != {first}.{routed_part.part}",
-                        status=FAIL,
+                        status=SKIPPED,
                         detail=(
                             f"{key}: Form 8949 {_F8949_PART_LABEL[routed_part.part]} (box "
-                            f"{routed_part.box.upper()}) repeats {first}'s page row for row — the same page attached "
-                            f"twice (a re-imported statement) counts its sales twice; its totals are not counted. Drop "
-                            f"the duplicate item and re-verify"
+                            f"{routed_part.box.upper()}) repeats {first}'s page row for row — NOT checked as a "
+                            f"duplicate, and counted toward Schedule D line {row}: identical pages can be separate "
+                            f"sales (lots confirmed with calc form_8949's allow_identical, or each spouse's own Form "
+                            f"8949 on a joint return). Caution: it may be the same statement attached twice (a "
+                            f"re-imported statement counts its sales twice). CONFIRM at review that these are "
+                            f"separate sales; if the page was attached twice, drop the duplicate item, recompute with "
+                            f"calc schedule_d, and re-verify"
                         ),
                     ))
-                    continue
             routed.append(routed_part)
 
     for row, part in _SCHEDULE_D_8949_ROWS:
@@ -2977,14 +2990,26 @@ def _capital_gain_line_checks(
             f"separately)"
         )
         why = "no Form 1040 of this year in the filing" if f1040 is None else "no single filing status checked on it"
-        if low <= entered_21 <= high:
+        # Line 21 is one of two amounts, never a value between them (review V2): min(loss, 1,500) when married filing
+        # separately, min(loss, 3,000) otherwise. A loss of 1,500 or less makes them equal, so no status is needed.
+        if entered_21 == low == high:
+            checks.append(CrossFormCheck(
+                form_key=sd_key, relation=relation, status=PASS, lhs=entered_21, rhs=high,
+                detail=(
+                    f"{sd_key}: line 21 {entered_21} == the loss {loss} on line 16, the smaller amount under every "
+                    f"filing status (min(loss, {_CAPITAL_LOSS_CAP_MFS:,}) == min(loss, {_CAPITAL_LOSS_CAP:,}) == "
+                    f"{high}; whole dollars), so the filing status is not needed ({why})"
+                ),
+            ))
+            return checks
+        if entered_21 in (low, high):
             checks.append(CrossFormCheck(
                 form_key=sd_key, relation=relation, status=SKIPPED,
                 detail=(
-                    f"{sd_key}: Schedule D line 21 is {entered_21} for a loss of {loss} on line 16 — between the "
-                    f"married-filing-separately cap ({low}) and the cap for every other status ({high}), so which "
-                    f"is right depends on the filing status, and there is {why}; add the return to the filing and "
-                    f"re-verify"
+                    f"{sd_key}: Schedule D line 21 is {entered_21} for a loss of {loss} on line 16 — the amount for "
+                    f"married filing separately is min(loss, {_CAPITAL_LOSS_CAP_MFS:,}) = {low} and the amount for "
+                    f"every other status is min(loss, {_CAPITAL_LOSS_CAP:,}) = {high}, so which is right depends on "
+                    f"the filing status, and there is {why}; add the return to the filing and re-verify"
                 ),
             ))
             return checks
@@ -2994,8 +3019,9 @@ def _capital_gain_line_checks(
             detail=(
                 f"{sd_key}: Schedule D line 21 is {entered_21}, but line 16 is a loss of {loss}, and line 21 is "
                 f"\"the smaller of: The loss on line 16; or ($3,000), or if married filing separately, ($1,500)\" — "
-                f"{low} or {high} by filing status, never {entered_21}{blank_note}; recompute with calc schedule_d, "
-                f"refill line 21 and the Form 1040 capital gain line, and re-verify"
+                + (f"{high} under every filing status" if low == high else f"{low} or {high} by filing status")
+                + f", never {entered_21}{blank_note}; recompute with calc schedule_d, refill line 21 and the Form "
+                f"1040 capital gain line, and re-verify"
             ),
         ))
         return checks
@@ -3127,6 +3153,28 @@ def _street_words(value: str) -> tuple[str, ...]:
 
 # Per-person identity fields whose other (per-filing) forms are still compared among themselves.
 _PER_PERSON_REST_COMPARED = frozenset({"name"})
+
+# P1-09b e2e: SSN / TIN identity lines, compared by their digits when every value is 9 digits once spaces and hyphens
+# are dropped. The packs that carry `format: ssn_digits_only` (Form 8949, Form 1040) write '999-88-1234' as
+# '999881234' while others (Schedule D, Schedule B) write it as given, and both faces print the same filer's number
+# (Schedule D "Your social security number"; Form 8949 "Social security number or taxpayer identification number"),
+# so the dashes alone FAILed a correct filing. Also any identity line some item's pack formats as an SSN.
+_SSN_IDENTITY_LINES = frozenset({"identifying_number", "spouse.identifying_number", "spouse_identifying_number",
+                                 "spouse_ssn"})
+_SSN_NINE_DIGITS_RE = re.compile(r"[0-9]{9}")  # ASCII digits only: a bare \d also matches other scripts' digits
+
+
+def _is_ssn_identity_line(name: str, items: Sequence[FilingItem]) -> bool:
+    """True for an SSN / TIN identity line: a known SSN key, or one some item's pack formats as an SSN."""
+    return name in _SSN_IDENTITY_LINES or any(
+        f.line == name and f.format in SSN_FORMATS for item in items for f in item.pack.fields
+    )
+
+
+def _ssn_digits(values: Iterable[str]) -> list[str] | None:
+    """Each value's 9 digits with spaces and hyphens dropped, or None when any value is not 9 digits that way."""
+    digits = [value.replace(" ", "").replace("-", "") for value in values]
+    return digits if all(_SSN_NINE_DIGITS_RE.fullmatch(d) for d in digits) else None
 
 
 def _first_and_initial(value: str) -> tuple[str, str]:
@@ -3267,6 +3315,14 @@ def _identity_checks(
                 distinct = {f"{first} {initial}".strip() for first, initial in parsed}
         else:
             distinct = {value.casefold() for value in values_by_form.values()}
+            # P1-09b e2e (widen only): an SSN written '999-88-1234' on one form and '999881234' on another is one
+            # number. Only when every value is 9 digits once spaces and hyphens are dropped; a different SSN, a blank
+            # or 'NRA' still differs.
+            if len(distinct) > 1 and _is_ssn_identity_line(name, items):
+                digits = _ssn_digits(values_by_form.values())
+                if digits is not None and len(set(digits)) == 1:
+                    distinct = set(digits)
+                    composed_note = " (compared as SSN digits: spaces and hyphens ignored)"
             # JW2c verifier round 1 (widen only): a street that differs as printed passes when one form prints the
             # apartment in its own box and another inside the street box, and street + unit there reads the same
             # words as the one-box street (unit designators, punctuation and case ignored). A different street or
