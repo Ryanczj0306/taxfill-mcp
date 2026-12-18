@@ -8120,12 +8120,24 @@ def presence_days_by_year(periods: list[tuple[_DateLike, _DateLike]]) -> dict[in
 # i1040sd--2024.pdf and i1040sd--2025.pdf, all fetched 2026-08-26. Lines 1-13 are
 # IDENTICAL in all four. Pre-2022 revisions were NOT read, so 2022 is the floor.
 #
+# 2026 (P1-09b, read 2026-12-17): the 2026 Schedule D FACE is final
+# (irs-prior/f1040sd--2026.pdf, sha256 740d5abb..., "Created 10/22/26"; lines 6,
+# 7, 14, 15, 16 and 21 print the 2025 words, line 21 still to Form 1040 line 7a),
+# so 2026 joins the tuple. The 2026 INSTRUCTIONS exist only as a DRAFT
+# (irs-dft/i1040sd--dft.pdf, sha256 19edf0b7..., dated Dec 2, 2026;
+# irs-prior/i1040sd--2026.pdf is not posted). Its "Capital Loss Carryover
+# Worksheet-Lines 6 and 14", heading through line 13, reads word for word as the
+# 2025 instructions' worksheet with every year moved up by one. A revision read
+# only on a draft is listed in `_CAPITAL_LOSS_DRAFT_ONLY`, and
+# `_schedule_d_citation` says so wherever it relies on one.
+#
 # MIND THE DIRECTION: the worksheet printed in year Y's instructions carries
 # year Y-1's loss INTO year Y. This op runs the worksheet for the year the loss
 # arose, so a call for year Y reproduces the worksheet printed in the Y+1
-# instructions — read for Y = 2021..2024. For Y = 2025 the 2026 instructions had
-# not published when this was written; the four revisions read agree line for
-# line, so the structure is quoted from them, and `_schedule_d_citation` says so.
+# instructions — read for Y = 2021..2024 on the final revisions, and for Y = 2025
+# on the 2026 DRAFT. For Y = 2026 the 2027 instructions had not published when
+# this was written; the revisions read agree line for line, so the structure is
+# quoted from them, and `_schedule_d_citation` says so.
 #
 # ONE thing DID move inside that window and it is not the worksheet: Schedule D
 # line 21's destination. The 2022, 2023 and 2024 faces all print "enter here and
@@ -8134,8 +8146,24 @@ def presence_days_by_year(periods: list[tuple[_DateLike, _DateLike]]) -> dict[in
 # (f1040sd--2022/2023/2024/2025.pdf). Form 1040 line 15 is still "Subtract line
 # 14 from line 11b. If zero or less, enter -0-. This is your taxable income" on
 # the 2025 face, so the worksheet's line 1 reference is unchanged.
-_CAPITAL_LOSS_VERIFIED_REVISIONS: tuple[int, ...] = tuple(range(2022, 2026))
+_CAPITAL_LOSS_VERIFIED_REVISIONS: tuple[int, ...] = tuple(range(2022, 2027))
 _CAPITAL_LOSS_NEWEST_VERIFIED = max(_CAPITAL_LOSS_VERIFIED_REVISIONS)
+# Instruction revisions whose worksheet was read only on an IRS DRAFT: year -> (draft URL, the draft's date). Drop an
+# entry once the final revision is posted and re-read.
+_CAPITAL_LOSS_DRAFT_ONLY: dict[int, tuple[str, str]] = {
+    2026: ("https://www.irs.gov/pub/irs-dft/i1040sd--dft.pdf", "Dec 2, 2026"),
+}
+_COUNT_WORDS = ("zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten")
+
+
+def _capital_loss_revisions_read() -> str:
+    """The instruction revisions the worksheet was read on, naming any read only on a draft."""
+    finals = [y for y in _CAPITAL_LOSS_VERIFIED_REVISIONS if y not in _CAPITAL_LOSS_DRAFT_ONLY]
+    text = f"i1040sd--{finals[0]}.pdf .. i1040sd--{finals[-1]}.pdf" if finals else ""
+    for y in sorted(set(_CAPITAL_LOSS_VERIFIED_REVISIONS) & set(_CAPITAL_LOSS_DRAFT_ONLY)):
+        url, dated = _CAPITAL_LOSS_DRAFT_ONLY[y]
+        text += f"{', and ' if text else ''}the {y} instructions only as the IRS DRAFT at {url}, dated {dated}"
+    return text
 
 # IRC 1211(b)(1): "$3,000 ($1,500 in the case of a married individual filing a
 # separate return)". Statutory, not indexed — hence a module constant, not a
@@ -8487,18 +8515,27 @@ def _schedule_d_citation(year: int) -> Citation:
         f"less, enter -0-', line 12 'Add lines 10 and 11', line 13 the LONG-TERM carryover 'Subtract "
         f"line 12 from line 9. If zero or less, enter -0-'"
     )
+    count = len(_CAPITAL_LOSS_VERIFIED_REVISIONS)
+    count_text = _COUNT_WORDS[count] if count < len(_COUNT_WORDS) else str(count)
     if year in _CAPITAL_LOSS_VERIFIED_REVISIONS:
-        worksheet_note = (
-            f"The face above was read off the {year} blank. The worksheet that carries a {year} loss "
-            f"forward is the one printed in the {year + 1} instructions"
-            + (
-                f", read directly (i1040sd--{year + 1}.pdf)."
-                if year + 1 in _CAPITAL_LOSS_VERIFIED_REVISIONS else
+        if year + 1 in _CAPITAL_LOSS_DRAFT_ONLY:
+            draft_url, dated = _CAPITAL_LOSS_DRAFT_ONLY[year + 1]
+            how_read = (
+                f", read on the DRAFT {year + 1} instructions ({draft_url}, dated {dated}; the final {year + 1} "
+                f"revision was not posted when it was read), whose lines 1-13 read word for word as the {year} "
+                f"instructions' worksheet. RE-VERIFY against the final {year + 1} instructions before filing."
+            )
+        elif year + 1 in _CAPITAL_LOSS_VERIFIED_REVISIONS:
+            how_read = f", read directly (i1040sd--{year + 1}.pdf)."
+        else:
+            how_read = (
                 f", which had not published when this op was written — its lines 1-13 are quoted from the "
-                f"four consecutive revisions that were read (i1040sd--"
-                f"{_CAPITAL_LOSS_VERIFIED_REVISIONS[0]}.pdf .. i1040sd--{_CAPITAL_LOSS_NEWEST_VERIFIED}.pdf), "
+                f"{count_text} consecutive revisions that were read ({_capital_loss_revisions_read()}), "
                 f"which agree line for line. RE-VERIFY against the {year + 1} instructions before filing."
             )
+        worksheet_note = (
+            f"The face above was read off the {year} blank. The worksheet that carries a {year} loss "
+            f"forward is the one printed in the {year + 1} instructions{how_read}"
         )
         return Citation(source=f"Schedule D (Form 1040) ({year}): {body}. {worksheet_note}",
                         url=f"https://www.irs.gov/pub/irs-prior/f1040sd--{year}.pdf")
@@ -8506,10 +8543,9 @@ def _schedule_d_citation(year: int) -> Citation:
         source=(
             f"Schedule D (Form 1040) ({_CAPITAL_LOSS_NEWEST_VERIFIED}) — quoted for {year} because the "
             f"{year} revision had not published when this op was written. {body}. Worksheet lines 1-13 "
-            f"are identical on every revision actually read ({_CAPITAL_LOSS_VERIFIED_REVISIONS[0]}-"
-            f"{_CAPITAL_LOSS_NEWEST_VERIFIED}), but line 21's DESTINATION did move inside that window "
-            f"(line 7 through 2024, line 7a from 2025) — RE-VERIFY against the {year} form before "
-            f"anything is filed"
+            f"are identical on every revision actually read ({_capital_loss_revisions_read()}), but line "
+            f"21's DESTINATION did move inside that window (line 7 through 2024, line 7a from 2025) — "
+            f"RE-VERIFY against the {year} form before anything is filed"
         ),
         url="https://www.irs.gov/pub/irs-pdf/f1040sd.pdf",
     )
@@ -9336,9 +9372,10 @@ def capital_loss_limitation(
 
     ``year`` selects which Schedule D revision the work and citation quote and
     therefore which Form 1040 line the deduction lands on (form_lines f1040.capital_gain,
-    read off each year's face). Revisions 2022-2025 were read directly; the worksheet's
-    lines 1-13 are identical in all of them, so earlier years — whose numbering
-    was not verified — are refused.
+    read off each year's face). Revisions 2022-2025 were read directly and 2026
+    on its DRAFT instructions (the 2026 face is final); the worksheet's lines 1-13
+    are identical in all of them, so earlier years — whose numbering was not
+    verified — are refused.
 
     ``knowledge_dir`` locates each year's ``form_lines`` (the Form 1040 lines the work names, JF6b); the
     $3,000/$1,500 limitation is statutory and not indexed, so nothing else is read, per the P-005/P-006
