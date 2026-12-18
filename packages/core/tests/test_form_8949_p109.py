@@ -87,9 +87,10 @@ def test_s2_pages_copies_and_schedule_d_input_exactly_as_the_table():
         ("f8949", "A", "E"), ("f8949_2", "A", "F")]
     # Schedule D 1a: 5,000.40 + 1,000.00 + 900.00 = 6,900.40 -> 6,900; 4,800.10 + 1,500 + 1,000 = 7,300.10 -> 7,300.
     assert r.schedule_d_input["direct"] == {
-        "1a": {"d": 6_900, "e": 7_300, "transaction_ids": ["T1", "T2", "T16"]},
-        "8a": {"d": 900, "e": 700, "transaction_ids": ["T15"]},
+        "1a": {"year": 2025, "d": 6_900, "e": 7_300, "transaction_ids": ["T1", "T2", "T16"]},
+        "8a": {"year": 2025, "d": 900, "e": 700, "transaction_ids": ["T15"]},
     }
+    assert all(p["year"] == 2025 for p in r.schedule_d_input["form_8949_pages"])
     sd_pages = r.schedule_d_input["form_8949_pages"]
     assert [(p["box"], p["d"], p["e"], p["g"], p["h"]) for p in sd_pages] == [
         ("A", 9_900, 11_000, 200, -900), ("A", 900, 1_000, 0, -100), ("E", 3_000, 9_000, 0, -6_000),
@@ -140,7 +141,8 @@ def test_s2_under_the_contracts_call_level_rule_sends_t5_t14_to_line_1a():
     # here and -400 + (-1,000) = -1,400 in the table.
     r = form_8949(2025, s2_transactions(keep_t5_t14_on_8949=False))
     assert r.schedule_d_input["direct"]["1a"] == {
-        "d": 15_900, "e": 17_300, "transaction_ids": ["T1", "T2"] + [f"T{k}" for k in range(5, 15)] + ["T16"]}
+        "year": 2025, "d": 15_900, "e": 17_300,
+        "transaction_ids": ["T1", "T2"] + [f"T{k}" for k in range(5, 15)] + ["T16"]}
     assert [(p.box, p.transaction_ids, p.totals) for p in r.pages if p.part == "I"] == [
         ("A", ["T3", "T4"], {"d": 1_800, "e": 2_000, "g": 200, "h": 0})]
     assert [(c.form_key, c.short_term_box, c.long_term_box) for c in r.copies] == [
@@ -198,9 +200,10 @@ def test_fifteen_box_b_rows_make_two_pages_of_14_and_1(year):
     assert second.lines["short_term.1.row01.a"] == "15 sh FICTB" and second.long_term_box is None
     assert not any(k.startswith("long_term") for k in first.lines)
     assert r.schedule_d_input == {"form_8949_pages": [
-        {"box": "B", "d": 1_505, "e": 700, "g": 0, "h": 805, "transaction_ids": [f"B{k:02d}" for k in range(1, 15)],
-         "codes": [], "source": f"Form 8949 ({year}) f8949, Part I, box B, page 1 of 2"},
-        {"box": "B", "d": 115, "e": 50, "g": 0, "h": 65, "transaction_ids": ["B15"], "codes": [],
+        {"year": year, "box": "B", "d": 1_505, "e": 700, "g": 0, "h": 805,
+         "transaction_ids": [f"B{k:02d}" for k in range(1, 15)], "codes": [],
+         "source": f"Form 8949 ({year}) f8949, Part I, box B, page 1 of 2"},
+        {"year": year, "box": "B", "d": 115, "e": 50, "g": 0, "h": 65, "transaction_ids": ["B15"], "codes": [],
          "source": f"Form 8949 ({year}) f8949_2, Part I, box B, page 2 of 2"}]}
     _relations_pass(year, first.lines)
 
@@ -318,7 +321,7 @@ def test_exception_1_false_puts_every_box_a_and_d_row_on_form_8949():
     # ... and a transaction can still opt in on its own
     r2 = form_8949(2025, [txs[0], {**txs[1], "exception_1": True}], exception_1=False)
     assert r2.exception_1_ids == ["D1"] and r2.schedule_d_input["direct"] == {
-        "8a": {"d": 900, "e": 700, "transaction_ids": ["D1"]}}
+        "8a": {"year": 2025, "d": 900, "e": 700, "transaction_ids": ["D1"]}}
 
 
 def test_line_1a_adds_the_cents_and_rounds_once_while_form_8949_rounds_each_row():
@@ -334,7 +337,7 @@ def test_a_1099_da_lot_with_basis_reported_qualifies_for_exception_1_from_2025()
              reported_on="1099-DA")
     r = form_8949(2025, [da])
     assert (r.transactions[0].box, r.exception_1_ids) == ("G", ["DA1"])
-    assert r.schedule_d_input["direct"] == {"1a": {"d": 1_200, "e": 1_000, "transaction_ids": ["DA1"]}}
+    assert r.schedule_d_input["direct"] == {"1a": {"year": 2025, "d": 1_200, "e": 1_000, "transaction_ids": ["DA1"]}}
     assert any("box G/J" in c and "acquired after 2025" in c for c in r.confirm)
     on_8949 = form_8949(2025, [da], exception_1=False)
     assert on_8949.copies[0].lines["short_term.box.g"] is True
@@ -505,7 +508,8 @@ def test_distinct_lots_are_not_duplicates_and_identical_sales_need_allow_identic
     with pytest.raises(ValueError, match=r"are identical"):
         form_8949(2025, [{**a, "allow_identical": True}, {**a, "id": "P2"}])
     both = form_8949(2025, [{**a, "allow_identical": True}, {**a, "id": "P2", "allow_identical": True}])
-    assert both.schedule_d_input["direct"]["1a"] == {"d": 1_800, "e": 2_000, "transaction_ids": ["P1", "P2"]}
+    assert both.schedule_d_input["direct"]["1a"] == {"year": 2025, "d": 1_800, "e": 2_000,
+                                                     "transaction_ids": ["P1", "P2"]}
     with pytest.raises(ValueError, match=r"transaction id\(s\) \['P1'\] appear more than once"):
         form_8949(2025, [a, {**a, "date_acquired": "2025-01-03"}])
 
@@ -533,7 +537,8 @@ def test_distinct_lots_are_not_duplicates_and_identical_sales_need_allow_identic
     (2025, lot("X", "2025-01-02", 900, 1000, sold="2025-3-3"), r"date_sold must be a date written YYYY-MM-DD"),
     (2025, lot("X", "2025-02-30", 900, 1000, sold="2025-03-03"), r"is not a calendar date"),
     (2025, lot("X", "2025-01-02", True, 1000, sold="2025-03-03"), r"proceeds must be a number"),
-    (2025, lot("X", "2025-01-02", "NaN", 1000, sold="2025-03-03"), r"proceeds must be a finite number"),
+    (2025, lot("X", "2025-01-02", float("nan"), 1000, sold="2025-03-03"), r"proceeds must be a finite number"),
+    (2025, lot("X", "2025-01-02", "NaN", 1000, sold="2025-03-03"), r"proceeds is not a well-formed amount: 'NaN'"),
     (2025, {**lot("X", "2025-01-02", 900, 1000, sold="2025-03-03", reported_on="none"),
             "basis_reported_to_irs": True}, r"basis_reported_to_irs is true but reported_on is \"none\""),
     (2025, lot("X", "2025-01-02", 900, 1000, sold="2025-03-03", reported_on="none", reported_term="short"),
@@ -571,7 +576,7 @@ def test_bad_call_arguments():
 
 def test_s3_2026_lot_is_box_d_exception_1_and_names_the_draft():
     r = form_8949(2026, [lot("S3", "2023-05-01", 2000, 1200, sold="2026-03-02", desc="10 sh FICT26")])
-    assert r.schedule_d_input == {"direct": {"8a": {"d": 2_000, "e": 1_200, "transaction_ids": ["S3"]}}}
+    assert r.schedule_d_input == {"direct": {"8a": {"year": 2026, "d": 2_000, "e": 1_200, "transaction_ids": ["S3"]}}}
     assert r.rows_per_page == 11 and r.copies == [] and r.pages == []
     draft_note = r.confirm[0]
     assert draft_note.startswith("REHEARSAL ONLY: the 2026 Form 8949 is the IRS DRAFT")
@@ -618,3 +623,308 @@ def test_the_result_dumps_to_json_with_sources_kept():
     assert dumped["inputs"]["transactions"][0]["proceeds"] == "5000.40"
     assert Decimal(dumped["inputs"]["transactions"][0]["cost_basis"]) == Decimal("4800.10")
     assert {t["id"]: t["source"] for t in dumped["transactions"]}["T1"].endswith("T1")
+
+
+# ── review fixes (F8949-1..5, strict amounts, the year on Schedule D's inputs) ───────────────────────────────────────
+
+WASH = {"holding_period_start": "2019-04-01",
+        "holding_period_basis": "wash-sale replacement for shares of the same stock bought 2019-04-01"}
+
+
+def test_f8949_1_a_tacked_wash_sale_with_box_2_long_goes_to_part_ii_without_code_t():
+    # Replacement shares bought 2025-03-15 in a wash sale, sold 2025-09-02: column (b) gives short, the tacked
+    # holding period (Pub. 550: "includes the period you held the old stock or securities") gives long, and the
+    # broker's box 2 says long. The statement is right: Part II, box D, no code T.
+    tx = lot("R1", "2025-03-15", "1500", "1300", sold="2025-09-02", reported_term="long", **WASH)
+    r = form_8949(2025, [tx], exception_1=False)
+    t = r.transactions[0]
+    assert (t.term, t.box, t.codes, t.columns) == ("long", "D", "", {"d": 1_500, "e": 1_300, "h": 200})
+    assert r.copies[0].lines["long_term.1.row01.b"] == "03/15/2025"          # column (b) keeps date_acquired
+    note = next(c for c in r.confirm if c.startswith("R1: the holding period runs from holding_period_start 2019-04-01"))
+    assert "the dates alone give short-term" in note and "Column (b) still prints 03/15/2025" in note
+    assert ("Your holding period for substantially identical stock or securities you acquire in a wash sale includes "
+            "the period you held the old stock or securities.") in note
+    assert "includes the holding period of the stock or securities sold." in note
+    assert r.inputs["transactions"][0]["holding_period_start"] == "2019-04-01"
+    # Exception 1 still applies to it (basis reported, no code): line 8a.
+    assert form_8949(2025, [tx]).schedule_d_input["direct"]["8a"]["transaction_ids"] == ["R1"]
+
+
+@pytest.mark.parametrize("acquired,reported,dates_term,tacking_hint", [
+    ("2025-03-15", "long", "short", "pass holding_period_start (YYYY-MM-DD, the date the holding period runs from; for a wash sale"),
+    ("2020-01-02", "short", "long", "A holding_period_start cannot give short-term"),
+])
+def test_f8949_1_box_2_against_the_dates_with_neither_term_nor_holding_period_start_is_refused(
+        acquired, reported, dates_term, tacking_hint):
+    with pytest.raises(ValueError, match=rf"^form_8949 REFUSED: transaction R1: reported_term says {reported}-term "
+                                         rf"\(box 2 of the Form 1099-B\), but the dates .* give {dates_term}-term, "
+                                         rf"and the op does not guess which is right") as info:
+        form_8949(2025, [lot("R1", acquired, 1500, 1300, sold="2025-09-02", reported_term=reported)])
+    text = info.value.args[0]
+    assert tacking_hint in text
+    assert f"If the statement's box is wrong, pass term \"{dates_term}\" (the dates' term)" in text
+    assert text.endswith("No number is given here.")
+
+
+def test_f8949_1_a_1099_da_box_6_against_the_dates_names_box_6():
+    with pytest.raises(ValueError, match=r"reported_term says long-term \(box 6 of the Form 1099-DA\)"):
+        form_8949(2025, [lot("D1", "2025-03-15", 1500, 1300, sold="2025-09-02", reported_on="1099-DA",
+                             reported_term="long", desc="0.01 FICTCOIN")])
+
+
+def test_f8949_1_box_2_wrong_with_term_given_keeps_code_t():
+    # term agrees with the dates and box 2 disagrees: the caller says the statement is wrong, so code T, -0-.
+    r = form_8949(2025, [lot("R1", "2025-03-15", 1500, 1300, sold="2025-09-02", reported_term="long", term="short")])
+    t = r.transactions[0]
+    assert (t.term, t.route, t.box, t.codes, t.columns) == (
+        "short", "form_8949", "A", "T", {"d": 1_500, "e": 1_300, "g": 0, "h": 200})
+    assert any("box 2 says long-term but the holding period is short-term" in c for c in r.confirm)
+
+
+def test_f8949_1_a_cross_account_wash_sale_box_2_short_takes_code_t_on_part_ii():
+    # The broker did not tack (box 2 short); the filer's holding_period_start gives long: Part II with code T, and
+    # the self-figured wash-sale basis adjustment is code B on box D ("enter ... as a negative number").
+    r = form_8949(2025, [lot("R1", "2025-03-15", 1500, 1300, sold="2025-09-02", reported_term="short",
+                             adjustments=[{"code": "B", "amount": "-250"}], **WASH)])
+    t = r.transactions[0]
+    assert (t.term, t.box, t.codes, t.columns) == ("long", "D", "BT", {"d": 1_500, "e": 1_300, "g": -250, "h": -50})
+    assert r.copies[0].lines["long_term.1.row01.b"] == "03/15/2025"
+    # the same with term given as long (it agrees with holding_period_start): the same row
+    same = form_8949(2025, [lot("R1", "2025-03-15", 1500, 1300, sold="2025-09-02", reported_term="short",
+                                term="long", adjustments=[{"code": "B", "amount": "-250"}], **WASH)])
+    assert same.transactions[0].columns == t.columns and same.transactions[0].codes == "BT"
+
+
+def test_f8949_1_holding_period_start_whose_term_equals_box_2_adds_no_code_t():
+    r = form_8949(2025, [lot("R1", "2025-03-15", 1500, 1300, sold="2025-09-02", reported_term="long", **WASH)])
+    assert (r.transactions[0].term, r.transactions[0].codes, r.exception_1_ids) == ("long", "", ["R1"])
+    assert not any("code T" in c for c in r.confirm)
+
+
+@pytest.mark.parametrize("term", ["short", "long"])
+def test_f8949_1_a_term_contradicting_holding_period_start_is_refused(term):
+    if term == "short":     # agrees with column (b) but not with the tacked holding period
+        tx = lot("R1", "2025-03-15", 1500, 1300, sold="2025-09-02", term="short", **WASH)
+        match = (r"term 'short' contradicts the dates \(holding period from 2019-04-01 .*: long-term.* A tacked "
+                 r"holding period runs from holding_period_start")
+    else:                   # contradicts both: the dates and holding_period_start give short
+        tx = lot("R1", "2025-03-15", 1500, 1300, sold="2025-09-02", term="long",
+                 holding_period_start="2025-01-02", holding_period_basis="nontaxable stock dividend")
+        match = r"term 'long' contradicts the dates \(holding period from 2025-01-02 .*: short-term"
+    with pytest.raises(ValueError, match=r"^form_8949 REFUSED: transaction R1: " + match):
+        form_8949(2025, [tx])
+
+
+@pytest.mark.parametrize("extra,match", [
+    ({"holding_period_start": "2025-03-16", "holding_period_basis": "wash sale"},
+     r"holding_period_start 2025-03-16 is after date_acquired 2025-03-15"),
+    ({"holding_period_start": "2019-04-01"}, r"holding_period_start needs holding_period_basis"),
+    ({"holding_period_start": "2019-04-01", "holding_period_basis": "  "}, r"holding_period_start needs "
+                                                                           r"holding_period_basis"),
+    ({"holding_period_basis": "wash sale"}, r"holding_period_basis without holding_period_start"),
+    ({"holding_period_start": "04/01/2019", "holding_period_basis": "wash sale"},
+     r"holding_period_start must be a date written YYYY-MM-DD"),
+    ({"date_acquired": "VARIOUS", "term": "long", **WASH}, r"holding_period_start with date_acquired VARIOUS"),
+    ({"date_acquired": "INHERITED", **WASH}, r"holding_period_start with date_acquired INHERITED\. Inherited"),
+])
+def test_f8949_1_holding_period_start_refusals(extra, match):
+    tx = {**lot("R1", "2025-03-15", 1500, 1300, sold="2025-09-02"), **extra}
+    with pytest.raises(ValueError, match=r"^form_8949 REFUSED: transaction R1: " + match):
+        form_8949(2025, [tx])
+
+
+def test_f8949_1_holding_period_start_on_a_leap_day_needs_term_like_date_acquired():
+    tx = lot("R1", "2025-01-10", 1500, 1300, sold="2025-02-28", holding_period_start="2024-02-29",
+             holding_period_basis="gift; basis is the donor's adjusted basis")
+    with pytest.raises(ValueError, match=r"holding period from 2024-02-29 .* the leap day"):
+        form_8949(2025, [tx])
+    r = form_8949(2025, [{**tx, "term": "long"}])
+    assert r.transactions[0].term == "long"
+    assert any("holding period from 2024-02-29" in c and "taken as stated" in c for c in r.confirm)
+
+
+def test_f8949_1_the_confirm_quotes_the_rule_the_basis_names():
+    def note(basis: str, **kw) -> str:
+        r = form_8949(2025, [lot("G1", "2025-03-15", 1500, 1300, sold="2025-09-02", holding_period_start="2018-06-01",
+                                 holding_period_basis=basis, **kw)])
+        return next(c for c in r.confirm if c.startswith("G1: the holding period runs from"))
+    gift = note("gift from a donor; basis is the donor's adjusted basis")
+    assert "your holding period is considered to have started on the same day the donor's holding period started" in gift
+    assert "virtual currency" not in gift
+    coin = note("gift", reported_on="none", digital_asset=True, desc="0.01 FICTCOIN")
+    assert "Your holding period in virtual currency received as a gift includes the time" in coin
+    assert "begins on the day following the date you acquired the old property" in note("nontaxable exchange")
+    spin = note("spin-off from the parent")
+    assert "This rule also applies to stock acquired in a spin-off" in spin
+    assert "includes the holding period of the underlying stock" in note("nontaxable stock rights")
+    assert "tax-free rollover of gain from a sale of qualified small business stock" in note("section 1045 QSB")
+    unknown = note("broker said so")
+    assert "The basis names none of the cases Pub. 550 (2025), Holding Period, lists" in unknown
+
+
+@pytest.mark.parametrize("tid,d,e,code,amount,reported_on,columns", [
+    # exact h 0 -> printed h 0 (g = e - d), the review's three rows
+    ("W1", "900.50", "1,000.49", "W", "99.99", "1099-B", {"d": 901, "e": 1_000, "g": 99, "h": 0}),
+    ("W2", "900.49", "1,000.50", "W", "100.01", "1099-B", {"d": 900, "e": 1_001, "g": 101, "h": 0}),
+    ("K1", "100.50", "200.49", "L", "99.99", "none", {"d": 101, "e": 200, "g": 99, "h": 0}),
+    # exact h -0.01 rounds to 0, the columns rounded one by one give +1 -> g so h prints 0
+    ("W3", "900.50", "1,000.49", "W", "99.98", "1099-B", {"d": 901, "e": 1_000, "g": 99, "h": 0}),
+    # a gain row with a selling expense: exact h -0.01, columns one by one +1 (the opposite sign) -> h 0
+    ("E1", "100.50", "50.49", "E", "-50.02", "1099-B", {"d": 101, "e": 50, "g": -51, "h": 0}),
+])
+def test_f8949_2_rounding_residue_goes_into_column_g(tid, d, e, code, amount, reported_on, columns):
+    r = form_8949(2025, [lot(tid, "2025-02-01", d, e, reported_on=reported_on,
+                             adjustments=[{"code": code, "amount": amount}])])
+    assert r.transactions[0].columns == columns
+    g_alone = int(Decimal(amount).quantize(Decimal(1), rounding="ROUND_HALF_UP"))
+    note = next(c for c in r.confirm if c.startswith(f"{tid}: column (g) prints"))
+    assert f"not ${abs(g_alone)}" in note or f"not -${abs(g_alone)}" in note
+    assert "\"If you do round to whole dollars, round all amounts\"" in note
+    assert "\"Subtract column (e) from column (d) and combine the result with column (g)\"" in note
+    page = r.pages[0].totals
+    assert page["h"] == page["d"] - page["e"] + page["g"] == columns["h"]
+
+
+def test_f8949_2_no_residue_confirm_when_g_rounds_cleanly_and_the_nominee_row_now_gets_one():
+    r = form_8949(2025, s2_transactions())
+    assert not any(": column (g) prints" in c for c in r.confirm)            # T3/T4: W 100 on a loss of 100
+    nom = form_8949(2025, [lot("NOM", "2025-01-02", "100.60", "50.20", sold="2025-03-03", basis_reported=False,
+                               adjustments=[{"code": "N", "amount": "-50.40"}])])
+    assert nom.transactions[0].columns == {"d": 101, "e": 50, "g": -51, "h": 0}
+    assert any(c.startswith("NOM: column (g) prints -$51, not -$50") for c in nom.confirm)
+    # Outside the two rules the row stays as rounded: d 900.50 -> 901, e 1,000.49 -> 1,000, W 99.39 -> 99 print h 0
+    # for an exact h of -0.60 (not 0, and a printed 0 is not the opposite sign): no change, no confirm.
+    part = form_8949(2025, [lot("W4", "2025-02-01", "900.50", "1000.49", adjustments=[{"code": "W", "amount": "99.39"}])])
+    assert part.transactions[0].columns == {"d": 901, "e": 1_000, "g": 99, "h": 0}
+    assert not any(c.startswith("W4: column (g) prints") for c in part.confirm)
+
+
+@pytest.mark.parametrize("tid,d,e,extra,columns", [
+    # code T: "enter -0- in column (g)"; exact h 0.01 rounds to 0, printed d - e is 1: (g) stays -0-
+    ("T1", "900.50", "900.49", {"reported_term": "long", "term": "short"}, {"d": 901, "e": 900, "g": 0, "h": 1}),
+    # code B on box B: "enter the correct basis in column (e), and enter -0- in column (g)"
+    ("B1", "900.50", "900.49", {"basis_reported": False, "adjustments": [{"code": "B", "amount": 0}]},
+     {"d": 901, "e": 900, "g": 0, "h": 1}),
+    # W of -0-: "If no part of the loss is a nondeductible loss from a wash sale transaction, enter -0-"
+    ("W0", "900.49", "900.50", {"adjustments": [{"code": "W", "amount": 0}]}, {"d": 900, "e": 901, "g": 0, "h": -1}),
+    # H ("as a negative number"): exact h is 0 (899.80 basis, 900.40 proceeds, H -0.60), but taking the residue
+    # would print g 0, which is not negative: (g) keeps -1 rounded on its own
+    ("H1", "900.40", "899.80", {"adjustments": [{"code": "H", "amount": "-0.60"}]},
+     {"d": 900, "e": 900, "g": -1, "h": -1}),
+])
+def test_f8949_2_the_residue_never_breaks_a_codes_printed_rule(tid, d, e, extra, columns):
+    """Lead review (2026-12-17): only an amount the codes leave free takes the rounding residue."""
+    r = form_8949(2025, [lot(tid, "2025-02-01", d, e, **extra)])
+    assert r.transactions[0].columns == columns
+    assert not any(c.startswith(f"{tid}: column (g) prints") for c in r.confirm)
+
+
+def test_f8949_3_a_split_of_exception_1_lots_gets_a_confirm_naming_both_sets():
+    a1, a2 = lot("A1", "2025-01-02", 1000, 900), lot("A2", "2025-01-03", 1000, 900, exception_1=False)
+    r = form_8949(2025, [a1, a2])
+    assert r.exception_1_ids == ["A1"] and [(p.box, p.transaction_ids) for p in r.pages] == [("A", ["A2"])]
+    split = next(c for c in r.confirm if c.startswith("Exception 1 split (short-term)"))
+    assert "A1 on Schedule D line 1a, while A2, also eligible" in split
+    assert ("However, if you choose to report all these transactions on Form 8949, leave this line blank and go to "
+            "line 1b") in split
+    assert "the aggregate totals from any transactions" in split
+    assert "The split relies on the instructions' wording" in split
+    # long-term: 8a / 8b; the call-level false with one lot opting in is the same split
+    d1, d2 = lot("D1", "2020-01-02", 1000, 900), lot("D2", "2020-01-03", 1000, 900, exception_1=True)
+    long_split = form_8949(2025, [d1, d2], exception_1=False)
+    note = next(c for c in long_split.confirm if c.startswith("Exception 1 split (long-term)"))
+    assert "D2 on Schedule D line 8a, while D1" in note and "go to line 8b" in note
+    # no split: all on line 1a, all on Form 8949, or only an ineligible lot (box B, code W) on Form 8949
+    assert not any("Exception 1 split" in c for c in form_8949(2025, [a1, {**a2, "exception_1": True}]).confirm)
+    assert not any("Exception 1 split" in c for c in form_8949(2025, [a1, a2], exception_1=False).confirm)
+    other = [a1, lot("B1", "2025-01-03", 1000, 900, basis_reported=False),
+             lot("W1", "2025-01-04", 900, 1000, adjustments=[{"code": "W", "amount": 100}])]
+    assert not any("Exception 1 split" in c for c in form_8949(2025, other).confirm)
+    # S2 itself splits box A: T1, T2, T16 on 1a, T5-T14 kept on Form 8949
+    s2 = next(c for c in form_8949(2025, s2_transactions()).confirm if c.startswith("Exception 1 split (short-term)"))
+    assert "T1, T2, T16 on Schedule D line 1a, while T5, T6" in s2
+
+
+@pytest.mark.parametrize("acquired,extra,words", [
+    ("2025-01-02", {}, "on a digital asset acquired before 2026. "),
+    ("VARIOUS", {"term": "short"}, "on a digital asset bought on VARIOUS dates, any of them possibly before 2026 (DA1)"),
+    ("INHERITED", {}, "on a digital asset INHERITED (DA1), where the decedent's acquisition governs"),
+])
+def test_f8949_4_the_box_g_j_covered_security_confirm_covers_various_and_inherited(acquired, extra, words):
+    r = form_8949(2025, [lot("DA1", acquired, 1000, 900, reported_on="1099-DA", desc="0.01 FICTCOIN", **extra)])
+    assert r.transactions[0].box in ("G", "J")
+    note = next(c for c in r.confirm if "acquired after 2025" in c)
+    assert note.startswith("DA1: box G/J (Form 1099-DA, basis reported to the IRS)") and words in note
+
+
+def test_f8949_4_one_covered_security_confirm_names_dated_various_and_inherited_lots_together():
+    txs = [lot("G1", "2025-01-02", 1000, 900, reported_on="1099-DA", desc="0.01 FICTCOIN"),
+           lot("G2", "VARIOUS", 1000, 900, reported_on="1099-DA", desc="0.02 FICTCOIN", term="short"),
+           lot("J1", "INHERITED", 1000, 900, reported_on="1099-DA", desc="0.03 FICTCOIN")]
+    (note,) = [c for c in form_8949(2025, txs).confirm if "acquired after 2025" in c]
+    assert note.startswith("G1, G2, J1: box G/J") and "acquired before 2026 (G1)" in note
+    assert "VARIOUS dates, any of them possibly before 2026 (G2)" in note and "INHERITED (J1)" in note
+
+
+def test_f8949_4_a_2026_dated_lot_acquired_in_2026_gets_no_covered_security_confirm():
+    r = form_8949(2026, [lot("DA1", "2026-01-05", 1000, 900, sold="2026-03-02", reported_on="1099-DA",
+                             desc="0.01 FICTCOIN")])
+    assert not any("acquired after 2025" in c for c in r.confirm)
+
+
+def test_f8949_5_a_various_block_split_into_part_i_and_part_ii_with_equal_amounts_is_not_a_re_import():
+    v = lot("V1", "VARIOUS", "5000", "4000", desc="100 sh SAMPLECO", basis_reported=False, term="short")
+    r = form_8949(2025, [v, {**v, "id": "V2", "term": "long"}])
+    assert [(p.part, p.box, p.transaction_ids) for p in r.pages] == [("I", "B", ["V1"]), ("II", "E", ["V2"])]
+    with pytest.raises(ValueError, match=r"transactions \[\['V1', 'V2'\]\] are identical in description, dates, term"):
+        form_8949(2025, [v, {**v, "id": "V2"}])
+
+
+@pytest.mark.parametrize("bad", ["1.234,56", "12,34.50", "1e3", "$ 1,234.56", "(1,234)", "12,34", "1,23.00", "NaN",
+                                 "Infinity", "", ".50", "1,234.", "$-5", "+5", "1 234"])
+@pytest.mark.parametrize("field", ["proceeds", "cost_basis", "amount"])
+def test_strict_amount_strings_refuse_every_ambiguous_spelling(bad, field):
+    tx = lot("X1", "2025-01-02", 900, 1000, sold="2025-03-03", adjustments=[{"code": "O", "amount": 5}])
+    if field == "amount":
+        tx["adjustments"] = [{"code": "O", "amount": bad}]
+        name = "code O amount"
+    else:
+        tx[field] = bad
+        name = field
+    message = (f"form_8949 REFUSED: transaction X1: {name} is not a well-formed amount: '{bad}' (digits, optional "
+               f"comma thousands groups, a dot before cents, e.g. 1,234.56). No number is given here.")
+    with pytest.raises(ValueError) as info:
+        form_8949(2025, [tx])
+    assert info.value.args[0] == message
+
+
+@pytest.mark.parametrize("good,dollars", [
+    ("1,234.56", 1_235), ("$1,234.56", 1_235), (" 1234.5 ", 1_235), ("1234", 1_234), ("1,234,567", 1_234_567),
+    (1234, 1_234), (Decimal("1234.49"), 1_234), (1234.5, 1_235),
+])
+def test_strict_amount_strings_take_the_well_formed_ones_and_numbers(good, dollars):
+    r = form_8949(2025, [lot("X1", "2025-01-02", good, 0, sold="2025-03-03", basis_reported=False)])
+    assert r.transactions[0].columns["d"] == dollars
+    neg = form_8949(2025, [lot("X1", "2025-01-02", 900, 1000, sold="2025-03-03",
+                               adjustments=[{"code": "O", "amount": "-$1,000.40"}])])
+    assert neg.transactions[0].columns["g"] == -1_000
+
+
+@pytest.mark.parametrize("value,match", [(True, r"proceeds must be a number"),
+                                         (float("inf"), r"proceeds must be a finite number"),
+                                         (Decimal("NaN"), r"proceeds must be a finite number"),
+                                         (None, r"proceeds must be a number")])
+def test_strict_amounts_still_refuse_bools_nan_and_infinities(value, match):
+    with pytest.raises(ValueError, match=r"^form_8949 REFUSED: transaction X1: " + match):
+        form_8949(2025, [lot("X1", "2025-01-02", value, 1000, sold="2025-03-03")])
+
+
+@pytest.mark.parametrize("year", [2024, 2025, 2026])
+def test_every_schedule_d_input_entry_carries_the_calls_year(year):
+    txs = [lot("A1", f"{year}-01-02", 1000, 900, sold=f"{year}-03-03"),
+           lot("D1", f"{year - 3}-01-02", 1000, 900, sold=f"{year}-03-03"),
+           lot("B1", f"{year}-01-02", 1000, 900, sold=f"{year}-03-03", basis_reported=False),
+           lot("F1", f"{year - 3}-01-02", 1000, 900, sold=f"{year}-03-03", reported_on="none")]
+    sd = form_8949(year, txs).schedule_d_input
+    entries = list(sd["form_8949_pages"]) + list(sd["direct"].values())
+    assert len(entries) == 4 and all(e["year"] == year for e in entries)
