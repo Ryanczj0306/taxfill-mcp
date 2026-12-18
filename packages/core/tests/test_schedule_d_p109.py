@@ -7,6 +7,7 @@ as the contract fixes them (calc op form_8949 is not imported). All names and nu
 
 from __future__ import annotations
 
+from decimal import Decimal
 from pathlib import Path
 
 import pytest
@@ -551,7 +552,7 @@ def test_a_reimported_statement_total_is_refused_unless_both_are_marked_distinct
     ({"box": "D", "part": "I", "d": 900, "e": 1_000, "g": 0, "h": -100}, "Part II box"),
     ({"box": "A", "proceeds": 900, "d": 900, "e": 1_000, "h": -100}, "unknown keys"),
     ({"box": "A", "d": True, "e": 1_000, "h": -100}, "must be a number"),
-    ({"box": "A", "d": "NaN", "e": 1_000, "h": -100}, "finite"),
+    ({"box": "A", "d": "NaN", "e": 1_000, "h": -100}, "not a well-formed amount: 'NaN'"),
     ({"box": "A", "d": 900, "totals": {"d": 900, "e": 1_000, "g": 0, "h": -100}}, "not both"),
     ({"box": "A", "d": 900, "e": 1_000, "h": -100, "transaction_ids": "T1"}, "list of transaction ids"),
 ])
@@ -629,3 +630,306 @@ def test_identical_lots_on_two_pages_with_their_ids_are_not_a_reimport():
              {"box": "A", "d": 900, "e": 1_000, "g": 0, "h": -100, "transaction_ids": ["P2"], "source": "Same 1099-B"}]
     r = schedule_d(2025, "single", qof_disposed=False, form_8949_pages=pages, has_qualified_dividends=False)
     assert r.lines["1b.h"] == -200
+
+
+# ── Review fixes (the P1-09b adversarial review and cross-checks, as the lead decided them) ───────────────────────────
+# SD-1 .. SD-7 are the review's findings; "carryover dump", "page year" and "amount strings" are the cross-checks'.
+
+SDTW_4952_CLAUSE = "if you file Form 4952 and you have an amount on line 4g, even if you don't need to file Schedule D"
+# Line 16 a loss (1,000 - 3,000 = -2,000), and line 17 No (7 = 4,000, 15 = -1,000, 16 = 3,000): both reach line 22.
+LINE_22_PATHS = [{"8a": {"d": 1_000, "e": 3_000, "source": "Sample Bank 01 1099-B, long-term total"}},
+                 {"1a": {"d": 5_000, "e": 1_000, "source": "Sample Bank 01 1099-B, short-term total"},
+                  "8a": {"d": 1_000, "e": 2_000, "source": "Sample Bank 01 1099-B, long-term total"}}]
+
+
+@pytest.mark.parametrize("direct", LINE_22_PATHS)
+def test_sd1_line_22_yes_with_form_4952_filed_goes_to_the_schedule_d_tax_worksheet(direct):
+    r = schedule_d(2025, "single", qof_disposed=False, direct=direct, has_qualified_dividends=True,
+                   form_4952_filed=True, taxable_income_before_capital_loss=50_000)
+    assert r.lines["22.yes"] is True and not {"20.yes", "20.no"} & set(r.lines)
+    assert r.tax_computation.worksheet == "schedule_d_tax_worksheet"
+    assert r.tax_computation.tax_with_preferential_rates is None
+    assert "Form 4952" in r.tax_computation.reason and SDTW_4952_CLAUSE in r.tax_computation.reason
+    # The line 4g condition is the filer's to confirm (otherwise the heading's 'Otherwise' sends it back to QDCG).
+    assert any("only because Form 4952 is filed" in x and "line 4g" in x and "'Otherwise'" in x for x in r.confirm)
+    assert any("no calc op computes" in x and "Line 22 is Yes" in x for x in r.confirm)
+    assert not any(x.startswith("Figure the tax") for x in r.confirm)          # no tax_with_preferential_rates hand-off
+
+
+@pytest.mark.parametrize("direct", LINE_22_PATHS)
+def test_sd1_line_22_yes_without_a_form_4952_answer_keeps_qdcg_and_quotes_the_line_4g_clause(direct):
+    r = schedule_d(2025, "single", qof_disposed=False, direct=direct, has_qualified_dividends=True)
+    assert r.tax_computation.worksheet == "qualified_dividends_and_capital_gain"
+    assert r.tax_computation.tax_with_preferential_rates is not None
+    [note] = [x for x in r.confirm if "form_4952_filed was not passed" in x]
+    assert SDTW_4952_CLAUSE in note and "Instructions for Schedule D (2025), Schedule D Tax Worksheet" in note
+    # Answered No: the Qualified Dividends and Capital Gain Tax Worksheet, with no Form 4952 note.
+    r = schedule_d(2025, "single", qof_disposed=False, direct=direct, has_qualified_dividends=True,
+                   form_4952_filed=False)
+    assert r.tax_computation.worksheet == "qualified_dividends_and_capital_gain"
+    assert not any("4952" in x for x in r.confirm)
+
+
+def test_sd1_line_22_no_is_the_regular_tax_whatever_form_4952_says():
+    # The worksheet heading's Exception: line 15 or 16 zero or less and no qualified dividends -> neither worksheet.
+    r = schedule_d(2025, "single", qof_disposed=False, direct=LINE_22_PATHS[0], has_qualified_dividends=False,
+                   form_4952_filed=True)
+    assert r.lines["22.no"] is True and r.tax_computation.worksheet is None
+
+
+DISTRIBUTION_ONLY = [{"amount": "400.00", "source": "Sample Fund 01 1099-DIV, box 2a"}]
+
+
+@pytest.mark.parametrize("given", [{"rate_28_gain": 0, "unrecaptured_1250_gain": 150},
+                                   {"rate_28_gain": 150, "unrecaptured_1250_gain": 0},
+                                   {"rate_28_gain": 150}])
+def test_sd2_a_line_18_or_19_amount_rules_out_schedule_d_not_required(given):
+    r = schedule_d(2025, "single", qof_disposed=False, capital_gain_distributions=DISTRIBUTION_ONLY,
+                   form_4952_filed=False, **given)
+    line = "18" if given.get("rate_28_gain") else "19"
+    assert r.lines[line] == 150 and r.lines["20.no"] is True
+    assert r.schedule_d_required is True
+    assert not any("Schedule D is NOT required" in x for x in r.confirm)
+    [why] = [x for x in r.confirm if x.startswith("Schedule D is required although")]
+    assert f"line {line} $150" in why and "box 2b, 2c or 2d" in why and "condition 2" in why
+    assert r.tax_computation.worksheet == "schedule_d_tax_worksheet"
+    # Form 4952 is not filed, so the reason does not name it.
+    assert "4952" not in r.tax_computation.reason
+
+
+def test_sd2_zero_worksheet_amounts_keep_schedule_d_not_required():
+    r = schedule_d(2025, "single", qof_disposed=False, capital_gain_distributions=DISTRIBUTION_ONLY,
+                   form_4952_filed=False, rate_28_gain=0, unrecaptured_1250_gain=0)
+    assert r.schedule_d_required is False and "18" not in r.lines and "19" not in r.lines
+
+
+def test_sd2_the_schedule_d_tax_worksheet_reason_names_form_4952_only_when_it_is_filed():
+    filed = schedule_d(2025, "single", qof_disposed=False, capital_gain_distributions=DISTRIBUTION_ONLY,
+                       form_4952_filed=True)
+    assert filed.schedule_d_required is False and SDTW_4952_CLAUSE in filed.tax_computation.reason
+    # Line 18 above zero (no Form 4952): the worksheet is reached through line 18, and the reason says nothing of 4952.
+    r = schedule_d(2025, "single", qof_disposed=False, form_8949_pages=[COLLECTIBLE_PAGE], rate_28_gain=3_000,
+                   form_4952_filed=False)
+    assert r.tax_computation.worksheet == "schedule_d_tax_worksheet" and "4952" not in r.tax_computation.reason
+
+
+K1_SOURCE = "Example LP Schedule K-1 (Form 1065) 2025, boxes 8 and 9a"
+
+
+def test_sd3_one_schedule_k1_with_equal_short_and_long_term_amounts_is_two_entries():
+    r = schedule_d(2025, "single", qof_disposed=False, rate_28_gain=0, unrecaptured_1250_gain=0, form_4952_filed=False,
+                   k1=[{"line": "5", "amount": 700, "source": K1_SOURCE},
+                       {"line": "12", "amount": 700, "source": K1_SOURCE}])
+    # 5 = 700 -> 7 = 700; 12 = 700 -> 15 = 700; 16 = 1,400.
+    assert (r.lines["5"], r.lines["12"], r.lines["7"], r.lines["15"], r.lines["16"]) == (700, 700, 700, 700, 1_400)
+    assert r.sources["5"] == r.sources["12"] == [K1_SOURCE]
+    # The same line twice is still a re-import.
+    _refused("re-imported", year=2025, filing_status="single", qof_disposed=False, rate_28_gain=0,
+             unrecaptured_1250_gain=0, form_4952_filed=False,
+             k1=[{"line": "12", "amount": 700, "source": K1_SOURCE},
+                 {"line": "12", "amount": 700, "source": K1_SOURCE}])
+
+
+def test_sd3_the_same_statement_on_two_destinations_is_not_a_reimport():
+    # Form 4684's short-term and long-term results, equal by chance (lines 4 and 11).
+    form_4684 = "Form 4684 (2025), Section B"
+    r = schedule_d(2025, "single", qof_disposed=False, rate_28_gain=0, unrecaptured_1250_gain=0, form_4952_filed=False,
+                   other_forms=[{"line": "4", "form": "4684", "amount": 250, "source": form_4684},
+                                {"line": "11", "form": "4684", "amount": 250, "source": form_4684}])
+    assert (r.lines["4"], r.lines["11"], r.lines["16"]) == (250, 250, 500)
+    # A box B and a box E statement total with the same source and amounts: two boxes, two rows (2 and 9).
+    summary = "Sample Bank 01 1099-B summary"
+    pages = [{"box": "B", "d": 2_000, "e": 2_600, "g": 0, "h": -600, "source": summary},
+             {"box": "E", "d": 2_000, "e": 2_600, "g": 0, "h": -600, "source": summary}]
+    r = schedule_d(2025, "single", qof_disposed=False, form_8949_pages=pages, has_qualified_dividends=False)
+    assert (r.lines["2.h"], r.lines["9.h"], r.lines["16"]) == (-600, -600, -1_200)
+
+
+@pytest.mark.parametrize("box,line", [("A", "1a"), ("G", "1a"), ("D", "8a"), ("J", "8a")])
+def test_sd3_one_statement_total_as_a_basis_reported_page_and_as_line_1a_8a_is_a_reimport(box, line):
+    """Lead review (2026-12-17): box A/G and line 1a (D/J and 8a) take the same sales, so the key joins them."""
+    summary = "Sample Bank 01 1099-B summary, basis reported"
+    page = {"box": box, "d": 2_000, "e": 1_800, "g": 0, "h": 200, "source": summary}
+    total = {"d": 2_000, "e": 1_800, "source": summary}
+    _refused("re-imported", year=2025, filing_status="single", qof_disposed=False, form_8949_pages=[page],
+             direct={line: total}, has_qualified_dividends=False, form_4952_filed=False)
+    r = schedule_d(2025, "single", qof_disposed=False, form_8949_pages=[{**page, "distinct": True}],
+                   direct={line: {**total, "distinct": True}}, has_qualified_dividends=False, form_4952_filed=False)
+    assert r.lines["16"] == 400
+
+
+def test_sd4_line_20_is_no_without_form_4952_when_line_18_or_19_is_above_zero():
+    page = {"box": "F", "d": 5_000, "e": 1_000, "g": 0, "h": 4_000, "codes": ["C"], "transaction_ids": ["X1"]}
+    r = schedule_d(2025, "single", qof_disposed=False, form_8949_pages=[page], rate_28_gain=4_000,
+                   unrecaptured_1250_gain=0)
+    assert (r.lines["18"], r.lines["20.no"]) == (4_000, True) and "20.yes" not in r.lines
+    assert r.tax_computation.worksheet == "schedule_d_tax_worksheet"
+    assert r.inputs["form_4952_filed"] is None and "Form 4952 not asked" in r.work
+    assert not any("only because Form 4952" in x for x in r.confirm)
+    # Line 19 above zero (a 1099-DIV box 2b amount), Form 4952 not passed: No as well.
+    dist = [{"amount": 400, "unrecaptured_1250": 150, "source": "Sample REIT 1099-DIV, boxes 2a and 2b"}]
+    r = schedule_d(2025, "single", qof_disposed=False, capital_gain_distributions=dist, rate_28_gain=0,
+                   unrecaptured_1250_gain=150)
+    assert (r.lines["19"], r.lines["20.no"]) == (150, True)
+
+
+def test_sd4_line_20_with_18_and_19_both_zero_still_needs_form_4952():
+    msg = _refused("form_4952_filed", year=2025, filing_status="single", qof_disposed=False,
+                   form_8949_pages=[COLLECTIBLE_PAGE], rate_28_gain=0, unrecaptured_1250_gain=0)
+    assert "both zero or blank" in msg
+
+
+@pytest.mark.parametrize("year,capital,box_text,key", [
+    (2023, "7", "check its 'Schedule D not required' box, printed on line 7 itself", "7.not_required"),
+    (2024, "7", "check its 'Schedule D not required' box, printed on line 7 itself", "7.not_required"),
+    (2025, "7a", "check the 'Schedule D not required' box on line 7b, printed beside it", "7b.schedule_d_not_required"),
+    (2026, "7a", "check the 'Schedule D not required' box on line 7b, printed beside it", "7b.schedule_d_not_required"),
+])
+def test_sd5_the_not_required_confirm_names_the_box_where_each_years_form_1040_prints_it(year, capital, box_text, key):
+    r = schedule_d(year, "single", qof_disposed=False, form_4952_filed=False,
+                   capital_gain_distributions=[{"amount": "250.00", "source": "Sample Fund 01 1099-DIV"}])
+    [note] = [x for x in r.confirm if "Schedule D is NOT required" in x]
+    assert f"Enter $250 on Form 1040 line {capital} and {box_text}" in note and f"'{key}'" in note
+    # The key named is the year's own f1040 pack checkbox.
+    f1040 = load_pack(REPO_ROOT / f"formpacks/federal/{year}/f1040/pack.yaml")
+    assert any(f.line == key and f.type == "checkbox" for f in f1040.fields)
+
+
+def test_sd6_a_page_with_cents_is_refused_as_this_ops_whole_dollar_convention():
+    page = {"box": "A", "d": "1000.40", "e": "900.15", "g": 0, "h": "100.25", "transaction_ids": ["L1"]}
+    msg = _refused("has cents", year=2025, filing_status="single", qof_disposed=False, form_8949_pages=[page],
+                   has_qualified_dividends=False)
+    assert "this op takes Form 8949 pages kept in whole dollars" in msg
+    assert "The IRS also allows a Form 8949 kept in cents" in msg and "which this op does not take" in msg
+    assert "so it is a whole number" not in msg
+
+
+def test_sd7_a_carryover_into_a_draft_only_year_asks_for_a_re_verify():
+    r = _s2()                                                   # 2025 -> 2026: the 2026 instructions are a DRAFT
+    assert 2026 in calc._CAPITAL_LOSS_DRAFT_ONLY
+    assert "read only on the IRS DRAFT" in r.carryover_to_next_year.basis
+    assert "i1040sd--dft.pdf" in r.carryover_to_next_year.basis
+    assert any("2026 Instructions for Schedule D, posted only as a DRAFT" in x and "Re-verify" in x for x in r.confirm)
+
+
+def test_sd7_a_carryover_into_a_year_whose_instructions_are_not_posted_asks_for_a_re_verify():
+    r = _s3(taxable_income_before_capital_loss=20_000)          # 2026 -> 2027: no 2027 instructions
+    assert 2026 in calc._CAPITAL_LOSS_VERIFIED_REVISIONS and 2027 not in calc._CAPITAL_LOSS_VERIFIED_REVISIONS
+    c = r.carryover_to_next_year
+    assert (c.to_year, c.short_term, c.long_term) == (2027, 0, 1_600)
+    assert "2027 Instructions for Schedule D, which are not posted" in c.basis
+    assert any("2027 Instructions for Schedule D, which are not posted" in x and "Re-verify" in x for x in r.confirm)
+
+
+def test_sd7_a_carryover_into_a_final_year_needs_no_re_verify(monkeypatch):
+    r = schedule_d(2023, "single", qof_disposed=False, has_qualified_dividends=False,
+                   taxable_income_before_capital_loss=1_000,
+                   direct={"1a": {"d": 1_000, "e": 6_000, "transaction_ids": ["Y3"]}})
+    assert "read on the final revision, i1040sd--2024.pdf" in r.carryover_to_next_year.basis
+    assert not any("Re-verify" in x for x in r.confirm)
+    # The rule follows calc's tables, not a typed year: list the 2024 revision as draft-only and the same call asks.
+    monkeypatch.setitem(calc._CAPITAL_LOSS_DRAFT_ONLY, 2024, ("https://www.irs.gov/pub/irs-dft/example.pdf", "Jan 1"))
+    r = schedule_d(2023, "single", qof_disposed=False, has_qualified_dividends=False,
+                   taxable_income_before_capital_loss=1_000,
+                   direct={"1a": {"d": 1_000, "e": 6_000, "transaction_ids": ["Y3"]}})
+    assert any("2024 Instructions for Schedule D, posted only as a DRAFT" in x for x in r.confirm)
+
+
+@pytest.mark.parametrize("mode", ["python", "json"])
+def test_carryover_dump_last_years_carryover_to_next_year_passes_straight_back_in(mode):
+    s2 = _s2()
+    dumped = s2.carryover_to_next_year.model_dump(mode=mode)
+    r = _s3(carryover=dumped)
+    # The same S3 lines as the typed-in carryover {400, 5,000}.
+    assert r.lines == _s3().lines
+    source = "calc schedule_d carryover_to_next_year from TY2025: " + s2.carryover_to_next_year.basis
+    assert r.sources["6"] == r.sources["14"] == [source]
+    assert r.inputs["carryover"] == {"short_term": 400, "long_term": 5_000, "source": source}
+
+
+def test_carryover_dump_for_another_year_or_with_unknown_keys_is_refused():
+    dumped = _s2().carryover_to_next_year.model_dump()          # to_year 2026
+    msg = _refused("wrong year", year=2025, filing_status=MFS, qof_disposed=False, carryover=dumped,
+                   direct=S2_DIRECT, has_qualified_dividends=False)
+    assert "TY2026" in msg and "TY2025" in msg
+    _refused("unknown keys", year=2026, filing_status="single", qof_disposed=False,
+             carryover={**dumped, "source": "typed"},
+             direct={"8a": {"d": 2_000, "e": 1_200, "transaction_ids": ["U1"]}}, has_qualified_dividends=False)
+    _refused("to_year must be a tax year", year=2026, filing_status="single", qof_disposed=False,
+             carryover={**dumped, "to_year": True}, has_qualified_dividends=False)
+
+
+def test_page_year_a_page_or_total_from_another_tax_year_is_refused():
+    page = {**S2_PAGES[2], "year": 2024}
+    msg = _refused("a TY2024 Form 8949 page on a TY2025 Schedule D", year=2025, filing_status=MFS, qof_disposed=False,
+                   form_8949_pages=[page], has_qualified_dividends=False)
+    assert "form_8949_pages[0]" in msg
+    _refused("TY2024 line 8a total on a TY2025 Schedule D", year=2025, filing_status=MFS, qof_disposed=False,
+             direct={"8a": {**S2_DIRECT["8a"], "year": 2024}}, has_qualified_dividends=False)
+    _refused("must be the tax year", year=2025, filing_status=MFS, qof_disposed=False,
+             form_8949_pages=[{**S2_PAGES[2], "year": "last"}], has_qualified_dividends=False)
+
+
+def test_page_year_this_years_stamp_is_accepted():
+    pages = [{**p, "year": 2025} for p in S2_PAGES]
+    direct = {line: {**entry, "year": 2025} for line, entry in S2_DIRECT.items()}
+    assert _s2(form_8949_pages=pages, direct=direct).lines == _s2().lines
+
+
+BAD_AMOUNTS = ["1.234,56", "12,34.50", "1e3", "$ 1,234.56", "(1,234)", "1,23.00", "12,34", "1,2345", ".50", "5."]
+
+
+@pytest.mark.parametrize("bad", BAD_AMOUNTS)
+@pytest.mark.parametrize("where", ["page", "direct", "other_forms", "k1", "distribution", "box_2b", "carryover",
+                                   "rate_28_gain", "taxable_income"])
+def test_amount_strings_that_are_not_well_formed_are_refused_everywhere(bad, where):
+    base = dict(year=2025, filing_status="single", qof_disposed=False, has_qualified_dividends=False,
+                form_4952_filed=False, rate_28_gain=0, unrecaptured_1250_gain=0,
+                direct={"8a": {"d": 100, "e": 50, "transaction_ids": ["A1"]}})
+    name, over = {
+        "page": ("form_8949_pages[0].e", {"form_8949_pages": [{"box": "A", "d": 900, "e": bad, "h": -100,
+                                                               "transaction_ids": ["P1"]}]}),
+        "direct": ("direct['1a'].d", {"direct": {"1a": {"d": bad, "e": 50, "transaction_ids": ["D1"]}}}),
+        "other_forms": ("other_forms[0].amount", {"other_forms": [{"line": "4", "form": "6781", "amount": bad,
+                                                                   "source": "Form 6781 line 8"}]}),
+        "k1": ("k1[0].amount", {"k1": [{"line": "5", "amount": bad, "source": "Example S Corp K-1 box 7"}]}),
+        "distribution": ("capital_gain_distributions[0].amount",
+                         {"capital_gain_distributions": [{"amount": bad, "source": "Fund One 1099-DIV"}]}),
+        "box_2b": ("capital_gain_distributions[0].unrecaptured_1250",
+                   {"capital_gain_distributions": [{"amount": 9_000, "unrecaptured_1250": bad,
+                                                    "source": "Fund One 1099-DIV"}]}),
+        "carryover": ("carryover.long_term", {"carryover": {"short_term": 0, "long_term": bad, "source": "2024 ws"}}),
+        "rate_28_gain": ("rate_28_gain", {"rate_28_gain": bad}),
+        "taxable_income": ("taxable_income_before_capital_loss", {"taxable_income_before_capital_loss": bad}),
+    }[where]
+    msg = _refused("is not a well-formed amount", **{**base, **over})
+    assert (f"{name} is not a well-formed amount: '{bad}' (digits, optional comma thousands groups, a dot before "
+            f"cents, e.g. 1,234.56)") in msg
+
+
+@pytest.mark.parametrize("good,expected", [("1,234.56", 1_235), ("$1,234.56", 1_235), (" 1,234.56 ", 1_235),
+                                           ("1234.49", 1_234), ("12,345,678", 12_345_678), ("0", 0), ("$7", 7)])
+def test_amount_strings_that_are_well_formed_are_read(good, expected):
+    r = schedule_d(2025, "single", qof_disposed=False, has_qualified_dividends=False, form_4952_filed=False,
+                   rate_28_gain=0, unrecaptured_1250_gain=0,
+                   other_forms=[{"line": "11", "form": "4684", "amount": good, "source": "Form 4684 Section B"}])
+    assert r.lines["11"] == expected
+    loss = schedule_d(2025, "single", qof_disposed=False, has_qualified_dividends=False,
+                      k1=[{"line": "12", "amount": f"-{good.strip()}", "source": "Example S Corp K-1 box 8a"}])
+    assert loss.lines["12"] == -expected
+
+
+@pytest.mark.parametrize("value,match", [(True, "must be a number"), ("NaN", "well-formed"), ("-Infinity", "well-formed"),
+                                         (float("nan"), "finite"), (float("inf"), "finite"), ([1], "must be a number")])
+def test_amount_bools_nan_and_infinities_stay_refused(value, match):
+    _refused(match, year=2025, filing_status="single", qof_disposed=False, has_qualified_dividends=False,
+             k1=[{"line": "5", "amount": value, "source": "Example S Corp K-1 box 7"}])
+
+
+def test_amount_numbers_are_read_as_before():
+    r = schedule_d(2025, "single", qof_disposed=False, has_qualified_dividends=True, form_4952_filed=False,
+                   k1=[{"line": "5", "amount": 300.25, "source": "K-1 A"}, {"line": "5", "amount": Decimal("99.80"),
+                                                                            "source": "K-1 B"},
+                       {"line": "5", "amount": -1_000, "source": "K-1 C"}])
+    # 300.25 + 99.80 - 1,000 = -599.95 -> -600.
+    assert r.lines["5"] == -600

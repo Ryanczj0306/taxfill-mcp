@@ -14,8 +14,11 @@ posted). The line numbers below are those of the pdftotext -layout extracts the 
   C, 8b Box D, 9 Box E, 10 Box F). 2025-2026 faces (sd2025.txt:28-33, 53-58): "with Box A or Box G checked", "Box B or
   Box H", "Box C or Box I", "Box D or Box J", "Box E or Box K", "Box F or Box L". A box the year's form does not print
   is REFUSED. Each row is the total of EVERY page with that box checked; each page must satisfy the column (h) head,
-  "Subtract column (e) from column (d) and combine the result with column (g)" (sd2025.txt:16-20), and is a sum of
-  whole-dollar rows, so a page total with cents is REFUSED.
+  "Subtract column (e) from column (d) and combine the result with column (g)" (sd2025.txt:16-20). This op takes
+  pages kept in whole dollars, each row rounded as calc op form_8949 builds them, so a page total with cents is
+  REFUSED: the op's convention, not an IRS rule (the IRS also allows cents: "You can round off cents to whole dollars
+  on Form 8949. If you do round to whole dollars, round all amounts", irs-prior_i8949--2025.txt:191-192). A page or a
+  line 1a/8a total may carry the ``year`` calc op form_8949 stamps on it; a year other than the call's is REFUSED.
 * Lines 1a / 8a (i1040sd--2025 layout 835-851): "the aggregate totals from any transactions (except sales of
   collectibles) for which: You received a Form 1099-B or Form 1099-DA (or substitute statement) that shows basis was
   reported to the IRS and doesn't show any adjustments ... If you choose to report these transactions on lines 1a and
@@ -25,8 +28,10 @@ posted). The line numbers below are those of the pdftotext -layout extracts the 
   enter on a line, include cents when adding the amounts and round off only the total", Rounding Off to Whole
   Dollars, layout 766-779), then h = d - e.
 * The same transaction id twice anywhere (two pages, a page and line 1a/8a) is double counting and REFUSED; so is the
-  same non-empty source on two entries with the same amounts (a re-imported statement) unless BOTH carry
-  ``distinct: true`` (the flag is this op's, not the contract's: reported as a spec deviation).
+  same non-empty source on two entries with the same amounts bound for the same place (a re-imported statement)
+  unless BOTH carry ``distinct: true`` (the flag is this op's, not the contract's: reported as a spec deviation). The
+  place is the destination line (a page's box, '1a' / '8a', an other form's or Schedule K-1's line 4, 5, 11 or 12,
+  line 13 for a distribution), so one Schedule K-1 with the same amount on lines 5 and 12 is two entries.
 * Line 4 "Short-term gain from Form 6252 and short-term gain or (loss) from Forms 4684, 6781, and 8824"; line 11 "Gain
   from Form 4797, Part I; long-term gain from Forms 2439 and 6252; and long-term gain or (loss) from Forms 4684, 6781,
   and 8824" (sd2025.txt:34, 59-60): the forms are named, and a "gain" form (6252, 4797, 2439) may not be negative.
@@ -47,8 +52,13 @@ posted). The line numbers below are those of the pdftotext -layout extracts the 
   and 19 both zero or blank and you are not filing Form 4952?" Yes: the Qualified Dividends and Capital Gain Tax
   Worksheet; No: "Complete the Schedule D Tax Worksheet in the instructions"; both: "Don't complete lines 21 and 22
   below". Line 22 "Do you have qualified dividends on Form 1040, 1040-SR, or 1040-NR, line 3a?" Yes: that worksheet.
-  The answers are the pack's checkbox keys (qof.yes/qof.no, 17.yes/17.no, 20.yes/20.no, 22.yes/22.no). Line 20 or 22
-  reached without its answer (``form_4952_filed`` / ``has_qualified_dividends``) is REFUSED.
+  The answers are the pack's checkbox keys (qof.yes/qof.no, 17.yes/17.no, 20.yes/20.no, 22.yes/22.no). Line 20 is No
+  whatever ``form_4952_filed`` says when line 18 or 19 is above zero; only with both zero or blank is a missing
+  ``form_4952_filed`` REFUSED. Line 22 reached without ``has_qualified_dividends`` is REFUSED. Line 22 Yes with
+  ``form_4952_filed`` true goes to the Schedule D Tax Worksheet (its heading below: "or if you file Form 4952 and you
+  have an amount on line 4g, even if you don't need to file Schedule D"), with a confirm entry for the line 4g
+  condition; with ``form_4952_filed`` not passed it stays with the Qualified Dividends and Capital Gain Tax Worksheet
+  and a confirm entry quotes that clause.
 * Line 21 (sd2025.txt:98-104): "the smaller of: The loss on line 16; or ($3,000), or if married filing separately,
   ($1,500)" with "Note: When figuring which amount is smaller, treat both amounts as positive numbers". Entered
   POSITIVE (printed parentheses); the Form 1040 line takes it as a negative number. The limits are calc.py's IRC
@@ -74,16 +84,27 @@ posted). The line numbers below are those of the pdftotext -layout extracts the 
 * Carryover to next year (layout 789-820; the 2026 draft's worksheet, layout 902-937, reads the same line for line):
   calc.capital_loss_limitation works it (worksheet lines 1-13, IRC 1212(b)), for a year calc lists among
   ``_CAPITAL_LOSS_VERIFIED_REVISIONS``. It needs ``taxable_income_before_capital_loss``; without it the carryover is
-  None with a confirm entry. Line 16 not a loss: "Otherwise, you don't have any carryovers".
+  None with a confirm entry. Line 16 not a loss: "Otherwise, you don't have any carryovers". The worksheet that
+  carries a year-Y loss is printed in the Y+1 instructions: when those were read only on a draft
+  (calc._CAPITAL_LOSS_DRAFT_ONLY) or are not posted (Y+1 not in calc._CAPITAL_LOSS_VERIFIED_REVISIONS), the basis
+  says which and a confirm entry asks for a re-verify. The ``carryover`` argument also takes last year's
+  ``carryover_to_next_year`` as it came back (CapitalLossCarryover.model_dump()), when its ``to_year`` is this year.
 * Schedule D not required (Instructions for Form 1040, Line 7 (2023-2024) / Line 7a (2025; the 2026 draft reads the
   same)): "Exception 1. You don't have to file Form 8949 or Schedule D if you aren't deferring any capital gain by
   investing in a qualified opportunity fund and both of the following apply. 1. You have no capital losses, and your
   only capital gains are capital gain distributions from Form(s) 1099-DIV, box 2a (or substitute statements); and 2.
   None of the Form(s) 1099-DIV (or substitute statements) have an amount in box 2b (unrecaptured section 1250 gain),
-  box 2c (section 1202 gain), or box 2d (collectibles (28%) gain)". Only that path sets ``schedule_d_required`` False.
+  box 2c (section 1202 gain), or box 2d (collectibles (28%) gain)". Only that path sets ``schedule_d_required`` False;
+  a ``rate_28_gain`` or ``unrecaptured_1250_gain`` above zero rules it out (with distributions alone it can only come
+  from a box 2b-2d amount). The confirm entry names the "Schedule D not required" box where the year's Form 1040
+  prints it, read off the f1040 pack (beside the capital gain line from 2025, on that line itself in 2023-2024).
 * The header question "Did you dispose of any investment(s) in a qualified opportunity fund during the tax year? ...
   If 'Yes,' attach Form 8949" (sd2025.txt:12-13) is never guessed: ``qof_disposed`` is required, and Yes without a
   Form 8949 page is REFUSED. A Form 1040-NR filer is REFUSED (its own capital-gain rules are not worked here).
+* Amounts: a number, or a string that after strip() is digits with optional comma thousands groups and a dot before
+  cents, an optional leading '-' and '$' ("1,234.56", "$1,234.56", "-$1,200.40"). Anything else ('1.234,56',
+  '12,34.50', '1e3', '$ 1,234.56', '(1,234)') is REFUSED as not a well-formed amount, never guessed; so are bools,
+  NaN and infinities.
 
 Every Form 1040 line named in text comes from the year's ``form_lines`` (P-015); Schedule D's own lines are its pack
 keys, so ``lines`` goes to ``fill_form(form="sched_d")`` as it is and ``independent`` (every money line filled) is
@@ -92,13 +113,14 @@ verify_form's recompute.
 
 from __future__ import annotations
 
+import re
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from taxfill_core.knowledge import Citation, FormLineError, form_line, load_knowledge
+from taxfill_core.knowledge import Citation, FormLineError, form_line, form_line_entry, load_knowledge
 
 OP = "schedule_d"
 FORM_KEY = "sched_d"
@@ -119,14 +141,25 @@ _GAIN_ONLY = {"6252": "gain from Form 6252", "4797": "Gain from Form 4797, Part 
 _MAY_CARRY_28 = frozenset({"2439", "4684", "6252", "6781", "8824"})   # 28% Rate Gain Worksheet lines 3-4
 _MAY_CARRY_1250 = frozenset({"2439", "4797", "6252"})                 # Unrecaptured Section 1250 Gain Worksheet 1-11
 _PAGE_KEYS = frozenset({"box", "d", "e", "g", "h", "totals", "transaction_ids", "source", "codes", "part",
-                        "page_of_box", "pages_of_box", "form_key", "distinct"})
-_DIRECT_KEYS = frozenset({"d", "e", "h", "transaction_ids", "source", "distinct"})
+                        "page_of_box", "pages_of_box", "form_key", "distinct", "year"})
+_DIRECT_KEYS = frozenset({"d", "e", "h", "transaction_ids", "source", "distinct", "year"})
 _OTHER_KEYS = frozenset({"line", "form", "amount", "source", "distinct"})
 _K1_KEYS = frozenset({"line", "amount", "source", "distinct"})
 _DIST_KEYS = frozenset({"amount", "source", "unrecaptured_1250", "section_1202", "collectibles_28", "distinct"})
 _CARRYOVER_KEYS = frozenset({"short_term", "long_term", "source"})
 _QDCG = "qualified_dividends_and_capital_gain"
 _SDTW = "schedule_d_tax_worksheet"
+# A string amount, after strip(): digits with optional comma thousands groups, a dot before cents, an optional leading
+# '-' and '$'. '1.234,56', '12,34.50', '1e3', '$ 1,234.56' and '(1,234)' do not match and are refused, never guessed.
+_AMOUNT_RE = re.compile(r"^-?\$?(?:[1-9][0-9]{0,2}(?:,[0-9]{3})+|[0-9]+)(?:\.[0-9]+)?$")
+# The Schedule D Tax Worksheet's heading, verbatim (irstxt/irs-prior_i1040sd--2025.txt:1073-1075; the same words in
+# irs-prior_i1040sd--2023.txt:1076-1078, irs-prior_i1040sd--2024.txt:1078-1080 and the 2026 draft,
+# irs-dft_i1040sd--dft.txt:1214-1216). The Form 4952 clause is on line 1074 of the 2025 extract.
+_SDTW_HEADING = ("Complete this worksheet only if line 18 or line 19 of Schedule D is more than zero and lines 15 and "
+                 "16 of Schedule D are gains or if you file Form 4952 and you have an amount on line 4g, even if you "
+                 "don't need to file Schedule D. Otherwise, complete the Qualified Dividends and Capital Gain Tax "
+                 "Worksheet")
+_SDTW_4952_CLAUSE = "if you file Form 4952 and you have an amount on line 4g, even if you don't need to file Schedule D"
 
 
 class TaxComputation(BaseModel):
@@ -134,9 +167,11 @@ class TaxComputation(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    worksheet: str | None = Field(description="'qualified_dividends_and_capital_gain' (line 20 Yes, or line 22 Yes, "
-                                              "or Schedule D not required), 'schedule_d_tax_worksheet' (line 20 No; "
-                                              "no calc op computes it), or None (the regular tax).")
+    worksheet: str | None = Field(description="'qualified_dividends_and_capital_gain' (line 20 Yes, or line 22 Yes "
+                                              "without Form 4952, or Schedule D not required), "
+                                              "'schedule_d_tax_worksheet' (line 20 No, or line 22 Yes with "
+                                              "form_4952_filed true; no calc op computes it), or None (the regular "
+                                              "tax).")
     tax_with_preferential_rates: dict[str, Any] | None = Field(
         default=None,
         description="With the Qualified Dividends and Capital Gain Tax Worksheet: the Schedule D arguments of calc "
@@ -197,12 +232,20 @@ def _refuse(text: str) -> ValueError:
 
 
 def _amount(value: Any, name: str) -> Decimal:
+    """A money input: an int, Decimal or finite float as it is, or a strictly formed string (``_AMOUNT_RE``)."""
     if isinstance(value, bool) or value is None:
         raise _refuse(f"{name} must be a number, got {value!r}.")
-    try:
-        number = Decimal(str(value).replace(",", "").replace("$", "").strip())
-    except (InvalidOperation, ValueError):
-        raise _refuse(f"{name} must be a number, got {value!r}.") from None
+    if isinstance(value, str):
+        text = value.strip()
+        if not _AMOUNT_RE.match(text):      # 'NaN' and 'Infinity' as text too: the same rule as form_8949 / schedule_b
+            raise _refuse(f"{name} is not a well-formed amount: '{value}' (digits, optional comma thousands groups, "
+                          f"a dot before cents, e.g. 1,234.56).")
+        number = Decimal(text.replace("$", "").replace(",", ""))
+    else:
+        try:
+            number = Decimal(str(value))
+        except (InvalidOperation, ValueError):
+            raise _refuse(f"{name} must be a number, got {value!r}.") from None
     if not number.is_finite():
         raise _refuse(f"{name} must be a finite number, got {value!r}.")
     return number
@@ -216,13 +259,29 @@ def _dollars(value: Decimal | int) -> int:
 
 
 def _whole(value: Any, name: str) -> int:
-    """A Form 8949 page total: a sum of whole-dollar rows, so it has no cents."""
+    """A Form 8949 page total, in whole dollars: this op's convention (the IRS also allows a Form 8949 in cents)."""
     amount = _amount(value, name)
     if amount != amount.to_integral_value():
-        raise _refuse(f"{name} = {value!r} has cents: a Form 8949 page total adds rows that are each rounded to whole "
-                      f"dollars, so it is a whole number. Pass the page's totals as printed (calc op form_8949's "
-                      f"schedule_d_input).")
+        # irs-prior_i8949--2025.txt:191-192 (2023: :167-168; 2024: :154-155), Rounding Off to Whole Dollars: "You can
+        # round off cents to whole dollars on Form 8949. If you do round to whole dollars, round all amounts."
+        raise _refuse(f"{name} = {value!r} has cents: this op takes Form 8949 pages kept in whole dollars, each row "
+                      f"rounded as calc op form_8949 builds them (its schedule_d_input). The IRS also allows a Form "
+                      f"8949 kept in cents ('You can round off cents to whole dollars on Form 8949', Instructions for "
+                      f"Form 8949, Rounding Off to Whole Dollars), which this op does not take: pass the pages calc "
+                      f"op form_8949 returns.")
     return int(amount)
+
+
+def _same_year(entry: dict[str, Any], name: str, year: int, what: str) -> None:
+    """A page or a line 1a/8a total stamped with its tax year (calc op form_8949 emits ``year``) must be this year's."""
+    stamped = entry.get("year")
+    if stamped is None:
+        return
+    if isinstance(stamped, bool) or not isinstance(stamped, (int, str)) or not str(stamped).strip().isdigit():
+        raise _refuse(f"{name}.year must be the tax year the page was built for, got {stamped!r}.")
+    if int(str(stamped).strip()) != year:
+        raise _refuse(f"{name} is a TY{int(str(stamped).strip())} {what} on a TY{year} Schedule D: pass the "
+                      f"{year} pages and totals (calc op form_8949 for {year}).")
 
 
 def _fmt(n: int) -> str:
@@ -298,6 +357,47 @@ def _form_1040_instructions(year: int, capital_line: str) -> Citation:
                          else f"https://www.irs.gov/pub/irs-prior/i1040gi--{year}.pdf"))
 
 
+def _only_because_4952(lead: str) -> str:
+    """The confirm entry for a Schedule D Tax Worksheet reached only through Form 4952 (its line 4g clause)."""
+    return (f"{lead} only because Form 4952 is filed. The Schedule D Tax Worksheet's heading applies it when 'you file "
+            f"Form 4952 and you have an amount on line 4g'; with nothing on that Form 4952 line, the heading's "
+            f"'Otherwise' sends the tax to the Qualified Dividends and Capital Gain Tax Worksheet (calc op "
+            f"tax_with_preferential_rates, with line 15 and line 7 as its Schedule D arguments).")
+
+
+def _sdtw_by_hand(lead: str, pack: Any, year: int) -> str:
+    """The confirm entry that the Schedule D Tax Worksheet is the filer's to work: no calc op computes it."""
+    return (f"{lead}, so the tax on Form 1040 line {form_line(pack, 'f1040.tax')} comes from the Schedule D Tax "
+            f"Worksheet (28% and 25% rate gain), which no calc op computes: work it from the Instructions for Schedule "
+            f"D ({year}). Its heading: '{_SDTW_HEADING}'.")
+
+
+def _not_required_box(pack: Any, year: int) -> str:
+    """How to check Form 1040's "Schedule D not required" box, where the year's face prints it.
+
+    Read off the year's f1040 pack (no line number typed here, P-015): the box's key is '<line>.<...not_required>'.
+    The 2023 and 2024 faces print it on the capital gain line itself, "7 Capital gain or (loss). Attach Schedule D if
+    required. If not required, check here" (irstxt/f1040_2023.txt:65, f1040_2024.txt:67); the 2025 and 2026 faces
+    split it off beside that line, "7a Capital gain or (loss). Attach Schedule D if required" / "b Check if: Schedule
+    D not required" (irstxt/f1040_2025.txt:77-78, f1040_2026.txt:81-82).
+    """
+    from taxfill_core.datadir import formpacks_dir  # noqa: PLC0415
+    from taxfill_core.schemas.formpack import load_pack  # noqa: PLC0415
+
+    path = formpacks_dir() / "federal" / str(year) / "f1040" / "pack.yaml"
+    keys = ([f.line for f in load_pack(path).fields
+             if f.type == "checkbox" and f.line.partition(".")[2].endswith("not_required")] if path.is_file() else [])
+    if not keys:
+        return (f"check the 'Schedule D not required' box the Form 1040 prints with line "
+                f"{form_line(pack, 'f1040.capital_gain')} (no {year} f1040 pack maps it: find it on the face)")
+    box_line = keys[0].partition(".")[0]
+    if box_line == form_line_entry(pack, "f1040.capital_gain").line:
+        return (f"check its 'Schedule D not required' box, printed on line {form_line(pack, 'f1040.capital_gain')} "
+                f"itself (the face: 'If not required, check here'; fill_form key '{keys[0]}')")
+    return (f"check the 'Schedule D not required' box on line {box_line}, printed beside it (the face: 'Check if: "
+            f"Schedule D not required'; fill_form key '{keys[0]}')")
+
+
 def _distinct(entry: dict[str, Any], name: str) -> bool:
     return bool(_bool_or_none(entry.get("distinct"), f"{name}.distinct"))
 
@@ -317,7 +417,8 @@ def _parse_pages(raw: Any, year: int) -> list[dict[str, Any]]:
         unknown = set(page) - _PAGE_KEYS
         if unknown:
             raise _refuse(f"{name} has unknown keys {sorted(unknown)}; a page is {{box, d, e, g, h, transaction_ids?, "
-                          f"source?, codes?}}.")
+                          f"source?, codes?, year?}}.")
+        _same_year(page, name, year, "Form 8949 page")
         box = _text(page.get("box")).upper()
         if box not in _ROW_OF_BOX:
             raise _refuse(f"{name}.box {page.get('box')!r} is not a Form 8949 box (A-F, and G-L from TY2025).")
@@ -362,7 +463,7 @@ def _parse_pages(raw: Any, year: int) -> list[dict[str, Any]]:
     return pages
 
 
-def _parse_direct(raw: Any) -> dict[str, dict[str, Any]]:
+def _parse_direct(raw: Any, year: int) -> dict[str, dict[str, Any]]:
     if raw is None:
         return {}
     if not isinstance(raw, dict):
@@ -380,7 +481,9 @@ def _parse_direct(raw: Any) -> dict[str, dict[str, Any]]:
         if bad:
             extra = (" Line 1a and 8a have no column (g): the face defines them as transactions 'for which you have "
                      "no adjustments'; an adjusted transaction goes on Form 8949." if "g" in bad else "")
-            raise _refuse(f"{name} has unknown keys {sorted(bad)}; it is {{d, e, transaction_ids? | source}}.{extra}")
+            raise _refuse(f"{name} has unknown keys {sorted(bad)}; it is {{d, e, transaction_ids? | source, year?}}."
+                          f"{extra}")
+        _same_year(entry, name, year, f"line {line} total")
         if entry.get("d") is None or entry.get("e") is None:
             raise _refuse(f"{name} needs d (proceeds) and e (cost or other basis).")
         d_raw, e_raw = _amount(entry["d"], f"{name}.d"), _amount(entry["e"], f"{name}.e")
@@ -426,6 +529,39 @@ def _parse_entries(raw: Any, name: str, keys: frozenset[str]) -> list[dict[str, 
     return out
 
 
+def _carryover_source(carryover: Any, year: int) -> str:
+    """Check the ``carryover`` argument's shape and return its source.
+
+    Two shapes: {short_term, long_term, source} (last year's worksheet lines 8 and 13, typed in), or last year's
+    ``carryover_to_next_year`` as it came back (CapitalLossCarryover.model_dump()), whose ``to_year`` must be this
+    year and whose source is derived from it.
+    """
+    if isinstance(carryover, dict) and "to_year" in carryover:
+        unknown = set(carryover) - set(CapitalLossCarryover.model_fields)
+        if unknown:
+            raise _refuse(f"carryover has unknown keys {sorted(unknown)}: it is either {{short_term, long_term, "
+                          f"source}} or last year's carryover_to_next_year as calc op schedule_d returned it "
+                          f"({sorted(CapitalLossCarryover.model_fields)}).")
+        to_year = carryover["to_year"]
+        if isinstance(to_year, bool) or not isinstance(to_year, (int, str)) or not str(to_year).strip().isdigit():
+            raise _refuse(f"carryover.to_year must be a tax year, got {to_year!r}.")
+        to_year = int(str(to_year).strip())
+        if to_year != year:
+            raise _refuse(f"carryover is a carryover_to_next_year for TY{to_year} (worked on a TY{to_year - 1} "
+                          f"Schedule D), not for TY{year}: wrong year. Lines 6 and 14 take the carryover of the "
+                          f"TY{year - 1} Schedule D.")
+        missing = [k for k in ("short_term", "long_term") if carryover.get(k) is None]
+        if missing:
+            raise _refuse(f"carryover (a carryover_to_next_year) is missing {missing}: its worksheet lines 8 and 13.")
+        basis = _text(carryover.get("basis"))
+        return f"calc schedule_d carryover_to_next_year from TY{year - 1}" + (f": {basis}" if basis else "")
+    if not isinstance(carryover, dict) or set(carryover) - _CARRYOVER_KEYS:
+        raise _refuse(f"carryover must be {{short_term, long_term, source}} (last year's Capital Loss Carryover "
+                      f"Worksheet lines 8 and 13) or last year's carryover_to_next_year as calc op schedule_d returned "
+                      f"it, got {carryover!r}.")
+    return _text(carryover.get("source"))
+
+
 def _double_count(pages: list[dict[str, Any]], direct: dict[str, dict[str, Any]], others: list[dict[str, Any]],
                   k1s: list[dict[str, Any]], dists: list[dict[str, Any]]) -> None:
     seen: dict[str, str] = {}
@@ -437,17 +573,29 @@ def _double_count(pages: list[dict[str, Any]], direct: dict[str, dict[str, Any]]
                               f"once.")
             seen[tid] = where
     # A page or a line 1a/8a total WITH transaction ids is told apart by its ids (above); one carrying only a source
-    # is a statement total, and the same statement total twice is a re-import.
-    groups: dict[tuple[str, tuple[Any, ...]], list[dict[str, Any]]] = {}
+    # is a statement total, and the same statement total twice is a re-import. The key holds the destination (a page's
+    # box, line 1a / 8a, an other form's or K-1's line, line 13 for a distribution): one Schedule K-1 whose net
+    # short-term and net long-term results happen to be equal goes on lines 5 and 12 ("5 Net short-term gain or
+    # (loss) from partnerships, S corporations, estates, and trusts from Schedule(s) K-1" / "12 Net long-term ...",
+    # sd2025.txt:35, 61), two entries and not one statement twice. A box A / G page and line 1a (box D / J and line 8a)
+    # take the same basis-reported sales of one term ("Totals for all short-term transactions reported on Form 1099-B
+    # for which basis was reported to the IRS ... However, if you choose to report all these transactions on Form
+    # 8949, leave this line blank and go to line 1b"), so one statement total on both is the same sales twice.
+    groups: dict[tuple[str, str, tuple[Any, ...]], list[dict[str, Any]]] = {}
+    same_sales_as = {"A": "line 1a", "G": "line 1a", "D": "line 8a", "J": "line 8a"}
     for p in pages:
         if p["source"] and not p["ids"]:
-            groups.setdefault((p["source"].casefold(), ("de", p["d"], p["e"])), []).append(p)
-    for r in direct.values():
+            where = same_sales_as.get(str(p["box"]).upper(), f"box {p['box']}")
+            groups.setdefault((p["source"].casefold(), where, ("de", p["d"], p["e"])), []).append(p)
+    for line, r in direct.items():
         if r["source"] and not r["ids"]:
-            groups.setdefault((r["source"].casefold(), ("de", r["d"], r["e"])), []).append(r)
-    for entry in [*others, *k1s, *dists]:
-        groups.setdefault((entry["source"].casefold(), ("amount", entry["amount"])), []).append(entry)
-    for (source, _sig), entries in groups.items():
+            groups.setdefault((r["source"].casefold(), f"line {line}", ("de", r["d"], r["e"])), []).append(r)
+    for entry in [*others, *k1s]:
+        groups.setdefault((entry["source"].casefold(), f"line {entry['line']}", ("amount", entry["amount"])),
+                          []).append(entry)
+    for entry in dists:
+        groups.setdefault((entry["source"].casefold(), "line 13", ("amount", entry["amount"])), []).append(entry)
+    for (_source, _where, _sig), entries in groups.items():
         if len(entries) > 1 and not all(x["distinct"] for x in entries):
             raise _refuse(f"{' and '.join(x['name'] for x in entries)} carry the same source "
                           f"{entries[0]['source']!r} and the same amounts: a re-imported statement counts it twice. "
@@ -476,17 +624,21 @@ def schedule_d(
 
     Args:
         qof_disposed: the header question (required).
-        form_8949_pages: each Form 8949 page's line 2 totals {box, d, e, g, h, transaction_ids?, source?, codes?}
-            (calc op form_8949's schedule_d_input), whole dollars, h = d - e + g.
-        direct: {'1a': {d, e, transaction_ids? | source}, '8a': {...}} — the Exception 1 totals, with cents.
+        form_8949_pages: each Form 8949 page's line 2 totals {box, d, e, g, h, transaction_ids?, source?, codes?,
+            year?} (calc op form_8949's schedule_d_input), whole dollars, h = d - e + g; a year must be this one.
+        direct: {'1a': {d, e, transaction_ids? | source, year?}, '8a': {...}} — the Exception 1 totals, with cents.
         other_forms: [{line: '4' | '11', form, amount, source}] — Forms 6252, 4684, 6781, 8824, 4797, 2439 results.
         k1: [{line: '5' | '12', amount, source}]. capital_gain_distributions: [{amount (1099-DIV box 2a), source,
             unrecaptured_1250? (2b), section_1202? (2c), collectibles_28? (2d)}].
-        carryover: {short_term, long_term, source} — last year's worksheet lines 8 and 13, positive.
-        rate_28_gain / unrecaptured_1250_gain: lines 18 and 19 from their worksheets. form_4952_filed /
-            has_qualified_dividends: the line 20 and line 22 answers when the face reaches them.
+        carryover: {short_term, long_term, source} — last year's worksheet lines 8 and 13, positive — or last year's
+            result.carryover_to_next_year as it came back (its to_year must be this year).
+        rate_28_gain / unrecaptured_1250_gain: lines 18 and 19 from their worksheets. form_4952_filed: the line 20
+            answer (asked only when lines 18 and 19 are both zero or blank), also read on line 22 Yes for the
+            Schedule D Tax Worksheet. has_qualified_dividends: the line 22 answer when the face reaches it.
         taxable_income_before_capital_loss: taxable income without the line 21 deduction, for next year's carryover.
         Any entry may carry distinct=true to say it is not a re-import of another with the same source and amounts.
+        Amount strings are digits with optional comma thousands groups and a dot before cents ('1,234.56',
+        '$1,234.56'); any other string is refused.
     """
     if isinstance(year, bool) or not isinstance(year, int):
         raise ValueError(f"year must be an int tax year, got {year!r}")
@@ -516,7 +668,7 @@ def schedule_d(
     has_qd = _bool_or_none(has_qualified_dividends, "has_qualified_dividends")
 
     pages = _parse_pages(form_8949_pages, year)
-    direct_rows = _parse_direct(direct)
+    direct_rows = _parse_direct(direct, year)
     others = _parse_entries(other_forms, "other_forms", _OTHER_KEYS)
     for o in others:
         line = _text(str(o["raw"].get("line", ""))) if o["raw"].get("line") is not None else ""
@@ -551,9 +703,7 @@ def schedule_d(
     st_co = lt_co = 0
     co_source = ""
     if carryover is not None:
-        if not isinstance(carryover, dict) or set(carryover) - _CARRYOVER_KEYS:
-            raise _refuse(f"carryover must be {{short_term, long_term, source}} (last year's Capital Loss Carryover "
-                          f"Worksheet lines 8 and 13), got {carryover!r}.")
+        co_source = _carryover_source(carryover, year)
         st_raw = _amount(carryover.get("short_term", 0), "carryover.short_term")
         lt_raw = _amount(carryover.get("long_term", 0), "carryover.long_term")
         if st_raw < 0 or lt_raw < 0:
@@ -561,7 +711,6 @@ def schedule_d(
                           f"inside parentheses and take worksheet lines 8 and 13 as POSITIVE amounts ('If zero or "
                           f"less, enter -0-'); a prior-year gain does not carry over.")
         st_co, lt_co = _dollars(st_raw), _dollars(lt_raw)
-        co_source = _text(carryover.get("source"))
         if (st_co or lt_co) and not co_source:
             raise _refuse("carryover needs its source (last year's Capital Loss Carryover Worksheet, lines 8 and 13).")
     if not (pages or direct_rows or others or k1s or dists or st_co or lt_co):
@@ -708,14 +857,22 @@ def schedule_d(
         if line19:
             v["19"] = lines["19"] = line19
             sources["19"] = ["unrecaptured_1250_gain (Unrecaptured Section 1250 Gain Worksheet line 18)"]
-        if form_4952 is None:
-            raise _refuse(f"line 17 is Yes, so line 20 asks 'Are lines 18 and 19 both zero or blank and you are not "
-                          f"filing Form 4952?' (line 18 {_fmt(line18)}, line 19 {_fmt(line19)}): pass "
-                          f"form_4952_filed (true or false).")
-        line20 = line18 == 0 and line19 == 0 and not form_4952
+        # Line 20 (sd2025.txt:91): "Are lines 18 and 19 both zero or blank and you are not filing Form 4952?" With
+        # line 18 or 19 above zero the answer is No whatever Form 4952 says, so the question is asked only when both
+        # are zero or blank.
+        if line18 or line19:
+            line20 = False
+            filed_text = ("Form 4952 " + ("filed" if form_4952 else "not filed") if form_4952 is not None else
+                          "Form 4952 not asked (line 18 or 19 is above zero, so line 20 is No either way)")
+        else:
+            if form_4952 is None:
+                raise _refuse(f"line 17 is Yes, so line 20 asks 'Are lines 18 and 19 both zero or blank and you are "
+                              f"not filing Form 4952?' (line 18 {_fmt(line18)}, line 19 {_fmt(line19)}: both zero or "
+                              f"blank, so the answer turns on Form 4952): pass form_4952_filed (true or false).")
+            line20 = not form_4952
+            filed_text = "Form 4952 " + ("filed" if form_4952 else "not filed")
         parts.append(f"Line 17 Yes (lines 15 and 16 both gains); line 18 {_fmt(line18)}, line 19 {_fmt(line19)}, "
-                     f"Form 4952 {'filed' if form_4952 else 'not filed'}: line 20 {'Yes' if line20 else 'No'}; lines "
-                     f"21 and 22 are not completed.")
+                     f"{filed_text}: line 20 {'Yes' if line20 else 'No'}; lines 21 and 22 are not completed.")
     else:
         if line17 is False:
             parts.append("Line 17 No (line 15 is not a gain): lines 18-21 are skipped.")
@@ -748,17 +905,30 @@ def schedule_d(
 
     # ── Exception 1 (Schedule D not required) ──────────────────────────────────
     flagged = [d for d in dists if d["unrecaptured_1250"] or d["section_1202"] or d["collectibles_28"]]
-    exception_1 = bool(dists) and not (pages or direct_rows or others or k1s or st_co or lt_co or flagged or qof)
+    # A line 18 or 19 amount passed with distributions alone can only come from a Form 1099-DIV box 2b-2d amount
+    # (Capital Gain Distributions: box 2b on line 11 of the Unrecaptured Section 1250 Gain Worksheet, box 2d on line 4
+    # of the 28% Rate Gain Worksheet, box 2c through the section 1202 exclusion), which Exception 1's condition 2
+    # rules out.
+    worksheet_gain = [f"line {name} {_fmt(amount)} ({arg})" for name, amount, arg in
+                      (("18", given_18, "rate_28_gain"), ("19", given_19, "unrecaptured_1250_gain"))
+                      if amount is not None and amount > 0]
+    dists_only = bool(dists) and not (pages or direct_rows or others or k1s or st_co or lt_co)
+    exception_1 = dists_only and not (flagged or worksheet_gain or qof)
     if exception_1:
         confirm.append(f"Schedule D is NOT required (Instructions for Form 1040, Exception 1): the only capital gains "
                        f"are capital gain distributions from Form 1099-DIV box 2a, with no capital loss and no box "
-                       f"2b, 2c or 2d amount. Enter {_fmt(v['13'])} on Form 1040 line {form_line(pack, 'f1040.capital_gain')} and check its "
-                       f"'Schedule D not required' box — provided no capital gain is being deferred by investing in a "
-                       f"qualified opportunity fund.")
-    elif dists and flagged and not (pages or direct_rows or others or k1s or st_co or lt_co):
+                       f"2b, 2c or 2d amount. Enter {_fmt(v['13'])} on Form 1040 line "
+                       f"{form_line(pack, 'f1040.capital_gain')} and {_not_required_box(pack, year)} — provided no "
+                       f"capital gain is being deferred by investing in a qualified opportunity fund.")
+    elif dists_only and (flagged or worksheet_gain):
+        why = ([f"{'; '.join(d['name'] for d in flagged)} has a box 2b, 2c or 2d amount"] if flagged else []) + (
+            [f"{' and '.join(worksheet_gain)} was passed, which with distributions alone can only come from a Form "
+             f"1099-DIV box 2b, 2c or 2d amount: confirm the amount against the Form(s) 1099-DIV"]
+            if worksheet_gain and not flagged else [])
         confirm.append("Schedule D is required although the only gains are capital gain distributions: "
-                       + "; ".join(d["name"] for d in flagged) + " has a box 2b, 2c or 2d amount (Exception 1, "
-                       "condition 2).")
+                       + "; ".join(why) + " (Exception 1, condition 2: 'None of the Form(s) 1099-DIV (or substitute "
+                       "statements) have an amount in box 2b (unrecaptured section 1250 gain), box 2c (section 1202 "
+                       "gain), or box 2d (collectibles (28%) gain)').")
 
     # ── Tax computation ────────────────────────────────────────────────────────
     args = {"net_long_term_gain": line15, "net_short_term_gain": line7, "filing_status": filing_status, "year": year}
@@ -777,33 +947,44 @@ def schedule_d(
         tax = TaxComputation(worksheet=_SDTW, reason=f"Line 20 No: 'Complete the Schedule D Tax Worksheet in the "
                                                      f"instructions' for the tax on Form 1040 line "
                                                      f"{form_line(pack, 'f1040.tax')}"
-                                                     + (" (its heading: 'even if you don't need to file Schedule D'"
-                                                        " when Form 4952 is filed)." if exception_1 else "."))
+                                                     + (f" (its heading: '{_SDTW_4952_CLAUSE}')."
+                                                        if exception_1 and form_4952 is True else "."))
         if not line18 and not line19:
-            confirm.append("Line 20 is No only because Form 4952 is filed. The Schedule D Tax Worksheet's heading "
-                           "applies it when 'you file Form 4952 and you have an amount on line 4g'; with nothing on "
-                           "that Form 4952 line, the heading's 'Otherwise' sends the tax to the Qualified Dividends "
-                           "and Capital Gain Tax Worksheet (calc op tax_with_preferential_rates, with line 15 and "
-                           "line 7 as its Schedule D arguments).")
-        confirm.append(f"Line 20 is No, so the tax on Form 1040 line {form_line(pack, 'f1040.tax')} comes from the Schedule D Tax "
-                       f"Worksheet (28% and 25% rate gain), which no calc op computes: work it from the Instructions "
-                       f"for Schedule D ({year}). Its heading: 'Complete this worksheet only if line 18 or line 19 of "
-                       f"Schedule D is more than zero and lines 15 and 16 of Schedule D are gains or if you file Form "
-                       f"4952 and you have an amount on line 4g ... Otherwise, complete the Qualified Dividends and "
-                       f"Capital Gain Tax Worksheet'.")
+            confirm.append(_only_because_4952("Line 20 is No"))
+        confirm.append(_sdtw_by_hand("Line 20 is No", pack, year))
+    elif line22 is True and form_4952 is True:
+        # The line 22 path never asks about Form 4952, but the worksheet's heading does: "or if you file Form 4952
+        # and you have an amount on line 4g, even if you don't need to file Schedule D" (_SDTW_HEADING).
+        tax = TaxComputation(worksheet=_SDTW,
+                             reason=f"Line 22 Yes (qualified dividends on Form 1040 line "
+                                    f"{form_line(pack, 'f1040.qualified_dividends')}) and Form 4952 is filed: the "
+                                    f"Schedule D Tax Worksheet's heading applies it '{_SDTW_4952_CLAUSE}', for the tax "
+                                    f"on Form 1040 line {form_line(pack, 'f1040.tax')}.")
+        confirm.append(_only_because_4952("Line 22 is Yes and the Schedule D Tax Worksheet is used"))
+        confirm.append(_sdtw_by_hand("Line 22 is Yes and Form 4952 is filed", pack, year))
     elif line22 is True:
         tax = TaxComputation(worksheet=_QDCG, tax_with_preferential_rates=args,
                              reason=f"Line 22 Yes (qualified dividends on Form 1040 line {form_line(pack, 'f1040.qualified_dividends')}): the Qualified "
                                     "Dividends and Capital Gain Tax Worksheet, whose line 3 is 'the smaller of line 15 "
                                     "or line 16 of Schedule D. If either line 15 or line 16 is blank or a loss, enter "
                                     "-0-'.")
+        if form_4952 is None:
+            # The heading's Form 4952 clause, irstxt/irs-prior_i1040sd--2025.txt:1074 (_SDTW_HEADING).
+            confirm.append(f"Line 22 is Yes, so the tax on Form 1040 line {form_line(pack, 'f1040.tax')} goes to the "
+                           f"Qualified Dividends and Capital Gain Tax Worksheet, but form_4952_filed was not passed. "
+                           f"The Schedule D Tax "
+                           f"Worksheet's heading also applies that worksheet '{_SDTW_4952_CLAUSE}' (Instructions for "
+                           f"Schedule D ({year}), Schedule D Tax Worksheet). If you file Form 4952 with an amount on "
+                           f"its line 4g, the tax comes from the Schedule D Tax Worksheet instead (no calc op computes "
+                           f"it): pass form_4952_filed.")
     else:
         tax = TaxComputation(worksheet=None, reason="Line 22 No: 'Complete the rest of Form 1040, 1040-SR, or "
                                                     "1040-NR' — the regular tax, no capital gain worksheet.")
     if tax.worksheet == _QDCG:
         confirm.append(f"Figure the tax on Form 1040 line {form_line(pack, 'f1040.tax')} with calc op tax_with_preferential_rates "
                        f"(tax_computation.tax_with_preferential_rates plus taxable_income and qualified_dividends) — "
-                       f"unless Form 1040 line {form_line(pack, 'f1040.taxable_income')} is zero or less, when neither worksheet is used.")
+                       f"unless Form 1040 line {form_line(pack, 'f1040.taxable_income')} is zero or less, when neither "
+                       f"worksheet is used.")
 
     # ── Carryover to next year ─────────────────────────────────────────────────
     citations_extra: list[Citation] = []
@@ -840,22 +1021,36 @@ def schedule_d(
             raise RuntimeError(f"schedule_d and capital_loss_limitation disagree on lines 7/15/21: "
                                f"{(line7, line15, line21)} vs {theirs}")
         row = worksheet.years[0]
+        # The worksheet that carries a {year} loss is printed in the {year + 1} instructions: say how those were read.
+        nxt = year + 1
+        if nxt in calc._CAPITAL_LOSS_DRAFT_ONLY:
+            draft_url, dated = calc._CAPITAL_LOSS_DRAFT_ONLY[nxt]
+            how_read = f"which were read only on the IRS DRAFT at {draft_url}, dated {dated}: not final"
+            confirm.append(f"The worksheet that carries a {year} loss into {nxt} is printed in the {nxt} Instructions "
+                           f"for Schedule D, posted only as a DRAFT ({draft_url}, dated {dated}); its lines 1-13 read "
+                           f"word for word as the {year} worksheet's (calc._CAPITAL_LOSS_DRAFT_ONLY). Re-verify the "
+                           f"carryover against the final {nxt} instructions.")
+        elif nxt not in calc._CAPITAL_LOSS_VERIFIED_REVISIONS:
+            read = calc._capital_loss_revisions_read()
+            how_read = (f"which are not posted: lines 1-13 are quoted from the revisions read, which agree line for "
+                        f"line: {read}")
+            confirm.append(f"The worksheet that carries a {year} loss into {nxt} is printed in the {nxt} Instructions "
+                           f"for Schedule D, which are not posted: the carryover follows lines 1-13 as the revisions "
+                           f"read print them ({read}), which agree line for line. Re-verify the carryover against the "
+                           f"{nxt} instructions when they post.")
+        else:
+            how_read = f"read on the final revision, i1040sd--{nxt}.pdf"
         carry = CapitalLossCarryover(
-            to_year=year + 1, short_term=worksheet.short_term_carryover, long_term=worksheet.long_term_carryover,
+            to_year=nxt, short_term=worksheet.short_term_carryover, long_term=worksheet.long_term_carryover,
             taxable_income_before_capital_loss=ti_in, taxable_income=row.taxable_income_after_deduction,
             loss_absorbed=worksheet.loss_absorbed, worksheet_lines=dict(worksheet.worksheet_lines),
             basis=f"calc.capital_loss_limitation: the Capital Loss Carryover Worksheet that carries a {year} loss "
-                  f"into {year + 1} (printed in the {year + 1} Instructions for Schedule D).")
+                  f"into {nxt}, printed in the {nxt} Instructions for Schedule D, {how_read}.")
         citations_extra = list(worksheet.citations)
-        parts.append(f"Carryover to {year + 1}: worksheet line 1 = {_fmt(ti_in)} - {_fmt(line21)} = "
+        parts.append(f"Carryover to {nxt}: worksheet line 1 = {_fmt(ti_in)} - {_fmt(line21)} = "
                      f"{_fmt(row.taxable_income_after_deduction)}; line 4 {_fmt(worksheet.loss_absorbed)}; line 8 "
                      f"short-term {_fmt(worksheet.short_term_carryover)}, line 13 long-term "
                      f"{_fmt(worksheet.long_term_carryover)}.")
-        if year + 1 == 2026:
-            confirm.append("The worksheet that carries a 2025 loss into 2026 is printed in the 2026 Instructions for "
-                           "Schedule D, posted only as a DRAFT (irs-dft/i1040sd--dft.pdf, dated Dec 2, 2026); its "
-                           "lines 1-13 read word for word as the 2025 worksheet's (read 2026-12-17). Re-verify the "
-                           "carryover against the final 2026 instructions.")
 
     # ── Confirm ────────────────────────────────────────────────────────────────
     if year == 2026:
