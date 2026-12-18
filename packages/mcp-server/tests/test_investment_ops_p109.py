@@ -28,9 +28,8 @@ from taxfill_mcp.server import mcp
 MFS = "married_filing_separately"
 # Form 8949's identifying-number field is digits-only (format ssn_digits_only), so an "[SSN]" placeholder writes
 # nothing there and verify_filing's identity check fails on the blank. The number is a never-issued 9xx-area one,
-# written digits-only as in the core tests: the sched_b / sched_d packs declare no ssn_digits_only format, so a
-# dashed number would land as typed on Schedule D and digits-only on Form 8949, and the identity check compares
-# the two as different.
+# written digits-only as in the core tests (a dashed one also verifies: the identity check compares an SSN line by
+# its 9 digits, since the sched_b / sched_d packs write it as typed and Form 8949 digits-only).
 IDENTITY = {"name": "[NAME]", "identifying_number": "999881234"}
 NO_NUMBER = "No number is given here."
 
@@ -208,13 +207,12 @@ U1 = {"id": "U1", "source": "Fictional Brokerage 1099-B 2026, acct ..0001, U1", 
 
 
 def _s3_args(**over) -> dict:
-    """S3: S2's carryover into a 2026 single return with one box D lot (2,000 / 1,200)."""
+    """S3: S2's carryover into a 2026 single return with one box D lot (2,000 / 1,200). The 2025 result's
+    carryover_to_next_year goes back in as `carryover` exactly as the JSON came back."""
     s2 = _calc("schedule_d", s2_schedule_d_args(_calc("form_8949", {"year": 2025, "transactions": s2_transactions()})))
-    carry = s2["carryover_to_next_year"]
     args = {"year": 2026, "filing_status": "single", "qof_disposed": False,
             "direct": {"8a": {"d": 2_000, "e": 1_200, "transaction_ids": ["U1"]}},
-            "carryover": {"short_term": carry["short_term"], "long_term": carry["long_term"],
-                          "source": "2025 Capital Loss Carryover Worksheet (calc schedule_d S2)"},
+            "carryover": s2["carryover_to_next_year"],
             "has_qualified_dividends": False}
     args.update(over)
     return args
@@ -229,6 +227,21 @@ def test_s3_a_2026_schedule_d_carries_the_provisional_stamp():
     assert out["provisional"]["status"] == "planning_only"
     assert "PROJECTION-GRADE ONLY" in out["provisional"]["meaning"]
     assert any("Form 8949 for 2026 is only a DRAFT" in x for x in out["confirm"])
+    # The carryover passed straight back names its own provenance: last year's result and its worksheet basis.
+    assert out["sources"]["6"] == out["sources"]["14"]
+    assert out["sources"]["6"][0].startswith("calc schedule_d carryover_to_next_year from TY2025: ")
+
+
+def test_a_carryover_for_another_year_or_a_page_from_another_year_is_refused_over_mcp():
+    f8949 = _calc("form_8949", {"year": 2025, "transactions": s2_transactions()})
+    assert {p["year"] for p in f8949["schedule_d_input"]["form_8949_pages"]} == {2025}
+    s2 = _calc("schedule_d", s2_schedule_d_args(f8949))
+    # S2's carryover (to_year 2026) on a 2025 return, and S2's 2025 pages on a 2026 return.
+    text = _error_text("schedule_d", {**s2_schedule_d_args(f8949), "carryover": s2["carryover_to_next_year"]})
+    assert "carryover is a carryover_to_next_year for TY2026" in text and "wrong year" in text and NO_NUMBER in text
+    text = _error_text("schedule_d", {**_s3_args(), "form_8949_pages": f8949["schedule_d_input"]["form_8949_pages"],
+                                      "direct": None})
+    assert "is a TY2025 Form 8949 page on a TY2026 Schedule D" in text and NO_NUMBER in text
 
 
 def test_s3_the_2027_carryover_is_worked_once_2026_is_a_verified_revision():
@@ -272,15 +285,52 @@ def test_each_ops_refusal_is_a_tool_error_with_its_refused_text():
     assert "schedule_d REFUSED" in text and "qof_disposed" in text and NO_NUMBER in text
 
 
+@pytest.mark.parametrize("op, args, name", [
+    ("form_8949", {"year": 2025, "transactions": [{**U1, "date_sold": "2025-03-02", "proceeds": "1.234,56"}]},
+     "proceeds"),
+    ("schedule_b", {**S1, "interest": [{**S1_INTEREST[0], "amount": "1.234,56"}], "interest_adjustments": None},
+     "interest[0].amount"),
+    ("schedule_d", {"year": 2025, "filing_status": "single", "qof_disposed": False, "form_4952_filed": False,
+                    "direct": {"8a": {"d": "1.234,56", "e": 0, "transaction_ids": ["U1"]}}}, "direct['8a'].d"),
+])
+def test_an_amount_string_with_a_second_reading_is_a_tool_error_in_each_op(op, args, name):
+    # '1.234,56' (a decimal comma) would read as 1.23456 or 1,234.56: each op refuses it, naming the field.
+    text = _error_text(op, args)
+    assert (f"{name} is not a well-formed amount: '1.234,56' (digits, optional comma thousands groups, a dot before "
+            f"cents, e.g. 1,234.56)") in text
+
+
+def test_a_tacked_holding_period_over_mcp_and_the_box_2_mismatch_it_answers():
+    # A wash-sale replacement bought 2025-03-20 and sold 2025-11-14, box 2 long: refused on the dates alone, long-term
+    # with holding_period_start (the old shares' 641 days counted back), Part II, no code T, both keys echoed.
+    lot = {**U1, "id": "WS2", "source": "Fictional Brokerage 1099-B 2025, acct ..0001, WS2",
+           "date_acquired": "2025-03-20", "date_sold": "2025-11-14", "proceeds": "1500.00", "cost_basis": "1200.00",
+           "reported_term": "long", "exception_1": False}
+    text = _error_text("form_8949", {"year": 2025, "transactions": [lot]})
+    assert "reported_term says long-term" in text and "holding_period_start" in text and 'term "short"' in text
+    out = _calc("form_8949", {"year": 2025, "transactions": [
+        {**lot, "holding_period_start": "2023-06-18",
+         "holding_period_basis": "wash-sale replacement for 10 sh SAME bought 2023-06-01, sold 2025-03-03"}]})
+    [tx] = out["transactions"]
+    assert (tx["term"], tx["box"], tx["codes"]) == ("long", "D", "")
+    assert out["copies"][0]["lines"]["long_term.1.row01.b"] == "03/20/2025"
+    assert out["inputs"]["transactions"][0]["holding_period_start"] == "2023-06-18"
+    assert any(x.startswith("WS2: the holding period runs from holding_period_start 2023-06-18") and "wash sale" in x
+               for x in out["confirm"])
+
+
 def test_a_wrong_argument_names_the_ops_argument_list():
     text = _error_text("schedule_d", {"year": 2025, "filing_status": "single", "qof": False})
     assert "unexpected keyword argument 'qof'" in text and "takes args {year, filing_status, qof_disposed" in text
 
 
 @pytest.mark.parametrize("op, words", [
-    ("form_8949", ("exception_1", "allow_identical", "schedule_d_input", "copies", "REFUSES")),
-    ("schedule_b", ("foreign_accounts", "foreign_trust", "statements", "destinations", "REFUSES")),
-    ("schedule_d", ("qof_disposed", "form_8949_pages", "carryover_to_next_year", "POSITIVE", "REFUSES")),
+    ("form_8949", ("exception_1", "allow_identical", "schedule_d_input", "copies", "REFUSES", "holding_period_start",
+                   "holding_period_basis", "well-formed")),
+    ("schedule_b", ("foreign_accounts", "foreign_trust", "statements", "destinations", "REFUSES",
+                    "savings_bond_previously_reported", "frozen_deposits", "well-formed")),
+    ("schedule_d", ("qof_disposed", "form_8949_pages", "carryover_to_next_year", "POSITIVE", "REFUSES", "year?",
+                    "well-formed")),
 ])
 def test_describe_gives_each_ops_arguments_and_notes(op, words):
     out = _calc("describe", {"op": op})

@@ -21,6 +21,12 @@ The rules these tests lean on, as printed by the IRS:
 * Pub 550, holding period: "begin counting on the date after the day you acquired the property".
 * Instructions for Schedule B: separate statements "using the same format as lines 1 and 5 ... Put your name and
   social security number (SSN) on the statements".
+* Pub 550 (2025), Holding Period: "Your holding period for substantially identical stock or securities you acquire in
+  a wash sale includes the period you held the old stock or securities"; Qualified Dividends: "The amount in Form
+  1099-DIV, box 1b is already included in box 1a".
+* Instructions for Form 8949 (2025), filing jointly: "You and your spouse may list your transactions on separate forms
+  or you may combine them. However, you must include on your Schedule D the totals from all Forms 8949 for both you
+  and your spouse" (two identical pages can be two sets of sales, so a repeated page is counted with a caution).
 
 Every payer, security, name and amount below is fictitious; expected figures are worked by hand in the comments. The
 Form 1040 of each filing is carried only as far as its taxable income (line 15): the tax lines are outside this chain
@@ -29,6 +35,7 @@ and stay blank (no relation of the pack reads them as anything but 0).
 
 from __future__ import annotations
 
+import re
 from functools import lru_cache
 from pathlib import Path
 
@@ -48,7 +55,8 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 MFS = "married_filing_separately"
 NO_NUMBER = "No number is given here."
 # A fictitious filer. The SSN is written as digits: the Form 1040 and Form 8949 packs write it digits-only, Schedule D
-# and Schedule B write it as given, and verify_filing's identity check compares the strings on disk.
+# and Schedule B write it as given, and verify_filing's identity check compares an SSN line by its 9 digits (E1 also
+# fills it dashed).
 NAME, SSN = "Avery Example", "999881234"
 IDENTITY = {"name": NAME, "identifying_number": SSN}
 _STATUS_BOX = {"single": "single", MFS: "mfs", "married_filing_jointly": "mfj", "head_of_household": "hoh"}
@@ -231,6 +239,15 @@ def test_e1_s2_numbers_from_form_8949_through_schedule_d(e1):
                                                                                  ("f8949_2", "A", "F")]
     assert r8.exception_1_ids == ["T1", "T2", "T15", "T16"]
     assert any(c.startswith("T18: cost basis 0") for c in r8.confirm)
+    # D1 splits the short-term Exception 1 lots: T1, T2, T16 on line 1a, T5-T14 kept on box A. The face's line 1a
+    # speaks of "all" of them, the instructions of "any transactions": a confirm names both sets.
+    (split,) = [c for c in r8.confirm if c.startswith("Exception 1 split")]
+    assert split.startswith("Exception 1 split (short-term): T1, T2, T16 on Schedule D line 1a, while T5, T6, T7, T8, "
+                            "T9, T10, T11, T12, T13, T14, also eligible")
+    assert "the aggregate totals from any transactions (except sales of collectibles)" in split
+    # Every Schedule D input carries the tax year it was built for.
+    assert {p["year"] for p in r8.schedule_d_input["form_8949_pages"]} == {2025}
+    assert {t["year"] for t in r8.schedule_d_input["direct"].values()} == {2025}
     assert sd.lines == {
         "qof.no": True,
         # 1a (T1, T2, T16): 5,000.40 + 1,000 + 900 = 6,900.40 -> 6,900; 4,800.10 + 1,500 + 1,000 = 7,300.10 -> 7,300.
@@ -280,7 +297,10 @@ def test_e1_s2_under_the_call_default_moves_t5_t14_to_line_1a_and_lines_7_on_hol
     txs = [{k: v for k, v in tx.items() if k != "exception_1"} for tx in s2_transactions()]
     r8 = form_8949(2025, txs)
     assert r8.schedule_d_input["direct"]["1a"] == {
-        "d": 15_900, "e": 17_300, "transaction_ids": ["T1", "T2", *(f"T{k}" for k in range(5, 15)), "T16"]}
+        "year": 2025, "d": 15_900, "e": 17_300,
+        "transaction_ids": ["T1", "T2", *(f"T{k}" for k in range(5, 15)), "T16"]}
+    # No eligible lot stays on Form 8949 (T3 and T4 carry code W), so no Exception 1 split confirm.
+    assert not any(c.startswith("Exception 1 split") for c in r8.confirm)
     assert [(p.box, p.transaction_ids, p.totals) for p in r8.pages if p.part == "I"] == [
         ("A", ["T3", "T4"], {"d": 1_800, "e": 2_000, "g": 200, "h": 0})]
     assert [(c.form_key, c.short_term_box, c.long_term_box) for c in r8.copies] == [("f8949", "A", "E"),
@@ -323,29 +343,50 @@ def test_e1_a_form_1040_claiming_3000_fails_the_capital_gain_line(e1, tmp_path):
     assert _fails(report) == [f"[cross_form] {check.detail}"]       # the 1040 is consistent with itself
 
 
-def test_e1_the_same_copy_attached_twice_fails(e1):
+def test_e1_the_same_copy_attached_twice_is_counted_with_a_caution_and_fails_the_schedule_d_rows(e1):
+    # Review V1: a page that repeats another row for row is not proof of a re-import (E5's confirmed identical lots,
+    # each spouse's own Form 8949), so the repeat is SKIPPED with a caution and COUNTED; the Schedule D row decides.
     again = FilingItem(form_key="f8949_3", pack=_pack(2025, "f8949"), pdf_path=e1["copies"][0].pdf_path)
     items = [*e1["copies"], again, e1["sched_d"], e1["f1040"]]
     report = verify_filing(items, independent=e1["independent"])
     checks = _investment(report, items)
-    assert {r for r, s in checks.items() if s == "FAIL"} == {"f8949_3.short_term != f8949.short_term",
-                                                             "f8949_3.long_term != f8949.long_term"}
-    # The repeat is not counted, so every Schedule D row still ties to the pages counted once.
-    assert all(checks[r] == "PASS" for r in S2_INVESTMENT_CHECKS)
+    repeats = {"f8949_3.short_term != f8949.short_term", "f8949_3.long_term != f8949.long_term"}
+    assert {r: checks[r] for r in repeats} == dict.fromkeys(repeats, "SKIPPED")
+    (repeat,) = [c for c in report.cross_form if c.relation == "f8949_3.short_term != f8949.short_term"]
+    assert "counted toward Schedule D line 1b" in repeat.detail and "CONFIRM at review" in repeat.detail
+    assert "may be the same statement attached twice" in repeat.detail
+    # Copy f8949 (box A page 1 and box E) counted twice: 1b d 9,900 + 900 + 9,900 = 20,700 against 10,800, e 23,000
+    # against 12,000, g 400 against 200, h -1,900 against -1,000; 9 d 6,000 / e 18,000 / h -12,000 against the half,
+    # 9.g 0 == 0. Row 10 (box F, copy f8949_2 only), line 21 and line 7a still tie.
+    fails = {r for r, s in checks.items() if s == "FAIL"}
+    assert fails == {f"sched_d.1b.{c} == sum(f8949[A|G].short_term.2.{c})" for c in "degh"} | {
+        f"sched_d.9.{c} == sum(f8949[E|K].long_term.2.{c})" for c in "deh"}
+    assert all(checks[r] == "PASS" for r in S2_INVESTMENT_CHECKS - fails)
+    row_1b = next(c for c in report.cross_form if c.relation.startswith("sched_d.1b.d "))
+    assert (row_1b.lhs, row_1b.rhs) == (10_800, 20_700) and "f8949_3 box A 9900" in row_1b.detail
     assert not report.ok
 
 
-@pytest.mark.xfail(strict=True, reason=(
-    "verify_filing's identity check compares the SSN as each pack writes it: the f8949 and f1040 packs carry "
-    "`format: ssn_digits_only` (999-88-1234 -> 999881234) and the sched_d and sched_b packs do not, so one SSN typed "
-    "the usual way on every form FAILs 'identifying_number differs across the filing' (pre-existing pack format gap)."))
 def test_e1_an_ssn_written_with_dashes_on_every_form_is_one_identity(e1, tmp_path):
+    # Formerly a strict xfail: the f8949 and f1040 packs write '999-88-1234' as '999881234' (format ssn_digits_only)
+    # and sched_d as typed, and the identity check compared the strings. It now compares an SSN line by its 9 digits.
     dashed = {"name": NAME, "identifying_number": "999-88-1234"}
     copies = [_fill(tmp_path, c.form_key, _pack(2025, "f8949"), {**dashed, **c.lines}) for c in e1["r8"].copies]
     sched_d = _fill(tmp_path, "sched_d", _pack(2025, "sched_d"), {**dashed, **e1["sd"].lines})
     f1040 = _fill(tmp_path, "f1040", _pack(2025, "f1040"), {**e1["f1040_values"], "identifying_number": "999-88-1234"})
     report = verify_filing([*copies, sched_d, f1040], independent=e1["independent"])
     assert [c.detail for c in report.identity if c.status == "FAIL"] == []
+    (ssn,) = [c for c in report.identity if c.field == "identifying_number"]
+    assert ssn.status == "PASS" and "(compared as SSN digits: spaces and hyphens ignored)" in ssn.detail
+    assert (ssn.values["f8949"], ssn.values["sched_d"], ssn.values["f1040"]) == ("999881234", "999-88-1234",
+                                                                                 "999881234")
+    assert report.ok, _fails(report)
+    # A different number is still a different filer.
+    (tmp_path / "other").mkdir()
+    other = _fill(tmp_path / "other", "sched_d", _pack(2025, "sched_d"),
+                  {"name": NAME, "identifying_number": "999-88-1235", **e1["sd"].lines})
+    report = verify_filing([*copies, other, f1040], independent=e1["independent"])
+    assert [c.status for c in report.identity if c.field == "identifying_number"] == ["FAIL"]
 
 
 # ── E2: a TY2024 loss carried into TY2025 (S2) and TY2026 (S3, rehearsal) ─────────────────────────────────────────
@@ -371,17 +412,16 @@ def chain():
     r8_2024 = form_8949(2024, ty2024_transactions(), exception_1=False)
     sd_2024 = schedule_d(2024, MFS, qof_disposed=False, **r8_2024.schedule_d_input, has_qualified_dividends=False,
                          taxable_income_before_capital_loss=40_000)
+    # Each year's carryover_to_next_year goes straight back in as the next year's `carryover`, as it came back.
     c24 = sd_2024.carryover_to_next_year
     r8_2025 = form_8949(2025, s2_transactions())
-    sd_2025 = _s2_schedule_d(r8_2025, carryover={"short_term": c24.short_term, "long_term": c24.long_term,
-                                                 "source": "TY2024 calc schedule_d carryover_to_next_year"})
+    sd_2025 = _s2_schedule_d(r8_2025, carryover=c24.model_dump())
     c25 = sd_2025.carryover_to_next_year
     r8_2026 = form_8949(2026, [lot("S3", "10 sh FICT26", "2023-05-01", "2026-03-02", 2000, 1200)])
-    sd_2026 = schedule_d(2026, "single", qof_disposed=False, **r8_2026.schedule_d_input,
-                         carryover={"short_term": c25.short_term, "long_term": c25.long_term,
-                                    "source": "TY2025 calc schedule_d carryover_to_next_year"},
+    sd_2026 = schedule_d(2026, "single", qof_disposed=False, **r8_2026.schedule_d_input, carryover=c25.model_dump(),
                          has_qualified_dividends=False, taxable_income_before_capital_loss=20_000)
-    return {"r8_2024": r8_2024, "sd_2024": sd_2024, "sd_2025": sd_2025, "r8_2026": r8_2026, "sd_2026": sd_2026}
+    return {"r8_2024": r8_2024, "sd_2024": sd_2024, "r8_2025": r8_2025, "sd_2025": sd_2025, "r8_2026": r8_2026,
+            "sd_2026": sd_2026}
 
 
 def test_e2_ty2024_pages_of_14_on_boxes_a_to_f(chain):
@@ -444,9 +484,16 @@ def test_e2_the_2024_carryover_enters_2025_lines_6_and_14(chain):
     # The TY2024 worksheet's 500 / 0 is S2's carryover: line 6 = 500, line 14 blank, every S2 line unchanged.
     assert (sd.lines["6"], "14" in sd.lines, sd.lines["7"], sd.lines["15"], sd.lines["16"], sd.lines["21"]) == (
         500, False, -1_900, -5_000, -6_900, 1_500)
-    assert sd.sources["6"] == ["TY2024 calc schedule_d carryover_to_next_year"]
+    # The source is derived from the carryover passed back: its year and its worksheet basis (read on the final 2025
+    # instructions).
+    c24 = chain["sd_2024"].carryover_to_next_year
+    assert c24.basis.endswith("read on the final revision, i1040sd--2025.pdf.")
+    assert sd.sources["6"] == [f"calc schedule_d carryover_to_next_year from TY2024: {c24.basis}"]
+    assert sd.inputs["carryover"] == {"short_term": 500, "long_term": 0, "source": sd.sources["6"][0]}
     c = sd.carryover_to_next_year
     assert (c.to_year, c.short_term, c.long_term) == (2026, 400, 5_000)
+    assert c.basis.endswith("which were read only on the IRS DRAFT at https://www.irs.gov/pub/irs-dft/i1040sd--dft.pdf, "
+                            "dated Dec 2, 2026: not final.")
     # D3: the 2025 -> 2026 worksheet was read only on the DRAFT 2026 instructions, in the confirm and (once calc lists
     # 2026) in the worksheet's citation.
     assert any("DRAFT" in x and "irs-dft/i1040sd--dft.pdf" in x and "Dec 2, 2026" in x for x in sd.confirm)
@@ -462,7 +509,10 @@ def test_e2_the_2025_carryover_enters_the_2026_rehearsal(chain):
     assert sd.lines == {"qof.no": True, "6": 400, "7": -400, "8a.d": 2_000, "8a.e": 1_200, "8a.h": 800,
                         "14": 5_000, "15": -4_200, "16": -4_600, "21": 3_000, "22.no": True}
     assert sd.destinations == {"f1040.capital_gain": -3_000}
-    assert chain["r8_2026"].schedule_d_input == {"direct": {"8a": {"d": 2_000, "e": 1_200, "transaction_ids": ["S3"]}}}
+    assert chain["r8_2026"].schedule_d_input == {"direct": {"8a": {"year": 2026, "d": 2_000, "e": 1_200,
+                                                                   "transaction_ids": ["S3"]}}}
+    c25 = chain["sd_2025"].carryover_to_next_year
+    assert sd.sources["6"] == sd.sources["14"] == [f"calc schedule_d carryover_to_next_year from TY2025: {c25.basis}"]
     # A rehearsal: the knowledge pack is provisional and both the draft instructions and the draft 8949 are named.
     assert provisional_marker("federal", 2026) is not None
     assert any("REHEARSAL" in x and "i1040sd--dft.pdf" in x for x in sd.confirm)
@@ -476,6 +526,10 @@ def test_e2_the_2025_carryover_enters_the_2026_rehearsal(chain):
         # No 2027 instructions exist: the citation says the worksheet is quoted and must be re-verified.
         assert any("2027 instructions, which had not published" in x.source and "RE-VERIFY" in x.source
                    for x in sd.citations)
+        # Review SD-7: the 2027 instructions are not posted, so a confirm asks for a re-verify too.
+        assert any(x.startswith("The worksheet that carries a 2026 loss into 2027 is printed in the 2027 Instructions "
+                                "for Schedule D, which are not posted") and "Re-verify" in x for x in sd.confirm)
+        assert "which are not posted" in c.basis
     else:
         assert c is None
         assert any("_CAPITAL_LOSS_VERIFIED_REVISIONS" in x and "2027" in x for x in sd.confirm)
@@ -509,6 +563,28 @@ def test_e2_a_2024_copy_in_a_2025_filing_fails_the_tax_year_check(chain, e1, tmp
     # Not counted: the 2025 rows still tie to the two 2025 copies.
     assert _investment(report, items)["sched_d.1b.d == sum(f8949[A|G].short_term.2.d)"] == "PASS"
     assert not report.ok
+
+
+def test_e2_another_years_pages_totals_or_carryover_are_refused_before_any_paper(chain):
+    # calc form_8949 stamps each schedule_d_input entry with its year, and a carryover_to_next_year carries to_year:
+    # schedule_d refuses either on the wrong year, so the mix-up never reaches the paper (where only verify_filing's
+    # tax_year check would see it).
+    with pytest.raises(ValueError, match=r"^schedule_d REFUSED: form_8949_pages\[0\] is a TY2024 Form 8949 page on "
+                                         r"a TY2025 Schedule D") as info:
+        schedule_d(2025, MFS, qof_disposed=False, **chain["r8_2024"].schedule_d_input, has_qualified_dividends=False)
+    assert str(info.value).endswith(NO_NUMBER)
+    with pytest.raises(ValueError, match=r"^schedule_d REFUSED: direct\['8a'\] is a TY2026 line 8a total on a TY2025 "
+                                         r"Schedule D") as info:
+        schedule_d(2025, MFS, qof_disposed=False, **chain["r8_2026"].schedule_d_input, has_qualified_dividends=False)
+    assert str(info.value).endswith(NO_NUMBER)
+    # TY2024's carryover (to_year 2025) passed to the TY2026 return skips a year.
+    with pytest.raises(ValueError, match=r"^schedule_d REFUSED: carryover is a carryover_to_next_year for TY2025 "
+                                         r"\(worked on a TY2024 Schedule D\), not for TY2026: wrong year") as info:
+        schedule_d(2026, "single", qof_disposed=False, **chain["r8_2026"].schedule_d_input,
+                   carryover=chain["sd_2024"].carryover_to_next_year.model_dump(), has_qualified_dividends=False)
+    assert str(info.value).endswith(NO_NUMBER)
+    # The same year's entries pass as they came back (the chain fixture runs them).
+    assert {p["year"] for p in chain["r8_2024"].schedule_d_input["form_8949_pages"]} == {2024}
 
 
 # ── E3: thirty box A lots, more than one page ──────────────────────────────────────────────────────────────────────
@@ -601,8 +677,9 @@ def test_e4_same_stock_lots_are_not_duplicates_and_each_lands_in_its_part():
     # Under the call default, the four lots without a code take Exception 1 (L3, L4 -> 1a; L1, L2 -> 8a); the W lot
     # cannot ("doesn't show any adjustments") and stays on box A.
     default = form_8949(2025, _same_stock_lots())
-    assert default.schedule_d_input["direct"] == {"1a": {"d": 1_800, "e": 2_000, "transaction_ids": ["L3", "L4"]},
-                                                  "8a": {"d": 1_800, "e": 2_000, "transaction_ids": ["L1", "L2"]}}
+    assert default.schedule_d_input["direct"] == {
+        "1a": {"year": 2025, "d": 1_800, "e": 2_000, "transaction_ids": ["L3", "L4"]},
+        "8a": {"year": 2025, "d": 1_800, "e": 2_000, "transaction_ids": ["L1", "L2"]}}
     assert [p.transaction_ids for p in default.pages] == [["L5"]]
     sd = schedule_d(2025, "single", qof_disposed=False, **r8.schedule_d_input, has_qualified_dividends=False)
     # 1b h -200, 8b h -200; 16 = -400; 21 = 400.
@@ -610,16 +687,78 @@ def test_e4_same_stock_lots_are_not_duplicates_and_each_lands_in_its_part():
         100, -200, -200, -400, 400)
 
 
-def test_e4_the_exactly_one_year_lot_the_broker_calls_long_lands_in_part_i_with_code_t():
-    # L3 is held exactly one year (short), but its 1099-B box 2 says long: Part I, box A, code T, column (g) -0-.
+def test_e4_the_exactly_one_year_lot_the_broker_calls_long_is_refused_until_term_short_then_takes_code_t():
+    # L3 is held exactly one year (short by its dates), but its 1099-B box 2 says long. Box 2 may be right (a tacked
+    # holding period, Pub 550) or wrong (code T), so the op does not guess (review F8949-1): it refuses and names both
+    # ways out.
     lots = _same_stock_lots()
     lots[2]["reported_term"] = "long"
+    with pytest.raises(ValueError, match=r"^form_8949 REFUSED: transaction L3: reported_term says long-term \(box 2 "
+                                         r"of the Form 1099-B\), but the dates .* give short-term") as info:
+        form_8949(2025, lots)
+    assert "holding_period_start" in str(info.value) and 'pass term "short"' in str(info.value)
+    assert str(info.value).endswith(NO_NUMBER)
+    # The filer's records say box 2 is wrong: term "short" -> Part I, box A, code T, column (g) -0-.
+    lots[2]["term"] = "short"
     r8 = form_8949(2025, lots)
     l3 = next(t for t in r8.transactions if t.id == "L3")
     assert (l3.term, l3.route, l3.box, l3.codes, l3.columns) == (
         "short", "form_8949", "A", "T", {"d": 900, "e": 1_000, "g": 0, "h": -100})
     assert any(c.startswith("L3: the statement's box 2 says long-term") for c in r8.confirm)
     assert "L3" not in r8.exception_1_ids
+
+
+# A wash sale and its replacement (fictitious). WS1: bought 2023-06-01, sold 2025-03-03 at a $200 loss, all of it
+# disallowed (code W 200) because WS2 was bought 2025-03-20; WS2's basis carries the $200 (1,000 + 200 = 1,200). WS2's
+# holding period "includes the period you held the old stock or securities" (Pub 550): the 641 days WS1 was held
+# (2023-06-01 to 2025-03-03) counted back from 2025-03-20 start it on 2023-06-18, so WS2, sold 2025-11-14, is
+# long-term, as its box 2 says, though column (b) prints 03/20/2025.
+WS_BASIS = "wash-sale replacement for WS1 (10 sh WASHCO bought 2023-06-01, sold at a loss 2025-03-03)"
+
+
+def _wash_sale_lots(**replacement) -> list[dict]:
+    return [lot("WS1", "10 sh WASHCO", "2023-06-01", "2025-03-03", "800.00", "1000.00",
+                adjustments=[{"code": "W", "amount": 200}]),
+            lot("WS2", "10 sh WASHCO", "2025-03-20", "2025-11-14", "1500.00", "1200.00", reported_term="long",
+                **replacement)]
+
+
+def test_e4_a_wash_sale_replacement_with_holding_period_start_lands_in_part_ii_without_code_t(tmp_path):
+    with pytest.raises(ValueError, match=r"^form_8949 REFUSED: transaction WS2: reported_term says long-term"):
+        form_8949(2025, _wash_sale_lots(exception_1=False))         # the dates alone say short: not guessed
+    r8 = form_8949(2025, _wash_sale_lots(exception_1=False, holding_period_start="2023-06-18",
+                                         holding_period_basis=WS_BASIS))
+    route = {t.id: (t.term, t.box, t.row, t.codes, t.columns) for t in r8.transactions}
+    assert route == {"WS1": ("long", "D", "long_term.1.row01", "W", {"d": 800, "e": 1_000, "g": 200, "h": 0}),
+                     "WS2": ("long", "D", "long_term.1.row02", "", {"d": 1_500, "e": 1_200, "h": 300})}
+    (page,) = r8.pages
+    assert (page.part, page.box, page.codes, page.totals) == ("II", "D", ["W"],
+                                                              {"d": 2_300, "e": 2_200, "g": 200, "h": 300})
+    (copy,) = r8.copies
+    assert (copy.lines["long_term.1.row02.b"], copy.lines["long_term.1.row02.c"]) == ("03/20/2025", "11/14/2025")
+    assert "long_term.1.row02.f" not in copy.lines                  # no code T: box 2 is right
+    (tacked,) = [c for c in r8.confirm if c.startswith("WS2: the holding period runs from holding_period_start")]
+    assert "Pub. 550 (2025), chapter 4, for a wash sale" in tacked
+    assert ("Your holding period for substantially identical stock or securities you acquire in a wash sale "
+            "includes the period you held the old stock or securities.") in tacked
+    assert r8.inputs["transactions"][1]["holding_period_start"] == "2023-06-18"
+    # Under the call default the same lot is long-term too: Schedule D line 8a (Exception 1), never Part I.
+    default = form_8949(2025, _wash_sale_lots(holding_period_start="2023-06-18", holding_period_basis=WS_BASIS))
+    assert default.schedule_d_input["direct"] == {"8a": {"year": 2025, "d": 1_500, "e": 1_200,
+                                                         "transaction_ids": ["WS2"]}}
+    # Schedule D: 8b d 2,300, e 2,200, g 200, h 300; 15 = 16 = 300, a gain; 17 Yes; 20 Yes (no 18 / 19, no Form 4952).
+    sd = schedule_d(2025, "single", qof_disposed=False, **r8.schedule_d_input, form_4952_filed=False)
+    assert sd.lines == {"qof.no": True, "7": 0, "8b.d": 2_300, "8b.e": 2_200, "8b.g": 200, "8b.h": 300, "15": 300,
+                        "16": 300, "17.yes": True, "20.yes": True}
+    copies, independent = _fill_copies(tmp_path, 2025, r8)
+    _verify_each(copies[0], {**IDENTITY, **copy.lines}, copy.independent)
+    items = [*copies, _fill(tmp_path, "sched_d", _pack(2025, "sched_d"), {**IDENTITY, **sd.lines}),
+             _fill(tmp_path, "f1040", _pack(2025, "f1040"), _form_1040(2025, "single", wages=40_000, capital_gain=300))]
+    report = verify_filing(items, independent={**independent, "sched_d": sd.independent})
+    assert report.ok, _fails(report)
+    assert _investment(report, items) == dict.fromkeys(
+        _row_checks(2025, {"8b": "long_term"}) | {_capital_gain_check(2025), "sched_d.21 == 0 when sched_d.16 >= 0"},
+        "PASS")
 
 
 def test_e4_a_wash_sale_above_the_loss_is_refused():
@@ -701,7 +840,7 @@ def test_e5_the_same_1099_b_lot_twice_is_refused_unless_both_are_confirmed():
     with pytest.raises(ValueError, match=r"are identical"):              # one confirmation is not enough
         form_8949(2025, [{**sale, "allow_identical": True}, again])
     both = form_8949(2025, [{**sale, "allow_identical": True}, {**again, "allow_identical": True}])
-    assert both.schedule_d_input["direct"] == {"1a": {"d": 5_000, "e": 4_000,
+    assert both.schedule_d_input["direct"] == {"1a": {"year": 2025, "d": 5_000, "e": 4_000,
                                                       "transaction_ids": ["R1", "R1-second-download"]}}
 
 
@@ -725,11 +864,44 @@ def test_e5_schedule_d_refuses_the_same_statement_total_twice_unless_distinct():
     assert (r.lines["2.d"], r.lines["2.e"], r.lines["2.h"]) == (4_000, 5_200, -1_200)
 
 
-@pytest.mark.xfail(strict=True, reason=(
-    "verify_filing's re-import check (the same part, box and rows attached twice) FAILs and drops a second page "
-    "that calc form_8949 itself produced from lots the filer confirmed with allow_identical: 22 identical box B lots "
-    "make two identical 11-row pages in 2025, and the filing can never pass (no override reaches the verifier)."))
+K1_SOURCE = "Sample Partners LP Schedule K-1 (Form 1065) 2025"
+
+
+def test_e5_one_k1_with_equal_amounts_on_lines_5_and_12_is_two_entries_and_verifies(tmp_path):
+    # Review SD-3: one Schedule K-1 whose net short-term and net long-term results are equal goes on line 5 ("Net
+    # short-term gain or (loss) from partnerships, S corporations, estates, and trusts from Schedule(s) K-1") and line
+    # 12 (the long-term one). Same source, same amount, different lines: not a re-import. The same line twice still is.
+    k1 = [{"line": "5", "amount": "-1,200.00", "source": K1_SOURCE},
+          {"line": "12", "amount": "-1,200.00", "source": K1_SOURCE}]
+    with pytest.raises(ValueError, match=r"^schedule_d REFUSED: k1\[0\] and k1\[1\] carry the same source") as info:
+        schedule_d(2025, "single", qof_disposed=False, k1=[k1[0], k1[0]], has_qualified_dividends=False)
+    assert str(info.value).endswith(NO_NUMBER)
+    # 7 = -1,200; 15 = -1,200; 16 = -2,400; 21 = 2,400 (below the 3,000 cap); Form 1040 line 7a -2,400. Worksheet:
+    # 1 = 30,000 - 2,400 = 27,600; the whole loss is deducted, so nothing carries.
+    sd = schedule_d(2025, "single", qof_disposed=False, k1=k1, has_qualified_dividends=False,
+                    taxable_income_before_capital_loss=30_000)
+    assert sd.lines == {"qof.no": True, "5": -1_200, "7": -1_200, "12": -1_200, "15": -1_200, "16": -2_400,
+                        "21": 2_400, "22.no": True}
+    assert sd.sources == {"5": [K1_SOURCE], "12": [K1_SOURCE]}
+    assert sd.destinations == {"f1040.capital_gain": -2_400}
+    carry = sd.carryover_to_next_year
+    assert (carry.short_term, carry.long_term, carry.taxable_income) == (0, 0, 27_600)
+    sched_d = _fill(tmp_path, "sched_d", _pack(2025, "sched_d"), {**IDENTITY, **sd.lines})
+    _verify_each(sched_d, {**IDENTITY, **sd.lines}, sd.independent)
+    f1040_values = _form_1040(2025, "single", wages=_wages_for(2025, "single", 30_000), capital_gain=-2_400)
+    assert f1040_values[_line(2025, "taxable_income")] == carry.taxable_income
+    items = [sched_d, _fill(tmp_path, "f1040", _pack(2025, "f1040"), f1040_values)]
+    report = verify_filing(items, independent={"sched_d": sd.independent})
+    assert report.ok, _fails(report)
+    # No Form 8949 and every Form 8949 row blank: only the capital gain line and the line 21 cap are checked.
+    assert _investment(report, items) == {_capital_gain_check(2025): "PASS",
+                                          "sched_d.21 == min(-sched_d.16, 3000)": "PASS"}
+
+
 def test_e5_confirmed_identical_lots_on_two_identical_pages_verify(tmp_path):
+    # Formerly a strict xfail: verify_filing FAILed and dropped the second of two identical pages that calc form_8949
+    # itself laid out from 22 lots the filer confirmed with allow_identical. Now (review V1) the repeat is SKIPPED with
+    # a caution and counted, so Schedule D line 2 ties to both pages and the filing passes.
     lots = [lot(f"I{k:02d}", "10 sh TWIN", "2025-02-03", "2025-06-02", "900.00", "1000.00", basis_reported=False,
                 allow_identical=True, source=f"Sample Brokerage 1099-B 2025, row {k}") for k in range(1, 23)]
     r8 = form_8949(2025, lots)
@@ -741,7 +913,16 @@ def test_e5_confirmed_identical_lots_on_two_identical_pages_verify(tmp_path):
              _fill(tmp_path, "f1040", _pack(2025, "f1040"),
                    _form_1040(2025, "single", wages=_wages_for(2025, "single", 30_000), capital_gain=-2_200))]
     report = verify_filing(items, independent={**independent, "sched_d": sd.independent})
-    assert [r for r, s in _investment(report, items).items() if s == "FAIL"] == []
+    assert report.ok, _fails(report)
+    checks = _investment(report, items)
+    assert checks == {**dict.fromkeys(_row_checks(2025, {"2": "short_term"}) | {
+        _capital_gain_check(2025), "sched_d.21 == min(-sched_d.16, 3000)"}, "PASS"),
+        "f8949_2.short_term != f8949.short_term": "SKIPPED"}
+    (repeat,) = [c for c in report.cross_form if c.relation == "f8949_2.short_term != f8949.short_term"]
+    assert "counted toward Schedule D line 2" in repeat.detail and "allow_identical" in repeat.detail
+    row_2 = next(c for c in report.cross_form if c.relation.startswith("sched_d.2.d "))
+    assert (row_2.lhs, row_2.rhs) == (19_800, 19_800)
+    assert "f8949 box B 9900" in row_2.detail and "f8949_2 box B 9900" in row_2.detail
 
 
 # ── E6: a married-filing-separately loss ───────────────────────────────────────────────────────────────────────────
@@ -814,9 +995,14 @@ ONE_TOTAL = {"8a": {"d": 1_000, "e": 500, "transaction_ids": ["Q0"]}}
     (lambda: form_8949(*_one(proceeds="-1.00")), r"^form_8949 REFUSED: .*proceeds cannot be negative"),
     (lambda: form_8949(*_one(adjustments=[{"code": "K", "amount": 1}])),
      r"^form_8949 REFUSED: .*code 'K' is not in the 2025 column \(f\) table"),
-    (lambda: form_8949(*_one(proceeds="NaN")), r"^form_8949 REFUSED: .*proceeds must be a finite number"),
+    # The strings 'NaN' and '-Infinity' are not well-formed amounts (strict amount strings); a float NaN or infinity
+    # is a number that is not finite.
+    (lambda: form_8949(*_one(proceeds="NaN")),
+     r"^form_8949 REFUSED: .*proceeds is not a well-formed amount: 'NaN' \(digits, optional comma thousands groups"),
+    (lambda: form_8949(*_one(proceeds=float("nan"))), r"^form_8949 REFUSED: .*proceeds must be a finite number"),
     (lambda: form_8949(*_one(proceeds=float("inf"))), r"^form_8949 REFUSED: .*proceeds must be a finite number"),
-    (lambda: form_8949(*_one(basis="-Infinity")), r"^form_8949 REFUSED: .*cost_basis must be a finite number"),
+    (lambda: form_8949(*_one(basis="-Infinity")),
+     r"^form_8949 REFUSED: .*cost_basis is not a well-formed amount: '-Infinity'"),
     (lambda: form_8949(*_one(basis=True)), r"^form_8949 REFUSED: .*cost_basis must be a number, got True"),
     (lambda: form_8949(*_one(year=2022)), r"^form_8949 REFUSED: no Form 8949 pack ships for 2022"),
     (lambda: form_8949(*_one(acquired="2020-01-02", adjustments=[{"code": "C", "amount": 0}], exception_1=True)),
@@ -835,15 +1021,16 @@ ONE_TOTAL = {"8a": {"d": 1_000, "e": 500, "transaction_ids": ["Q0"]}}
      r"^schedule_d REFUSED: Schedule D is worked for TY2023-2026 only"),
     (lambda: schedule_d(2025, "single", qof_disposed=False, direct={"8a": {"d": "inf", "e": 500,
                                                                           "transaction_ids": ["Q0"]}},
-                        form_4952_filed=False), r"^schedule_d REFUSED: direct\['8a'\]\.d must be a finite number"),
+                        form_4952_filed=False), r"^schedule_d REFUSED: direct\['8a'\]\.d is not a well-formed amount: 'inf'"),
     (lambda: schedule_d(2025, "single", qof_disposed=False, direct=ONE_TOTAL, form_4952_filed=False,
                         carryover={"short_term": "NaN", "long_term": 0, "source": "x"}),
-     r"^schedule_d REFUSED: carryover\.short_term must be a finite number"),
+     r"^schedule_d REFUSED: carryover\.short_term is not a well-formed amount: 'NaN'"),
     (lambda: schedule_d(2025, "single", qof_disposed=False, direct={"8a": {"d": True, "e": 500,
                                                                           "transaction_ids": ["Q0"]}},
                         form_4952_filed=False), r"^schedule_d REFUSED: direct\['8a'\]\.d must be a number, got True"),
-], ids=["basis-null", "sold-before-acquired", "negative-proceeds", "unknown-code", "nan", "inf", "minus-infinity",
-        "bool", "ty2022-8949", "exception-1-collectible", "schedb-no-foreign-accounts", "schedb-no-foreign-trust",
+], ids=["basis-null", "sold-before-acquired", "negative-proceeds", "unknown-code", "nan-string", "nan-float", "inf",
+        "minus-infinity-string", "bool", "ty2022-8949", "exception-1-collectible", "schedb-no-foreign-accounts",
+        "schedb-no-foreign-trust",
         "schedb-no-fincen-answer", "ty2022-schedb", "schedd-no-qof", "ty2022-schedd", "schedd-inf", "schedd-nan",
         "schedd-bool"])
 def test_e7_anomalies_are_refused_with_no_number(call, match):
@@ -853,15 +1040,55 @@ def test_e7_anomalies_are_refused_with_no_number(call, match):
 
 
 @pytest.mark.parametrize("amount, match", [
-    ("NaN", r"interest\[0\]\.amount must be a finite number"),
-    (float("inf"), r"interest\[0\]\.amount must be a finite number"),
-    (True, r"interest\[0\]\.amount must be a number, not True"),
+    ("NaN", r"^interest\[0\]\.amount is not a well-formed amount: 'NaN' \(digits, optional comma thousands groups"),
+    (float("nan"), r"^interest\[0\]\.amount must be a finite number"),
+    (float("inf"), r"^interest\[0\]\.amount must be a finite number"),
+    (True, r"^interest\[0\]\.amount must be a number, not True"),
 ])
 def test_e7_schedule_b_malformed_amounts_raise_its_documented_error(amount, match):
     # schedule_b documents a plain ValueError (no REFUSED prefix) for malformed input; still no number is produced.
     with pytest.raises(ValueError, match=match):
         schedule_b(2025, interest=[{**ONE_PAYER[0], "amount": amount}], foreign_accounts=NO_FOREIGN,
                    foreign_trust=False)
+
+
+WELL_FORMED = "^-?\\$?(?:[1-9][0-9]{0,2}(?:,[0-9]{3})+|[0-9]+)(?:\\.[0-9]+)?$"   # the one rule the three ops share
+
+
+@pytest.mark.parametrize("text", ["1.234,56", "12,34.50", "1e3", "$ 1,234.56", "(1,234)", "0,500", "\uff11\uff12\uff13",
+                                  "NaN"])
+@pytest.mark.parametrize("op", ["form_8949", "schedule_b", "schedule_d"])
+def test_e7_strict_amount_strings_are_refused_alike_by_the_three_ops(op, text):
+    # Each of these strings has a second reading (a decimal comma, a broken group, an exponent, a space after the
+    # dollar sign, accounting parentheses), so none is guessed: every op names the field and the value.
+    calls = {
+        "form_8949": lambda: form_8949(*_one(proceeds=text)),
+        "schedule_b": lambda: schedule_b(2025, interest=[{**ONE_PAYER[0], "amount": text}],
+                                         foreign_accounts=NO_FOREIGN, foreign_trust=False),
+        "schedule_d": lambda: schedule_d(2025, "single", qof_disposed=False, form_4952_filed=False,
+                                         direct={"8a": {"d": text, "e": 500, "transaction_ids": ["Q0"]}}),
+    }
+    name = {"form_8949": "proceeds", "schedule_b": r"interest\[0\]\.amount", "schedule_d": r"direct\['8a'\]\.d"}[op]
+    prefix = "" if op == "schedule_b" else f"{op} REFUSED: .*"
+    message = (rf"{name} is not a well-formed amount: '{re.escape(text)}' \(digits, optional comma thousands groups, "
+               r"a dot before cents, e\.g\. 1,234\.56\)")
+    with pytest.raises(ValueError, match=rf"^{prefix}{message}") as info:
+        calls[op]()
+    if op != "schedule_b":
+        assert str(info.value).endswith(NO_NUMBER)
+
+
+@pytest.mark.parametrize("text, value", [("1,234.56", 1_235), ("$1,234.56", 1_235), ("  1234.50 ", 1_235),
+                                         ("1,234,567", 1_234_567)])
+def test_e7_well_formed_amount_strings_read_the_same_in_the_three_ops(text, value):
+    assert re.fullmatch(WELL_FORMED, text.strip())
+    (t,) = form_8949(*_one(proceeds=text, basis=0, reported_on="none", acquired="2010-05-01")).transactions
+    assert t.columns["d"] == value
+    sb = schedule_b(2025, interest=[{**ONE_PAYER[0], "amount": text}], foreign_accounts=NO_FOREIGN, foreign_trust=False)
+    assert sb.lines["2"] == value
+    sd = schedule_d(2025, "single", qof_disposed=False, form_4952_filed=False,
+                    direct={"8a": {"d": text, "e": 0, "transaction_ids": ["Q0"]}})
+    assert sd.lines["8a.d"] == value
 
 
 def test_e7_a_zero_basis_is_taken_with_a_confirm_where_a_missing_one_is_refused():
@@ -990,3 +1217,39 @@ def test_e8_schedule_b_and_a_capital_loss_on_one_return(tmp_path):
     assert _investment(report, items) == dict.fromkeys(
         _row_checks(2025, {"2": "short_term"}) | {_capital_gain_check(2025), "sched_d.21 == min(-sched_d.16, 3000)"},
         "PASS")
+
+
+def test_e8_qualified_dividends_capped_at_line_6_fill_and_tie_to_form_1040_lines_3a_and_3b(tmp_path):
+    # Review SB-2: two fully qualified 1099-DIVs, 100.30 and 1,500.30. Line 5 rounds each row (100 + 1,500), so line 6
+    # is 1,600; qualified dividends add with cents (1,600.60) and round once to 1,601, a dollar above ordinary
+    # dividends only because of rounding. "The amount in Form 1099-DIV, box 1b is already included in box 1a" (Pub
+    # 550), so Form 1040 line 3a is entered as 1,600, line 6, with a confirm.
+    dividends = [{"payer": "Sample Fund 01", "amount": "100.30", "qualified": "100.30",
+                  "source": "Sample Fund 01 1099-DIV 2025, boxes 1a and 1b"},
+                 {"payer": "Sample Fund 02", "amount": "1,500.30", "qualified": "1,500.30",
+                  "source": "Sample Fund 02 1099-DIV 2025, boxes 1a and 1b"}]
+    sb = schedule_b(2025, dividends=dividends, foreign_accounts=NO_FOREIGN, foreign_trust=False)
+    assert (sb.lines["dividend_1.amount"], sb.lines["dividend_2.amount"], sb.lines["6"]) == (100, 1_500, 1_600)
+    assert sb.qualified_dividends == sb.ordinary_dividends == 1_600
+    assert sb.destinations == {"f1040.taxable_interest": 0, "f1040.ordinary_dividends": 1_600,
+                               "f1040.tax_exempt_interest": 0, "f1040.qualified_dividends": 1_600}
+    (cap,) = [c for c in sb.confirm if c.startswith("Qualified dividends $1,600.60, added with cents and rounded once, "
+                                                    "are $1,601, above line 6 ($1,600)")]
+    assert f"Form 1040 line {form_line(2025, 'f1040.qualified_dividends')} is entered as $1,600, line 6" in cap
+    assert "The amount in Form 1099-DIV, box 1b is already included in box 1a" in cap
+    assert "capped at line 6, $1,600" in sb.work
+    # Schedule B fills and verifies alone; the Form 1040 takes 3a and 3b from the destinations, by form_lines role.
+    sched_b_values = {**IDENTITY, **sb.lines}
+    sched_b = _fill(tmp_path, "sched_b", _pack(2025, "sched_b"), sched_b_values)
+    _verify_each(sched_b, sched_b_values, sb.independent)
+    d = sb.destinations
+    f1040_values = _form_1040(2025, "single", wages=50_000, dividends=d["f1040.ordinary_dividends"],
+                              qualified=d["f1040.qualified_dividends"])
+    assert {_line(2025, r): f1040_values[_line(2025, r)] for r in ("qualified_dividends", "ordinary_dividends")} == {
+        "3a": 1_600, "3b": 1_600}
+    f1040 = _fill(tmp_path, "f1040", _pack(2025, "f1040"), f1040_values)
+    _verify_each(f1040, f1040_values, None)                  # 3a and 3b read back as entered
+    report = verify_filing([sched_b, f1040], independent={"sched_b": sb.independent})
+    assert report.ok, _fails(report)
+    ties = {c.relation: (c.status, c.lhs, c.rhs) for c in report.cross_form if c.form_key == "sched_b"}
+    assert ties == {"4 == f1040.2b": ("PASS", 0, 0), "6 == f1040.3b": ("PASS", 1_600, 1_600)}

@@ -2468,12 +2468,14 @@ pitfalls:
       possible, and a Form 1040-NR filer. verify_filing
       (verify._investment_checks) checks Schedule D rows 1b, 2, 3, 8b, 9 and
       10 against the line 2 totals of EVERY Form 8949 item by the box checked
-      (a part with no box or two boxes, another year's Form 8949 and a page
-      attached twice FAIL), the Form 1040 capital gain line against line 16
+      (a part with no box or two boxes and another year's Form 8949 FAIL; a
+      page repeating another is SKIPPED with a caution and counted, so the
+      Schedule D row decides), the Form 1040 capital gain line against line 16
       or minus line 21, and line 21 against the cap (blank on a gain or
       zero); the 2023, 2024 and 2026 sched_d packs gain the line 7 and 15
       relations. Tests, P-041-tagged, in
       packages/core/tests/test_form_8949_p109.py,
       packages/core/tests/test_schedule_b_p109.py,
-      packages/core/tests/test_schedule_d_p109.py and
-      packages/core/tests/test_investment_verify_p109.py.
+      packages/core/tests/test_schedule_d_p109.py,
+      packages/core/tests/test_investment_verify_p109.py and, end to end on
+      the cached IRS blanks, packages/core/tests/test_investment_e2e_p109.py.

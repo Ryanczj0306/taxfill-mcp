@@ -122,8 +122,9 @@ person checks, signs and files.
   dividend nominee amount without its qualified part, and a sale counted both on Form 8949 and on line 1a.
   `verify_filing` now ties Schedule D rows 1b, 2, 3, 8b, 9 and 10 to the totals of every Form 8949 copy in the
   filing, the Form 1040 capital gain line to line 16 or line 21, and line 21 to the loss limit. A Form 8949 part
-  with no box or two boxes, another year's Form 8949 and the same page attached twice fail. The 2023, 2024 and 2026
-  Schedule D packs now check lines 7 and 15, as the 2025 pack did. Knowledge for 2019-2026 names the Form 1040 lines
+  with no box or two boxes and another year's Form 8949 fail. A page that repeats another is counted, with a caution
+  to confirm the sales are separate, so the Schedule D row decides. The 2023, 2024 and 2026 Schedule D packs now
+  check lines 7 and 15, as the 2025 pack did. Knowledge for 2019-2026 names the Form 1040 lines
   for tax-exempt interest, taxable interest and ordinary dividends (`form_lines` `f1040.tax_exempt_interest`,
   `f1040.taxable_interest`, `f1040.ordinary_dividends`). Not covered: Exception 2 summary rows and codes M, P, Y, Z
   and 2026's F, Form 1040-NR filers, qualified opportunity fund rows, the 28% Rate Gain, Unrecaptured Section 1250
