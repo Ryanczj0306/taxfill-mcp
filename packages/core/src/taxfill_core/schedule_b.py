@@ -27,7 +27,17 @@ faces print the same lines, rows and words but for the year; the four instructio
   bond premium: "as "ABP Adjustment"". Each kind is one row (the total of that kind, added with cents and rounded
   once), entered as a negative number under a "Subtotal" row that adds the payer rows as entered. For OID and ABP
   "if the payer reported to you a net amount ... no reduction ... is permitted on Schedule B for the bond" (2024-2026;
-  2023 prints "may be needed" / "is needed"), so those rows carry a ``confirm`` entry.
+  2023 prints "may be needed" / "is needed"), so those rows carry a ``confirm`` entry. Both belong to one bond ("on
+  Schedule B for the bond"), so an OID or ABP entry must name its line 1 payer and is capped at that payer's interest;
+  an ABP above it is REFUSED with Pub 550's "Bond premium amortization more than interest" rule (the difference is an
+  itemized deduction, not a Schedule B subtraction). Pub 550 (2023, 2024 and 2025 alike) lays out two more
+  subtractions the same way, placed after the instructions' four: "Below the subtotal, enter "U.S. Savings Bond
+  Interest Previously Reported" and enter amounts previously reported or interest accrued before you received the
+  bond" and "Below this subtotal, enter "Frozen Deposits" and show the amount of interest that you are excluding";
+  neither is a bullet of who must file. A subtraction of exactly 0 is REFUSED (its row would print nothing true and
+  could add a false who-must-file reason). The subtractions are first compared with the interest listed with cents
+  (an excess is REFUSED); when they fit with cents but their rows, each kind rounded once, come to more than the
+  Subtotal (whose payer rows are rounded each), the largest row is reduced by the excess and ``confirm`` says so.
 * Overflow. "If you still need more space, attach separate statements using the same format as lines 1 and 5, but
   show your totals on Schedule B. Put your name and social security number (SSN) on the statements and attach them at
   the end of your return." The rows per part are read off the year's sched_b pack (``interest_N`` / ``dividend_N``:
@@ -40,18 +50,29 @@ faces print the same lines, rows and words but for the year; the four instructio
   face: "Attach Form 8815"). Form 8815 is not computed here. Its Who Can Take the Exclusion: "3. Your filing status is
   any status except married filing separately" (printed on Form 8815 itself for 2023-2025, in the separate
   Instructions for Form 8815 for 2026), so line 3 on a separate return, or without a filing status, is REFUSED, and so
-  is a line 3 above line 2.
+  is a line 3 above line 2 that is above it with cents too. A line 3 above line 2 only because the line 1 rows are
+  rounded each (two rows of 100.49 give line 2 200; an exclusion of 200.98 rounds to 201) is entered as line 2, with a
+  ``confirm``.
 * Tax-exempt interest never enters Schedule B: "Don't report on line 1 any tax-exempt interest"; "Enter the total on
   line 2a of your Form 1040 or 1040-SR. However, if you acquired a tax-exempt bond at a premium, only report the net
   amount ... (that is, the excess of the tax-exempt interest received during the year over the amortized bond premium
   for the year)", the same for tax-exempt OID and acquisition premium, and "Also include ... any exempt-interest
   dividends from a mutual fund ... box 12 of Form 1099-DIV". The rows are added with cents, the premiums subtracted,
   and the net rounded once for the Form 1040 line (form_lines ``f1040.tax_exempt_interest``). A premium larger than
-  the interest is REFUSED: the instructions print no rule for that excess.
+  the interest is REFUSED: the instructions print no rule for that excess. A tax-exempt row may omit its payer (it
+  never prints on Schedule B, and line 1's "List each payer's name" is for the interest listed there); its source is
+  still required.
 * Qualified dividends (``f1040.qualified_dividends``) are Form 1099-DIV box 1b, added with cents and rounded once.
   Pub 550 (2023, 2024 and 2025 alike) lists, among what is kept off the qualified dividends line, "Qualified
   dividends you received as a nominee", so a dividend nominee row must say how much of it is box 1b (``qualified``, 0
-  when none), or it is REFUSED.
+  when none), or it is REFUSED. Pub 550: "The amount in Form 1099-DIV, box 1b is already included in box 1a", so a
+  nominee row splits the payer's dividends: its qualified part may not be more than the payer's qualified dividends,
+  nor its other part (amount less qualified) more than the payer's other dividends (per named payer; for rows naming
+  none, against the totals), or it is REFUSED. When rounding alone puts the qualified dividends (rounded once) above
+  line 6 (rows rounded each), they are entered as line 6, with a ``confirm``.
+* Amounts are Decimal. A text amount is digits with optional comma thousands groups, an optional "$" and a dot
+  before the cents ("1,234.56", "$1,234.56", "1234"); anything else ("1.234,56", "12,34.50", "1e3", "(1,234)") is a
+  ValueError, as are true / false, NaN and the infinities.
 * Part III. The face: "You must complete this part if you (a) had over $1,500 of taxable interest or ordinary
   dividends; (b) had a foreign account; or (c) received a distribution from, or were a grantor of, or a transferor to,
   a foreign trust". Line 7a's first question and line 8 are never defaulted: a missing answer is REFUSED. The FinCEN
@@ -63,7 +84,8 @@ faces print the same lines, rows and words but for the year; the four instructio
   the Form 3520-A due date (March 15, 2024; March 17, 2025; March 16, 2026; March 15, 2027).
 
 Whether a payer name or the 7b countries fit their boxes is measured as fill_form measures (taxfill_core.textfit)
-against the year's pinned blank when it is cached; without it nothing is measured and ``confirm`` says so.
+against the year's pinned blank when it is cached; without it nothing is measured and ``confirm`` says so (and says
+which: the blank is not cached, or it is cached but could not be measured, with the error).
 
 Every printed Form 1040 line comes from the year's ``form_lines`` (P-015); Schedule B's own lines are its pack keys,
 so ``lines`` goes to ``fill_form(form="sched_b")`` as is and ``independent`` (every money line filled, the rows
@@ -93,14 +115,39 @@ _SUBTOTAL = "Subtotal"
 _HEAD = "[NAME]  [SSN]"
 # The face's notes and the instructions' first bullet: "over $1,500" (every 2023-2026 face and instructions).
 _OVER = 1_500
-# The labels, in the instructions' order (Nominees, Accrued interest, OID, Amortizable bond premium).
+# The labels, in the instructions' order (Nominees, Accrued interest, OID, Amortizable bond premium), then the two
+# Pub 550 prints for the same layout ("Several rows above ... line 2, enter a subtotal ... Below the subtotal, enter
+# "U.S. Savings Bond Interest Previously Reported" and enter amounts previously reported or interest accrued before
+# you received the bond"; "put a subtotal of all interest income. Below this subtotal, enter "Frozen Deposits" and
+# show the amount of interest that you are excluding"), placed after the instructions' four. Read 2026-12-17 in
+# irs-prior/p550--2025.pdf (extracted text irs-prior_p550--2025.txt:1936-1946 and 2035-2049, right then left column),
+# --2024 (:1970-1971, 2060-2075) and --2023 (:1783-1784, 1871-1883): the same words in all three editions.
 _INTEREST_KINDS = {"nominee": "Nominee Distribution", "accrued_interest": "Accrued Interest",
-                   "oid": "OID Adjustment", "abp": "ABP Adjustment"}
+                   "oid": "OID Adjustment", "abp": "ABP Adjustment",
+                   "savings_bond_previously_reported": "U.S. Savings Bond Interest Previously Reported",
+                   "frozen_deposits": "Frozen Deposits"}
+_PUB550_KINDS = ("savings_bond_previously_reported", "frozen_deposits")
+# OID and ABP are per bond: "no reduction ... is permitted on Schedule B for the bond" (i1040sb, OID and Amortizable
+# bond premium), so the entry must name its line 1 payer and the per-payer cap always runs.
+_PER_BOND_KINDS = ("oid", "abp")
 _DIVIDEND_KINDS = {"nominee": "Nominee Distribution"}
+# A text amount: digits, optional comma thousands groups, an optional "$", a dot before the cents.
+_AMOUNT_RE = re.compile(r"^-?\$?(?:[1-9][0-9]{0,2}(?:,[0-9]{3})+|[0-9]+)(?:\.[0-9]+)?$")
+# Pub 550, How To Report Dividend Income, Qualified dividends (2025 edition, irs-prior_p550--2025.txt:2541-2548, right
+# column; the same words in --2024.txt:2591-2595 and --2023.txt:2448-2453).
+_PUB550_BOX_1B = "\"The amount in Form 1099-DIV, box 1b is already included in box 1a\""
+_PUB550_NOMINEE_Q = "\"Qualified dividends you received as a nominee\""
+# Pub 550, How To Report Amortization (Taxable Bonds), "Bond premium amortization more than interest" (2025 edition,
+# irs-prior_p550--2025.txt:3789-3792; the same words in --2024.txt:3780-3783 and --2023.txt:3600-3603). The sentence
+# ends with the Schedule A line, which is not quoted here (P-015: no typed line numbers).
+_PUB550_ABP_EXCESS = ("\"If the amount of your bond premium amortization for an accrual period is more than the "
+                      "qualified stated interest for the period, you can include the difference in Other Itemized "
+                      "Deductions on Schedule A (Form 1040)\"")
 _TAX_EXEMPT_KINDS = ("bond_premium", "acquisition_premium")
 _INTEREST_KEYS = {"payer", "amount", "source", "seller_financed", "buyer_identified", "allow_identical"}
 _DIVIDEND_KEYS = {"payer", "amount", "qualified", "source", "allow_identical"}
 _TAX_EXEMPT_KEYS = {"payer", "amount", "source", "allow_identical"}
+_WHO_MUST_FILE_KINDS = ("nominee", "accrued_interest", "oid", "abp")   # the kinds that are a who-must-file bullet
 _FOREIGN_KEYS = {"has_interest_or_signature_authority", "fincen_114_required", "countries"}
 _ROW_RE = re.compile(r"^(interest|dividend)_(\d+)\.(payer|amount)$")
 
@@ -176,7 +223,8 @@ class ScheduleBResult(BaseModel):
                                                  "cents and rounded once (f1040.qualified_dividends).")
     schedule_b_required: bool = Field(description="True when any bullet of the instructions' 'Use Schedule B ... if "
                                                   "any of the following applies' list applies.")
-    schedule_b_reasons: list[str] = Field(description="The bullets that apply, verbatim, with the figures.")
+    schedule_b_reasons: list[str] = Field(description="The bullets that apply, verbatim, with the figures; plus Pub 550's "
+                                                      "layout when a Pub 550 subtraction is below the subtotal.")
     part_iii_required: bool = Field(description="The face: Part III must be completed (over $1,500 of taxable interest "
                                                 "or ordinary dividends, a foreign account, or a foreign trust).")
     rows_per_part: dict[str, int] = Field(description="Rows on the face, read off the year's sched_b pack: "
@@ -206,10 +254,18 @@ def _refuse(text: str) -> ValueError:
 
 
 def _amount(value: Any, name: str) -> Decimal:
+    """A Decimal amount. A text amount must be well formed (``_AMOUNT_RE``): a comma only between thousands groups and
+    a dot only before the cents, so "1.234,56", "12,34.50" or "1e3" is never read as some other number."""
     if isinstance(value, bool) or value is None:
         raise ValueError(f"{name} must be a number, not {value!r}")
+    if isinstance(value, str):
+        text = value.strip()
+        if not _AMOUNT_RE.match(text):
+            raise ValueError(f"{name} is not a well-formed amount: '{value}' (digits, optional comma thousands groups, "
+                             f"a dot before cents, e.g. 1,234.56)")
+        return Decimal(text.replace(",", "").replace("$", ""))
     try:
-        number = Decimal(str(value).replace(",", "").replace("$", "").strip())
+        number = Decimal(str(value))
     except (InvalidOperation, ValueError):
         raise ValueError(f"{name} must be a number, got {value!r}") from None
     if not number.is_finite():
@@ -280,7 +336,12 @@ class _Row:
         self.qualified_given = False
 
 
-def _rows(items: Any, name: str, keys: set[str]) -> list[_Row]:
+def _who(row: _Row) -> str:
+    """A row's payer for a message (a tax-exempt row may have none)."""
+    return row.payer or "no payer"
+
+
+def _rows(items: Any, name: str, keys: set[str], *, payer_required: bool = True) -> list[_Row]:
     if items is None:
         return []
     if not isinstance(items, (list, tuple)):
@@ -296,13 +357,14 @@ def _rows(items: Any, name: str, keys: set[str]) -> list[_Row]:
         if "amount" not in item:
             raise ValueError(f"{where} needs an 'amount'")
         payer = _text(item.get("payer"), f"{where}.payer")
-        if not payer:
+        if not payer and payer_required:
             raise _refuse(f"{where} has no payer name: the instructions say \"List each payer's name and the amount\" "
                           f"(a brokerage firm's statement is listed under the firm's name).")
         source = _text(item.get("source"), f"{where}.source")
         if not source:
-            raise _refuse(f"{where} ({payer}) has no source: every row carries its provenance (e.g. \"Fictional Bank "
-                          f"1099-INT 2025, box 1\") so a re-imported statement can be told from a second payment.")
+            raise _refuse(f"{where} ({payer or 'no payer'}) has no source: every row carries its provenance (e.g. "
+                          f"\"Fictional Bank 1099-INT 2025, box 1\") so a re-imported statement can be told from a "
+                          f"second payment.")
         row = _Row(i, payer, _positive_in(item["amount"], f"{where}.amount"), source)
         row.allow_identical = _flag(item.get("allow_identical"), f"{where}.allow_identical")
         out.append(row)
@@ -322,10 +384,10 @@ def _refuse_identical(rows: list[_Row], name: str, extra: Any = None) -> list[st
             continue
         if not (first.allow_identical and row.allow_identical):
             raise _refuse(
-                f"{name}[{first.index}] and {name}[{row.index}] are identical ({row.payer}, {_cents(row.exact)}, "
+                f"{name}[{first.index}] and {name}[{row.index}] are identical ({_who(row)}, {_cents(row.exact)}, "
                 f"source {row.source!r}): a statement imported twice would count the income twice. If they are two "
                 f"separate payments, pass allow_identical=true on both rows.")
-        allowed.append(f"{name}[{first.index}] and {name}[{row.index}] ({row.payer}, {_cents(row.exact)})")
+        allowed.append(f"{name}[{first.index}] and {name}[{row.index}] ({_who(row)}, {_cents(row.exact)})")
     return allowed
 
 
@@ -356,13 +418,23 @@ def _capacity(pack, part: str) -> int:
     return n
 
 
-_MEASURED: dict[tuple[str, tuple[tuple[str, str], ...]], dict[str, list]] = {}
+class _Unmeasured:
+    """A cached blank whose widgets could not be measured (the error kept for ``confirm``)."""
+
+    __slots__ = ("error",)
+
+    def __init__(self, error: str) -> None:
+        self.error = error
 
 
-def _boxes(source_url: str, sha256: str, names: tuple[tuple[str, str], ...]) -> dict[str, list] | None:
+_MEASURED: dict[tuple[str, tuple[tuple[str, str], ...]], dict[str, list] | _Unmeasured] = {}
+
+
+def _boxes(source_url: str, sha256: str, names: tuple[tuple[str, str], ...]) -> dict[str, list] | _Unmeasured | None:
     """The widgets of the text lines ``names`` ((line, qualified field name), ...) on the pinned blank, measured as
-    fill_form measures them; None when the blank is not cached (nothing is downloaded here). A measured blank is kept
-    per cached file; an absent one is looked up again on the next call (fetch_blank may have warmed it since)."""
+    fill_form measures them; None when the blank is not cached (nothing is downloaded here), an :class:`_Unmeasured`
+    with the error when it is cached but could not be measured. A cached file's result (measured or not) is kept per
+    file; an absent one is looked up again on the next call (fetch_blank may have warmed it since)."""
     from taxfill_core.fetch import cached_blank_path  # noqa: PLC0415
 
     path = cached_blank_path(source_url, sha256)
@@ -376,9 +448,10 @@ def _boxes(source_url: str, sha256: str, names: tuple[tuple[str, str], ...]) -> 
             from taxfill_core.filler import _mirror_boxes  # noqa: PLC0415
 
             boxes = _mirror_boxes(PdfWriter(clone_from=str(path)), {q for _, q in names})
-        except Exception:  # noqa: BLE001 — an unreadable blank: measure nothing, as when it is not cached
-            return None
-        _MEASURED[key] = {line: boxes.get(q, []) for line, q in names}
+        except Exception as exc:  # noqa: BLE001 — an unreadable blank: measure nothing, and say why
+            _MEASURED[key] = _Unmeasured(f"{type(exc).__name__}: {exc}")
+        else:
+            _MEASURED[key] = {line: boxes.get(q, []) for line, q in names}
     return _MEASURED[key]
 
 
@@ -390,7 +463,9 @@ class _Fit:
 
         names = tuple((f.line, qualified_field_name(pack, f)) for f in pack.fields
                       if f.type == "text" and (f.line.endswith(".payer") or f.line in ("7b", "7b.continued")))
-        self.boxes = _boxes(pack.source_url, pack.pdf_sha256, names)
+        found = _boxes(pack.source_url, pack.pdf_sha256, names)
+        self.error = found.error if isinstance(found, _Unmeasured) else None
+        self.boxes = found if isinstance(found, dict) else None
 
     @property
     def measured(self) -> bool:
@@ -398,7 +473,8 @@ class _Fit:
 
     def __call__(self, line: str, text: str) -> tuple[bool | None, str]:
         if self.boxes is None:
-            return None, "the blank is not cached"
+            return None, (f"the blank is cached but could not be measured ({self.error})" if self.error
+                          else "the blank is not cached")
         from taxfill_core.textfit import fit  # noqa: PLC0415
 
         result = fit(text, self.boxes.get(line, []))
@@ -432,12 +508,14 @@ def schedule_b(
             taxable interest. ``seller_financed``: interest the buyer paid on a seller-financed mortgage of property
             the buyer used as a personal residence (listed first); it needs ``buyer_identified`` true, the caller's
             confirmation that ``payer`` carries the buyer's name, address and SSN as the face asks.
-        interest_adjustments: [{kind: nominee | accrued_interest | oid | abp, amount, payer?, source?}] — positive
-            amounts, subtracted under the Subtotal row. ``payer`` (optional) names the line 1 payer it belongs to.
+        interest_adjustments: [{kind: nominee | accrued_interest | oid | abp | savings_bond_previously_reported |
+            frozen_deposits, amount, payer?, source?}] — positive amounts (0 is REFUSED), subtracted under the
+            Subtotal row. ``payer`` names the line 1 payer it belongs to: optional, but REQUIRED for oid and abp.
         excludable_savings_bond_interest: Form 8815's "Excludable savings bond interest" -> line 3 (a number, or
             {amount, source}).
-        tax_exempt_interest: [{payer, amount, source}] — 1099-INT box 8, 1099-OID box 2 / 11, 1099-DIV box 12.
-        tax_exempt_adjustments: [{kind: bond_premium | acquisition_premium, amount, source?}].
+        tax_exempt_interest: [{payer?, amount, source, allow_identical?}] — 1099-INT box 8, 1099-OID box 2 / 11,
+            1099-DIV box 12.
+        tax_exempt_adjustments: [{kind: bond_premium | acquisition_premium, amount, source?}] (0 is REFUSED).
         dividends: [{payer, amount, qualified?, source, allow_identical?}] — 1099-DIV box 1a and its box 1b.
         dividend_adjustments: [{kind: nominee, amount, qualified, payer?, source?}] — ``qualified`` is the box 1b
             part of the nominee amount (0 when none); Pub 550 keeps it off the qualified dividends line.
@@ -545,6 +623,14 @@ def schedule_b(
     interest_exact = sum((r.exact for r in i_rows), Decimal(0))
 
     i_adjust = _adjustments(interest_adjustments, "interest_adjustments", _INTEREST_KINDS, i_rows, dividends=False)
+    # The subtractions against the interest listed, with cents: an excess here is in the input, not the rounding.
+    i_taken = sum((a["exact"] for a in i_adjust), Decimal(0))
+    if i_taken > interest_exact:
+        raise _refuse(
+            f"the subtractions under line 1 ({_fmt(_rounded_kinds(i_adjust))}) are more than the subtotal of the "
+            f"interest listed ({_fmt(sum(r.amount for r in i_rows))}); with cents, {_cents(i_taken)} against "
+            f"{_cents(interest_exact)}. The instructions subtract them \"from the subtotal\": the amounts they remove "
+            f"must first be reported on line 1 (\"report the total on line 1\").")
     d_rows = _rows(dividends, "dividends", _DIVIDEND_KEYS)
     for row, item in zip(d_rows, dividends or [], strict=True):
         if item.get("qualified") is not None:
@@ -556,27 +642,53 @@ def schedule_b(
                               f"box 1a, never more.")
     identical += _refuse_identical(d_rows, "dividends", lambda r: r.qualified)
     d_adjust = _adjustments(dividend_adjustments, "dividend_adjustments", _DIVIDEND_KINDS, d_rows, dividends=True)
+    d_exact = sum((r.exact for r in d_rows), Decimal(0))
+    d_taken = sum((a["exact"] for a in d_adjust), Decimal(0))
+    if d_taken > d_exact:
+        raise _refuse(
+            f"the nominee subtraction under line 5 ({_fmt(_rounded_kinds(d_adjust))}) is more than the subtotal of the "
+            f"dividends listed ({_fmt(sum(r.amount for r in d_rows))}); with cents, {_cents(d_taken)} against "
+            f"{_cents(d_exact)}. The instructions subtract it \"from the subtotal\": the dividends received as a "
+            f"nominee must first be reported on line 5.")
+    # The nominee rows split into box 1b and the rest, as the dividends listed do (Pub 550: box 1b is part of box 1a;
+    # the nominee's box 1b part leaves the qualified dividends). Per named payer in _adjustments; here on the totals,
+    # which is the test for nominee rows that name no payer.
+    q_listed = sum((r.qualified for r in d_rows), Decimal(0))
+    q_nominee = sum((a["qualified"] for a in d_adjust), Decimal(0))
+    if q_nominee > q_listed:
+        raise _refuse(f"the qualified dividends received as a nominee ({_cents(q_nominee)}) are more than the "
+                      f"qualified dividends listed ({_cents(q_listed)}). Pub 550: {_PUB550_BOX_1B}, and the nominee's "
+                      f"box 1b part ({_PUB550_NOMINEE_Q}) comes out of the box 1b listed.")
+    if d_taken - q_nominee > d_exact - q_listed:
+        raise _refuse(
+            f"the nominee rows' non-qualified part, {_cents(d_taken - q_nominee)} (amount {_cents(d_taken)} less "
+            f"qualified {_cents(q_nominee)}), is more than the non-qualified dividends listed, "
+            f"{_cents(d_exact - q_listed)} (box 1a {_cents(d_exact)} less box 1b {_cents(q_listed)}), so the "
+            f"qualified dividends left would be more than the ordinary dividends left. Pub 550: {_PUB550_BOX_1B}; only "
+            f"the nominee's own box 1b part ({_PUB550_NOMINEE_Q}) leaves the qualified dividends. Pass each nominee "
+            f"row's qualified as its share of box 1b.")
 
     # ── lay out the two parts ─────────────────────────────────────────────────
     lines: dict[str, int | str | bool] = {}
     sources: dict[str, list[str]] = {}
     statements: list[ScheduleBStatement] = []
+    rounding: list[str] = []   # confirm entries for the figures capped because each row is rounded on its own
     i_layout = _lay_out(year, "interest", cap["interest"], i_rows, i_adjust, _INTEREST_KINDS, lines, sources,
                         statements)
     d_layout = _lay_out(year, "dividend", cap["dividends"], d_rows, d_adjust, _DIVIDEND_KINDS, lines, sources,
                         statements)
+    rounding += [x for x in (i_layout["capped"], d_layout["capped"]) if x]
 
-    # Line 2 = the rows as entered: the subtotal less each subtraction row.
+    # Line 2 = the rows as entered: the subtotal less each subtraction row (never below 0: an excess with cents is
+    # refused above, and one from rounding alone is capped in _lay_out).
     line2 = i_layout["total"]
-    if i_layout["subtracted"] > i_layout["subtotal"] or sum(a["exact"] for a in i_adjust) > interest_exact:
-        raise _refuse(
-            f"the subtractions under line 1 ({_fmt(i_layout['subtracted'])}) are more than the subtotal of the interest "
-            f"listed ({_fmt(i_layout['subtotal'])}). The instructions subtract them \"from the subtotal\": the amounts "
-            f"they remove must first be reported on line 1 (\"report the total on line 1\").")
+    line2_exact = interest_exact - i_taken
 
     # Line 3 (Form 8815).
     line3 = 0
+    line3_exact = Decimal(0)
     line3_source: str | None = None
+    line3_echo: dict[str, Any] | None = None
     if excludable_savings_bond_interest is not None:
         raw3 = excludable_savings_bond_interest
         if isinstance(raw3, dict):
@@ -586,7 +698,10 @@ def schedule_b(
                                  f"{raw3!r}")
             line3_source = _text(raw3.get("source"), "excludable_savings_bond_interest.source") or None
             raw3 = raw3["amount"]
-        line3 = _dollars(_positive_in(raw3, "excludable_savings_bond_interest"))
+        line3_exact = _positive_in(raw3, "excludable_savings_bond_interest")
+        line3 = _dollars(line3_exact)
+        line3_echo = {"amount": str(line3_exact), "source": line3_source}
+    line3_claimed = line3
     if line3:
         if filing_status is None:
             raise _refuse("line 3 (Form 8815's excludable savings bond interest) needs filing_status: Form 8815's Who "
@@ -596,41 +711,50 @@ def schedule_b(
             raise _refuse("line 3 on a separate return: Form 8815's Who Can Take the Exclusion, \"3. Your filing status "
                           "is any status except married filing separately\". The series EE / I bond interest stays "
                           "taxable on line 1; leave line 3 blank.")
+        if line3 > line2 and line3_exact > line2_exact:
+            raise _refuse(f"line 3 ({_fmt(line3)}) is more than line 2 ({_fmt(line2)}); with cents, "
+                          f"{_cents(line3_exact)} against {_cents(line2_exact)}. Form 8815 excludes part or all of the "
+                          f"series EE / I bond interest, which must first be reported on line 1 (\"Include interest "
+                          f"from series EE, H, HH, and I U.S. savings bonds\").")
         if line3 > line2:
-            raise _refuse(f"line 3 ({_fmt(line3)}) is more than line 2 ({_fmt(line2)}). Form 8815 excludes part or all "
-                          f"of the series EE / I bond interest, which must first be reported on line 1 (\"Include "
-                          f"interest from series EE, H, HH, and I U.S. savings bonds\").")
+            # Within line 2 with cents: above it only because each line 1 row is rounded on its own.
+            rounding.append(
+                f"Line 3 is entered as {_fmt(line2)}, line 2, not {_fmt(line3)} (Form 8815's {_cents(line3_exact)} "
+                f"rounded): the {_fmt(line3 - line2)} difference comes only from rounding each line 1 row on its own "
+                f"(with cents, line 3's {_cents(line3_exact)} is within line 2's {_cents(line2_exact)}). Line 4 is "
+                f"$0. Form 8815 cannot exclude more than the interest on line 2.")
+            line3 = line2
     line4 = line2 - line3
     if i_layout["rows"]:
         lines["2"] = line2
         sources["2"] = [r.source for r in i_rows] + [a["source"] for a in i_adjust]
-        if line3:
+        if line3_claimed:
             lines["3"] = line3
             sources["3"] = [line3_source or "Form 8815"]
         lines["4"] = line4
         sources["4"] = sources["2"] + sources.get("3", [])
-    elif line3:  # unreachable: line 3 above line 2 (0) is refused
+    elif line3_claimed:  # unreachable: line 3 above line 2 (0) is refused
         raise _refuse("line 3 without any interest on line 1.")
     line6 = d_layout["total"]
-    if d_layout["subtracted"] > d_layout["subtotal"] or sum(a["exact"] for a in d_adjust) > sum(
-            (r.exact for r in d_rows), Decimal(0)):
-        raise _refuse(
-            f"the nominee subtraction under line 5 ({_fmt(d_layout['subtracted'])}) is more than the subtotal of the "
-            f"dividends listed ({_fmt(d_layout['subtotal'])}). The instructions subtract it \"from the subtotal\": the "
-            f"dividends received as a nominee must first be reported on line 5.")
     if d_layout["rows"]:
         lines["6"] = line6
         sources["6"] = [r.source for r in d_rows] + [a["source"] for a in d_adjust]
 
     # ── qualified dividends and tax-exempt interest (Form 1040 only) ─────────
-    q_listed = sum((r.qualified for r in d_rows), Decimal(0))
-    q_nominee = sum((a["qualified"] for a in d_adjust), Decimal(0))
-    if q_nominee > q_listed:
-        raise _refuse(f"the qualified dividends received as a nominee ({_cents(q_nominee)}) are more than the "
-                      f"qualified dividends listed ({_cents(q_listed)}).")
     q_exact = q_listed - q_nominee
-    qualified = _dollars(q_exact)
-    te_rows = _rows(tax_exempt_interest, "tax_exempt_interest", _TAX_EXEMPT_KEYS)
+    q_rounded = _dollars(q_exact)
+    qualified = q_rounded
+    if q_rounded > line6:
+        # With cents the qualified dividends are within line 6's (the checks above), so only the rounding differs:
+        # line 6 adds rows rounded each, the qualified dividends are added with cents and rounded once.
+        qualified = line6
+        rounding.append(
+            f"Qualified dividends {_cents(q_exact)}, added with cents and rounded once, are {_fmt(q_rounded)}, above "
+            f"line 6 ({_fmt(line6)}) only because each line 5 row is rounded on its own: Form 1040 line "
+            f"{form_line(kpack, 'f1040.qualified_dividends')} is entered as {_fmt(line6)}, line 6. Box 1b is part of "
+            f"box 1a (Pub 550: {_PUB550_BOX_1B}), and e-file treats qualified dividends above ordinary dividends as "
+            f"an error.")
+    te_rows = _rows(tax_exempt_interest, "tax_exempt_interest", _TAX_EXEMPT_KEYS, payer_required=False)
     identical += _refuse_identical(te_rows, "tax_exempt_interest")
     te_adjust = _tax_exempt_adjustments(tax_exempt_adjustments)
     te_gross = sum((r.exact for r in te_rows), Decimal(0))
@@ -661,17 +785,26 @@ def schedule_b(
     for kind in ("accrued_interest", "oid", "abp"):
         if kind in kinds:
             reasons.append(_WHO_MUST_FILE[kind])
-    if line3:
+    if line3_claimed:
         reasons.append(f"{_WHO_MUST_FILE['savings_bonds']} Line 3 is {_fmt(line3)}.")
     if "nominee" in kinds or d_adjust:
         reasons.append(_WHO_MUST_FILE["nominee"])
     if has_foreign or foreign_trust:
         reasons.append(_WHO_MUST_FILE["foreign"])
+    pub550_labels = " and ".join(f"\"{_INTEREST_KINDS[k]}\"" for k in _PUB550_KINDS if k in kinds)
+    if pub550_labels:
+        # Not a bullet of the instructions' list, but Pub 550 lays the subtraction out on Schedule B (the full Form
+        # 1099-INT amount on line 1, the subtraction below the subtotal): only Schedule B shows why Form 1040's
+        # taxable interest is below the Form 1099-INT amount, so it is attached (lead review 2026-12-17).
+        reasons.append(f"Pub 550 (not a bullet of the instructions' list) lays out {pub550_labels} on Schedule B: the "
+                       f"full Form 1099-INT amount on line 1 and the subtraction below the subtotal, so Schedule B "
+                       f"shows why line 4 ({_fmt(line4)}) is below the Form 1099-INT amount.")
     part_iii = line4 > _OVER or line6 > _OVER or has_foreign or foreign_trust
 
     # ── confirm ──────────────────────────────────────────────────────────────
-    confirm += _confirm_entries(year, kpack, i_rows, i_adjust, d_rows, d_adjust, te_rows, te_adjust, line3,
+    confirm += _confirm_entries(year, kpack, i_rows, i_adjust, d_rows, d_adjust, te_rows, te_adjust, line3_claimed,
                                 has_foreign, bool(fincen), countries, foreign_trust, statements, identical, qualified)
+    confirm += rounding
     if not reasons:
         confirm.append(
             f"Schedule B is not required (no bullet of the instructions' \"Use Schedule B (Form 1040) if any of the "
@@ -686,10 +819,16 @@ def schedule_b(
                                f"fail it. Shorten the payer name (an abbreviation the payer's statement allows) and "
                                f"call again.")
     if not measure.measured and (lines.get("7b") or i_layout["rows"] or d_layout["rows"]):
-        confirm.append(f"The {year} Schedule B blank is not cached, so whether the payer names and the line 7b "
-                       f"countries fit their boxes was not measured (all 7b countries are on its first line): "
-                       f"verify_form's clipping check measures them after fill_form. Warm the blank with fetch_blank and "
-                       f"call again to lay 7b out over both lines.")
+        if measure.error:
+            confirm.append(f"The {year} Schedule B blank is cached but could not be measured ({measure.error}), so "
+                           f"whether the payer names and the line 7b countries fit their boxes was not measured (all 7b "
+                           f"countries are on its first line): verify_form's clipping check measures them after "
+                           f"fill_form.")
+        else:
+            confirm.append(f"The {year} Schedule B blank is not cached, so whether the payer names and the line 7b "
+                           f"countries fit their boxes was not measured (all 7b countries are on its first line): "
+                           f"verify_form's clipping check measures them after fill_form. Warm the blank with fetch_blank "
+                           f"and call again to lay 7b out over both lines.")
     if year == 2026:
         confirm.append("TY2026: the Schedule B face (Created 6/9/26) and its instructions (Nov 6, 2026) are final, but "
                        "the 2026 federal knowledge pack is planning-only: fill_form and verify_form refuse the year "
@@ -699,7 +838,7 @@ def schedule_b(
     parts = [f"Schedule B ({year}){', ' + filing_status if filing_status else ''}."]
     if i_layout["rows"]:
         parts.append(f"Part I: {i_layout['text']}; line 2 = {_fmt(line2)}"
-                     + (f"; line 3 {_fmt(line3)} (Form 8815)" if line3 else "")
+                     + (f"; line 3 {_fmt(line3)} (Form 8815)" if line3_claimed else "")
                      + f"; line 4 = {_fmt(line4)}, to Form 1040 or 1040-SR, line "
                      f"{form_line(kpack, 'f1040.taxable_interest')}.")
     if d_layout["rows"]:
@@ -707,8 +846,10 @@ def schedule_b(
                      f"{form_line(kpack, 'f1040.ordinary_dividends')}.")
     if d_rows:
         parts.append(f"Qualified dividends (box 1b{' less those received as a nominee' if d_adjust else ''}) "
-                     f"{_cents(q_exact)}, added with cents and rounded once: {_fmt(qualified)} on Form 1040 line "
-                     f"{form_line(kpack, 'f1040.qualified_dividends')}.")
+                     f"{_cents(q_exact)}, added with cents and rounded once: "
+                     + (f"{_fmt(q_rounded)}, capped at line 6, {_fmt(qualified)}," if qualified != q_rounded
+                        else _fmt(qualified))
+                     + f" on Form 1040 line {form_line(kpack, 'f1040.qualified_dividends')}.")
     if te_rows:
         parts.append(f"Tax-exempt interest {_cents(te_gross)}"
                      + (f" less amortized premium {_cents(te_premium)}" if te_adjust else "")
@@ -735,21 +876,24 @@ def schedule_b(
     sources["f1040.qualified_dividends"] = ([r.source for r in d_rows if r.qualified] +
                                             [a["source"] for a in d_adjust if a["qualified"]])
 
+    # What was given, in the shape it is given in (a replay of `inputs` is the same call).
     inputs = {
         "year": year, "filing_status": filing_status,
         "interest": [{"payer": r.payer, "amount": str(r.exact), "source": r.source,
-                      "seller_financed": r.seller_financed, "allow_identical": r.allow_identical}
+                      "seller_financed": r.seller_financed, "buyer_identified": r.buyer_identified,
+                      "allow_identical": r.allow_identical}
                      for r in sorted(i_rows, key=lambda r: r.index)],
-        "interest_adjustments": [{k: (str(v) if isinstance(v, Decimal) else v) for k, v in a.items() if k != "qualified"}
-                                 for a in i_adjust],
-        "excludable_savings_bond_interest": line3,
-        "tax_exempt_interest": [{"payer": r.payer, "amount": str(r.exact), "source": r.source} for r in te_rows],
-        "tax_exempt_adjustments": [{k: (str(v) if isinstance(v, Decimal) else v) for k, v in a.items()}
+        "interest_adjustments": [{"kind": a["kind"], "amount": str(a["exact"]), "payer": a["payer"],
+                                  "source": a["given_source"]} for a in i_adjust],
+        "excludable_savings_bond_interest": line3_echo,
+        "tax_exempt_interest": [{"payer": r.payer or None, "amount": str(r.exact), "source": r.source,
+                                 "allow_identical": r.allow_identical} for r in te_rows],
+        "tax_exempt_adjustments": [{"kind": a["kind"], "amount": str(a["exact"]), "source": a["given_source"]}
                                    for a in te_adjust],
         "dividends": [{"payer": r.payer, "amount": str(r.exact), "qualified": str(r.qualified) if r.qualified_given
                        else None, "source": r.source, "allow_identical": r.allow_identical} for r in d_rows],
-        "dividend_adjustments": [{k: (str(v) if isinstance(v, Decimal) else v) for k, v in a.items()}
-                                 for a in d_adjust],
+        "dividend_adjustments": [{"kind": a["kind"], "amount": str(a["exact"]), "qualified": str(a["qualified"]),
+                                  "payer": a["payer"], "source": a["given_source"]} for a in d_adjust],
         "foreign_accounts": {"has_interest_or_signature_authority": has_foreign, "fincen_114_required": fincen,
                              "countries": countries},
         "foreign_trust": foreign_trust,
@@ -762,17 +906,27 @@ def schedule_b(
                f"interest); Line 3; Line 5; Part III (lines 7a, 7b and 8)",
         url=f"https://www.irs.gov/pub/irs-prior/i1040sb--{year}.pdf")
     citations = [face, instructions]
-    if line3 or filing_status == _MFS:
+    if line3_claimed or filing_status == _MFS:
         citations.append(Citation(
             source=f"Form 8815 ({year}), Who Can Take the Exclusion, item 3 (married filing separately)",
             url=(f"https://www.irs.gov/pub/irs-prior/i8815--{year}.pdf" if year >= 2026
                  else f"https://www.irs.gov/pub/irs-prior/f8815--{year}.pdf")))
+    pub_year = min(year, 2025)  # the 2026 edition of Pub 550 is not posted; 2025 is the latest read
     if d_rows:
-        pub_year = min(year, 2025)  # the 2026 edition of Pub 550 is not posted; 2025 is the latest read
         citations.append(Citation(
             source=f"Pub. 550 ({pub_year}), How To Report Dividend Income, Qualified dividends (\"Do not include any "
-                   f"of the following ... Qualified dividends you received as a nominee\")",
+                   f"of the following ... Qualified dividends you received as a nominee\"; \"The amount in Form "
+                   f"1099-DIV, box 1b is already included in box 1a\")",
             url=f"https://www.irs.gov/pub/irs-prior/p550--{pub_year}.pdf"))
+    p550_interest = [section for kind, section in (
+        ("savings_bond_previously_reported", "How To Report Interest Income, U.S. savings bond interest previously "
+                                             "reported (\"U.S. Savings Bond Interest Previously Reported\")"),
+        ("frozen_deposits", "How To Report Interest Income, Frozen deposits (\"Frozen Deposits\")"),
+        ("abp", "How To Report Amortization (Taxable Bonds), Bond premium amortization more than interest"),
+    ) if kind in kinds]
+    if p550_interest:
+        citations.append(Citation(source=f"Pub. 550 ({pub_year}), " + "; ".join(p550_interest),
+                                  url=f"https://www.irs.gov/pub/irs-prior/p550--{pub_year}.pdf"))
     return ScheduleBResult(
         taxable_interest=line4,
         ordinary_dividends=line6,
@@ -798,6 +952,12 @@ def schedule_b(
 # ── the pieces ─────────────────────────────────────────────────────────────────────────────────────────────────────
 
 
+def _rounded_kinds(adjust: list[dict]) -> int:
+    """The subtraction rows' total as entered: each kind added with cents and rounded once."""
+    return sum(_dollars(sum((a["exact"] for a in adjust if a["kind"] == kind), Decimal(0)))
+               for kind in dict.fromkeys(a["kind"] for a in adjust))
+
+
 def _adjustments(items: Any, name: str, kinds: dict[str, str], rows: list[_Row], *, dividends: bool) -> list[dict]:
     """The subtraction rows, one per kind in the instructions' order: each kind's amounts added with cents and rounded
     once ("show the total interest you received as a nominee")."""
@@ -806,9 +966,10 @@ def _adjustments(items: Any, name: str, kinds: dict[str, str], rows: list[_Row],
     if not isinstance(items, (list, tuple)):
         raise ValueError(f"{name} must be a list of mappings, got {items!r}")
     keys = {"kind", "amount", "payer", "source"} | ({"qualified"} if dividends else set())
-    by_payer = {}
+    by_payer: dict[str, list[_Row]] = {}
     for r in rows:
         by_payer.setdefault(_norm(r.payer), []).append(r)
+    listed = "line 5" if dividends else "line 1"
     out: list[dict] = []
     for i, item in enumerate(items):
         where = f"{name}[{i}]"
@@ -818,10 +979,22 @@ def _adjustments(items: Any, name: str, kinds: dict[str, str], rows: list[_Row],
         kind = item["kind"]
         if kind not in kinds:
             raise ValueError(f"{where}.kind must be one of {', '.join(kinds)}, got {kind!r}")
+        label = kinds[kind]
         exact = _positive_in(item["amount"], f"{where}.amount")
+        if exact == 0:
+            bullet = (f", and it would add the who-must-file reason \"{_WHO_MUST_FILE[kind].rstrip('.')}\" that "
+                      f"does not apply" if kind in _WHO_MUST_FILE_KINDS else "")
+            raise _refuse(f"{where} (\"{label}\") has an amount of 0: a $0 row under the subtotal subtracts nothing and "
+                          f"prints nothing true{bullet}. Leave the entry out.")
         payer = _text(item.get("payer"), f"{where}.payer")
-        source = _text(item.get("source"), f"{where}.source") or f"{where} ({kinds[kind]})"
-        entry: dict[str, Any] = {"kind": kind, "exact": exact, "payer": payer or None, "source": source,
+        if kind in _PER_BOND_KINDS and not payer:
+            raise _refuse(f"{where} (\"{label}\") names no payer. The instructions tie it to one bond (\"no reduction "
+                          f"... is permitted on Schedule B for the bond\" when its payer already netted it), so it must "
+                          f"name the {listed} payer whose Form 1099 reports that bond: it is then capped at that payer's "
+                          f"interest and never taken from another payer's.")
+        source = _text(item.get("source"), f"{where}.source")
+        entry: dict[str, Any] = {"kind": kind, "exact": exact, "payer": payer or None,
+                                 "source": source or f"{where} ({label})", "given_source": source or None,
                                  "qualified": Decimal(0)}
         if dividends:
             if item.get("qualified") is None:
@@ -833,30 +1006,44 @@ def _adjustments(items: Any, name: str, kinds: dict[str, str], rows: list[_Row],
             if entry["qualified"] > exact:
                 raise _refuse(f"{where}: its qualified part {_cents(entry['qualified'])} is more than the nominee "
                               f"amount {_cents(exact)}.")
-        if payer:
-            mine = by_payer.get(_norm(payer))
-            if not mine:
-                listed = "line 5" if dividends else "line 1"
-                raise _refuse(f"{where} names payer {payer!r}, which is not on {listed}: the instructions report the "
-                              f"payer's total on {listed} first (\"report the total on {listed}\") and subtract below "
-                              f"the subtotal.")
-            entry["payer_rows"] = mine
+        if payer and not by_payer.get(_norm(payer)):
+            raise _refuse(f"{where} names payer {payer!r}, which is not on {listed}: the instructions report the "
+                          f"payer's total on {listed} first (\"report the total on {listed}\") and subtract below "
+                          f"the subtotal.")
         out.append(entry)
-    for payer_key in {_norm(a["payer"]) for a in out if a["payer"]}:
+    for payer_key in dict.fromkeys(_norm(a["payer"]) for a in out if a["payer"]):
         mine = by_payer[payer_key]
-        taken = sum((a["exact"] for a in out if a["payer"] and _norm(a["payer"]) == payer_key), Decimal(0))
+        named = [a for a in out if a["payer"] and _norm(a["payer"]) == payer_key]
         has = sum((r.exact for r in mine), Decimal(0))
+        abp = sum((a["exact"] for a in named if a["kind"] == "abp"), Decimal(0))
+        if abp > has:
+            raise _refuse(
+                f"the ABP Adjustment naming {mine[0].payer} ({_cents(abp)}) is more than that payer's interest listed "
+                f"({_cents(has)}). It subtracts premium only up to the bond's interest; Pub 550, Bond premium "
+                f"amortization more than interest: {_PUB550_ABP_EXCESS}. \"But your deduction is limited to the amount "
+                f"by which your total interest inclusions on the bond in prior accrual periods is more than your total "
+                f"bond premium deductions on the bond in prior periods.\" Enter as abp at most the bond's interest; "
+                f"the difference is not a Schedule B entry.")
+        taken = sum((a["exact"] for a in named), Decimal(0))
         if taken > has:
             raise _refuse(f"the subtractions naming {mine[0].payer} ({_cents(taken)}) are more than that payer's "
                           f"amount listed ({_cents(has)}).")
         if dividends:
-            q_taken = sum((a["qualified"] for a in out if a["payer"] and _norm(a["payer"]) == payer_key), Decimal(0))
+            q_taken = sum((a["qualified"] for a in named), Decimal(0))
             q_has = sum((r.qualified for r in mine), Decimal(0))
             if q_taken > q_has:
                 raise _refuse(f"the qualified dividends received as a nominee from {mine[0].payer} "
-                              f"({_cents(q_taken)}) are more than that payer's qualified dividends ({_cents(q_has)}).")
-    for a in out:
-        a.pop("payer_rows", None)
+                              f"({_cents(q_taken)}) are more than that payer's qualified dividends ({_cents(q_has)}). "
+                              f"Pub 550: {_PUB550_BOX_1B}, and the nominee's box 1b part ({_PUB550_NOMINEE_Q}) comes "
+                              f"out of that payer's box 1b.")
+            if taken - q_taken > has - q_has:
+                raise _refuse(
+                    f"the nominee's non-qualified part from {mine[0].payer}, {_cents(taken - q_taken)} (amount "
+                    f"{_cents(taken)} less qualified {_cents(q_taken)}), is more than that payer's non-qualified "
+                    f"dividends, {_cents(has - q_has)} (box 1a {_cents(has)} less box 1b {_cents(q_has)}), so the "
+                    f"qualified dividends left would be more than the ordinary dividends left. Pub 550: "
+                    f"{_PUB550_BOX_1B}; only the nominee's own box 1b part ({_PUB550_NOMINEE_Q}) leaves the qualified "
+                    f"dividends. Pass the nominee's qualified as its share of that payer's box 1b.")
     return out
 
 
@@ -873,8 +1060,13 @@ def _tax_exempt_adjustments(items: Any) -> list[dict]:
             raise ValueError(f"{where} must be a mapping {{kind, amount, source?}}, got {item!r}")
         if item["kind"] not in _TAX_EXEMPT_KINDS:
             raise ValueError(f"{where}.kind must be one of {', '.join(_TAX_EXEMPT_KINDS)}, got {item['kind']!r}")
-        out.append({"kind": item["kind"], "exact": _positive_in(item["amount"], f"{where}.amount"),
-                    "source": _text(item.get("source"), f"{where}.source") or f"{where} ({item['kind']})"})
+        exact = _positive_in(item["amount"], f"{where}.amount")
+        if exact == 0:
+            raise _refuse(f"{where} ({item['kind']}) has an amount of 0: a premium of $0 subtracts nothing from the "
+                          f"tax-exempt interest. Leave the entry out.")
+        source = _text(item.get("source"), f"{where}.source")
+        out.append({"kind": item["kind"], "exact": exact, "source": source or f"{where} ({item['kind']})",
+                    "given_source": source or None})
     return out
 
 
@@ -882,8 +1074,13 @@ def _lay_out(year: int, part: str, capacity: int, rows: list[_Row], adjust: list
              lines: dict[str, int | str | bool], sources: dict[str, list[str]],
              statements: list[ScheduleBStatement]) -> dict[str, Any]:
     """Fill line 1 (``interest``) or line 5 (``dividend``): the payer rows, a statement row when they do not fit, the
-    Subtotal row and one subtraction row per kind (negative). Returns the totals and a sentence for ``work``."""
-    out: dict[str, Any] = {"rows": bool(rows), "total": 0, "subtotal": 0, "subtracted": 0, "text": ""}
+    Subtotal row and one subtraction row per kind (negative). Returns the totals, a sentence for ``work`` and, when
+    the rows had to be capped at the Subtotal, a ``confirm`` entry (``capped``).
+
+    The caller has refused subtractions above the payer rows with cents, so subtraction rows (each kind rounded once)
+    above the Subtotal (payer rows rounded each) come from rounding alone: the largest row is reduced by the excess
+    (the next largest after it if one row is not enough), and line 2 / 6 is $0."""
+    out: dict[str, Any] = {"rows": bool(rows), "total": 0, "subtotal": 0, "subtracted": 0, "text": "", "capped": None}
     if not rows and not adjust:
         return out
     trailer = [(kind, label) for kind, label in kinds.items() if any(a["kind"] == kind for a in adjust)]
@@ -929,9 +1126,31 @@ def _lay_out(year: int, part: str, capacity: int, rows: list[_Row], adjust: list
         lines[f"{part}_{n}.payer"] = _SUBTOTAL
         lines[f"{part}_{n}.amount"] = payer_total
         sources[f"{part}_{n}.amount"] = [r.source for r in rows]
+        kind_rows = []
         for kind, label in trailer:
             mine = [a for a in adjust if a["kind"] == kind]
-            amount = _dollars(sum((a["exact"] for a in mine), Decimal(0)))
+            kind_rows.append([label, mine, _dollars(sum((a["exact"] for a in mine), Decimal(0)))])
+        rounded = sum(k[2] for k in kind_rows)
+        if rounded > payer_total:
+            excess = rounded - payer_total
+            before = [k[2] for k in kind_rows]
+            left = excess
+            while left:
+                biggest = max(kind_rows, key=lambda k: k[2])   # the first of the largest, in the kinds' order
+                take = min(left, biggest[2])
+                biggest[2] -= take
+                left -= take
+            what = "interest" if part == "interest" else "ordinary dividends"
+            changed = "; ".join(f"\"{k[0]}\" is entered as {_fmt(-k[2])}, not {_fmt(-was)}"
+                                for k, was in zip(kind_rows, before, strict=True) if k[2] != was)
+            out["capped"] = (
+                f"Line {which}'s subtraction rows, each kind added with cents and rounded once, came to "
+                f"{_fmt(rounded)}, {_fmt(excess)} more than the \"{_SUBTOTAL}\" {_fmt(payer_total)}, only because each "
+                f"payer row is rounded on its own: with cents the subtractions "
+                f"({_cents(sum((a['exact'] for a in adjust), Decimal(0)))}) are within the {what} listed "
+                f"({_cents(sum((r.exact for r in rows), Decimal(0)))}). The largest row is reduced by the "
+                f"{_fmt(excess)}: {changed}; line {'2' if part == 'interest' else '6'} is $0.")
+        for label, mine, amount in kind_rows:
             n += 1
             lines[f"{part}_{n}.payer"] = label
             lines[f"{part}_{n}.amount"] = -amount
@@ -946,6 +1165,8 @@ def _lay_out(year: int, part: str, capacity: int, rows: list[_Row], adjust: list
                f"\"{_STATEMENT}\")" if statement_rows else ""))
     if trailer:
         text += f"; \"{_SUBTOTAL}\" {_fmt(payer_total)}, then " + ", ".join(detail)
+        if out["capped"]:
+            text += " (capped at the Subtotal: the excess came from rounding each payer row)"
     out["text"] = text
     return out
 
@@ -1019,7 +1240,24 @@ def _confirm_entries(year: int, kpack, i_rows: list[_Row], i_adjust: list[dict],
         out.append(f"\"ABP Adjustment\": only if you elect to reduce the interest on a taxable bond by its amortizable "
                    f"bond premium. \"If the payer reported to you a net amount of interest income on the bond "
                    f"reflecting the offset ... by the amortizable bond premium, no reduction of the amount of interest "
-                   f"income reported to you by the payer {permitted[1]}\" on Schedule B for the bond.")
+                   f"income reported to you by the payer {permitted[1]}\" on Schedule B for the bond. Premium above the "
+                   f"bond's interest is not subtracted here (Pub 550: {_PUB550_ABP_EXCESS}, within its limit).")
+    pub_year = min(year, 2025)
+    if "savings_bond_previously_reported" in kinds:
+        out.append(f"\"U.S. Savings Bond Interest Previously Reported\" (Pub 550 ({pub_year}), U.S. savings bond "
+                   f"interest previously reported; the Schedule B instructions do not print this label): line 1 "
+                   f"carries \"all the interest shown on your Form 1099-INT\", and the row subtracts \"amounts "
+                   f"previously reported or interest accrued before you received the bond\" (interest reported each "
+                   f"year as it accrued, interest a decedent's final return included, a plan distribution's value "
+                   f"already taxed).")
+    if "frozen_deposits" in kinds:
+        out.append(f"\"Frozen Deposits\" (Pub 550 ({pub_year}), Frozen deposits; the Schedule B instructions do not "
+                   f"print this label): line 1 carries \"the full amount of interest shown on your Form 1099-INT\", "
+                   f"and the row is the interest on deposits you could not withdraw at the end of {year}: \"the "
+                   f"interest that was credited on the frozen deposits minus the sum of\" the net amount you withdrew "
+                   f"during the year and the amount you could have withdrawn at its end. \"The interest you exclude "
+                   f"is treated as credited to your account in the following year. You must include it in income in "
+                   f"the year you can withdraw it.\"")
     if line3:
         out.append("Line 3 is Form 8815's \"Excludable savings bond interest\" (attach Form 8815; calc does not work "
                    "it): series EE or I bonds issued after 1989, cashed this year, qualified higher education "

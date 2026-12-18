@@ -197,9 +197,11 @@ def _reasons(**kw):
     ({"interest": [{"payer": "Fictional Bank", "amount": 50, "source": "s"}],
       "interest_adjustments": [{"kind": "accrued_interest", "amount": 5}]}, "You have accrued interest from a bond"),
     ({"interest": [{"payer": "Fictional Bank", "amount": 50, "source": "s"}],
-      "interest_adjustments": [{"kind": "oid", "amount": 5}]}, "You are reporting original issue discount"),
+      "interest_adjustments": [{"kind": "oid", "amount": 5, "payer": "Fictional Bank"}]},
+     "You are reporting original issue discount"),
     ({"interest": [{"payer": "Fictional Bank", "amount": 50, "source": "s"}],
-      "interest_adjustments": [{"kind": "abp", "amount": 5}]}, "You are reporting interest income of less"),
+      "interest_adjustments": [{"kind": "abp", "amount": 5, "payer": "Fictional Bank"}]},
+     "You are reporting interest income of less"),
     ({"interest": [{"payer": "Fictional Bank", "amount": 50, "source": "s"}],
       "excludable_savings_bond_interest": 20}, "You are claiming the exclusion of interest from series EE"),
     ({"dividends": [{"payer": "Fictional Fund", "amount": 50, "qualified": 0, "source": "s"}],
@@ -391,7 +393,8 @@ def test_every_interest_kind_in_the_instructions_order():
         year=2023,
         interest=[{"payer": "Fictional Brokerage", "amount": "5000.00", "source": "1099-INT"},
                   {"payer": "Fictional OID Bank", "amount": "800.00", "source": "1099-OID"}],
-        interest_adjustments=[{"kind": "abp", "amount": "40.40"}, {"kind": "oid", "amount": "100.10"},
+        interest_adjustments=[{"kind": "abp", "amount": "40.40", "payer": "Fictional Brokerage"},
+                              {"kind": "oid", "amount": "100.10", "payer": "Fictional OID Bank"},
                               {"kind": "nominee", "amount": "300.00"}, {"kind": "accrued_interest", "amount": "25.25"},
                               {"kind": "nominee", "amount": "200.50"}],
         foreign_accounts=NO_FOREIGN, foreign_trust=False)
@@ -406,7 +409,8 @@ def test_every_interest_kind_in_the_instructions_order():
                for c in r.confirm)
     assert any("payer is needed\" on Schedule B" in c for c in r.confirm)
     r25 = schedule_b(year=2025, interest=[{"payer": "Fictional OID Bank", "amount": 800, "source": "s"}],
-                     interest_adjustments=[{"kind": "oid", "amount": 100}], foreign_accounts=NO_FOREIGN,
+                     interest_adjustments=[{"kind": "oid", "amount": 100, "payer": "Fictional OID Bank"}],
+                     foreign_accounts=NO_FOREIGN,
                      foreign_trust=False)
     assert any("by the payer is permitted\" on Schedule B" in c for c in r25.confirm)
 
@@ -538,7 +542,9 @@ def test_identical_rows_are_refused_unless_both_are_marked_separate():
     ([{"payer": "Fictional Bank", "amount": "-5.00", "source": "s"}], r"REFUSED: interest\[0\].amount is '-5.00', a "
                                                                       r"negative amount"),
     ([{"payer": "Fictional Bank", "amount": True, "source": "s"}], r"must be a number"),
-    ([{"payer": "Fictional Bank", "amount": "NaN", "source": "s"}], r"must be a finite number"),
+    ([{"payer": "Fictional Bank", "amount": "NaN", "source": "s"}], r"is not a well-formed amount: 'NaN'"),
+    ([{"payer": "Fictional Bank", "amount": float("nan"), "source": "s"}], r"must be a finite number"),
+    ([{"payer": "Fictional Bank", "amount": float("inf"), "source": "s"}], r"must be a finite number"),
     ([{"payer": "Fictional Bank", "source": "s"}], r"needs an 'amount'"),
     ([{"payer": "Fictional Bank", "amount": 5, "source": "s", "box": 1}], r"unknown keys"),
 ])
@@ -553,8 +559,9 @@ def test_negative_subtractions_and_dividends_are_refused():
     with pytest.raises(ValueError, match=r"REFUSED: dividends\[0\].qualified is -1"):
         schedule_b(year=2025, dividends=[{"payer": "F", "amount": 5, "qualified": -1, "source": "s"}],
                    foreign_accounts=NO_FOREIGN, foreign_trust=False)
-    with pytest.raises(ValueError, match="kind must be one of nominee, accrued_interest, oid, abp"):
-        _call(interest_adjustments=[{"kind": "frozen_deposits", "amount": 5}])
+    with pytest.raises(ValueError, match="kind must be one of nominee, accrued_interest, oid, abp, "
+                                         "savings_bond_previously_reported, frozen_deposits, got 'early_withdrawal'"):
+        _call(interest_adjustments=[{"kind": "early_withdrawal", "amount": 5}])
 
 
 def test_years_and_statuses_outside_the_op():
@@ -670,3 +677,271 @@ def test_decimal_throughout_no_float():
                    foreign_accounts=NO_FOREIGN, foreign_trust=False)
     assert r.inputs["interest"][0]["amount"] == str(Decimal(str(0.1 + 0.2)))
     assert (r.lines["2"], r.lines["6"], r.qualified_dividends) == (0, 1, 1)
+
+
+# ── review fixes (P1-09b adversarial review SB-1 .. SB-8, strict amounts, tax-exempt payer) ──────────────────────
+
+
+def _divs(**kw):
+    return schedule_b(year=2025, foreign_accounts=NO_FOREIGN, foreign_trust=False, **kw)
+
+
+def test_sb1_a_nominee_split_that_leaves_qualified_above_ordinary_is_refused_per_payer_and_on_the_totals():
+    fully = [{"payer": "Sample Index Fund", "amount": "2000.00", "qualified": "2000.00", "source": "1099-DIV"}]
+    nominee = {"kind": "nominee", "amount": "1000.00", "qualified": 0, "source": "held for [NAME]"}
+    # Named payer: the nominee's non-qualified 1,000.00 against the payer's non-qualified 0.00 (box 1a = box 1b).
+    with pytest.raises(ValueError, match=r"^schedule_b REFUSED: the nominee's non-qualified part from Sample Index Fund, "
+                                         r"\$1,000\.00 \(amount \$1,000\.00 less qualified \$0\.00\), is more than that "
+                                         r"payer's non-qualified dividends, \$0\.00 .*\"The amount in Form 1099-DIV, box "
+                                         r"1b is already included in box 1a\".*\"Qualified dividends you received as a "
+                                         r"nominee\".*No number is given here\.$"):
+        _divs(dividends=fully, dividend_adjustments=[{**nominee, "payer": "Sample Index Fund"}])
+    # No payer named: the same test on the totals.
+    with pytest.raises(ValueError, match=r"REFUSED: the nominee rows' non-qualified part, \$1,000\.00 .* more than the "
+                                         r"non-qualified dividends listed, \$0\.00 .*already included in box 1a"):
+        _divs(dividends=fully, dividend_adjustments=[nominee])
+    # Two payers, one named: the named payer's own split is tested, not the pool.
+    two = [*fully, {"payer": "Sample REIT", "amount": "1000.00", "qualified": 0, "source": "1099-DIV REIT"}]
+    with pytest.raises(ValueError, match=r"non-qualified part from Sample Index Fund"):
+        _divs(dividends=two, dividend_adjustments=[{**nominee, "payer": "Sample Index Fund"}])
+    # The same nominee against the REIT (non-qualified 1,000.00) is a true split: 3a 2,000 <= 3b 2,000.
+    ok = _divs(dividends=two, dividend_adjustments=[{**nominee, "payer": "Sample REIT"}])
+    assert (ok.lines["6"], ok.qualified_dividends) == (2_000, 2_000)
+    # A qualified part above the payer's qualified dividends quotes Pub 550 too.
+    with pytest.raises(ValueError, match=r"qualified dividends received as a nominee from Sample REIT .*already included "
+                                         r"in box 1a"):
+        _divs(dividends=two, dividend_adjustments=[{**nominee, "qualified": 1, "payer": "Sample REIT"}])
+
+
+def test_sb2_qualified_dividends_are_capped_at_line_6_when_rounding_alone_puts_them_above():
+    r = _divs(dividends=[{"payer": "Sample Brokerage 01", "amount": "100.30", "qualified": "100.30", "source": "B01"},
+                         {"payer": "Sample Brokerage 02", "amount": "1,500.30", "qualified": "1,500.30", "source": "B02"}])
+    # Rows 100 + 1,500 = line 6 1,600; qualified 1,600.60 rounds once to 1,601, capped at 1,600.
+    assert (r.lines["6"], r.qualified_dividends, r.destinations["f1040.qualified_dividends"]) == (1_600, 1_600, 1_600)
+    (note,) = [c for c in r.confirm if c.startswith("Qualified dividends $1,600.60")]
+    assert "rounded once, are $1,601, above line 6 ($1,600) only because each line 5 row is rounded on its own" in note
+    assert f"Form 1040 line {form_line(2025, 'f1040.qualified_dividends')} is entered as $1,600, line 6" in note
+    assert "already included in box 1a" in note and "e-file treats qualified dividends above ordinary" in note
+    assert "$1,601, capped at line 6, $1,600, on Form 1040 line" in r.work
+    three = _divs(dividends=[{"payer": f"Sample Fund {i:02d}", "amount": "100.49", "qualified": "100.49",
+                              "source": f"F{i}"} for i in range(1, 4)])
+    assert (three.lines["6"], three.qualified_dividends) == (300, 300)
+    # The nominee row rounds once and keeps its cents: 2,000 - 1,001 = 999; qualified 999.50 -> 1,000, capped at 999.
+    nom = _divs(dividends=[{"payer": "Sample Fund 01", "amount": "2000.00", "qualified": "2000.00", "source": "F1"}],
+                dividend_adjustments=[{"kind": "nominee", "amount": "1000.50", "qualified": "1000.50",
+                                       "payer": "Sample Fund 01", "source": "held for [NAME]"}])
+    assert (nom.lines["6"], nom.qualified_dividends) == (999, 999)
+    # Not capped when the rounding does not put it above: S1's 1,300 against 1,851 has no such entry.
+    assert not any(c.startswith("Qualified dividends $") for c in schedule_b(**S1).confirm)
+
+
+def test_sb3_line_3_above_line_2_by_rounding_alone_is_capped_and_with_cents_still_refused():
+    two = [{"payer": f"Sample Bank 0{i}", "amount": "100.49", "source": f"Sample Bank 0{i} 1099-INT, box 3"}
+           for i in (1, 2)]
+    r = schedule_b(year=2025, filing_status="single", interest=two, excludable_savings_bond_interest="200.98",
+                   foreign_accounts=NO_FOREIGN, foreign_trust=False)
+    # Line 2 = 100 + 100 = 200; line 3 200.98 -> 201, within line 2's 200.98 with cents: entered as 200, line 4 0.
+    assert (r.lines["2"], r.lines["3"], r.lines["4"]) == (200, 200, 0)
+    (note,) = [c for c in r.confirm if c.startswith("Line 3 is entered as")]
+    assert "$200, line 2, not $201" in note and "the $1 difference comes only from rounding each line 1 row" in note
+    assert relations(PACKS[2025], {k: r.lines[k] for k in ("2", "3", "4")})[0].status == "PASS"
+    # Above line 2 with cents too: still refused, the cents in the message.
+    with pytest.raises(ValueError, match=r"REFUSED: line 3 \(\$201\) is more than line 2 \(\$200\); with cents, "
+                                         r"\$201\.00 against \$200\.98"):
+        schedule_b(year=2025, filing_status="single", interest=two, excludable_savings_bond_interest=201,
+                   foreign_accounts=NO_FOREIGN, foreign_trust=False)
+
+
+def test_sb3_subtraction_rows_above_the_subtotal_by_rounding_alone_are_capped_largest_first():
+    two = [{"payer": f"Sample Bank 0{i}", "amount": "100.49", "source": f"Sample Bank 0{i} 1099-INT"} for i in (1, 2)]
+    r = schedule_b(year=2025, interest=two, foreign_accounts=NO_FOREIGN, foreign_trust=False,
+                   interest_adjustments=[{"kind": "nominee", "amount": "100.49", "payer": f"Sample Bank 0{i}"}
+                                         for i in (1, 2)])
+    # Subtotal 200 (rows rounded each); Nominee Distribution 200.98 -> 201, capped at 200; line 2 = 0.
+    assert [r.lines[f"interest_{n}.amount"] for n in (3, 4)] == [200, -200] and r.lines["2"] == 0
+    (note,) = [c for c in r.confirm if c.startswith("Line 1's subtraction rows")]
+    assert "came to $201, $1 more than the \"Subtotal\" $200, only because each payer row is rounded on its own" in note
+    assert "\"Nominee Distribution\" is entered as -$200, not -$201; line 2 is $0" in note
+    # Two kinds, an excess of 2: the largest (Nominee 100.60 -> 101) takes it all.
+    three = [{"payer": f"Sample Bank 0{i}", "amount": "50.40", "source": f"B{i}"} for i in (1, 2, 3)]
+    r = schedule_b(year=2025, interest=three, foreign_accounts=NO_FOREIGN, foreign_trust=False,
+                   interest_adjustments=[{"kind": "nominee", "amount": "100.60"},
+                                         {"kind": "accrued_interest", "amount": "50.60"}])
+    assert [(r.lines[f"interest_{n}.payer"], r.lines[f"interest_{n}.amount"]) for n in (4, 5, 6)] == [
+        ("Subtotal", 150), ("Nominee Distribution", -99), ("Accrued Interest", -51)]
+    assert r.lines["2"] == 0 and any("$2 more than the \"Subtotal\" $150" in c for c in r.confirm)
+    # Line 5 the same: two rows of 100.49 all held as a nominee.
+    d = _divs(dividends=[{"payer": f"Sample Fund 0{i}", "amount": "100.49", "qualified": 0, "source": f"F{i}"}
+                         for i in (1, 2)],
+              dividend_adjustments=[{"kind": "nominee", "amount": "200.98", "qualified": 0}])
+    assert (d.lines["dividend_4.amount"], d.lines["6"]) == (-200, 0)
+    assert any(c.startswith("Line 5's subtraction rows") and "line 6 is $0" in c for c in d.confirm)
+    # With cents the excess is the input's: still refused (100.49 + 100.49 = 200.98 < 201.00).
+    with pytest.raises(ValueError, match=r"REFUSED: the subtractions under line 1 \(\$201\) are more than the subtotal "
+                                         r"of the interest listed \(\$200\); with cents, \$201\.00 against \$200\.98"):
+        schedule_b(year=2025, interest=two, interest_adjustments=[{"kind": "nominee", "amount": 201}],
+                   foreign_accounts=NO_FOREIGN, foreign_trust=False)
+
+
+def test_sb4_oid_and_abp_must_name_their_payer_and_an_abp_above_its_interest_quotes_pub_550():
+    rows = [{"payer": "Sample Bank 01", "amount": "500.00", "source": "Sample Bank 01 1099-INT, box 1"},
+            {"payer": "Sample Bond Broker", "amount": "100.00", "source": "Sample Bond Broker 1099-INT, box 1"}]
+    for kind, label in (("abp", "ABP Adjustment"), ("oid", "OID Adjustment")):
+        with pytest.raises(ValueError, match=rf"^schedule_b REFUSED: interest_adjustments\[0\] \(\"{label}\"\) names no "
+                                             rf"payer.*permitted on Schedule B for the bond"):
+            schedule_b(year=2025, interest=rows, interest_adjustments=[{"kind": kind, "amount": "10.00"}],
+                       foreign_accounts=NO_FOREIGN, foreign_trust=False)
+    # The review's case: an ABP of 150 against the bond's 100 is no longer taken from Sample Bank 01's 500.
+    with pytest.raises(ValueError, match=r"REFUSED: the ABP Adjustment naming Sample Bond Broker \(\$150\.00\) is more "
+                                         r"than that payer's interest listed \(\$100\.00\).*Bond premium amortization "
+                                         r"more than interest.*you can include the difference in Other Itemized "
+                                         r"Deductions on Schedule A \(Form 1040\)"):
+        schedule_b(year=2025, interest=rows, foreign_accounts=NO_FOREIGN, foreign_trust=False,
+                   interest_adjustments=[{"kind": "abp", "amount": "150.00", "payer": "Sample Bond Broker"}])
+    r = schedule_b(year=2025, interest=rows, foreign_accounts=NO_FOREIGN, foreign_trust=False,
+                   interest_adjustments=[{"kind": "abp", "amount": "100.00", "payer": "sample bond broker"}])
+    assert r.lines["2"] == 500
+    assert any(c.startswith("\"ABP Adjustment\"") and "Other Itemized Deductions on Schedule A" in c for c in r.confirm)
+    assert any("Bond premium amortization more than interest" in c.source and "p550--2025" in c.url
+               for c in r.citations)
+
+
+def test_sb5_pub_550_savings_bond_previously_reported_and_frozen_deposits_follow_the_four_kinds():
+    # Pub 550 (2025) Example 1: line 1 $413.60, "U.S. Savings Bond Interest Previously Reported" $406.40.
+    r = schedule_b(year=2025, interest=[{"payer": "Sample Savings Bank", "amount": "413.60",
+                                         "source": "Sample Savings Bank 1099-INT 2025, box 3"}],
+                   interest_adjustments=[{"kind": "savings_bond_previously_reported", "amount": "406.40"}],
+                   foreign_accounts=NO_FOREIGN, foreign_trust=False)
+    assert [(r.lines[f"interest_{n}.payer"], r.lines[f"interest_{n}.amount"]) for n in (1, 2, 3)] == [
+        ("Sample Savings Bank", 414), ("Subtotal", 414), ("U.S. Savings Bond Interest Previously Reported", -406)]
+    assert r.lines["2"] == 8 and r.lines["4"] == 8           # 414 - 406, the rows as entered
+    # Not a bullet of who must file, but Pub 550 lays it out on Schedule B, so it is required (lead review 2026-12-17:
+    # the flag and the advice to attach it agree).
+    assert r.schedule_b_required and not any(c.startswith("Schedule B is not required") for c in r.confirm)
+    assert r.schedule_b_reasons == [
+        "Pub 550 (not a bullet of the instructions' list) lays out \"U.S. Savings Bond Interest Previously Reported\" "
+        "on Schedule B: the full Form 1099-INT amount on line 1 and the subtraction below the subtotal, so Schedule B "
+        "shows why line 4 ($8) is below the Form 1099-INT amount."]
+    assert any("amounts previously reported or interest accrued before you received the bond" in c for c in r.confirm)
+    assert any("U.S. savings bond interest previously reported" in c.source and "p550--2025" in c.url
+               for c in r.citations)
+    # All six kinds: the instructions' four in their order, then Pub 550's two.
+    r = schedule_b(year=2024, interest=[{"payer": "Sample Brokerage", "amount": "5000.00", "source": "1099-INT"},
+                                        {"payer": "Sample OID Bank", "amount": "800.00", "source": "1099-OID"}],
+                   interest_adjustments=[{"kind": "frozen_deposits", "amount": "60.00"},
+                                         {"kind": "savings_bond_previously_reported", "amount": "50.00"},
+                                         {"kind": "abp", "amount": "40.00", "payer": "Sample Brokerage"},
+                                         {"kind": "oid", "amount": "30.00", "payer": "Sample OID Bank"},
+                                         {"kind": "accrued_interest", "amount": "20.00"},
+                                         {"kind": "nominee", "amount": "10.00"}],
+                   foreign_accounts=NO_FOREIGN, foreign_trust=False)
+    assert [r.lines[f"interest_{n}.payer"] for n in range(3, 10)] == [
+        "Subtotal", "Nominee Distribution", "Accrued Interest", "OID Adjustment", "ABP Adjustment",
+        "U.S. Savings Bond Interest Previously Reported", "Frozen Deposits"]
+    assert r.lines["2"] == 5_800 - 210
+    assert any(c.startswith("\"Frozen Deposits\"") and "could not withdraw at the end of 2024" in c for c in r.confirm)
+    assert not any("wider than its box" in c for c in r.confirm)   # the labels fit (when the blank is cached)
+
+
+@pytest.mark.parametrize("call", [
+    *[{"interest": [{"payer": "Sample Bank 01", "amount": 100, "source": "s"}],
+       "interest_adjustments": [{"kind": kind, "amount": zero, "payer": "Sample Bank 01"}]}
+      for kind in ("nominee", "accrued_interest", "oid", "abp", "savings_bond_previously_reported", "frozen_deposits")
+      for zero in (0, "0.00")],
+    {"dividends": [{"payer": "Sample Fund 01", "amount": 100, "qualified": 0, "source": "s"}],
+     "dividend_adjustments": [{"kind": "nominee", "amount": 0, "qualified": 0}]},
+    {"tax_exempt_interest": [{"payer": "Sample Muni", "amount": 100, "source": "s"}],
+     "tax_exempt_adjustments": [{"kind": "bond_premium", "amount": "0"}]},
+])
+def test_sb6_a_zero_adjustment_is_refused(call):
+    with pytest.raises(ValueError, match=r"^schedule_b REFUSED: (interest|dividend|tax_exempt)_adjustments\[0\] .*has an "
+                                         r"amount of 0.*Leave the entry out\. No number is given here\.$"):
+        schedule_b(year=2025, foreign_accounts=NO_FOREIGN, foreign_trust=False, **call)
+
+
+def test_sb7_a_cached_blank_that_cannot_be_measured_is_told_from_one_not_cached(monkeypatch, tmp_path):
+    bad = tmp_path / "not_a_pdf.pdf"
+    bad.write_bytes(b"not a PDF")
+    monkeypatch.setattr("taxfill_core.fetch.cached_blank_path", lambda *a, **k: bad)
+    monkeypatch.setattr(sb_module, "_MEASURED", {})
+    r = _call(foreign_accounts={"has_interest_or_signature_authority": True, "fincen_114_required": True,
+                                "countries": COUNTRIES[:12]})
+    (note,) = [c for c in r.confirm if c.startswith("The 2025 Schedule B blank")]
+    assert note.startswith("The 2025 Schedule B blank is cached but could not be measured (") and "fetch_blank" not in note
+    assert r.lines["7b"] == ", ".join(COUNTRIES[:12])              # nothing measured: every country on 7b's first line
+    assert any(isinstance(v, sb_module._Unmeasured) for v in sb_module._MEASURED.values())   # the failure is kept
+
+
+def test_sb8_inputs_echo_what_was_given_and_replay_to_the_same_result():
+    seller = {"payer": "Fictional Buyer, [BUYER SSN], [BUYER ADDRESS]", "amount": "600.25", "source": "fictional note",
+              "seller_financed": True, "buyer_identified": True}
+    te = {"payer": "Sample Muni", "amount": "10.00", "source": "1099-INT box 8", "allow_identical": True}
+    call = {**S1, "interest": [*S1_INTEREST[:3], seller],
+            "excludable_savings_bond_interest": {"amount": "150.40", "source": "Form 8815 (fictional) line 14"},
+            "tax_exempt_interest": [te, dict(te)],
+            "dividend_adjustments": [{"kind": "nominee", "amount": "100.00", "qualified": "50.00",
+                                      "payer": "Fictional Index Fund"}]}
+    r = schedule_b(**call)
+    assert r.inputs["excludable_savings_bond_interest"] == {"amount": "150.40",
+                                                            "source": "Form 8815 (fictional) line 14"}
+    assert r.inputs["interest"][3]["buyer_identified"] is True and r.inputs["interest"][0]["buyer_identified"] is False
+    assert [row["allow_identical"] for row in r.inputs["tax_exempt_interest"]] == [True, True]
+    assert r.inputs["interest_adjustments"] == [
+        {"kind": "nominee", "amount": "200.00", "payer": "First Fictional Bank",
+         "source": "First Fictional Bank 1099-INT 2025: part held for a fictional sibling"},
+        {"kind": "accrued_interest", "amount": "34.49", "payer": None,
+         "source": "Fictional trade confirmation, accrued interest paid"}]
+    assert r.inputs["dividend_adjustments"] == [{"kind": "nominee", "amount": "100.00", "qualified": "50.00",
+                                                 "payer": "Fictional Index Fund", "source": None}]
+    assert r.inputs["tax_exempt_adjustments"] == [{"kind": "bond_premium", "amount": "20.00",
+                                                   "source": "Fictional Muni Fund 1099-INT 2025, box 13"}]
+    replay = schedule_b(**r.inputs)
+    assert (replay.lines, replay.destinations, replay.inputs) == (r.lines, r.destinations, r.inputs)
+
+
+@pytest.mark.parametrize("bad", ["1.234,56", "12,34.50", "1e3", "$ 1,234.56", "(1,234)", "1,23.00", "12,34", "",
+                                 ".50", "1,2,3,4"])
+def test_amount_strings_must_be_well_formed(bad):
+    with pytest.raises(ValueError, match=r"^interest\[0\]\.amount is not a well-formed amount: '" + re.escape(bad)
+                                         + r"' \(digits, optional comma thousands groups, a dot before cents, e\.g\. "
+                                         r"1,234\.56\)$"):
+        schedule_b(year=2025, interest=[{"payer": "Sample Bank 01", "amount": bad, "source": "s"}],
+                   foreign_accounts=NO_FOREIGN, foreign_trust=False)
+
+
+def test_amount_strings_well_formed_ones_and_every_amount_field_use_the_one_rule():
+    good = {" $1,234.56 ": 1_235, "1234.5": 1_235, "1,234": 1_234, "$12": 12, "999": 999}
+    for text, dollars in good.items():
+        r = schedule_b(year=2025, interest=[{"payer": "Sample Bank 01", "amount": text, "source": "s"}],
+                       foreign_accounts=NO_FOREIGN, foreign_trust=False)
+        assert r.lines["2"] == dollars, text
+    for value in (True, float("nan"), float("-inf"), Decimal("NaN")):
+        with pytest.raises(ValueError, match="must be a number|must be a finite number"):
+            schedule_b(year=2025, interest=[{"payer": "Sample Bank 01", "amount": value, "source": "s"}],
+                       foreign_accounts=NO_FOREIGN, foreign_trust=False)
+    for kw, name in (({"excludable_savings_bond_interest": "1e2"}, "excludable_savings_bond_interest"),
+                     ({"dividends": [{"payer": "F", "amount": "10", "qualified": "1.0,0", "source": "s"}]},
+                      r"dividends\[0\]\.qualified"),
+                     ({"interest_adjustments": [{"kind": "nominee", "amount": "1,00"}]},
+                      r"interest_adjustments\[0\]\.amount"),
+                     ({"tax_exempt_adjustments": [{"kind": "bond_premium", "amount": "2e1"}]},
+                      r"tax_exempt_adjustments\[0\]\.amount")):
+        with pytest.raises(ValueError, match=rf"^{name} is not a well-formed amount"):
+            _call(**kw)
+
+
+def test_a_tax_exempt_row_may_omit_its_payer_but_not_its_source():
+    r = schedule_b(year=2025, tax_exempt_interest=[{"amount": "100.00", "source": "Sample Muni 1099-INT 2025, box 8"}],
+                   foreign_accounts=NO_FOREIGN, foreign_trust=False)
+    assert r.destinations["f1040.tax_exempt_interest"] == 100 and r.inputs["tax_exempt_interest"][0]["payer"] is None
+    with pytest.raises(ValueError, match=r"REFUSED: tax_exempt_interest\[0\] \(no payer\) has no source"):
+        schedule_b(year=2025, tax_exempt_interest=[{"amount": "100.00"}], foreign_accounts=NO_FOREIGN,
+                   foreign_trust=False)
+    with pytest.raises(ValueError, match=r"tax_exempt_interest\[0\] and tax_exempt_interest\[1\] are identical \(no "
+                                         r"payer, \$100\.00"):
+        schedule_b(year=2025, tax_exempt_interest=[{"amount": "100.00", "source": "s"}] * 2,
+                   foreign_accounts=NO_FOREIGN, foreign_trust=False)
+    # Line 1's rows still need their payer.
+    with pytest.raises(ValueError, match=r"REFUSED: interest\[0\] has no payer name"):
+        schedule_b(year=2025, interest=[{"amount": "1.00", "source": "s"}], foreign_accounts=NO_FOREIGN,
+                   foreign_trust=False)
