@@ -2005,6 +2005,28 @@ form_lines:
     url: https://www.irs.gov/pub/irs-prior/f1040--2026.pdf
     read: '2026-12-17'
     printed: Qualified dividends 3a
+  # Phase K P1-09b (read 2026-12-17 off this year's face): the Form 1040 lines calc ops schedule_b names.
+  f1040.tax_exempt_interest:
+    line: 2a
+    line_source: final
+    url: https://www.irs.gov/pub/irs-prior/f1040--2026.pdf
+    read: '2026-12-17'
+    printed: Tax-exempt interest 2a
+    note: Tax-exempt interest (Form 1099-INT box 8, Form 1099-OID box 2, Form 1099-DIV box 12) goes here, never on Schedule B (Instructions for Schedule B, Line 1, Tax-exempt interest).
+  f1040.taxable_interest:
+    line: 2b
+    line_source: final
+    url: https://www.irs.gov/pub/irs-prior/f1040--2026.pdf
+    read: '2026-12-17'
+    printed: Taxable interest 2b
+    note: Schedule B line 4 goes here.
+  f1040.ordinary_dividends:
+    line: 3b
+    line_source: final
+    url: https://www.irs.gov/pub/irs-prior/f1040--2026.pdf
+    read: '2026-12-17'
+    printed: Ordinary dividends 3b
+    note: Schedule B line 6 goes here.
   f1040.pensions:
     line: 5a
     line_source: final
