@@ -74,9 +74,9 @@
 # identity printed in the column (h) head — "Subtract column (e) from column
 # (d) and combine the result with column (g)" — declared for all eight rows
 # since Phase J JEc (2026-09-28; verify's grammar admits dotted ids since
-# JP5c). Rows 1a and 8a have no (g): their shaded cells are unmapped. The
-# conditional/worksheet-driven subtotals (lines 7, 15, 18–21) are left to
-# recompute + review.
+# JP5c). Rows 1a and 8a have no (g): their shaded cells are unmapped. Lines
+# 7 and 15 are declared since P1-09b (2026-12-17; see the relations block); the
+# conditional/worksheet-driven lines 18–21 are left to recompute + review.
 #
 # Checkbox groups (P-008, fixed 2026-08-24): the four Yes/No questions — the
 # page-1 header QOF question and Part III lines 17, 20 and 22 — are each TWO
@@ -321,6 +321,23 @@ relations:
   - "8b.h == 8b.d - 8b.e + 8b.g"
   - "9.h == 9.d - 9.e + 9.g"
   - "10.h == 10.d - 10.e + 10.g"
+  # P1-09b (2026-12-17): lines 7 and 15, the same two rules the 2025 pack declares since JW2c. Read off the
+  # pinned 2024 blank (f1040sd--2024.pdf, sha256 5a006b1a…, pdftotext -layout, lines 38-41 and 64-67),
+  # word for word the 2025 face:
+  #   7 "Net short-term capital gain or (loss). Combine lines 1a through 6 in column (h)."
+  #   15 "Net long-term capital gain or (loss). Combine lines 8a through 14 in column (h)."
+  #   6 "Short-term capital loss carryover. Enter the amount, if any, from line 8 of your Capital Loss Carryover
+  #   Worksheet in the instructions" (14: "from line 13"), both boxes printed inside "( )".
+  # The worksheet (i1040sd--2024, "Capital Loss Carryover Worksheet—Lines 6 and 14", lines 805-814) figures each as a
+  # positive amount ("8. Short-term capital loss carryover for 2024. Subtract line 7 from line 5. If zero or less, enter
+  # -0-. If more than zero, also enter this amount on Schedule D, line 6"). As in 2025, a carryover only reduces the
+  # total, so each is subtracted as its absolute value (max(6, -6)): either sign on disk verifies. Lines 4, 5, 11 and 12
+  # print "gain or (loss)" with no parentheses around the box, so they are signed.
+  - "7 == 1a.h + 1b.h + 2.h + 3.h + 4 + 5 - max(6, -6)"
+  - "15 == 8a.h + 8b.h + 9.h + 10.h + 11 + 12 + 13 - max(14, -14)"
+  # Lines 1b, 2, 3, 8b, 9 and 10 against Form 8949 and line 16 / 21 against the Form 1040 capital gain line are NOT
+  # pack rules: every Form 8949 page is its own filing item and line 21 caps a loss by filing status, so verify_filing
+  # checks them in engine code (verify._investment_checks, P1-09b).
 # JW2c verifier round 1: no rule against Form 1040 line 7. The face prints "If line 16 is a gain, enter the amount
 # from line 16 on Form 1040, 1040-SR, or 1040-NR, line 7" but "21 If line 16 is a loss, enter here and on Form 1040,
 # 1040-SR, or 1040-NR, line 7, the smaller of: The loss on line 16; or ($3,000), or if married filing separately,

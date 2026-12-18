@@ -235,6 +235,24 @@ relations:
   - "8b.h == 8b.d - 8b.e + 8b.g"
   - "9.h == 9.d - 9.e + 9.g"
   - "10.h == 10.d - 10.e + 10.g"
+  # P1-09b (2026-12-17): lines 7 and 15, the same two rules the 2025 pack declares since JW2c. Read off the
+  # pinned 2026 blank (f1040sd--2026.pdf, sha256 740d5abb…, pdftotext -layout, lines 36-39 and 63-66),
+  # word for word the 2025 face:
+  #   7 "Net short-term capital gain or (loss). Combine lines 1a through 6 in column (h)."
+  #   15 "Net long-term capital gain or (loss). Combine lines 8a through 14 in column (h)."
+  #   6 "Short-term capital loss carryover. Enter the amount, if any, from line 8 of your Capital Loss Carryover
+  #   Worksheet in the instructions" (14: "from line 13"), both boxes printed inside "( )".
+  # The worksheet (irs-dft/i1040sd--dft.pdf, the 2026 DRAFT instructions — no final is posted — "Capital Loss
+  # Carryover Worksheet—Lines 6 and 14", lines 927-936) figures each as a positive amount ("8. Short-term capital loss
+  # carryover for 2026. Subtract line 7 from line 5. If zero or less, enter -0-. If more than zero, also enter this
+  # amount on Schedule D, line 6"); the two rules read the FINAL face only. As in 2025, a carryover only reduces the
+  # total, so each is subtracted as its absolute value (max(6, -6)): either sign on disk verifies. Lines 4, 5, 11 and 12
+  # print "gain or (loss)" with no parentheses around the box, so they are signed.
+  - "7 == 1a.h + 1b.h + 2.h + 3.h + 4 + 5 - max(6, -6)"
+  - "15 == 8a.h + 8b.h + 9.h + 10.h + 11 + 12 + 13 - max(14, -14)"
+  # Lines 1b, 2, 3, 8b, 9 and 10 against Form 8949 and line 16 / 21 against the Form 1040 capital gain line are NOT
+  # pack rules: every Form 8949 page is its own filing item and line 21 caps a loss by filing status, so verify_filing
+  # checks them in engine code (verify._investment_checks, P1-09b).
 # JW2c verifier round 1: no rule against Form 1040 line 7a. The face prints "If line 16 is a gain, enter the amount
 # from line 16 on Form 1040, 1040-SR, or 1040-NR, line 7a" but "21 If line 16 is a loss, enter here and on Form 1040,
 # 1040-SR, or 1040-NR, line 7a, the smaller of: The loss on line 16; or ($3,000), or if married filing separately,

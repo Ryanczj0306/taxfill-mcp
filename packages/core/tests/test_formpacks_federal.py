@@ -1803,12 +1803,10 @@ def test_jt3d_the_2026_f1040es_rebinds_every_voucher_by_position():
         "Page15[0].f15_1[0]", "Page15[0].f15_15[0]", "Page15[0].f15_29[0]", "Page14[0].f14_1[0]"]
 
 
-# JW2c (2026-11-16) added Schedule D lines 7 and 15 to the 2025 pack only; their 2026 port belongs to JT6, each re-read
-# on the final. Until then the 2026 draft keeps the 2025 map without them.
-_JW2C_2025_ONLY_RELATIONS = {
-    "sched_d": ["7 == 1a.h + 1b.h + 2.h + 3.h + 4 + 5 - max(6, -6)",
-                "15 == 8a.h + 8b.h + 9.h + 10.h + 11 + 12 + 13 - max(14, -14)"],
-}
+# JW2c (2026-11-16) added Schedule D lines 7 and 15 to the 2025 pack only; their 2026 port waited for the final.
+# P1-09b (2026-12-17) re-read lines 6, 7, 14 and 15 on the pinned FINAL 2026 face (irs-prior/f1040sd--2026.pdf,
+# sha256 740d5abb..., word for word 2025) and ported both rules, so the 2026 map equals 2025's again.
+_JW2C_2025_ONLY_RELATIONS: dict[str, list[str]] = {}
 
 
 @pytest.mark.parametrize("form_key", ["sched_b", "sched_d", "f8949"])

@@ -81,6 +81,16 @@ is either a local line id or ``<form_key>.<line>`` (split at the FIRST dot).
 ``form_key`` is the caller-assigned key of another :class:`FilingItem`
 passed to :func:`verify_filing`.
 
+Investment chain (P1-09b, :func:`_investment_checks`): engine checks no
+``<ref> == <ref>`` rule can express, reported in the same cross_form
+section. Schedule D rows 1b, 2, 3, 8b, 9 and 10 (columns d, e, g, h) equal
+the sum of the line 2 totals of EVERY Form 8949 item whose part has that
+row's box checked (A/G -> 1b, B/H -> 2, C/I -> 3, D/J -> 8b, E/K -> 9,
+F/L -> 10; G-L from 2025), the Form 1040 capital gain line (form_lines
+``f1040.capital_gain``) equals line 16 when a gain, minus line 21 when a
+loss, 0 when zero, and line 21 is the smaller of the loss and $3,000
+($1,500 married filing separately, read off the filing's Form 1040).
+
 Clipping heuristic (pitfall P-001): the font size is parsed from the
 widget's ``/DA`` default-appearance string (``<size> Tf``); ``0 Tf`` means
 auto-size and is safe. Otherwise the value's advance at that size — each
@@ -169,14 +179,14 @@ import re
 from collections.abc import Collection, Iterable, Mapping, Sequence
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP, localcontext
 from pathlib import Path
-from typing import Literal
+from typing import Literal, NamedTuple
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from taxfill_core.datadir import home_display, user_path
 # fetch's own URL -> cache-file lookup (never a download): verify FINDS a pinned blank, it never fetches one.
 from taxfill_core.fetch import cached_blank_path
-from taxfill_core.knowledge import assert_pack_filing_grade
+from taxfill_core.knowledge import FormLineError, assert_pack_filing_grade, form_line, form_line_entry
 from taxfill_core.schemas.formpack import (
     SSN_DASH_CELLS,
     SSN_DASH_CELLS_MAXLEN,
@@ -2480,6 +2490,591 @@ def _filed_with_a_return(items: Sequence[FilingItem]) -> frozenset[str]:
     return frozenset(item.form_key for item in items if returns - {item.form_key})
 
 
+# ---------------------------------------------------------------------------
+# Investment chain — Form 8949 -> Schedule D -> Form 1040 (P1-09b)
+# ---------------------------------------------------------------------------
+# Engine checks, not pack cross_form rules: a Schedule D row is the total of EVERY Form 8949 page with that box checked,
+# and verify_filing gives each page its own form_key, so no '<ref> == <ref>' rule can name them (the JW2c note in the
+# sched_d packs); the Form 1040 capital gain line takes line 16 or line 21 by the sign of line 16; and the line 21 cap
+# reads the filing status off Form 1040. Read off the faces (pdftotext -layout of the IRS PDFs, 2026-12-17):
+#   Form 8949 (2023) and (2024), Part I line 2: "Enter each total here and include on your Schedule D, line 1b (if Box A
+#   above is checked), line 2 (if Box B above is checked), or line 3 (if Box C above is checked)"; Part II: "line 8b (if
+#   Box D above is checked), line 9 (if Box E above is checked), or line 10 (if Box F above is checked)".
+#   Form 8949 (2025), and the 2026 draft (footer "Created 4/1/26") word for word: "line 1b (if Box A or Box G above is
+#   checked), line 2 (if Box B or Box H above is checked), or line 3 (if Box C or Box I above is checked)"; Part II:
+#   "line 8b (if Box D or Box J above is checked), line 9 (if Box E or Box K above is checked), or line 10 (if Box F or
+#   Box L above is checked)". Every part's line 2: "Totals. Add the amounts in columns (d), (e), (g), and (h)".
+#   Schedule D (2023)-(2026), Part I/II rows: "1b Totals for all transactions reported on Form(s) 8949 with Box A [or
+#   Box G] checked" (2, 3, 8b, 9, 10 alike). Part III: "If line 16 is a gain, enter the amount from line 16 on Form
+#   1040, 1040-SR, or 1040-NR, line 7" (7a from 2025); "If line 16 is a loss, skip lines 17 through 20 below. Then, go
+#   to line 21"; "If line 16 is zero, skip lines 17 through 21 below and enter -0- on Form 1040 ..."; "17 ... No. Skip
+#   lines 18 through 21"; "20 ... Don't complete lines 21 and 22 below"; "21 If line 16 is a loss, enter here and on
+#   Form 1040, 1040-SR, or 1040-NR, line 7[a], the smaller of: The loss on line 16; or ($3,000), or if married filing
+#   separately, ($1,500)", "Note: When figuring which amount is smaller, treat both amounts as positive numbers." The
+#   line 21 box is printed inside "( )", so it is read as an absolute value: either sign on disk verifies.
+_F8949_CODE = "8949"
+_SCHEDULE_D_CODE = "SCHEDULEDFORM1040"  # "Schedule D (Form 1040)", normalized as _return_keys does
+_F1040_CODE = "1040"
+_F1040NR_CODE = "1040NR"
+# Box letter -> (Form 8949 part, Schedule D row), from the faces quoted above. G through L exist from the 2025 revision;
+# the boxes a page can check are the ones its own Form 8949 pack maps (short_term.box.<x> / long_term.box.<x>).
+_F8949_BOX_ROUTE: dict[str, tuple[str, str]] = {
+    "a": ("short_term", "1b"), "g": ("short_term", "1b"),
+    "b": ("short_term", "2"), "h": ("short_term", "2"),
+    "c": ("short_term", "3"), "i": ("short_term", "3"),
+    "d": ("long_term", "8b"), "j": ("long_term", "8b"),
+    "e": ("long_term", "9"), "k": ("long_term", "9"),
+    "f": ("long_term", "10"), "l": ("long_term", "10"),
+}
+_SCHEDULE_D_8949_ROWS: tuple[tuple[str, str], ...] = (
+    ("1b", "short_term"), ("2", "short_term"), ("3", "short_term"),
+    ("8b", "long_term"), ("9", "long_term"), ("10", "long_term"),
+)
+_F8949_PART_LABEL = {"short_term": "Part I (short-term)", "long_term": "Part II (long-term)"}
+_F8949_TOTAL_COLUMNS = ("d", "e", "g", "h")
+_CAPITAL_LOSS_CAP = 3000  # Schedule D line 21: "($3,000)" (2023-2026 faces)
+_CAPITAL_LOSS_CAP_MFS = 1500  # "or if married filing separately, ($1,500)"
+
+
+class _RoutedPart(NamedTuple):
+    """One Form 8949 part (page 1 or 2 of one filing item) with exactly one box checked."""
+
+    form_key: str
+    part: str
+    box: str  # the checked box letter, lower case
+    totals: dict[str, Decimal | None]  # line 2 column -> on-disk amount (None: blank)
+
+
+def _form_code(pack: FormPack) -> str | None:
+    """The federal form a pack is, normalized like :func:`_return_keys`; None for a state pack."""
+    if pack.jurisdiction != "federal":
+        return None
+    return re.sub(r"[^0-9A-Z]", "", pack.form.upper())
+
+
+def _amount(values: Mapping[str, float | int | Decimal], line: str) -> Decimal | None:
+    """A disk-derived line value as Decimal (None: blank or absent)."""
+    raw = values.get(line)
+    if raw is None:
+        return None
+    return raw if isinstance(raw, Decimal) else Decimal(str(raw))
+
+
+def _box_letters(boxes: Iterable[str]) -> str:
+    """'a', 'g' -> 'A or G' (the faces' own spelling)."""
+    return " or ".join(sorted(box.upper() for box in boxes))
+
+
+def _f8949_parts(
+    item: FilingItem, fields: Mapping[str, str], values: Mapping[str, float | int | Decimal]
+) -> tuple[list[_RoutedPart], list[CrossFormCheck]]:
+    """Route each part of one Form 8949 item by the box checked on it; a part that cannot be routed is a FAIL."""
+    routed: list[_RoutedPart] = []
+    checks: list[CrossFormCheck] = []
+    key = item.form_key
+    for part in ("short_term", "long_term"):
+        boxes = [
+            f for f in item.pack.fields if f.type == "checkbox" and f.line.startswith(f"{part}.box.")
+        ]
+        checked = [f.line.rsplit(".", 1)[1] for f in boxes if _checkbox_member_selected(item.pack, f, fields)]
+        amounts = {
+            f.line: value for f in item.pack.fields
+            if f.type == "money" and f.line.startswith(f"{part}.")
+            and (value := _amount(values, f.line)) is not None and value != 0
+        }
+        label = _F8949_PART_LABEL[part]
+        relation = f"{key}.{part}.box"
+        if len(checked) > 1:
+            checks.append(CrossFormCheck(
+                form_key=key, relation=relation, status=FAIL,
+                detail=(
+                    f"{key}: Form 8949 {label} has boxes {_box_letters(checked)} checked — the face says \"Check only "
+                    f"one box\", and each box's totals go to a different Schedule D row, so this page counts toward "
+                    f"none; file a separate Form 8949 page for each box (calc form_8949 lays them out) and re-verify"
+                ),
+            ))
+            continue
+        if not checked:
+            if amounts:
+                shown = ", ".join(f"{line} {irs_round(value)}" for line, value in list(amounts.items())[:4])
+                more = ", ..." if len(amounts) > 4 else ""
+                checks.append(CrossFormCheck(
+                    form_key=key, relation=relation, status=FAIL,
+                    detail=(
+                        f"{key}: Form 8949 {label} carries amounts ({shown}{more}) but no box "
+                        f"({_box_letters(f.line.rsplit('.', 1)[1] for f in boxes)}) is checked, so its line 2 totals "
+                        f"belong to no Schedule D row — check the one box that matches how the transactions were "
+                        f"reported (calc form_8949 routes each transaction) and re-verify"
+                    ),
+                ))
+            continue
+        box = checked[0]
+        route = _F8949_BOX_ROUTE.get(box)
+        if route is None or route[0] != part:  # a pack-authoring error: the box is not on this part of any face
+            checks.append(CrossFormCheck(
+                form_key=key, relation=relation, status=FAIL,
+                detail=(
+                    f"{key}: Form 8949 {label} has box '{box}' checked, which no Form 8949 face prints on this part — "
+                    f"fix the pack's {part}.box.* lines and re-verify"
+                ),
+            ))
+            continue
+        routed.append(_RoutedPart(key, part, box, {c: _amount(values, f"{part}.2.{c}") for c in _F8949_TOTAL_COLUMNS}))
+    return routed, checks
+
+
+def _f8949_page_signature(item: FilingItem, fields: Mapping[str, str], part: str) -> tuple[tuple[str, str], ...]:
+    """The transaction rows of one part as on disk (line -> normalized value, non-blank only)."""
+    rows = []
+    for pack_field in item.pack.fields:
+        if not pack_field.line.startswith(f"{part}.1."):
+            continue
+        raw = _lookup_raw(item.pack, pack_field, fields)
+        if raw is None or not raw.strip():
+            continue
+        rows.append((pack_field.line, normalize_on_disk(pack_field, raw)))
+    return tuple(sorted(rows))
+
+
+def _filing_status(item: FilingItem, fields: Mapping[str, str]) -> str | None:
+    """The one filing-status box selected on a Form 1040 ('mfs', 'single', ...), or None (none or several)."""
+    selected = [
+        f.line.rsplit(".", 1)[-1] for f in item.pack.fields
+        if f.type == "checkbox" and f.group == "filing_status" and _checkbox_member_selected(item.pack, f, fields)
+    ]
+    return selected[0] if len(selected) == 1 else None
+
+
+def _investment_checks(
+    items: Sequence[FilingItem],
+    fields_by_key: Mapping[str, Mapping[str, str]],
+    values_by_key: Mapping[str, Mapping[str, float | int | Decimal]],
+) -> list[CrossFormCheck]:
+    """The Form 8949 -> Schedule D -> Form 1040 chain (P1-09b), as cross_form checks.
+
+    * Schedule D rows 1b, 2, 3, 8b, 9 and 10, columns (d), (e), (g) and (h), each equal the sum of the line 2 totals of
+      EVERY Form 8949 item in the filing whose part has that row's box checked (A or G -> 1b, B or H -> 2, C or I -> 3,
+      D or J -> 8b, E or K -> 9, F or L -> 10), whatever its form_key. A part with amounts and no box, or with two
+      boxes, FAILs; so does a Form 8949 of another tax year, the same page attached twice, and more than one
+      Schedule D. Form 8949 with no Schedule D (and a nonzero Schedule D row with no Form 8949) is SKIPPED with a
+      caution naming the amounts.
+    * The Form 1040 capital gain line (form_lines ``f1040.capital_gain``: 7 to 2024, 7a from 2025) equals line 16 when
+      it is a gain, minus line 21 (read as an absolute value) when it is a loss, and 0 when it is zero. SKIPPED when
+      either form is absent; a Form 1040-NR filing is SKIPPED (outside P1-09b).
+    * Line 21 is the smaller of the loss on line 16 and $3,000 ($1,500 when the filing's Form 1040 has married filing
+      separately checked), and blank when line 16 is not a loss.
+
+    A filing with neither a Schedule D nor a Form 8949 gets a check only when its Form 1040 capital gain line is
+    nonzero (SKIPPED, a caution: that amount is correct without Schedule D only when the form says Schedule D is not
+    required). Blank lines read as zero and are listed in ``blank_as_zero``.
+    """
+    f8949 = [item for item in items if _form_code(item.pack) == _F8949_CODE]
+    sched_ds = [item for item in items if _form_code(item.pack) == _SCHEDULE_D_CODE]
+    f1040s = [item for item in items if _form_code(item.pack) == _F1040_CODE]
+    nrs = [item for item in items if _form_code(item.pack) == _F1040NR_CODE]
+    checks: list[CrossFormCheck] = []
+    if not f8949 and not sched_ds:
+        checks.extend(_capital_gain_without_schedule_d(f1040s, values_by_key, attached_8949=False))
+        return checks
+    if len(sched_ds) > 1:
+        keys = [item.form_key for item in sched_ds]
+        return [CrossFormCheck(
+            form_key=keys[0], relation="one Schedule D per return", status=FAIL,
+            detail=(
+                f"{', '.join(keys)}: {len(keys)} Schedule D items in one filing — a return files one Schedule D, so "
+                f"the Form 8949 totals and the Form 1040 capital gain line cannot be tied to either; keep the one "
+                f"that belongs to this return and re-verify"
+            ),
+        )]
+    sched_d = sched_ds[0] if sched_ds else None
+
+    # Form 8949: route every part by its box; refuse a page of another year and a page attached twice.
+    reference = sched_d or (f1040s[0] if len(f1040s) == 1 else None)
+    routed: list[_RoutedPart] = []
+    letters_by_row: dict[str, set[str]] = {}
+    seen_pages: dict[tuple, str] = {}
+    years = sorted({item.pack.tax_year for item in f8949})
+    if reference is None and len(years) > 1:
+        checks.append(CrossFormCheck(
+            form_key=f8949[0].form_key, relation="Form 8949 items of one tax year", status=FAIL,
+            detail=(
+                f"{', '.join(item.form_key for item in f8949)}: Form 8949 items of tax years {years} in one filing — "
+                f"a return reports the sales of its own year only; drop the other year's pages and re-verify"
+            ),
+        ))
+    for item in f8949:
+        key = item.form_key
+        for pack_field in item.pack.fields:
+            if pack_field.type == "checkbox" and ".box." in pack_field.line:
+                part, _, box = pack_field.line.partition(".box.")
+                route = _F8949_BOX_ROUTE.get(box)
+                if route is not None and route[0] == part:
+                    letters_by_row.setdefault(route[1], set()).add(box)
+        if reference is not None and item.pack.tax_year != reference.pack.tax_year:
+            checks.append(CrossFormCheck(
+                form_key=key, relation=f"{key}.tax_year == {reference.form_key}.tax_year", status=FAIL,
+                detail=(
+                    f"{key}: this Form 8949 is the {item.pack.tax_year} form but {reference.form_key} is "
+                    f"{reference.pack.tax_year}'s — a return reports the sales of its own year on that year's Form "
+                    f"8949 (a sale dated in another year belongs to that year's return); its totals are not counted. "
+                    f"Refill it on the {reference.pack.tax_year} Form 8949 and re-verify"
+                ),
+            ))
+            continue
+        parts, part_checks = _f8949_parts(item, fields_by_key[key], values_by_key[key])
+        checks.extend(part_checks)
+        for routed_part in parts:
+            signature = _f8949_page_signature(item, fields_by_key[key], routed_part.part)
+            if signature:
+                first = seen_pages.setdefault((routed_part.part, routed_part.box, signature), key)
+                if first != key:
+                    checks.append(CrossFormCheck(
+                        form_key=key, relation=f"{key}.{routed_part.part} != {first}.{routed_part.part}",
+                        status=FAIL,
+                        detail=(
+                            f"{key}: Form 8949 {_F8949_PART_LABEL[routed_part.part]} (box "
+                            f"{routed_part.box.upper()}) repeats {first}'s page row for row — the same page attached "
+                            f"twice (a re-imported statement) counts its sales twice; its totals are not counted. Drop "
+                            f"the duplicate item and re-verify"
+                        ),
+                    ))
+                    continue
+            routed.append(routed_part)
+
+    for row, part in _SCHEDULE_D_8949_ROWS:
+        feeding = [p for p in routed if _F8949_BOX_ROUTE[p.box][1] == row]
+        boxes = letters_by_row.get(row, set())
+        sum_of = f"sum(f8949[{'|'.join(sorted(b.upper() for b in boxes))}].{part}.2" if boxes else f"sum(f8949.{part}.2"
+        where = f"box {_box_letters(boxes)} checked" if boxes else "the box for this row checked"
+        if sched_d is None:
+            nonzero = [
+                f"{p.form_key} {p.part}.2.{c} {irs_round(v)}" for p in feeding for c, v in p.totals.items()
+                if v is not None and irs_round(v) != 0
+            ]
+            if feeding:
+                checks.append(CrossFormCheck(
+                    form_key=feeding[0].form_key, relation=f"sched_d.{row} == {sum_of})", status=SKIPPED,
+                    detail=(
+                        f"{', '.join(dict.fromkeys(p.form_key for p in feeding))}: the Form 8949 line 2 totals with "
+                        f"{where} not checked against Schedule D line {row}: no Schedule D is part of this filing"
+                        + (f" — caution: {', '.join(nonzero)} (nonzero); these totals must be carried to Schedule D "
+                           f"line {row}, so attach Schedule D and re-verify" if nonzero else "")
+                    ),
+                ))
+            continue
+        sd_key = sched_d.form_key
+        sd_values = values_by_key[sd_key]
+        sd_row = {c: _amount(sd_values, f"{row}.{c}") for c in _F8949_TOTAL_COLUMNS}
+        sd_nonzero = {c: v for c, v in sd_row.items() if v is not None and irs_round(v) != 0}
+        if not feeding and not sd_nonzero:
+            continue  # nothing on either side of this row
+        if not f8949:
+            checks.append(CrossFormCheck(
+                form_key=sd_key, relation=f"{sd_key}.{row} == {sum_of})", status=SKIPPED,
+                detail=(
+                    f"{sd_key}: Schedule D line {row} not checked against Form 8949: no Form 8949 is part of this "
+                    f"filing — caution: "
+                    + ", ".join(f"{row}.{c} is {irs_round(v)}" for c, v in sd_nonzero.items())
+                    + f" (nonzero); line {row} is the total of every Form 8949 with {where}, so attach each Form 8949 "
+                    f"page (one filing item per copy) and re-verify"
+                ),
+            ))
+            continue
+        for column in _F8949_TOTAL_COLUMNS:
+            relation = f"{sd_key}.{row}.{column} == {sum_of}.{column})"
+            blanks: list[str] = []
+            lhs = sd_row[column]
+            if lhs is None:
+                blanks.append(f"{sd_key}.{row}.{column}")
+            rhs = Decimal(0)
+            terms: list[str] = []
+            for p in feeding:
+                total = p.totals[column]
+                if total is None:
+                    blanks.append(f"{p.form_key}.{p.part}.2.{column}")
+                    total = Decimal(0)
+                rhs += total
+                terms.append(f"{p.form_key} box {p.box.upper()} {irs_round(total)}")
+            lhs_dollars, rhs_dollars = irs_round(lhs or Decimal(0)), irs_round(rhs)
+            added = " + ".join(terms) if terms else f"no Form 8949 page with {where}"
+            blank_note = f"; blank-as-zero: {', '.join(blanks)}" if blanks else ""
+            if lhs_dollars == rhs_dollars:
+                checks.append(CrossFormCheck(
+                    form_key=sd_key, relation=relation, status=PASS, lhs=lhs_dollars, rhs=rhs_dollars,
+                    blank_as_zero=blanks,
+                    detail=f"{sd_key}: {lhs_dollars} == {rhs_dollars} ({added}; whole dollars){blank_note}",
+                ))
+            else:
+                checks.append(CrossFormCheck(
+                    form_key=sd_key, relation=relation, status=FAIL, lhs=lhs_dollars, rhs=rhs_dollars,
+                    blank_as_zero=blanks,
+                    detail=(
+                        f"{sd_key}: Schedule D line {row} column ({column}) is {lhs_dollars}, but the line 2 column "
+                        f"({column}) totals of the Form 8949 pages with {where} add to {rhs_dollars} ({added})"
+                        f"{blank_note} — the row is the total of every such page, each counted once; recompute with "
+                        f"calc schedule_d from calc form_8949's pages, refill the wrong form, and re-verify"
+                    ),
+                ))
+
+    if sched_d is None:
+        checks.extend(_capital_gain_without_schedule_d(f1040s, values_by_key, attached_8949=True))
+        return checks
+    checks.extend(_capital_gain_line_checks(sched_d, f1040s, nrs, fields_by_key, values_by_key))
+    return checks
+
+
+def _capital_gain_key(item: FilingItem) -> str | CrossFormCheck:
+    """The pack line key of a Form 1040's capital gain line (form_lines ``f1040.capital_gain``), or a SKIPPED check.
+
+    Text names the line through ``form_line(year, 'f1040.capital_gain')`` itself (P-015), which carries a draft marker
+    when the year's entry was read off a draft; the key is the bare designator.
+    """
+    year = item.pack.tax_year
+    try:
+        key = form_line_entry(year, "f1040.capital_gain").line
+        form_line(year, "f1040.capital_gain")  # raises for a line the year's face does not have
+    except FormLineError as exc:
+        return CrossFormCheck(
+            form_key=item.form_key, relation=f"{item.form_key}.capital_gain", status=SKIPPED,
+            detail=f"{item.form_key}: the Form 1040 capital gain line is not recorded for {year} ({exc}); not checked",
+        )
+    assert key is not None  # form_line raised for an absent entry
+    return key
+
+
+def _capital_gain_without_schedule_d(
+    f1040s: Sequence[FilingItem],
+    values_by_key: Mapping[str, Mapping[str, float | int | Decimal]],
+    *,
+    attached_8949: bool,
+) -> list[CrossFormCheck]:
+    """SKIPPED: a Form 1040 whose capital gain line has no Schedule D in the filing to come from."""
+    checks: list[CrossFormCheck] = []
+    for item in f1040s:
+        resolved = _capital_gain_key(item)
+        if isinstance(resolved, CrossFormCheck):
+            if attached_8949:
+                checks.append(resolved)
+            continue
+        key, year = resolved, item.pack.tax_year
+        value = _amount(values_by_key[item.form_key], key)
+        nonzero = value is not None and irs_round(value) != 0
+        if not nonzero and not attached_8949:
+            continue
+        caution = (
+            f" — caution: line {form_line(year, 'f1040.capital_gain')} is {irs_round(value)} (nonzero); it is right "
+            f"without Schedule D only when Schedule D is not required (the Form 1040 instructions' capital gain "
+            f"distributions only case, with its box checked); otherwise attach Schedule D and re-verify"
+            if nonzero else ""
+        )
+        checks.append(CrossFormCheck(
+            form_key=item.form_key, relation=f"{item.form_key}.{key} == sched_d.16 or -sched_d.21", status=SKIPPED,
+            detail=(
+                f"{item.form_key}: Form 1040 line {form_line(year, 'f1040.capital_gain')} not checked against "
+                f"Schedule D: no Schedule D is part of this filing{caution}"
+            ),
+        ))
+    return checks
+
+
+def _capital_gain_line_checks(
+    sched_d: FilingItem,
+    f1040s: Sequence[FilingItem],
+    nrs: Sequence[FilingItem],
+    fields_by_key: Mapping[str, Mapping[str, str]],
+    values_by_key: Mapping[str, Mapping[str, float | int | Decimal]],
+) -> list[CrossFormCheck]:
+    """Schedule D line 16 / 21 -> the Form 1040 capital gain line, and the line 21 cap."""
+    checks: list[CrossFormCheck] = []
+    sd_key = sched_d.form_key
+    sd_values = values_by_key[sd_key]
+    line_16, line_21 = _amount(sd_values, "16"), _amount(sd_values, "21")
+    net = irs_round(line_16) if line_16 is not None else 0
+    entered_21 = abs(irs_round(line_21)) if line_21 is not None else 0
+    f1040 = f1040s[0] if len(f1040s) == 1 and f1040s[0].pack.tax_year == sched_d.pack.tax_year else None
+
+    # (1) the Form 1040 capital gain line.
+    if len(f1040s) > 1:
+        checks.append(CrossFormCheck(
+            form_key=f1040s[0].form_key, relation="one Form 1040 per return", status=FAIL,
+            detail=(
+                f"{', '.join(item.form_key for item in f1040s)}: {len(f1040s)} Form 1040 items in one filing — "
+                f"Schedule D line 16 belongs to one return; keep that return's Form 1040 and re-verify"
+            ),
+        ))
+    elif f1040s and f1040 is None:
+        item = f1040s[0]
+        checks.append(CrossFormCheck(
+            form_key=item.form_key, relation=f"{item.form_key}.tax_year == {sd_key}.tax_year", status=FAIL,
+            detail=(
+                f"{item.form_key}: this Form 1040 is the {item.pack.tax_year} form but {sd_key} is "
+                f"{sched_d.pack.tax_year}'s Schedule D — file each year's Schedule D with that year's return, then "
+                f"re-verify"
+            ),
+        ))
+    elif f1040 is not None:
+        resolved = _capital_gain_key(f1040)
+        if isinstance(resolved, CrossFormCheck):
+            checks.append(resolved)
+        else:
+            key = resolved
+            if key not in {f.line for f in f1040.pack.fields}:
+                checks.append(CrossFormCheck(
+                    form_key=f1040.form_key, relation=f"{f1040.form_key}.{key}", status=FAIL,
+                    detail=(
+                        f"{f1040.form_key}: the {f1040.pack.tax_year} Form 1040 pack maps no line '{key}' (form_lines "
+                        f"f1040.capital_gain), so the capital gain line cannot be read — fix the pack and re-verify"
+                    ),
+                ))
+            else:
+                checks.append(_form_1040_capital_gain_check(
+                    f1040.form_key, f1040.pack.tax_year, key, values_by_key[f1040.form_key], sd_key, line_16, line_21,
+                ))
+    elif nrs:
+        keys = ", ".join(item.form_key for item in nrs)
+        checks.append(CrossFormCheck(
+            form_key=nrs[0].form_key, relation=f"{nrs[0].form_key}.capital_gain == {sd_key}.16 or -{sd_key}.21",
+            status=SKIPPED,
+            detail=(
+                f"{keys}: a Form 1040-NR filing — the investment checks (and calc schedule_d) do not cover Form "
+                f"1040-NR filers, whose capital gains follow the nonresident rules; compare Schedule D lines 16 and 21 "
+                f"with the Form 1040-NR capital gain line by hand"
+            ),
+        ))
+    else:
+        checks.append(CrossFormCheck(
+            form_key=sd_key, relation=f"f1040.capital_gain == {sd_key}.16 or -{sd_key}.21", status=SKIPPED,
+            detail=(
+                f"{sd_key}: Schedule D line 16 not checked against Form 1040: no Form 1040 is part of this filing"
+                + (f" — caution: line 16 is {net} (nonzero); attach the return and re-verify" if net else "")
+            ),
+        ))
+
+    # (2) line 21: the smaller of the loss and the cap when line 16 is a loss; blank otherwise.
+    if net >= 0:
+        relation = f"{sd_key}.21 == 0 when {sd_key}.16 >= 0"
+        if entered_21:
+            checks.append(CrossFormCheck(
+                form_key=sd_key, relation=relation, status=FAIL, lhs=entered_21, rhs=0,
+                detail=(
+                    f"{sd_key}: Schedule D line 21 is {entered_21} but line 16 is {net}, not a loss — line 21 is "
+                    f"completed only for a loss (a gain or zero skips it); clear line 21 and re-verify"
+                ),
+            ))
+        else:
+            checks.append(CrossFormCheck(
+                form_key=sd_key, relation=relation, status=PASS, lhs=0, rhs=0,
+                detail=f"{sd_key}: line 16 is {net}, not a loss, and line 21 is blank",
+            ))
+        return checks
+    loss = -net
+    status = _filing_status(f1040, fields_by_key[f1040.form_key]) if f1040 is not None else None
+    blank_note = f"; blank-as-zero: {sd_key}.21" if line_21 is None else ""
+    if status is None:
+        low, high = min(loss, _CAPITAL_LOSS_CAP_MFS), min(loss, _CAPITAL_LOSS_CAP)
+        relation = (
+            f"{sd_key}.21 == min(-{sd_key}.16, {_CAPITAL_LOSS_CAP}; {_CAPITAL_LOSS_CAP_MFS} if married filing "
+            f"separately)"
+        )
+        why = "no Form 1040 of this year in the filing" if f1040 is None else "no single filing status checked on it"
+        if low <= entered_21 <= high:
+            checks.append(CrossFormCheck(
+                form_key=sd_key, relation=relation, status=SKIPPED,
+                detail=(
+                    f"{sd_key}: Schedule D line 21 is {entered_21} for a loss of {loss} on line 16 — between the "
+                    f"married-filing-separately cap ({low}) and the cap for every other status ({high}), so which "
+                    f"is right depends on the filing status, and there is {why}; add the return to the filing and "
+                    f"re-verify"
+                ),
+            ))
+            return checks
+        checks.append(CrossFormCheck(
+            form_key=sd_key, relation=relation, status=FAIL, lhs=entered_21, rhs=high,
+            blank_as_zero=[f"{sd_key}.21"] if line_21 is None else [],
+            detail=(
+                f"{sd_key}: Schedule D line 21 is {entered_21}, but line 16 is a loss of {loss}, and line 21 is "
+                f"\"the smaller of: The loss on line 16; or ($3,000), or if married filing separately, ($1,500)\" — "
+                f"{low} or {high} by filing status, never {entered_21}{blank_note}; recompute with calc schedule_d, "
+                f"refill line 21 and the Form 1040 capital gain line, and re-verify"
+            ),
+        ))
+        return checks
+    cap = _CAPITAL_LOSS_CAP_MFS if status == "mfs" else _CAPITAL_LOSS_CAP
+    want = min(loss, cap)
+    relation = f"{sd_key}.21 == min(-{sd_key}.16, {cap})"
+    status_text = "married filing separately" if status == "mfs" else f"filing status '{status}'"
+    if entered_21 == want:
+        checks.append(CrossFormCheck(
+            form_key=sd_key, relation=relation, status=PASS, lhs=entered_21, rhs=want,
+            detail=(
+                f"{sd_key}: line 21 {entered_21} == min(loss {loss}, cap {cap}) ({status_text} on "
+                f"{f1040.form_key}; whole dollars)"
+            ),
+        ))
+    else:
+        checks.append(CrossFormCheck(
+            form_key=sd_key, relation=relation, status=FAIL, lhs=entered_21, rhs=want,
+            blank_as_zero=[f"{sd_key}.21"] if line_21 is None else [],
+            detail=(
+                f"{sd_key}: Schedule D line 21 is {entered_21}, but with line 16 a loss of {loss} and {status_text} "
+                f"checked on {f1040.form_key} it is the smaller of the loss and {cap}: {want}{blank_note} — "
+                f"recompute with calc schedule_d, refill line 21 and the Form 1040 capital gain line, and re-verify"
+            ),
+        ))
+    return checks
+
+
+def _form_1040_capital_gain_check(
+    f1040_key: str,
+    year: int,
+    key: str,
+    f1040_values: Mapping[str, float | int | Decimal],
+    sd_key: str,
+    line_16: Decimal | None,
+    line_21: Decimal | None,
+) -> CrossFormCheck:
+    """Form 1040 capital gain line == line 16 (a gain), -|line 21| (a loss), 0 (zero)."""
+    blanks: list[str] = []
+    value = _amount(f1040_values, key)
+    if value is None:
+        blanks.append(f"{f1040_key}.{key}")
+    if line_16 is None:
+        blanks.append(f"{sd_key}.16")
+    net = irs_round(line_16) if line_16 is not None else 0
+    if net > 0:
+        want, source = net, f"line 16 ({net}, a gain)"
+    elif net < 0:
+        if line_21 is None:
+            blanks.append(f"{sd_key}.21")
+        want = -abs(irs_round(line_21)) if line_21 is not None else 0
+        source = f"minus line 21 ({want}; line 16 is a loss of {-net})"
+    else:
+        want, source = 0, "0 (line 16 is zero)"
+    filled = irs_round(value) if value is not None else 0
+    relation = (
+        f"{f1040_key}.{key} == ({sd_key}.16 if {sd_key}.16 > 0; -|{sd_key}.21| if {sd_key}.16 < 0; 0 if "
+        f"{sd_key}.16 == 0)"
+    )
+    blank_note = f"; blank-as-zero: {', '.join(blanks)}" if blanks else ""
+    if filled == want:
+        return CrossFormCheck(
+            form_key=f1040_key, relation=relation, status=PASS, lhs=filled, rhs=want, blank_as_zero=blanks,
+            detail=(
+                f"{f1040_key}: line {form_line(year, 'f1040.capital_gain')} {filled} == Schedule D {source} (whole "
+                f"dollars){blank_note}"
+            ),
+        )
+    return CrossFormCheck(
+        form_key=f1040_key, relation=relation, status=FAIL, lhs=filled, rhs=want, blank_as_zero=blanks,
+        detail=(
+            f"{f1040_key}: Form 1040 line {form_line(year, 'f1040.capital_gain')} is {filled}, but {sd_key} gives "
+            f"{want}: Schedule D {source}"
+            f"{blank_note} — a gain carries line 16, a loss the capped line 21 as a negative number, zero carries 0; "
+            f"refill the Form 1040 line from the schedule_d result and re-verify"
+        ),
+    )
+
+
 # JW2c (P1-04): a first-name identity line and the separate middle-initial line beside it, as packs name them
 # ("name.first" -> "name.middle_initial", "name.spouse_first" -> "name.spouse_middle_initial", "tp_first_name" ->
 # "tp_middle_initial", "FIRSTNAME" -> "MIDDLEINITIAL"; IA 1040 prints "First Name MI" and maps "name.mi"; OR-40
@@ -3600,6 +4195,10 @@ def verify_filing(
     ``form_key`` and measured against the widgets read off its PDF
     (:func:`mirror_checks`, Phase K JK28).
 
+    The cross_form section also carries the investment chain (P1-09b, :func:`_investment_checks`): Schedule D rows 1b,
+    2, 3, 8b, 9 and 10 (columns d, e, g, h) against the line 2 totals of every Form 8949 item, grouped by the box
+    checked on each part; the Form 1040 capital gain line against Schedule D line 16 / line 21; and the line 21 cap.
+
     ``rehearsal`` (core only, never the MCP tool) verifies a rehearsal filing of draft / planning-year packs, as
     :func:`verify_form` does (JT4c).
 
@@ -3702,6 +4301,9 @@ def verify_filing(
         cross_form_checks.extend(
             _cross_form_check(rule, item.form_key, values_by_key) for rule in item.pack.cross_form
         )
+    # P1-09b: Form 8949 -> Schedule D -> Form 1040, engine checks no '<ref> == <ref>' pack rule can express (every
+    # Form 8949 page is its own item, and line 16 or line 21 feeds the 1040 by the sign of line 16).
+    cross_form_checks.extend(_investment_checks(filing_items, fields_by_key, values_by_key))
     identity_checks = _identity_checks(filing_items, fields_by_key)
     if confirmed_current_address is not None:
         identity_checks.extend(
