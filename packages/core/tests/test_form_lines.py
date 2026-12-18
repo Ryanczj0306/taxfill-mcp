@@ -376,6 +376,10 @@ GUARDED: dict[str, Path] = {
     # Phase K P1-09: the Schedule A and Form 8959 ops name their lines through form_line() too.
     "schedule_a.py": REPO_ROOT / "packages" / "core" / "src" / "taxfill_core" / "schedule_a.py",
     "form_8959.py": REPO_ROOT / "packages" / "core" / "src" / "taxfill_core" / "form_8959.py",
+    # Phase K P1-09b: the Form 8949, Schedule B and Schedule D ops name every Form 1040 line through form_line().
+    "form_8949.py": REPO_ROOT / "packages" / "core" / "src" / "taxfill_core" / "form_8949.py",
+    "schedule_b.py": REPO_ROOT / "packages" / "core" / "src" / "taxfill_core" / "schedule_b.py",
+    "schedule_d.py": REPO_ROOT / "packages" / "core" / "src" / "taxfill_core" / "schedule_d.py",
 }
 
 

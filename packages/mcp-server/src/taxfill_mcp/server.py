@@ -701,6 +701,14 @@ def verify_filing(items: list[dict], independent: dict[str, dict[str, float]] | 
     page-header mirrors (e.g. CA Form 540's Sides 2-6 name and SSN) are checked against that
     form's own lines, in the identity section under its form_key.
 
+    The cross_form section also carries the investment chain (P1-09b): Schedule D rows 1b, 2, 3, 8b,
+    9 and 10 against the line 2 totals of EVERY Form 8949 item, grouped by the box checked on each
+    part; the Form 1040 capital gain line against Schedule D line 16 (a gain) or minus line 21 (a
+    loss); and line 21 against the $3,000 / $1,500 (married filing separately) cap. Each Form 8949
+    copy calc form_8949 returns is its own PDF and its own item ({form: 'f8949', form_key: 'f8949',
+    'f8949_2', ...}), with that copy's `independent` under its form_key. A Form 8949 with no
+    Schedule D, or a Schedule D row with no Form 8949, is SKIPPED with a caution.
+
     `independent` is keyed form_key -> {line id: amount YOU recomputed via the calc tool}, e.g.
     {"f1040": {"16": 36036}} — the per-form shape matches verify_form's `independent`. It is the
     no-LLM-arithmetic backstop for table-lookup lines (1040 line 16 etc.); when omitted, the
@@ -1018,6 +1026,88 @@ _CALC_OP_DOCS: dict[str, str] = {
         "  line in whole dollars from the rounded lines above it; a part is filled only when it has something in\n"
         "  it. Returns `lines` keyed by the f8959 pack (2026 renumbered), `independent`, `destinations` (the\n"
         "  Schedule 2 lines and the Form 1040 withholding line), `file_required` and `confirm`)"
+    ),
+    "form_8949": (
+        "args {year, transactions: [{id, source, description, date_acquired (YYYY-MM-DD | VARIOUS | INHERITED),\n"
+        "  date_sold (YYYY-MM-DD, inside year), proceeds, cost_basis (the key is required: null is REFUSED, 0 is taken\n"
+        "  with a confirm), reported_on (1099-B | 1099-DA from TY2025 | none), basis_reported_to_irs? (required with a\n"
+        "  1099-B or 1099-DA), term? (short | long; required with VARIOUS), reported_term? (the term the statement\n"
+        "  prints; a mismatch adds code T), digital_asset? (a sale on no statement: box I / L from TY2025),\n"
+        "  adjustments?: [{code, amount}] (a column (f) letter and its column (g) amount), allow_identical?,\n"
+        "  exception_1? (this row's own choice)}], exception_1? (default true)} (Form 8949, every row, page and copy,\n"
+        "  TY2023-2026; 2026 runs on the DRAFT face, a rehearsal. Each sale's term from its dates (sold after the\n"
+        "  anniversary of the acquisition: long-term), its box from the statement and whether basis was reported\n"
+        "  (A-F; from TY2025 also G-L for Form 1099-DA and digital assets, read off the year's pack), column (f)'s\n"
+        "  codes in alphabetical order with column (g) their net, each row rounded on its own, each page's line 2\n"
+        "  adding the rows, the rows per page read off the pack. Exception 1: a basis-reported row with no code\n"
+        "  (box A / D, from TY2025 also G / J) goes to Schedule D line 1a / 8a instead, its lots added with cents\n"
+        "  and rounded once; exception_1: false (for the call or one row) keeps it on Form 8949. REFUSES, with no\n"
+        "  number: a missing or null basis; a repeated id; two rows identical in description, dates, amounts,\n"
+        "  reporting and adjustments without allow_identical on both (a statement imported twice); a sale outside\n"
+        "  year or before its acquisition; negative proceeds or basis; a Form 1099-DA before TY2025; a code not in\n"
+        "  the year's table, or M, P, Y, Z (and 2026's F); a column (g) amount of the wrong sign for its code (W:\n"
+        "  positive, or 0 when none of the loss is a wash sale; never above the row's loss); VARIOUS without term;\n"
+        "  INHERITED with term short; a term the dates contradict; the February 29 ambiguity without term; a year\n"
+        "  with no f8949 pack. Returns `pages` (each Part I / Part II page: box, page_of_box, transaction_ids,\n"
+        "  codes, line 2 `totals`), `copies` (fill-ready: form_key f8949, f8949_2, ...; copy n holds the n-th\n"
+        "  Part I and n-th Part II page; `lines` keyed by the f8949 pack, add name and identifying_number, and\n"
+        "  `independent`; fill each copy as its own PDF and give each its own verify_filing item),\n"
+        "  `exception_1_ids`, `schedule_d_input` (form_8949_pages and direct: calc schedule_d's arguments, as they\n"
+        "  are), `transactions` (each sale's route, box, copy and row) and `confirm`)"
+    ),
+    "schedule_b": (
+        "args {year, filing_status?, interest?: [{payer, amount, source, seller_financed?, buyer_identified?,\n"
+        "  allow_identical?}], interest_adjustments?: [{kind: nominee | accrued_interest | oid | abp, amount,\n"
+        "  payer?, source?}], excludable_savings_bond_interest? (Form 8815's result for line 3: a number or\n"
+        "  {amount, source}), tax_exempt_interest?: [{payer, amount, source, allow_identical?}],\n"
+        "  tax_exempt_adjustments?: [{kind: bond_premium | acquisition_premium, amount, source?}], dividends?:\n"
+        "  [{payer, amount, qualified?, source, allow_identical?}], dividend_adjustments?: [{kind: nominee, amount,\n"
+        "  qualified, payer?, source?}], foreign_accounts: {has_interest_or_signature_authority,\n"
+        "  fincen_114_required?, countries?} (REQUIRED), foreign_trust (REQUIRED)} (Schedule B (Form 1040),\n"
+        "  TY2023-2026; 2026's face and instructions are final but its knowledge pack is planning-only. Payer rows\n"
+        "  rounded each, seller-financed interest first; with adjustments, a Subtotal row and then one negative row\n"
+        "  per kind (Nominee Distribution, Accrued Interest, OID Adjustment, ABP Adjustment); rows past the face's\n"
+        "  capacity go on an attached statement, the last row that fits reading 'See attached statement' with its\n"
+        "  total (headed [NAME] [SSN]); lines 2 and 6 add the rows as entered. Tax-exempt interest, net of bond\n"
+        "  premium, goes to the Form 1040 tax-exempt interest line, never Schedule B; qualified dividends less a\n"
+        "  nominee's box 1b part are added with cents and rounded once. REFUSES, with no number: a Part III answer\n"
+        "  missing (7a; the FinCEN question when 7a is Yes; a country when FinCEN Form 114 is required; line 8) or\n"
+        "  contradicting another; line 3 on a separate return, without filing_status, or above line 2;\n"
+        "  seller-financed interest without buyer_identified; a row with no payer or no source; a negative amount;\n"
+        "  subtractions above the subtotal or above the payer's own amount; identical rows without allow_identical\n"
+        "  on both; a dividend nominee row without its qualified part; premium above the tax-exempt interest; a\n"
+        "  year outside TY2023-2026. Returns `lines` keyed by the sched_b pack, `independent`, `statements`,\n"
+        "  `destinations` (f1040.taxable_interest, f1040.ordinary_dividends, f1040.tax_exempt_interest,\n"
+        "  f1040.qualified_dividends), `schedule_b_required` with `schedule_b_reasons`, `part_iii_required` and\n"
+        "  `confirm`)"
+    ),
+    "schedule_d": (
+        "args {year, filing_status, qof_disposed (REQUIRED), form_8949_pages?: [{box, d, e, g?, h,\n"
+        "  transaction_ids?, source?, codes?}], direct?: {'1a' | '8a': {d, e, transaction_ids? | source}},\n"
+        "  other_forms?: [{line: '4' | '11', form, amount, source}], k1?: [{line: '5' | '12', amount, source}],\n"
+        "  capital_gain_distributions?: [{amount, source, unrecaptured_1250?, section_1202?, collectibles_28?}],\n"
+        "  carryover?: {short_term, long_term, source}, rate_28_gain?, unrecaptured_1250_gain?, form_4952_filed?,\n"
+        "  has_qualified_dividends?, taxable_income_before_capital_loss?, nonresident_alien?} (Schedule D (Form\n"
+        "  1040), the whole form, TY2023-2026; 2026's face is final, its instructions only a DRAFT: a rehearsal.\n"
+        "  form_8949_pages and direct are calc form_8949's `schedule_d_input`; any entry may carry distinct: true.\n"
+        "  Rows 1b, 2, 3, 8b, 9 and 10 total every page with their box (A+G, B+H, C+I, D+J, E+K, F+L), each page's\n"
+        "  h = d - e + g in whole dollars; lines 1a / 8a add the lots with cents and round once; lines 4 / 11 take\n"
+        "  the other forms' results (Forms 6252, 4684, 6781, 8824 / 4797, 2439, ...), 5 / 12 the Schedules K-1, 13\n"
+        "  Form 1099-DIV box 2a; lines 6 and 14 (last year's carryover) and 21 are entered POSITIVE; line 21 is the\n"
+        "  smaller of the loss and $3,000 ($1,500 married filing separately); Part III follows the printed skip\n"
+        "  paths. REFUSES, with no number: qof_disposed missing, or true with no Form 8949 page; a box the year's\n"
+        "  form does not print; a page whose h is not d - e + g, or with cents; the same transaction id twice, or\n"
+        "  two entries without ids with the same source and amounts unless both say distinct (double counting);\n"
+        "  rate_28_gain / unrecaptured_1250_gain not given when line 17 is Yes and a source of such gain is passed\n"
+        "  (a Part II page with code C or Q, box 2b-2d, a line 11 form or a line 12 K-1 that can carry it; pass 0\n"
+        "  when its worksheet gives none); line 20 or 22 reached without form_4952_filed / has_qualified_dividends;\n"
+        "  a negative carryover; a 1040-NR filer; nothing passed. Returns `lines` keyed by the sched_d pack (the\n"
+        "  yes/no boxes included), `independent`, `destinations` (f1040.capital_gain: line 16 when a gain, minus\n"
+        "  line 21 when a loss, 0 when zero),\n"
+        "  `net_short_term`, `net_long_term`, `net_capital`, `deduction`, `tax_computation` (which worksheet\n"
+        "  figures the tax, with the tax_with_preferential_rates arguments; no op computes the Schedule D Tax\n"
+        "  Worksheet), `carryover_to_next_year` (the Capital Loss Carryover Worksheet, given\n"
+        "  taxable_income_before_capital_loss), `sources`, `schedule_d_required` and `confirm`)"
     ),
     "withholding_projection": (
         "args {employers: [{label, pay_frequency, wages_per_period, pay_dates? |\n"
@@ -1663,46 +1753,43 @@ def calc(op: str, args: dict[str, Any]) -> dict:
     excess_ss, student_loan_interest_deduction, education_credits, ptc_annual, ptc_monthly, child_tax_credit, eitc,
     dependent_care_credit, treaty_benefit, schedule_1a_deductions, charitable_deduction, qbi_deduction,
     withholding_projection, employee_fica, estimated_tax_safe_harbor, underpayment_penalty, paystub_to_w2,
-    claim_of_right_repayment, annualize_ytd, ira_net_income_attributable, ira_recharacterization, elective_deferral_room,
-    contribution_limits, schedule_a_deductions, form_8959,
-    ira_contribution_eligibility, marginal_dollar_savings, magi_ladder, ira_pro_rata, roth_conversion,
-    hsa_deduction, espp_disposition, capital_loss_limitation, foreign_tax_credit_election, foreign_asset_reporting,
-    state_tax}.
+    claim_of_right_repayment, annualize_ytd, ira_net_income_attributable, ira_recharacterization,
+    elective_deferral_room, contribution_limits, schedule_a_deductions, form_8959, form_8949, schedule_b, schedule_d,
+    ira_contribution_eligibility, marginal_dollar_savings, magi_ladder, ira_pro_rata, roth_conversion, hsa_deduction,
+    espp_disposition, capital_loss_limitation, foreign_tax_credit_election, foreign_asset_reporting, state_tax}.
 
     ARGUMENTS: calc(op="describe", args={"op": "<name>"}) returns an op's arguments and full notes — read it
-    before first use ("estimate_refund": that tool's full input guide).
+    before first use ("estimate_refund": its full input guide).
 
-    A result computed off a PROVISIONAL (planning-only) knowledge pack — a current year
-    authored before its forms published, e.g. federal 2026 — carries an extra `provisional`
-    key. When you see it, call the number a PROJECTION to the user and never place it on a
-    return: fill_form and verify_form refuse that year outright.
+    A result computed off a PROVISIONAL (planning-only) knowledge pack — a current year authored before its forms
+    published, e.g. federal 2026 — carries an extra `provisional` key. When you see it, call the number a PROJECTION to
+    the user and never place it on a return: fill_form and verify_form refuse that year outright.
 
     Rules that change the number:
-    - tax: ORDINARY income only — with qualified dividends or capital gains use tax_with_preferential_rates
-      instead, even below $100,000. niit: NRAs exempt. excess_ss: ONE person, multiple employers only.
-    - MFS gets $0: student_loan_interest_deduction, education_credits, dependent_care_credit, ptc_annual and
-      ptc_monthly (unless mfs_relief_exception). eitc phases out on the GREATER of AGI or earned income.
+    - tax: ORDINARY income only — with qualified dividends or capital gains use tax_with_preferential_rates instead,
+      even below $100,000. niit: NRAs exempt. excess_ss: ONE person, multiple employers only.
+    - MFS gets $0: student_loan_interest_deduction, education_credits, dependent_care_credit, ptc_annual and ptc_monthly
+      (unless mfs_relief_exception). eitc phases out on the GREATER of AGI or earned income.
     - treaty_benefit: pass resident_alien — false: Schedule OI and the Form 1040-NR treaty-exempt line; true: in
       parentheses on Schedule 1's other-income line.
-    - schedule_1a_deductions: tips, overtime and senior are FORFEITED on MFS (car-loan interest is not); the tips
-      cap is per RETURN; qualified_overtime is the FLSA premium half only.
-    - employee_fica: the F/J/M/Q exemption is a NONRESIDENT one (Pub 519 ch. 8: a resident alien loses it) —
-      pass residency_classification (under a §6013(g)/(h) election, classification_without_election).
-    - estimated_tax_safe_harbor: expected_withholding WITHOUT the box-6 excess; a bonus gets the flat 22% only
-      when Treas. Reg. 31.3402(g)-1(a)(7)(i) holds, else the aggregate procedure. withholding_projection and
-      paystub_to_w2 count checks by PAY DATE (by December 31). annualize_ytd ASSUMES LEVEL PAY: never annualize
-      a bonus or RSU vest.
+    - schedule_1a_deductions: tips, overtime and senior are FORFEITED on MFS (car-loan interest is not); the tips cap is
+      per RETURN; qualified_overtime is the FLSA premium half only.
+    - employee_fica: the F/J/M/Q exemption is a NONRESIDENT one (Pub 519 ch. 8: a resident alien loses it) — pass
+      residency_classification (under a §6013(g)/(h) election, classification_without_election).
+    - estimated_tax_safe_harbor: expected_withholding WITHOUT the box-6 excess; a bonus gets the flat 22% only when
+      Treas. Reg. 31.3402(g)-1(a)(7)(i) holds, else the aggregate procedure. withholding_projection and paystub_to_w2
+      count checks by PAY DATE (by December 31). annualize_ytd ASSUMES LEVEL PAY: never annualize a bonus or RSU vest.
     - IRAs: run ira_contribution_eligibility BEFORE recording a contribution; ira_pro_rata pools ALL
-      traditional/SEP/SIMPLE IRAs per PERSON, its denominator adding the conversion back; roth_conversion
-      prices ONE path — plan_to_roth_ira never uses pro-rata.
+      traditional/SEP/SIMPLE IRAs per PERSON, its denominator adding the conversion back; roth_conversion prices ONE
+      path — plan_to_roth_ira never uses pro-rata.
     - elective_deferral_room: 402(g) spans EVERY EMPLOYER.
     - hsa_deduction: the limit is MONTHLY; W-2 code W goes in employer_contributions, never deducted again; a
-      general-purpose health FSA, the spouse's too, disqualifies. Above the SS wage base a payroll dollar saves
-      1.45% FICA (2.35% over $200k), never 7.65%.
+      general-purpose health FSA, the spouse's too, disqualifies. Above the SS wage base a payroll dollar saves 1.45%
+      FICA (2.35% over $200k), never 7.65%.
     - espp_disposition: ONE lot; the 1099-B basis omits the ordinary income — use the returned basis.
     - capital_loss_limitation: $3,000 ($1,500 MFS); carryovers keep their character; pass
-      taxable_income_before_capital_loss WITHOUT the deduction. child_tax_credit: income_tax_before_credits =
-      the tax less earlier Schedule 3 credits.
+      taxable_income_before_capital_loss WITHOUT the deduction. child_tax_credit: income_tax_before_credits = the tax
+      less earlier Schedule 3 credits.
     - foreign_tax_credit_election: no Form 1116 up to $300, $600 only on a joint return (never QSS).
     - foreign_asset_reporting: Form 8938 and FBAR together; read must_ask.
     - state_tax: taxable_base is the STATE's own base, after its additions and subtractions.
@@ -1767,6 +1854,18 @@ def _calc_dispatch(op: str, args: dict[str, Any]) -> dict:
         from taxfill_core.form_8959 import form_8959 as _form_8959  # noqa: PLC0415
 
         return _stamp_provisional(_dump(_form_8959(**args)), args)
+    if op == "form_8949":
+        from taxfill_core.form_8949 import form_8949 as _form_8949  # noqa: PLC0415
+
+        return _stamp_provisional(_dump(_form_8949(**args)), args)
+    if op == "schedule_b":
+        from taxfill_core.schedule_b import schedule_b as _schedule_b  # noqa: PLC0415
+
+        return _stamp_provisional(_dump(_schedule_b(**args)), args)
+    if op == "schedule_d":
+        from taxfill_core.schedule_d import schedule_d as _schedule_d  # noqa: PLC0415
+
+        return _stamp_provisional(_dump(_schedule_d(**args)), args)
     if op == "employee_fica":
         return _stamp_provisional(_dump(_employee_fica(**args)), args)
     if op == "withholding_projection":

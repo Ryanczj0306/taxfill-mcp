@@ -286,13 +286,21 @@ federal:
       - url: https://www.irs.gov/forms-pubs/about-schedule-b-form-1040
         answers: >-
           Schedule B (Form 1040), Interest and Ordinary Dividends: when
-          required (over $1,500) and the foreign-account questions.
+          required (over $1,500) and the foreign-account questions (calc op
+          schedule_b).
         cadence: annual (per tax year)
       - url: https://www.irs.gov/forms-pubs/about-schedule-d-form-1040
         answers: >-
           Schedule D (Form 1040), Capital Gains and Losses: short/long-term
           netting, capital-loss limit, and the worksheet that computes
-          preferential-rate tax.
+          preferential-rate tax (calc op schedule_d).
+        cadence: annual (per tax year)
+      # P1-09b (2026-12-17): Form 8949, read 2026-12-17; calc ops schedule_b, form_8949 and schedule_d.
+      - url: https://www.irs.gov/forms-pubs/about-form-8949
+        answers: >-
+          Form 8949, Sales and Other Dispositions of Capital Assets: boxes A-L
+          by Form 1099-B or 1099-DA basis reporting, the column (f) codes, and
+          Exception 1 to Schedule D lines 1a and 8a (calc op form_8949).
         cadence: annual (per tax year)
 
     # Phase K JW2d (2026-11-16, walkthrough finding P1-01): Form 8995, the simplified QBI deduction (calc op
