@@ -3530,6 +3530,58 @@ _FICA_ELECTION_NOTE = (
     "\"for purposes of chapter 1\" and \"for purposes of chapter 24 (relating to wage withholding)\" only, "
     "so the election never reaches FICA (chapter 21) and an F/J/M/Q exempt individual keeps IRC 3121(b)(19)."
 )
+# JR1 (P-046): the exemption is read off the STATUS and the residency, never off the visa label alone.
+# Pub 519 (2025) p. 61 and the IRS page 'Foreign student liability for Social Security and Medicare taxes'
+# (irs.gov/individuals/international-taxpayers/foreign-student-liability-for-social-security-and-medicare-taxes,
+# read 2026-12-19).
+FICA_DEPENDANT_STATUS_RE = re.compile(r"^(?:F|J|M)\s*-?\s*2(?!\d)|^Q\s*-?\s*3(?!\d)")
+FICA_DEPENDANTS_COVERED = (
+    "Pub 519 (2025) p. 61: \"Services performed by a spouse or minor child of nonimmigrant aliens with the "
+    "classification of “F-2,” “J-2,” “M-2,” and “Q-3” are covered under social security.\""
+)
+FICA_STATUS_CHANGE = (
+    "IRS, 'Foreign student liability for Social Security and Medicare taxes': \"The exemption does not apply to "
+    "F-1, J-1, or M-1 students who change to another immigration status which is not exempt or to a special "
+    "protected status.\""
+)
+FICA_BECOME_RESIDENT = (
+    "IRS, 'Foreign student liability for Social Security and Medicare taxes': \"The exemption does not apply to "
+    "F-1, J-1, or M-1 students who become resident aliens.\""
+)
+# Immigration law, not an IRS text (USCIS, 'Optional Practical Training (OPT) for F-1 Students', last reviewed
+# 11/25/2024): "Optional practical training (OPT) is temporary employment that is directly related to an F-1
+# student’s major area of study." — so an OPT / STEM OPT / cap-gap period is an F-1 period for 3121(b)(19).
+FICA_OPT_PREMISE = (
+    "OPT / STEM OPT / cap-gap are F-1 periods under immigration law (USCIS, not an IRS text: \"Optional practical "
+    "training (OPT) is temporary employment that is directly related to an F-1 student’s major area of study.\")"
+)
+
+
+def fica_principal_status(status: str) -> bool:
+    """An F/J/M/Q principal's class — the classes IRC 3121(b)(19) reaches; the F-2 / J-2 / M-2 / Q-3 dependants
+    are covered (Pub 519 (2025) p. 61). Bare work-authorization labels (OPT, cap-gap) read as F-1."""
+    upper = " ".join(status.strip().upper().split())
+    if FICA_DEPENDANT_STATUS_RE.match(upper):
+        return False
+    return is_exempt_category_status(status)
+
+
+def fica_status_change(visa_periods: Sequence[Any], year: int) -> tuple[str, str, date] | None:
+    """The first change in ``year`` from an F/J/M/Q principal's period to a status the exemption does not reach
+    (H-1B and the like): (from_status, to_status, start) — FICA on wages after it is owed (FICA_STATUS_CHANGE)."""
+    def pick(raw: Any, key: str) -> Any:
+        return raw.get(key) if isinstance(raw, Mapping) else getattr(raw, key, None)
+
+    ordered = sorted(
+        ((str(pick(p, "status")), pick(p, "start")) for p in visa_periods if pick(p, "start") is not None),
+        key=lambda item: item[1],
+    )
+    for (prev, _), (nxt, start) in zip(ordered, ordered[1:]):
+        if start.year == year and fica_principal_status(prev) and not fica_principal_status(nxt):
+            return prev, nxt, start
+    return None
+
+
 _FICA_RESIDENCY_CLASSES: tuple[str, ...] = ("resident", "nonresident", "dual_status_candidate")
 # The exemptions a RESIDENT alien can still have on F/J/M/Q wages, each quoted from
 # Pub 519 (2025) ch. 8 as read 2026-09-25. "fjmq_nonresident" names the exemption a
@@ -3582,11 +3634,36 @@ def _fica_exempt_reason(
     if status:
         named = repr(str(status))
         fjmq = is_exempt_category_status(str(status))
+        dependant = bool(FICA_DEPENDANT_STATUS_RE.match(" ".join(str(status).strip().upper().split())))
     else:
         named = f"label {label!r}, read as an F/J/M/Q status — pass visa_status to say otherwise"
         fjmq = bool(_FJMQ_LABEL_RE.search(" ".join(label.lower().split())))
+        dependant = bool(re.search(r"(?<![0-9a-z])(?:[fjm]-2|q-3)(?![0-9a-z])", " ".join(label.lower().split())))
     if basis is not None and basis != "fjmq_nonresident":
         return f"exempt on the basis you stated: {_FICA_EXEMPT_BASES[basis]}"
+    if dependant:
+        # JR1 (P-046): the dependants' classes are covered, whatever the residency answer.
+        raise ValueError(
+            f"wage_segments[{i}] ({named}) is marked fica_exempt, but F-2 / J-2 / M-2 / Q-3 is a spouse's or "
+            f"child's class, which the IRC 3121(b)(19) exemption does not reach — {FICA_DEPENDANTS_COVERED} Set "
+            f"fica_exempt false for this segment, or, if it is exempt on a DIFFERENT basis, pass exempt_basis "
+            f"'totalization_agreement' (or 'student_employed_by_school'). No number is given here."
+        )
+    if status and not fjmq:
+        # JR1 (P-046): a non-F/J/M/Q status (H-1B, ...) cannot rest on 3121(b)(19); flagged, not refused —
+        # other exemptions exist, and the caller names them with exempt_basis.
+        if basis == "fjmq_nonresident":
+            raise ValueError(
+                f"wage_segments[{i}] ({named}) names exempt_basis 'fjmq_nonresident', but {named} is not an F, "
+                f"J, M or Q status — {FICA_STATUS_CHANGE} Set fica_exempt false for this segment, or pass the "
+                f"exempt_basis it does rest on. No number is given here."
+            )
+        return (
+            f"fica_exempt per your judgment. CHECK: visa_status {named} is not an F, J, M or Q status, so this "
+            f"segment cannot rest on the F/J/M/Q nonresident exemption (IRC 3121(b)(19)) — {FICA_STATUS_CHANGE} "
+            f"Confirm the exemption it does rest on and pass exempt_basis ('totalization_agreement' or "
+            f"'student_employed_by_school'), or set fica_exempt false."
+        )
     if residency_classification == "resident" and (fjmq or basis == "fjmq_nonresident"):
         if not fjmq:
             named = f"label {label!r}, exempt_basis 'fjmq_nonresident'"
@@ -3701,7 +3778,7 @@ def employee_fica(
         "fica_exempt per your confirmed status: an exempt-individual nonresident on F-1 (incl. OPT / "
         "STEM OPT / cap-gap) owes no FICA (IRC 3121(b)(19); Pub 519). The exemption is STATUS-based, "
         "not marital — a §6013(g)/(h) election does NOT start FICA on the exempt spouse's wages. And it "
-        f"is a NONRESIDENT exemption — {_FICA_RESIDENT_CONVERSE}"
+        f"is a NONRESIDENT exemption — {_FICA_RESIDENT_CONVERSE} {FICA_OPT_PREMISE}."
     )
     if residency_classification == "dual_status_candidate":
         work_lines.append(
@@ -3763,6 +3840,17 @@ def employee_fica(
             f"{label} ({employer}): ${wages:,} wages -> SS {params.rate:%} x ${ss_taxable:,.2f}{capped} = ${ss:,}; "
             f"Medicare {params.medicare_rate:%} = ${medicare:,}; Additional Medicare on "
             f"${(after - before):,.0f} over the trigger = ${addl:,}; segment total ${total:,}."
+        )
+
+    if residency_classification is None and any(
+        s.fica_exempt and s.exempt_reason is not None and s.exempt_reason.startswith("fica_exempt per your confirmed status")
+        for s in segments
+    ):
+        # JR1 (P-046): the F/J/M/Q exemption rests on the residency answer, which was not given.
+        work_lines.append(
+            "CHECK: residency_classification was not given, so the F/J/M/Q exemption above rests on an UNCHECKED "
+            f"premise — it belongs to a NONRESIDENT alien only. {FICA_BECOME_RESIDENT} Pass the residency tool's "
+            "classification (classification_without_election under a §6013(g)/(h) election) to have it checked."
         )
 
     ss_total = sum((s.social_security for s in segments), Decimal("0.00"))

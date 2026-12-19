@@ -30,7 +30,12 @@ from typing import Generic, Literal, TypeVar
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from taxfill_core.calc import FilingStatusInput, is_valid_routing_number
+from taxfill_core.calc import (
+    FICA_DEPENDANT_STATUS_RE,
+    FICA_DEPENDANTS_COVERED,
+    FilingStatusInput,
+    is_valid_routing_number,
+)
 from taxfill_core.withholding import W4Facts
 
 T = TypeVar("T")
@@ -160,13 +165,21 @@ class VisaPeriod(DateRange):
         result feed calc op employee_fica's per-segment fica_exempt input.
         """
         f_or_j = self.status.strip().upper().startswith(("F", "J"))
+        if FICA_DEPENDANT_STATUS_RE.match(self.status.strip().upper()):
+            # JR1 (P-046): the dependants' classes are covered — Pub 519 (2025) p. 61.
+            return False, (
+                "F-2 / J-2 / M-2 / Q-3 (a spouse or child of the principal): COVERED by FICA — "
+                + FICA_DEPENDANTS_COVERED + " The IRC 3121(b)(19) exemption "
+                "is STATUS-based and reaches only the principal's F/J/M/Q class; confirm residency with classify()."
+            )
         if self.sub_status in ("student", "opt", "stem_opt", "cap_gap") or (
             self.sub_status is None and f_or_j
         ):
             if f_or_j:
                 return True, (
-                    "F/J student-category period (incl. OPT/STEM OPT/cap-gap — still F-1): wages are "
-                    "FICA-exempt while a nonresident exempt individual (IRC 3121(b)(19); Pub 519). The "
+                    "F/J student-category period (incl. OPT/STEM OPT/cap-gap — still F-1 under immigration "
+                    "law, USCIS): wages for services that carry out the visa's purpose are FICA-exempt while "
+                    "a NONRESIDENT alien (IRC 3121(b)(19); Pub 519) — not once a resident alien. The "
                     "exemption is STATUS-based, not marital — a §6013(g) election does not end it. "
                     "Confirm the residency half with classify()."
                 )
@@ -201,6 +214,16 @@ class ResidencyFacts(BaseModel):
     days_in_us: dict[int, Answer[int]] = Field(
         default_factory=dict,
         description="Days physically present in the US, keyed by calendar year; computed from I-94 history when provided.",
+    )
+    first_day_present: dict[int, Answer[date]] = Field(
+        default_factory=dict,
+        description=(
+            "JR1 (P-043): the first day physically present in the US in a calendar year, keyed by that year "
+            "(from I-94 travel history). In a year the substantial presence test is met after a year that was "
+            "not a resident year, residency starts on that day (Pub 519 (2025) pp. 9-10: 'generally the first "
+            "day you are present in the United States during that calendar year'), so a date after January 1 "
+            "makes the year dual-status. Empty = not asked (older profiles load unchanged)."
+        ),
     )
     home_country_address: Answer[str] | None = None
     section_6013_election: Answer[bool] | None = Field(
@@ -250,10 +273,23 @@ class Identity(BaseModel):
     us_person: Answer[bool] | None = Field(
         default=None,
         description=(
-            "True if a U.S. citizen or lawful permanent resident (green-card holder) — always a "
-            "U.S. tax resident, so the immigration/visa timeline and Substantial Presence Test do "
-            "not apply and all filing statuses are available. False routes to the immigration "
-            "section and residency determination. None means not yet asked (intake gates on it)."
+            "True if a U.S. citizen or lawful permanent resident (green-card holder) — a U.S. tax "
+            "resident, never a Form 1040-NR filer, and all filing statuses are available. A "
+            "green-card holder's FIRST green-card year can still be dual-status (JR1, P-043; Pub 519 "
+            "(2025) p. 10: the residency starting date is the first day present as a lawful permanent "
+            "resident, or the substantial presence test's starting date if earlier) — record lpr_start "
+            "beside any visa timeline. False routes to the immigration section and residency "
+            "determination. None means not yet asked (intake gates on it)."
+        ),
+    )
+    lpr_start: Answer[date] | None = Field(
+        default=None,
+        description=(
+            "JR1 (P-043): the first day as a lawful permanent resident (the green card's 'Resident Since' "
+            "date) — only for a us_person who is a green-card holder, not a citizen. A start inside the tax "
+            "year with no earlier residency can make the year dual-status (NOT supported by taxfill); a start "
+            "after the tax year means the green card test does not reach that year. None = not asked "
+            "(older profiles load unchanged)."
         ),
     )
     citizenship_country: Answer[str] | None = Field(
