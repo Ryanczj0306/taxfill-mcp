@@ -143,16 +143,37 @@ person checks, signs and files.
   line 18 is the original overpayment whether or not the refund has arrived, line 19 may be negative, and line 23
   (applied to next year's estimated tax) needs a later year. It refuses, with no number, a Form 1040-NR amendment, a
   switch between Form 1040 and Form 1040-NR and a dual-status return (it quotes the instructions' paper procedure),
-  TY2026 and years before 2023, a change between married filing jointly and separately, a carryback, cents, an
-  original return that does not add up, a balance due without what was paid with it, a refund received that is not
-  the one claimed without the reason, and an earlier amendment without its figures. The 1040-X packs now check
-  C = A + B on every line, column A's own arithmetic and 21 = 22 + 23, and print negative amounts in parentheses, as
-  the instructions ask. `verify_filing` ties column C to the corrected Form 1040 and its Schedule 3, checks the
-  header year, fails a 1040-X with amounts beside a Form 1040-NR and fails two corrected returns. The filing manifest
-  takes line 23 (`applied_to_estimated_tax`), and a federal Form 1040-X marked `amended: false` is refused; it used
-  to get the original return's checklist. Knowledge for 2023-2025 names the Form 1040 and Schedule 3 lines the op
-  reads (`form_lines`). Not covered: Part I (dependents), a 1040-NR or dual-status amendment's numbers, carrybacks
-  and a joint-to-separate change.
+  TY2026 and years before 2023, a carryback, cents, an original return that does not add up, a balance due without
+  what was paid with it, a refund received that is not the one claimed without the reason, and an earlier amendment
+  without its figures.
+  - Filing status: a change from married filing jointly to any other status is refused, quoting the instructions
+    ("you can't change your filing status from a joint return to separate returns after the due date of the original
+    return"); the cases it does not work are named (a change by the due date, Pub. 501's personal representative for
+    a decedent, an annulled marriage). A change to married filing jointly from MFS, HOH or single (and, as the op's
+    own limit, QSS) is figured only when the new `spouse_filed_original` input is false: when the spouse filed an
+    original return, its payments and refund are not inputs, and the spouse's refund would otherwise be paid twice.
+  - `previously_adjusted['5']` must follow column A's lines 3, 4a and 4b (or be the actual negative taxable income
+    under the instructions' Line 5 rule); a 2024 Schedule 3's second write-in row (`13z.type_continued`) joins line 15.
+  - The 1040-X packs check C = A + B on every line, column A's own arithmetic and 21 = 22 + 23, and print negative
+    amounts in parentheses, as the instructions ask (also Part I's column B, a drop in dependents).
+  - `verify_filing` ties column C to the corrected Form 1040 and its Schedule 3, checks the header year and column A
+    line 5, fails a 1040-X with amounts beside a Form 1040-NR and fails two corrected returns. A 1040-X filled exactly
+    per the Form 1040-NR paper procedure (page 1 blank but for name, address and SSN/ITIN) verifies ok beside its Form
+    1040-NR, with the blank year and filing status SKIPPED under that caution.
+  - A 1040-X completed per the instructions' "which lines to complete" chart (lines 4a-23, 5-23, 6-23 or 11-23,
+    also when the chart's first line is $0 and left blank) is not failed on the blank lines above the change: those
+    checks are SKIPPED with the chart quoted. A change that reaches above its chart row (for example an income change
+    kept as lines 11-23, or as lines 4a-23 when line 5 moves by more than lines 4a and 4b explain) FAILs.
+  - A TY2026 rehearsal (`verify_filing(rehearsal=True)`, core only) reports the 1040-X ties as SKIPPED.
+
+  The filing manifest takes line 23 (`applied_to_estimated_tax`), and a federal Form 1040-X marked `amended: false` is
+  refused; it used to get the original return's checklist. Knowledge for 2023-2025 names the Form 1040 and Schedule
+  3 lines the op reads (`form_lines`). Not covered: Part I (dependents) in the op, a 1040-NR or dual-status
+  amendment's numbers, carrybacks, a joint-to-separate change, and a separate-to-joint change when the spouse filed
+  an original return.
+- **The TY2023 claim-of-right credit is on Schedule 3 line 13b.** `calc` `claim_of_right_repayment` and the 2023
+  knowledge named line 13d, the deferred net 965 tax line; the 2023 face prints the section 1341 credit at 13b
+  (pitfall P-025 now reads 13d in 2021-2022, 13b from 2023).
 - **Form 1040 line 37 includes the estimated tax penalty.** The 2023-2026 Form 1040 and 1040-NR packs now check
   line 37 as the tax owed plus line 38, and the overpayment lines as the overpayment less line 38, as the Form 1040
   instructions direct; a return that added the penalty used to fail `verify_form`.
@@ -163,50 +184,80 @@ person checks, signs and files.
   - A timeline that starts on OPT, or after the first U.S. entry, is flagged when earlier time could flip the answer.
   - The arrival-year split keys on the first day present in the year (IRS residency Examples 6, 7, 9 and 10; Pub 519
     (2025) pp. 9-10, with its 10-day de minimis).
-  - A green card that starts during the year makes a dual-status candidate.
+  - A green card that starts during the year makes a dual-status candidate, also with no visa timeline (intake then
+    asks for the earlier status and the prior-year days); one that starts after the year leaves that year a visa
+    filer's year, never a settled Form 1040.
   - A declared U.S. person is classified on the green card test, never as a nonresident.
-  - Intake keeps `ready_to_fill` false with `residency.undetermined` or `residency.dual_status_unsupported`, and asks
-    the open questions.
+  - Intake keeps `ready_to_fill` false with `residency.undetermined` or `residency.dual_status_unsupported`, and while
+    it does, `next_questions` holds a question whose answer can settle it (a missing day count, the timeline, the first
+    day present, the prior-year return) or a `residency.facts_check` naming the reasons.
   - `estimate_refund` brackets the other reading of an unsettled answer. It reports `federal_return` and
-    `residency_definitive`, and never routes an undetermined filer to Form 1040-NR.
+    `residency_definitive`, and never routes an undetermined filer to Form 1040-NR. Intake, `estimate_refund` and
+    `compare_scenarios` read the profile through one residency view, so intake is ready exactly when the estimate is
+    settled (day counts from I-94 history settle a near-183-day recount in all three), and `compare_scenarios` never
+    recommends head of household on an unsettled residency.
+  - A recorded prior-year return the facts contradict (CHECK THE PRIOR-YEAR RETURN, either way) leaves the answer
+    unsettled and asks which is wrong. When the prior year's own First-Year Choice was open (IRS residency Example 8),
+    intake asks whether that return made the choice, and every recorded answer has an outcome ('not_filed': no choice
+    made).
+  - Near-threshold answers on remembered counts (183-200 weighted days, 28-30 days in the year) carry a DOUBLE-CHECK
+    THE DAY COUNTS note and stay settled, by design: Pub 519's 31-day and 183-day tests are bright lines.
+  - The `intake_checklist` description names the residency blockers.
 - **The FICA exemption follows the status and the residency, not the visa label (pitfall P-046).**
   - `employee_fica` refuses an exempt F-2 / J-2 / M-2 / Q-3 segment (Pub 519 (2025) p. 61: covered). It flags any
     other non-F/J/M/Q exempt segment and a missing residency classification.
-  - In an F-1 -> H-1B year, FICA on the H-1B part is owed, never "withheld in error".
+  - In an F-1 -> H-1B year, FICA on the H-1B part is owed, never "withheld in error", also when days pass between the
+    two statuses; a B-1/B-2 visit in between is skipped. Intake and `estimate_refund` limit the refund claim to the
+    F-1 part of W-2 boxes 4 and 6.
+  - In a dual-status F/J year the intake note says FICA is owed from the residency starting date; an unsettled year
+    never says "likely withheld in error".
+  - The dual-status roadmap lists Form 8843 only when an F/J/M/Q period falls in the year, and the India student
+    treaty note also matches "Republic of India".
 - **Two sources named correctly.** The Texas no-income-tax entry now cites the Texas Comptroller (Publication
   #96-1774) instead of a "TX Department of Revenue", and the late-Form 8843 consequence cites the IRS Substantial
   Presence Test page.
 - **`taxfill doctor`, an offline setup check.** It checks, without going online or reading anything about the person,
   what the server needs: Python and the installed packages (matching versions, the MCP SDK below 2), the bundled data,
-  that the server starts and lists its tools, that the workspace folder can be written (its contents are never read),
-  the blank-form cache and uv. Each check prints `[ok]`, `[warn]`, `[FAIL]` or `[info]`, with a fix under any that has
+  that the server starts and lists its tools, that the workspace folder can be written (it never lists the workspace
+  or reads your files; it only checks the cached public blank forms by name), the blank-form cache and uv. Each check prints `[ok]`, `[warn]`, `[FAIL]` or `[info]`, with a fix under any that has
   something to do, then a `Result:` line, and the command exits 1 on a FAIL. `--json` gives the same report; both show
   the home folder as `~`, so they can be pasted into an issue. `--clients` prints the MCP config for Claude Code,
   Claude Desktop / Cowork, Codex CLI (`~/.codex/config.toml`) and VS Code with GitHub Copilot (an `mcpServers` entry
   for `~/.copilot/mcp-config.json` or a workspace `.mcp.json`, then the older `.vscode/mcp.json` form of VS Code's
-  deprecated Local harness) with absolute paths, under a warning that it holds the home-folder path.
-  `taxfill --version` prints both package versions.
+  deprecated Local harness) with absolute paths, under a warning that it holds the home-folder path; the Codex TOML
+  is valid for any path (a TOML basic-string escape, not JSON's). `taxfill --version` prints both package versions.
+- **`taxfill-mcp` started by hand in a terminal** prints one line on stderr: an MCP client starts it, how to run
+  `taxfill doctor` for this install, and that Ctrl+C (or Ctrl+D) quits; Ctrl+C exits at once with code 130. stdout
+  carries only the protocol, and an MCP client's pipe gets neither the hint nor the handler.
 - **`taxfill demo`, synthetic examples through the real tools, offline.** Six fictitious taxpayers (`w2-single`,
   `f1-opt`, `opt-to-h1b`, `investor`, `married`, `amendment`) run through the same tool registry as the server, each
   checked against the results docs/EXAMPLES.md writes down for it. The workspace is a temporary folder (deleted
   unless `--keep`), never the person's own, and nothing is downloaded: a fill step runs only when its blank is
-  already cached. `--list`, `--scenario ID`, `--json`, and `--steps`, which prints each step as a `taxfill call`
-  command line. It exits 0 when every expected result holds, 1 on a mismatch or a tool error, 2 for an unknown
+  already cached. `--list`, `--scenario ID`, `--json`, and `--steps`, which prints each step as a ready `taxfill
+  call` command line that starts the way the install runs `taxfill` (`uv run taxfill` in a source checkout, `uv run
+  --project <checkout> taxfill` elsewhere; doctor's `Next:` line does the same and, like the rest of its default
+  report, shows the home folder as `~`, also when it is a symlink). It exits 0 when every expected result holds, 1 on a mismatch or a tool error, 2 for an unknown
   scenario.
 - **`taxfill --root DIR call <tool>` works under DIR.** `call` used to ignore `--root`, so the workspace tools wrote
-  to the default workspace; it now passes the root to every tool that takes one when the JSON arguments leave it out
-  (pitfall P-044).
+  to the default workspace. It now passes the root to every tool that takes one when the JSON arguments leave it out,
+  and makes DIR the call's workspace, so `fetch_blank`'s `local_blank` copy lands under DIR too. The blank cache does
+  not move: the call uses the cache it would use without `--root`. `taxfill --root DIR purge <year>` removes the copy,
+  also from a year folder that holds only that copy (pitfall P-044).
 - **Setup docs for each client.** The README, now also in Simplified Chinese (README.zh-CN.md), and the user guide
   give the MCP config for Claude Code, Claude Desktop / Cowork, Codex CLI and VS Code (GitHub Copilot: its own
   `~/.copilot/mcp-config.json`, not the deprecated `.vscode/mcp.json`), checked against each client's own
-  documentation, and troubleshooting starts from `taxfill doctor`. CONTRIBUTING has a
+  documentation, and troubleshooting starts from `taxfill doctor`. The Chinese README's privacy section carries every
+  caveat of the user guide's "Privacy, in plain words" (filled PDFs saved outside the drafts folder, files you saved
+  yourself, disk encryption), and the post-release grep catches its Chinese pre-release wording. CONTRIBUTING has a
   "Your first contribution" path. The GitHub issue forms (bug report, wrong number, form or state request, setup or
   docs) each require a no-personal-data checkbox, and blank issues are turned off.
 - **The MIT LICENSE ships in both distributions** (each wheel's `.dist-info/licenses/` and each sdist), and the
   `.mcpb` manifest's `verify_form` description is whole again: it stopped mid-sentence.
 - **An offline release pre-flight for maintainers.** `scripts/release_check.py` (in the repository, not the
   packages) checks the version sites, the CHANGELOG, the bundle manifest and the files `mcpb pack` would ship, the
-  tracked files, and both packages built offline, and prints `release-ready: yes/no`. It never uploads, tags or
+  tracked files (every SSN/ITIN-shaped value, dashed or undashed after an identifier key, must be in the synthetic
+  999-88 range or on an explicit placeholder list; a leading 9 is not enough, since ITINs start with 9), and both
+  packages built offline, and prints `release-ready: yes/no`. It never uploads, tags or
   pushes.
 
 ### Not in this release

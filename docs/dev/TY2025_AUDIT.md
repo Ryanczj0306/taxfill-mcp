@@ -168,6 +168,39 @@ Not covered: Part I (dependents), the numbers of a 1040-NR or dual-status amendm
 on page 1), carrybacks, a joint-to-separate change after the due date, and a refund offset or IRS adjustment
 without the figures the person gives.
 
+### JX1 — independent review fixes (three rounds)
+
+An independent review of the integrated branch, with adversarial re-verification after each round, found these;
+each is fixed with a regression test.
+
+* **TX1040X-1 (high): a spouse's refund paid twice.** Only MFJ <-> MFS was gated, so HOH or single -> MFJ put the
+  spouse's withholding into column C while line 18 held only the filer's own overpayment. Now MFJ -> any other
+  status is refused (i1040x p. 6: "In general, you can't change your filing status from a joint return to separate
+  returns after the due date of the original return"; the due-date case, Pub. 501 (2025) p. 8's personal
+  representative and p. 6's annulled marriages are named, not worked), and MFS / HOH / single (and, as the op's own
+  limit, QSS) -> MFJ is figured only with `spouse_filed_original: false` (p. 7 steps; Pub. 501 p. 8: "A separate
+  return includes a return filed by you or your spouse claiming married filing separately, single, or head of
+  household filing status").
+* **TX1040X-2: the 1040-NR paper procedure.** A 1040-X filled exactly as i1040x p. 2 says ("Don't enter any other
+  information on page 1") verifies ok in `verify_filing` beside its Form 1040-NR: the blank year and the unanswered
+  filing status are SKIPPED with that caution. Amounts on page 1, a wrong year entered and two boxes still FAIL.
+* **TX1040X-3: the "which lines to complete" chart (p. 7).** `verify._f1040x_chart` reads the 1040-X from its first
+  filled line: the lines above a chart row's first line (4a, 5, 6 or 11, also $0 and blank) are SKIPPED with the
+  chart quoted. A change the row leaves out FAILs (`lines above line N`): the first filled line changes though the
+  row starting there leaves it as filed, or, under the row at 4a, line 5 moves by more than lines 4a and 4b explain
+  (round 3).
+* **TX1040X-4: column A line 5.** The op validates `previously_adjusted['5']`, and a new engine check ties column A
+  line 5 to max(0, 3A - 4aA - 4bA), or to the actual negative amount under the p. 8 Line 5 rule.
+* **TX1040X-5 / -6 / -7.** Part I column B prints a decrease in parentheses; a 2024 Schedule 3 `13z.type_continued`
+  joins line 15; a TY2026 rehearsal reports SKIPPED ties instead of raising.
+* **TX1040X-8 (pre-existing, wrong value).** TY2023 `sched3.section_1341_credit` is line 13b (the 2023 face:
+  "b Credit for repayment of amounts included in income from earlier years"; 13d is the deferred net 965 tax).
+  P-025 now reads 13d in 2021-2022, 13b from 2023.
+
+Kept by design: an extension payment that differs between the two returns is refused (whether the IRS already
+credited it is not an input); `verify_form` alone cannot tell an income change kept as lines 6-23 from a real
+"tax before credits" change at taxable income $0 (`verify_filing` FAILs it on the line 5 tie).
+
 ## JR1 — residency gating
 
 Workstream JR1 (pitfalls P-043 and P-046). Every rule below was read in the official text; the
@@ -228,4 +261,34 @@ synthetic scenarios are in `packages/core/tests/test_residency_gating_2025.py`.
 
 Not supported, by design: dual-status returns, and the First-Year Choice return. These are refused,
 and the user is handed off.
+
+### JR1 — independent review fixes (three rounds)
+
+* **One residency view** (`taxfill_core/residency_profile.py`) for intake, `estimate_refund` and
+  `compare_scenarios`: the gate, the per-year green-card reading and the I-94 day-count provenance
+  (`classify(documented_days=...)`), so intake is ready exactly when the estimate is settled (TR-6).
+* **Green card (TR-1, TR-2).** An `lpr_start` inside the year with no visa timeline is gated (intake asks the
+  earlier status and prior-year days; the estimate reports dual status, not a full-year Form 1040). A card that
+  starts after the year leaves that year a visa filer's year: undetermined and bracketed on Form 1040-NR rules.
+* **Questions that settle (TR-3).** While a `residency.*` blocker holds, `next_questions` has a question whose answer
+  can change classify's answer, or `residency.facts_check` naming classify's reasons; the home-country address
+  does not count.
+* **Prior year (TR-4, REG-2, TR-9).** A CHECK THE PRIOR-YEAR RETURN conflict, in either direction, is not
+  definitive; the follow-up names the corrections in the right direction (round 3, for a recorded Form 1040-NR the
+  facts contradict). When the prior year's own First-Year Choice was open (IRS Example 8), the question asks whether
+  that return made the choice; every recorded value has an outcome ('not_filed' is no choice made: Pub 519, "If you
+  do not follow the procedures discussed here for making the first-year choice, you will be treated as a nonresident
+  alien for all of 2024"). The First-Year Choice screens the 31-day / 75% window (IRS Example 9 stays settled).
+* **FICA (TR-7, TR-10).** A dual-status F/J year's intake note says FICA is owed from the residency starting date;
+  `fica_status_change` pairs an F/J/M/Q period with the next non-visitor, non-exempt status that starts in the year,
+  whatever the gap (the IRS FICA page sets no adjacency condition; round 2 removed an adjacency rule that dropped a
+  1-day gap). Form 8843 is listed in a dual-status roadmap only with an exempt period; the India Art. 21(2) note
+  matches "Republic of India".
+* **compare_scenarios (REG-1)** carries `federal_return`, `residency_definitive` and the RESIDENCY NOT SETTLED note,
+  and never recommends head of household on an unsettled residency.
+* IRS Tax Residency Status Examples 1-10 are pinned in `test_residency_review_2025.py`.
+
+Kept by design (TR-5): a resident answer at exactly 183 weighted days, or a nonresident one at 28-30 days in the
+year, on remembered counts stays definitive with a DOUBLE-CHECK THE DAY COUNTS note — Pub 519's 31-day and 183-day
+tests are bright lines, and only the nonresident band just under 183 asks for a recount.
 
