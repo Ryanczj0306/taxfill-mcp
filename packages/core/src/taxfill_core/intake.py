@@ -28,7 +28,7 @@ from datetime import date
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from taxfill_core import residency
+from taxfill_core import residency, residency_profile
 from taxfill_core.calc import (
     _FICA_RESIDENT_CONVERSE,
     FICA_BECOME_RESIDENT,
@@ -161,50 +161,18 @@ def _prior_year_resident(profile: Profile, tax_year: int | None) -> bool | None:
     return residency.prior_year_resident_from_return_forms(pf.return_forms, tax_year)
 
 
-def _lpr_view(person, tax_year: int | None) -> tuple[bool, date | None]:
-    """(is_lawful_permanent_resident, lpr_start) for ``tax_year`` (JR1, P-043): a declared U.S. person (a citizen
-    or green-card holder) is classified on the green card test — never routed to Form 1040-NR — with the recorded
-    green-card start; one whose green card started AFTER the year was not a U.S. person in it."""
-    if person is None or not _has(getattr(person, "us_person", None)) or person.us_person.value is not True:
-        return False, None
-    recorded = getattr(person, "lpr_start", None)
-    start = recorded.value if _has(recorded) else None
-    if start is not None and tax_year is not None and start.year > tax_year:
-        return False, None
-    return True, start
-
-
-def _green_card_after_year(person, tax_year: int | None) -> bool:
-    """A declared U.S. person whose recorded green card started after ``tax_year`` — a visa filer for that year."""
-    recorded = getattr(person, "lpr_start", None) if person is not None else None
-    return (
-        tax_year is not None and _has(getattr(person, "us_person", None)) and person.us_person.value is True
-        and _has(recorded) and recorded.value.year > tax_year
-    )
+def _non_us_for_year(person, tax_year: int | None) -> bool:
+    """A declared non-U.S. person in ``tax_year``: us_person False, or a green card that started after the year
+    (JR1 review, TR-2 — residency_profile.us_person_for_year, the estimator's rule)."""
+    return residency_profile.us_person_for_year(person, tax_year) is False
 
 
 def _facts_result(imm, rf, tax_year: int | None, *, prior_year_resident: bool | None = None, person=None):
     """The full residency.classify result on one person's facts (JR1), or None when it cannot be computed —
-    no visa timeline, no day counts (a green-card holder needs none), or facts classify rejects."""
-    if tax_year is None or imm is None or not imm.visa_timeline:
-        return None
-    is_lpr, lpr_start = _lpr_view(person, tax_year)
-    days_by_year = (
-        {y: a.value for y, a in rf.days_in_us.items() if a is not None and a.value is not None} if rf is not None else {}
+    residency_profile.classify_person, the one call the estimator makes too (JR1 review, TR-1 / TR-6)."""
+    return residency_profile.classify_person(
+        imm, rf, tax_year, person=person, prior_year_resident=prior_year_resident,
     )
-    if not days_by_year and not is_lpr:
-        return None
-    first_entry = imm.first_us_entry.value if _has(imm.first_us_entry) else None
-    first_day = rf.first_day_present.get(tax_year) if rf is not None else None
-    try:
-        return residency.classify(
-            imm.visa_timeline, days_by_year, tax_year, prior_year_resident=prior_year_resident,
-            is_lawful_permanent_resident=is_lpr, lpr_start=lpr_start, first_us_entry=first_entry,
-            first_day_present=first_day.value if first_day is not None else None,
-        )
-    except (ValueError, AssertionError):
-        # Incomplete or contradictory inputs — cannot classify yet; gate conditionally.
-        return None
 
 
 def _classification_from_facts(
@@ -233,7 +201,10 @@ def _classification_from_facts(
     prior year is not definitive (None — a note carries the CONTRADICTION reason).
     """
     result = _facts_result(imm, rf, tax_year, prior_year_resident=prior_year_resident, person=person)
-    if result is None or not result.definitive:
+    # JR1 review (TR-4, REG-2): a CHECK THE PRIOR-YEAR RETURN answer is not definitive when its other reading
+    # would split the year, but the recorded prior-year return still classifies it (resident from January 1,
+    # Treas. Reg. 301.7701(b)-4(e)(1)) — readiness is gated by _residency_blockers, not by this classification.
+    if result is None or (not result.definitive and residency.prior_year_check(result) is None):
         return None
     classification = result.classification
     days_by_year = result.inputs["days_by_year"]
@@ -300,10 +271,11 @@ def _certain_nonresident(imm, rf, tax_year: int | None, *, prior_year_resident: 
     ``prior_year_resident`` True) is never certain (JF5b); the spouse has no such fact."""
     if tax_year is None or imm is None or not imm.visa_timeline or rf is None or not rf.days_in_us:
         return False
-    days = {y: a.value for y, a in rf.days_in_us.items() if a is not None and a.value is not None}
+    days = residency_profile.days_by_year(rf)
     return bool(days) and residency.certain_nonresident(
         imm.visa_timeline, days, tax_year, prior_year_resident=prior_year_resident,
         first_us_entry=imm.first_us_entry.value if _has(imm.first_us_entry) else None,
+        documented_days=residency_profile.documented_years(rf),
     )
 
 
@@ -495,11 +467,14 @@ def _identity_questions(profile: Profile, out: list[IntakeQuestion]) -> None:
                                      "tax year. Where you lived that year is asked separately (it drives state filing)."))
 
 
-def _immigration_questions(profile: Profile, out: list[IntakeQuestion], notes: list[str]) -> None:
+def _immigration_questions(
+    profile: Profile, out: list[IntakeQuestion], notes: list[str], tax_year: int | None = None,
+) -> None:
     ident = profile.identity
-    # Gated: only for non-US-persons. If citizenship is unknown, the identity
-    # question above asks it first; if they are a US person, skip entirely.
-    if ident is None or not _has(ident.us_person) or ident.us_person.value is True:
+    # Gated: only for non-US-persons in the year (JR1 review, TR-2: a green card that started after the year
+    # is a visa filer's year). If citizenship is unknown, the identity question above asks it first; if they
+    # are a US person, skip entirely (a green-card holder's gate asks its own questions: _residency_follow_ups).
+    if not _non_us_for_year(ident, tax_year):
         return
     imm = profile.immigration
     if imm is None or not imm.visa_timeline:
@@ -547,7 +522,8 @@ def _immigration_questions(profile: Profile, out: list[IntakeQuestion], notes: l
 
 def _residency_questions(profile: Profile, out: list[IntakeQuestion], tax_year: int | None) -> None:
     ident = profile.identity
-    if ident is None or not _has(ident.us_person) or ident.us_person.value is True:
+    # A visa filer for the year — us_person False, or a green card that started after it (JR1 review, TR-2/TR-3).
+    if not _non_us_for_year(ident, tax_year):
         return
     rf = profile.residency_facts
     years_known = set(rf.days_in_us) if rf else set()
@@ -588,7 +564,7 @@ def _household_questions(
 ) -> None:
     hh = profile.household
     ident = profile.identity
-    visa_holder = ident is not None and _has(ident.us_person) and ident.us_person.value is False
+    visa_holder = _non_us_for_year(ident, tax_year)
     # Gate the 1040-NR status restriction on the COMPUTED residency result (a true
     # NRA), not on us_person — a visa holder who passes the Substantial Presence Test
     # is a RESIDENT ALIEN who CAN use MFJ/HOH and needs no §6013 election. When residency
@@ -1067,7 +1043,7 @@ def _section_6013_fact_question(profile: Profile, out: list[IntakeQuestion], tax
     if hh is None or not _has(hh.filing_status) or hh.filing_status.value != "married_filing_jointly":
         return
     ident = profile.identity
-    visa_holder = ident is not None and _has(ident.us_person) and ident.us_person.value is False
+    visa_holder = _non_us_for_year(ident, tax_year)
     own = _classification_without_election(profile, tax_year)
     taxpayer_nra = own in ("nonresident", "dual_status_candidate") or (visa_holder and own is None)
     sp = hh.spouse
@@ -1690,8 +1666,8 @@ def _deductions_payments_questions(profile: Profile, out: list[IntakeQuestion], 
     # gave to U.S. organizations". A dual-status year: "You can't take the standard deduction even for the part of
     # the year you were a resident alien", and "For the period of residence, allowable deductions include all
     # deductions on Schedule A (Form 1040), including medical expenses, real property taxes, and certain interest."
-    classification = _residency_classification(profile, year) if _visa_filer(profile) else None
-    if not _visa_filer(profile) or classification == "resident":
+    classification = _residency_classification(profile, year) if _visa_filer(profile, year) else None
+    if not _visa_filer(profile, year) or classification == "resident":
         schedule = "1040"
     elif classification == "dual_status_candidate":
         schedule = "dual"
@@ -1856,12 +1832,16 @@ def _fica_exemption_note(profile: Profile, notes: list[str], tax_year: int | Non
     follows residency and the status, not the visa label: F-2/J-2 dependants are covered.
     """
     ident = profile.identity
-    if ident is None or not _has(ident.us_person) or ident.us_person.value is True:
+    if not _non_us_for_year(ident, tax_year):
         return
     imm = profile.immigration
-    # An F or J principal's period (the F-2 / J-2 dependants are covered: calc.FICA_DEPENDANTS_COVERED).
-    if imm is None or not any(fica_principal_status(p.status) and p.status.strip().upper().startswith(("F", "J"))
-                              for p in imm.visa_timeline):
+    # An F or J principal's period (the F-2 / J-2 dependants are covered: calc.FICA_DEPENDANTS_COVERED) in the
+    # year — one that ended in an earlier year leaves no F/J wages here (JR1 review, TR-10c).
+    if imm is None or tax_year is None or not any(
+        fica_principal_status(p.status) and p.status.strip().upper().startswith(("F", "J"))
+        and p.start.year <= tax_year and (p.end is None or p.end.year >= tax_year)
+        for p in imm.visa_timeline
+    ):
         return
     # The election does not reach FICA (P-018): the exemption follows the day-count answer.
     classification = _classification_without_election(profile, tax_year)
@@ -1878,34 +1858,83 @@ def _fica_exemption_note(profile: Profile, notes: list[str], tax_year: int | Non
             "'resident')."
         )
         return
+    facts = _facts_result(
+        imm, profile.residency_facts, tax_year, prior_year_resident=_prior_year_resident(profile, tax_year),
+        person=ident,
+    )
+    change = _fica_status_change(profile, tax_year)
+    dual_start = (
+        date.fromisoformat(facts.residency_starting_date)
+        if facts is not None and facts.classification == "dual_status_candidate" and facts.residency_starting_date
+        else None
+    )
+    recovery = (
+        " Recovery is separate from this return — ask the employer for a refund first; if the employer will not "
+        "refund it, file Form 843 with Form 8316 (mailed separately, NOT attached to the return; IRS Pub. 519, "
+        "'Refund of Taxes Withheld in Error')."
+    )
+    claim = (
+        " If boxes 4/6 are nonzero, ASK THE USER: did your employer refuse or fail to refund the "
+        "FICA withheld in error? If yes, the Form 843 + Form 8316 claim path applies — the claim amount is "
+        "W-2 box 4 + box 6 (Social Security plus Medicare tax) from each affected W-2, Form 8316 serves as "
+        "the employer-refusal statement, and file_and_pay (manifest form '843' with attached_forms "
+        "['8316']) produces the claim's own mailing checklist."
+    )
+    election = (" The recorded §6013(g)/(h) election does not change this: " + residency.SECTION_6013_FICA
+                if _election_in_effect(profile, tax_year) else "")
+    if dual_start is not None:
+        # JR1 review (TR-7): a dual-status year is a resident period from the residency starting date — FICA on
+        # wages from it is owed (the exemption "does not apply to F-1, J-1, or M-1 students who become resident
+        # aliens"); only the nonresident part before it (or before an earlier change to a non-exempt status) can
+        # have been withheld in error.
+        cut, why = dual_start, FICA_BECOME_RESIDENT
+        if change is not None and change[2] < dual_start:
+            cut, why = change[2], FICA_STATUS_CHANGE
+        notes.append(
+            f"FICA in a DUAL-STATUS year: your residency result makes you a resident alien from "
+            f"{dual_start.isoformat()} (the residency starting date), so FICA on wages for services from "
+            f"{cut.isoformat()} on is OWED, not withheld in error — {why} " + _FICA_RESIDENT_CONVERSE + " Only "
+            f"wages before {cut.isoformat()}, for services as an F/J exempt individual in the nonresident part of "
+            f"the year, are generally EXEMPT (IRC §3121(b)(19)). Split each W-2 at {cut.isoformat()} with calc op "
+            f"employee_fica (per-period wage segments): only the part of boxes 4 and 6 on wages before that date "
+            f"can have been withheld in error — never claim the whole of boxes 4 and 6." + recovery
+            + " A claim covers only that nonresident-period part (Form 843 with Form 8316)." + election
+        )
+        return
+    definitive_nr = classification == "nonresident" and facts is not None and facts.definitive
     lead = ("If the CHECK THE PRIOR-YEAR RETURN note's reading (b) holds (the prior-year return was on the wrong "
             "form), the F/J part of the year is a nonresident period, and your wages there as an F/J exempt "
             "individual are "
             if checked else
             "Because your residency result is nonresident alien, your wages as an F/J exempt individual are "
-            if classification == "nonresident" else
+            if definitive_nr else
             "If your residency result is nonresident alien, your wages as an F/J exempt individual are ")
-    change = _fica_status_change(profile, tax_year)
-    boxes = (
-        f"Check W-2 boxes 4 and 6 for the {change[0]} part only: FICA on wages for services after your change to "
-        f"{change[1]} on {change[2].isoformat()} is OWED, not withheld in error — {FICA_STATUS_CHANGE} Split each W-2 "
-        f"at that date with calc op employee_fica (per-period wage segments); only the {change[0]}-period part of "
-        f"boxes 4 and 6 can have been withheld in error."
-        if change is not None else
-        "Check W-2 boxes 4 and 6: nonzero amounts there were likely withheld in error."
-    )
+    if change is not None:
+        boxes = (
+            f"Check W-2 boxes 4 and 6 for the {change[0]} part only: FICA on wages for services after your change to "
+            f"{change[1]} on {change[2].isoformat()} is OWED, not withheld in error — {FICA_STATUS_CHANGE} Split each "
+            f"W-2 at that date with calc op employee_fica (per-period wage segments); only the {change[0]}-period part "
+            f"of boxes 4 and 6 can have been withheld in error."
+        )
+    elif definitive_nr:
+        boxes = "Check W-2 boxes 4 and 6: nonzero amounts there were likely withheld in error."
+    else:
+        boxes = ""
+    if not definitive_nr:
+        # JR1 review (TR-7): residency is not settled — no "withheld in error" until it is.
+        boxes += (
+            (" " if boxes else "") + "Your residency for the year is NOT SETTLED yet, so do not treat W-2 boxes 4 and "
+            "6 as withheld in error or claim them back until it is: FICA is OWED on wages for any part of the year "
+            "you are a resident alien — " + FICA_BECOME_RESIDENT + " " + _FICA_RESIDENT_CONVERSE + " Settle the "
+            "residency questions first; only wages for a nonresident period as an F/J exempt individual can have "
+            "been withheld in error."
+        )
+        notes.append(lead + "generally EXEMPT from Social Security and Medicare (FICA) taxes (IRC §3121(b)(19)). "
+                     + boxes + recovery + election)
+        return
     notes.append(
         lead + "generally EXEMPT from Social Security and Medicare (FICA) taxes (IRC §3121(b)(19)). " + boxes
-        + " Recovery is separate from this "
-        "return — ask the employer for a refund first; if the employer will not refund it, file Form 843 with "
-        "Form 8316 (mailed separately, NOT attached to the return; IRS Pub. 519, 'Refund of Taxes Withheld "
-        "in Error'). If boxes 4/6 are nonzero, ASK THE USER: did your employer refuse or fail to refund the "
-        "FICA withheld in error? If yes, the Form 843 + Form 8316 claim path applies — the claim amount is "
-        "W-2 box 4 + box 6 (Social Security plus Medicare tax) from each affected W-2, Form 8316 serves as "
-        "the employer-refusal statement, and file_and_pay (manifest form '843' with attached_forms "
-        "['8316']) produces the claim's own mailing checklist."
-        + (" The recorded §6013(g)/(h) election does not change this: " + residency.SECTION_6013_FICA
-           if _election_in_effect(profile, tax_year) else "")
+        + recovery + claim + election
     )
 
 
@@ -2030,11 +2059,12 @@ def _prior_filings_questions(profile: Profile, out: list[IntakeQuestion], tax_ye
                                      "year). Skip if the prior year is still unfiled."))
 
 
-def _visa_filer(profile: Profile) -> bool:
-    """identity.us_person answered False, or unanswered with a visa timeline on file."""
+def _visa_filer(profile: Profile, tax_year: int | None = None) -> bool:
+    """identity.us_person answered False — or True with a green card that started after ``tax_year`` (JR1 review,
+    TR-2: not a U.S. person in that year) — or unanswered with a visa timeline on file."""
     ident = profile.identity
     if ident is not None and _has(ident.us_person):
-        return ident.us_person.value is False
+        return _non_us_for_year(ident, tax_year)
     imm = profile.immigration
     return imm is not None and bool(imm.visa_timeline)
 
@@ -2050,7 +2080,7 @@ def _prior_return_form_question(profile: Profile, out: list[IntakeQuestion], tax
     not a resident of the United States at any time during the preceding calendar year".
     Stops once answered.
     """
-    if tax_year is None or not _visa_filer(profile):
+    if tax_year is None or not _visa_filer(profile, tax_year):
         return
     prior = tax_year - 1
     pf = profile.prior_filings
@@ -2145,7 +2175,7 @@ _PASSPORT_WHY: dict[str | None, str] = {
 def _required_documents(profile: Profile, tax_year: int | None = None) -> list[RequiredDocument]:
     docs: list[RequiredDocument] = []
     ident = profile.identity
-    visa_filer = ident is not None and _has(ident.us_person) and ident.us_person.value is False
+    visa_filer = _non_us_for_year(ident, tax_year)
     if visa_filer:
         classification = _residency_classification(profile, tax_year)
         docs.append(RequiredDocument(
@@ -2193,43 +2223,25 @@ RESIDENCY_DUAL_STATUS_UNSUPPORTED = "residency.dual_status_unsupported"
 
 def _residency_view(profile: Profile, year: int | None):
     """(applies, result): whether the residency gate applies to this filer for ``year`` — a visa filer, a
-    green-card holder whose card started after the year, or a declared U.S. person with a visa timeline — and
-    the taxpayer's classify result on the recorded facts (None when not computable)."""
-    ident = profile.identity
-    imm = profile.immigration
-    history = imm is not None and bool(imm.visa_timeline)
-    applies = _visa_filer(profile) or _green_card_after_year(ident, year) or (
-        ident is not None and _has(ident.us_person) and ident.us_person.value is True and history
-    )
+    green-card holder whose card started after the year or inside it, or a declared U.S. person with a visa
+    timeline (residency_profile.gate_applies, the estimator's rule) — and the taxpayer's classify result on the
+    recorded facts (None when not computable)."""
+    applies = residency_profile.gate_applies(profile, year)
     if not applies or year is None:
         return applies, None
     return applies, _facts_result(
-        imm, profile.residency_facts, year, prior_year_resident=_prior_year_resident(profile, year), person=ident,
+        profile.immigration, profile.residency_facts, year, prior_year_resident=_prior_year_resident(profile, year),
+        person=profile.identity,
     )
-
-
-def _recount_settled(result, rf) -> bool:
-    """A result non-definitive ONLY for a recount of recorded day counts (the near-183 band, an open lookback
-    year) is settled once those counts come from a document or a computation (I-94 history), not a guess."""
-    if result.nonresident_may_flip or residency.prior_year_contradiction(result) is not None:
-        return False
-    ids = [q for q in result.open_questions if q != "immigration.first_us_entry"]
-    if not ids or rf is None:
-        return False
-    for qid in ids:
-        if not qid.startswith("residency.days_in_us."):
-            return False
-        answer = rf.days_in_us.get(int(qid.rsplit(".", 1)[1]))
-        if answer is None or answer.provenance.kind == "user_stated":
-            return False
-    return True
 
 
 def _residency_blockers(profile: Profile, tax_year: int | None) -> list[str]:
     """JR1 (P-043): the residency ids that keep ready_to_fill false — 'residency.undetermined' (no timeline or
     days, facts classify rejects, or an answer that is not definitive) and 'residency.dual_status_unsupported'
     (a dual-status year: taxfill does not prepare that return). The §6013(g)/(h) election in effect makes the
-    year a full resident year (no dual-status rules), so it clears both."""
+    year a full resident year (no dual-status rules), so it clears both. JR1 review (TR-6): classify itself
+    settles a recount once the counts come from I-94 history (documented_days), so ready here is definitive in
+    the estimate too."""
     year = _dp_year(profile, tax_year)
     applies, result = _residency_view(profile, year)
     if not applies or (year is not None and _election_in_effect(profile, year)):
@@ -2237,34 +2249,82 @@ def _residency_blockers(profile: Profile, tax_year: int | None) -> list[str]:
     if result is None:
         return [RESIDENCY_UNDETERMINED]
     out: list[str] = []
-    if not result.definitive and not _recount_settled(result, profile.residency_facts):
+    if not result.definitive:
         out.append(RESIDENCY_UNDETERMINED)
     if result.classification == "dual_status_candidate":
         out.append(RESIDENCY_DUAL_STATUS_UNSUPPORTED)
     return out
 
 
+def _days_question(years: list[int]) -> IntakeQuestion:
+    year_list = ", ".join(str(y) for y in years)
+    return _q("residency.days_in_us", "residency",
+              f"How many days were you physically present in the U.S. in each of these years: {year_list}? (One "
+              f"count per year; answer 0 for a year spent entirely outside the U.S.)",
+              "The Substantial Presence Test weighs THREE years — all of the tax year's days plus 1/3 of the first "
+              "preceding year's and 1/6 of the second's — and every F/J/M/Q year needs a count too. A year left "
+              "unanswered is treated as 0 days, which can misclassify a resident as nonresident.",
+              "residency_facts.days_in_us",
+              disambiguation="Give a count for EVERY listed year — 0 is a valid answer for a year spent entirely "
+                             "outside the U.S. If you can share your I-94 travel history we compute the days for "
+                             "you; exact dates beat a guess.")
+
+
+def _asked_years(question: IntakeQuestion) -> list[int]:
+    """The years a 'residency.days_in_us' question lists (its prompt names them)."""
+    head = question.prompt.split(":", 1)[1] if ":" in question.prompt else ""
+    return [int(t) for t in re.findall(r"\b(?:19|20)\d{2}\b", head.split("?", 1)[0])]
+
+
+# Questions that can clear a residency.* blocker (TR-3): the next_questions list never leaves one without them.
+_RESIDENCY_CLEARING_SECTIONS = ("immigration", "residency")
+_RESIDENCY_CLEARING_IDS = ("identity.us_person", "identity.lpr_start", "prior_filings.return_form",
+                           "household.section_6013_election")
+
+
 def _residency_follow_ups(profile: Profile, out: list[IntakeQuestion], notes: list[str], tax_year: int | None) -> None:
     """JR1 (P-043): the questions classify's ``open_questions`` name, asked where no other question asks them,
-    and a note when the year is dual-status (not supported: refuse safely, hand off)."""
+    and a note when the year is dual-status (not supported: refuse safely, hand off). JR1 review (TR-3): a day
+    count classify needs that is MISSING is asked too (not only a recount of a stated one), a green-card holder
+    with no visa timeline is asked for it, and while a residency.* blocker holds the questions always include one
+    that can clear it (or, for a settled dual-status year, the hand-off)."""
     year = _dp_year(profile, tax_year)
     applies, result = _residency_view(profile, year)
-    if not applies or result is None or year is None:
+    if not applies or year is None:
         return
     asked = {q.id for q in out}
     rf = profile.residency_facts
+    ident = profile.identity
+    imm = profile.immigration
     key = str(year)
-    for qid in result.open_questions:
+    lpr_start = ident.lpr_start.value if ident is not None and _has(ident.lpr_start) else None
+    no_timeline = imm is None or not imm.visa_timeline
+    missing_years: list[int] = []
+    for qid in result.open_questions if result is not None else []:
         if qid == "immigration.visa_timeline" and qid not in asked:
-            out.append(_q("immigration.visa_timeline", "immigration",
-                          f"Your visa timeline looks INCOMPLETE for {year}: add every period from your FIRST U.S. "
-                          f"entry — status and exact dates, including the study before any OPT period and any earlier "
-                          f"visit — and the days you were present in each year it covers.",
-                          "Earlier U.S. time can use up exempt-individual years (a student is exempt for any part of "
-                          "at most 5 calendar years) and add substantial-presence days, so the residency answer is not "
-                          "settled without it.",
-                          "immigration.visa_timeline"))
+            asked.add(qid)
+            if no_timeline and lpr_start is not None:
+                out.append(_q("immigration.visa_timeline", "immigration",
+                              f"Your green card started {lpr_start.isoformat()}. Walk your U.S. immigration timeline "
+                              f"BEFORE it, segment by segment — each status you held (F-1, H-1B, B-2 ...) with its "
+                              f"exact dates — or, if you first came to the U.S. on an immigrant visa, the date you "
+                              f"entered. Answer 'none' only if you were never in the U.S. before.",
+                              f"If you were a U.S. resident during any part of {year - 1}, {year} is a resident year "
+                              f"from January 1; if not, {year} is a dual-status year — a nonresident before the green "
+                              f"card started (Pub 519 (2025) p. 10, Residency during the preceding year and Residency "
+                              f"starting date under green card test). The status before the card decides it.",
+                              "immigration.visa_timeline"))
+            else:
+                out.append(_q("immigration.visa_timeline", "immigration",
+                              f"Your visa timeline looks INCOMPLETE for {year}: add every period from your FIRST U.S. "
+                              f"entry — status and exact dates, including the study before any OPT period and any "
+                              f"earlier visit — and the days you were present in each year it covers.",
+                              "Earlier U.S. time can use up exempt-individual years (a student is exempt for any part "
+                              "of at most 5 calendar years) and add substantial-presence days, so the residency answer "
+                              "is not settled without it.",
+                              "immigration.visa_timeline"))
         elif qid == "immigration.lpr_start" and "identity.lpr_start" not in asked:
+            asked.add("identity.lpr_start")
             out.append(_q("identity.lpr_start", "identity",
                           "On what date did your green card start (the 'Resident Since' date on the card)? If you are "
                           "a U.S. citizen by birth, say so instead.",
@@ -2273,18 +2333,41 @@ def _residency_follow_ups(profile: Profile, out: list[IntakeQuestion], notes: li
                           f"as a lawful permanent resident, or the substantial presence test's starting date if earlier).",
                           "identity.lpr_start"))
         elif qid == "residency.first_day_present" and qid not in asked:
+            asked.add(qid)
             out.append(_q("residency.first_day_present", "residency",
                           f"What was the FIRST day you were physically in the U.S. in {year}? (From your I-94 travel "
                           f"history.)",
-                          f"You meet the substantial presence test for {year} after a year that was not a resident year, "
-                          f"so residency starts on your first day present in {year} (Pub 519 (2025) pp. 9-10); after "
-                          f"January 1, {year} is a dual-status year.",
+                          f"You meet the substantial presence test for {year} after a year that was not (or may not "
+                          f"have been) a resident year, so residency starts on your first day present in {year} (Pub "
+                          f"519 (2025) pp. 9-10); after January 1, {year} is a dual-status year.",
                           f"residency_facts.first_day_present.{key}"))
-        elif qid.startswith("residency.days_in_us.") and "residency.days_in_us" not in asked \
-                and "residency.days_in_us.recount" not in asked:
+        elif qid == "prior_filings.return_form" and qid not in asked:
+            asked.add(qid)
+            prior = year - 1
+            pf = profile.prior_filings
+            recorded = residency.prior_year_return_form(pf.return_forms if pf is not None else None, year)
+            out.append(_q("prior_filings.return_form", "prior_filings",
+                          (f"Your {prior} return is recorded as '{recorded}', but your visa timeline makes {prior} a "
+                           f"year a resident's return cannot rest on (see the CHECK THE PRIOR-YEAR RETURN note). Which "
+                           f"is wrong: the return recorded for {prior}, or the visa timeline (an earlier F/J period, "
+                           f"or exempt years past the student limit, left out)? Correct the one that is wrong."
+                           if recorded is not None else
+                           f"Which federal return did you file for {prior}?"),
+                          f"If you were a U.S. resident during any part of {prior}, {year} is a resident year from "
+                          f"January 1; if not, residency starts on the residency starting date and {year} can be a "
+                          f"dual-status year (Pub 519 (2025) pp. 9-10).",
+                          f"prior_filings.return_forms.{prior}",
+                          disambiguation=f"Pick one for {prior}: '1040', '1040-NR', 'dual_status', "
+                                         f"'1040_with_6013_election' or 'not_filed'. The form is evidence, not the "
+                                         f"test: the visa timeline and day counts decide, so if the {prior} return was "
+                                         f"on the wrong form, record the form you filed AND tell your agent — it may "
+                                         f"need Form 1040-X."))
+        elif qid.startswith("residency.days_in_us."):
             y = int(qid.rsplit(".", 1)[1])
             answer = rf.days_in_us.get(y) if rf is not None else None
-            if answer is not None and answer.provenance.kind == "user_stated":
+            if answer is None or answer.value is None:
+                missing_years.append(y)
+            elif answer.provenance.kind == "user_stated" and "residency.days_in_us.recount" not in asked:
                 out.append(_q("residency.days_in_us.recount", "residency",
                               f"Recount your days in the U.S. in {y} from your I-94 travel history and record the count "
                               f"with the I-94 as its source (provenance 'document').",
@@ -2292,7 +2375,57 @@ def _residency_follow_ups(profile: Profile, out: list[IntakeQuestion], notes: li
                               "remembered count is not enough to settle it.",
                               "residency_facts.days_in_us"))
                 asked.add("residency.days_in_us.recount")
-    if result.classification == "dual_status_candidate" and not _election_in_effect(profile, year):
+    if missing_years:
+        # TR-3: a count classify needs and the profile lacks — merged into the one days question.
+        existing = next((q for q in out if q.id == "residency.days_in_us"), None)
+        years = sorted(set(missing_years) | set(_asked_years(existing) if existing is not None else []))
+        if existing is not None:
+            out.remove(existing)
+        out.append(_days_question(years))
+        asked.add("residency.days_in_us")
+    blocked = _residency_blockers(profile, tax_year)
+    problem = residency_profile.classify_problem(
+        imm, rf, year, person=ident, prior_year_resident=_prior_year_resident(profile, year),
+    ) if result is None and RESIDENCY_UNDETERMINED in blocked else None
+    missing_count = re.search(r"days_by_year has no entry for ((?:19|20)\d{2})", problem) if problem else None
+    if missing_count is not None:
+        # TR-3: classify cannot run without a count it names (an F/J/M/Q year) — asked, merged into the one days
+        # question.
+        existing = next((q for q in out if q.id == "residency.days_in_us"), None)
+        years = sorted({int(missing_count.group(1))} | set(_asked_years(existing) if existing is not None else []))
+        if existing is not None:
+            out.remove(existing)
+        out.append(_days_question(years))
+    clearing = any(q.section in _RESIDENCY_CLEARING_SECTIONS or q.id in _RESIDENCY_CLEARING_IDS for q in out)
+    rejected = problem is not None and missing_count is None and problem not in residency_profile.NOT_RECORDED
+    if RESIDENCY_UNDETERMINED in blocked and (rejected or not clearing):
+        # TR-3: the facts do not classify (classify rejects them) — put classify's own message in front of the
+        # user, whatever else is asked.
+        out.append(_q("residency.facts_check", "residency",
+                      f"Your residency for {year} cannot be determined from the recorded facts"
+                      + (f": {problem}" if problem else "")
+                      + ". Correct the visa timeline or the day counts it names, then rerun.",
+                      "Residency decides the return (Form 1040 or Form 1040-NR, or a dual-status year taxfill does "
+                      "not prepare), so nothing is filled until it is settled.",
+                      "immigration.visa_timeline, residency_facts.days_in_us"))
+    elif RESIDENCY_DUAL_STATUS_UNSUPPORTED in blocked and result is not None:
+        # A settled dual-status year: taxfill refuses it. The one question left names what could change that —
+        # the facts behind the split, or (married) the IRC 6013(h) choice — and the hand-off.
+        married = _married_for_year(profile, year) or _confirmed_status(profile) in _MARRIED_STATUSES
+        out.append(_q("residency.dual_status_handoff", "residency",
+                      f"{year} is a DUAL-STATUS year on your recorded facts"
+                      + (f" (residency starting {result.residency_starting_date})"
+                         if result.residency_starting_date else "")
+                      + ", and taxfill does not prepare a dual-status return. Check the facts behind it — the visa "
+                      "timeline, the days present, the first day present and the return filed for the prior year — "
+                      "and correct any that is wrong"
+                      + ("; or, if you and your spouse both choose to be treated as U.S. residents for the whole "
+                         "year (IRC 6013(h)), record that choice" if married else "")
+                      + ". Otherwise prepare this return outside taxfill (a paid preparer, or Pub 519 ch. 6 by hand).",
+                      residency.DUAL_STATUS_UNSUPPORTED,
+                      "immigration.visa_timeline, residency_facts.first_day_present, prior_filings.return_forms, "
+                      "residency_facts.section_6013_election"))
+    if result is not None and result.classification == "dual_status_candidate" and not _election_in_effect(profile, year):
         notes.append(
             f"{year} reads as a DUAL-STATUS year (a nonresident before the residency starting date"
             + (f" ({result.residency_starting_date})" if result.residency_starting_date else "")
@@ -2367,7 +2500,7 @@ def intake_checklist(profile: Profile | None = None, *, tax_year: int | None = N
     notes: list[str] = []
 
     _identity_questions(profile, out)
-    _immigration_questions(profile, out, notes)
+    _immigration_questions(profile, out, notes, tax_year)
     _residency_questions(profile, out, tax_year)
     _household_questions(profile, out, notes, tax_year)
     _state_footprint_questions(profile, out, tax_year)

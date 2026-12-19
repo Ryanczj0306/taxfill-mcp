@@ -3240,6 +3240,31 @@ def test_p018_compare_keys_the_head_of_household_bar_on_the_priced_classificatio
     assert r.recommended == "HOH"
 
 
+def test_p043_compare_never_recommends_head_of_household_on_an_unsettled_residency():
+    """JR1 review, REG-1 — the input this test's sibling used before JR1 (a declared U.S. person with F-1 history
+    and NO green-card start date), restored. Its residency is not settled (the green-card start decides whether
+    2023 is a dual-status year — Pub 519 (2025) p. 10: "your residency starting date is the first day in the
+    calendar year on which you are present in the United States as a lawful permanent resident"), so every
+    scenario carries the estimate's RESIDENCY NOT SETTLED note and head of household is never recommended on it:
+    Pub 519 ch. 5, "You cannot file as head of household if you are a nonresident alien at any time during the
+    tax year." """
+    scenarios = [{"name": "single", "filing_status": "single"}, {"name": "HOH", "filing_status": "head_of_household"}]
+    income = IncomeSnapshot(wages=40_000, federal_withholding=3_000)
+    us = _nra_profile(marital="unmarried")
+    us.identity = Identity(us_person=_ans(True))
+    us.household.dependents = [_kid_with_ssn()]
+    est = estimate_refund(us, 2023, income)
+    assert est.residency_definitive is False and est.low < est.high
+    r = compare_scenarios(us, 2023, income, scenarios)
+    assert r.recommended == "single"
+    for o in r.outcomes:
+        assert o.residency_definitive is False
+        assert o.residency_caveat.startswith("RESIDENCY NOT SETTLED")
+    assert any(a.startswith("Scenario 'HOH' is head of household on a residency that is NOT settled")
+               for a in r.assumptions)
+    assert "NOT recommended: head of household on a residency that is not settled" in r.work
+
+
 # ---------------------------------------------------------------------------
 # P-018, the sixth verify round (2026-09-27). Hypothetical demo fixtures only.
 # ---------------------------------------------------------------------------
@@ -3394,16 +3419,25 @@ def test_p018_a_prior_1040_removes_the_dual_status_flag_and_prices_a_full_year_r
     assert "DUAL-STATUS" in flagged.residency_caveat
     est = estimate_refund(_visa_profile(_SWITCH_APRIL, _DAYS_2021, prior={2024: "1040"}), 2025, _WAGES)
     assert est.residency_caveat is None
-    assert not any("DUAL-STATUS" in a for a in est.assumptions)
     assert "Less: standard deduction" in _labels(est) and est.point == _resident_single(60_000, 8_000)
-    assert est.roadmap.returns_and_forms == ["Form 1040"]
+    # JR1 review (REG-2, TR-4): this timeline makes 2024 an exempt F-1 year, so the recorded 1040 is one reading
+    # and a 2025 split at the H-1B start the other (Pub 519 (2025) p. 9, First Year of Residency: "You are a
+    # nonresident alien for the part of the year before that date") — the point stays the recorded return's
+    # full-year resident figure, but it is not a settled Form 1040: the range also prices the dual-status reading
+    # and the roadmap names no return until prior_filings.return_form is settled.
+    assert (est.federal_return, est.residency_definitive) == ("undetermined", False)
+    assert est.low < est.point == est.high
+    assert est.roadmap.returns_and_forms[0].startswith("Undetermined")
+    assert [a for a in est.assumptions if "DUAL-STATUS" in a] == [est.assumptions[0]]
     # 2024 is an exempt F-1 year on this timeline, so the FICA note appears only conditionally (the CHECK).
     fica = [a for a in est.assumptions if "FICA-EXEMPT" in a]
     assert fica and all(a.startswith("If the CHECK THE PRIOR-YEAR RETURN note's reading (b) holds") for a in fica)
     note = next(a for a in est.assumptions if a.startswith("Residency: a resident from January 1 of 2025"))
     assert "'1040' (prior_filings.return_forms)" in note and "Treas. Reg. 301.7701(b)-4(e)(1)" in note
-    # This timeline makes 2024 an exempt F-1 year, so the recorded 1040 is flagged first (a judgment).
-    assert est.assumptions[0].startswith("CHECK THE PRIOR-YEAR RETURN")
+    # This timeline makes 2024 an exempt F-1 year, so the recorded 1040 is flagged right after the RESIDENCY NOT
+    # SETTLED note it leads to (a judgment).
+    assert est.assumptions[0].startswith("RESIDENCY NOT SETTLED (federal return: undetermined)")
+    assert est.assumptions[1].startswith("CHECK THE PRIOR-YEAR RETURN")
     # A dual_status prior return reads the same way ("during any part of the preceding calendar year").
     dual = estimate_refund(_visa_profile(_SWITCH_APRIL, _DAYS_2021, prior={2024: "dual_status"}), 2025, _WAGES)
     assert dual.residency_caveat is None and dual.point == est.point
@@ -3506,7 +3540,9 @@ def test_p018_a_prior_1040_the_timeline_cannot_support_is_checked_first():
     # An F-1 student in an exempt 2024 who filed a Form 1040 by mistake: resident from January 1
     # stays the classification (the recorded fact), but the flag names why the facts disagree.
     est = estimate_refund(_visa_profile(_SWITCH_APRIL, _DAYS_2021, prior={2024: "1040"}), 2025, _WAGES)
-    first = est.assumptions[0]
+    # JR1 review (REG-2): the RESIDENCY NOT SETTLED note the judgment leads to comes first, then the judgment.
+    assert est.assumptions[0].startswith("RESIDENCY NOT SETTLED") and "prior_filings.return_form" in est.assumptions[0]
+    first = est.assumptions[1]
     assert first.startswith("CHECK THE PRIOR-YEAR RETURN — a judgment about the recorded facts")
     assert "makes 2024 itself a FULLY exempt-individual year" in first
     assert "which splits 2025 (a dual-status year) unless that is January 1" in first

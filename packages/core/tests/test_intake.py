@@ -1491,10 +1491,18 @@ def test_p018_intake_asks_a_visa_filer_which_return_was_filed_for_the_prior_year
     assert "prior_filings.return_form" not in _ids(intake_checklist(_visa(_SWITCH_APRIL, us_person=True), tax_year=2025))
     assert "prior_filings.return_form" not in _ids(intake_checklist(Profile(), tax_year=2025))
     assert "prior_filings.return_form" not in _ids(intake_checklist(_visa(_SWITCH_APRIL)))
-    # It stops once answered — any of the five values, for THAT year only.
-    for form in ("1040", "1040-NR", "dual_status", "1040_with_6013_election", "not_filed"):
+    # It stops once answered — any of the five values, for THAT year only ...
+    for form in ("1040-NR", "1040_with_6013_election", "not_filed"):
         answered = _visa(_SWITCH_APRIL, prior={2024: form})
         assert "prior_filings.return_form" not in _ids(intake_checklist(answered, tax_year=2025)), form
+    # ... except a resident's (or dual-status) return this timeline cannot support (2024 is an exempt F-1 year):
+    # JR1 review (REG-2, TR-4) — the CHECK THE PRIOR-YEAR RETURN conflict keeps 2025 unsettled, so the question
+    # comes back as the re-check of the recorded form (or the timeline), never the first-time question.
+    for form in ("1040", "dual_status"):
+        answered = _visa(_SWITCH_APRIL, prior={2024: form})
+        recheck = next(q for q in intake_checklist(answered, tax_year=2025).next_questions
+                       if q.id == "prior_filings.return_form")
+        assert f"recorded as '{form}'" in recheck.prompt and recheck.answers_into == "prior_filings.return_forms.2024"
     other_year = _visa(_SWITCH_APRIL, prior={2023: "1040"})
     assert "prior_filings.return_form" in _ids(intake_checklist(other_year, tax_year=2025))
 
@@ -1505,6 +1513,12 @@ def test_p018_intake_reads_a_prior_1040_as_residency_from_january_1():
     assert _residency_classification(_visa(_SWITCH_APRIL), 2025) == "dual_status_candidate"
     carried = _visa(_SWITCH_APRIL, prior={2024: "1040"})
     assert _residency_classification(carried, 2025) == "resident"
+    # JR1 review (TR-4, REG-2): the recorded 1040 still classifies 2025 (resident from January 1, Treas. Reg.
+    # 301.7701(b)-4(e)(1)), but this timeline makes 2024 an exempt F-1 year, so the CHECK THE PRIOR-YEAR RETURN
+    # conflict keeps the answer unsettled: never ready to fill until it is resolved.
+    checklist = intake_checklist(carried, tax_year=2025)
+    assert not checklist.ready_to_fill and "residency.undetermined" in checklist.ready_to_fill_blockers
+    assert "prior_filings.return_form" in _ids(checklist)
     # _fica_exemption_note is suppressed for the resident (hedged without the fact).
     assert any("FICA" in n for n in intake_checklist(_visa(_SWITCH_APRIL), tax_year=2025).notes)
     # 2024 is an exempt F-1 year on this timeline, so the note survives only behind the CHECK's reading (b).

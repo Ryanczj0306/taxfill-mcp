@@ -67,6 +67,7 @@ from taxfill_core.estimate import (
     _slot_effects,
     estimate_refund,
 )
+from taxfill_core import residency_profile
 from taxfill_core.estimate import _election_state
 from taxfill_core.residency import SECTION_6013_NO_JOINT, section_6013_effect_quote, section_6013_texts
 from taxfill_core.schemas.profile import Answer, Household, Profile, Provenance, ResidencyFacts
@@ -169,7 +170,19 @@ class ScenarioOutcome(BaseModel):
         default=None,
         description=(
             "The scenario estimate's residency caveat (the election's effect, statement, precondition, FICA "
-            "and worldwide-income text, or the dual-status / nonresident-spouse caveat), or None."
+            "and worldwide-income text, or the dual-status / nonresident-spouse caveat), or None. A residency "
+            "that is NOT settled leads it with the estimate's RESIDENCY NOT SETTLED note."
+        ),
+    )
+    federal_return: str | None = Field(
+        default=None,
+        description="The scenario estimate's federal_return ('1040', '1040-NR', 'dual_status' or 'undetermined').",
+    )
+    residency_definitive: bool | None = Field(
+        default=None,
+        description=(
+            "The scenario estimate's residency_definitive: False or None while the residency answer it rests on is "
+            "not settled (the figure is then an assumption, never a recommendation's basis for head of household)."
         ),
     )
 
@@ -335,6 +348,27 @@ def _run(
     )
 
 
+_UNSETTLED_NOTE_STARTS = ("RESIDENCY NOT SETTLED", "RESIDENCY NOT DETERMINED")
+
+
+def _residency_unsettled(profile: Profile, year: int, estimate: RefundEstimate) -> bool:
+    """The residency gate applies to the scenario's filer (residency_profile.gate_applies — intake's rule) and the
+    estimate does not call the answer settled (JR1 review, REG-1)."""
+    return residency_profile.gate_applies(profile, year) and estimate.residency_definitive is not True
+
+
+def _with_unsettled_note(estimate: RefundEstimate) -> str:
+    """The estimate's own RESIDENCY NOT SETTLED / NOT DETERMINED note, ahead of its residency caveat."""
+    note = next((a for a in estimate.assumptions if a.startswith(_UNSETTLED_NOTE_STARTS)), None)
+    if note is None:
+        note = (
+            f"RESIDENCY NOT SETTLED (federal return: {estimate.federal_return}) — this figure rests on a residency "
+            f"answer that is not settled; answer intake_checklist's residency questions and rerun."
+        )
+    caveat = estimate.residency_caveat
+    return note if not caveat or caveat in note else f"{note} {caveat}"
+
+
 def _ledger_deltas(scenario: RefundEstimate, baseline: RefundEstimate) -> list[DeltaLine]:
     """Signed per-slot diff (scenario minus baseline); sums exactly by the spine invariant."""
     s_fx, s_lbl = _slot_effects(scenario.composition)
@@ -399,6 +433,13 @@ def compare_scenarios(
     elections = {s.name: _election_state(_scenario_profile(profile, s), s.year or year) for s in specs}
     baseline_spec, baseline = specs[0], results[specs[0].name]
 
+    # JR1 review (REG-1): a scenario whose residency the estimate does not call settled (the residency gate
+    # applies and residency_definitive is not True) carries the estimate's RESIDENCY NOT SETTLED note, and a
+    # head-of-household figure on it is never recommended — Pub 519 ch. 5: "You cannot file as head of household
+    # if you are a nonresident alien at any time during the tax year", which the other reading can make true.
+    unsettled = {
+        s.name: _residency_unsettled(_scenario_profile(profile, s), s.year or year, results[s.name]) for s in specs
+    }
     outcomes = [
         ScenarioOutcome(
             name=s.name,
@@ -409,7 +450,10 @@ def compare_scenarios(
             missing_blocks=results[s.name].missing_blocks,
             note=s.note,
             section_6013_election=elections[s.name].election,
-            residency_caveat=results[s.name].residency_caveat,
+            residency_caveat=_with_unsettled_note(results[s.name]) if unsettled[s.name]
+            else results[s.name].residency_caveat,
+            federal_return=results[s.name].federal_return,
+            residency_definitive=results[s.name].residency_definitive,
         )
         for s in specs
     ]
@@ -546,7 +590,11 @@ def compare_scenarios(
         if s.filing_status == "head_of_household" and not elections[s.name].election
         and elections[s.name].own_classification in ("nonresident", "dual_status_candidate")
     ]
-    excluded = set(blocked) | set(unavailable_joint) | set(h_separate) | set(nra_hoh)
+    unsettled_hoh = [
+        s.name for s in specs
+        if s.filing_status == "head_of_household" and unsettled[s.name] and s.name not in nra_hoh
+    ]
+    excluded = set(blocked) | set(unavailable_joint) | set(h_separate) | set(nra_hoh) | set(unsettled_hoh)
     options = [o for o in outcomes if o.name not in excluded]
     recommended = max(options, key=lambda o: o.bottom_line).name if options else None
 
@@ -603,6 +651,22 @@ def compare_scenarios(
             + "; ".join(f"{s.name!r} ({_how(s)})" for s in elected)
             + ". Each one's residency_caveat carries the statement, the precondition and the FICA text. "
             + section_6013_texts(kind)[1]
+        )
+    if any(unsettled.values()):
+        names = [s.name for s in specs if unsettled[s.name]]
+        assumptions.append(
+            "RESIDENCY NOT SETTLED for "
+            + ", ".join(repr(n) for n in names)
+            + ": the federal return those figures rest on is not settled (each one's residency_caveat names what is "
+            "open — answer intake_checklist's residency questions, then rerun), so they are assumptions, not a "
+            "settled comparison."
+        )
+    for name in unsettled_hoh:
+        assumptions.append(
+            f"Scenario {name!r} is head of household on a residency that is NOT settled — never the recommended "
+            f"scenario until it is: the other reading of the open residency facts can make you a nonresident alien "
+            f"for part or all of the year, and Pub 519 ch. 5 reads \"You cannot file as head of household if you are "
+            f"a nonresident alien at any time during the tax year.\""
         )
     for name in nra_hoh:
         assumptions.append(
@@ -690,8 +754,11 @@ def compare_scenarios(
             if o.name in blocked or o.name in unavailable_joint else
             " — NOT a filing option: the year of a 6013(h) choice is joint" if o.name in h_separate else
             " — NOT a filing option: a nonresident alien cannot file as head of household" if o.name in nra_hoh
+            else " — NOT recommended: head of household on a residency that is not settled" if o.name in unsettled_hoh
             else ""
         )
+        if unsettled.get(o.name) and o.name not in unsettled_hoh:
+            why_not += " — RESIDENCY NOT SETTLED (see its residency_caveat)"
         lines.append(
             f"* {o.name}: {'+' if o.bottom_line >= 0 else ''}{o.bottom_line:,} ({o.filing_status}, {o.year}){why_not}"
         )

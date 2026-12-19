@@ -1,0 +1,166 @@
+"""One reading of a profile's residency facts, shared by intake, the estimate and compare_scenarios (JR1 review).
+
+JR1 (P-043) gated readiness on a residency answer that is not settled. The review (TR-1, TR-2, TR-6) found the
+surfaces reading the same profile differently: intake applied the gate to a green card that starts after the year
+but not to one that starts inside it, the estimate fell back to the raw ``us_person`` answer, and intake settled a
+recount from I-94 counts that the estimate still called open. Every rule that decides those questions lives here
+now, so ``intake_checklist`` is ready exactly when ``estimate_refund`` is definitive for the same profile:
+
+* :func:`lpr_view` — whether the person was a lawful permanent resident in the year. ``identity.us_person`` True is a
+  citizen or green-card holder, and a recorded green-card start (``lpr_start``) AFTER the year means the person
+  was not one in it (Pub 519 (2025) ch. 1, Green Card Test: "You are a resident for tax purposes if you are a lawful
+  permanent resident of the United States at any time during calendar year 2025").
+* :func:`gate_applies` — whose residency must be settled before a return is prepared: a visa filer, a green-card
+  holder whose card starts after the year or inside it (Pub 519 (2025) p. 10: "If you meet the green card test at
+  any time during a calendar year, but do not meet the substantial presence test for that year, your residency
+  starting date is the first day in the calendar year on which you are present in the United States as a lawful
+  permanent resident"), and a declared U.S. person with a visa timeline.
+* :func:`classify_person` — the one call into :func:`taxfill_core.residency.classify`, with the green-card view,
+  the first U.S. entry, the first day present, and the years whose day counts come from a document or a computation
+  (``documented_days``: classify settles a recount on them).
+"""
+
+from __future__ import annotations
+
+from datetime import date
+from typing import Any
+
+from taxfill_core import residency
+
+__all__ = [
+    "answered",
+    "classify_person",
+    "days_by_year",
+    "documented_years",
+    "gate_applies",
+    "green_card_after_year",
+    "green_card_in_year",
+    "lpr_view",
+    "us_person_for_year",
+]
+
+
+def answered(answer: Any) -> bool:
+    """True when an Answer is present with a non-None value."""
+    return answer is not None and getattr(answer, "value", None) is not None
+
+
+def lpr_view(person: Any, year: int | None) -> tuple[bool, date | None]:
+    """(is_lawful_permanent_resident, lpr_start) for ``year``: ``us_person`` True is a citizen or green-card holder,
+    classified on the green card test (never routed to Form 1040-NR) with the recorded green-card start; one whose
+    recorded green card started AFTER ``year`` was not a U.S. person in it."""
+    us = getattr(person, "us_person", None) if person is not None else None
+    if not answered(us) or us.value is not True:
+        return False, None
+    recorded = getattr(person, "lpr_start", None)
+    start = recorded.value if answered(recorded) else None
+    if start is not None and year is not None and start.year > year:
+        return False, None
+    return True, start
+
+
+def green_card_after_year(person: Any, year: int | None) -> bool:
+    """A declared U.S. person whose recorded green card started after ``year`` — a visa filer for that year."""
+    us = getattr(person, "us_person", None) if person is not None else None
+    recorded = getattr(person, "lpr_start", None) if person is not None else None
+    return year is not None and answered(us) and us.value is True and answered(recorded) and recorded.value.year > year
+
+
+def green_card_in_year(person: Any, year: int | None) -> bool:
+    """A declared U.S. person whose recorded green card started inside ``year`` after January 1 — a possible
+    dual-status year (Pub 519 (2025) p. 10), whatever the visa timeline holds."""
+    is_lpr, start = lpr_view(person, year)
+    return is_lpr and start is not None and year is not None and start.year == year and start > date(year, 1, 1)
+
+
+def us_person_for_year(person: Any, year: int | None) -> bool | None:
+    """True for a citizen or green-card holder in ``year``; False for a declared non-U.S. person, or a green-card
+    holder whose card started after the year; None when ``us_person`` is not answered."""
+    us = getattr(person, "us_person", None) if person is not None else None
+    if not answered(us):
+        return None
+    return lpr_view(person, year)[0]
+
+
+def days_by_year(rf: Any) -> dict[int, int]:
+    """The recorded days present per year (``residency_facts.days_in_us``)."""
+    if rf is None:
+        return {}
+    return {y: a.value for y, a in rf.days_in_us.items() if a is not None and a.value is not None}
+
+
+def documented_years(rf: Any) -> list[int]:
+    """The years whose day count comes from a document or a computation (I-94 travel history), not memory."""
+    if rf is None:
+        return []
+    return sorted(
+        y for y, a in rf.days_in_us.items()
+        if a is not None and a.value is not None and a.provenance.kind != "user_stated"
+    )
+
+
+def gate_applies(profile: Any, year: int | None) -> bool:
+    """Whether the residency gate applies to the TAXPAYER for ``year``: a visa filer (``us_person`` False, or
+    unanswered with a visa timeline), a green-card holder whose card starts after the year or inside it, or a
+    declared U.S. person with a visa timeline."""
+    ident, imm = profile.identity, profile.immigration
+    history = imm is not None and bool(imm.visa_timeline)
+    us = getattr(ident, "us_person", None) if ident is not None else None
+    if not answered(us):
+        return history
+    if us.value is False:
+        return True
+    return green_card_after_year(ident, year) or green_card_in_year(ident, year) or history
+
+
+# classify_problem's answers when a fact is simply not recorded yet (the days / timeline questions ask for it).
+NOT_RECORDED = ("no tax year was given", "no visa timeline is recorded", "no days in the U.S. are recorded")
+
+
+def _classify_or_problem(
+    imm: Any, rf: Any, year: int | None, *, person: Any, prior_year_resident: bool | None, section_6013_election: bool,
+) -> tuple[residency.ClassificationResult | None, str | None]:
+    if year is None:
+        return None, NOT_RECORDED[0]
+    is_lpr, lpr_start = lpr_view(person, year)
+    timeline = list(imm.visa_timeline) if imm is not None else []
+    if not timeline and not green_card_in_year(person, year):
+        return None, NOT_RECORDED[1]
+    days = days_by_year(rf)
+    if not days and not is_lpr:
+        return None, NOT_RECORDED[2]
+    first_entry = imm.first_us_entry.value if imm is not None and answered(imm.first_us_entry) else None
+    first_day = rf.first_day_present.get(year) if rf is not None else None
+    try:
+        return residency.classify(
+            timeline, days, year, prior_year_resident=prior_year_resident,
+            is_lawful_permanent_resident=is_lpr, lpr_start=lpr_start, first_us_entry=first_entry,
+            first_day_present=first_day.value if answered(first_day) else None,
+            section_6013_election=section_6013_election, documented_days=documented_years(rf),
+        ), None
+    except (ValueError, AssertionError) as exc:
+        # Incomplete or contradictory inputs — cannot classify yet; callers gate conditionally.
+        return None, str(exc)
+
+
+def classify_person(
+    imm: Any, rf: Any, year: int | None, *, person: Any = None, prior_year_resident: bool | None = None,
+    section_6013_election: bool = False,
+) -> residency.ClassificationResult | None:
+    """The full :func:`residency.classify` result on one person's recorded facts, or None when it cannot be
+    computed: no visa timeline (except a green card that starts inside the year — then the empty timeline is
+    itself what is missing, and classify says so), no day counts (a green-card holder needs none), or facts classify
+    rejects."""
+    return _classify_or_problem(
+        imm, rf, year, person=person, prior_year_resident=prior_year_resident,
+        section_6013_election=section_6013_election,
+    )[0]
+
+
+def classify_problem(
+    imm: Any, rf: Any, year: int | None, *, person: Any = None, prior_year_resident: bool | None = None,
+) -> str | None:
+    """Why :func:`classify_person` returns None — classify's own message for facts it rejects — or None."""
+    return _classify_or_problem(
+        imm, rf, year, person=person, prior_year_resident=prior_year_resident, section_6013_election=False,
+    )[1]
