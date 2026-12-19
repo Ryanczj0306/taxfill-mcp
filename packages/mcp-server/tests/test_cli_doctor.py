@@ -317,48 +317,89 @@ def test_usage_errors_exit_2(capsys):
     assert caught.value.code == 2
 
 
-# ── privacy: the workspace is never listed or read ───────────────────────────────────────────────────────────
+# ── privacy: the workspace is never listed, and none of the user's files in it read ─────────────────────────────
 
 
-def test_doctor_never_lists_or_reads_the_workspace(env, capsys, monkeypatch, no_network):
+def test_doctor_never_lists_the_workspace_and_opens_only_the_cached_blanks_by_name(env, capsys, monkeypatch,
+                                                                                  no_network):
+    """ONB-7: with the blank cache inside the workspace (an installed package's default), doctor opens the cached public
+    blank forms there, each at its own cache name, to digest-check them: so "its contents were not read" was not
+    true. What holds, and what the output and the docs now say: it never lists the workspace and never reads the
+    user's files; the only files it opens are the pinned blanks, by name."""
+    from taxfill_core.fetch import _cache_path
+
     root = env / "ws"
     (root / "2025" / "documents").mkdir(parents=True)
     (root / "2025" / "profile.json").write_text(json.dumps({"identity": {"tax_id": SENTINEL}}))
     (root / "2025" / "documents" / "w2.pdf").write_text(SENTINEL)
-    monkeypatch.setenv("TAXFILL_BLANKS_CACHE", str(root / ".cache" / "blanks"))  # a cache inside the workspace
+    cache = root / ".cache" / "blanks"
+    monkeypatch.setenv("TAXFILL_BLANKS_CACHE", str(cache))  # a cache inside the workspace
+    _, year = doctor.check_data(REPO, "checkout")
+    pinned = {_cache_path(cache, url).resolve(): key for key, url, _ in doctor._federal_blanks(REPO, year)}
+    planted = next(path for path, key in pinned.items() if key == "f1040")
+    cache.mkdir(parents=True)
+    planted.write_bytes(b"%PDF-1.7 a stale copy, not the pinned blank")  # opened to hash it; counts as not cached
     resolved = root.resolve()
+    opened: set[Path] = set()
 
-    def inside(path) -> bool:
+    def inside(path) -> Path | None:
         try:
-            Path(os.fspath(path)).resolve().relative_to(resolved)
-            return True
+            target = Path(os.fspath(path)).resolve()
+            target.relative_to(resolved)
+            return target
         except (ValueError, TypeError, OSError):
-            return False
+            return None
 
-    def guard(original):
+    def check_open(target, what: str) -> None:
+        hit = inside(target) if not isinstance(target, int) else None
+        if hit is None:
+            return
+        if hit not in pinned:
+            raise AssertionError(f"doctor read a file in the workspace: {what}({target!r})")
+        opened.add(hit)
+
+    def guard_listing(original):
         def guarded(*args, **kwargs):
             target = args[0] if args else kwargs.get("path", ".")
-            if not isinstance(target, int) and inside(target):
-                raise AssertionError(f"doctor touched the workspace contents: {original.__name__}({target!r})")
+            if not isinstance(target, int) and inside(target) is not None:
+                raise AssertionError(f"doctor listed the workspace: {original.__name__}({target!r})")
             return original(*args, **kwargs)
         return guarded
 
-    for module, name in ((os, "listdir"), (os, "scandir"), (builtins, "open")):
-        monkeypatch.setattr(module, name, guard(getattr(module, name)))
-    for name in ("iterdir", "glob", "rglob", "read_text", "read_bytes"):
+    def guard_open(original):
+        def guarded(*args, **kwargs):
+            check_open(args[0] if args else kwargs.get("file"), original.__name__)
+            return original(*args, **kwargs)
+        return guarded
+
+    for module, name in ((os, "listdir"), (os, "scandir")):
+        monkeypatch.setattr(module, name, guard_listing(getattr(module, name)))
+    monkeypatch.setattr(builtins, "open", guard_open(builtins.open))
+    for name in ("iterdir", "glob", "rglob"):
         original = getattr(Path, name)
 
-        def method(self, *a, __original=original, **k):
-            if inside(self):
-                raise AssertionError(f"doctor touched the workspace contents: Path.{__original.__name__}({self})")
+        def listing(self, *a, __original=original, **k):
+            if inside(self) is not None:
+                raise AssertionError(f"doctor listed the workspace: Path.{__original.__name__}({self})")
             return __original(self, *a, **k)
-        monkeypatch.setattr(Path, name, method)
+        monkeypatch.setattr(Path, name, listing)
+    for name in ("open", "read_text", "read_bytes"):
+        original = getattr(Path, name)
+
+        def reading(self, *a, __original=original, **k):
+            check_open(self, f"Path.{__original.__name__}")
+            return __original(self, *a, **k)
+        monkeypatch.setattr(Path, name, reading)
 
     for argv in (["--root", str(root), "doctor"], ["doctor", "--json"], ["doctor", "--clients"]):
+        opened.clear()
         code, out = _run(capsys, *argv)
         assert code == 0, out
         assert "DOCTOR-SENTINEL" not in out and "999-88-0000" not in out
-        assert "contents were not read" in out
+        assert "not listed, and none of your files were read" in out
+        assert "looked up by name and digest-checked" in out
+        assert opened == {planted}  # the one cached blank on disk, at its own name; nothing else in the workspace
+    assert "its contents" not in doctor.render_text(doctor.run_doctor(None, which=lambda _n: None))
 
 
 # ── --version and the server's terminal hint ─────────────────────────────────────────────────────────────────

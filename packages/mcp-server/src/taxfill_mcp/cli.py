@@ -4,7 +4,8 @@ Subcommands:
 
     taxfill doctor [--json] [--clients]
                                  check this install offline: Python, packages, data, the server, the
-                                 workspace folder (never its contents), the blank cache, uv; --clients
+                                 workspace folder (never listed, your files never read), the cached public
+                                 blank forms (by name), uv; --clients
                                  prints the MCP config for Claude Code, Claude Desktop, Codex CLI, VS Code
     taxfill demo [--list] [--scenario ID] [--json] [--keep] [--steps]
                                  run a synthetic example end to end, offline, in a temporary workspace
@@ -571,7 +572,8 @@ def build_parser() -> argparse.ArgumentParser:
     cp.add_argument("--indent", type=int, default=2, help="JSON indent (default 2; negative = compact one line)")
     cp.set_defaults(_fn=_cmd_call)
 
-    dr = sub.add_parser("doctor", help="check this install offline (no network; your workspace is never read)")
+    dr = sub.add_parser("doctor", help="check this install offline (no network; never lists your workspace or reads "
+                                         "your files)")
     dr.add_argument("--json", action="store_true", help="emit the checks as JSON (home folder shown as ~)")
     dr.add_argument("--clients", action="store_true",
                     help="also print the MCP config for Claude Code, Claude Desktop, Codex CLI and VS Code "

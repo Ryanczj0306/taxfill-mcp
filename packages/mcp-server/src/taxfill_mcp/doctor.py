@@ -1,7 +1,9 @@
 """``taxfill doctor``: an offline, read-only check of a taxfill install.
 
 It never goes online and never reads anything about the user: the workspace check looks only at where the
-workspace would live and whether that folder can be written (``os.access``), never at what is inside it. The
+workspace would live and whether that folder can be written (``os.access``), never at what is inside it. It never
+lists a folder: the only files it opens are the cached public blank forms, each looked up by its own cache name and
+digest-checked (from an installed package that cache is the workspace's ``.cache/blanks``, ONB-7). The
 default report shows the home folder as ``~`` so it can be pasted into a bug report; ``--clients`` adds the MCP
 client configuration with absolute paths, which carry the home-folder path and are printed with that warning.
 
@@ -199,8 +201,9 @@ def _nearest_existing(path: Path) -> Path:
 
 
 def check_workspace(root: Path, source: str, *, access: Callable[[Path, int], bool] = os.access) -> Check:
-    """Where the workspace lives and whether it can be written. Only stat and access calls: the folder's
-    contents are never listed or read."""
+    """Where the workspace lives and whether it can be written. Only stat and access calls: the folder is never
+    listed and none of the user's files in it is read (the blank cache an installed package keeps inside it is
+    :func:`check_blank_cache`'s, by name)."""
     try:
         return _check_workspace(root, source, access)
     except OSError as exc:  # e.g. a parent folder that cannot be searched (EACCES from stat)
@@ -217,7 +220,7 @@ def _check_workspace(root: Path, source: str, access: Callable[[Path, int], bool
         if not access(root, os.W_OK | os.X_OK):
             return Check("workspace", "fail", f"{shown} is not writable",
                          "make it writable, or set TAXFILL_WORKSPACE to a folder you own")
-        return Check("workspace", "ok", f"{shown}: writable; its contents were not read")
+        return Check("workspace", "ok", f"{shown}: writable; not listed, and none of your files were read")
     parent = _nearest_existing(root)
     if not access(parent, os.W_OK | os.X_OK):
         return Check("workspace", "fail", f"{shown} does not exist and {_show(parent)} is not writable",
@@ -240,7 +243,8 @@ def check_blank_cache(cache: Path, source: str, year: int | None,
 
         cached = lambda url, sha: cached_blank_path(url, sha, cache_dir=cache) is not None  # noqa: E731
     have = {key for key, url, sha in blanks if cached(url, sha)}
-    where = f"{shown}: {len(have)} of {len(blanks)} pinned {year} federal blanks cached, digest-checked"
+    where = (f"{shown}: {len(have)} of {len(blanks)} pinned {year} federal blanks cached (public forms, each looked "
+             f"up by name and digest-checked)")
     if "f1040" in have or not any(key == "f1040" for key, _, _ in blanks):
         return Check("blank-cache", "ok", where)
     return Check("blank-cache", "info", where + f"; the {year} Form 1040 blank is not cached yet",

@@ -96,8 +96,9 @@ uv run taxfill demo --scenario investor --steps   # print each step as a `taxfil
 
 - **`taxfill doctor [--json] [--clients]`** checks Python (3.11 or newer), the two taxfill packages and their
   dependencies (versions agree, `mcp` is a 1.x release), the bundled tax data, that the MCP server loads, whether the
-  workspace folder can be written (its contents are never listed or read), which pinned blank forms are already
-  cached, and that `uv` is on `PATH`. Each line reads `[ok]`, `[warn]`, `[FAIL]` or `[info]`, with a fix under any
+  workspace folder can be written, which pinned blank forms are already cached, and that `uv` is on `PATH`. It never
+  lists the workspace or reads your files; it only checks the cached public blank forms by name (an installed
+  package keeps that cache in the workspace's `.cache/blanks`). Each line reads `[ok]`, `[warn]`, `[FAIL]` or `[info]`, with a fix under any
   problem; the home folder shows as `~`. Exit code 0 means no `[FAIL]`, 1 means at least one, 2 a usage error.
   `--clients` adds copy-paste configuration for this install — a `claude mcp add` line, the Claude Desktop
   `mcpServers` entry, Codex's `[mcp_servers.taxfill]` table for `~/.codex/config.toml`, and VS Code / Copilot's

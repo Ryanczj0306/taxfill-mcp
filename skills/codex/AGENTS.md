@@ -13,7 +13,7 @@ not speak MCP, call the same tools through the bundled CLI — one command each:
     taxfill tools                       # discover tools + JSON arg schemas
     taxfill call <name> '<json-args>'   # invoke one; prints the tool's JSON result
     taxfill call render_form '{...}' --out-dir ./pages   # page images -> files
-    taxfill doctor                      # offline setup check (never reads the workspace)
+    taxfill doctor                      # offline setup check (never lists the workspace or reads your files)
 
 `taxfill call` dispatches through the same registry as the stdio server, so every
 tool below is reachable either way; a tool that raises exits non-zero (JSON error

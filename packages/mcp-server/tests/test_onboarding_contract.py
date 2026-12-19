@@ -324,3 +324,17 @@ def test_the_docs_name_the_taxfill_command_each_checkout_location_prints(tmp_pat
         assert f"`{inside}`" in text and f"`{outside}`" in text
     assert "`uv run taxfill call …`" in _text(".github/CONTRIBUTING.md")
 
+
+def test_the_docs_make_only_the_accurate_doctor_privacy_claim():
+    """ONB-7: from an installed package the blank cache sits in the workspace, and doctor opens the cached blanks
+    there by name; "its contents are never read" was not true. The claim is: it never lists the workspace or reads
+    your files, and checks only the cached public blank forms, by name. (docs/CHANGELOG.md is the orchestrator's.)"""
+    stale = re.compile(r"contents (?:are|were) (?:never|not)|never its contents|workspace is never read|"
+                       r"never reads the workspace")
+    for rel in [d for d in DOCS if d != "docs/CHANGELOG.md"] + ["packages/mcp-server/src/taxfill_mcp/cli.py",
+                                                                 "packages/mcp-server/src/taxfill_mcp/doctor.py"]:
+        assert not stale.search(_text(rel)), rel
+    guide = " ".join(_section(_text("docs/USER_GUIDE.md"), "### Check your setup: `taxfill doctor`").split())
+    assert "never lists your workspace and never reads your files" in guide and "looked up by name" in guide
+    tools = " ".join(_text("docs/TOOLS.md").split())
+    assert "never lists the workspace or reads your files; it only checks the cached public blank forms by name" in tools

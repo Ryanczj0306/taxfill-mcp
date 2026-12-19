@@ -119,8 +119,10 @@ A 60-second demo GIF lands with v0.1.
 
 `uv run taxfill doctor` (run in the checkout) checks, **offline and read-only**, everything the server needs: your
 Python and the installed packages (matching versions, the MCP SDK below 2), the bundled tax data, that the server
-starts and lists its tools, that your workspace folder can be written (its contents are never read), the blank-form
-cache and `uv`. It never goes online and never reads your documents; its first line says so:
+starts and lists its tools, that your workspace folder can be written, the blank-form cache and `uv`. It never goes
+online, never lists your workspace and never reads your files: the only files it opens are the cached public blank
+forms, each looked up by name (an installed package keeps that cache in the workspace's `.cache/blanks`). Its first
+line says so:
 
 ```
 taxfill doctor — offline check; no network, nothing about you is read
