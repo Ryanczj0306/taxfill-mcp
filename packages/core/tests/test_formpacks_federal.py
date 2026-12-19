@@ -1595,19 +1595,51 @@ def test_jt3a_the_2026_f1040_keys_follow_the_printed_draft_face():
 def test_jt3a_the_2026_f1040_face_math_holds_on_a_consistent_return():
     pack = _fed_pack(2026, "f1040")
     for rule in ("14 == 12e + 12f + 13a + 13b", "24c == 24a + 24b", "32c == 32a - 32b",
-                 "33 == 25d + 26 + 32c", "34 == max(0, 33 - 24c)", "37 == max(0, 24c - 33)"):
+                 "33 == 25d + 26 + 32c", "34 == max(0, 33 - 24c)", "37 == max(0, 24c - 33 + 38)",
+                 "35a + 36 == max(0, 34 - 38)"):  # P-045: line 38 joins 37, 35a and 36 (draft i1040gi, Line 38, p. 70)
         assert rule in pack.relations
     # Hypothetical demo return (single, W-2 wages only).
     values = {"1a": 50_000, "1z": 50_000, "2b": 100, "3b": 200, "7a": 300, "8": 400, "9": 51_000,
               "10": 1_000, "11a": 50_000, "11b": 50_000, "12e": 16_100, "12f": 1_000, "13a": 2_000,
               "13b": 500, "14": 19_600, "15": 30_400, "16": 3_400, "18": 3_400, "19": 2_000, "21": 2_000,
               "22": 1_400, "23": 100, "24a": 1_500, "24b": 50, "24c": 1_550, "25a": 3_000, "25d": 3_000,
-              "27a": 400, "32a": 400, "32b": 100, "32c": 300, "33": 3_300, "34": 1_750, "37": 0}
+              "27a": 400, "32a": 400, "32b": 100, "32c": 300, "33": 3_300, "34": 1_750, "35a": 1_750, "37": 0}
     checks = relations(pack, values)
     assert checks and all(c.status == "PASS" for c in checks), [c.detail for c in checks if c.status != "PASS"]
     # ... and a stale 2025 reading (33 from 32a, skipping 32b) is caught.
     stale = relations(pack, {**values, "33": 3_400})
     assert any(c.status == "FAIL" and c.relation.startswith("33 ==") for c in stale)
+
+
+@pytest.mark.parametrize("year", [2023, 2024, 2025, 2026])
+@pytest.mark.parametrize("form_key", ["f1040", "f1040nr"])
+def test_p045_the_line_38_penalty_joins_lines_37_35a_and_36(year, form_key):
+    """P-045: the Line 38 instructions ("Add the penalty to any tax due and enter the total on line 37. However, if
+    you have an overpayment on line 34, subtract the penalty from the amount you would otherwise enter on line 35a or
+    line 36. Lines 35a, 36, and 38 must equal line 34. If the penalty is more than the overpayment on line 34, enter
+    -0- on lines 35a and 36. Then, subtract line 34 from line 38 and enter the result on line 37."). The face-only
+    relation "37 == max(0, 24 - 33)" FAILed a correct return that carries a penalty."""
+    pack = _fed_pack(year, form_key)
+    total = "24c" if year == 2026 else "24"
+    assert f"37 == max(0, {total} - 33)" not in pack.relations
+
+    def tail(values):
+        checks = [c for c in relations(pack, values) if c.relation.split(" ==")[0] in ("34", "37", "35a + 36")]
+        assert len(checks) == 3
+        return {c.relation.split(" ==")[0]: c.status for c in checks}
+
+    ok = {"34": "PASS", "37": "PASS", "35a + 36": "PASS"}
+    # A balance due of 300 plus a 45 penalty: line 37 is 345.
+    assert tail({total: 5_000, "33": 4_700, "37": 345, "38": 45}) == ok
+    # An overpayment of 500 less a 120 penalty: 380 is refunded or applied, nothing is owed.
+    assert tail({total: 4_200, "33": 4_700, "34": 500, "35a": 300, "36": 80, "37": 0, "38": 120}) == ok
+    # A penalty larger than the overpayment: -0- on 35a and 36, and 38 less 34 on line 37.
+    assert tail({total: 4_600, "33": 4_700, "34": 100, "37": 50, "38": 150}) == ok
+    # No penalty: the whole overpayment goes to 35a and 36.
+    assert tail({total: 4_200, "33": 4_700, "34": 500, "35a": 500, "37": 0}) == ok
+    # The old misreadings FAIL: the penalty left off line 37, or refunded on top of the overpayment.
+    assert tail({total: 5_000, "33": 4_700, "37": 300, "38": 45})["37"] == "FAIL"
+    assert tail({total: 4_200, "33": 4_700, "34": 500, "35a": 500, "37": 0, "38": 120})["35a + 36"] == "FAIL"
 
 
 @pytest.mark.parametrize(
@@ -1893,7 +1925,8 @@ def test_jt5c_the_1040nr_draft_rebinds_the_new_lines():
     assert (o["dependents.more_than_four"], f["dependents.more_than_four"]) == (
         "Page1[0].Dependents_ReadOrder[0].c1_7[0]", "Page1[0].Dependents_ReadOrder[0].c1_8[0]")
     assert {"14 == 12a + 12b + 13a + 13b + 13c", "24c == 24a + 24b", "32c == 32a - 32b",
-            "33 == 25d + 25e + 25f + 25g + 26 + 32c", "34 == max(0, 33 - 24c)", "37 == max(0, 24c - 33)"} <= set(
+            "33 == 25d + 25e + 25f + 25g + 26 + 32c", "34 == max(0, 33 - 24c)", "37 == max(0, 24c - 33 + 38)",
+            "35a + 36 == max(0, 34 - 38)"} <= set(
         new.relations)
     assert "13a == sched_1a.44" in new.cross_form and "13c == sched_1a.38" not in new.cross_form
 

@@ -331,7 +331,15 @@ relations:
   - "32c == 32a - 32b"                               # "Subtract line 32b from line 32a"
   - "33 == 25d + 26 + 32c"                           # "Add lines 25d, 26, and 32c. These are your total payments"
   - "34 == max(0, 33 - 24c)"                         # "If line 33 is more than line 24c, subtract line 24c from line 33"
-  - "37 == max(0, 24c - 33)"                         # "Subtract line 33 from line 24c. This is the amount you owe"
+  # Line 38 (P-045): "Enter any penalty on line 38. Add the penalty to any tax due and enter the total on line 37.
+  # However, if you have an overpayment on line 34, subtract the penalty from the amount you would otherwise enter on
+  # line 35a or line 36. Lines 35a, 36, and 38 must equal line 34. If the penalty is more than the overpayment on line
+  # 34, enter -0- on lines 35a and 36. Then, subtract line 34 from line 38 and enter the result on line 37." (2026
+  # Instructions for Form 1040 early-release DRAFT, Line 38, p. 70, irs.gov/pub/irs-dft/i1040gi--dft.pdf; and Line 37,
+  # p. 69: "Include any estimated tax penalty from line 38 in the amount you enter on line 37".) The face's "Subtract
+  # line 33 from line 24c" alone FAILed every return that carries a penalty.
+  - "37 == max(0, 24c - 33 + 38)"                    # line 24c less line 33, plus the line-38 penalty
+  - "35a + 36 == max(0, 34 - 38)"                    # "Lines 35a, 36, and 38 must equal line 34"
 # sched_1a resolves against the shipped 2026 draft pack; the sched_1/2/3 legs
 # are allowlisted in test_pack_invariants until their 2026 packs ship.
 cross_form:

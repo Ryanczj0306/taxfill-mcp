@@ -240,7 +240,15 @@ relations:
   - "32 == 27 + 28 + 29 + 31"                    # "Add lines 27, 28, 29, and 31"
   - "33 == 25d + 26 + 32"                        # "Add lines 25d, 26, and 32. These are your total payments"
   - "34 == max(0, 33 - 24)"                      # "If line 33 is more than line 24, subtract line 24 from line 33"
-  - "37 == max(0, 24 - 33)"                      # "Subtract line 33 from line 24. This is the amount you owe"
+  # Line 38 (P-045): "Enter any penalty on line 38. Add the penalty to any tax due and enter the total on line 37.
+  # However, if you have an overpayment on line 34, subtract the penalty from the amount you would otherwise enter on
+  # line 35a or line 36. Lines 35a, 36, and 38 must equal line 34. If the penalty is more than the overpayment on line
+  # 34, enter -0- on lines 35a and 36. Then, subtract line 34 from line 38 and enter the result on line 37." (2024
+  # Instructions for Form 1040, Line 38, p. 61, irs.gov/pub/irs-prior/i1040gi--2024.pdf; and Line 37, p. 59: "Include
+  # any estimated tax penalty from line 38 in the amount you enter on line 37".) The face's "Subtract line 33 from
+  # line 24" alone FAILed every return that carries a penalty.
+  - "37 == max(0, 24 - 33 + 38)"                 # line 24 less line 33, plus the line-38 penalty
+  - "35a + 36 == max(0, 34 - 38)"                # "Lines 35a, 36, and 38 must equal line 34"
 cross_form:
   - "8 == sched_1.10"    # "Additional income from Schedule 1, line 10"
   - "10 == sched_1.26"   # "Adjustments to income from Schedule 1, line 26"

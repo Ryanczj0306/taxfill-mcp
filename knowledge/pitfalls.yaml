@@ -2479,3 +2479,26 @@ pitfalls:
       packages/core/tests/test_schedule_d_p109.py,
       packages/core/tests/test_investment_verify_p109.py and, end to end on
       the cached IRS blanks, packages/core/tests/test_investment_e2e_p109.py.
+
+  - id: P-045
+    incident: >-
+      verify_form FAILed a correct Form 1040 or 1040-NR that carries an
+      estimated tax penalty (found 2026-12, JX1). The packs checked line 37
+      as "37 == max(0, 24 - 33)", the face's words alone, but the Line 38
+      instructions say "Add the penalty to any tax due and enter the total on
+      line 37" and, on an overpayment, "subtract the penalty from the amount
+      you would otherwise enter on line 35a or line 36. Lines 35a, 36, and 38
+      must equal line 34". A return owing 300 with a 45 penalty correctly
+      shows 345 on line 37 and was reported as a math error; nothing checked
+      that 35a and 36 add up to line 34 at all.
+    countermeasure: >-
+      Every f1040 and f1040nr pack for 2023-2026 (2026 on line 24c) checks
+      "37 == max(0, 24 - 33 + 38)" and "35a + 36 == max(0, 34 - 38)", with
+      the Line 38 rule quoted from that year's Instructions for Form 1040
+      (the Form 1040-NR instructions send line 38 there) beside them. The
+      pack-path golden was regenerated for the new relation strings.
+      Regression test (P-045-tagged):
+      packages/core/tests/test_formpacks_federal.py
+      test_p045_the_line_38_penalty_joins_lines_37_35a_and_36 (a balance due
+      with a penalty, an overpayment less a penalty, a penalty above the
+      overpayment, and the two misreadings FAIL).
