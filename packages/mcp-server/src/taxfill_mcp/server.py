@@ -2024,6 +2024,7 @@ def residency(
     lpr_start: str | None = None,
     first_day_present: str | None = None,
     following_year_days: int | None = None,
+    documented_days: list[int] | None = None,
 ) -> dict:
     """Federal residency (NRA/RA/dual-status) via the Substantial Presence Test + exempt years.
 
@@ -2062,8 +2063,10 @@ def residency(
     is_lawful_permanent_resident): a green card starting inside target_year can make the year
     dual-status. first_day_present (YYYY-MM-DD, the first day in the U.S. in target_year): the
     residency starting date under the SPT. following_year_days: the days present in target_year + 1,
-    for result.first_year_choice, which is refused unless that year's SPT is met. result.inputs
-    echoes all four.
+    for result.first_year_choice, which is refused unless that year's SPT is met. documented_days: the
+    years whose counts come from I-94 travel history, not memory - a recount they ask for is then done
+    (intake and estimate_refund read the profile's day-count provenance the same way). result.inputs
+    echoes all five.
     """
     days = {int(k): v for k, v in days_by_year.items()}
     return _dump(_classify(
@@ -2075,6 +2078,7 @@ def residency(
         lpr_start=lpr_start,
         first_day_present=first_day_present,
         following_year_days=following_year_days,
+        documented_days=documented_days,
     ))
 
 
@@ -2094,7 +2098,9 @@ def intake_checklist(profile: dict | None = None, tax_year: int | None = None) -
     {value, provenance}; year-keyed sections), fictitious values. Each question's `answers_into` is
     the exact field path. `ready_to_fill` stays false while a deductions-and-payments question is open
     (`ready_to_fill_blockers`); record each answer in words under deductions_and_payments.<year> —
-    "none" and "unknown" are answers.
+    "none" and "unknown" are answers. It also stays false while residency is not settled
+    (`residency.undetermined`) or the year is dual-status (`residency.dual_status_unsupported`: refuse and
+    hand off), and next_questions then asks what settles it - the same answer estimate_refund gives.
     """
     try:
         prof = Profile.model_validate(profile) if profile else None
