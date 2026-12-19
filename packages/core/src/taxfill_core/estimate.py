@@ -3421,15 +3421,14 @@ def _section_6013_recorded(profile: Profile) -> bool:
 
 def _prior_year_form(profile: Profile, year: int) -> str | None:
     """The TAXPAYER's return for ``year - 1`` (PriorFilings.return_forms), or None (JF5b)."""
-    pf = profile.prior_filings
-    return residency.prior_year_return_form(pf.return_forms if pf is not None else None, year)
+    return residency_profile.prior_year_form(profile, year)
 
 
 def _prior_year_resident(profile: Profile, year: int) -> bool | None:
-    """The TAXPAYER's prior-year residency fact, from PriorFilings.return_forms[year - 1] only
-    (residency.prior_year_resident_from_return_forms) — never from filed_years (JF5b)."""
-    pf = profile.prior_filings
-    return residency.prior_year_resident_from_return_forms(pf.return_forms if pf is not None else None, year)
+    """The TAXPAYER's prior-year residency fact, from PriorFilings.return_forms[year - 1] only — never from
+    filed_years (JF5b) — intake's rule (residency_profile.prior_year_resident): a 'not_filed' prior year whose own
+    First-Year Choice was open is not a resident year (JR1 review, round 2)."""
+    return residency_profile.prior_year_resident(profile, year)
 
 
 def _lpr_view(ident, year: int) -> tuple[bool, Any]:
@@ -3477,6 +3476,7 @@ def _classify_residency(profile: Profile, year: int, *, section_6013_election: b
     result = residency_profile.classify_person(
         profile.immigration, profile.residency_facts, year, person=profile.identity,
         prior_year_resident=_prior_year_resident(profile, year), section_6013_election=elected,
+        prior_year_return_form=_prior_year_form(profile, year),
     )
     if result is None:
         # No facts, or an incomplete/contradictory timeline that cannot be classified yet — fall back to the

@@ -153,12 +153,16 @@ def _marital(profile: Profile) -> str | None:
 
 def _prior_year_resident(profile: Profile, tax_year: int | None) -> bool | None:
     """The TAXPAYER's prior-year residency fact — PriorFilings.return_forms[tax_year - 1] only
-    (JF5b; residency.prior_year_resident_from_return_forms, the estimator's rule). The spouse
-    has no prior-filings fact, so spouse classifications never take one."""
-    pf = profile.prior_filings
-    if tax_year is None or pf is None:
-        return None
-    return residency.prior_year_resident_from_return_forms(pf.return_forms, tax_year)
+    (JF5b; residency_profile.prior_year_resident, the estimator's rule: a 'not_filed' prior year
+    whose own First-Year Choice was open is not a resident year). The spouse has no
+    prior-filings fact, so spouse classifications never take one."""
+    return residency_profile.prior_year_resident(profile, tax_year)
+
+
+def _prior_year_form(profile: Profile, tax_year: int | None) -> str | None:
+    """The TAXPAYER's recorded return for ``tax_year - 1`` (PriorFilings.return_forms), or None — classify reads it
+    where that year's own First-Year Choice was open (JR1 review, round 2; the estimator passes it too)."""
+    return residency_profile.prior_year_form(profile, tax_year)
 
 
 def _non_us_for_year(person, tax_year: int | None) -> bool:
@@ -167,16 +171,22 @@ def _non_us_for_year(person, tax_year: int | None) -> bool:
     return residency_profile.us_person_for_year(person, tax_year) is False
 
 
-def _facts_result(imm, rf, tax_year: int | None, *, prior_year_resident: bool | None = None, person=None):
+def _facts_result(
+    imm, rf, tax_year: int | None, *, prior_year_resident: bool | None = None, person=None,
+    prior_year_form: str | None = None,
+):
     """The full residency.classify result on one person's facts (JR1), or None when it cannot be computed —
-    residency_profile.classify_person, the one call the estimator makes too (JR1 review, TR-1 / TR-6)."""
+    residency_profile.classify_person, the one call the estimator makes too (JR1 review, TR-1 / TR-6).
+    ``prior_year_form`` is the TAXPAYER's recorded prior-year return (:func:`_prior_year_form`)."""
     return residency_profile.classify_person(
         imm, rf, tax_year, person=person, prior_year_resident=prior_year_resident,
+        prior_year_return_form=prior_year_form,
     )
 
 
 def _classification_from_facts(
     imm, rf, tax_year: int | None, *, prior_year_resident: bool | None = None, person=None,
+    prior_year_form: str | None = None,
 ) -> str | None:
     """Best-effort federal residency classification from explicit facts, or None.
 
@@ -200,7 +210,8 @@ def _classification_from_facts(
     resident from January 1, and a 'nonresident' answer that contradicts the recorded
     prior year is not definitive (None — a note carries the CONTRADICTION reason).
     """
-    result = _facts_result(imm, rf, tax_year, prior_year_resident=prior_year_resident, person=person)
+    result = _facts_result(imm, rf, tax_year, prior_year_resident=prior_year_resident, person=person,
+                           prior_year_form=prior_year_form)
     # JR1 review (TR-4, REG-2): a CHECK THE PRIOR-YEAR RETURN answer is not definitive when its other reading
     # would split the year, but the recorded prior-year return still classifies it (resident from January 1,
     # Treas. Reg. 301.7701(b)-4(e)(1)) — readiness is gated by _residency_blockers, not by this classification.
@@ -316,6 +327,7 @@ def _classification_without_election(profile: Profile, tax_year: int | None) -> 
     return _classification_from_facts(
         profile.immigration, profile.residency_facts, tax_year,
         prior_year_resident=_prior_year_resident(profile, tax_year), person=profile.identity,
+        prior_year_form=_prior_year_form(profile, tax_year),
     )
 
 
@@ -1795,6 +1807,7 @@ def _prior_year_check_holds(profile: Profile, tax_year: int | None) -> bool:
     result = _facts_result(
         profile.immigration, profile.residency_facts, tax_year,
         prior_year_resident=_prior_year_resident(profile, tax_year), person=profile.identity,
+        prior_year_form=_prior_year_form(profile, tax_year),
     )
     return result is not None and residency.prior_year_check(result) is not None
 
@@ -1860,7 +1873,7 @@ def _fica_exemption_note(profile: Profile, notes: list[str], tax_year: int | Non
         return
     facts = _facts_result(
         imm, profile.residency_facts, tax_year, prior_year_resident=_prior_year_resident(profile, tax_year),
-        person=ident,
+        person=ident, prior_year_form=_prior_year_form(profile, tax_year),
     )
     change = _fica_status_change(profile, tax_year)
     dual_start = (
@@ -2150,6 +2163,18 @@ def _prior_year_residency_note(profile: Profile, notes: list[str], tax_year: int
             else:
                 notes.append(residency.prior_year_election_continues(tax_year))
         return
+    if form == "not_filed":
+        # JR1 review, round 2 (TR-9): no return for a prior year whose own First-Year Choice was open — the choice
+        # was not made, and the reason says what would change that.
+        result = _facts_result(
+            profile.immigration, profile.residency_facts, tax_year,
+            prior_year_resident=_prior_year_resident(profile, tax_year), person=profile.identity,
+            prior_year_form=form,
+        )
+        reason = residency.prior_year_choice_reason(result) if result is not None else None
+        if reason is not None:
+            notes.append(reason)
+        return
     if form is None or residency.PRIOR_RETURN_RESIDENT.get(form) is not True:
         return
     result = _facts_result(profile.immigration, profile.residency_facts, tax_year, prior_year_resident=True,
@@ -2236,7 +2261,7 @@ def _residency_view(profile: Profile, year: int | None):
         return applies, None
     return applies, _facts_result(
         profile.immigration, profile.residency_facts, year, prior_year_resident=_prior_year_resident(profile, year),
-        person=profile.identity,
+        person=profile.identity, prior_year_form=_prior_year_form(profile, year),
     )
 
 
@@ -2285,6 +2310,28 @@ def _asked_years(question: IntakeQuestion) -> list[int]:
 _RESIDENCY_CLEARING_SECTIONS = ("immigration", "residency")
 _RESIDENCY_CLEARING_IDS = ("identity.us_person", "identity.lpr_start", "prior_filings.return_form",
                            "household.section_6013_election")
+# JR1 review, round 2 (TR-3): residency-section questions whose answers classify never reads — they cannot settle a
+# residency.* blocker, so they never count as the question that clears it.
+_RESIDENCY_NON_SETTLING_IDS = ("residency.home_country_address",)
+# classify's open-question ids that intake asks under another id.
+_OPEN_QUESTION_ASKED_AS = {"immigration.lpr_start": "identity.lpr_start"}
+
+
+def _settles_residency(question: IntakeQuestion) -> bool:
+    """A question whose answer classify (or the residency gate) reads — one that can clear a residency.* blocker."""
+    if question.id in _RESIDENCY_NON_SETTLING_IDS:
+        return False
+    return question.section in _RESIDENCY_CLEARING_SECTIONS or question.id in _RESIDENCY_CLEARING_IDS
+
+
+def _open_question_asked(out: list[IntakeQuestion], qid: str) -> bool:
+    """Whether next_questions asks classify's open question ``qid`` (a day count through the days question or the
+    recount; a green-card date as identity.lpr_start)."""
+    if qid.startswith("residency.days_in_us.") and qid.rsplit(".", 1)[1].isdigit():
+        y = int(qid.rsplit(".", 1)[1])
+        return any(q.id == "residency.days_in_us.recount" or (q.id == "residency.days_in_us" and y in _asked_years(q))
+                   for q in out)
+    return any(q.id == _OPEN_QUESTION_ASKED_AS.get(qid, qid) for q in out)
 
 
 def _residency_follow_ups(profile: Profile, out: list[IntakeQuestion], notes: list[str], tax_year: int | None) -> None:
@@ -2346,27 +2393,66 @@ def _residency_follow_ups(profile: Profile, out: list[IntakeQuestion], notes: li
                           f"have been) a resident year, so residency starts on your first day present in {year} (Pub "
                           f"519 (2025) pp. 9-10); after January 1, {year} is a dual-status year.",
                           f"residency_facts.first_day_present.{key}"))
-        elif qid == "prior_filings.return_form" and qid not in asked:
-            asked.add(qid)
+        elif qid == "prior_filings.return_form":
             prior = year - 1
             pf = profile.prior_filings
             recorded = residency.prior_year_return_form(pf.return_forms if pf is not None else None, year)
-            out.append(_q("prior_filings.return_form", "prior_filings",
-                          (f"Your {prior} return is recorded as '{recorded}', but your visa timeline makes {prior} a "
-                           f"year a resident's return cannot rest on (see the CHECK THE PRIOR-YEAR RETURN note). Which "
-                           f"is wrong: the return recorded for {prior}, or the visa timeline (an earlier F/J period, "
-                           f"or exempt years past the student limit, left out)? Correct the one that is wrong."
-                           if recorded is not None else
-                           f"Which federal return did you file for {prior}?"),
-                          f"If you were a U.S. resident during any part of {prior}, {year} is a resident year from "
-                          f"January 1; if not, residency starts on the residency starting date and {year} can be a "
-                          f"dual-status year (Pub 519 (2025) pp. 9-10).",
+            check = residency.prior_year_check(result) is not None
+            if recorded is not None and not check:
+                # JR1 review, round 2: an answered prior-year question never comes back unchanged — classify reads
+                # the recorded form (a defined outcome for every value); what is still open is asked on its own.
+                continue
+            choice = recorded is None and residency.prior_year_choice_open(result)
+            if qid in asked and not choice:
+                continue
+            existing = next((q for q in out if q.id == qid), None)
+            if existing is not None:
+                out.remove(existing)
+            asked.add(qid)
+            if check:
+                prompt = (
+                    f"Your {prior} return is recorded as '{recorded}', but your visa timeline makes {prior} a year a "
+                    f"resident's return cannot rest on (see the CHECK THE PRIOR-YEAR RETURN note). Which is wrong: the "
+                    f"return recorded for {prior}, or the visa timeline (an earlier F/J period, or exempt years past "
+                    f"the student limit, left out)? Correct the one that is wrong."
+                )
+            elif choice:
+                # JR1 review, round 2 (TR-9): the prior year's own First-Year Choice was open — the question is
+                # whether the return filed for it made that choice (Pub 519, First-Year Choice).
+                prompt = (
+                    f"Which federal return did you file for {prior}, and did it make the First-Year Choice? On your "
+                    f"recorded facts {prior} was a nonresident year under the substantial presence test, but you could "
+                    f"choose to be treated as a U.S. resident for part of it (Pub 519 ({prior}), First-Year Choice) — "
+                    f"a choice made only on a dual-status {prior} return with the choice statement attached to Form "
+                    f"1040."
+                )
+            else:
+                prompt = f"Which federal return did you file for {prior}?"
+            out.append(_q("prior_filings.return_form", "prior_filings", prompt,
+                          (f"If your {prior} return made the First-Year Choice, you were a U.S. resident for part of "
+                           f"{prior}, so {year} is a resident year from January 1 (Pub 519 (2025) p. 10, Residency "
+                           f"during the preceding year); if it did not, {year}'s residency starts on your residency "
+                           f"starting date and {year} is a dual-status year." if choice else
+                           f"If you were a U.S. resident during any part of {prior}, {year} is a resident year from "
+                           f"January 1; if not, residency starts on the residency starting date and {year} can be a "
+                           f"dual-status year (Pub 519 (2025) pp. 9-10)."),
                           f"prior_filings.return_forms.{prior}",
-                          disambiguation=f"Pick one for {prior}: '1040', '1040-NR', 'dual_status', "
-                                         f"'1040_with_6013_election' or 'not_filed'. The form is evidence, not the "
-                                         f"test: the visa timeline and day counts decide, so if the {prior} return was "
-                                         f"on the wrong form, record the form you filed AND tell your agent — it may "
-                                         f"need Form 1040-X."))
+                          disambiguation=(
+                              f"Pick one for {prior}: 'dual_status' — a dual-status return that made the First-Year "
+                              f"Choice (Pub 519: \"You must attach a statement to Form 1040 or 1040-SR to make the "
+                              f"first-year choice for {prior}\"); '1040' — a Form 1040 as a resident (on these facts "
+                              f"only that choice supports it); '1040-NR' — a nonresident's return (no choice made); "
+                              f"'1040_with_6013_election' — a joint Form 1040 with your spouse under the §6013(g)/(h) "
+                              f"election; 'not_filed' — no {prior} return (no choice made: \"If you do not follow the "
+                              f"procedures discussed here for making the first-year choice, you will be treated as a "
+                              f"nonresident alien for all of {prior}\"). The form is evidence, not the test: if the "
+                              f"{prior} return was on the wrong form, record the form you filed AND tell your agent — "
+                              f"it may need Form 1040-X."
+                              if choice else
+                              f"Pick one for {prior}: '1040', '1040-NR', 'dual_status', '1040_with_6013_election' or "
+                              f"'not_filed'. The form is evidence, not the test: the visa timeline and day counts "
+                              f"decide, so if the {prior} return was on the wrong form, record the form you filed AND "
+                              f"tell your agent — it may need Form 1040-X.")))
         elif qid.startswith("residency.days_in_us."):
             y = int(qid.rsplit(".", 1)[1])
             answer = rf.days_in_us.get(y) if rf is not None else None
@@ -2391,6 +2477,7 @@ def _residency_follow_ups(profile: Profile, out: list[IntakeQuestion], notes: li
     blocked = _residency_blockers(profile, tax_year)
     problem = residency_profile.classify_problem(
         imm, rf, year, person=ident, prior_year_resident=_prior_year_resident(profile, year),
+        prior_year_return_form=_prior_year_form(profile, year),
     ) if result is None and RESIDENCY_UNDETERMINED in blocked else None
     missing_count = re.search(r"days_by_year has no entry for ((?:19|20)\d{2})", problem) if problem else None
     if missing_count is not None:
@@ -2401,18 +2488,32 @@ def _residency_follow_ups(profile: Profile, out: list[IntakeQuestion], notes: li
         if existing is not None:
             out.remove(existing)
         out.append(_days_question(years))
-    clearing = any(q.section in _RESIDENCY_CLEARING_SECTIONS or q.id in _RESIDENCY_CLEARING_IDS for q in out)
+    clearing = any(_settles_residency(q) for q in out)
     rejected = problem is not None and missing_count is None and problem not in residency_profile.NOT_RECORDED
-    if RESIDENCY_UNDETERMINED in blocked and (rejected or not clearing):
-        # TR-3: the facts do not classify (classify rejects them) — put classify's own message in front of the
-        # user, whatever else is asked.
+    # JR1 review, round 2 (TR-3): a non-definitive answer is cleared only by asking what classify left open — not by
+    # any residency-section question (the home-country address settles nothing).
+    unasked = (
+        result is not None and not result.definitive
+        and not any(_open_question_asked(out, q) for q in result.open_questions if q != "immigration.first_us_entry")
+    )
+    if RESIDENCY_UNDETERMINED in blocked and (rejected or not clearing or unasked):
+        # TR-3: the facts do not classify (classify rejects them), or nothing asked can settle the answer — put
+        # classify's own message, or its material reasons, in front of the user, whatever else is asked.
+        material = residency.material_reasons(result) if result is not None else []
         out.append(_q("residency.facts_check", "residency",
-                      f"Your residency for {year} cannot be determined from the recorded facts"
-                      + (f": {problem}" if problem else "")
-                      + ". Correct the visa timeline or the day counts it names, then rerun.",
+                      (f"Your residency for {year} is NOT settled on the recorded facts, and no other question here "
+                       f"settles it. Why: " + " | ".join(material)
+                       + " — correct the facts these reasons name (the visa timeline, the day counts, the first day "
+                       "present, the return recorded for the prior year), or record what they ask for, then rerun; if "
+                       "the facts are right, prepare this return outside taxfill."
+                       if result is not None and material else
+                       f"Your residency for {year} cannot be determined from the recorded facts"
+                       + (f": {problem}" if problem else "")
+                       + ". Correct the visa timeline or the day counts it names, then rerun."),
                       "Residency decides the return (Form 1040 or Form 1040-NR, or a dual-status year taxfill does "
                       "not prepare), so nothing is filled until it is settled.",
-                      "immigration.visa_timeline, residency_facts.days_in_us"))
+                      "immigration.visa_timeline, residency_facts.days_in_us, residency_facts.first_day_present, "
+                      "prior_filings.return_forms"))
     elif RESIDENCY_DUAL_STATUS_UNSUPPORTED in blocked and result is not None:
         # A settled dual-status year: taxfill refuses it. The one question left names what could change that —
         # the facts behind the split, or (married) the IRC 6013(h) choice — and the hand-off.

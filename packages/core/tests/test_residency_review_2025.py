@@ -20,6 +20,10 @@ TR-10). These tests hold the fixes, each against the official text it rests on:
 * IRS, Tax residency status examples (last reviewed 15-Dec-2026), Examples 1-10.
 * IRS, Foreign student liability for Social Security and Medicare taxes: "The exemption does not apply to F-1,
   J-1, or M-1 students who become resident aliens."
+* Pub 519 (2024) pp. 10-11, First-Year Choice: "You must attach a statement to Form 1040 or 1040-SR to make the
+  first-year choice for 2024", and "If you do not follow the procedures discussed here for making the first-year
+  choice, you will be treated as a nonresident alien for all of 2024"; Choosing Resident Alien Status (IRC
+  6013(h)): "You are a resident alien or U.S. citizen at the end of the year."
 * Pub 519 (2025) p. 5, Days of Presence in the United States: "You are treated as present in the United States on
   any day you are physically present in the country at any time during the day", and "Do not count ... Days you
   are an exempt individual."
@@ -36,7 +40,14 @@ import pytest
 from taxfill_core.calc import fica_status_change
 from taxfill_core.estimate import IncomeSnapshot, estimate_refund
 from taxfill_core.intake import intake_checklist
-from taxfill_core.residency import DOCUMENTED_DAYS_PREFIX, DOUBLE_CHECK_PREFIX, classify
+from taxfill_core import residency_profile
+from taxfill_core.residency import (
+    DOCUMENTED_DAYS_PREFIX,
+    DOUBLE_CHECK_PREFIX,
+    PRIOR_YEAR_CHOICE_PREFIX,
+    PRIOR_YEAR_UNKNOWN_PREFIX,
+    classify,
+)
 from taxfill_core.scenarios import compare_scenarios
 from taxfill_core.schemas.profile import Profile
 
@@ -253,6 +264,65 @@ def test_tr9_a_split_year_after_a_possible_first_year_choice_is_not_definitive()
                     prior_year_resident=True).classification == "resident"
 
 
+_EXAMPLE_8 = dict(timeline=[vp("H-1B", "2024-08-15")], days={2024: 139, YEAR: 350}, first_day="2025-01-10")
+_BOTH = ["residency.undetermined", "residency.dual_status_unsupported"]
+
+
+@pytest.mark.parametrize("form, blockers, federal_return, definitive", [
+    (None, _BOTH, "dual_status", False),
+    ("not_filed", ["residency.dual_status_unsupported"], "dual_status", True),
+    ("1040-NR", ["residency.dual_status_unsupported"], "dual_status", True),
+    ("dual_status", [], "1040", True),
+    ("1040", [], "1040", True),
+    ("1040_with_6013_election", _BOTH, "dual_status", False),
+])
+def test_tr9_every_prior_year_form_on_irs_example_8_facts_has_a_defined_outcome(form, blockers, federal_return,
+                                                                                 definitive):
+    """P-043, TR-9 (round 2). IRS Example 8 facts (H-1B from 08-15-2024; "S could make the first-year choice"),
+    first day present in 2025 on 01-10. The prior-year question is worded around whether the 2024 return made the
+    First-Year Choice, and every recordable answer has an outcome — it never comes back unchanged, and never as a
+    CHECK THE PRIOR-YEAR RETURN question (no such check holds here):
+    * 'dual_status' / '1040' — the choice made (Pub 519 (2024) p. 10: "You must attach a statement to Form 1040 or
+      1040-SR to make the first-year choice for 2024"): 2024 a resident year, 2025 a resident year from January 1;
+    * '1040-NR' / 'not_filed' — no choice made ("If you do not follow the procedures discussed here for making the
+      first-year choice, you will be treated as a nonresident alien for all of 2024", p. 11): a settled split year,
+      handed off;
+    * a joint return under the §6013(g)/(h) election — which election it was decides it (6013(h) needs "a resident
+      alien or U.S. citizen at the end of the year", p. 11) and the form does not say: not settled, and the
+      residency.facts_check question names why instead of asking for the form again."""
+    p = profile(**_EXAMPLE_8, prior_forms={2024: form} if form else None)
+    cl = intake_checklist(p, tax_year=YEAR)
+    assert residency_blockers(cl) == blockers
+    est = estimate_refund(p, YEAR, INCOME)
+    assert (est.federal_return, est.residency_definitive is True) == (federal_return, definitive)
+    assert not any("CHECK THE PRIOR-YEAR RETURN" in q.prompt for q in cl.next_questions)
+    if form is None:
+        q = next(q for q in cl.next_questions if q.id == "prior_filings.return_form")
+        assert "did it make the First-Year Choice" in q.prompt and "'dual_status'" in q.disambiguation
+        return
+    assert "prior_filings.return_form" not in qids(cl)
+    if form == "not_filed":
+        assert any(n.startswith(PRIOR_YEAR_CHOICE_PREFIX) and "'dual_status'" in n for n in cl.notes)
+        assert any(x.startswith(PRIOR_YEAR_CHOICE_PREFIX) for x in est.assumptions)
+    if form == "1040_with_6013_election":
+        check = next(q for q in cl.next_questions if q.id == "residency.facts_check")
+        assert PRIOR_YEAR_UNKNOWN_PREFIX in check.prompt and "Choosing Resident Alien Status" in check.prompt
+        assert "the day counts it names" not in check.prompt
+        # The election still in effect for 2025 settles the year (IRC 6013(g)(3)).
+        elected = classify(_EXAMPLE_8["timeline"], _EXAMPLE_8["days"], YEAR, first_day_present="2025-01-10",
+                           prior_year_return_form=form, section_6013_election=True)
+        assert (elected.classification, elected.definitive) == ("resident", True)
+
+
+def test_tr4_the_prior_year_question_keeps_the_check_wording_only_when_the_check_holds():
+    """TR-4 / TR-9 (round 2): the "recorded as ... CHECK THE PRIOR-YEAR RETURN" question is asked only when that
+    judgment holds — a recorded 2024 Form 1040 the F-1 timeline cannot support, with the first day of 2025 unknown."""
+    p = profile([vp("F-1", "2020-08-15", "2024-12-31", "student"), vp("F-1", "2025-01-01", None, "stem_opt")],
+                {**full(2020, 2024), YEAR: 350}, prior_forms={2024: "1040"})
+    q = next(q for q in intake_checklist(p, tax_year=YEAR).next_questions if q.id == "prior_filings.return_form")
+    assert "recorded as '1040'" in q.prompt and "CHECK THE PRIOR-YEAR RETURN" in q.prompt
+
+
 def test_tr9_irs_example_9_stays_a_settled_split_year_because_2023_had_no_first_year_choice():
     """IRS Example 9: "D had not been present in the United States long enough to establish residency during 2023,
     nor to qualify for the first-year choice ... D was present in the United States for less than 75% of the days
@@ -339,23 +409,55 @@ _GATED = {
                                             first_day="2025-01-10"),
     "TR-10a H-1B arrival": dict(timeline=[vp("H-1B", "2025-03-01")], days={YEAR: 306}, first_day="2025-03-01"),
     "visa filer, no facts": dict(),
+    "TR-9 joint election return for a First-Year-Choice year": dict(
+        timeline=[vp("H-1B", "2024-08-15")], days={2024: 139, YEAR: 350}, first_day="2025-01-10",
+        prior_forms={2024: "1040_with_6013_election"}),
+    "TR-3 F-1 to H-1B, remembered 2025 count below the timeline's maximum": dict(
+        timeline=[vp("F-1", "2023-08-15", "2025-05-15", "student"), vp("H-1B", "2025-05-16")],
+        days={2023: 139, 2024: 300, YEAR: 120}),
 }
-_CLEARING_IDS = {"identity.us_person", "identity.lpr_start", "prior_filings.return_form",
-                 "household.section_6013_election"}
+# Questions whose answers classify (or the residency gate) reads. The home-country address and the first U.S. entry
+# (a non-blocking question) settle nothing on their own (JR1 review, round 2), and the hand-off clears only the
+# dual-status blocker.
+_SETTLING_IDS = {"immigration.visa_timeline", "residency.days_in_us", "residency.days_in_us.recount",
+                 "residency.first_day_present", "residency.facts_check", "identity.us_person", "identity.lpr_start",
+                 "prior_filings.return_form", "household.section_6013_election"}
+
+
+def _asks(cl, qid: str) -> bool:
+    """Whether next_questions asks classify's open question ``qid``."""
+    if qid.startswith("residency.days_in_us."):
+        y = int(qid.rsplit(".", 1)[1])
+        return "residency.days_in_us.recount" in qids(cl) or (
+            "residency.days_in_us" in qids(cl) and y in days_question_years(cl))
+    return {"immigration.lpr_start": "identity.lpr_start"}.get(qid, qid) in qids(cl)
 
 
 @pytest.mark.parametrize("label", sorted(_GATED))
 def test_tr3_a_residency_blocker_always_comes_with_a_question_that_can_clear_it(label):
     """P-043, TR-3: "Intake gates ready_to_fill ... and asks the open questions" — next_questions is never empty
-    while a residency.* blocker holds, and one of them is a residency / immigration question (or the prior-year
-    return, the green-card date, the election); intake's undetermined blocker matches the estimate's answer."""
+    while a residency.* blocker holds, and it asks a question whose answer classify reads (never only the
+    home-country address — JR1 review, round 2): for a non-definitive answer, one of classify's own open
+    questions, or the residency.facts_check question that names its reasons; intake's undetermined blocker
+    matches the estimate's answer."""
     kw = dict(_GATED[label])
     p = profile(kw.pop("timeline", None), kw.pop("days", None), **kw)
     cl = intake_checklist(p, tax_year=YEAR)
     blockers = residency_blockers(cl)
     assert blockers, label
     assert cl.next_questions
-    assert any(q.section in ("immigration", "residency") or q.id in _CLEARING_IDS for q in cl.next_questions)
+    asked = set(qids(cl))
+    assert asked & (_SETTLING_IDS | {"residency.dual_status_handoff"}), label
+    if "residency.undetermined" in blockers:
+        assert asked & _SETTLING_IDS, label
+        result = residency_profile.classify_person(
+            p.immigration, p.residency_facts, YEAR, person=p.identity,
+            prior_year_resident=residency_profile.prior_year_resident(p, YEAR),
+            prior_year_return_form=residency_profile.prior_year_form(p, YEAR),
+        )
+        if result is not None:
+            assert "residency.facts_check" in asked or any(
+                _asks(cl, q) for q in result.open_questions if q != "immigration.first_us_entry"), label
     est = estimate_refund(p, YEAR, INCOME)
     assert ("residency.undetermined" in blockers) == (est.residency_definitive is not True), label
 
@@ -386,6 +488,18 @@ def test_tr3_a_gap_between_the_f1_and_h1b_periods_is_settled_not_a_dead_end():
     assert classify(no_gap, days, YEAR, first_us_entry="2023-08-15", documented_days=[2023, 2024, 2025]).definitive
     cl = intake_checklist(profile(no_gap, days), tax_year=YEAR)
     assert residency_blockers(cl) == ["residency.undetermined"] and "residency.days_in_us.recount" in qids(cl)
+
+
+def test_tr3_the_home_country_address_never_counts_as_the_clearing_question():
+    """TR-3 (round 2): the facts_check question appears whenever nothing asked can settle a non-definitive answer —
+    even with the home-country address still open — and names classify's material reasons, not a generic "the day
+    counts it names"."""
+    p = profile(**_EXAMPLE_8, prior_forms={2024: "1040_with_6013_election"})
+    cl = intake_checklist(p, tax_year=YEAR)
+    assert "residency.home_country_address" in qids(cl)
+    check = next(q for q in cl.next_questions if q.id == "residency.facts_check")
+    assert "joint Form 1040 under the §6013(g)/(h) election" in check.prompt
+    assert "the day counts it names" not in check.prompt
 
 
 def test_tr3_a_settled_dual_status_year_names_the_hand_off():

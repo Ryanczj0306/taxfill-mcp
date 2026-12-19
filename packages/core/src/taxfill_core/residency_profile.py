@@ -36,6 +36,8 @@ __all__ = [
     "green_card_after_year",
     "green_card_in_year",
     "lpr_view",
+    "prior_year_form",
+    "prior_year_resident",
     "us_person_for_year",
 ]
 
@@ -82,6 +84,30 @@ def us_person_for_year(person: Any, year: int | None) -> bool | None:
     return lpr_view(person, year)[0]
 
 
+def prior_year_form(profile: Any, year: int | None) -> str | None:
+    """The TAXPAYER's recorded return for ``year - 1`` (PriorFilings.return_forms), or None."""
+    pf = getattr(profile, "prior_filings", None)
+    if year is None or pf is None:
+        return None
+    return residency.prior_year_return_form(pf.return_forms, year)
+
+
+def prior_year_resident(profile: Any, year: int | None) -> bool | None:
+    """The TAXPAYER's prior-year residency fact for ``year``: PriorFilings.return_forms[year - 1] only (JF5b;
+    never filed_years), read with the taxpayer's visa timeline and day counts — so a 'not_filed' prior year whose
+    own First-Year Choice was open is not a resident year (JR1 review, round 2:
+    residency.prior_year_resident_from_return_forms). The spouse has no prior-filings fact."""
+    pf = getattr(profile, "prior_filings", None)
+    if year is None or pf is None:
+        return None
+    imm = getattr(profile, "immigration", None)
+    return residency.prior_year_resident_from_return_forms(
+        pf.return_forms, year,
+        visa_periods=list(imm.visa_timeline) if imm is not None else [],
+        days_by_year=days_by_year(getattr(profile, "residency_facts", None)),
+    )
+
+
 def days_by_year(rf: Any) -> dict[int, int]:
     """The recorded days present per year (``residency_facts.days_in_us``)."""
     if rf is None:
@@ -119,6 +145,7 @@ NOT_RECORDED = ("no tax year was given", "no visa timeline is recorded", "no day
 
 def _classify_or_problem(
     imm: Any, rf: Any, year: int | None, *, person: Any, prior_year_resident: bool | None, section_6013_election: bool,
+    prior_year_return_form: str | None = None,
 ) -> tuple[residency.ClassificationResult | None, str | None]:
     if year is None:
         return None, NOT_RECORDED[0]
@@ -137,6 +164,7 @@ def _classify_or_problem(
             is_lawful_permanent_resident=is_lpr, lpr_start=lpr_start, first_us_entry=first_entry,
             first_day_present=first_day.value if answered(first_day) else None,
             section_6013_election=section_6013_election, documented_days=documented_years(rf),
+            prior_year_return_form=prior_year_return_form,
         ), None
     except (ValueError, AssertionError) as exc:
         # Incomplete or contradictory inputs — cannot classify yet; callers gate conditionally.
@@ -145,22 +173,25 @@ def _classify_or_problem(
 
 def classify_person(
     imm: Any, rf: Any, year: int | None, *, person: Any = None, prior_year_resident: bool | None = None,
-    section_6013_election: bool = False,
+    section_6013_election: bool = False, prior_year_return_form: str | None = None,
 ) -> residency.ClassificationResult | None:
     """The full :func:`residency.classify` result on one person's recorded facts, or None when it cannot be
     computed: no visa timeline (except a green card that starts inside the year — then the empty timeline is
     itself what is missing, and classify says so), no day counts (a green-card holder needs none), or facts classify
-    rejects."""
+    rejects. ``prior_year_return_form`` is the TAXPAYER's recorded return for the prior year (classify reads it
+    where the prior year's own First-Year Choice was open — JR1 review, round 2); a spouse has none."""
     return _classify_or_problem(
         imm, rf, year, person=person, prior_year_resident=prior_year_resident,
-        section_6013_election=section_6013_election,
+        section_6013_election=section_6013_election, prior_year_return_form=prior_year_return_form,
     )[0]
 
 
 def classify_problem(
     imm: Any, rf: Any, year: int | None, *, person: Any = None, prior_year_resident: bool | None = None,
+    prior_year_return_form: str | None = None,
 ) -> str | None:
     """Why :func:`classify_person` returns None — classify's own message for facts it rejects — or None."""
     return _classify_or_problem(
         imm, rf, year, person=person, prior_year_resident=prior_year_resident, section_6013_election=False,
+        prior_year_return_form=prior_year_return_form,
     )[1]

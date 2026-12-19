@@ -547,13 +547,40 @@ def prior_year_return_form(return_forms: Mapping[Any, Any] | None, target_year: 
     return str(value) if value is not None else None
 
 
-def prior_year_resident_from_return_forms(return_forms: Mapping[Any, Any] | None, target_year: int) -> bool | None:
+def prior_year_resident_from_return_forms(
+    return_forms: Mapping[Any, Any] | None, target_year: int, *,
+    visa_periods: Iterable[Any] | None = None, days_by_year: Mapping[Any, int] | None = None,
+) -> bool | None:
     """The prior-year residency fact from PriorFilings.return_forms — the entry for
     ``target_year - 1`` ONLY (IRC 7701(b)(2)(A)(i) and Treas. Reg. 301.7701(b)-4(e)(1) look
     at "the preceding calendar year"); a missing entry, 'not_filed' and
-    '1040_with_6013_election' are None (unknown). Never inferred from filed_years."""
+    '1040_with_6013_election' are None (unknown). Never inferred from filed_years.
+
+    JR1 review, round 2 (TR-9): given the visa timeline and day counts, 'not_filed' for a prior year whose own
+    First-Year Choice was open (:func:`prior_year_choice_was_open`) is False — that year was a nonresident year
+    under the tests, and the choice is made only on a filed return: Pub 519 (2024) pp. 10-11, "You must attach a
+    statement to Form 1040 or 1040-SR to make the first-year choice for 2024", and "If you do not follow the
+    procedures discussed here for making the first-year choice, you will be treated as a nonresident alien for
+    all of 2024"."""
     form = prior_year_return_form(return_forms, target_year)
-    return PRIOR_RETURN_RESIDENT.get(form) if form is not None else None
+    if form is None:
+        return None
+    if (form == "not_filed" and visa_periods is not None and days_by_year is not None
+            and prior_year_choice_was_open(visa_periods, days_by_year, target_year)):
+        return False
+    return PRIOR_RETURN_RESIDENT.get(form)
+
+
+def prior_year_choice_was_open(visa_periods: Iterable[Any], days_by_year: Mapping[Any, int], target_year: int) -> bool:
+    """True when, on this visa timeline and these day counts, ``target_year - 1`` was a nonresident year under the
+    tests whose own First-Year Choice was open (IRS Example 8: "S could make the first-year choice ... and qualify
+    for a residency starting date of 08-15-2024") — the return filed for it then decides (JR1 review, TR-9).
+    False when the facts cannot be read."""
+    try:
+        year = _validate_target_year(target_year)
+        return _prior_year_facts(_normalize_periods(visa_periods), _normalize_days(days_by_year), year)[2]
+    except (ValueError, AssertionError, TypeError):
+        return False
 
 
 def prior_year_election_reason(target_year: int) -> str:
@@ -1697,6 +1724,7 @@ def classify(
     first_day_present: Any = None,
     following_year_days: int | None = None,
     documented_days: Iterable[int] | None = None,
+    prior_year_return_form: str | None = None,
 ) -> ClassificationResult:
     """Classify federal residency for ``target_year``: nonresident, resident, or dual-status candidate.
 
@@ -1790,6 +1818,20 @@ def classify(
     Choice could have made a resident year (the following year's test met,
     and the timeline leaves room for its 31-day and 75% conditions) is
     unknown until the return filed for it is recorded.
+
+    JR1 review, round 2. ``prior_year_return_form`` is the return recorded
+    for ``target_year - 1`` (PriorFilings.return_forms: '1040', '1040-NR',
+    'dual_status', '1040_with_6013_election', 'not_filed'); it is read only
+    where ``prior_year_resident`` is unknown and that prior year's own
+    First-Year Choice was open, so every value has a defined outcome there:
+    'not_filed' is a choice not made (Pub 519 (2024) pp. 10-11: the choice is
+    made with "a statement to Form 1040 or 1040-SR", and "If you do not follow
+    the procedures discussed here for making the first-year choice, you will
+    be treated as a nonresident alien for all of 2024"), so the prior year was
+    not a resident year; a joint return under the §6013(g)/(h) election
+    leaves it unknown with nothing further to record (the reason says why, and
+    what can settle the year); and '1040' / 'dual_status' / '1040-NR' read as
+    ``prior_year_resident`` does. A recorded form is never asked for again.
     """
     return _classify(
         visa_periods, days_by_year, target_year,
@@ -1801,6 +1843,7 @@ def classify(
         first_day_present=first_day_present,
         following_year_days=following_year_days,
         documented_days=documented_days,
+        prior_year_return_form=prior_year_return_form,
         derive_prior=True,
     )
 
@@ -1847,14 +1890,17 @@ def _category_years(periods: list[_Period], upto: int) -> set[int]:
     }
 
 
-def _prior_year_facts(periods: list[_Period], days: dict[int, int], year: int) -> tuple[bool | None, list[str]]:
+def _prior_year_facts(
+    periods: list[_Period], days: dict[int, int], year: int,
+) -> tuple[bool | None, list[str], bool]:
     """Whether the same visa timeline and day counts make ``year - 1`` a resident year (True: resident for any
     part of it), not one (False), or cannot say (None) — JR1 — with, for None, the open questions that settle it.
     A year no period covers and no count records is a year with no U.S. presence (the timeline is assumed
     complete). JR1 review (TR-9): a prior year whose own First-Year Choice is available — Pub 519 (2025) p. 10,
     "you can choose to be treated as a U.S. resident for part of 2025" once the next year's test is met; IRS
     Example 8: "S could make the first-year choice ... and qualify for a residency starting date of
-    08-15-2024" — may have been a resident year after all, so it is unknown until its return is recorded."""
+    08-15-2024" — may have been a resident year after all, so it is unknown until its return is recorded. The
+    third value says so (the prior year's own First-Year Choice was open: the return filed for it decides)."""
     prior = year - 1
     covered = any(_ordinals_in_year(p, prior) for p in periods)
     # Every count classify needs for the prior year (TR-3: asked at once, not one year per round).
@@ -1863,20 +1909,21 @@ def _prior_year_facts(periods: list[_Period], days: dict[int, int], year: int) -
     }
     missing = [f"residency.days_in_us.{y}" for y in sorted(needed) if y not in days]
     if prior not in days:
-        return (None, missing) if covered else (False, [])
+        return (None, missing, False) if covered else (False, [], False)
     if days[prior] == 0:
-        return False, []
+        return False, [], False
     try:
         own = _classify(periods, days, prior, derive_prior=False)
     except (ValueError, AssertionError):
-        return None, missing or ["immigration.visa_timeline"]
+        return None, missing or ["immigration.visa_timeline"], False
     if own.classification in ("resident", "dual_status_candidate"):
-        return True, []
+        return True, [], False
     if own.first_year_choice is not None and own.first_year_choice.available:
-        return None, ["prior_filings.return_form"]
+        return None, ["prior_filings.return_form"], True
     if own.definitive:
-        return False, []
-    return None, [q for q in own.open_questions if q != "immigration.first_us_entry"] or ["immigration.visa_timeline"]
+        return False, [], False
+    return (None, [q for q in own.open_questions if q != "immigration.first_us_entry"] or ["immigration.visa_timeline"],
+            False)
 
 
 def _dedup(items: Iterable[str]) -> list[str]:
@@ -1905,6 +1952,7 @@ def _classify(
     first_day_present: Any = None,
     following_year_days: int | None = None,
     documented_days: Iterable[int] | None = None,
+    prior_year_return_form: str | None = None,
     derive_prior: bool = True,
 ) -> ClassificationResult:
     if prior_year_resident is not None and not isinstance(prior_year_resident, bool):
@@ -1922,6 +1970,11 @@ def _classify(
     first_present = _coerce_date(first_day_present, "first_day_present", required=False)
     following = _validate_following_year_days(following_year_days, year)
     documented = _validate_documented_days(documented_days)
+    if prior_year_return_form is not None and prior_year_return_form not in PRIOR_RETURN_RESIDENT:
+        raise ValueError(
+            f"prior_year_return_form must be one of {sorted(PRIOR_RETURN_RESIDENT)} (the return filed for "
+            f"{year - 1}), got {prior_year_return_form!r}"
+        )
     if following is None and year + 1 in days:
         following = days[year + 1]
     if lpr_date is not None and not is_lawful_permanent_resident:
@@ -2088,16 +2141,32 @@ def _classify(
 
     # The prior year's residency on the facts themselves (JR1): read when the recorded fact is unknown.
     lpr_in_year = lpr_date is not None and lpr_date.year == year
-    prior_from_facts, prior_settle = (
+    prior_from_facts, prior_settle, prior_choice_open = (
         _prior_year_facts(periods, days, year)
         if derive_prior and (not is_lawful_permanent_resident or lpr_in_year)
-        else (None, [])
+        else (None, [], False)
     )
     if is_lawful_permanent_resident and lpr_in_year and not periods and year - 1 not in days:
         # JR1 review (TR-1): a green-card holder is never asked for a visa timeline, so an empty one is not
         # "no U.S. presence before" — the status held before the card (or an immigrant-visa entry) is unknown.
         prior_from_facts, prior_settle = None, ["immigration.visa_timeline", f"residency.days_in_us.{year - 1}"]
+        prior_choice_open = False
     prior_resident = prior_year_resident if prior_year_resident is not None else prior_from_facts
+    # JR1 review, round 2 (TR-9): on the First-Year-Choice path the recorded prior-year return decides — every
+    # value with a defined outcome, and a recorded form is never asked for again.
+    prior_form_reason: str | None = None
+    prior_form_unsettled = False
+    if prior_choice_open and prior_year_return_form is not None and prior_year_resident is not True:
+        prior_settle = []
+        if prior_year_return_form == "not_filed":
+            # prior_year_resident_from_return_forms reads it the same way (False) when given the facts.
+            prior_resident = False
+            prior_form_reason = _prior_choice_not_filed_reason(year)
+        elif prior_year_return_form == "1040_with_6013_election" and prior_year_resident is None:
+            prior_form_unsettled = True
+            prior_form_reason = _prior_choice_election_reason(year)
+        elif prior_year_resident is None:
+            prior_resident = PRIOR_RETURN_RESIDENT[prior_year_return_form]
 
     if partial_capped and not is_lawful_permanent_resident:
         if spt.meets_spt:
@@ -2214,8 +2283,11 @@ def _classify(
                 citations.extend([CITATION_PUB519_2025, CITATION_RESIDENCY_EXAMPLES])
                 if prior_resident is None:
                     definitive = False
-                    open_questions.extend(prior_settle or ["immigration.visa_timeline"])
-                    reasons.append(_prior_unknown_reason(year, periods, prior_settle, green_card=True))
+                    if prior_form_unsettled and prior_form_reason is not None:
+                        reasons.append(prior_form_reason)
+                    else:
+                        open_questions.extend(prior_settle or ["immigration.visa_timeline"])
+                        reasons.append(_prior_unknown_reason(year, periods, prior_settle, green_card=True))
             else:
                 _first_day_question(f"the green card started {lpr_date.isoformat()}, but the substantial presence "
                                     f"test is met from January 1 on the timeline; the")
@@ -2253,7 +2325,13 @@ def _classify(
         if split and prior_resident is not True:
             classification = "dual_status_candidate"
             start_date = facts.start
-            if prior_year_resident is False:
+            if prior_form_reason is not None and prior_resident is False:
+                prior_note = (
+                    f"Your {year - 1} return is recorded as 'not_filed', so no First-Year Choice was made for "
+                    f"{year - 1} (see {PRIOR_YEAR_CHOICE_PREFIX}), and the partial-year rule of IRC 7701(b)(2)(A)(i) "
+                    f"applies."
+                )
+            elif prior_year_resident is False:
                 prior_note = (
                     f"Your {year - 1} return is recorded as Form 1040-NR (the prior-year residency fact); if "
                     f"{year - 1} was in fact not a resident year, the partial-year rule of IRC 7701(b)(2)(A)(i) "
@@ -2296,9 +2374,14 @@ def _classify(
                 )
             elif prior_resident is None:
                 definitive = False
-                settle = prior_settle if year - 1 not in days else _dedup([*prior_settle, "prior_filings.return_form"])
-                open_questions.extend(settle)
-                reasons.append(_prior_unknown_reason(year, periods, settle, green_card=False))
+                if prior_form_unsettled and prior_form_reason is not None:
+                    reasons.append(prior_form_reason)
+                else:
+                    # A recorded prior-year return is never asked for again (JR1 review, round 2).
+                    settle = (prior_settle if year - 1 not in days or prior_year_return_form is not None
+                              else _dedup([*prior_settle, "prior_filings.return_form"]))
+                    open_questions.extend(settle)
+                    reasons.append(_prior_unknown_reason(year, periods, settle, green_card=False))
         else:
             classification = "resident"
             reasons.append(
@@ -2588,6 +2671,9 @@ def _classify(
             f"(documented_days), not memory, so the answer is settled on them."
         )
 
+    if prior_form_reason is not None and not prior_form_unsettled:
+        reasons.append(prior_form_reason)
+
     fyc: FirstYearChoiceStatus | None = None
     if not is_lawful_permanent_resident:
         fyc = _first_year_choice(
@@ -2662,6 +2748,7 @@ def _classify(
             "first_day_present": first_present.isoformat() if first_present else None,
             "following_year_days": following,
             "documented_days": sorted(documented) if documented else None,
+            "prior_year_return_form": prior_year_return_form,
         },
         work="\n".join(work_lines),
         citations=_dedup_citations(citations),
@@ -2715,6 +2802,7 @@ def _prior_year_conflict(periods: list[_Period], days: dict[int, int], year: int
 
 
 PRIOR_YEAR_UNKNOWN_PREFIX = "WHETHER THE PRIOR YEAR WAS A RESIDENT YEAR IS NOT KNOWN"
+_PRIOR_CHOICE_OPEN_CLAUSE = "the First-Year Choice was open for it"
 
 
 def _prior_unknown_reason(year: int, periods: list[_Period], settle: list[str], *, green_card: bool) -> str:
@@ -2735,7 +2823,7 @@ def _prior_unknown_reason(year: int, periods: list[_Period], settle: list[str], 
     if "prior_filings.return_form" in settle:
         what.append(
             f"the return you filed for {prior}: on these facts {prior} was a nonresident year under the substantial "
-            f"presence test, but the First-Year Choice was open for it (the {year} test is met), and a dual-status "
+            f"presence test, but {_PRIOR_CHOICE_OPEN_CLAUSE} (the {year} test is met), and a dual-status "
             f"{prior} return making that choice treats you as a U.S. resident for part of {prior} (Pub 519 (2025) "
             f"p. 10: \"you can choose to be treated as a U.S. resident for part of 2025\"; IRS Example 8: \"S could "
             f"make the first-year choice ... and qualify for a residency starting date of 08-15-2024\")"
@@ -2746,6 +2834,56 @@ def _prior_unknown_reason(year: int, periods: list[_Period], settle: list[str], 
         f"{PRIOR_YEAR_RESIDENCY_LAW} Record {'; and '.join(what) if what else 'the facts for ' + str(prior)}, then "
         f"rerun."
     )
+
+
+PRIOR_YEAR_CHOICE_PREFIX = "THE PRIOR-YEAR RETURN AND THE FIRST-YEAR CHOICE"
+
+
+def _prior_choice_not_filed_reason(year: int) -> str:
+    """'not_filed' recorded for a prior year whose own First-Year Choice was open (JR1 review, round 2, TR-9)."""
+    prior = year - 1
+    return (
+        f"{PRIOR_YEAR_CHOICE_PREFIX} — your {prior} return is recorded as 'not_filed'. On these facts {prior} was a "
+        f"nonresident year under the substantial presence test, and only the First-Year Choice could have made it a "
+        f"resident year — a choice made on a filed return: Pub 519 ({prior}) pp. 10-11, \"You must attach a "
+        f"statement to Form 1040 or 1040-SR to make the first-year choice for {prior}\", and \"If you do not follow "
+        f"the procedures discussed here for making the first-year choice, you will be treated as a nonresident alien "
+        f"for all of {prior}\" (unless \"you can show by clear and convincing evidence that you took reasonable "
+        f"actions to become aware of the filing procedures and significant steps to comply with the procedures\"). "
+        f"So {prior} is read as a nonresident year, and {year}'s residency starts on its residency starting date. If "
+        f"you still file the {prior} return making the choice (a dual-status return with the choice statement), "
+        f"record 'dual_status' for {prior} and rerun."
+    )
+
+
+def _prior_choice_election_reason(year: int) -> str:
+    """A joint return under the §6013(g)/(h) election recorded for a prior year whose own First-Year Choice was
+    open (JR1 review, round 2, TR-9): whether that was a resident year turns on which election it was."""
+    prior = year - 1
+    return (
+        f"{PRIOR_YEAR_UNKNOWN_PREFIX} — so this answer is not settled, and the recorded facts cannot settle it: your "
+        f"{prior} return is recorded as a joint Form 1040 under the §6013(g)/(h) election, and on these facts {prior} "
+        f"was a nonresident year under the substantial presence test with the First-Year Choice open. Which election "
+        f"that return made decides it, and the recorded form does not say: the IRC 6013(h) choice needs you to be \"a "
+        f"resident alien or U.S. citizen at the end of the year\" (Pub 519 ({prior}) p. 11, Choosing Resident Alien "
+        f"Status) — on these facts only through the First-Year Choice, which makes {prior} a resident year and {year} "
+        f"a resident year from January 1; an IRC 6013(g) election (a citizen or resident spouse) needs no First-Year "
+        f"Choice, and it is not read as residency (a judgment: the election treats the spouse as a resident \"for "
+        f"purposes of chapter 1\", IRC 6013(g)(1)). If the election is still in effect for {year}, record "
+        f"residency_facts.section_6013_election true (both spouses are then residents for the whole year). "
+        f"Otherwise prepare the {year} return outside taxfill (a paid preparer, or Pub 519 by hand)."
+    )
+
+
+def prior_year_choice_reason(result: ClassificationResult) -> str | None:
+    """The reason that reads a 'not_filed' prior year as one whose First-Year Choice was not made, or None."""
+    return next((r for r in result.reasons if r.startswith(PRIOR_YEAR_CHOICE_PREFIX)), None)
+
+
+def prior_year_choice_open(result: ClassificationResult) -> bool:
+    """True when ``result`` waits on the return filed for the prior year because that year's own First-Year
+    Choice was open (JR1 review, TR-9) — the prior-year question is then worded around that choice."""
+    return any(r.startswith(PRIOR_YEAR_UNKNOWN_PREFIX) and _PRIOR_CHOICE_OPEN_CLAUSE in r for r in result.reasons)
 
 
 PRIOR_YEAR_CHECK_PREFIX = "CHECK THE PRIOR-YEAR RETURN"
@@ -2867,6 +3005,7 @@ _MATERIAL_REASON_STARTS = (
     GREEN_CARD_START_PREFIX,
     FIRST_YEAR_CHOICE_PREFIX,
     PRIOR_YEAR_UNKNOWN_PREFIX,
+    PRIOR_YEAR_CHOICE_PREFIX,
     DOCUMENTED_DAYS_PREFIX,
     "Closer-connection exception exists",
     "The visa timeline looks incomplete",
