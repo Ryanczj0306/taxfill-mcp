@@ -162,6 +162,31 @@ def test_the_chinese_readme_keeps_the_disclaimers_and_quotes_no_count():
     assert "docs/INTAKE_WORKSHEET.zh-CN.md" in README_ZH and "docs/COVERAGE.md" in README_ZH
 
 
+def test_the_chinese_privacy_section_keeps_every_caveat_of_the_english_one():
+    """ONB-4: README.zh-CN's privacy section said the data lives ONLY (只在) in the workspace and that purge clears it,
+    and dropped the English caveats: filled PDFs go where fill_form's out_path points (another folder is yours to
+    delete), delete the files you saved yourself, keep disk encryption on. Each English caveat has its Chinese one."""
+    english = _section(GUIDE, "## Privacy, in plain words")
+    chinese = _section(README_ZH, "## 隐私")
+    pairs = [  # (the English guide's words, the Chinese section's)
+        ("Your data lives in one place you own", "你的数据保存在一个你自己拥有的地方"),
+        ("`fill_form` `out_path` points", "`fill_form` 时 `out_path` 指向的位置"),
+        ("if you asked for another folder, delete those files yourself", "这些文件需要你自己删除"),
+        ("keep OS disk encryption on (FileVault / BitLocker)", "磁盘加密处于开启状态（FileVault / BitLocker）"),
+        ("also delete any files you saved yourself", "也请删除你自己另外保存的文件"),
+        ("Errors are redacted.", "错误信息会脱敏。"),
+        ("an exact Internet Archive copy of that same URL", "同一网址在 Internet Archive 上完全相同的存档副本"),
+        ("a form with no pack has its checksum recorded, not pinned, and no archive copy is used",
+         "没有表格包的表格只记录下载到的 checksum"),
+        ("purge <year>`", "purge <year>`"),
+    ]
+    for en, zh in pairs:
+        assert en in english, en
+        assert zh in chinese, zh
+    assert "只在" not in chinese
+    assert english.count("\n- ") == chinese.count("\n- "), "one Chinese bullet per English bullet"
+
+
 def test_the_chinese_readme_still_reads_pre_release_until_the_flip():
     """It is a repo-only surface (test_release_surfaces.REPO_ONLY_SURFACES): it flips with the English README after
     the upload, so it must carry a phrase the post-release grep finds."""

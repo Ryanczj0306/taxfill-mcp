@@ -120,15 +120,18 @@ INTAKE → EXTRACT & CONFIRM → ESTIMATE & ROADMAP → RESIDENCY & SCOPE → PO
 
 ## 隐私
 
+以下与[用户指南（英文）](docs/USER_GUIDE.md)的 “Privacy, in plain words” 一节相同，如有出入，以英文版为准。
+
 - **taxfill 在本地运行。** 引擎、服务器和命令行都在你的电脑上运行，不会把任何关于你的信息发往任何地方。你的
   **AI 助手**则是另一回事：它会读取你提供给它的文件和回答（除非你运行本地模型，否则就是云端模型），受其服务商的
   数据政策约束——请据此决定与它分享什么。
-- **唯一的联网**是从税务机关自己的网站下载空白税表（或同一网址在 Internet Archive 上的完全相同的副本）；有表格包的表格都会校验其 checksum。
+- **唯一的联网**是从税务机关自己的网站下载空白税表；如果某个州的网站拦截脚本下载，则改用同一网址在 Internet Archive 上完全相同的存档副本。凡是有表格包的表格，无论从哪里下载都会校验其 checksum（没有表格包的表格只记录下载到的 checksum，没有预先固定的值可供比对，也不会使用存档副本）。
 - **没有遥测、没有账户、没有上传。** taxfill 自己不保存任何日志。
-- **工具结果带有本地绝对路径。** `fetch_blank`、`fill_form` 和工作区工具返回的文件路径包含你的主目录（助手的文件工具需要它）；分享会话记录前请先检查。
-- **你的数据只在一个你自己拥有的地方：** `~/taxfill-workspace/<year>/`（可用 `TAXFILL_WORKSPACE` 改到别处）。随时可以用
-  `uv run --project /ABSOLUTE/PATH/TO/taxfill-mcp taxfill purge <year>` 清除；在写时复制（copy-on-write）文件系统和 SSD
-  上只能尽力而为，详见 [SECURITY.md](.github/SECURITY.md)。
+- **错误信息会脱敏。** 任何错误在回显某个值之前，都会先遮盖形似身份号码的内容（SSN/ITIN 格式、长串数字）——引擎自己的错误和命令行都是如此，因为工具错误会出现在助手的会话记录里。
+- **工具结果带有本地绝对路径。** `fetch_blank`、`fill_form` 和工作区工具会返回每个文件的完整路径（包含你的主目录），因为助手要把它交给自己的文件工具（很多只接受绝对路径）；分享会话记录前请先检查。只提到某个文件的错误信息会把主目录显示为 `~`，你输入的任何路径也都可以用 `~/` 开头。
+- **你的数据保存在一个你自己拥有的地方：** `~/taxfill-workspace/<year>/`（可用 `TAXFILL_WORKSPACE` 改到别处；早期版本留下的 `./taxfill-workspace` 仍可继续使用）。保存的个人资料和原始文件都在这里。填好的 PDF 则保存在助手调用 `fill_form` 时 `out_path` 指向的位置：技能文件会让助手使用当年的 `drafts/` 文件夹（`~/taxfill-workspace/<year>/drafts/`），所以下面的清除命令也会删除它们；如果你让助手存到了别的文件夹，这些文件需要你自己删除。
+- 你在本地保存的任何文件都含有敏感数据——请保持操作系统的磁盘加密处于开启状态（FileVault / BitLocker）。
+- 随时可以用一条命令 `uv run --project /ABSOLUTE/PATH/TO/taxfill-mcp taxfill purge <year>` 清除工作区（从 PyPI 安装后只需 `taxfill purge <year>`）：它会先覆写文件内容再删除；在写时复制（copy-on-write）文件系统和 SSD 上只能尽力而为，如实的说明见 [SECURITY.md](.github/SECURITY.md)。用完之后，也请删除你自己另外保存的文件。
 - 发现隐私或安全问题，请通过 [SECURITY.md](.github/SECURITY.md) 里的私密渠道报告，不要公开提 issue。
 
 ## 文档
