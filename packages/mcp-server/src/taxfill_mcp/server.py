@@ -719,8 +719,9 @@ def verify_filing(items: list[dict], independent: dict[str, dict[str, float]] | 
     line 5 against its lines 3, 4a and 4b, the header year against the pack's, a line 23 amount
     against a later estimated-tax year; a Form 1040-NR beside it FAILs any amount on the 1040-X
     (the paper procedure; a blank header year is then SKIPPED), and two corrected returns FAIL.
-    Lines the 1040-X instructions' p. 7 chart leaves blank above the change are SKIPPED. Give its
-    `independent` from calc form_1040x.
+    Lines the 1040-X instructions' p. 7 chart leaves blank above the change are SKIPPED; a first
+    filled line whose change reaches above its chart row FAILs. Give its `independent` from calc
+    form_1040x.
 
     `independent` is keyed form_key -> {line id: amount YOU recomputed via the calc tool}, e.g.
     {"f1040": {"16": 36036}} — the per-form shape matches verify_form's `independent`. It is the

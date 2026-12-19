@@ -4129,29 +4129,56 @@ _F1040X_NR_PROCEDURE = (
 _F1040X_COLUMN_LINES = ("1", "2", "3", "4a", "4b", "5", "6", "7", "8", "10", "11", "12", "13", "14", "15")
 _F1040X_COLUMNS = ("", ".original", ".net_change")
 # Instructions for Form 1040-X (Rev. December 2025), p. 7, the chart under Columns A Through C ("IF you are changing
-# only... THEN complete Form 1040-X..."): the rows whose first line is not line 1, by that first line.
-_F1040X_CHART = {
-    "4a": "qualified business income deduction / deductions for tips, overtime, car loan interest, or seniors from "
-          "Schedule 1-A (Form 1040) -> lines 4a-23",
-    "5": "tax before credits -> lines 5-23",
-    "6": "nonrefundable credits / other taxes -> lines 6-23",
-    "11": "payments and refundable credits -> lines 11-23",
+# only... THEN complete Form 1040-X..."): the rows whose first line is not line 1, by that first line, each with the
+# 1040-X lines its change is entered on (the face's captions: 4a "Qualified business income deduction", 4b
+# "Deductions for tips, overtime, car loan interest, and seniors from Schedule 1-A", 6 "Tax", 7 "Nonrefundable
+# credits", 10 "Other taxes", 12-15 the payments and refundable credits). For the rows starting at 5, 6 and 11 the
+# first line itself (taxable income, tax, total tax) is not one of them: those rows leave it as filed.
+_F1040X_CHART: dict[str, tuple[str, tuple[str, ...]]] = {
+    "4a": ("qualified business income deduction / deductions for tips, overtime, car loan interest, or seniors from "
+           "Schedule 1-A (Form 1040) -> lines 4a-23", ("4a", "4b")),
+    "5": ("tax before credits -> lines 5-23", ("6",)),
+    "6": ("nonrefundable credits / other taxes -> lines 6-23", ("7", "10")),
+    "11": ("payments and refundable credits -> lines 11-23", ("12", "13", "14", "15")),
 }
+_F1040X_CHART_QUOTE = ("the chart in the Instructions for Form 1040-X (Rev. December 2025), Columns A Through C, p. 7 "
+                       "(\"IF you are changing only... THEN complete Form 1040-X...\")")
 
 
-def _f1040x_chart_blank(
+class _F1040XChart(NamedTuple):
+    """How a 1040-X reads against the i1040x p. 7 chart (TX1040X-3): see :func:`_f1040x_chart`."""
+
+    blank: frozenset[str] = frozenset()   # every column key of the lines above the row's first line (chart-blank)
+    start: str | None = None              # the chart row's first line, when the 1040-X is read by a chart row
+    first: str | None = None              # the first three-column line with any column entered
+    reaches_above: bool = False           # lines above `first` blank, yet no chart row explains line `first`
+
+
+def _f1040x_net_change(values: Mapping[str, float | int | Decimal], line: str) -> tuple[int, int, int] | None:
+    """(A, B, C) of a three-column line, blank as 0, when it shows a net change (B not 0, or C not A); else None."""
+    a, b, c = (irs_round(amount) if (amount := _amount(values, f"{line}{column}")) is not None else 0
+               for column in (".original", ".net_change", ""))
+    return (a, b, c) if b != 0 or a != c else None
+
+
+def _f1040x_chart(
     pack: FormPack, fields: Mapping[str, str], values: Mapping[str, float | int | Decimal],
-) -> tuple[frozenset[str], str | None]:
-    """The 1040-X lines the i1040x p. 7 chart lets a filer leave blank (TX1040X-3), and the chart's first line.
+) -> _F1040XChart:
+    """The 1040-X lines the i1040x p. 7 chart lets a filer leave blank (TX1040X-3).
 
-    Every three-column line above the first one with any column entered, when that first line is one the chart starts
-    at (4a, 5, 6 or 11) and every column of each line above it is blank (on disk and not supplied). A line with any
-    column entered, and every line after it, is checked as usual; so is a 1040-X whose first entered line is not a
-    chart start, or that has no amount at all. Only the Rev. December 2025 face (the 2023-2025 packs) is read so."""
+    ``first`` is the first three-column line with any column entered (on disk or supplied); every line above it is
+    blank in all three columns. A chart row starting at S (4a, 5, 6 or 11) at or above ``first`` fits when line
+    ``first`` shows no net change (lines S to ``first`` then read as $0, as calc op form_1040x leaves a $0 line blank,
+    and are checked as usual), or when ``first`` is a line the row's change is entered on. The last row that fits is
+    used: the lines above its S are chart-blank. When no row fits (line ``first`` changes, yet the rows at or above it
+    leave it as filed, e.g. line 11 under "payments and refundable credits -> lines 11-23"), ``reaches_above`` is set:
+    the change reaches the blank lines above, which :func:`_f1040x_chart_checks` FAILs. A 1040-X whose first line
+    entered is 1, 2 or 3, or with no amount at all, is checked as usual. Only the Rev. December 2025 face (the
+    2023-2025 packs) is read so."""
     from taxfill_core.form_1040x import YEARS  # noqa: PLC0415
 
     if _form_code(pack) != _F1040X_CODE or pack.tax_year not in YEARS:
-        return frozenset(), None
+        return _F1040XChart()
     by_line = {f.line: f for f in pack.fields}
 
     def entered(key: str) -> bool:
@@ -4159,23 +4186,32 @@ def _f1040x_chart_blank(
         raw = _lookup_raw(pack, pack_field, fields) if pack_field is not None else None
         return bool((raw or "").strip()) or values.get(key) is not None
 
-    above: list[str] = []
-    for line in _F1040X_COLUMN_LINES:
-        if any(entered(f"{line}{column}") for column in _F1040X_COLUMNS):
-            if above and line in _F1040X_CHART:
-                return frozenset(f"{n}{column}" for n in above for column in _F1040X_COLUMNS), line
-            return frozenset(), None
-        above.append(line)
-    return frozenset(), None
+    first = next((line for line in _F1040X_COLUMN_LINES
+                  if any(entered(f"{line}{column}") for column in _F1040X_COLUMNS)), None)
+    if first is None:
+        return _F1040XChart()
+    at = _F1040X_COLUMN_LINES.index(first)
+    starts = [start for start in _F1040X_CHART if _F1040X_COLUMN_LINES.index(start) <= at]
+    if not starts:
+        return _F1040XChart(first=first)
+    changes = _f1040x_net_change(values, first) is not None
+    for start in reversed(starts):
+        if not changes or first in _F1040X_CHART[start][1]:
+            above = _F1040X_COLUMN_LINES[:_F1040X_COLUMN_LINES.index(start)]
+            return _F1040XChart(frozenset(f"{n}{column}" for n in above for column in _F1040X_COLUMNS), start, first)
+    return _F1040XChart(first=first, reaches_above=True)
 
 
-def _f1040x_chart_note(start: str, blank: Iterable[str]) -> str:
-    lines = sorted({b.split(".")[0] for b in blank}, key=_f1040x_line_order)
-    return (f"lines {', '.join(lines)} are blank in columns A, B and C and line {start} is the first line filled — "
-            f"the chart in the Instructions for Form 1040-X (Rev. December 2025), Columns A Through C, p. 7, lets a "
-            f"1040-X that changes only \"{_F1040X_CHART[start]}\" leave the lines above blank (\"IF you are "
-            f"changing only... THEN complete Form 1040-X...\"). Right only when nothing on those lines changes; "
-            f"otherwise fill them in all three columns (calc op form_1040x fills every line) and re-verify")
+def _f1040x_chart_note(chart: _F1040XChart) -> str:
+    """The SKIP note for a 1040-X read by a chart row (``chart.start`` set)."""
+    start, first = chart.start or "", chart.first or ""
+    lines = sorted({b.split(".")[0] for b in chart.blank}, key=_f1040x_line_order)
+    between = _F1040X_COLUMN_LINES[_F1040X_COLUMN_LINES.index(start):_F1040X_COLUMN_LINES.index(first)]
+    return (f"lines {', '.join(lines)} are blank in columns A, B and C and line {first} is the first line filled"
+            + (f" (line{'s' if len(between) > 1 else ''} {', '.join(between)} read as $0)" if between else "")
+            + f" — {_F1040X_CHART_QUOTE} lets a 1040-X that changes only \"{_F1040X_CHART[start][0]}\" leave "
+            f"the lines above line {start} blank. Right only when nothing on those lines changes; otherwise "
+            f"fill them in all three columns (calc op form_1040x fills every line) and re-verify")
 
 
 def _f1040x_chart_skips(
@@ -4183,16 +4219,48 @@ def _f1040x_chart_skips(
     checks: Sequence[RelationCheck],
 ) -> list[RelationCheck]:
     """A relation FAIL that reads a line the i1040x p. 7 chart leaves blank is SKIPPED, with the chart (TX1040X-3)."""
-    blank, start = _f1040x_chart_blank(pack, fields, values)
-    if start is None:
+    chart = _f1040x_chart(pack, fields, values)
+    if chart.start is None:
         return list(checks)
     return [
         check.model_copy(update={"status": SKIPPED, "detail": (
-            f"relation '{check.relation}' not checked: it reads {', '.join(sorted(set(check.blank_as_zero) & blank))}"
-            f", and {_f1040x_chart_note(start, blank)}")})
-        if check.status == FAIL and blank & set(check.blank_as_zero) else check
+            f"relation '{check.relation}' not checked: it reads "
+            f"{', '.join(sorted(set(check.blank_as_zero) & chart.blank))}, and {_f1040x_chart_note(chart)}")})
+        if check.status == FAIL and chart.blank & set(check.blank_as_zero) else check
         for check in checks
     ]
+
+
+def _f1040x_chart_checks(
+    key: str, pack: FormPack, fields: Mapping[str, str], values: Mapping[str, float | int | Decimal],
+) -> list[CrossFormCheck]:
+    """A 1040-X whose lines above its first entered line are blank while that line changes in a way no chart row
+    explains FAILs (TX1040X-3): the change reaches above the chart row, so the blank lines changed too."""
+    chart = _f1040x_chart(pack, fields, values)
+    if not chart.reaches_above or chart.first is None:
+        return []
+    first = chart.first
+    at = _F1040X_COLUMN_LINES.index(first)
+    above = _F1040X_COLUMN_LINES[:at]
+    start = max((s for s in _F1040X_CHART if _F1040X_COLUMN_LINES.index(s) <= at), key=_F1040X_COLUMN_LINES.index)
+    row, entered_on = _F1040X_CHART[start]
+    a, b, c = _f1040x_net_change(values, first) or (0, 0, 0)
+    why = (f"the chart row that starts there, \"{row}\", leaves line {first} as filed (its change is entered on line"
+           f"{'s' if len(entered_on) > 1 else ''} {', '.join(entered_on)})" if start == first else
+           f"the chart row nearest above, \"{row}\", changes line{'s' if len(entered_on) > 1 else ''} "
+           f"{', '.join(entered_on)}, not line {first}, and line{'s' if at - _F1040X_COLUMN_LINES.index(start) > 1 else ''} "
+           f"{', '.join(_F1040X_COLUMN_LINES[_F1040X_COLUMN_LINES.index(start):at])} from its first line down "
+           f"{'are' if at - _F1040X_COLUMN_LINES.index(start) > 1 else 'is'} blank too")
+    return [CrossFormCheck(
+        form_key=key, relation=f"{key}: lines above line {first} (i1040x p. 7 chart)",
+        status=FAIL,
+        detail=(f"{key}: lines {', '.join(above)} are blank in columns A, B and C, yet line {first}, the first line "
+                f"filled, changes (column A {a}, column B {b}, column C {c}). {_F1040X_CHART_QUOTE[0].upper()}"
+                f"{_F1040X_CHART_QUOTE[1:]} lets the lines above a row's first line stay blank only for that row's "
+                f"change, and {why}: the change reaches above the chart row, so the lines above changed too. "
+                f"Complete them in all three columns (lines 1-23 for a change in filing status, income, adjustments "
+                f"or deductions; calc op form_1040x fills every line) and re-verify"),
+    )]
 
 
 def _f1040x_line_5_checks(
@@ -4214,11 +4282,11 @@ def _f1040x_line_5_checks(
     if not any(_amount(values, f"{n}{column}") is not None for n in _F1040X_COLUMN_LINES for column in _F1040X_COLUMNS):
         return []
     relation = f"{key}.5.original == 3.original - 4a.original - 4b.original (Line 5)"
-    blank, start = _f1040x_chart_blank(pack, fields, values)
-    if start is not None and "3.original" in blank:
+    chart = _f1040x_chart(pack, fields, values)
+    if chart.start is not None and "3.original" in chart.blank:
         return [CrossFormCheck(form_key=key, relation=relation, status=SKIPPED,
                                detail=f"{key}: column A line 5 not checked against lines 3, 4a and 4b: "
-                                      f"{_f1040x_chart_note(start, blank)}")]
+                                      f"{_f1040x_chart_note(chart)}")]
 
     def whole(line: str) -> int:
         amount = _amount(values, line)
@@ -4327,7 +4395,9 @@ def _amended_return_checks(
       total). Schedule 3 is the one sched_3 item of that year; without it its lines read blank, and lines 12 and 15
       are SKIPPED when the Form 1040's Schedule 3 line is nonzero. A 1040-X with no amount at all is SKIPPED (an
       information-only change). A line the i1040x p. 7 chart lets the filer leave blank (every column blank, above
-      the chart's first line for the change) is SKIPPED with the chart (TX1040X-3). A year whose Form 1040 lines are
+      the first line of the chart row for the change, which may itself be $0 and blank) is SKIPPED with the chart;
+      a first filled line whose change reaches above its chart row, with the lines above blank, FAILs
+      (:func:`_f1040x_chart`, :func:`_f1040x_chart_checks`, TX1040X-3). A year whose Form 1040 lines are
       not recorded in form_lines (outside calc op form_1040x's TY2023-2025, e.g. a TY2026 rehearsal) is SKIPPED, not
       raised (TX1040X-7).
     """
@@ -4352,7 +4422,8 @@ def _amended_return_checks(
                         f"completed in its entirety, the year included."),
             ))
         if not beside_nr:  # beside a Form 1040-NR any amount on page 1 FAILs below
-            checks.extend(_f1040x_line_5_checks(key, x.pack, fields, values))
+            checks.extend(_f1040x_chart_checks(key, x.pack, fields, values)
+                          + _f1040x_line_5_checks(key, x.pack, fields, values))
         if len(same_year) > 1:
             checks.append(CrossFormCheck(
                 form_key=key, relation=f"{key}: one corrected return attached", status=FAIL,
@@ -4431,7 +4502,7 @@ def _amended_return_checks(
                         f"against the corrected return by hand"),
             ))
             continue
-        chart_blank, chart_start = _f1040x_chart_blank(x.pack, fields, values)
+        chart = _f1040x_chart(x.pack, fields, values)
         ties = [*((line, roles) for line, roles in CROSSWALK),
                 ("5", ("f1040.taxable_income",)), ("8", ("f1040.tax_after_credits",)), ("11", ("f1040.total_tax",))]
         for line, roles in sorted(ties, key=lambda t: _f1040x_line_order(t[0])):
@@ -4448,11 +4519,10 @@ def _amended_return_checks(
                 else:
                     terms.append((ret.form_key, role_key, _amount(ret_values, role_key)))
             relation = f"{key}.{line} == " + " + ".join(f"{where}.{k}" for where, k, _ in terms)
-            if chart_start is not None and line in chart_blank:
+            if chart.start is not None and line in chart.blank:
                 checks.append(CrossFormCheck(
                     form_key=key, relation=relation, status=SKIPPED,
-                    detail=f"{key}: line {line} column C not tied to {ret.form_key}: "
-                           f"{_f1040x_chart_note(chart_start, chart_blank)}",
+                    detail=f"{key}: line {line} column C not tied to {ret.form_key}: {_f1040x_chart_note(chart)}",
                 ))
                 continue
             uses_s3 = any(r.startswith("sched3.") for r in roles)
@@ -4585,8 +4655,10 @@ def verify_form(
     ) + _pack_maxlen_checks(pack, fields, skip_names=frozenset(w.name for w in widget_models))
     checkbox_checks = checkbox_audit(pack, fields)
     # JX1 (P-042): a Form 1040-X's header year and line 23's year (verify_filing also ties it to the corrected return),
-    # and column A line 5 against its lines 3, 4a and 4b (TX1040X-4).
+    # a change that reaches above the i1040x p. 7 chart row its blank lines claim (TX1040X-3), and column A line 5
+    # against its lines 3, 4a and 4b (TX1040X-4).
     header_checks = (_f1040x_header_checks(pack.form, pack, fields, merged_values, blank_year_fails=False)
+                     + _f1040x_chart_checks(pack.form, pack, fields, merged_values)
                      + _f1040x_line_5_checks(pack.form, pack, fields, merged_values))
     identity_checks = (
         _confirmed_address_checks([(pack.form, pack, fields)], confirmed_current_address)

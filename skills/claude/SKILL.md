@@ -287,7 +287,10 @@ instructions, whatever year it amends.
 3. Fill the year's `f1040x` pack with its `lines` (Part II: write the explanation from
    `explanation_points`; Part I dependents is not filled by the op), then `verify_form` with its
    `independent`, and `verify_filing` with the 1040-X, the corrected Form 1040 and its Schedule 3 as
-   items: column C is tied to the corrected return's lines, and the header year to the pack's.
+   items: column C is tied to the corrected return's lines, and the header year to the pack's. A
+   1040-X filled only from the line the instructions' p. 7 chart names (lines 11-23 for payments and
+   refundable credits, ...) is read so; if that first filled line itself changes, the change reaches
+   above the chart row and it FAILs: fill lines 1-23 (the op's whole `lines`).
 4. Amending a Form 1040-NR on paper, switching between Form 1040 and Form 1040-NR, or a dual-status
    return is different, and `form_1040x` REFUSES it: fill only the name, current address and SSN/ITIN
    on page 1 and the Part II explanation, NOT the columns or Part I, and write "Amended" across the top

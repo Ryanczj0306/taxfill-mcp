@@ -313,15 +313,95 @@ def test_the_chart_lets_the_lines_above_the_change_stay_blank(corrected, first, 
 def test_a_partially_filled_line_above_the_change_is_still_checked():
     r = form_1040x(2025, _ret(ORIGINAL), _ret(W2C), payments={"refund_received": 2_245})
     pack = _pack(2025, "f1040x")
-    # Line 8 column A only: line 8 is the first line entered, and the chart starts no row there.
+    # Line 8 column A only: line 8 is the first line entered, and no chart row changes it with lines 6 and 7 blank.
     partial = {**_from_line(r.lines, 11), "8.original": 5_555}
     single = verify_form(pack, _dump(pack, partial))
     assert "11 == 8 + 10" in {c.relation for c in single.relations if c.status == "FAIL"}
+    assert "1040-X: lines above line 8 (i1040x p. 7 chart)" in {c.relation for c in single.cross_form
+                                                                if c.status == "FAIL"}
     assert {"f1040x.1 == f1040.11a", "f1040x.5 == f1040.15", "f1040x.8 == f1040.22"} <= set(
         _fails(verify_filing([_x_item(partial), _f1040_item(W2C)])))
     # Line 5 column A only, under the chart's "tax before credits lines 5-23": line 5 itself is checked.
     line_5 = {**_from_line(r.lines, 6), "5.original": 48_250}
-    assert "f1040x.5 == f1040.15" in _fails(verify_filing([_x_item(line_5), _f1040_item(W2C)]))
+    assert {"f1040x.5 == f1040.15", "f1040x: lines above line 5 (i1040x p. 7 chart)"} <= set(
+        _fails(verify_filing([_x_item(line_5), _f1040_item(W2C)])))
+
+
+# The chart row's first line may be $0, so blank (calc op form_1040x leaves a line blank when all three columns are
+# $0): the lines above the row still read as the chart allows, and the lines from the row's first line to the first
+# line filled read as $0 and are checked. Amounts are illustrative; the 2025 EIC of 312 (no qualifying children,
+# earned income and AGI 15,000, single) and the tax of 5,075 on 44,250 are calc ops eitc and tax.
+EIC_ORIGINAL = {"11a": 15_000, "12e": 15_750, "15": 0, "16": 0, "18": 0, "22": 0, "24": 0, "25d": 300, "33": 300,
+                "34": 300, "35a": 300}
+EIC_ADDED = {**{k: v for k, v in EIC_ORIGINAL.items() if k not in ("34", "35a")}, "27a": 312, "32": 312, "33": 612,
+             "34": 612, "35a": 612}
+SCHEDULE_1A_ADDED = {**{k: v for k, v in ORIGINAL.items() if k not in ("34", "35a")}, "13b": 4_000, "14": 19_750,
+                     "15": 44_250, "16": 5_075, "18": 5_075, "22": 5_075, "24": 5_075, "34": 2_725, "35a": 2_725}
+# Form 8962 left off the original: the excess advance premium tax credit repayment (2025 Schedule 2 line 1a, "Excess
+# advance premium tax credit repayment. Attach Form 8962") reaches Form 1040 line 17 ("Amount from Schedule 2, line
+# 3") and line 18, the tax before credits, with taxable income $0 on both returns.
+APTC_REPAID = {**{k: v for k, v in EIC_ORIGINAL.items() if k not in ("34", "35a")}, "17": 500, "18": 500, "22": 500,
+               "24": 500, "37": 200}
+
+
+@pytest.mark.parametrize("original,corrected,refund,first,start,above", [
+    (EIC_ORIGINAL, EIC_ADDED, 300, 11, "11", ("1", "2", "3", "4a", "4b", "5", "6", "7", "8", "10")),
+    (ORIGINAL, SCHEDULE_1A_ADDED, 2_245, 4, "4a", ("1", "2", "3")),
+    (EIC_ORIGINAL, APTC_REPAID, 300, 5, "5", ("1", "2", "3", "4a", "4b")),
+], ids=["eic_total_tax_0_lines_11_to_23", "schedule_1a_no_qbi_lines_4a_to_23", "aptc_taxable_income_0_lines_5_to_23"])
+def test_the_chart_row_may_start_on_a_zero_line_left_blank(original, corrected, refund, first, start, above):
+    """TX1040X-3 (residual). Instructions for Form 1040-X (Rev. December 2025), Columns A Through C, p. 7: "IF you are
+    changing only... THEN complete Form 1040-X..." with "payments and refundable credits lines 11-23", "deductions for
+    tips, overtime, car loan interest, or seniors from Schedule 1-A (Form 1040) lines 4a-23" and "tax before credits
+    lines 5-23". Here the row's first line (11 total tax, 4a QBI deduction, 5 taxable income) is $0 and blank, so the
+    first line filled is below it; before this fix such a 1040-X FAILed lines 1 and 2 against the corrected return,
+    and the Schedule 1-A one FAILed the column A line 5 check against a blank line 3."""
+    r = form_1040x(2025, _ret(original), _ret(corrected), payments={"refund_received": refund})
+    lines = _from_line(r.lines, first)
+    starts_blank = [k for k in r.lines if k.split(".")[0] == start]
+    assert starts_blank == []                                   # the op leaves the row's $0 first line blank
+    pack = _pack(2025, "f1040x")
+    single = verify_form(pack, _dump(pack, lines), independent={k: v for k, v in r.independent.items() if k in lines})
+    assert single.ok, [(c.relation, c.detail) for c in (*single.relations, *single.cross_form) if c.status == "FAIL"]
+    filing = verify_filing([_x_item(lines), _f1040_item(corrected)])
+    assert _fails(filing) == [], [(c.relation, c.detail) for c in _x_checks(filing) if c.status == "FAIL"]
+    assert not [c for c in filing.relations if c.relation.startswith("f1040x") and c.status == "FAIL"]
+    chart_skips = {c.relation.split(" ==")[0] for c in _x_checks(filing)
+                   if c.status == "SKIPPED" and "lets a 1040-X that changes only" in c.detail}
+    assert chart_skips == {f"f1040x.{n}" for n in above if n != "3"} | {"f1040x.5.original"}
+    (line_5,) = [c for c in _x_checks(filing) if "5.original ==" in c.relation]
+    assert line_5.status == "SKIPPED" and f"the lines above line {start} blank" in line_5.detail
+    assert "read as $0" in line_5.detail
+    # The row's own first line reads as $0 and is tied to the corrected return (PASS: it is $0 there too).
+    assert {c.relation.split(" ==")[0]: c.status for c in _x_checks(filing)}[f"f1040x.{start}"] == "PASS"
+
+
+@pytest.mark.parametrize("first", [11, 5])
+def test_the_chart_does_not_hide_a_change_that_reaches_above_its_row(first):
+    """TX1040X-3 (round-2 regression). The chart rows starting at 5, 6 and 11 leave that line itself as filed: "tax
+    before credits lines 5-23" changes line 6, "nonrefundable credits" / "other taxes lines 6-23" lines 7 and 10, and
+    "payments and refundable credits lines 11-23" lines 12-15 (Instructions for Form 1040-X (Rev. December 2025),
+    Columns A Through C, p. 7). The missed Form 1099-INT changes income, which the chart puts on "lines 1-23"; kept
+    from line 11 (or 5) down only, line 11 (or 5) shows a net change with the lines above blank. Before this fix the
+    lines 11-23 one passed verify_form and verify_filing with every tie above SKIPPED."""
+    r = _result()
+    lines = _from_line(r.lines, first)
+    pack = _pack(2025, "f1040x")
+    single = verify_form(pack, _dump(pack, lines), independent={k: v for k, v in r.independent.items() if k in lines})
+    assert not single.ok
+    (check,) = [c for c in single.cross_form if c.relation == f"1040-X: lines above line {first} (i1040x p. 7 chart)"]
+    assert check.status == "FAIL" and "the change reaches above the chart row" in check.detail
+    assert ("leaves line 11 as filed" if first == 11 else "leaves line 5 as filed") in check.detail
+    assert not [c for c in single.relations if c.status == "SKIPPED"]       # nothing is read as chart-blank
+    filing = verify_filing([_x_item(lines), _f1040_item(CORRECTED), _sched3_item(SCHED_3)])
+    assert not filing.ok
+    assert {f"f1040x: lines above line {first} (i1040x p. 7 chart)", "f1040x.1 == f1040.11a"} <= set(_fails(filing))
+    assert not [c for c in _x_checks(filing) if c.status == "SKIPPED"]
+    # Kept from line 6: the chart's "tax before credits lines 5-23" with line 5 $0 (taxable income $0, as in the
+    # Form 8962 case above) is what the blank lines say, so verify_form cannot tell; verify_filing ties line 5.
+    from_6 = _from_line(r.lines, 6)
+    assert "f1040x.5 == f1040.15" in _fails(verify_filing([_x_item(from_6), _f1040_item(CORRECTED),
+                                                           _sched3_item(SCHED_3)]))
 
 
 # ── TX1040X-4: column A line 5 ───────────────────────────────────────────────────────────────────────────────────────
