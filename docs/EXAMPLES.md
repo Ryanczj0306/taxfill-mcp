@@ -31,7 +31,9 @@ The demo is safe to run anywhere:
 | `taxfill demo --scenario <id> --json` | The whole run as JSON: each step's arguments and result, each expected outcome and whether it held |
 
 Exit codes: `0` every expected outcome held (a skipped step is not a failure), `1` an outcome did not hold or a tool
-failed, `2` an unknown scenario ID. From a source checkout, put `uv run` in front of each command.
+failed, `2` an unknown scenario ID. From a source checkout, put `uv run` in front of each command (`uv run` does
+not put `taxfill` on your `PATH`); the lines `--steps` prints already start the way your install runs it:
+`uv run taxfill` in the checkout, `uv run --project <checkout> taxfill` anywhere else.
 
 In the tables, money is shown in whole dollars as the tools return it. A bottom line is positive for a refund and
 negative for an amount owed; in an estimate's ledger, amounts that reduce income or tax are negative too.

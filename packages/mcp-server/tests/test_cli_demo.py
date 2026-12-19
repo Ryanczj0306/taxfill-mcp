@@ -21,7 +21,7 @@ from test_release_surfaces import COUNT_CLAIM, PRE_RELEASE
 
 import taxfill_mcp.server as server
 from taxfill_core.workspace import Workspace
-from taxfill_mcp import demo
+from taxfill_mcp import demo, doctor
 from taxfill_mcp.cli import main
 
 REPO = Path(__file__).resolve().parents[3]
@@ -164,21 +164,25 @@ def test_steps_prints_commands_that_run_by_hand(sandbox, capsys):
     scenario = demo.load_scenario("w2-single")
     ran = [s for s in scenario["steps"] if "needs_blank" not in s]  # the fill steps are skipped: no line
     assert len(lines) == len(ran)
-    argvs = [shlex.split(line) for line in lines]
-    assert all(argv[0] == "taxfill" for argv in argvs)
+    # ONB-8: each line starts the way this install runs `taxfill`. From this source checkout, with the working
+    # directory outside it, that is `uv run --project <checkout> taxfill` (a bare `taxfill` is not on PATH there).
+    command = doctor.taxfill_command()
+    assert command.startswith("uv run --project ~/") or command.startswith("uv run --project /"), command
+    assert all(line.startswith(command + " ") for line in lines)
+    argvs = [shlex.split(line[len(command) + 1:]) for line in lines]  # the taxfill arguments
     assert [argv[argv.index("call") + 1] for argv in argvs] == [s["tool"] for s in ran]
     kept = re.search(r"a temporary workspace kept at (.+)\.$", out, re.M).group(1)
     for argv in argvs:
         tool = argv[argv.index("call") + 1]
         args = json.loads(argv[-1])
         assert "root" not in args  # the root travels as --root
-        assert (argv[1:3] == ["--root", kept]) == (tool in {"workspace_save", "workspace_record_position",
+        assert (argv[0:2] == ["--root", kept]) == (tool in {"workspace_save", "workspace_record_position",
                                                             "workspace_reconcile"})
 
     by_tool = {argv[argv.index("call") + 1]: argv for argv in argvs}
-    code, out, _ = _run(capsys, *by_tool["estimate_refund"][1:])  # the printed line, run as typed
+    code, out, _ = _run(capsys, *by_tool["estimate_refund"])  # the printed line, run as typed
     assert code == 0 and json.loads(out)["point"] == 1076
-    code, out, _ = _run(capsys, *by_tool["workspace_reconcile"][1:])
+    code, out, _ = _run(capsys, *by_tool["workspace_reconcile"])
     assert code == 0 and Path(kept, "2025", "RECONCILIATION.md").is_file()
 
 

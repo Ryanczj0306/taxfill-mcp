@@ -14,7 +14,9 @@ the calling agent can vision-review every page (the mandatory verify gate).
 """
 from __future__ import annotations
 
+import os
 import re
+import sys
 import tempfile
 from datetime import datetime
 from pathlib import Path
@@ -2429,24 +2431,48 @@ def hand_fill_worksheet(form: str, year: int, jurisdiction: str, values: dict[st
     return _dump(_hand_fill_worksheet(pack, values or {}))
 
 
-TTY_HINT = ("taxfill-mcp is an MCP server that talks over stdin/stdout: your MCP client (Claude, Codex, VS Code) "
-            "starts it. To check your setup run `taxfill doctor`; press Ctrl+C to quit.")
+def tty_hint(command: str = "taxfill") -> str:
+    """The one line ``taxfill-mcp`` prints to stderr when started by hand in a terminal. ``command`` is how this install
+    runs ``taxfill`` (``uv run taxfill`` from a source checkout, ONB-8); both quit keys work (ONB-1)."""
+    eof = "Ctrl+Z then Enter" if os.name == "nt" else "Ctrl+D"
+    return (f"taxfill-mcp is an MCP server that talks over stdin/stdout: your MCP client (Claude, Codex, VS Code) "
+            f"starts it. To check your setup run `{command} doctor`; press Ctrl+C (or {eof}) to quit.")
+
+
+def _quit_on_ctrl_c(signum, frame) -> None:  # noqa: ARG001 - the signal-handler signature
+    """Ctrl+C in a terminal: exit at once with 130 (128 + SIGINT), the shell's code for an interrupt.
+
+    Started by hand, the stdio transport's reader thread sits in a blocking read() on the terminal: the default
+    KeyboardInterrupt left the process running until another Enter, printed a traceback, and a third Ctrl+C aborted
+    it with "Fatal Python error: _enter_buffered_busy" (ONB-1). No MCP message is in flight from a person typing,
+    and stdout is never written here, so a hard exit loses nothing.
+    """
+    try:
+        sys.stderr.write("\n")
+        sys.stderr.flush()
+    except Exception:  # noqa: BLE001 - exiting regardless
+        pass
+    os._exit(130)
 
 
 def main() -> None:
     """Console entry point: run the server over stdio.
 
     Started by hand in a terminal it would wait silently for MCP messages, so it first prints one hint line to
-    stderr; stdout carries only the protocol, and an MCP client (stdin a pipe) sees no hint.
+    stderr, and Ctrl+C quits at once. stdout carries only the protocol, and an MCP client (stdin a pipe) sees no
+    hint and keeps the default signal handling.
     """
-    import sys
-
     try:
         interactive = sys.stdin.isatty()
     except (AttributeError, ValueError):  # no usable stdin
         interactive = False
     if interactive:
-        print(TTY_HINT, file=sys.stderr, flush=True)
+        import signal
+
+        from taxfill_mcp.doctor import taxfill_command
+
+        signal.signal(signal.SIGINT, _quit_on_ctrl_c)  # before the hint: once it shows, Ctrl+C works
+        print(tty_hint(taxfill_command()), file=sys.stderr, flush=True)
     mcp.run()
 
 

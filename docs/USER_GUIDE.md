@@ -152,7 +152,10 @@ already cached; otherwise the step prints `skip` and the outcomes it would have 
 - `--list` shows the scenarios, and `--scenario <id>` runs one of them; [the examples page](EXAMPLES.md) says
   what each one shows and the figures it must reach.
 - `--steps` prints each step's tool and JSON arguments as a ready `taxfill call` command line, so you can run the
-  example by hand, one tool at a time.
+  example by hand, one tool at a time. Each line starts the way your install runs `taxfill`: from a source checkout,
+  where `uv run` does not put `taxfill` on your `PATH`, that is `uv run taxfill` inside the checkout and
+  `uv run --project <checkout> taxfill` anywhere else; an installed `taxfill` is used as it is. The commands
+  doctor's `Next:` line suggests start the same way.
 - `--json` gives machine-readable output, and `--keep` keeps the temporary folder so you can look at what the
   tools wrote.
 

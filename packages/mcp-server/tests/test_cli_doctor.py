@@ -12,6 +12,7 @@ import os
 import shlex
 import socket
 import sys
+import time
 import tomllib
 from pathlib import Path
 
@@ -74,6 +75,9 @@ def test_doctor_passes_on_this_install_offline(env, capsys, no_network):
         assert line in out, out
     assert f"registers {_pinned_tool_count()} tools" in out  # read from the registry, held to the pinned count
     assert "taxfill doctor --clients" in out and "taxfill demo" in out
+    # ONB-8: the "Next:" commands run as printed: from this checkout (cwd outside it) `uv run --project ~/... taxfill`
+    assert f"Next: `{doctor.taxfill_command('doctor', '--clients')}`" in out
+    assert f"`{doctor.taxfill_command('demo')}` runs" in out and "`uv run --project " in out
     assert out.rstrip().splitlines()[-1] == "Result: ready (0 problems, 0 warnings)"  # the footer
 
 
@@ -163,6 +167,32 @@ def test_the_codex_toml_is_valid_for_any_path(folder):
         if ch.isprintable() and ch not in '"\\':
             assert ch in toml  # written as itself, not escaped
     assert len(toml.splitlines()) == 3  # a newline in a path never breaks a line
+
+
+def test_the_taxfill_command_each_install_mode_prints(tmp_path):
+    """ONB-8: `uv run` does not put `taxfill` on PATH, so a bare `taxfill ...` printed for a source checkout failed with
+    "command not found". Each line the CLI suggests starts the way this install runs `taxfill`."""
+    inside = REPO / "packages" / "core"
+    assert doctor.cli_words("checkout", REPO, cwd=REPO) == ["uv", "run", "taxfill"]
+    assert doctor.cli_words("checkout", REPO, cwd=inside) == ["uv", "run", "taxfill"]
+    assert doctor.cli_words("checkout", REPO, cwd=tmp_path) == ["uv", "run", "--project", str(REPO), "taxfill"]
+    assert doctor.cli_words("uvx", None, which=lambda n: None) == ["uvx", "--from", "taxfill-mcp", "taxfill"]
+    bindir = tmp_path / "venv" / "bin"
+    bindir.mkdir(parents=True)
+    python = str(bindir / "python")
+    assert doctor.cli_words("venv", None, executable=python) == [python, "-m", "taxfill_mcp.cli"]  # no script
+    script = bindir / ("taxfill.exe" if os.name == "nt" else "taxfill")
+    script.write_text("")
+    assert doctor.cli_words("venv", None, executable=python, which=lambda n: str(script)) == ["taxfill"]
+    assert doctor.cli_words("venv", None, executable=python, which=lambda n: None) == [str(script)]  # not on PATH
+    assert doctor.cli_words("venv", None, executable=python, which=lambda n: "/elsewhere/taxfill") == [str(script)]
+
+
+def test_shell_line_shows_home_as_a_tilde_the_shell_still_expands():
+    home = str(Path.home())
+    line = doctor.shell_line(["uv", "run", "--project", os.path.join(home, "Tax Tools", "taxfill-mcp"), "taxfill"])
+    assert line == "uv run --project ~/'Tax Tools/taxfill-mcp' taxfill" and home not in line
+    assert doctor.shell_line(["/opt/x y/taxfill", "call", '{"a": 1}']) == "'/opt/x y/taxfill' call '{\"a\": 1}'"
 
 
 def test_install_mode_and_launch_command(tmp_path):
@@ -354,14 +384,83 @@ class _Stdin:
 
 @pytest.mark.parametrize("tty", [True, False], ids=["terminal", "mcp-client-pipe"])
 def test_the_server_hints_only_in_a_terminal_and_never_on_stdout(monkeypatch, capsys, tty):
-    ran = []
+    import signal
+
+    ran, handlers = [], []
     monkeypatch.setattr(server.mcp, "run", lambda *a, **k: ran.append(True))
     monkeypatch.setattr(sys, "stdin", _Stdin(tty))
+    monkeypatch.setattr(signal, "signal", lambda sig, handler: handlers.append((sig, handler)))
     server.main()
     out, err = capsys.readouterr()
     assert ran == [True] and out == ""  # stdout carries only the protocol
-    assert err == (server.TTY_HINT + "\n" if tty else "")
-    assert "taxfill doctor" in server.TTY_HINT
+    assert err == (server.tty_hint(doctor.taxfill_command()) + "\n" if tty else "")
+    # Ctrl+C quits at once only when a person started it; an MCP client's pipe keeps the default handling
+    assert handlers == ([(signal.SIGINT, server._quit_on_ctrl_c)] if tty else [])
+
+
+def test_the_hint_names_a_quit_key_that_works_and_a_doctor_command_that_runs():
+    hint = server.tty_hint("uv run taxfill")
+    assert "`uv run taxfill doctor`" in hint and "Ctrl+C" in hint
+    assert ("Ctrl+Z then Enter" if os.name == "nt" else "Ctrl+D") in hint
+
+
+def _server_in_a_terminal(tmp_path):
+    """Start the real server module with a pseudo-terminal as its stdin and controlling terminal (a person who ran
+    `taxfill-mcp` by hand), stdout and stderr on pipes; return (process, pty master, stderr so far)."""
+    import select
+    import subprocess
+
+    import taxfill_core
+    import taxfill_mcp
+
+    src = os.pathsep.join(str(Path(m.__file__).parents[1]) for m in (taxfill_mcp, taxfill_core))
+    env = {**os.environ, "PYTHONPATH": os.pathsep.join(filter(None, [src, os.environ.get("PYTHONPATH")])),
+           "TAXFILL_WORKSPACE": str(tmp_path / "ws"), "TAXFILL_BLANKS_CACHE": str(tmp_path / "blanks")}
+    # the child takes the pty as its controlling terminal, so a typed ^C raises SIGINT the way a real terminal does
+    boot = ("import fcntl, os, sys, termios\n"
+            "try:\n    fcntl.ioctl(0, termios.TIOCSCTTY, 0)\n    os.tcsetpgrp(0, os.getpgrp())\n"
+            "except OSError:\n    sys.exit(97)\n"
+            "from taxfill_mcp.server import main\nmain()\n")
+    master, slave = os.openpty()
+    proc = subprocess.Popen([sys.executable, "-c", boot], stdin=slave, stdout=subprocess.PIPE,
+                            stderr=subprocess.PIPE, env=env, cwd=tmp_path, start_new_session=True)
+    os.close(slave)
+    err, deadline = b"", 60
+    while b"to quit." not in err and deadline > 0 and proc.poll() is None:
+        ready, _, _ = select.select([proc.stderr], [], [], 1)
+        deadline -= 1
+        if ready:
+            err += os.read(proc.stderr.fileno(), 4096)
+    if proc.poll() == 97:
+        pytest.skip("this host gives a pseudo-terminal no controlling-terminal role")
+    assert b"to quit." in err, err.decode(errors="replace")
+    time.sleep(2)  # let the stdio transport reach its blocking read on the terminal, where the old hang was
+    return proc, master, err
+
+
+@pytest.mark.skipif(sys.platform == "win32" or not hasattr(os, "openpty"), reason="needs a POSIX pseudo-terminal")
+@pytest.mark.parametrize(("key", "code"), [(b"\x03", 130), (b"\x04", 0)], ids=["ctrl-c", "ctrl-d"])
+def test_the_quit_keys_the_hint_names_quit_the_real_server(tmp_path, key, code):
+    """ONB-1: the hint said "press Ctrl+C to quit", but the stdio reader thread sat in a blocking read() on the
+    terminal: one Ctrl+C left the server running with a traceback, a third aborted it ("Fatal Python error:
+    _enter_buffered_busy"). Both keys the hint names now end it promptly, and stdout stays empty."""
+    import subprocess
+
+    proc, master, err = _server_in_a_terminal(tmp_path)
+    try:
+        os.write(master, key)  # typed into the terminal: ^C raises SIGINT, ^D ends the input
+        try:
+            returncode = proc.wait(timeout=15)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+            proc.wait()
+            pytest.fail(f"taxfill-mcp ignored {key!r} for 15 s in a terminal")
+        out, rest = proc.communicate(timeout=5)
+    finally:
+        os.close(master)
+    assert returncode == code, (err + rest).decode(errors="replace")
+    assert out == b""  # stdout carries only the protocol: nothing here
+    assert b"Traceback" not in err + rest and b"Fatal Python error" not in err + rest
 
 
 def test_the_cli_docstring_and_help_name_every_subcommand(capsys):

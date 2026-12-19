@@ -28,7 +28,8 @@ from taxfill_core.datadir import DATA_DIR_ENV, home_display, user_path
 __all__ = [
     "HEADER", "Check", "DoctorReport", "check_python", "check_packages", "check_data", "check_server",
     "check_workspace", "check_blank_cache", "check_uv", "check_network", "install_mode", "launch_command",
-    "client_snippets", "run_doctor", "render_text", "to_json",
+    "client_snippets", "cli_words", "taxfill_words", "shell_line", "taxfill_command", "run_doctor", "render_text",
+    "to_json",
 ]
 
 HEADER = "taxfill doctor — offline check; no network, nothing about you is read"
@@ -54,6 +55,7 @@ class Check:
 class DoctorReport:
     checks: list[Check] = field(default_factory=list)
     connect: dict[str, Any] = field(default_factory=dict)
+    command: str = "taxfill"  # how this install runs `taxfill` (cli_words), for the lines the report suggests
 
     @property
     def ok(self) -> bool:
@@ -305,6 +307,65 @@ def launch_command(mode: str, checkout: Path | None, *, uv: str | None, uvx: str
     return [str(script)] if script.exists() else [executable, "-m", "taxfill_mcp.server"]
 
 
+def cli_words(mode: str, checkout: Path | None, *, cwd: Path | None = None,
+              which: Callable[[str], str | None] | None = None, executable: str | None = None) -> list[str]:
+    """The words that start the ``taxfill`` command for this install, for a line the user copies (ONB-8).
+
+    A source checkout run through ``uv run`` does not put ``taxfill`` on PATH, so a bare ``taxfill ...`` line fails
+    there with "command not found": from inside the checkout it is ``uv run taxfill``, from anywhere else
+    ``uv run --project <checkout> taxfill``. uvx is ``uvx --from taxfill-mcp taxfill``. An installed venv is bare
+    ``taxfill`` when that is the one on PATH, else its script's path (or ``<python> -m taxfill_mcp.cli``).
+    """
+    which = which or shutil.which
+    if mode == "checkout" and checkout is not None:
+        try:
+            here, repo = (cwd or Path.cwd()).resolve(), checkout.resolve()
+        except OSError:  # a deleted working directory
+            here, repo = None, checkout
+        if here is not None and (here == repo or repo in here.parents):
+            return ["uv", "run", "taxfill"]
+        return ["uv", "run", "--project", str(checkout), "taxfill"]
+    if mode == "uvx":
+        return ["uvx", "--from", "taxfill-mcp", "taxfill"]
+    executable = executable or sys.executable
+    script = Path(executable).parent / ("taxfill.exe" if os.name == "nt" else "taxfill")
+    if script.exists():
+        found = which("taxfill")
+        try:
+            on_path = found is not None and Path(found).resolve() == script.resolve()
+        except OSError:
+            on_path = False
+        return ["taxfill"] if on_path else [str(script)]
+    return [executable, "-m", "taxfill_mcp.cli"]
+
+
+def taxfill_words() -> list[str]:
+    """:func:`cli_words` for the running install (its mode from where ``taxfill_mcp`` is imported from)."""
+    import taxfill_mcp
+
+    mode, checkout = install_mode(Path(taxfill_mcp.__file__), sys.prefix)
+    return cli_words(mode, checkout)
+
+
+def shell_line(words: Sequence[str]) -> str:
+    """``words`` as one POSIX shell line, the home folder written as ``~`` (shareable, and still runnable: a leading
+    ``~/`` stays outside the quotes, so the shell expands it)."""
+    home = str(Path.home()).rstrip(os.sep)
+    out = []
+    for word in words:
+        if home and (word == home or word.startswith(home + os.sep)):
+            rest = word[len(home) + 1:]
+            out.append("~/" + shlex.quote(rest) if rest else "~")
+        else:
+            out.append(shlex.quote(word))
+    return " ".join(out)
+
+
+def taxfill_command(*args: str) -> str:
+    """A ready ``taxfill <args>`` line for the running install, e.g. ``uv run taxfill doctor --clients``."""
+    return shell_line([*taxfill_words(), *args])
+
+
 def _toml_str(value: str) -> str:
     """``value`` as a TOML basic string (toml.io v1.0.0, String): a quotation mark and a backslash are escaped,
     and so are the control characters (U+0000 to U+001F, U+007F) as ``\\uXXXX``; every other character is written
@@ -439,13 +500,14 @@ def run_doctor(cli_root: str | None, *, root_given: bool = False, clients: bool 
         "venv": f"installed in {_show(sys.prefix)}",
     }[mode]))
 
+    report.command = shell_line(cli_words(mode, checkout, which=which))
     report.connect = {"install_mode": mode}
     if clients:
         report.connect.update(client_snippets(
             launch_command(mode, checkout, uv=which("uv"), uvx=which("uvx"), executable=sys.executable),
             checkout=checkout))
     else:
-        report.connect["next"] = "taxfill doctor --clients prints the MCP config for your client"
+        report.connect["next"] = f"{report.command} doctor --clients prints the MCP config for your client"
     return report
 
 
@@ -489,8 +551,9 @@ def render_text(report: DoctorReport) -> str:
     if "launch" in report.connect:
         lines += _clients_text(report.connect)
     else:
-        lines += ["", "Next: `taxfill doctor --clients` prints the MCP config for your client (Claude Code, Claude "
-                      "Desktop, Codex CLI, VS Code); `taxfill demo` runs a synthetic example offline."]
+        lines += ["", f"Next: `{report.command} doctor --clients` prints the MCP config for your client (Claude "
+                      f"Code, Claude Desktop, Codex CLI, VS Code); `{report.command} demo` runs a synthetic example "
+                      f"offline."]
     lines += ["", _result_line(report)]  # the footer: the last line, under the snippets too
     return "\n".join(lines)
 

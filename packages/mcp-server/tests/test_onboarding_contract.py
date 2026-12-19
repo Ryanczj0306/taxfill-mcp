@@ -308,3 +308,19 @@ def test_doctor_and_the_docs_name_the_same_copilot_files():
         for rel in ("README.md", "README.zh-CN.md", "docs/USER_GUIDE.md"):
             assert name in _text(rel), (rel, name)
     assert "deprecated" in PRINTED and "February 2027" in PRINTED
+
+
+# ── the commands the CLI suggests, and doctor's privacy claim, as the docs state them ─────────────────────────
+
+
+def test_the_docs_name_the_taxfill_command_each_checkout_location_prints(tmp_path):
+    """ONB-8: `uv run` does not put `taxfill` on PATH, so the demo's --steps lines, doctor's "Next:" line and the
+    server's terminal hint start the way the install runs it; the guide and the examples page say which."""
+    inside = " ".join(doctor.cli_words("checkout", REPO, cwd=REPO))
+    outside = " ".join(doctor.cli_words("checkout", Path("<checkout>"), cwd=tmp_path))
+    assert (inside, outside) == ("uv run taxfill", "uv run --project <checkout> taxfill")
+    steps = _section(_text("docs/USER_GUIDE.md"), "### Try it offline: `taxfill demo`")
+    for text in (steps, _section(_text("docs/EXAMPLES.md"), "## Running an example")):
+        assert f"`{inside}`" in text and f"`{outside}`" in text
+    assert "`uv run taxfill call …`" in _text(".github/CONTRIBUTING.md")
+

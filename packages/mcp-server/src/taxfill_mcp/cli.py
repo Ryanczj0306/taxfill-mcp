@@ -311,8 +311,10 @@ def _cmd_tools(args) -> int:
         desc = (t.description or "").strip().splitlines()[0] if t.description else ""
         print(f"{t.name} — {desc}")
         print(f"    args: {params}")
+    from taxfill_mcp.doctor import taxfill_command
+
     print(f"\n{len(tools)} tools ( * = required ). Invoke one with:")
-    print("    taxfill call <name> '<json-args>'      (or pipe JSON with --stdin)")
+    print(f"    {taxfill_command('call')} <name> '<json-args>'      (or pipe JSON with --stdin)")
     return 0
 
 
@@ -426,6 +428,7 @@ def _cmd_demo(args) -> int:
     import shutil
 
     from taxfill_mcp import demo
+    from taxfill_mcp.doctor import taxfill_command
 
     def invalid(scenario_id: str, problems: list[str]) -> int:
         print(json.dumps({"error": "invalid scenario", "scenario": scenario_id, "problems": problems}),
@@ -443,7 +446,8 @@ def _cmd_demo(args) -> int:
         else:
             for sc in scenarios:
                 print(f"{sc['id']:<12} {sc['title']} (TY{sc['tax_year']})")
-            print("\nRun one with:  taxfill demo --scenario <id>      (all synthetic, offline; docs/EXAMPLES.md)")
+            print(f"\nRun one with:  {taxfill_command('demo', '--scenario')} <id>      (all synthetic, offline; "
+                  f"docs/EXAMPLES.md)")
         return 0
     try:
         scenario = demo.load_scenario(args.scenario)
@@ -462,11 +466,13 @@ def _cmd_demo(args) -> int:
         return invalid(args.scenario, problems)
     workdir = Path(tempfile.mkdtemp(prefix="taxfill-demo-"))
 
+    command = taxfill_command()  # `uv run taxfill` from a checkout: a bare `taxfill` is not on PATH there (ONB-8)
+
     def on_step(step, total: int) -> None:
         if args.json:
             return
         if args.steps and step.args is not None:
-            print(f"  $ {demo.call_line(step, workdir)}")
+            print(f"  $ {demo.call_line(step, workdir, command)}")
         print(demo.render_step(step, total), flush=True)
 
     if not args.json:

@@ -487,14 +487,16 @@ def _short(text: str, limit: int = 160) -> str:
     return text if len(text) <= limit else text[: limit - 1] + "…"
 
 
-def call_line(step: StepResult, workdir: Path | None = None) -> str:
-    """``step`` as a ``taxfill call`` command line a user can run by hand (POSIX shell quoting)."""
+def call_line(step: StepResult, workdir: Path | None = None, command: str = "taxfill") -> str:
+    """``step`` as a ``taxfill call`` command line a user can run by hand (POSIX shell quoting). ``command`` is how
+    this install starts ``taxfill`` (doctor.taxfill_command(): ``uv run taxfill`` from a source checkout, where a
+    bare ``taxfill`` is not on PATH; ONB-8), already shell-quoted."""
     args = dict(step.args or {})
-    prefix = ["taxfill"]
+    words = []
     if step.root_injected:
         args.pop("root", None)
-        prefix += ["--root", str(workdir) if workdir is not None else "DEMO_FOLDER"]
-    return shlex.join([*prefix, "call", step.tool, json.dumps(args, ensure_ascii=False)])
+        words += ["--root", str(workdir) if workdir is not None else "DEMO_FOLDER"]
+    return " ".join([command, shlex.join([*words, "call", step.tool, json.dumps(args, ensure_ascii=False)])])
 
 
 _TOOL_ERROR_PREFIX = re.compile(r"^Error executing tool [a-z_]+: ")
