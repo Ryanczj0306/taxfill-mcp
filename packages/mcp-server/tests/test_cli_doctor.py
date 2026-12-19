@@ -1,0 +1,345 @@
+"""`taxfill doctor` (JO1): offline, read-only, shareable by default; `--clients` prints the MCP config.
+
+Every workspace and blank cache below is a temp folder; the checks are fed synthetic inputs where a real install
+cannot produce the failure (an old Python, an mcp 2.x SDK). The privacy guard makes every listing or read of the
+workspace folder raise, so a doctor that looked inside it would fail here, not leak.
+"""
+from __future__ import annotations
+
+import builtins
+import json
+import os
+import shlex
+import socket
+import sys
+import tomllib
+from pathlib import Path
+
+import pytest
+
+import taxfill_mcp.cli as cli
+import taxfill_mcp.server as server
+from taxfill_mcp import doctor
+from taxfill_mcp.cli import main
+
+REPO = Path(__file__).resolve().parents[3]
+SENTINEL = "999-88-0000 DOCTOR-SENTINEL Avery Example"
+
+
+def _pinned_tool_count() -> int:
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("release_smoke", REPO / "scripts" / "release_smoke.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    names, count = mod.pinned_tools(REPO / "packages" / "mcp-server" / "tests" / "test_server_e2e.py")
+    return count or len(names)
+
+
+@pytest.fixture()
+def env(tmp_path, monkeypatch) -> Path:
+    """A temp workspace and blank cache; the working directory is a temp folder (no ./taxfill-workspace)."""
+    monkeypatch.setenv("TAXFILL_WORKSPACE", str(tmp_path / "ws"))
+    monkeypatch.setenv("TAXFILL_BLANKS_CACHE", str(tmp_path / "blanks"))
+    monkeypatch.delenv("TAXFILL_DATA_DIR", raising=False)
+    monkeypatch.chdir(tmp_path)
+    return tmp_path
+
+
+@pytest.fixture()
+def no_network(monkeypatch):
+    def refuse(*_a, **_k):
+        raise AssertionError("taxfill doctor/demo opened a network connection")
+
+    monkeypatch.setattr(socket.socket, "connect", refuse)
+    monkeypatch.setattr(socket.socket, "connect_ex", refuse)
+    monkeypatch.setattr(socket, "create_connection", refuse)
+
+
+def _run(capsys, *argv: str) -> tuple[int, str]:
+    code = main(list(argv))
+    captured = capsys.readouterr()
+    return code, captured.out + captured.err
+
+
+# ── the real install ─────────────────────────────────────────────────────────────────────────────────────────
+
+
+def test_doctor_passes_on_this_install_offline(env, capsys, no_network):
+    code, out = _run(capsys, "doctor")
+    assert code == 0, out
+    assert out.startswith(doctor.HEADER + "\n")
+    for line in ("[ok] python:", "[ok] dependencies:", "[ok] versions:", "[ok] mcp-sdk:", "[ok] data:",
+                 "[ok] server:", "[ok] workspace:", "[info] network:"):
+        assert line in out, out
+    assert f"registers {_pinned_tool_count()} tools" in out  # read from the registry, held to the pinned count
+    assert "taxfill doctor --clients" in out and "taxfill demo" in out
+    assert out.rstrip().splitlines()[-1] == "Result: ready (0 problems, 0 warnings)"  # the footer
+
+
+def test_doctor_json_shape(env, capsys):
+    code, out = _run(capsys, "doctor", "--json")
+    report = json.loads(out)
+    assert code == 0 and report["doctor"] == 1 and report["ok"] is True
+    assert set(report) == {"doctor", "ok", "summary", "checks", "connect"}
+    assert set(report["summary"]) == {"ok", "warn", "fail", "info"}
+    assert sum(report["summary"].values()) == len(report["checks"])
+    assert {c["id"] for c in report["checks"]} >= {"python", "dependencies", "versions", "mcp-sdk", "data", "server",
+                                                    "workspace", "blank-cache", "uv", "network", "install"}
+    for check in report["checks"]:
+        assert set(check) == {"id", "status", "message", "fix"} and check["status"] in doctor.STATUSES
+    assert report["connect"]["install_mode"] == "checkout" and "launch" not in report["connect"]
+
+
+@pytest.mark.parametrize("argv", [["doctor"], ["doctor", "--json"]], ids=["text", "json"])
+def test_the_default_report_shows_no_home_path(env, capsys, argv):
+    """Shareable in an issue: the home folder is "~" everywhere (the real one: the checkout and the venv live in it)."""
+    _, out = _run(capsys, *argv)
+    home = str(Path.home())
+    assert home not in out and str(Path.home().resolve()) not in out, out
+    if str(REPO).startswith(home):
+        assert str(Path("~") / REPO.relative_to(home)) in out  # the checkout, shown with "~"
+
+
+def test_clients_prints_absolute_config_with_the_warning(env, capsys, no_network):
+    code, out = _run(capsys, "doctor", "--clients")
+    assert code == 0
+    assert doctor.CLIENTS_WARNING in out and str(REPO) in out
+    assert out.rstrip().splitlines()[-1].startswith("Result: ready")
+    for heading in ("Claude Code", "Claude Desktop / Cowork", "Codex CLI", "VS Code / GitHub Copilot", ".vscode/mcp.json",
+                    "[mcp_servers.taxfill]", "claude mcp add --scope user taxfill --"):
+        assert heading in out, heading
+    code, out = _run(capsys, "doctor", "--clients", "--json")
+    connect = json.loads(out)["connect"]
+    assert connect["launch"][-3:] == ["--project", str(REPO), "taxfill-mcp"]
+    assert connect["skills"]["claude"] == str(REPO / "skills" / "claude" / "SKILL.md")
+
+
+# ── the snippets parse back ──────────────────────────────────────────────────────────────────────────────────
+
+
+@pytest.mark.parametrize("cmd", [
+    ["/opt/homebrew/bin/uv", "run", "--project", "/Users/demo/taxfill-mcp", "taxfill-mcp"],
+    ["C:\\Users\\Demo User\\uv.exe", "run", "--project", "C:\\Users\\Demo User\\taxfill mcp", "taxfill-mcp"],
+    ["uvx", "taxfill-mcp"],
+], ids=["posix", "windows-with-spaces", "uvx"])
+def test_every_snippet_parses_to_the_same_command(cmd):
+    snip = doctor.client_snippets(cmd, checkout=None)
+    assert snip["claude_code"].startswith("claude mcp add --scope user taxfill -- ")
+    assert shlex.split(snip["claude_code"])[7:] == cmd
+    desktop = json.loads(json.dumps(snip["claude_desktop"]))["mcpServers"]["taxfill"]
+    assert [desktop["command"], *desktop["args"]] == cmd
+    codex = tomllib.loads(snip["codex_toml"])["mcp_servers"]["taxfill"]
+    assert [codex["command"], *codex["args"]] == cmd
+    # VS Code's documented formats (code.visualstudio.com/docs/copilot/reference/mcp-configuration): the Copilot
+    # "mcpServers" object with type stdio and tools ["*"], and the older .vscode/mcp.json "servers" object.
+    copilot = snip["vscode_copilot"]["mcpServers"]["taxfill"]
+    assert copilot["type"] == "stdio" and copilot["tools"] == ["*"] and [copilot["command"], *copilot["args"]] == cmd
+    legacy = snip["vscode_mcp_json"]["servers"]["taxfill"]
+    assert legacy["type"] == "stdio" and [legacy["command"], *legacy["args"]] == cmd
+    assert snip["skills"]["claude"] == "https://github.com/Ryanczj0306/taxfill-mcp/blob/main/skills/claude/SKILL.md"
+    for rel in doctor.SKILL_FILES.values():
+        assert (REPO / rel).is_file(), rel  # the GitHub URLs point at files that exist
+
+
+def test_install_mode_and_launch_command(tmp_path):
+    mode, checkout = doctor.install_mode(REPO / "packages" / "mcp-server" / "src" / "taxfill_mcp" / "__init__.py",
+                                         sys.prefix)
+    assert (mode, checkout) == ("checkout", REPO)
+    assert doctor.launch_command("checkout", REPO, uv="/x/uv", uvx=None, executable=sys.executable) == [
+        "/x/uv", "run", "--project", str(REPO), "taxfill-mcp"]
+    site = tmp_path / "lib" / "site-packages" / "taxfill_mcp" / "__init__.py"
+    uvx_prefix = str(tmp_path / ".cache" / "uv" / "archive-v0" / "abc123")
+    assert doctor.install_mode(site, uvx_prefix) == ("uvx", None)
+    assert doctor.launch_command("uvx", None, uv=None, uvx="/x/uvx", executable="") == ["/x/uvx", "taxfill-mcp"]
+    assert doctor.install_mode(site, str(tmp_path / "venv")) == ("venv", None)
+    (tmp_path / "venv" / "bin").mkdir(parents=True)
+    script = tmp_path / "venv" / "bin" / ("taxfill-mcp.exe" if os.name == "nt" else "taxfill-mcp")
+    script.write_text("")
+    assert doctor.launch_command("venv", None, uv=None, uvx=None,
+                                 executable=str(tmp_path / "venv" / "bin" / "python")) == [str(script)]
+
+
+# ── each failure the checks catch ────────────────────────────────────────────────────────────────────────────
+
+GOOD = {"taxfill-core": "0.1.0", "taxfill-mcp": "0.1.0", "mcp": "1.28.0", "pydantic": "2.13.4", "pypdf": "6.13.2",
+        "pypdfium2": "5.9.0", "PyYAML": "6.0.3"}
+REQUIRES = ["mcp<2,>=1.2", "taxfill-core==0.1.0"]
+
+
+def _status(checks, cid):
+    return next(c for c in checks if c.id == cid)
+
+
+def test_python_below_3_11_fails():
+    assert doctor.check_python((3, 10, 12), "/usr/bin/python3").status == "fail"
+    assert doctor.check_python((3, 11, 0), "/usr/bin/python3").status == "ok"
+
+
+def test_the_package_checks():
+    assert all(c.status == "ok" for c in doctor.check_packages(GOOD, "0.1.0", "0.1.0", REQUIRES, None))
+    assert all(c.status == "ok" for c in doctor.check_packages({**GOOD, "taxfill-core": None, "taxfill-mcp": None},
+                                                               "0.1.0", "0.1.0", None, None))  # from source
+    mismatch = doctor.check_packages({**GOOD, "taxfill-core": "0.2.0"}, "0.2.0", "0.1.0", REQUIRES, None)
+    assert _status(mismatch, "versions").status == "fail"
+    missing = doctor.check_packages({**GOOD, "pypdfium2": None}, "0.1.0", "0.1.0", REQUIRES, None)
+    assert _status(missing, "dependencies").status == "fail" and "pypdfium2" in _status(missing, "dependencies").message
+    for dists, requires, error in (({**GOOD, "mcp": "2.3.0"}, REQUIRES, None),
+                                   (GOOD, REQUIRES, "ModuleNotFoundError: No module named 'mcp.server.fastmcp'"),
+                                   (GOOD, ["mcp>=1.2", "taxfill-core==0.1.0"], None)):
+        sdk = _status(doctor.check_packages(dists, "0.1.0", "0.1.0", requires, error), "mcp-sdk")
+        assert sdk.status == "fail" and "mcp<2" in sdk.fix, sdk
+
+
+def test_an_empty_data_dir_fails_the_doctor(env, capsys, monkeypatch):
+    empty = env / "empty-data"
+    empty.mkdir()
+    monkeypatch.setenv("TAXFILL_DATA_DIR", str(empty))
+    code, out = _run(capsys, "doctor")
+    assert code == 1 and "[FAIL] data: TAXFILL_DATA_DIR" in out and "Result: 1 problem" in out
+
+
+def test_a_broken_knowledge_pack_fails_the_data_check(tmp_path):
+    (tmp_path / "knowledge" / "federal").mkdir(parents=True)
+    (tmp_path / "formpacks").mkdir()
+    (tmp_path / "knowledge" / "federal" / "2025.yaml").write_text("tax_year: [unclosed\n")
+    check, year = doctor.check_data(tmp_path, "TAXFILL_DATA_DIR", filing_grade=lambda y: True,
+                                    load=lambda y: (_ for _ in ()).throw(ValueError("bad pack")))
+    assert check.status == "fail" and year is None and "does not load" in check.message
+
+
+def test_the_workspace_check(tmp_path):
+    missing = tmp_path / "not-yet" / "ws"
+    assert doctor.check_workspace(missing, "TAXFILL_WORKSPACE").status == "ok"  # created on first save
+    assert "not created yet" in doctor.check_workspace(missing, "TAXFILL_WORKSPACE").message
+    (tmp_path / "file").write_text("x")
+    assert doctor.check_workspace(tmp_path / "file", "--root").status == "fail"
+    no_write = lambda path, mode: False  # noqa: E731
+    assert doctor.check_workspace(tmp_path, "--root", access=no_write).status == "fail"
+    assert doctor.check_workspace(missing, "--root", access=no_write).status == "fail"
+
+
+@pytest.mark.skipif(os.name == "nt" or (hasattr(os, "geteuid") and os.geteuid() == 0),
+                    reason="POSIX permissions; root can write anywhere")
+def test_an_unwritable_root_fails_the_doctor(env, capsys):
+    locked = env / "locked"
+    locked.mkdir()
+    locked.chmod(0o500)
+    try:
+        code, out = _run(capsys, "--root", str(locked), "doctor")
+    finally:
+        locked.chmod(0o700)
+    assert code == 1 and "[FAIL] workspace:" in out and "(--root)" in out and "is not writable" in out
+
+
+def test_the_blank_cache_check(tmp_path):
+    blanks = [("f1040", "https://www.irs.gov/pub/irs-prior/f1040--2025.pdf", "0" * 64),
+              ("sched_b", "https://www.irs.gov/pub/irs-prior/f1040sb--2025.pdf", "1" * 64)]
+    cold = doctor.check_blank_cache(tmp_path / "c", "TAXFILL_BLANKS_CACHE", 2025, blanks, cached=lambda u, s: False)
+    assert cold.status == "info" and "0 of 2" in cold.message and "taxfill seed-blank" in cold.fix
+    warm = doctor.check_blank_cache(tmp_path / "c", "TAXFILL_BLANKS_CACHE", 2025, blanks, cached=lambda u, s: True)
+    assert warm.status == "ok" and "2 of 2" in warm.message
+
+
+def test_a_missing_uv_warns_but_the_doctor_still_passes(env, capsys, monkeypatch):
+    monkeypatch.setattr(doctor.shutil, "which", lambda name: None)
+    code, out = _run(capsys, "doctor")
+    assert code == 0 and "[warn] uv:" in out and doctor.UV_INSTALL_URL in out
+    assert "Result: ready (0 problems, 1 warning)" in out
+    assert doctor.check_uv(lambda n: None, needed=False).status == "info"
+
+
+def test_usage_errors_exit_2(capsys):
+    with pytest.raises(SystemExit) as caught:
+        main(["doctor", "--bogus"])
+    assert caught.value.code == 2
+
+
+# ── privacy: the workspace is never listed or read ───────────────────────────────────────────────────────────
+
+
+def test_doctor_never_lists_or_reads_the_workspace(env, capsys, monkeypatch, no_network):
+    root = env / "ws"
+    (root / "2025" / "documents").mkdir(parents=True)
+    (root / "2025" / "profile.json").write_text(json.dumps({"identity": {"tax_id": SENTINEL}}))
+    (root / "2025" / "documents" / "w2.pdf").write_text(SENTINEL)
+    monkeypatch.setenv("TAXFILL_BLANKS_CACHE", str(root / ".cache" / "blanks"))  # a cache inside the workspace
+    resolved = root.resolve()
+
+    def inside(path) -> bool:
+        try:
+            Path(os.fspath(path)).resolve().relative_to(resolved)
+            return True
+        except (ValueError, TypeError, OSError):
+            return False
+
+    def guard(original):
+        def guarded(*args, **kwargs):
+            target = args[0] if args else kwargs.get("path", ".")
+            if not isinstance(target, int) and inside(target):
+                raise AssertionError(f"doctor touched the workspace contents: {original.__name__}({target!r})")
+            return original(*args, **kwargs)
+        return guarded
+
+    for module, name in ((os, "listdir"), (os, "scandir"), (builtins, "open")):
+        monkeypatch.setattr(module, name, guard(getattr(module, name)))
+    for name in ("iterdir", "glob", "rglob", "read_text", "read_bytes"):
+        original = getattr(Path, name)
+
+        def method(self, *a, __original=original, **k):
+            if inside(self):
+                raise AssertionError(f"doctor touched the workspace contents: Path.{__original.__name__}({self})")
+            return __original(self, *a, **k)
+        monkeypatch.setattr(Path, name, method)
+
+    for argv in (["--root", str(root), "doctor"], ["doctor", "--json"], ["doctor", "--clients"]):
+        code, out = _run(capsys, *argv)
+        assert code == 0, out
+        assert "DOCTOR-SENTINEL" not in out and "999-88-0000" not in out
+        assert "contents were not read" in out
+
+
+# ── --version and the server's terminal hint ─────────────────────────────────────────────────────────────────
+
+
+def test_version(capsys):
+    import taxfill_core
+    import taxfill_mcp
+
+    with pytest.raises(SystemExit) as caught:
+        main(["--version"])
+    assert caught.value.code == 0
+    assert capsys.readouterr().out == f"taxfill {taxfill_mcp.__version__} (taxfill-core {taxfill_core.__version__})\n"
+
+
+class _Stdin:
+    def __init__(self, tty: bool) -> None:
+        self.tty = tty
+
+    def isatty(self) -> bool:
+        return self.tty
+
+
+@pytest.mark.parametrize("tty", [True, False], ids=["terminal", "mcp-client-pipe"])
+def test_the_server_hints_only_in_a_terminal_and_never_on_stdout(monkeypatch, capsys, tty):
+    ran = []
+    monkeypatch.setattr(server.mcp, "run", lambda *a, **k: ran.append(True))
+    monkeypatch.setattr(sys, "stdin", _Stdin(tty))
+    server.main()
+    out, err = capsys.readouterr()
+    assert ran == [True] and out == ""  # stdout carries only the protocol
+    assert err == (server.TTY_HINT + "\n" if tty else "")
+    assert "taxfill doctor" in server.TTY_HINT
+
+
+def test_the_cli_docstring_and_help_name_every_subcommand(capsys):
+    with pytest.raises(SystemExit):
+        main(["--help"])
+    help_text = capsys.readouterr().out
+    for name in ("doctor", "demo", "status", "reconcile", "purge", "introspect", "seed-blank", "locate", "tools",
+                 "call"):
+        assert f"taxfill {name}" in cli.__doc__, name
+        assert name in help_text, name
+    tools_md = (REPO / "docs" / "TOOLS.md").read_text(encoding="utf-8")
+    for phrase in ("taxfill doctor", "taxfill demo", "taxfill --version", "--clients", "--steps"):
+        assert phrase in tools_md, phrase
