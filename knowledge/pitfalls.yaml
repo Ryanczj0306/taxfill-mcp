@@ -2479,7 +2479,6 @@ pitfalls:
       packages/core/tests/test_schedule_d_p109.py,
       packages/core/tests/test_investment_verify_p109.py and, end to end on
       the cached IRS blanks, packages/core/tests/test_investment_e2e_p109.py.
-
   - id: P-042
     incident: >-
       A Form 1040-X was the agent's own arithmetic (found 2026-12, JX1). No
@@ -2525,7 +2524,48 @@ pitfalls:
       P-042-tagged, in packages/core/tests/test_form_1040x.py,
       packages/core/tests/test_amended_verify.py and
       packages/core/tests/test_amended_returns.py.
-
+  - id: P-043
+    incident: >-
+      Residency was assumed, not settled (JR1 review, 2026-12). These were
+      called definitive although the recorded facts could not settle them:
+      a visa timeline that starts on OPT or after the first U.S. entry (the
+      F-1 study before it, which uses up exempt years, missing); a count near
+      the 183-day line; an arrival-year split keyed to the earliest period
+      ever, not the first day present in the year; a green card that started
+      during the year; and a prior-year resident return. A declared U.S.
+      person (us_person true) with visa history was routed to Form 1040-NR by
+      the substantial presence test, although the green card test decides.
+      With no facts, a non-U.S. person's estimate roadmap said Form 1040-NR.
+      A dual-status year was priced and its checklist printed as if taxfill
+      supported it.
+    countermeasure: >-
+      residency.classify returns definitive, open_questions, return_form
+      ('1040' / '1040-NR' / 'dual_status' / 'undetermined') and supported. A
+      nonresident answer is not definitive on POSITIVE evidence of a
+      truncated timeline (first_us_entry before the first period, or a first
+      period that is OPT / STEM OPT / cap-gap, which follows study under
+      immigration law, USCIS) when earlier time could flip it. The arrival
+      split keys on the first covered day in the year (IRS Example 9). The
+      start date is first_day_present, with Pub 519's 10-day de minimis, and
+      a question when it is unknown. lpr_start inside the year makes a
+      dual-status candidate (Pub 519 p. 10, IRS Example 7). The prior year
+      is derived from the same facts (Treas. Reg. 301.7701(b)-4(e)(1); IRS
+      Example 6 is not a contradiction). A dual-status year is supported=False
+      (DUAL_STATUS_UNSUPPORTED quotes Pub 519 (2025) ch. 6 and p. 48), and
+      first_year_choice_status refuses unless the following year's
+      substantial presence test is met. Intake gates ready_to_fill with
+      'residency.undetermined' and 'residency.dual_status_unsupported' and
+      asks the open questions. The estimate classifies a U.S. person on the
+      green card test and brackets the other reading of an answer that is not
+      definitive or not known. It carries federal_return and
+      residency_definitive, never routes an undetermined filer to Form 1040-NR
+      and labels dual-status figures "NOT SUPPORTED: full-year
+      approximation". file_and_pay leads a dual-status checklist with an
+      UNSUPPORTED banner and the 2025 "Other" checkbox marking. The residency
+      MCP tool takes first_us_entry, lpr_start, first_day_present and
+      following_year_days. Tests, P-043-tagged, in
+      packages/core/tests/test_residency_gating_2025.py and, through the MCP
+      server and the CLI, packages/mcp-server/tests/test_residency_gating_mcp.py.
   - id: P-045
     incident: >-
       verify_form FAILed a correct Form 1040 or 1040-NR that carries an
@@ -2548,3 +2588,29 @@ pitfalls:
       test_p045_the_line_38_penalty_joins_lines_37_35a_and_36 (a balance due
       with a penalty, an overpayment less a penalty, a penalty above the
       overpayment, and the two misreadings FAIL).
+  - id: P-046
+    incident: >-
+      The FICA exemption was read off the visa (JR1 review, 2026-12). An
+      F-1 -> H-1B year's Social Security and Medicare tax was called
+      "withheld in error" for the whole year, including the H-1B part, where
+      it is owed. F-2 / J-2 dependants were treated like F-1 / J-1 principals.
+      A fica_exempt segment with a non-F/J/M/Q visa_status got the F-1
+      exemption text. An exemption with no residency answer passed unflagged,
+      and "OPT is still F-1" was stated as if it were IRS text.
+    countermeasure: >-
+      calc holds the facts, quoted: Pub 519 (2025) p. 61, "Services performed
+      by a spouse or minor child of nonimmigrant aliens with the
+      classification of “F-2,” “J-2,” “M-2,” and “Q-3” are covered under
+      social security."; the IRS foreign-student FICA page, "The exemption
+      does not apply to F-1, J-1, or M-1 students who change to another
+      immigration status which is not exempt or to a special protected
+      status." and "... who become resident aliens."; the OPT premise,
+      labelled as immigration law (USCIS). employee_fica REFUSES a fica_exempt
+      F-2/J-2/M-2/Q-3 segment and exempt_basis 'fjmq_nonresident' on a
+      non-F/J/M/Q status, and flags any other fica_exempt non-F/J/M/Q segment
+      and a missing residency_classification. VisaPeriod.fica_exempt_hint
+      calls the dependants covered. Intake and the estimate split an F/J ->
+      H-1B year at the change (only the F/J part can be withheld in error),
+      and intake gives a computed resident with OPT in the year the converse
+      note. Tests, P-046-tagged, in
+      packages/core/tests/test_residency_gating_2025.py.

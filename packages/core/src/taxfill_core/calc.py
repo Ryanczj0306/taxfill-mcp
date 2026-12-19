@@ -3570,7 +3570,8 @@ def fica_status_change(visa_periods: Sequence[Any], year: int) -> tuple[str, str
     """The first change in ``year`` from an F/J/M/Q principal's period to a status the exemption does not reach
     (H-1B and the like): (from_status, to_status, start) — FICA on wages after it is owed (FICA_STATUS_CHANGE)."""
     def pick(raw: Any, key: str) -> Any:
-        return raw.get(key) if isinstance(raw, Mapping) else getattr(raw, key, None)
+        value = raw.get(key) if isinstance(raw, Mapping) else getattr(raw, key, None)
+        return date.fromisoformat(value) if key == "start" and isinstance(value, str) else value
 
     ordered = sorted(
         ((str(pick(p, "status")), pick(p, "start")) for p in visa_periods if pick(p, "start") is not None),
