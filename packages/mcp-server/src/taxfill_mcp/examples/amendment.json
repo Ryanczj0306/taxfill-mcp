@@ -1,0 +1,733 @@
+{
+  "format": 1,
+  "id": "amendment",
+  "order": 6,
+  "title": "Amended return after a missed Form 1099-INT, Tennessee",
+  "persona": "Drew Example (fictitious), single, living and working in Tennessee all year with one W-2 from Example Widgets LLC. The original 2025 Form 1040 claimed a refund, and the refund arrived; then a Form 1099-INT from Example Bank turned up that the original return left out.",
+  "shows": "An amended return figured by calc's form_1040x op from the original and the corrected Form 1040: columns A, B and C, the original overpayment on line 18 (the refund already received), and the amount owed on line 20, which is not the corrected return's own refund; its manifest item fed to filing_summary and file_and_pay. A second variant, a Form W-2c that raises the withholding, ends on line 21 and 22 instead: a further refund.",
+  "tax_year": 2025,
+  "data": {
+    "profile": {
+      "identity": {
+        "name": {
+          "value": "Drew Example",
+          "provenance": {
+            "kind": "user_stated"
+          }
+        },
+        "tax_id": {
+          "value": "999-88-0107",
+          "provenance": {
+            "kind": "user_stated"
+          }
+        },
+        "dob": {
+          "value": "1993-01-20",
+          "provenance": {
+            "kind": "user_stated"
+          }
+        },
+        "us_person": {
+          "value": true,
+          "provenance": {
+            "kind": "user_stated"
+          }
+        },
+        "mailing_address": {
+          "value": "700 Example Road, Demo Falls, TN 37000",
+          "provenance": {
+            "kind": "user_stated"
+          }
+        }
+      },
+      "household": {
+        "marital_status": {
+          "value": "unmarried",
+          "provenance": {
+            "kind": "user_stated"
+          }
+        },
+        "filing_status": {
+          "value": "single",
+          "provenance": {
+            "kind": "user_stated"
+          }
+        },
+        "hoh_qualifying_person": {
+          "value": false,
+          "provenance": {
+            "kind": "user_stated"
+          }
+        },
+        "no_other_taxpayers": {
+          "value": true,
+          "provenance": {
+            "kind": "user_stated"
+          }
+        }
+      },
+      "state_footprint": {
+        "2025": {
+          "lived": [
+            {
+              "state": "TN",
+              "start": "2025-01-01",
+              "end": "2025-12-31",
+              "provenance": {
+                "kind": "user_stated"
+              }
+            }
+          ],
+          "worked": [
+            {
+              "state": "TN",
+              "start": "2025-01-01",
+              "end": "2025-12-31",
+              "provenance": {
+                "kind": "user_stated"
+              }
+            }
+          ]
+        }
+      },
+      "income_documents": [
+        {
+          "kind": "W-2",
+          "status": "have",
+          "provenance": {
+            "kind": "user_stated"
+          }
+        },
+        {
+          "kind": "1099-INT",
+          "status": "have",
+          "provenance": {
+            "kind": "user_stated"
+          }
+        },
+        {
+          "kind": "1095-A",
+          "status": "not_applicable",
+          "provenance": {
+            "kind": "user_stated"
+          }
+        },
+        {
+          "kind": "foreign account statement",
+          "status": "not_applicable",
+          "provenance": {
+            "kind": "user_stated"
+          }
+        }
+      ],
+      "deductions_and_payments": {
+        "2025": {
+          "itemizable_items": {
+            "value": "none",
+            "provenance": {
+              "kind": "user_stated"
+            }
+          },
+          "estimated_payments": {
+            "value": "none",
+            "provenance": {
+              "kind": "user_stated"
+            }
+          },
+          "extension": {
+            "value": "none",
+            "provenance": {
+              "kind": "user_stated"
+            }
+          },
+          "prior_year_overpayment_applied": {
+            "value": "none",
+            "provenance": {
+              "kind": "user_stated"
+            }
+          },
+          "w2_box14": {
+            "value": "none",
+            "provenance": {
+              "kind": "user_stated"
+            }
+          },
+          "hsa_coverage": {
+            "value": "none",
+            "provenance": {
+              "kind": "user_stated"
+            }
+          }
+        }
+      },
+      "prior_filings": {
+        "filed_years": {
+          "value": [
+            2024,
+            2025
+          ],
+          "provenance": {
+            "kind": "user_stated"
+          }
+        }
+      }
+    },
+    "income_original": {
+      "w2s": [
+        {
+          "employer": "Example Widgets LLC",
+          "box1": 64000,
+          "box2": 7800
+        }
+      ]
+    },
+    "income_corrected": {
+      "w2s": [
+        {
+          "employer": "Example Widgets LLC",
+          "box1": 64000,
+          "box2": 7800
+        }
+      ],
+      "interest": 1800
+    },
+    "income_w2c": {
+      "w2s": [
+        {
+          "employer": "Example Widgets LLC",
+          "box1": 64000,
+          "box2": 8400
+        }
+      ]
+    }
+  },
+  "steps": [
+    {
+      "id": "estimate_original",
+      "tool": "estimate_refund",
+      "note": "the original return as filed: a refund",
+      "args": {
+        "year": 2025,
+        "profile": {
+          "$data": "profile"
+        },
+        "income": {
+          "$data": "income_original"
+        }
+      }
+    },
+    {
+      "id": "estimate_corrected",
+      "tool": "estimate_refund",
+      "note": "the corrected return, with the missed Form 1099-INT",
+      "args": {
+        "year": 2025,
+        "profile": {
+          "$data": "profile"
+        },
+        "income": {
+          "$data": "income_corrected"
+        }
+      }
+    },
+    {
+      "id": "std",
+      "tool": "calc",
+      "note": "the standard deduction on both returns, cited",
+      "args": {
+        "op": "standard_deduction",
+        "args": {
+          "filing_status": "single",
+          "year": 2025
+        }
+      }
+    },
+    {
+      "id": "amend",
+      "tool": "calc",
+      "note": "Form 1040-X: columns A, B, C and lines 16-23, the refund already received on line 18",
+      "args": {
+        "op": "form_1040x",
+        "args": {
+          "year": 2025,
+          "original": {
+            "form": "1040",
+            "filing_status": "single",
+            "dual_status": false,
+            "lines": {
+              "1a": 64000,
+              "1z": 64000,
+              "9": {
+                "$from": "estimate_original.composition[slot=total_income].amount"
+              },
+              "11a": {
+                "$from": "estimate_original.composition[slot=agi].amount"
+              },
+              "11b": {
+                "$from": "estimate_original.composition[slot=agi].amount"
+              },
+              "12e": {
+                "$from": "std.amount"
+              },
+              "14": {
+                "$from": "std.amount"
+              },
+              "15": {
+                "$from": "estimate_original.composition[slot=taxable_income].amount"
+              },
+              "16": {
+                "$from": "estimate_original.composition[slot=income_tax].amount"
+              },
+              "18": {
+                "$from": "estimate_original.composition[slot=income_tax].amount"
+              },
+              "22": {
+                "$from": "estimate_original.composition[slot=income_tax].amount"
+              },
+              "24": {
+                "$from": "estimate_original.composition[slot=total_tax].amount"
+              },
+              "25a": 7800,
+              "25d": 7800,
+              "33": 7800,
+              "34": {
+                "$from": "estimate_original.point"
+              },
+              "35a": {
+                "$from": "estimate_original.point"
+              }
+            }
+          },
+          "corrected": {
+            "form": "1040",
+            "filing_status": "single",
+            "dual_status": false,
+            "lines": {
+              "1a": 64000,
+              "1z": 64000,
+              "2b": 1800,
+              "9": {
+                "$from": "estimate_corrected.composition[slot=total_income].amount"
+              },
+              "11a": {
+                "$from": "estimate_corrected.composition[slot=agi].amount"
+              },
+              "11b": {
+                "$from": "estimate_corrected.composition[slot=agi].amount"
+              },
+              "12e": {
+                "$from": "std.amount"
+              },
+              "14": {
+                "$from": "std.amount"
+              },
+              "15": {
+                "$from": "estimate_corrected.composition[slot=taxable_income].amount"
+              },
+              "16": {
+                "$from": "estimate_corrected.composition[slot=income_tax].amount"
+              },
+              "18": {
+                "$from": "estimate_corrected.composition[slot=income_tax].amount"
+              },
+              "22": {
+                "$from": "estimate_corrected.composition[slot=income_tax].amount"
+              },
+              "24": {
+                "$from": "estimate_corrected.composition[slot=total_tax].amount"
+              },
+              "25a": 7800,
+              "25d": 7800,
+              "33": 7800
+            }
+          },
+          "payments": {
+            "refund_received": {
+              "$from": "estimate_original.point"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "summary",
+      "tool": "filing_summary",
+      "note": "the amended bottom line the user approves",
+      "args": {
+        "manifest": [
+          {
+            "$merge": [
+              {
+                "$from": "amend.manifest_item"
+              },
+              {
+                "state": "TN",
+                "attached_forms": [
+                  "1040",
+                  "Schedule B"
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "file",
+      "tool": "file_and_pay",
+      "note": "where to mail the Form 1040-X, how to pay, who signs",
+      "args": {
+        "manifest": [
+          {
+            "$merge": [
+              {
+                "$from": "amend.manifest_item"
+              },
+              {
+                "state": "TN",
+                "attached_forms": [
+                  "1040",
+                  "Schedule B"
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "fill",
+      "tool": "fill_form",
+      "note": "fill the 2025 Form 1040-X (only from a cached blank)",
+      "needs_blank": {
+        "form": "f1040x",
+        "year": 2025
+      },
+      "args": {
+        "form": "f1040x",
+        "year": 2025,
+        "out_path": "$workdir/2025/drafts/f1040x_2025_demo.pdf",
+        "values": {
+          "$merge": [
+            {
+              "name.first": "Drew",
+              "name.last": "Example",
+              "identifying_number": "999880107",
+              "mailing_address.street": "700 Example Road",
+              "mailing_address.city": "Demo Falls",
+              "mailing_address.state": "TN",
+              "mailing_address.zip": "37000",
+              "explanation": "A Form 1099-INT received after the original return was filed is now included as taxable interest; Schedule B is attached."
+            },
+            {
+              "$from": "amend.lines"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "verify",
+      "tool": "verify_form",
+      "note": "the verify gate, with the op's independent recompute",
+      "needs_blank": {
+        "form": "f1040x",
+        "year": 2025
+      },
+      "args": {
+        "form": "f1040x",
+        "year": 2025,
+        "pdf_path": {
+          "$from": "fill.out_path"
+        },
+        "independent": {
+          "$from": "amend.independent"
+        }
+      }
+    },
+    {
+      "id": "estimate_w2c",
+      "tool": "estimate_refund",
+      "note": "variant: a Form W-2c raises the withholding instead",
+      "args": {
+        "year": 2025,
+        "profile": {
+          "$data": "profile"
+        },
+        "income": {
+          "$data": "income_w2c"
+        }
+      }
+    },
+    {
+      "id": "amend_w2c",
+      "tool": "calc",
+      "note": "the W-2c variant's Form 1040-X: an overpayment on line 21",
+      "args": {
+        "op": "form_1040x",
+        "args": {
+          "year": 2025,
+          "original": {
+            "form": "1040",
+            "filing_status": "single",
+            "dual_status": false,
+            "lines": {
+              "1a": 64000,
+              "1z": 64000,
+              "9": {
+                "$from": "estimate_original.composition[slot=total_income].amount"
+              },
+              "11a": {
+                "$from": "estimate_original.composition[slot=agi].amount"
+              },
+              "11b": {
+                "$from": "estimate_original.composition[slot=agi].amount"
+              },
+              "12e": {
+                "$from": "std.amount"
+              },
+              "14": {
+                "$from": "std.amount"
+              },
+              "15": {
+                "$from": "estimate_original.composition[slot=taxable_income].amount"
+              },
+              "16": {
+                "$from": "estimate_original.composition[slot=income_tax].amount"
+              },
+              "18": {
+                "$from": "estimate_original.composition[slot=income_tax].amount"
+              },
+              "22": {
+                "$from": "estimate_original.composition[slot=income_tax].amount"
+              },
+              "24": {
+                "$from": "estimate_original.composition[slot=total_tax].amount"
+              },
+              "25a": 7800,
+              "25d": 7800,
+              "33": 7800,
+              "34": {
+                "$from": "estimate_original.point"
+              },
+              "35a": {
+                "$from": "estimate_original.point"
+              }
+            }
+          },
+          "corrected": {
+            "form": "1040",
+            "filing_status": "single",
+            "dual_status": false,
+            "lines": {
+              "1a": 64000,
+              "1z": 64000,
+              "9": {
+                "$from": "estimate_w2c.composition[slot=total_income].amount"
+              },
+              "11a": {
+                "$from": "estimate_w2c.composition[slot=agi].amount"
+              },
+              "11b": {
+                "$from": "estimate_w2c.composition[slot=agi].amount"
+              },
+              "12e": {
+                "$from": "std.amount"
+              },
+              "14": {
+                "$from": "std.amount"
+              },
+              "15": {
+                "$from": "estimate_w2c.composition[slot=taxable_income].amount"
+              },
+              "16": {
+                "$from": "estimate_w2c.composition[slot=income_tax].amount"
+              },
+              "18": {
+                "$from": "estimate_w2c.composition[slot=income_tax].amount"
+              },
+              "22": {
+                "$from": "estimate_w2c.composition[slot=income_tax].amount"
+              },
+              "24": {
+                "$from": "estimate_w2c.composition[slot=total_tax].amount"
+              },
+              "25a": 8400,
+              "25d": 8400,
+              "33": 8400
+            }
+          },
+          "payments": {
+            "refund_received": {
+              "$from": "estimate_original.point"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "summary_w2c",
+      "tool": "filing_summary",
+      "note": "the W-2c variant's bottom line",
+      "args": {
+        "manifest": [
+          {
+            "$merge": [
+              {
+                "$from": "amend_w2c.manifest_item"
+              },
+              {
+                "state": "TN"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "expect": [
+    {
+      "label": "Original return: refund claimed, and received",
+      "at": "estimate_original.point",
+      "equals": 2245,
+      "format": "money"
+    },
+    {
+      "label": "Corrected return: adjusted gross income",
+      "at": "estimate_corrected.composition[slot=agi].amount",
+      "equals": 65800,
+      "format": "money"
+    },
+    {
+      "label": "Corrected return: tax",
+      "at": "estimate_corrected.composition[slot=income_tax].amount",
+      "equals": 5931,
+      "format": "money"
+    },
+    {
+      "label": "Corrected return: schedule to add",
+      "at": "estimate_corrected.roadmap.returns_and_forms",
+      "contains": "Schedule B"
+    },
+    {
+      "label": "Corrected return on its own: refund (not the amended bottom line)",
+      "at": "estimate_corrected.point",
+      "equals": 1869,
+      "format": "money"
+    },
+    {
+      "label": "1040-X line 1, adjusted gross income: column B (net change)",
+      "at": "amend.lines[\"1.net_change\"]",
+      "equals": 1800,
+      "format": "money"
+    },
+    {
+      "label": "1040-X line 11, total tax: column A (original)",
+      "at": "amend.lines[\"11.original\"]",
+      "equals": 5555,
+      "format": "money"
+    },
+    {
+      "label": "1040-X line 11, total tax: column B (net change)",
+      "at": "amend.lines[\"11.net_change\"]",
+      "equals": 376,
+      "format": "money"
+    },
+    {
+      "label": "1040-X line 11, total tax: column C (correct)",
+      "at": "amend.lines[\"11\"]",
+      "equals": 5931,
+      "format": "money"
+    },
+    {
+      "label": "1040-X line 17, total payments",
+      "at": "amend.lines[\"17\"]",
+      "equals": 7800,
+      "format": "money"
+    },
+    {
+      "label": "1040-X line 18, overpayment on the original return",
+      "at": "amend.lines[\"18\"]",
+      "equals": 2245,
+      "format": "money"
+    },
+    {
+      "label": "1040-X line 19",
+      "at": "amend.lines[\"19\"]",
+      "equals": 5555,
+      "format": "money"
+    },
+    {
+      "label": "1040-X line 20, amount you owe",
+      "at": "amend.lines[\"20\"]",
+      "equals": 376,
+      "format": "money"
+    },
+    {
+      "label": "Manifest item bottom line",
+      "at": "amend.manifest_item.bottom_line",
+      "equals": -376,
+      "format": "money"
+    },
+    {
+      "label": "Filing summary headline",
+      "at": "summary.items[0].headline",
+      "equals": "Federal 2025, amended (Form 1040-X): you owe $376 more"
+    },
+    {
+      "label": "Mail the Form 1040-X to",
+      "at": "file.returns[0].mailing_address",
+      "equals": "Department of the Treasury, Internal Revenue Service, Kansas City, MO 64999-0052"
+    },
+    {
+      "label": "Signing",
+      "at": "file.returns[0].sign",
+      "contains": "Form 1040-X isn't considered a valid return unless you sign it"
+    },
+    {
+      "label": "Verify gate passes (cached blank only)",
+      "at": "verify.ok",
+      "equals": true
+    },
+    {
+      "label": "Lines recomputed independently (cached blank only)",
+      "at": "verify.sections.recompute.checked",
+      "equals": 26
+    },
+    {
+      "label": "W-2c variant: 1040-X line 12, withholding: column B (net change)",
+      "at": "amend_w2c.lines[\"12.net_change\"]",
+      "equals": 600,
+      "format": "money"
+    },
+    {
+      "label": "W-2c variant: 1040-X line 18",
+      "at": "amend_w2c.lines[\"18\"]",
+      "equals": 2245,
+      "format": "money"
+    },
+    {
+      "label": "W-2c variant: 1040-X line 19",
+      "at": "amend_w2c.lines[\"19\"]",
+      "equals": 6155,
+      "format": "money"
+    },
+    {
+      "label": "W-2c variant: 1040-X line 21, overpaid",
+      "at": "amend_w2c.lines[\"21\"]",
+      "equals": 600,
+      "format": "money"
+    },
+    {
+      "label": "W-2c variant: 1040-X line 22, refunded to you",
+      "at": "amend_w2c.lines[\"22\"]",
+      "equals": 600,
+      "format": "money"
+    },
+    {
+      "label": "W-2c variant: filing summary headline",
+      "at": "summary_w2c.items[0].headline",
+      "startswith": "Federal 2025, amended (Form 1040-X): a further refund of $600"
+    }
+  ]
+}

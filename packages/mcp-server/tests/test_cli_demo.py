@@ -28,7 +28,7 @@ REPO = Path(__file__).resolve().parents[3]
 EXAMPLES_DIR = REPO / "packages" / "mcp-server" / "src" / "taxfill_mcp" / "examples"
 EXAMPLES_MD = REPO / "docs" / "EXAMPLES.md"
 IDS = demo.scenario_ids()
-CONTRACT_IDS = ["w2-single", "f1-opt", "opt-to-h1b", "investor", "married"]  # `amendment` joins at integration
+CONTRACT_IDS = ["w2-single", "f1-opt", "opt-to-h1b", "investor", "married", "amendment"]
 
 
 @pytest.fixture()
@@ -406,8 +406,10 @@ def test_wheel_files_carry_no_counts_or_pre_release_wording(path):
 
 
 @pytest.mark.network
-def test_w2_single_fills_and_verifies_from_a_cached_blank(tmp_path, monkeypatch, capsys):
-    """The one demo path that needs the official blank: cache it first (network), then the demo runs offline."""
+@pytest.mark.parametrize(("scenario_id", "form", "recomputed"), [("w2-single", "f1040", 2), ("amendment", "f1040x", 26)])
+def test_the_fill_steps_fill_and_verify_from_a_cached_blank(tmp_path, monkeypatch, capsys, scenario_id, form,
+                                                            recomputed):
+    """The demo paths that need an official blank: cache it first (network), then the demo runs offline."""
     from taxfill_core.discovery import load_form_pack
     from taxfill_core.fetch import OfflineFetchError, fetch_pack_blank
 
@@ -415,11 +417,11 @@ def test_w2_single_fills_and_verifies_from_a_cached_blank(tmp_path, monkeypatch,
     monkeypatch.setenv("TAXFILL_BLANKS_CACHE", str(tmp_path / "cache"))
     monkeypatch.setattr(tempfile, "tempdir", str(tmp_path))
     try:
-        fetch_pack_blank(load_form_pack("f1040", 2025, "federal"))
+        fetch_pack_blank(load_form_pack(form, 2025, "federal"))
     except OfflineFetchError as exc:
-        pytest.skip(f"the 2025 f1040 blank is not cached and cannot be downloaded: {exc}")
-    code, out, _ = _run(capsys, "demo", "--scenario", "w2-single")
+        pytest.skip(f"the 2025 {form} blank is not cached and cannot be downloaded: {exc}")
+    code, out, _ = _run(capsys, "demo", "--scenario", scenario_id)
     assert code == 0, out
     assert "[skip]" not in out
     assert "[ok] Verify gate passes (cached blank only): yes" in out
-    assert "[ok] Lines recomputed independently (cached blank only): 2" in out
+    assert f"[ok] Lines recomputed independently (cached blank only): {recomputed}" in out

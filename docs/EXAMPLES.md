@@ -45,6 +45,7 @@ negative for an amount owed; in an estimate's ledger, amounts that reduce income
 | [`opt-to-h1b`](#opt-to-h1b-f-1-opt-to-h-1b-on-october-1-texas) | F-1 OPT, then H-1B from October 1, Texas | A mid-year status change, and what taxfill does when the visa history is incomplete |
 | [`investor`](#investor-w-2-plus-a-brokerage-account-nevada) | Single, W-2 plus a brokerage account, Nevada | Form 8949, Schedules D and B, the capital gain in the estimate, the qualified dividend and capital gain tax worksheet |
 | [`married`](#married-married-filing-jointly-two-w-2s-illinois) | Married couple, two W-2s, Illinois | A joint return, joint versus separate, the Illinois return, both signatures |
+| [`amendment`](#amendment-an-amended-return-after-a-missed-form-1099-int-tennessee) | Single, one W-2, Tennessee; the original refund already paid | Form 1040-X from the original and the corrected Form 1040: the refund already received on line 18, the amount owed on line 20, the amended filing summary and where to mail it; with a cached blank, also the Form 1040-X fill and the verify gate |
 
 Each scenario is one JSON file in
 [`packages/mcp-server/src/taxfill_mcp/examples/`](../packages/mcp-server/src/taxfill_mcp/examples/) and one row and
@@ -198,3 +199,60 @@ The Illinois bottom line in the filing summary is the couple's Illinois withhold
 ($3,564 + $2,673 = $6,237) less the $5,955 Illinois tax `calc` returns: a $282 refund. The scenario writes that
 figure into the summary itself (the demo has no Illinois estimate step), the way an agent would after the user
 confirms it.
+
+### `amendment`: an amended return after a missed Form 1099-INT, Tennessee
+
+Drew Example, single, living and working in Tennessee all year with one W-2 from Example Widgets LLC. The original
+2025 Form 1040 claimed a refund, and the refund arrived. Then a Form 1099-INT from Example Bank turned up: $1,800 of
+interest the original return left out. The demo estimates the original and the corrected return, then gives both
+returns' Form 1040 lines and the refund already received to `calc` op `form_1040x`, which works Form 1040-X
+(Rev. December 2025) columns A, B and C and lines 16-23. The op's `manifest_item`, with the state and Schedule B
+added, goes to `filing_summary` and `file_and_pay`.
+
+Only the W-2 and Form 1099-INT amounts are typed into the scenario. Every Form 1040 line the tools compute (total
+income, adjusted gross income, the deduction, taxable income, the tax, and the original return's overpayment and
+refund) is taken from the `estimate_refund` and `calc` results, and the refund received is the original estimate's
+refund.
+
+The corrected return on its own shows a $1,869 refund, but that is not what the amendment pays out. The original
+$2,245 refund was already paid, so Form 1040-X line 18 subtracts it from the payments on line 17, and line 20 is
+the $376 owed: here, the same as the increase in total tax on line 11, because nothing else changed.
+
+| Expected outcome | Value |
+|---|---|
+| Original return: refund claimed, and received | $2,245 |
+| Corrected return: adjusted gross income | $65,800 |
+| Corrected return: tax | $5,931 |
+| Corrected return: schedule to add | includes "Schedule B" |
+| Corrected return on its own: refund (not the amended bottom line) | $1,869 |
+| 1040-X line 1, adjusted gross income: column B (net change) | $1,800 |
+| 1040-X line 11, total tax: column A (original) | $5,555 |
+| 1040-X line 11, total tax: column B (net change) | $376 |
+| 1040-X line 11, total tax: column C (correct) | $5,931 |
+| 1040-X line 17, total payments | $7,800 |
+| 1040-X line 18, overpayment on the original return | $2,245 |
+| 1040-X line 19 | $5,555 |
+| 1040-X line 20, amount you owe | $376 |
+| Manifest item bottom line | -$376 |
+| Filing summary headline | Federal 2025, amended (Form 1040-X): you owe $376 more |
+| Mail the Form 1040-X to | Department of the Treasury, Internal Revenue Service, Kansas City, MO 64999-0052 |
+| Signing | includes "Form 1040-X isn't considered a valid return unless you sign it" |
+| Verify gate passes (cached blank only) | yes |
+| Lines recomputed independently (cached blank only) | 26 |
+
+The two verify rows need the 2025 Form 1040-X blank in your cache: then the demo fills a draft Form 1040-X in the
+temporary folder from the op's `lines` and runs `verify_form` on it, with the op's `independent` figures as the
+recompute check. Without the blank, both steps are skipped and the summary says so.
+
+A second variant keeps the original return as filed but changes the withholding: the employer issued a Form W-2c
+raising box 2 from $7,800 to $8,400. The tax does not change, line 18 still counts the $2,245 already refunded, and
+the amendment ends on line 21 (overpaid) and line 22 (refunded) instead of line 20:
+
+| Expected outcome | Value |
+|---|---|
+| W-2c variant: 1040-X line 12, withholding: column B (net change) | $600 |
+| W-2c variant: 1040-X line 18 | $2,245 |
+| W-2c variant: 1040-X line 19 | $6,155 |
+| W-2c variant: 1040-X line 21, overpaid | $600 |
+| W-2c variant: 1040-X line 22, refunded to you | $600 |
+| W-2c variant: filing summary headline | starts with "Federal 2025, amended (Form 1040-X): a further refund of $600" |
