@@ -308,6 +308,9 @@ def test_tr9_every_prior_year_form_on_irs_example_8_facts_has_a_defined_outcome(
         check = next(q for q in cl.next_questions if q.id == "residency.facts_check")
         assert PRIOR_YEAR_UNKNOWN_PREFIX in check.prompt and "Choosing Resident Alien Status" in check.prompt
         assert "the day counts it names" not in check.prompt
+        # The estimate's route (i) names the same thing — never the timeline and days already recorded.
+        assert not any("record the visa timeline and days in the U.S. for 2024" in x for x in est.assumptions)
+        assert any("whether that joint return made the IRC 6013(h) choice" in x for x in est.assumptions)
         # The election still in effect for 2025 settles the year (IRC 6013(g)(3)).
         elected = classify(_EXAMPLE_8["timeline"], _EXAMPLE_8["days"], YEAR, first_day_present="2025-01-10",
                            prior_year_return_form=form, section_6013_election=True)

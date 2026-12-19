@@ -2072,6 +2072,9 @@ class _DualRoutes(NamedTuple):
     married: str | None   # (ii) 'married' / 'unanswered' — the election is open; None = closed
     prior_form: str | None
     declined: bool
+    # JR1 review, round 2 (TR-9): the prior year's own First-Year Choice was open on the recorded timeline and
+    # day counts — those facts are already recorded, so they are not what settles route (i).
+    prior_choice_open: bool = False
 
     def resident_figure_open(self, *, joint_candidate: bool) -> bool:
         """The same status under resident rules is lawful by some route: (i), or (ii) when the
@@ -2105,8 +2108,12 @@ def _dual_status_routes(profile: Profile, year: int, *, declined: bool) -> _Dual
             married = "death_year"   # widowed in the tax year: not ruled out, never asserted
         elif marital is None and status is None:
             married = "unanswered"
+    imm, rf = profile.immigration, profile.residency_facts
+    choice_open = residency.prior_year_choice_was_open(
+        list(imm.visa_timeline) if imm is not None else [], residency_profile.days_by_year(rf), year,
+    )
     return _DualRoutes(prior_year=prior is not False, married=married, prior_form=_prior_year_form(profile, year),
-                       declined=declined)
+                       declined=declined, prior_choice_open=choice_open)
 
 
 def _dual_status_caveat(
@@ -2220,6 +2227,13 @@ def _dual_status_caveat(
                 "U.S. resident for any part of the current year, you will be considered a U.S. resident at the "
                 "beginning of the current year.\")"
                 + ("" if recorded else (
+                    # JR1 review, round 2 (TR-9): on the First-Year-Choice path the timeline and days are recorded;
+                    # which election the joint return made is what decides — the residency reason says how.
+                    f" — the recorded visa timeline and days do not settle it: {year - 1} was a nonresident year with "
+                    f"the First-Year Choice open, so it turns on whether that joint return made the IRC 6013(h) "
+                    f"choice with the First-Year Choice (see the residency reason); if the election is still in "
+                    f"effect for {year}, record residency_facts.section_6013_election true"
+                    if unsettling and routes.prior_choice_open else
                     f" — record the visa timeline and days in the U.S. for {year - 1} to settle it" if unsettling
                     else f" — record the return you filed for {year - 1} in prior_filings.return_forms"))
             )
