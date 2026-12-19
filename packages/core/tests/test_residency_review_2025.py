@@ -430,17 +430,44 @@ def test_tr10b_another_country_gets_no_india_note():
     assert not any("Art. 21(2)" in x for x in est.assumptions)
 
 
-def test_tr10c_fica_status_change_pairs_only_adjacent_employment_periods():
-    """TR-10c. IRS FICA page: "The exemption does not apply to F-1, J-1, or M-1 students who change to another
-    immigration status which is not exempt" — the change is to the employment status that follows, never a B-2
-    visit, and an F-1 period that ended years earlier is not a change in the tax year."""
+def test_tr10c_fica_status_change_pairs_the_next_employment_period_whatever_the_gap():
+    """TR-10c (round 2). IRS, Foreign student liability for Social Security and Medicare taxes (last reviewed
+    18-Aug-2026): "The exemption does not apply to F-1, J-1, or M-1 students who change to another immigration
+    status which is not exempt" — no adjacency condition. The change is to the next period that is not a visit
+    (never a B-2 stay), whatever the gap before it, and only from an F/J/M/Q period that overlaps the tax year (an
+    F-1 period that ended in 2023, or on 2024-12-31, leaves no 2025 'F-1 part')."""
     with_visit = [vp("F-1 OPT", "2024-06-01", "2025-03-31"), vp("B-2", "2025-04-01", "2025-04-30"),
                   vp("H-1B", "2025-05-01")]
     assert fica_status_change(with_visit, YEAR) == ("F-1 OPT", "H-1B", date(2025, 5, 1))
-    gap = [vp("F-1", "2019-08-01", "2023-05-31"), vp("H-1B", "2025-03-01")]
-    assert fica_status_change(gap, YEAR) is None
+    ended_2023 = [vp("F-1", "2019-08-01", "2023-05-31"), vp("H-1B", "2025-03-01")]
+    assert fica_status_change(ended_2023, YEAR) is None
+    ended_2024 = [vp("F-1", "2020-08-01", "2024-12-31"), vp("H-1B", "2025-01-01")]
+    assert fica_status_change(ended_2024, YEAR) is None
     adjacent = [vp("F-1", "2020-08-01", "2025-09-30"), vp("H-1B", "2025-10-01")]
     assert fica_status_change(adjacent, YEAR) == ("F-1", "H-1B", date(2025, 10, 1))
+    for f1_end in ("2025-09-29", "2025-08-31", "2025-02-28"):   # a 1-day, a 30-day and a 7-month gap
+        timeline = [vp("F-1", "2020-08-01", f1_end), vp("H-1B", "2025-10-01")]
+        assert fica_status_change(timeline, YEAR) == ("F-1", "H-1B", date(2025, 10, 1)), f1_end
+
+
+@pytest.mark.parametrize("f1_end", ["2025-09-29", "2025-08-31"], ids=["1-day gap", "30-day gap"])
+def test_tr10c_a_gap_before_the_h1b_start_still_limits_the_fica_claim_to_the_f1_part(f1_end):
+    """P-046, TR-10c (round 2): a settled Form 1040-NR filer whose F-1 period ends a day (or a month) before the
+    H-1B start is told that only the F-1 part of W-2 boxes 4 and 6 can have been withheld in error — FICA on the
+    H-1B wages is owed ("The exemption does not apply to F-1, J-1, or M-1 students who change to another
+    immigration status which is not exempt") — in the intake note and in the estimate, never "likely withheld in
+    error" or a claim for the whole of boxes 4 and 6."""
+    p = profile([vp("F-1", "2023-08-15", f1_end, "student"), vp("H-1B", "2025-10-01")],
+                {2023: 139, 2024: 300, YEAR: 300}, prior_forms={2024: "1040-NR"})
+    cl = intake_checklist(p, tax_year=YEAR)
+    assert residency_blockers(cl) == []
+    note = _fica_note(p)
+    assert "for the F-1 part only" in note and "change to H-1B on 2025-10-01 is OWED" in note
+    assert "likely withheld in error" not in note and "the claim amount is W-2 box 4 + box 6" not in note
+    est = estimate_refund(p, YEAR, INCOME)
+    assert (est.federal_return, est.residency_definitive) == ("1040-NR", True)
+    fica = [x for x in est.assumptions if "FICA-EXEMPT" in x]
+    assert fica and all("only for the F-1 part of 2025" in x and "AT LEAST" not in x for x in fica)
 
 
 # ── IRS Tax residency status examples 1-10 ──────────────────────────────────────────────────────────────────────
