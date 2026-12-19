@@ -2599,9 +2599,12 @@ pitfalls:
       the same gap in the tools that take no `root` (fetch_blank's
       `local_blank` copy under <workspace>/<year>/unmapped_blanks, read back by
       get_form_map / fill_form / verify_form): a typed --root is now also the
-      call's workspace, as a server started with TAXFILL_WORKSPACE set to it
-      (for that call only), and `taxfill purge` removes a year folder that
-      holds only that storage. Tests, P-044-tagged, in
+      call's workspace (for that call only), and `taxfill purge` removes a
+      year folder that holds only that storage. The blank cache does not move
+      with it (an installed package's default cache is
+      <workspace>/.cache/blanks): for the call, TAXFILL_BLANKS_CACHE is pinned,
+      unless already set, to the cache the call would use without --root, so
+      the blanks already downloaded are reused. Tests, P-044-tagged, in
       packages/core/tests/test_cli_root_p044.py and
       packages/mcp-server/tests/test_cli_root.py.
   - id: P-045

@@ -32,10 +32,10 @@ through the live registry, so it always covers all tools with no per-tool code:
 `call` prints the tool's structured JSON on stdout (image output — `render_form`
 — is written to files and their paths returned). A global ``--root`` reaches every
 tool that takes a workspace ``root`` (``taxfill --root ~/taxes call workspace_save
-...``) unless the JSON names its own (P-044), and the call runs as a server started
-with ``TAXFILL_WORKSPACE`` set to it, so what the other tools keep in the workspace
-(fetch_blank's ``local_blank`` storage) lands there too. ``taxfill --version``
-prints both package versions.
+...``) unless the JSON names its own (P-044), and it is the call's workspace, so what
+the other tools keep in the workspace (fetch_blank's ``local_blank`` storage) lands
+there too. The blank cache does not move: the call uses the one it would use without
+``--root``. ``taxfill --version`` prints both package versions.
 
 Exit codes: 0 success; 1 a tool error, a failed doctor check or a demo outcome that
 does not hold; 2 a usage error (bad arguments, an unknown tool or demo scenario).
@@ -391,30 +391,38 @@ def _invoke(mcp, name: str, call_args: dict, *, out_dir: Path | None = None):
 
 @contextmanager
 def _call_root(root: str | None) -> Iterator[None]:
-    """``taxfill --root X call``: run the call as a server started with ``TAXFILL_WORKSPACE=X`` (P-044, ONB-3).
+    """``taxfill --root X call``: the call's workspace is X; its blank cache stays where it was (P-044, ONB-3).
 
     Tools without a ``root`` argument keep files in the workspace too: fetch_blank's ``local_blank`` (form='unmapped')
     stores the blank and its record under ``<workspace>/<year>/unmapped_blanks``, and get_form_map / fill_form /
     verify_form read them from there, all through the server's import-time ``WORKSPACE_ROOT``. That global and the
-    environment variable (anything resolving the workspace at call time, such as an installed package's blank cache)
-    point at X for this call only, then are restored; with no --root nothing changes.
+    ``TAXFILL_WORKSPACE`` environment variable point at X for this call only. The blank cache does not move with
+    them: an installed package's default cache is ``<workspace>/.cache/blanks`` (fetch.default_cache_dir rule 3), so
+    the cache this call would have used without --root is pinned through ``TAXFILL_BLANKS_CACHE`` (unless that is
+    set already); the public blanks already downloaded are reused, not fetched again into X, and nothing of the
+    cache lands under X. Everything is restored afterwards; with no --root nothing changes.
     """
     if root is None:
         yield
         return
     import taxfill_mcp.server as server
+    from taxfill_core.fetch import CACHE_DIR_ENV, default_cache_dir
     from taxfill_core.workspace import WORKSPACE_ROOT_ENV
 
-    saved_root, saved_env = server.WORKSPACE_ROOT, os.environ.get(WORKSPACE_ROOT_ENV)
+    saved_root = server.WORKSPACE_ROOT
+    saved_env = {name: os.environ.get(name) for name in (WORKSPACE_ROOT_ENV, CACHE_DIR_ENV)}
+    if not saved_env[CACHE_DIR_ENV]:
+        os.environ[CACHE_DIR_ENV] = str(default_cache_dir())  # resolved before the workspace moves
     server.WORKSPACE_ROOT = os.environ[WORKSPACE_ROOT_ENV] = root
     try:
         yield
     finally:
         server.WORKSPACE_ROOT = saved_root
-        if saved_env is None:
-            os.environ.pop(WORKSPACE_ROOT_ENV, None)
-        else:
-            os.environ[WORKSPACE_ROOT_ENV] = saved_env
+        for name, value in saved_env.items():
+            if value is None:
+                os.environ.pop(name, None)
+            else:
+                os.environ[name] = value
 
 
 def _cmd_call(args) -> int:
@@ -559,7 +567,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--version", action="version", version=_version())
     p.add_argument("--root", default=None,
                    help=f"workspace root for status/reconcile/purge/doctor, and for `call`: passed to every tool that "
-                        f"takes `root`, and the workspace of the call as TAXFILL_WORKSPACE would be "
+                        f"takes `root`, and the workspace of the call (the blank cache does not move) "
                         f"(default: {home_display(DEFAULT_ROOT)})")
     sub = p.add_subparsers(dest="cmd", required=True)
     for name, fn, helptext in (

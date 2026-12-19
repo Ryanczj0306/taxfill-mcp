@@ -78,11 +78,14 @@ the exit code.
 
 The global `--root` names the workspace folder: `taxfill --root ~/taxes call workspace_save '{...}'` passes it to
 every tool that takes a workspace `root` (`workspace_save`, `workspace_load`, `workspace_record_position`,
-`workspace_reconcile`, `compare_scenarios`), unless the JSON names its own `root`, and runs the call as a server
-started with `TAXFILL_WORKSPACE` set to it, so what the other tools keep in the workspace lands there too
-(`fetch_blank`'s `local_blank` copy in `<year>/unmapped_blanks`, which `get_form_map`, `fill_form` and `verify_form`
-read back): `taxfill --root ~/taxes purge <year>` then removes it all. Without `--root` a tool uses the default
-workspace (`TAXFILL_WORKSPACE`, else `./taxfill-workspace` if it exists, else `~/taxfill-workspace`).
+`workspace_reconcile`, `compare_scenarios`), unless the JSON names its own `root`, and uses it as the call's
+workspace, so what the other tools keep in the workspace lands there too (`fetch_blank`'s `local_blank` copy in
+`<year>/unmapped_blanks`, which `get_form_map`, `fill_form` and `verify_form` read back):
+`taxfill --root ~/taxes purge <year>` then removes it all. The blank cache does not move with `--root`: the call uses
+the cache it would use without it (`TAXFILL_BLANKS_CACHE`, else a source checkout's `.cache/blanks`, else the default
+workspace's `.cache/blanks` for an installed package), so blanks already downloaded are reused and none is stored
+under the `--root` folder. Without `--root` a tool uses the default workspace (`TAXFILL_WORKSPACE`, else
+`./taxfill-workspace` if it exists, else `~/taxfill-workspace`).
 
 ### Checking the setup and trying it offline
 
