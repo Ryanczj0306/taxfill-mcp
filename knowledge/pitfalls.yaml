@@ -2512,8 +2512,19 @@ pitfalls:
       change without the adjusted figures, and Schedule 3's 13c / 13d
       amounts. The f1040x packs check C = A + B on every line, column A's
       lines 3, 8 and 11 and 21 = 22 + 23, and print negatives in
-      parentheses (format money_parentheses). Tests, P-042-tagged, in
-      packages/core/tests/test_form_1040x.py.
+      parentheses (format money_parentheses). verify_filing
+      (verify._amended_return_checks) ties column C to the one corrected
+      Form 1040 of the year through form_lines keys (lines 12 and 15 adding
+      Schedule 3's lines), FAILs amounts on a 1040-X beside a Form 1040-NR,
+      two corrected returns, another year's return, a wrong or blank header
+      year and a line 23 amount without a later year (verify_form checks an
+      entered header year and line 23 too); no corrected return is SKIPPED
+      with the face's attach caution. FilingManifestItem refuses
+      amended=false on a Form 1040-X and carries line 23
+      (applied_to_estimated_tax) into filing_summary and file_and_pay. Tests,
+      P-042-tagged, in packages/core/tests/test_form_1040x.py,
+      packages/core/tests/test_amended_verify.py and
+      packages/core/tests/test_amended_returns.py.
 
   - id: P-045
     incident: >-

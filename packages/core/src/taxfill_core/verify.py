@@ -95,6 +95,15 @@ F/L -> 10; G-L from 2025), the Form 1040 capital gain line (form_lines
 loss, 0 when zero, and line 21 is the smaller of the loss and $3,000
 ($1,500 married filing separately, read off the filing's Form 1040).
 
+Amended returns (JX1, P-042, :func:`_amended_return_checks`): a Form 1040-X's
+column C equals the corrected Form 1040 it attaches (the one federal Form
+1040 or 1040-NR item of its year; two FAIL, none is SKIPPED with the face's
+"Attach a completed Form 1040, 1040-SR, or 1040-NR" caution) line by line
+through the year's form_lines keys, lines 12 and 15 adding Schedule 3's
+lines; beside a Form 1040-NR its page 1 carries no amount (the paper
+procedure); its header year is the pack's and a line 23 amount names a later
+year (verify_form checks the header too).
+
 Clipping heuristic (pitfall P-001): the font size is parsed from the
 widget's ``/DA`` default-appearance string (``<size> Tf``); ``0 Tf`` means
 auto-size and is safe. Otherwise the value's advance at that size — each
@@ -4101,6 +4110,209 @@ def _pitfall_p003(checkboxes: Sequence[CheckboxCheck]) -> PitfallCheck:
     return PitfallCheck(id="P-003", status=PASS, detail=detail)
 
 
+# ── JX1 (P-042): Form 1040-X against the return it amends ─────────────────────────────────────────────────────────────
+
+_F1040X_CODE = "1040X"
+_SCHEDULE_3_CODE = "SCHEDULE3FORM1040"  # "Schedule 3 (Form 1040)", normalized as _return_keys does
+# 1040-X money lines that must stay blank beside a Form 1040-NR on paper (lines 1-23, Part I's 25 and 27, every column).
+_F1040X_NR_BLANK = re.compile(r"^(?:[1-9]|1[0-9]|2[0-3]|2[57])(?:[ab])?(?:\.(?:original|net_change))?$")
+# Instructions for Form 1040-X (Rev. December 2025), Resident and nonresident aliens, p. 2, verbatim (bullets joined).
+_F1040X_NR_PROCEDURE = (
+    "\"If you are filing Form 1040-X on paper to amend Form 1040-NR, or to file the correct return, do the following. "
+    "Enter your name, current address, and social security number (SSN) or individual taxpayer identification number "
+    "(ITIN) on the front of Form 1040-X. Don't enter any other information on page 1. Also don't complete Part I on "
+    "page 2 of Form 1040-X.\""
+)
+
+
+def _f1040x_line_order(line: str) -> tuple[int, str]:
+    """'4a.original' -> (4, 'a.original'): printed order."""
+    digits = re.match(r"\d*", line).group(0)
+    return (int(digits) if digits else 0, line[len(digits):])
+
+
+def _f1040x_text(pack: FormPack, fields: Mapping[str, str], line: str) -> str:
+    pack_field = next((f for f in pack.fields if f.line == line), None)
+    if pack_field is None:
+        return ""
+    return (_lookup_raw(pack, pack_field, fields) or "").strip()
+
+
+def _f1040x_header_checks(
+    key: str, pack: FormPack, fields: Mapping[str, str], values: Mapping[str, float | int | Decimal], *,
+    blank_year_fails: bool,
+) -> list[CrossFormCheck]:
+    """The 1040-X header year is the pack's year; a line 23 amount names the year it is applied to.
+
+    A blank header FAILs only with ``blank_year_fails`` (verify_filing) and no fiscal year entered; verify_form checks
+    a year that is entered."""
+    if _form_code(pack) != _F1040X_CODE:
+        return []
+    year = pack.tax_year
+    checks: list[CrossFormCheck] = []
+    entered = _f1040x_text(pack, fields, "amended_year")
+    relation = f"{key}.amended_year == {year}"
+    if entered:
+        ok = entered == str(year)
+        checks.append(CrossFormCheck(
+            form_key=key, relation=relation, status=PASS if ok else FAIL,
+            detail=(f"{key}: \"This return is for calendar year\" {entered}" + (
+                f" — the {year} Form 1040-X pack figures TY{year}" if ok else
+                f", but this is the TY{year} pack: a 1040-X amends one year (\"File a separate Form 1040-X for each "
+                f"tax year you are amending\", Instructions for Form 1040-X); refill the year or use that year's "
+                f"pack and re-verify")),
+        ))
+    elif blank_year_fails and not _f1040x_text(pack, fields, "fiscal_year_ended"):
+        checks.append(CrossFormCheck(
+            form_key=key, relation=relation, status=FAIL,
+            detail=(f"{key}: the 1040-X header \"This return is for calendar year (enter year)\" is blank — enter "
+                    f"{year} (calc op form_1040x returns it as amended_year) and re-verify"),
+        ))
+    applied = _amount(values, "23")
+    if applied is not None and irs_round(applied) > 0:
+        target = _f1040x_text(pack, fields, "23.estimated_tax_year")
+        ok = target.isdigit() and len(target) == 4 and int(target) > year
+        checks.append(CrossFormCheck(
+            form_key=key, relation=f"{key}.23.estimated_tax_year > {year}", status=PASS if ok else FAIL,
+            lhs=irs_round(applied),
+            detail=(f"{key}: line 23 applies {irs_round(applied)} to the {target} estimated tax" if ok else
+                    f"{key}: line 23 applies {irs_round(applied)} to estimated tax but its year is "
+                    f"{repr(target) if target else 'blank'} — \"Also enter that tax year in the space provided\" "
+                    f"(Instructions for Form 1040-X, Line 23): a year after {year}; refill and re-verify"),
+        ))
+    return checks
+
+
+def _amended_return_checks(
+    items: Sequence[FilingItem],
+    fields_by_key: Mapping[str, Mapping[str, str]],
+    values_by_key: Mapping[str, Mapping[str, float | int | Decimal]],
+) -> list[CrossFormCheck]:
+    """Each federal Form 1040-X against the corrected return it must attach (JX1, P-042), as cross_form checks.
+
+    * The header year is the pack's year (blank FAILs unless a fiscal year is entered) and a line 23 amount names a
+      later year (:func:`_f1040x_header_checks`).
+    * The return amended is the ONE federal Form 1040 or 1040-NR item of the same tax year: two FAIL as ambiguous;
+      none is SKIPPED with a caution ("You must: Attach a completed Form 1040, 1040-SR, or 1040-NR, with your
+      changes, for the return year entered below", the Rev. December 2025 face); only another year's return FAILs.
+    * Beside a Form 1040-NR, a paper 1040-X carries no amounts on page 1 (the i1040x paper procedure): any nonzero
+      amount on lines 1-23 or Part I's lines 25 and 27, in any column, FAILs.
+    * Beside a Form 1040, column C of lines 1, 2, 4a, 4b, 5, 6, 7, 8, 10, 11, 13 and 14 equals the corrected return's
+      line through the year's form_lines keys (calc op form_1040x's crosswalk), and the engine checks the two lines
+      that add several: line 12 (withholding plus Schedule 3's excess social security) and line 15 (the refundable
+      credits plus Schedule 3's premium tax credit, fuel tax credit and other payments total). Schedule 3 is the one
+      sched_3 item of that year; without it its lines read blank, and lines 12 and 15 are SKIPPED when the Form
+      1040's Schedule 3 line is nonzero. A 1040-X with no amount at all is SKIPPED (an information-only change).
+    """
+    from taxfill_core.form_1040x import CROSSWALK  # noqa: PLC0415
+
+    checks: list[CrossFormCheck] = []
+    returns = [item for item in items if _form_code(item.pack) in (_F1040_CODE, _F1040NR_CODE)]
+    for x in (item for item in items if _form_code(item.pack) == _F1040X_CODE):
+        key, year = x.form_key, x.pack.tax_year
+        fields, values = fields_by_key[key], values_by_key[x.form_key]
+        checks.extend(_f1040x_header_checks(key, x.pack, fields, values, blank_year_fails=True))
+        same_year = [r for r in returns if r.pack.tax_year == year]
+        if len(same_year) > 1:
+            checks.append(CrossFormCheck(
+                form_key=key, relation=f"{key}: one corrected return attached", status=FAIL,
+                detail=(f"{key}: {', '.join(r.form_key for r in same_year)} are all TY{year} returns — the 1040-X "
+                        f"attaches the ONE corrected return (\"Attach a completed Form 1040, 1040-SR, or 1040-NR, "
+                        f"with your changes\"), so column C cannot be tied to either; keep the corrected return "
+                        f"(not a copy of the original) and re-verify"),
+            ))
+            continue
+        if not same_year:
+            others = [r for r in returns if r.pack.tax_year != year]
+            checks.append(CrossFormCheck(
+                form_key=key, relation=f"{key}: one corrected return attached", status=FAIL if others else SKIPPED,
+                detail=(f"{key}: the returns in this filing ({', '.join(f'{r.form_key} TY{r.pack.tax_year}' for r in others)}) "
+                        f"are not TY{year}'s — the 1040-X attaches the corrected return of the year it amends; "
+                        f"refill it on the {year} form and re-verify" if others else
+                        f"{key}: column C not tied to a corrected return — none is part of this filing; caution: "
+                        f"\"You must: Attach a completed Form 1040, 1040-SR, or 1040-NR, with your changes, for the "
+                        f"return year entered below\" (Form 1040-X, Rev. December 2025): add it and re-verify"),
+            ))
+            continue
+        (ret,) = same_year
+        money = {f.line: _amount(values, f.line) for f in x.pack.fields if f.type == "money"}
+        filled = {line: irs_round(v) for line, v in money.items() if v is not None and irs_round(v) != 0}
+        if _form_code(ret.pack) == _F1040NR_CODE:
+            on_page = sorted((line for line in filled if _F1040X_NR_BLANK.match(line)), key=_f1040x_line_order)
+            checks.append(CrossFormCheck(
+                form_key=key, relation=f"{key}: no amounts beside a Form 1040-NR (paper)",
+                status=FAIL if on_page else PASS,
+                detail=(f"{key}: the corrected return {ret.form_key} is a Form 1040-NR, and on paper "
+                        f"{_F1040X_NR_PROCEDURE} (Instructions for Form 1040-X, p. 2)" + (
+                            f" — yet {', '.join(f'{line} {filled[line]}' for line in on_page[:6])}"
+                            f"{', ...' if len(on_page) > 6 else ''} carry amounts; clear them (fill only the name, "
+                            f"address and identifying number, and Part II) and re-verify. (An e-filed 1040-X for a "
+                            f"Form 1040-NR is completed in its entirety.)" if on_page else "")),
+            ))
+            continue
+        if not filled:
+            checks.append(CrossFormCheck(
+                form_key=key, relation=f"{key}: column C == {ret.form_key}", status=SKIPPED,
+                detail=(f"{key}: no amount on the 1040-X — right only when no dollar amount changes (\"You are only "
+                        f"changing information\", Instructions for Form 1040-X, p. 6); otherwise fill columns A-C "
+                        f"(calc op form_1040x) and re-verify"),
+            ))
+            continue
+        sched3s = [i for i in items if _form_code(i.pack) == _SCHEDULE_3_CODE and i.pack.tax_year == year]
+        if len(sched3s) > 1:
+            checks.append(CrossFormCheck(
+                form_key=key, relation=f"{key}: one Schedule 3", status=FAIL,
+                detail=(f"{key}: {', '.join(i.form_key for i in sched3s)} are all TY{year} Schedule 3 items — the "
+                        f"corrected return has one; keep it and re-verify (1040-X lines 12 and 15 read it)"),
+            ))
+            continue
+        sched3 = sched3s[0] if sched3s else None
+        ret_values = values_by_key[ret.form_key]
+        s3_values = values_by_key[sched3.form_key] if sched3 is not None else {}
+        other_payments = _amount(ret_values, form_line_entry(year, "f1040.other_payments").line or "")
+        ties = [*((line, roles) for line, roles in CROSSWALK),
+                ("5", ("f1040.taxable_income",)), ("8", ("f1040.tax_after_credits",)), ("11", ("f1040.total_tax",))]
+        for line, roles in sorted(ties, key=lambda t: _f1040x_line_order(t[0])):
+            if line == "4b" and form_line_entry(year, "f1040.sched_1a").line is None:
+                continue  # 2023/2024: the pack's year rule keeps line 4b empty
+            terms: list[tuple[str, str, Decimal | None]] = []  # (where, key, amount)
+            for role in roles:
+                role_key = form_line_entry(year, role).line
+                if role_key is None:
+                    continue
+                if role.startswith("sched3."):
+                    terms.append((sched3.form_key if sched3 is not None else "sched_3", role_key,
+                                  _amount(s3_values, role_key) if sched3 is not None else None))
+                else:
+                    terms.append((ret.form_key, role_key, _amount(ret_values, role_key)))
+            relation = f"{key}.{line} == " + " + ".join(f"{where}.{k}" for where, k, _ in terms)
+            uses_s3 = any(r.startswith("sched3.") for r in roles)
+            if uses_s3 and sched3 is None and other_payments is not None and irs_round(other_payments) != 0:
+                checks.append(CrossFormCheck(
+                    form_key=key, relation=relation, status=SKIPPED,
+                    detail=(f"{key}: line {line} not checked — {ret.form_key} line "
+                            f"{form_line(year, 'f1040.other_payments')} is {irs_round(other_payments)} (Schedule 3) "
+                            f"and no Schedule 3 is part of this filing; caution: attach it (its lines go to 1040-X "
+                            f"lines 12, 15 and 16) and re-verify"),
+                ))
+                continue
+            lhs_raw = _amount(values, line)
+            blanks = ([f"{key}.{line}"] if lhs_raw is None else []) + [
+                f"{where}.{k}" for where, k, amount in terms if amount is None]
+            lhs = irs_round(lhs_raw or 0)
+            rhs = irs_round(sum((amount or Decimal(0) for _, _, amount in terms), Decimal(0)))
+            ok = lhs == rhs
+            checks.append(CrossFormCheck(
+                form_key=key, relation=relation, status=PASS if ok else FAIL, lhs=lhs, rhs=rhs, blank_as_zero=blanks,
+                detail=(f"{key}: line {line} column C {lhs} == {rhs} on the corrected return {ret.form_key}" if ok
+                        else f"{key}: line {line} column C is {lhs}, but the corrected return {ret.form_key} gives "
+                             f"{rhs} ({relation}) — column C is the corrected return's amount (\"Column C ... For any "
+                             f"item you don't change, enter the amount from column A\", Instructions for Form 1040-X, "
+                             f"p. 7); refigure with calc op form_1040x and re-verify"),
+            ))
+    return checks
+
+
 def verify_form(
     pack: FormPack,
     fields: Mapping[str, str] | str | Path,
@@ -4202,6 +4414,8 @@ def verify_form(
         else clipping_scan(widget_models) + _bound_maxlen_checks(pack, widget_models)
     ) + _pack_maxlen_checks(pack, fields, skip_names=frozenset(w.name for w in widget_models))
     checkbox_checks = checkbox_audit(pack, fields)
+    # JX1 (P-042): a Form 1040-X's header year and line 23's year (verify_filing also ties it to the corrected return).
+    header_checks = _f1040x_header_checks(pack.form, pack, fields, merged_values, blank_year_fails=False)
     identity_checks = (
         _confirmed_address_checks([(pack.form, pack, fields)], confirmed_current_address)
         if confirmed_current_address is not None
@@ -4224,6 +4438,7 @@ def verify_form(
             checkbox_checks,
             identity_checks,
             flag_checks,
+            header_checks,
         ),
         form_keys=[pack.form],
         assertions=assertion_checks,
@@ -4232,6 +4447,7 @@ def verify_form(
         clipping=clipping_checks,
         checkboxes=checkbox_checks,
         identity=identity_checks,
+        cross_form=header_checks,
         regression=regression,
         blank_as_zero=_aggregate_blanks(relation_checks),
         pitfall_checks=pitfall_checks,
@@ -4268,6 +4484,8 @@ def verify_filing(
     The cross_form section also carries the investment chain (P1-09b, :func:`_investment_checks`): Schedule D rows 1b,
     2, 3, 8b, 9 and 10 (columns d, e, g, h) against the line 2 totals of every Form 8949 item, grouped by the box
     checked on each part; the Form 1040 capital gain line against Schedule D line 16 / line 21; and the line 21 cap.
+    It also ties each Form 1040-X (JX1, :func:`_amended_return_checks`) to the corrected return it attaches: column C
+    line by line, no amounts beside a Form 1040-NR (paper procedure), the header year, line 23's year.
 
     ``rehearsal`` (core only, never the MCP tool) verifies a rehearsal filing of draft / planning-year packs, as
     :func:`verify_form` does (JT4c).
@@ -4374,6 +4592,8 @@ def verify_filing(
     # P1-09b: Form 8949 -> Schedule D -> Form 1040, engine checks no '<ref> == <ref>' pack rule can express (every
     # Form 8949 page is its own item, and line 16 or line 21 feeds the 1040 by the sign of line 16).
     cross_form_checks.extend(_investment_checks(filing_items, fields_by_key, values_by_key))
+    # JX1 (P-042): each Form 1040-X against the corrected return it attaches, and its header.
+    cross_form_checks.extend(_amended_return_checks(filing_items, fields_by_key, values_by_key))
     identity_checks = _identity_checks(filing_items, fields_by_key)
     if confirmed_current_address is not None:
         identity_checks.extend(

@@ -353,3 +353,46 @@ def test_filing_summary_matches_the_checklist_for_paid_and_zero_amendments():
     ], today=TODAY).items
     assert "until it was paid" in paid.deadline_status and "or sooner" not in paid.deadline_status
     assert not any("i1040gi" in c.url for c in zero.citations)
+
+
+# ── JX1 (P-042): a 1040-X is never an original return; line 23 ──────────────────────────────────────────────────────
+
+
+@pytest.mark.parametrize("form", ["1040-X", "f1040x", "Form 1040-X"])
+def test_a_1040x_marked_not_amended_is_refused_not_routed_to_the_1040_checklist(form):
+    # R8: amended=False on a Form 1040-X used to give the ORIGINAL return's Charlotte address and late-filing penalties.
+    with pytest.raises(ValueError, match="amended is false"):
+        FilingManifestItem(form=form, tax_year=2025, bottom_line=-300, state="NC", amended=False)
+    ok = FilingManifestItem(form=form, tax_year=2025, bottom_line=-300, state="NC")
+    assert _is_amended(ok) and _one(form=form, tax_year=2025, bottom_line=-300, state="NC").mailing_address == \
+        _F1040X_KANSAS_CITY
+
+
+def test_line_23_is_named_in_the_checklist_and_the_summary():
+    # The persona-style split: line 21 = 880, 22 = 380 refunded, 23 = 500 applied to 2026 estimated tax.
+    kw = dict(form="1040-X", tax_year=2025, bottom_line=380, state="TN", attached_forms=["1040"],
+              applied_to_estimated_tax=500)
+    ret = _one(**kw)
+    assert "a further refund of $380" in ret.bottom_line and "$500 more is applied" in ret.bottom_line
+    assert any("No interest will be paid on this amount." in p and "You can't change your election" in p
+               for p in ret.payment)
+    assert any("lookback period" in d for d in ret.deadlines)
+    s = filing_summary([FilingManifestItem(**kw)], today=TODAY).items[0]
+    assert s.headline == ("Federal 2025, amended (Form 1040-X): a further refund of $380 (by check if filed on paper); "
+                          "$500 applied to next year's estimated tax (no interest; the election can't be changed)")
+    whole = filing_summary([FilingManifestItem(**{**kw, "bottom_line": 0})], today=TODAY).items[0]
+    assert whole.headline.startswith("Federal 2025, amended (Form 1040-X): no further refund; $500 applied")
+
+
+def test_line_23_belongs_to_a_federal_1040x_with_an_overpayment():
+    with pytest.raises(ValueError, match="has no such line|not a federal amended return"):
+        FilingManifestItem(form="1040", tax_year=2025, bottom_line=100, applied_to_estimated_tax=50)
+    with pytest.raises(ValueError, match="a 1040-X that owes has none"):
+        FilingManifestItem(form="1040-X", tax_year=2025, bottom_line=-100, applied_to_estimated_tax=50)
+
+
+def test_a_1040x_balance_due_quotes_the_notice_and_demand_penalty():
+    ret = _one(form="1040-X", tax_year=2025, bottom_line=-376, state="TN", attached_forms=["1040", "Schedule B"])
+    assert any("within 21 calendar days from the date of notice and demand for payment" in p for p in ret.payment)
+    paid = _one(form="1040-X", tax_year=2025, bottom_line=-376, state="TN", attached_forms=["1040"], paid_online=True)
+    assert not any("21 calendar days" in p for p in paid.payment)

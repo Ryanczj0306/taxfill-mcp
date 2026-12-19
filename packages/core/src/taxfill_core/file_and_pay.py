@@ -472,6 +472,15 @@ class FilingManifestItem(BaseModel):
             "behind it ('1040', '1040-SR' or '1040-NR') in attached_forms."
         ),
     )
+    applied_to_estimated_tax: int = Field(
+        default=0,
+        ge=0,
+        description=(
+            "Form 1040-X line 23 (JX1): the part of the overpayment applied to next year's estimated tax, as calc "
+            "op form_1040x's manifest_item gives it. bottom_line stays line 22 (the refund) or minus line 20 (owed); "
+            "no interest is paid on the amount applied and the election can't be changed."
+        ),
+    )
     dual_status: bool = Field(
         default=False,
         description=(
@@ -483,6 +492,31 @@ class FilingManifestItem(BaseModel):
             "residents — an ordinary joint 1040; a dual-status return cannot be joint)."
         ),
     )
+
+    @model_validator(mode="after")
+    def _a_federal_1040x_is_amended(self) -> "FilingManifestItem":
+        # JX1 (R8): amended=False on a Form 1040-X routed it to the ORIGINAL return's checklist (its address, its due
+        # date and late-filing penalties). A Form 1040-X is an amended return by definition.
+        federal_x = self.jurisdiction == "federal" and _is_1040x(self.form)
+        if federal_x and self.amended is False:
+            raise ValueError(
+                f"form '{self.form}' is Form 1040-X, the amended return itself, but amended is false — a 1040-X "
+                f"follows the amended-return rules (its own address, payment and timing), never the original "
+                f"return's: drop amended (or set it true) and list the corrected return in attached_forms"
+            )
+        if self.applied_to_estimated_tax and not (self.jurisdiction == "federal" and _is_amended(self)):
+            raise ValueError(
+                f"applied_to_estimated_tax is Form 1040-X line 23; form '{self.form}' is not a federal amended "
+                f"return — for an original return the overpayment applied to next year is outside bottom_line "
+                f"(leave it out)"
+            )
+        if self.applied_to_estimated_tax and self.bottom_line < 0:
+            raise ValueError(
+                f"applied_to_estimated_tax {self.applied_to_estimated_tax} with bottom_line {self.bottom_line} (owed): "
+                f"Form 1040-X line 23 is part of an overpayment (line 21), and a 1040-X that owes has none — pass "
+                f"calc op form_1040x's manifest_item as it is"
+            )
+        return self
 
     @model_validator(mode="after")
     def _dual_status_and_6013_are_alternatives(self) -> "FilingManifestItem":
@@ -1147,8 +1181,13 @@ def _form_1040x_return(item: FilingManifestItem, pack, notes: list[str], today: 
     # "the current or two prior tax periods" (IRS amended-return FAQ): in processing year P, tax years P-1 .. P-3.
     efile_ok = y >= today.year - 3
 
+    applied = item.applied_to_estimated_tax
+    applied_text = (f" {_money(applied)} more is applied to next year's estimated tax (line 23): no interest is paid "
+                    f"on it and the election can't be changed." if applied else "")
     if refund:
-        bottom = f"Amended {y} return (Form 1040-X): a further refund of {_money(item.bottom_line)}."
+        bottom = f"Amended {y} return (Form 1040-X): a further refund of {_money(item.bottom_line)}.{applied_text}"
+    elif applied:
+        bottom = f"Amended {y} return (Form 1040-X): no further refund.{applied_text}"
     elif owes:
         bottom = f"Amended {y} return (Form 1040-X): you owe {_money(item.bottom_line)} more." + (
             " Already paid online." if item.paid_online else "")
@@ -1182,6 +1221,14 @@ def _form_1040x_return(item: FilingManifestItem, pack, notes: list[str], today: 
             f"extension of time to file\" (Interest and Penalties, p. 3) — on this additional tax it runs{since} "
             f"{until}."
         )
+        if not item.paid_online:
+            payment.append(
+                "Penalty for late payment of tax: \"If you don't pay the additional tax due on Form 1040-X within 21 "
+                "calendar days from the date of notice and demand for payment (10 business days from that date if the "
+                "amount of tax is $100,000 or more), the penalty is usually 1/2 of 1% of the unpaid amount for each "
+                "month or part of a month the tax isn't paid. The penalty can be as much as 25% of the unpaid amount "
+                "and applies to any unpaid tax on the return.\" (Interest and Penalties, p. 3)"
+            )
     if refund:
         payment.append(
             "The refund comes by check: \"You will receive a check for any refund due to you. A refund on a "
@@ -1190,6 +1237,13 @@ def _form_1040x_return(item: FilingManifestItem, pack, notes: list[str], today: 
             "ask for direct deposit (IRS amended-return FAQ)."
         )
         citations.append(_AMENDED_FAQ_CITATION)
+    if applied:
+        payment.append(
+            f"Line 23, {_money(applied)} applied to next year's estimated tax: \"No interest will be paid on this "
+            f"amount.\" \"You can't change your election to apply part or all of the overpayment on line 21 to next "
+            f"year's estimated tax.\" (Line 23, p. 10)"
+        )
+    if refund:
         if item.direct_deposit:
             notes.append(
                 "direct_deposit is set, but a paper Form 1040-X cannot request it — e-file the amended return through "
@@ -1372,6 +1426,15 @@ def _form_1040x_return(item: FilingManifestItem, pack, notes: list[str], today: 
             f"an original filed later, or tax paid later, moves the date later."
             + (" That date has passed: the refund survives only if the original was filed later or tax was paid "
                "within the last 2 years." if _refund_window_expiry(y, due, 3) < today.isoformat() else "")
+        )
+        deadlines.append(
+            "Filing limits due to lookback period: \"The amount of a credit or refund on your amended return is "
+            "limited to the amount of tax paid within a specified period immediately preceding the filing of the "
+            "claim for credit or refund.\" \"When a taxpayer files a claim within 3 years of filing the taxpayer's "
+            "return, the lookback period is equal to 3 years plus the period of any 'extension' of time for filing "
+            "the return. Otherwise, the lookback period is the 2 years immediately preceding the filing of the claim "
+            "for credit or refund. Income tax withheld and estimated tax are considered paid on the due date of the "
+            "return (generally April 15th for calendar-year taxpayers).\" (When To File, p. 3)"
         )
     elif owes:
         deadlines.append(

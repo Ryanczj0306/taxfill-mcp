@@ -130,7 +130,7 @@ _SCHED3_TEXT = "13z.type"
 _SCHED3_REFUSED = {"13c": "elective payment election amount", "13d": "deferred amount of net 965 tax liability"}
 _COLUMN_LINES = ("1", "2", "3", "4a", "4b", "5", "6", "7", "8", "10", "11", "12", "13", "14", "15")
 # 1040-X line -> the form_lines keys whose amounts it adds (a key without a line that year adds 0).
-_CROSSWALK: tuple[tuple[str, tuple[str, ...]], ...] = (
+CROSSWALK: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("1", ("f1040.agi",)),
     ("2", ("f1040.deduction",)),
     ("4a", ("f1040.qbi_deduction",)),
@@ -154,7 +154,7 @@ _NON_NEGATIVE = ("f1040.deduction", "f1040.qbi_deduction", "f1040.sched_1a", "f1
 _REQUIRED = ("f1040.agi", "f1040.deduction", "f1040.taxable_income", "f1040.tax_before_credits", "f1040.total_tax",
              "f1040.total_payments")
 # Every key the op reads, checked against the year's registry before any number is figured.
-_ROLES = tuple(sorted({*(r for _, roles in _CROSSWALK for r in roles), *_NON_NEGATIVE, *_REQUIRED,
+_ROLES = tuple(sorted({*(r for _, roles in CROSSWALK for r in roles), *_NON_NEGATIVE, *_REQUIRED,
                        "sched3.extension_payment", "sched3.total_payments"}))
 # The 1040-X face's own captions (Rev. 12-2025), for Part II.
 _LABELS = {
@@ -726,7 +726,7 @@ def form_1040x(
     c_vals: dict[str, int] = {}
     sources_a: dict[str, str] = {}
     sources_c: dict[str, str] = {}
-    for line, roles in _CROSSWALK:
+    for line, roles in CROSSWALK:
         present = [r for r in roles if _line(k, r) is not None]
         c_vals[line] = sum(c(r) for r in present)
         sources_c[line] = " + ".join(_named(k, r) for r in present) or "none (no such line this year)"

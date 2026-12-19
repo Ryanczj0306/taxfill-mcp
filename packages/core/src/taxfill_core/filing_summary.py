@@ -167,8 +167,14 @@ def _amended_federal_item(item: FilingManifestItem, today: date, pack) -> Filing
     citations: list[Citation] = [_F1040X_CITATION]
     notes: list[str] = []
     due = pack.deadlines.filing_due_date if pack is not None and pack.deadlines is not None else None
+    applied = item.applied_to_estimated_tax
+    # JX1: Form 1040-X line 23 (Instructions for Form 1040-X, Line 23: "No interest will be paid on this amount." and
+    # "You can't change your election to apply part or all of the overpayment on line 21 to next year's estimated tax.")
+    applied_text = (f"; {_money(applied)} applied to next year's estimated tax (no interest; the election can't be "
+                    f"changed)" if applied else "")
     if refund:
-        headline = f"Federal {y}, amended (Form 1040-X): a further refund of {_money(refund)} (by check if filed on paper)"
+        headline = (f"Federal {y}, amended (Form 1040-X): a further refund of {_money(refund)} (by check if filed on "
+                    f"paper){applied_text}")
         plain = f"The corrected {y} return comes out more in your favor, so the IRS refunds the difference, with any interest it figures."
         deadline_status = (
             "Refund claim window: file Form 1040-X within 3 years after the original return was filed or 2 years "
@@ -196,6 +202,14 @@ def _amended_federal_item(item: FilingManifestItem, today: date, pack) -> Filing
         deadline_status = f"Interest on the additional tax runs{since} {until}"
         if item.paid_online:
             notes.append("Already paid online — keep the confirmation number.")
+    elif applied:
+        headline = f"Federal {y}, amended (Form 1040-X): no further refund{applied_text}"
+        plain = (f"The corrected {y} return comes out more in your favor, and the whole difference goes to next "
+                 f"year's estimated tax.")
+        deadline_status = (
+            "Refund claim window: file Form 1040-X within 3 years after the original return was filed or 2 years "
+            "after the tax was paid, whichever is later (Form 1040-X instructions, When To File)."
+        )
     else:
         headline = f"Federal {y}, amended (Form 1040-X): no change in the amount owed or refunded"
         plain = "The correction does not change the amount you owe or are refunded."
