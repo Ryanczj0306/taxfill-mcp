@@ -306,7 +306,20 @@ def launch_command(mode: str, checkout: Path | None, *, uv: str | None, uvx: str
 
 
 def _toml_str(value: str) -> str:
-    return json.dumps(value)  # a JSON string is a valid TOML basic string
+    """``value`` as a TOML basic string (toml.io v1.0.0, String): a quotation mark and a backslash are escaped,
+    and so are the control characters (U+0000 to U+001F, U+007F) as ``\\uXXXX``; every other character is written
+    as itself. Not json.dumps: it escapes a character above U+FFFF as a UTF-16 surrogate pair, and TOML requires
+    each escape to be a Unicode scalar value, so a path with an emoji or a CJK Extension B character broke the
+    Codex snippet (ONB-6)."""
+    out = []
+    for ch in value:
+        if ch in ('"', "\\"):
+            out.append("\\" + ch)
+        elif ord(ch) < 0x20 or ord(ch) == 0x7F:
+            out.append(f"\\u{ord(ch):04X}")
+        else:
+            out.append(ch)
+    return '"' + "".join(out) + '"'
 
 
 def client_snippets(cmd: list[str], *, checkout: Path | None) -> dict[str, Any]:

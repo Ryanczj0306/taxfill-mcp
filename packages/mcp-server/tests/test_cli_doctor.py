@@ -142,6 +142,29 @@ def test_every_snippet_parses_to_the_same_command(cmd):
         assert (REPO / rel).is_file(), rel  # the GitHub URLs point at files that exist
 
 
+@pytest.mark.parametrize("folder", [
+    "/Users/x/Taxes \N{GRINNING FACE}/taxfill-mcp",  # above U+FFFF: json.dumps wrote a surrogate pair TOML refuses
+    "/Users/x/\U00020000/taxfill-mcp",  # CJK Extension B
+    "/Users/ana maría/税务 2025/taxfill-mcp",
+    '/Users/x/Tax "2025"/taxfill-mcp',
+    "C:\\Users\\Demo User\\taxfill-mcp\\",
+    "/Users/x/tab\there/bell\x07/del\x7f/nul\x00/nl\n/taxfill-mcp",
+], ids=["emoji", "cjk-ext-b", "spaces-accents-cjk", "quotes", "backslashes", "control-chars"])
+def test_the_codex_toml_is_valid_for_any_path(folder):
+    """ONB-6: TOML basic strings (toml.io v1.0.0, String): "Any Unicode character may be used except those that must
+    be escaped: quotation mark, backslash, and the control characters other than tab (U+0000 to U+0008, U+000A to
+    U+001F, U+007F)", and "The escape codes must be valid Unicode scalar values." Every path parses back exactly."""
+    cmd = ["/opt/homebrew/bin/uv", "run", "--project", folder, "taxfill-mcp"]
+    toml = doctor.client_snippets(cmd, checkout=None)["codex_toml"]
+    codex = tomllib.loads(toml)["mcp_servers"]["taxfill"]
+    assert [codex["command"], *codex["args"]] == cmd
+    assert "\\ud8" not in toml.lower()  # no surrogate escape
+    for ch in folder:
+        if ch.isprintable() and ch not in '"\\':
+            assert ch in toml  # written as itself, not escaped
+    assert len(toml.splitlines()) == 3  # a newline in a path never breaks a line
+
+
 def test_install_mode_and_launch_command(tmp_path):
     mode, checkout = doctor.install_mode(REPO / "packages" / "mcp-server" / "src" / "taxfill_mcp" / "__init__.py",
                                          sys.prefix)
