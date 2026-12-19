@@ -380,6 +380,9 @@ GUARDED: dict[str, Path] = {
     "form_8949.py": REPO_ROOT / "packages" / "core" / "src" / "taxfill_core" / "form_8949.py",
     "schedule_b.py": REPO_ROOT / "packages" / "core" / "src" / "taxfill_core" / "schedule_b.py",
     "schedule_d.py": REPO_ROOT / "packages" / "core" / "src" / "taxfill_core" / "schedule_d.py",
+    # JX1: the Form 1040-X op names every Form 1040 and Schedule 3 line through form_line() (its keys resolve for
+    # 2023-2025, its years: test_form_1040x.py test_every_key_the_op_reads_is_recorded_for_its_years).
+    "form_1040x.py": REPO_ROOT / "packages" / "core" / "src" / "taxfill_core" / "form_1040x.py",
 }
 
 

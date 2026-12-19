@@ -2480,6 +2480,41 @@ pitfalls:
       packages/core/tests/test_investment_verify_p109.py and, end to end on
       the cached IRS blanks, packages/core/tests/test_investment_e2e_p109.py.
 
+  - id: P-042
+    incident: >-
+      A Form 1040-X was the agent's own arithmetic (found 2026-12, JX1). No
+      op figured columns A / B / C or lines 16-23, and the f1040x packs
+      checked only column C, so a column filled alone, a doubled original
+      overpayment on line 18, the original refund booked as a line 16
+      payment, a line 21 that is not 22 + 23, or a column C that contradicts
+      the attached corrected return all verified. Passing the corrected
+      return's own refund as the 1040-X bottom line headlined "a further
+      refund of $1,869" where the truth was "you owe $376 more". A Form
+      1040-X with column amounts beside a Form 1040-NR (whose paper 1040-X
+      carries only the name, address and identifying number on page 1)
+      verified too, and a Form 1040-X manifest item marked amended=False
+      fell through to the ORIGINAL return's checklist.
+    countermeasure: >-
+      calc op form_1040x (TY2023-2025, the Rev. December 2025 face) figures
+      columns A / B / C of lines 1-15 from the original and corrected
+      returns through the year's form_lines keys, line 5's column A from the
+      actual taxable income (Line 5, p. 8), line 16 from the extension
+      payment, the tax (not penalty) paid with the original and the tax paid
+      since, line 18 from the original overpayment (or as previously
+      adjusted), and lines 19-23, and returns the manifest item. It REFUSES,
+      with no number: a Form 1040-NR or a switch to or from one (quoting the
+      i1040x paper procedure), a dual-status return, a TY2026 or pre-2023
+      year, married filing jointly to separately, separately to jointly, a
+      carryback, a missing form / filing status / dual status or required
+      line, cents, a return whose own arithmetic does not hold, an original
+      balance due without the amount paid, a refund received that differs
+      from the one claimed without a reason, a previous amendment or IRS
+      change without the adjusted figures, and Schedule 3's 13c / 13d
+      amounts. The f1040x packs check C = A + B on every line, column A's
+      lines 3, 8 and 11 and 21 = 22 + 23, and print negatives in
+      parentheses (format money_parentheses). Tests, P-042-tagged, in
+      packages/core/tests/test_form_1040x.py.
+
   - id: P-045
     incident: >-
       verify_form FAILed a correct Form 1040 or 1040-NR that carries an
