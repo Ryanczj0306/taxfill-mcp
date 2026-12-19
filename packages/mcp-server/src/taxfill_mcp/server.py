@@ -1198,8 +1198,9 @@ _CALC_OP_DOCS: dict[str, str] = {
         "  filing_status, the person's LIABILITY (one base; the 0.9% over the Form 8959 status threshold);\n"
         "  excess_ss_credit and additional_medicare_reconciliation are the differences. Employee-side payroll\n"
         "  FICA across STATUS periods — the\n"
-        "  projection op for a year where FICA switches on mid-year, e.g. F-1 OPT (a NONRESIDENT exempt\n"
-        "  individual, NO FICA) -> H-1B (FICA from the I-797 start date). fica_exempt is YOUR status judgment\n"
+        "  projection op for a year where FICA switches on mid-year, e.g. F-1 OPT (an F-1 period under\n"
+        "  immigration law, USCIS; a NONRESIDENT exempt individual, NO FICA) -> H-1B (FICA from the I-797\n"
+        "  start date: the exemption ends on a change to a non-exempt status). fica_exempt is YOUR status judgment\n"
         "  per segment; the traps the work quotes: the F/J exemption is STATUS-based, not marital — a\n"
         "  §6013(g) election does NOT start FICA on an exempt F/J spouse's wages — and it is a NONRESIDENT\n"
         "  exemption: Pub 519 ch. 8, FICA is withheld \"if you are considered a resident alien ... even though\n"
@@ -1209,7 +1210,9 @@ _CALC_OP_DOCS: dict[str, str] = {
         "  election reaches chapter 1 and chapter 24 only, IRC 6013(g)(1)): for 'resident', a fica_exempt F/J/M/Q segment (visa_status, or a label naming it as F-1/J-1/OPT)\n"
         "  is REFUSED unless exempt_basis names a different exemption (student_employed_by_school —\n"
         "  Pub 519's tip for a student enrolled and regularly attending classes at the school it works for —\n"
-        "  or totalization_agreement). Enforces the SS wage base across one employer's segments in order,\n"
+        "  or totalization_agreement). JR1 (P-046): a fica_exempt F-2/J-2/M-2/Q-3 segment is REFUSED (Pub 519\n"
+        "  p. 61: covered), a non-F/J/M/Q visa_status is flagged, and so is a missing residency_classification.\n"
+        "  Enforces the SS wage base across one employer's segments in order,\n"
         "  Medicare with no base, and the 0.9% Additional Medicare withholding over $200,000 per employer)"
     ),
     "estimated_tax_safe_harbor": (
@@ -2006,6 +2009,10 @@ def residency(
     is_lawful_permanent_resident: bool = False,
     section_6013_election: bool = False,
     prior_year_resident: bool | None = None,
+    first_us_entry: str | None = None,
+    lpr_start: str | None = None,
+    first_day_present: str | None = None,
+    following_year_days: int | None = None,
 ) -> dict:
     """Federal residency (NRA/RA/dual-status) via the Substantial Presence Test + exempt years.
 
@@ -2034,6 +2041,18 @@ def residency(
     readings (an incomplete timeline, e.g. exempt years past the student limit; a prior return on the
     wrong form; a genuine departure or return to exempt status, then a full-year nonresident year),
     never definitive. result.prior_year_resident echoes it.
+
+    JR1 (P-043) - never assume residency. result.definitive is false when the answer is not settled;
+    result.open_questions names what settles it, and result.return_form is '1040', '1040-NR',
+    'dual_status' or 'undetermined'. A dual-status year comes back supported=false with
+    unsupported_reason: taxfill prepares no dual-status return, so REFUSE and hand off.
+    first_us_entry (YYYY-MM-DD, the first U.S. entry ever): a date before the first period marks a
+    truncated timeline, and so does a timeline that starts on OPT. lpr_start (with
+    is_lawful_permanent_resident): a green card starting inside target_year can make the year
+    dual-status. first_day_present (YYYY-MM-DD, the first day in the U.S. in target_year): the
+    residency starting date under the SPT. following_year_days: the days present in target_year + 1,
+    for result.first_year_choice, which is refused unless that year's SPT is met. result.inputs
+    echoes all four.
     """
     days = {int(k): v for k, v in days_by_year.items()}
     return _dump(_classify(
@@ -2041,6 +2060,10 @@ def residency(
         is_lawful_permanent_resident=is_lawful_permanent_resident,
         section_6013_election=section_6013_election,
         prior_year_resident=prior_year_resident,
+        first_us_entry=first_us_entry,
+        lpr_start=lpr_start,
+        first_day_present=first_day_present,
+        following_year_days=following_year_days,
     ))
 
 
@@ -2221,6 +2244,7 @@ def estimate_refund(profile: dict, year: int, income: dict) -> dict:
     Residency (P-018): record the §6013(g)/(h) election as profile residency_facts.section_6013_election (true =
     elected or still in effect, false = declined) and each prior-year return in prior_filings.return_forms; the
     result's residency_caveat and its FIRST assumption carry the election and any contradiction — quote them.
+    JR1: result.federal_return 'undetermined' or 'dual_status' (unsupported) means do not file from it.
     Schedule 3-A (2026 onward): record identity.qualified_alien_status (and household.spouse's); without a
     U.S. citizen, national or qualified alien on the return the LOW end holds back the refunded EIC, ACTC and
     AOTC.

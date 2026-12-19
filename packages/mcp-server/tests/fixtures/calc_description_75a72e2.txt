@@ -120,8 +120,9 @@ return: fill_form and verify_form refuse that year outright.
   filing_status, the person's LIABILITY (one base; the 0.9% over the Form 8959 status threshold);
   excess_ss_credit and additional_medicare_reconciliation are the differences. Employee-side payroll
   FICA across STATUS periods — the
-  projection op for a year where FICA switches on mid-year, e.g. F-1 OPT (a NONRESIDENT exempt
-  individual, NO FICA) -> H-1B (FICA from the I-797 start date). fica_exempt is YOUR status judgment
+  projection op for a year where FICA switches on mid-year, e.g. F-1 OPT (an F-1 period under
+  immigration law, USCIS; a NONRESIDENT exempt individual, NO FICA) -> H-1B (FICA from the I-797
+  start date: the exemption ends on a change to a non-exempt status). fica_exempt is YOUR status judgment
   per segment; the traps the work quotes: the F/J exemption is STATUS-based, not marital — a
   §6013(g) election does NOT start FICA on an exempt F/J spouse's wages — and it is a NONRESIDENT
   exemption: Pub 519 ch. 8, FICA is withheld "if you are considered a resident alien ... even though
@@ -131,7 +132,9 @@ return: fill_form and verify_form refuse that year outright.
   election reaches chapter 1 and chapter 24 only, IRC 6013(g)(1)): for 'resident', a fica_exempt F/J/M/Q segment (visa_status, or a label naming it as F-1/J-1/OPT)
   is REFUSED unless exempt_basis names a different exemption (student_employed_by_school —
   Pub 519's tip for a student enrolled and regularly attending classes at the school it works for —
-  or totalization_agreement). Enforces the SS wage base across one employer's segments in order,
+  or totalization_agreement). JR1 (P-046): a fica_exempt F-2/J-2/M-2/Q-3 segment is REFUSED (Pub 519
+  p. 61: covered), a non-F/J/M/Q visa_status is flagged, and so is a missing residency_classification.
+  Enforces the SS wage base across one employer's segments in order,
   Medicare with no base, and the 0.9% Additional Medicare withholding over $200,000 per employer)
 - estimated_tax_safe_harbor: args {projected_tax, expected_withholding, filing_status?, year?,
   prior_year_agi?, prior_year_total_tax?, excess_ss_credit?, additional_medicare_withheld?,
