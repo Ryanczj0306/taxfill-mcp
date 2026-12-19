@@ -351,17 +351,47 @@ def taxfill_words() -> list[str]:
     return cli_words(mode, checkout)
 
 
+def _under_home(word: str) -> str | None:
+    """The rest of the absolute path ``word`` below the home folder (``"."`` for the home folder itself), or None.
+
+    The home folder is matched as :func:`home_display` matches it, by its resolved path: HOME may be a symlink
+    (FreeBSD's /home -> /usr/home, a relocated or automounted home), and a path taxfill resolved (the checkout, from
+    :func:`_checkout_of`) is then spelled through the link's target, which a plain prefix test against ``HOME`` missed.
+    Only the ancestor that is the home folder is compared resolved; the rest of ``word`` is kept as given, so the line
+    still runs what ``word`` names (a venv's python is a symlink, and its target would run outside the venv).
+    """
+    if not os.path.isabs(word):
+        return None  # `uv`, `--project`, `taxfill`: never resolved against the working directory
+    home = Path.home()
+    try:
+        real_home = home.resolve()
+    except (OSError, RuntimeError):
+        real_home = home
+    if real_home == Path(real_home.anchor):
+        return None  # HOME=/ would turn every path into "~/..." (_scrub skips it too)
+    path = Path(word)
+    for ancestor in (*reversed(path.parents), path):  # from the root down: the home folder itself, before any link
+        if ancestor in (home, real_home):  # to it deeper in the path, so the word keeps its own spelling
+            return str(path.relative_to(ancestor))
+        try:
+            if ancestor.resolve() == real_home:
+                return str(path.relative_to(ancestor))
+        except (OSError, RuntimeError):  # a symlink loop on the way
+            continue
+    return None
+
+
 def shell_line(words: Sequence[str]) -> str:
     """``words`` as one POSIX shell line, the home folder written as ``~`` (shareable, and still runnable: a leading
-    ``~/`` stays outside the quotes, so the shell expands it)."""
-    home = str(Path.home()).rstrip(os.sep)
+    ``~/`` stays outside the quotes, so the shell expands it). The home folder is found as :func:`home_display` finds
+    it, through a symlinked HOME too, so this line never shows a path the rest of the report prints as ``~``."""
     out = []
     for word in words:
-        if home and (word == home or word.startswith(home + os.sep)):
-            rest = word[len(home) + 1:]
-            out.append("~/" + shlex.quote(rest) if rest else "~")
-        else:
+        rest = _under_home(word)
+        if rest is None:
             out.append(shlex.quote(word))
+        else:
+            out.append("~" if rest == "." else "~/" + shlex.quote(rest))
     return " ".join(out)
 
 

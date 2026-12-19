@@ -195,6 +195,87 @@ def test_shell_line_shows_home_as_a_tilde_the_shell_still_expands():
     assert doctor.shell_line(["/opt/x y/taxfill", "call", '{"a": 1}']) == "'/opt/x y/taxfill' call '{\"a\": 1}'"
 
 
+def _symlinked_home(tmp_path: Path, monkeypatch, target: Path) -> Path:
+    """HOME set to a symlink to ``target`` (FreeBSD's /home -> /usr/home, a relocated or automounted home)."""
+    link = tmp_path / "home-link"
+    link.symlink_to(target, target_is_directory=True)
+    monkeypatch.setenv("HOME", str(link))
+    assert Path.home() == link and Path.home().resolve() == target.resolve()
+    return link
+
+
+@pytest.mark.skipif(os.name == "nt", reason="HOME and directory symlinks: POSIX")
+def test_shell_line_finds_the_home_folder_through_a_symlinked_home(tmp_path, monkeypatch):
+    """The round-2 review of ONB-8: with HOME a symlink, the checkout path (resolved by _checkout_of) is spelled
+    through the link's target, and shell_line compared it with the raw HOME only, so doctor's `Next:` line and
+    connect.next printed the absolute home path while every other line, through home_display, printed `~`. The home
+    folder is now matched by its resolved path, as home_display matches it; the line still runs."""
+    from taxfill_core.datadir import home_display
+
+    real = tmp_path / "real-home"
+    checkout = real / "Tax Tools" / "taxfill-mcp"
+    checkout.mkdir(parents=True)
+    link = _symlinked_home(tmp_path, monkeypatch, real)
+    expected = "uv run --project ~/'Tax Tools/taxfill-mcp' taxfill"
+    for spelled in (checkout, link / "Tax Tools" / "taxfill-mcp"):  # the resolved spelling and HOME's own
+        assert doctor.shell_line(["uv", "run", "--project", str(spelled), "taxfill"]) == expected
+        assert home_display(spelled) == "~/Tax Tools/taxfill-mcp"  # what the rest of the report prints
+    assert doctor.shell_line(doctor.cli_words("checkout", checkout, cwd=tmp_path)) == expected
+    assert doctor.shell_line([str(real)]) == doctor.shell_line([str(link)]) == "~"
+    # it runs: the shell expands ~ to HOME, the link, which is the same folder
+    words = [os.path.expanduser(w) for w in shlex.split(expected)]
+    assert Path(words[3]).resolve() == checkout.resolve()
+
+    # another link to the home folder, outside it, is the home folder too
+    other = tmp_path / "other-link"
+    other.symlink_to(real, target_is_directory=True)
+    assert doctor.shell_line([str(other / "bin" / "taxfill"), "doctor"]) == "~/bin/taxfill doctor"
+    # only the home folder is resolved: a venv's python under it, a symlink to an interpreter outside it, keeps its
+    # own path (its target would run outside the venv)
+    interpreter = tmp_path / "pythons" / "python3.12"
+    interpreter.parent.mkdir()
+    interpreter.write_text("")
+    venv_python = checkout / ".venv" / "bin" / "python"
+    venv_python.parent.mkdir(parents=True)
+    venv_python.symlink_to(interpreter)
+    assert doctor.shell_line([str(venv_python), "-m", "taxfill_mcp.cli"]) == \
+        "~/'Tax Tools/taxfill-mcp/.venv/bin/python' -m taxfill_mcp.cli"
+    # a relative word is never resolved against the working directory, even inside the home folder
+    monkeypatch.chdir(real)
+    assert doctor.shell_line(["uv", "run", "taxfill", "doctor"]) == "uv run taxfill doctor"
+    # outside the home folder a path is printed as given; HOME=/ turns nothing into ~ (as _scrub)
+    assert doctor.shell_line([str(tmp_path / "x y" / "taxfill")]) == shlex.quote(str(tmp_path / "x y" / "taxfill"))
+    monkeypatch.setenv("HOME", "/")
+    assert doctor.shell_line(["/usr/bin/taxfill"]) == "/usr/bin/taxfill"
+
+
+@pytest.mark.skipif(os.name == "nt", reason="HOME and directory symlinks: POSIX")
+def test_the_default_report_shows_no_home_path_through_a_symlinked_home(env, capsys, monkeypatch):
+    """The round-2 review's reproduction: HOME a symlink to a folder that holds this checkout. Every line the default
+    report and --json print, the `Next:` line and connect.next included, shows that folder as `~` in both
+    spellings, and so do the lines the CLI and the server's terminal hint suggest (demo --steps starts its lines with
+    the same command)."""
+    home_target = REPO.parent
+    if home_target == Path(home_target.anchor):
+        pytest.skip("the checkout sits at the filesystem root")
+    link = _symlinked_home(env, monkeypatch, home_target)
+    spellings = (str(link), str(home_target), str(home_target.resolve()))
+
+    _, text = _run(capsys, "doctor")
+    _, raw = _run(capsys, "doctor", "--json")
+    _, listing = _run(capsys, "demo", "--list")
+    report = json.loads(raw)
+    hint = server.tty_hint(doctor.taxfill_command())
+    for out in (text, raw, listing, hint):
+        assert not any(spelling in out for spelling in spellings), out
+    if report["connect"]["install_mode"] == "checkout":  # the Next: commands, shown with ~ and still runnable
+        command = f"uv run --project ~/{shlex.quote(REPO.name)} taxfill"
+        assert doctor.taxfill_command() == command
+        assert f"Next: `{command} doctor --clients`" in text and f"`{command} demo` runs" in text
+        assert report["connect"]["next"].startswith(f"{command} doctor --clients ")
+        assert f"`{command} doctor`" in hint and f"{command} demo --scenario" in listing
+
+
 def test_install_mode_and_launch_command(tmp_path):
     mode, checkout = doctor.install_mode(REPO / "packages" / "mcp-server" / "src" / "taxfill_mcp" / "__init__.py",
                                          sys.prefix)
