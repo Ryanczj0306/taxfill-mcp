@@ -10,6 +10,7 @@ your changes, for the return year entered below". Every name and amount is ficti
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 import pytest
@@ -138,8 +139,10 @@ def test_r6_column_c_is_tied_to_the_corrected_return():
     r = _result()
     good = verify_filing([_x_item(r.lines), _f1040_item(CORRECTED), _sched3_item(SCHED_3)],
                          independent={"f1040x": r.independent})
-    checks = _x_checks(good)  # the header year + 14 column C ties (lines 1-15 but 3 and 9)
-    assert _fails(good) == [] and len(checks) == 15, [(c.relation, c.status, c.detail) for c in checks]
+    # the header year, column A line 5 (TX1040X-4) and 14 column C ties (lines 1-15 but 3 and 9)
+    checks = _x_checks(good)
+    assert _fails(good) == [] and len(checks) == 16, [(c.relation, c.status, c.detail) for c in checks]
+    assert all(c.status == "PASS" for c in checks), [(c.relation, c.status) for c in checks]
     assert next(c for c in checks if c.relation.startswith("f1040x.12 ==")).relation == \
         "f1040x.12 == f1040.25d + sched_3.11"
     line15 = next(c for c in checks if c.relation.startswith("f1040x.15 =="))
@@ -193,6 +196,27 @@ def test_a_1040x_beside_a_1040nr_carries_no_amounts_on_paper():
     assert _fails(header_only) == []
 
 
+def test_a_literally_blank_page_1_beside_a_1040nr_is_not_failed():
+    """TX1040X-2. The 1040-X filled exactly as the paper procedure says: name, SSN and the Part II explanation only.
+    Instructions for Form 1040-X (Rev. December 2025), p. 2: "Enter your name, current address, and social security
+    number (SSN) or individual taxpayer identification number (ITIN) on the front of Form 1040-X. Don't enter any other
+    information on page 1." The blank header year is SKIPPED with that caution; a year entered wrong still FAILs."""
+    nr_pack = _pack(2025, "f1040nr")
+    nr = FilingItem(form_key="f1040nr", pack=nr_pack, fields=_dump(nr_pack, {"11a": 61_000, "24": 8_220}))
+    page_1_blank = _x_item({"explanation": "Example: a Form 1099-INT from Example Bank arrived after filing."})
+    assert set(page_1_blank.fields) == {qualified_field_name(page_1_blank.pack, f) for f in page_1_blank.pack.fields
+                                        if f.line in {*IDENTITY, "explanation"}}
+    report = verify_filing([page_1_blank, nr])
+    assert _fails(report) == []
+    (year,) = [c for c in _x_checks(report) if c.relation == "f1040x.amended_year == 2025"]
+    assert year.status == "SKIPPED" and "Don't enter any other information on page 1" in year.detail
+    paper = next(c for c in _x_checks(report) if c.relation.endswith("(paper)"))
+    assert paper.status == "PASS"
+    wrong = verify_filing([_x_item({"amended_year": "2019"}), nr])
+    assert _fails(wrong) == ["f1040x.amended_year == 2025"]
+    # Beside a Form 1040 the blank year still FAILs (test_r9_the_header_year_is_the_packs).
+
+
 # ── R7: line 23 in the manifest ─────────────────────────────────────────────────────────────────────────────────────
 
 def test_r7_the_manifest_carries_line_23():
@@ -232,3 +256,124 @@ def test_line_23_names_a_later_year():
             lines["23.estimated_tax_year"] = year
         report = verify_form(pack, _dump(pack, lines))
         assert [c.relation for c in report.cross_form if c.status == "FAIL"] == ["1040-X.23.estimated_tax_year > 2025"]
+
+
+# ── TX1040X-3: a 1040-X completed per the "which lines to complete" chart ───────────────────────────────────────────
+# Instructions for Form 1040-X (Rev. December 2025), Columns A Through C, p. 7: "IF you are changing only... THEN
+# complete Form 1040-X..." with the rows "other taxes lines 6-23" and "payments and refundable credits lines 11-23".
+
+def _from_line(lines: dict, first: int) -> dict:
+    """The op's lines without the three-column lines above ``first`` (the header and lines 16-23 kept)."""
+    def number(key: str) -> int | None:
+        m = re.match(r"\d+", key)
+        return int(m.group(0)) if m else None
+    return {k: v for k, v in lines.items() if number(k) is None or number(k) >= first}
+
+
+# The Form W-2c: box 2 7,800 -> 8,400, nothing else changes (a further refund of 600).
+W2C = {**{k: v for k, v in ORIGINAL.items() if k not in ("34", "35a")}, "25d": 8_400, "33": 8_400}
+# Household employment taxes of 1,000 left off the original (Schedule 2): tax 5,555 + 1,000 = 6,555 total tax.
+OTHER_TAXES = {**{k: v for k, v in ORIGINAL.items() if k not in ("34", "35a")}, "23": 1_000, "24": 6_555}
+
+
+@pytest.mark.parametrize("corrected,first,owed", [(W2C, 11, -600), (OTHER_TAXES, 6, 1_000)],
+                         ids=["payments_lines_11_to_23", "other_taxes_lines_6_to_23"])
+def test_the_chart_lets_the_lines_above_the_change_stay_blank(corrected, first, owed):
+    r = form_1040x(2025, _ret(ORIGINAL), _ret(corrected), payments={"refund_received": 2_245})
+    assert -r.bottom_line == owed
+    pack = _pack(2025, "f1040x")
+    # The op's full output still ties line by line (no chart skip: line 1 is filled).
+    full = verify_filing([_x_item(r.lines), _f1040_item(corrected)], independent={"f1040x": r.independent})
+    assert _fails(full) == [] and not [c for c in _x_checks(full) if c.status == "SKIPPED"]
+    assert not [c for c in full.relations if c.relation.startswith("f1040x") and c.status != "PASS"]
+    # As the chart allows: lines `first`-23 only.
+    lines = _from_line(r.lines, first)
+    independent = {k: v for k, v in r.independent.items() if k in lines}
+    single = verify_form(pack, _dump(pack, lines), independent=independent)
+    assert single.ok, [(c.relation, c.detail) for c in (*single.relations, *single.cross_form) if c.status == "FAIL"]
+    skipped = [c for c in single.relations if c.status == "SKIPPED"]
+    assert all("lets a 1040-X that changes only" in c.detail and "p. 7" in c.detail for c in skipped)
+    # Lines 11-23: the column C relation that predates JX1 and the column A one it added read the blank 8 and 10.
+    # Lines 6-23: every relation holds on the blank lines 1-5 (3 == 1 - 2 is 0 == 0).
+    assert {c.relation for c in skipped} == ({"11 == 8 + 10", "11.original == 8.original + 10.original"}
+                                             if first == 11 else set())
+    (line_5,) = [c for c in single.cross_form if "5.original" in c.relation]
+    assert line_5.status == "SKIPPED" and "lets a 1040-X that changes only" in line_5.detail
+    filing = verify_filing([_x_item(lines), _f1040_item(corrected)])
+    assert _fails(filing) == []
+    chart_skips = {c.relation.split(" ==")[0] for c in _x_checks(filing)
+                   if c.status == "SKIPPED" and "lets a 1040-X that changes only" in c.detail}
+    above = {"1", "2", "4a", "4b", "5", "6", "7", "8", "10"} if first == 11 else {"1", "2", "4a", "4b", "5"}
+    assert chart_skips == {f"f1040x.{n}" for n in above} | {"f1040x.5.original"}
+    ties = {c.relation.split(" ==")[0]: c.status for c in _x_checks(filing)}
+    assert ties["f1040x.11"] == "PASS" and ties[f"f1040x.{first}"] == "PASS"
+    assert not [c for c in filing.relations if c.relation.startswith("f1040x") and c.status == "FAIL"]
+
+
+def test_a_partially_filled_line_above_the_change_is_still_checked():
+    r = form_1040x(2025, _ret(ORIGINAL), _ret(W2C), payments={"refund_received": 2_245})
+    pack = _pack(2025, "f1040x")
+    # Line 8 column A only: line 8 is the first line entered, and the chart starts no row there.
+    partial = {**_from_line(r.lines, 11), "8.original": 5_555}
+    single = verify_form(pack, _dump(pack, partial))
+    assert "11 == 8 + 10" in {c.relation for c in single.relations if c.status == "FAIL"}
+    assert {"f1040x.1 == f1040.11a", "f1040x.5 == f1040.15", "f1040x.8 == f1040.22"} <= set(
+        _fails(verify_filing([_x_item(partial), _f1040_item(W2C)])))
+    # Line 5 column A only, under the chart's "tax before credits lines 5-23": line 5 itself is checked.
+    line_5 = {**_from_line(r.lines, 6), "5.original": 48_250}
+    assert "f1040x.5 == f1040.15" in _fails(verify_filing([_x_item(line_5), _f1040_item(W2C)]))
+
+
+# ── TX1040X-4: column A line 5 ───────────────────────────────────────────────────────────────────────────────────────
+# The face, line 5: "Taxable income. Subtract the total of lines 4a and 4b from line 3"; Instructions for Form 1040-X
+# (Rev. December 2025), Line 5, p. 8: "If the taxable income on the return you are amending is $0 and you have made
+# changes on Form 1040-X, line 1, 2, or 4b, enter on line 5, column A, the actual taxable income instead of $0."
+
+def test_column_a_line_5_follows_lines_3_4a_and_4b():
+    r = _result()
+    pack = _pack(2025, "f1040x")
+    relation = "1040-X.5.original == 3.original - 4a.original - 4b.original (Line 5)"
+    good = verify_form(pack, _dump(pack, r.lines), independent=r.independent)
+    assert good.ok and next(c for c in good.cross_form if c.relation == relation).status == "PASS"
+    # A wrong column A / B that still adds up to column C: every pack relation holds.
+    bad = {**r.lines, "5.original": 40_000, "5.net_change": 10_050}
+    single = verify_form(pack, _dump(pack, bad))
+    assert [c.relation for c in single.cross_form if c.status == "FAIL"] == [relation]
+    assert not [c for c in single.relations if c.status == "FAIL"]
+    filing = verify_filing([_x_item(bad), _f1040_item(CORRECTED), _sched3_item(SCHED_3)])
+    assert _fails(filing) == ["f1040x.5.original == 3.original - 4a.original - 4b.original (Line 5)"]
+
+
+def test_column_a_line_5_is_the_actual_taxable_income_under_the_line_5_rule():
+    # The i1040x p. 8 example: a $1,000 loss shown as $0 taxable income, then $2,000 more income.
+    zero_ti = {"11a": 14_750, "12e": 15_750, "15": 0, "18": 0, "24": 0, "25d": 500, "33": 500, "34": 500, "35a": 500}
+    more = {"11a": 16_750, "12e": 15_750, "15": 1_000, "18": 100, "22": 100, "24": 100, "25d": 500, "33": 500}
+    r = form_1040x(2025, _ret(zero_ti), _ret(more), payments={"refund_received": 500})
+    assert (r.lines["5.original"], r.lines["5.net_change"], r.lines["5"]) == (-1_000, 2_000, 1_000)
+    pack = _pack(2025, "f1040x")
+    assert verify_form(pack, _dump(pack, r.lines), independent=r.independent).ok
+    as_zero = {**r.lines, "5.original": 0, "5.net_change": 1_000}
+    (check,) = [c for c in verify_form(pack, _dump(pack, as_zero)).cross_form if c.status == "FAIL"]
+    assert "the actual taxable income" in check.detail and (check.lhs, check.rhs) == (0, -1_000)
+    # Line 1 unchanged (a W-2c only): the rule does not apply and column A stays $0.
+    w2c = form_1040x(2025, _ret(zero_ti), _ret({**{k: v for k, v in zero_ti.items() if k not in ("34", "35a")},
+                                                "25d": 700, "33": 700}), payments={"refund_received": 500})
+    assert "5.original" not in w2c.lines
+    negative = {**w2c.lines, "5.original": -1_000, "5.net_change": 1_000}
+    assert not verify_form(pack, _dump(pack, negative)).ok
+
+
+# ── TX1040X-7 / REG-3: a TY2026 rehearsal ────────────────────────────────────────────────────────────────────────────
+
+def test_a_2026_rehearsal_with_a_1040x_reports_skipped_ties_and_never_raises():
+    """knowledge/federal/2026.yaml records none of the Form 1040 lines a 1040-X reads (calc op form_1040x serves
+    TY2023-2025 on the Rev. December 2025 face; TY2026's 1040-X is a draft laid out differently), so the ties are
+    SKIPPED. Before this fix verify_filing(rehearsal=True) raised FormLineError for f1040.other_payments."""
+    x = _x_item({"amended_year": "2026", "1.original": 64_000, "1.net_change": 1_800, "1": 65_800}, year=2026)
+    report = verify_filing([x, _f1040_item({"11a": 65_800}, year=2026)], rehearsal=True)
+    checks = _x_checks(report)
+    assert _fails(report) == []
+    (tie,) = [c for c in checks if c.relation == "f1040x: column C == f1040"]
+    assert tie.status == "SKIPPED" and "calc op form_1040x figures TY2023-2025" in tie.detail
+    assert not [c for c in checks if "5.original" in c.relation]    # the Rev. December 2025 line 5 rule is not read
+

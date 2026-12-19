@@ -4125,6 +4125,126 @@ _F1040X_NR_PROCEDURE = (
 )
 
 
+# The three-column lines of the Rev. December 2025 face (line 9 is reserved), in printed order.
+_F1040X_COLUMN_LINES = ("1", "2", "3", "4a", "4b", "5", "6", "7", "8", "10", "11", "12", "13", "14", "15")
+_F1040X_COLUMNS = ("", ".original", ".net_change")
+# Instructions for Form 1040-X (Rev. December 2025), p. 7, the chart under Columns A Through C ("IF you are changing
+# only... THEN complete Form 1040-X..."): the rows whose first line is not line 1, by that first line.
+_F1040X_CHART = {
+    "4a": "qualified business income deduction / deductions for tips, overtime, car loan interest, or seniors from "
+          "Schedule 1-A (Form 1040) -> lines 4a-23",
+    "5": "tax before credits -> lines 5-23",
+    "6": "nonrefundable credits / other taxes -> lines 6-23",
+    "11": "payments and refundable credits -> lines 11-23",
+}
+
+
+def _f1040x_chart_blank(
+    pack: FormPack, fields: Mapping[str, str], values: Mapping[str, float | int | Decimal],
+) -> tuple[frozenset[str], str | None]:
+    """The 1040-X lines the i1040x p. 7 chart lets a filer leave blank (TX1040X-3), and the chart's first line.
+
+    Every three-column line above the first one with any column entered, when that first line is one the chart starts
+    at (4a, 5, 6 or 11) and every column of each line above it is blank (on disk and not supplied). A line with any
+    column entered, and every line after it, is checked as usual; so is a 1040-X whose first entered line is not a
+    chart start, or that has no amount at all. Only the Rev. December 2025 face (the 2023-2025 packs) is read so."""
+    from taxfill_core.form_1040x import YEARS  # noqa: PLC0415
+
+    if _form_code(pack) != _F1040X_CODE or pack.tax_year not in YEARS:
+        return frozenset(), None
+    by_line = {f.line: f for f in pack.fields}
+
+    def entered(key: str) -> bool:
+        pack_field = by_line.get(key)
+        raw = _lookup_raw(pack, pack_field, fields) if pack_field is not None else None
+        return bool((raw or "").strip()) or values.get(key) is not None
+
+    above: list[str] = []
+    for line in _F1040X_COLUMN_LINES:
+        if any(entered(f"{line}{column}") for column in _F1040X_COLUMNS):
+            if above and line in _F1040X_CHART:
+                return frozenset(f"{n}{column}" for n in above for column in _F1040X_COLUMNS), line
+            return frozenset(), None
+        above.append(line)
+    return frozenset(), None
+
+
+def _f1040x_chart_note(start: str, blank: Iterable[str]) -> str:
+    lines = sorted({b.split(".")[0] for b in blank}, key=_f1040x_line_order)
+    return (f"lines {', '.join(lines)} are blank in columns A, B and C and line {start} is the first line filled — "
+            f"the chart in the Instructions for Form 1040-X (Rev. December 2025), Columns A Through C, p. 7, lets a "
+            f"1040-X that changes only \"{_F1040X_CHART[start]}\" leave the lines above blank (\"IF you are "
+            f"changing only... THEN complete Form 1040-X...\"). Right only when nothing on those lines changes; "
+            f"otherwise fill them in all three columns (calc op form_1040x fills every line) and re-verify")
+
+
+def _f1040x_chart_skips(
+    pack: FormPack, fields: Mapping[str, str], values: Mapping[str, float | int | Decimal],
+    checks: Sequence[RelationCheck],
+) -> list[RelationCheck]:
+    """A relation FAIL that reads a line the i1040x p. 7 chart leaves blank is SKIPPED, with the chart (TX1040X-3)."""
+    blank, start = _f1040x_chart_blank(pack, fields, values)
+    if start is None:
+        return list(checks)
+    return [
+        check.model_copy(update={"status": SKIPPED, "detail": (
+            f"relation '{check.relation}' not checked: it reads {', '.join(sorted(set(check.blank_as_zero) & blank))}"
+            f", and {_f1040x_chart_note(start, blank)}")})
+        if check.status == FAIL and blank & set(check.blank_as_zero) else check
+        for check in checks
+    ]
+
+
+def _f1040x_line_5_checks(
+    key: str, pack: FormPack, fields: Mapping[str, str], values: Mapping[str, float | int | Decimal],
+) -> list[CrossFormCheck]:
+    """Column A line 5 against column A's lines 3, 4a and 4b (TX1040X-4), an engine check: the pack relations cannot
+    say it, since the line 5 rule picks between two values.
+
+    The face: "Taxable income. Subtract the total of lines 4a and 4b from line 3", so column A line 5 is max(0, 3A -
+    4aA - 4bA); and "If the taxable income on the return you are amending is $0 and you have made changes on Form
+    1040-X, line 1, 2, or 4b, enter on line 5, column A, the actual taxable income instead of $0" (Instructions for
+    Form 1040-X (Rev. December 2025), Line 5, p. 8), so it is exactly 3A - 4aA - 4bA when that is below zero and line
+    1, 2 or 4b changes (column B not 0, or C not A). Nothing is reported for a 1040-X with no amount; it is SKIPPED
+    when the chart (p. 7) leaves line 3 blank."""
+    from taxfill_core.form_1040x import YEARS  # noqa: PLC0415
+
+    if _form_code(pack) != _F1040X_CODE or pack.tax_year not in YEARS:
+        return []
+    if not any(_amount(values, f"{n}{column}") is not None for n in _F1040X_COLUMN_LINES for column in _F1040X_COLUMNS):
+        return []
+    relation = f"{key}.5.original == 3.original - 4a.original - 4b.original (Line 5)"
+    blank, start = _f1040x_chart_blank(pack, fields, values)
+    if start is not None and "3.original" in blank:
+        return [CrossFormCheck(form_key=key, relation=relation, status=SKIPPED,
+                               detail=f"{key}: column A line 5 not checked against lines 3, 4a and 4b: "
+                                      f"{_f1040x_chart_note(start, blank)}")]
+
+    def whole(line: str) -> int:
+        amount = _amount(values, line)
+        return irs_round(amount) if amount is not None else 0
+
+    actual = whole("3.original") - whole("4a.original") - whole("4b.original")
+    changed = [n for n in ("1", "2", "4b") if whole(f"{n}.net_change") or whole(n) != whole(f"{n}.original")]
+    want = actual if actual < 0 and changed else max(0, actual)
+    lhs_raw = _amount(values, "5.original")
+    lhs = irs_round(lhs_raw) if lhs_raw is not None else 0
+    rule = (f"the actual taxable income (line 3 - line 4a - line 4b = {actual}), since it is below zero and line "
+            f"{', '.join(changed)} changes" if want < 0 else
+            f"max(0, line 3 - line 4a - line 4b) = max(0, {actual})")
+    ok = lhs == want
+    return [CrossFormCheck(
+        form_key=key, relation=relation, status=PASS if ok else FAIL, lhs=lhs, rhs=want,
+        blank_as_zero=[f"{key}.5.original"] if lhs_raw is None else [],
+        detail=(f"{key}: column A line 5 {lhs} == {rule}" if ok else
+                f"{key}: column A line 5 is {lhs}, but column A's own lines give {want}: {rule} (\"Taxable income. "
+                f"Subtract the total of lines 4a and 4b from line 3\", the face; \"If the taxable income on the "
+                f"return you are amending is $0 and you have made changes on Form 1040-X, line 1, 2, or 4b, enter on "
+                f"line 5, column A, the actual taxable income instead of $0\", Instructions for Form 1040-X, Line 5, "
+                f"p. 8); refill column A and B of line 5 (calc op form_1040x) and re-verify"),
+    )]
+
+
 def _f1040x_line_order(line: str) -> tuple[int, str]:
     """'4a.original' -> (4, 'a.original'): printed order."""
     digits = re.match(r"\d*", line).group(0)
@@ -4191,28 +4311,48 @@ def _amended_return_checks(
     """Each federal Form 1040-X against the corrected return it must attach (JX1, P-042), as cross_form checks.
 
     * The header year is the pack's year (blank FAILs unless a fiscal year is entered) and a line 23 amount names a
-      later year (:func:`_f1040x_header_checks`).
+      later year (:func:`_f1040x_header_checks`). Beside a Form 1040-NR a blank header year is SKIPPED with the paper
+      procedure's caution, since that procedure enters nothing else on page 1; an entered wrong year still FAILs
+      (TX1040X-2).
     * The return amended is the ONE federal Form 1040 or 1040-NR item of the same tax year: two FAIL as ambiguous;
       none is SKIPPED with a caution ("You must: Attach a completed Form 1040, 1040-SR, or 1040-NR, with your
       changes, for the return year entered below", the Rev. December 2025 face); only another year's return FAILs.
     * Beside a Form 1040-NR, a paper 1040-X carries no amounts on page 1 (the i1040x paper procedure): any nonzero
       amount on lines 1-23 or Part I's lines 25 and 27, in any column, FAILs.
-    * Beside a Form 1040, column C of lines 1, 2, 4a, 4b, 5, 6, 7, 8, 10, 11, 13 and 14 equals the corrected return's
-      line through the year's form_lines keys (calc op form_1040x's crosswalk), and the engine checks the two lines
-      that add several: line 12 (withholding plus Schedule 3's excess social security) and line 15 (the refundable
-      credits plus Schedule 3's premium tax credit, fuel tax credit and other payments total). Schedule 3 is the one
-      sched_3 item of that year; without it its lines read blank, and lines 12 and 15 are SKIPPED when the Form
-      1040's Schedule 3 line is nonzero. A 1040-X with no amount at all is SKIPPED (an information-only change).
+    * Beside a Form 1040, column A line 5 is checked against column A's lines 3, 4a and 4b
+      (:func:`_f1040x_line_5_checks`, TX1040X-4), and column C of lines 1, 2, 4a, 4b, 5, 6, 7, 8, 10, 11, 13 and 14
+      equals the corrected return's line through the year's form_lines keys (calc op form_1040x's crosswalk), and the
+      engine checks the two lines that add several: line 12 (withholding plus Schedule 3's excess social security)
+      and line 15 (the refundable credits plus Schedule 3's premium tax credit, fuel tax credit and other payments
+      total). Schedule 3 is the one sched_3 item of that year; without it its lines read blank, and lines 12 and 15
+      are SKIPPED when the Form 1040's Schedule 3 line is nonzero. A 1040-X with no amount at all is SKIPPED (an
+      information-only change). A line the i1040x p. 7 chart lets the filer leave blank (every column blank, above
+      the chart's first line for the change) is SKIPPED with the chart (TX1040X-3). A year whose Form 1040 lines are
+      not recorded in form_lines (outside calc op form_1040x's TY2023-2025, e.g. a TY2026 rehearsal) is SKIPPED, not
+      raised (TX1040X-7).
     """
-    from taxfill_core.form_1040x import CROSSWALK  # noqa: PLC0415
+    from taxfill_core.form_1040x import CROSSWALK, YEARS  # noqa: PLC0415
 
     checks: list[CrossFormCheck] = []
     returns = [item for item in items if _form_code(item.pack) in (_F1040_CODE, _F1040NR_CODE)]
     for x in (item for item in items if _form_code(item.pack) == _F1040X_CODE):
         key, year = x.form_key, x.pack.tax_year
         fields, values = fields_by_key[key], values_by_key[x.form_key]
-        checks.extend(_f1040x_header_checks(key, x.pack, fields, values, blank_year_fails=True))
         same_year = [r for r in returns if r.pack.tax_year == year]
+        beside_nr = len(same_year) == 1 and _form_code(same_year[0].pack) == _F1040NR_CODE
+        checks.extend(_f1040x_header_checks(key, x.pack, fields, values, blank_year_fails=not beside_nr))
+        if beside_nr and not _f1040x_text(x.pack, fields, "amended_year") \
+                and not _f1040x_text(x.pack, fields, "fiscal_year_ended"):
+            checks.append(CrossFormCheck(
+                form_key=key, relation=f"{key}.amended_year == {year}", status=SKIPPED,
+                detail=(f"{key}: the 1040-X header year is blank, as the paper procedure beside a Form 1040-NR "
+                        f"({same_year[0].form_key}) leaves it: {_F1040X_NR_PROCEDURE} (Instructions for Form 1040-X, "
+                        f"p. 2); caution: the attached corrected return names the year, so attach it to the back of "
+                        f"the 1040-X with \"Amended\" across its top. An e-filed 1040-X for a Form 1040-NR is "
+                        f"completed in its entirety, the year included."),
+            ))
+        if not beside_nr:  # beside a Form 1040-NR any amount on page 1 FAILs below
+            checks.extend(_f1040x_line_5_checks(key, x.pack, fields, values))
         if len(same_year) > 1:
             checks.append(CrossFormCheck(
                 form_key=key, relation=f"{key}: one corrected return attached", status=FAIL,
@@ -4237,7 +4377,7 @@ def _amended_return_checks(
         (ret,) = same_year
         money = {f.line: _amount(values, f.line) for f in x.pack.fields if f.type == "money"}
         filled = {line: irs_round(v) for line, v in money.items() if v is not None and irs_round(v) != 0}
-        if _form_code(ret.pack) == _F1040NR_CODE:
+        if beside_nr:
             on_page = sorted((line for line in filled if _F1040X_NR_BLANK.match(line)), key=_f1040x_line_order)
             checks.append(CrossFormCheck(
                 form_key=key, relation=f"{key}: no amounts beside a Form 1040-NR (paper)",
@@ -4258,6 +4398,15 @@ def _amended_return_checks(
                         f"(calc op form_1040x) and re-verify"),
             ))
             continue
+        if year not in YEARS:
+            checks.append(CrossFormCheck(
+                form_key=key, relation=f"{key}: column C == {ret.form_key}", status=SKIPPED,
+                detail=(f"{key}: column C not tied to {ret.form_key} — the TY{year} Form 1040-X and the Form 1040 "
+                        f"lines it reads are not recorded here (calc op form_1040x figures TY2023-2025 on the Rev. "
+                        f"December 2025 face); caution: check each line of column C against the corrected return by "
+                        f"hand"),
+            ))
+            continue
         sched3s = [i for i in items if _form_code(i.pack) == _SCHEDULE_3_CODE and i.pack.tax_year == year]
         if len(sched3s) > 1:
             checks.append(CrossFormCheck(
@@ -4269,15 +4418,28 @@ def _amended_return_checks(
         sched3 = sched3s[0] if sched3s else None
         ret_values = values_by_key[ret.form_key]
         s3_values = values_by_key[sched3.form_key] if sched3 is not None else {}
-        other_payments = _amount(ret_values, form_line_entry(year, "f1040.other_payments").line or "")
+        try:
+            other_payments = _amount(ret_values, form_line_entry(year, "f1040.other_payments").line or "")
+            role_keys = {role: form_line_entry(year, role).line
+                         for _, roles in CROSSWALK for role in roles} | {
+                role: form_line_entry(year, role).line
+                for role in ("f1040.taxable_income", "f1040.tax_after_credits", "f1040.total_tax", "f1040.sched_1a")}
+        except FormLineError as exc:
+            checks.append(CrossFormCheck(
+                form_key=key, relation=f"{key}: column C == {ret.form_key}", status=SKIPPED,
+                detail=(f"{key}: column C not tied to {ret.form_key} — {exc}; caution: check each line of column C "
+                        f"against the corrected return by hand"),
+            ))
+            continue
+        chart_blank, chart_start = _f1040x_chart_blank(x.pack, fields, values)
         ties = [*((line, roles) for line, roles in CROSSWALK),
                 ("5", ("f1040.taxable_income",)), ("8", ("f1040.tax_after_credits",)), ("11", ("f1040.total_tax",))]
         for line, roles in sorted(ties, key=lambda t: _f1040x_line_order(t[0])):
-            if line == "4b" and form_line_entry(year, "f1040.sched_1a").line is None:
+            if line == "4b" and role_keys["f1040.sched_1a"] is None:
                 continue  # 2023/2024: the pack's year rule keeps line 4b empty
             terms: list[tuple[str, str, Decimal | None]] = []  # (where, key, amount)
             for role in roles:
-                role_key = form_line_entry(year, role).line
+                role_key = role_keys[role]
                 if role_key is None:
                     continue
                 if role.startswith("sched3."):
@@ -4286,6 +4448,13 @@ def _amended_return_checks(
                 else:
                     terms.append((ret.form_key, role_key, _amount(ret_values, role_key)))
             relation = f"{key}.{line} == " + " + ".join(f"{where}.{k}" for where, k, _ in terms)
+            if chart_start is not None and line in chart_blank:
+                checks.append(CrossFormCheck(
+                    form_key=key, relation=relation, status=SKIPPED,
+                    detail=f"{key}: line {line} column C not tied to {ret.form_key}: "
+                           f"{_f1040x_chart_note(chart_start, chart_blank)}",
+                ))
+                continue
             uses_s3 = any(r.startswith("sched3.") for r in roles)
             if uses_s3 and sched3 is None and other_payments is not None and irs_round(other_payments) != 0:
                 checks.append(CrossFormCheck(
@@ -4400,7 +4569,8 @@ def verify_form(
     assertion_checks = (
         assertion_diff(pack, fields, expected) if expected is not None else []
     ) + value_checks + shared_field_checks(pack, fields)
-    relation_checks = relations(pack, merged_values, fields=fields)
+    # TX1040X-3: a 1040-X completed per the i1040x p. 7 chart leaves the lines above the change blank.
+    relation_checks = _f1040x_chart_skips(pack, fields, merged_values, relations(pack, merged_values, fields=fields))
     recompute_checks = (
         independent_recompute(merged_values, independent, pack.unfillable_lines) if independent is not None else []
     )
@@ -4414,8 +4584,10 @@ def verify_form(
         else clipping_scan(widget_models) + _bound_maxlen_checks(pack, widget_models)
     ) + _pack_maxlen_checks(pack, fields, skip_names=frozenset(w.name for w in widget_models))
     checkbox_checks = checkbox_audit(pack, fields)
-    # JX1 (P-042): a Form 1040-X's header year and line 23's year (verify_filing also ties it to the corrected return).
-    header_checks = _f1040x_header_checks(pack.form, pack, fields, merged_values, blank_year_fails=False)
+    # JX1 (P-042): a Form 1040-X's header year and line 23's year (verify_filing also ties it to the corrected return),
+    # and column A line 5 against its lines 3, 4a and 4b (TX1040X-4).
+    header_checks = (_f1040x_header_checks(pack.form, pack, fields, merged_values, blank_year_fails=False)
+                     + _f1040x_line_5_checks(pack.form, pack, fields, merged_values))
     identity_checks = (
         _confirmed_address_checks([(pack.form, pack, fields)], confirmed_current_address)
         if confirmed_current_address is not None
@@ -4562,7 +4734,9 @@ def verify_filing(
             # skipped lists (built from details) say which item a relation belongs to.
             check.model_copy(update={"relation": f"{item.form_key}: {check.relation}",
                                      "detail": f"{item.form_key}: {check.detail}"})
-            for check in relations(item.pack, values_by_key[item.form_key], fields=item_fields)
+            for check in _f1040x_chart_skips(  # TX1040X-3: the i1040x p. 7 chart
+                item.pack, item_fields, values_by_key[item.form_key],
+                relations(item.pack, values_by_key[item.form_key], fields=item_fields))
         )
         if independent is not None and item.form_key in independent:
             recompute_checks.extend(
