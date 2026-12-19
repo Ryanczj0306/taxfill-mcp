@@ -51,9 +51,12 @@ COUNT_CLAIM = re.compile(
 )
 # One pattern for the frozen surfaces and the repo-only ones; it is written grep -E compatible because
 # docs/dev/PUBLISHING.md's post-release checklist greps the repo-only surfaces with exactly this string (test below).
+# The last four alternatives are README.zh-CN.md's own pre-release wording (ONB-5): the English tokens in its badge
+# and callout alone would let a half-flipped Chinese page keep saying "not on PyPI yet" (尚未发布到 PyPI).
 PRE_RELEASE_PATTERN = (
     r"pre-release|pre--release|not on pypi yet|not yet (published|on pypi|available on pypi)|nothing is published|"
-    r"coming with v0\.1|once published|once (taxfill is )?installed from pypi|in development|until then"
+    r"coming with v0\.1|once published|once (taxfill is )?installed from pypi|in development|until then|"
+    r"预发布|尚未发布到 ?pypi|还不能用|从 ?pypi ?安装后"
 )
 PRE_RELEASE = re.compile(PRE_RELEASE_PATTERN, re.IGNORECASE)
 # The outbound-traffic sentence every long surface carries (whitespace-normalized), and the old ".gov only" claim.
@@ -135,8 +138,47 @@ def test_the_pre_release_pattern_catches_the_wordings_that_shipped_before():
                   # the repo-only wordings the post-release grep must find (2026-10-15)
                   "![Status: pre-release](https://img.shields.io/badge/status-pre--release-orange)",
                   "**Project status:** pre-release.", "nothing is published to PyPI yet", "## Until then",
-                  "Once taxfill is installed from PyPI, `taxfill` is on", "(once installed from PyPI, just"):
+                  "Once taxfill is installed from PyPI, `taxfill` is on", "(once installed from PyPI, just",
+                  # README.zh-CN.md (ONB-5)
+                  "> **预发布：** 目前从源码检出运行。", "它**尚未发布到 PyPI**，所以", "包都还不能用。",
+                  "（从 PyPI 安装后只需 `taxfill purge <year>`）"):
         assert PRE_RELEASE.search(stale), stale
+
+
+def _pre_release_lines(path: Path) -> list[str]:
+    return [line for line in path.read_text(encoding="utf-8").splitlines() if PRE_RELEASE.search(line)]
+
+
+def test_a_half_flipped_chinese_readme_still_reads_pre_release(tmp_path):
+    """ONB-5, by mutation of a temp copy: a flip commit that rewrites only the English tokens of README.zh-CN.md (the
+    badge and the "预发布（pre-release）" callout) leaves it saying 尚未发布到 PyPI / 还不能用; the pattern, and so the
+    strict xfail and PUBLISHING.md's grep, must still find it. With every Chinese marker gone too, nothing is left."""
+    import shutil
+    import subprocess
+
+    real = (REPO / "README.zh-CN.md").read_text(encoding="utf-8")
+    badge = "![Status: pre-release](https://img.shields.io/badge/status-pre--release-orange)"
+    callout = "**预发布（pre-release）：**"
+    assert badge in real and callout in real
+    half = tmp_path / "README.zh-CN.md"
+    half.write_text(real.replace(badge, "").replace(callout, "**说明：**"), encoding="utf-8")
+    hits = _pre_release_lines(half)
+    assert any("尚未发布到 PyPI" in h for h in hits) and any("还不能用" in h for h in hits), hits
+    assert not any("pre-release" in h or "pre--release" in h for h in hits)  # the English tokens were the ones flipped
+
+    flipped = tmp_path / "flipped.md"
+    text = half.read_text(encoding="utf-8")
+    for marker, plain in (("尚未发布到 PyPI", "已发布到 PyPI"), ("包都还不能用", "包都可以使用"),
+                          ("从 PyPI 安装后", "安装后")):
+        text = text.replace(marker, plain)
+    flipped.write_text(text, encoding="utf-8")
+    assert _pre_release_lines(flipped) == []
+
+    grep = shutil.which("grep")
+    if grep:  # PUBLISHING.md's manual twin: the same pattern through grep -E finds the Chinese markers too
+        out = subprocess.run([grep, "-n", "-i", "-E", PRE_RELEASE_PATTERN, str(half)], capture_output=True)
+        assert out.returncode == 0 and "尚未发布到 PyPI".encode() in out.stdout, out
+        assert subprocess.run([grep, "-n", "-i", "-E", PRE_RELEASE_PATTERN, str(flipped)]).returncode == 1
 
 
 @pytest.mark.parametrize("label", ["taxfill-core long description (packages/core/README.md)",
