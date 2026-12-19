@@ -76,6 +76,39 @@ images are written to files (their paths returned under `"images"`). A tool that
 raises exits non-zero with a JSON error on stderr — so shell agents can branch on
 the exit code.
 
+The global `--root` names the workspace folder: `taxfill --root ~/taxes call workspace_save '{...}'` passes it to
+every tool that takes a workspace `root` (`workspace_save`, `workspace_load`, `workspace_record_position`,
+`workspace_reconcile`, `compare_scenarios`), unless the JSON names its own `root`. Without `--root` a tool uses the
+default workspace (`TAXFILL_WORKSPACE`, else `./taxfill-workspace` if it exists, else `~/taxfill-workspace`).
+
+### Checking the setup and trying it offline
+
+Three commands help before the first real session. None of them goes online or reads your workspace:
+
+```bash
+uv run taxfill --version              # taxfill <version> (taxfill-core <version>)
+uv run taxfill doctor                 # offline check of this install; safe to paste into an issue
+uv run taxfill doctor --clients       # + the MCP config for Claude Code, Claude Desktop, Codex CLI, VS Code
+uv run taxfill demo                   # a synthetic return end to end, in a temporary folder
+uv run taxfill demo --list            # the scenarios; docs/EXAMPLES.md describes each
+uv run taxfill demo --scenario investor --steps   # print each step as a `taxfill call` command
+```
+
+- **`taxfill doctor [--json] [--clients]`** checks Python (3.11 or newer), the two taxfill packages and their
+  dependencies (versions agree, `mcp` is a 1.x release), the bundled tax data, that the MCP server loads, whether the
+  workspace folder can be written (its contents are never listed or read), which pinned blank forms are already
+  cached, and that `uv` is on `PATH`. Each line reads `[ok]`, `[warn]`, `[FAIL]` or `[info]`, with a fix under any
+  problem; the home folder shows as `~`. Exit code 0 means no `[FAIL]`, 1 means at least one, 2 a usage error.
+  `--clients` adds copy-paste configuration for this install — a `claude mcp add` line, the Claude Desktop
+  `mcpServers` entry, Codex's `[mcp_servers.taxfill]` table for `~/.codex/config.toml`, and VS Code / Copilot's
+  `mcpServers` entry for `.mcp.json` or `~/.copilot/mcp-config.json` (plus the older `.vscode/mcp.json` form). It
+  prints absolute paths, so that output contains your home-folder path: keep it out of public issues.
+- **`taxfill demo [--list] [--scenario ID] [--json] [--keep] [--steps]`** runs one of the synthetic scenarios in
+  [EXAMPLES.md](EXAMPLES.md) through the same tool registry, with a fresh temporary workspace (deleted afterwards
+  unless `--keep`), and checks every expected figure. It never downloads: the fill and verify steps run only when
+  the Form 1040 blank is already cached, and are skipped otherwise. Exit code 0 means every expected outcome held,
+  1 a mismatch or a tool error, 2 an unknown scenario.
+
 ## When a state website refuses the download
 
 If a state host refuses every non-browser fetcher (HTTP 403), `fetch_blank` first tries the

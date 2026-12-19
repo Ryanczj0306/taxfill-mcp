@@ -13,10 +13,13 @@ not speak MCP, call the same tools through the bundled CLI — one command each:
     taxfill tools                       # discover tools + JSON arg schemas
     taxfill call <name> '<json-args>'   # invoke one; prints the tool's JSON result
     taxfill call render_form '{...}' --out-dir ./pages   # page images -> files
+    taxfill doctor                      # offline setup check (never reads the workspace)
 
 `taxfill call` dispatches through the same registry as the stdio server, so every
 tool below is reachable either way; a tool that raises exits non-zero (JSON error
-on stderr).
+on stderr). `taxfill --root <folder> call ...` passes the workspace folder to the
+tools that take a `root`. If a call fails because of the install (an import error,
+a missing dependency), run `taxfill doctor` and relay its `[FAIL]` lines and fixes.
 
 ## Hard rules
 
