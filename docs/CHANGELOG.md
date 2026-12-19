@@ -173,18 +173,19 @@ person checks, signs and files.
   - `employee_fica` refuses an exempt F-2 / J-2 / M-2 / Q-3 segment (Pub 519 (2025) p. 61: covered). It flags any
     other non-F/J/M/Q exempt segment and a missing residency classification.
   - In an F-1 -> H-1B year, FICA on the H-1B part is owed, never "withheld in error".
-  - The Texas no-income-tax entry now cites the Texas Comptroller (Publication #96-1774) instead of a "TX Department
-    of Revenue".
-  - The late-Form 8843 consequence now cites the IRS Substantial Presence Test page.
-- **`taxfill doctor`, an offline setup check.** It checks, without going online or reading anything about the
-  person, what the server needs: Python and the installed packages (matching versions, the MCP SDK below 2), the
-  bundled data, that the server starts and lists its tools, that the workspace folder can be written (its contents
-  are never read), the blank-form cache and uv. Each check prints `[ok]`, `[warn]`, `[FAIL]` or `[info]` with its
-  fix, then a `Result:` line, and the command exits 1 on a FAIL. `--json` gives the same report; both show the home
-  folder as `~`, so they can be pasted into an issue. `--clients` prints the MCP config for Claude Code, Claude
-  Desktop / Cowork, Codex CLI (`~/.codex/config.toml`) and VS Code with GitHub Copilot (an `mcpServers` entry for
-  `~/.copilot/mcp-config.json` or a workspace `.mcp.json`, then the older `.vscode/mcp.json` form of VS Code's
-  deprecated Local harness) with absolute paths, under a warning that it holds the home-folder path. `taxfill --version` prints both package versions.
+- **Two sources named correctly.** The Texas no-income-tax entry now cites the Texas Comptroller (Publication
+  #96-1774) instead of a "TX Department of Revenue", and the late-Form 8843 consequence cites the IRS Substantial
+  Presence Test page.
+- **`taxfill doctor`, an offline setup check.** It checks, without going online or reading anything about the person,
+  what the server needs: Python and the installed packages (matching versions, the MCP SDK below 2), the bundled data,
+  that the server starts and lists its tools, that the workspace folder can be written (its contents are never read),
+  the blank-form cache and uv. Each check prints `[ok]`, `[warn]`, `[FAIL]` or `[info]`, with a fix under any that has
+  something to do, then a `Result:` line, and the command exits 1 on a FAIL. `--json` gives the same report; both show
+  the home folder as `~`, so they can be pasted into an issue. `--clients` prints the MCP config for Claude Code,
+  Claude Desktop / Cowork, Codex CLI (`~/.codex/config.toml`) and VS Code with GitHub Copilot (an `mcpServers` entry
+  for `~/.copilot/mcp-config.json` or a workspace `.mcp.json`, then the older `.vscode/mcp.json` form of VS Code's
+  deprecated Local harness) with absolute paths, under a warning that it holds the home-folder path.
+  `taxfill --version` prints both package versions.
 - **`taxfill demo`, synthetic examples through the real tools, offline.** Six fictitious taxpayers (`w2-single`,
   `f1-opt`, `opt-to-h1b`, `investor`, `married`, `amendment`) run through the same tool registry as the server, each
   checked against the results docs/EXAMPLES.md writes down for it. The workspace is a temporary folder (deleted
@@ -214,7 +215,6 @@ person checks, signs and files.
   (`supported: false`). The estimate labels its figures "NOT SUPPORTED: full-year approximation", and the
   `file_and_pay` checklist leads with an UNSUPPORTED banner, as the hand-off to a preparer or to Pub 519 ch. 6. Pub
   519 (2025) p. 48: "Dual-status taxpayers cannot e-file their U.S. income tax return for tax year 2025."
-
 - **No e-file.** Returns are printed, signed and mailed. The FBAR worksheet's values are keyed into FinCEN's own
   system by the person.
 - **A form with no pack is refused** (`list_forms` shows which forms have one, except the print-only state forms
