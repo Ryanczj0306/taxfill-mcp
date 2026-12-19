@@ -410,6 +410,8 @@ def run_scenario(scenario: dict, *, invoke: Callable[[str, dict], Any], workdir:
             except _Unavailable as gone:
                 sr.status = "skipped" if gone.status == "skipped" else "not run"
                 sr.reason = f"needs step {gone.step!r}, which was {gone.status}"
+            except ScenarioError as exc:  # a $from path the earlier result does not have
+                sr.status, sr.reason = "error", str(exc)
             else:
                 if step["tool"] in root_tools:
                     args["root"] = str(workdir)

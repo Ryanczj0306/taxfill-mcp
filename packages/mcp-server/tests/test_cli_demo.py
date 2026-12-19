@@ -230,6 +230,18 @@ def test_a_tool_error_fails_the_step_and_what_depends_on_it(sandbox, capsys, mon
     assert "[MISMATCH] Estimated bottom line" in out
 
 
+def test_a_reference_to_a_missing_result_key_fails_the_step_without_a_traceback(sandbox, capsys, monkeypatch):
+    def edit(raw):
+        _step(raw, "qdcg")["args"]["args"]["qualified_dividends"] = {"$from": "schedule_b.no_such_key"}
+
+    _planted(monkeypatch, "investor", edit)
+    code, out, _ = _run(capsys, "demo", "--scenario", "investor")
+    assert code == 1
+    assert "$from 'schedule_b.no_such_key': no key 'no_such_key' in the result of step 'schedule_b'" in out
+    assert "[MISMATCH] Tax with the preferential rates (calc)" in out
+    assert list(sandbox.temp.iterdir()) == []
+
+
 def test_a_scenario_that_names_a_root_is_refused_before_any_tool_runs(sandbox, capsys, monkeypatch):
     def edit(raw):
         _step(raw, "save")["args"]["root"] = str(sandbox.users_workspace)

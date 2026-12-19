@@ -199,6 +199,14 @@ def _nearest_existing(path: Path) -> Path:
 def check_workspace(root: Path, source: str, *, access: Callable[[Path, int], bool] = os.access) -> Check:
     """Where the workspace lives and whether it can be written. Only stat and access calls: the folder's
     contents are never listed or read."""
+    try:
+        return _check_workspace(root, source, access)
+    except OSError as exc:  # e.g. a parent folder that cannot be searched (EACCES from stat)
+        return Check("workspace", "fail", f"{_show(root)} ({source}) cannot be checked: {type(exc).__name__}",
+                     "set TAXFILL_WORKSPACE (or --root) to a folder you own")
+
+
+def _check_workspace(root: Path, source: str, access: Callable[[Path, int], bool]) -> Check:
     shown = f"{_show(root)} ({source})"
     if root.exists():
         if not root.is_dir():

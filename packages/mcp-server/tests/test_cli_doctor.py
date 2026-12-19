@@ -219,6 +219,15 @@ def test_the_workspace_check(tmp_path):
     assert doctor.check_workspace(missing, "--root", access=no_write).status == "fail"
 
 
+def test_a_workspace_that_cannot_be_stat_ed_is_a_fail_not_a_crash(tmp_path, monkeypatch):
+    def no_search(self, *a, **k):
+        raise PermissionError(13, "Permission denied")
+
+    monkeypatch.setattr(Path, "exists", no_search)
+    check = doctor.check_workspace(tmp_path / "locked" / "ws", "TAXFILL_WORKSPACE")
+    assert check.status == "fail" and "cannot be checked: PermissionError" in check.message and check.fix
+
+
 @pytest.mark.skipif(os.name == "nt" or (hasattr(os, "geteuid") and os.geteuid() == 0),
                     reason="POSIX permissions; root can write anywhere")
 def test_an_unwritable_root_fails_the_doctor(env, capsys):
