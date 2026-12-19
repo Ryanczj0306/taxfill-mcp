@@ -387,6 +387,15 @@ def test_json_output_and_strict(capsys):
     assert rc.main(["--no-build", "--strict"]) == (1 if warned else 0)
 
 
+def test_display_shortens_only_the_home_folder(monkeypatch, tmp_path):
+    home = tmp_path / "avery"
+    monkeypatch.setattr(rc.Path, "home", classmethod(lambda cls: home))
+    assert rc._display(home) == "~"
+    assert rc._display(home / "dist") == "~/dist".replace("/", rc.os.sep)
+    assert rc._display(f"{home}x/dist") == f"{home}x/dist"  # a sibling folder that shares the prefix stays whole
+    assert rc._display("/opt/dist") == "/opt/dist"
+
+
 def test_summary_readiness():
     R = rc.Result
     assert rc.summary([R("PASS", "a", ""), R("WARN", "b", "")], strict=False) == (True, "release-ready: yes (1 warning(s))")

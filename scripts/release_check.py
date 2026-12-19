@@ -133,8 +133,10 @@ class Result:
 
 def _display(path: Path | str) -> str:
     """A path for printed output: the home folder as ``~`` (the output is meant to be pasteable in an issue)."""
-    text, home = str(path), str(Path.home())
-    return "~" + text[len(home):] if home and text.startswith(home) else text
+    text, home = str(path), str(Path.home()).rstrip(os.sep)
+    if home and (text == home or text.startswith(home + os.sep)):
+        return "~" + text[len(home):]
+    return text
 
 
 def _sibling(name: str):
