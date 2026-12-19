@@ -38,6 +38,8 @@ leaving them blank to hand-write is recommended.
 Citizenship (passport country): ____________　　First date you ever entered the U.S.: __________
 
 U.S. citizen or green-card holder?　□ Yes　□ No
+If a green-card holder, the date it started (the card's "Resident Since" date): __________
+(A green card that starts during the target year can make it a dual-status year, which taxfill does not prepare.)
 
 **Visa timeline** — starting from your first U.S. entry, in order, missing nothing.
 **A change of status, a change of school, starting OPT, an H-1B taking effect — each gets
@@ -58,7 +60,7 @@ Security / Medicare (FICA, 7.65%)**; the day an H-1B takes effect, both flip at 
 So "F-1 to H-1B" as five words computes to nothing — the whole difference is in the dates.
 
 Commonly confused points — please confirm as you go:
-- OPT belongs to **F-1**; it is not a separate visa.
+- OPT belongs to **F-1** under immigration law (USCIS); it is not a separate visa.
 - H-1B keys on the **start date on the I-797 approval notice** — not the day you heard,
   and not your onboarding date.
 - If you **left the U.S.** during any period (home visits, travel), Part 2 must say so.
@@ -70,6 +72,8 @@ Commonly confused points — please confirm as you go:
 | Target year (______) | |
 | Prior year (______) | |
 | Two years prior (______) | |
+
+First day you were in the U.S. in the target year (from your I-94 travel history): __________
 
 Total **calendar years** you have held F-1 / J-1 student status (a stay spanning a year
 boundary counts as two, even one day): ______

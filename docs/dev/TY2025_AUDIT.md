@@ -167,3 +167,65 @@ checklist, and line 23 was not in the manifest.
 Not covered: Part I (dependents), the numbers of a 1040-NR or dual-status amendment (the paper procedure has none
 on page 1), carrybacks, a joint-to-separate change after the due date, and a refund offset or IRS adjustment
 without the figures the person gives.
+
+## JR1 — residency gating
+
+Workstream JR1 (pitfalls P-043 and P-046). Every rule below was read in the official text; the
+synthetic scenarios are in `packages/core/tests/test_residency_gating_2025.py`.
+
+* **Settled or not.** `residency.classify` returns `definitive`, `open_questions`, `return_form`
+  and `supported`.
+  * A nonresident answer is non-definitive only on POSITIVE evidence of a truncated timeline that
+    could flip it. The evidence is either:
+    * a `first_us_entry` before the first period; or
+    * a first period that is OPT / STEM OPT / cap-gap, which follows study under immigration law —
+      USCIS, "Optional practical training (OPT) is temporary employment that is directly related to
+      an F-1 student’s major area of study."
+  * Without that evidence, the "timeline assumed complete" contract stands, with a non-blocking
+    `immigration.first_us_entry` question.
+* **Arrival split.**
+  * Pub 519 (2025) pp. 9-10: the residency starting date is "generally the first day you are present
+    in the United States during that calendar year". The 10-day de minimis applies.
+  * The split keys on the first covered day in the year, per IRS Example 9: "D's residency starting
+    date is 08-01-2024".
+  * The partial-exempt ordering follows Example 10.
+  * Without `first_day_present` the answer is not definitive.
+* **Green card.** A U.S. person is classified on the green card test (Pub 519 (2025) ch. 1: "You are
+  a resident for tax purposes if you are a lawful permanent resident of the United States at any
+  time during calendar year 2025.").
+  * An `lpr_start` inside the year is a dual-status candidate (Pub 519 p. 10; IRS Example 7).
+* **Prior year.**
+  * The preceding year is derived from the same facts (Treas. Reg. 301.7701(b)-4(e)(1)).
+  * IRS Example 6 ("Since the substantial presence test is applied on a year-to-year basis, R is a
+    nonresident for calendar year 2024.") is no longer a CONTRADICTION.
+  * The CHECK THE PRIOR-YEAR RETURN reason points to Form 1040-X (Instructions for Form 1040-X, Rev.
+    December 2025: "Also use Form 1040-X if you should have filed Form 1040 instead of Form 1040-NR,
+    or vice versa.").
+* **Unsupported cases.**
+  * A dual-status year is `supported: false`. Pub 519 (2025) ch. 6 and p. 48 are quoted: the
+    "Other" checkbox, "Dual Status Return" / "Dual Status Stmt", and "Dual-status taxpayers cannot
+    e-file their U.S. income tax return for tax year 2025."
+  * The First-Year Choice is refused unless the following year's substantial presence test is met
+    (Pub 519 pp. 10-11).
+* **Gates.**
+  * Intake blocks `ready_to_fill` (`residency.undetermined`, `residency.dual_status_unsupported`).
+  * The estimate brackets the other reading and reports `federal_return` / `residency_definitive`.
+  * `file_and_pay` leads a dual-status checklist with an UNSUPPORTED banner.
+* **FICA (P-046).** The exemption follows the status and the residency:
+  * Pub 519 (2025) p. 61: F-2 / J-2 / M-2 / Q-3 work is "covered under social security".
+  * The IRS foreign-student FICA page: "The exemption does not apply to F-1, J-1, or M-1 students who
+    change to another immigration status which is not exempt ...".
+  * As a result, an F-1 -> H-1B year's H-1B FICA is owed, and `employee_fica` refuses an exempt F-2
+    segment.
+* **Citations corrected.**
+  * Texas: Texas Comptroller, Publication #96-1774 (December 2025), p. 4: "Texans pay federal income
+    taxes but not state or local income taxes." The state-knowledge goldens were regenerated for this
+    citation (KG8: a wrong-source fix).
+  * A late Form 8843: the IRS Substantial Presence Test page, "If you do not timely file Form 8843, you
+    cannot exclude the days you were present in the U.S. as an exempt individual ...". This replaces
+    "Form 8843 instructions", whose penalty paragraph names only athletes and the medical-condition
+    days.
+
+Not supported, by design: dual-status returns, and the First-Year Choice return. These are refused,
+and the user is handed off.
+

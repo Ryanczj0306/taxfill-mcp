@@ -156,8 +156,33 @@ person checks, signs and files.
 - **Form 1040 line 37 includes the estimated tax penalty.** The 2023-2026 Form 1040 and 1040-NR packs now check
   line 37 as the tax owed plus line 38, and the overpayment lines as the overpayment less line 38, as the Form 1040
   instructions direct; a return that added the penalty used to fail `verify_form`.
+- **Residency is never assumed (pitfall P-043).** The `residency` tool says whether its answer is settled.
+  - Its result carries `definitive`, `open_questions`, `return_form` ('1040' / '1040-NR' / 'dual_status' /
+    'undetermined') and `supported`.
+  - It takes `first_us_entry`, `lpr_start`, `first_day_present` and `following_year_days`.
+  - A timeline that starts on OPT, or after the first U.S. entry, is flagged when earlier time could flip the answer.
+  - The arrival-year split keys on the first day present in the year (IRS residency Examples 6, 7, 9 and 10; Pub 519
+    (2025) pp. 9-10, with its 10-day de minimis).
+  - A green card that starts during the year makes a dual-status candidate.
+  - A declared U.S. person is classified on the green card test, never as a nonresident.
+  - Intake keeps `ready_to_fill` false with `residency.undetermined` or `residency.dual_status_unsupported`, and asks
+    the open questions.
+  - `estimate_refund` brackets the other reading of an unsettled answer. It reports `federal_return` and
+    `residency_definitive`, and never routes an undetermined filer to Form 1040-NR.
+- **The FICA exemption follows the status and the residency, not the visa label (pitfall P-046).**
+  - `employee_fica` refuses an exempt F-2 / J-2 / M-2 / Q-3 segment (Pub 519 (2025) p. 61: covered). It flags any
+    other non-F/J/M/Q exempt segment and a missing residency classification.
+  - In an F-1 -> H-1B year, FICA on the H-1B part is owed, never "withheld in error".
+  - The Texas no-income-tax entry now cites the Texas Comptroller (Publication #96-1774) instead of a "TX Department
+    of Revenue".
+  - The late-Form 8843 consequence now cites the IRS Substantial Presence Test page.
 
 ### Not in this release
+
+- **No dual-status return.** A dual-status year, including one a First-Year Choice would create, is refused
+  (`supported: false`). The estimate labels its figures "NOT SUPPORTED: full-year approximation", and the
+  `file_and_pay` checklist leads with an UNSUPPORTED banner, as the hand-off to a preparer or to Pub 519 ch. 6. Pub
+  519 (2025) p. 48: "Dual-status taxpayers cannot e-file their U.S. income tax return for tax year 2025."
 
 - **No e-file.** Returns are printed, signed and mailed. The FBAR worksheet's values are keyed into FinCEN's own
   system by the person.

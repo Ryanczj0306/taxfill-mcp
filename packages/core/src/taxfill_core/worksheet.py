@@ -57,6 +57,8 @@ leaving them blank to hand-write is recommended.
 Citizenship (passport country): ____________　　First date you ever entered the U.S.: __________
 
 U.S. citizen or green-card holder?　□ Yes　□ No
+If a green-card holder, the date it started (the card's "Resident Since" date): __________
+(A green card that starts during the target year can make it a dual-status year, which taxfill does not prepare.)
 
 **Visa timeline** — starting from your first U.S. entry, in order, missing nothing.
 **A change of status, a change of school, starting OPT, an H-1B taking effect — each gets
@@ -77,7 +79,7 @@ Security / Medicare (FICA, 7.65%)**; the day an H-1B takes effect, both flip at 
 So "F-1 to H-1B" as five words computes to nothing — the whole difference is in the dates.
 
 Commonly confused points — please confirm as you go:
-- OPT belongs to **F-1**; it is not a separate visa.
+- OPT belongs to **F-1** under immigration law (USCIS); it is not a separate visa.
 - H-1B keys on the **start date on the I-797 approval notice** — not the day you heard,
   and not your onboarding date.
 - If you **left the U.S.** during any period (home visits, travel), Part 2 must say so.
@@ -89,6 +91,8 @@ Commonly confused points — please confirm as you go:
 | Target year (______) | |
 | Prior year (______) | |
 | Two years prior (______) | |
+
+First day you were in the U.S. in the target year (from your I-94 travel history): __________
 
 Total **calendar years** you have held F-1 / J-1 student status (a stay spanning a year
 boundary counts as two, even one day): ______
@@ -252,6 +256,8 @@ _WORKSHEET_ZH_CN = """\
 国籍（护照国家）：____________　　首次进入美国的日期：__________
 
 美国公民或绿卡持有者？　□ 是　□ 否
+如果是绿卡持有者，绿卡生效日期（卡上的 "Resident Since"）：__________
+（绿卡在目标年内生效，这一年可能是 dual-status 年，taxfill 不支持准备这种申报。）
 
 **签证时间线** —— 从第一次来美国开始，按时间顺序，一段都不要漏。**换身份、换学校、开始 OPT、
 H-1B 生效，都要单独一行。**
@@ -270,7 +276,7 @@ H-1B 生效，都要单独一行。**
 所以 "F-1 转 H-1B" 只写这五个字，税是算不出来的——差别全在日期上。
 
 常见搞混的点，请顺手确认：
-- OPT 属于 **F-1**，不是另一种签证。
+- 按移民法（USCIS），OPT 属于 **F-1**，不是另一种签证。
 - H-1B 看的是 **I-797 批准函上的生效日**，不是你收到通知的日期、也不是入职日期。
 - 如果中间**离开过美国**（回国、旅行），第 2 部分要写清楚。
 
@@ -281,6 +287,8 @@ H-1B 生效，都要单独一行。**
 | 目标年（______） | |
 | 前一年（______） | |
 | 前两年（______） | |
+
+目标年里第一天在美国的日期（看 I-94 出入境记录）：__________
 
 以 F-1 / J-1 学生身份**待过的日历年**一共几个（跨年算两个，哪怕只待一天）：______
 

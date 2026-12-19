@@ -56,6 +56,11 @@ state_scope → positions (workspace_record_position) → fill_form →
 verify_form/verify_filing (↺) → render_form → filing_summary (approve) →
 file_and_pay.
 
+Residency is never assumed (P-043). `residency` with `definitive` false, or `return_form`
+'undetermined' (also the estimate's `federal_return`), means ask its `open_questions` before any
+return. A dual-status year (`supported` false) is NOT supported: refuse, quote
+`unsupported_reason` and hand off (SKILL.md Recipe B3).
+
 Retirement-account planning has two ops whose whole job is a trap: `calc("ira_pro_rata", …)`
 reproduces Form 8606 Part I / IRC 408(d)(2) — all traditional + SEP + SIMPLE IRAs are ONE
 contract, and the ratio's DENOMINATOR (line 9) adds the converted amount back, so a
