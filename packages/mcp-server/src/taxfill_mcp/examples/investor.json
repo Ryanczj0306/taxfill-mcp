@@ -1,0 +1,529 @@
+{
+  "format": 1,
+  "id": "investor",
+  "order": 4,
+  "title": "W-2 plus a brokerage account, Nevada",
+  "persona": "Quinn Example (fictitious), single, in Nevada, with a W-2 from Example Widgets LLC and a 2025 Form 1099 from Example Brokerage Co.: bank interest, fund dividends and five stock sales.",
+  "shows": "Form 8949 rows routed by box (including a wash-sale adjustment and a noncovered lot), Schedule D and Schedule B computed from them, the capital gain carried into the estimate, and the qualified dividend and capital gain tax worksheet.",
+  "tax_year": 2025,
+  "data": {
+    "profile": {
+      "identity": {
+        "name": {
+          "value": "Quinn Example",
+          "provenance": {
+            "kind": "user_stated"
+          }
+        },
+        "tax_id": {
+          "value": "999-88-0104",
+          "provenance": {
+            "kind": "user_stated"
+          }
+        },
+        "dob": {
+          "value": "1990-07-04",
+          "provenance": {
+            "kind": "user_stated"
+          }
+        },
+        "us_person": {
+          "value": true,
+          "provenance": {
+            "kind": "user_stated"
+          }
+        },
+        "mailing_address": {
+          "value": "400 Example Court, Demo City, NV 89000",
+          "provenance": {
+            "kind": "user_stated"
+          }
+        }
+      },
+      "household": {
+        "marital_status": {
+          "value": "unmarried",
+          "provenance": {
+            "kind": "user_stated"
+          }
+        },
+        "filing_status": {
+          "value": "single",
+          "provenance": {
+            "kind": "user_stated"
+          }
+        },
+        "hoh_qualifying_person": {
+          "value": false,
+          "provenance": {
+            "kind": "user_stated"
+          }
+        },
+        "no_other_taxpayers": {
+          "value": true,
+          "provenance": {
+            "kind": "user_stated"
+          }
+        }
+      },
+      "state_footprint": {
+        "2025": {
+          "lived": [
+            {
+              "state": "NV",
+              "start": "2025-01-01",
+              "end": "2025-12-31",
+              "provenance": {
+                "kind": "user_stated"
+              }
+            }
+          ],
+          "worked": [
+            {
+              "state": "NV",
+              "start": "2025-01-01",
+              "end": "2025-12-31",
+              "provenance": {
+                "kind": "user_stated"
+              }
+            }
+          ]
+        }
+      },
+      "income_documents": [
+        {
+          "kind": "W-2",
+          "status": "have",
+          "provenance": {
+            "kind": "user_stated"
+          }
+        },
+        {
+          "kind": "1099-INT",
+          "status": "have",
+          "provenance": {
+            "kind": "user_stated"
+          }
+        },
+        {
+          "kind": "1099-DIV",
+          "status": "have",
+          "provenance": {
+            "kind": "user_stated"
+          }
+        },
+        {
+          "kind": "1099-B",
+          "status": "have",
+          "provenance": {
+            "kind": "user_stated"
+          }
+        },
+        {
+          "kind": "1095-A",
+          "status": "not_applicable",
+          "provenance": {
+            "kind": "user_stated"
+          }
+        },
+        {
+          "kind": "foreign account statement",
+          "status": "not_applicable",
+          "provenance": {
+            "kind": "user_stated"
+          }
+        }
+      ],
+      "deductions_and_payments": {
+        "2025": {
+          "itemizable_items": {
+            "value": "none",
+            "provenance": {
+              "kind": "user_stated"
+            }
+          },
+          "estimated_payments": {
+            "value": "none",
+            "provenance": {
+              "kind": "user_stated"
+            }
+          },
+          "extension": {
+            "value": "none",
+            "provenance": {
+              "kind": "user_stated"
+            }
+          },
+          "prior_year_overpayment_applied": {
+            "value": "none",
+            "provenance": {
+              "kind": "user_stated"
+            }
+          },
+          "w2_box14": {
+            "value": "none",
+            "provenance": {
+              "kind": "user_stated"
+            }
+          },
+          "hsa_coverage": {
+            "value": "none",
+            "provenance": {
+              "kind": "user_stated"
+            }
+          },
+          "employer_stock_sales": {
+            "value": "none",
+            "provenance": {
+              "kind": "user_stated"
+            }
+          },
+          "dividend_boxes": {
+            "value": "Example Index Fund 1099-DIV: 1a 2,350.00; 1b 1,900.00; 2a 400.00; no other boxes",
+            "provenance": {
+              "kind": "user_stated"
+            }
+          }
+        }
+      },
+      "prior_filings": {
+        "filed_years": {
+          "value": [
+            2024
+          ],
+          "provenance": {
+            "kind": "user_stated"
+          }
+        }
+      }
+    },
+    "w2s": [
+      {
+        "employer": "Example Widgets LLC",
+        "box1": 85000,
+        "box2": 11200,
+        "box3": 85000,
+        "box4": 5270,
+        "box5": 85000,
+        "box6": 1233
+      }
+    ]
+  },
+  "steps": [
+    {
+      "id": "f8949",
+      "tool": "calc",
+      "note": "route each sale to its Form 8949 box, or straight to Schedule D",
+      "args": {
+        "op": "form_8949",
+        "args": {
+          "year": 2025,
+          "transactions": [
+            {
+              "id": "B1",
+              "source": "Example Brokerage Co. 2025 Form 1099-B, acct ...0001, row 1",
+              "description": "40 sh EXAMPLECO",
+              "date_acquired": "2025-02-03",
+              "date_sold": "2025-09-12",
+              "proceeds": "6,200.00",
+              "cost_basis": "5,000.00",
+              "reported_on": "1099-B",
+              "basis_reported_to_irs": true
+            },
+            {
+              "id": "B2",
+              "source": "Example Brokerage Co. 2025 Form 1099-B, acct ...0001, row 2",
+              "description": "25 sh SAMPLEFUND",
+              "date_acquired": "2025-03-10",
+              "date_sold": "2025-11-03",
+              "proceeds": "2,400.00",
+              "cost_basis": "3,100.00",
+              "reported_on": "1099-B",
+              "basis_reported_to_irs": true
+            },
+            {
+              "id": "B3",
+              "source": "Example Brokerage Co. 2025 Form 1099-B, acct ...0001, row 3",
+              "description": "30 sh DEMOTECH",
+              "date_acquired": "2025-04-01",
+              "date_sold": "2025-05-20",
+              "proceeds": "1,350.00",
+              "cost_basis": "1,500.00",
+              "reported_on": "1099-B",
+              "basis_reported_to_irs": true,
+              "adjustments": [
+                {
+                  "code": "W",
+                  "amount": 150
+                }
+              ]
+            },
+            {
+              "id": "B4",
+              "source": "Example Brokerage Co. 2025 Form 1099-B, acct ...0001, row 4",
+              "description": "100 sh DEMOCORP",
+              "date_acquired": "2021-06-15",
+              "date_sold": "2025-07-22",
+              "proceeds": "12,500.00",
+              "cost_basis": "7,500.00",
+              "reported_on": "1099-B",
+              "basis_reported_to_irs": true
+            },
+            {
+              "id": "B5",
+              "source": "Example Brokerage Co. 2025 Form 1099-B, acct ...0001, row 5 (noncovered)",
+              "description": "10 sh OLDCO",
+              "date_acquired": "2019-04-01",
+              "date_sold": "2025-10-15",
+              "proceeds": "1,800.00",
+              "cost_basis": "2,600.00",
+              "reported_on": "1099-B",
+              "basis_reported_to_irs": false
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "schedule_d",
+      "tool": "calc",
+      "note": "Schedule D from the Form 8949 pages",
+      "args": {
+        "op": "schedule_d",
+        "args": {
+          "$merge": [
+            {
+              "year": 2025,
+              "filing_status": "single",
+              "qof_disposed": false,
+              "capital_gain_distributions": [
+                {
+                  "amount": "400.00",
+                  "source": "Example Index Fund 2025 Form 1099-DIV (via Example Brokerage Co.), box 2a"
+                }
+              ],
+              "has_qualified_dividends": true,
+              "form_4952_filed": false
+            },
+            {
+              "$from": "f8949.schedule_d_input"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "schedule_b",
+      "tool": "calc",
+      "note": "Schedule B: interest and dividends",
+      "args": {
+        "op": "schedule_b",
+        "args": {
+          "year": 2025,
+          "filing_status": "single",
+          "interest": [
+            {
+              "payer": "Example Savings Bank",
+              "amount": "640.00",
+              "source": "Example Savings Bank 2025 Form 1099-INT, box 1"
+            }
+          ],
+          "dividends": [
+            {
+              "payer": "Example Index Fund",
+              "amount": "2,350.00",
+              "qualified": "1,900.00",
+              "source": "Example Brokerage Co. 2025 Form 1099-DIV, Example Index Fund, boxes 1a and 1b"
+            }
+          ],
+          "foreign_accounts": {
+            "has_interest_or_signature_authority": false
+          },
+          "foreign_trust": false
+        }
+      }
+    },
+    {
+      "id": "estimate",
+      "tool": "estimate_refund",
+      "note": "estimate the bottom line, with Schedule B and D's results carried in",
+      "args": {
+        "year": 2025,
+        "profile": {
+          "$data": "profile"
+        },
+        "income": {
+          "w2s": {
+            "$data": "w2s"
+          },
+          "interest": {
+            "$from": "schedule_b.taxable_interest"
+          },
+          "dividends": {
+            "$from": "schedule_b.ordinary_dividends"
+          },
+          "qualified_dividends": {
+            "$from": "schedule_b.qualified_dividends"
+          },
+          "capital_gain_short": {
+            "$from": "schedule_d.net_short_term"
+          },
+          "capital_gain_long": {
+            "$from": "schedule_d.net_long_term"
+          }
+        }
+      }
+    },
+    {
+      "id": "qdcg",
+      "tool": "calc",
+      "note": "the qualified dividend and capital gain tax worksheet",
+      "args": {
+        "op": "tax_with_preferential_rates",
+        "args": {
+          "taxable_income": {
+            "$from": "estimate.composition[slot=taxable_income].amount"
+          },
+          "qualified_dividends": {
+            "$from": "schedule_b.qualified_dividends"
+          },
+          "net_long_term_gain": {
+            "$from": "schedule_d.net_long_term"
+          },
+          "net_short_term_gain": {
+            "$from": "schedule_d.net_short_term"
+          },
+          "filing_status": "single",
+          "year": 2025
+        }
+      }
+    },
+    {
+      "id": "summary",
+      "tool": "filing_summary",
+      "note": "the bottom line the user approves",
+      "args": {
+        "manifest": [
+          {
+            "form": "1040",
+            "tax_year": 2025,
+            "bottom_line": {
+              "$from": "estimate.point"
+            },
+            "state": "NV"
+          }
+        ]
+      }
+    },
+    {
+      "id": "file",
+      "tool": "file_and_pay",
+      "note": "where to mail it, how to pay",
+      "args": {
+        "manifest": [
+          {
+            "form": "1040",
+            "tax_year": 2025,
+            "bottom_line": {
+              "$from": "estimate.point"
+            },
+            "state": "NV"
+          }
+        ]
+      }
+    }
+  ],
+  "expect": [
+    {
+      "label": "Sales reported directly on Schedule D (Exception 1)",
+      "at": "f8949.exception_1_ids",
+      "equals": [
+        "B1",
+        "B2",
+        "B4"
+      ]
+    },
+    {
+      "label": "Schedule D line 7 (net short-term)",
+      "at": "schedule_d.lines[\"7\"]",
+      "equals": 500,
+      "format": "money"
+    },
+    {
+      "label": "Schedule D line 15 (net long-term)",
+      "at": "schedule_d.lines[\"15\"]",
+      "equals": 4600,
+      "format": "money"
+    },
+    {
+      "label": "Schedule D line 16",
+      "at": "schedule_d.lines[\"16\"]",
+      "equals": 5100,
+      "format": "money"
+    },
+    {
+      "label": "Taxable interest (Schedule B)",
+      "at": "schedule_b.taxable_interest",
+      "equals": 640,
+      "format": "money"
+    },
+    {
+      "label": "Ordinary dividends (Schedule B)",
+      "at": "schedule_b.ordinary_dividends",
+      "equals": 2350,
+      "format": "money"
+    },
+    {
+      "label": "Qualified dividends",
+      "at": "schedule_b.qualified_dividends",
+      "equals": 1900,
+      "format": "money"
+    },
+    {
+      "label": "Capital gain in the estimate",
+      "at": "estimate.composition[slot=capital_gain].amount",
+      "equals": 5100,
+      "format": "money"
+    },
+    {
+      "label": "Taxable income",
+      "at": "estimate.composition[slot=taxable_income].amount",
+      "equals": 77340,
+      "format": "money"
+    },
+    {
+      "label": "Tax with the preferential rates (calc)",
+      "at": "qdcg.tax",
+      "equals": 11471,
+      "format": "money"
+    },
+    {
+      "label": "Tax if every dollar were ordinary income",
+      "at": "qdcg.all_ordinary_tax",
+      "equals": 11926,
+      "format": "money"
+    },
+    {
+      "label": "Tax in the estimate",
+      "at": "estimate.composition[slot=income_tax].amount",
+      "equals": 11471,
+      "format": "money"
+    },
+    {
+      "label": "Estimated bottom line",
+      "at": "estimate.point",
+      "equals": -271,
+      "format": "money"
+    },
+    {
+      "label": "Filing summary headline",
+      "at": "summary.items[0].headline",
+      "equals": "Federal 2025: you owe $271"
+    },
+    {
+      "label": "Mail the return to",
+      "at": "file.returns[0].mailing_address",
+      "equals": "Internal Revenue Service, P.O. Box 931000, Louisville, KY 40293-1000"
+    }
+  ]
+}

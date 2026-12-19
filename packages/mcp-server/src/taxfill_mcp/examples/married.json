@@ -1,0 +1,472 @@
+{
+  "format": 1,
+  "id": "married",
+  "order": 5,
+  "title": "Married filing jointly, two W-2s, Illinois",
+  "persona": "Taylor and Jamie Example (fictitious), married, both working (Example Widgets LLC and Example Services LLC), living in Illinois all year.",
+  "shows": "A joint return: both W-2s (the spouse's under income.spouse), the joint standard deduction, joint versus separate returns compared, the Illinois resident return, and the signatures both spouses give.",
+  "tax_year": 2025,
+  "data": {
+    "profile": {
+      "identity": {
+        "name": {
+          "value": "Taylor Example",
+          "provenance": {
+            "kind": "user_stated"
+          }
+        },
+        "tax_id": {
+          "value": "999-88-0105",
+          "provenance": {
+            "kind": "user_stated"
+          }
+        },
+        "dob": {
+          "value": "1988-09-09",
+          "provenance": {
+            "kind": "user_stated"
+          }
+        },
+        "us_person": {
+          "value": true,
+          "provenance": {
+            "kind": "user_stated"
+          }
+        },
+        "mailing_address": {
+          "value": "500 Example Avenue, Sample Springs, IL 62000",
+          "provenance": {
+            "kind": "user_stated"
+          }
+        }
+      },
+      "household": {
+        "marital_status": {
+          "value": "married",
+          "provenance": {
+            "kind": "user_stated"
+          }
+        },
+        "filing_status": {
+          "value": "married_filing_jointly",
+          "provenance": {
+            "kind": "user_stated"
+          }
+        },
+        "no_other_taxpayers": {
+          "value": true,
+          "provenance": {
+            "kind": "user_stated"
+          }
+        },
+        "spouse": {
+          "name": {
+            "value": "Jamie Example",
+            "provenance": {
+              "kind": "user_stated"
+            }
+          },
+          "tax_id": {
+            "value": "999-88-0106",
+            "provenance": {
+              "kind": "user_stated"
+            }
+          },
+          "dob": {
+            "value": "1989-11-11",
+            "provenance": {
+              "kind": "user_stated"
+            }
+          },
+          "us_person": {
+            "value": true,
+            "provenance": {
+              "kind": "user_stated"
+            }
+          }
+        }
+      },
+      "state_footprint": {
+        "2025": {
+          "lived": [
+            {
+              "state": "IL",
+              "start": "2025-01-01",
+              "end": "2025-12-31",
+              "provenance": {
+                "kind": "user_stated"
+              }
+            }
+          ],
+          "worked": [
+            {
+              "state": "IL",
+              "start": "2025-01-01",
+              "end": "2025-12-31",
+              "provenance": {
+                "kind": "user_stated"
+              }
+            }
+          ]
+        }
+      },
+      "income_documents": [
+        {
+          "kind": "W-2",
+          "status": "have",
+          "owner": "taxpayer",
+          "provenance": {
+            "kind": "user_stated"
+          }
+        },
+        {
+          "kind": "W-2",
+          "status": "have",
+          "owner": "spouse",
+          "provenance": {
+            "kind": "user_stated"
+          }
+        },
+        {
+          "kind": "1095-A",
+          "status": "not_applicable",
+          "provenance": {
+            "kind": "user_stated"
+          }
+        },
+        {
+          "kind": "foreign account statement",
+          "status": "not_applicable",
+          "provenance": {
+            "kind": "user_stated"
+          }
+        }
+      ],
+      "deductions_and_payments": {
+        "2025": {
+          "itemizable_items": {
+            "value": "none",
+            "provenance": {
+              "kind": "user_stated"
+            }
+          },
+          "estimated_payments": {
+            "value": "none",
+            "provenance": {
+              "kind": "user_stated"
+            }
+          },
+          "extension": {
+            "value": "none",
+            "provenance": {
+              "kind": "user_stated"
+            }
+          },
+          "prior_year_overpayment_applied": {
+            "value": "none",
+            "provenance": {
+              "kind": "user_stated"
+            }
+          },
+          "w2_box14": {
+            "value": "none",
+            "provenance": {
+              "kind": "user_stated"
+            }
+          },
+          "hsa_coverage": {
+            "value": "none",
+            "provenance": {
+              "kind": "user_stated"
+            }
+          }
+        }
+      },
+      "prior_filings": {
+        "filed_years": {
+          "value": [
+            2024
+          ],
+          "provenance": {
+            "kind": "user_stated"
+          }
+        }
+      }
+    },
+    "income": {
+      "w2s": [
+        {
+          "employer": "Example Widgets LLC",
+          "box1": 72000,
+          "box2": 6900,
+          "box3": 72000,
+          "box4": 4464,
+          "box5": 72000,
+          "box6": 1044,
+          "box17": 3564
+        }
+      ],
+      "spouse": {
+        "w2s": [
+          {
+            "employer": "Example Services LLC",
+            "box1": 54000,
+            "box2": 4100,
+            "box3": 54000,
+            "box4": 3348,
+            "box5": 54000,
+            "box6": 783,
+            "box17": 2673
+          }
+        ]
+      }
+    }
+  },
+  "steps": [
+    {
+      "id": "intake",
+      "tool": "intake_checklist",
+      "note": "is the interview complete?",
+      "args": {
+        "tax_year": 2025,
+        "profile": {
+          "$data": "profile"
+        }
+      }
+    },
+    {
+      "id": "scope",
+      "tool": "state_scope",
+      "note": "which states need a return?",
+      "args": {
+        "year": 2025,
+        "profile": {
+          "$data": "profile"
+        }
+      }
+    },
+    {
+      "id": "estimate",
+      "tool": "estimate_refund",
+      "note": "estimate the joint return",
+      "args": {
+        "year": 2025,
+        "profile": {
+          "$data": "profile"
+        },
+        "income": {
+          "$data": "income"
+        }
+      }
+    },
+    {
+      "id": "compare",
+      "tool": "compare_scenarios",
+      "note": "joint versus separate returns",
+      "args": {
+        "year": 2025,
+        "profile": {
+          "$data": "profile"
+        },
+        "income": {
+          "$data": "income"
+        },
+        "scenarios": [
+          {
+            "name": "married filing jointly",
+            "filing_status": "married_filing_jointly"
+          },
+          {
+            "name": "married filing separately",
+            "filing_status": "married_filing_separately"
+          }
+        ]
+      }
+    },
+    {
+      "id": "tax",
+      "tool": "calc",
+      "note": "the joint tax on taxable income, cited",
+      "args": {
+        "op": "tax",
+        "args": {
+          "taxable_income": {
+            "$from": "estimate.composition[slot=taxable_income].amount"
+          },
+          "filing_status": "married_filing_jointly",
+          "year": 2025
+        }
+      }
+    },
+    {
+      "id": "il_tax",
+      "tool": "calc",
+      "note": "Illinois tax with both exemptions",
+      "args": {
+        "op": "state_tax",
+        "args": {
+          "state": "il",
+          "taxable_base": {
+            "$from": "estimate.composition[slot=agi].amount"
+          },
+          "filing_status": "married_filing_jointly",
+          "year": 2025,
+          "exemptions_count": 2,
+          "federal_agi": {
+            "$from": "estimate.composition[slot=agi].amount"
+          }
+        }
+      }
+    },
+    {
+      "id": "summary",
+      "tool": "filing_summary",
+      "note": "the bottom lines the couple approves",
+      "args": {
+        "manifest": [
+          {
+            "form": "1040",
+            "tax_year": 2025,
+            "bottom_line": {
+              "$from": "estimate.point"
+            },
+            "state": "IL",
+            "filing_jointly": true
+          },
+          {
+            "form": "IL-1040",
+            "tax_year": 2025,
+            "jurisdiction": "states/il",
+            "bottom_line": 282,
+            "filing_jointly": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "file",
+      "tool": "file_and_pay",
+      "note": "where to mail them, who signs",
+      "args": {
+        "manifest": [
+          {
+            "form": "1040",
+            "tax_year": 2025,
+            "bottom_line": {
+              "$from": "estimate.point"
+            },
+            "state": "IL",
+            "filing_jointly": true
+          },
+          {
+            "form": "IL-1040",
+            "tax_year": 2025,
+            "jurisdiction": "states/il",
+            "bottom_line": 282,
+            "filing_jointly": true
+          }
+        ]
+      }
+    }
+  ],
+  "expect": [
+    {
+      "label": "Intake complete (ready to fill)",
+      "at": "intake.ready_to_fill",
+      "equals": true
+    },
+    {
+      "label": "Illinois filing role",
+      "at": "scope.states[state=IL].filing_role",
+      "equals": "resident"
+    },
+    {
+      "label": "Illinois return",
+      "at": "scope.states[state=IL].forms",
+      "contains": "Form IL-1040"
+    },
+    {
+      "label": "Filing status used",
+      "at": "estimate.filing_status_used",
+      "equals": "married_filing_jointly"
+    },
+    {
+      "label": "Adjusted gross income",
+      "at": "estimate.composition[slot=agi].amount",
+      "equals": 126000,
+      "format": "money"
+    },
+    {
+      "label": "Deduction in the estimate (joint standard deduction)",
+      "at": "estimate.composition[slot=deduction].amount",
+      "equals": -31500,
+      "format": "money"
+    },
+    {
+      "label": "Taxable income",
+      "at": "estimate.composition[slot=taxable_income].amount",
+      "equals": 94500,
+      "format": "money"
+    },
+    {
+      "label": "Tax (calc)",
+      "at": "tax.tax",
+      "equals": 10866,
+      "format": "money"
+    },
+    {
+      "label": "Estimated federal refund",
+      "at": "estimate.point",
+      "equals": 134,
+      "format": "money"
+    },
+    {
+      "label": "Better of joint and separate",
+      "at": "compare.recommended",
+      "equals": "married filing jointly"
+    },
+    {
+      "label": "Separate returns, both spouses together",
+      "at": "compare.outcomes[name=married filing separately].bottom_line",
+      "equals": -650,
+      "format": "money"
+    },
+    {
+      "label": "Illinois base after two exemptions",
+      "at": "il_tax.base_after_exemptions",
+      "equals": 120300,
+      "format": "money"
+    },
+    {
+      "label": "Illinois tax (calc)",
+      "at": "il_tax.tax",
+      "equals": 5955,
+      "format": "money"
+    },
+    {
+      "label": "Federal headline",
+      "at": "summary.items[0].headline",
+      "startswith": "Federal 2025: refund $134"
+    },
+    {
+      "label": "Illinois headline",
+      "at": "summary.items[1].headline",
+      "equals": "IL 2025: refund $282"
+    },
+    {
+      "label": "Mail the federal return to",
+      "at": "file.returns[0].mailing_address",
+      "equals": "Department of the Treasury, Internal Revenue Service, Kansas City, MO 64999-0002"
+    },
+    {
+      "label": "Signing",
+      "at": "file.returns[0].sign",
+      "contains": "BOTH spouses must sign"
+    },
+    {
+      "label": "Mail the Illinois return to",
+      "at": "file.returns[1].mailing_address",
+      "equals": "ILLINOIS DEPARTMENT OF REVENUE, PO BOX 19041, SPRINGFIELD IL 62794-9041 (if no payment is enclosed)"
+    }
+  ]
+}

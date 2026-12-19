@@ -1,0 +1,695 @@
+{
+  "format": 1,
+  "id": "opt-to-h1b",
+  "order": 3,
+  "title": "F-1 OPT to H-1B on October 1, Texas",
+  "persona": "Avery Example (fictitious), a citizen of Brazil who entered on an F-1 visa in August 2021, worked on OPT, and changed to H-1B on 2025-10-01 with the same employer (Example Widgets LLC); lives in Texas all year.",
+  "shows": "A mid-year status change: only the H-1B days count toward the substantial presence test, so 2025 stays a nonresident year (Form 1040-NR + Form 8843); social security and Medicare apply to the H-1B wages only; Texas has no income tax return. With the visa history missing, taxfill does not guess: it asks for the earlier years and refuses day counts no visa period covers.",
+  "tax_year": 2025,
+  "data": {
+    "profile": {
+      "identity": {
+        "name": {
+          "value": "Avery Example",
+          "provenance": {
+            "kind": "user_stated"
+          }
+        },
+        "tax_id": {
+          "value": "999-88-0103",
+          "provenance": {
+            "kind": "user_stated"
+          }
+        },
+        "dob": {
+          "value": "1998-02-10",
+          "provenance": {
+            "kind": "user_stated"
+          }
+        },
+        "us_person": {
+          "value": false,
+          "provenance": {
+            "kind": "user_stated"
+          }
+        },
+        "citizenship_country": {
+          "value": "Brazil",
+          "provenance": {
+            "kind": "user_stated"
+          }
+        },
+        "mailing_address": {
+          "value": "300 Example Lane, Sampletown, TX 75000",
+          "provenance": {
+            "kind": "user_stated"
+          }
+        }
+      },
+      "household": {
+        "marital_status": {
+          "value": "unmarried",
+          "provenance": {
+            "kind": "user_stated"
+          }
+        },
+        "filing_status": {
+          "value": "single",
+          "provenance": {
+            "kind": "user_stated"
+          }
+        },
+        "hoh_qualifying_person": {
+          "value": false,
+          "provenance": {
+            "kind": "user_stated"
+          }
+        },
+        "no_other_taxpayers": {
+          "value": true,
+          "provenance": {
+            "kind": "user_stated"
+          }
+        }
+      },
+      "state_footprint": {
+        "2025": {
+          "lived": [
+            {
+              "state": "TX",
+              "start": "2025-01-01",
+              "end": "2025-12-31",
+              "provenance": {
+                "kind": "user_stated"
+              }
+            }
+          ],
+          "worked": [
+            {
+              "state": "TX",
+              "start": "2025-01-01",
+              "end": "2025-12-31",
+              "provenance": {
+                "kind": "user_stated"
+              }
+            }
+          ]
+        }
+      },
+      "income_documents": [
+        {
+          "kind": "W-2",
+          "status": "have",
+          "provenance": {
+            "kind": "user_stated"
+          }
+        },
+        {
+          "kind": "1095-A",
+          "status": "not_applicable",
+          "provenance": {
+            "kind": "user_stated"
+          }
+        },
+        {
+          "kind": "foreign account statement",
+          "status": "not_applicable",
+          "provenance": {
+            "kind": "user_stated"
+          }
+        }
+      ],
+      "deductions_and_payments": {
+        "2025": {
+          "itemizable_items": {
+            "value": "none",
+            "provenance": {
+              "kind": "user_stated"
+            }
+          },
+          "estimated_payments": {
+            "value": "none",
+            "provenance": {
+              "kind": "user_stated"
+            }
+          },
+          "extension": {
+            "value": "none",
+            "provenance": {
+              "kind": "user_stated"
+            }
+          },
+          "prior_year_overpayment_applied": {
+            "value": "none",
+            "provenance": {
+              "kind": "user_stated"
+            }
+          },
+          "w2_box14": {
+            "value": "none",
+            "provenance": {
+              "kind": "user_stated"
+            }
+          },
+          "hsa_coverage": {
+            "value": "none",
+            "provenance": {
+              "kind": "user_stated"
+            }
+          }
+        }
+      },
+      "immigration": {
+        "first_us_entry": {
+          "value": "2021-08-15",
+          "provenance": {
+            "kind": "user_stated"
+          }
+        },
+        "visa_timeline": [
+          {
+            "status": "F-1",
+            "sub_status": "student",
+            "start": "2021-08-15",
+            "end": "2025-05-31",
+            "provenance": {
+              "kind": "user_stated"
+            }
+          },
+          {
+            "status": "F-1",
+            "sub_status": "opt",
+            "start": "2025-06-01",
+            "end": "2025-09-30",
+            "provenance": {
+              "kind": "user_stated"
+            }
+          },
+          {
+            "status": "H-1B",
+            "sub_status": "employment",
+            "start": "2025-10-01",
+            "end": null,
+            "provenance": {
+              "kind": "user_stated"
+            }
+          }
+        ]
+      },
+      "residency_facts": {
+        "days_in_us": {
+          "2021": {
+            "value": 139,
+            "provenance": {
+              "kind": "user_stated"
+            }
+          },
+          "2022": {
+            "value": 365,
+            "provenance": {
+              "kind": "user_stated"
+            }
+          },
+          "2023": {
+            "value": 365,
+            "provenance": {
+              "kind": "user_stated"
+            }
+          },
+          "2024": {
+            "value": 366,
+            "provenance": {
+              "kind": "user_stated"
+            }
+          },
+          "2025": {
+            "value": 365,
+            "provenance": {
+              "kind": "user_stated"
+            }
+          }
+        }
+      },
+      "prior_filings": {
+        "filed_years": {
+          "value": [
+            2021,
+            2022,
+            2023,
+            2024
+          ],
+          "provenance": {
+            "kind": "user_stated"
+          }
+        },
+        "return_forms": {
+          "2024": {
+            "value": "1040-NR",
+            "provenance": {
+              "kind": "user_stated"
+            }
+          }
+        }
+      }
+    },
+    "income": {
+      "w2s": [
+        {
+          "employer": "Example Widgets LLC",
+          "box1": 96000,
+          "box2": 14500,
+          "box3": 24000,
+          "box4": 1488,
+          "box5": 24000,
+          "box6": 348
+        }
+      ]
+    },
+    "profile_incomplete_history": {
+      "identity": {
+        "name": {
+          "value": "Avery Example",
+          "provenance": {
+            "kind": "user_stated"
+          }
+        },
+        "tax_id": {
+          "value": "999-88-0103",
+          "provenance": {
+            "kind": "user_stated"
+          }
+        },
+        "dob": {
+          "value": "1998-02-10",
+          "provenance": {
+            "kind": "user_stated"
+          }
+        },
+        "us_person": {
+          "value": false,
+          "provenance": {
+            "kind": "user_stated"
+          }
+        },
+        "citizenship_country": {
+          "value": "Brazil",
+          "provenance": {
+            "kind": "user_stated"
+          }
+        },
+        "mailing_address": {
+          "value": "300 Example Lane, Sampletown, TX 75000",
+          "provenance": {
+            "kind": "user_stated"
+          }
+        }
+      },
+      "household": {
+        "marital_status": {
+          "value": "unmarried",
+          "provenance": {
+            "kind": "user_stated"
+          }
+        },
+        "filing_status": {
+          "value": "single",
+          "provenance": {
+            "kind": "user_stated"
+          }
+        },
+        "hoh_qualifying_person": {
+          "value": false,
+          "provenance": {
+            "kind": "user_stated"
+          }
+        },
+        "no_other_taxpayers": {
+          "value": true,
+          "provenance": {
+            "kind": "user_stated"
+          }
+        }
+      },
+      "state_footprint": {
+        "2025": {
+          "lived": [
+            {
+              "state": "TX",
+              "start": "2025-01-01",
+              "end": "2025-12-31",
+              "provenance": {
+                "kind": "user_stated"
+              }
+            }
+          ],
+          "worked": [
+            {
+              "state": "TX",
+              "start": "2025-01-01",
+              "end": "2025-12-31",
+              "provenance": {
+                "kind": "user_stated"
+              }
+            }
+          ]
+        }
+      },
+      "income_documents": [
+        {
+          "kind": "W-2",
+          "status": "have",
+          "provenance": {
+            "kind": "user_stated"
+          }
+        },
+        {
+          "kind": "1095-A",
+          "status": "not_applicable",
+          "provenance": {
+            "kind": "user_stated"
+          }
+        },
+        {
+          "kind": "foreign account statement",
+          "status": "not_applicable",
+          "provenance": {
+            "kind": "user_stated"
+          }
+        }
+      ],
+      "deductions_and_payments": {
+        "2025": {
+          "itemizable_items": {
+            "value": "none",
+            "provenance": {
+              "kind": "user_stated"
+            }
+          },
+          "estimated_payments": {
+            "value": "none",
+            "provenance": {
+              "kind": "user_stated"
+            }
+          },
+          "extension": {
+            "value": "none",
+            "provenance": {
+              "kind": "user_stated"
+            }
+          },
+          "prior_year_overpayment_applied": {
+            "value": "none",
+            "provenance": {
+              "kind": "user_stated"
+            }
+          },
+          "w2_box14": {
+            "value": "none",
+            "provenance": {
+              "kind": "user_stated"
+            }
+          },
+          "hsa_coverage": {
+            "value": "none",
+            "provenance": {
+              "kind": "user_stated"
+            }
+          }
+        }
+      },
+      "immigration": {
+        "first_us_entry": {
+          "value": "2020-08-15",
+          "provenance": {
+            "kind": "user_stated"
+          }
+        },
+        "visa_timeline": [
+          {
+            "status": "F-1",
+            "sub_status": "opt",
+            "start": "2025-01-01",
+            "end": "2025-09-30",
+            "provenance": {
+              "kind": "user_stated"
+            }
+          },
+          {
+            "status": "H-1B",
+            "sub_status": "employment",
+            "start": "2025-10-01",
+            "end": null,
+            "provenance": {
+              "kind": "user_stated"
+            }
+          }
+        ]
+      },
+      "residency_facts": {
+        "days_in_us": {
+          "2025": {
+            "value": 365,
+            "provenance": {
+              "kind": "user_stated"
+            }
+          }
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "id": "residency",
+      "tool": "residency",
+      "note": "full visa history: resident or nonresident for 2025?",
+      "args": {
+        "visa_periods": [
+          {
+            "status": "F-1",
+            "start": "2021-08-15",
+            "end": "2025-05-31"
+          },
+          {
+            "status": "F-1",
+            "start": "2025-06-01",
+            "end": "2025-09-30"
+          },
+          {
+            "status": "H-1B",
+            "start": "2025-10-01",
+            "end": null
+          }
+        ],
+        "days_by_year": {
+          "2021": 139,
+          "2022": 365,
+          "2023": 365,
+          "2024": 366,
+          "2025": 365
+        },
+        "target_year": 2025
+      }
+    },
+    {
+      "id": "estimate",
+      "tool": "estimate_refund",
+      "note": "estimate the 1040-NR bottom line",
+      "args": {
+        "year": 2025,
+        "profile": {
+          "$data": "profile"
+        },
+        "income": {
+          "$data": "income"
+        }
+      }
+    },
+    {
+      "id": "fica",
+      "tool": "calc",
+      "note": "social security and Medicare: F-1 OPT months exempt, H-1B months not",
+      "args": {
+        "op": "employee_fica",
+        "args": {
+          "wage_segments": [
+            {
+              "wages": 72000,
+              "fica_exempt": true,
+              "label": "Example Widgets LLC, F-1 OPT Jan 1-Sep 30",
+              "visa_status": "F-1"
+            },
+            {
+              "wages": 24000,
+              "fica_exempt": false,
+              "label": "Example Widgets LLC, H-1B Oct 1-Dec 31",
+              "visa_status": "H-1B"
+            }
+          ],
+          "year": 2025,
+          "residency_classification": "nonresident",
+          "filing_status": "single"
+        }
+      }
+    },
+    {
+      "id": "scope",
+      "tool": "state_scope",
+      "note": "which states need a return?",
+      "args": {
+        "year": 2025,
+        "profile": {
+          "$data": "profile"
+        }
+      }
+    },
+    {
+      "id": "summary",
+      "tool": "filing_summary",
+      "note": "the bottom line the user approves",
+      "args": {
+        "manifest": [
+          {
+            "form": "1040-NR",
+            "tax_year": 2025,
+            "bottom_line": {
+              "$from": "estimate.point"
+            },
+            "attached_forms": [
+              "8843"
+            ],
+            "state": "TX"
+          }
+        ]
+      }
+    },
+    {
+      "id": "file",
+      "tool": "file_and_pay",
+      "note": "where to mail it, who signs",
+      "args": {
+        "manifest": [
+          {
+            "form": "1040-NR",
+            "tax_year": 2025,
+            "bottom_line": {
+              "$from": "estimate.point"
+            },
+            "attached_forms": [
+              "8843"
+            ],
+            "state": "TX"
+          }
+        ]
+      }
+    },
+    {
+      "id": "intake_incomplete",
+      "tool": "intake_checklist",
+      "note": "incomplete history (the timeline starts in 2025): the interview asks for the earlier years",
+      "args": {
+        "tax_year": 2025,
+        "profile": {
+          "$data": "profile_incomplete_history"
+        }
+      }
+    },
+    {
+      "id": "residency_uncovered",
+      "tool": "residency",
+      "note": "day counts for years no visa period covers are refused, not guessed",
+      "expect_error": "no status period covering 2024",
+      "args": {
+        "visa_periods": [
+          {
+            "status": "F-1",
+            "start": "2025-01-01",
+            "end": "2025-09-30"
+          },
+          {
+            "status": "H-1B",
+            "start": "2025-10-01",
+            "end": null
+          }
+        ],
+        "days_by_year": {
+          "2023": 365,
+          "2024": 366,
+          "2025": 365
+        },
+        "target_year": 2025
+      }
+    }
+  ],
+  "expect": [
+    {
+      "label": "Residency",
+      "at": "residency.classification",
+      "equals": "nonresident"
+    },
+    {
+      "label": "Days counted toward the substantial presence test in 2025 (the H-1B days)",
+      "at": "residency.spt.days_current_year",
+      "equals": 92
+    },
+    {
+      "label": "Substantial presence test met",
+      "at": "residency.spt.meets_spt",
+      "equals": false
+    },
+    {
+      "label": "Partly exempt year",
+      "at": "residency.exempt_years.partially_exempt_years",
+      "equals": [
+        2025
+      ]
+    },
+    {
+      "label": "Return",
+      "at": "estimate.roadmap.returns_and_forms",
+      "contains": "Form 1040-NR"
+    },
+    {
+      "label": "Attached statement",
+      "at": "estimate.roadmap.returns_and_forms",
+      "contains": "Form 8843"
+    },
+    {
+      "label": "Estimated bottom line",
+      "at": "estimate.point",
+      "equals": -1540,
+      "format": "money"
+    },
+    {
+      "label": "Social security on the H-1B wages",
+      "at": "fica.social_security",
+      "equals": "1488.00",
+      "format": "money"
+    },
+    {
+      "label": "Medicare on the H-1B wages",
+      "at": "fica.medicare",
+      "equals": "348.00",
+      "format": "money"
+    },
+    {
+      "label": "Texas return needed",
+      "at": "scope.states[state=TX].must_file",
+      "equals": false
+    },
+    {
+      "label": "Filing summary headline",
+      "at": "summary.items[0].headline",
+      "equals": "Federal 2025: you owe $1,540"
+    },
+    {
+      "label": "Mail the return to",
+      "at": "file.returns[0].mailing_address",
+      "equals": "Internal Revenue Service, P.O. Box 1303, Charlotte, NC 28201-1303, U.S.A."
+    },
+    {
+      "label": "Incomplete history: the interview asks for the day counts of",
+      "at": "intake_incomplete.next_questions[id=residency.days_in_us].prompt",
+      "contains": "2023, 2024"
+    }
+  ]
+}

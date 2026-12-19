@@ -2412,8 +2412,24 @@ def hand_fill_worksheet(form: str, year: int, jurisdiction: str, values: dict[st
     return _dump(_hand_fill_worksheet(pack, values or {}))
 
 
+TTY_HINT = ("taxfill-mcp is an MCP server that talks over stdin/stdout: your MCP client (Claude, Codex, VS Code) "
+            "starts it. To check your setup run `taxfill doctor`; press Ctrl+C to quit.")
+
+
 def main() -> None:
-    """Console entry point: run the server over stdio."""
+    """Console entry point: run the server over stdio.
+
+    Started by hand in a terminal it would wait silently for MCP messages, so it first prints one hint line to
+    stderr; stdout carries only the protocol, and an MCP client (stdin a pipe) sees no hint.
+    """
+    import sys
+
+    try:
+        interactive = sys.stdin.isatty()
+    except (AttributeError, ValueError):  # no usable stdin
+        interactive = False
+    if interactive:
+        print(TTY_HINT, file=sys.stderr, flush=True)
     mcp.run()
 
 

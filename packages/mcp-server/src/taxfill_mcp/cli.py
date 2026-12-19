@@ -2,6 +2,13 @@
 
 Subcommands:
 
+    taxfill doctor [--json] [--clients]
+                                 check this install offline: Python, packages, data, the server, the
+                                 workspace folder (never its contents), the blank cache, uv; --clients
+                                 prints the MCP config for Claude Code, Claude Desktop, Codex CLI, VS Code
+    taxfill demo [--list] [--scenario ID] [--json] [--keep] [--steps]
+                                 run a synthetic example end to end, offline, in a temporary workspace
+                                 (docs/EXAMPLES.md); --steps prints each step as a `taxfill call` line
     taxfill status <year>        show what's in the workspace
     taxfill reconcile <year>     regenerate RECONCILIATION.md + CHECKLIST.md
     taxfill purge <year>         securely wipe a year's workspace (overwrite + delete)
@@ -22,7 +29,13 @@ through the live registry, so it always covers all tools with no per-tool code:
     taxfill call render_form '{"form": "1040", "year": 2023, ...}' --out-dir ./pages
 
 `call` prints the tool's structured JSON on stdout (image output — `render_form`
-— is written to files and their paths returned).
+— is written to files and their paths returned). A global ``--root`` reaches every
+tool that takes a workspace ``root`` (``taxfill --root ~/taxes call workspace_save
+...``) unless the JSON names its own (P-044). ``taxfill --version`` prints both
+package versions.
+
+Exit codes: 0 success; 1 a tool error, a failed doctor check or a demo outcome that
+does not hold; 2 a usage error (bad arguments, an unknown tool or demo scenario).
 
 `locate` is the AUTHORING helper for hand-fill packs' ``overlay`` coordinates: it
 searches the blank's text layer (pypdfium2) for each needle — a printed line number
@@ -30,8 +43,8 @@ such as ``5`` or a caption — and prints the tight box of every hit in PDF poin
 user space, origin bottom-left (the frame ``overlay.x/y`` use; see
 formpacks/CONVENTIONS.md). No OCR: the print-only blanks carry a text layer.
 
-The workspace lives under
-``./taxfill-workspace`` by default (``--root`` to override). `purge` is
+The workspace lives where the server puts it (``TAXFILL_WORKSPACE``, else an existing
+``./taxfill-workspace``, else ``~/taxfill-workspace``; ``--root`` to override). `purge` is
 destructive and PII-bearing, so it confirms interactively unless ``--yes`` is given.
 
 Every path argument takes ``~/...`` even when the shell leaves it alone (quoted, or ``--root=~/x``),
@@ -409,8 +422,94 @@ def _cmd_call(args) -> int:
     return 0
 
 
+def _cmd_demo(args) -> int:
+    import shutil
+
+    from taxfill_mcp import demo
+
+    def invalid(scenario_id: str, problems: list[str]) -> int:
+        print(json.dumps({"error": "invalid scenario", "scenario": scenario_id, "problems": problems}),
+              file=sys.stderr)
+        return 1
+
+    if args.list:
+        try:
+            scenarios = [demo.load_scenario(sid) for sid in demo.scenario_ids()]
+        except demo.ScenarioError as exc:
+            return invalid("*", [str(exc)])
+        if args.json:
+            print(json.dumps([{k: sc[k] for k in ("id", "title", "persona", "shows", "tax_year")} for sc in scenarios],
+                             indent=2, ensure_ascii=False))
+        else:
+            for sc in scenarios:
+                print(f"{sc['id']:<12} {sc['title']} (TY{sc['tax_year']})")
+            print("\nRun one with:  taxfill demo --scenario <id>      (all synthetic, offline; docs/EXAMPLES.md)")
+        return 0
+    try:
+        scenario = demo.load_scenario(args.scenario)
+    except demo.UnknownScenario:
+        print(json.dumps({"error": "unknown scenario", "scenario": args.scenario,
+                          "available": demo.scenario_ids()}), file=sys.stderr)
+        return 2
+    except demo.ScenarioError as exc:
+        return invalid(args.scenario, [str(exc)])
+
+    mcp = _server_mcp()
+    tools = {t.name: t for t in asyncio.run(mcp.list_tools())}
+    problems = demo.scenario_problems(
+        scenario, {name: set((t.inputSchema or {}).get("properties") or {}) for name, t in tools.items()})
+    if problems:
+        return invalid(args.scenario, problems)
+    workdir = Path(tempfile.mkdtemp(prefix="taxfill-demo-"))
+
+    def on_step(step, total: int) -> None:
+        if args.json:
+            return
+        if args.steps and step.args is not None:
+            print(f"  $ {demo.call_line(step, workdir)}")
+        print(demo.render_step(step, total), flush=True)
+
+    if not args.json:
+        print(f"taxfill demo — {scenario['id']}: {scenario['title']} (TY{scenario['tax_year']})")
+        print(f"{scenario['persona']}")
+        print("Offline; synthetic data; a temporary workspace "
+              + ("kept at " + str(workdir) if args.keep else "deleted at the end") + ".\n")
+    try:
+        result = demo.run_scenario(
+            scenario, invoke=lambda name, call_args: _invoke(mcp, name, call_args, out_dir=workdir / "pages"),
+            workdir=workdir, root_tools={name for name, t in tools.items() if _takes_root(t)}, on_step=on_step)
+    finally:
+        if not args.keep:
+            shutil.rmtree(workdir, ignore_errors=True)
+    if args.json:
+        print(json.dumps(demo.to_json(result, kept=args.keep), indent=2, ensure_ascii=False, default=str))
+    else:
+        print(demo.render_report(result))
+    return 0 if result.ok else 1
+
+
+def _cmd_doctor(args) -> int:
+    from taxfill_mcp import doctor
+
+    report = doctor.run_doctor(args.root, root_given=args.root_given, clients=args.clients)
+    if args.json:
+        print(json.dumps(doctor.to_json(report), indent=2, ensure_ascii=False))
+    else:
+        print(doctor.render_text(report))
+    return 0 if report.ok else 1
+
+
+def _version() -> str:
+    from taxfill_core import __version__ as core_version
+
+    from taxfill_mcp import __version__ as mcp_version
+
+    return f"taxfill {mcp_version} (taxfill-core {core_version})"
+
+
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(prog="taxfill", description="TaxFill local workspace management.")
+    p.add_argument("--version", action="version", version=_version())
     p.add_argument("--root", default=None,
                    help=f"workspace root for status/reconcile/purge/doctor and for every `call` of a tool that takes "
                         f"`root` (default: {home_display(DEFAULT_ROOT)})")
@@ -464,6 +563,21 @@ def main(argv: list[str] | None = None) -> int:
     cp.add_argument("--out-dir", dest="out_dir", help="dir for image output (render_form); default: a temp dir")
     cp.add_argument("--indent", type=int, default=2, help="JSON indent (default 2; negative = compact one line)")
     cp.set_defaults(_fn=_cmd_call)
+
+    dr = sub.add_parser("doctor", help="check this install offline (no network; your workspace is never read)")
+    dr.add_argument("--json", action="store_true", help="emit the checks as JSON (home folder shown as ~)")
+    dr.add_argument("--clients", action="store_true",
+                    help="also print the MCP config for Claude Code, Claude Desktop, Codex CLI and VS Code "
+                         "(absolute paths: contains your home-folder path)")
+    dr.set_defaults(_fn=_cmd_doctor)
+
+    dm = sub.add_parser("demo", help="run a synthetic example end to end, offline (never your workspace)")
+    dm.add_argument("--scenario", default="w2-single", help="scenario id (default: w2-single; see --list)")
+    dm.add_argument("--list", action="store_true", help="list the scenarios and exit")
+    dm.add_argument("--json", action="store_true", help="emit the steps, their results and the checks as JSON")
+    dm.add_argument("--keep", action="store_true", help="keep the temporary workspace folder (its path is printed)")
+    dm.add_argument("--steps", action="store_true", help="print each step as a ready `taxfill call` command line")
+    dm.set_defaults(_fn=_cmd_demo)
 
     args = p.parse_args(argv)
     # Whether --root was typed (P-044): `call` passes it on only then, so a call with no --root behaves exactly as
