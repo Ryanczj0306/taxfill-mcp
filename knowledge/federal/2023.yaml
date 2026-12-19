@@ -1317,11 +1317,16 @@ form_lines:
     note: >-
       Pub 525: a repayment over $3,000 is deducted "as an other itemized deduction on Schedule A (Form 1040)". (JP4)
   sched3.section_1341_credit:
-    line: '13d'
+    line: '13b'
     line_source: final
     url: https://www.irs.gov/pub/irs-prior/f1040s3--2023.pdf
-    read: '2026-09-28'
-    printed: "d Credit for repayment of amounts included in income from earlier years 13d"
+    read: '2026-12-19'
+    printed: "b Credit for repayment of amounts included in income from earlier years 13b"
+    note: >-
+      TX1040X-8 (2026-12-19): was '13d'. The 2023 face (pdftotext -layout and the rendered page 2) prints "b Credit for
+      repayment of amounts included in income from earlier years 13b" and "d Deferred amount of net 965 tax liability
+      (see instructions) 13d"; pypdf's plain text lists the 13b-13d captions out of reading order ("b 13b c 13c d Credit
+      for repayment ... 13d"), which is how 13d was read. The 2023 sched_3 pack maps 13b to this credit.
   sched1a.total:
     line: null
     line_source: final

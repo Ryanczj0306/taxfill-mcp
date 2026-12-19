@@ -46,5 +46,12 @@ def test_p025_the_lines_are_read_per_year():
     lines = {y: claim_of_right_repayment(**{**EX40, "year": y, "prior_year": y - 1}).deduction_line
              for y in (2021, 2025, 2026)}
     assert lines[2021] == "16" and lines[2025] == "16" and lines[2026].startswith("17h")
-    credit_lines = {y: claim_of_right_repayment(10000, y, y - 1, 40000, 200000).credit_line for y in (2020, 2022, 2024)}
-    assert (credit_lines[2020], credit_lines[2022], credit_lines[2024]) == ("12d", "13d", "13b")
+    credit_lines = {y: claim_of_right_repayment(10000, y, y - 1, 40000, 200000).credit_line
+                    for y in (2020, 2022, 2023, 2024)}
+    # TX1040X-8: the 2023 Schedule 3 face (irs.gov/pub/irs-prior/f1040s3--2023.pdf, page 2) prints "b Credit for
+    # repayment of amounts included in income from earlier years 13b"; its 13d is "Deferred amount of net 965 tax
+    # liability". The 2023 entry said 13d until 2026-12-19.
+    assert (credit_lines[2020], credit_lines[2022], credit_lines[2023], credit_lines[2024]) == ("12d", "13d", "13b",
+                                                                                               "13b")
+    r2023 = claim_of_right_repayment(20000, 2023, 2022, 20000, 300000, "single")
+    assert r2023.method == "credit" and "Schedule 3 line 13b" in r2023.work and "13d" not in r2023.work

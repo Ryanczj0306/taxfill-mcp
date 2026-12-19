@@ -919,7 +919,18 @@ _FACE_EXCERPTS = {
         "d Add lines 25a through 25c 25d 26 2023 estimated tax payments and amount applied from 2022 return "
         "26If you have a qualifying child, attach Sch. EIC. 27 Earned income credit (EIC) 27"
     ),
+    # TX1040X-8: read in pypdf's layout mode (_LAYOUT_FACES), the 13b-13d captions in the order the face prints them.
+    "https://www.irs.gov/pub/irs-prior/f1040s3--2023.pdf": (
+        "13 Other payments or refundable credits: a Form 2439 13a b Credit for repayment of amounts included in income "
+        "from earlier years 13b c Elective payment election amount from Form 3800, Part III, line 6, column (i) 13c d "
+        "Deferred amount of net 965 tax liability (see instructions) 13d"
+    ),
 }
+# Faces whose pypdf PLAIN text puts captions out of reading order, read in pypdf's layout mode instead. TX1040X-8
+# (2026-12-19): on the 2023 Schedule 3 the plain text is "a Form 2439 13a b 13b c 13c d Credit for repayment of
+# amounts included in income from earlier years 13d", so the section 1341 credit was recorded at 13d; the face (the
+# rendered page and pdftotext -layout) prints it at 13b, and 13d is "Deferred amount of net 965 tax liability".
+_LAYOUT_FACES = frozenset({"https://www.irs.gov/pub/irs-prior/f1040s3--2023.pdf"})
 _EXCERPTED = [
     (2019, "sched1.other_income"),
     (2020, "f1040.additional_medicare_withholding"),
@@ -928,6 +939,7 @@ _EXCERPTED = [
     (2026, "sched1.other_income"),
     (2022, "f1040.ctc"),
     (2023, "f1040.estimated_payments"),
+    (2023, "sched3.section_1341_credit"),
 ]
 
 
@@ -978,6 +990,13 @@ def test_the_face_check_passes_the_real_entry_on_its_face(year: int, key: str):
         (2023, "f1040.estimated_payments",
          {"line": "26a", "printed": "26a 2023 estimated tax payments and amount applied from 2022 return"},
          "not '26a'"),
+        # TX1040X-8: the entry as it stood until 2026-12-19 (13d, the deferred net 965 tax line on the 2023 face)
+        (2023, "sched3.section_1341_credit",
+         {"line": "13d", "printed": "d Credit for repayment of amounts included in income from earlier years 13d"},
+         "is not on the face"),
+        (2023, "sched3.section_1341_credit",
+         {"line": "13d", "printed": "Credit for repayment of amounts included in income from earlier years 13d"},
+         "not '13d'"),
     ],
 )
 def test_the_face_check_catches_a_renumbered_line_that_kept_its_words(year, key, change, problem):
@@ -1004,7 +1023,8 @@ def test_every_entry_quotes_its_face(year: int):
             blank = fetch_blank(entry.url, force=entry.is_draft)
         except OfflineFetchError as exc:
             pytest.skip(f"cache empty and network unreachable: {exc}")
-        face = "\n".join(page.extract_text() or "" for page in PdfReader(blank).pages)
+        mode = "layout" if entry.url in _LAYOUT_FACES else "plain"
+        face = "\n".join(page.extract_text(extraction_mode=mode) or "" for page in PdfReader(blank).pages)
         assert face_quote_problems(entry, face) == [], f"{year} {key} on {entry.url}"
 
 
