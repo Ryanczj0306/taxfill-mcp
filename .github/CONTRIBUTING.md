@@ -30,10 +30,12 @@ A path from a fresh clone to a pull request, with synthetic data only:
    cd taxfill-mcp
    uv sync
    ```
-2. **Check your setup:** `uv run taxfill doctor`. It runs offline and reads nothing about you; every line should be
-   `[ok]` (a `[warn]` is fine; a `[FAIL]` prints its fix under it). Stuck? Open an issue with its `--json` output.
-3. **See it work:** `uv run taxfill demo` runs fictitious taxpayers through the real tools and exits 0 when every
-   expected result holds; `uv run taxfill demo --steps` prints each step as a `taxfill call` command you can rerun.
+2. **Check your setup:** `uv run taxfill doctor`. It runs offline and reads nothing about you; no line should read
+   `[FAIL]` (`[warn]` and `[info]` lines are fine; a `[FAIL]` prints its fix under it), and the last line says
+   `Result: ready`. Stuck? Open an issue with its `--json` output.
+3. **See it work:** `uv run taxfill demo` runs a fictitious taxpayer through the real tools and exits 0 when every
+   expected result holds (`--list` shows the other scenarios); `uv run taxfill demo --steps` prints each step as a
+   `taxfill call` command you can rerun.
 4. **Run one focused test** before you change anything:
    ```bash
    uv run python -m pytest -m "not network" -p no:cacheprovider packages/mcp-server/tests/test_cli.py

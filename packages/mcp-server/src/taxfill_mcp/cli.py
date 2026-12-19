@@ -507,7 +507,8 @@ def _version() -> str:
     return f"taxfill {mcp_version} (taxfill-core {core_version})"
 
 
-def main(argv: list[str] | None = None) -> int:
+def build_parser() -> argparse.ArgumentParser:
+    """The ``taxfill`` command line: every subcommand and option (the docs' CLI contract is tested against it)."""
     p = argparse.ArgumentParser(prog="taxfill", description="TaxFill local workspace management.")
     p.add_argument("--version", action="version", version=_version())
     p.add_argument("--root", default=None,
@@ -578,8 +579,11 @@ def main(argv: list[str] | None = None) -> int:
     dm.add_argument("--keep", action="store_true", help="keep the temporary workspace folder (its path is printed)")
     dm.add_argument("--steps", action="store_true", help="print each step as a ready `taxfill call` command line")
     dm.set_defaults(_fn=_cmd_demo)
+    return p
 
-    args = p.parse_args(argv)
+
+def main(argv: list[str] | None = None) -> int:
+    args = build_parser().parse_args(argv)
     # Whether --root was typed (P-044): `call` passes it on only then, so a call with no --root behaves exactly as
     # before (the server's own default, from the same resolver as DEFAULT_ROOT).
     args.root_given = args.root is not None

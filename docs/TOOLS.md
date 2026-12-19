@@ -106,7 +106,8 @@ uv run taxfill demo --scenario investor --steps   # print each step as a `taxfil
 - **`taxfill demo [--list] [--scenario ID] [--json] [--keep] [--steps]`** runs one of the synthetic scenarios in
   [EXAMPLES.md](EXAMPLES.md) through the same tool registry, with a fresh temporary workspace (deleted afterwards
   unless `--keep`), and checks every expected figure. It never downloads: the fill and verify steps run only when
-  the Form 1040 blank is already cached, and are skipped otherwise. Exit code 0 means every expected outcome held,
+  that form's official blank is already cached (Form 1040 in `w2-single`, Form 1040-X in `amendment`), and are
+  skipped otherwise. Without `--scenario` it runs `w2-single`. Exit code 0 means every expected outcome held,
   1 a mismatch or a tool error, 2 an unknown scenario.
 
 ## When a state website refuses the download

@@ -42,7 +42,7 @@ You need [`uv`](https://docs.astral.sh/uv/) (it installs Python for you) and `gi
 git clone https://github.com/Ryanczj0306/taxfill-mcp
 cd taxfill-mcp
 uv sync                 # creates the venv, installs both packages
-uv run taxfill doctor   # offline setup check: every line [ok], [warn], [FAIL] or [info], with the fix under it
+uv run taxfill doctor   # offline setup check: every line [ok], [warn], [FAIL] or [info], with any fix under it
 uv run taxfill demo     # a synthetic return through the real tools, offline, in a temporary folder
 uv run taxfill tools    # lists every tool (your agent starts the server itself)
 ```

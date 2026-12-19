@@ -126,9 +126,13 @@ cache and `uv`. It never goes online and never reads your documents; its first l
 taxfill doctor — offline check; no network, nothing about you is read
 ```
 
-Every check prints one line, `[ok]`, `[warn]`, `[FAIL]` or `[info]`, with the fix indented under it, and a
-`Result: …` line sums them up. It exits **0** when nothing FAILs (warnings are fine), **1** when something does,
-and **2** on a mistyped option.
+Every check prints one line, `[ok]`, `[warn]`, `[FAIL]` or `[info]`, named by its id: `python`, `dependencies`,
+`versions`, `mcp-sdk`, `data`, `server`, `workspace`, `blank-cache` and `uv`, then two `[info]` lines, `network`
+(never tested: doctor stays offline) and `install` (how your MCP client starts the server). A check with something
+to do prints its fix indented under it (`fix: …`). The last line, `Result: …`, sums them up: when nothing FAILs
+it reads `Result: ready (0 problems, 0 warnings)` (or with the number of warnings), otherwise
+``Result: 2 problems — fix the [FAIL] lines above, then run `taxfill doctor` again`` (with the number of problems).
+It exits **0** when nothing FAILs (warnings are fine), **1** when something does, and **2** on a mistyped option.
 
 - `taxfill doctor --json` gives the same report as JSON. Both outputs show your home folder as `~`, so they are
   safe to paste into an issue.
@@ -139,11 +143,11 @@ and **2** on a mistyped option.
 
 ### Try it offline: `taxfill demo`
 
-`uv run taxfill demo` runs a fictitious taxpayer through the **real** tools, start to finish, and checks every
-result against the outcome written down for it. Nothing about you is involved: the people are made up (SSNs in the
+`uv run taxfill demo` runs a fictitious taxpayer (the `w2-single` scenario, unless `--scenario` names another)
+through the **real** tools, start to finish, and checks every result against the outcome written down for it. Nothing about you is involved: the people are made up (SSNs in the
 never-issued 999-88 range, "Example" employers), the workspace is a temporary folder that is deleted afterwards
 (never your own `taxfill-workspace`), and nothing is downloaded — a fill step runs only when its official blank is
-already cached, and otherwise prints `[skip]`.
+already cached; otherwise the step prints `skip` and the outcomes it would have checked print `[skip]`.
 
 - `--list` shows the scenarios, and `--scenario <id>` runs one of them; [the examples page](EXAMPLES.md) says
   what each one shows and the figures it must reach.
