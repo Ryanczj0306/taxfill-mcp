@@ -634,6 +634,13 @@ def prior_year_election_read_as_continuing(target_year: int, *, confirmed_joint_
 # the closer-connection exception exists (dev plan: the engine flags, the
 # agent + user decide). 165 weighted days ~= within 10% of the threshold.
 _NEAR_183_WEIGHTED = 165
+# JR1 review (TR-5): the same band ABOVE the line (183 to 200 weighted days), and a current-year count within
+# 3 days under the 31-day prong, carry a "double-check the day counts" note — on a resident answer it stays
+# definitive (a documented design choice: the counts as recorded decide), unlike the nonresident band.
+_NEAR_183_ABOVE = 201
+_NEAR_31_DAYS = 3
+DOUBLE_CHECK_PREFIX = "DOUBLE-CHECK THE DAY COUNTS"
+DOCUMENTED_DAYS_PREFIX = "DAY COUNTS FROM I-94 HISTORY"
 
 # F and M visas are always students for the exempt-individual rules.
 _FM_STATUS_RE = re.compile(r"^[fm](?:\d|\b)")
@@ -1565,9 +1572,36 @@ FIRST_YEAR_CHOICE_UNSUPPORTED = (
 )
 
 
+def _fyc_window_possible(periods: list[_Period], year: int, exempt: ExemptYearsResult, countable_current: int) -> bool:
+    """Could the First-Year Choice's presence conditions hold on this timeline (JR1 review, TR-9)? Pub 519 (2025)
+    p. 10: "at least 31 days in a row" and "at least 75% of the number of days beginning with the first day of
+    the 31-day period and ending with the last day of 2025", treating "up to 5 days of absence" as presence;
+    exempt-individual days do not count. An upper bound: presence on every non-exempt day the declared periods
+    cover, and never more than the countable days reported. When the count is more than the periods cover the
+    timeline does not bound it, so the conditions are not ruled out."""
+    exempt_days = _exempt_ordinals(periods, year, exempt)
+    countable = sorted(o for o in _union_ordinals(periods, year) if o not in exempt_days)
+    if countable_current > len(countable):
+        return True
+    dec31 = date(year, 12, 31).toordinal()
+    run = 0
+    runs: dict[int, int] = {}   # ordinal -> length of the run of consecutive countable days starting there
+    for o in reversed(countable):
+        run = run + 1 if (o + 1) in runs else 1
+        runs[o] = run
+    for index, start in enumerate(countable):
+        if runs[start] < 31:
+            continue
+        window = dec31 - start + 1
+        present = min(len(countable) - index, countable_current)
+        if 4 * min(window, present + 5) >= 3 * window:
+            return True
+    return False
+
+
 def _first_year_choice(
     periods: list[_Period], days: dict[int, int], year: int, *, countable_current: int, spt_met: bool,
-    prior_resident: bool | None, following: int | None,
+    prior_resident: bool | None, following: int | None, exempt: ExemptYearsResult,
 ) -> FirstYearChoiceStatus:
     """The First-Year Choice for ``year`` on these facts — refused unless it can be made (JR1, P-043)."""
     nxt = year + 1
@@ -1584,6 +1618,14 @@ def _first_year_choice(
         refused = (
             f"only {countable_current} countable day(s) in {year} — the choice needs \"at least 31 days in a row\", "
             f"and exempt-individual days do not count toward them."
+        )
+    elif not _fyc_window_possible(periods, year, exempt, countable_current):
+        refused = (
+            f"the visa timeline leaves no qualifying period in {year}: the choice needs \"at least 31 days in a "
+            f"row\" and presence on \"at least 75% of the number of days beginning with the first day of the 31-day "
+            f"period and ending with the last day of\" the year (up to 5 days of absence count as presence; "
+            f"exempt-individual days do not count), and even presence on every non-exempt day the declared periods "
+            f"cover falls short of that."
         )
     elif following is None:
         refused = (
@@ -1654,6 +1696,7 @@ def classify(
     lpr_start: Any = None,
     first_day_present: Any = None,
     following_year_days: int | None = None,
+    documented_days: Iterable[int] | None = None,
 ) -> ClassificationResult:
     """Classify federal residency for ``target_year``: nonresident, resident, or dual-status candidate.
 
@@ -1732,6 +1775,21 @@ def classify(
     STEM OPT / cap-gap (immigration law: those follow earlier study) — and
     earlier U.S. time could flip it. Without such evidence the timeline is
     assumed complete, as before.
+
+    The JR1 review fixes. ``documented_days`` names the years whose
+    ``days_by_year`` count comes from I-94 travel history (a document, or a
+    computation from it), not memory: an answer that is open ONLY for a
+    recount of those counts (the near-183 band, a non-exempt lookback year
+    beside a capped one) is then settled — the one rule intake, the estimate
+    and this tool share. A green card that starts inside the year with no
+    visa timeline recorded leaves the prior year unknown (intake never asks a
+    green-card holder for one), so that dual-status answer is not definitive.
+    A recorded prior-year resident's return that the timeline cannot support
+    (the CHECK THE PRIOR-YEAR RETURN judgment) is not definitive when its
+    other reading would split ``target_year``. And a prior year the First-Year
+    Choice could have made a resident year (the following year's test met,
+    and the timeline leaves room for its 31-day and 75% conditions) is
+    unknown until the return filed for it is recorded.
     """
     return _classify(
         visa_periods, days_by_year, target_year,
@@ -1742,6 +1800,7 @@ def classify(
         lpr_start=lpr_start,
         first_day_present=first_day_present,
         following_year_days=following_year_days,
+        documented_days=documented_days,
         derive_prior=True,
     )
 
@@ -1762,23 +1821,62 @@ def _validate_following_year_days(value: Any, year: int) -> int | None:
     return value
 
 
-def _prior_year_on_facts(periods: list[_Period], days: dict[int, int], year: int) -> bool | None:
+def _validate_documented_days(value: Any) -> set[int]:
+    """The years whose day count comes from I-94 travel history (``documented_days``), as a set of ints."""
+    if value is None:
+        return set()
+    if isinstance(value, (str, bytes)) or not isinstance(value, Iterable):
+        raise ValueError(
+            f"documented_days must be a list of years (e.g. [2025, 2024]) whose days_by_year count comes from I-94 "
+            f"travel history, got {value!r}"
+        )
+    try:
+        return {_coerce_year_key(y) for y in value}
+    except ValueError:
+        raise ValueError(
+            f"documented_days must list calendar years (e.g. [2025, 2024]) whose days_by_year count comes from I-94 "
+            f"travel history, got {value!r}"
+        ) from None
+
+
+def _category_years(periods: list[_Period], upto: int) -> set[int]:
+    """Calendar years up to ``upto`` an F/J/M/Q exempt-category period overlaps — each needs a day count."""
+    return {
+        y for p in periods if p.category is not None
+        for y in range(p.start.year, upto + 1) if _ordinals_in_year(p, y)
+    }
+
+
+def _prior_year_facts(periods: list[_Period], days: dict[int, int], year: int) -> tuple[bool | None, list[str]]:
     """Whether the same visa timeline and day counts make ``year - 1`` a resident year (True: resident for any
-    part of it), not one (False), or cannot say (None) — JR1. A year no period covers and no count records is
-    a year with no U.S. presence (the timeline is assumed complete)."""
+    part of it), not one (False), or cannot say (None) — JR1 — with, for None, the open questions that settle it.
+    A year no period covers and no count records is a year with no U.S. presence (the timeline is assumed
+    complete). JR1 review (TR-9): a prior year whose own First-Year Choice is available — Pub 519 (2025) p. 10,
+    "you can choose to be treated as a U.S. resident for part of 2025" once the next year's test is met; IRS
+    Example 8: "S could make the first-year choice ... and qualify for a residency starting date of
+    08-15-2024" — may have been a resident year after all, so it is unknown until its return is recorded."""
     prior = year - 1
     covered = any(_ordinals_in_year(p, prior) for p in periods)
+    # Every count classify needs for the prior year (TR-3: asked at once, not one year per round).
+    needed = {prior} | _category_years(periods, prior) | {
+        y for y in (prior - 1, prior - 2) if any(_ordinals_in_year(p, y) for p in periods)
+    }
+    missing = [f"residency.days_in_us.{y}" for y in sorted(needed) if y not in days]
     if prior not in days:
-        return None if covered else False
+        return (None, missing) if covered else (False, [])
     if days[prior] == 0:
-        return False
+        return False, []
     try:
         own = _classify(periods, days, prior, derive_prior=False)
     except (ValueError, AssertionError):
-        return None
+        return None, missing or ["immigration.visa_timeline"]
     if own.classification in ("resident", "dual_status_candidate"):
-        return True
-    return False if own.definitive else None
+        return True, []
+    if own.first_year_choice is not None and own.first_year_choice.available:
+        return None, ["prior_filings.return_form"]
+    if own.definitive:
+        return False, []
+    return None, [q for q in own.open_questions if q != "immigration.first_us_entry"] or ["immigration.visa_timeline"]
 
 
 def _dedup(items: Iterable[str]) -> list[str]:
@@ -1806,6 +1904,7 @@ def _classify(
     lpr_start: Any = None,
     first_day_present: Any = None,
     following_year_days: int | None = None,
+    documented_days: Iterable[int] | None = None,
     derive_prior: bool = True,
 ) -> ClassificationResult:
     if prior_year_resident is not None and not isinstance(prior_year_resident, bool):
@@ -1822,6 +1921,7 @@ def _classify(
     lpr_date = _coerce_date(lpr_start, "lpr_start", required=False)
     first_present = _coerce_date(first_day_present, "first_day_present", required=False)
     following = _validate_following_year_days(following_year_days, year)
+    documented = _validate_documented_days(documented_days)
     if following is None and year + 1 in days:
         following = days[year + 1]
     if lpr_date is not None and not is_lawful_permanent_resident:
@@ -1975,11 +2075,15 @@ def _classify(
 
     # The prior year's residency on the facts themselves (JR1): read when the recorded fact is unknown.
     lpr_in_year = lpr_date is not None and lpr_date.year == year
-    prior_from_facts = (
-        _prior_year_on_facts(periods, days, year)
+    prior_from_facts, prior_settle = (
+        _prior_year_facts(periods, days, year)
         if derive_prior and (not is_lawful_permanent_resident or lpr_in_year)
-        else None
+        else (None, [])
     )
+    if is_lawful_permanent_resident and lpr_in_year and not periods and year - 1 not in days:
+        # JR1 review (TR-1): a green-card holder is never asked for a visa timeline, so an empty one is not
+        # "no U.S. presence before" — the status held before the card (or an immigrant-visa entry) is unknown.
+        prior_from_facts, prior_settle = None, ["immigration.visa_timeline", f"residency.days_in_us.{year - 1}"]
     prior_resident = prior_year_resident if prior_year_resident is not None else prior_from_facts
 
     if partial_capped and not is_lawful_permanent_resident:
@@ -2094,10 +2198,10 @@ def _classify(
                     f"dual-status year is NOT supported by taxfill."
                 )
                 citations.extend([CITATION_PUB519_2025, CITATION_RESIDENCY_EXAMPLES])
-                if prior_from_facts is None:
+                if prior_resident is None:
                     definitive = False
-                    open_questions.append(f"residency.days_in_us.{year - 1}" if year - 1 not in days
-                                          else "immigration.visa_timeline")
+                    open_questions.extend(prior_settle or ["immigration.visa_timeline"])
+                    reasons.append(_prior_unknown_reason(year, periods, prior_settle, green_card=True))
             else:
                 _first_day_question(f"the green card started {lpr_date.isoformat()}, but the substantial presence "
                                     f"test is met from January 1 on the timeline; the")
@@ -2178,9 +2282,9 @@ def _classify(
                 )
             elif prior_resident is None:
                 definitive = False
-                open_questions.append(
-                    f"residency.days_in_us.{year - 1}" if year - 1 not in days else "prior_filings.return_form"
-                )
+                settle = prior_settle if year - 1 not in days else _dedup([*prior_settle, "prior_filings.return_form"])
+                open_questions.extend(settle)
+                reasons.append(_prior_unknown_reason(year, periods, settle, green_card=False))
         else:
             classification = "resident"
             reasons.append(
@@ -2214,6 +2318,31 @@ def _classify(
                     # return the recorded timeline cannot support is flagged FIRST, as a judgment. The
                     # classification stands on the recorded fact (JF5b); the judgment names reading (b).
                     reasons.insert(0, _prior_year_check_reason(year, conflict))
+                    # JR1 review (TR-4, REG-2): reading (b) — the prior year was not a resident year — puts the
+                    # residency starting date on the first day of presence (Pub 519 (2025) p. 9, First Year of
+                    # Residency). When that could be after January 1 (the timeline splits the year, or the first
+                    # day present is not recorded and the count leaves it open), the two readings give different
+                    # returns for this year: not definitive until the prior-year form or the timeline is corrected.
+                    open_first_day = first_present is None and days.get(year, 0) < _days_in_year(year)
+                    if split or open_first_day:
+                        definitive = False
+                        open_questions.append("prior_filings.return_form")
+                        if open_first_day and not split:
+                            open_questions.append("residency.first_day_present")
+                        reasons.append(
+                            f"{PRIOR_YEAR_CHECK_PREFIX} — so this resident answer is NOT definitive: under reading "
+                            f"(b) {year} "
+                            + ("is a split (dual-status) year on the recorded timeline, residency starting on or after "
+                               f"{facts.start.isoformat()}" if split and facts.start is not None else
+                               f"is a resident year from January 1 only if you were present on January 1 — the "
+                               f"{days.get(year, 0)} day(s) present in {year} leave that open")
+                            + f" — and a dual-status year is NOT supported by taxfill. Settle it first: correct the "
+                            f"visa timeline (reading (a)) or the return recorded for {year - 1} (reading (b))"
+                            + (f", and record first_day_present (the first day in the US in {year}, from I-94 history)"
+                               if open_first_day and not split else "")
+                            + f". {FIRST_YEAR_OF_RESIDENCY}"
+                        )
+                        citations.append(CITATION_PUB519_2025)
             elif prior_resident is True:
                 reasons.append(
                     f"Resident from January 1 of {year}: on the recorded visa timeline and day counts {year - 1} was "
@@ -2244,6 +2373,17 @@ def _classify(
                     f"residency starting date is the first day of presence)."
                 )
                 citations.append(CITATION_RESIDENCY_DATES)
+        # JR1 review (TR-5, a documented design choice): a total just over the line stays definitive on the
+        # counts as recorded — the recount band makes only a NONRESIDENT answer non-definitive — but it says,
+        # plainly, that one day fewer would change the return (Pub 519: any part of a day is a day present).
+        if spt.weighted_days < _NEAR_183_ABOVE and year not in documented:
+            reasons.append(
+                f"{DOUBLE_CHECK_PREFIX}: your weighted total ({spt.weighted_days_exact}) is just over the 183-day line, "
+                f"so a recount matters — a total under 183 would make you a nonresident for {year} (Form 1040-NR). "
+                f"Recount days present in {year} and the two years before from I-94 history (\"You are treated as "
+                f"present in the United States on any day you are physically present in the country at any time "
+                f"during the day\" — Pub 519). This answer is taken on the counts as recorded."
+            )
         # IRC 7701(b)(5)/Pub 519: exempt-individual days are not 'days of
         # presence', so the Form 8840 fewer-than-183-days screen uses the
         # SPT-countable (adjusted) current-year count, not raw presence.
@@ -2288,9 +2428,12 @@ def _classify(
             reasons.append(
                 f"Your weighted total ({spt.weighted_days_exact}) is at least 183, but you were present only "
                 f"{adjusted[year]} day(s) in {year}, below the 31-day minimum, so the SPT is not met. "
-                f"Double-check the {year} day count from I-94 history. For reference, even when the SPT is "
-                f"met, the closer-connection exception (Form 8840) can preserve nonresident status — not "
-                f"computed in v1."
+                f"Double-check the {year} day count from I-94 history"
+                + (f" ({DOUBLE_CHECK_PREFIX}: at 31 days you would be a resident — Form 1040, not Form 1040-NR)"
+                   if adjusted[year] >= 31 - _NEAR_31_DAYS and year not in documented else "")
+                + ". For reference, even when the SPT is "
+                "met, the closer-connection exception (Form 8840) can preserve nonresident status — not "
+                "computed in v1."
             )
             citations.append(CITATION_CLOSER_CONNECTION)
         elif spt.weighted_days >= _NEAR_183_WEIGHTED and not recount_cannot_meet:
@@ -2414,11 +2557,28 @@ def _classify(
     if may_flip:
         definitive = False
 
+    # JR1 review (TR-6): an answer open ONLY for a recount of recorded day counts (the near-183 band, a
+    # non-exempt lookback year beside a capped one) is settled once those counts come from I-94 travel history —
+    # the rule intake, the estimate and this tool share, so a ready intake is a definitive estimate.
+    recount = [q for q in open_questions if q != "immigration.first_us_entry"]
+    if not definitive and not may_flip and recount and all(
+        q.startswith("residency.days_in_us.") and q.rsplit(".", 1)[1].isdigit()
+        and int(q.rsplit(".", 1)[1]) in documented and int(q.rsplit(".", 1)[1]) in days
+        for q in recount
+    ):
+        definitive = True
+        open_questions = [q for q in open_questions if q not in recount]
+        reasons.append(
+            f"{DOCUMENTED_DAYS_PREFIX} — the recount this answer asks for is done: the day counts for "
+            f"{_year_list(sorted(int(q.rsplit('.', 1)[1]) for q in recount))} come from I-94 travel history "
+            f"(documented_days), not memory, so the answer is settled on them."
+        )
+
     fyc: FirstYearChoiceStatus | None = None
     if not is_lawful_permanent_resident:
         fyc = _first_year_choice(
             periods, days, year, countable_current=adjusted.get(year, 0), spt_met=spt.meets_spt,
-            prior_resident=prior_resident, following=following,
+            prior_resident=prior_resident, following=following, exempt=exempt,
         )
         if classification == "nonresident" and adjusted.get(year, 0) >= 31 and prior_year_resident is not True:
             reasons.append(_first_year_choice_reason(fyc))
@@ -2487,6 +2647,7 @@ def _classify(
             "lpr_start": lpr_date.isoformat() if lpr_date else None,
             "first_day_present": first_present.isoformat() if first_present else None,
             "following_year_days": following,
+            "documented_days": sorted(documented) if documented else None,
         },
         work="\n".join(work_lines),
         citations=_dedup_citations(citations),
@@ -2537,6 +2698,40 @@ def _prior_year_conflict(periods: list[_Period], days: dict[int, int], year: int
             f"Choice (IRC 7701(b)(4)) was made for it"
         )
     return ""
+
+
+PRIOR_YEAR_UNKNOWN_PREFIX = "WHETHER THE PRIOR YEAR WAS A RESIDENT YEAR IS NOT KNOWN"
+
+
+def _prior_unknown_reason(year: int, periods: list[_Period], settle: list[str], *, green_card: bool) -> str:
+    """Why a split year is not settled: the prior year could have been a resident year (JR1 review, TR-1 / TR-9).
+    Pub 519 (2025) p. 10, Residency during the preceding year — quoted in PRIOR_YEAR_RESIDENCY_LAW."""
+    prior = year - 1
+    what: list[str] = []
+    if "immigration.visa_timeline" in settle:
+        what.append(
+            "no visa timeline is recorded — the status you held before the green card, with its dates, or the day you "
+            "entered on an immigrant visa"
+            if green_card and not periods else
+            f"the visa timeline does not classify {prior} — record every period from your first U.S. entry"
+        )
+    missing = [q.rsplit(".", 1)[1] for q in settle if q.startswith("residency.days_in_us.")]
+    if missing:
+        what.append(f"the days you were present in the U.S. in {', '.join(missing)} (0 is a valid answer)")
+    if "prior_filings.return_form" in settle:
+        what.append(
+            f"the return you filed for {prior}: on these facts {prior} was a nonresident year under the substantial "
+            f"presence test, but the First-Year Choice was open for it (the {year} test is met), and a dual-status "
+            f"{prior} return making that choice treats you as a U.S. resident for part of {prior} (Pub 519 (2025) "
+            f"p. 10: \"you can choose to be treated as a U.S. resident for part of 2025\"; IRS Example 8: \"S could "
+            f"make the first-year choice ... and qualify for a residency starting date of 08-15-2024\")"
+        )
+    return (
+        f"{PRIOR_YEAR_UNKNOWN_PREFIX} — so this split-year answer is not settled: if you were a U.S. resident during "
+        f"any part of {prior}, {year} is a resident year from January 1 instead, with no split. "
+        f"{PRIOR_YEAR_RESIDENCY_LAW} Record {'; and '.join(what) if what else 'the facts for ' + str(prior)}, then "
+        f"rerun."
+    )
 
 
 PRIOR_YEAR_CHECK_PREFIX = "CHECK THE PRIOR-YEAR RETURN"
@@ -2657,11 +2852,13 @@ _MATERIAL_REASON_STARTS = (
     RESIDENCY_START_PREFIX,
     GREEN_CARD_START_PREFIX,
     FIRST_YEAR_CHOICE_PREFIX,
+    PRIOR_YEAR_UNKNOWN_PREFIX,
+    DOCUMENTED_DAYS_PREFIX,
     "Closer-connection exception exists",
     "The visa timeline looks incomplete",
     "Note: the visa timeline looks incomplete",
 )
-_MATERIAL_REASON_PARTS = ("is close to the 183-day threshold", "recount days present in")
+_MATERIAL_REASON_PARTS = ("is close to the 183-day threshold", "recount days present in", DOUBLE_CHECK_PREFIX)
 
 
 def material_reasons(result: ClassificationResult) -> list[str]:
@@ -2695,7 +2892,7 @@ def nonresident_rests_on_missing_lookback(visa_periods: Iterable[Any], days_by_y
 
 def certain_nonresident(
     visa_periods: Iterable[Any], days_by_year: Mapping[Any, int], target_year: int,
-    *, prior_year_resident: bool | None = None, first_us_entry: Any = None,
+    *, prior_year_resident: bool | None = None, first_us_entry: Any = None, documented_days: Iterable[int] | None = None,
 ) -> bool:
     """True when the facts classify 'nonresident' definitively (JR1: ``definitive``) — no missing
     lookback year or provably truncated timeline could flip it, and no recount could.
@@ -2717,7 +2914,8 @@ def certain_nonresident(
         # never certain (the 31-day prong would "fail" on a count nobody recorded).
         if target_year not in _normalize_days(days_by_year):
             return False
-        result = classify(visa_periods, days_by_year, target_year, first_us_entry=first_us_entry)
+        result = classify(visa_periods, days_by_year, target_year, first_us_entry=first_us_entry,
+                          documented_days=documented_days)
     except (ValueError, AssertionError):
         return False
     return result.classification == "nonresident" and not result.nonresident_may_flip and result.definitive
