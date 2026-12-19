@@ -80,7 +80,7 @@ Show the user which step they're on and that they can stop and resume anytime
 | `verify_filing(items, independent?)` | cross-form identity + inter-form relations across the whole filing (`independent` keyed form_key→{line: calc result}); its failures and `skipped` entries start with the item's form_key |
 | `render_form(pdf_path, pages?)` | page PNGs returned as image content — vision-review every page |
 | `hand_fill_worksheet(form, year, jurisdiction, values?)` | print-and-copy worksheet for the 4 print-only (non-AcroForm) states: **CT, HI, NM, SC** — plus **WV for TY2025** (`it140`, a booklet page). These packs are NOT returned by `list_forms` — if `list_forms("states/ct"\|"states/hi"\|"states/nm"\|"states/sc", …)` (or WV for 2025) comes back empty, that is expected: go straight to `hand_fill_worksheet` (`ct1040` / `n11` / `pit1` / `sc1040` / `it140`). **All of them can also be STAMPED**: their 2023–2025 manifests carry measured overlay coordinates, so `fill_form('ct1040' | 'n11' | 'pit1' | 'sc1040', 2023, values, out, 'states/ct' | 'states/hi' | 'states/nm' | 'states/sc')` stamps every value onto the print blank (`render_mode: "hand_fill_overlay"`), then `verify_form(..., expected=values)` gives the OVERLAY verdict — render every page and read it, and the filer still signs in ink. HI's N-11 is machine-read: its ovals are painted and a loss shades the printed minus box, so pass a loss as a negative number. **Also the FBAR**: FinCEN Form 114 is e-file only through FinCEN's BSA E-Filing System and irs.gov states a PRINTED Form 114 is not accepted, so it has no fillable pack either — `hand_fill_worksheet('fincen114', <year>, 'federal')` gathers the values (and computes the $10,000 aggregate-maximum test) for keying into the BSA system. It is filed with FinCEN, NOT the IRS, and is NOT part of the return envelope. |
-| `calc(op, args)` | deterministic tax math — 46 ops, one bullet each under **calc ops** below; every number on a return comes from one of them |
+| `calc(op, args)` | deterministic tax math — 47 ops, one bullet each under **calc ops** below; every number on a return comes from one of them |
 | `get_sources(topic, year, jurisdiction?)` | ranked .gov sources + freshness channels |
 | `workspace_save(year, profile)` / `workspace_load(year)` | persist / resume the intake profile between sessions |
 | `workspace_record_position(year, position)` / `workspace_reconcile(year, gaps?)` | record each position decision + authority; render the RECONCILIATION.md audit trail |
@@ -121,6 +121,7 @@ Call `calc(op, args)`; each result returns its inputs, the work shown and the da
 - `schedule_b` — Schedule B (Form 1040), TY2023-2026, line by line keyed by the sched_b pack (`lines` for fill_form, `independent` for verify_form): one row per payer (each rounded on its own; seller-financed mortgage interest first, `buyer_identified` confirming the buyer's name, address and SSN are on the row), then a Subtotal row and one negative row per adjustment kind (Nominee Distribution, Accrued Interest, OID Adjustment, ABP Adjustment); rows past the face's capacity go on `statements` (headed [NAME] [SSN]) with "See attached statement" on the last row that fits; line 3 takes Form 8815's result (never on a separate return). Tax-exempt interest net of bond premium and qualified dividends (box 1b less a nominee's part, added with cents) come back in `destinations` for the Form 1040 lines — tax-exempt interest never goes on Schedule B. Part III is never guessed: `foreign_accounts` (7a, the FinCEN Form 114 question, the 7b countries) and `foreign_trust` (line 8) are REQUIRED. `schedule_b_required` and `schedule_b_reasons` quote the instructions' who-must-file bullets
 - `form_8949` — Form 8949, every row, page and copy (TY2023-2026; 2026 is a REHEARSAL on the DRAFT face): pass each sale with its `id` and `source`; the term comes from the dates (sold after the anniversary of the acquisition is long-term; VARIOUS needs `term`), the box from the statement (1099-B with basis reported A/D, not reported B/E, none C/F; from TY2025 Form 1099-DA G-L), column (f) codes alphabetical with their column (g) net. Exception 1 is the default: a basis-reported lot with no code goes to Schedule D line 1a / 8a (lots added with cents, rounded once) — pass `exception_1: false` for the call or one row to keep it on Form 8949. A missing or null basis, a repeated `id`, two identical rows without `allow_identical` on both (a statement imported twice), a sale outside the year and a code W amount above the row's loss are REFUSED. `copies` are fill-ready (`f8949`, `f8949_2`, ...: fill each as its own PDF, add name and identifying_number); `schedule_d_input` goes into `calc schedule_d` as is
 - `schedule_d` — Schedule D (Form 1040), the whole form (TY2023-2026; 2026's instructions are a DRAFT, a rehearsal), keyed by the sched_d pack (`lines` for fill_form, `independent` for verify_form): `form_8949_pages` and `direct` from `calc form_8949`'s `schedule_d_input`, other forms' results on lines 4 / 11, Schedules K-1 on 5 / 12, Form 1099-DIV box 2a on 13, last year's carryover on lines 6 / 14. Lines 6, 14 and 21 are entered POSITIVE (printed in parentheses); line 21 is the smaller of the loss and $3,000 ($1,500 MFS), and `destinations` gives the Form 1040 capital gain line (line 16 when a gain, minus line 21 when a loss). `qof_disposed` is REQUIRED, and so are the line 20 / 22 answers (`form_4952_filed`, `has_qualified_dividends`) when the face reaches them; lines 18 / 19 are inputs from their worksheets. `tax_computation` names the worksheet for the tax line (with `tax_with_preferential_rates`' arguments; no op computes the Schedule D Tax Worksheet) and `carryover_to_next_year` works the Capital Loss Carryover Worksheet when you pass `taxable_income_before_capital_loss`
+- `form_1040x` — Form 1040-X (Rev. December 2025) lines 1-23 for TY2023-2025, keyed by the f1040x pack (`lines` for fill_form, `independent` for verify_form): pass the `original` return as filed and the `corrected` return, each with `form`, `filing_status` and `dual_status` (REQUIRED, never assumed) and its Form 1040 `lines` by f1040 pack key (plus `schedule_3` by sched_3 key). Column A is the original, C the corrected, B = C - A (negatives print in parentheses); line 16 = the extension payment + the TAX paid with the original (`payments.paid_with_original`, never its penalty or interest) + later payments; line 18 = the original OVERPAYMENT (refunded, applied or taken by the penalty: counted even before the refund arrives); line 23 (`apply_to_estimated_tax` with a later `estimated_tax_year`) is irrevocable. REFUSED: a Form 1040-NR, a 1040 / 1040-NR switch or a dual-status return (the paper procedure), TY2026 and before 2023, MFJ to MFS, MFS to MFJ, a carryback, cents, an inconsistent return, a refund received that is not the one claimed without `refund_difference`, an earlier amendment without `previously_adjusted`. Its `manifest_item` goes to filing_summary / file_and_pay (add `state`); `explanation_points` start Part II
 - `withholding_projection` — 2026: what each employer will withhold, check by check by PAY DATE — Pub 15-T Worksheet 1A from the W-4, a bonus's flat 22% only when Treas. Reg. 31.3402(g)-1's two conditions hold (else the aggregate procedure; a range when a fact is unknown), 37% over $1M, box 4/6 per employer, the written-request cumulative and part-year methods behind their gates; its `w2s` feed estimate_refund
 - `employee_fica` — employee payroll FICA across STATUS segments `[{wages, fica_exempt, label?, employer?, visa_status?, exempt_basis?}]` plus `residency_classification?` and `filing_status?` — two layers: WITHHOLDING per employer (each employer's own wage base and IRC 3102(f)(1)'s $200,000) and, with `filing_status`, the person's LIABILITY; `excess_ss_credit` and `additional_medicare_reconciliation` are the differences — the projection op for the F-1-OPT→H-1B year; fica_exempt is YOUR per-segment status judgment, and the F/J exemption is STATUS-based, not marital: §6013(g) does NOT start FICA on an exempt F/J spouse's wages. It is also a NONRESIDENT exemption: Pub 519 ch. 8 — FICA is withheld "if you are considered a resident alien … even though your nonimmigrant classification (“F,” “J,” “M,” or “Q”) remains the same", so an F-1 student who has become a resident owes it; pass the residency tool's classification (under a §6013(g)/(h) election its `classification_without_election` — the election never reaches FICA) and a 'resident' F/J/M/Q segment marked exempt is REFUSED unless `exempt_basis` is `student_employed_by_school` or `totalization_agreement`. SS wage base applied across segments; 0.9% Additional Medicare over $200k
 - `underpayment_penalty` — Form 2210 Part III regular method: payments credited to the earliest unpaid installment, IRC 6654(b)(3); withholding deemed ratable unless actual dates are elected, 6654(g)(1); each late portion priced per day at the year's IRC 6621 rate periods — a period whose rate is not announced yet fails closed; the 6654(e)(1) $1,000 and 6654(h) January-31 exceptions; `annualized` runs Schedule AI and reports both methods — uneven income is where it pays
@@ -260,24 +261,36 @@ discloses the recoverable amount when `ss_withheld_by_employer` is supplied).
 Form 1040-X is a continuous-use form: an amendment filed today uses the CURRENT revision and its
 instructions, whatever year it amends.
 
-1. Recompute the corrected year (`estimate_refund`, `calc`), fill the year's `f1040x` pack (columns
-   A original / B net change / C correct; Part II explains every change), and fill a completed,
-   UPDATED Form 1040 / 1040-SR / 1040-NR for that year: since the December 2025 revision a paper
-   Form 1040-X must have it behind it. Amending a Form 1040-NR on paper (or switching between Form 1040
-   and Form 1040-NR) is different: fill only the name, current address and SSN/ITIN on page 1 and the
-   Part II explanation, NOT the columns or Part I, and write "Amended" across the top of the new
-   return attached to the back (instructions p. 2).
-2. `file_and_pay([{form: "1040-X", tax_year: <year>, bottom_line: <line 22 refund, or minus line 20>,
-   state: <where the filer lives now>, attached_forms: ["1040"]}])` → the 1040-X checklist: the Form
-   1040-X Where To File address (NOT the Form 1040 one; a 1040-NR amendment, a dual-status alien or a
-   Form 2555/4563 filer goes to Austin 73301-0215; a W-7 package goes to the ITIN Operation), the
-   check to "U.S. Treasury" ENCLOSED loose with no voucher, the refund by check on paper, the
-   refund-claim window, and the §6013 election and dual-status steps when the manifest flags them.
-3. A state amendment is its own item. Pass `amended: true` on EVERY amended item, federal or state: a
-   form number ending in X (`500X`, `IT-201-X`, `MI-1040X-12`) is read as amended without it, but a state
-   amended on its original form with a box is not. Where the state pack has
-   amended-return rules (Georgia's Form 500X) the checklist follows them; otherwise it names no address
-   or due date and points to the DOR. Never reuse the original return's address or due date.
+1. Recompute the corrected year (`estimate_refund`, `calc`) and fill a completed, UPDATED Form 1040 /
+   1040-SR for that year: since the December 2025 revision a paper Form 1040-X must have it behind it.
+2. `calc("form_1040x", {year, original: {form, filing_status, dual_status, lines, schedule_3?}, corrected:
+   {...}, payments: {paid_with_original?, refund_received?, ...}})` figures columns A original / B net
+   change / C correct and lines 16-23 — never do this arithmetic by hand: line 16 counts only TAX paid
+   (not the estimated tax penalty or interest), line 18 is the original overpayment whether or not the
+   refund has arrived, and line 23 (`apply_to_estimated_tax`) can't be changed once made. Ask for
+   anything it refuses (`filing_status`, `dual_status`, what was paid with the original, the refund
+   actually received and why it differed, an earlier amendment's figures); never assume them.
+3. Fill the year's `f1040x` pack with its `lines` (Part II: write the explanation from
+   `explanation_points`; Part I dependents is not filled by the op), then `verify_form` with its
+   `independent`, and `verify_filing` with the 1040-X, the corrected Form 1040 and its Schedule 3 as
+   items: column C is tied to the corrected return's lines, and the header year to the pack's.
+4. Amending a Form 1040-NR on paper, switching between Form 1040 and Form 1040-NR, or a dual-status
+   return is different, and `form_1040x` REFUSES it: fill only the name, current address and SSN/ITIN
+   on page 1 and the Part II explanation, NOT the columns or Part I, and write "Amended" across the top
+   of the new return attached to the back (instructions p. 2). verify_filing FAILs a 1040-X with
+   amounts beside a Form 1040-NR.
+5. `file_and_pay([<form_1040x's manifest_item> + {state: <where the filer lives now>}])` → the 1040-X
+   checklist: the Form 1040-X Where To File address (NOT the Form 1040 one; a 1040-NR amendment, a
+   dual-status alien or a Form 2555/4563 filer goes to Austin 73301-0215; a W-7 package goes to the
+   ITIN Operation), the check to "U.S. Treasury" ENCLOSED loose with no voucher, the refund by check on
+   paper, line 23's amount applied to next year's estimated tax, the refund-claim window, and the
+   §6013 election and dual-status steps when the manifest flags them. A federal Form 1040-X with
+   `amended: false` is refused.
+6. A state amendment is its own item. Pass `amended: true` on EVERY amended state item: a form number
+   ending in X (`500X`, `IT-201-X`, `MI-1040X-12`) is read as amended without it, but a state amended
+   on its original form with a box is not. Where the state pack has amended-return rules (Georgia's
+   Form 500X) the checklist follows them; otherwise it names no address or due date and points to the
+   DOR. Never reuse the original return's address or due date.
 
 ### Recipe P — a planning-year projection (TY2026 today)
 

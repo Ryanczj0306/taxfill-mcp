@@ -107,9 +107,13 @@ dates would need new rules text (6511(b)(2)(A) lookback, 6651) — not invented 
 * **Amended (1040-X) TY2025**: refund by paper check, window 2029-04-17 open, direct-deposit note; balance paid
   online → no check step. Tests: `test_ty2025_1040x_refund_is_paper_check_and_window_open`,
   `test_ty2025_1040x_balance_already_paid_online_has_no_check_step`.
-* **Amended TY2025 after the original's refund was paid**: Form 1040-X settles only the difference: the original's
-  refund already received is subtracted, never counted twice. Test: `test_2025_amendment_settles_only_the_difference`
-  (3 cases: an increment refunded, the original balance already paid, a negative line 19).
+* **Amended TY2025 after the original's refund was paid**: the f1040x pack checks the arithmetic of lines 17-22
+  (and, since JX1, columns A + B = C and 21 = 22 + 23). Test: `test_2025_amendment_settles_only_the_difference`
+  (3 cases: an increment refunded, the original balance already paid, a negative line 19). *Correction (JX1):* this
+  entry used to say the original's refund "is subtracted, never counted twice". The pack relations do not check
+  that: a line 18 that double-counts the original overpayment, or a line 16 that books the refund as a payment,
+  passed them. Only `calc` `form_1040x` puts the original overpayment on line 18, and `verify_form` /
+  `verify_filing` catch a wrong line 16 or 18 only through its `independent` (see "JX1" below).
 * **Estimates TY2025**: overpayment applied dated 2025-04-15 plus timely installments → all columns paid by due
   date, penalty 0. Test: `test_ty2025_overpayment_applied_and_timely_installments_owe_no_penalty`.
 * Safe harbor (`calc.py:3988-4027`): refundable credits and Additional Medicare withheld come off the tax,
@@ -129,3 +133,37 @@ dates would need new rules text (6511(b)(2)(A) lookback, 6651) — not invented 
 * `packages/core/src/taxfill_core/filing_summary.py` — F1 fix (open/closed window anchor).
 * `packages/core/tests/test_ty2025_audit.py` — new regression tests (14 cases incl. the 2 parametrized).
 * `docs/dev/TY2025_AUDIT.md` — this report.
+
+## JX1 — Form 1040-X recompute
+
+The 1040-X packs checked column C's arithmetic only. A 1040-X whose columns did not add (C ≠ A + B), whose
+column A did not add, whose line 21 was not 22 + 23, whose line 18 counted the original overpayment twice or whose
+line 16 booked the original refund as a payment, whose column C did not match the attached corrected return, or
+whose header named another year all verified; a federal Form 1040-X with `amended: false` got the original return's
+checklist, and line 23 was not in the manifest.
+
+* `calc` `form_1040x` (`packages/core/src/taxfill_core/form_1040x.py`): columns A/B/C and lines 16-23 from the
+  original and corrected Form 1040 lines (knowledge `form_lines` keys), TY2023-2025 on the December 2025 revision.
+  Every rule quotes the Instructions for Form 1040-X (Rev. December 2025), https://www.irs.gov/pub/irs-pdf/i1040x.pdf:
+  line 16 ("The amount you paid with your original return ... However, don't include payments of interest or
+  penalties", p. 9), line 18 ("Enter the overpayment from your original return", p. 10; that this includes an
+  amount applied to estimated tax or taken by the penalty is the op's reading of Form 1040's overpayment line),
+  line 19 ("If line 18 is larger than line 17, line 19 will be negative", p. 10), line 23 ("You can't change your
+  election to apply part or all of the overpayment on line 21 to next year's estimated tax", p. 10). Refused with no
+  number: Form 1040-NR,
+  a 1040 / 1040-NR switch and dual status (the p. 2 paper procedure, quoted), TY2026 and earlier than 2023, a change
+  between joint and separate returns, carrybacks, cents, inconsistent returns, unexplained refund differences and an
+  earlier amendment without its figures. Tests: `packages/core/tests/test_form_1040x.py`.
+* f1040x packs 2023-2025: C = A + B, column A arithmetic, 21 = 22 + 23, negative amounts in parentheses
+  (`format: money_parentheses`, Columns A Through C, p. 7).
+* `verify_filing` (`verify._amended_return_checks`): column C tied to the corrected Form 1040 and Schedule 3; the
+  header year; a 1040-X with amounts beside a Form 1040-NR FAILs; two corrected returns FAIL; none is SKIPPED with
+  the face's attach caution. Tests: `packages/core/tests/test_amended_verify.py` (R1-R9).
+* `FilingManifestItem`: `applied_to_estimated_tax` (line 23) and the refusal of `amended: false` on a federal
+  Form 1040-X. Tests: `packages/core/tests/test_amended_returns.py`.
+* Form 1040 / 1040-NR line 37 now includes the line 38 penalty in the 2023-2026 packs (Instructions for Form 1040,
+  Line 38; P-045).
+
+Not covered: Part I (dependents), the numbers of a 1040-NR or dual-status amendment (the paper procedure has none
+on page 1), carrybacks, a joint-to-separate change after the due date, and a refund offset or IRS adjustment
+without the figures the person gives.

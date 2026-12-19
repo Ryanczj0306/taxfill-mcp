@@ -27,7 +27,7 @@ person checks, signs and files.
 ### Coverage
 
 <!-- BEGIN GENERATED release counts: scripts/sync_doc_counts.py --write rewrites this block until the section heading is dated -->
-- **23 MCP tools** over stdio, among them `calc` with **46 deterministic ops** over cited per-year tax data; `taxfill call` runs the same tools from a shell for agents without MCP.
+- **23 MCP tools** over stdio, among them `calc` with **47 deterministic ops** over cited per-year tax data; `taxfill call` runs the same tools from a shell for agents without MCP.
 - **29 tax-document kinds** that `extract_document` structures and validates (W-2, the 1099s, the 1098s, 1042-S, the K-1s, …).
 - **155 federal form packs**: TY2019 1 · TY2020 1 · TY2021 1 · TY2022 5 · TY2023 35 · TY2024 35 · TY2025 38; planning year TY2026 39.
 - **130 fillable state packs** (TY2023 48 · TY2024 41 · TY2025 41) plus **13 print-and-hand-fill state worksheets** (CT, HI, NM and SC for 2023–2025; WV for 2025). Of the 42 income-tax jurisdictions, a state return fills for all 42 in TY2023, 41 in TY2024 and all 42 in TY2025.
@@ -138,6 +138,24 @@ person checks, signs and files.
   whose worksheet matches 2025's word for word, and its citation now says so.
 - **The refund-claim window ends on a business day.** `file_and_pay` and `filing_summary` move a window that ends on
   a weekend or DC legal holiday to the next business day (IRC 7503): TY2025's runs to 2029-04-17.
+- **Form 1040-X is computed and checked.** `calc` `form_1040x` (TY2023-2025, the December 2025 revision) works
+  columns A, B and C and lines 16-23 from the original and corrected Form 1040 lines: line 16 counts only tax paid,
+  line 18 is the original overpayment whether or not the refund has arrived, line 19 may be negative, and line 23
+  (applied to next year's estimated tax) needs a later year. It refuses, with no number, a Form 1040-NR amendment, a
+  switch between Form 1040 and Form 1040-NR and a dual-status return (it quotes the instructions' paper procedure),
+  TY2026 and years before 2023, a change between married filing jointly and separately, a carryback, cents, an
+  original return that does not add up, a balance due without what was paid with it, a refund received that is not
+  the one claimed without the reason, and an earlier amendment without its figures. The 1040-X packs now check
+  C = A + B on every line, column A's own arithmetic and 21 = 22 + 23, and print negative amounts in parentheses, as
+  the instructions ask. `verify_filing` ties column C to the corrected Form 1040 and its Schedule 3, checks the
+  header year, fails a 1040-X with amounts beside a Form 1040-NR and fails two corrected returns. The filing manifest
+  takes line 23 (`applied_to_estimated_tax`), and a federal Form 1040-X marked `amended: false` is refused; it used
+  to get the original return's checklist. Knowledge for 2023-2025 names the Form 1040 and Schedule 3 lines the op
+  reads (`form_lines`). Not covered: Part I (dependents), a 1040-NR or dual-status amendment's numbers, carrybacks
+  and a joint-to-separate change.
+- **Form 1040 line 37 includes the estimated tax penalty.** The 2023-2026 Form 1040 and 1040-NR packs now check
+  line 37 as the tax owed plus line 38, and the overpayment lines as the overpayment less line 38, as the Form 1040
+  instructions direct; a return that added the penalty used to fail `verify_form`.
 
 ### Not in this release
 

@@ -66,6 +66,10 @@ income to a traditional IRA by the due date including extensions; conversions ca
 Worksheet 1A; a bonus's flat 22% only when Treas. Reg. 31.3402(g)-1's conditions hold, else aggregate).
 `calc("claim_of_right_repayment", …)` prices repaid income taxed last year (IRC 1341: deduct vs credit, the
 lesser tax; nothing at $3,000 or less; never amend the prior year for the income tax).
+`calc("form_1040x", …)` figures an amended return (Form 1040-X lines 1-23, TY2023-2025) from the original and
+corrected Form 1040 lines: never by hand (line 18 is the original overpayment even before the refund arrives;
+line 16 counts tax paid only); it refuses a Form 1040-NR or dual-status amendment (the paper procedure) and
+anything it would have to assume (SKILL.md Recipe B5).
 `calc("paystub_to_w2", …)` turns a pay stub into the job's projected W-2 by PAY date (never annualize an ended
 job; a January 1 check is next year's).
 `calc("underpayment_penalty", …)` prices Form 2210's regular-method penalty (the FIFO crediting of IRC

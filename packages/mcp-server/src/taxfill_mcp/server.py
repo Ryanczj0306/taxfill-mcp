@@ -714,6 +714,12 @@ def verify_filing(items: list[dict], independent: dict[str, dict[str, float]] | 
     status, line 21 PASSes when both caps give the same amount, is SKIPPED when it equals one of
     them, and FAILs otherwise.
 
+    A Form 1040-X (JX1) is tied to the one corrected Form 1040 / 1040-NR of its year in the filing:
+    column C of each line against the return's line (Schedule 3's lines for 12 and 15), the header
+    year against the pack's, a line 23 amount against a later estimated-tax year; a Form 1040-NR
+    beside it FAILs any amount on the 1040-X (the paper procedure), and two corrected returns FAIL.
+    Give its `independent` from calc form_1040x.
+
     `independent` is keyed form_key -> {line id: amount YOU recomputed via the calc tool}, e.g.
     {"f1040": {"16": 36036}} — the per-form shape matches verify_form's `independent`. It is the
     no-LLM-arithmetic backstop for table-lookup lines (1040 line 16 etc.); when omitted, the
@@ -1140,6 +1146,37 @@ _CALC_OP_DOCS: dict[str, str] = {
         "  `carryover_to_next_year` (the Capital Loss Carryover Worksheet, given taxable_income_before_capital_loss;\n"
         "  pass it back as next year's carryover), `sources`, `schedule_d_required` (false only on Exception 1, which\n"
         "  a line 18 / 19 amount rules out) and `confirm`)"
+    ),
+    "form_1040x": (
+        "args {year, original: {form, filing_status, dual_status, lines, schedule_3?, source?}, corrected: {form,\n"
+        "  filing_status, dual_status, lines, schedule_3?, source?}, payments?: {paid_with_extension?,\n"
+        "  paid_with_original?, paid_after_filing?, refund_received?, refund_difference?}, apply_to_estimated_tax?,\n"
+        "  estimated_tax_year?, tax_method?, previously_adjusted?, previously_amended?, nol_carryback?,\n"
+        "  general_business_credit_carryback?} (Form 1040-X, Rev. December 2025, lines 1-23, TY2023-2025; 2023 and\n"
+        "  2024 keep 1040-X line 4b empty. original = the return as filed, corrected = the return to attach, each with\n"
+        "  form ('1040' | '1040-SR' | '1040-NR'), filing_status and dual_status REQUIRED (never assumed) and `lines`:\n"
+        "  that year's Form 1040 money lines by f1040 pack key (AGI, deduction, taxable income, tax, total tax and\n"
+        "  total payments required; blank lines may be left out), plus `schedule_3` by sched_3 pack key ('13z.type' as\n"
+        "  text) when the return has Schedule 3 payments. Whole dollars. Column A = the original (or\n"
+        "  previously_adjusted: column A lines 1-15 and '18' as the IRS or an earlier 1040-X left them), C = the\n"
+        "  corrected, B = C - A; 1040-X line 5 column A is the actual (negative) taxable income when the original\n"
+        "  showed 0 and lines 1, 2 or 4b change. Line 16 = the extension payment (Schedule 3) + paid_with_original\n"
+        "  (TAX only: not the estimated tax penalty, interest or fees) + paid_after_filing; 18 = the original\n"
+        "  overpayment (form_lines f1040.overpaid: refunded, applied or taken by the penalty, counted even before the\n"
+        "  refund arrives); 19 = 17 - 18, may be negative; 20 / 21 against 11C; 23 = apply_to_estimated_tax (at most\n"
+        "  21, with an estimated_tax_year after year); 22 = 21 - 23. REFUSES, with no number: a Form 1040-NR, a\n"
+        "  switch between Form 1040 and 1040-NR, or dual_status (quoting the paper procedure: name, address and\n"
+        "  SSN/ITIN only on page 1, Part II, 'Amended' across the new return); TY2026 (a draft revision) or before\n"
+        "  2023; MFJ to MFS; MFS to MFJ; a carryback; a missing form / filing_status / dual_status / required line;\n"
+        "  cents; a key not in that year's pack; a return whose own arithmetic fails; an original balance due without\n"
+        "  paid_with_original; a refund_received other than the refund claimed without refund_difference\n"
+        "  ('treasury_offset', 'not_yet_issued', or 'irs_adjustment' with previously_adjusted); previously_amended\n"
+        "  without previously_adjusted; Schedule 3's 13c / 13d amounts. Returns `lines` keyed by the f1040x pack\n"
+        "  (A/B/C, 16-23, amended_year, the filing-status box, 6.method, the line-15 boxes, 23.estimated_tax_year;\n"
+        "  negatives print in parentheses), `independent` (verify_form's recompute), `columns`, `bottom_line` (+22\n"
+        "  refunded or -20 owed), `manifest_item` for filing_summary / file_and_pay (add state), `explanation_points`\n"
+        "  for Part II, `confirm`, `sign_notes` and `inputs` (replayable: form_1040x(**inputs) gives the same\n"
+        "  result))"
     ),
     "withholding_projection": (
         "args {employers: [{label, pay_frequency, wages_per_period, pay_dates? |\n"
@@ -1787,11 +1824,12 @@ def calc(op: str, args: dict[str, Any]) -> dict:
     withholding_projection, employee_fica, estimated_tax_safe_harbor, underpayment_penalty, paystub_to_w2,
     claim_of_right_repayment, annualize_ytd, ira_net_income_attributable, ira_recharacterization,
     elective_deferral_room, contribution_limits, schedule_a_deductions, form_8959, form_8949, schedule_b, schedule_d,
-    ira_contribution_eligibility, marginal_dollar_savings, magi_ladder, ira_pro_rata, roth_conversion, hsa_deduction,
-    espp_disposition, capital_loss_limitation, foreign_tax_credit_election, foreign_asset_reporting, state_tax}.
+    form_1040x, ira_contribution_eligibility, marginal_dollar_savings, magi_ladder, ira_pro_rata, roth_conversion,
+    hsa_deduction, espp_disposition, capital_loss_limitation, foreign_tax_credit_election, foreign_asset_reporting,
+    state_tax}.
 
-    ARGUMENTS: calc(op="describe", args={"op": "<name>"}) returns an op's arguments and full notes — read it
-    before first use ("estimate_refund": its full input guide).
+    ARGUMENTS: calc(op="describe", args={"op": "<name>"}) returns an op's arguments and notes — read it before
+    first use ("estimate_refund": its input guide).
 
     A result computed off a PROVISIONAL (planning-only) knowledge pack — a current year authored before its forms
     published, e.g. federal 2026 — carries an extra `provisional` key. When you see it, call the number a PROJECTION to
@@ -1898,6 +1936,10 @@ def _calc_dispatch(op: str, args: dict[str, Any]) -> dict:
         from taxfill_core.schedule_d import schedule_d as _schedule_d  # noqa: PLC0415
 
         return _stamp_provisional(_dump(_schedule_d(**args)), args)
+    if op == "form_1040x":
+        from taxfill_core.form_1040x import form_1040x as _form_1040x  # noqa: PLC0415
+
+        return _stamp_provisional(_dump(_form_1040x(**args)), args)
     if op == "employee_fica":
         return _stamp_provisional(_dump(_employee_fica(**args)), args)
     if op == "withholding_projection":
@@ -2305,7 +2347,8 @@ def filing_summary(manifest: list[dict]) -> dict:
     Each manifest item: {form, tax_year, jurisdiction?, bottom_line (signed: +refund/-owed),
     paid_online?, state?, direct_deposit?, filing_jointly?, amended? (an amended return: Form 1040-X, a
     state's amended form, or an original form with its amended box; a form number ending in X counts
-    without it), section_6013_election? (adds the
+    without it; a federal Form 1040-X with amended false is refused), applied_to_estimated_tax? (a Form
+    1040-X's line 23), section_6013_election? (adds the
     signed-by-both-spouses NRA-spouse election statement to the assembly checklist),
     taxpayer? (label each return's owner — "me" / "Partner P" — and a 2+-person household gets
     `household_rollup`: per-person subtotals + the household net, framed as one budget across
@@ -2324,8 +2367,9 @@ def file_and_pay(manifest: list[dict]) -> dict:
     the claimed W-2 box 4 + box 6 total) — it gets the claim's separate mailing checklist (Ogden per
     the current Pub 519), never attached to the 1040-NR. An amended return gets its own checklist: a
     Form 1040-X (list the corrected '1040' / '1040-NR' in attached_forms) follows the current Form
-    1040-X instructions for its address, payment, attachments and time limits; a state amended return
-    follows the state pack's amended-return rules, or points to the DOR when the pack has none."""
+    1040-X instructions for its address, payment, attachments and time limits (calc form_1040x returns
+    its `manifest_item`); a state amended return follows the state pack's amended-return rules, or
+    points to the DOR when the pack has none."""
     return _dump(_file_and_pay([FilingManifestItem.model_validate(m) for m in manifest]))
 
 

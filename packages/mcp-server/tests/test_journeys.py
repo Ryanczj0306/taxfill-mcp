@@ -1039,6 +1039,7 @@ J5_EXPECTED_PATHS = [
     ("2024 tax, corrected", "pack"),
     ("find the 2024 Form 1040-X pack", "pack"),
     ("Form 1040-X line map", "pack"),
+    ("Form 1040-X columns", "pack"),
     ("Georgia tax, original", "pack"),
     ("Georgia tax, corrected", "pack"),
     ("Georgia Form 500X line map", "refusal"),
@@ -1082,6 +1083,25 @@ async def _journey_5(j: Recorder, fig: dict) -> None:
     line20 = max(0, tax_c["tax"] - line19)
     assert line20 == tax_c["tax"] - tax_o["tax"] == original["point"] - corrected["point"] > 0
 
+    # JX1: calc form_1040x figures the columns and lines 16-23 from the two returns' Form 1040 lines (2024 keys: 11
+    # AGI, 12 deduction, 15 taxable income, 18 / 22 / 24 the tax, 25d withholding, 33 payments, 34 / 35a the refund).
+    def f1040(agi: int, taxable: int, tax: int) -> dict:
+        lines = {"11": agi, "12": std["amount"], "15": taxable, "18": tax, "22": tax, "24": tax, "25d": J5_WITHHELD,
+                 "33": J5_WITHHELD}
+        if J5_WITHHELD > tax:
+            lines.update({"34": J5_WITHHELD - tax, "35a": J5_WITHHELD - tax})
+        return {"form": "1040", "filing_status": "single", "dual_status": False, "lines": lines}
+
+    x = await j.call("Form 1040-X columns", "pack", "calc", {"op": "form_1040x", "args": {
+        "year": 2024, "original": f1040(lo["agi"], taxable_o, tax_o["tax"]),
+        "corrected": f1040(lc["agi"], taxable_c, tax_c["tax"]),
+        "payments": {"refund_received": overpaid_original}}})
+    xl = x["lines"]
+    assert (xl["1.original"], xl["1.net_change"], xl["1"]) == (lo["agi"], J5_MISSED_INTEREST, lc["agi"])
+    assert (xl["11.original"], xl["11"], xl["17"], xl["18"], xl["19"], xl["20"]) == (
+        tax_o["tax"], tax_c["tax"], J5_WITHHELD, overpaid_original, line19, line20)
+    assert x["bottom_line"] == -line20 and x["manifest_item"]["bottom_line"] == -line20
+
     ga_o = await j.call("Georgia tax, original", "pack", "calc", {"op": "state_tax", "args": {
         "state": "ga", "taxable_base": lo["agi"], "filing_status": "single", "year": 2024}})
     ga_c = await j.call("Georgia tax, corrected", "pack", "calc", {"op": "state_tax", "args": {
@@ -1101,7 +1121,8 @@ async def _journey_5(j: Recorder, fig: dict) -> None:
     assert ret["mailing_address"] == "PROCESSING CENTER, GEORGIA DEPARTMENT OF REVENUE, PO BOX 740318, ATLANTA, GA 30374-0318"
     assert any("2024-it-511" in c["url"] and c["url"].startswith("https://dor.georgia.gov/") for c in ret["citations"])
     fig.update(agi_c=lc["agi"], std=std["amount"], taxable_o=taxable_o, taxable_c=taxable_c, tax_o=tax_o["tax"], tax_c=tax_c["tax"],
-               overpaid_original=overpaid_original, line19=line19, line20=line20, ga_more=ga_more)
+               overpaid_original=overpaid_original, line19=line19, line20=line20, ga_more=ga_more,
+               x_lines=xl, x_independent=x["independent"], x_manifest=x["manifest_item"])
 
 
 @functools.cache
@@ -1118,12 +1139,13 @@ def test_journey_5_file_and_pay_sends_the_1040x_to_the_1040x_address():
     # Until Phase K JK27 file_and_pay priced a 1040-X as a Form 1040 and returned the 1040 address (Charlotte, NC for a
     # Georgia balance due). Instructions for Form 1040-X (Rev. December 2025), Where To File: a Georgia resident mails
     # Form 1040-X to Austin, TX 73301-0052.
-    owed = _journey_5_run().figures["line20"]
+    # JX1: the manifest item is calc form_1040x's own.
+    item = _journey_5_run().figures["x_manifest"]
+    assert item["bottom_line"] == -_journey_5_run().figures["line20"] and item["attached_forms"] == ["1040"]
 
     async def go():
         async with connect(mcp) as client:
-            return _data(await client.call_tool("file_and_pay", {"manifest": [
-                {"form": "1040-X", "tax_year": 2024, "bottom_line": -owed, "state": "GA", "attached_forms": ["1040"]}]}))
+            return _data(await client.call_tool("file_and_pay", {"manifest": [{**item, "state": "GA"}]}))
     ret = asyncio.run(go())["returns"][0]
     assert ret["mailing_address"] == "Department of the Treasury, Internal Revenue Service, Austin, TX 73301-0052"
     assert any('"U.S. Treasury"' in p and "2024 Form 1040-X" in p for p in ret["payment"])
@@ -1167,6 +1189,9 @@ def test_journey_5_network_fill_and_verify_the_1040x(tmp_path):
         "explanation": f"Line 1: a Form 1099-INT reporting ${J5_MISSED_INTEREST:,} of interest was left off the "
                        f"original 2024 return.",
     }
+    # JX1: calc form_1040x gives these same amounts (and no other line), so the hand-made dict is its output.
+    x_amounts = {k: v for k, v in fig["x_lines"].items() if isinstance(v, int) and not isinstance(v, bool)}
+    assert x_amounts == {k: v for k, v in values.items() if isinstance(v, int) and not isinstance(v, bool) and v}
     out = str(tmp_path / "f1040x_2024_journey5.pdf")
 
     async def body(j: Recorder, _fig: dict) -> None:
