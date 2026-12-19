@@ -272,6 +272,61 @@ _FICA_CLAIM_CITATION = Citation(
 # the no-standard-deduction rule, and the sign-the-return rule (verified live,
 # HTTP 200, before pinning); cited inline in the checklist strings too.
 _DUAL_STATUS_URL = "https://www.irs.gov/individuals/international-taxpayers/taxation-of-dual-status-individuals"
+# JR1 (P-043): taxfill does not prepare a dual-status return (residency.DUAL_STATUS_UNSUPPORTED) — the checklist is
+# a hand-off, never a sign that the figures behind it were computed. Pub 519 (2025) p. 48, read 2026-12-19
+# (irs.gov/pub/irs-pdf/p519.pdf): "Check the “Other” checkbox on top of the return and write “Dual Status Return”
+# on the entry line." / "be sure to check the “Other” checkbox on top of that return and write “Dual Status Stmt”
+# on the entry line." / "Note: For 2025, the “Other” checkbox was added on Forms 1040, 1040-SR, and 1040-NR." /
+# "Caution: Dual-status taxpayers cannot e-file their U.S. income tax return for tax year 2025." The 2025
+# Instructions for Form 1040-NR (What and Where To File for a Dual-Status Year) still say "Enter “Dual-Status
+# Return” across the top", so both markings are named for 2025.
+_DUAL_STATUS_UNSUPPORTED_BANNER = (
+    "UNSUPPORTED — taxfill does not prepare a dual-status return: it computes no split-year figures and assembles "
+    "neither the return nor its statement (Pub 519 (2025) ch. 6: \"different rules apply for the part of the year you "
+    "are a resident of the United States and the part of the year you are a nonresident.\"). This checklist is the "
+    "HAND-OFF for a return prepared by a paid preparer or by hand from Pub 519 ch. 6 — it is not a sign the figures "
+    "were checked. Pub 519 (2025) p. 48: \"Dual-status taxpayers cannot e-file their U.S. income tax return for tax "
+    "year 2025.\""
+)
+_PUB_519_2025_P48 = Citation(
+    source=(
+        "IRS Pub 519 (2025), U.S. Tax Guide for Aliens, p. 48 — dual-status returns: check the “Other” checkbox and "
+        "write “Dual Status Return” / “Dual Status Stmt” on the entry line; no e-file for tax year 2025"
+    ),
+    url="https://www.irs.gov/pub/irs-pdf/p519.pdf",
+)
+# Form 8843 filed late: the consequence is the IRS's Substantial Presence Test page (read 2026-12-19; page last
+# reviewed 14-Mar-2026), not the Form 8843 instructions, whose "Penalty for Not Filing" names only the professional
+# athlete and the medical-condition days.
+_SPT_PAGE_URL = "https://www.irs.gov/individuals/international-taxpayers/substantial-presence-test"
+_FORM_8843_LATE = (
+    "IRS, Substantial Presence Test: \"If you do not timely file Form 8843, you cannot exclude the days you were "
+    "present in the U.S. as an exempt individual or because of a medical condition that arose while you were in the "
+    "U.S. This does not apply if you can show, by clear and convincing evidence that you took reasonable actions to "
+    "become aware of the filing requirements and significant steps to comply with those requirements.\""
+)
+
+
+def _dual_status_marking(form: str, tax_year: int) -> str:
+    """How the dual-status RETURN is marked: Pub 519 (2025) p. 48's 'Other' checkbox for 2025 on, with the
+    'across the top' wording the instructions (and earlier years) use."""
+    if tax_year >= 2025:
+        return (
+            f'Check the "Other" checkbox on top of the Form {form} and write "Dual Status Return" on its entry line '
+            f'(Pub 519 (2025) p. 48 — the "Other" checkbox is new for {tax_year}); the 2025 Form 1040-NR instructions '
+            f'still say to enter "Dual-Status Return" across the top'
+        )
+    return f'Write "Dual-Status Return" across the top of the Form {form}'
+
+
+def _dual_status_statement_marking(tax_year: int) -> str:
+    if tax_year >= 2025:
+        return (
+            'check its "Other" checkbox and write "Dual Status Stmt" on the entry line (Pub 519 (2025) p. 48; the '
+            'instructions\' wording: "Dual-Status Statement" across the top)'
+        )
+    return 'with "Dual-Status Statement" written across its top'
+
 _DUAL_STATUS_CITATION = Citation(
     source=(
         "IRS — Taxation of dual-status individuals (write 'Dual-Status Return' across the top, attach "
@@ -764,13 +819,16 @@ def _federal_return(item: FilingManifestItem, knowledge_dir, today: date | None 
         statement_form = "Form 1040" if is_nr else "Form 1040-NR"
         statement_part = "resident" if is_nr else "nonresident"
         assemble[0:0] = [
-            f'Write "Dual-Status Return" across the top of the Form {item.form} — it marks the split '
+            f"{_dual_status_marking(item.form, item.tax_year)} — it marks the split "
             f"residency year for IRS processing ({_DUAL_STATUS_URL}).",
-            f'Attach {statement_form} as the DUAL-STATUS STATEMENT for the {statement_part} part of the '
-            f'year, with "Dual-Status Statement" written across its top.',
+            f"Attach {statement_form} as the DUAL-STATUS STATEMENT for the {statement_part} part of the "
+            f"year: {_dual_status_statement_marking(item.tax_year)}.",
             "Reminder: NO standard deduction on a dual-status return — deductions must be itemized; "
             "double-check the deduction line before printing (Pub 519 ch. 6).",
         ]
+        # JR1 (P-043): the UNSUPPORTED banner leads the return's notes — a hand-off, never a hard refusal.
+        notes.insert(0, _DUAL_STATUS_UNSUPPORTED_BANNER)
+        citations.append(_PUB_519_2025_P48)
         sign.append(
             f'Sign the Form {item.form} (the dual-status RETURN) only — the attached {statement_form} '
             f'marked "Dual-Status Statement" is NOT signed separately; your signature on the return '
@@ -923,8 +981,8 @@ def _standalone_8843_return(item: FilingManifestItem, pack, notes: list[str]) ->
         deadlines.append(due_line + ".")
         deadlines.append(
             "No tax is due with Form 8843, so filing late brings no late-payment penalty or interest — but it can "
-            "cost you the exempt-individual day exclusion the form claims (Form 8843 instructions), so file it "
-            "even if the due date has passed."
+            f"cost you the exempt-individual day exclusion the form claims ({_FORM_8843_LATE} — {_SPT_PAGE_URL}), "
+            "so file it even if the due date has passed."
         )
     elif pack is not None:
         notes.append(
@@ -1383,12 +1441,19 @@ def _form_1040x_return(item: FilingManifestItem, pack, notes: list[str], today: 
         statement_form = "Form 1040" if nr_return else "Form 1040-NR"
         statement_part = "resident" if nr_return else "nonresident"
         return_form = f"Form {corrected}" if corrected else "updated return"
+        marking = (
+            'check its "Other" checkbox and write "Dual Status Return" on the entry line (Pub 519 (2025) p. 48; the '
+            'instructions\' wording: write "Dual-Status Return" across its top)'
+            if item.tax_year >= 2025 else 'write "Dual-Status Return" across its top'
+        )
         assemble.insert(0, (
-            f'The updated {return_form} behind the Form 1040-X is a dual-status return: write "Dual-Status Return" '
-            f"across its top, attach {statement_form} as the DUAL-STATUS STATEMENT for the {statement_part} part of "
-            f'the year with "Dual-Status Statement" written across its top, and remember that a dual-status return '
+            f"The updated {return_form} behind the Form 1040-X is a dual-status return: {marking}, attach "
+            f"{statement_form} as the DUAL-STATUS STATEMENT for the {statement_part} part of the year "
+            f"{_dual_status_statement_marking(item.tax_year)}, and remember that a dual-status return "
             f"takes NO standard deduction (Pub 519 ch. 6; {_DUAL_STATUS_URL})."
         ))
+        notes.insert(0, _DUAL_STATUS_UNSUPPORTED_BANNER)
+        citations.append(_PUB_519_2025_P48)
         sign.append(
             f'The {statement_form} marked "Dual-Status Statement" is NOT signed separately; your signature covers the '
             f"whole filing."
