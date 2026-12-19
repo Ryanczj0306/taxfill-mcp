@@ -490,7 +490,12 @@ def test_closer_connection_screen_uses_countable_not_raw_days():
     result = classify(periods, {2022: 365, 2023: 365, 2024: 366}, 2024)
     assert result.spt.days_current_year == 61  # min(366 reported, Nov 1..Dec 31 = 61)
     assert result.spt.meets_spt is True  # 61 + 365/3 + 365/6 = 243 1/2
-    assert result.classification == "dual_status_candidate"  # partially exempt target year
+    # JR1 (P-043): the same timeline makes 2023 a resident year (H-1B all year: 365 + 365/3 >= 183), and
+    # Treas. Reg. 301.7701(b)-4(e)(1) makes a prior-year resident who is a resident for any part of 2024 "taxable
+    # as a resident at the beginning of the current year" — no dual-status split (it was flagged before JR1,
+    # when the prior year was never read from the facts).
+    assert result.classification == "resident"
+    assert any("on the recorded visa timeline and day counts 2023 was a resident" in r for r in result.reasons)
     hint = next(r for r in result.reasons if "Form 8840" in r)
     assert "61 countable day(s)" in hint
     assert "exempt-individual days do not count" in hint

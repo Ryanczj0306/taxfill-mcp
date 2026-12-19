@@ -87,6 +87,21 @@ for Aliens) and the IRS international-taxpayer pages on 2026-06-11:
   computed in v1.
   https://www.irs.gov/individuals/international-taxpayers/closer-connection-exception-to-the-substantial-presence-test
 
+* **Is the answer settled?** (JR1, P-043; Pub 519 (2025) pp. 9-11 and 48,
+  the IRS Tax Residency Status Examples 6, 7, 9 and 10, and the USCIS OPT
+  page, read 2026-12-19) — every result says whether it is ``definitive``,
+  which ``open_questions`` would settle it, which ``return_form`` it leads
+  to, and whether taxfill ``supported`` that return. A nonresident answer is
+  never definitive on POSITIVE evidence the timeline is truncated (a
+  ``first_us_entry`` before the first period, or a first period on OPT /
+  STEM OPT / cap-gap, which immigration law lets follow only earlier study).
+  The arrival split keys on the first covered day of the year, the
+  residency starting date follows ``first_day_present`` and ``lpr_start``
+  (the earlier of the SPT and green-card starting dates), and a dual-status
+  year — return and statement — is reported as NOT supported: no split-year
+  figures are computed. :func:`first_year_choice_status` refuses the
+  First-Year Choice until the following year's SPT is met.
+
 Scope notes (v1):
 
 * Substantial compliance with visa requirements is assumed; the agent must
@@ -167,6 +182,84 @@ CITATION_SECTION_6013 = Citation(
         "'Choosing Resident Alien Status' (IRC 6013(h))"
     ),
     url="https://www.irs.gov/publications/p519",
+)
+# JR1 (P-043): read 2026-12-19 — Pub 519 (2025) on irs.gov/pub/irs-pdf/p519.pdf (printed page numbers), the IRS
+# Tax Residency Status Examples page (last reviewed 15-Dec-2026) and the USCIS OPT page (last reviewed 11/25/2024).
+CITATION_PUB519_2025 = Citation(
+    source=(
+        "IRS Pub. 519 (2025), ch. 1 'First Year of Residency', 'Residency starting date' and 'First-Year Choice' "
+        "(pp. 9-11); ch. 6 'Dual-Status Tax Year', 'Forms To File' (p. 48)"
+    ),
+    url="https://www.irs.gov/pub/irs-pdf/p519.pdf",
+)
+CITATION_RESIDENCY_EXAMPLES = Citation(
+    source="IRS, 'Tax residency status examples' (Examples 6, 7, 9 and 10)",
+    url="https://www.irs.gov/individuals/international-taxpayers/tax-residency-status-examples",
+)
+CITATION_USCIS_OPT = Citation(
+    source="USCIS, 'Optional Practical Training (OPT) for F-1 Students' — immigration law, not IRS text",
+    url=(
+        "https://www.uscis.gov/working-in-the-united-states/students-and-exchange-visitors/"
+        "optional-practical-training-opt-for-f-1-students"
+    ),
+)
+
+# JR1 (P-043): the premise that OPT / STEM OPT / cap-gap time is F-1 time comes from immigration law, not from
+# an IRS text (no IRS text read says practical training is exempt-student time); the student rules then apply.
+OPT_IS_F1_PREMISE = (
+    "Immigration law, not IRS text — USCIS, 'Optional Practical Training (OPT) for F-1 Students': \"Optional "
+    "practical training (OPT) is temporary employment that is directly related to an F-1 student’s major area of "
+    "study.\" So an OPT / STEM OPT / cap-gap period is read as time in F-1 status, and its days follow the IRS "
+    "student rules (the 5-calendar-year limit) like any other F-1 day — the OPT label itself decides nothing."
+)
+# Why a timeline whose FIRST period is OPT / STEM OPT / cap-gap is missing earlier U.S. time (JR1, P-043).
+TIMELINE_STARTS_ON_OPT = (
+    "USCIS, 'Optional Practical Training (OPT) for F-1 Students' (immigration law, not IRS text): \"You may apply "
+    "to participate in pre-completion OPT after you have been lawfully enrolled on a full-time basis for one full "
+    "academic year\" (\"You do not need to have had F-1 status for the one full academic year; you can satisfy the "
+    "“one full academic year” requirement even if you had another nonimmigrant status during that time.\"); \"You "
+    "may apply to participate in post-completion OPT after completing your studies.\"; a STEM OPT extension needs "
+    "an \"initial grant of post-completion OPT employment authorization\"; and a cap-gap extension is for \"an F-1 "
+    "student with a timely filed H-1B petition and change of status request\" whose \"F-1 status and employment "
+    "authorization will expire\". So the study (and any status) before the first OPT / cap-gap period is U.S. time "
+    "the timeline leaves out (an inference from those texts)."
+)
+# Pub 519 (2025) p. 9, First Year of Residency, and pp. 9-10, Residency starting date (JR1).
+FIRST_YEAR_OF_RESIDENCY = (
+    "Pub 519 (2025) p. 9, First Year of Residency: \"If you are a U.S. resident for the calendar year, but you were "
+    "not a U.S. resident at any time during the preceding calendar year, you are a U.S. resident only for the part "
+    "of the calendar year that begins on the residency starting date. You are a nonresident alien for the part of "
+    "the year before that date.\" Pp. 9-10: \"If you meet the substantial presence test for a calendar year, your "
+    "residency starting date is generally the first day you are present in the United States during that calendar "
+    "year.\""
+)
+RESIDENCY_START_DE_MINIMIS = (
+    "Pub 519 pp. 9-10: \"you do not have to count up to 10 days of actual presence in the United States if on those "
+    "days you establish that: • You had a closer connection to a foreign country than to the United States, and • "
+    "Your tax home was in that foreign country.\" (a signed statement is required; \"you must include those days "
+    "when determining whether you meet the substantial presence test\") — not computed here."
+)
+# Pub 519 (2025) p. 10 — the green-card residency starting date (JR1).
+GREEN_CARD_START = (
+    "Pub 519 (2025) p. 10: \"If you meet the green card test at any time during a calendar year, but do not meet the "
+    "substantial presence test for that year, your residency starting date is the first day in the calendar year on "
+    "which you are present in the United States as a lawful permanent resident. If you meet both the substantial "
+    "presence test and the green card test, your residency starting date is the earlier of the first day during the "
+    "year you are present in the United States under the substantial presence test or as a lawful permanent "
+    "resident.\""
+)
+# Pub 519 (2025) ch. 6 and p. 48 — the dual-status year taxfill does not assemble (JR1: refuse safely).
+DUAL_STATUS_UNSUPPORTED = (
+    "NOT SUPPORTED by taxfill: a dual-status year. Pub 519 (2025) ch. 6: \"In determining your U.S. income tax "
+    "liability for a dual-status tax year, different rules apply for the part of the year you are a resident of the "
+    "United States and the part of the year you are a nonresident.\" taxfill computes no split-year figures and does "
+    "not assemble the return and its statement (Pub 519 p. 48: \"Check the “Other” checkbox on top of the return and "
+    "write “Dual Status Return” on the entry line. Attach a statement to your return to show the income for the part "
+    "of the year you are a nonresident. You can use Form 1040-NR as the statement, but be sure to check the “Other” "
+    "checkbox on top of that return and write “Dual Status Stmt” on the entry line.\"; \"Dual-status taxpayers cannot "
+    "e-file their U.S. income tax return for tax year 2025.\"). Use a paid preparer or follow Pub 519 ch. 6 by hand; "
+    "a married filer may instead make the IRC 6013(h) choice, under which \"The special instructions and "
+    "restrictions for dual-status taxpayers in chapter 6 do not apply to you.\""
 )
 
 # The §6013(g)/(h) election's effect, quoted (P-018). Read 2026-09-25 on Pub 519
@@ -546,15 +639,20 @@ _NEAR_183_WEIGHTED = 165
 _FM_STATUS_RE = re.compile(r"^[fm](?:\d|\b)")
 # J and Q visas split into students vs teachers/trainees by program category.
 _JQ_STATUS_RE = re.compile(r"^[jq](?:\d|\b)")
-# WORK AUTHORIZATIONS users routinely type in place of the visa status. OPT /
-# STEM OPT / cap-gap / CPT are periods OF F-1 (or M-1) student status — the
-# person's exempt-individual category is unchanged while working. Before this
+# WORK AUTHORIZATIONS users routinely type in place of the visa status. Under
+# IMMIGRATION law (USCIS — not an IRS text; OPT_IS_F1_PREMISE) OPT / STEM OPT /
+# cap-gap / CPT are work authorizations of an F-1 (or M-1) student, so the
+# person's status, and with it the exempt-individual category, is unchanged
+# while working (the IRS student rules then decide the year). Before this
 # guard existed, a period entered as bare 'OPT' matched no prefix, its days
 # silently counted toward the SPT, and classify() flipped nonresident→resident
 # on a wording difference ('F-1 OPT' vs 'OPT', identical facts). "practical
 # training" catches the spelled-out forms (Optional/Curricular Practical
 # Training); \b keeps 'opt' from firing inside ordinary words.
 _WORK_AUTH_RE = re.compile(r"\b(?:opt|cpt|cap[- ]gap|practical training)\b")
+# Statuses that, under immigration law, can only FOLLOW earlier U.S. study (JR1, P-043 — TIMELINE_STARTS_ON_OPT):
+# OPT, STEM OPT and cap-gap. CPT is left out: its prerequisite was not read.
+_FOLLOWS_STUDY_RE = re.compile(r"\b(?:opt|cap[- ]gap|optional practical training)\b")
 # Foreign government-related A/G visas (exempt with no year limit; v1 rejects
 # them prescriptively, except A-3/G-5 which are NOT exempt and count normally).
 _AG_STATUS_RE = re.compile(r"^([ag])\s*-?\s*([1-5])\b")
@@ -583,6 +681,7 @@ class _Period(NamedTuple):
     start: date
     end: date | None  # None while the period is still ongoing
     category: ExemptCategory | None
+    sub_status: str | None = None  # the profile's VisaPeriod.sub_status ('opt', 'stem_opt', 'cap_gap', ...), if given
 
 
 class SPTResult(BaseModel):
@@ -652,6 +751,38 @@ class ExemptYearsResult(BaseModel):
     citations: list[Citation]
 
 
+ReturnForm = Literal["1040", "1040-NR", "dual_status", "undetermined"]
+
+
+class FirstYearChoiceStatus(BaseModel):
+    """Pub 519's First-Year Choice (IRC 7701(b)(4)) for one year — refused until it can be made (JR1, P-043).
+
+    taxfill never assembles the choice: it makes the year a dual-status year (a resident only from the first
+    day of the qualifying 31-day period), so ``supported`` is always False. ``available`` says whether the
+    conditions taxfill CAN check hold; the rest (31 days in a row, the 75% test, no choice for the prior
+    year) are the agent's and the user's to confirm from the travel history.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    target_year: int
+    available: bool = Field(
+        description=(
+            "False = REFUSED here (refused_reason says why: the following year's substantial presence test is "
+            "not met or not recorded, fewer than 31 countable days, the test already met, a prior-year resident). "
+            "True = the conditions taxfill can check hold; the choice is still NOT assembled (supported False)."
+        )
+    )
+    refused_reason: str | None = None
+    following_year_spt_met: bool | None = Field(
+        default=None, description="The substantial presence test for target_year + 1; None = its days were not given."
+    )
+    conditions: str = Field(description="Pub 519 (2025) pp. 10-11's conditions and filing rule, quoted.")
+    supported: bool = Field(default=False, description="Always False: taxfill does not assemble a dual-status return.")
+    unsupported_reason: str
+    citations: list[Citation]
+
+
 class ClassificationResult(BaseModel):
     """Federal residency classification candidate — the engine flags, the agent + user decide."""
 
@@ -701,6 +832,53 @@ class ClassificationResult(BaseModel):
             "otherwise None). True with the substantial presence test met = resident from January 1, no "
             "dual-status arrival split (Treas. Reg. 301.7701(b)-4(e)(1)); True with it NOT met = 'nonresident' "
             "with a first-position CONTRADICTION reason, never called definitive."
+        ),
+    )
+    definitive: bool = Field(
+        default=True,
+        description=(
+            "JR1 (P-043): False when the answer could change on a fact not recorded — a missing lookback year "
+            "that could flip it, a timeline provably truncated (a first_us_entry before the first period, or a "
+            "first period on OPT / STEM OPT / cap-gap), a weighted total within recount range of 183, a "
+            "CONTRADICTION with the recorded prior year, an unknown first day present in a possible arrival "
+            "year, or a green card with no start date beside visa history in the year. open_questions names "
+            "what settles it. Never file on a non-definitive answer."
+        ),
+    )
+    open_questions: list[str] = Field(
+        default_factory=list,
+        description=(
+            "Stable ids of the facts that would settle or complete the answer: 'immigration.visa_timeline', "
+            "'immigration.first_us_entry', 'immigration.lpr_start', 'residency.first_day_present', "
+            "'residency.days_in_us.<year>'. Some are asked only for a complete record (definitive stays True)."
+        ),
+    )
+    return_form: ReturnForm = Field(
+        default="undetermined",
+        description=(
+            "The federal return this answer leads to: '1040' (resident, or under the §6013(g)/(h) election), "
+            "'1040-NR' (a definitive nonresident), 'dual_status' (a split year — NOT supported, see "
+            "unsupported_reason) or 'undetermined' (not definitive)."
+        ),
+    )
+    supported: bool = Field(
+        default=True,
+        description="False when taxfill does not prepare that return (a dual-status year): figures are not computed.",
+    )
+    unsupported_reason: str | None = None
+    residency_starting_date: str | None = Field(
+        default=None,
+        description=(
+            "A split (dual-status) year's earliest possible residency starting date, ISO — the first countable "
+            "day of presence on the timeline, or the green-card start when earlier (Pub 519 pp. 9-10); None "
+            "otherwise. The 10-day closer-connection exclusion can move it later; it is not computed."
+        ),
+    )
+    first_year_choice: FirstYearChoiceStatus | None = Field(
+        default=None,
+        description=(
+            "Pub 519's First-Year Choice for target_year (no green card): refused until the following year's "
+            "substantial presence test is met, and never assembled (supported False). None for a green-card holder."
         ),
     )
 
@@ -802,7 +980,8 @@ def is_exempt_category_status(status: str) -> bool:
     between student and teacher/trainee limits) still returns True — either way
     its calendar years need day counts before :func:`classify` can run. A bare
     work-authorization string ('OPT', 'STEM OPT', 'cap-gap', 'CPT') also returns
-    True: those are periods of F-1/M-1 student status, so intake must collect
+    True: under immigration law (USCIS, not an IRS text) those are periods of
+    F-1/M-1 student status, so intake must collect
     the same day counts — classify() itself will then raise the prescriptive
     rename error rather than silently counting the days.
     """
@@ -845,8 +1024,9 @@ def _categorize_status(status: str, *, index: int) -> ExemptCategory | None:
     if _WORK_AUTH_RE.search(normalized):
         raise ValueError(
             f"visa_periods[{index}] status {status!r} names a WORK AUTHORIZATION, not a visa status: "
-            f"OPT / STEM OPT / cap-gap / CPT are periods OF F-1 (or M-1) STUDENT status, and the "
-            f"exempt-individual rules (IRS Pub. 519) turn on the status. Treating this period as a "
+            f"under immigration law (USCIS, not an IRS text) OPT / STEM OPT / cap-gap / CPT are work "
+            f"authorizations of an F-1 (or M-1) STUDENT, and the exempt-individual rules (IRS Pub. 519) "
+            f"turn on the status. Treating this period as a "
             f"non-student would silently count its days toward the Substantial Presence Test and can "
             f"flip the classification to resident on a wording difference. Resubmit with the underlying "
             f"visa class in the status, e.g. 'F-1 OPT' or 'F-1 STEM OPT' (the class is printed on the "
@@ -884,7 +1064,9 @@ def _normalize_periods(visa_periods: Any) -> list[_Period]:
                 f"visa_periods[{index}] ('{status}') has end {end.isoformat()} before start "
                 f"{start.isoformat()} — swap or fix the dates; use end=None while the period is ongoing"
             )
-        out.append(_Period(status=status, start=start, end=end, category=_categorize_status(status, index=index)))
+        sub_status = _pick(raw, "sub_status")
+        out.append(_Period(status=status, start=start, end=end, category=_categorize_status(status, index=index),
+                           sub_status=sub_status if isinstance(sub_status, str) else None))
     return out
 
 
@@ -1215,57 +1397,249 @@ def exempt_individual_years(
 
 
 def _mid_year_category_changes(periods: list[_Period], target_year: int) -> list[tuple[_Period, _Period]]:
-    """Status changes inside target_year that cross an exempt-category boundary."""
+    """Status changes inside target_year that cross an exempt-category boundary.
+
+    Only ADJACENT periods pair (the earlier one ends the day before, or overlaps, the later one's start):
+    across a gap the person was not in that earlier status in the year at all (JR1: IRS Example 9 — an F-1
+    period that ended in 2023 and a J-1 period from 08-01-2024 are not a 2024 status change)."""
     jan1 = date(target_year, 1, 1)
     ordered = sorted(periods, key=lambda p: (p.start, p.end or date.max))
     return [
         (previous, current)
         for previous, current in zip(ordered, ordered[1:])
         if current.start.year == target_year and current.start > jan1 and previous.category != current.category
+        and (previous.end is None or (current.start - previous.end).days <= 1)
     ]
 
 
-def _dual_status_triggers(periods: list[_Period], target_year: int, exempt: ExemptYearsResult) -> list[str]:
-    """Plain-language facts suggesting target_year splits into NRA + resident parts."""
-    triggers: list[str] = []
-    jan1 = date(target_year, 1, 1)
-    target_exempt = (
-        target_year in exempt.partially_exempt_years or target_year in exempt.fully_exempt_years
+def _exempt_ordinals(periods: list[_Period], year: int, exempt: ExemptYearsResult) -> set[int]:
+    """Day ordinals of ``year`` that are exempt-individual days (the qualifying periods of an exempt year)."""
+    record = next((r for r in exempt.records if r.year == year and r.exempt), None)
+    if record is None:
+        return set()
+    return _union_ordinals([p for p in periods if p.category in record.categories], year)
+
+
+class _StartFacts(NamedTuple):
+    """Where the residency starting date can fall in a year (JR1, P-043)."""
+
+    first_covered: date | None     # the first day of the year a declared period covers
+    first_countable: date | None   # the first covered day that is not an exempt-individual day
+    start: date | None             # the earliest possible starting date: first_countable, moved by first_day_present
+    exempt_first: bool             # exempt days come before the first countable day
+    exempt_after: bool             # exempt days come after the first countable day (IRS Example 10)
+
+
+def _start_facts(
+    periods: list[_Period], year: int, exempt: ExemptYearsResult, first_present: date | None,
+) -> _StartFacts:
+    covered = sorted(_union_ordinals(periods, year))
+    exempt_days = _exempt_ordinals(periods, year, exempt)
+    countable = [o for o in covered if o not in exempt_days]
+    first_countable = date.fromordinal(countable[0]) if countable else None
+    start = first_countable
+    if first_present is not None and countable and first_present.toordinal() > countable[0]:
+        later = [o for o in countable if o >= first_present.toordinal()]
+        start = date.fromordinal(later[0]) if later else first_present
+    return _StartFacts(
+        first_covered=date.fromordinal(covered[0]) if covered else None,
+        first_countable=first_countable,
+        start=start,
+        exempt_first=bool(exempt_days) and bool(countable) and min(exempt_days) < countable[0],
+        exempt_after=bool(exempt_days) and bool(countable) and max(exempt_days) > countable[0],
     )
-    if target_year in exempt.partially_exempt_years:
+
+
+def _split_triggers(periods: list[_Period], year: int, facts: _StartFacts, first_present: date | None) -> list[str]:
+    """Plain-language facts that put the residency starting date after January 1 (JR1, P-043)."""
+    jan1 = date(year, 1, 1)
+    triggers: list[str] = []
+    if facts.first_covered is not None and facts.first_covered > jan1:
         triggers.append(
-            f"You were an exempt individual for part of {target_year}: days while exempt do not count as US "
-            f"presence, so residency would start on the first day you were present in the US after the "
-            f"exempt period ended — the part of {target_year} before that date is a nonresident period. "
-            f"(If a recount of the non-exempt-part days ends up failing the SPT, Pub 519's First-Year "
-            f"Choice may still allow electing residency from your first day of presence when the following "
-            f"year's SPT is met — review with your agent; not computed in v1.)"
+            f"Your first status period in {year} starts {facts.first_covered.isoformat()}: on the declared timeline "
+            f"you were not in the US earlier in {year}, so the residency starting date is on or after that day and "
+            f"the part of {year} before it is a nonresident period — whatever earlier periods the timeline holds "
+            f"(IRS Example 9: an F-1 student who left in 2023 and returned as a J-1 researcher on 08-01-2024 — "
+            f"\"D's residency starting date is 08-01-2024\" and \"2024: D is a dual-status individual and will file a "
+            f"dual-status income tax return.\")."
         )
-    if periods:
-        earliest = min(p.start for p in periods)
-        if earliest.year == target_year and earliest > jan1:
-            triggers.append(
-                f"Your first US status period starts {earliest.isoformat()}, partway through {target_year}: "
-                f"residency under the SPT starts on the first day of presence, so the part of {target_year} "
-                f"before arrival is a nonresident period."
-            )
-        # A mid-year category change can split the year only when some days of
-        # target_year were actually exempt. When the year is exempt under NO
-        # category (e.g. an F-1 -> H-1B change after the student exemption is
-        # used up), the earlier status' days already count toward the SPT, so
-        # the change alone cannot split the year — classify() explains this in
-        # the resident reasons instead of over-flagging dual status.
-        if target_exempt:
-            for previous, current in _mid_year_category_changes(periods, target_year):
+    if facts.exempt_first and facts.first_countable is not None and facts.first_countable > jan1:
+        triggers.append(
+            f"You were an exempt individual early in {year}: days while exempt are not days of presence, so the "
+            f"residency starting date is the first day you were present after the exempt part — on or after "
+            f"{facts.first_countable.isoformat()} (IRS 'Residency starting and ending dates': \"such an individual’s "
+            f"residency starting date under the substantial presence test may be later than when the “exempt "
+            f"individual” arrived in the United States\")."
+        )
+        for previous, current in _mid_year_category_changes(periods, year):
+            if previous.category is not None and current.category is None:
                 triggers.append(
-                    f"Your status changed from {previous.status} to {current.status} on "
-                    f"{current.start.isoformat()}, partway through {target_year} — a mid-year change between "
-                    f"an exempt-category status and a non-exempt status is the classic dual-status pattern "
-                    f"(e.g. F-1 -> H-1B). Whether {target_year} actually splits depends on whether any "
-                    f"{previous.status} days were still exempt and on your residency starting date — you and "
-                    f"your agent decide."
+                    f"Your status changed from {previous.status} to {current.status} on {current.start.isoformat()}, "
+                    f"partway through {year} — the exempt-to-non-exempt change of the classic dual-status year "
+                    f"(e.g. F-1 -> H-1B)."
                 )
+    if first_present is not None and first_present > jan1:
+        triggers.append(
+            f"Your first day present in the US in {year} was {first_present.isoformat()} (first_day_present), so the "
+            f"residency starting date is on or after it. {FIRST_YEAR_OF_RESIDENCY}"
+        )
     return triggers
+
+
+def _exempt_after_note(year: int) -> str:
+    """The ending-date default when the exempt part of the year comes after residency began (IRS Example 10)."""
+    return (
+        f"Part of {year} was exempt-individual time AFTER the residency starting date: an exempt individual is not "
+        f"\"present\" for the residency ending date, but by default that date is still December 31 of {year} — an "
+        f"earlier one needs a foreign tax home and a closer connection for the rest of the year (not computed). IRS "
+        f"Example 10 (a J-1 researcher who became an F-1 student on 08-10-2024): \"M's residency starting date is "
+        f"01-01-2024\", \"M’s residency ending date was 12-31-2024\", and \"2024: M will file Form 1040 as a U.S. "
+        f"resident.\""
+    )
+
+
+def _truncation_evidence(periods: list[_Period], first_entry: date | None, year: int) -> list[str]:
+    """POSITIVE evidence the declared timeline leaves out earlier U.S. time (JR1, P-043); [] when none.
+
+    (a) the first U.S. entry is before the first declared period, in an earlier calendar year or in a year the
+    lookback reaches (a few days inside an already-covered older year change no count); (b) the first declared
+    period is OPT / STEM OPT / cap-gap, which (immigration law, USCIS) only follows earlier study."""
+    if not periods:
+        return []
+    earliest = min(p.start for p in periods)
+    first = [p for p in periods if p.start == earliest]
+    out: list[str] = []
+    if first_entry is not None and first_entry < earliest and (
+        first_entry.year < earliest.year or earliest.year >= year - 2
+    ):
+        out.append(
+            f"your first U.S. entry ({first_entry.isoformat()}) is before the first declared period "
+            f"({first[0].status} from {earliest.isoformat()})"
+        )
+    opt = next((p for p in first if p.sub_status in ("opt", "stem_opt", "cap_gap")
+                or _FOLLOWS_STUDY_RE.search(" ".join(p.status.lower().split()))), None)
+    if opt is not None:
+        out.append(
+            f"the first declared period is {opt.status} (from {opt.start.isoformat()}), and {TIMELINE_STARTS_ON_OPT}"
+        )
+    return out
+
+
+def _truncation_could_flip(days: dict[int, int], year: int) -> bool:
+    """With the timeline truncated, could earlier U.S. time make this year's SPT met? Upper bound: every
+    reported day countable (earlier exempt years can use up the exemption) and a lookback year with no count
+    at its full length. The 31-day prong still binds on the reported current-year count."""
+    current = days.get(year, 0)
+    if current < 31:
+        return False
+    potential = (
+        Fraction(current)
+        + Fraction(days.get(year - 1, _days_in_year(year - 1)), 3)
+        + Fraction(days.get(year - 2, _days_in_year(year - 2)), 6)
+    )
+    return potential >= 183
+
+
+FIRST_YEAR_CHOICE_RULES = (
+    "Pub 519 (2025) pp. 10-11, First-Year Choice (written for 2025; each later year moves by one): \"If you do not "
+    "meet either the green card test or the substantial presence test for 2024 or 2025 and you did not choose to be "
+    "treated as a resident for part of 2024, but you meet the substantial presence test for 2026, you can choose to "
+    "be treated as a U.S. resident for part of 2025.\" You must \"Be present in the United States for at least 31 "
+    "days in a row in 2025\" and \"for at least 75% of the number of days beginning with the first day of the "
+    "31-day period and ending with the last day of 2025. For purposes of this 75% requirement, you can treat up to 5 "
+    "days of absence from the United States as days of presence in the United States.\" \"When counting the days of "
+    "presence in (1) and (2) above, do not count the days you were in the United States under any of the exceptions "
+    "discussed earlier under Days of Presence in the United States\" (exempt-individual days do not count). The "
+    "residency starting date \"is the first day of the earliest 31-day period (described in (1) above) that you use "
+    "to qualify for the choice.\" \"You cannot file Form 1040 or 1040-SR or the statement until you meet the "
+    "substantial presence test for 2026. If you have not met the test for 2026 as of April 15, 2026, you can request "
+    "an extension of time for filing your 2025 Form 1040 or 1040-SR until a reasonable period after you have met "
+    "that test.\" \"You should pay with this extension the amount of tax you expect to owe for 2025 figured as if "
+    "you were a nonresident alien the entire year.\" \"Once you make the first-year choice, you may not revoke it "
+    "without the approval of the IRS.\""
+)
+FIRST_YEAR_CHOICE_UNSUPPORTED = (
+    "NOT SUPPORTED by taxfill: the First-Year Choice makes the year a dual-status year (a nonresident before the "
+    "first day of the qualifying 31-day period, a resident after it), and taxfill computes no split-year figures and "
+    "assembles neither the return nor the statement the choice needs — use a paid preparer or follow Pub 519 by hand."
+)
+
+
+def _first_year_choice(
+    periods: list[_Period], days: dict[int, int], year: int, *, countable_current: int, spt_met: bool,
+    prior_resident: bool | None, following: int | None,
+) -> FirstYearChoiceStatus:
+    """The First-Year Choice for ``year`` on these facts — refused unless it can be made (JR1, P-043)."""
+    nxt = year + 1
+    met: bool | None = None
+    refused: str | None = None
+    if spt_met:
+        refused = (
+            f"not applicable — the substantial presence test is met for {year} (the choice is for a year in which "
+            f"neither test is met)."
+        )
+    elif prior_resident is True:
+        refused = FIRST_YEAR_CHOICE_BARRED
+    elif countable_current < 31:
+        refused = (
+            f"only {countable_current} countable day(s) in {year} — the choice needs \"at least 31 days in a row\", "
+            f"and exempt-individual days do not count toward them."
+        )
+    elif following is None:
+        refused = (
+            f"the substantial presence test for {nxt} is not recorded (following_year_days) — Pub 519: \"You cannot "
+            f"file Form 1040 or 1040-SR or the statement until you meet the substantial presence test for 2026\" "
+            f"(for {year}, the test for {nxt}). Until it is met the return is a nonresident's; an extension (Form 4868) "
+            f"is the way to wait, paying \"figured as if you were a nonresident alien the entire year\"."
+        )
+    else:
+        try:
+            met = _classify(periods, {**days, nxt: following}, nxt, derive_prior=False).spt.meets_spt
+        except (ValueError, AssertionError) as exc:
+            refused = f"the substantial presence test for {nxt} cannot be run on these facts: {exc}"
+        else:
+            if not met:
+                refused = (
+                    f"the substantial presence test for {nxt} is NOT met on {following} day(s) present in {nxt} — "
+                    f"Pub 519: \"You cannot file Form 1040 or 1040-SR or the statement until you meet the substantial "
+                    f"presence test for 2026\" (for {year}, the test for {nxt})."
+                )
+    return FirstYearChoiceStatus(
+        target_year=year,
+        available=refused is None,
+        refused_reason=refused,
+        following_year_spt_met=met,
+        conditions=FIRST_YEAR_CHOICE_RULES,
+        supported=False,
+        unsupported_reason=FIRST_YEAR_CHOICE_UNSUPPORTED,
+        citations=[CITATION_PUB519_2025],
+    )
+
+
+FIRST_YEAR_CHOICE_PREFIX = "FIRST-YEAR CHOICE"
+
+
+def _first_year_choice_reason(status: FirstYearChoiceStatus) -> str:
+    year = status.target_year
+    if status.available:
+        return (
+            f"{FIRST_YEAR_CHOICE_PREFIX} — may be open for {year}: the substantial presence test for {year + 1} is met "
+            f"on the days recorded, and {year} has at least 31 countable days. Still to confirm from the travel "
+            f"history: 31 days in a row, the 75% test and no choice made for {year - 1}. {FIRST_YEAR_CHOICE_UNSUPPORTED} "
+            f"Without the choice this nonresident answer stands. {FIRST_YEAR_CHOICE_RULES}"
+        )
+    return (
+        f"{FIRST_YEAR_CHOICE_PREFIX} — not available here for {year}: {status.refused_reason} If it later can be made, "
+        f"it is still not assembled by taxfill: {FIRST_YEAR_CHOICE_UNSUPPORTED}"
+    )
+
+
+# Instructions for Form 1040-X (Rev. December 2025; irs.gov/pub/irs-pdf/i1040x.pdf, read 2026-12-19), Resident and
+# nonresident aliens — the correction a prior return on the wrong form needs (JR1).
+_FORM_1040X_SWITCH = (
+    "Instructions for Form 1040-X: \"Use Form 1040-X to amend Form 1040-NR. Also use Form 1040-X if you should have "
+    "filed Form 1040 instead of Form 1040-NR, or vice versa.\""
+)
 
 
 def classify(
@@ -1276,6 +1650,10 @@ def classify(
     is_lawful_permanent_resident: bool = False,
     section_6013_election: bool = False,
     prior_year_resident: bool | None = None,
+    first_us_entry: Any = None,
+    lpr_start: Any = None,
+    first_day_present: Any = None,
+    following_year_days: int | None = None,
 ) -> ClassificationResult:
     """Classify federal residency for ``target_year``: nonresident, resident, or dual-status candidate.
 
@@ -1287,11 +1665,13 @@ def classify(
     instructions (0 is a valid answer); (2) zero out presence days for
     fully exempt years among the target year and its two preceding years;
     (3) run the substantial presence test on the adjusted day counts;
-    (4) flag dual-status candidates (partial-year exemption, a mid-year
-    exempt/non-exempt status change while some days were still exempt, or
-    first arrival partway through the target year) when the SPT is met.
-    The green card test overrides everything:
-    ``is_lawful_permanent_resident=True`` -> resident regardless of the SPT.
+    (4) when the SPT is met, find the residency starting date — the first
+    covered day of the year that is not an exempt-individual day, moved by
+    ``first_day_present`` — and flag a dual-status candidate when it falls
+    after January 1 and the prior year was not a resident year.
+    The green card test overrides the SPT:
+    ``is_lawful_permanent_resident=True`` -> resident, or a dual-status
+    candidate when ``lpr_start`` falls inside the year with no earlier residency.
 
     The engine flags; the agent + user decide. Every result carries its
     inputs, the day-count work, and Pub 519 citations. Partially exempt
@@ -1323,22 +1703,111 @@ def classify(
     ``prior_year_resident`` (JF5b, P-018) is the prior-year residency fact —
     True when the individual was a U.S. resident during any part of
     ``target_year - 1`` (a Form 1040 or a dual-status return for that year),
-    False when not, None when unknown (today's reading; False reads the same).
-    Treas. Reg. 301.7701(b)-4(e)(1): such an individual "who is a United
-    States resident for any part of the current year will be considered to be
-    taxable as a resident at the beginning of the current year", and the
-    partial-year rule of IRC 7701(b)(2)(A)(i) reaches only an alien who "was
-    not a resident of the United States at any time during the preceding
-    calendar year". So True with the SPT met is ``resident`` from January 1:
-    the arrival-type dual-status triggers and the First-Year Choice pointers
-    (IRC 7701(b)(4)(A)(ii)) do not apply, and the departure note is kept.
+    False when not, None when unknown. Treas. Reg. 301.7701(b)-4(e)(1): such
+    an individual "who is a United States resident for any part of the
+    current year will be considered to be taxable as a resident at the
+    beginning of the current year", and the partial-year rule of IRC
+    7701(b)(2)(A)(i) reaches only an alien who "was not a resident of the
+    United States at any time during the preceding calendar year". So True
+    with the SPT met is ``resident`` from January 1: no arrival split and no
+    First-Year Choice (IRC 7701(b)(4)(A)(ii)); the departure note is kept.
     True with the SPT NOT met stays ``nonresident`` — residency comes from the
-    tests "if (and only if)" (IRC 7701(b)(1)(A)) — but the FIRST reason is a
-    CONTRADICTION, labeled a judgment about whether the facts are complete,
-    naming the three readings (an incomplete timeline, a prior return on the
-    wrong form, a genuine departure or return to exempt status) and what to
-    record; nothing calls that answer definitive.
+    tests "if (and only if)" (IRC 7701(b)(1)(A)) — with a first-position
+    CONTRADICTION reason, unless the same timeline makes the prior year a
+    resident year too (IRS Example 6: an ordinary nonresident year after a
+    resident one). None (unknown) is read from the facts when they classify
+    the prior year (JR1).
+
+    JR1 (P-043) — whether the answer is settled. ``first_us_entry`` (the
+    first day ever in the U.S.), ``first_day_present`` (the first day present
+    in ``target_year``), ``lpr_start`` (the first day as a lawful permanent
+    resident; with ``is_lawful_permanent_resident=True`` only) and
+    ``following_year_days`` (days present in ``target_year + 1``, for the
+    First-Year Choice) are optional. The result says whether it is
+    ``definitive``, what would settle it (``open_questions``), the
+    ``return_form`` it leads to, and whether taxfill ``supported`` that
+    return: a dual-status year is NOT (no split-year figures). A nonresident
+    answer is never definitive when the timeline is provably truncated — a
+    ``first_us_entry`` before the first period, or a first period on OPT /
+    STEM OPT / cap-gap (immigration law: those follow earlier study) — and
+    earlier U.S. time could flip it. Without such evidence the timeline is
+    assumed complete, as before.
     """
+    return _classify(
+        visa_periods, days_by_year, target_year,
+        is_lawful_permanent_resident=is_lawful_permanent_resident,
+        section_6013_election=section_6013_election,
+        prior_year_resident=prior_year_resident,
+        first_us_entry=first_us_entry,
+        lpr_start=lpr_start,
+        first_day_present=first_day_present,
+        following_year_days=following_year_days,
+        derive_prior=True,
+    )
+
+
+def _validate_following_year_days(value: Any, year: int) -> int | None:
+    if value is None:
+        return None
+    if isinstance(value, bool) or not isinstance(value, int):
+        raise ValueError(
+            f"following_year_days must be a whole number of days present in the US in {year + 1} (int), got "
+            f"{value!r} — count them from I-94 travel history"
+        )
+    if not 0 <= value <= _days_in_year(year + 1):
+        raise ValueError(
+            f"following_year_days = {value} is outside 0..{_days_in_year(year + 1)} — {year + 1} has "
+            f"{_days_in_year(year + 1)} days"
+        )
+    return value
+
+
+def _prior_year_on_facts(periods: list[_Period], days: dict[int, int], year: int) -> bool | None:
+    """Whether the same visa timeline and day counts make ``year - 1`` a resident year (True: resident for any
+    part of it), not one (False), or cannot say (None) — JR1. A year no period covers and no count records is
+    a year with no U.S. presence (the timeline is assumed complete)."""
+    prior = year - 1
+    covered = any(_ordinals_in_year(p, prior) for p in periods)
+    if prior not in days:
+        return None if covered else False
+    if days[prior] == 0:
+        return False
+    try:
+        own = _classify(periods, days, prior, derive_prior=False)
+    except (ValueError, AssertionError):
+        return None
+    if own.classification in ("resident", "dual_status_candidate"):
+        return True
+    return False if own.definitive else None
+
+
+def _dedup(items: Iterable[str]) -> list[str]:
+    out: list[str] = []
+    for item in items:
+        if item not in out:
+            out.append(item)
+    return out
+
+
+RESIDENCY_START_PREFIX = "RESIDENCY STARTING DATE"
+GREEN_CARD_START_PREFIX = "GREEN CARD STARTING DATE"
+EXAMPLE_6_NOTE_PREFIX = "AN ORDINARY NONRESIDENT YEAR"
+
+
+def _classify(
+    visa_periods: Iterable[Any],
+    days_by_year: Mapping[Any, int],
+    target_year: int,
+    *,
+    is_lawful_permanent_resident: bool = False,
+    section_6013_election: bool = False,
+    prior_year_resident: bool | None = None,
+    first_us_entry: Any = None,
+    lpr_start: Any = None,
+    first_day_present: Any = None,
+    following_year_days: int | None = None,
+    derive_prior: bool = True,
+) -> ClassificationResult:
     if prior_year_resident is not None and not isinstance(prior_year_resident, bool):
         raise ValueError(
             f"prior_year_resident must be true, false or null (unknown), not {prior_year_resident!r} — true when "
@@ -1348,6 +1817,36 @@ def classify(
     year = _validate_target_year(target_year)
     days = _normalize_days(days_by_year)
     periods = _normalize_periods(visa_periods)
+    jan1 = date(year, 1, 1)
+    first_entry = _coerce_date(first_us_entry, "first_us_entry", required=False)
+    lpr_date = _coerce_date(lpr_start, "lpr_start", required=False)
+    first_present = _coerce_date(first_day_present, "first_day_present", required=False)
+    following = _validate_following_year_days(following_year_days, year)
+    if following is None and year + 1 in days:
+        following = days[year + 1]
+    if lpr_date is not None and not is_lawful_permanent_resident:
+        raise ValueError(
+            f"lpr_start = {lpr_date.isoformat()} is given but is_lawful_permanent_resident is false — pass "
+            f"is_lawful_permanent_resident=true when the green card was held at any time in {year}, or drop lpr_start"
+        )
+    if lpr_date is not None and lpr_date.year > year:
+        raise ValueError(
+            f"lpr_start = {lpr_date.isoformat()} is after {year}: the green card test does not reach {year} — "
+            f"classify {year} with is_lawful_permanent_resident=false on the visa timeline and day counts"
+        )
+    if first_present is not None:
+        if first_present.year != year:
+            raise ValueError(
+                f"first_day_present = {first_present.isoformat()} is not in {year} — it is the first day you were "
+                f"present in the US during {year} (from I-94 travel history)"
+            )
+        remaining = (date(year, 12, 31) - first_present).days + 1
+        if days.get(year, 0) == 0 or days.get(year, 0) > remaining:
+            raise ValueError(
+                f"first_day_present = {first_present.isoformat()} does not fit days_by_year[{year}] = "
+                f"{days.get(year, 0)}: the days present in {year} must be at least 1 and at most the {remaining} "
+                f"day(s) from that date to December 31 — correct one of them from I-94 travel history"
+            )
     # A lawful permanent resident is a resident regardless of the SPT, so the
     # exempt analysis is informational there — do not demand day counts for
     # every category year (assume presence, the legacy reading) and never
@@ -1375,9 +1874,28 @@ def classify(
                     f"be applied, or correct the day count"
                 )
 
+    facts = _start_facts(periods, year, exempt, first_present)
+    if (
+        first_present is not None and not is_lawful_permanent_resident and facts.first_covered is not None
+        and first_present < facts.first_covered
+    ):
+        raise ValueError(
+            f"first_day_present = {first_present.isoformat()} is before the first day the visa timeline covers in "
+            f"{year} ({facts.first_covered.isoformat()}) — add the period covering it (e.g. status 'B-2 visitor' "
+            f"with its dates) or correct the date"
+        )
+
     reasons: list[str] = []
     work_lines: list[str] = [exempt.work]
     citations: list[Citation] = [CITATION_SPT, *exempt.citations]
+    open_questions: list[str] = []
+    definitive = True
+    start_date: date | None = None
+
+    # JR1: POSITIVE evidence the timeline leaves out earlier U.S. time; without it the timeline is assumed
+    # complete (a year no period covers and no count records had no U.S. presence).
+    truncation = [] if is_lawful_permanent_resident else _truncation_evidence(periods, first_entry, year)
+    truncation_flip = bool(truncation) and _truncation_could_flip(days, year)
 
     # Preceding lookback years that a declared status period covers but days_by_year
     # lacks: the SPT can only treat them as 0, which is monotone-safe for a resident
@@ -1438,23 +1956,43 @@ def classify(
     # JF1b.7: the most the SPT could count on this timeline — a fully exempt year 0, a partially
     # exempt year its non-exempt calendar span, any other lookback year every day of it. Below 183
     # weighted (or under the 31-day current-year prong) no recount of days can meet the test, so
-    # the nonresident answer is definitive and no "recount" warning is given.
+    # the nonresident answer is definitive and no "recount" warning is given. JR1: unless the timeline
+    # is provably truncated it is assumed complete, so a non-exempt year counts at most the days its
+    # periods cover (IRS Example 9: an F-1 period ending 06-30-2023 leaves 181 days in 2023), or the
+    # reported count if higher — a year no period covers and no count records is 0.
     def _max_countable(y: int) -> int:
         if y in exempt.fully_exempt_years:
             return 0
         if y in exempt.partially_exempt_years:
             return _days_in_year(y) - exempt.exempt_period_days.get(y, 0)
-        return _days_in_year(y)
+        if truncation:
+            return _days_in_year(y)
+        return max(len(_union_ordinals(periods, y)), days.get(y, 0))
 
     max_weighted = _max_countable(year) + Fraction(_max_countable(year - 1), 3) + Fraction(_max_countable(year - 2), 6)
     recount_cannot_meet = _max_countable(year) < 31 or max_weighted < 183
     open_years = [y for y in (year - 1, year - 2) if _max_countable(y) > 0 and y not in partial_capped]
 
+    # The prior year's residency on the facts themselves (JR1): read when the recorded fact is unknown.
+    lpr_in_year = lpr_date is not None and lpr_date.year == year
+    prior_from_facts = (
+        _prior_year_on_facts(periods, days, year)
+        if derive_prior and (not is_lawful_permanent_resident or lpr_in_year)
+        else None
+    )
+    prior_resident = prior_year_resident if prior_year_resident is not None else prior_from_facts
+
     if partial_capped and not is_lawful_permanent_resident:
         if spt.meets_spt:
+            fyc_note = (
+                " If the recount fails the substantial presence test, the answer becomes nonresident, and Pub 519's "
+                "First-Year Choice is then the way to be a resident for part of the year — refused until the "
+                "following year's test is met, and not assembled by taxfill."
+                if prior_resident is not True else ""
+            )
             reasons.append(
                 f"To tighten the answer, recount days present during the non-exempt part of "
-                f"{_year_list(partial_capped)} from I-94 history and resubmit those counts."
+                f"{_year_list(partial_capped)} from I-94 history and resubmit those counts.{fyc_note}"
             )
         elif prior_year_resident is True:
             # JF5b: a prior-year resident who fails the SPT is a contradiction to flag, never
@@ -1467,18 +2005,25 @@ def classify(
                 f"{year - 1}, Pub 519's First-Year Choice is closed (IRC 7701(b)(4)(A)(ii)); under reading (2) — a "
                 f"prior-year Form 1040 filed in error — it may still be open: review with your agent."
             )
+        elif recount_cannot_meet and truncation_flip:
+            reasons.append(
+                f"The counted day(s) for {_year_list(partial_capped)} already assume presence on every possible "
+                f"non-exempt day of the visa timeline AS RECORDED, so no recount of those days changes it — but the "
+                f"timeline itself is incomplete (see the first reason), and the earlier U.S. time it leaves out can "
+                f"change which days are exempt."
+            )
         elif recount_cannot_meet:
             reasons.append(
                 f"This nonresident answer is definitive despite the partial-year exemption: the counted "
                 f"day(s) for {_year_list(partial_capped)} already assume presence on every possible "
                 f"non-exempt day, and even then the SPT is not met — no recount can change it. (An "
-                f"election still can: Pub 519's First-Year Choice can make someone arriving late in the "
-                f"year a resident from their first day of presence when the following year's SPT is met — "
-                f"review with your agent; not computed in v1.)"
+                f"election may still change the return: see the FIRST-YEAR CHOICE reason.)"
             )
         else:
             # JF1b.7: the capped years are at their maximum, but a non-exempt lookback year is not —
             # more days there could still meet the SPT, so the answer is not called definitive.
+            definitive = False
+            open_questions.extend(f"residency.days_in_us.{y}" for y in open_years)
             reasons.append(
                 f"The counted day(s) for {_year_list(partial_capped)} already assume presence on every possible "
                 f"non-exempt day, but {_year_list(open_years) if open_years else 'another lookback year'} "
@@ -1488,23 +2033,88 @@ def classify(
                 f"nonresident status."
             )
 
+
+    def _first_day_question(lead: str) -> None:
+        """Residency from January 1 only if present that day: ask when the count leaves it open (JR1)."""
+        nonlocal definitive
+        if first_present is None and days.get(year, 0) < _days_in_year(year):
+            definitive = False
+            open_questions.append("residency.first_day_present")
+            reasons.append(
+                f"{RESIDENCY_START_PREFIX} — not settled: {lead} {days.get(year, 0)} day(s) present in {year} leave "
+                f"open whether you were present on January 1. If you were not, {year} is a dual-status year "
+                f"(a nonresident before your first day present) — record first_day_present (the first day in the US "
+                f"in {year}, from I-94 history). {FIRST_YEAR_OF_RESIDENCY} {RESIDENCY_START_DE_MINIMIS}"
+            )
+            citations.append(CITATION_PUB519_2025)
+
+    conflict = ""
     if is_lawful_permanent_resident:
         classification: Classification = "resident"
         reasons.insert(
             0,
             f"Green card test: a lawful permanent resident at any time during {year} is a resident for tax "
             f"purposes regardless of the substantial presence test (IRS Pub. 519). If permanent residence "
-            f"was granted partway through {year} and you were not already a resident under the SPT, the "
-            f"first year can be dual-status (resident from the residency starting date) — review with your "
-            f"agent; not computed in v1.",
+            f"was granted partway through {year} and you were not already a resident, the first year can be "
+            f"dual-status — the green-card start date (lpr_start) decides it, and a dual-status year is NOT "
+            f"supported by taxfill.",
         )
         citations.append(CITATION_GREEN_CARD)
+        lpr_mid_year = lpr_in_year and lpr_date is not None and lpr_date > jan1
         if prior_year_resident is True:
             reasons.append(
                 f"You were also a U.S. resident during {year - 1} (the prior-year residency fact), so {year} is a "
                 f"resident year from January 1 — no dual-status first year. {PRIOR_YEAR_RESIDENCY_LAW}"
             )
             citations.append(CITATION_RESIDENCY_DATES)
+        elif lpr_mid_year and prior_from_facts is True:
+            reasons.append(
+                f"On the recorded visa timeline and day counts {year - 1} was a resident year too, so {year} is a "
+                f"resident year from January 1 — no dual-status first year. {PRIOR_YEAR_RESIDENCY_LAW}"
+            )
+            citations.append(CITATION_RESIDENCY_DATES)
+        elif lpr_mid_year and lpr_date is not None:
+            spt_start = facts.start if spt.meets_spt else None
+            start = min(lpr_date, spt_start) if spt_start is not None else lpr_date
+            if start > jan1:
+                classification = "dual_status_candidate"
+                start_date = start
+                reasons.append(
+                    f"{GREEN_CARD_START_PREFIX} — {year} looks like a SPLIT (dual-status) year: the green card "
+                    f"started {lpr_date.isoformat()}"
+                    + (
+                        f" and the substantial presence test is met from {spt_start.isoformat()} at the earliest"
+                        if spt_start is not None
+                        else ", and the substantial presence test is not met for the year"
+                    )
+                    + f", so the residency starting date is on or after {start.isoformat()} and the part of {year} "
+                    f"before it is a nonresident period. {GREEN_CARD_START} IRS Example 7 (an F-1 student who became "
+                    f"a lawful permanent resident on 05-15-2025): \"K can file as a dual-status individual (Form 1040 "
+                    f"with Form 1040-NR attached as a schedule)\". This is a flag, not a determination — and a "
+                    f"dual-status year is NOT supported by taxfill."
+                )
+                citations.extend([CITATION_PUB519_2025, CITATION_RESIDENCY_EXAMPLES])
+                if prior_from_facts is None:
+                    definitive = False
+                    open_questions.append(f"residency.days_in_us.{year - 1}" if year - 1 not in days
+                                          else "immigration.visa_timeline")
+            else:
+                _first_day_question(f"the green card started {lpr_date.isoformat()}, but the substantial presence "
+                                    f"test is met from January 1 on the timeline; the")
+        elif lpr_date is None:
+            in_year_visa = any(p.category is not None and _ordinals_in_year(p, year) for p in periods)
+            arrival = facts.first_covered is not None and facts.first_covered > jan1
+            if in_year_visa or arrival:
+                definitive = False
+                open_questions.append("immigration.lpr_start")
+                reasons.append(
+                    f"{GREEN_CARD_START_PREFIX} — not recorded: the visa timeline shows "
+                    f"{'an F/J/M/Q period' if in_year_visa else 'an arrival partway through the year'} in {year}, so "
+                    f"the green card may have started during {year} — then {year} can be a dual-status year (resident "
+                    f"only from the residency starting date). Record lpr_start (the first day as a lawful permanent "
+                    f"resident, on the green card) and rerun. {GREEN_CARD_START}"
+                )
+                citations.append(CITATION_PUB519_2025)
         if days.get(year, 0) < 31:
             # A green-card holder living abroad often assumes absence ends US tax
             # residency — it does not. Flag abandonment and the treaty tie-breaker.
@@ -1520,25 +2130,57 @@ def classify(
                 f"in v1 — review IRS Pub. 519 with your agent before relying on either path."
             )
     elif spt.meets_spt:
-        triggers = _dual_status_triggers(periods, year, exempt)
-        if triggers and prior_year_resident is not True:
+        split = facts.start is not None and facts.start > jan1
+        triggers = _split_triggers(periods, year, facts, first_present) if split else []
+        if split and prior_resident is not True:
             classification = "dual_status_candidate"
-            prior_note = (
-                f"Your {year - 1} return is recorded as Form 1040-NR (the prior-year residency fact); if "
-                f"{year - 1} was in fact not a resident year, the partial-year rule of IRC 7701(b)(2)(A)(i) applies."
-                if prior_year_resident is False
-                else f"Note: if you were also a US resident during any part of {year - 1}, you are a resident "
-                f"from January 1 of {year} instead."
-            )
+            start_date = facts.start
+            if prior_year_resident is False:
+                prior_note = (
+                    f"Your {year - 1} return is recorded as Form 1040-NR (the prior-year residency fact); if "
+                    f"{year - 1} was in fact not a resident year, the partial-year rule of IRC 7701(b)(2)(A)(i) "
+                    f"applies."
+                )
+            elif prior_from_facts is False:
+                prior_note = (
+                    f"On the recorded visa timeline and day counts {year - 1} was not a resident year, so the "
+                    f"partial-year rule of IRC 7701(b)(2)(A)(i) applies; if you were in fact a US resident during "
+                    f"any part of {year - 1}, you are a resident from January 1 of {year} instead."
+                )
+            else:
+                prior_note = (
+                    f"Note: if you were also a US resident during any part of {year - 1}, you are a resident "
+                    f"from January 1 of {year} instead."
+                )
             reasons.append(
                 f"The substantial presence test is met for {year}, but {year} looks like a SPLIT year: you "
                 f"were likely a nonresident for the early part of {year} and a resident from your residency "
-                f"starting date (generally the first day you were present in the US not as an exempt "
-                f"individual — IRS Pub. 519, 'Residency starting and ending dates'). This is a flag, not a "
-                f"determination — you and your agent decide. {prior_note}"
+                f"starting date — on these facts on or after {facts.start.isoformat()} (generally the first day "
+                f"you were present in the US not as an exempt individual — IRS Pub. 519, 'Residency starting and "
+                f"ending dates'). This is a flag, not a determination — you and your agent decide; and a dual-status "
+                f"year is NOT supported by taxfill. {prior_note} {RESIDENCY_START_DE_MINIMIS}"
             )
             reasons.extend(triggers)
-            citations.append(CITATION_RESIDENCY_DATES)
+            if facts.exempt_after:
+                reasons.append(_exempt_after_note(year))
+            citations.extend([CITATION_RESIDENCY_DATES, CITATION_PUB519_2025, CITATION_RESIDENCY_EXAMPLES])
+            if prior_year_resident is False and prior_from_facts is True:
+                definitive = False
+                open_questions.append("prior_filings.return_form")
+                reasons.insert(
+                    0,
+                    f"{PRIOR_YEAR_CHECK_PREFIX} — a judgment about the recorded facts, not a determination: your "
+                    f"{year - 1} return is recorded as Form 1040-NR, but the same visa timeline and day counts make "
+                    f"{year - 1} a resident (or dual-status) year — and then {year} is a resident year from January 1, "
+                    f"not a split year (Treas. Reg. 301.7701(b)-4(e)(1)). If the timeline is right, the {year - 1} "
+                    f"return may need to be corrected with Form 1040-X ({_FORM_1040X_SWITCH}); if the Form 1040-NR "
+                    f"was right, correct the timeline. Then rerun.",
+                )
+            elif prior_resident is None:
+                definitive = False
+                open_questions.append(
+                    f"residency.days_in_us.{year - 1}" if year - 1 not in days else "prior_filings.return_form"
+                )
         else:
             classification = "resident"
             reasons.append(
@@ -1554,7 +2196,7 @@ def classify(
                     f"a resident for {year} under the substantial presence test, so no residency starting date "
                     f"falls inside {year}. {PRIOR_YEAR_RESIDENCY_LAW}"
                 )
-                if triggers:
+                if split:
                     carried += (
                         f" The visa timeline alone would flag {year} as a split (dual-status) year — an "
                         f"exempt-individual period, a first arrival or a status change partway through {year} — "
@@ -1563,21 +2205,36 @@ def classify(
                     )
                 reasons.append(carried)
                 citations.append(CITATION_RESIDENCY_DATES)
-                # Only where the prior-year fact changed the answer (it removed an arrival split)
-                # and the recorded timeline makes year-1 a FULLY exempt year — which neither the
-                # SPT nor the First-Year Choice (IRC 7701(b)(4): exempt days are not days of
-                # presence) can make a resident year.
-                conflict = _prior_year_conflict(periods, days, year, exempt, exempt_only=True) if triggers else ""
+                # JR1: whenever the recorded timeline makes year-1 a FULLY exempt year — which neither the
+                # SPT nor the First-Year Choice (IRC 7701(b)(4): exempt days are not days of presence) can
+                # make a resident year — with or without an arrival split in this year.
+                conflict = _prior_year_conflict(periods, days, year, exempt, exempt_only=True)
                 if conflict:
                     # The form is evidence, never the test (IRC 7701(b)(1)(A)): a recorded prior-year
-                    # return the recorded timeline cannot support is flagged FIRST, as a judgment.
+                    # return the recorded timeline cannot support is flagged FIRST, as a judgment. The
+                    # classification stands on the recorded fact (JF5b); the judgment names reading (b).
                     reasons.insert(0, _prior_year_check_reason(year, conflict))
+            elif prior_resident is True:
+                reasons.append(
+                    f"Resident from January 1 of {year}: on the recorded visa timeline and day counts {year - 1} was "
+                    f"a resident (or dual-status) year too, and you are a resident for {year} under the substantial "
+                    f"presence test, so no residency starting date falls inside {year}. {PRIOR_YEAR_RESIDENCY_LAW}"
+                )
+                citations.append(CITATION_RESIDENCY_DATES)
+            else:
+                _first_day_question(
+                    f"{year - 1} was not a resident year{' on the recorded facts' if prior_resident is False else ' (or is not known to be)'}, "
+                    f"so residency starts on the first day present in {year}; the"
+                )
+            if facts.exempt_after and not split:
+                reasons.append(_exempt_after_note(year))
+                citations.append(CITATION_RESIDENCY_EXAMPLES)
             # A mid-year category change in a NON-exempt target year does not
             # split the year (the earlier status' days already counted), so it
-            # was not flagged as a dual-status trigger — explain why instead.
-            # (With triggers suppressed for a prior-year resident the year WAS
-            # exempt, so that explanation would be wrong — the carryover covers it.)
-            for previous, current in [] if triggers else _mid_year_category_changes(periods, year):
+            # is not a split trigger — explain why instead. (In an exempt year
+            # the starting-date facts above already cover it.)
+            target_exempt = year in exempt.partially_exempt_years or year in exempt.fully_exempt_years
+            for previous, current in [] if (split or target_exempt) else _mid_year_category_changes(periods, year):
                 reasons.append(
                     f"Your status changed from {previous.status} to {current.status} on "
                     f"{current.start.isoformat()}, but your {previous.status} days in {year} already "
@@ -1612,6 +2269,15 @@ def classify(
                 f"and ending dates'). Not computed in v1 — decide with your agent."
             )
             citations.append(CITATION_RESIDENCY_DATES)
+        if truncation and classification == "dual_status_candidate":
+            definitive = False
+            open_questions.append("immigration.visa_timeline")
+            reasons.append(
+                f"The visa timeline looks incomplete — {'; and '.join(truncation)}. Earlier U.S. residency it leaves "
+                f"out could make {year} a resident year from January 1 (no split): add every period from your first "
+                f"U.S. entry, with the days present in each year, and rerun."
+            )
+            citations.append(CITATION_USCIS_OPT)
     else:
         classification = "nonresident"
         reasons.append(
@@ -1629,7 +2295,10 @@ def classify(
             citations.append(CITATION_CLOSER_CONNECTION)
         elif spt.weighted_days >= _NEAR_183_WEIGHTED and not recount_cannot_meet:
             # JF1b.7: never "recount" a total no recount can raise to 183 (a count capped by the
-            # non-exempt span) — the definitive reason above says so instead.
+            # non-exempt span) — the definitive reason above says so instead. JR1: a total this close
+            # is not definitive until the count is checked.
+            definitive = False
+            open_questions.append(f"residency.days_in_us.{year}")
             reasons.append(
                 f"Your weighted total ({spt.weighted_days_exact}) is close to the 183-day threshold — "
                 f"recount days present from I-94 history before relying on nonresident status. If a recount "
@@ -1642,6 +2311,7 @@ def classify(
     if missing_prior:
         yl = _year_list(missing_prior)
         those = "that year" if len(missing_prior) == 1 else "those years"
+        open_questions.extend(f"residency.days_in_us.{y}" for y in missing_prior)
         base = (
             f"days_by_year has no entry for {yl} even though your declared status timeline covers {those} — "
             f"{those} counted as 0 days in the SPT"
@@ -1693,11 +2363,81 @@ def classify(
                 f"(IRS Pub. 519)."
             )
 
+    if truncation and classification == "nonresident":
+        evidence = "; and ".join(truncation)
+        open_questions.append("immigration.visa_timeline")
+        if first_entry is None:
+            open_questions.append("immigration.first_us_entry")
+        if any("OPT" in t or "cap-gap" in t for t in truncation):
+            citations.append(CITATION_USCIS_OPT)
+        if truncation_flip:
+            may_flip = True
+            reasons.insert(
+                0,
+                f"{MAY_FLIP_PREFIX}: the visa timeline is provably incomplete — {evidence}. Earlier U.S. time it "
+                f"leaves out can use up exempt-individual years (a student is exempt for any part of at most 5 "
+                f"calendar years — IRC 7701(b)(5)(E)(ii)) and add lookback days, so days counted as exempt here could "
+                f"count and the classification could FLIP to resident (worldwide income on Form 1040, not Form "
+                f"1040-NR). Add every period from your FIRST U.S. entry (status and dates — e.g. the F-1 study before "
+                f"OPT) with the days present in each year it covers, then reclassify (IRS Pub. 519).",
+            )
+        else:
+            reasons.append(
+                f"Note: the visa timeline looks incomplete — {evidence} — but with {days.get(year, 0)} day(s) "
+                f"reported in {year} no earlier U.S. time can meet the substantial presence test for {year}, so this "
+                f"nonresident answer stands; still, add the earlier periods for a complete record."
+            )
+
     if prior_year_resident is True and classification == "nonresident" and not is_lawful_permanent_resident:
-        # JF5b: made the FIRST reason (ahead of any "may be WRONG" caveat) — a labeled
-        # judgment about whether the facts are complete, never a definitive answer.
-        reasons.insert(0, _prior_year_contradiction_reason(periods, days, year, exempt))
-        citations.append(CITATION_RESIDENCY_DATES)
+        if prior_from_facts is True and not may_flip:
+            # JR1 (IRS Example 6): the same timeline makes the prior year a resident year, so this is an
+            # ordinary nonresident year after a resident one — the SPT is applied year by year.
+            reasons.append(
+                f"{EXAMPLE_6_NOTE_PREFIX} AFTER A RESIDENT ONE — your {year - 1} return is recorded as a resident's "
+                f"(or dual-status) return, and the same visa timeline and day counts make {year - 1} a resident year "
+                f"too, so this is not a contradiction: the substantial presence test is applied year by year (IRS "
+                f"Example 6, a B-2 visitor who became an F-1 student: \"Since the substantial presence test is "
+                f"applied on a year-to-year basis, R is a nonresident for calendar year 2024.\"), and prior-year "
+                f"residency carries to January 1 only for someone who \"is a United States resident for any part of "
+                f"the current year\" (Treas. Reg. 301.7701(b)-4(e)(1)). The {year - 1} residency ending date is a "
+                f"{year - 1} question (by default December 31 of {year - 1})."
+            )
+            citations.extend([CITATION_RESIDENCY_EXAMPLES, CITATION_RESIDENCY_DATES])
+        else:
+            # JF5b: made the FIRST reason (ahead of any "may be WRONG" caveat) — a labeled
+            # judgment about whether the facts are complete, never a definitive answer.
+            definitive = False
+            open_questions.extend(["immigration.visa_timeline", "immigration.first_us_entry"])
+            reasons.insert(0, _prior_year_contradiction_reason(periods, days, year, exempt))
+            citations.append(CITATION_RESIDENCY_DATES)
+
+    if may_flip:
+        definitive = False
+
+    fyc: FirstYearChoiceStatus | None = None
+    if not is_lawful_permanent_resident:
+        fyc = _first_year_choice(
+            periods, days, year, countable_current=adjusted.get(year, 0), spt_met=spt.meets_spt,
+            prior_resident=prior_resident, following=following,
+        )
+        if classification == "nonresident" and adjusted.get(year, 0) >= 31 and prior_year_resident is not True:
+            reasons.append(_first_year_choice_reason(fyc))
+            citations.append(CITATION_PUB519_2025)
+
+    if (
+        first_entry is None and not is_lawful_permanent_resident and classification != "resident"
+        and any(r.exempt for r in exempt.records)
+    ):
+        # Non-blocking: earlier F/J/M/Q years than the timeline shows would change the exempt count.
+        open_questions.append("immigration.first_us_entry")
+
+    if classification == "dual_status_candidate":
+        return_form: ReturnForm = "dual_status"
+    elif not definitive:
+        return_form = "undetermined"
+    else:
+        return_form = "1040" if classification == "resident" else "1040-NR"
+    supported = return_form != "dual_status"
 
     without_election: Classification | None = None
     if section_6013_election:
@@ -1730,6 +2470,7 @@ def classify(
             ]
         classification = "resident"
         citations.append(CITATION_SECTION_6013)
+        definitive, return_form, supported, start_date = True, "1040", True, None
 
     return ClassificationResult(
         target_year=year,
@@ -1742,6 +2483,10 @@ def classify(
             "is_lawful_permanent_resident": is_lawful_permanent_resident,
             "section_6013_election": section_6013_election,
             "prior_year_resident": prior_year_resident,
+            "first_us_entry": first_entry.isoformat() if first_entry else None,
+            "lpr_start": lpr_date.isoformat() if lpr_date else None,
+            "first_day_present": first_present.isoformat() if first_present else None,
+            "following_year_days": following,
         },
         work="\n".join(work_lines),
         citations=_dedup_citations(citations),
@@ -1752,6 +2497,13 @@ def classify(
         classification_without_election=without_election,
         nonresident_may_flip=may_flip,
         prior_year_resident=prior_year_resident,
+        definitive=definitive,
+        open_questions=_dedup(open_questions),
+        return_form=return_form,
+        supported=supported,
+        unsupported_reason=None if supported else DUAL_STATUS_UNSUPPORTED,
+        residency_starting_date=start_date.isoformat() if start_date else None,
+        first_year_choice=fyc,
     )
 
 
@@ -1775,7 +2527,7 @@ def _prior_year_conflict(periods: list[_Period], days: dict[int, int], year: int
     if exempt_only or prior not in days:
         return ""
     try:
-        own = classify(periods, days, prior) if periods else None
+        own = _classify(periods, days, prior, derive_prior=False) if periods else None
     except (ValueError, AssertionError):
         own = None
     if own is not None and own.classification == "nonresident" and not own.nonresident_may_flip:
@@ -1803,8 +2555,9 @@ def _prior_year_check_reason(year: int, conflict: str) -> str:
         f"an exempt F/J student does not make anyone a resident), so {prior} was not a resident year, and {year}'s "
         f"residency starts on the residency starting date — the first day of presence that is not an "
         f"exempt-individual day (IRC 7701(b)(2)(A)(i), (iii)) — which splits {year} (a dual-status year) unless that "
-        f"is January 1. Record the full visa timeline from your FIRST U.S. entry and the days for every year it "
-        f"covers, then rerun."
+        f"is January 1. Under reading (b) the {prior} return itself may need to be corrected with Form 1040-X, as a "
+        f"Form 1040-NR ({_FORM_1040X_SWITCH}). Record the full visa timeline from your FIRST U.S. entry and the days "
+        f"for every year it covers, then rerun."
     )
 
 
@@ -1864,6 +2617,63 @@ def prior_year_check(result: ClassificationResult) -> str | None:
     return next((r for r in result.reasons if r.startswith(PRIOR_YEAR_CHECK_PREFIX)), None)
 
 
+def timeline_completeness(visa_periods: Iterable[Any], target_year: int, first_us_entry: Any = None) -> list[str]:
+    """POSITIVE evidence that the visa timeline leaves out earlier U.S. time (JR1, P-043), as plain-language
+    clauses; [] when there is none (the timeline is then assumed complete): a ``first_us_entry`` before the
+    first declared period, or a first period on OPT / STEM OPT / cap-gap — which, under immigration law
+    (USCIS, not an IRS text), only follows earlier study."""
+    year = _validate_target_year(target_year)
+    periods = _normalize_periods(visa_periods)
+    return _truncation_evidence(periods, _coerce_date(first_us_entry, "first_us_entry", required=False), year)
+
+
+def first_year_choice_status(
+    visa_periods: Iterable[Any],
+    days_by_year: Mapping[Any, int],
+    target_year: int,
+    *,
+    following_year_days: int | None = None,
+    prior_year_resident: bool | None = None,
+    first_us_entry: Any = None,
+) -> FirstYearChoiceStatus:
+    """Pub 519's First-Year Choice for ``target_year`` (JR1, P-043): REFUSED (``available`` False, with the reason)
+    unless the substantial presence test is met for ``target_year + 1`` on ``following_year_days`` — Pub 519
+    (2025): "You cannot file Form 1040 or 1040-SR or the statement until you meet the substantial presence
+    test for 2026" — and never assembled (``supported`` False: the choice makes the year a dual-status year)."""
+    result = classify(
+        visa_periods, days_by_year, target_year, prior_year_resident=prior_year_resident,
+        first_us_entry=first_us_entry, following_year_days=following_year_days,
+    )
+    assert result.first_year_choice is not None  # set for every classification without a green card
+    return result.first_year_choice
+
+
+# The reasons a caller must not drop when it summarizes a classification (JR1, P-043): they can change the
+# return or say the answer is not settled. classify's own reason texts, matched by their stable openings.
+_MATERIAL_REASON_STARTS = (
+    MAY_FLIP_PREFIX,
+    CONTRADICTION_PREFIX,
+    PRIOR_YEAR_CHECK_PREFIX,
+    RESIDENCY_START_PREFIX,
+    GREEN_CARD_START_PREFIX,
+    FIRST_YEAR_CHOICE_PREFIX,
+    "Closer-connection exception exists",
+    "The visa timeline looks incomplete",
+    "Note: the visa timeline looks incomplete",
+)
+_MATERIAL_REASON_PARTS = ("is close to the 183-day threshold", "recount days present in")
+
+
+def material_reasons(result: ClassificationResult) -> list[str]:
+    """classify's reasons that can change the return or unsettle the answer — the recount, the closer
+    connection, the First-Year Choice, the residency and green-card starting dates, a truncated timeline,
+    the prior-year judgments (JR1: forwarded by the estimate and intake, never dropped)."""
+    return [
+        r for r in result.reasons
+        if r.startswith(_MATERIAL_REASON_STARTS) or any(part in r for part in _MATERIAL_REASON_PARTS)
+    ]
+
+
 def nonresident_rests_on_missing_lookback(visa_periods: Iterable[Any], days_by_year: Mapping[Any, int], target_year: int) -> bool:
     """True when a preceding lookback year the visa timeline covers is missing from ``days_by_year``.
 
@@ -1885,9 +2695,10 @@ def nonresident_rests_on_missing_lookback(visa_periods: Iterable[Any], days_by_y
 
 def certain_nonresident(
     visa_periods: Iterable[Any], days_by_year: Mapping[Any, int], target_year: int,
-    *, prior_year_resident: bool | None = None,
+    *, prior_year_resident: bool | None = None, first_us_entry: Any = None,
 ) -> bool:
-    """True when the facts classify 'nonresident' and no missing lookback year could flip it.
+    """True when the facts classify 'nonresident' definitively (JR1: ``definitive``) — no missing
+    lookback year or provably truncated timeline could flip it, and no recount could.
 
     The IRC 6013(g)(3) gate on the §6013(g)/(h) election (P-018): the election
     "shall not apply for any taxable year if neither spouse is a citizen or resident
@@ -1906,7 +2717,7 @@ def certain_nonresident(
         # never certain (the 31-day prong would "fail" on a count nobody recorded).
         if target_year not in _normalize_days(days_by_year):
             return False
-        result = classify(visa_periods, days_by_year, target_year)
+        result = classify(visa_periods, days_by_year, target_year, first_us_entry=first_us_entry)
     except (ValueError, AssertionError):
         return False
-    return result.classification == "nonresident" and not result.nonresident_may_flip
+    return result.classification == "nonresident" and not result.nonresident_may_flip and result.definitive
