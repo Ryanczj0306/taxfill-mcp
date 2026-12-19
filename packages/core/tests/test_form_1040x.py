@@ -378,6 +378,10 @@ def test_filing_status_changes_between_spouses_are_refused():
 # irs.gov/pub/irs-pdf/p501.pdf, p. 8: "A separate return includes a return filed by you or your spouse claiming married
 # filing separately, single, or head of household filing status" and "Exception. A personal representative for a
 # decedent can change from a joint return elected by the surviving spouse to a separate return for the decedent."
+# Pub. 501 (2025), p. 6, Annulled marriages: "If you obtain a court decree of annulment, which holds that no valid
+# marriage ever existed, you are considered unmarried even if you filed joint returns for earlier years. File amended
+# returns (Form(s) 1040-X) claiming single or head of household status for all tax years that are affected by the
+# annulment and not closed by the statute of limitations for filing a tax return."
 #
 # TY2025 (the 2025 Tax Table and standard deductions: HOH 23,625, single/MFS 15,750, MFJ 31,500). The filer: AGI
 # 50,000, withheld 6,000. The spouse: AGI 40,000, withheld 5,000. The joint return: AGI 90,000 - 31,500 = 58,500
@@ -432,8 +436,32 @@ def test_joint_to_any_separate_status_is_refused(corrected):
         text = str(exc.value)
         assert "In general, you can't change your filing status from a joint return to separate returns after the " \
                "due date of the original return." in text
+        # Pub. 501's personal-representative Exception is not the only case (TX1040X-1, round 2): an annulment is one.
+        assert "This op works none of the cases where a joint return does give way" in text
         assert "A personal representative for a decedent can change from a joint return" in text
-        assert "This op does not work that exception" in text and "No number is given here." in text
+        assert ("\"If you obtain a court decree of annulment, which holds that no valid marriage ever existed, you are "
+                "considered unmarried even if you filed joint returns for earlier years. File amended returns (Form(s) "
+                "1040-X) claiming single or head of household status for all tax years that are affected by the "
+                "annulment and not closed by the statute of limitations for filing a tax return.\" (Pub. 501 (2025), "
+                "Annulled marriages, p. 6)") in text
+        assert "one exception" not in text and "No number is given here." in text
+
+
+def test_qualifying_surviving_spouse_to_joint_is_gated_as_this_ops_own_limit():
+    """Pub. 501 (2025) p. 8's separate return ("married filing separately, single, or head of household") does not
+    list qualifying surviving spouse; form_1040x gates QSS -> MFJ the same way all the same, and says it is its own
+    limit rather than calling QSS a separate return."""
+    # TY2025: 50,000 - 31,500 (QSS uses the MFJ standard deduction) = 18,500 taxable, tax 1,853 (calc op tax).
+    qss = _return(agi=50_000, ded=31_500, tax=1_853, wh=6_000, status="qualifying_surviving_spouse")   # refund 4,147
+    with pytest.raises(ValueError, match="qualifying surviving spouse to married filing jointly is a change to a joint "
+                                         "return from qualifying surviving spouse") as exc:
+        form_1040x(2025, qss, JOINT, payments={"refund_received": 4_147})
+    text = str(exc.value)
+    assert "does not list; this op gates it as it gates a change from a separate return (its own limit, not an IRS " \
+           "rule)" in text and "Pass spouse_filed_original" in text
+    assert "is a change from a separate return" not in text
+    r = form_1040x(2025, qss, JOINT, payments={"refund_received": 4_147}, spouse_filed_original=False)
+    assert r.lines["filing_status.mfj"] is True and "its own limit, not an IRS rule" in r.confirm[0]
 
 
 def test_spouse_filed_original_is_only_for_a_separate_to_joint_change():

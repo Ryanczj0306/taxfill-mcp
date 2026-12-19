@@ -84,23 +84,28 @@ year's ``form_lines`` (P-015), so the crosswalk below names form_lines keys, not
   are filing Form 1040-X. Complete a new or corrected return (Form 1040, 1040-SR, 1040-NR, etc.). Across the top of
   the new or corrected return, write "Amended." Attach the new or corrected return to the back of Form 1040-X." A
   dual-status return is REFUSED too (this op's limit, not an IRS rule: its lines are not one Form 1040's).
-* Filing status (i1040x p. 6, Amended Return Filing Status, and p. 7; Pub. 501 (2025) p. 8). A joint return to any
-  other status (married filing separately, head of household, single, qualifying surviving spouse) is REFUSED: "In
+* Filing status (i1040x p. 6, Amended Return Filing Status, and p. 7; Pub. 501 (2025) pp. 6 and 8). A joint return to
+  any other status (married filing separately, head of household, single, qualifying surviving spouse) is REFUSED: "In
   general, you can't change your filing status from a joint return to separate returns after the due date of the
   original return." (p. 6; the face: "Caution: In general, you can't change your filing status from married filing
-  jointly to married filing separately after the return due date."). Pub. 501's exception, "A personal
-  representative for a decedent can change from a joint return elected by the surviving spouse to a separate return
-  for the decedent", and a change by the due date are not worked here (no input for either). A separate return to a
-  joint return ("A separate return includes a return filed by you or your spouse claiming married filing
-  separately, single, or head of household filing status", Pub. 501 p. 8) needs ``spouse_filed_original`` (never
-  assumed): column B "combine[s] the amounts from your spouse's return as originally filed (or as previously
-  adjusted) ... If your spouse didn't file an original return, include your spouse's income, deductions, credits,
-  other taxes, etc., in the amounts you enter in column B." (p. 7, step 2). With false, the corrected joint return is
-  column C, column A and lines 16 and 18 are the filer's own original return's, and the confirm notes give p. 6's
-  name order and Part II reason and p. 7's "Both of you must sign". With true it is REFUSED: the spouse's original
-  return, payments and overpayment would enter column B and lines 16 and 18, and they are not inputs here (this
-  op's limit; without them the spouse's withholding enters line 17 through column C while line 18 holds only the
-  filer's overpayment, so a refund the spouse already received would be paid again).
+  jointly to married filing separately after the return due date."). The cases where a joint return does give way are
+  not worked here (no input for them), and the refusal names them: a change by the due date; Pub. 501 p. 8's Exception,
+  "A personal representative for a decedent can change from a joint return elected by the surviving spouse to a separate
+  return for the decedent"; and Pub. 501 p. 6, Annulled marriages: "If you obtain a court decree of annulment, which
+  holds that no valid marriage ever existed, you are considered unmarried even if you filed joint returns for earlier
+  years. File amended returns (Form(s) 1040-X) claiming single or head of household status for all tax years that are
+  affected by the annulment and not closed by the statute of limitations for filing a tax return." A separate return to
+  a joint return ("A separate return includes a return filed by you or your spouse claiming married filing separately,
+  single, or head of household filing status", Pub. 501 p. 8), and qualifying surviving spouse to a joint return (not in
+  that definition: this op gates it the same, its own limit), needs ``spouse_filed_original`` (never assumed): column B
+  "combine[s] the amounts from your spouse's return as originally filed (or as previously adjusted) ... If your spouse
+  didn't file an original return, include your spouse's income, deductions, credits, other taxes, etc., in the amounts
+  you enter in column B." (p. 7, step 2). With false, the corrected joint return is column C, column A and lines 16 and
+  18 are the filer's own original return's, and the confirm notes give p. 6's name order and Part II reason and p. 7's
+  "Both of you must sign". With true it is REFUSED: the spouse's original return, payments and overpayment would enter
+  column B and lines 16 and 18, and they are not inputs here (this op's limit; without them the spouse's withholding
+  enters line 17 through column C while line 18 holds only the filer's overpayment, so a refund the spouse already
+  received would be paid again).
 * REFUSED as well: a net
   operating loss or general business credit carryback (the face's line 1 and line 7 boxes; i1040x p. 4, Loss or
   credit carryback: "Write or type "Carryback Claim" at the top of page 1", with the computations p. 5 lists
@@ -202,6 +207,19 @@ _PAPER_PROCEDURE = (
     "new or corrected return (Form 1040, 1040-SR, 1040-NR, etc.). Across the top of the new or corrected return, "
     "write \"Amended.\" Attach the new or corrected return to the back of Form 1040-X.\" (Instructions for Form 1040-X "
     "(Rev. December 2025), Resident and nonresident aliens, p. 2)"
+)
+# Pub. 501 (2025), p. 8, Separate Returns After Joint Return, Exception, and p. 6, Annulled marriages, verbatim.
+_PERSONAL_REPRESENTATIVE = (
+    "\"A personal representative for a decedent can change from a joint return elected by the surviving spouse to a "
+    "separate return for the decedent. The personal representative has 1 year from the due date (including "
+    "extensions) of the return to make the change.\" (Pub. 501 (2025), Separate Returns After Joint Return, "
+    "Exception, p. 8)"
+)
+_ANNULMENT = (
+    "\"If you obtain a court decree of annulment, which holds that no valid marriage ever existed, you are considered "
+    "unmarried even if you filed joint returns for earlier years. File amended returns (Form(s) 1040-X) claiming "
+    "single or head of household status for all tax years that are affected by the annulment and not closed by the "
+    "statute of limitations for filing a tax return.\" (Pub. 501 (2025), Annulled marriages, p. 6)"
 )
 # Pub. 501 (2025), p. 8, Joint Return After Separate Returns, verbatim.
 _SEPARATE_RETURN = (
@@ -587,7 +605,7 @@ def _status_text(status: str) -> str:
 
 
 def _status_change(original: str, corrected: str, spouse_filed_original: Any, year: int) -> list[str]:
-    """The filing-status change rules (i1040x p. 6-7, Pub. 501 p. 8; TX1040X-1): the confirm notes, or REFUSED."""
+    """The filing-status change rules (i1040x pp. 6-7, Pub. 501 pp. 6 and 8; TX1040X-1): confirm notes, or REFUSED."""
     if spouse_filed_original is not None and not isinstance(spouse_filed_original, bool):
         raise _refuse(f"spouse_filed_original must be true or false, got {spouse_filed_original!r}.")
     change = f"{_status_text(original)} to {_status_text(corrected)}"
@@ -597,18 +615,22 @@ def _status_change(original: str, corrected: str, spouse_filed_original: Any, ye
             f"filing status from a joint return to separate returns after the due date of the original return.\" "
             f"(Instructions for Form 1040-X (Rev. December 2025), Amended Return Filing Status, p. 6; the face: "
             f"\"Caution: In general, you can't change your filing status from married filing jointly to married "
-            f"filing separately after the return due date.\") Pub. 501 (2025), Separate Returns After Joint Return, "
-            f"p. 8, gives one exception: \"A personal representative for a decedent can change from a joint return "
-            f"elected by the surviving spouse to a separate return for the decedent. The personal representative has 1 "
-            f"year from the due date (including extensions) of the return to make the change.\" This op does not "
-            f"work that exception or a change made by the original's due date (it has no input for either).")
+            f"filing separately after the return due date.\") This op works none of the cases where a joint return "
+            f"does give way (it has no input for them): a change made by the original's due date; a personal "
+            f"representative's change for a decedent, {_PERSONAL_REPRESENTATIVE}; and an annulment, "
+            f"{_ANNULMENT}. Figure such a 1040-X from the Instructions for Form 1040-X and Pub. 501 and verify it "
+            f"with verify_form.")
     separate_to_joint = original != _JOINT and corrected == _JOINT
     if spouse_filed_original is not None and not separate_to_joint:
         raise _refuse(f"spouse_filed_original is set, but {change} is not a change from a separate return to a joint "
                       f"return: pass it only for that change.")
     if not separate_to_joint:
         return []
-    what = f"{change} is a change from a separate return to a joint return ({_SEPARATE_RETURN})"
+    what = (f"{change} is a change from a separate return to a joint return ({_SEPARATE_RETURN})"
+            if original != "qualifying_surviving_spouse" else
+            f"{change} is a change to a joint return from qualifying surviving spouse, a status Pub. 501's separate "
+            f"return ({_SEPARATE_RETURN}) does not list; this op gates it as it gates a change from a separate return "
+            f"(its own limit, not an IRS rule)")
     if spouse_filed_original is None:
         raise _refuse(f"{what}. Column B then depends on the spouse's own {year} return: {_SPOUSE_STEP_2}. Pass "
                       f"spouse_filed_original: whether the spouse filed an original {year} return (it is never "
@@ -706,9 +728,10 @@ def form_1040x(
             adjusted (required with ``previously_amended`` or an 'irs_adjustment').
         nol_carryback / general_business_credit_carryback: the face's line 1 / line 7 boxes (REFUSED when true).
         spouse_filed_original: required for a change from a separate return (married filing separately, head of
-            household, single or qualifying surviving spouse) to married filing jointly, and only then: false (the
-            spouse did not file an original return) is figured; true is REFUSED (the spouse's original return is
-            not an input). A change from married filing jointly to any other status is REFUSED (i1040x p. 6).
+            household or single, Pub. 501 p. 8) or from qualifying surviving spouse (this op's own limit) to married
+            filing jointly, and only then: false (the spouse did not file an original return) is figured; true is
+            REFUSED (the spouse's original return is not an input). A change from married filing jointly to any
+            other status is REFUSED (i1040x p. 6).
     """
     if isinstance(year, bool) or not isinstance(year, int):
         raise ValueError(f"year must be an int tax year, got {year!r}")
