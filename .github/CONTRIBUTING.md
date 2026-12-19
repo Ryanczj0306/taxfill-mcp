@@ -46,7 +46,8 @@ A path from a fresh clone to a pull request, with synthetic data only:
      `taxfill_core.worksheet`: change that module, not the file;
    - a new synthetic example for `taxfill demo`: one JSON file under
      `packages/mcp-server/src/taxfill_mcp/examples/` plus its entry in [docs/EXAMPLES.md](../docs/EXAMPLES.md);
-   - an eval scenario in `packages/core/tests/evals/` (a synthetic taxpayer with expected line values);
+   - an eval scenario in `packages/core/tests/evals/test_scenarios.py`: a synthetic taxpayer and the behaviour the
+     engine must show for it ([the evals README](../packages/core/tests/evals/README.md));
    - a regression test for an entry in `knowledge/pitfalls.yaml` (see [the pitfall rule](#the-pitfall-rule-every-bug-fix)).
 6. **Synthetic data only** ([the PII rule](#pii-rule-hard-rule)): fictitious names, SSNs in the never-issued
    `999-88-xxxx` range, "Example ..." employers, payers and brokerages. Never a real document, a screenshot of one,

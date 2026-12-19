@@ -120,6 +120,7 @@ INTAKE → EXTRACT & CONFIRM → ESTIMATE & ROADMAP → RESIDENCY & SCOPE → PO
   数据政策约束——请据此决定与它分享什么。
 - **唯一的联网**是从税务机关自己的网站下载空白税表（或同一网址在 Internet Archive 上的完全相同的副本）；有表格包的表格都会校验其 checksum。
 - **没有遥测、没有账户、没有上传。** taxfill 自己不保存任何日志。
+- **工具结果带有本地绝对路径。** `fetch_blank`、`fill_form` 和工作区工具返回的文件路径包含你的主目录（助手的文件工具需要它）；分享会话记录前请先检查。
 - **你的数据只在一个你自己拥有的地方：** `~/taxfill-workspace/<year>/`（可用 `TAXFILL_WORKSPACE` 改到别处）。随时可以用
   `uv run --project /ABSOLUTE/PATH/TO/taxfill-mcp taxfill purge <year>` 清除；在写时复制（copy-on-write）文件系统和 SSD
   上只能尽力而为，详见 [SECURITY.md](.github/SECURITY.md)。
