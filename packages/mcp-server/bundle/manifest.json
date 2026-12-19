@@ -4,7 +4,7 @@
   "display_name": "TaxFill",
   "version": "0.1.0",
   "description": "Draft-prepare a U.S. tax return from your documents — fills official IRS/state PDFs from cited, source-verified knowledge. Not tax advice; review-only, paper filing (no e-file).",
-  "long_description": "TaxFill is a local MCP server that helps a person prepare a paper U.S. federal or state (all 41 income-tax states + DC) income-tax return for review. It downloads the official blank PDF, fills it from your confirmed inputs, computes lines from source-verified tax tables, and shows every figure's authority. It never invents numbers, never e-files, and is not a substitute for a professional.",
+  "long_description": "TaxFill is a local MCP server that helps a person prepare a paper U.S. federal or state income-tax return for review (state coverage differs by tax year). It downloads the official blank PDF, fills it from your confirmed inputs, computes lines from source-verified tax tables, and shows every figure's authority. It never invents numbers, never e-files, and is not a substitute for a professional.",
   "author": {
     "name": "TaxFill maintainers",
     "url": "https://github.com/Ryanczj0306/taxfill-mcp"
@@ -53,7 +53,7 @@
     },
     {
       "name": "verify_form",
-      "description": "Verify a filled form against its pack (form='unmapped': against its blank): assertions, relation math +"
+      "description": "Verify a filled form against its pack (form='unmapped': against its blank): assertions, relation math + independent recompute, clipping scan, required-checkbox audit, and the pitfall registry. Returns ok + failures."
     },
     {
       "name": "verify_filing",
