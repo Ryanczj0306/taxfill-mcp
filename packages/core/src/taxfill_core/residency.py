@@ -2060,18 +2060,31 @@ def _classify(
     # is provably truncated it is assumed complete, so a non-exempt year counts at most the days its
     # periods cover (IRS Example 9: an F-1 period ending 06-30-2023 leaves 181 days in 2023), or the
     # reported count if higher — a year no period covers and no count records is 0.
+    #
+    # JR1 review, round 2: a partially exempt year follows the same rule — Pub 519 (2025) p. 5, Days of Presence:
+    # "You are treated as present in the United States on any day you are physically present in the country at
+    # any time during the day", and "Do not count ... Days you are an exempt individual" — so it counts at most the
+    # NON-exempt days its periods cover, or the reported count (capped at the non-exempt span) if higher; the whole
+    # non-exempt span only when the timeline is provably truncated. (A gap between an F-1 period and the next
+    # status is not presence the recount could find, just as a year no period covers is not.)
     def _max_countable(y: int) -> int:
         if y in exempt.fully_exempt_years:
             return 0
         if y in exempt.partially_exempt_years:
-            return _days_in_year(y) - exempt.exempt_period_days.get(y, 0)
+            ceiling = _days_in_year(y) - exempt.exempt_period_days.get(y, 0)
+            if truncation:
+                return ceiling
+            covered = len(_union_ordinals(periods, y) - _exempt_ordinals(periods, y, exempt))
+            return max(covered, min(days.get(y, 0), ceiling))
         if truncation:
             return _days_in_year(y)
         return max(len(_union_ordinals(periods, y)), days.get(y, 0))
 
     max_weighted = _max_countable(year) + Fraction(_max_countable(year - 1), 3) + Fraction(_max_countable(year - 2), 6)
     recount_cannot_meet = _max_countable(year) < 31 or max_weighted < 183
-    open_years = [y for y in (year - 1, year - 2) if _max_countable(y) > 0 and y not in partial_capped]
+    # JR1 review, round 2: the years a recount could still raise — the tax year itself included (it can be the
+    # partially exempt year) — so a non-definitive answer always names the counts to recount.
+    open_years = [y for y in (year, year - 1, year - 2) if adjusted.get(y, 0) < _max_countable(y)]
 
     # The prior year's residency on the facts themselves (JR1): read when the recorded fact is unknown.
     lpr_in_year = lpr_date is not None and lpr_date.year == year
@@ -2119,22 +2132,23 @@ def _classify(
         elif recount_cannot_meet:
             reasons.append(
                 f"This nonresident answer is definitive despite the partial-year exemption: the counted "
-                f"day(s) for {_year_list(partial_capped)} already assume presence on every possible "
-                f"non-exempt day, and even then the SPT is not met — no recount can change it. (An "
-                f"election may still change the return: see the FIRST-YEAR CHOICE reason.)"
+                f"day(s) for {_year_list(partial_capped)} count every reported day as non-exempt, and even with "
+                f"presence on every non-exempt day the recorded visa timeline allows the SPT is not met — no "
+                f"recount can change it. (An election may still change the return: see the FIRST-YEAR CHOICE "
+                f"reason.)"
             )
         else:
-            # JF1b.7: the capped years are at their maximum, but a non-exempt lookback year is not —
-            # more days there could still meet the SPT, so the answer is not called definitive.
+            # JF1b.7: the capped years count every reported day, but a count is below the most the timeline
+            # allows — more days there could still meet the SPT, so the answer is not called definitive. Here
+            # open_years is never empty: were every count at its maximum, the SPT result would be the maximum's.
             definitive = False
             open_questions.extend(f"residency.days_in_us.{y}" for y in open_years)
             reasons.append(
-                f"The counted day(s) for {_year_list(partial_capped)} already assume presence on every possible "
-                f"non-exempt day, but {_year_list(open_years) if open_years else 'another lookback year'} "
-                f"{'is' if len(open_years) == 1 else 'are'} not exempt: with presence on every day there the "
-                f"weighted total could reach {_fmt_fraction(max_weighted)} — recount days present in "
-                f"{_year_list(open_years) if open_years else 'those years'} from I-94 history before relying on "
-                f"nonresident status."
+                f"The counted day(s) for {_year_list(partial_capped)} count every reported day as non-exempt (a "
+                f"per-year total cannot be split), but the count for {_year_list(open_years)} "
+                f"{'is' if len(open_years) == 1 else 'are'} below the most the recorded visa timeline allows: with "
+                f"presence on every such day the weighted total could reach {_fmt_fraction(max_weighted)} — recount "
+                f"days present in {_year_list(open_years)} from I-94 history before relying on nonresident status."
             )
 
 

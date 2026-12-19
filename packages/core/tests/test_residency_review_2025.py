@@ -20,6 +20,9 @@ TR-10). These tests hold the fixes, each against the official text it rests on:
 * IRS, Tax residency status examples (last reviewed 15-Dec-2026), Examples 1-10.
 * IRS, Foreign student liability for Social Security and Medicare taxes: "The exemption does not apply to F-1,
   J-1, or M-1 students who become resident aliens."
+* Pub 519 (2025) p. 5, Days of Presence in the United States: "You are treated as present in the United States on
+  any day you are physically present in the country at any time during the day", and "Do not count ... Days you
+  are an exempt individual."
 
 Synthetic facts only: fictitious "Example" names, SSNs in 999-88-xxxx, invented timelines.
 """
@@ -355,6 +358,34 @@ def test_tr3_a_residency_blocker_always_comes_with_a_question_that_can_clear_it(
     assert any(q.section in ("immigration", "residency") or q.id in _CLEARING_IDS for q in cl.next_questions)
     est = estimate_refund(p, YEAR, INCOME)
     assert ("residency.undetermined" in blockers) == (est.residency_definitive is not True), label
+
+
+def test_tr3_a_gap_between_the_f1_and_h1b_periods_is_settled_not_a_dead_end():
+    """TR-3 (round 2): F-1 to 2025-05-15, H-1B from 2025-10-01, 120 days in 2025. classify said nonresident, not
+    definitive, with NO open question ("another lookback year are not exempt" — but 2023 and 2024 are exempt): its
+    recount bound took the whole non-exempt span of 2025 (230 days), including the uncovered gap. Pub 519 (2025)
+    p. 5: "You are treated as present in the United States on any day you are physically present in the country at
+    any time during the day", and "Do not count ... Days you are an exempt individual" — on a timeline assumed
+    complete (as for every non-exempt year), the most a recount can count is the non-exempt days the periods cover
+    (92) or the reported count if higher (120): under 183, so the nonresident answer is settled. Without the gap,
+    a recount of 2025 could reach 230 non-exempt days, and the open question names 2025."""
+    days = {2023: 139, 2024: 300, YEAR: 120}
+    gap = [vp("F-1", "2023-08-15", "2025-05-15", "student"), vp("H-1B", "2025-10-01")]
+    r = classify(gap, days, YEAR, first_us_entry="2023-08-15")
+    assert (r.classification, r.definitive, r.open_questions) == ("nonresident", True, [])
+    assert any("no recount can change it" in x for x in r.reasons)
+    assert not any("another lookback year" in x for x in r.reasons)
+    p = profile(gap, days, prior_forms={2024: "1040-NR"})
+    assert residency_blockers(intake_checklist(p, tax_year=YEAR)) == []
+    est = estimate_refund(p, YEAR, INCOME)
+    assert (est.federal_return, est.residency_definitive) == ("1040-NR", True)
+    no_gap = [vp("F-1", "2023-08-15", "2025-05-15", "student"), vp("H-1B", "2025-05-16")]
+    r = classify(no_gap, days, YEAR, first_us_entry="2023-08-15")
+    assert (r.classification, r.definitive, r.open_questions) == ("nonresident", False, ["residency.days_in_us.2025"])
+    assert any("recount days present in 2025 from I-94 history" in x for x in r.reasons)
+    assert classify(no_gap, days, YEAR, first_us_entry="2023-08-15", documented_days=[2023, 2024, 2025]).definitive
+    cl = intake_checklist(profile(no_gap, days), tax_year=YEAR)
+    assert residency_blockers(cl) == ["residency.undetermined"] and "residency.days_in_us.recount" in qids(cl)
 
 
 def test_tr3_a_settled_dual_status_year_names_the_hand_off():
