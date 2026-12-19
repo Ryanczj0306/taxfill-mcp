@@ -1,0 +1,63 @@
+name: Wrong number (pitfall report)
+description: taxfill computed, filled or checked a figure differently from what the official instructions say.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you: a wrong figure is the most valuable report there is. Each confirmed one becomes a permanent entry in
+        `knowledge/pitfalls.yaml` with a regression test (the pitfall rule in
+        [CONTRIBUTING](https://github.com/Ryanczj0306/taxfill-mcp/blob/main/.github/CONTRIBUTING.md#the-pitfall-rule-every-bug-fix)).
+
+        **Synthetic data only.** Re-create the case with made-up amounts and identities (SSNs in `999-88-xxxx`,
+        "Example ..." employers). Never paste a real return, document or screenshot of one.
+  - type: input
+    id: form
+    attributes:
+      label: Form and line
+      description: The form, schedule or worksheet, and the line, as the official form prints them.
+      placeholder: Form 1040, the line for taxable income
+    validations:
+      required: true
+  - type: input
+    id: year
+    attributes:
+      label: Tax year and jurisdiction
+      placeholder: 2025, federal
+    validations:
+      required: true
+  - type: textarea
+    id: taxfill-gave
+    attributes:
+      label: What taxfill gave
+      description: The figure, and the tool or calc op that gave it, with the synthetic inputs (a `taxfill call` command line is ideal).
+    validations:
+      required: true
+  - type: textarea
+    id: official
+    attributes:
+      label: What the official instructions say
+      description: The figure the instructions lead to, and the instruction text that decides it, quoted word for word.
+    validations:
+      required: true
+  - type: input
+    id: source
+    attributes:
+      label: Official source
+      description: The URL on the tax agency's own site (irs.gov or the state's revenue department), with the page or section. Blogs and forums are not a source.
+      placeholder: https://www.irs.gov/pub/irs-pdf/i1040gi.pdf, page ...
+    validations:
+      required: true
+  - type: textarea
+    id: doctor
+    attributes:
+      label: Output of `uv run taxfill doctor --json` (optional)
+      description: It reads nothing about you and shows your home folder as `~`.
+      render: json
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Privacy
+      options:
+        - label: I removed every SSN/ITIN, name, address, account number and attached no real tax document
+          required: true

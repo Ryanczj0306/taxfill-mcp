@@ -1,0 +1,64 @@
+name: Form or state request
+description: Ask for a form, a tax year or a state return taxfill does not cover yet.
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Check the [coverage matrix](https://github.com/Ryanczj0306/taxfill-mcp/blob/main/docs/COVERAGE.md) first:
+        it is generated from the form packs, so it is always current. Want to add the form yourself? The
+        [pack-authoring guide](https://github.com/Ryanczj0306/taxfill-mcp/blob/main/docs/dev/CONTRIBUTING-PACKS.md)
+        walks through it.
+
+        Do not attach a filled form or any personal document: only the agency's blank.
+  - type: input
+    id: form
+    attributes:
+      label: Form
+      description: Its number and name as the agency prints them.
+      placeholder: Form 4797, Sales of Business Property
+    validations:
+      required: true
+  - type: input
+    id: year
+    attributes:
+      label: Tax year(s)
+      placeholder: "2025"
+    validations:
+      required: true
+  - type: input
+    id: jurisdiction
+    attributes:
+      label: Jurisdiction
+      description: Federal, or the state (and whether it is the resident, part-year or nonresident return).
+      placeholder: federal
+    validations:
+      required: true
+  - type: input
+    id: blank-url
+    attributes:
+      label: Official blank PDF
+      description: The URL of the blank form on the agency's own site.
+      placeholder: https://www.irs.gov/pub/irs-pdf/f4797.pdf
+    validations:
+      required: true
+  - type: dropdown
+    id: fillable
+    attributes:
+      label: Is the official blank a fillable PDF?
+      options:
+        - Yes, it has fillable fields
+        - No, it is print-only
+        - I don't know
+  - type: textarea
+    id: why
+    attributes:
+      label: Who needs it
+      description: The situation it serves, described with made-up facts.
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Privacy
+      options:
+        - label: I removed every SSN/ITIN, name, address, account number and attached no real tax document
+          required: true

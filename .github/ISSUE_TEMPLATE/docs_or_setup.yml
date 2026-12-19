@@ -1,0 +1,61 @@
+name: Setup, docs or translation
+description: Install or connection trouble, a doc that is wrong or unclear, or a translation.
+labels: ["documentation"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Setup trouble? Run `uv run taxfill doctor` in the checkout first: it is offline, reads nothing about you, and
+        prints the fix under every failed check. The
+        [troubleshooting section](https://github.com/Ryanczj0306/taxfill-mcp/blob/main/docs/USER_GUIDE.md#troubleshooting)
+        covers the common client problems.
+
+        Paste `taxfill doctor --json` output (it shows your home folder as `~`), never `taxfill doctor --clients`
+        output (it holds your home-folder path), and no personal data.
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What is it about?
+      options:
+        - Installing taxfill
+        - Connecting a client (MCP config, skills)
+        - A doc that is wrong or unclear
+        - A translation
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Details
+      description: What you tried and what happened, or the doc (file and section) and what it should say.
+    validations:
+      required: true
+  - type: textarea
+    id: doctor
+    attributes:
+      label: Output of `uv run taxfill doctor --json`
+      description: For setup problems. Offline, and it shows your home folder as `~`.
+      render: json
+  - type: dropdown
+    id: client
+    attributes:
+      label: Client
+      options:
+        - Claude Code
+        - Claude Desktop / Cowork
+        - Codex CLI
+        - VS Code (GitHub Copilot)
+        - The taxfill CLI (taxfill call)
+        - Other / not applicable
+  - type: input
+    id: os
+    attributes:
+      label: Operating system
+      placeholder: macOS 15, Windows 11, Ubuntu 24.04
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Privacy
+      options:
+        - label: I removed every SSN/ITIN, name, address, account number and attached no real tax document
+          required: true

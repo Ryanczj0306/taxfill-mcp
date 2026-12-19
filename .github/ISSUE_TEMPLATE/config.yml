@@ -1,0 +1,10 @@
+# Issue forms only (JO2): every form asks for synthetic data and carries a required privacy checkbox, so a blank
+# issue (which has neither) is turned off. Security and privacy problems go to private vulnerability reporting.
+blank_issues_enabled: false
+contact_links:
+  - name: Security or privacy problem (private)
+    url: https://github.com/Ryanczj0306/taxfill-mcp/security/advisories/new
+    about: A way taxfill could expose someone's data. Report it privately here, never in a public issue (.github/SECURITY.md).
+  - name: Setup help (run taxfill doctor first)
+    url: https://github.com/Ryanczj0306/taxfill-mcp/blob/main/docs/USER_GUIDE.md#troubleshooting
+    about: Install and connection problems, starting with `uv run taxfill doctor`, which names the fix for each failed check.

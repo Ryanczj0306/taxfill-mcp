@@ -1,0 +1,63 @@
+name: Bug report
+description: Something in taxfill broke, crashed or behaved wrongly. For a wrong tax figure, use "Wrong number" instead.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Synthetic data only.** This issue is public. Do not paste a real SSN or ITIN, name, address, account or
+        routing number, or attach a tax document, a screenshot of one, or a filled form. Describe the problem with
+        made-up values: SSNs in the never-issued `999-88-xxxx` range, "Example ..." employers and payers.
+
+        A way taxfill could expose someone's data is a security problem: report it
+        [privately](https://github.com/Ryanczj0306/taxfill-mcp/security/advisories/new) instead.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what taxfill did instead (the error text, with any personal value replaced).
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce, with synthetic data
+      description: The tool calls or `taxfill call <tool> '<json>'` commands that show it, with made-up values. `uv run taxfill demo --steps` prints the example scenarios in this form.
+      placeholder: |
+        uv run taxfill call estimate_refund '{"year": 2025, ...}'
+    validations:
+      required: true
+  - type: textarea
+    id: doctor
+    attributes:
+      label: Output of `uv run taxfill doctor --json`
+      description: Offline, and it reads nothing about you; it shows your home folder as `~`. Do NOT paste `taxfill doctor --clients` output, which holds your home-folder path.
+      render: json
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: The output of `uv run taxfill --version`, or the commit you run from.
+  - type: input
+    id: scope
+    attributes:
+      label: Tax year, form and jurisdiction
+      placeholder: 2025, Form 1040, federal
+  - type: dropdown
+    id: client
+    attributes:
+      label: Client
+      options:
+        - Claude Code
+        - Claude Desktop / Cowork
+        - Codex CLI
+        - VS Code (GitHub Copilot)
+        - The taxfill CLI (taxfill call)
+        - Other
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Privacy
+      options:
+        - label: I removed every SSN/ITIN, name, address, account number and attached no real tax document
+          required: true
