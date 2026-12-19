@@ -1895,8 +1895,9 @@ pitfalls:
       tax recovery notes. The destination lines render through form_lines
       (scheda.claim_of_right: Schedule A line 16 through 2025, 17h on the 2026
       draft; sched3.section_1341_credit: 13 box d in 2019, 12d in 2020, 13d in
-      2021-2023, 13b from 2024), each read off its year's face. Tests: test_p025_*
-      in packages/core/tests/test_claim_of_right.py.
+      2021-2022, 13b from 2023 (2023 was recorded as 13d, the deferred net 965
+      tax line, until the TX1040X-8 fix), each read off its year's face. Tests:
+      test_p025_* in packages/core/tests/test_claim_of_right.py.
   - id: P-026
     incident: >-
       The filler wrote the literal 'NRA' into the spouse-SSN comb. An MFS filer
@@ -2495,33 +2496,44 @@ pitfalls:
       fell through to the ORIGINAL return's checklist.
     countermeasure: >-
       calc op form_1040x (TY2023-2025, the Rev. December 2025 face) figures
-      columns A / B / C of lines 1-15 from the original and corrected
-      returns through the year's form_lines keys, line 5's column A from the
-      actual taxable income (Line 5, p. 8), line 16 from the extension
-      payment, the tax (not penalty) paid with the original and the tax paid
-      since, line 18 from the original overpayment (or as previously
-      adjusted), and lines 19-23, and returns the manifest item. It REFUSES,
-      with no number: a Form 1040-NR or a switch to or from one (quoting the
-      i1040x paper procedure), a dual-status return, a TY2026 or pre-2023
-      year, married filing jointly to separately, separately to jointly, a
-      carryback, a missing form / filing status / dual status or required
-      line, cents, a return whose own arithmetic does not hold, an original
-      balance due without the amount paid, a refund received that differs
-      from the one claimed without a reason, a previous amendment or IRS
-      change without the adjusted figures, and Schedule 3's 13c / 13d
-      amounts. The f1040x packs check C = A + B on every line, column A's
-      lines 3, 8 and 11 and 21 = 22 + 23, and print negatives in
-      parentheses (format money_parentheses). verify_filing
-      (verify._amended_return_checks) ties column C to the one corrected
-      Form 1040 of the year through form_lines keys (lines 12 and 15 adding
-      Schedule 3's lines), FAILs amounts on a 1040-X beside a Form 1040-NR,
-      two corrected returns, another year's return, a wrong or blank header
-      year and a line 23 amount without a later year (verify_form checks an
-      entered header year and line 23 too); no corrected return is SKIPPED
-      with the face's attach caution. FilingManifestItem refuses
-      amended=false on a Form 1040-X and carries line 23
-      (applied_to_estimated_tax) into filing_summary and file_and_pay. Tests,
-      P-042-tagged, in packages/core/tests/test_form_1040x.py,
+      columns A / B / C of lines 1-15 from the original and corrected returns
+      through the year's form_lines keys, line 5's column A from the actual
+      taxable income (Line 5, p. 8), line 16 from the extension payment, the
+      tax (not penalty) paid with the original and the tax paid since, line 18
+      from the original overpayment (or as previously adjusted), and lines
+      19-23, and returns the manifest item. It REFUSES, with no number: a Form
+      1040-NR or a switch to or from one (quoting the i1040x paper procedure),
+      a dual-status return, a TY2026 or pre-2023 year, married filing jointly
+      to any other status (naming the cases it does not work: a change by the
+      due date, Pub. 501's personal representative for a decedent and its
+      annulled marriages), a separate return (or qualifying surviving spouse,
+      the op's own limit) to jointly unless spouse_filed_original says the
+      spouse filed no original return, a carryback, a missing form / filing
+      status / dual status or required line, cents, a return whose own
+      arithmetic does not hold, an original balance due without the amount
+      paid, a refund received that differs from the one claimed without a
+      reason, a previous amendment or IRS change without the adjusted figures,
+      and Schedule 3's 13c / 13d amounts. The f1040x packs check C = A + B on
+      every line, column A's lines 3, 8 and 11 and 21 = 22 + 23, and print
+      negatives in parentheses (format money_parentheses). verify_filing
+      (verify._amended_return_checks) ties column C to the one corrected Form
+      1040 of the year through form_lines keys (lines 12 and 15 adding
+      Schedule 3's lines) and checks column A line 5 against lines 3, 4a and
+      4b; it FAILs amounts on a 1040-X beside a Form 1040-NR, two corrected
+      returns, another year's return, a wrong header year (a blank one beside
+      a Form 1040) and a line 23 amount without a later year (verify_form
+      checks an entered header year, line 23 and line 5 too); no corrected
+      return is SKIPPED with the face's attach caution. A 1040-X filled per
+      the i1040x p. 2 paper procedure beside a Form 1040-NR has its blank
+      header year and unanswered filing status SKIPPED with that procedure's
+      caution. One filled per the i1040x p. 7 chart (the lines above the
+      change's row left blank; the row's first line may be $0 and blank) has
+      those lines' ties SKIPPED, and one whose first filled line changes in a
+      way its chart row leaves as filed FAILs (the change reaches above the
+      row). FilingManifestItem refuses amended=false on a Form 1040-X and
+      carries line 23 (applied_to_estimated_tax) into filing_summary and
+      file_and_pay. Tests, P-042-tagged, in
+      packages/core/tests/test_form_1040x.py,
       packages/core/tests/test_amended_verify.py and
       packages/core/tests/test_amended_returns.py.
   - id: P-043
