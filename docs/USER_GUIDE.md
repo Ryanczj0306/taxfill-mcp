@@ -82,19 +82,29 @@ contains your home-folder path, so copy it into your client's config, not into a
   Then copy [`skills/codex/AGENTS.md`](../skills/codex/AGENTS.md) into the folder you run Codex from (or
   `~/.codex/AGENTS.md` for every folder).
 
-- **VS Code (GitHub Copilot)** — save this as `.vscode/mcp.json` in the workspace you open, or run
-  **MCP: Open User Configuration** from the Command Palette to add it to your user profile for every workspace.
-  VS Code's own format uses `"servers"` (not `"mcpServers"`) and needs `"type": "stdio"`:
+- **VS Code (GitHub Copilot)** — Copilot reads MCP servers from two files of its own, both with a top-level
+  `"mcpServers"` object: `~/.copilot/mcp-config.json` for every workspace (`$COPILOT_HOME/mcp-config.json` when
+  `COPILOT_HOME` is set), and `.mcp.json` at the root of one workspace (VS Code's **MCP: Add Server** offers that
+  file only with the experimental setting `chat.mcp.workspaceRootConfig.enabled`). The user file is the one to use:
+  the entry holds the absolute path to your checkout, so keep it out of a repository you share. `"type": "stdio"`
+  and `"tools": ["*"]` follow VS Code's own stdio example; `["*"]` makes all of taxfill's tools available and does
+  not bypass tool approvals:
 
   ```json
-  { "servers": { "taxfill": {
+  { "mcpServers": { "taxfill": {
       "type": "stdio",
       "command": "uv",
-      "args": ["run", "--project", "/ABSOLUTE/PATH/TO/taxfill-mcp", "taxfill-mcp"] } } }
+      "args": ["run", "--project", "/ABSOLUTE/PATH/TO/taxfill-mcp", "taxfill-mcp"],
+      "tools": ["*"] } } }
   ```
 
+  VS Code's [MCP configuration reference](https://code.visualstudio.com/docs/copilot/reference/mcp-configuration) (updated
+  12/15/2026): "For new Copilot configurations, use these native destinations, not `.vscode/mcp.json` or profile
+  `mcp.json`." Those older files use a `"servers"` object and belong to the Local harness, and "The Local harness is
+  deprecated and will be removed in February 2027."
+
   Then copy [`skills/copilot/instructions.md`](../skills/copilot/instructions.md) to
-  `.github/copilot-instructions.md` in that workspace.
+  `.github/copilot-instructions.md` in the workspace you open.
 
 Then ask your agent something like *"Help me prepare my 2025 federal return."* — it starts the interview.
 
@@ -241,8 +251,10 @@ run it again until no `[FAIL]` is left (it exits 0). Most connection problems be
     Windows: `mcp.log`, and `mcp-server-taxfill.log` for the server's own messages.
   - **Codex CLI:** the table must be `[mcp_servers.taxfill]` in `~/.codex/config.toml`. If Codex reports that the
     server did not start in time, add `startup_timeout_sec = 30` to that table (Codex waits 10 seconds by default).
-  - **VS Code:** the file is `.vscode/mcp.json` with a top-level `"servers"` object and `"type": "stdio"`;
-    a Claude Desktop style `"mcpServers"` block is a different format.
+  - **VS Code:** the server goes in `~/.copilot/mcp-config.json` (or `.mcp.json` at the workspace root) under a
+    top-level `"mcpServers"` object, with `"type": "stdio"`. An entry in `.vscode/mcp.json` or the profile
+    `mcp.json` (a `"servers"` object) is the format of the deprecated Local harness, which Copilot does not read
+    directly: move it into one of the two files above.
 - **Where are my filled PDFs?** — wherever the agent set `out_path` in `fill_form`; by default the skill files have it write them to `~/taxfill-workspace/<year>/drafts/`, which `taxfill purge <year>` also removes. Ask the agent for the exact path if you can't find them.
 - **How do I resume later?** — progress can persist to a local workspace: the agent saves your profile and decisions (`workspace_save` / `workspace_record_position`) and resumes them in a later session with `workspace_load`, so you can stop and pick up days later. Wipe it any time with `uv run --project /ABSOLUTE/PATH/TO/taxfill-mcp taxfill purge <year>`.
 - **Still stuck?** — [open an issue](https://github.com/Ryanczj0306/taxfill-mcp/issues/new/choose) and paste the

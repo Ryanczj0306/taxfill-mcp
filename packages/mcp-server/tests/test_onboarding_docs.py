@@ -120,25 +120,35 @@ def test_the_user_guide_gives_the_same_config_blocks():
 
 
 def test_each_client_config_has_the_shape_its_client_documents():
-    """Claude Desktop: "mcpServers" (modelcontextprotocol.io, Connect to local MCP servers); VS Code: "servers" with
-    a required "type" (code.visualstudio.com, MCP configuration reference); Codex CLI: [mcp_servers.<name>] with
-    command and args in ~/.codex/config.toml (OpenAI Codex docs, MCP); Claude Code: `claude mcp add [options] <name>
-    -- <command> [args...]` (Claude Code docs, MCP)."""
+    """Claude Desktop: "mcpServers" (modelcontextprotocol.io, Connect to local MCP servers); VS Code / GitHub Copilot:
+    the native destinations ~/.copilot/mcp-config.json or a workspace-root .mcp.json, "Both files use a top-level
+    `mcpServers` object", with the portable stdio example's "type": "stdio" and "tools": ["*"], and "For new Copilot
+    configurations, use these native destinations, not `.vscode/mcp.json` or profile `mcp.json`" (VS Code, MCP
+    configuration reference, updated 12/15/2026); Codex CLI: [mcp_servers.<name>] with command and args in
+    ~/.codex/config.toml (OpenAI Codex docs, MCP); Claude Code: `claude mcp add [options] <name> -- <command>
+    [args...]` (Claude Code docs, MCP)."""
     import tomllib
 
     quickstart = _section(README, "## Quickstart")
     configs = [json.loads(b) for b in _blocks(quickstart, "json")]
-    desktop = next(c for c in configs if "mcpServers" in c)["mcpServers"]["taxfill"]
-    vscode = next(c for c in configs if "servers" in c)["servers"]["taxfill"]
+    assert all(set(c) == {"mcpServers"} for c in configs), "no block uses VS Code's deprecated \"servers\" format"
+    entries = [c["mcpServers"]["taxfill"] for c in configs]
+    desktop = next(e for e in entries if "type" not in e)
+    vscode = next(e for e in entries if "type" in e)
     assert desktop == {"command": "uv", "args": LAUNCH}
-    assert vscode == {"type": "stdio", "command": "uv", "args": LAUNCH}
+    assert vscode == {"type": "stdio", "command": "uv", "args": LAUNCH, "tools": ["*"]}
     [codex] = [tomllib.loads(b)["mcp_servers"]["taxfill"] for b in _blocks(quickstart, "toml")]
     assert codex == {"command": "uv", "args": LAUNCH}
     commands = [c for b in _blocks(quickstart, "bash") for c in _commands(b)]
     launch = "uv " + " ".join(LAUNCH)
     assert f"claude mcp add --scope user taxfill -- {launch}" in commands
     assert f"codex mcp add taxfill -- {launch}" in commands
-    assert "~/.codex/config.toml" in quickstart and ".vscode/mcp.json" in quickstart
+    assert "~/.codex/config.toml" in quickstart and "~/.copilot/mcp-config.json" in quickstart
+    assert "`.mcp.json`" in quickstart
+    # the older .vscode/mcp.json is named only as the deprecated Local harness's format, with its removal date
+    vscode_bullet = quickstart[quickstart.index("- **VS Code (GitHub Copilot)**"):quickstart.index("**3. Ask")]
+    assert "deprecated" in vscode_bullet and "February 2027" in vscode_bullet
+    assert vscode_bullet.index("~/.copilot/mcp-config.json") < vscode_bullet.index(".vscode/mcp.json")
 
 
 ZH_DISCLAIMERS = ("不是税务建议", "不是报税代理", "不电子申报", "无担保")

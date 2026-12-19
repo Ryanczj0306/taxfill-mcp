@@ -82,15 +82,20 @@ home-folder path, so keep it out of public issues).
   args = ["run", "--project", "/ABSOLUTE/PATH/TO/taxfill-mcp", "taxfill-mcp"]
   ```
 
-- **VS Code (GitHub Copilot)** — save this as `.vscode/mcp.json` in the workspace you open (or run **MCP: Open User
-  Configuration** to add it for every workspace), then copy [`skills/copilot/instructions.md`](skills/copilot/instructions.md)
-  to `.github/copilot-instructions.md` in that workspace:
+- **VS Code (GitHub Copilot)** — save this in Copilot's own MCP file, `~/.copilot/mcp-config.json`
+  (`$COPILOT_HOME/mcp-config.json` if you set `COPILOT_HOME`), for every workspace, or in a `.mcp.json` at the root of
+  one workspace; both take a top-level `mcpServers` object ([VS Code docs](https://code.visualstudio.com/docs/copilot/reference/mcp-configuration)).
+  Then copy [`skills/copilot/instructions.md`](skills/copilot/instructions.md) to `.github/copilot-instructions.md` in
+  the workspace you open:
   ```json
-  { "servers": { "taxfill": {
+  { "mcpServers": { "taxfill": {
       "type": "stdio",
       "command": "uv",
-      "args": ["run", "--project", "/ABSOLUTE/PATH/TO/taxfill-mcp", "taxfill-mcp"] } } }
+      "args": ["run", "--project", "/ABSOLUTE/PATH/TO/taxfill-mcp", "taxfill-mcp"],
+      "tools": ["*"] } } }
   ```
+  An older `.vscode/mcp.json` with a `"servers"` object is the format of VS Code's Local harness, which is deprecated
+  and will be removed in February 2027: use the files above for a new setup.
 
 **3. Ask your agent:** *"Help me prepare my 2025 federal return."* Filling in the
 [intake worksheet](docs/INTAKE_WORKSHEET.md) first makes the interview faster.

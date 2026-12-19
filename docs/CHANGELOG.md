@@ -182,8 +182,9 @@ person checks, signs and files.
   are never read), the blank-form cache and uv. Each check prints `[ok]`, `[warn]`, `[FAIL]` or `[info]` with its
   fix, then a `Result:` line, and the command exits 1 on a FAIL. `--json` gives the same report; both show the home
   folder as `~`, so they can be pasted into an issue. `--clients` prints the MCP config for Claude Code, Claude
-  Desktop / Cowork, Codex CLI (`~/.codex/config.toml`) and VS Code with Copilot (`.vscode/mcp.json`) with absolute
-  paths, under a warning that it holds the home-folder path. `taxfill --version` prints both package versions.
+  Desktop / Cowork, Codex CLI (`~/.codex/config.toml`) and VS Code with GitHub Copilot (an `mcpServers` entry for
+  `~/.copilot/mcp-config.json` or a workspace `.mcp.json`, then the older `.vscode/mcp.json` form of VS Code's
+  deprecated Local harness) with absolute paths, under a warning that it holds the home-folder path. `taxfill --version` prints both package versions.
 - **`taxfill demo`, synthetic examples through the real tools, offline.** Six fictitious taxpayers (`w2-single`,
   `f1-opt`, `opt-to-h1b`, `investor`, `married`, `amendment`) run through the same tool registry as the server, each
   checked against the results docs/EXAMPLES.md writes down for it. The workspace is a temporary folder (deleted
@@ -195,8 +196,9 @@ person checks, signs and files.
   to the default workspace; it now passes the root to every tool that takes one when the JSON arguments leave it out
   (pitfall P-044).
 - **Setup docs for each client.** The README, now also in Simplified Chinese (README.zh-CN.md), and the user guide
-  give the MCP config for Claude Code, Claude Desktop / Cowork, Codex CLI and VS Code (GitHub Copilot), checked
-  against each client's own documentation, and troubleshooting starts from `taxfill doctor`. CONTRIBUTING has a
+  give the MCP config for Claude Code, Claude Desktop / Cowork, Codex CLI and VS Code (GitHub Copilot: its own
+  `~/.copilot/mcp-config.json`, not the deprecated `.vscode/mcp.json`), checked against each client's own
+  documentation, and troubleshooting starts from `taxfill doctor`. CONTRIBUTING has a
   "Your first contribution" path. The GitHub issue forms (bug report, wrong number, form or state request, setup or
   docs) each require a no-personal-data checkbox, and blank issues are turned off.
 - **The MIT LICENSE ships in both distributions** (each wheel's `.dist-info/licenses/` and each sdist), and the

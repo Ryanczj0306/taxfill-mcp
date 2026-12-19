@@ -81,15 +81,20 @@ uv run taxfill tools    # 列出所有工具（服务器由你的 AI 助手自�
   args = ["run", "--project", "/ABSOLUTE/PATH/TO/taxfill-mcp", "taxfill-mcp"]
   ```
 
-- **VS Code（GitHub Copilot）** — 把下面的内容保存为你所打开工作区里的 `.vscode/mcp.json`（或者运行
-  **MCP: Open User Configuration**，为所有工作区添加），然后把 [`skills/copilot/instructions.md`](skills/copilot/instructions.md)
-  复制到该工作区的 `.github/copilot-instructions.md`：
+- **VS Code（GitHub Copilot）** — 把下面的内容保存到 Copilot 自己的 MCP 配置文件 `~/.copilot/mcp-config.json`
+  （如果设置了 `COPILOT_HOME`，则是 `$COPILOT_HOME/mcp-config.json`），对所有工作区生效；或者保存为某个工作区根目录下的
+  `.mcp.json`。两者都使用顶层的 `mcpServers` 对象（[VS Code 文档（英文）](https://code.visualstudio.com/docs/copilot/reference/mcp-configuration)）。
+  然后把 [`skills/copilot/instructions.md`](skills/copilot/instructions.md) 复制到你所打开工作区的
+  `.github/copilot-instructions.md`：
   ```json
-  { "servers": { "taxfill": {
+  { "mcpServers": { "taxfill": {
       "type": "stdio",
       "command": "uv",
-      "args": ["run", "--project", "/ABSOLUTE/PATH/TO/taxfill-mcp", "taxfill-mcp"] } } }
+      "args": ["run", "--project", "/ABSOLUTE/PATH/TO/taxfill-mcp", "taxfill-mcp"],
+      "tools": ["*"] } } }
   ```
+  旧的 `.vscode/mcp.json`（顶层是 `"servers"` 对象）是 VS Code 的 Local harness 所用的格式；Local harness 已弃用，
+  将于 2027 年 2 月移除。新配置请使用上面的文件。
 
 **3. 对你的助手说：** *"帮我准备 2025 年的联邦税表。"*（用英文说 *"Help me prepare my 2025 federal return."* 也可以。）
 先填好[报税情况自述表（中文版）](docs/INTAKE_WORKSHEET.zh-CN.md)，访谈会快很多。

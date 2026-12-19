@@ -101,7 +101,7 @@ uv run taxfill demo --scenario investor --steps   # print each step as a `taxfil
   problem; the home folder shows as `~`. Exit code 0 means no `[FAIL]`, 1 means at least one, 2 a usage error.
   `--clients` adds copy-paste configuration for this install — a `claude mcp add` line, the Claude Desktop
   `mcpServers` entry, Codex's `[mcp_servers.taxfill]` table for `~/.codex/config.toml`, and VS Code / Copilot's
-  `mcpServers` entry for `.mcp.json` or `~/.copilot/mcp-config.json` (plus the older `.vscode/mcp.json` form). It
+  `mcpServers` entry for `~/.copilot/mcp-config.json` or `.mcp.json` (plus the older `.vscode/mcp.json` form of VS Code's deprecated Local harness). It
   prints absolute paths, so that output contains your home-folder path: keep it out of public issues.
 - **`taxfill demo [--list] [--scenario ID] [--json] [--keep] [--steps]`** runs one of the synthetic scenarios in
   [EXAMPLES.md](EXAMPLES.md) through the same tool registry, with a fresh temporary workspace (deleted afterwards

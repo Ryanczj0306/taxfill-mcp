@@ -454,9 +454,10 @@ def _clients_text(c: dict[str, Any]) -> list[str]:
              "then restart the app:", *block(c["claude_desktop"]), "",
              "Codex CLI — add to ~/.codex/config.toml (or a trusted project's .codex/config.toml):",
              *["    " + line for line in c["codex_toml"].splitlines()], "",
-             "VS Code / GitHub Copilot — workspace-root .mcp.json or ~/.copilot/mcp-config.json:",
+             "VS Code / GitHub Copilot — ~/.copilot/mcp-config.json (every workspace) or a workspace-root .mcp.json:",
              *block(c["vscode_copilot"]),
-             "  an existing .vscode/mcp.json uses VS Code's older \"servers\" format:",
+             "  only for an existing .vscode/mcp.json: the older \"servers\" format of VS Code's Local harness "
+             "(deprecated; to be removed in February 2027):",
              *block(c["vscode_mcp_json"]), "",
              "Workflow instructions (the agent's rules; install them too):",
              f"    Claude: {c['skills']['claude']}  (copy to ~/.claude/skills/taxfill/SKILL.md)",
