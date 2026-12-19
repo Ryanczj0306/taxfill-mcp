@@ -4053,6 +4053,8 @@ _TREATY_COUNTRY_ALIASES = {
     "south_korea": "korea",
     "republic_of_korea": "korea",
     "korea_south": "korea",
+    "republic_of_india": "india",
+    "bharat": "india",
 }
 
 

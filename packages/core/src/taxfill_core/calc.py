@@ -3566,19 +3566,51 @@ def fica_principal_status(status: str) -> bool:
     return is_exempt_category_status(status)
 
 
+# A visitor's status (B-1 / B-2, the Visa Waiver Program) carries no U.S. employment: it is never the status a
+# change to wages "after" names, and it does not break the adjacency of the periods around it (JR1 review, TR-10c).
+_VISITOR_STATUS_RE = re.compile(r"^(?:B\s*-?\s*[12](?:\s*/\s*B?\s*-?\s*[12])?|WB|WT|ESTA|VWP)(?![0-9A-Z])|\bVISITOR\b|\bTOURIST\b")
+
+
+def _visitor_status(status: str) -> bool:
+    return bool(_VISITOR_STATUS_RE.search(" ".join(status.strip().upper().split())))
+
+
 def fica_status_change(visa_periods: Sequence[Any], year: int) -> tuple[str, str, date] | None:
     """The first change in ``year`` from an F/J/M/Q principal's period to a status the exemption does not reach
-    (H-1B and the like): (from_status, to_status, start) — FICA on wages after it is owed (FICA_STATUS_CHANGE)."""
+    (H-1B and the like): (from_status, to_status, start) — FICA on wages after it is owed (FICA_STATUS_CHANGE).
+
+    JR1 review (TR-10c): only ADJACENT employment periods pair — a B-1/B-2 (or Visa Waiver) visit between them is
+    skipped, never named as the new status, and a gap no visit covers means the person was not in the earlier
+    status at the change (an F-1 period that ended in 2023 is not a 2025 'F-1 part'), as
+    residency._mid_year_category_changes pairs only adjacent periods."""
     def pick(raw: Any, key: str) -> Any:
         value = raw.get(key) if isinstance(raw, Mapping) else getattr(raw, key, None)
-        return date.fromisoformat(value) if key == "start" and isinstance(value, str) else value
+        return date.fromisoformat(value) if key in ("start", "end") and isinstance(value, str) else value
 
     ordered = sorted(
-        ((str(pick(p, "status")), pick(p, "start")) for p in visa_periods if pick(p, "start") is not None),
+        ((str(pick(p, "status")), pick(p, "start"), pick(p, "end"))
+         for p in visa_periods if pick(p, "start") is not None),
         key=lambda item: item[1],
     )
-    for (prev, _), (nxt, start) in zip(ordered, ordered[1:]):
-        if start.year == year and fica_principal_status(prev) and not fica_principal_status(nxt):
+    visits = [(start, end) for status, start, end in ordered if _visitor_status(status)]
+    work = [item for item in ordered if not _visitor_status(item[0])]
+
+    def adjacent(prev_end: date | None, next_start: date) -> bool:
+        if prev_end is None:
+            return True
+        day = prev_end + timedelta(days=1)
+        while day < next_start:   # the days between, each covered by a visit — or the periods are not adjacent
+            cover = [end for start, end in visits if start <= day and (end is None or end >= day)]
+            if not cover:
+                return False
+            if any(end is None for end in cover):
+                return True
+            day = max(cover) + timedelta(days=1)
+        return True
+
+    for (prev, _, prev_end), (nxt, start, _) in zip(work, work[1:]):
+        if (start.year == year and fica_principal_status(prev) and not fica_principal_status(nxt)
+                and adjacent(prev_end, start)):
             return prev, nxt, start
     return None
 
