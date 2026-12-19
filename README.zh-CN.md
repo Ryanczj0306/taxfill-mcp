@@ -42,7 +42,7 @@ AI 负责访谈和推理；taxfill 负责算术、PDF 字段填写、一致性�
 git clone https://github.com/Ryanczj0306/taxfill-mcp
 cd taxfill-mcp
 uv sync                 # 创建虚拟环境，安装两个包
-uv run taxfill doctor   # 离线自检：每一行是 [ok]、[warn]、[FAIL] 或 [info]，修复方法写在它下面
+uv run taxfill doctor   # 离线自检：每一行是 [ok]、[warn]、[FAIL] 或 [info]，如需修复，修复方法写在它下面
 uv run taxfill demo     # 用一位虚构的纳税人跑一遍真实的工具：离线，在一个临时文件夹里
 uv run taxfill tools    # 列出所有工具（服务器由你的 AI 助手自己启动）
 ```
