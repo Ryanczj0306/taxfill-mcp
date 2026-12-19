@@ -191,8 +191,10 @@ def test_2025_amendment_settles_only_the_difference(tax, withheld, paid, prior_o
     from taxfill_core.verify import relations
 
     pack = load_pack(Path(__file__).resolve().parents[3] / "formpacks/federal/2025/f1040x/pack.yaml")
+    # JX1: the pack checks the columns too (C = A + B), so the unchanged tax and withholding fill column A as well.
     amounts = {"6": tax, "8": tax, "11": tax, "12": withheld, "16": paid, "17": withheld + paid,
-               "18": prior_overpayment, "19": available, "20": due, "21": extra_refund}
+               "18": prior_overpayment, "19": available, "20": due, "21": extra_refund, "22": extra_refund,
+               "6.original": tax, "8.original": tax, "11.original": tax, "12.original": withheld}
     assert all(c.status == "PASS" for c in relations(pack, amounts))
     bad = {**amounts, "21": extra_refund + 1}
     assert any(c.status == "FAIL" and c.relation.startswith("21 ==") for c in relations(pack, bad))

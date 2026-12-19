@@ -15,7 +15,11 @@ Documented rendering rules (mirror of the filler's spec, on purpose):
   A ``format: money_comma_cells`` line (a comb whose printed face spends
   cells on commas: the OR Form OR-40 dollar boxes) is written comma-grouped
   (``1,234,567``); :func:`parse_money` drops the commas on the way back, so
-  the line verifies, and relations and the recompute see the number;
+  the line verifies, and relations and the recompute see the number.
+  A ``format: money_parentheses`` line (Form 1040-X columns A-C and line 19:
+  "Show any negative numbers ... in parentheses") writes a negative amount as
+  ``(123)``; it reads back as -123, and a ``-123`` on such a line is a
+  different rendering, so an assertion of -123 FAILs against it (JX1);
 * **comb** fields — and any field with ``format: ssn_digits_only`` — take
   DIGITS ONLY; dashes overflow comb cells (pitfall P-001). The exception is
   ``format: ssn_dash_cells``, an 11-cell comb whose printed face puts a dash
@@ -188,6 +192,7 @@ from taxfill_core.datadir import home_display, user_path
 from taxfill_core.fetch import cached_blank_path
 from taxfill_core.knowledge import FormLineError, assert_pack_filing_grade, form_line, form_line_entry
 from taxfill_core.schemas.formpack import (
+    MONEY_PARENTHESES,
     SSN_DASH_CELLS,
     SSN_DASH_CELLS_MAXLEN,
     SSN_DASH_CELLS_RE,
@@ -319,9 +324,14 @@ def normalize_text(value: str) -> str:
     return _WS_RE.sub(" ", value.strip())
 
 
-def render_money(value: int | float | str | Decimal) -> str:
-    """Whole-dollar rendering: plain integer string, no commas/symbols/cents."""
-    return str(irs_round(value))
+def render_money(value: int | float | str | Decimal, parentheses: bool = False) -> str:
+    """Whole-dollar rendering: plain integer string, no commas/symbols/cents.
+
+    ``parentheses`` (a ``format: money_parentheses`` line, JX1) writes a negative amount as ``(123)``."""
+    whole = irs_round(value)
+    if parentheses and whole < 0:
+        return f"({-whole})"
+    return str(whole)
 
 
 def parse_money(raw: object) -> Decimal | None:
@@ -432,7 +442,7 @@ def expected_rendering(pack_field: PackField, value: object) -> str:
                 f"number — pass digits with an optional sign/decimal point "
                 f"(the form is filled in whole dollars)"
             )
-        return render_money(parsed)
+        return render_money(parsed, parentheses=pack_field.format == MONEY_PARENTHESES)
     text = str(value)
     if pack_field.comb or pack_field.format in SSN_FORMATS:
         # P-026: the literal 'NRA' belongs in the MFS entry space, never in an SSN or
@@ -454,7 +464,11 @@ def normalize_on_disk(pack_field: PackField, raw: str) -> str:
         return ""
     if pack_field.type == "money":
         parsed = parse_money(raw)
-        return render_money(parsed) if parsed is not None else normalize_text(raw)
+        if parsed is None:
+            return normalize_text(raw)
+        if pack_field.format == MONEY_PARENTHESES and irs_round(parsed) < 0 and "(" not in raw:
+            return render_money(parsed)  # '-123' where the form wants '(123)': never equal to the expected side
+        return render_money(parsed, parentheses=pack_field.format == MONEY_PARENTHESES)
     if pack_field.comb or pack_field.format in SSN_FORMATS:
         if raw.strip().upper() == "NRA":  # P-026: see expected_rendering
             return "NRA"

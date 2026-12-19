@@ -2152,8 +2152,11 @@ def test_jk27_the_pre_2025_1040x_pins_the_rev_12_2025_blank_and_its_map(year: in
 
 
 def test_jk27_the_2025_1040x_keeps_line_4b_live():
-    # Schedule 1-A is a 2025 schedule: the year rule must not travel forward with the map.
-    assert not [r for r in _fed_pack(2025, "f1040x").relations if r.startswith("4b")]
+    # Schedule 1-A is a 2025 schedule: the year rule must not travel forward with the map. (JX1 adds the column
+    # identity "4b == 4b.original + 4b.net_change" to every year, which is not the year rule.)
+    relations_2025 = _fed_pack(2025, "f1040x").relations
+    assert not set(_1040X_YEAR_RULE_4B) & set(relations_2025)
+    assert [r for r in relations_2025 if r.startswith("4b")] == ["4b == 4b.original + 4b.net_change"]
 
 
 @pytest.mark.parametrize("year", [2023, 2024])

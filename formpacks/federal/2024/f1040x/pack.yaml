@@ -84,8 +84,20 @@
 # amount). The CORRECT amount (column C) is the operative value that flows to the
 # IRS, so it carries the bare printed line id ("1", "4b", "11"); column A is
 # "<line>.original" and column B is "<line>.net_change". The on-face math that the
-# verifier checks runs on column C (e.g. "11 == 8 + 10"); the C = A + B per-line
-# identity is the user's own reconciliation and is not re-derived here.
+# verifier checks runs on column C (e.g. "11 == 8 + 10"). JX1 (2026-12-19): the
+# columns are checked too -- C = A + B on every three-column line ("Add the
+# increase in column B to the amount in column A, or Subtract the decrease in
+# column B from the amount in column A. For any item you don't change, enter the
+# amount from column A in column C.", Instructions for Form 1040-X (Rev. December
+# 2025), Columns A Through C, p. 7), line 5's column C floored at 0 ("The amounts
+# in columns A and B can be less than zero. However, if the result for column C
+# is zero or less, you must enter -0- in column C.", Line 5, p. 8), and column A's
+# own lines 3, 8 and 11. So a column filled alone FAILs: fill all three (calc op
+# form_1040x figures them from the original and corrected returns).
+# NEGATIVE AMOUNTS: "Note. Show any negative numbers (losses or decreases) in
+# column A, B, or C in parentheses." (p. 7) -- lines 1-15 in all three columns and
+# line 19 (which "will be negative" when line 18 is larger than line 17, Line 19,
+# p. 10) carry format: money_parentheses, so the filler writes (123), not -123.
 #
 # Lines 16-23 are single-column (correct amount only).
 # Signature/date rows are ink-only (no widgets); the form IS signed on page 2.
@@ -141,71 +153,71 @@ fields:
   # ===== Lines 1-15: columns A (original) / B (net change) / C (correct) =====
   # Line 1 -- Adjusted gross income (+ NOL-carryback checkbox).
   - { line: "1.nol_carryback", field: "Page1[0].Table_IncomeDeductions[0].Line1[0].Adjusted[0].c1_4[0]", type: checkbox, on_state: "/1" }
-  - { line: "1.original", field: "Page1[0].Table_IncomeDeductions[0].Line1[0].f1_18[0]", type: money }
-  - { line: "1.net_change", field: "Page1[0].Table_IncomeDeductions[0].Line1[0].f1_19[0]", type: money }
-  - { line: "1", field: "Page1[0].Table_IncomeDeductions[0].Line1[0].f1_20[0]", type: money }
+  - { line: "1.original", field: "Page1[0].Table_IncomeDeductions[0].Line1[0].f1_18[0]", type: money, format: money_parentheses }
+  - { line: "1.net_change", field: "Page1[0].Table_IncomeDeductions[0].Line1[0].f1_19[0]", type: money, format: money_parentheses }
+  - { line: "1", field: "Page1[0].Table_IncomeDeductions[0].Line1[0].f1_20[0]", type: money, format: money_parentheses }
   # Line 2 -- Itemized deductions or standard deduction.
-  - { line: "2.original", field: "Page1[0].Table_IncomeDeductions[0].Line2[0].f1_21[0]", type: money }
-  - { line: "2.net_change", field: "Page1[0].Table_IncomeDeductions[0].Line2[0].f1_22[0]", type: money }
-  - { line: "2", field: "Page1[0].Table_IncomeDeductions[0].Line2[0].f1_23[0]", type: money }
+  - { line: "2.original", field: "Page1[0].Table_IncomeDeductions[0].Line2[0].f1_21[0]", type: money, format: money_parentheses }
+  - { line: "2.net_change", field: "Page1[0].Table_IncomeDeductions[0].Line2[0].f1_22[0]", type: money, format: money_parentheses }
+  - { line: "2", field: "Page1[0].Table_IncomeDeductions[0].Line2[0].f1_23[0]", type: money, format: money_parentheses }
   # Line 3 -- Subtract line 2 from line 1.
-  - { line: "3.original", field: "Page1[0].Table_IncomeDeductions[0].Line3[0].f1_24[0]", type: money }
-  - { line: "3.net_change", field: "Page1[0].Table_IncomeDeductions[0].Line3[0].f1_25[0]", type: money }
-  - { line: "3", field: "Page1[0].Table_IncomeDeductions[0].Line3[0].f1_26[0]", type: money }
+  - { line: "3.original", field: "Page1[0].Table_IncomeDeductions[0].Line3[0].f1_24[0]", type: money, format: money_parentheses }
+  - { line: "3.net_change", field: "Page1[0].Table_IncomeDeductions[0].Line3[0].f1_25[0]", type: money, format: money_parentheses }
+  - { line: "3", field: "Page1[0].Table_IncomeDeductions[0].Line3[0].f1_26[0]", type: money, format: money_parentheses }
   # Line 4a -- Qualified business income deduction. A TY2024 QBI deduction goes
   # HERE on this revision (Rev. 2-2024 printed it on 4b). Mapped: ordinary
   # fillable money boxes (/Ff = 8388608) named by the printed line-5 formula.
   # See RESERVED LINES and YEAR RULE in the header.
-  - { line: "4a.original", field: "Page1[0].Table_IncomeDeductions[0].Line4a[0].f1_27[0]", type: money }
-  - { line: "4a.net_change", field: "Page1[0].Table_IncomeDeductions[0].Line4a[0].f1_28[0]", type: money }
-  - { line: "4a", field: "Page1[0].Table_IncomeDeductions[0].Line4a[0].f1_29[0]", type: money }
+  - { line: "4a.original", field: "Page1[0].Table_IncomeDeductions[0].Line4a[0].f1_27[0]", type: money, format: money_parentheses }
+  - { line: "4a.net_change", field: "Page1[0].Table_IncomeDeductions[0].Line4a[0].f1_28[0]", type: money, format: money_parentheses }
+  - { line: "4a", field: "Page1[0].Table_IncomeDeductions[0].Line4a[0].f1_29[0]", type: money, format: money_parentheses }
   # Line 4b -- Deductions for tips, overtime, car loan interest, and seniors from
   # Schedule 1-A (Form 1040). Attach your Schedule 1-A. Introduced in 2025, so it
   # stays EMPTY on a TY2024 amendment: the relations pin all three columns to 0
   # (YEAR RULE in the header).
-  - { line: "4b.original", field: "Page1[0].Table_IncomeDeductions[0].Line4b[0].f1_30[0]", type: money }
-  - { line: "4b.net_change", field: "Page1[0].Table_IncomeDeductions[0].Line4b[0].f1_31[0]", type: money }
-  - { line: "4b", field: "Page1[0].Table_IncomeDeductions[0].Line4b[0].f1_32[0]", type: money }
+  - { line: "4b.original", field: "Page1[0].Table_IncomeDeductions[0].Line4b[0].f1_30[0]", type: money, format: money_parentheses }
+  - { line: "4b.net_change", field: "Page1[0].Table_IncomeDeductions[0].Line4b[0].f1_31[0]", type: money, format: money_parentheses }
+  - { line: "4b", field: "Page1[0].Table_IncomeDeductions[0].Line4b[0].f1_32[0]", type: money, format: money_parentheses }
   # Line 5 -- Taxable income. Subtract the total of lines 4a and 4b from line 3
   # (column C floored at 0).
-  - { line: "5.original", field: "Page1[0].Table_IncomeDeductions[0].Line5[0].f1_33[0]", type: money }
-  - { line: "5.net_change", field: "Page1[0].Table_IncomeDeductions[0].Line5[0].f1_34[0]", type: money }
-  - { line: "5", field: "Page1[0].Table_IncomeDeductions[0].Line5[0].f1_35[0]", type: money }
+  - { line: "5.original", field: "Page1[0].Table_IncomeDeductions[0].Line5[0].f1_33[0]", type: money, format: money_parentheses }
+  - { line: "5.net_change", field: "Page1[0].Table_IncomeDeductions[0].Line5[0].f1_34[0]", type: money, format: money_parentheses }
+  - { line: "5", field: "Page1[0].Table_IncomeDeductions[0].Line5[0].f1_35[0]", type: money, format: money_parentheses }
   # Line 6 -- Tax (+ "method(s) used to figure tax" text).
   - { line: "6.method", field: "Page1[0].Table_TaxLiability[0].Line6[0].Tax[0].f1_36[0]", type: text }
-  - { line: "6.original", field: "Page1[0].Table_TaxLiability[0].Line6[0].f1_37[0]", type: money }
-  - { line: "6.net_change", field: "Page1[0].Table_TaxLiability[0].Line6[0].f1_38[0]", type: money }
-  - { line: "6", field: "Page1[0].Table_TaxLiability[0].Line6[0].f1_39[0]", type: money }
+  - { line: "6.original", field: "Page1[0].Table_TaxLiability[0].Line6[0].f1_37[0]", type: money, format: money_parentheses }
+  - { line: "6.net_change", field: "Page1[0].Table_TaxLiability[0].Line6[0].f1_38[0]", type: money, format: money_parentheses }
+  - { line: "6", field: "Page1[0].Table_TaxLiability[0].Line6[0].f1_39[0]", type: money, format: money_parentheses }
   # Line 7 -- Nonrefundable credits (+ general-business-credit-carryback checkbox).
   - { line: "7.gbc_carryback", field: "Page1[0].Table_TaxLiability[0].Line7[0].Credits[0].c1_5[0]", type: checkbox, on_state: "/1" }
-  - { line: "7.original", field: "Page1[0].Table_TaxLiability[0].Line7[0].f1_40[0]", type: money }
-  - { line: "7.net_change", field: "Page1[0].Table_TaxLiability[0].Line7[0].f1_41[0]", type: money }
-  - { line: "7", field: "Page1[0].Table_TaxLiability[0].Line7[0].f1_42[0]", type: money }
+  - { line: "7.original", field: "Page1[0].Table_TaxLiability[0].Line7[0].f1_40[0]", type: money, format: money_parentheses }
+  - { line: "7.net_change", field: "Page1[0].Table_TaxLiability[0].Line7[0].f1_41[0]", type: money, format: money_parentheses }
+  - { line: "7", field: "Page1[0].Table_TaxLiability[0].Line7[0].f1_42[0]", type: money, format: money_parentheses }
   # Line 8 -- Subtract line 7 from line 6 (floored at 0).
-  - { line: "8.original", field: "Page1[0].Table_TaxLiability[0].Line8[0].f1_43[0]", type: money }
-  - { line: "8.net_change", field: "Page1[0].Table_TaxLiability[0].Line8[0].f1_44[0]", type: money }
-  - { line: "8", field: "Page1[0].Table_TaxLiability[0].Line8[0].f1_45[0]", type: money }
+  - { line: "8.original", field: "Page1[0].Table_TaxLiability[0].Line8[0].f1_43[0]", type: money, format: money_parentheses }
+  - { line: "8.net_change", field: "Page1[0].Table_TaxLiability[0].Line8[0].f1_44[0]", type: money, format: money_parentheses }
+  - { line: "8", field: "Page1[0].Table_TaxLiability[0].Line8[0].f1_45[0]", type: money, format: money_parentheses }
   # Line 9 -- Reserved for future use (greyed + ReadOnly, not mapped: f1_46/47/48).
   # Line 10 -- Other taxes.
-  - { line: "10.original", field: "Page1[0].Table_TaxLiability[0].Line10[0].f1_49[0]", type: money }
-  - { line: "10.net_change", field: "Page1[0].Table_TaxLiability[0].Line10[0].f1_50[0]", type: money }
-  - { line: "10", field: "Page1[0].Table_TaxLiability[0].Line10[0].f1_51[0]", type: money }
+  - { line: "10.original", field: "Page1[0].Table_TaxLiability[0].Line10[0].f1_49[0]", type: money, format: money_parentheses }
+  - { line: "10.net_change", field: "Page1[0].Table_TaxLiability[0].Line10[0].f1_50[0]", type: money, format: money_parentheses }
+  - { line: "10", field: "Page1[0].Table_TaxLiability[0].Line10[0].f1_51[0]", type: money, format: money_parentheses }
   # Line 11 -- Total tax. Add lines 8 and 10.
-  - { line: "11.original", field: "Page1[0].Table_TaxLiability[0].Line11[0].f1_52[0]", type: money }
-  - { line: "11.net_change", field: "Page1[0].Table_TaxLiability[0].Line11[0].f1_53[0]", type: money }
-  - { line: "11", field: "Page1[0].Table_TaxLiability[0].Line11[0].f1_54[0]", type: money }
+  - { line: "11.original", field: "Page1[0].Table_TaxLiability[0].Line11[0].f1_52[0]", type: money, format: money_parentheses }
+  - { line: "11.net_change", field: "Page1[0].Table_TaxLiability[0].Line11[0].f1_53[0]", type: money, format: money_parentheses }
+  - { line: "11", field: "Page1[0].Table_TaxLiability[0].Line11[0].f1_54[0]", type: money, format: money_parentheses }
   # Line 12 -- Federal income tax withheld.
-  - { line: "12.original", field: "Page1[0].Table_Payments[0].Line12[0].f1_55[0]", type: money }
-  - { line: "12.net_change", field: "Page1[0].Table_Payments[0].Line12[0].f1_56[0]", type: money }
-  - { line: "12", field: "Page1[0].Table_Payments[0].Line12[0].f1_57[0]", type: money }
+  - { line: "12.original", field: "Page1[0].Table_Payments[0].Line12[0].f1_55[0]", type: money, format: money_parentheses }
+  - { line: "12.net_change", field: "Page1[0].Table_Payments[0].Line12[0].f1_56[0]", type: money, format: money_parentheses }
+  - { line: "12", field: "Page1[0].Table_Payments[0].Line12[0].f1_57[0]", type: money, format: money_parentheses }
   # Line 13 -- Estimated tax payments.
-  - { line: "13.original", field: "Page1[0].Table_Payments[0].Line13[0].f1_58[0]", type: money }
-  - { line: "13.net_change", field: "Page1[0].Table_Payments[0].Line13[0].f1_59[0]", type: money }
-  - { line: "13", field: "Page1[0].Table_Payments[0].Line13[0].f1_60[0]", type: money }
+  - { line: "13.original", field: "Page1[0].Table_Payments[0].Line13[0].f1_58[0]", type: money, format: money_parentheses }
+  - { line: "13.net_change", field: "Page1[0].Table_Payments[0].Line13[0].f1_59[0]", type: money, format: money_parentheses }
+  - { line: "13", field: "Page1[0].Table_Payments[0].Line13[0].f1_60[0]", type: money, format: money_parentheses }
   # Line 14 -- Earned income credit (EIC).
-  - { line: "14.original", field: "Page1[0].Table_Payments[0].Line14[0].f1_61[0]", type: money }
-  - { line: "14.net_change", field: "Page1[0].Table_Payments[0].Line14[0].f1_62[0]", type: money }
-  - { line: "14", field: "Page1[0].Table_Payments[0].Line14[0].f1_63[0]", type: money }
+  - { line: "14.original", field: "Page1[0].Table_Payments[0].Line14[0].f1_61[0]", type: money, format: money_parentheses }
+  - { line: "14.net_change", field: "Page1[0].Table_Payments[0].Line14[0].f1_62[0]", type: money, format: money_parentheses }
+  - { line: "14", field: "Page1[0].Table_Payments[0].Line14[0].f1_63[0]", type: money, format: money_parentheses }
   # Line 15 -- Refundable credits (+ source checkboxes + "other" specify text).
   - { line: "15.schedule_8812", field: "Page1[0].Table_Payments[0].Line15[0].Refundable[0].c1_6[0]", type: checkbox, on_state: "/1" }
   - { line: "15.form_2439", field: "Page1[0].Table_Payments[0].Line15[0].Refundable[0].c1_7[0]", type: checkbox, on_state: "/1" }
@@ -215,14 +227,14 @@ fields:
   - { line: "15.form_8962", field: "Page1[0].Table_Payments[0].Line15[0].Refundable[0].c1_11[0]", type: checkbox, on_state: "/1" }
   - { line: "15.other", field: "Page1[0].Table_Payments[0].Line15[0].Refundable[0].c1_12[0]", type: checkbox, on_state: "/1" }
   - { line: "15.other_specify", field: "Page1[0].Table_Payments[0].Line15[0].Refundable[0].f1_64[0]", type: text }
-  - { line: "15.original", field: "Page1[0].Table_Payments[0].Line15[0].f1_65[0]", type: money }
-  - { line: "15.net_change", field: "Page1[0].Table_Payments[0].Line15[0].f1_66[0]", type: money }
-  - { line: "15", field: "Page1[0].Table_Payments[0].Line15[0].f1_67[0]", type: money }
+  - { line: "15.original", field: "Page1[0].Table_Payments[0].Line15[0].f1_65[0]", type: money, format: money_parentheses }
+  - { line: "15.net_change", field: "Page1[0].Table_Payments[0].Line15[0].f1_66[0]", type: money, format: money_parentheses }
+  - { line: "15", field: "Page1[0].Table_Payments[0].Line15[0].f1_67[0]", type: money, format: money_parentheses }
   # ===== Lines 16-23: correct amount only (single column) ===================
   - { line: "16", field: "Page1[0].f1_68[0]", type: money }   # Amount paid with extension + after filing
   - { line: "17", field: "Page1[0].f1_69[0]", type: money }   # Total payments. Add lines 12-15 (col C) and 16
   - { line: "18", field: "Page1[0].f1_70[0]", type: money }   # Overpayment on original return
-  - { line: "19", field: "Page1[0].f1_71[0]", type: money }   # Subtract line 18 from line 17
+  - { line: "19", field: "Page1[0].f1_71[0]", type: money, format: money_parentheses }   # Subtract line 18 from line 17
   - { line: "20", field: "Page1[0].f1_72[0]", type: money }   # Amount you owe
   - { line: "21", field: "Page1[0].f1_73[0]", type: money }   # Overpaid on this return
   - { line: "22", field: "Page1[0].f1_74[0]", type: money }   # Amount of line 21 refunded to you
@@ -323,6 +335,34 @@ relations:
   - "19 == 17 - 18"                    # "Subtract line 18 from line 17"
   - "20 == max(0, 11 - 19)"            # "Amount you owe" (line 11 col C > line 19)
   - "21 == max(0, 19 - 11)"            # "overpaid on this return" (line 11 col C < line 19)
+  - "21 == 22 + 23"                    # 22 "Amount of line 21 you want refunded to you" + 23 "Amount of line 21 you want applied to your ... estimated tax"
+  # COLUMNS (JX1): C = A + B on every three-column line ("Add the increase in column B to the amount in column A,
+  # or Subtract the decrease in column B from the amount in column A", Columns A Through C, p. 7).
+  - "1 == 1.original + 1.net_change"
+  - "2 == 2.original + 2.net_change"
+  - "3 == 3.original + 3.net_change"
+  - "4a == 4a.original + 4a.net_change"
+  - "4b == 4b.original + 4b.net_change"
+  - "6 == 6.original + 6.net_change"
+  - "7 == 7.original + 7.net_change"
+  - "8 == 8.original + 8.net_change"
+  - "10 == 10.original + 10.net_change"
+  - "11 == 11.original + 11.net_change"
+  - "12 == 12.original + 12.net_change"
+  - "13 == 13.original + 13.net_change"
+  - "14 == 14.original + 14.net_change"
+  - "15 == 15.original + 15.net_change"
+  - "25 == 25.original + 25.net_change"
+  - "27 == 27.original + 27.net_change"
+  # Line 5: "The amounts in columns A and B can be less than zero. However, if the result for column C is zero or
+  # less, you must enter -0- in column C." (Line 5, p. 8). Column A may be the ACTUAL (negative) taxable income ("If
+  # the taxable income on the return you are amending is $0 and you have made changes on Form 1040-X, line 1, 2, or
+  # 4b, enter on line 5, column A, the actual taxable income instead of $0"), so it is not tied to 3 - 4a - 4b.
+  - "5 == max(0, 5.original + 5.net_change)"
+  # Column A follows the face's own arithmetic on lines 3, 8 and 11.
+  - "3.original == 1.original - 2.original"
+  - "8.original == max(0, 6.original - 7.original)"
+  - "11.original == 8.original + 10.original"
   # YEAR RULE (JK27, 2026-10-16). Instructions for Form 1040-X (Rev. December
   # 2025), p.8, Line 4b: "Schedule 1-A and these deductions were introduced in
   # 2025." So a TY2024 amendment leaves line 4b blank in every column (a blank

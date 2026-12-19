@@ -426,7 +426,7 @@ Quote the template: a YAML value that starts with `{` is a mapping.
 
 | syntax | meaning |
 |---|---|
-| `{line}` | the line's value as `fill_form` renders it, after the line's own formatting (`ssn_digits_only` strips dashes, `ssn_dash_cells` writes `ddd-dd-dddd`, a money line is whole dollars, comma-grouped on a `money_comma_cells` line) |
+| `{line}` | the line's value as `fill_form` renders it, after the line's own formatting (`ssn_digits_only` strips dashes, `ssn_dash_cells` writes `ddd-dd-dddd`, a money line is whole dollars, comma-grouped on a `money_comma_cells` line, a negative one in parentheses on a `money_parentheses` line) |
 | `{line[a:b]}` | a Python-style character slice of it: `[0:3]`, `[3:5]` and `[5:]` split a 9-digit SSN across three boxes, `[:10]` is "first 10 characters of your last name"; a negative bound counts from the end; there is no step, and an index is refused. A slice of a line in an SSN format (`ssn_digits_only`, `ssn_dash_cells`) counts its DIGITS, so `[3:5]` is the middle two digits whether the line holds `999887777` or `999-88-7777` |
 | `[ ... ]` | an optional segment, kept only when a placeholder inside it renders non-empty: `{name.first} {name.last}[ & {spouse.first} {spouse.last}]` prints the spouse's part only on a joint return. Segments do not nest |
 
@@ -1051,6 +1051,13 @@ deterministically:
   comb whose commas sit on the rules the fill-time widget check passes and the commas would take digit cells. The
   census behind it (every money comb in every pack, rendered at 600 dpi) is the comment block next to the format in
   `schemas/formpack.py`.
+- **A form that shows a negative amount in parentheses: `format: money_parentheses`.** A money line is written with a
+  minus sign (`-600`). Form 1040-X asks otherwise: "Note. Show any negative numbers (losses or decreases) in column A,
+  B, or C in parentheses." (Instructions for Form 1040-X (Rev. December 2025), Columns A Through C, p. 7). Its lines
+  1-15 in all three columns and line 19 (2023-2025 f1040x packs) carry `format: money_parentheses`: `fill_form` writes
+  `(600)`, and `verify_form` reads it back as -600 for relations and the recompute, while a `-600` on such a line FAILs
+  an assertion of -600 (the right number in the wrong form). The schema refuses the format on a text or comb line. JX1
+  (2026-12-19); `test_money_parentheses.py`.
 
 ## A blank inside a booklet (`source_pages`)
 

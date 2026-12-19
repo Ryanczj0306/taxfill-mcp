@@ -87,6 +87,7 @@ from taxfill_core.redact import redact
 from taxfill_core.schemas.formpack import (
     MONEY_COMMA_CELLS,
     MONEY_COMMA_CELLS_RE,
+    MONEY_PARENTHESES,
     PACK_FORMATS,
     SSN_DASH_CELLS,
     SSN_DASH_CELLS_MAXLEN,
@@ -108,7 +109,7 @@ if TYPE_CHECKING:  # pragma: no cover - typing only; the runtime import is local
     from taxfill_core.overlay import OverlayResult
 
 # The input-normalization formats the filler understands (schemas.formpack.PACK_FORMATS: the SSN formats on text
-# lines, money_comma_cells on money lines). Add new formats there AND in the description of PackField.format.
+# lines, money_comma_cells and money_parentheses on money lines). Add new formats there AND in the description of PackField.format.
 _SSN_DIGITS_ONLY = SSN_DIGITS_ONLY
 _KNOWN_FORMATS = PACK_FORMATS
 
@@ -1499,6 +1500,13 @@ def fill_form(
                     warnings.append(warning)
                 if pf.format == MONEY_COMMA_CELLS:
                     rendered = _render_comma_cells(pf, rendered)
+                elif pf.format == MONEY_PARENTHESES and rendered.startswith("-"):
+                    rendered = f"({rendered[1:]})"  # JX1: the form shows a negative amount in parentheses
+                elif pf.format is not None and pf.format not in _KNOWN_FORMATS:
+                    raise ValueError(
+                        f"line '{pf.line}': unknown format '{pf.format}' — supported formats: "
+                        f"{sorted(_KNOWN_FORMATS)}; fix the pack or drop the format key"
+                    )
             else:
                 rendered = _render_text(pf, value, pack)
             _enforce_length(pf, rendered, pack)

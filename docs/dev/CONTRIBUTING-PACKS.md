@@ -109,7 +109,8 @@ Render each page (`render_form`) and map form lines to field names by LOOKING:
 comb fields get `format` hints (`ssn_digits_only` — P-001; `ssn_dash_cells` for an
 11-cell SSN comb whose printed dashes take cells 4 and 7; `money_comma_cells` for a money
 comb whose printed commas take cells of their own, as on Oregon Form OR-40; see
-`formpacks/CONVENTIONS.md`, "Comb boxes and their printed separators"), checkbox groups get
+`formpacks/CONVENTIONS.md`, "Comb boxes and their printed separators"; `money_parentheses`
+for a money line whose form shows a negative amount as (123), as Form 1040-X does), checkbox groups get
 their export values, and every computed line gets a `relations` entry
 (`"38 == 13 + 21 + 30 + 37"`) so `verify_form` can recompute it.
 

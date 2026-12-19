@@ -144,7 +144,16 @@ def ssn_dash_cells_text(digits: str) -> str:
 # found with comma cells (MONEY_COMBS_WITH_COMMA_CELLS there, offline), since on LA / MA / VA it would put commas in
 # digit cells.
 MONEY_COMMA_CELLS = "money_comma_cells"
-MONEY_FORMATS = frozenset({MONEY_COMMA_CELLS})
+# PackField.format for a MONEY line whose form prints a negative amount in parentheses (JX1, 2026-12-19).
+#   money_parentheses  a negative whole-dollar amount is written '(123)', not '-123'; zero and positive amounts are
+#                      written as on any money line. Form 1040-X: "Note. Show any negative numbers (losses or
+#                      decreases) in column A, B, or C in parentheses." (Instructions for Form 1040-X (Rev. December
+#                      2025), Columns A Through C, p. 7) and, for line 5, "Enclose a negative amount in parentheses."
+#                      (Line 5, p. 8); line 19 "(If less than zero, see instructions.)". verify reads '(123)' back
+#                      through parse_money as -123; on such a line a '-123' on disk is a different rendering, so an
+#                      assertion of -123 FAILs against it.
+MONEY_PARENTHESES = "money_parentheses"
+MONEY_FORMATS = frozenset({MONEY_COMMA_CELLS, MONEY_PARENTHESES})
 PACK_FORMATS = SSN_FORMATS | MONEY_FORMATS
 # A digit group of 3 after a minus is written '- ddd': the cell between them is a printed comma cell, left blank.
 MONEY_COMMA_CELLS_RE = re.compile(r"(?:-?\d{1,2}|(?:- )?\d{3})(?:,\d{3})*")
@@ -180,7 +189,8 @@ class PackField(BaseModel):
             "Input normalization hint for the filler: 'ssn_digits_only' (dashes overflow comb cells), "
             "'ssn_dash_cells' (an 11-cell comb whose printed face puts a dash in cells 4 and 7: written ddd-dd-dddd) "
             "or, on a money line, 'money_comma_cells' (a right-aligned comb whose printed face puts a comma in every "
-            "4th cell from the right: written comma-grouped, 1,234,567)."
+            "4th cell from the right: written comma-grouped, 1,234,567) or 'money_parentheses' (a form whose "
+            "instructions show a negative amount in parentheses: written (123), not -123)."
         ),
     )
     on_state: str | None = Field(
@@ -261,6 +271,12 @@ class PackField(BaseModel):
                     f"field '{self.line}': format '{MONEY_COMMA_CELLS}' is for a money line whose box is a comb with "
                     f"printed comma cells, but this line is type {self.type} with comb={self.comb} — map it type: "
                     f"money, comb: true and maxlen: <the widget's /MaxLen>, or drop the format"
+                )
+            if self.format == MONEY_PARENTHESES and (self.type != "money" or self.comb):
+                raise ValueError(
+                    f"field '{self.line}': format '{MONEY_PARENTHESES}' is for a plain (not comb) money line whose "
+                    f"form shows a negative amount in parentheses, but this line is type {self.type} with "
+                    f"comb={self.comb} — map it type: money without comb, or drop the format"
                 )
         return self
 
