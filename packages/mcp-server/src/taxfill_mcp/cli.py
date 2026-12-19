@@ -32,8 +32,10 @@ through the live registry, so it always covers all tools with no per-tool code:
 `call` prints the tool's structured JSON on stdout (image output — `render_form`
 — is written to files and their paths returned). A global ``--root`` reaches every
 tool that takes a workspace ``root`` (``taxfill --root ~/taxes call workspace_save
-...``) unless the JSON names its own (P-044). ``taxfill --version`` prints both
-package versions.
+...``) unless the JSON names its own (P-044), and the call runs as a server started
+with ``TAXFILL_WORKSPACE`` set to it, so what the other tools keep in the workspace
+(fetch_blank's ``local_blank`` storage) lands there too. ``taxfill --version``
+prints both package versions.
 
 Exit codes: 0 success; 1 a tool error, a failed doctor check or a demo outcome that
 does not hold; 2 a usage error (bad arguments, an unknown tool or demo scenario).
@@ -57,9 +59,12 @@ import argparse
 import asyncio
 import base64
 import json
+import os
 import sys
 import tempfile
 from collections import Counter
+from collections.abc import Iterator
+from contextlib import contextmanager
 from datetime import datetime
 from pathlib import Path
 
@@ -110,8 +115,12 @@ def _cmd_reconcile(args) -> int:
 
 
 def _cmd_purge(args) -> int:
+    from taxfill_core.fetch import LOCAL_BLANKS_SUBDIR
+
     ws = Workspace(args.root, args.year)
-    if not ws.exists():
+    # A year folder taxfill wrote: its meta.json, or only fetch_blank's local_blank storage (`unmapped_blanks`, which
+    # needs no saved profile; ONB-3). A folder of the year's name with neither is not ours and is never wiped.
+    if not ws.exists() and not (ws.root / LOCAL_BLANKS_SUBDIR).is_dir():
         print(f"No workspace for {args.year} under {home_display(args.root)!r}.")
         return 0
     if not args.yes:
@@ -380,6 +389,34 @@ def _invoke(mcp, name: str, call_args: dict, *, out_dir: Path | None = None):
     return payload if payload is not None else {}
 
 
+@contextmanager
+def _call_root(root: str | None) -> Iterator[None]:
+    """``taxfill --root X call``: run the call as a server started with ``TAXFILL_WORKSPACE=X`` (P-044, ONB-3).
+
+    Tools without a ``root`` argument keep files in the workspace too: fetch_blank's ``local_blank`` (form='unmapped')
+    stores the blank and its record under ``<workspace>/<year>/unmapped_blanks``, and get_form_map / fill_form /
+    verify_form read them from there, all through the server's import-time ``WORKSPACE_ROOT``. That global and the
+    environment variable (anything resolving the workspace at call time, such as an installed package's blank cache)
+    point at X for this call only, then are restored; with no --root nothing changes.
+    """
+    if root is None:
+        yield
+        return
+    import taxfill_mcp.server as server
+    from taxfill_core.workspace import WORKSPACE_ROOT_ENV
+
+    saved_root, saved_env = server.WORKSPACE_ROOT, os.environ.get(WORKSPACE_ROOT_ENV)
+    server.WORKSPACE_ROOT = os.environ[WORKSPACE_ROOT_ENV] = root
+    try:
+        yield
+    finally:
+        server.WORKSPACE_ROOT = saved_root
+        if saved_env is None:
+            os.environ.pop(WORKSPACE_ROOT_ENV, None)
+        else:
+            os.environ[WORKSPACE_ROOT_ENV] = saved_env
+
+
 def _cmd_call(args) -> int:
     mcp = _server_mcp()
     # 1. resolve the JSON arguments (positional string, --stdin, or none)
@@ -414,9 +451,11 @@ def _cmd_call(args) -> int:
     if args.root_given and _takes_root(tools[args.name]) and "root" not in call_args:
         call_args = {**call_args, "root": str(user_path(args.root))}
 
-    # 4. invoke; a tool that raises (bad args, unmet precondition) -> stderr + exit 1
+    # 4. invoke; a tool that raises (bad args, unmet precondition) -> stderr + exit 1. A typed --root is also the
+    #    workspace of the tools that take no `root` (ONB-3: fetch_blank's local_blank storage and its readers).
     try:
-        out = _invoke(mcp, args.name, call_args, out_dir=user_path(args.out_dir) if args.out_dir else None)
+        with _call_root(str(user_path(args.root)) if args.root_given else None):
+            out = _invoke(mcp, args.name, call_args, out_dir=user_path(args.out_dir) if args.out_dir else None)
     except ToolCallError as e:
         print(json.dumps({"error": e.kind, "detail": e.detail}), file=sys.stderr)
         return 1
@@ -519,8 +558,9 @@ def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="taxfill", description="TaxFill local workspace management.")
     p.add_argument("--version", action="version", version=_version())
     p.add_argument("--root", default=None,
-                   help=f"workspace root for status/reconcile/purge/doctor and for every `call` of a tool that takes "
-                        f"`root` (default: {home_display(DEFAULT_ROOT)})")
+                   help=f"workspace root for status/reconcile/purge/doctor, and for `call`: passed to every tool that "
+                        f"takes `root`, and the workspace of the call as TAXFILL_WORKSPACE would be "
+                        f"(default: {home_display(DEFAULT_ROOT)})")
     sub = p.add_subparsers(dest="cmd", required=True)
     for name, fn, helptext in (
         ("status", _cmd_status, "show what's in the workspace"),

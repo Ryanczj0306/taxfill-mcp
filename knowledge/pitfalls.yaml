@@ -2595,7 +2595,13 @@ pitfalls:
       input schema takes one, unless the JSON arguments name their own
       `root` (an explicit argument wins); with no --root a call behaves as
       before. `taxfill demo` passes its temporary folder the same way, so a
-      demo never touches the user's workspace. Tests, P-044-tagged, in
+      demo never touches the user's workspace. The review of this fix found
+      the same gap in the tools that take no `root` (fetch_blank's
+      `local_blank` copy under <workspace>/<year>/unmapped_blanks, read back by
+      get_form_map / fill_form / verify_form): a typed --root is now also the
+      call's workspace, as a server started with TAXFILL_WORKSPACE set to it
+      (for that call only), and `taxfill purge` removes a year folder that
+      holds only that storage. Tests, P-044-tagged, in
       packages/core/tests/test_cli_root_p044.py and
       packages/mcp-server/tests/test_cli_root.py.
   - id: P-045
