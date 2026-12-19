@@ -264,11 +264,13 @@
         "visa_periods": [
           {
             "status": "F-1",
+            "sub_status": "student",
             "start": "2022-08-20",
             "end": "2025-05-31"
           },
           {
             "status": "F-1",
+            "sub_status": "opt",
             "start": "2025-06-01",
             "end": null
           }
@@ -279,7 +281,8 @@
           "2024": 366,
           "2025": 365
         },
-        "target_year": 2025
+        "target_year": 2025,
+        "first_us_entry": "2022-08-20"
       }
     },
     {
@@ -416,6 +419,16 @@
       "equals": "nonresident"
     },
     {
+      "label": "Residency settled (not a guess)",
+      "at": "residency.definitive",
+      "equals": true
+    },
+    {
+      "label": "Return the residency answer calls for",
+      "at": "residency.return_form",
+      "equals": "1040-NR"
+    },
+    {
       "label": "Exempt student years",
       "at": "residency.exempt_years.fully_exempt_years",
       "equals": [
@@ -431,6 +444,11 @@
       "equals": 0
     },
     {
+      "label": "Intake complete (ready to fill)",
+      "at": "intake.ready_to_fill",
+      "equals": true
+    },
+    {
       "label": "Return",
       "at": "estimate.roadmap.returns_and_forms",
       "contains": "Form 1040-NR"
@@ -439,6 +457,11 @@
       "label": "Attached statement",
       "at": "estimate.roadmap.returns_and_forms",
       "contains": "Form 8843"
+    },
+    {
+      "label": "Federal return in the estimate",
+      "at": "estimate.federal_return",
+      "equals": "1040-NR"
     },
     {
       "label": "Bank deposit interest excluded",

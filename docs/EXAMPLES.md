@@ -41,8 +41,8 @@ negative for an amount owed; in an estimate's ledger, amounts that reduce income
 | ID | Who | What it shows |
 |---|---|---|
 | [`w2-single`](#w2-single-one-w-2-single-washington) | Single, one W-2, Washington | The whole guided flow on a refund, from the intake checklist to where to mail the return; with a cached blank, also the Form 1040 fill and the verify gate |
-| [`f1-opt`](#f1-opt-f-1-student-on-opt-florida) | F-1 student on OPT, Florida | Residency from the visa timeline, Form 1040-NR with Form 8843, OPT wages without social security and Medicare, a refused treaty benefit |
-| [`opt-to-h1b`](#opt-to-h1b-f-1-opt-to-h-1b-on-october-1-texas) | F-1 OPT, then H-1B from October 1, Texas | A mid-year status change, and what taxfill does when the visa history is incomplete |
+| [`f1-opt`](#f1-opt-f-1-student-on-opt-florida) | F-1 student on OPT, Florida | Residency from the visa timeline, settled, Form 1040-NR with Form 8843, OPT wages without social security and Medicare, a refused treaty benefit |
+| [`opt-to-h1b`](#opt-to-h1b-f-1-opt-to-h-1b-on-october-1-texas) | F-1 OPT, then H-1B from October 1, Texas | A mid-year status change that stays a settled nonresident year, with FICA owed on the H-1B wages; with an incomplete visa history, an answer that is not settled, an intake that is not ready, and both readings priced |
 | [`investor`](#investor-w-2-plus-a-brokerage-account-nevada) | Single, W-2 plus a brokerage account, Nevada | Form 8949, Schedules D and B, the capital gain in the estimate, the qualified dividend and capital gain tax worksheet |
 | [`married`](#married-married-filing-jointly-two-w-2s-illinois) | Married couple, two W-2s, Illinois | A joint return, joint versus separate, the Illinois return, both signatures |
 | [`amendment`](#amendment-an-amended-return-after-a-missed-form-1099-int-tennessee) | Single, one W-2, Tennessee; the original refund already paid | Form 1040-X from the original and the corrected Form 1040: the refund already received on line 18, the amount owed on line 20, the amended filing summary and where to mail it; with a cached blank, also the Form 1040-X fill and the verify gate |
@@ -85,16 +85,21 @@ in as the independent check. Without the blank, both steps are skipped and the s
 ### `f1-opt`: F-1 student on OPT, Florida
 
 Casey Example, a citizen of Brazil who entered the U.S. on an F-1 visa in August 2022 and has worked on OPT for
-Example Widgets LLC since June 2025, living in Florida. `residency` classifies 2025 from the visa timeline and the
-day counts; the estimate's roadmap names the return to file.
+Example Widgets LLC since June 2025, living in Florida. `residency` classifies 2025 from the visa timeline, the first
+U.S. entry and the day counts, and says whether that answer is settled; only a settled answer lets the intake call
+the interview ready to fill. The estimate's roadmap names the return to file.
 
 | Expected outcome | Value |
 |---|---|
 | Residency | nonresident |
+| Residency settled (not a guess) | yes |
+| Return the residency answer calls for | 1040-NR |
 | Exempt student years | 2022, 2023, 2024, 2025 |
 | Days counted toward the substantial presence test in 2025 | 0 |
+| Intake complete (ready to fill) | yes |
 | Return | includes Form 1040-NR |
 | Attached statement | includes Form 8843 |
+| Federal return in the estimate | 1040-NR |
 | Bank deposit interest excluded | -$120 |
 | Deduction in the estimate | $0 |
 | Tax (calc) | $4,385 |
@@ -114,33 +119,55 @@ countries and refuses the rest instead of guessing; the step expects that refusa
 
 Avery Example, a citizen of Brazil who entered on an F-1 visa in August 2021, worked on OPT, and changed to H-1B on
 2025-10-01 with the same employer (Example Widgets LLC); lives in Texas all year. With the full visa history,
-`residency` counts only the H-1B days of 2025 toward the substantial presence test, so 2025 is still a nonresident
-year; social security and Medicare apply to the H-1B wages only.
+`residency` counts only the H-1B days of 2025 toward the substantial presence test, so 2025 is a nonresident year,
+and a settled one: even counting every H-1B day, the test is not met. Social security and Medicare apply to the
+H-1B wages only, and the estimate says that FICA is owed, not withheld in error.
 
 | Expected outcome | Value |
 |---|---|
 | Residency | nonresident |
+| Residency settled (not a guess) | yes |
+| Return the residency answer calls for | 1040-NR |
 | Days counted toward the substantial presence test in 2025 (the H-1B days) | 92 |
 | Substantial presence test met | no |
 | Partly exempt year | 2025 |
+| Intake complete (ready to fill) | yes |
 | Return | includes Form 1040-NR |
 | Attached statement | includes Form 8843 |
+| Federal return in the estimate | 1040-NR |
 | Estimated bottom line | -$1,540 |
 | Social security on the H-1B wages | $1,488.00 |
 | Medicare on the H-1B wages | $348.00 |
+| The estimate's FICA note for the H-1B part | includes "after your change to H-1B on 2025-10-01 is OWED, not withheld in error" |
 | Texas return needed | no |
 | Filing summary headline | Federal 2025: you owe $1,540 |
 | Mail the return to | Internal Revenue Service, P.O. Box 1303, Charlotte, NC 28201-1303, U.S.A. |
-| Incomplete history: the interview asks for the day counts of | includes "2023, 2024" |
 
-The last two steps show what happens when the history is incomplete — a visa timeline that starts in 2025. taxfill
-does not guess the earlier years: the intake checklist asks for the day counts of 2023 and 2024, and `residency`
-refuses day counts for a year no visa period covers:
+The last four steps show what happens when the history is incomplete: a visa timeline that starts on OPT in 2025,
+while the first U.S. entry was in August 2020. Under the USCIS rules `residency` quotes, OPT comes after F-1 study,
+so the timeline leaves out earlier U.S. time that could use up the exempt years and make 2025 a resident year. taxfill does not guess. The intake checklist is
+not ready to fill and asks for the missing years, `residency` reports a nonresident count that is not settled and
+names what settles it, and the estimate prices both readings: the nonresident one at the low end of its range and
+the resident one at the high end, with the return left undetermined.
+
+| Expected outcome | Value |
+|---|---|
+| Incomplete history: the interview asks for the day counts of | includes "2023, 2024" |
+| Incomplete history: ready to fill | no |
+| Incomplete history: what blocks it | includes "residency.undetermined" |
+| Incomplete history: residency settled | no |
+| Incomplete history: return the residency answer calls for | undetermined |
+| Incomplete history: what settles it | includes "immigration.visa_timeline" |
+| Incomplete history: federal return in the estimate | undetermined |
+| Incomplete history: residency settled in the estimate | no |
+| Incomplete history: low end of the range (nonresident reading) | -$1,540 |
+| Incomplete history: high end of the range (resident reading) | $1,925 |
+| Incomplete history: return in the roadmap | includes "Undetermined: Form 1040 (resident alien) or Form 1040-NR (nonresident alien)" |
+
+The last step gives `residency` day counts for 2023 and 2024 that no visa period covers. It refuses them instead of
+guessing a status for those years:
 
 > no status period covering 2024
-
-These two steps check only that taxfill asks rather than guesses. The `residency` result's own wording, such as its
-notes on the first-year choice (which it does not compute), is not asserted here and can change between releases.
 
 ### `investor`: W-2 plus a brokerage account, Nevada
 

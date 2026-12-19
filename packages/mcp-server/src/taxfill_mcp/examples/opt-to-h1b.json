@@ -4,7 +4,7 @@
   "order": 3,
   "title": "F-1 OPT to H-1B on October 1, Texas",
   "persona": "Avery Example (fictitious), a citizen of Brazil who entered on an F-1 visa in August 2021, worked on OPT, and changed to H-1B on 2025-10-01 with the same employer (Example Widgets LLC); lives in Texas all year.",
-  "shows": "A mid-year status change: only the H-1B days count toward the substantial presence test, so 2025 stays a nonresident year (Form 1040-NR + Form 8843); social security and Medicare apply to the H-1B wages only; Texas has no income tax return. With the visa history missing, taxfill does not guess: it asks for the earlier years and refuses day counts no visa period covers.",
+  "shows": "A mid-year status change: with the full visa history only the H-1B days count toward the substantial presence test, so 2025 is a settled nonresident year (Form 1040-NR + Form 8843); social security and Medicare are owed on the H-1B wages, not withheld in error; Texas has no income tax return. With the visa history incomplete, taxfill does not guess: residency is not settled, the intake is not ready to fill, the estimate brackets both readings, and day counts no visa period covers are refused.",
   "tax_year": 2025,
   "data": {
     "profile": {
@@ -466,16 +466,19 @@
         "visa_periods": [
           {
             "status": "F-1",
+            "sub_status": "student",
             "start": "2021-08-15",
             "end": "2025-05-31"
           },
           {
             "status": "F-1",
+            "sub_status": "opt",
             "start": "2025-06-01",
             "end": "2025-09-30"
           },
           {
             "status": "H-1B",
+            "sub_status": "employment",
             "start": "2025-10-01",
             "end": null
           }
@@ -487,7 +490,19 @@
           "2024": 366,
           "2025": 365
         },
-        "target_year": 2025
+        "target_year": 2025,
+        "first_us_entry": "2021-08-15"
+      }
+    },
+    {
+      "id": "intake",
+      "tool": "intake_checklist",
+      "note": "full visa history: is the interview complete?",
+      "args": {
+        "tax_year": 2025,
+        "profile": {
+          "$data": "profile"
+        }
       }
     },
     {
@@ -585,11 +600,51 @@
     {
       "id": "intake_incomplete",
       "tool": "intake_checklist",
-      "note": "incomplete history (the timeline starts in 2025): the interview asks for the earlier years",
+      "note": "incomplete history (the timeline starts on OPT in 2025): not ready to fill; the interview asks for the earlier years",
       "args": {
         "tax_year": 2025,
         "profile": {
           "$data": "profile_incomplete_history"
+        }
+      }
+    },
+    {
+      "id": "residency_incomplete",
+      "tool": "residency",
+      "note": "incomplete history: the answer is not settled, and says what settles it",
+      "args": {
+        "visa_periods": [
+          {
+            "status": "F-1",
+            "sub_status": "opt",
+            "start": "2025-01-01",
+            "end": "2025-09-30"
+          },
+          {
+            "status": "H-1B",
+            "sub_status": "employment",
+            "start": "2025-10-01",
+            "end": null
+          }
+        ],
+        "days_by_year": {
+          "2025": 365
+        },
+        "target_year": 2025,
+        "first_us_entry": "2020-08-15"
+      }
+    },
+    {
+      "id": "estimate_incomplete",
+      "tool": "estimate_refund",
+      "note": "incomplete history: the estimate brackets the resident and the nonresident reading",
+      "args": {
+        "year": 2025,
+        "profile": {
+          "$data": "profile_incomplete_history"
+        },
+        "income": {
+          "$data": "income"
         }
       }
     },
@@ -627,6 +682,16 @@
       "equals": "nonresident"
     },
     {
+      "label": "Residency settled (not a guess)",
+      "at": "residency.definitive",
+      "equals": true
+    },
+    {
+      "label": "Return the residency answer calls for",
+      "at": "residency.return_form",
+      "equals": "1040-NR"
+    },
+    {
       "label": "Days counted toward the substantial presence test in 2025 (the H-1B days)",
       "at": "residency.spt.days_current_year",
       "equals": 92
@@ -644,6 +709,11 @@
       ]
     },
     {
+      "label": "Intake complete (ready to fill)",
+      "at": "intake.ready_to_fill",
+      "equals": true
+    },
+    {
       "label": "Return",
       "at": "estimate.roadmap.returns_and_forms",
       "contains": "Form 1040-NR"
@@ -652,6 +722,11 @@
       "label": "Attached statement",
       "at": "estimate.roadmap.returns_and_forms",
       "contains": "Form 8843"
+    },
+    {
+      "label": "Federal return in the estimate",
+      "at": "estimate.federal_return",
+      "equals": "1040-NR"
     },
     {
       "label": "Estimated bottom line",
@@ -672,6 +747,11 @@
       "format": "money"
     },
     {
+      "label": "The estimate's FICA note for the H-1B part",
+      "at": "estimate.assumptions",
+      "contains": "after your change to H-1B on 2025-10-01 is OWED, not withheld in error"
+    },
+    {
       "label": "Texas return needed",
       "at": "scope.states[state=TX].must_file",
       "equals": false
@@ -690,6 +770,58 @@
       "label": "Incomplete history: the interview asks for the day counts of",
       "at": "intake_incomplete.next_questions[id=residency.days_in_us].prompt",
       "contains": "2023, 2024"
+    },
+    {
+      "label": "Incomplete history: ready to fill",
+      "at": "intake_incomplete.ready_to_fill",
+      "equals": false
+    },
+    {
+      "label": "Incomplete history: what blocks it",
+      "at": "intake_incomplete.ready_to_fill_blockers",
+      "contains": "residency.undetermined"
+    },
+    {
+      "label": "Incomplete history: residency settled",
+      "at": "residency_incomplete.definitive",
+      "equals": false
+    },
+    {
+      "label": "Incomplete history: return the residency answer calls for",
+      "at": "residency_incomplete.return_form",
+      "equals": "undetermined"
+    },
+    {
+      "label": "Incomplete history: what settles it",
+      "at": "residency_incomplete.open_questions",
+      "contains": "immigration.visa_timeline"
+    },
+    {
+      "label": "Incomplete history: federal return in the estimate",
+      "at": "estimate_incomplete.federal_return",
+      "equals": "undetermined"
+    },
+    {
+      "label": "Incomplete history: residency settled in the estimate",
+      "at": "estimate_incomplete.residency_definitive",
+      "equals": false
+    },
+    {
+      "label": "Incomplete history: low end of the range (nonresident reading)",
+      "at": "estimate_incomplete.low",
+      "equals": -1540,
+      "format": "money"
+    },
+    {
+      "label": "Incomplete history: high end of the range (resident reading)",
+      "at": "estimate_incomplete.high",
+      "equals": 1925,
+      "format": "money"
+    },
+    {
+      "label": "Incomplete history: return in the roadmap",
+      "at": "estimate_incomplete.roadmap.returns_and_forms",
+      "contains": "Undetermined: Form 1040 (resident alien) or Form 1040-NR (nonresident alien)"
     }
   ]
 }
