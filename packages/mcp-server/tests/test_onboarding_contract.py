@@ -330,7 +330,7 @@ def test_the_docs_make_only_the_accurate_doctor_privacy_claim():
     there by name; "its contents are never read" was not true. The claim is: it never lists the workspace or reads
     your files, and checks only the cached public blank forms, by name. (docs/CHANGELOG.md is the orchestrator's.)"""
     stale = re.compile(r"contents (?:are|were) (?:never|not)|never its contents|workspace is never read|"
-                       r"never reads the workspace")
+                       r"never reads the workspace|goes online or reads your workspace")
     for rel in [d for d in DOCS if d != "docs/CHANGELOG.md"] + ["packages/mcp-server/src/taxfill_mcp/cli.py",
                                                                  "packages/mcp-server/src/taxfill_mcp/doctor.py"]:
         assert not stale.search(_text(rel)), rel

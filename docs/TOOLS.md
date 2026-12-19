@@ -86,7 +86,8 @@ workspace (`TAXFILL_WORKSPACE`, else `./taxfill-workspace` if it exists, else `~
 
 ### Checking the setup and trying it offline
 
-Three commands help before the first real session. None of them goes online or reads your workspace:
+Three commands help before the first real session. None of them goes online, lists your workspace or reads your
+files (the only files `doctor` and `demo` open in it are cached public blank forms, by name):
 
 ```bash
 uv run taxfill --version              # taxfill <version> (taxfill-core <version>)
