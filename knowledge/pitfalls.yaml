@@ -2566,6 +2566,26 @@ pitfalls:
       following_year_days. Tests, P-043-tagged, in
       packages/core/tests/test_residency_gating_2025.py and, through the MCP
       server and the CLI, packages/mcp-server/tests/test_residency_gating_mcp.py.
+  - id: P-044
+    incident: >-
+      `taxfill --root X call <tool>` ignored --root. The onboarding review
+      (2026-12-19) ran `TAXFILL_WORKSPACE=A taxfill --root B call
+      workspace_save '{"year": 2025, "profile": {...}}'`: the SSN-bearing
+      profile.json was written under A, B stayed empty, and `taxfill --root
+      B status` / `purge` then could not find what had just been saved. The
+      `call` gateway never read --root, so every tool that takes `root`
+      (workspace_save, workspace_load, workspace_record_position,
+      workspace_reconcile, compare_scenarios) used the server's import-time
+      default (TAXFILL_WORKSPACE, an existing ./taxfill-workspace, or
+      ~/taxfill-workspace).
+    countermeasure: >-
+      `taxfill call` passes a typed --root on as `root` to every tool whose
+      input schema takes one, unless the JSON arguments name their own
+      `root` (an explicit argument wins); with no --root a call behaves as
+      before. `taxfill demo` passes its temporary folder the same way, so a
+      demo never touches the user's workspace. Tests, P-044-tagged, in
+      packages/core/tests/test_cli_root_p044.py and
+      packages/mcp-server/tests/test_cli_root.py.
   - id: P-045
     incident: >-
       verify_form FAILed a correct Form 1040 or 1040-NR that carries an

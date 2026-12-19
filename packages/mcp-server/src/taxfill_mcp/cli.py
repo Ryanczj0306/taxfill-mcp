@@ -303,6 +303,67 @@ def _cmd_tools(args) -> int:
     return 0
 
 
+class ToolCallError(Exception):
+    """A tool raised (bad arguments, an unmet precondition, a refusal): ``kind`` is the exception's type name and
+    ``detail`` its message with SSN-like values masked (:func:`taxfill_core.redact.redact`)."""
+
+    def __init__(self, kind: str, detail: str) -> None:
+        super().__init__(detail)
+        self.kind = kind
+        self.detail = detail
+
+
+def _takes_root(tool) -> bool:
+    """Whether a registered tool takes the workspace ``root`` argument (the workspace_* tools, compare_scenarios)."""
+    return "root" in ((getattr(tool, "inputSchema", None) or {}).get("properties") or {})
+
+
+def _invoke(mcp, name: str, call_args: dict, *, out_dir: Path | None = None):
+    """Call one tool through the live registry and return its payload as ``taxfill call`` prints it.
+
+    Image blocks (render_form) are written to ``out_dir`` (a temp dir when None) and their paths returned under
+    ``"images"``; FastMCP's ``{"result": X}`` envelope for a non-dict return is unwrapped. A tool that raises becomes
+    :class:`ToolCallError`. ``taxfill call`` and ``taxfill demo`` share this, so the demo runs exactly what a shell
+    user would.
+    """
+    try:
+        res = asyncio.run(mcp.call_tool(name, call_args))
+    except Exception as e:
+        raise ToolCallError(type(e).__name__, _redact(str(e))) from e
+    content, structured = res if isinstance(res, tuple) else (res, None)
+
+    # peel off image blocks (render_form) -> write to disk, return their paths
+    images: list[str] = []
+    texts: list[str] = []
+    for i, block in enumerate(content or []):
+        btype = getattr(block, "type", None)
+        if btype == "image":
+            if out_dir is None:
+                out_dir = Path(tempfile.mkdtemp(prefix="taxfill-render-"))
+            out_dir.mkdir(parents=True, exist_ok=True)
+            ext = {"image/png": "png", "image/jpeg": "jpg"}.get(getattr(block, "mimeType", ""), "png")
+            path = out_dir / f"{name}_{i:02d}.{ext}"
+            path.write_bytes(base64.b64decode(block.data))
+            images.append(str(path))
+        elif btype == "text":
+            texts.append(block.text)
+
+    # unwrap FastMCP's {"result": X} envelope (used for non-dict returns)
+    payload = structured
+    if isinstance(structured, dict) and list(structured.keys()) == ["result"]:
+        payload = structured["result"]
+    if payload is None and texts and not images:  # older SDK: no structured content
+        try:
+            payload = json.loads(texts[0])
+        except (json.JSONDecodeError, IndexError):
+            payload = {"text": texts}
+
+    if images:
+        base = payload if isinstance(payload, dict) else ({} if payload is None else {"result": payload})
+        return {**base, "images": images}
+    return payload if payload is not None else {}
+
+
 def _cmd_call(args) -> int:
     mcp = _server_mcp()
     # 1. resolve the JSON arguments (positional string, --stdin, or none)
@@ -322,54 +383,27 @@ def _cmd_call(args) -> int:
         return 2
 
     # 2. validate the tool name against the live registry (nice error + discovery)
-    names = [t.name for t in asyncio.run(mcp.list_tools())]
-    if args.name not in names:
+    tools = {t.name: t for t in asyncio.run(mcp.list_tools())}
+    if args.name not in tools:
         print(
-            json.dumps({"error": "unknown tool", "tool": args.name, "available": sorted(names)}),
+            json.dumps({"error": "unknown tool", "tool": args.name, "available": sorted(tools)}),
             file=sys.stderr,
         )
         return 2
 
-    # 3. invoke; a tool that raises (bad args, unmet precondition) -> stderr + exit 1
+    # 3. `taxfill --root X call <tool>` reaches the tool (P-044): a tool that takes `root` (the workspace_* tools,
+    #    compare_scenarios) gets the --root the user typed unless the JSON names its own. Before this the server's
+    #    import-time default (TAXFILL_WORKSPACE, ./taxfill-workspace or ~/taxfill-workspace) was used, so the
+    #    SSN-bearing profile landed outside the folder the user chose and `taxfill --root X purge` missed it.
+    if args.root_given and _takes_root(tools[args.name]) and "root" not in call_args:
+        call_args = {**call_args, "root": str(user_path(args.root))}
+
+    # 4. invoke; a tool that raises (bad args, unmet precondition) -> stderr + exit 1
     try:
-        res = asyncio.run(mcp.call_tool(args.name, call_args))
-    except Exception as e:
-        print(json.dumps({"error": type(e).__name__, "detail": _redact(str(e))}), file=sys.stderr)
+        out = _invoke(mcp, args.name, call_args, out_dir=user_path(args.out_dir) if args.out_dir else None)
+    except ToolCallError as e:
+        print(json.dumps({"error": e.kind, "detail": e.detail}), file=sys.stderr)
         return 1
-    content, structured = res if isinstance(res, tuple) else (res, None)
-
-    # 4. peel off image blocks (render_form) -> write to disk, return their paths
-    out_dir = user_path(args.out_dir) if args.out_dir else None
-    images: list[str] = []
-    texts: list[str] = []
-    for i, block in enumerate(content or []):
-        btype = getattr(block, "type", None)
-        if btype == "image":
-            if out_dir is None:
-                out_dir = Path(tempfile.mkdtemp(prefix="taxfill-render-"))
-            out_dir.mkdir(parents=True, exist_ok=True)
-            ext = {"image/png": "png", "image/jpeg": "jpg"}.get(getattr(block, "mimeType", ""), "png")
-            path = out_dir / f"{args.name}_{i:02d}.{ext}"
-            path.write_bytes(base64.b64decode(block.data))
-            images.append(str(path))
-        elif btype == "text":
-            texts.append(block.text)
-
-    # 5. unwrap FastMCP's {"result": X} envelope (used for non-dict returns)
-    payload = structured
-    if isinstance(structured, dict) and list(structured.keys()) == ["result"]:
-        payload = structured["result"]
-    if payload is None and texts and not images:  # older SDK: no structured content
-        try:
-            payload = json.loads(texts[0])
-        except (json.JSONDecodeError, IndexError):
-            payload = {"text": texts}
-
-    if images:
-        base = payload if isinstance(payload, dict) else ({} if payload is None else {"result": payload})
-        out = {**base, "images": images}
-    else:
-        out = payload if payload is not None else {}
     indent = None if args.indent is not None and args.indent < 0 else args.indent
     print(json.dumps(out, indent=indent, ensure_ascii=False, default=str))
     return 0
@@ -377,7 +411,9 @@ def _cmd_call(args) -> int:
 
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(prog="taxfill", description="TaxFill local workspace management.")
-    p.add_argument("--root", default=DEFAULT_ROOT, help=f"workspace root (default: {DEFAULT_ROOT})")
+    p.add_argument("--root", default=None,
+                   help=f"workspace root for status/reconcile/purge/doctor and for every `call` of a tool that takes "
+                        f"`root` (default: {home_display(DEFAULT_ROOT)})")
     sub = p.add_subparsers(dest="cmd", required=True)
     for name, fn, helptext in (
         ("status", _cmd_status, "show what's in the workspace"),
@@ -430,6 +466,11 @@ def main(argv: list[str] | None = None) -> int:
     cp.set_defaults(_fn=_cmd_call)
 
     args = p.parse_args(argv)
+    # Whether --root was typed (P-044): `call` passes it on only then, so a call with no --root behaves exactly as
+    # before (the server's own default, from the same resolver as DEFAULT_ROOT).
+    args.root_given = args.root is not None
+    if args.root is None:
+        args.root = DEFAULT_ROOT
     return args._fn(args)
 
 
