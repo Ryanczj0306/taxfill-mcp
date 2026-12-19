@@ -176,6 +176,35 @@ person checks, signs and files.
   - The Texas no-income-tax entry now cites the Texas Comptroller (Publication #96-1774) instead of a "TX Department
     of Revenue".
   - The late-Form 8843 consequence now cites the IRS Substantial Presence Test page.
+- **`taxfill doctor`, an offline setup check.** It checks, without going online or reading anything about the
+  person, what the server needs: Python and the installed packages (matching versions, the MCP SDK below 2), the
+  bundled data, that the server starts and lists its tools, that the workspace folder can be written (its contents
+  are never read), the blank-form cache and uv. Each check prints `[ok]`, `[warn]`, `[FAIL]` or `[info]` with its
+  fix, then a `Result:` line, and the command exits 1 on a FAIL. `--json` gives the same report; both show the home
+  folder as `~`, so they can be pasted into an issue. `--clients` prints the MCP config for Claude Code, Claude
+  Desktop / Cowork, Codex CLI (`~/.codex/config.toml`) and VS Code with Copilot (`.vscode/mcp.json`) with absolute
+  paths, under a warning that it holds the home-folder path. `taxfill --version` prints both package versions.
+- **`taxfill demo`, synthetic examples through the real tools, offline.** Six fictitious taxpayers (`w2-single`,
+  `f1-opt`, `opt-to-h1b`, `investor`, `married`, `amendment`) run through the same tool registry as the server, each
+  checked against the results docs/EXAMPLES.md writes down for it. The workspace is a temporary folder (deleted
+  unless `--keep`), never the person's own, and nothing is downloaded: a fill step runs only when its blank is
+  already cached. `--list`, `--scenario ID`, `--json`, and `--steps`, which prints each step as a `taxfill call`
+  command line. It exits 0 when every expected result holds, 1 on a mismatch or a tool error, 2 for an unknown
+  scenario.
+- **`taxfill --root DIR call <tool>` works under DIR.** `call` used to ignore `--root`, so the workspace tools wrote
+  to the default workspace; it now passes the root to every tool that takes one when the JSON arguments leave it out
+  (pitfall P-044).
+- **Setup docs for each client.** The README, now also in Simplified Chinese (README.zh-CN.md), and the user guide
+  give the MCP config for Claude Code, Claude Desktop / Cowork, Codex CLI and VS Code (GitHub Copilot), checked
+  against each client's own documentation, and troubleshooting starts from `taxfill doctor`. CONTRIBUTING has a
+  "Your first contribution" path. The GitHub issue forms (bug report, wrong number, form or state request, setup or
+  docs) each require a no-personal-data checkbox, and blank issues are turned off.
+- **The MIT LICENSE ships in both distributions** (each wheel's `.dist-info/licenses/` and each sdist), and the
+  `.mcpb` manifest's `verify_form` description is whole again: it stopped mid-sentence.
+- **An offline release pre-flight for maintainers.** `scripts/release_check.py` (in the repository, not the
+  packages) checks the version sites, the CHANGELOG, the bundle manifest and the files `mcpb pack` would ship, the
+  tracked files, and both packages built offline, and prints `release-ready: yes/no`. It never uploads, tags or
+  pushes.
 
 ### Not in this release
 
