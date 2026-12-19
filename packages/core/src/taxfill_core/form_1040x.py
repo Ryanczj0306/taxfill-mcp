@@ -38,17 +38,22 @@ year's ``form_lines`` (P-015), so the crosswalk below names form_lines keys, not
   for Schedule 8812 (Form 1040), and Forms 2439, 4136, 8885, 8863, and 8962" and "in the blank area after "other
   (specify)," list all of your refundable credits for which there is not a checkbox. Include the form number for the
   credit if there is one." A box is checked for a credit in column A or C (this op's reading of "as applicable").
-  Schedule 3's elective payment election amount and deferred net 965 tax (sched_3 keys 13c, 13d) are REFUSED: this
-  op does not place them.
+  "Other (specify)" names the section 1341 credit (form_lines sched3.section_1341_credit) and the other refundable
+  credits' write-in, every 13z text field of that year's sched_3 pack joined (2024 prints it on two rows, 13z.type
+  and 13z.type_continued). Schedule 3's elective payment election amount and deferred net 965 tax (sched_3 keys 13c,
+  13d) are REFUSED: this op does not place them.
 * Line 5 (p. 8): "If the taxable income on the return you are amending is $0 and you have made changes on [this
   form's] line 1, 2, or 4b, enter on line 5, column A, the actual taxable income instead of $0. Enclose a negative
   amount in parentheses. The amounts in columns A and B can be less than zero. However, if the result for column C is
-  zero or less, you must enter -0- in column C." Column A is then 3 - 4a - 4b and column B the change in that amount.
+  zero or less, you must enter -0- in column C." Column A is then 3 - 4a - 4b and column B the change in that amount;
+  otherwise column A is max(0, 3 - 4a - 4b), the face's "Subtract the total of lines 4a and 4b from line 3". A
+  ``previously_adjusted['5']`` that is neither (as the rule applies) is REFUSED (TX1040X-4).
 * Line 6's method (p. 8): "Indicate the method(s) you used to figure the tax entered on line 6": Table, TCW, Sch D,
   Sch J, QDCGTW, FEITW, F8615 (``tax_method``; any other text is REFUSED).
 * Line 16 (p. 9): "Any amount paid with your request for an extension on Form 4868 ... or Form 2350 ... but don't
   include the convenience fee you were charged" (the corrected return's sched3.extension_payment, which must match
-  the original's) and "The amount you paid with your original return, regardless of method. Also include any
+  the original's: an extension payment the original left out, or a change in it, is REFUSED with what to do, since
+  whether the IRS already credited it when it processed the original is not an input) and "The amount you paid with your original return, regardless of method. Also include any
   additional payments you made after it was filed. However, don't include payments of interest or penalties, or the
   convenience fee you were charged." The tax paid with the original is at most the original's f1040.amount_owed less
   its f1040.es_penalty ("You sent a check for $1,500 with your original return, reflecting a payment of $1,400 in
@@ -79,9 +84,24 @@ year's ``form_lines`` (P-015), so the crosswalk below names form_lines keys, not
   are filing Form 1040-X. Complete a new or corrected return (Form 1040, 1040-SR, 1040-NR, etc.). Across the top of
   the new or corrected return, write "Amended." Attach the new or corrected return to the back of Form 1040-X." A
   dual-status return is REFUSED too (this op's limit, not an IRS rule: its lines are not one Form 1040's).
-* REFUSED as well: married filing jointly to married filing separately (the face: "Caution: In general, you can't
-  change your filing status from married filing jointly to married filing separately after the return due date.");
-  separate to joint (this op's limit: the spouse's original payments and overpayment are not inputs here); a net
+* Filing status (i1040x p. 6, Amended Return Filing Status, and p. 7; Pub. 501 (2025) p. 8). A joint return to any
+  other status (married filing separately, head of household, single, qualifying surviving spouse) is REFUSED: "In
+  general, you can't change your filing status from a joint return to separate returns after the due date of the
+  original return." (p. 6; the face: "Caution: In general, you can't change your filing status from married filing
+  jointly to married filing separately after the return due date."). Pub. 501's exception, "A personal
+  representative for a decedent can change from a joint return elected by the surviving spouse to a separate return
+  for the decedent", and a change by the due date are not worked here (no input for either). A separate return to a
+  joint return ("A separate return includes a return filed by you or your spouse claiming married filing
+  separately, single, or head of household filing status", Pub. 501 p. 8) needs ``spouse_filed_original`` (never
+  assumed): column B "combine[s] the amounts from your spouse's return as originally filed (or as previously
+  adjusted) ... If your spouse didn't file an original return, include your spouse's income, deductions, credits,
+  other taxes, etc., in the amounts you enter in column B." (p. 7, step 2). With false, the corrected joint return is
+  column C, column A and lines 16 and 18 are the filer's own original return's, and the confirm notes give p. 6's
+  name order and Part II reason and p. 7's "Both of you must sign". With true it is REFUSED: the spouse's original
+  return, payments and overpayment would enter column B and lines 16 and 18, and they are not inputs here (this
+  op's limit; without them the spouse's withholding enters line 17 through column C while line 18 holds only the
+  filer's overpayment, so a refund the spouse already received would be paid again).
+* REFUSED as well: a net
   operating loss or general business credit carryback (the face's line 1 and line 7 boxes; i1040x p. 4, Loss or
   credit carryback: "Write or type "Carryback Claim" at the top of page 1", with the computations p. 5 lists
   attached: not worked here); a
@@ -109,7 +129,8 @@ from taxfill_core.knowledge import Citation, FormLineError, form_line, form_line
 OP = "form_1040x"
 FORM_KEY = "f1040x"
 REVISION = "Rev. December 2025"
-_YEARS = (2023, 2024, 2025)
+# The years figured on the Rev. December 2025 face (verify's 1040-X chart and line 5 checks read it too).
+YEARS = (2023, 2024, 2025)
 _NR = "1040-NR"
 _FORMS = ("1040", "1040-SR", _NR)
 _STATUS_BOX = {
@@ -119,6 +140,7 @@ _STATUS_BOX = {
     "head_of_household": "hoh",
     "qualifying_surviving_spouse": "qss",
 }
+_JOINT = "married_filing_jointly"
 # i1040x p. 8, Line 6: the codes to enter on the dotted line.
 _METHODS = ("Table", "TCW", "Sch D", "Sch J", "QDCGTW", "FEITW", "F8615")
 _RETURN_KEYS = frozenset({"form", "filing_status", "dual_status", "lines", "schedule_3", "source"})
@@ -127,7 +149,7 @@ _PAYMENT_KEYS = frozenset({"paid_with_extension", "paid_with_original", "paid_af
 _REFUND_DIFFERENCES = ("treasury_offset", "not_yet_issued", "irs_adjustment")
 _ADJUSTED_LINES = ("1", "2", "4a", "4b", "6", "7", "10", "12", "13", "14", "15")
 _ADJUSTED_KEYS = frozenset({*_ADJUSTED_LINES, "5", "18", "source"})
-_SCHED3_TEXT = "13z.type"
+_SCHED3_WRITE_IN = "13z."  # the sched_3 pack's 13z write-in text fields: 13z.type (and 2024's 13z.type_continued)
 _SCHED3_REFUSED = {"13c": "elective payment election amount", "13d": "deferred amount of net 965 tax liability"}
 _COLUMN_LINES = ("1", "2", "3", "4a", "4b", "5", "6", "7", "8", "10", "11", "12", "13", "14", "15")
 # 1040-X line -> the form_lines keys whose amounts it adds (a key without a line that year adds 0).
@@ -156,7 +178,7 @@ _REQUIRED = ("f1040.agi", "f1040.deduction", "f1040.taxable_income", "f1040.tax_
              "f1040.total_payments")
 # Every key the op reads, checked against the year's registry before any number is figured.
 _ROLES = tuple(sorted({*(r for _, roles in CROSSWALK for r in roles), *_NON_NEGATIVE, *_REQUIRED,
-                       "sched3.extension_payment", "sched3.total_payments"}))
+                       "sched3.extension_payment", "sched3.total_payments", "sched3.section_1341_credit"}))
 # The 1040-X face's own captions (Rev. 12-2025), for Part II.
 _LABELS = {
     "1": "Adjusted gross income", "2": "Itemized deductions or standard deduction", "3": "Subtract line 2 from line 1",
@@ -181,8 +203,22 @@ _PAPER_PROCEDURE = (
     "write \"Amended.\" Attach the new or corrected return to the back of Form 1040-X.\" (Instructions for Form 1040-X "
     "(Rev. December 2025), Resident and nonresident aliens, p. 2)"
 )
+# Pub. 501 (2025), p. 8, Joint Return After Separate Returns, verbatim.
+_SEPARATE_RETURN = (
+    "\"A separate return includes a return filed by you or your spouse claiming married filing separately, single, or "
+    "head of household filing status\" (Pub. 501 (2025), Joint Return After Separate Returns, p. 8)"
+)
+# i1040x p. 7, You are changing from a separate to a joint return, step 2, verbatim.
+_SPOUSE_STEP_2 = (
+    "\"To determine the amounts to enter in column B, combine the amounts from your spouse's return as originally filed "
+    "(or as previously adjusted) with any other changes you or your spouse is making. If your spouse didn't file an "
+    "original return, include your spouse's income, deductions, credits, other taxes, etc., in the amounts you enter "
+    "in column B.\" (Instructions for Form 1040-X (Rev. December 2025), You are changing from a separate to a joint "
+    "return, p. 7)"
+)
 _I1040X_URL = "https://www.irs.gov/pub/irs-pdf/i1040x.pdf"
 _FACE_URL = "https://www.irs.gov/pub/irs-prior/f1040x--2025.pdf"
+_P501_URL = "https://www.irs.gov/pub/irs-pdf/p501.pdf"
 
 
 class Form1040XColumn(BaseModel):
@@ -360,9 +396,10 @@ def _parse_return(raw: Any, name: str, year: int, k: Any, f1040_pack: Any, sched
     if not isinstance(sched_raw, dict):
         raise _refuse(f"{name}.schedule_3 must be an object keyed by the {year} sched_3 pack's keys.")
     s3_by_line = {f.line: f for f in sched3_pack.fields}
+    write_in = _write_in_keys(sched3_pack)
     schedule_3: dict[str, int | str] = {}
     for key, value in sched_raw.items():
-        if key == _SCHED3_TEXT:
+        if key in write_in:
             if not isinstance(value, str):
                 raise _refuse(f"{name}.schedule_3['{key}'] is the write-in text of the other refundable credits, got "
                               f"{value!r}.")
@@ -384,6 +421,16 @@ def _parse_return(raw: Any, name: str, year: int, k: Any, f1040_pack: Any, sched
         schedule_3[key] = amount
     return {"form": form, "filing_status": status, "dual_status": dual, "lines": lines, "schedule_3": schedule_3,
             "source": source}
+
+
+def _write_in_keys(sched3_pack: Any) -> tuple[str, ...]:
+    """The year's sched_3 pack keys of the other refundable credits' write-in, in printed order (TX1040X-6)."""
+    return tuple(f.line for f in sched3_pack.fields if f.line.startswith(_SCHED3_WRITE_IN) and f.type == "text")
+
+
+def _write_in(ret: dict[str, Any], keys: tuple[str, ...]) -> str:
+    """Line 13z's write-in as printed: its text fields joined in order."""
+    return " ".join(text for key in keys if isinstance(text := ret["schedule_3"].get(key), str) and text)
 
 
 def _amount_of(ret: dict[str, Any], k: Any, role: str) -> int:
@@ -535,6 +582,98 @@ def _parse_adjusted(raw: Any, year: int) -> dict[str, Any] | None:
     return out
 
 
+def _status_text(status: str) -> str:
+    return status.replace("_", " ")
+
+
+def _status_change(original: str, corrected: str, spouse_filed_original: Any, year: int) -> list[str]:
+    """The filing-status change rules (i1040x p. 6-7, Pub. 501 p. 8; TX1040X-1): the confirm notes, or REFUSED."""
+    if spouse_filed_original is not None and not isinstance(spouse_filed_original, bool):
+        raise _refuse(f"spouse_filed_original must be true or false, got {spouse_filed_original!r}.")
+    change = f"{_status_text(original)} to {_status_text(corrected)}"
+    if original == _JOINT and corrected != _JOINT:
+        raise _refuse(
+            f"{change} is a change from a joint return to a separate return: \"In general, you can't change your "
+            f"filing status from a joint return to separate returns after the due date of the original return.\" "
+            f"(Instructions for Form 1040-X (Rev. December 2025), Amended Return Filing Status, p. 6; the face: "
+            f"\"Caution: In general, you can't change your filing status from married filing jointly to married "
+            f"filing separately after the return due date.\") Pub. 501 (2025), Separate Returns After Joint Return, "
+            f"p. 8, gives one exception: \"A personal representative for a decedent can change from a joint return "
+            f"elected by the surviving spouse to a separate return for the decedent. The personal representative has 1 "
+            f"year from the due date (including extensions) of the return to make the change.\" This op does not "
+            f"work that exception or a change made by the original's due date (it has no input for either).")
+    separate_to_joint = original != _JOINT and corrected == _JOINT
+    if spouse_filed_original is not None and not separate_to_joint:
+        raise _refuse(f"spouse_filed_original is set, but {change} is not a change from a separate return to a joint "
+                      f"return: pass it only for that change.")
+    if not separate_to_joint:
+        return []
+    what = f"{change} is a change from a separate return to a joint return ({_SEPARATE_RETURN})"
+    if spouse_filed_original is None:
+        raise _refuse(f"{what}. Column B then depends on the spouse's own {year} return: {_SPOUSE_STEP_2}. Pass "
+                      f"spouse_filed_original: whether the spouse filed an original {year} return (it is never "
+                      f"assumed).")
+    if spouse_filed_original:
+        raise _refuse(
+            f"{what}, and the spouse filed an original {year} return: {_SPOUSE_STEP_2}. That return's amounts, and the "
+            f"tax the spouse paid with it and its overpayment (refunded or applied), are not inputs of this op (its "
+            f"limit; on a joint 1040-X this op reads \"The amount you paid with your original return\" (Line 16, p. "
+            f"9) and \"the overpayment from your original return\" (Line 18, p. 10) as both spouses'). Figured without "
+            f"them, the spouse's withholding would enter line 17 through column C while line 18 holds only the filer's "
+            f"overpayment, so a refund the spouse already received would be paid again. Figure the 1040-X from the "
+            f"Instructions for Form 1040-X (p. 7, You are changing from a separate to a joint return, steps 1-4) and "
+            f"verify it with verify_form.")
+    return [
+        f"{what}, and the spouse did not file an original {year} return: the corrected joint return (column C) "
+        f"carries the spouse's income, deductions, credits, other taxes and payments, so column B includes them "
+        f"(\"If your spouse didn't file an original return, include your spouse's income, deductions, credits, other "
+        f"taxes, etc., in the amounts you enter in column B\", p. 7); column A and lines 16 and 18 are the filer's "
+        f"own original return's. Confirm the spouse filed no {year} return.",
+        "\"If you are changing from a separate to a joint return and your spouse didn't file an original return, "
+        "enter your name and SSN first\" (Name, Current Address, and Social Security Number (SSN), p. 6); \"in Part "
+        "II of Form 1040-X, you should enter 'Changing the filing status' as a reason for amending your Form 1040 or "
+        "1040-SR\" (p. 6); \"Both of you must sign and date Form 1040-X.\" (p. 7, step 4)",
+        "\"If you file a joint return, both you and your spouse (or former spouse) are generally responsible for the "
+        "tax and interest or penalties due on the return.\" (Changing from a separate to a joint return, p. 6)",
+    ]
+
+
+def _extension_mismatch(k: Any, original: int, corrected: int) -> str:
+    """The refusal for an extension payment that differs between the two returns (TX1040X-6): the case and what to do."""
+    line = _sched3(k, "sched3.extension_payment")
+    if corrected > original:
+        case = (f"the corrected return adds {_fmt(corrected - original)} of extension payment that the original "
+                f"return did not claim (a Form 4868 or Form 2350 payment left off the original, or, on a change to a "
+                f"joint return, a payment with the spouse's extension request)")
+    else:
+        case = (f"the corrected return claims {_fmt(original - corrected)} less extension payment than the original "
+                f"(a payment is made once, before the original is filed: the corrected return shows the amount "
+                f"actually paid, and an original that overstated it is corrected as the IRS adjusted it)")
+    return (f"{line} (amount paid with request for extension to file) is {_fmt(original)} on the original and "
+            f"{_fmt(corrected)} on the corrected return: {case}. Line 16 counts \"Any amount paid with your request "
+            f"for an extension on Form 4868 ... or Form 2350\" (Instructions for Form 1040-X, Line 16, p. 9), and "
+            f"whether the IRS already credited that payment when it processed the original return is not an input of "
+            f"this op, so it gives no number rather than count the payment twice or not at all. What to do: look the "
+            f"payment up on the IRS account transcript or notice. If the IRS credited it (a notice, or a refund or "
+            f"balance due that differed from the return), pass previously_adjusted from the notice (column A and line "
+            f"18 as adjusted) with payments.refund_difference 'irs_adjustment' when the refund changed. If it was "
+            f"never credited, figure lines 16-23 by hand from the Instructions for Form 1040-X and verify the 1040-X "
+            f"with verify_form.")
+
+
+def _line_5_mismatch(given: int, a5: int, actual: int, actual_rule: bool) -> str:
+    """The refusal for a previously_adjusted['5'] that is not column A's own line 3 - 4a - 4b (TX1040X-4)."""
+    rule = ("the actual taxable income, since it is below zero and line 1, 2 or 4b changes" if actual_rule else
+            f"max(0, {_fmt(actual)}): \"Taxable income. Subtract the total of lines 4a and 4b from line 3\" (the face, "
+            f"line 5)")
+    return (f"previously_adjusted['5'] is {_fmt(given)}, but column A line 5 follows from column A's own lines: line 3 "
+            f"- line 4a - line 4b = {_fmt(actual)}, so line 5 is {_fmt(a5)} ({rule}; \"If the taxable income on the "
+            f"return you are amending is $0 and you have made changes on [this form's] line 1, 2, or 4b, enter on line "
+            f"5, column A, the actual taxable income instead of $0\", Instructions for Form 1040-X, Line 5, p. 8). "
+            f"Check previously_adjusted's lines 1, 2, 4a and 4b against the notice or the earlier 1040-X as processed, "
+            f"or leave '5' out (it is figured from them).")
+
+
 def form_1040x(
     year: int,
     original: dict[str, Any],
@@ -548,6 +687,7 @@ def form_1040x(
     nol_carryback: bool = False,
     general_business_credit_carryback: bool = False,
     knowledge_dir: str | Path | None = None,
+    spouse_filed_original: bool | None = None,
 ) -> Form1040XResult:
     """Form 1040-X (Rev. December 2025), lines 1-23. See the module docstring for the rules and their sources.
 
@@ -555,7 +695,8 @@ def form_1040x(
         original / corrected: {form: '1040' | '1040-SR' | '1040-NR', filing_status, dual_status (all required),
             lines: the year's Form 1040 money lines by f1040 pack key (agi, deduction, taxable income, tax, total tax
             and total payments required; blank lines may be left out), schedule_3?: Part II by sched_3 pack key (and
-            '13z.type' text), source?}. The original as filed; the corrected as it will be attached.
+            line 13z's write-in text: '13z.type', and in 2024 '13z.type_continued'), source?}. The original as filed;
+            the corrected as it will be attached.
         payments: {paid_with_extension? (must equal Schedule 3's extension payment), paid_with_original (tax paid
             with the original, no penalty/interest/fees; required when the original showed tax due),
             paid_after_filing? (more tax paid since), refund_received (required when the original claimed a refund),
@@ -564,13 +705,17 @@ def form_1040x(
         tax_method: line 6's method code. previously_adjusted: column A lines 1-15 and line 18 as previously
             adjusted (required with ``previously_amended`` or an 'irs_adjustment').
         nol_carryback / general_business_credit_carryback: the face's line 1 / line 7 boxes (REFUSED when true).
+        spouse_filed_original: required for a change from a separate return (married filing separately, head of
+            household, single or qualifying surviving spouse) to married filing jointly, and only then: false (the
+            spouse did not file an original return) is figured; true is REFUSED (the spouse's original return is
+            not an input). A change from married filing jointly to any other status is REFUSED (i1040x p. 6).
     """
     if isinstance(year, bool) or not isinstance(year, int):
         raise ValueError(f"year must be an int tax year, got {year!r}")
     if year == 2026:
         raise _refuse("a TY2026 amendment uses the Rev. December 2026 Form 1040-X, posted only as a draft with a "
                       "different layout; this op figures the Rev. December 2025 face for TY2023-2025.")
-    if year not in _YEARS:
+    if year not in YEARS:
         raise _refuse(f"Form 1040-X is figured for TY2023-2025 only (the f1040x packs on the Rev. December 2025 "
                       f"face); {year} is outside.")
     for flag, name, box in ((previously_amended, "previously_amended", None),
@@ -610,16 +755,7 @@ def form_1040x(
         raise _refuse(f"a dual-status return (part of the year a resident, part a nonresident) is not one Form 1040's "
                       f"lines, which this op takes (its limit, not an IRS rule). Where the amended or the correct "
                       f"return is a Form 1040-NR, the paper procedure applies: {_PAPER_PROCEDURE}.")
-    if orig["filing_status"] == "married_filing_jointly" and corr["filing_status"] == "married_filing_separately":
-        raise _refuse("married filing jointly to married filing separately: the face prints \"Caution: In general, "
-                      "you can't change your filing status from married filing jointly to married filing separately "
-                      "after the return due date.\" (Form 1040-X (Rev. December 2025), Amended return filing "
-                      "status); this op does not work the change.")
-    if orig["filing_status"] == "married_filing_separately" and corr["filing_status"] == "married_filing_jointly":
-        raise _refuse("married filing separately to married filing jointly: column B then also takes the spouse's "
-                      "original return (\"combine the amounts from your spouse's return as originally filed\", "
-                      "Instructions for Form 1040-X, p. 7), and the spouse's payments and overpayment are not inputs "
-                      "of this op (its limit).")
+    status_notes = _status_change(orig["filing_status"], corr["filing_status"], spouse_filed_original, year)
     _check_return(orig, "original", year, k, f1040_pack, sched3_pack, original=True)
     _check_return(corr, "corrected", year, k, f1040_pack, sched3_pack, original=False)
 
@@ -632,15 +768,11 @@ def form_1040x(
     def c(role: str) -> int:
         return _amount_of(corr, k, role)
 
-    confirm: list[str] = []
+    confirm: list[str] = list(status_notes)
     # Line 16: the extension payment, the tax paid with the original, the tax paid since.
     extension = c("sched3.extension_payment")
     if o("sched3.extension_payment") != extension and adjusted is None:
-        raise _refuse(f"{_sched3(k, 'sched3.extension_payment')} (amount paid with request for extension to file) is "
-                      f"{_fmt(o('sched3.extension_payment'))} on the original and {_fmt(extension)} on the corrected "
-                      f"return: the payment was made once, before the original was filed, so both show the amount "
-                      f"paid. If the IRS already counted a payment the original left out (a notice), pass the "
-                      f"adjusted figures as previously_adjusted.")
+        raise _refuse(_extension_mismatch(k, o("sched3.extension_payment"), extension))
     if pay["paid_with_extension"] is not None and pay["paid_with_extension"] != extension:
         raise _refuse(f"payments.paid_with_extension {_fmt(pay['paid_with_extension'])} is not the corrected "
                       f"return's {_sched3(k, 'sched3.extension_payment')} {_fmt(extension)}: the 1040-X counts the "
@@ -744,14 +876,11 @@ def form_1040x(
     c_actual = c_vals["3"] - c_vals["4a"] - c_vals["4b"]
     a_actual = a_vals["3"] - a_vals["4a"] - a_vals["4b"]
     changed_125 = any(c_vals[n] != a_vals[n] for n in ("1", "2", "4b"))
-    if adjusted is not None and "5" in adjusted:
-        a5 = adjusted["5"]
-        actual_rule = a5 < 0
-    else:
-        a5 = max(0, a_actual)
-        actual_rule = a5 == 0 and changed_125 and a_actual < 0
-        if actual_rule:
-            a5 = a_actual
+    # Line 5 (p. 8): the actual (negative) taxable income when the return amended shows $0 and 1, 2 or 4b change.
+    actual_rule = a_actual < 0 and changed_125
+    a5 = a_actual if actual_rule else max(0, a_actual)
+    if adjusted is not None and "5" in adjusted and adjusted["5"] != a5:
+        raise _refuse(_line_5_mismatch(adjusted["5"], a5, a_actual, actual_rule))
     a_vals["5"] = a5
     c_vals["5"] = max(0, c_actual)
     b5 = (c_actual if actual_rule else c_vals["5"]) - a5
@@ -829,11 +958,11 @@ def form_1040x(
     specify: list[str] = []
     if either("f1040.adoption_credit"):
         specify.append("Form 8839")
-    if orig["schedule_3"].get("13b") or corr["schedule_3"].get("13b"):
+    if either("sched3.section_1341_credit"):
         specify.append("Section 1341 credit")
     if orig["schedule_3"].get("13z") or corr["schedule_3"].get("13z"):
-        specify.append(str(corr["schedule_3"].get(_SCHED3_TEXT) or orig["schedule_3"].get(_SCHED3_TEXT) or "")
-                       or "other refundable credits")
+        write_in = _write_in_keys(sched3_pack)
+        specify.append(_write_in(corr, write_in) or _write_in(orig, write_in) or "other refundable credits")
     if specify:
         lines["15.other"] = True
         lines["15.other_specify"] = "; ".join(specify)
@@ -898,6 +1027,7 @@ def form_1040x(
         "previously_amended": previously_amended,
         "nol_carryback": nol_carryback,
         "general_business_credit_carryback": general_business_credit_carryback,
+        "spouse_filed_original": spouse_filed_original,
     }
     work = (
         f"Columns: C from the corrected {year} Form {corr['form']}, A from "
@@ -914,8 +1044,8 @@ def form_1040x(
     face = Citation(source=f"Form 1040-X ({REVISION}), Amended U.S. Individual Income Tax Return, lines 1-23",
                     url=_FACE_URL)
     instructions = Citation(source=f"Instructions for Form 1040-X ({REVISION}): Resident and nonresident aliens (p. "
-                                   f"2); Interest and Penalties (p. 3); Columns A Through C (p. 7); Lines 1-15 (pp. "
-                                   f"7-9); Line 16 (p. 9); Lines 18-23 (p. 10)",
+                                   f"2); Interest and Penalties (p. 3); Amended Return Filing Status (p. 6); Columns A "
+                                   f"Through C (p. 7); Lines 1-15 (pp. 7-9); Line 16 (p. 9); Lines 18-23 (p. 10)",
                             url=_I1040X_URL)
     return Form1040XResult(
         year=year,
@@ -941,5 +1071,8 @@ def form_1040x(
         inputs=inputs,
         work=work,
         citation=face,
-        citations=[face, instructions, _instructions_1040(year)],
+        citations=[face, instructions, _instructions_1040(year), *([Citation(
+            source="Pub. 501 (2025), Dependents, Standard Deduction, and Filing Information: Joint Return After "
+                   "Separate Returns; Separate Returns After Joint Return (p. 8)", url=_P501_URL)] if status_notes
+            else [])],
     )
