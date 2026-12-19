@@ -25,6 +25,7 @@
   "@@d42178adc68b": "Credit for Tax Paid to Another State — Virginia residents (and certain part-year residents) who paid income tax to another state on income that is also taxed by Virginia, to avoid double taxation. Does not apply to tax paid to a foreign country, and special rules apply for the District of Columbia, Kentucky, and other border states.",
   "@@df7fe7e4d29c": "https://www.tax.virginia.gov/sites/default/files/vatax-pdf/2023-763-instructions.pdf",
   "@@df9a37ca0a86": "https://www.tax.virginia.gov/sites/default/files/vatax-pdf/2023-760-instructions.pdf",
+  "@@e77b47f5ba5c": "Texas Comptroller of Public Accounts, A Field Guide to the Taxes of Texas (Publication #96-1774, December 2025), p. 4, Taxes That Texas Does Not Levy: \"Texans pay federal income taxes but not state or local income taxes.\"",
   "@@eb71823a243b": "Multi-state income allocation (which dollars belong to which state) is your and the user's judgment; this tool scopes the returns and supplies the rules/warnings, not the allocation.",
   "@@f8d58d3084e1": "IRS — State government websites: every state's tax agency, the way to its amended-return instructions",
   "@@fd73df8a19a5": "https://www.tax.virginia.gov/sites/default/files/taxforms/individual-income-tax/2023/760py-2023.pdf"
@@ -510,7 +511,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],
@@ -569,7 +574,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],

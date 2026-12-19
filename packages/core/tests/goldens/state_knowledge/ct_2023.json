@@ -18,6 +18,7 @@
   "@@c7f042b5ae16": "Form CT-1040NR/PY, Connecticut Nonresident and Part-Year Resident Income Tax Return (use Schedule CT-SI to report Connecticut-source income)",
   "@@c9b54c670dc9": "Department of Revenue Services, PO Box 2976, Hartford CT 06104-2976 (for refunds and all other tax forms without payment)",
   "@@db95252fe84b": "If any income was exempt from federal tax under a treaty: CT does not conform to federal tax treaties — that income is still taxable to CT.",
+  "@@e77b47f5ba5c": "Texas Comptroller of Public Accounts, A Field Guide to the Taxes of Texas (Publication #96-1774, December 2025), p. 4, Taxes That Texas Does Not Levy: \"Texans pay federal income taxes but not state or local income taxes.\"",
   "@@eb71823a243b": "Multi-state income allocation (which dollars belong to which state) is your and the user's judgment; this tool scopes the returns and supplies the rules/warnings, not the allocation.",
   "@@ef2cea20e765": "If any of your income was exempt from federal tax under a treaty: CT does not conform to federal tax treaties, so that income is still taxable to CT — do not carry the federal exclusion onto the state return.",
   "@@f6b4ae8367ae": "2023 Form CT-1040 Connecticut Resident Income Tax Return Instructions (Rev. 12/23) — Tax Calculation Schedule (page 19: Line 1 CT AGI, Line 2 Table A exemption, Line 3 CT taxable income, Line 4 Table B initial tax, Line 5 Table C add-back, Line 6 Table D recapture, Line 8 Table E credit decimal, Line 10 to Form CT-1040 Line 6); Table A - Personal Exemptions (p. 19); Table B - Initial Tax Calculation (p. 20, all three schedules with the DRS worked examples $450/$33,298/$725/$70,090/$680/$52,228); Table C - 3% Tax Rate Phase-Out Add-Back (p. 21); Table D - Tax Recapture (p. 22); Table E - Personal Tax Credits (p. 23); Line 6 Income Tax (no-tax floors, optional tax tables at CT AGI <= $102,000). Second pass: the 2023 Form CT-1040NR/PY instructions (Rev. 12/23, https://portal.ct.gov/-/media/drs/forms/2023/income/2023-ct-1040nrpy-instructions_1223.pdf) print identical Tables A-E — every bound, rate, printed constant, phase-out and recapture amount matches.",
@@ -518,7 +519,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],
@@ -568,7 +573,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],

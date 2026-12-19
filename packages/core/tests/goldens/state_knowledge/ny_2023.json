@@ -16,6 +16,7 @@
   "@@c64ecd586968": "Instructions for Form IT-201, Full-Year Resident Income Tax Return, New York State, tax year 2023 (IT-201-I) — sections 'New York State tax rate schedule' (Married filing jointly and qualifying surviving spouse—filing status 2 and 5; Single and married filing separately—filing status 1 and 3; Head of household—filing status 4), 'New York State standard deduction table' (Line 34), 'Line 36: Dependent exemptions' ($1,000 each), 'Line 39: New York State tax', and 'Tax computation—New York adjusted gross income of more than $107,650' (Tax computation worksheets 1-6). Cross-checked against the official 2023 Form IT-201 PDF, page 2 lines 33-37 and page 3 lines 38-39 (https://www.tax.ny.gov/pdf/2023/inc/it201_2023_fill_in.pdf).",
   "@@c67883ec7c92": "The shipped NY 2023 pack's primary authority (TY2023). A re-issue of this 2023 document by the state supersedes what the pack shipped — treat its appearance as the staleness signal.",
   "@@c7d3b9d67dae": "Child and Dependent Care Credit (New York State) — You are entitled to this credit if you qualified to claim the federal child and dependent care credit (whether or not you actually claimed the federal credit). Full-year residents get a fully refundable credit; nonresidents nonrefundable; part-year residents partially refundable.",
+  "@@e77b47f5ba5c": "Texas Comptroller of Public Accounts, A Field Guide to the Taxes of Texas (Publication #96-1774, December 2025), p. 4, Taxes That Texas Does Not Levy: \"Texans pay federal income taxes but not state or local income taxes.\"",
   "@@eb1c955e4126": "TSB-M-06(5)I (NYS Dept. of Taxation and Finance, 2006-05-15), \"New York Tax Treatment of Nonresidents and Part-Year Residents — Application of the Convenience of the Employer Test to Telecommuters and Others\", quoting 20 NYCRR 132.18(a) and setting the primary / secondary / other bona-fide-employer-office factor test.",
   "@@eb71823a243b": "Multi-state income allocation (which dollars belong to which state) is your and the user's judgment; this tool scopes the returns and supplies the rules/warnings, not the allocation.",
   "@@f8d58d3084e1": "IRS — State government websites: every state's tax agency, the way to its amended-return instructions",
@@ -588,7 +589,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],
@@ -639,7 +644,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],

@@ -23,6 +23,7 @@
   "@@e35d3bc27d85": "Credit for Income Taxes Paid to Another State — Rhode Island residents who also paid income tax to another state on income that is also taxed by Rhode Island. Authorized under R.I. Gen. Laws section 44-30-18. If credit is claimed for taxes paid to more than one other state, a separate calculation for each state must be made on Form RI-1040MU (page 11 of the RI-1040 Resident booklet); a signed copy of each other-state return must be attached.",
   "@@e4c35ec792b3": "2025 RI Schedule III, Part-year Resident Tax Calculation (p. 1): 'THIS SCHEDULE IS ONLY TO BE COMPLETED BY PART-YEAR RESIDENTS. FULL YEAR NONRESIDENTS COMPLETE RI SCHEDULE II. A part-year resident is a person who changed his legal residence by moving into or out of Rhode Island at any time during the year 2025.'",
   "@@e64385894920": "2025 INSTRUCTIONS FOR FILING RI-1040 (for full year Rhode Island residents filing Form RI-1040), Revised 11/2025 — RI Division of Taxation: WHAT'S NEW FOR TAX YEAR 2025 (p. I-1, inflation adjustments + the new RI Schedule HR1 P.L. 119-21 add-backs), Who Must File / Resident & 183-day domicile definitions (p. I-1), Where and When to File (postmarked by Wednesday, April 15, 2026; refund returns to 02908-5806, with-payment returns to 02908-5807), Line 3 Modified Federal AGI, Line 4 standard-deduction list ($10,900 Single / $21,800 Married Joint / $21,800 Qualifying Widow(er) / $10,900 Married Separate / $16,350 Head of Household), Line 6 \"Exemption Amount: Multiply the number of exemptions in the box by $5,100\" with the $254,250 phase-out pointer, Line 7 RI Taxable Income, Line 8 \"Rhode Island Income Tax: Enter the RI income tax from the RI Tax Table or Computation Worksheet\", RI Schedule EIC Line 40 \"The Rhode Island percentage is 16%\", RI Schedule I Line 21 \"Multiply the amount on line 20 by 25%\"",
+  "@@e77b47f5ba5c": "Texas Comptroller of Public Accounts, A Field Guide to the Taxes of Texas (Publication #96-1774, December 2025), p. 4, Taxes That Texas Does Not Levy: \"Texans pay federal income taxes but not state or local income taxes.\"",
   "@@e7c53a58049d": "Property Tax Relief Credit (Form RI-1040H, the RI property-tax circuit breaker) — Must answer YES to ALL eligibility questions on Form RI-1040H Part 1: (A) domiciled in Rhode Island for all of 2025; (B) lived in a household or rented a dwelling that was subject to property tax in 2025; (C) current on property taxes or rent due on the homestead for 2025 and all prior years; (D) you OR your spouse were 65 years of age or older AND/OR disabled as of December 31, 2025; and (E) 2025 total household income was $40,730 or less. Both homeowners (attach the 2025 property tax bill) and renters (attach the 2025 lease or rent receipts; rent paid is multiplied by 20% as deemed property tax) may claim it.",
   "@@eb71823a243b": "Multi-state income allocation (which dollars belong to which state) is your and the user's judgment; this tool scopes the returns and supplies the rules/warnings, not the allocation.",
   "@@ed8361aef63f": "2025 INSTRUCTIONS FOR FILING RI-1040 (Revised 11/2025) — RI Division of Taxation, Where and When to File: returns are \"considered timely filed if postmarked by Wednesday, April 15, 2026.\" Form RI-1040H must also be filed on or before April 15, 2026, and an extension to file the RI-1040 does not extend that date. An automatic six-month extension of time to FILE is available (Form RI-4868), but it does not extend the time for PAYMENT of any tax due.",
@@ -609,7 +610,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],
@@ -676,7 +681,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],

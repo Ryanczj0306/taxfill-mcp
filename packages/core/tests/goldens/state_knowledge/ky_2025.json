@@ -21,6 +21,7 @@
   "@@e43c6444dfc9": "Kentucky Department of Revenue — 2025 Form 740, Kentucky Individual Income Tax Return, Full-Year Resident (42A740, 10-25) — line 5 federal AGI (federal Form 1040/1040-SR line 11a) with the \"$42,760 or less\" Family Size Tax Credit note, line 9 Kentucky Adjusted Gross Income, line 10 \"Nonitemizers: Enter $3,270 in Columns A and/or B\", line 11 Taxable Income, line 12 \"Tax Computation: Multiply line 11 by 4% (.04) or amount from Schedule J\", lines 20-21 Family Size Tax Credit, line 24 Child and Dependent Care Credit x 20% (.20), page-3 Enclose/Payment block (Check Payable \"Kentucky State Treasurer\", \"KY Income Tax—2025\", Refund or No Payment Frankfort KY 40618-0006 / With Payment Frankfort KY 40619-0008)",
   "@@e4fda91f7235": "Child and Dependent Care Credit — Residents who qualified for and claimed the federal child and dependent care credit on federal Form 2441 (care expenses for a qualifying child/dependent so the taxpayer can work). Kentucky has no separate income limit; eligibility tracks the federal credit.",
   "@@e70fbf028f46": "Treaty conformity — KY conforms to federal treaty treatment — income exempt from federal tax under a treaty is also excluded from KY income (it flows through the federal starting point; do not add it back on the KY return). (This is about TREATY conformity only — a state can conform on treaties while DECOUPLING from the federal Code for deductions or credits; see any law-change lines below.) State note: Kentucky's resident return (Form 740) starts from federal adjusted gross income — 2025 Form 740 line 5 is \"Enter amount from federal Form 1040 or 1040-SR, line 11a\", i.e. federal AGI, and Kentucky law requires the individual income tax return to begin with federal adjusted gross income and be adjusted for any differences to arrive at Kentucky adjusted gross income (Form 740 line 6 additions from Schedule M line 6, line 8 subtractions from Schedule M line 17, line 9 Kentucky AGI). The 2025 Schedule M \"Additions to Federal Adjusted Gross Income\" (Part I, lines 1-5, totaled on line 6) are: (1) interest on other states' obligations / taxable mutual-fund dividends, (2) resident adjustment from Kentucky Schedule K-1, (3) special depreciation/Section 179 differences, (4) federal net operating loss, and (5) \"other additions\" (reservist/National Guard expenses, the lump-sum distribution capital-gains portion, passive activity loss adjustment, pension/IRA basis differences, intangible-asset and depreciable-property gain differences, Armed Forces moving expenses, Kentucky excess business loss limitation). NONE of these add back federally tax-treaty-exempt income. Because treaty-exempt income is already excluded from federal AGI and KY has no add-back for it, it is not re-taxed by Kentucky — therefore KY conforms. (Kentucky's starting basis is the Internal Revenue Code in effect as of December 31, 2024, per the live KY DOR Individual Income Tax page.)",
+  "@@e77b47f5ba5c": "Texas Comptroller of Public Accounts, A Field Guide to the Taxes of Texas (Publication #96-1774, December 2025), p. 4, Taxes That Texas Does Not Levy: \"Texans pay federal income taxes but not state or local income taxes.\"",
   "@@e8c189982279": "Family Size Tax Credit — Resident individuals/families with modified gross income (MGI) at or below the Schedule ITC Section C table ceiling for their family size. Family size is capped at 4 (yourself, spouse if living in the same household, and qualifying children). Available even to someone claimed as a dependent on a parent's return (family size 1). The 2025 Form 740 line 5 prints the outer gate directly — \"If total of Columns A and B is $42,760 or less, you may qualify for the Family Size Tax Credit.\"",
   "@@eb71823a243b": "Multi-state income allocation (which dollars belong to which state) is your and the user's judgment; this tool scopes the returns and supplies the rules/warnings, not the allocation.",
   "@@f285068ad00e": "The newest shipped KY pack's primary authority (TY2025). A revision newer than 2025 published by the state supersedes the shipped pack — treat its appearance as the staleness signal.",
@@ -592,7 +593,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],
@@ -654,7 +659,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],

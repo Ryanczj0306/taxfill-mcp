@@ -25,6 +25,7 @@
   "@@d130ef5b9035": "Treaty conformity — DC conforms to federal treaty treatment — income exempt from federal tax under a treaty is also excluded from DC income (it flows through the federal starting point; do not add it back on the DC return). (This is about TREATY conformity only — a state can conform on treaties while DECOUPLING from the federal Code for deductions or credits; see any law-change lines below.) State note: DC's Form D-40 begins from federal adjusted gross income (D-40 Line 4 and Schedule I Calculation A are titled around 'Federal Adjusted Gross Income'), and DC's only mechanism for adding income back is Schedule I, Calculation A 'Additions to federal adjusted gross income.' The verified addition categories on the 2024 Schedule I (Cal. A, Revised 09/2024) are: (1) part-year resident adjustment, (2) income distributions eligible for federal income averaging (Form 4972), (3) 100% federal bonus depreciation / extra IRC sec.179, (4) discrimination award subject to income averaging, (5) S-corp deductions from Sch K-1 (1120-S), (6) pass-through losses from DC unincorporated businesses exceeding the $12,000 threshold, (7) 'Other ... items not subject to federal tax but subject to DC tax,' and (8) capital gains deferred on the federal return due to investment in a Qualified Opportunity Fund. There is NO line that adds back income that is exempt from federal tax under a U.S. income tax treaty (contrast California's explicit Schedule CA treaty addback). Because treaty-exempt income is already excluded from federal AGI and DC has no treaty addback, it flows through and is NOT re-taxed by DC. Therefore DC conforms (treaty-exempt income remains exempt). Source: 2024 D-40 Instruction Booklet, Schedule I Calculation A and line-by-line instructions.",
   "@@e26d8ff29969": "The shipped DC 2024 pack's primary authority (TY2024). A re-issue of this 2024 document by the state supersedes what the pack shipped — treat its appearance as the staleness signal.",
   "@@e6537bcda6d5": "DC Earned Income Tax Credit (DC EITC) — filers WITH a qualifying child — DC residents who qualify for the federal Earned Income Credit and have a qualifying child — or who would qualify but for lacking an SSN (ITIN filers compute the federal EIC amount ignoring the SSN requirement). Each qualifying child must have an SSN or ITIN. Cannot be claimed by a filer whose status is 'Dependent claimed by someone else.'",
+  "@@e77b47f5ba5c": "Texas Comptroller of Public Accounts, A Field Guide to the Taxes of Texas (Publication #96-1774, December 2025), p. 4, Taxes That Texas Does Not Levy: \"Texans pay federal income taxes but not state or local income taxes.\"",
   "@@eb71823a243b": "Multi-state income allocation (which dollars belong to which state) is your and the user's judgment; this tool scopes the returns and supplies the rules/warnings, not the allocation.",
   "@@ee8b91023e9d": "Credit for Child and Dependent Care Expenses — DC full-year or statutory residents who claimed (or were eligible for) the federal child and dependent care credit on federal Form 2441 for the care of a qualifying dependent so the taxpayer could work or look for work. Part-year residents use DC Form D-2441 instead.",
   "@@f38707b7e33f": "Law change NOT modeled by the engine (status final_form_published): NEW nonrefundable credit for 2024: a housing provider credit at Schedule U Line 6 (DHCD Rental Accommodations Division), listed on the booklet's 'New for 2024' page and carried to Form D-40 Line 22 with the other Schedule U non-refundable credits. Resolve via: 2024 D-40 booklet, 'New for 2024' and the Schedule U instructions (the citation URL); this pack ships no figure for the credit and calc.state_tax applies no DC credits.",
@@ -560,7 +561,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],
@@ -626,7 +631,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],

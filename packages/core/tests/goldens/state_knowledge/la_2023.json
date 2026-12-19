@@ -16,6 +16,7 @@
   "@@a692c57a0c96": "annual (per tax year; the shipped LA 2023 pack's own citation — for another year re-resolve at this URL family and cite)",
   "@@b6c075bbc728": "Treaty conformity — LA conforms to federal treaty treatment — income exempt from federal tax under a treaty is also excluded from LA income (it flows through the federal starting point; do not add it back on the LA return). (This is about TREATY conformity only — a state can conform on treaties while DECOUPLING from the federal Code for deductions or credits; see any law-change lines below.) State note: LA's resident return (IT-540) starts from Federal Adjusted Gross Income: Line 7 is \"FEDERAL ADJUSTED GROSS INCOME\" and the instructions say \"Line 7 - Enter the amount of your Federal Adjusted Gross Income (Federal AGI). This amount is taken from Federal Form 1040 or 1040-SR, Line 11.\" Federally treaty-exempt income is already excluded from federal AGI (Form 1040 Line 11) and therefore flows through. The only \"additions\" to federal AGI are on Schedule E, Lines 2A-2D: (2A) interest and dividend income from other states and their political subdivisions, (2B) recapture of START contributions, (2C) recapture of START K12 contributions, and (2D) add-back of pass-through entity loss. There is NO add-back of tax-treaty-exempt income anywhere on the IT-540 form, Schedule E, or in the instructions (the word \"treaty\" appears zero times in both the 2023 IT-540 form PDF and the 2023 IT-540 instructions PDF). Because LA starts from federal AGI and has no treaty addback, treaty-exempt income is not re-taxed -> conforms.",
   "@@b73fe32d7a7f": "Louisiana School Readiness Child Care Expense Credit (refundable, federal AGI $25,000 or less) — Taxpayers who qualify for the Louisiana Child Care Credit and who had a qualified dependent under age six that attended a child care facility participating in the Quality Start Rating program (administered by the Louisiana Dept. of Education) rated at two stars or higher. Facility must provide Form R-10614. Refundable version requires federal AGI of $25,000 or less. Authorized by R.S. 47:6104.",
+  "@@e77b47f5ba5c": "Texas Comptroller of Public Accounts, A Field Guide to the Taxes of Texas (Publication #96-1774, December 2025), p. 4, Taxes That Texas Does Not Levy: \"Texans pay federal income taxes but not state or local income taxes.\"",
   "@@eb71823a243b": "Multi-state income allocation (which dollars belong to which state) is your and the user's judgment; this tool scopes the returns and supplies the rules/warnings, not the allocation.",
   "@@f8d58d3084e1": "IRS — State government websites: every state's tax agency, the way to its amended-return instructions"
  },
@@ -509,7 +510,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],
@@ -559,7 +564,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],

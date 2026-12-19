@@ -22,6 +22,7 @@
   "@@cda360289ba9": "Exemption credit — Available to the taxpayer, spouse (if filing jointly), and qualifying dependents (a personal exemption credit per allowed exemption, plus severely-disabled and disabled-child exemptions). Phased out (to $0) for higher-income filers.",
   "@@d061a970d01c": "2024 Form OR-40 Instructions, New information: 'First-time home buyer savings account (FTHBSA) subtraction. The limits for this subtraction are now adjusted for inflation.'",
   "@@d2e5b41a9bbb": "Oregon Department of Revenue, PO Box 14700, Salem OR 97309-0930 (refund or no-tax-due returns without a 2-D barcode). If the form's 2-D barcode box is filled in: PO Box 14710, Salem OR 97309-0460.",
+  "@@e77b47f5ba5c": "Texas Comptroller of Public Accounts, A Field Guide to the Taxes of Texas (Publication #96-1774, December 2025), p. 4, Taxes That Texas Does Not Levy: \"Texans pay federal income taxes but not state or local income taxes.\"",
   "@@eb71823a243b": "Multi-state income allocation (which dollars belong to which state) is your and the user's judgment; this tool scopes the returns and supplies the rules/warnings, not the allocation.",
   "@@ebef57d8f72a": "Oregon Earned Income Credit (EIC) — You must qualify for the federal Earned Income Tax Credit (EITC). Low- to moderate-income working individuals and families. ITIN filers who cannot claim any or all of the federal EITC because the taxpayer, spouse, or child(ren) do not have an SSN valid for work or use an ITIN may still qualify (see Schedule OR-EIC-ITIN, available in English and Spanish). RDPs may claim it if they would otherwise qualify for the EITC using their 'as if' federal return.",
   "@@f8d58d3084e1": "IRS — State government websites: every state's tax agency, the way to its amended-return instructions",
@@ -575,7 +576,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],
@@ -635,7 +640,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],

@@ -19,6 +19,7 @@
   "@@a3e2851aad33": "Treaty conformity — ND does NOT conform to federal tax treaties: income exempt from federal tax under a treaty is STILL taxable by ND. Do not carry a federal treaty exclusion onto the state return. (This is about TREATY conformity only — a state's Internal Revenue Code conformity date and its deduction/credit conformity are separate questions; see any law-change lines below.) State note: ND does NOT conform — it re-taxes federally treaty-exempt income. Although the ND-1 resident return starts from federal taxable income (Form 1040/1040-SR line 15, ND-1 line 1b), the 2023 ND-1 Individual Income Tax Booklet (p.5) states: \"Except where an income tax treaty between the United States and a foreign country specifically exempts income from taxation by a U.S. state, income tax treaties between the U.S. and foreign countries do not apply for North Dakota income tax purposes. Therefore, you may have to pay North Dakota income tax on gross income from North Dakota sources even though the income is exempt from U.S. income tax because of a treaty.\" The mechanism is in the Guideline: Income Taxation of Nonresident Aliens — the taxpayer must complete a Pro Forma U.S. Form 1040NR but \"you must disregard any instruction to the U.S. income tax return that refers to the treaty,\" then carry that pro-forma 1040NR line 15 (with treaty income NOT excluded) to ND-1 line 1b. So treaty-exempt income that drops out of the actual federal return is effectively added back (rebuilt) before flowing into ND income. This is the same non-conforming posture as CA/CT/MD/MS. The treaty pass-through applies ONLY where a treaty article specifically extends the exemption to the 50 U.S. states.",
   "@@a90893f07aef": "Homestead Property Tax Credit — A North Dakota homeowner who is age 65 or older OR has a permanent and total disability (no age requirement for disability), who lives in and owns the property, and whose income (including spouse and dependents) does not exceed $70,000. For a married couple living together, only one spouse may apply. There is no asset limitation for homeowners. Disability applicants must include a physician's certificate.",
   "@@e710ddc485f9": "https://www.tax.nd.gov/sites/www/files/documents/forms/individual/2023-iit/2023-individual-income-tax-booklet.pdf",
+  "@@e77b47f5ba5c": "Texas Comptroller of Public Accounts, A Field Guide to the Taxes of Texas (Publication #96-1774, December 2025), p. 4, Taxes That Texas Does Not Levy: \"Texans pay federal income taxes but not state or local income taxes.\"",
   "@@eb71823a243b": "Multi-state income allocation (which dollars belong to which state) is your and the user's judgment; this tool scopes the returns and supplies the rules/warnings, not the allocation.",
   "@@f2d9c432b46e": "If any income was exempt from federal tax under a treaty: ND does not conform to federal tax treaties — that income is still taxable to ND.",
   "@@f8d58d3084e1": "IRS — State government websites: every state's tax agency, the way to its amended-return instructions"
@@ -542,7 +543,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],
@@ -592,7 +597,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],

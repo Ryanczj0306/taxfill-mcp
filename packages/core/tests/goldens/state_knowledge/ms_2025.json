@@ -21,6 +21,7 @@
   "@@c94862e2ac99": "Returns requesting a REFUND: Department of Revenue, P.O. Box 23058, Jackson, MS 39225-3058. (Per the 2025 Form 80-105 footer \"Mail REFUND returns to\" and the 2025 instructions, WHEN AND WHERE SHOULD I FILE.)",
   "@@cd0f35736dd5": "MS DOR — 2025 Form 80-100 instructions (WHEN AND WHERE SHOULD I FILE) and 2025 Form 80-105 mailing footer (Department of Revenue, P.O. Box 23058 refund / P.O. Box 23050 all other)",
   "@@d6f250b171d4": "Child Adoption Credit (credit code 25) — A Mississippi taxpayer who legally adopts a dependent child, for qualified adoption expenses paid or incurred during the tax year for each child. Claimed for the tax year in which the adoption becomes final.",
+  "@@e77b47f5ba5c": "Texas Comptroller of Public Accounts, A Field Guide to the Taxes of Texas (Publication #96-1774, December 2025), p. 4, Taxes That Texas Does Not Levy: \"Texans pay federal income taxes but not state or local income taxes.\"",
   "@@eb71823a243b": "Multi-state income allocation (which dollars belong to which state) is your and the user's judgment; this tool scopes the returns and supplies the rules/warnings, not the allocation.",
   "@@ee475be0244e": "Form 80-205, Mississippi Non-Resident / Part-Year Resident Individual Income Tax Return (2025)",
   "@@f8d58d3084e1": "IRS — State government websites: every state's tax agency, the way to its amended-return instructions",
@@ -561,7 +562,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],
@@ -618,7 +623,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],

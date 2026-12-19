@@ -21,6 +21,7 @@
   "@@d39825d0b73c": "Credit for Maintaining a Home for a Family Member Age 65 or Older or with a Developmental Disability — You maintained a household during 2025 for an immediate family member who is (a) age 65 or older (not including yourself or your spouse), or (b) has a developmental disability (may include yourself or your spouse) AND you did NOT claim the $1,000-per-person deduction for that family member on Form 39R, Part B, line 15. You can claim this credit even if your gross income is below the filing requirement.",
   "@@d5cc360162e2": "Return only / no payment: Idaho State Tax Commission, PO Box 56, Boise ID 83756-0056. (Delivery service requiring a physical address: Idaho State Tax Commission, 11321 W Chinden Blvd, Boise ID 83714.)",
   "@@dcde9a530bfe": "The newest shipped ID pack's primary authority (TY2025). A revision newer than 2025 published by the state supersedes the shipped pack — treat its appearance as the staleness signal.",
+  "@@e77b47f5ba5c": "Texas Comptroller of Public Accounts, A Field Guide to the Taxes of Texas (Publication #96-1774, December 2025), p. 4, Taxes That Texas Does Not Levy: \"Texans pay federal income taxes but not state or local income taxes.\"",
   "@@eb71823a243b": "Multi-state income allocation (which dollars belong to which state) is your and the user's judgment; this tool scopes the returns and supplies the rules/warnings, not the allocation.",
   "@@f1e6a258b9fd": "Form 43 (Part-year Resident and Nonresident Income Tax Return); part-year/nonresident filers claiming additions, subtractions, or certain credits also file Form 39NR (Part-year Resident and Nonresident Supplemental Schedule)",
   "@@f570ffa49850": "2025 Idaho Form 43, Part-year Resident and Nonresident Income Tax Return — the return itself (page 1: 'Part-year Resident and Nonresident Income Tax Return')",
@@ -576,7 +577,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],
@@ -643,7 +648,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],

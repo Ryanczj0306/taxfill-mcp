@@ -25,6 +25,7 @@
   "@@c1fdb3acd5d7": "Schedule H — Homeowner and Renter Property Tax Credit (circuit-breaker) — DC residents who owned or rented their DC home and were not claimed as a dependent (with an age-70 exception path). Renters' property tax is deemed = 20% of rent paid; homeowners use actual DC real property tax. One claim per tax filing unit; cannot claim for an exempt property owned by a government, house of worship, or nonprofit. Can be filed standalone (electronically via MyTax.DC.gov or by mail) if not required to file a D-40.",
   "@@ced8055f8bcb": "Treaty conformity — DC conforms to federal treaty treatment — income exempt from federal tax under a treaty is also excluded from DC income (it flows through the federal starting point; do not add it back on the DC return). (This is about TREATY conformity only — a state can conform on treaties while DECOUPLING from the federal Code for deductions or credits; see any law-change lines below.) State note: DC's Form D-40 begins from federal adjusted gross income (D-40 Line 4; Schedule I is titled \"Additions to and Subtractions from Federal Adjusted Gross Income\"), and DC's only mechanism for adding income back is Schedule I, Calculation A \"Additions to federal adjusted gross income.\" The verified 2025 Schedule I Calculation A addition lines are: (1) part-year resident adjustment, (2) income distributions eligible for federal income averaging (Form 4972), (3) federal additional/bonus depreciation and extra IRC sec.179, (4) any part of a discrimination award subject to income averaging, (5) S-corporation deductions from Schedule K-1 (Form 1120-S), (6) pass-through losses from DC unincorporated businesses exceeding the $12,000 threshold, (7) \"Other. Attach a Calculation A, Line 7 Statement\", and (8) capital gains deferred on the federal return due to investment in a Qualified Opportunity Fund. For 2025 the booklet ENUMERATES what belongs on the open-ended Line 7 \"Other\": interest on obligations of other states and their political subdivisions (new for 2025), capital gains on qualified small business stock, and the federal Schedule 1-A deductions DC disallows (tips, overtime, car-loan interest, enhanced senior deduction). None of these is treaty income, and the word \"treaty\" appears ZERO times in the entire 2025 D-40 booklet (re-counted this session over all 5,548 extracted lines). There is NO line that adds back income exempt from federal tax under a U.S. income tax treaty (contrast California's explicit Schedule CA treaty add-back). Because treaty-exempt income is already excluded from federal AGI and DC has no treaty add-back, it flows through and is NOT re-taxed by DC. Therefore DC conforms (treaty-exempt income remains exempt).",
   "@@cf3ee434644b": "Law change NOT modeled by the engine (status final_form_published): OBBBA NON-CONFORMITY — DC DECOUPLED FROM FEDERAL LAW: \"In July 2025, the U.S. Congress passed the One Big Beautiful Bill Act (OBBBA)... In November 2025, the D.C. Council passed a new law limiting the number of OBBBA tax changes that will affect District taxpayers.\" DC will NOT recognize the higher federal basic standard deduction, the tips / overtime / car-loan-interest deductions, the enhanced senior deduction, or the QSBS capital-gain exclusion. For 2025 the booklet ENUMERATES the open-ended Schedule I, Calculation A, Line 7 \"Other\" additions: interest on obligations of other states and their political subdivisions (NEW for 2025), capital gains on qualified small business stock, and the federal Schedule 1-A deductions DC disallows (tips, overtime, car-loan interest, enhanced senior deduction). DC AGI therefore diverges from federal AGI for far more filers than in 2024. Resolve via: Schedule I, Calculation A, Line 7 (\"Other. Attach a Calculation A, Line 7 Statement\") and its 2025 booklet instructions at the citation URL; the add-back amounts come from the filer's own federal return (Schedule 1-A tips/overtime/car-loan-interest/senior deduction, QSBS gain exclusion, out-of-state municipal bond interest).",
+  "@@e77b47f5ba5c": "Texas Comptroller of Public Accounts, A Field Guide to the Taxes of Texas (Publication #96-1774, December 2025), p. 4, Taxes That Texas Does Not Levy: \"Texans pay federal income taxes but not state or local income taxes.\"",
   "@@eb71823a243b": "Multi-state income allocation (which dollars belong to which state) is your and the user's judgment; this tool scopes the returns and supplies the rules/warnings, not the allocation.",
   "@@ec38e09d079a": "Keep Child Care Affordable Tax Credit (Schedule ELC) — DC taxpayer who paid eligible child-care expenses to a licensed \"child development facility\" for an eligible child — a dependent under age 4 as of 9/30/2025 — and whose DC taxable income does not exceed the limit. The child must not be a recipient of the District's subsidized child-care program; expenses reimbursed by a state social service agency and amounts for food, lodging, education or entertainment do not count.",
   "@@f012cc604777": "https://otr.cfo.dc.gov/sites/default/files/dc/sites/otr/publication/attachments/2025_D40_Book_082026_v1.pdf",
@@ -577,7 +578,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],
@@ -646,7 +651,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],

@@ -23,6 +23,7 @@
   "@@e048cb2598fe": "annual (per tax year; the shipped NY 2024 pack's own citation — for another year re-resolve at this URL family and cite)",
   "@@e5856d8f8613": "New York State Household Credit — New York State resident (full-year or part-year) who cannot be claimed as a dependent on another taxpayer's federal income tax return (Form IT-201 item C marked No). Amount depends on filing status, federal AGI, and (for tables 2 and 3) the number of dependents from item H plus one for you (and one for your spouse on a joint return), looked up in the household credit tables in the Form IT-201 instructions.",
   "@@e62de5356fab": "The shipped NY 2024 pack's primary authority (TY2024). A re-issue of this 2024 document by the state supersedes what the pack shipped — treat its appearance as the staleness signal.",
+  "@@e77b47f5ba5c": "Texas Comptroller of Public Accounts, A Field Guide to the Taxes of Texas (Publication #96-1774, December 2025), p. 4, Taxes That Texas Does Not Levy: \"Texans pay federal income taxes but not state or local income taxes.\"",
   "@@eb1c955e4126": "TSB-M-06(5)I (NYS Dept. of Taxation and Finance, 2006-05-15), \"New York Tax Treatment of Nonresidents and Part-Year Residents — Application of the Convenience of the Employer Test to Telecommuters and Others\", quoting 20 NYCRR 132.18(a) and setting the primary / secondary / other bona-fide-employer-office factor test.",
   "@@eb71823a243b": "Multi-state income allocation (which dollars belong to which state) is your and the user's judgment; this tool scopes the returns and supplies the rules/warnings, not the allocation.",
   "@@f39a1fa0e4e2": "Child and Dependent Care Credit (New York State) — You are entitled to this credit if you qualified to claim the federal child and dependent care credit for 2024 (whether or not you actually claimed it). Full-year residents get a fully refundable credit; nonresidents nonrefundable; part-year residents partially refundable.",
@@ -670,7 +671,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],
@@ -736,7 +741,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],

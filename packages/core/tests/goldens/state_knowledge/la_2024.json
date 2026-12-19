@@ -17,6 +17,7 @@
   "@@94cf5df52d86": "https://www.irs.gov/businesses/small-businesses-self-employed/state-government-websites",
   "@@ae895da724fd": "Louisiana Refundable Child Care Credit (federal AGI $25,000 or less) — Louisiana residents with federal adjusted gross income of $25,000 or less who incurred child and dependent care expenses in Louisiana (under IRC Section 21) for a qualifying person, to allow the taxpayer (and spouse if married filing jointly) to work or look for work. Refundable whether or not a federal child care credit was claimed. Authorized by R.S. 47:297.4. The worksheet must be attached to the return.",
   "@@de03038918f6": "Louisiana School Readiness Child Care Expense Credit (refundable, federal AGI $25,000 or less) — Taxpayers who claimed the Louisiana Refundable Child Care Credit (IT-540 Line 13) and who had a qualified dependent under age six that attended a child care facility participating in the Quality Start Rating program (administered by the Louisiana Dept. of Education) — facility must provide Form R-10614, and the facility license number must be entered on the Refundable Child Care Credit Worksheet. Refundable version requires federal AGI of $25,000 or less. Authorized by R.S. 47:6104.",
+  "@@e77b47f5ba5c": "Texas Comptroller of Public Accounts, A Field Guide to the Taxes of Texas (Publication #96-1774, December 2025), p. 4, Taxes That Texas Does Not Levy: \"Texans pay federal income taxes but not state or local income taxes.\"",
   "@@eb71823a243b": "Multi-state income allocation (which dollars belong to which state) is your and the user's judgment; this tool scopes the returns and supplies the rules/warnings, not the allocation.",
   "@@f8d58d3084e1": "IRS — State government websites: every state's tax agency, the way to its amended-return instructions",
   "@@fb00d460968b": "Treaty conformity — LA conforms to federal treaty treatment — income exempt from federal tax under a treaty is also excluded from LA income (it flows through the federal starting point; do not add it back on the LA return). (This is about TREATY conformity only — a state can conform on treaties while DECOUPLING from the federal Code for deductions or credits; see any law-change lines below.) State note: LA's resident return (IT-540) starts from Federal Adjusted Gross Income: Line 7 is \"FEDERAL ADJUSTED GROSS INCOME\" and the 2024 instructions say \"Line 7 – Enter the amount of your Federal Adjusted Gross Income (Federal AGI). This amount is taken from Federal Form 1040 or 1040-SR, Line 11. If your Federal AGI is less than zero, enter 0.\" Federally treaty-exempt income is already excluded from federal AGI and therefore flows through. The only \"additions\" to federal AGI are on Schedule E, Lines 2A-2D: (2A) interest and dividend income from other states and their political subdivisions, (2B) recapture of START contributions, (2C) recapture of START K12 contributions, and (2D) add back of pass-through entity loss. There is NO add-back of tax-treaty-exempt income anywhere on the IT-540 form, Schedule E, or in the instructions (the word \"treaty\" appears zero times in both the 2024 IT-540 form PDF and the 2024 IT-540 instructions PDF). Because LA starts from federal AGI and has no treaty addback, treaty-exempt income is not re-taxed -> conforms.",
@@ -559,7 +560,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],
@@ -614,7 +619,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],

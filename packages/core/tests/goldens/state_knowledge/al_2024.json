@@ -22,6 +22,7 @@
   "@@cce3a3d30419": "Law change NOT modeled by the engine (status final_form_published): NEW for 2024 (2024 Form 40 booklet, What's New For 2024, p.2): the Preceptor Tax Incentive Program credit, enacted by Act 2023-519 — a new Alabama credit for qualifying clinical preceptors, claimed through Schedule OC. Again credit-only: the 2%/4%/5% dual rate schedules, the sliding standard deduction, the $1,500/$3,000 personal exemptions and the income-tiered dependent exemption are all unchanged from 2023. Resolve via: 2024 Form 40 Booklet What's New For 2024 (p.2) and the 2024 Schedule OC instructions (https://www.revenue.alabama.gov/wp-content/uploads/2025/01/24schocinstr.pdf) for the Schedule OC part and the per-rotation amount; this pack does not ship the credit's figures.",
   "@@d71d2a05b94b": "Form 40 — Alabama Individual Income Tax Return (Residents & Part-Year Residents). (Form 40A is an optional short form for full-year residents who do not itemize, claim no adjustments to income, have income only from salaries/wages plus up to $1,500 of interest and dividends, no Schedule C/D/E/F income, and no other-state credit; part-year residents use Form 40.)",
   "@@e5ffba468c4a": "2024 Form 40 Booklet, When To File (p.5) — 'You should file as soon as you can after January 1, 2025, but no later than the due date of the federal return' (April 15, 2025); 'You will automatically be granted an extension until October 15, 2025' (no application; payment with Form 40V, Automatic Extension Payment box checked, is still due by the federal due date).",
+  "@@e77b47f5ba5c": "Texas Comptroller of Public Accounts, A Field Guide to the Taxes of Texas (Publication #96-1774, December 2025), p. 4, Taxes That Texas Does Not Levy: \"Texans pay federal income taxes but not state or local income taxes.\"",
   "@@eab2ce4c8add": "If any of your income was exempt from federal tax under a treaty: AL does not conform to federal tax treaties, so that income is still taxable to AL — do not carry the federal exclusion onto the state return.",
   "@@eb71823a243b": "Multi-state income allocation (which dollars belong to which state) is your and the user's judgment; this tool scopes the returns and supplies the rules/warnings, not the allocation.",
   "@@f8d58d3084e1": "IRS — State government websites: every state's tax agency, the way to its amended-return instructions"
@@ -578,7 +579,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],
@@ -637,7 +642,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],

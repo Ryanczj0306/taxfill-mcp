@@ -29,6 +29,7 @@
   "@@ce129adb7477": "2025 Maine Schedule NRH (Form 1040ME), Schedule for Apportionment and for Calculating the Nonresident Credit for Married Person Electing to File Single — line 11 'NONRESIDENT CREDIT: Multiply line 10 by line 7, column C. Enter result here and on Form 1040ME, line 21'",
   "@@d2f5108cc6b2": "Law change NOT modeled by the engine (status final_form_published): The pension income deduction gained an FAGI PHASEOUT for 2025 ($125,000 single/MFS, $187,500 head of household, $250,000 MFJ/surviving spouses) and now EXCLUDES certain pre-age-55 distributions (IMPORTANT CHANGES for 2025). Two further 2025 repeals from the same list: the Maine capital investment credit is repealed prospectively, and the easy-enrollment health insurance checkoff is repealed. Resolve via: 2025 booklet IMPORTANT CHANGES for 2025 (pension income deduction phaseout $125,000/$187,500/$250,000 and pre-age-55 distribution exclusion) and the Schedule 1S instructions at the citation URL — the pension deduction is a line 15b subtraction, so take it on the form before supplying line 16 Maine AGI as taxable_base.",
   "@@e11953f10ed3": "Form 1040ME with Schedule NR (Form 1040ME), \"Schedule for Calculating the Nonresident Credit\" (line 9 flows to Form 1040ME line 21); married taxpayers electing to file as single may use Schedule NRH (Form 1040ME) instead (line 11). Used by nonresidents, part-year residents, and safe harbor residents. (Full-year residents may not file Schedule NR.)",
+  "@@e77b47f5ba5c": "Texas Comptroller of Public Accounts, A Field Guide to the Taxes of Texas (Publication #96-1774, December 2025), p. 4, Taxes That Texas Does Not Levy: \"Texans pay federal income taxes but not state or local income taxes.\"",
   "@@eb71823a243b": "Multi-state income allocation (which dollars belong to which state) is your and the user's judgment; this tool scopes the returns and supplies the rules/warnings, not the allocation.",
   "@@ee9168053da0": "Maine Earned Income Credit (EIC) — Maine residents and part-year residents who properly claim the federal earned income tax credit (including filers using an IRS-issued ITIN who would otherwise qualify, and filers at least age 18 with no qualifying children who would otherwise qualify for the federal EIC). For nonresidents the credit is nonrefundable and may not reduce the Maine income tax to less than zero.",
   "@@f0d1102f46b2": "https://www.maine.gov/revenue/taxes/tax-relief-credits-programs/income-tax-credits/child-care-credit",
@@ -637,7 +638,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],
@@ -715,7 +720,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],

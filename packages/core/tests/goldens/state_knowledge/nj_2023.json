@@ -19,6 +19,7 @@
   "@@d9e6a2fa0fd2": "2023 NJ-1040 Resident Income Tax Return Instructions (NJ Division of Taxation) - Do You Have to File p.3, Which Form to File / Domicile p.4-5, Line 15 Wages (State wages box 16, not federal box 1) p.9, How to Pay / check payable to 'State of New Jersey - TGI' p.47, Where to Mail Your Return (PO Box 555 refunds; PO Box 111 payments) p.47-48, When to File / April 15, 2024 p.4",
   "@@e2329678c81c": "Treaty conformity — NJ does NOT conform to federal tax treaties: income exempt from federal tax under a treaty is STILL taxable by NJ. Do not carry a federal treaty exclusion onto the state return. (This is about TREATY conformity only — a state's Internal Revenue Code conformity date and its deduction/credit conformity are separate questions; see any law-change lines below.) State note: New Jersey does NOT start from federal AGI. The NJ Gross Income Tax is a self-contained system that builds gross income from its own statutory categories. The 2023 NJ-1040 instructions explicitly direct: \"Use 'State Wages' from box 16 of your W-2, not federal wages (box 1)\" and warn that \"State wages (box 16) [can be] higher than your federal wages (box 1),\" and that if income taxable for NJ is not in box 16 you \"must add that amount back into your State wages.\" Because NJ never imports federal AGI, a federal tax-treaty exemption (which reduces federal box 1 / federal AGI) does NOT automatically pass through. NJ's Gross Income Tax Act contains no provision recognizing federal income tax treaties, so federally treaty-exempt wages are generally still taxable for NJ purposes. This puts NJ in the builds-income-from-scratch, no-treaty-pass-through category -> conforms_to_federal_treaties = false. (Conservative reading; the precise NJ treatment of a specific treaty article should be confirmed at the DOR.)",
   "@@e73de5d02235": "If any of your income was exempt from federal tax under a treaty: NJ does not conform to federal tax treaties, so that income is still taxable to NJ — do not carry the federal exclusion onto the state return.",
+  "@@e77b47f5ba5c": "Texas Comptroller of Public Accounts, A Field Guide to the Taxes of Texas (Publication #96-1774, December 2025), p. 4, Taxes That Texas Does Not Levy: \"Texans pay federal income taxes but not state or local income taxes.\"",
   "@@eb71823a243b": "Multi-state income allocation (which dollars belong to which state) is your and the user's judgment; this tool scopes the returns and supplies the rules/warnings, not the allocation.",
   "@@f8d58d3084e1": "IRS — State government websites: every state's tax agency, the way to its amended-return instructions",
   "@@ffd124beac66": "annual (per tax year; the shipped NJ 2023 pack's own citation — for another year re-resolve at this URL family and cite)"
@@ -512,7 +513,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],
@@ -562,7 +567,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],

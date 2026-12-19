@@ -14,6 +14,7 @@
   "@@a374892a89c9": "Credit for Property Tax Relief (Low Income Property Tax Credit) — Any person 65 years of age or older, or any totally disabled person, who is head of a household and was a resident of and domiciled in Oklahoma during the entire preceding calendar year, and whose gross household income for that year does not exceed $12,000. The claim is for property taxes paid on the household occupied during the preceding calendar year. Claim must be made on Form 538-H.",
   "@@b3019dce6dd1": "Child Care / Child Tax Credit — Resident, part-year resident, or nonresident military filers whose Federal AGI is $100,000 or less and who are allowed either the federal credit for child care expenses or the federal child tax credit. Must provide a copy of the federal return and, if applicable, the federal child care credit schedule.",
   "@@d54c24d10992": "2023 Form 511 — Oklahoma Resident Individual Income Tax Forms and Instructions packet (Oklahoma Tax Commission): Form 511 page 2, lines 9-14a (line 10 prints the standard deduction amounts 'Single or Married Filing Separate: $6,350 • Married Filing Joint or Qualifying Widow(er): $12,700 • Head of Household: $9,350'; line 11 prints 'Exemptions ... X $1,000'); Select Line Instructions p.9 (lines 10-11) and Top of Form Instructions pp.8-9 (F Exemptions, incl. Special 65+ AGI limits and Legally Blind); 2023 Oklahoma Income Tax Table pp.27-38, incl. p.38 worksheets 'Calculating Tax on Taxable Income of $100,000 or more' ($4,562 plus 0.0475 over $100,000 for Single/MFS; $4,395 plus 0.0475 over $100,000 for MFJ/HOH/Qualified Widow(er)). Bracket-by-bracket schedule verified verbatim against 68 O.S. § 2355(C) as in force for tax year 2023 (see notes).",
+  "@@e77b47f5ba5c": "Texas Comptroller of Public Accounts, A Field Guide to the Taxes of Texas (Publication #96-1774, December 2025), p. 4, Taxes That Texas Does Not Levy: \"Texans pay federal income taxes but not state or local income taxes.\"",
   "@@e7aa3800c8b4": "2023 Form 511 - Oklahoma Resident Individual Income Tax Forms and Instructions (Oklahoma Tax Commission). Source for: Form 511 line 1 = Federal AGI starting point; Schedule 511-B additions list (no treaty add-back); resident/part-year/nonresident domicile definitions; due date April 15 (April 20 e-file/e-pay); WHO MUST FILE thresholds; 'When You Are Finished' mailing to PO Box 26800, OKC 73126-0800; check payable to Oklahoma Tax Commission; OkTAP at tax.ok.gov.",
   "@@ead43fdefcb9": "Treaty conformity — OK conforms to federal treaty treatment — income exempt from federal tax under a treaty is also excluded from OK income (it flows through the federal starting point; do not add it back on the OK return). (This is about TREATY conformity only — a state can conform on treaties while DECOUPLING from the federal Code for deductions or credits; see any law-change lines below.) State note: Oklahoma's resident return (Form 511) starts at line 1 from \"Federal adjusted gross income (from Federal 1040 or 1040-SR)\" and then applies Schedule 511-A (Oklahoma subtractions) and Schedule 511-B (Oklahoma additions) to arrive at Oklahoma AGI. The complete Schedule 511-B additions list for 2023 is closed and enumerated: (1) state and municipal bond interest, (2) out-of-state losses, (3) lump-sum distributions not in federal AGI, (4) federal net operating loss, (5) recapture of depletion / excess federal depletion, (6) recapture of 529 contributions, (7) Oklahoma loss distributed by an electing PTE, (8) miscellaneous other additions. There is NO add-back of federally treaty-exempt income anywhere in the resident or nonresident packets (a full-text search of both 2023 packets for \"treaty\"/\"treaties\" returns zero hits). Because OK begins from federal AGI and does not add treaty income back (unlike CA Schedule CA), federally treaty-exempt income already excluded from federal AGI flows through and is NOT re-taxed by Oklahoma. The 511-NR likewise begins from the federal amounts: \"The Federal Adjusted Gross Income (AGI) will be adjusted using the Oklahoma adjustments, allowed in 68 Oklahoma Statutes (OS) Section 2358\" Therefore conforms = true.",
   "@@eb71823a243b": "Multi-state income allocation (which dollars belong to which state) is your and the user's judgment; this tool scopes the returns and supplies the rules/warnings, not the allocation.",
@@ -498,7 +499,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],
@@ -548,7 +553,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],

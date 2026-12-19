@@ -17,6 +17,7 @@
   "@@ae2a67401f35": "annual (per tax year; the shipped WV 2023 pack's own citation — for another year re-resolve at this URL family and cite)",
   "@@bf3edade7d26": "Homestead Excess Property Tax Credit (HEPTC) — Low-income owners of an owner-occupied WV residence whose WV real property tax paid (less any Senior Citizen Tax Credit) exceeds 4% of gross household income. Low-income means federal AGI of 300% or less of the federal poverty guideline for the household size. Homestead Exemption program participation is NOT required. No credit if any owner of the homestead is not a low-income person. Filers who pay federal AMT are flagged/excluded. Schedule HEPTC-1 and the Class 2 property tax receipt must be filed.",
   "@@d9821c41ba81": "WV Tax Division — 2023 West Virginia Personal Income Tax Forms & Instructions (IT-140 booklet): '2023 TAX RATE SCHEDULES', Rate Schedule I ('Less than $10,000... 2.36% of the taxable income; $10,000–$25,000: $236.00 plus 3.15% of excess over $10,000; $25,000–$40,000: $708.50 plus 3.54%; $40,000–$60,000: $1,239.50 plus 4.72%; $60,000+: $2,183.50 plus 5.12%') and Rate Schedule II (MFS: 'Less than $5,000... 2.36%; $5,000–$12,500: $118.00 plus 3.15%; $12,500–$20,000: $354.25 plus 3.54%; $20,000–$30,000: $619.75 plus 4.72%; $30,000+: $1,091.75 plus 5.12%'), booklet p.35 (PDF p.37); EXEMPTIONS 'You can deduct $2,000 for every exemption claimed in your exemption schedule' and Line 6 'multiply that number by $2,000. If you claimed zero exemptions, enter $500', Line 7 'Line 4 minus lines 5 and 6... If less than zero, enter zero', Line 8 method rules (Tax Table below $100,000; Rate Schedule I over $100,000; MFS MUST use Rate Schedule II), booklet pp.24–25 (PDF p.26); 2023 WV Tax Table headnotes and table, booklet pp.36–40 (last row 99,950–100,000 = $4,230); Low-Income Earned Income Exclusion Worksheet, booklet p.29. 2023 Form IT-140, Filing Status boxes 1–5, Exemptions boxes (a)–(e), lines 1–8: https://tax.wv.gov/Documents/PIT/2023/it140.2023.pdf. Retroactivity: W. Va. Code §11-21-4g (rates 'shall apply retroactively for all taxable years beginning on and after January 1, 2023, and shall be in lieu of the rates of tax specified in §11-21-4e'): https://code.wvlegislature.gov/11-21-4g/",
+  "@@e77b47f5ba5c": "Texas Comptroller of Public Accounts, A Field Guide to the Taxes of Texas (Publication #96-1774, December 2025), p. 4, Taxes That Texas Does Not Levy: \"Texans pay federal income taxes but not state or local income taxes.\"",
   "@@eb71823a243b": "Multi-state income allocation (which dollars belong to which state) is your and the user's judgment; this tool scopes the returns and supplies the rules/warnings, not the allocation.",
   "@@f8d58d3084e1": "IRS — State government websites: every state's tax agency, the way to its amended-return instructions"
  },
@@ -483,7 +484,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],
@@ -533,7 +538,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],

@@ -16,6 +16,7 @@
   "@@9e4778f5d964": "Property Tax Credit Claim (Circuit Breaker) — Missouri residents who fall into one of four qualification categories: (A) age 65 or older and a full-year MO resident; (B) 100% disabled veteran as a result of military service; (C) 100% disabled (per SSA or SSA-1099); or (D) age 60 or older and receiving surviving spouse Social Security benefits. Available to both renters/part-year owners and full-year homeowners. Renters who rent from a facility that does not pay property tax are not eligible.",
   "@@aaa1cb118e8b": "Treaty conformity — MO conforms to federal treaty treatment — income exempt from federal tax under a treaty is also excluded from MO income (it flows through the federal starting point; do not add it back on the MO return). (This is about TREATY conformity only — a state can conform on treaties while DECOUPLING from the federal Code for deductions or credits; see any law-change lines below.) State note: Missouri's resident return starts from federal adjusted gross income and has no treaty-exempt income add-back, so federally treaty-exempt income (already excluded from federal AGI) flows through untaxed -> conforms. Form MO-1040 Line 1 is captioned \"FEDERAL ADJUSTED GROSS INCOME,\" and the 2023 MO-1040 instructions state \"You must begin your Missouri return with your total federal adjusted gross income.\" The only additions to federal AGI are on Form MO-A, Part 1, Lines 1-6 (interest on non-Missouri state/local obligations; partnership/fiduciary/S-corp adjustments and NOL carryback/carryforward; out-of-state/nonresident property-tax modification; nonqualified ABLE-program distributions) — none of which add back federally treaty-exempt income or foreign-earned income. Corroborating: the \"Nonresident Alien Special Filing Instructions\" direct the filer to \"Enter your federal adjusted gross income from U.S. Nonresident Alien Income Tax Return (Federal Form 1040NR), Line 11, on Form MO-1040, Line 1,\" meaning treaty-exempt income already excluded from 1040NR AGI carries to MO Line 1 unchanged with no reattachment. Unlike California (which adds treaty income back on Schedule CA), Missouri has no analogous addback. Cite: 2023 MO-1040 Instructions, Line 1 and Form MO-A Part 1.",
   "@@bbe9df28d184": "2023 Form MO-1040 Individual Income Tax Long Form Instructions, Missouri Department of Revenue — p. 26 '2023 Tax Chart' (Tax Rate Chart, Section A; Tax Calculation Worksheet, Section B; 'A separate tax must be computed for you and your spouse'; 'Round to the nearest whole dollar'); p. 9 'Line 30 - Missouri Tax'; p. 8 'Line 12 - Federal Tax Percentage', 'Line 13 - Federal Income Tax Deduction', 'Line 14 - Standard or Itemized Deductions', 'Line 15 - Head of Household and Qualifying Widow(er)'; Form MO-1040 (Revised 12-2023) Lines 6-30",
+  "@@e77b47f5ba5c": "Texas Comptroller of Public Accounts, A Field Guide to the Taxes of Texas (Publication #96-1774, December 2025), p. 4, Taxes That Texas Does Not Levy: \"Texans pay federal income taxes but not state or local income taxes.\"",
   "@@eb71823a243b": "Multi-state income allocation (which dollars belong to which state) is your and the user's judgment; this tool scopes the returns and supplies the rules/warnings, not the allocation.",
   "@@f8d58d3084e1": "IRS — State government websites: every state's tax agency, the way to its amended-return instructions",
   "@@f8d5e3717537": "The shipped MO 2023 pack's primary authority (TY2023). A re-issue of this 2023 document by the state supersedes what the pack shipped — treat its appearance as the staleness signal."
@@ -503,7 +504,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],
@@ -552,7 +557,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],

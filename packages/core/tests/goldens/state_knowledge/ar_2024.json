@@ -21,6 +21,7 @@
   "@@c19f6ea1de78": "Arkansas 2024 Individual Income Tax Forms and Instructions booklet, WHEN TO FILE ('any time after December 31, 2024, but NO LATER THAN April 15, 2025'); a federal extension (Form 4868) extends the Arkansas deadline to file until November 15th, but any tax due must be paid by April 15, 2025",
   "@@d17a99d483cf": "Arkansas 2024 Individual Income Tax Forms and Instructions booklet, 'Choose the appropriate address below to mail your return' (Tax Due P.O. Box 2144; Refund P.O. Box 1000; No Tax Due/Refund P.O. Box 2144) - Arkansas Dept. of Finance and Administration",
   "@@d2bfeebd34d9": "State Political Contributions Credit — Any Arkansas taxpayer who made cash contributions by April 15, 2025 to a candidate seeking nomination or election to a PUBLIC (state/local, not federal) office or to the candidate's campaign committee, an approved political action committee, or an organized political party.",
+  "@@e77b47f5ba5c": "Texas Comptroller of Public Accounts, A Field Guide to the Taxes of Texas (Publication #96-1774, December 2025), p. 4, Taxes That Texas Does Not Levy: \"Texans pay federal income taxes but not state or local income taxes.\"",
   "@@e8e025a01522": "Credit for Individuals with Developmental Disabilities — Taxpayers who have a dependent (or self) who qualifies with a developmental disability, as certified on Form AR1000-DD (formerly AR1000RC5). Certifications valid on/after January 1, 2022 have no expiration date; the AR1000TC must be submitted yearly, and the AR1000-DD attached the first year the credit is claimed. The credit follows the child and can only be claimed on one tax return per year.",
   "@@eb71823a243b": "Multi-state income allocation (which dollars belong to which state) is your and the user's judgment; this tool scopes the returns and supplies the rules/warnings, not the allocation.",
   "@@ed8568c54d38": "annual (per tax year; the shipped AR 2024 pack's own citation — for another year re-resolve at this URL family and cite)",
@@ -579,7 +580,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],
@@ -630,7 +635,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],

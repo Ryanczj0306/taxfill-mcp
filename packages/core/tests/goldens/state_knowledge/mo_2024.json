@@ -18,6 +18,7 @@
   "@@94cf5df52d86": "https://www.irs.gov/businesses/small-businesses-self-employed/state-government-websites",
   "@@a98196320c17": "2024 Form MO-1040 Individual Income Tax Long Form Instructions, Missouri Department of Revenue — p.26 '2024 Tax Chart' (Tax Rate Chart, Section A: $0 to $1,273 -> $0; over $1,273 not over $2,546 -> 2.00% of excess over $1,273; over $2,546 not over $3,819 -> $25 + 2.50%; over $3,819 not over $5,092 -> $57 + 3.00%; over $5,092 not over $6,365 -> $95 + 3.50%; over $6,365 not over $7,638 -> $140 + 4.00%; over $7,638 not over $8,911 -> $191 + 4.50%; over $8,911 -> $248 + 4.80% of excess over $8,911; 'A separate tax must be computed for you and your spouse'; 'Round to the nearest whole dollar and enter on Form MO-1040, Line 30Y and 30S'); Line 30 'Tax (see tax chart on page 26 of the instructions)'; Line 12 Federal Tax Percentage chart; Line 13 federal income tax deduction caps; Line 14 standard deduction; Line 15 head of household / qualifying widow(er) $1,400. Second pass: the 2024 Form MO-1040A short-form instructions print the IDENTICAL 2024 Tax Rate Chart and Tax Calculation Worksheet (p.10) — both passes agree.",
   "@@d3b6dff18778": "Treaty conformity — MO conforms to federal treaty treatment — income exempt from federal tax under a treaty is also excluded from MO income (it flows through the federal starting point; do not add it back on the MO return). (This is about TREATY conformity only — a state can conform on treaties while DECOUPLING from the federal Code for deductions or credits; see any law-change lines below.) State note: Missouri's resident return starts from federal adjusted gross income and has no treaty-exempt income add-back, so federally treaty-exempt income (already excluded from federal AGI) flows through untaxed -> conforms. Form MO-1040 Line 1 is captioned \"Federal adjusted gross income,\" and the 2024 MO-1040 instructions state \"You must begin your Missouri return with your total federal adjusted gross income, even if you have income from a state other than Missouri.\" The only additions to federal AGI are on Form MO-A, Part 1, Lines 1-6 (interest on state and local obligations other than Missouri source; partnership/fiduciary/S-corp/business-interest/NOL adjustments; nonqualified 529-plan distributions; Food Pantry contributions included on federal Schedule A; nonresident property tax modification; nonqualified ABLE-program distributions) — none of which add back federally treaty-exempt income or foreign-earned income. Corroborating: the \"Nonresident Alien\" special filing instructions direct the filer to \"Enter your federal adjusted gross income from U.S. Nonresident Alien Income Tax Return (Federal Form 1040NR), Line 11, on Form MO-1040, Line 1,\" meaning treaty-exempt income already excluded from 1040NR AGI carries to MO Line 1 unchanged with no reattachment. Unlike California (which adds treaty income back on Schedule CA), Missouri has no analogous addback. Cite: 2024 MO-1040 Instructions, Line 1 and Form MO-A Part 1.",
+  "@@e77b47f5ba5c": "Texas Comptroller of Public Accounts, A Field Guide to the Taxes of Texas (Publication #96-1774, December 2025), p. 4, Taxes That Texas Does Not Levy: \"Texans pay federal income taxes but not state or local income taxes.\"",
   "@@e7e97d58c856": "Property Tax Credit Claim (Circuit Breaker) — Missouri residents who fall into one of four qualification categories (2024 Form MO-PTS): (A) age 65 or older and a full-year MO resident; (B) 100% disabled veteran as a result of military service; (C) 100% disabled (per SSA letter or Form SSA-1099); or (D) age 60 or older and receiving surviving spouse Social Security benefits. Available to both renters/part-year owners and full-year homeowners. Renters who rent from a facility that does not pay real estate tax are not eligible.",
   "@@eb71823a243b": "Multi-state income allocation (which dollars belong to which state) is your and the user's judgment; this tool scopes the returns and supplies the rules/warnings, not the allocation.",
   "@@ed3ec01438b5": "2024 Form MO-1040 Individual Income Tax Long Form & Instructions - 'Where to Mail Your Return' (P.O. Box 500 refund / P.O. Box 329 balance due; 2-D barcode boxes 3222/3370 and property-tax-credit boxes 3385/3395; also printed on the Form MO-1040 signature page)",
@@ -547,7 +548,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],
@@ -601,7 +606,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],

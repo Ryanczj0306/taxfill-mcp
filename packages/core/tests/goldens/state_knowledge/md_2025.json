@@ -30,6 +30,7 @@
   "@@d2841c937d9a": "Maryland Credit for Child and Dependent Care Expenses — Maryland residents only who were eligible for the federal Child and Dependent Care Credit (federal Form 2441) for tax year 2025. (A separate refundable top-up exists for lower-income filers — Worksheet 21B; for 2025 it is unavailable if FAGI exceeds $60,900 (individual return) or $91,400 (joint return), up from $59,400/$89,100 in 2024; claimed on Form 502CR Part CC.)",
   "@@d94cdfe8781c": "Form 502 — Maryland Resident Income Tax Return (COM/RAD-009). Part-year residents also file Form 502 (per Instruction 26).",
   "@@e5a301b5aede": "Comptroller of Maryland, Revenue Administration Division, 110 Carroll Street, Annapolis, MD 21411-0001 (also the private delivery service address)",
+  "@@e77b47f5ba5c": "Texas Comptroller of Public Accounts, A Field Guide to the Taxes of Texas (Publication #96-1774, December 2025), p. 4, Taxes That Texas Does Not Levy: \"Texans pay federal income taxes but not state or local income taxes.\"",
   "@@eb71823a243b": "Multi-state income allocation (which dollars belong to which state) is your and the user's judgment; this tool scopes the returns and supplies the rules/warnings, not the allocation.",
   "@@ecf01cea56d6": "2025 Maryland State & Local Tax Forms & Instructions (Resident Booklet, 60 pages) - PASS 1 for every engine figure. NEW FOR 2025 page i (BRFA/HB 352 new brackets and rates, increased standard deduction, reduced itemized deductions, new 2% tax on net capital gain income, new Child Tax Credit phase-out; OBBBA decoupling); NEW LOCAL TAX BRACKETS FOR 2025 page ii; Instruction 1 Who Must File plus 2025 MINIMUM FILING LEVELS TABLES 1 and 2; Instruction 10 EXEMPTION AMOUNT CHART (10A); Instruction 11 Income (copy federal AGI from federal line 11a); Instruction 12 Additions, code letter g treaty addback; Instruction 13 subtractions (incl. the new Legislative Energy Relief Refund subtraction and the $1,200 two-income subtraction); Instruction 14 Itemized Deductions; Instruction 16 Figure your Maryland taxable net income (FLAT $3,350/$6,700 standard deduction); Instruction 17 Figure your Maryland tax plus 2025 Tax Rate Schedules I and II; Instruction 18 EIC/poverty/502CR credits plus 2025 POVERTY INCOME GUIDELINES; Instruction 19 2025 LOCAL TAX RATE CHART, LOCAL TAX WORKSHEET (19A), and the Anne Arundel/Frederick graduated brackets; Instruction 21 refundable credits (Worksheets 21A/21C); Instruction 24 mailing/payment; Instruction 26 part-year residents; MARYLAND TAX COMPUTATION WORKSHEET SCHEDULES (17A) on booklet p. 33; Anne Arundel County Tax Computation Worksheet Schedule (19D) on booklet p. 44",
   "@@f32e38caf8ab": "annual (per tax year; the newest shipped MD pack covers 2025 — for any newer year re-resolve at this URL family and cite)",
@@ -625,7 +626,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],
@@ -695,7 +700,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],

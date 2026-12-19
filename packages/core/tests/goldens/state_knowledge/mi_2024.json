@@ -20,6 +20,7 @@
   "@@d69e4211a3cf": "Homestead Property Tax Credit (general claimants) — Available to Michigan resident homeowners and renters whose homestead is in Michigan and who were a Michigan resident for at least 6 months of 2024. You must own and occupy the homestead (property taxes levied in 2024), or have paid rent under a rental contract. Cannot claim if total household resources exceed $69,700, or if the homestead's taxable value exceeds $160,700 (excluding unoccupied farmland classified as agricultural). Renters: in most cases 23% of rent paid is considered property tax eligible for the credit (10% for service-fee housing). Separate, more generous computations apply to seniors (age 65+), the blind/disabled, paraplegic/hemiplegic/quadriplegic/deaf claimants, and veterans/surviving spouses (MI-1040CR-2 where applicable).",
   "@@e1f2986628f7": "Home Heating Credit (low-income heating-cost credit) — Helps qualified low-income Michigan homeowners and renters pay part of their home heating costs. Eligibility and credit are determined by the number of exemptions and a corresponding income ceiling using a standard-allowance method (MI-1040CR-7 Table A) or an alternate computation (Table B). Claimed on a separate form, not on the MI-1040 itself. NOTE: the specific 2024 standard-allowance dollar amounts and income ceilings were not independently confirmed from a tax-year-2024 official source in this research (the MI-1040CR-7 booklet was not fetched), so the dollar figures are left blank and flagged unverified.",
   "@@e4051662456a": "Refund, credit, or zero returns: Michigan Department of Treasury, Lansing, MI 48956",
+  "@@e77b47f5ba5c": "Texas Comptroller of Public Accounts, A Field Guide to the Taxes of Texas (Publication #96-1774, December 2025), p. 4, Taxes That Texas Does Not Levy: \"Texans pay federal income taxes but not state or local income taxes.\"",
   "@@e99fd39efa12": "2024 Michigan MI-1040 Individual Income Tax forms and instructions — instructions: \"For tax year 2024, the Michigan income tax rate is 4.25%\"; \"the personal and stillbirth exemption allowances are $5,600. The special exemption allowance for deaf, blind, hemiplegic, paraplegic, quadriplegic, or totally and permanently disabled is $3,300. The exemption allowance for qualified disabled veterans is $500\"; Line 17 \"Tax. Multiply the amount on line 16 by 4.25 percent (0.0425)\". Second pass: the 2024 MI-1040 form itself prints line 9a \"x $5,600\", 9b \"x $3,300\", 9c \"x $500\", 9d \"x $5,600\", 9e $1,500, and line 17 \"Tax. Multiply line 16 by 4.25% (0.0425)\" — both passes agree, and the instructions' worked example ($53,000 - $5,600 = $47,400 x 0.0425 reported as $2,015) confirms half-up whole-dollar rounding.",
   "@@eb71823a243b": "Multi-state income allocation (which dollars belong to which state) is your and the user's judgment; this tool scopes the returns and supplies the rules/warnings, not the allocation.",
   "@@f06bbf6056bb": "2024 MI-1040 Individual Income Tax Forms and Instructions - \"Your return must be postmarked no later than April 15, 2025, to avoid penalty and interest\"; extension (Form 4) extends time to file, not to pay (payment due April 15, 2025)",
@@ -569,7 +570,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],
@@ -623,7 +628,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],

@@ -30,6 +30,7 @@
   "@@a0f98c91e9d3": "PA-40 (Pennsylvania Personal Income Tax Return) - fill in residency oval (R) Resident",
   "@@a322b6f9eb62": "Property Tax/Rent Rebate Program (PTRR) — Pennsylvania residents who are age 65 or older; widows/widowers age 50 or older; or people with disabilities age 18 or older, who owned and occupied a home (and paid property tax) or rented during the claim year. NOTE: This is a standalone rebate filed on Form PA-1000, not a credit on the PA-40 income tax return. Since Act 7 of 2023 the income limits are indexed to the cost of living annually.",
   "@@cbfb534d472b": "https://www.pacodeandbulletin.gov/Display/pacode?file=/secure/pacode/data/061/chapter109/s109.8.html",
+  "@@e77b47f5ba5c": "Texas Comptroller of Public Accounts, A Field Guide to the Taxes of Texas (Publication #96-1774, December 2025), p. 4, Taxes That Texas Does Not Levy: \"Texans pay federal income taxes but not state or local income taxes.\"",
   "@@eb71823a243b": "Multi-state income allocation (which dollars belong to which state) is your and the user's judgment; this tool scopes the returns and supplies the rules/warnings, not the allocation.",
   "@@f8d58d3084e1": "IRS — State government websites: every state's tax agency, the way to its amended-return instructions"
  },
@@ -642,7 +643,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],
@@ -701,7 +706,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],

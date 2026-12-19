@@ -22,6 +22,7 @@
   "@@c379f0022d25": "Law change NOT modeled by the engine (status final_form_published): NEW EXEMPTIONS FOR A BIRTH IN THE YEAR — an additional $2,320 exemption for each child born in the tax year, and a $2,320 exemption for a birth that does not result in a live birth (stillbirth). Both flow into the K-40 total exemption amount (line 5). Resolve via: 2025 Kansas booklet, Important Information — Additional Exemptions (p.2), and the Exemptions and Dependents instructions.",
   "@@d264e27c652f": "Form K-40 (Kansas Individual Income Tax) — residency status is indicated by checkbox; full-year residents complete K-40 (with Schedule S Part A only if they have modifications)",
   "@@e113c12da63f": "Kansas DOR — 2025 Individual Income Tax Booklet (ip25.pdf): Important Information (April 15, 2026 due date; 2025 standard deductions $3,605/$8,240/$6,180/$4,120; exemption allowance $18,320 MFJ / $9,160 other statuses; $2,320 per dependent; new $2,320 exemptions for a child born in the tax year and for a stillbirth; $2,320 disabled veteran); Who Must File and 2025 filing thresholds; Homestead/property-tax relief limits; Exemptions and Dependents instructions (including the Head of Household additional $2,320 and the QSS-to-Head-of-Household filing status rule); Line 4 standard deduction and the 65-or-older/blind worksheet; Line 5 exemption allowance; Line 8 tax-table/worksheet mandate; 2025 Kansas Tax Table and 2025 Tax Computation Worksheet (5.2%/5.58%); Schedule S Part A additions; credits (EITC 17%, child and dependent care 50%, taxes paid to other states)",
+  "@@e77b47f5ba5c": "Texas Comptroller of Public Accounts, A Field Guide to the Taxes of Texas (Publication #96-1774, December 2025), p. 4, Taxes That Texas Does Not Levy: \"Texans pay federal income taxes but not state or local income taxes.\"",
   "@@e9005ca6495c": "annual (per tax year; the newest shipped KS pack covers 2025 — for any newer year re-resolve at this URL family and cite)",
   "@@e91d93f221a7": "Credit for Child and Dependent Care Expenses — Kansas residents only - nonresidents and part-year residents are NOT eligible. Available to taxpayers who claimed the federal child and dependent care credit on federal Form 2441. A valid SSN for the entire year is required for the taxpayer, spouse (if MFJ), and each dependent claimed.",
   "@@eb71823a243b": "Multi-state income allocation (which dollars belong to which state) is your and the user's judgment; this tool scopes the returns and supplies the rules/warnings, not the allocation.",
@@ -578,7 +579,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],
@@ -646,7 +651,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],

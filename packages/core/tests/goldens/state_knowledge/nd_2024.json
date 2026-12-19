@@ -18,6 +18,7 @@
   "@@a5e4656a3756": "Homestead Property Tax Credit — A North Dakota homeowner who is age 65 or older OR has a permanent and total disability (no age requirement for disability; proof required), who lives at and has an ownership interest in the property (co-ownership prorates the credit), and whose income (including spouse and dependents) does not exceed $70,000 for the calendar year preceding the assessment date. There is no asset limitation for homeowners.",
   "@@c4e088fb3e96": "ND 2024 Individual Income Tax Booklet — 'File your return on or before April 15, 2025' (Steps to completing your return, step 7; extension and prepayment instructions pp.7-8)",
   "@@d52f97533032": "annual (per tax year; the shipped ND 2024 pack's own citation — for another year re-resolve at this URL family and cite)",
+  "@@e77b47f5ba5c": "Texas Comptroller of Public Accounts, A Field Guide to the Taxes of Texas (Publication #96-1774, December 2025), p. 4, Taxes That Texas Does Not Levy: \"Texans pay federal income taxes but not state or local income taxes.\"",
   "@@eb71823a243b": "Multi-state income allocation (which dollars belong to which state) is your and the user's judgment; this tool scopes the returns and supplies the rules/warnings, not the allocation.",
   "@@f2d9c432b46e": "If any income was exempt from federal tax under a treaty: ND does not conform to federal tax treaties — that income is still taxable to ND.",
   "@@f595a324bbfa": "The shipped ND 2024 pack's primary authority (TY2024). A re-issue of this 2024 document by the state supersedes what the pack shipped — treat its appearance as the staleness signal.",
@@ -570,7 +571,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],
@@ -620,7 +625,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],

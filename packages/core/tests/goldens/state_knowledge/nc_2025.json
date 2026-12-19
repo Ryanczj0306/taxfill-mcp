@@ -20,6 +20,7 @@
   "@@adf08cdb1548": "2025 D-400 Schedule PN, Part-Year Resident and Nonresident Schedule (Web-Fill 9-25) — the 2-page schedule itself (its page 1, PDF page 2: 'A part-year resident or a nonresident who receives income from N.C. sources must complete this form to determine the percentage of total income from all sources that is subject to N.C. tax.')",
   "@@c23a7cc43693": "Law change NOT modeled by the engine (status final_form_published): NEW DISCLOSURE for 2025 — NC DECOUPLES from the 2025 federal reconciliation act (\"OBBBA\"): the 2025 booklet keeps the January 1, 2023 IRC conformity date (\"The starting point for North Carolina taxable income is federal adjusted gross income as of January 1, 2023\") and states expressly that the federal changes made by the reconciliation act do NOT apply for NC tax year 2025 — NC \"does not conform to the federal standard deduction amount, to the federal itemized deduction amount, or to the federal additional deductions reported on federal Schedule 1-A.\" Post-2023 federal changes do not apply unless NC specifically conforms; never substitute a federal 2025 standard deduction for the NC chart amount. NC also did not adopt IRC 168(k) or the new IRC 168(n) (Schedule S Part A Line 3 adds back 85% of bonus depreciation). Resolve via: 2025 D-401 Schedule S instructions and the Form D-400 Schedule S, Part A \"Additions to Federal Adjusted Gross Income\" line list (Lines 1-16) inside the cited booklet; the add-back amounts come from the filer's own federal return, and the NC deduction amounts come from the D-401 Line 11 NC Standard Deduction Chart — not from any federal 2025 figure.",
   "@@d1870484eb7e": "NC DEPARTMENT OF REVENUE, PO BOX R, RALEIGH, NC 27634-0001 (if due a refund and filing on paper — original returns only)",
+  "@@e77b47f5ba5c": "Texas Comptroller of Public Accounts, A Field Guide to the Taxes of Texas (Publication #96-1774, December 2025), p. 4, Taxes That Texas Does Not Levy: \"Texans pay federal income taxes but not state or local income taxes.\"",
   "@@eb71823a243b": "Multi-state income allocation (which dollars belong to which state) is your and the user's judgment; this tool scopes the returns and supplies the rules/warnings, not the allocation.",
   "@@f8d58d3084e1": "IRS — State government websites: every state's tax agency, the way to its amended-return instructions",
   "@@fd34f996a649": "The newest shipped NC pack's primary authority (TY2025). A revision newer than 2025 published by the state supersedes the shipped pack — treat its appearance as the staleness signal."
@@ -555,7 +556,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],
@@ -616,7 +621,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],

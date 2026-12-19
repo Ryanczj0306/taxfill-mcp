@@ -19,6 +19,7 @@
   "@@ad6801b53115": "2024 Utah TC-40 Individual Income Tax Instructions, Child Tax Credit (UC 59-10-1047) and Child Tax Credit Worksheet, p.22; What's New (HB 170)",
   "@@be64201f185d": "UT state income tax (2024, flat rate): taxable_base $40,000.00 — which must be the state's own income base derived from federal AGI plus/minus the state's additions and subtractions (NOT raw federal AGI when modifications apply) — with no exemptions or standard deduction to subtract; tax = 0.0455 x $40,000 = $1,82",
   "@@d7af57c79734": "Social Security Benefits Credit — Available to filers who included taxable Social Security benefits in income. This is Utah's senior/retirement-income relief credit (an alternative to, and larger than, the Retirement Credit for many). You may NOT also claim the Retirement Credit (code 18) for the same person. Nonrefundable: reduces tax to zero, no refund of excess, no carryforward/back.",
+  "@@e77b47f5ba5c": "Texas Comptroller of Public Accounts, A Field Guide to the Taxes of Texas (Publication #96-1774, December 2025), p. 4, Taxes That Texas Does Not Levy: \"Texans pay federal income taxes but not state or local income taxes.\"",
   "@@eb71823a243b": "Multi-state income allocation (which dollars belong to which state) is your and the user's judgment; this tool scopes the returns and supplies the rules/warnings, not the allocation.",
   "@@ed07b015fd3d": "Utah Child Tax Credit (NEW for 2024) — Created by HB 170 (2023 Utah Legislature), first claimable for tax year 2024. Available for each child who (1) qualifies for the federal child tax credit under IRC 24, and (2) was at least one year old and no more than three years old on the last day of 2024. Phased out by modified adjusted gross income. Nonrefundable; no carryforward/back.",
   "@@ee54f24546b9": "Law change NOT modeled by the engine (status final_form_published): NEW credit, first claimable for tax year 2024: the Utah Child Tax Credit, created by HB 170 (2023 Utah Legislature) and codified at UC 59-10-1047. It is $1,000 per child who qualifies for the federal child tax credit under IRC 24 and was at least one year old and no more than three years old on the last day of 2024, reduced by 10% of modified adjusted gross income above the filing-status threshold ($27,000 MFS / 1040NR; $54,000 MFJ; $43,000 single, QSS or head of household), not below zero. Nonrefundable, with no carryforward or carryback; claimed on TC-40A Part 3 with code AT. Resolve via: 2024 Utah TC-40 Individual Income Tax Instructions, Child Tax Credit (UC 59-10-1047) and Child Tax Credit Worksheet, p.22 (the citation URL) for the age test and the MAGI phase-out; calc.state_tax returns TC-40 line 10 and applies no TC-40A credits.",
@@ -500,7 +501,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],
@@ -558,7 +563,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],

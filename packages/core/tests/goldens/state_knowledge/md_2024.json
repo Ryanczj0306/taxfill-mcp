@@ -25,6 +25,7 @@
   "@@9712ec0e95dd": "Law change NOT modeled by the engine (status final_form_published): NEW GRADUATED LOCAL INCOME TAX BRACKETS for 2024 (2024 Resident Booklet cover, \"New local tax brackets for 2024\"): Anne Arundel County converted from a single flat county rate to a THREE-bracket graduated tax by filing status (single/MFS/dependent: 2.7% to $50,000, $1,350 + 2.81% of excess to $400,000, $11,185 + 3.2% over $400,000; joint/HoH/QSS: 2.7% to $75,000, $2,025 + 2.81% to $480,000, $13,405.50 + 3.2% over $480,000 — use the Anne Arundel county tax table or Worksheet 19D), and Frederick County converted to a FOUR-bracket graduated tax (.0225 to $25,000; .0275 to $50,000 single-side / $100,000 joint-side; .0296 to $150,000 / $250,000; .0320 above). Cecil County's flat rate dropped to .0275. Local tax adds roughly 2.25%-3.20% of Form 502 line-20 income on top of the state tax. Resolve via: 2024 Resident Booklet Instruction 19 — the 2024 LOCAL TAX RATE CHART, Worksheets 19A/19D and the Anne Arundel county tax table at the citation URL; the county rate turns on the filer's county of residence, which this pack does not carry.",
   "@@c9ab5e62fd47": "Maryland Senior Tax Credit — Resident individuals who are at least age 65 (created by SB405, Acts of 2022). Subject to federal AGI limits below. Part-year residents are not required to prorate the credit amount.",
   "@@d94cdfe8781c": "Form 502 — Maryland Resident Income Tax Return (COM/RAD-009). Part-year residents also file Form 502 (per Instruction 26).",
+  "@@e77b47f5ba5c": "Texas Comptroller of Public Accounts, A Field Guide to the Taxes of Texas (Publication #96-1774, December 2025), p. 4, Taxes That Texas Does Not Levy: \"Texans pay federal income taxes but not state or local income taxes.\"",
   "@@eb71823a243b": "Multi-state income allocation (which dollars belong to which state) is your and the user's judgment; this tool scopes the returns and supplies the rules/warnings, not the allocation.",
   "@@f8d58d3084e1": "IRS — State government websites: every state's tax agency, the way to its amended-return instructions",
   "@@ffcd4d39dbe3": "Nonresidents: Form 505 — Maryland Nonresident Income Tax Return (COM/RAD-022), with Form 505NR (Nonresident Income Tax Calculation) attached; Form 515 is used by nonresidents subject to the special nonresident/local-jurisdiction rules. Part-year residents do NOT use 505 — they file the resident Form 502 with part-year adjustments (Instruction 26)."
@@ -576,7 +577,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],
@@ -633,7 +638,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],

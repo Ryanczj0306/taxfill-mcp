@@ -18,6 +18,7 @@
   "@@c8ef6cf898f5": "Child Care Expenses Credit (Colorado child & dependent care credit) — Full-year or part-year Colorado residents (nonresidents and Married-Filing-Separate filers cannot claim) who paid someone to care for a dependent qualifying person under age 13 so the taxpayer (and spouse, if filing jointly) could work or look for work, AND who claimed the federal Child and Dependent Care Expenses Credit (federal Form 2441). Care must meet IRC Section 21 / IRS Pub 503 tests.",
   "@@db5a2cd3ea47": "Credit amounts/limits are not independently verified: State credits were researched from the cited DOR sources and are not tax advice — confirm each amount and your eligibility at the cited source before claiming it. Not independently confirmed (verify the figure): Property Tax/Rent/Heat Rebate (PTC Rebate) - low-income seniors and disabled.",
   "@@e1b4121af611": "Property Tax/Rent/Heat Rebate (PTC Rebate) - low-income seniors and disabled — Full-year Colorado residents (lived in CO all of 2023) who paid property tax, rent, or heating bills in 2023, were not claimed as a dependent on another return, and met an age/disability test: age 65 or older on 12/31/2023; OR a surviving spouse (widow/widower) at least 58 years old on 12/31/2023; OR totally disabled for all of 2023 receiving full disability benefits. This is a standalone rebate application (not part of the income-tax return); 2023 applications were due by 12/31/2025.",
+  "@@e77b47f5ba5c": "Texas Comptroller of Public Accounts, A Field Guide to the Taxes of Texas (Publication #96-1774, December 2025), p. 4, Taxes That Texas Does Not Levy: \"Texans pay federal income taxes but not state or local income taxes.\"",
   "@@eb71823a243b": "Multi-state income allocation (which dollars belong to which state) is your and the user's judgment; this tool scopes the returns and supplies the rules/warnings, not the allocation.",
   "@@efc49d177e0e": "CO state income tax (2023, flat rate): taxable_base $40,000.00 — which must be the state's own income base derived from federal TAXABLE income plus/minus the state's additions and subtractions (the federal standard/itemized deduction is already embedded) — with no exemptions or standard deduction to subtract; tax = 0.044 x $40,000 = $1,76",
   "@@f8d58d3084e1": "IRS — State government websites: every state's tax agency, the way to its amended-return instructions",
@@ -532,7 +533,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],
@@ -583,7 +588,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],

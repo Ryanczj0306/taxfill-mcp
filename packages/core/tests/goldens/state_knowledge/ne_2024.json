@@ -24,6 +24,7 @@
   "@@d672ebb3d44d": "Refund returns: Nebraska Department of Revenue, PO Box 98912, Lincoln, NE 68509-8912. (Note: Nebraska splits addresses by refund vs. no-refund, not refund vs. payment. Returns NOT requesting a refund — including balance-due/with-payment returns — go to PO Box 98934 below.)",
   "@@dd0db67b9f03": "https://revenue.nebraska.gov/sites/default/files/doc/tax-forms/2024/2024_Tax_Calculation_Schedule.pdf",
   "@@e2b82daf5a53": "Credit for Community College Property Taxes (Form PTC) — Any individual (and other entities) who paid qualified Nebraska community college property taxes during the 2024 calendar year, directly or through a mortgage escrow. Qualified taxes exclude amounts for bonded indebtedness, voter-approved levy overrides, and property taxes 5+ years delinquent when paid. Must file Form PTC with the return; the DOR Property Tax Look-up Tool computes qualified amounts. NOTE 2024 CHANGE — for tax years beginning on or after January 1, 2024, Form PTC is used ONLY for community college property taxes; school district property tax relief is now applied directly on the property tax statement under the School District Property Tax Relief Act (LB 34, 2024 special session), not claimed on the income tax return.",
+  "@@e77b47f5ba5c": "Texas Comptroller of Public Accounts, A Field Guide to the Taxes of Texas (Publication #96-1774, December 2025), p. 4, Taxes That Texas Does Not Levy: \"Texans pay federal income taxes but not state or local income taxes.\"",
   "@@eb71823a243b": "Multi-state income allocation (which dollars belong to which state) is your and the user's judgment; this tool scopes the returns and supplies the rules/warnings, not the allocation.",
   "@@f8d58d3084e1": "IRS — State government websites: every state's tax agency, the way to its amended-return instructions"
  },
@@ -583,7 +584,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],
@@ -639,7 +644,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],

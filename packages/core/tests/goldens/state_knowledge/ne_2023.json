@@ -20,6 +20,7 @@
   "@@d672ebb3d44d": "Refund returns: Nebraska Department of Revenue, PO Box 98912, Lincoln, NE 68509-8912. (Note: Nebraska splits addresses by refund vs. no-refund, not refund vs. payment. Returns NOT requesting a refund — including balance-due/with-payment returns — go to PO Box 98934 below.)",
   "@@d6adbbe1587b": "2023 Nebraska Individual Income Tax Booklet (Form 1040N instructions, 8-307-2023) — federal AGI starting point (Line 5), residency definitions, Who Must File, due date, check payee",
   "@@da653c365042": "Credit for School District & Community College Property Taxes (Form PTC) — Any individual (and other entities) who paid qualified Nebraska school district and/or community college property taxes during the 2023 calendar year, directly or through a mortgage escrow. Qualified taxes exclude amounts for bonded indebtedness, voter-approved levy overrides, and certain delinquent taxes. Must file Form PTC with the return; the DOR Property Tax Look-up Tool computes qualified amounts.",
+  "@@e77b47f5ba5c": "Texas Comptroller of Public Accounts, A Field Guide to the Taxes of Texas (Publication #96-1774, December 2025), p. 4, Taxes That Texas Does Not Levy: \"Texans pay federal income taxes but not state or local income taxes.\"",
   "@@eb71823a243b": "Multi-state income allocation (which dollars belong to which state) is your and the user's judgment; this tool scopes the returns and supplies the rules/warnings, not the allocation.",
   "@@f8d58d3084e1": "IRS — State government websites: every state's tax agency, the way to its amended-return instructions"
  },
@@ -508,7 +509,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],
@@ -559,7 +564,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],

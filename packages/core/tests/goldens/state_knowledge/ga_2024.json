@@ -33,6 +33,7 @@
   "@@c559335fa054": "Georgia DOR, 2024 IT-511 Individual Income Tax Instruction Booklet — What's New: 'Effective January 1, 2024, the income tax rate is 5.39%. Additionally, personal exemptions have been repealed except for the $4,000 dependent exemption. Finally, Georgia standard deductions have increased to $24,000 for Married filing jointly returns and $12,000 for Single, Head of household, and Married filing separately returns'; Line 11 standard deduction chart (Married filing jointly $24,000; Single, Married filing separately, Head of household, Qualifying surviving spouse $12,000 each); Line 14 'Multiply the number of dependents on Line 7c by $4,000'; Line 16 'Multiply the amount on Line 15c by 5.39%. Round to nearest dollar.' Second pass: the 2024 Form 500 itself prints Line 11 'Enter $12,000 if the filing status from Line 5 is A, C, or D. If the filing status is B, enter $24,000', Line 14 'Enter the number from Line 7c. Multiply by $4,000', and Line 16 'Tax (Multiply Line 15c by 5.39%. Round to the nearest dollar)' (https://dor.georgia.gov/document/document/2024-500-individual-income-tax-return-blank-form-printing/download) — both passes agree.",
   "@@d0106885bb14": "Law change NOT modeled by the engine (status final_form_published): NEW CREDIT for 2024 — the Georgia Resident Itemizer Tax Credit: full-year residents (and part-year residents living in Georgia at the end of the year) who itemized deductions may claim up to $300 per taxpayer on Form 500 Line 19. The credit cannot exceed the Line 16 tax liability and cannot be carried forward. It did not exist for 2023. Resolve via: 2024 IT-511 booklet, What's New and the Form 500 Line 19 instructions at the citation URL (this pack's `credits` block carries the transcribed $300 cap and eligibility).",
   "@@e531d1829a73": "Georgia DOR 2025 IT-511 booklet, p. 9: the later federal-changes rule the 2024 note compares",
+  "@@e77b47f5ba5c": "Texas Comptroller of Public Accounts, A Field Guide to the Taxes of Texas (Publication #96-1774, December 2025), p. 4, Taxes That Texas Does Not Levy: \"Texans pay federal income taxes but not state or local income taxes.\"",
   "@@eb71823a243b": "Multi-state income allocation (which dollars belong to which state) is your and the user's judgment; this tool scopes the returns and supplies the rules/warnings, not the allocation."
  },
  "file_and_pay": {
@@ -605,7 +606,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],
@@ -661,7 +666,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],

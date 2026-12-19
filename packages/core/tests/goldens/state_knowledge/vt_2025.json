@@ -21,6 +21,7 @@
   "@@b9c09ad9768e": "VT Dept. of Taxes — 2025 Form IN-111 Instructions, p.12 '2025 Vermont Tax Rate Schedules': Schedule X (Single) 49,400/119,700/249,700; Schedule Y-1 (Married Filing Jointly; Qualifying Widow(er); Civil Union Filing Jointly) 82,500/199,450/304,000; Schedule Y-2 (Married Filing Separately; Civil Union Filing Separately) exactly half Y-1 at 41,250/99,725/152,000; Schedule Z (Head of Household) 66,200/171,000/276,850; rates 3.35/6.60/7.60/8.75%; printed 'VT Base Tax' constants (X 1,655.00/6,295.00/16,175.00; Y-1 2,764.00/10,482.00/18,428.00; Y-2 1,382.00/5,241.00/9,214.00; Z 2,218.00/9,135.00/17,179.00) are whole-dollar roundings of the exact cumulative sums; p.6 Line 4 '2025 Vermont Standard Deduction' chart 7,650/15,300/7,650/11,450 (plus $1,250 per federal standard-deduction box) and Line 5e 'Vermont Personal Exemption Deduction. Multiply Line 5d by $5,300'; Line 8 3%-of-federal-AGI minimum when federal AGI exceeds $150,000; 'TAXABLE INCOME UNDER $75,000 USE THE TAX TABLES'; official worked example: VT taxable income $85,000 MFJ -> $2,929. SECOND PASS (independent document): 2025 GB-1210, Income Tax Withholding Instructions, Tables, and Charts, Vermont Percentage Method Withholding Tables, ANNUAL PAYROLLS — Single 3,825/53,225/123,525/253,525 with constants 0 / 1,654.90 / 6,294.70 / 16,174.70 and Married 11,475/93,975/210,925/315,475 with constants 0 / 2,763.75 / 10,482.45 / 18,428.25; netting the built-in offsets ($3,825 single, $11,475 married) reproduces the Schedule X and Y-1 bounds EXACTLY (53,225-3,825=49,400; 123,525-3,825=119,700; 253,525-3,825=249,700; 93,975-11,475=82,500; 210,925-11,475=199,450; 315,475-11,475=304,000) and the unrounded constants equal the exact cumulative bracket sums (https://tax.vermont.gov/sites/tax/files/documents/GB-1210-2025.pdf). TY2025 vs TY2024: rates unchanged; every bound and dollar figure re-indexed (X 47,900/116,000/242,000 -> 49,400/119,700/249,700; Y-1 79,950/193,300/294,600 -> 82,500/199,450/304,000; Y-2 39,975/96,650/147,300 -> 41,250/99,725/152,000; Z 64,200/165,700/268,300 -> 66,200/171,000/276,850; SD 7,400/14,850/7,400/11,100 -> 7,650/15,300/7,650/11,450; additional SD box $1,200 -> $1,250; personal exemption $5,100 -> $5,300).",
   "@@c183c73c2ec9": "Vermont Department of Taxes - 2025 Schedule IN-112 Instructions, Veteran Tax Credit ('signed into law on June 25, 2025, as part of Act 71 ... $250 refundable tax credit if their adjusted gross income is less than or equal to $25,000 ... No credit is available for veterans with an adjusted gross income equal to or greater than $30,000') and the 2025 Schedule IN-112 form, Part II Lines 8-12",
   "@@c912235bc4e8": "Law change NOT modeled by the engine (status final_form_published): NEW refundable Vermont Veteran Tax Credit, \"signed into law on June 25, 2025, as part of Act 71\", effective beginning with the 2025 tax year: any Vermont resident or part-year resident with a discharge record or other record of separation from active duty verifying service in the uniformed services gets a \"$250 refundable tax credit if their adjusted gross income is less than or equal to $25,000\", reduced by $5 for each full $100 of AGI over $25,000 — \"No credit is available for veterans with an adjusted gross income equal to or greater than $30,000\". Resolve via: Compute on the 2025 Schedule IN-112, Part II, Lines 8-12 from Form IN-111 Line 1 AGI (Line 9 = AGI - $25,000; Line 10 = Line 9 / 100 rounded DOWN to a whole number; Line 11 = Line 10 x $5; Line 12 = $250 - Line 11), per the cited 2025 Schedule IN-112 Instructions.",
+  "@@e77b47f5ba5c": "Texas Comptroller of Public Accounts, A Field Guide to the Taxes of Texas (Publication #96-1774, December 2025), p. 4, Taxes That Texas Does Not Levy: \"Texans pay federal income taxes but not state or local income taxes.\"",
   "@@eb71823a243b": "Multi-state income allocation (which dollars belong to which state) is your and the user's judgment; this tool scopes the returns and supplies the rules/warnings, not the allocation.",
   "@@f8411ddf2c64": "Vermont Child Tax Credit — Full-year and part-year Vermont resident families with a qualifying child age six or younger at the close of the tax year — the 2025 Schedule IN-112 says to list only children born 2019 through 2025. Available to all qualifying VT residents regardless of SSN/ITIN status of taxpayer, spouse, or dependents.",
   "@@f8d58d3084e1": "IRS — State government websites: every state's tax agency, the way to its amended-return instructions",
@@ -579,7 +580,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],
@@ -649,7 +654,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],

@@ -18,6 +18,7 @@
   "@@b36fd20c57ad": "2025 Minnesota Individual Income Tax Return (M1) Instructions — Filing Instructions ('mail your forms to: Minnesota Department of Revenue, Mail Station 0010, 600 N. Robert St., St. Paul, MN 55146-0010'; Mail Station 0015 only for the advance-CTC election) and Payment Options (Payment Voucher System; send voucher and check separately from the return)",
   "@@c1332a65f414": "Minnesota Child Tax Credit — Full-year or part-year MN residents with one or more qualifying children under age 18 at the end of 2025 (qualifying child determined on Schedule M1DQC). ITIN may be used if no SSN. You may ELECT to receive advance payments of your 2026 Child Tax Credit on Schedule M1CWFC (you must be eligible for a 2025 Child Tax Credit to receive 2026 advance payments; paper filers who elect mail to Mail Station 0015 instead of 0010). NEW for 2025 — taxpayers who elected advance payments of their 2025 credit on the 2024 return MUST file a 2025 return to reconcile them, even if not otherwise required to file.",
   "@@cbbc60c60a50": "Law change NOT modeled by the engine (status final_form_published): NEW Schedule M1M subtractions for 2025 — coerced debt, consumer-enforcement public compensation, foreign-service retirement pay, and SEIU stipend payments. They are new subtraction lines inside the Schedule M1M total that Form M1 line 7 carries (renumbered for 2025 to Schedule M1M line 40 / Schedule M1MB line 22, from 2024's M1M line 35 / M1MB line 21). Resolve via: Schedule M1M and its instructions in the 2025 Form M1 instruction booklet (the citation URL); the engine subtracts only the shipped standard deduction and dependent exemption, so the supplied line 9 base must already reflect any M1M subtraction.",
+  "@@e77b47f5ba5c": "Texas Comptroller of Public Accounts, A Field Guide to the Taxes of Texas (Publication #96-1774, December 2025), p. 4, Taxes That Texas Does Not Levy: \"Texans pay federal income taxes but not state or local income taxes.\"",
   "@@eb71823a243b": "Multi-state income allocation (which dollars belong to which state) is your and the user's judgment; this tool scopes the returns and supplies the rules/warnings, not the allocation.",
   "@@eef95bfc0ca4": "Treaty conformity — MN conforms to federal treaty treatment — income exempt from federal tax under a treaty is also excluded from MN income (it flows through the federal starting point; do not add it back on the MN return). (This is about TREATY conformity only — a state can conform on treaties while DECOUPLING from the federal Code for deductions or credits; see any law-change lines below.) State note: Minnesota's resident return (Form M1) starts from federal adjusted gross income: the 2025 M1 instructions under \"Line 1—Federal Adjusted Gross Income\" state \"Enter your 2025 federal adjusted gross income from line 11a of Form 1040 or 1040-SR, or 1040-NR.\" Federally treaty-exempt income is already excluded from federal AGI and therefore flows through. The Minnesota additions (M1 line 2 = Schedule M1M line 10 and Schedule M1MB line 9) contain NO line that adds back income exempt under a U.S. income tax treaty. The only treaty references in the 2025 M1 instructions are FAVORABLE to the taxpayer (a nonresident alien may claim the standard deduction if allowed by a U.S. income tax treaty — stated in the What's new standard-deduction section, in the Line 4 itemized-deduction paragraph, and in the Standard Deduction Table for Line 4 note). Because there is no treaty addback, treaty-exempt income is not re-taxed -> conforms.",
   "@@f4bd3e0b5581": "Minnesota Department of Revenue, Mail Station 0010, 600 N. Robert St., St. Paul, MN 55146-0010",
@@ -600,7 +601,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],
@@ -669,7 +674,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],

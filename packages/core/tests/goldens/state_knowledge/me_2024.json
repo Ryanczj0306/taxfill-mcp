@@ -24,6 +24,7 @@
   "@@c416437beb80": "2024 MAINE Individual Income Tax Booklet — Form 1040ME General Instructions (24_1040me_book_gen_instr.pdf): '2024 TAX RATE SCHEDULES' (three schedules: #1 Single/MFS — less than $26,050 5.8%; $26,050-$61,600 $1,511 plus 6.75% of excess; $61,600 or more $3,911 plus 7.15% of excess; #2 Head of Household — $39,050 / $92,450, $2,265 / $5,870 constants; #3 Married/Surviving Spouses Filing Jointly — $52,100 / $123,250, $3,022 / $7,825 constants); Line 13 Personal exemptions chart; Line 17 Deduction instruction + Worksheet for Standard/Itemized Deductions ($97,150/$145,750/$194,300 thresholds); Line 18 Exemption instruction ('Multiply the amount shown on line 13 by $5,000') + Worksheet for Phaseout of Personal Exemption Deduction Amount ($323,900/$356,300/$388,650/$194,325); '2024 Tax Year Quick Facts' ($5,000 personal exemption; standard deduction base $14,600 single/MFS, $21,900 HoH, $29,200 MFJ/QSS); 2024 MAINE INCOME TAX TABLE. Second pass: the standalone MRS 'State of Maine - Individual Income Tax, 2024 Rates' sheet (Sept 15, 2023, https://www.maine.gov/revenue/sites/maine.gov.revenue/files/inline-files/ind_tax_rate_sched_2024.pdf) prints identical rate schedules, the $5,000 personal exemption, and the $14,600/$29,200/$21,900/$14,600 standard deductions (COLA 1.238/1.233 brackets, 1.215 exemption, 36 M.R.S. § 5403); the 2024 Form 1040ME itself prints 'EXEMPTION. (Multiply line 13 x $5,000.)' on line 18 — all passes agree.",
   "@@c73aaaeeba0e": "Dependent Exemption Tax Credit — Taxpayers with qualifying children and dependents (the number reported on Form 1040ME, line 13a) for whom they are eligible to claim the federal child tax credit or the credit for other dependents under IRC Section 24. NEW FOR 2024 — the credit is REFUNDABLE for Maine residents and part-year residents (L.D. 258; P.L. 2023, c. 412, Pt. ZZZ; 36 M.R.S. § 5219-SS); it remains nonrefundable for nonresidents (Schedule A, line 9).",
   "@@cc35132d6b24": "Treaty conformity — ME conforms to federal treaty treatment — income exempt from federal tax under a treaty is also excluded from ME income (it flows through the federal starting point; do not add it back on the ME return). (This is about TREATY conformity only — a state can conform on treaties while DECOUPLING from the federal Code for deductions or credits; see any law-change lines below.) State note: Maine's resident return (Form 1040ME) starts from federal adjusted gross income: 2024 Form 1040ME line 14 is \"FEDERAL ADJUSTED GROSS INCOME\" and the instructions (Line 14) say to enter the federal adjusted gross income shown on your federal return. Maine's only income additions are on Schedule 1A (per 36 M.R.S. § 5122(1)), and the full 2024 Schedule 1A list contains NO add-back of federally treaty-exempt income — the additions are limited to specific items (line 1 non-Maine municipal/state bond interest; line 2 NOL recovery adjustment; line 3 MainePERS contributions; lines 4-5 bonus depreciation / Maine capital investment credit add-backs; line 6 fiduciary adjustments; line 7 nonresident installment-sale gain election; line 8 pass-through financial-institution adjustments; line 9 wellness programs credit adjustment; line 10 enrolled tribal members; line 11 reserved). Because treaty-exempt income is already excluded from federal AGI and there is no Maine add-back, it flows through and is not re-taxed. Maine therefore conforms to federal treaty exclusions (unlike California, which adds treaty income back on Schedule CA). Basis: 2024 Form 1040ME instructions, Line 14 and Schedule 1A (24_1040me_book_gen_instr.pdf).",
+  "@@e77b47f5ba5c": "Texas Comptroller of Public Accounts, A Field Guide to the Taxes of Texas (Publication #96-1774, December 2025), p. 4, Taxes That Texas Does Not Levy: \"Texans pay federal income taxes but not state or local income taxes.\"",
   "@@eb71823a243b": "Multi-state income allocation (which dollars belong to which state) is your and the user's judgment; this tool scopes the returns and supplies the rules/warnings, not the allocation.",
   "@@ef3b6f20339b": "Child Care Credit — Maine residents and part-year residents (a nonrefundable portion is also available to nonresidents, Schedule A line 10) who claimed the federal credit for child and dependent care expenses. The credit doubles if the expenses are related to a quality child care provider.",
   "@@f0d1102f46b2": "https://www.maine.gov/revenue/taxes/tax-relief-credits-programs/income-tax-credits/child-care-credit",
@@ -616,7 +617,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],
@@ -682,7 +687,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],

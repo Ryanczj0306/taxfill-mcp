@@ -22,6 +22,7 @@
   "@@c8a2ae9640fc": "2024 Form CT-1040 Connecticut Resident Income Tax Return (Line 1 = federal AGI; Line 2 additions from Schedule 1, Line 38; 'Due date: April 15, 2025'; mailing addresses PO Box 2976/2977; check payable to Commissioner of Revenue Services)",
   "@@c9b54c670dc9": "Department of Revenue Services, PO Box 2976, Hartford CT 06104-2976 (for refunds and all other tax forms without payment)",
   "@@db95252fe84b": "If any income was exempt from federal tax under a treaty: CT does not conform to federal tax treaties — that income is still taxable to CT.",
+  "@@e77b47f5ba5c": "Texas Comptroller of Public Accounts, A Field Guide to the Taxes of Texas (Publication #96-1774, December 2025), p. 4, Taxes That Texas Does Not Levy: \"Texans pay federal income taxes but not state or local income taxes.\"",
   "@@eb71823a243b": "Multi-state income allocation (which dollars belong to which state) is your and the user's judgment; this tool scopes the returns and supplies the rules/warnings, not the allocation.",
   "@@ef2cea20e765": "If any of your income was exempt from federal tax under a treaty: CT does not conform to federal tax treaties, so that income is still taxable to CT — do not carry the federal exclusion onto the state return.",
   "@@f147e392fe19": "2024 Form CT-1040, page 1: 'Due date: April 15, 2025 - Attach a copy of all applicable schedules and forms to this return.'",
@@ -561,7 +562,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],
@@ -617,7 +622,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],

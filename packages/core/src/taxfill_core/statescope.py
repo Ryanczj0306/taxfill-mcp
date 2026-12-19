@@ -99,7 +99,8 @@ def _no_tax_citations(st: str, info: dict) -> list[Citation]:
     dor = info.get("dor") or ""
     if dor.startswith("http"):
         try:
-            cites.append(Citation(source=f"{st} Department of Revenue", url=dor))
+            # ``dor_name`` names a revenue office that is not a "Department of Revenue" (TX: the Comptroller, JR1).
+            cites.append(Citation(source=info.get("dor_name") or f"{st} Department of Revenue", url=dor))
         except ValidationError:
             pass
     return cites

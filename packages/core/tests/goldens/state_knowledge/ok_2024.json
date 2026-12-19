@@ -21,6 +21,7 @@
   "@@b3a26e48fc9e": "2024 Form 511 - Oklahoma Resident Individual Income Tax Forms and Instructions packet (Oklahoma Tax Commission). Source for: Form 511 line 1 = Federal AGI starting point; Schedule 511-B additions list (no treaty add-back); resident/part-year/nonresident domicile definitions; What's New (MFJ/HOH/surviving-spouse top-two bracket income levels adjusted; Parental Choice Tax Credit for Homeschool Expenses added to Form 511); due date April 15, 2025 (April 20 e-file/e-pay); WHO MUST FILE thresholds; 'When You Are Finished' mailing to PO Box 26800, OKC 73126-0800; check payable to Oklahoma Tax Commission; OkTAP at tax.ok.gov.",
   "@@b8c5407c8caf": "Oklahoma Earned Income Credit (EIC) — Resident and part-year resident filers who qualify for the federal Earned Income Credit. The federal EIC is recalculated using the federal EITC eligibility/computation rules in effect for the 2020 tax year. A copy of the federal return and OTC Form 511-EIC must be provided.",
   "@@c18557b38320": "Treaty conformity — OK conforms to federal treaty treatment — income exempt from federal tax under a treaty is also excluded from OK income (it flows through the federal starting point; do not add it back on the OK return). (This is about TREATY conformity only — a state can conform on treaties while DECOUPLING from the federal Code for deductions or credits; see any law-change lines below.) State note: Oklahoma's resident return (Form 511) starts at line 1 from \"Federal adjusted gross income (from Federal 1040 or 1040-SR)\" and then applies Schedule 511-A (Oklahoma subtractions) and Schedule 511-B (Oklahoma additions) to arrive at Oklahoma AGI. The complete Schedule 511-B additions list for 2024 is closed and enumerated: (B1) state and municipal bond interest, (B2) out-of-state losses, (B3) lump-sum distributions not in federal AGI, (B4) federal net operating loss, (B5) recapture of depletion / excess federal depletion, (B6) recapture of Oklahoma 529 contributions, (B7) Oklahoma loss distributed by an electing PTE, (B8) Oklahoma bonus depreciation add-back (new for 2024), (B9) miscellaneous other additions. There is NO add-back of federally treaty-exempt income anywhere in the 2024 resident packet (a full-text search of the packet for \"treaty\"/\"treaties\" returns zero hits). Because OK begins from federal AGI and does not add treaty income back (unlike CA Schedule CA), federally treaty-exempt income already excluded from federal AGI flows through and is NOT re-taxed by Oklahoma. Therefore conforms = true.",
+  "@@e77b47f5ba5c": "Texas Comptroller of Public Accounts, A Field Guide to the Taxes of Texas (Publication #96-1774, December 2025), p. 4, Taxes That Texas Does Not Levy: \"Texans pay federal income taxes but not state or local income taxes.\"",
   "@@eb71823a243b": "Multi-state income allocation (which dollars belong to which state) is your and the user's judgment; this tool scopes the returns and supplies the rules/warnings, not the allocation.",
   "@@edb627cd1792": "Child Care / Child Tax Credit — Filers whose Federal AGI is $100,000 or less and who are allowed either the federal credit for child care expenses or the federal child tax credit. Must provide a copy of the federal return and, if applicable, the federal child care credit schedule. If Oklahoma AGI (line 7) is less than Federal AGI (line 1), compute on Schedule 511-F (prorated).",
   "@@f8d58d3084e1": "IRS — State government websites: every state's tax agency, the way to its amended-return instructions",
@@ -540,7 +541,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],
@@ -601,7 +606,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],

@@ -35,6 +35,7 @@
   "@@d4bf29810f68": "If any of your income was exempt from federal tax under a treaty: CA does not conform to federal tax treaties, so that income is still taxable to CA — do not carry the federal exclusion onto the state return.",
   "@@df2d26fbb17b": "2025 Form 540, Side 6: the notice on attaching a copy of the complete federal return",
   "@@e0667f2d1b03": "Exemption credits applied: Form 540 line 32 = $934; tax after them (line 33) = $30. tax itself stays the line before the credits. Line 33 here is counted from the rate-schedule tax: when the filed tax line comes from the state's tax table instead (the notes say when), line 33 = max(0, that table amount - $934).",
+  "@@e77b47f5ba5c": "Texas Comptroller of Public Accounts, A Field Guide to the Taxes of Texas (Publication #96-1774, December 2025), p. 4, Taxes That Texas Does Not Levy: \"Texans pay federal income taxes but not state or local income taxes.\"",
   "@@e7c0b0724bfc": "California Earned Income Tax Credit (CalEITC) — Requires California wage income and/or net earnings from self-employment of less than $32,901 (2025). You do not need a child to qualify. Computed on form FTB 3514.",
   "@@eb71823a243b": "Multi-state income allocation (which dollars belong to which state) is your and the user's judgment; this tool scopes the returns and supplies the rules/warnings, not the allocation.",
   "@@eb79be1a5d3c": "2025 Personal Income Tax Booklet (Form 540), \"Mailing Your Tax Return\" (amount due -> PO Box 942867; refund or no amount due -> PO Box 942840)",
@@ -770,7 +771,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],
@@ -833,7 +838,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],

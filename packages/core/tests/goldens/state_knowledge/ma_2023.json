@@ -19,6 +19,7 @@
   "@@9bf927ba21b6": "2023 Form 1 Instructions (MA DOR) — residency definitions, $8,000 threshold, MA gross income definition incl. items not federally taxed, Line 3 wages from W-2 state wages with sec.911 add-back, Schedule Y Line 4 U.S. tax treaty deduction, IRC conformity (general non-conformity to post-1/1/2022 IRC), Filing Due Dates (April 17, 2024), mailing PO Box 7000 / 7003, payee 'Commonwealth of Massachusetts', mass.gov/masstaxconnect",
   "@@9d9f0c3ae151": "annual (per tax year; the shipped MA 2023 pack's own citation — for another year re-resolve at this URL family and cite)",
   "@@ca299a16ff36": "Treaty conformity — MA conforms to federal treaty treatment — income exempt from federal tax under a treaty is also excluded from MA income (it flows through the federal starting point; do not add it back on the MA return). (This is about TREATY conformity only — a state can conform on treaties while DECOUPLING from the federal Code for deductions or credits; see any law-change lines below.) State note: Net result: treaty-exempt income is NOT re-taxed by MA, so conforms = true — but the mechanism is an EXPLICIT DEDUCTION, not passive federal-AGI conformity. Important nuance: MA's Form 1 does NOT start from federal AGI. It builds Massachusetts gross income from its own categories. Line 3 (Wages) is taken from W-2 state wages (Box 16), and the instructions state 'Massachusetts gross income also includes the following, which are not subject to U.S. income tax' (i.e., MA can pull in items federal excludes). So treaty-exempt income that an employer reports in state wages would otherwise land in MA income. MA neutralizes this with a dedicated Schedule Y, Line 4 deduction: 'Amounts Excludible Under MGL Ch 41, § 111F or U.S. Tax Treaty Included in Form 1, Line 3' — 'If you were a qualifying student or a taxpayer with income exempt under a United States tax treaty, enter any excludible amount of income received that was exempt under such tax treaty in line 4 of Schedule Y that was included in Form 1, line 3, and fill in the appropriate oval.' Because Schedule Y reduces income, the treaty-exempt amount is deducted back out and is not taxed. (Form 1-NR/PY has the identical Schedule Y, Line 4 deduction referencing Form 1-NR/PY, line 5.) PRACTICAL NOTE: unlike a pure federal-AGI conformity state where treaty income flows out automatically, in MA the taxpayer must affirmatively claim the Schedule Y, Line 4 deduction (and fill the treaty oval) — if treaty wages appear in W-2 Box 16/Form 1 line 3 and the deduction is not claimed, the income would be taxed. Source: 2023 Form 1 Instructions, 'Line 4. Amounts Excludible Under MGL Ch 41, § 111F or U.S. Tax Treaty Included in Form 1, Line 3' (p.21) and 'Line 3. Wages, Salaries, Tips' (p.7); 2023 Form 1-NR/PY Instructions Schedule Y Line 4 (p.27).",
+  "@@e77b47f5ba5c": "Texas Comptroller of Public Accounts, A Field Guide to the Taxes of Texas (Publication #96-1774, December 2025), p. 4, Taxes That Texas Does Not Levy: \"Texans pay federal income taxes but not state or local income taxes.\"",
   "@@ea9c3befb94c": "MA DOR Earned Income Tax Credit (EITC) page; Governor's Budget Tax Expenditure Budget item 1.605 (Earned Income Credit); 2023 Massachusetts Tax Cuts Legislation",
   "@@eb71823a243b": "Multi-state income allocation (which dollars belong to which state) is your and the user's judgment; this tool scopes the returns and supplies the rules/warnings, not the allocation.",
   "@@ecd577d0fb26": "Law change NOT modeled by the engine (status final_form_published): NEW 4% surtax on high taxable income, first effective for 2023: \"For tax years beginning on or after January 1, 2023, MGL ch 62 taxpayers must pay an additional 4% (4% surtax) on taxable income over a certain threshold. In 2023, this threshold is $1,000,000\" (annually inflation-adjusted thereafter). The surtax is computed on the new Schedule 4% Surtax and entered on Form 1 line 28b, and it applies to the SUM of all classes of taxable income (5.0% Part B income PLUS Schedule B 8.5%/12% income PLUS Schedule D long-term capital gains) over $1,000,000 — it is NOT a marginal bracket of the 5.0% schedule. Resolve via: Schedule 4% Surtax (line 7) and the 2023 Form 1 instructions' 4% surtax section / TIR 23-12 at the citation URL — the threshold is annually inflation-adjusted, so resolve the year's figure there rather than reusing the 2023 $1,000,000.",
@@ -584,7 +585,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],
@@ -649,7 +654,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],

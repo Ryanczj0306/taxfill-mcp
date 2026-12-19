@@ -14,6 +14,7 @@
   "@@74fdcd4b0ca3": "2023 South Carolina Individual Income Tax Tables SC1040TT (Revised 4/4/23) — the mandatory tax tables for taxable income under $100,000 and the '2023 Tax Rate Schedule for taxable income of $100,000 or more' ('1. Multiply the amount on line 5 by 6.4%; 2. Subtract $670', with the worked example $101,000 -> $5,794); 2023 SC1040 Instructions Line 6 ('If your income subject to tax on line 5 is less than $100,000, use the SC1040TT... If ... $100,000 or more, use the tax rate schedule') and Line w (dependent exemption $4,610). Second pass (bracket bounds and constants): 2023 SC4972, '2023 Tax Computation Schedule' — $0 to $3,330: 0% times the amount; $3,330 to $16,680: 3% times the amount minus $100; $16,680 or more: 6.4% times the amount minus $670 (https://dor.sc.gov/sites/dor/files/forms/SC4972_2023.pdf); corroborated by the SC Revenue and Fiscal Affairs Office 2023 State IIT Comparisons Report (Tax Year 2023: >$0 0%, >$3,330 3%, >$16,680 6.4%; rfa.sc.gov).",
   "@@94cf5df52d86": "https://www.irs.gov/businesses/small-businesses-self-employed/state-government-websites",
   "@@d8ee2b9ea0e0": "Child and Dependent Care Credit — Full-year SC residents who incurred federal child and dependent care expenses (reported on federal Form 2441). Part-year residents/nonresidents qualify only if they are residents of a state that offers a comparable credit to nonresidents, and then only on a prorated basis. Cannot be claimed if filing status is Married Filing Separately.",
+  "@@e77b47f5ba5c": "Texas Comptroller of Public Accounts, A Field Guide to the Taxes of Texas (Publication #96-1774, December 2025), p. 4, Taxes That Texas Does Not Levy: \"Texans pay federal income taxes but not state or local income taxes.\"",
   "@@eac696fb9f90": "South Carolina Earned Income Tax Credit (EITC) — Full-year South Carolina residents who were eligible for and claimed the federal Earned Income Tax Credit on their federal return for the same tax year. The TC-60 instructs the taxpayer to STOP (no credit) if they were not a full-year SC resident or were not eligible for the federal EITC.",
   "@@eb71823a243b": "Multi-state income allocation (which dollars belong to which state) is your and the user's judgment; this tool scopes the returns and supplies the rules/warnings, not the allocation.",
   "@@f20915ce4653": "Treaty conformity — SC conforms to federal treaty treatment — income exempt from federal tax under a treaty is also excluded from SC income (it flows through the federal starting point; do not add it back on the SC return). (This is about TREATY conformity only — a state can conform on treaties while DECOUPLING from the federal Code for deductions or credits; see any law-change lines below.) State note: SC1040 line 1 starts from FEDERAL TAXABLE INCOME (\"Enter your taxable income from your federal form\" - 2023 SC1040 Instructions, p.2). Federally treaty-exempt income is already excluded from federal taxable income before the SC return begins. SC's additions to income (SC1040 lines a-e) do NOT include any add-back of tax-treaty-exempt income. The only foreign-related add-back is on line e (\"Add back foreign area allowances, cost of living allowances, and income from US possessions\"), which is distinct from income exempt under a federal income tax treaty and does not re-capture treaty income. Because treaty-exempt income is neither in the federal taxable-income starting point nor added back, it is NOT re-taxed by SC -> conforms. (SC also confirms conformity to the IRC as amended through 12/31/2022 except as otherwise provided.)",
@@ -515,7 +516,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],
@@ -565,7 +570,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],

@@ -18,6 +18,7 @@
   "@@c4158fd647aa": "Alabama Adoption Tax Credit — Taxpayers who reside in Alabama and complete an adoption. Two cases: (1) a private adoption in which the adopted child is a resident of Alabama, or a qualified foster child in the permanent legal custody of the Alabama Department of Human Resources; (2) an out-of-state adoption or where the adopted child is not otherwise an Alabama resident. Schedule AAC must be completed.",
   "@@d06f142b5504": "2023 Form 40NR Booklet (Nonresidents) — domicile/residency definitions, Section 1; filing thresholds (p.4); When To File / automatic extension (p.5); Income & line-by-line incl. Line 8 Foreign Income Exclusion / 'all foreign income must be reported' (pp.7-12); Where To File and check payee (pp.10-11)",
   "@@e192a8ff489e": "Credit for Taxes Paid to Another State — Legal residents of Alabama filing Form 40 who have income from sources outside Alabama that is taxed by BOTH Alabama and another U.S. state or territory in the same tax year. (Part-year residents only if the AL and other-state returns cover the same period. No credit for income from a state with no income tax, or where the out-of-state income is fully offset by a corresponding deduction. A separate procedure/Schedule OC Section B applies to foreign-country tax.)",
+  "@@e77b47f5ba5c": "Texas Comptroller of Public Accounts, A Field Guide to the Taxes of Texas (Publication #96-1774, December 2025), p. 4, Taxes That Texas Does Not Levy: \"Texans pay federal income taxes but not state or local income taxes.\"",
   "@@eab2ce4c8add": "If any of your income was exempt from federal tax under a treaty: AL does not conform to federal tax treaties, so that income is still taxable to AL — do not carry the federal exclusion onto the state return.",
   "@@eb71823a243b": "Multi-state income allocation (which dollars belong to which state) is your and the user's judgment; this tool scopes the returns and supplies the rules/warnings, not the allocation.",
   "@@ec95794b7118": "2023 Alabama Form 40 Booklet (Individual Income Tax — Long Return, Residents and Part-Year Residents) — Tax Table pp. 25-30 (based on Form 40 line 16 taxable income; one column for Single/Married-filing-separately/Head-of-Family, one for Married-filing-jointly) and 'Over $100,000.00' worksheet, p. 30 (tax = $4,958.00 [Single/MFS/HoF] or $4,918.00 [MFJ] plus .05 x taxable income over $100,000); Standard Deduction chart p. 9; dependent-exemption chart p. 8; personal exemption printed on Form 40 filing-status boxes 1-4. Rate schedule text (2% first $500/$1,000, 4% next $2,500/$5,000, 5% over $3,000/$6,000) corroborated by ADOR FAQ 'What is Alabama's Individual Income Tax Rate?' (revenue.alabama.gov/faqs/what-is-alabamas-individual-income-tax-rate/).",
@@ -625,7 +626,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],
@@ -684,7 +689,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],

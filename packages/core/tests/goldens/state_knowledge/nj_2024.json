@@ -21,6 +21,7 @@
   "@@d8d448b8823f": "2024 Form NJ-1040 Resident Income Tax Return Instructions (NJ Division of Taxation) — New Jersey Tax Rate Schedules, booklet p.63 (Table A: Single / Married-CU partner filing separate; Table B: Married-CU couple filing joint / Head of household / Qualifying widow(er)-surviving CU partner); Line 43 Tax instruction and Line 42 New Jersey Taxable Income; Exemptions Lines 6-12, pp.6-7; Line 13 Total Exemption Amount; Line 29 New Jersey Gross Income and filing thresholds; Line 30 Exemption Amount and Lines 31-37c deductions; Line 38 Total Exemptions and Deductions and Line 39 Taxable Income. Second pass: the 2024 NJ-1040NR nonresident instructions print the identical 2024 Tax Rate Schedules (Tables A and B, p.43, https://www.nj.gov/treasury/taxation/pdf/other_forms/tgi-ee/2024/1040nri.pdf) — both passes agree on every bound, rate, and printed subtraction constant, including Table B's -$1,154.50.",
   "@@db070fc401f1": "The shipped NJ 2024 pack's primary authority (TY2024). A re-issue of this 2024 document by the state supersedes what the pack shipped — treat its appearance as the staleness signal.",
   "@@e73de5d02235": "If any of your income was exempt from federal tax under a treaty: NJ does not conform to federal tax treaties, so that income is still taxable to NJ — do not carry the federal exclusion onto the state return.",
+  "@@e77b47f5ba5c": "Texas Comptroller of Public Accounts, A Field Guide to the Taxes of Texas (Publication #96-1774, December 2025), p. 4, Taxes That Texas Does Not Levy: \"Texans pay federal income taxes but not state or local income taxes.\"",
   "@@e925fc7f2e9f": "2024 NJ-1040 Resident Income Tax Return Instructions (NJ Division of Taxation) - Do You Have to File p.3 ($10,000 / $20,000 thresholds), Which Form to File / Domicile pp.4-5, Line 15 Wages (State wages box 16, not federal box 1), How to Pay / check payable to 'State of New Jersey - TGI' pp.46-47, Where to Mail Your Return (PO Box 555 refunds; PO Box 111 payments) p.47, When to File / April 15, 2025 p.4",
   "@@eb71823a243b": "Multi-state income allocation (which dollars belong to which state) is your and the user's judgment; this tool scopes the returns and supplies the rules/warnings, not the allocation.",
   "@@f8d58d3084e1": "IRS — State government websites: every state's tax agency, the way to its amended-return instructions"
@@ -556,7 +557,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],
@@ -606,7 +611,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],

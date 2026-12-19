@@ -19,6 +19,7 @@
   "@@d770a255b51e": "2025 Louisiana IT-540 Resident Income Tax Return Instructions (IT540i-WEB-2025), LA DOR - WHAT'S NEW FOR LOUISIANA 2025: 'Your Louisiana Income Tax - Line 11 - Act 11 of the 2024 Third Extraordinary Legislative Session changed the income tax rate to a flat tax rate of 3%'; 'Louisiana Standard Deduction - Line 8 ... The amount of the deduction is $12,500 for individuals filing single and married filing separate; $25,000 for individuals filing married filing joint, qualifying surviving spouse and head of household'; Line 8 instruction 'If your filing status is 1 or 3, enter $12,500; 2, 4, or 5, enter $25,000'; Line 10 'Subtract Lines 8 and 9D from Line 7. If less than zero, enter zero 0'; Line 11 'Multiply Line 10 by .03. Round to the nearest dollar'. Second pass: Revenue Information Bulletin No. 25-012 (Louisiana Individual Income Tax Reform) prints the pre/post rate tables (graduated 1.85%/3.5%/4.25% -> flat 3%) and the standard-deduction increase table ($4,500 -> $12,500 single/MFS; $9,000 -> $25,000 surviving spouse/head of household), and states the additional exemptions for dependents, blind, and 65-or-older were repealed - https://dam.ldr.la.gov/lawspolicies/RIB-25-012-Louisiana-Individual-Income-Tax-Reform-1.pdf - both passes agree.",
   "@@dc170f609f05": "https://dam.ldr.la.gov/lawspolicies/RIB-25-012-Louisiana-Individual-Income-Tax-Reform-1.pdf",
   "@@e0e6e5365951": "The newest shipped LA pack's primary authority (TY2025). A revision newer than 2025 published by the state supersedes the shipped pack — treat its appearance as the staleness signal.",
+  "@@e77b47f5ba5c": "Texas Comptroller of Public Accounts, A Field Guide to the Taxes of Texas (Publication #96-1774, December 2025), p. 4, Taxes That Texas Does Not Levy: \"Texans pay federal income taxes but not state or local income taxes.\"",
   "@@eb71823a243b": "Multi-state income allocation (which dollars belong to which state) is your and the user's judgment; this tool scopes the returns and supplies the rules/warnings, not the allocation.",
   "@@f8d58d3084e1": "IRS — State government websites: every state's tax agency, the way to its amended-return instructions",
   "@@fb5cbd3631b5": "Department of Revenue, P.O. Box 3440, Baton Rouge, LA 70821-3440 (\"All other individual income tax returns must be mailed to P.O. Box 3440\" — refund / no-payment)",
@@ -557,7 +558,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],
@@ -620,7 +625,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],

@@ -23,6 +23,7 @@
   "@@d59fc686034a": "DC Office of Tax and Revenue — 2023 D-40 Individual Income Tax Forms and Instructions booklet (Revised 01/2024, file 2023_D40_Book_Final_041124.pdf): 'Reminders — Income Tax Rate Table' p.3 and 'Calculation I/Tax Rate Schedule' p.17 ('Not over $10,000: 4% of the taxable income; Over $10,000 but not over $40,000: $400, plus 6% of the excess over $10,000; Over $40,000 but not over $60,000: $2,200, plus 6.5% of the excess over $40,000; Over $60,000 but not over $250,000: $3,500, plus 8.5% of the excess over $60,000; Over $250,000 but not over $500,000: $19,650, plus 9.25% of the excess over $250,000; Over $500,000 but not over $1,000,000: $42,775, plus 9.75% of the excess over $500,000; Over $1,000,000: $91,525, plus 10.75% of the excess over $1,000,000'); 'Standard Deduction' section p.10 ($13,850 single and married/registered domestic partners filing separately; $20,800 head of household; $27,700 married/registered domestic partners filing jointly, qualifying widow(er)s with dependent children, and married/registered domestic partners filing separately on the same return); Line 19 'DC taxable income — Subtract Line 18 from Line 16' and Line 20 'Tax' instructions p.18; Standard Deduction Worksheet for Dependent Filers and Standard Deduction Chart for People Born before January 2, 1959 or Blind, p.20; tax tables pp.83-92; 2023 Form D-40 Lines 4-20 (form pages inside the booklet)",
   "@@d87eeef57296": "DC Earned Income Tax Credit (DC EITC) — filers WITH a qualifying child — DC residents who qualify for the federal Earned Income Credit and have a qualifying child. For TY2023 the credit was also expanded to certain ITIN filers (no SSN required). The DC EITC mirrors federal EIC eligibility.",
   "@@e0f7318befde": "Office of Tax and Revenue, PO Box 96145, Washington, DC 20090-6145 (use for a no-money-due return or a refund-request return). Nonresident refund Form D-40B is mailed separately to: Office of Tax and Revenue, PO Box 96147, Washington, DC 20090-6147.",
+  "@@e77b47f5ba5c": "Texas Comptroller of Public Accounts, A Field Guide to the Taxes of Texas (Publication #96-1774, December 2025), p. 4, Taxes That Texas Does Not Levy: \"Texans pay federal income taxes but not state or local income taxes.\"",
   "@@eb71823a243b": "Multi-state income allocation (which dollars belong to which state) is your and the user's judgment; this tool scopes the returns and supplies the rules/warnings, not the allocation.",
   "@@f8d58d3084e1": "IRS — State government websites: every state's tax agency, the way to its amended-return instructions"
  },
@@ -558,7 +559,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],
@@ -614,7 +619,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],

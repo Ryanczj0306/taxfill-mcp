@@ -14,6 +14,7 @@
   "@@a77e035765e3": "2023 Idaho Individual Income Tax Instructions, Form 40/43/39R/39NR booklet (EIN00046, 11-06-2023) — Line 20 Tax Worksheet, page 9 (subtraction amounts $4,489 single/MFS and $8,978 MFJ/HOH/QSS; 'Multiply subtotal by 5.8%'); Standard Deduction section and Standard Deduction Worksheet, pages 8-9 ($13,850 single/MFS, $27,700 MFJ/QSS, $20,800 HOH); 'What's New for 2023 — Tax Rate Reduction: Effective January 1, 2023, the individual income tax rate is 5.8%', page 1; cross-checked against the Form 40 face (EFO00089, 08-23-2023), lines 7, 11, 13-20",
   "@@d1f83231c750": "Credit for Maintaining a Home for a Family Member Age 65 or Older or with a Developmental Disability — You maintained a household during 2023 for an immediate family member who is (a) age 65 or older (not counting yourself or your spouse), or (b) has a developmental disability (may include yourself or your spouse) AND you did NOT also claim the $1,000-per-person deduction for that family member on Form 39R, Part B, line 15. You can claim this credit even if your gross income is below the filing requirement (hence treated as a refundable payment/credit on the return).",
   "@@dda103ee5226": "annual (per tax year; the shipped ID 2023 pack's own citation — for another year re-resolve at this URL family and cite)",
+  "@@e77b47f5ba5c": "Texas Comptroller of Public Accounts, A Field Guide to the Taxes of Texas (Publication #96-1774, December 2025), p. 4, Taxes That Texas Does Not Levy: \"Texans pay federal income taxes but not state or local income taxes.\"",
   "@@eb71823a243b": "Multi-state income allocation (which dollars belong to which state) is your and the user's judgment; this tool scopes the returns and supplies the rules/warnings, not the allocation.",
   "@@ee17c7d951dd": "Idaho Child Tax Credit — You must have a qualifying child who is age 16 or under as of December 31, 2023 (per federal qualifying-child definition, federal Form 1040 instructions). For divorced/separated parents, the custodial parent claims the child unless a court order or signed written declaration (federal Form 8332) awards the claim to the noncustodial parent (must be attached). No qualifying child means no credit.",
   "@@ef080a2087ef": "Treaty conformity — ID conforms to federal treaty treatment — income exempt from federal tax under a treaty is also excluded from ID income (it flows through the federal starting point; do not add it back on the ID return). (This is about TREATY conformity only — a state can conform on treaties while DECOUPLING from the federal Code for deductions or credits; see any law-change lines below.) State note: Idaho's resident return (Form 40) starts on line 7 from federal adjusted gross income (federal Form 1040/1040-SR, line 11), and the only statutory additions are on Form 39R, Part A: (1) federal NOL deduction, (2) capital loss carryover incurred outside the state before becoming an Idaho resident, (3) non-Idaho state/local bond interest and dividends, (4) Idaho college savings account withdrawal, (5) bonus depreciation, (6) other additions. There is NO add-back of federally treaty-exempt income (unlike CA's Schedule CA). Because treaty-exempt income is already excluded from federal AGI and is not added back, it flows through untaxed. Idaho also affirmatively confirms this in its Noncitizens guidance: 'Idaho honors all tax treaties recognized by the United States' and 'Gross income amounts exempt by treaty are not included in the gross income filing requirement for Idaho.' Therefore Idaho conforms to federal treaty exemptions.",
@@ -533,7 +534,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],
@@ -582,7 +587,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],

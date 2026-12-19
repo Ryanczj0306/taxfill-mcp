@@ -22,6 +22,7 @@
   "@@c0ee562db517": "2024 Montana Individual Income Tax Return Form 2 (2024v5 11/2024) — second-pass verification: federal filing statuses printed (Single / MFJ / MFS / Qualifying Surviving Spouse / Head of Household); page 1 lines 1-7 (federal AGI, federal standard deduction or adjusted federal itemized deductions, federal taxable income for Montana, Schedule I additions/subtractions, $5,500/$11,000 65+ subtraction, Montana taxable income); page 2 Montana Individual Income Tax worksheet lines 1-13 (net long-term capital gains lines 2-11 with the printed $20,500/$41,000/$30,750 filing-status amounts on line 5, 3% (0.03) and 4.1% (0.041) multipliers, ordinary income tax on line 12, resident tax line 13); page 1 line 15 'Multiply Federal EIC by 10% (0.10)'",
   "@@c7620ae5fb78": "Law change NOT modeled by the engine (status final_form_published): NEW for 2024 — a $5,500 subtraction for taxpayers 65 and older ($11,000 if married filing jointly and both are 65 and older), taken on Form 2 page 1 line 6 against federal taxable income in arriving at line 7 Montana taxable income. It replaces the repealed $2,960 age-65/blind exemptions and is inflation-adjusted beginning tax year 2025. Resolve via: Form 2 page 1 line 6 and the corresponding line instruction in the 2024 Form 2 instructions (the citation URL); the engine applies only personal/dependent exemption keys, so the caller's line 7 base must already net this subtraction out.",
   "@@e38efde3ce33": "2024 Montana Form 2 Individual Income Tax Instructions (MT DOR, V5 12/17/2024), p.14 — '2024 Montana Ordinary Income Tax Rates': Single and Married Filing Separately — $0 to less than $20,500 multiply by 4.7% less $0, $20,500 or greater multiply by 5.9% less $246; Married Filing Jointly and Qualifying Surviving Spouse — breakpoint $41,000, 5.9% less $492; Head of Household — breakpoint $30,750, 5.9% less $369. The rates apply to Montana ORDINARY income (taxable income without net long-term capital gains). Worked example (instructions p.12): $50,000 single -> 'Her Montana Ordinary Income Tax is $2,704' — matching marginal bracket math (4.7% x 20,500 + 5.9% x 29,500 = 963.50 + 1,740.50 = 2,704). Second pass: the 2024 Form 2 itself (https://revenue.mt.gov/files/forms/Montana-Individual-Income-Tax-Return-Form-2/2024_Montana_Individual_Income_Tax_Return_Form_2.pdf) prints the $20,500/$41,000/$30,750 filing-status amounts on page 2, line 5, and the What's New confirms the two-rate structure (SB 399 (2021); SB 121 (2023) reduced the top rate 6.5% -> 5.9%) — both passes agree.",
+  "@@e77b47f5ba5c": "Texas Comptroller of Public Accounts, A Field Guide to the Taxes of Texas (Publication #96-1774, December 2025), p. 4, Taxes That Texas Does Not Levy: \"Texans pay federal income taxes but not state or local income taxes.\"",
   "@@eb71823a243b": "Multi-state income allocation (which dollars belong to which state) is your and the user's judgment; this tool scopes the returns and supplies the rules/warnings, not the allocation.",
   "@@f8d58d3084e1": "IRS — State government websites: every state's tax agency, the way to its amended-return instructions",
   "@@fac72039bf4f": "2024 Montana Form 2 Instructions, Due Dates ('File Form 2 and pay the tax due by April 15, 2025. An automatic extension of six months applies for filing your return, but this extension does not apply to payments.')",
@@ -557,7 +558,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],
@@ -617,7 +622,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],

@@ -16,6 +16,7 @@
   "@@873de0498f6f": "2023 Minnesota Individual Income Tax Forms and Instructions (Form M1) — Line 1 = Federal Adjusted Gross Income; Line 2 additions from Schedule M1M; residency rules (domicile + 183-day); due date April 15, 2024; Schedule M1NR; treaty references favor taxpayer only",
   "@@94cf5df52d86": "https://www.irs.gov/businesses/small-businesses-self-employed/state-government-websites",
   "@@e019ddb96b57": "K-12 Education Credit — MN parents/guardians who paid education-related expenses in 2023 for a qualifying child in grades K-12 (a qualifying child is the same as for the federal Earned Income Credit). Qualifying expenses include things like tutoring by a qualified instructor, instructional materials, and certain educational services (private/parochial school tuition does NOT qualify for the credit). Refundable, so it can produce a refund even with no tax liability.",
+  "@@e77b47f5ba5c": "Texas Comptroller of Public Accounts, A Field Guide to the Taxes of Texas (Publication #96-1774, December 2025), p. 4, Taxes That Texas Does Not Levy: \"Texans pay federal income taxes but not state or local income taxes.\"",
   "@@eb71823a243b": "Multi-state income allocation (which dollars belong to which state) is your and the user's judgment; this tool scopes the returns and supplies the rules/warnings, not the allocation.",
   "@@f4bd3e0b5581": "Minnesota Department of Revenue, Mail Station 0010, 600 N. Robert St., St. Paul, MN 55146-0010",
   "@@f8d58d3084e1": "IRS — State government websites: every state's tax agency, the way to its amended-return instructions"
@@ -523,7 +524,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],
@@ -574,7 +579,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],

@@ -24,7 +24,14 @@ none:
       url: "https://www.flsenate.gov/Laws/Constitution"
   - { state: NV, dor: "https://tax.nv.gov" }
   - { state: SD, dor: "https://dor.sd.gov" }
-  - { state: TX, dor: "https://comptroller.texas.gov" }
+  # JR1: Texas has no Department of Revenue — its taxes are the Comptroller's — so the entry cites the Comptroller's
+  # own statement (read 2026-12-19 in Publication #96-1774, printed December 2025, PDF p. 4) and names the office.
+  - state: TX
+    dor: "https://comptroller.texas.gov"
+    dor_name: "Texas Comptroller of Public Accounts"
+    citation:
+      source: "Texas Comptroller of Public Accounts, A Field Guide to the Taxes of Texas (Publication #96-1774, December 2025), p. 4, Taxes That Texas Does Not Levy: \"Texans pay federal income taxes but not state or local income taxes.\""
+      url: "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
   - { state: WY, dor: "https://revenue.wyo.gov" }
   - { state: TN, dor: "https://www.tn.gov/revenue", note: "Hall income tax (interest/dividends) fully repealed effective 2021 — no income tax for 2021+." }
 

@@ -18,6 +18,7 @@
   "@@ada1be7d1388": "https://www.dfa.arkansas.gov/wp-content/uploads/2023_AR1000F_and_AR1000NR_Instructions.pdf",
   "@@c54c8d6c8224": "Arkansas DFA, Revenue Division — '2023 Indexed Tax Brackets' (Individual Income Tax): full bracket table (From / Less Than or Equal To / Percentage / Minus Adjustment: 0% to $5,299; 2% $5,300–$10,599 minus $105.98; 3% $10,600–$15,099 minus $211.97; 3.4% $15,100–$24,999 minus $272.37; 4.7% $25,000–$89,600 minus $597.35; then $10-per-$100 adjustment phase-down $89,601–$94,200; 4.7% minus $153.70 at $94,201+), midpoint-of-band formula examples, and Ark. Code Ann. 26-51-201(d)(1) indexing note. Cross-verified against the 2023 AR1000F and AR1000NR Instructions booklet (https://www.dfa.arkansas.gov/wp-content/uploads/2023_AR1000F_and_AR1000NR_Instructions.pdf): p.5 'Special Information for Tax Year 2023' (Act 532 top rate 4.7%), p.12 Personal Tax Credits ($29), p.14 Standard Deduction chart and Lines 26–29, pp.25–31 2023 Low Income Tax Tables (Rev 09/21/2023) and Regular Income Tax Table (Rev 10/4/2023) with 'For $100,001 and over, your tax is $4,544 + 4.7% of the excess over $100,000.'",
   "@@de2ece8ef1fd": "The shipped AR 2023 pack's primary authority (TY2023). A re-issue of this 2023 document by the state supersedes what the pack shipped — treat its appearance as the staleness signal.",
+  "@@e77b47f5ba5c": "Texas Comptroller of Public Accounts, A Field Guide to the Taxes of Texas (Publication #96-1774, December 2025), p. 4, Taxes That Texas Does Not Levy: \"Texans pay federal income taxes but not state or local income taxes.\"",
   "@@e90aaab560b7": "annual (per tax year; the shipped AR 2023 pack's own citation — for another year re-resolve at this URL family and cite)",
   "@@eb71823a243b": "Multi-state income allocation (which dollars belong to which state) is your and the user's judgment; this tool scopes the returns and supplies the rules/warnings, not the allocation.",
   "@@f8d58d3084e1": "IRS — State government websites: every state's tax agency, the way to its amended-return instructions",
@@ -519,7 +520,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],
@@ -570,7 +575,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],

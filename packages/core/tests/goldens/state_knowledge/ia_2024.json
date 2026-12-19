@@ -21,6 +21,7 @@
   "@@94cf5df52d86": "https://www.irs.gov/businesses/small-businesses-self-employed/state-government-websites",
   "@@b38e348255ba": "Child and Dependent Care Credit — Residents with Iowa taxable income (IA 1040 line 4) of less than $90,000 who paid qualifying child/dependent care expenses and qualify for the federal child and dependent care credit (must include completed federal Form 2441). For married filing jointly, both spouses' Iowa taxable income is combined to test the $90,000 limit. Only one of the Child & Dependent Care Credit OR the Early Childhood Development Credit may be claimed per year. Generally cannot be claimed if filing status is married filing separately (see IRS Pub. 503).",
   "@@b62e3dbf9d7a": "The shipped IA 2024 pack's primary authority (TY2024). A re-issue of this 2024 document by the state supersedes what the pack shipped — treat its appearance as the staleness signal.",
+  "@@e77b47f5ba5c": "Texas Comptroller of Public Accounts, A Field Guide to the Taxes of Texas (Publication #96-1774, December 2025), p. 4, Taxes That Texas Does Not Levy: \"Texans pay federal income taxes but not state or local income taxes.\"",
   "@@eb71823a243b": "Multi-state income allocation (which dollars belong to which state) is your and the user's judgment; this tool scopes the returns and supplies the rules/warnings, not the allocation.",
   "@@f546644cecfa": "Law change NOT modeled by the engine (status final_form_published): IA 1040 SCHEDULE 1 MODIFICATIONS REWORKED for 2024: the schedule was renumbered (net modifications now line 21, military retirement exclusion now line 4), a NEW surviving-spouse pension exemption and a NEW exemption for 529-to-Roth transfers were added, the ISave 529 deduction limit is $5,500 per beneficiary, federal income tax refunds received in 2024 and later are no longer reported, and two checkoffs were repealed. Separately, purchases made from Students First Educational Savings Account (ESA) funds under Iowa Code 257.11B became NOT eligible for the tuition and textbook credit. Resolve via: 2024 IA 1040 Schedule 1 and its instructions inside the 2024 IA 1040 Expanded Instructions at the citation URL; the net modification amount is the filer's own Schedule 1 line 21.",
   "@@f8d58d3084e1": "IRS — State government websites: every state's tax agency, the way to its amended-return instructions"
@@ -580,7 +581,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],
@@ -641,7 +646,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],

@@ -24,6 +24,7 @@
   "@@d68c71df3d86": "2025 Montana Form 2 Schedule II – Tax on Montana Source Income (2025v3, 12/2025) — the schedule itself, with its 'Part-Year Resident Information' section",
   "@@d7e25c123754": "https://revenue.mt.gov/files/forms/Montana-Individual-Income-Tax-Return-Form-2-Instructions/2025_Montana_Individual_Income_Tax_Return_Form_2_Instructions.pdf",
   "@@e71e08fdced6": "There is no separate nonresident/part-year individual form for 2025. Nonresidents, part-year residents, and mixed-residency filers also file Montana Form 2 and complete Schedule II, \"Tax on Montana Source Income,\" to apportion the tax. (The Transition Schedule used in 2024 has been discontinued — it applied only to tax year 2024.)",
+  "@@e77b47f5ba5c": "Texas Comptroller of Public Accounts, A Field Guide to the Taxes of Texas (Publication #96-1774, December 2025), p. 4, Taxes That Texas Does Not Levy: \"Texans pay federal income taxes but not state or local income taxes.\"",
   "@@e9e3662fb4db": "Montana Form 2 — Individual Income Tax Return (most taxpayers complete only pages 1 and 2; Schedules I-V are separate pages included only when used).",
   "@@ea0988d4c150": "Law change NOT modeled by the engine (status final_form_published): Effective for tax year 2025, SB 544 created a Montana NET-OPERATING-LOSS (NOL) TRANSITION ADJUSTMENT. Related 2025 form movement: the state income tax deduction moved off Form 2 line 2 and is now added back on Schedule I, Part I, line 4 via the new Worksheet B, and the tax-year-2024-only Transition Schedule has been discontinued. Resolve via: The What's New section, the Schedule I Part I line 4 instructions and Worksheet B in the 2025 Montana Form 2 instructions (the citation URL); Worksheet B was not transcribed line-by-line in this pack (see unverified).",
   "@@eb71823a243b": "Multi-state income allocation (which dollars belong to which state) is your and the user's judgment; this tool scopes the returns and supplies the rules/warnings, not the allocation.",
@@ -573,7 +574,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],
@@ -646,7 +651,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],

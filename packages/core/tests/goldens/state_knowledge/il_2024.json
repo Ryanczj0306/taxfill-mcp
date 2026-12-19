@@ -26,6 +26,7 @@
   "@@bb2f89725849": "https://tax.illinois.gov/content/dam/soi/en/web/tax/forms/incometax/documents/2024/individual/il-1040-instr.pdf",
   "@@da65e6fa47e5": "2024 Form IL-1040 Instructions (IL-1040 Instructions R-02/25) — cover \"Mailing your income tax return\" (also repeated in the Step-by-Step signature instructions)",
   "@@e0cd50fa73f9": "ILLINOIS DEPARTMENT OF REVENUE, PO BOX 19041, SPRINGFIELD IL 62794-9041 (if no payment is enclosed)",
+  "@@e77b47f5ba5c": "Texas Comptroller of Public Accounts, A Field Guide to the Taxes of Texas (Publication #96-1774, December 2025), p. 4, Taxes That Texas Does Not Levy: \"Texans pay federal income taxes but not state or local income taxes.\"",
   "@@ea4747dd0151": "Treaty conformity — IL conforms to federal treaty treatment — income exempt from federal tax under a treaty is also excluded from IL income (it flows through the federal starting point; do not add it back on the IL return). (This is about TREATY conformity only — a state can conform on treaties while DECOUPLING from the federal Code for deductions or credits; see any law-change lines below.) State note: IL-1040 starts from federal adjusted gross income: 2024 IL-1040 Step 2, Line 1 \"Adjusted gross income — Enter the adjusted gross income from your federal return.\" The instructions (\"What is Illinois income?\") confirm \"Your Illinois income includes the adjusted gross income (AGI) amount figured on your federal return, plus any additional income that must be added to your AGI.\" Income exempt from federal tax under a U.S. income tax treaty is already excluded from federal AGI, so it flows through and is not re-taxed. Illinois additions are limited: Line 2 \"Federally tax-exempt income\" applies ONLY to federally tax-exempt interest and dividend income reported on federal Form 1040 Line 2a (municipal bond interest), not to foreign treaty income; Line 3/Schedule M \"Other additions\" enumerates specific items (child's 8814 interest/dividends, pass-through additions, Section 529/ABLE earnings, IL-4562 special depreciation, business expense recapture, etc.) and contains no add-back of federal income-tax-treaty-exempt income. There is NO California-style Schedule CA treaty addback. Therefore treaty-exempt income is not re-taxed and IL conforms.",
   "@@eb71823a243b": "Multi-state income allocation (which dollars belong to which state) is your and the user's judgment; this tool scopes the returns and supplies the rules/warnings, not the allocation.",
   "@@f568534dd771": "Law change NOT modeled by the engine (status final_form_published): NEW Illinois Child Tax Credit for tax year 2024 (Public Act 103-0592), added on Form IL-1040 Line 30: available to taxpayers who qualify for the Illinois EITC and have at least one dependent child under the age of 12 as of the last day of 2024, calculated as 20% of the taxpayer's Illinois EITC (2024 Schedule IL-E/EITC Step 5, Line 12 'Multiply the amount on Line 11 by 20% (0.2). This is your Illinois Child Tax Credit'). Refundable — the schedule notes the total Illinois EITC and Child Tax Credit may exceed the amount of tax. Resolve via: 2024 Schedule IL-E/EITC Step 5 (Lines 11-12) — 20% of the Illinois EITC computed in Step 4 — carried to Form IL-1040 Line 30. calc.state_tax computes only the Line 12 tax, so the credit is applied after it in Step 8 (Payments and Refundable Credit).",
@@ -580,7 +581,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],
@@ -641,7 +646,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],

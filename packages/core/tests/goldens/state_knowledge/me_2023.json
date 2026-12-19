@@ -16,6 +16,7 @@
   "@@94cf5df52d86": "https://www.irs.gov/businesses/small-businesses-self-employed/state-government-websites",
   "@@ba8b9d730c15": "annual (per tax year; the shipped ME 2023 pack's own citation — for another year re-resolve at this URL family and cite)",
   "@@c8baadfae7de": "2023 MAINE Individual Income Tax Booklet — Form 1040ME General Instructions (23_1040me_book_gen_instr.pdf): \"2023 TAX RATE SCHEDULES\" (p. 12, three schedules: #1 Single/MFS, #2 Head of Household, #3 Married/Surviving Spouses Filing Jointly); Line 13 Personal exemptions chart (p. 3); Line 17 Deduction instruction + Worksheet for Standard/Itemized Deductions (p. 4); Line 18 Exemption instruction ($4,700) + Worksheet for Phaseout of Personal Exemption Deduction Amount (p. 4); \"2023 Tax Year Quick Facts\" standard-deduction base amounts (p. 10); 2023 MAINE INCOME TAX TABLE (pp. 11-12). Cross-confirmed by the standalone MRS document \"State of Maine - Individual Income Tax, 2023 Rates\" (Sept 15, 2022) and by the 2023 tax tables file (rate schedules on its last page).",
+  "@@e77b47f5ba5c": "Texas Comptroller of Public Accounts, A Field Guide to the Taxes of Texas (Publication #96-1774, December 2025), p. 4, Taxes That Texas Does Not Levy: \"Texans pay federal income taxes but not state or local income taxes.\"",
   "@@ea078fbae943": "2023 MAINE Individual Income Tax Booklet (Form 1040ME general instructions) — Line 14 federal AGI starting point, Schedule 1A income additions (no treaty add-back), Who-must-file, due date Apr 17 2024, payee 'Treasurer, State of Maine', Maine Tax Portal revenue.maine.gov, nonresident $3,000/12-day threshold",
   "@@eb71823a243b": "Multi-state income allocation (which dollars belong to which state) is your and the user's judgment; this tool scopes the returns and supplies the rules/warnings, not the allocation.",
   "@@f644a49afed9": "Maine Earned Income Credit (EIC) — Maine residents and part-year residents who properly claim the federal earned income tax credit on federal Form 1040/1040-SR (including filers using an ITIN, and filers age 18+ with no qualifying children). For nonresidents the credit is nonrefundable and may not reduce Maine tax below zero.",
@@ -537,7 +538,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],
@@ -588,7 +593,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],

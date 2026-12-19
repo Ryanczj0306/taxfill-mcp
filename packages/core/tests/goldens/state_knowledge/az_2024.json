@@ -18,6 +18,7 @@
   "@@c1c78882979c": "Nonresident: Arizona Form 140NR - Nonresident Personal Income Tax Return. Part-year resident: Arizona Form 140PY - Part-Year Resident Personal Income Tax Return.",
   "@@d6087eb48a0b": "The shipped AZ 2024 pack's primary authority (TY2024). A re-issue of this 2024 document by the state supersedes what the pack shipped — treat its appearance as the staleness signal.",
   "@@dee335991168": "AZ DOR — 2024 Form 140 Resident Personal Income Tax Return and Instructions (line 12 = Federal adjusted gross income; additions lines 14-18; exemptions lines 38-41; line 46 tax = 2.5%; mailing addresses; make check payable to Arizona Department of Revenue; AZTaxes.gov)",
+  "@@e77b47f5ba5c": "Texas Comptroller of Public Accounts, A Field Guide to the Taxes of Texas (Publication #96-1774, December 2025), p. 4, Taxes That Texas Does Not Levy: \"Texans pay federal income taxes but not state or local income taxes.\"",
   "@@eb71823a243b": "Multi-state income allocation (which dollars belong to which state) is your and the user's judgment; this tool scopes the returns and supplies the rules/warnings, not the allocation.",
   "@@ebe5f62d5926": "AZ DOR — 2024 Form 140 Instructions: Line 46 \"Multiply line 45 by 2.5% (.025) and enter the result\" (Line 45 = Arizona taxable income); Line 12 = federal AGI (\"Arizona uses federal adjusted gross income as a starting point... Your federal adjusted gross income is your Arizona gross income\"); \"Your Standard Deduction\" chart — $14,600 single/MFS, $29,200 MFJ, $21,900 HoH (Line 43; tracks the printed 2024 federal amounts, which also set the filing thresholds); exemptions on lines 38-41 (age 65+ $2,100; blind $1,500; other exemptions $2,300; qualifying parents/grandparents $10,000); Dependent Tax Credit on Line 49. Second pass: the 2024 Form 140 itself prints line 46 \"Tax: Multiply line 45 by 2.5% (.025)\", the line 38-41 multiplications ($2,100/$1,500/$2,300/$10,000), and the page-3 charitable standard-deduction-increase worksheet at 33% (.33) — both passes agree.",
   "@@efbf470becc6": "Credit for Increased Excise Taxes — Taxpayer must have an SSN valid for employment, meet the income threshold for their filing status, not be claimed as a dependent by another taxpayer, and not have been sentenced for at least 60 days of 2024 to a county/state/federal prison. Married joint filers may claim for a spouse with a valid SSN or ITIN.",
@@ -538,7 +539,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],
@@ -593,7 +598,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],

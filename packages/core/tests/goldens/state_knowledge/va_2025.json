@@ -28,6 +28,7 @@
   "@@cdb99f5e5e3a": "https://www.tax.virginia.gov/sites/default/files/vatax-pdf/2025-760py-instructions.pdf",
   "@@cef675d11150": "REFUND RETURNS: Virginia Department of Taxation, P.O. Box 1498, Richmond, VA 23218-1498. Alternatively, returns may be filed with the Commissioner of the Revenue / Director of Finance / Director of Tax Administration of the locality where the taxpayer lives, per the booklet's 'List of Localities and Mailing Addresses'.",
   "@@e2fae9302e1b": "https://www.tax.virginia.gov/sites/default/files/vatax-pdf/2025-763-instructions.pdf",
+  "@@e77b47f5ba5c": "Texas Comptroller of Public Accounts, A Field Guide to the Taxes of Texas (Publication #96-1774, December 2025), p. 4, Taxes That Texas Does Not Levy: \"Texans pay federal income taxes but not state or local income taxes.\"",
   "@@eb71823a243b": "Multi-state income allocation (which dollars belong to which state) is your and the user's judgment; this tool scopes the returns and supplies the rules/warnings, not the allocation.",
   "@@f541cbf1780f": "All taxpayers are granted an AUTOMATIC 6-month extension of time to file (to November 1, 2026) — no application is required; however, any tentative tax due must be paid with extension voucher Form 760IP by the original May 1, 2026 due date. An extension penalty of 2% per month (maximum 12%) applies if the return is filed within 6 months of the due date and the balance due exceeds 10% of total tax liability; a late filing penalty of 30% applies if filed more than 6 months late. Taxpayers living or traveling outside the United States and Puerto Rico (or in naval service on duty outside the U.S. and Puerto Rico) must file by July 1, 2026.",
   "@@f8d58d3084e1": "IRS — State government websites: every state's tax agency, the way to its amended-return instructions"
@@ -534,7 +535,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],
@@ -603,7 +608,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],

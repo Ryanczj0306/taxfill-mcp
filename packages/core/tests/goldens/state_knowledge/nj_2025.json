@@ -21,6 +21,7 @@
   "@@9dd55bf90329": "2025 NJ-1040 Resident Income Tax Return Instructions (NJ Division of Taxation, 70-page booklet, PDF build dated 2025-10-21) - Do You Have to File p. 3 ($10,000 / $20,000 thresholds), When to File / Extension of Time to File p. 4 (April 15, 2026; six-month extension with 80% paid), Things to Know p. 4 (State wages box 16, not federal box 1), Exemptions pp. 6-7, Line 42/43 tax pp. 31, How to Pay pp. 46-47 (check payable to 'State of New Jersey - TGI'), Where to Mail Your Return p. 47 (PO Box 555 refunds; PO Box 111 payments), Tax Table p. 54, Tax Rate Schedules p. 63",
   "@@b8592d51bc42": "annual (per tax year; the newest shipped NJ pack covers 2025 — for any newer year re-resolve at this URL family and cite)",
   "@@e73de5d02235": "If any of your income was exempt from federal tax under a treaty: NJ does not conform to federal tax treaties, so that income is still taxable to NJ — do not carry the federal exclusion onto the state return.",
+  "@@e77b47f5ba5c": "Texas Comptroller of Public Accounts, A Field Guide to the Taxes of Texas (Publication #96-1774, December 2025), p. 4, Taxes That Texas Does Not Levy: \"Texans pay federal income taxes but not state or local income taxes.\"",
   "@@eb71823a243b": "Multi-state income allocation (which dollars belong to which state) is your and the user's judgment; this tool scopes the returns and supplies the rules/warnings, not the allocation.",
   "@@ee2adb78ec40": "2025 NJ-1040 Resident Income Tax Return Instructions - 'When to File' and 'Extension of Time to File' p. 4 (April 15, 2026 due date; six-month extension conditioned on 80% paid and NJ-630 / federal extension)",
   "@@f8d58d3084e1": "IRS — State government websites: every state's tax agency, the way to its amended-return instructions"
@@ -570,7 +571,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],
@@ -628,7 +633,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],

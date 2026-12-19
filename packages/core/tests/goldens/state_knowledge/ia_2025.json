@@ -30,6 +30,7 @@
   "@@cc1cba0a96b0": "2025 IA 1040 printed footer: 'This return is due April 30, 2026'. Iowa's individual due date is April 30, NOT the federal April 15.",
   "@@d2bd7bbc1a61": "Law change NOT modeled by the engine (status final_form_published): NEW FOR 2025 — the federal \"Enhanced Deduction for Seniors\" is treated as a personal exemption that must be ADDED BACK when calculating the Iowa low-income exemption, the alternate tax and the tax-reduction worksheet, and it joins the IA 1040 informational reference lines (which became 1a-1f, \"Do not include lines 1a through 1f\"). The ISave 529 deduction limit is $5,800 per beneficiary for 2025. Resolve via: 2025 IA 1040 Expanded Instructions, What's New and the low-income exemption / alternate tax / tax reduction instructions at the citation URL; the senior-deduction amount comes from the filer's own federal return.",
   "@@e5c27fa9f910": "The newest shipped IA pack's primary authority (TY2025). A revision newer than 2025 published by the state supersedes the shipped pack — treat its appearance as the staleness signal.",
+  "@@e77b47f5ba5c": "Texas Comptroller of Public Accounts, A Field Guide to the Taxes of Texas (Publication #96-1774, December 2025), p. 4, Taxes That Texas Does Not Levy: \"Texans pay federal income taxes but not state or local income taxes.\"",
   "@@eb71823a243b": "Multi-state income allocation (which dollars belong to which state) is your and the user's judgment; this tool scopes the returns and supplies the rules/warnings, not the allocation.",
   "@@f8d58d3084e1": "IRS — State government websites: every state's tax agency, the way to its amended-return instructions",
   "@@f8ee92abd16a": "Tuition and Textbook Credit (K-12) — A parent/taxpayer who claims a dependent attending grades K-12 at an accredited Iowa school (or receiving qualifying private instruction under Iowa Code 422.12) and who paid tuition and textbook expenses for that dependent. Purchases made from Students First Educational Savings Account (ESA) funds are NOT eligible.",
@@ -651,7 +652,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],
@@ -724,7 +729,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],

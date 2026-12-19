@@ -26,6 +26,7 @@
   "@@d830bb37f7ba": "Treaty conformity — ND does NOT conform to federal tax treaties: income exempt from federal tax under a treaty is STILL taxable by ND. Do not carry a federal treaty exclusion onto the state return. (This is about TREATY conformity only — a state's Internal Revenue Code conformity date and its deduction/credit conformity are separate questions; see any law-change lines below.) State note: ND does NOT conform — it re-taxes federally treaty-exempt income. Although the ND-1 resident return starts from federal taxable income (Form 1040/1040-SR line 15, ND-1 line 1b), the 2025 ND Individual Income Tax Booklet states, under Nonresident alien: \"Except where an income tax treaty between the United States and a foreign country specifically exempts income from taxation by a U.S. state, income tax treaties between the U.S. and foreign countries do not apply for North Dakota income tax purposes. Therefore, you may have to pay North Dakota income tax on gross income from North Dakota sources even though the income is exempt from U.S. income tax because of a treaty. For more information, see the guideline Income Taxation of Nonresident Aliens under Guidelines at tax.nd.gov.\" The mechanism is in that guideline — the taxpayer must complete a Pro Forma U.S. Form 1040NR but must disregard any instruction to the U.S. income tax return that refers to the treaty, then carry that pro-forma 1040NR line 15 (with treaty income NOT excluded) to ND-1 line 1b. So treaty-exempt income that drops out of the actual federal return is effectively added back (rebuilt) before flowing into ND income. This is the same non-conforming posture as CA/CT/MD/MS. The treaty pass-through applies ONLY where a treaty article specifically extends the exemption to the 50 U.S. states.",
   "@@d91c0f451898": "Law change NOT modeled by the engine (status final_form_published): NEW credit for 2025 — the Employer Child Care Contribution Income Tax Credit created by 2025 Senate Bill 2282, effective beginning with tax year 2025: 50% of the first $1,000 of qualified child care contributions per employee (payments made directly to child care facilities, or to employees as reimbursement of their child care costs, for qualified child care; qualified payments include those to facilities licensed in North Dakota and to licensed facilities located within 10 miles of North Dakota). Claimed on the new Schedule ECC and carried through Schedule ND-1TC to Form ND-1. Resolve via: 2025 Individual Income Tax Booklet, 'New for 2025 — Employer Child Care Contribution Income Tax Credit' plus Schedule ECC and its instructions (the citation URL); this pack's `unverified` list records that Schedule ECC was not read line-by-line, so confirm the per-employee computation there before claiming. calc.state_tax does not apply ND credits at all.",
   "@@e200894d0c6a": "2025 Schedule ND-1NR, Tax Calculation for Nonresidents and Part-Year Residents (SFN 28724 (12-2025), 'Attach to Form ND-1'), 'Who must complete' (p. 2): 'If you were a full-year nonresident or a part-year resident of North Dakota during the tax year, you must complete this schedule to calculate your tax.'",
+  "@@e77b47f5ba5c": "Texas Comptroller of Public Accounts, A Field Guide to the Taxes of Texas (Publication #96-1774, December 2025), p. 4, Taxes That Texas Does Not Levy: \"Texans pay federal income taxes but not state or local income taxes.\"",
   "@@e7a90c211c1b": "ND 2025 Individual Income Tax Booklet (Forms ND-EZ/ND-1 instructions, 28702 12-2025) — Who must file (pp.5-6), Statutory 7-month rule (210 days), treaty statement (p.5), Changes Affecting You and Your Income Tax (SB 2282 employer child care credit new for 2025; OBBBA perpetual conformity of the federal-taxable-income starting point; SB 2047 military pay withholding exemption beginning tax year 2026; military retirement benefit exclusion), April 15 2026 due date, PO Box 5621, payee 'ND State Tax Commissioner', Line 20 Tax (tax-table mandate), Line 21 other-state credit, Line 22 marriage penalty credit worksheet ($81,036/$47,550/$15,750/$312.00), 2025 Tax Table (pp.20-27), 2025 Tax Rate Schedules (p.28)",
   "@@eb71823a243b": "Multi-state income allocation (which dollars belong to which state) is your and the user's judgment; this tool scopes the returns and supplies the rules/warnings, not the allocation.",
   "@@f1c6ad79713f": "Marriage Penalty Credit — Married couples filing a JOINT North Dakota return where both spouses have qualified income (wages/salaries/tips, net self-employment income, and taxable retirement/Social Security amounts). Qualifies only if joint ND taxable income (Form ND-1 line 18) is more than $81,036 AND the qualified income of the spouse with the lower qualified income is more than $47,550 (2025 indexed amounts — up from $78,836/$46,275 in 2024). Designed to offset the higher tax that two-earner couples pay versus filing as singles. Meeting all the conditions does not guarantee a credit — the worksheet formula may produce none.",
@@ -603,7 +604,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],
@@ -672,7 +677,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],

@@ -1147,7 +1147,11 @@
       "benefits_candidates": [],
       "citations": [
        {
-        "source": "TX Department of Revenue",
+        "source": "Texas Comptroller of Public Accounts, A Field Guide to the Taxes of Texas (Publication #96-1774, December 2025), p. 4, Taxes That Texas Does Not Levy: \"Texans pay federal income taxes but not state or local income taxes.\"",
+        "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+       },
+       {
+        "source": "Texas Comptroller of Public Accounts",
         "url": "https://comptroller.texas.gov"
        }
       ],

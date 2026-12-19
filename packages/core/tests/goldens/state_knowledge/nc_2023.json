@@ -16,6 +16,7 @@
   "@@b62bf90cf3fe": "Form D-400 with Form D-400 Schedule PN (2023 Part-Year Resident and Nonresident Schedule) to compute the NC taxable percentage; if needed, Form D-400 Schedule PN-1 (Other Additions and Other Deductions). All filers, including part-year residents and nonresidents, file the same Form D-400.",
   "@@bf7ddcb4fc30": "2023 D-401 North Carolina Individual Income Tax Instructions — \"For tax year 2023, the individual income tax rate is 4.75%... multiply your North Carolina taxable income by 4.75% (0.0475)\"; N.C. Standard Deduction Chart (D-400 Line 11): $12,750 single / $25,500 MFJ-QSS / $12,750 MFS ($0 if spouse itemizes) / $19,125 HoH; child deduction table (D-400 Line 10); D-400 Line 6 = federal AGI.",
   "@@cc95179c358e": "2023 D-401 North Carolina Individual Income Tax Instructions (Form D-401) — General Information (Who Must File, residency, p.5-6), When Must I File (due date, p.7), Where Do I File / How Can I Pay (mailing addresses, payee, p.8), Line 6 federal AGI starting point (p.13), Line 7 Additions / Schedule S Part A list (p.13, 17-18), Filing Requirements Chart (p.6)",
+  "@@e77b47f5ba5c": "Texas Comptroller of Public Accounts, A Field Guide to the Taxes of Texas (Publication #96-1774, December 2025), p. 4, Taxes That Texas Does Not Levy: \"Texans pay federal income taxes but not state or local income taxes.\"",
   "@@eb71823a243b": "Multi-state income allocation (which dollars belong to which state) is your and the user's judgment; this tool scopes the returns and supplies the rules/warnings, not the allocation.",
   "@@f8d58d3084e1": "IRS — State government websites: every state's tax agency, the way to its amended-return instructions"
  },
@@ -501,7 +502,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],
@@ -549,7 +554,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],

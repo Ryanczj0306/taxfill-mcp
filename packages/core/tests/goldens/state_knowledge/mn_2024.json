@@ -21,6 +21,7 @@
   "@@c57ba2867f4e": "2024 Minnesota Individual Income Tax Return (M1) Instructions — Line 1 = Federal Adjusted Gross Income (federal Form 1040/1040-SR/1040-NR line 11); What's new for 2024 (Renter's Credit on Schedule M1RENT, NIIT, advance Child Tax Credit payments, standard deduction and $5,050 dependent exemption); residency rules (domicile + 183-day/abode); due date April 15, 2025; filing-requirement chart; Tax Tables pp.30-36 and Tax Rate Schedules p.37; payment options; Mail Station 0010 mailing address",
   "@@cfb9a2c91350": "K-12 Education Credit — MN parents/guardians who paid education-related expenses in 2024 for a qualifying child in grades K-12 (a qualifying child is the same as for the federal Earned Income Credit). Qualifying expenses include tutoring by a qualified instructor, instructional materials, music lessons, and certain educational services (private school tuition does NOT qualify for the credit — it is a Schedule M1M subtraction only). Refundable.",
   "@@d4aaedeb6b9d": "2024 Minnesota Individual Income Tax Return (M1) Instructions — What's new for 2024 ('Renter's Credit ... complete Schedule M1RENT ... Renters should not complete Form M1PR') and Line 22 section ('household income was less than $75,390 ... The maximum credit is $2,640'), Renter's Credit Tables pp.25-29, MN Department of Revenue",
+  "@@e77b47f5ba5c": "Texas Comptroller of Public Accounts, A Field Guide to the Taxes of Texas (Publication #96-1774, December 2025), p. 4, Taxes That Texas Does Not Levy: \"Texans pay federal income taxes but not state or local income taxes.\"",
   "@@eb71823a243b": "Multi-state income allocation (which dollars belong to which state) is your and the user's judgment; this tool scopes the returns and supplies the rules/warnings, not the allocation.",
   "@@f4bd3e0b5581": "Minnesota Department of Revenue, Mail Station 0010, 600 N. Robert St., St. Paul, MN 55146-0010",
   "@@f4e3d44ad808": "Minnesota Working Family Credit (state Earned Income Tax Credit) — Full-year or part-year MN residents who earned income from a job or self-employment, were self-employed, or have qualifying children (mirrors federal EIC concepts; qualifying children determined on Schedule M1DQC). Combined with the Child Tax Credit on Schedule M1CWFC. ITINs may be used if you, your spouse, or your qualifying children have no SSN. Part-year residents qualify based on their percentage of income assignable to Minnesota.",
@@ -587,7 +588,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],
@@ -653,7 +658,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],

@@ -18,6 +18,7 @@
   "@@a525ffda28cd": "Treaty conformity — VT conforms to federal treaty treatment — income exempt from federal tax under a treaty is also excluded from VT income (it flows through the federal starting point; do not add it back on the VT return). (This is about TREATY conformity only — a state can conform on treaties while DECOUPLING from the federal Code for deductions or credits; see any law-change lines below.) State note: Vermont's resident return starts from federal adjusted gross income and does NOT add back federally treaty-exempt income; it explicitly SUBTRACTS it. the IN-111 instructions for Line 1 read \"Federal Adjusted Gross Income REQUIRED entry. Enter the amount from your federal Form 1040\" The DOR \"Resident\" page states: \"If you are a Vermont resident, your income starts with federal adjusted gross income minus the following: Income exempted from state taxation by the laws of the United States...\" Line 2 (Net Modifications to Federal AGI, via Schedule IN-112) contains the standard state additions/subtractions with no treaty-income add-back. Because treaty-exempt income is already excluded from federal AGI and is additionally listed as a Vermont subtraction (not an addition), it is not re-taxed -> conforms = true.",
   "@@d4eae0f424da": "VT Dept. of Taxes — 2024 Form IN-111 instructions (archived official copy, Wayback 20250304 of the exact tax.vermont.gov URL; the standalone 2024 Tax Rate Schedules PDF, Wayback 20250117, prints identical schedules): Schedule X 47,900/116,000/242,000; Y-1 79,950/193,300/294,600; Y-2 (MFS) exactly half Y-1: 39,975/96,650/147,300; Z 64,200/165,700/268,300; rates 3.35/6.60/7.60/8.75%; printed base-tax constants (2,678/10,159/17,858 etc.) equal cumulative sums rounded to whole dollars; Line 4 standard deduction chart 7,400/14,850/7,400/11,100 (+$1,200 per federal box); Line 5e 'Multiply Line 5d by $5,100'; Line 8 3%-of-AGI minimum when federal AGI > $150,000; 'TAXABLE INCOME UNDER $75,000 USE THE TAX TABLES'; official worked example: $82,000 MFJ -> $2,813.",
   "@@e5f3692754cd": "Form IN-111 (same return) plus Schedule IN-113, Vermont Income Adjustment Calculations (nonresidents and part-year residents complete IN-113 to apportion/allocate Vermont income; nonresidents complete Parts I and II)",
+  "@@e77b47f5ba5c": "Texas Comptroller of Public Accounts, A Field Guide to the Taxes of Texas (Publication #96-1774, December 2025), p. 4, Taxes That Texas Does Not Levy: \"Texans pay federal income taxes but not state or local income taxes.\"",
   "@@eb71823a243b": "Multi-state income allocation (which dollars belong to which state) is your and the user's judgment; this tool scopes the returns and supplies the rules/warnings, not the allocation.",
   "@@f116491890a8": "Vermont Child Tax Credit — Full-year and part-year Vermont resident families with a qualifying child age six or younger at the close of the tax year (children born 2019 through 2024 for tax year 2024 — 'Qualifying children are those born between 2019 and 2024'). Available to all qualifying VT residents regardless of SSN/ITIN status of taxpayer, spouse, or dependents.",
   "@@f8d58d3084e1": "IRS — State government websites: every state's tax agency, the way to its amended-return instructions"
@@ -545,7 +546,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],
@@ -602,7 +607,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],

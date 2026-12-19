@@ -19,6 +19,7 @@
   "@@a579cb30449c": "Treaty conformity — AZ conforms to federal treaty treatment — income exempt from federal tax under a treaty is also excluded from AZ income (it flows through the federal starting point; do not add it back on the AZ return). (This is about TREATY conformity only — a state can conform on treaties while DECOUPLING from the federal Code for deductions or credits; see any law-change lines below.) State note: Arizona's resident return (Form 140) starts from federal adjusted gross income: line 12 of the 2023 Form 140 is \"Federal adjusted gross income,\" and the AZ DOR instructions state \"Arizona gross income is your federal adjusted gross income.\" Because federally treaty-exempt income is already excluded from federal AGI, it flows through to the AZ return excluded. AZ then applies only specific statutory additions (Form 140 lines 14-18, including the \"Other Additions to Arizona Gross Income\" schedule on page 5, which lists items such as the ordinary-income portion of lump-sum distributions excluded federally, items previously deducted for Arizona purposes, and claim-of-right adjustments). No line on Form 140 or its additions schedule adds back federal tax-treaty-exempt income (unlike California's Schedule CA). Therefore treaty-exempt income is NOT re-taxed by Arizona -> conforms. (Caveat: the full page-5 additions schedule was read via .gov search snippets, not the full PDF page, because the form PDFs returned HTTP 403 — see unverified.)",
   "@@c1c78882979c": "Nonresident: Arizona Form 140NR - Nonresident Personal Income Tax Return. Part-year resident: Arizona Form 140PY - Part-Year Resident Personal Income Tax Return.",
   "@@c2a91cb05cc4": "Dependent Tax Credit — Available to taxpayers who claim qualifying dependents (a dependent for federal income tax purposes) on the Arizona return. Credit amount is higher for dependents under age 17. Cannot also claim the same individual as a qualifying parent/grandparent exemption (line 41) or Other Exemption (line 40).",
+  "@@e77b47f5ba5c": "Texas Comptroller of Public Accounts, A Field Guide to the Taxes of Texas (Publication #96-1774, December 2025), p. 4, Taxes That Texas Does Not Levy: \"Texans pay federal income taxes but not state or local income taxes.\"",
   "@@eb71823a243b": "Multi-state income allocation (which dollars belong to which state) is your and the user's judgment; this tool scopes the returns and supplies the rules/warnings, not the allocation.",
   "@@f8d58d3084e1": "IRS — State government websites: every state's tax agency, the way to its amended-return instructions"
  },
@@ -536,7 +537,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],
@@ -586,7 +591,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],

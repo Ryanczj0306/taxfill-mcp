@@ -11,6 +11,7 @@
   "@@6799d1f46b33": "Form 740-NP (Kentucky Individual Income Tax Return — Nonresident or Part-Year Resident). Reciprocal-state residents with only KY wages use Form 740-NP-R.",
   "@@7d62ef21d9f6": "2023 Kentucky Individual Income Tax Forms — Form 740 Instruction Packet (42A740(PKT) (10-23)): \"STANDARD DEDUCTION — For 2023, the standard deduction is $2,980\" (ONE $2,980 per joint return; $2,980 each column when married filing separately on a combined return); Line 5 = Federal Adjusted Gross Income; Line 9 = Kentucky AGI; Line 11 = Taxable Income; Line 12 \"Multiply line 11 by four and one-half percent (.045)\".",
   "@@94cf5df52d86": "https://www.irs.gov/businesses/small-businesses-self-employed/state-government-websites",
+  "@@e77b47f5ba5c": "Texas Comptroller of Public Accounts, A Field Guide to the Taxes of Texas (Publication #96-1774, December 2025), p. 4, Taxes That Texas Does Not Levy: \"Texans pay federal income taxes but not state or local income taxes.\"",
   "@@e9a88c063d45": "Treaty conformity — KY conforms to federal treaty treatment — income exempt from federal tax under a treaty is also excluded from KY income (it flows through the federal starting point; do not add it back on the KY return). (This is about TREATY conformity only — a state can conform on treaties while DECOUPLING from the federal Code for deductions or credits; see any law-change lines below.) State note: Kentucky's resident return (Form 740) starts from federal adjusted gross income — Form 740 line 5 is \"Federal Adjusted Gross Income,\" and the 2023 740 instruction packet states: \"Kentucky law requires that the individual income tax return begin with federal adjusted gross income and be adjusted for any differences to arrive at Kentucky adjusted gross income.\" Modifications are made on Schedule M. The Schedule M \"Additions to Federal Adjusted Gross Income\" (lines 1-5) are: (1) interest on other states' obligations / mutual-fund dividends, (2) resident adjustment from KY Schedule K-1, (3) special depreciation/Section 179, (4) federal NOL, and (5) \"other additions\" (reservist/National Guard expenses, lump-sum distribution 20% capital-gains portion, passive activity loss adjustment, pension/IRA basis differences, intangible-asset gain differences). NONE of these add back federally tax-treaty-exempt income. Because treaty-exempt income is already excluded from federal AGI and KY has no add-back for it, it is not re-taxed by Kentucky — therefore KY conforms.",
   "@@eb71823a243b": "Multi-state income allocation (which dollars belong to which state) is your and the user's judgment; this tool scopes the returns and supplies the rules/warnings, not the allocation.",
   "@@ef4e3921447d": "annual (per tax year; the shipped KY 2023 pack's own citation — for another year re-resolve at this URL family and cite)",
@@ -514,7 +515,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],
@@ -563,7 +568,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],

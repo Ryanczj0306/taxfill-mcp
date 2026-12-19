@@ -20,6 +20,7 @@
   "@@c04c25c00335": "Form RI-1040NR (Rhode Island Nonresident Individual Income Tax Return) — nonresidents complete RI Schedule II; part-year residents complete RI Schedule III",
   "@@dbac82fc33ee": "https://tax.ri.gov/sites/g/files/xkgbur541/files/2024-12/2024%20Tax%20Rate%20and%20Worksheets.pdf",
   "@@e6d78583de79": "Rhode Island Earned Income Credit (RI EITC) — Resident (and part-year/eligible nonresident) taxpayers who qualify for and claim the FEDERAL Earned Income Tax Credit. RI does not impose its own separate eligibility test - if you receive the federal EITC, you receive the RI EITC. You must claim the federal EITC (federal Form 1040/1040-SR, line 27) to claim the RI credit.",
+  "@@e77b47f5ba5c": "Texas Comptroller of Public Accounts, A Field Guide to the Taxes of Texas (Publication #96-1774, December 2025), p. 4, Taxes That Texas Does Not Levy: \"Texans pay federal income taxes but not state or local income taxes.\"",
   "@@eb71823a243b": "Multi-state income allocation (which dollars belong to which state) is your and the user's judgment; this tool scopes the returns and supplies the rules/warnings, not the allocation.",
   "@@f8d58d3084e1": "IRS — State government websites: every state's tax agency, the way to its amended-return instructions"
  },
@@ -567,7 +568,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],
@@ -617,7 +622,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],

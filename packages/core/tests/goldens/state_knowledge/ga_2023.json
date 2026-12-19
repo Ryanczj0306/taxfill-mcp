@@ -22,6 +22,7 @@
   "@@d5ccce73c096": "Georgia DOR 525-TV Individual and Fiduciary Payment Voucher (Rev. 06/05/23): the \"Amended Return\" type box; \"Mail your return, payment voucher and payment to the address that appears on the return if filing a paper return\"",
   "@@d803c957ceb6": "https://dor.georgia.gov/document/document/2023-525-payment-voucher-and-instructions/download",
   "@@dc7cc2dec5f8": "https://dor.georgia.gov/document/document/2023-500-individual-income-tax-return-blank-form-printing/download",
+  "@@e77b47f5ba5c": "Texas Comptroller of Public Accounts, A Field Guide to the Taxes of Texas (Publication #96-1774, December 2025), p. 4, Taxes That Texas Does Not Levy: \"Texans pay federal income taxes but not state or local income taxes.\"",
   "@@eb71823a243b": "Multi-state income allocation (which dollars belong to which state) is your and the user's judgment; this tool scopes the returns and supplies the rules/warnings, not the allocation.",
   "@@eeeb5bf1a56a": "Form 500 with Schedule 3 (part-year residents and nonresidents file the same Form 500 and complete Form 500 Schedule 3 to calculate Georgia taxable income). There is no separate nonresident return number; the residency status box on Form 500 Line 4 (1=full-year resident, 2=part-year resident, 3=nonresident) designates status.",
   "@@eeee61fe04ef": "Georgia DOR 2023 Form 500X, Amended Individual Income Tax Return (blank for printing): \"Mail To: GEORGIA DEPARTMENT OF REVENUE PROCESSING CENTER, PO BOX 740318 ATLANTA, GA 30374-0318\"; lines 35-37; the attachment and line 8 instructions",
@@ -560,7 +561,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],
@@ -610,7 +615,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],

@@ -20,6 +20,7 @@
   "@@b7b928148542": "Law change NOT modeled by the engine (status final_form_published): DISABLED VETERAN'S PROPERTY TAX CREDIT EXTENDED TO A WIDOWED SPOUSE — a widowed spouse may now claim the credit if the deceased disabled veteran claimed it in the prior year, as long as the widow(er) has not remarried and the qualifying property has not been reclassified or sold. A refundable credit, claimed on Form IT-140 line 21, box B. Resolve via: 2025 IT-140 booklet, Important Information for 2025 (p.15), Disabled Veterans Real Property Tax Credit (p.20), IT-140 line 21 instructions (p.25); TSD 455.",
   "@@bf3edade7d26": "Homestead Excess Property Tax Credit (HEPTC) — Low-income owners of an owner-occupied WV residence whose WV real property tax paid (less any Senior Citizen Tax Credit) exceeds 4% of gross household income. Low-income means federal AGI of 300% or less of the federal poverty guideline for the household size. Homestead Exemption program participation is NOT required. No credit if any owner of the homestead is not a low-income person. Filers who pay federal AMT are flagged/excluded. Schedule HEPTC-1 and the Class 2 property tax receipt must be filed.",
   "@@c021a81944a6": "The newest shipped WV pack's primary authority (TY2025). A revision newer than 2025 published by the state supersedes the shipped pack — treat its appearance as the staleness signal.",
+  "@@e77b47f5ba5c": "Texas Comptroller of Public Accounts, A Field Guide to the Taxes of Texas (Publication #96-1774, December 2025), p. 4, Taxes That Texas Does Not Levy: \"Texans pay federal income taxes but not state or local income taxes.\"",
   "@@eb71823a243b": "Multi-state income allocation (which dollars belong to which state) is your and the user's judgment; this tool scopes the returns and supplies the rules/warnings, not the allocation.",
   "@@efd779ea731e": "WV Tax Division - 2025 personal income tax Forms & Instructions (IT-140 booklet): starting point = FAGI (p.24), Schedule M increasing modifications lines 51-58 (no treaty add-back), Who Must File & Residency Status (p.17), due date April 15, 2026 (cover, p.24), mailing addresses (Form IT-140 p.2), Special Nonresident / 183-day PA-VA rule (Schedule A Part II instructions, p.32)",
   "@@f8d58d3084e1": "IRS — State government websites: every state's tax agency, the way to its amended-return instructions"
@@ -523,7 +524,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],
@@ -591,7 +596,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],

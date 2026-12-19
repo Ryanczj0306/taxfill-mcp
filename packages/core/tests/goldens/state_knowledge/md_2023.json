@@ -22,6 +22,7 @@
   "@@d0a2d5c91704": "Nonresidents: Form 505 — Maryland Nonresident Income Tax Return (COM/RAD-022), with Form 505NR (Nonresident Income Tax Calculation) attached; Form 515 is used by nonresidents who must file in a Maryland local jurisdiction. Part-year residents do NOT use 505 — they file the resident Form 502 with part-year adjustments (Instruction 26).",
   "@@d94cdfe8781c": "Form 502 — Maryland Resident Income Tax Return (COM/RAD-009). Part-year residents also file Form 502 (per Instruction 26).",
   "@@e73b0366eef6": "Refundable Maryland Child Tax Credit — Residents with a federal AGI of $15,000 or less AND a qualified dependent who is either (1) a child under age 6 on the last day of the tax year, or (2) a child over age 5 and under age 17 who has a disability.",
+  "@@e77b47f5ba5c": "Texas Comptroller of Public Accounts, A Field Guide to the Taxes of Texas (Publication #96-1774, December 2025), p. 4, Taxes That Texas Does Not Levy: \"Texans pay federal income taxes but not state or local income taxes.\"",
   "@@eb71823a243b": "Multi-state income allocation (which dollars belong to which state) is your and the user's judgment; this tool scopes the returns and supplies the rules/warnings, not the allocation.",
   "@@f8d58d3084e1": "IRS — State government websites: every state's tax agency, the way to its amended-return instructions",
   "@@fc9c47c14162": "2023 Maryland Form 502 Resident Income Tax Return (COM/RAD-009) — line 1 'Adjusted gross income from your federal return'; Additions lines 2-5 incl. line 5 'Other additions (Enter code letter(s) from Instruction 12.)'"
@@ -529,7 +530,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],
@@ -581,7 +586,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],

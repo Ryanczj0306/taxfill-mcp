@@ -16,6 +16,7 @@
   "@@b8f5f5fbc283": "The shipped NC 2024 pack's primary authority (TY2024). A re-issue of this 2024 document by the state supersedes what the pack shipped — treat its appearance as the staleness signal.",
   "@@dbddd157f5ae": "2024 D-401 North Carolina Individual Income Tax Instructions — \"For tax year 2024, the individual income tax rate is 4.5%. To calculate your North Carolina tax liability, multiply your North Carolina taxable income by 4.5% (0.0450)\"; N.C. Standard Deduction Chart (D-400 Line 11): $12,750 single / $25,500 MFJ-QSS / $12,750 MFS ($0 if spouse itemizes) / $19,125 HoH; child deduction table (D-400 Line 10); D-400 Line 6 = federal AGI. Second pass: the 2024 Form D-400 (web-fill 9-24) itself prints Line 15 \"Multiply Line 14 by 4.5% (0.0450). If zero or less, enter a zero.\" — both passes agree (the form does not print the standard-deduction chart; see pack unverified).",
   "@@de57f30661b2": "Tax Credit for Rehabilitating Historic Structures (Articles 3D / 3H / 3L) — Narrow / not broadly applicable to ordinary residents. Available to taxpayers who incur qualified rehabilitation expenditures/expenses on a certified historic structure or historic mill facility under Article 3D, Article 3H (historic mill facility), or Article 3L (Historic Rehabilitation Tax Credits Investment Program; requires Form NC-Rehab attached to the front of Form D-400). Distinguishes income-producing vs. non-income-producing structures.",
+  "@@e77b47f5ba5c": "Texas Comptroller of Public Accounts, A Field Guide to the Taxes of Texas (Publication #96-1774, December 2025), p. 4, Taxes That Texas Does Not Levy: \"Texans pay federal income taxes but not state or local income taxes.\"",
   "@@eb71823a243b": "Multi-state income allocation (which dollars belong to which state) is your and the user's judgment; this tool scopes the returns and supplies the rules/warnings, not the allocation.",
   "@@f2e0d5e48d3b": "annual (per tax year; the shipped NC 2024 pack's own citation — for another year re-resolve at this URL family and cite)",
   "@@f8d58d3084e1": "IRS — State government websites: every state's tax agency, the way to its amended-return instructions",
@@ -533,7 +534,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],
@@ -581,7 +586,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],

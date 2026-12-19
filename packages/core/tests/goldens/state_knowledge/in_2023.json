@@ -20,6 +20,7 @@
   "@@bf832c6dcf58": "Form IT-40PNR, Indiana Part-Year and Full-Year Nonresident Individual Income Tax Return (2023). (Reciprocal-state full-year nonresidents with only IN wage income file Form IT-40RNR instead.)",
   "@@d54cfeaa9c24": "Indiana DOR Income Tax Information Bulletin #92, 'Individual Earned Income Tax Credit (EITC) Procedures' (March 2024), corroborated by 2023 IT-40 Booklet (Schedule 5, line 6)",
   "@@d69bc4cca3ee": "Adoption Credit — You are eligible to claim the Indiana adoption credit if you claimed an adoption credit on your federal return (federal Form 8839). A credit may also be allowed based on a federal adoption credit carryforward from the preceding five tax years (2018-2022).",
+  "@@e77b47f5ba5c": "Texas Comptroller of Public Accounts, A Field Guide to the Taxes of Texas (Publication #96-1774, December 2025), p. 4, Taxes That Texas Does Not Levy: \"Texans pay federal income taxes but not state or local income taxes.\"",
   "@@eb71823a243b": "Multi-state income allocation (which dollars belong to which state) is your and the user's judgment; this tool scopes the returns and supplies the rules/warnings, not the allocation.",
   "@@f8d58d3084e1": "IRS — State government websites: every state's tax agency, the way to its amended-return instructions"
  },
@@ -561,7 +562,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],
@@ -617,7 +622,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],

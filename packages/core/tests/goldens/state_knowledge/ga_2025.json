@@ -28,6 +28,7 @@
   "@@cf788a0edf10": "Georgia Eligible Itemizer Tax Credit — Full-year residents and part-year residents living in Georgia at the end of the year who itemized deductions on their returns.",
   "@@d94a5d9eb85a": "annual (per tax year; the newest shipped GA pack covers 2025 — for any newer year re-resolve at this URL family and cite)",
   "@@e1b4560c91aa": "Treaty conformity — GA conforms to federal treaty treatment — income exempt from federal tax under a treaty is also excluded from GA income (it flows through the federal starting point; do not add it back on the GA return). (This is about TREATY conformity only — a state can conform on treaties while DECOUPLING from the federal Code for deductions or credits; see any law-change lines below.) State note: Georgia conforms. The resident return (Form 500) starts from federal adjusted gross income (2025 Form 500, Line 8: \"Federal adjusted gross income (From Federal Form 1040)\" with the warning \"Do not use FEDERAL TAXABLE INCOME\"), and adjustments are made only on Form 500 Schedule 1. The Schedule 1 ADDITIONS do not include any add-back of federally treaty-exempt income (unlike California's Schedule CA add-back). To the contrary, the IT-511 booklet expressly lists as a SUBTRACTION item income specifically exempted by Federal law or treaty. Because treaty-exempt income is already excluded from federal AGI and GA neither adds it back nor otherwise re-taxes it (and explicitly recognizes the treaty exemption), it flows through untaxed.",
+  "@@e77b47f5ba5c": "Texas Comptroller of Public Accounts, A Field Guide to the Taxes of Texas (Publication #96-1774, December 2025), p. 4, Taxes That Texas Does Not Levy: \"Texans pay federal income taxes but not state or local income taxes.\"",
   "@@eb71823a243b": "Multi-state income allocation (which dollars belong to which state) is your and the user's judgment; this tool scopes the returns and supplies the rules/warnings, not the allocation.",
   "@@f076048ee9c9": "Georgia DOR 2025 IT-511 booklet: Mailing Address, \"Form 500X Amended: ... PO BOX 740318\" (p. 7); Amended Returns (p. 10); claim for refund within three years (p. 3); Federal Audits, within 180 days (pp. 9, 12)",
   "@@feb9a1864881": "GA Form 500 (2025) blank return - Line 8 'Federal adjusted gross income (From Federal Form 1040)', Line 9 Schedule 1 adjustments, Line 5 filing statuses (A Single / B MFJ / C MFS / D Head of household or Qualifying surviving spouse), Line 11 standard deduction ($12,000 status A/C/D, $24,000 status B), Line 14 dependent exemption (Line 7c x $4,000), Line 16 tax (Line 15c x 5.19%, round to nearest dollar)"
@@ -591,7 +592,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],
@@ -650,7 +655,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],

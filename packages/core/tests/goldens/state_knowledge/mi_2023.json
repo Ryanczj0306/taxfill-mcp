@@ -18,6 +18,7 @@
   "@@985a85736460": "MI state income tax (2023, flat rate): taxable_base $40,000.00 — which must be the state's own income base derived from federal AGI plus/minus the state's additions and subtractions (NOT raw federal AGI when modifications apply) — with no exemptions or standard deduction to subtract; tax = 0.0405 x $40,000 = $1,62",
   "@@9eda930cbe95": "Schedule NR (Nonresident and Part-Year Resident Schedule), filed together with Form MI-1040",
   "@@e4051662456a": "Refund, credit, or zero returns: Michigan Department of Treasury, Lansing, MI 48956",
+  "@@e77b47f5ba5c": "Texas Comptroller of Public Accounts, A Field Guide to the Taxes of Texas (Publication #96-1774, December 2025), p. 4, Taxes That Texas Does Not Levy: \"Texans pay federal income taxes but not state or local income taxes.\"",
   "@@eb71823a243b": "Multi-state income allocation (which dollars belong to which state) is your and the user's judgment; this tool scopes the returns and supplies the rules/warnings, not the allocation.",
   "@@f2b49ad48cfa": "Michigan Earned Income Tax Credit for Working Families (EITC) — You must qualify for and claim the federal EITC. If you do not qualify for the federal EITC, you do not qualify for the Michigan EITC. Aimed at low-to-moderate-income working individuals and families; eligible amount depends on income, filing status, number of qualifying children, and/or disability. Beginning with tax year 2023 the rate is 30% of the federal credit (the Lowering MI Costs plan / Public Act 4 of 2023 raised it from 6% to 30%).",
   "@@f8d58d3084e1": "IRS — State government websites: every state's tax agency, the way to its amended-return instructions"
@@ -499,7 +500,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],
@@ -548,7 +553,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],

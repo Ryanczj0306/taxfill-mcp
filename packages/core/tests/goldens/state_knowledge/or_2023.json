@@ -21,6 +21,7 @@
   "@@a8e9b8dc49df": "The shipped OR 2023 pack's primary authority (TY2023). A re-issue of this 2023 document by the state supersedes what the pack shipped — treat its appearance as the staleness signal.",
   "@@c0ff7546e1b4": "Oregon Earned Income Credit (EIC) — You must qualify for the federal Earned Income Tax Credit (EITC). Low- to moderate-income working individuals and families. ITIN filers who cannot claim the federal EITC because the taxpayer, spouse, or child has an ITIN rather than a work-eligible SSN may still qualify (see Schedule OR-EIC-ITIN). RDPs may claim it using their 'as if' federal return.",
   "@@ddf16f662485": "2023 Form OR-40 Instructions, Oregon Individual Income Tax, Full-year Resident (150-101-040-1, Rev. 12-06-23) — p. 16 line 20 tax computation (tax tables if line 19 < $50,000; rate-chart formula if $50,000 or more; booklet Examples 1 and 2), p. 30 \"2023 Tax rate charts\" (Chart S / Chart J, $50,000-and-over segments) and 2023 Tax Tables, p. 15 Table 5 \"Standard deduction\" ($2,605 single; $5,210 MFJ; $2,605/$0 MFS; $4,195 HoH; $5,210 QSS) plus age-65/blind additions, p. 14 Table 4 federal tax liability subtraction AGI phaseout, p. 17 line 25 exemption credit worksheet ($236/exemption CREDIT). Full four-bracket 2023 Chart S / Chart J (4.75%, 6.75%, 8.75%, 9.9%; breakpoints $4,050/$10,200/$125,000 and $8,100/$20,400/$250,000) as printed in 2023 Publication OR-ESTIMATE, Oregon Estimated Income Tax Instructions (150-101-026, Rev. 02-15-23), p. 3 of 6, https://www.oregon.gov/dor/forms/FormsPubs/publication-or-estimate_101-026_2023.pdf",
+  "@@e77b47f5ba5c": "Texas Comptroller of Public Accounts, A Field Guide to the Taxes of Texas (Publication #96-1774, December 2025), p. 4, Taxes That Texas Does Not Levy: \"Texans pay federal income taxes but not state or local income taxes.\"",
   "@@eb71823a243b": "Multi-state income allocation (which dollars belong to which state) is your and the user's judgment; this tool scopes the returns and supplies the rules/warnings, not the allocation.",
   "@@f8d58d3084e1": "IRS — State government websites: every state's tax agency, the way to its amended-return instructions"
  },
@@ -572,7 +573,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],
@@ -632,7 +637,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],

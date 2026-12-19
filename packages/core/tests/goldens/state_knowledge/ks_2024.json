@@ -24,6 +24,7 @@
   "@@d1d0b1c5f532": "2024 Form K-40 (k-4024.pdf, 'Mail to' block) and 2024 Form K-40V payment voucher (k-40v24.pdf)",
   "@@d264e27c652f": "Form K-40 (Kansas Individual Income Tax) — residency status is indicated by checkbox; full-year residents complete K-40 (with Schedule S Part A only if they have modifications)",
   "@@e0b822716e70": "annual (per tax year; the shipped KS 2024 pack's own citation — for another year re-resolve at this URL family and cite)",
+  "@@e77b47f5ba5c": "Texas Comptroller of Public Accounts, A Field Guide to the Taxes of Texas (Publication #96-1774, December 2025), p. 4, Taxes That Texas Does Not Levy: \"Texans pay federal income taxes but not state or local income taxes.\"",
   "@@eb71823a243b": "Multi-state income allocation (which dollars belong to which state) is your and the user's judgment; this tool scopes the returns and supplies the rules/warnings, not the allocation.",
   "@@f8d58d3084e1": "IRS — State government websites: every state's tax agency, the way to its amended-return instructions",
   "@@fec99964ce8b": "Same Form K-40, with Schedule S (Supplemental Schedule) Part B \"Income Allocation for Nonresidents and Part-Year Residents\" required to compute the nonresident percentage (K-40 line 9 / Schedule S line B23). Kansas does not have a separate standalone nonresident form."
@@ -577,7 +578,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],
@@ -638,7 +643,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],

@@ -22,6 +22,7 @@
   "@@bf3edade7d26": "Homestead Excess Property Tax Credit (HEPTC) — Low-income owners of an owner-occupied WV residence whose WV real property tax paid (less any Senior Citizen Tax Credit) exceeds 4% of gross household income. Low-income means federal AGI of 300% or less of the federal poverty guideline for the household size. Homestead Exemption program participation is NOT required. No credit if any owner of the homestead is not a low-income person. Filers who pay federal AMT are flagged/excluded. Schedule HEPTC-1 and the Class 2 property tax receipt must be filed.",
   "@@cfb27a7ddb97": "The shipped WV 2024 pack's primary authority (TY2024). A re-issue of this 2024 document by the state supersedes what the pack shipped — treat its appearance as the staleness signal.",
   "@@da799beef72c": "Treaty conformity — WV conforms to federal treaty treatment — income exempt from federal tax under a treaty is also excluded from WV income (it flows through the federal starting point; do not add it back on the WV return). (This is about TREATY conformity only — a state can conform on treaties while DECOUPLING from the federal Code for deductions or credits; see any law-change lines below.) State note: WV's resident return (Form IT-140) starts from federal adjusted gross income (line 1). The 2024 instructions state plainly (p.24): \"The starting point for the West Virginia income tax return is your federal adjusted gross income.\" Federally treaty-exempt income is already excluded from FAGI and flows through. WV's Schedule M \"Modifications Increasing Federal Adjusted Gross Income\" (lines 53-60) lists ONLY: interest/dividends on federal obligations exempt from federal but not state tax; interest/dividends on non-WV state/local bonds; interest on money borrowed to buy WV-exempt bonds; 402(e) lump-sum distributions; \"Other income deducted from federal adjusted gross income but subject to state tax\" (example given is IRC Section 199 income); and savings-plan/ABLE/Jumpstart withdrawals. There is NO add-back for tax-treaty income, foreign/nonresident-alien treaty income, or income excluded under a US tax treaty. Therefore treaty-exempt income is NOT re-taxed by WV -> conforms = true.",
+  "@@e77b47f5ba5c": "Texas Comptroller of Public Accounts, A Field Guide to the Taxes of Texas (Publication #96-1774, December 2025), p. 4, Taxes That Texas Does Not Levy: \"Texans pay federal income taxes but not state or local income taxes.\"",
   "@@eb71823a243b": "Multi-state income allocation (which dollars belong to which state) is your and the user's judgment; this tool scopes the returns and supplies the rules/warnings, not the allocation.",
   "@@f722bd7b97bb": "2024 West Virginia Personal Income Tax Forms and Instructions (IT-140), Important Information for 2024: 'The Child and Dependent Care Credit can be claimed on Line 18 of Tax Credit Recap Schedule (RECAP). The allowable credit is 50% of the credit taken on Form 2441 for the federal return.'",
   "@@f8d58d3084e1": "IRS — State government websites: every state's tax agency, the way to its amended-return instructions"
@@ -531,7 +532,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],
@@ -596,7 +601,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],

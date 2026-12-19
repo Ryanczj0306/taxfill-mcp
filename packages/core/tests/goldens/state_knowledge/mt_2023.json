@@ -18,6 +18,7 @@
   "@@b0a7466831a1": "https://revenue.mt.gov/files/forms/Montana-Individual-Income-Tax-Return-Form-2-Instructions/2023_Montana_Individual_Income_Tax_Return_Form_2_Instructions.pdf",
   "@@b7715a31b250": "There is no separate nonresident/part-year individual form for 2023. Nonresidents and part-year residents also file Montana Form 2, and additionally complete the Nonresident/Part-Year Resident Ratio Schedule (Form 2, page 8) to apportion the tax. (The DER-1 referenced in the instructions is for single-member LLCs owned by nonresidents, not the individual return.)",
   "@@e4f9aea3d6b9": "Credit for Income Tax Paid to Another State or Country — Full-year or part-year Montana residents who paid income tax to another state or country on an item of income that is also included in their Montana Adjusted Gross Income while a Montana resident. Penalties and interest paid to the other state/country are excluded; a separate schedule must be completed for each state/country.",
+  "@@e77b47f5ba5c": "Texas Comptroller of Public Accounts, A Field Guide to the Taxes of Texas (Publication #96-1774, December 2025), p. 4, Taxes That Texas Does Not Levy: \"Texans pay federal income taxes but not state or local income taxes.\"",
   "@@eb71823a243b": "Multi-state income allocation (which dollars belong to which state) is your and the user's judgment; this tool scopes the returns and supplies the rules/warnings, not the allocation.",
   "@@f8d58d3084e1": "IRS — State government websites: every state's tax agency, the way to its amended-return instructions"
  },
@@ -499,7 +500,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],
@@ -549,7 +554,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],

@@ -17,6 +17,7 @@
   "@@b31b107cd6e1": "2024 Idaho Individual Income Tax instructions, Form 40/43/39R/39NR booklet (EIN00046, 10-23-2024) — Line 20 Tax Worksheet, page 9: '1. Enter the amount of Idaho taxable income from Form 40, line 19; 2. Enter the amount shown below for your filing status: Single or married filing separately, enter $4,673 — Married filing jointly, head of household, or qualifying surviving spouse, enter $9,346; 3. Subtract line 2 from line 1; 4. Multiply subtotal by 5.695%; 5. Idaho tax ... If zero or less, enter zero'; 'What's New for 2024 — Tax Rate Reduction: Effective January 1, 2024, the individual income tax rate is 5.695%' (page 1, CUT from 2023's 5.8%; subtraction amounts re-indexed from $4,489/$8,978); Standard Deduction Worksheet, page 8 ($14,600 single/MFS, $29,200 MFJ/QSS, $21,900 HOH — 2024 federal amounts). Second pass: the 2024 Form 40 face (EFO00089, 09-04-2024) — the line-16 margin prints $14,600/$21,900/$29,200, line 19 reads 'Idaho taxable income. Subtract line 18 from line 17. If less than zero, enter zero', and line 20 reads 'Tax from worksheet. See instructions, page 9'; the Form 43 line 42 worksheet (booklet p.34) prints the identical $4,673/$9,346 amounts and 5.695% — both passes agree.",
   "@@d5cc360162e2": "Return only / no payment: Idaho State Tax Commission, PO Box 56, Boise ID 83756-0056. (Delivery service requiring a physical address: Idaho State Tax Commission, 11321 W Chinden Blvd, Boise ID 83714.)",
   "@@db04e4592bdd": "Treaty conformity — ID conforms to federal treaty treatment — income exempt from federal tax under a treaty is also excluded from ID income (it flows through the federal starting point; do not add it back on the ID return). (This is about TREATY conformity only — a state can conform on treaties while DECOUPLING from the federal Code for deductions or credits; see any law-change lines below.) State note: Idaho's resident return (Form 40) starts on line 7 from federal adjusted gross income (federal Form 1040/1040-SR, line 11), and the only statutory additions are on Form 39R, Part A (2024 instructions pp.30-31): federal NOL deduction, capital loss carryover incurred outside the state before becoming an Idaho resident, non-Idaho state/local bond interest and dividends, Idaho college savings account withdrawal, bonus depreciation, and other additions. There is NO add-back of federally treaty-exempt income (unlike CA's Schedule CA). Because treaty-exempt income is already excluded from federal AGI and is not added back, it flows through untaxed. Idaho also affirmatively confirms this in its Noncitizens guidance (re-fetched live this session): 'Idaho honors all tax treaties recognized by the United States' and 'Gross income amounts exempt by treaty are not included in the gross income filing requirement for Idaho.' Therefore Idaho conforms to federal treaty exemptions.",
+  "@@e77b47f5ba5c": "Texas Comptroller of Public Accounts, A Field Guide to the Taxes of Texas (Publication #96-1774, December 2025), p. 4, Taxes That Texas Does Not Levy: \"Texans pay federal income taxes but not state or local income taxes.\"",
   "@@eb71823a243b": "Multi-state income allocation (which dollars belong to which state) is your and the user's judgment; this tool scopes the returns and supplies the rules/warnings, not the allocation.",
   "@@edd1b4c7aa07": "The shipped ID 2024 pack's primary authority (TY2024). A re-issue of this 2024 document by the state supersedes what the pack shipped — treat its appearance as the staleness signal.",
   "@@f1e6a258b9fd": "Form 43 (Part-year Resident and Nonresident Income Tax Return); part-year/nonresident filers claiming additions, subtractions, or certain credits also file Form 39NR (Part-year Resident and Nonresident Supplemental Schedule)",
@@ -529,7 +530,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],
@@ -578,7 +583,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],

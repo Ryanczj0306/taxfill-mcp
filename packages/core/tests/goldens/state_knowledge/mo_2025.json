@@ -18,6 +18,7 @@
   "@@a13a158c21d3": "Missouri Working Family Tax Credit (state EITC) — Resident individual who was allowed a federal earned income credit (EIC) on the federal return for the same tax year; filing status must be single, head of household, qualifying widow(er), or married filing combined (married filing separately does not qualify); must have a tax liability after the application of all other credits. Form MO-WFTC and a copy of the federal return must be attached or the credit may be disallowed.",
   "@@aa06043db423": "2025 Form MO-1040 Individual Income Tax Long Form Instructions, Missouri Department of Revenue — p.21 '2025 Tax Chart' (Tax Rate Chart, Section A: $0 to $1,313 -> $0; over $1,313 not over $2,626 -> 2.0% of the excess over $1,313; over $2,626 not over $3,939 -> $26 plus 2.5%; over $3,939 not over $5,252 -> $59 plus 3.0%; over $5,252 not over $6,565 -> $98 plus 3.5%; over $6,565 not over $7,878 -> $144 plus 4.0%; over $7,878 not over $9,191 -> $197 plus 4.5%; over $9,191 -> $256 plus 4.7% of the excess over $9,191; 'A separate tax must be computed for you and your spouse'; 'Round to the nearest whole dollar and enter on Form MO-1040, Line 30Y and 30S'); Line 30 - Missouri Tax ('Calculate your tax by using your taxable income from Form MO-1040, Line 29Y and 29S, the Tax Rate Chart (page 21, Section A), and Tax Calculation Worksheet (page 21, Section B)'); Line 12 Federal Tax Percentage chart; Line 13 federal income tax deduction caps; Line 14 standard deduction ($15,750/$23,625/$31,500); Line 15 head of household / qualifying widow(er) $1,400. Second pass: the 2025 Form MO-1040A short-form instructions print the IDENTICAL 2025 Tax Rate Chart and Tax Calculation Worksheet (https://dor.mo.gov/forms/MO-1040A%20Instructions_2025.pdf) — both passes agree digit for digit. Third corroboration of the top rate: the booklet's composite-return note, 'The tax rate for a composite return is 4.7 percent.'",
   "@@e35851df8e22": "The newest shipped MO pack's primary authority (TY2025). A revision newer than 2025 published by the state supersedes the shipped pack — treat its appearance as the staleness signal.",
+  "@@e77b47f5ba5c": "Texas Comptroller of Public Accounts, A Field Guide to the Taxes of Texas (Publication #96-1774, December 2025), p. 4, Taxes That Texas Does Not Levy: \"Texans pay federal income taxes but not state or local income taxes.\"",
   "@@e82f4b1f5cc5": "Department of Revenue, P.O. Box 500, Jefferson City, MO 65105-0500 (refund or no amount due). Note — returns printed from the Department's 2-D barcode / fill-in auto-calculating forms use different boxes: refund returns to P.O. Box 3222, Jefferson City, MO 65105-3222; refund returns claiming a property tax credit to P.O. Box 3385, Jefferson City, MO 65105-3385.",
   "@@eb71823a243b": "Multi-state income allocation (which dollars belong to which state) is your and the user's judgment; this tool scopes the returns and supplies the rules/warnings, not the allocation.",
   "@@f03d7638a996": "Form MO-1040 (2025 Individual Income Tax Return - Long Form). The same MO-1040 is used by all filers; residents claiming credit for taxes paid to another state attach Form MO-CR. (A short Form MO-1040A exists for single / married-one-income filers with no Missouri modifications.)",
@@ -567,7 +568,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],
@@ -633,7 +638,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],

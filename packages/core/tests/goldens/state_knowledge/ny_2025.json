@@ -19,6 +19,7 @@
   "@@aa473ca6116c": "2025 Instructions for Form IT-213, Claim for Empire State Child Credit - \"New for 2025\" DECOUPLING from the federal child tax credit, $1,000 per qualifying child under four / $330 per qualifying child age four to 16, $16.50-per-$1,000 phase-down, $110,000/$75,000/$55,000 thresholds, line 6 round-down rule",
   "@@e5856d8f8613": "New York State Household Credit — New York State resident (full-year or part-year) who cannot be claimed as a dependent on another taxpayer's federal income tax return (Form IT-201 item C marked No). Amount depends on filing status, federal AGI, and (for tables 2 and 3) the number of dependents from item H plus one for you (and one for your spouse on a joint return), looked up in the household credit tables in the Form IT-201 instructions.",
   "@@e5f26f4421cd": "annual (per tax year; the newest shipped NY pack covers 2025 — for any newer year re-resolve at this URL family and cite)",
+  "@@e77b47f5ba5c": "Texas Comptroller of Public Accounts, A Field Guide to the Taxes of Texas (Publication #96-1774, December 2025), p. 4, Taxes That Texas Does Not Levy: \"Texans pay federal income taxes but not state or local income taxes.\"",
   "@@e8c9ace8a603": "Form IT-370 gives an automatic six-month extension of time to file (to October 15, 2026), but must be filed along with payment for any tax due on or before April 15, 2026. June 15, 2026 due date if you qualify to file your federal income tax return on June 15, 2026 (a U.S. citizen or resident noncitizen living outside the U.S. and Puerto Rico whose main place of business or post of duty is outside the U.S. and Puerto Rico, or in military service outside the U.S. and Puerto Rico when the return is due). 2026 estimated tax is due April 15, June 15, September 15, 2026 and January 15, 2027 (generally required if you expect to owe at least $300 of NYS, NYC, or Yonkers income tax after withholding and credits, or any MCTMT).",
   "@@eb1c955e4126": "TSB-M-06(5)I (NYS Dept. of Taxation and Finance, 2006-05-15), \"New York Tax Treatment of Nonresidents and Part-Year Residents — Application of the Convenience of the Employer Test to Telecommuters and Others\", quoting 20 NYCRR 132.18(a) and setting the primary / secondary / other bona-fide-employer-office factor test.",
   "@@eb71823a243b": "Multi-state income allocation (which dollars belong to which state) is your and the user's judgment; this tool scopes the returns and supplies the rules/warnings, not the allocation.",
@@ -671,7 +672,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],
@@ -735,7 +740,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],

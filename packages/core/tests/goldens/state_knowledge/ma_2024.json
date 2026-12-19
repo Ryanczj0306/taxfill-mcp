@@ -21,6 +21,7 @@
   "@@c21f6814ab87": "2024 Form 1 Instructions (MA DOR) — Major 2024 Tax Changes (bank-interest deduction repeal; joint-filing mandate TIR 24-4; 4% surtax threshold $1,053,750; Child and Family Tax Credit $440 with TIR 24-13 expansion; Circuit Breaker maximum $2,730), residency definitions, $8,000 threshold, MA gross income definition, Line 3 wages from W-2 state wages, Schedule Y Line 4 U.S. tax treaty deduction, Filing Due Dates (April 15, 2025), mailing PO Box 7000 / 7003, mass.gov/masstaxconnect. Retrieved via the Wayback Machine archive of the official mass.gov URL (mass.gov 403s non-browser fetchers).",
   "@@d9645abf05dc": "Senior Circuit Breaker Tax Credit (Real Estate Tax Credit for persons age 65+) — Taxpayer must be age 65 or older, own or rent and occupy a principal residence in Massachusetts, and meet income/valuation limits. Married taxpayers generally must file jointly to claim.",
   "@@e4bb8c8ee9d3": "Limited Income Credit (with No Tax Status) — Low-income MA filers whose Massachusetts AGI exceeds the No Tax Status threshold but falls within the Limited Income Credit range. 2024 No Tax Status: MA AGI $8,000 or less (single); $14,400 or less plus $1,000 per dependent (head of household); $16,400 or less plus $1,000 per dependent (married filing jointly). Limited Income Credit range: MA AGI up to $14,000 (single); $14,400-$25,200 plus $1,750 per dependent (head of household); $16,400-$28,700 plus $1,750 per dependent (married filing jointly). Married filing separately qualifies for neither. Computed via the Massachusetts AGI Worksheet / Line 29 worksheet in the Form 1 instructions.",
+  "@@e77b47f5ba5c": "Texas Comptroller of Public Accounts, A Field Guide to the Taxes of Texas (Publication #96-1774, December 2025), p. 4, Taxes That Texas Does Not Levy: \"Texans pay federal income taxes but not state or local income taxes.\"",
   "@@eb71823a243b": "Multi-state income allocation (which dollars belong to which state) is your and the user's judgment; this tool scopes the returns and supplies the rules/warnings, not the allocation.",
   "@@f50a05b91859": "Law change NOT modeled by the engine (status final_form_published): The up-to-$100/$200 deduction for Massachusetts bank interest is REPEALED for tax years beginning on or after 1/1/2024 (Major 2024 Tax Changes). The 2024 Form 1 line 5 is now plain \"Massachusetts bank interest\" — the former exemption boxes are gone from the form, so the full amount of MA bank interest flows into Part B 5.0% income. Resolve via: 2024 Form 1 line 5 and its instruction in the 2024 Form 1 Instructions (Major 2024 Tax Changes) at the citation URL — the amount is the filer's own Massachusetts bank interest, which must already be inside the line 17 + line 20 base supplied to calc.state_tax with no $100/$200 exemption taken.",
   "@@f8d58d3084e1": "IRS — State government websites: every state's tax agency, the way to its amended-return instructions",
@@ -549,7 +550,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],
@@ -614,7 +619,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],

@@ -19,6 +19,7 @@
   "@@b751927e2948": "The shipped HI 2024 pack's primary authority (TY2024). A re-issue of this 2024 document by the state supersedes what the pack shipped — treat its appearance as the staleness signal.",
   "@@c918be354b24": "Treaty conformity — HI conforms to federal treaty treatment — income exempt from federal tax under a treaty is also excluded from HI income (it flows through the federal starting point; do not add it back on the HI return). (This is about TREATY conformity only — a state can conform on treaties while DECOUPLING from the federal Code for deductions or credits; see any law-change lines below.) State note: Hawaii's resident return (Form N-11) line 7 starts from \"Federal adjusted gross income (AGI)\" reported from federal Form 1040/1040-SR. Treaty-exempt income excluded at the federal level is therefore already excluded from the Hawaii starting amount. Hawaii's additions to federal AGI are an explicit, enumerated list on Form N-11 line 10 (\"Other Hawaii Additions to Federal AGI\"): differences in the taxable portion of the Hawaii tax refund, Individual Housing Account distributions, Peace Corps compensation, depreciation/gain differences, compensation from temporary employment outside the United States, student-loan-interest differences, employer-provided adoption-benefit differences, qualified tuition program distributions for K-12, distributions from certain foreign corporations, and \"other adjustments.\" None of these is an add-back of federal tax-treaty-exempt income (unlike California's Schedule CA). The N-11 instructions' \"Special Instructions for Nonresident Aliens\" further state that a person who is a nonresident alien for federal purposes but a Hawaii resident applies the federal nonresident-alien rules when filing the Hawaii resident return and still begins from federal AGI, with no instruction to add back treaty income. Conclusion: treaty-exempt income is NOT re-taxed -> conforms = true.",
   "@@cc613203e0a3": "Refundable Food/Excise Tax Credit — Each individual income tax filer (including those with no taxable income) who is a Hawaii resident physically present in Hawaii more than nine months during 2024, who is not (and is not eligible to be) claimed as a dependent by another taxpayer for federal or Hawaii purposes, and who is not incarcerated for the entire year. Credit is computed per qualified exemption (taxpayer, spouse, dependents, plus certain minor children receiving public support).",
+  "@@e77b47f5ba5c": "Texas Comptroller of Public Accounts, A Field Guide to the Taxes of Texas (Publication #96-1774, December 2025), p. 4, Taxes That Texas Does Not Levy: \"Texans pay federal income taxes but not state or local income taxes.\"",
   "@@eb71823a243b": "Multi-state income allocation (which dollars belong to which state) is your and the user's judgment; this tool scopes the returns and supplies the rules/warnings, not the allocation.",
   "@@f8d58d3084e1": "IRS — State government websites: every state's tax agency, the way to its amended-return instructions"
  },
@@ -554,7 +555,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],
@@ -604,7 +609,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],

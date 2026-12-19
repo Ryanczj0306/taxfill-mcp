@@ -19,6 +19,7 @@
   "@@cc4a76384af5": "Additional Child and Dependent Care Tax Credit — You must have claimed the federal child and dependent care tax credit on your federal return, and you must have been a legal resident of Wisconsin for the entire year (on a joint return, qualifies if at least one spouse is a full-year Wisconsin resident).",
   "@@e19149dd1140": "annual (per tax year; the shipped WI 2024 pack's own citation — for another year re-resolve at this URL family and cite)",
   "@@e2b7721deccc": "Law change NOT modeled by the engine (status final_form_published): NEW Blind Worker Transportation Services Credit for 2024 — a nonrefundable credit of up to $1,500, claimed on Form 1 Line 15 (a credit line that did not exist on the 2023 Form 1). Resolve via: 2024 Form 1 instructions (I-111), 'New in 2024' and the Line 15 instructions, for the credit's eligibility conditions and the computation behind the $1,500 maximum.",
+  "@@e77b47f5ba5c": "Texas Comptroller of Public Accounts, A Field Guide to the Taxes of Texas (Publication #96-1774, December 2025), p. 4, Taxes That Texas Does Not Levy: \"Texans pay federal income taxes but not state or local income taxes.\"",
   "@@eb71823a243b": "Multi-state income allocation (which dollars belong to which state) is your and the user's judgment; this tool scopes the returns and supplies the rules/warnings, not the allocation.",
   "@@ed4042b9204e": "2024 Form 1 Instructions (I-111) - Line 1 federal AGI; Who Must File thresholds; dependent filing thresholds ($1,300/$451); Where to File; due date April 15, 2025; New in 2024 (Schedule WI-2441 care credit, $5,000 college savings subtraction, $7,333 tuition subtraction, $1,500 blind worker transportation credit); Line 10 exemptions ($700/$250); Line 12 Tax (Tax Table pp.38-43, Tax Computation Worksheet p.44); Line 16 school property tax credit; Line 18 married couple credit; Line 30 EITC (4%/11%/34%); Line 33 homestead credit; 2024 Standard Deduction Table p.35 and Standard Deduction Worksheet for Dependents",
   "@@f43246e5b48c": "Wisconsin Department of Revenue, PO Box 59, Madison WI 53785-0001 (if refund or no payment enclosed). Note: if claiming homestead credit, mail to PO Box 34, Madison WI 53786-0001.",
@@ -518,7 +519,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],
@@ -580,7 +585,11 @@
      "benefits_candidates": [],
      "citations": [
       {
-       "source": "TX Department of Revenue",
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
        "url": "https://comptroller.texas.gov"
       }
      ],
