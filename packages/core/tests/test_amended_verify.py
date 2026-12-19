@@ -214,7 +214,53 @@ def test_a_literally_blank_page_1_beside_a_1040nr_is_not_failed():
     assert paper.status == "PASS"
     wrong = verify_filing([_x_item({"amended_year": "2019"}), nr])
     assert _fails(wrong) == ["f1040x.amended_year == 2025"]
-    # Beside a Form 1040 the blank year still FAILs (test_r9_the_header_year_is_the_packs).
+    # Beside a Form 1040 the blank year still FAILs (test_r9_the_header_year_is_the_packs); report.ok for such a
+    # 1040-X beside a sound Form 1040-NR: test_a_1040x_filled_exactly_per_the_1040nr_paper_procedure_verifies_ok.
+
+
+# An address the paper procedure enters on page 1 (and the 1040-NR carries); fictitious.
+ADDRESS = {"mailing_address.street": "100 Example Way", "mailing_address.city": "Example City",
+           "mailing_address.state": "TN", "mailing_address.zip": "37000"}
+
+
+def test_a_1040x_filled_exactly_per_the_1040nr_paper_procedure_verifies_ok():
+    """TX1040X-2 (round-2 residual). Instructions for Form 1040-X (Rev. December 2025), p. 2: "If you are filing Form
+    1040-X on paper to amend Form 1040-NR, or to file the correct return, do the following. Enter your name, current
+    address, and social security number (SSN) or individual taxpayer identification number (ITIN) on the front of
+    Form 1040-X. Don't enter any other information on page 1. Also don't complete Part I on page 2 of Form 1040-X."
+    p. 7 puts those rules before "Always complete the top of page 1 through Amended return filing status" ("Unless
+    other specific instructions or rules apply to your return, such as those under Resident and nonresident aliens,
+    earlier, applicable to paper filers, follow the rules below"). The f1040x packs' filing_status group is required,
+    so before this fix the unanswered group FAILed the checkboxes section and report.ok stayed False; it is now
+    SKIPPED with the procedure and its e-file caution ("If you are electronically filing Form 1040-X to amend Form
+    1040-NR, you must complete the Form 1040-X in its entirety", p. 2), in that case only."""
+    nr_pack = _pack(2025, "f1040nr")
+    nr = FilingItem(form_key="f1040nr", pack=nr_pack, fields=_dump(nr_pack, {
+        **IDENTITY, **ADDRESS, "filing_status.single": True, "digital_assets.no": True}))
+    page_1 = _x_item({**ADDRESS, "explanation": "Example: filing the correct return, Form 1040-NR attached."})
+    report = verify_filing([page_1, nr])
+    assert report.ok, [(c.group, c.detail) for c in report.checkboxes if c.status == "FAIL"]
+    (status,) = [c for c in report.checkboxes if c.group == "f1040x: filing_status"]
+    assert status.status == "SKIPPED"
+    assert "Don't enter any other information on page 1" in status.detail
+    assert "you must complete the Form 1040-X in its entirety" in status.detail
+    assert {c.group: c.status for c in report.checkboxes if c.group.startswith("f1040nr")} == {
+        "f1040nr: filing_status": "PASS", "f1040nr: digital_assets": "PASS"}
+    (p003,) = [c for c in report.pitfall_checks if c.id == "P-003"]
+    assert p003.status == "PASS" and "2 required checkbox(es)/group(s) answered, 1 SKIPPED" in p003.detail
+    # Not that case: amounts on page 1 beside the 1040-NR (not the paper procedure) keep the filing status FAIL ...
+    with_amounts = verify_filing([_x_item({**ADDRESS, "1.original": 61_000, "1": 61_000}), nr])
+    assert {c.group: c.status for c in with_amounts.checkboxes}["f1040x: filing_status"] == "FAIL"
+    # ... and so does a 1040-X with no filing status beside a Form 1040, or beside none.
+    r = _result()
+    no_status = {k: v for k, v in r.lines.items() if not k.startswith("filing_status")}
+    for items in ([_x_item(no_status), _f1040_item(CORRECTED), _sched3_item(SCHED_3)], [_x_item(no_status)]):
+        beside = verify_filing(items)
+        assert not beside.ok
+        assert {c.group: c.status for c in beside.checkboxes}["f1040x: filing_status"] == "FAIL"
+    # Two boxes checked FAIL beside the 1040-NR too (exactly one is allowed).
+    two = verify_filing([_x_item({**ADDRESS, "filing_status.single": True, "filing_status.hoh": True}), nr])
+    assert {c.group: c.status for c in two.checkboxes}["f1040x: filing_status"] == "FAIL"
 
 
 # ── R7: line 23 in the manifest ─────────────────────────────────────────────────────────────────────────────────────

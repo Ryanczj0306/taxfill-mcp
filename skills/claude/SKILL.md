@@ -295,7 +295,8 @@ instructions, whatever year it amends.
    return is different, and `form_1040x` REFUSES it: fill only the name, current address and SSN/ITIN
    on page 1 and the Part II explanation, NOT the columns or Part I, and write "Amended" across the top
    of the new return attached to the back (instructions p. 2). verify_filing FAILs a 1040-X with
-   amounts beside a Form 1040-NR (a blank header year there is SKIPPED with that caution).
+   amounts beside a Form 1040-NR; one filled that way verifies there (its blank header year and filing
+   status are SKIPPED with that caution; verify_form alone FAILs the unanswered filing status).
 5. `file_and_pay([<form_1040x's manifest_item> + {state: <where the filer lives now>}])` → the 1040-X
    checklist: the Form 1040-X Where To File address (NOT the Form 1040 one; a 1040-NR amendment, a
    dual-status alien or a Form 2555/4563 filer goes to Austin 73301-0215; a W-7 package goes to the

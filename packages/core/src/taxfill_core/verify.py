@@ -4102,8 +4102,10 @@ def _pitfall_p003(checkboxes: Sequence[CheckboxCheck]) -> PitfallCheck:
                 f"each named group via fill_form and re-verify"
             ),
         )
+    skipped = sum(1 for check in checkboxes if check.status == SKIPPED)
     detail = (
-        f"required-checkbox audit clean: {len(checkboxes)} required checkbox(es)/group(s) answered"
+        f"required-checkbox audit clean: {len(checkboxes) - skipped} required checkbox(es)/group(s) answered"
+        + (f", {skipped} SKIPPED (see the checkboxes section)" if skipped else "")
         if checkboxes
         else "required-checkbox audit: no required checkboxes declared in this pack"
     )
@@ -4371,6 +4373,63 @@ def _f1040x_header_checks(
     return checks
 
 
+def _f1040x_corrected_returns(x: FilingItem, items: Sequence[FilingItem]) -> list[FilingItem]:
+    """The federal Form 1040 / 1040-NR items of a 1040-X's tax year: the corrected return it attaches is the one."""
+    return [item for item in items if _form_code(item.pack) in (_F1040_CODE, _F1040NR_CODE)
+            and item.pack.tax_year == x.pack.tax_year]
+
+
+def _f1040x_filled(pack: FormPack, values: Mapping[str, float | int | Decimal]) -> dict[str, int]:
+    """A 1040-X's nonzero money lines (whole dollars), any column."""
+    money = {f.line: _amount(values, f.line) for f in pack.fields if f.type == "money"}
+    return {line: irs_round(v) for line, v in money.items() if v is not None and irs_round(v) != 0}
+
+
+def _f1040x_paper_nr(
+    items: Sequence[FilingItem], values_by_key: Mapping[str, Mapping[str, float | int | Decimal]],
+) -> dict[str, str]:
+    """1040-X form_key -> the Form 1040-NR's, for each 1040-X filled per the i1040x p. 2 paper procedure (TX1040X-2):
+    the one return of its year in the filing is a Form 1040-NR, and lines 1-23 and Part I's lines 25 and 27 carry no
+    amount (the procedure's "Don't enter any other information on page 1. Also don't complete Part I")."""
+    paper: dict[str, str] = {}
+    for x in items:
+        if _form_code(x.pack) != _F1040X_CODE:
+            continue
+        same_year = _f1040x_corrected_returns(x, items)
+        if len(same_year) == 1 and _form_code(same_year[0].pack) == _F1040NR_CODE and not any(
+                _F1040X_NR_BLANK.match(line) for line in _f1040x_filled(x.pack, values_by_key[x.form_key])):
+            paper[x.form_key] = same_year[0].form_key
+    return paper
+
+
+def _f1040x_paper_checkboxes(
+    pack: FormPack, fields: Mapping[str, str], checks: Sequence[CheckboxCheck], nr_key: str | None,
+) -> list[CheckboxCheck]:
+    """Beside a Form 1040-NR, a 1040-X filled per the paper procedure (``nr_key`` from :func:`_f1040x_paper_nr`)
+    leaves page 1's required boxes unchecked: a required group on page 1 (its members' fields under the face's
+    Page1[0]: the amended return filing status) that is unanswered is SKIPPED with the procedure and its caution
+    (TX1040X-2). Two boxes checked still FAIL, and so does every group on any other 1040-X."""
+    if nr_key is None:
+        return list(checks)
+    by_line = {f.line: f for f in pack.fields}
+    on_page_1 = {f.line for f in pack.fields if f.field.startswith("Page1[")}
+    out: list[CheckboxCheck] = []
+    for check in checks:
+        members = [by_line[m] for m in check.members if m in by_line]
+        if (check.status == FAIL and members and {m.line for m in members} <= on_page_1
+                and not any(_checkbox_member_selected(pack, m, fields) for m in members)):
+            check = check.model_copy(update={"status": SKIPPED, "detail": (
+                f"Form 1040-X: required checkbox group '{check.group}' on page 1 is unanswered, as the paper procedure "
+                f"beside a Form 1040-NR ({nr_key}) leaves it: {_F1040X_NR_PROCEDURE} (Instructions for Form 1040-X (Rev. "
+                f"December 2025), p. 2); p. 7 puts that procedure before \"Always complete the top of page 1 through "
+                f"Amended return filing status\" (\"Unless other specific instructions or rules apply to your return, "
+                f"such as those under Resident and nonresident aliens, earlier, applicable to paper filers, follow the "
+                f"rules below\"). Caution: paper only — \"If you are electronically filing Form 1040-X to amend Form "
+                f"1040-NR, you must complete the Form 1040-X in its entirety\" (p. 2), this box included")})
+        out.append(check)
+    return out
+
+
 def _amended_return_checks(
     items: Sequence[FilingItem],
     fields_by_key: Mapping[str, Mapping[str, str]],
@@ -4381,7 +4440,8 @@ def _amended_return_checks(
     * The header year is the pack's year (blank FAILs unless a fiscal year is entered) and a line 23 amount names a
       later year (:func:`_f1040x_header_checks`). Beside a Form 1040-NR a blank header year is SKIPPED with the paper
       procedure's caution, since that procedure enters nothing else on page 1; an entered wrong year still FAILs
-      (TX1040X-2).
+      (TX1040X-2). verify_filing likewise SKIPS the unanswered amended return filing status of a 1040-X filled per
+      that procedure (:func:`_f1040x_paper_checkboxes`).
     * The return amended is the ONE federal Form 1040 or 1040-NR item of the same tax year: two FAIL as ambiguous;
       none is SKIPPED with a caution ("You must: Attach a completed Form 1040, 1040-SR, or 1040-NR, with your
       changes, for the return year entered below", the Rev. December 2025 face); only another year's return FAILs.
@@ -4408,7 +4468,7 @@ def _amended_return_checks(
     for x in (item for item in items if _form_code(item.pack) == _F1040X_CODE):
         key, year = x.form_key, x.pack.tax_year
         fields, values = fields_by_key[key], values_by_key[x.form_key]
-        same_year = [r for r in returns if r.pack.tax_year == year]
+        same_year = _f1040x_corrected_returns(x, items)
         beside_nr = len(same_year) == 1 and _form_code(same_year[0].pack) == _F1040NR_CODE
         checks.extend(_f1040x_header_checks(key, x.pack, fields, values, blank_year_fails=not beside_nr))
         if beside_nr and not _f1040x_text(x.pack, fields, "amended_year") \
@@ -4446,8 +4506,7 @@ def _amended_return_checks(
             ))
             continue
         (ret,) = same_year
-        money = {f.line: _amount(values, f.line) for f in x.pack.fields if f.type == "money"}
-        filled = {line: irs_round(v) for line, v in money.items() if v is not None and irs_round(v) != 0}
+        filled = _f1040x_filled(x.pack, values)
         if beside_nr:
             on_page = sorted((line for line in filled if _F1040X_NR_BLANK.match(line)), key=_f1040x_line_order)
             checks.append(CrossFormCheck(
@@ -4798,6 +4857,7 @@ def verify_filing(
     clipping_checks: list[ClippingCheck] = []
     checkbox_checks: list[CheckboxCheck] = []
     cross_form_checks: list[CrossFormCheck] = []
+    paper_nr = _f1040x_paper_nr(filing_items, values_by_key)  # 1040-X items filled per the 1040-NR paper procedure
     widgets_by_key: dict[str, list[TextWidget]] = {}  # each item's widgets, for its page-header mirrors (JK28)
     for item in filing_items:
         item_fields = fields_by_key[item.form_key]
@@ -4830,7 +4890,8 @@ def verify_filing(
         )
         checkbox_checks.extend(
             check.model_copy(update={"group": f"{item.form_key}: {check.group}"})
-            for check in checkbox_audit(item.pack, item_fields)
+            for check in _f1040x_paper_checkboxes(  # TX1040X-2: the i1040x p. 2 paper procedure
+                item.pack, item_fields, checkbox_audit(item.pack, item_fields), paper_nr.get(item.form_key))
         )
         cross_form_checks.extend(
             _cross_form_check(rule, item.form_key, values_by_key) for rule in item.pack.cross_form
