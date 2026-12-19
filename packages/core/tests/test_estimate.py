@@ -3213,18 +3213,31 @@ def test_p018_the_head_of_household_bar_keeps_the_married_nonresident_caveat():
 
 
 def test_p018_compare_keys_the_head_of_household_bar_on_the_priced_classification():
-    # A declared U.S. person whose visa facts classify nonresident is priced as a nonresident, so
-    # the HOH scenario is not recommended — the comparison never contradicts its own caveat.
-    profile = _nra_profile(marital="unmarried")
-    profile.identity = Identity(us_person=_ans(True))
-    profile.household.dependents = [_kid_with_ssn()]
-    r = compare_scenarios(profile, 2023, IncomeSnapshot(wages=40_000, federal_withholding=3_000), [
-        {"name": "single", "filing_status": "single"}, {"name": "HOH", "filing_status": "head_of_household"}])
+    # The HOH scenario of a filer PRICED as a nonresident is not recommended — the comparison never
+    # contradicts its own caveat.
+    scenarios = [{"name": "single", "filing_status": "single"}, {"name": "HOH", "filing_status": "head_of_household"}]
+    income = IncomeSnapshot(wages=40_000, federal_withholding=3_000)
+    nra = _nra_profile(marital="unmarried")
+    nra.household.dependents = [_kid_with_ssn()]
+    r = compare_scenarios(nra, 2023, income, scenarios)
     hoh = next(o for o in r.outcomes if o.name == "HOH")
     assert "cannot file as head of household" in hoh.residency_caveat
     # JF1b.12: the HOH scenario is priced as single (the status the filer can use).
     assert hoh.bottom_line == next(o.bottom_line for o in r.outcomes if o.name == "single")
     assert r.recommended == "single"
+    # JR1 (P-043, PLAN decision 4) changed this test's second half: it used a declared U.S. person whose
+    # visa facts classify nonresident, priced as a nonresident. A U.S. person (a citizen or green-card holder)
+    # is classified on the green card test, never as a nonresident from visa facts — Pub 519 (2025) ch. 1,
+    # Green Card Test: "You are a resident for tax purposes if you are a lawful permanent resident of the
+    # United States at any time during calendar year 2025." So no head-of-household bar applies.
+    us = _nra_profile(marital="unmarried")
+    us.identity = Identity(us_person=_ans(True), lpr_start=_ans(date(2019, 1, 1)))
+    us.household.dependents = [_kid_with_ssn()]
+    r = compare_scenarios(us, 2023, income, scenarios)
+    hoh = next(o for o in r.outcomes if o.name == "HOH")
+    assert hoh.residency_caveat is None or "cannot file as head of household" not in hoh.residency_caveat
+    assert hoh.bottom_line > next(o.bottom_line for o in r.outcomes if o.name == "single")
+    assert r.recommended == "HOH"
 
 
 # ---------------------------------------------------------------------------

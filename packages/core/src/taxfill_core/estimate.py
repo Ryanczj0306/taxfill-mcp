@@ -67,6 +67,8 @@ from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, model_valida
 
 from taxfill_core import residency
 from taxfill_core.calc import (
+    FICA_STATUS_CHANGE,
+    fica_status_change,
     additional_medicare_tax,
     dependent_care_credit,
     education_credits,
@@ -1269,6 +1271,23 @@ class RefundEstimate(BaseModel):
             "None when there is none. compare_scenarios surfaces it per scenario."
         ),
     )
+    residency_definitive: bool | None = Field(
+        default=None,
+        description=(
+            "JR1 (P-043): whether the taxpayer's residency answer these figures ran under is settled — the residency "
+            "tool's definitive (True under a §6013(g)/(h) election, and for a declared U.S. person with no visa "
+            "history); False when it is not (the range brackets the other reading, the first notes say why); None "
+            "when no residency answer could be computed."
+        ),
+    )
+    federal_return: Literal["1040", "1040-NR", "dual_status", "undetermined"] = Field(
+        default="undetermined",
+        description=(
+            "JR1 (P-043): the federal return these facts lead to — '1040', '1040-NR', 'dual_status' (NOT supported by "
+            "taxfill: the figures are a full-year approximation) or 'undetermined' (residency not settled or not "
+            "known: never routed to Form 1040-NR by default)."
+        ),
+    )
 
 
 def _marital(profile: Profile) -> str | None:
@@ -1678,8 +1697,13 @@ def _spouse_own_result(profile: Profile, year: int):
     days_by_year = {y: a.value for y, a in rf.days_in_us.items() if a is not None and a.value is not None}
     if not days_by_year:
         return None
+    first_day = rf.first_day_present.get(year)
     try:
-        return residency.classify(imm.visa_timeline, days_by_year, year)
+        return residency.classify(
+            imm.visa_timeline, days_by_year, year,
+            first_us_entry=imm.first_us_entry.value if imm.first_us_entry is not None else None,
+            first_day_present=first_day.value if first_day is not None else None,
+        )
     except (ValueError, AssertionError):
         return None
 
@@ -2128,6 +2152,9 @@ def _dual_status_caveat(
     # names it (no spouse at year end on these facts, and no recorded decline).
     unmarried = routes.married is None and not routes.declined and not married
     text = (
+        # JR1 (P-043): every dual-status figure is labeled, first, as one taxfill does not support as a return.
+        "NOT SUPPORTED: full-year approximation — taxfill does not prepare a dual-status return "
+        "(residency.DUAL_STATUS_UNSUPPORTED: use a paid preparer or follow Pub 519 ch. 6 by hand). "
         "Your residency result flags a DUAL-STATUS year — a nonresident alien before the residency starting date "
         "and a resident after it (Pub 519 ch. 1: \"You are a nonresident alien for the part of the year before that "
         "date.\")" + ("" if unmarried else " — and no §6013(g)/(h) election is recorded") + ". The point applies "
@@ -3398,6 +3425,17 @@ def _prior_year_resident(profile: Profile, year: int) -> bool | None:
     return residency.prior_year_resident_from_return_forms(pf.return_forms if pf is not None else None, year)
 
 
+def _lpr_view(ident, year: int) -> tuple[bool, Any]:
+    """(is_lawful_permanent_resident, lpr_start) for ``year`` (JR1, P-043) — intake's rule: us_person True is a
+    citizen or green-card holder; a recorded green-card start after the year makes it not one in that year."""
+    if ident is None or ident.us_person is None or ident.us_person.value is not True:
+        return False, None
+    start = ident.lpr_start.value if ident.lpr_start is not None else None
+    if start is not None and start.year > year:
+        return False, None
+    return True, start
+
+
 def _classify_residency(profile: Profile, year: int, *, section_6013_election: bool | None = None):
     """Best-effort residency classification from the profile, or None when not computable.
 
@@ -3429,12 +3467,20 @@ def _classify_residency(profile: Profile, year: int, *, section_6013_election: b
         if rf is not None
         else {}
     )
-    if not days_by_year or imm is None or not imm.visa_timeline:
+    # JR1 (P-043): a declared U.S. person (a citizen or green-card holder) is classified on the green card
+    # test with the recorded green-card start — never as a nonresident; one whose green card started after
+    # the year was not a U.S. person in it.
+    is_lpr, lpr_start = _lpr_view(profile.identity, year)
+    if (not days_by_year and not is_lpr) or imm is None or not imm.visa_timeline:
         return residency.classify([], {}, year, section_6013_election=True) if elected else None
+    first_day = rf.first_day_present.get(year) if rf is not None else None
     try:
         result = residency.classify(
             imm.visa_timeline, days_by_year, year, section_6013_election=elected,
             prior_year_resident=_prior_year_resident(profile, year),
+            is_lawful_permanent_resident=is_lpr, lpr_start=lpr_start,
+            first_us_entry=imm.first_us_entry.value if imm.first_us_entry is not None else None,
+            first_day_present=first_day.value if first_day is not None else None,
         )
     except (ValueError, AssertionError):
         # An incomplete/contradictory timeline cannot be classified yet — fall back
@@ -3469,7 +3515,10 @@ def _gate_classification(
     if classification != "nonresident" or imm is None or not imm.visa_timeline or rf is None:
         return classification
     days = {y: a.value for y, a in rf.days_in_us.items() if a is not None and a.value is not None}
-    certain = residency.certain_nonresident(imm.visa_timeline, days, year, prior_year_resident=prior_year_resident)
+    certain = residency.certain_nonresident(
+        imm.visa_timeline, days, year, prior_year_resident=prior_year_resident,
+        first_us_entry=imm.first_us_entry.value if imm.first_us_entry is not None else None,
+    )
     return classification if certain else None
 
 
@@ -3606,7 +3655,8 @@ def _missing_lookback_text(imm, rf, year: int) -> str:
 def _unsettled_residency_notes(
     profile: Profile, year: int, *, primary: str, contradiction: str | None, flip_reason: str | None,
     resident_reading: int | None, election: bool, spouse_result, spouse_flip_reason: str | None,
-    spouse_flip_alternative: int | None,
+    spouse_flip_alternative: int | None, unsettled_result=None, other_reading: int | None = None,
+    other_reading_kind: str | None = None, other_status: str | None = None,
 ) -> list[str]:
     """The notes an unsettled nonresident answer puts FIRST in the estimate (JF5b, P-018).
 
@@ -3642,7 +3692,14 @@ def _unsettled_residency_notes(
         notes.append(text)
     if flip_reason is not None:
         text = flip_reason
-        if resident_reading is not None and contradiction is None:
+        if resident_reading is not None and contradiction is None and "provably incomplete" in flip_reason:
+            # JR1 (P-043): a truncated timeline — the earlier U.S. time it leaves out, not a missing count.
+            text += bracket(
+                f"if the earlier U.S. time the timeline leaves out makes {year} meet the substantial presence test, "
+                f"residency would start on the first day of presence in {year} (January 1 if {year - 1} was a "
+                f"resident year too), so this full-year figure is the favorable bound"
+            )
+        elif resident_reading is not None and contradiction is None:
             years = _missing_lookback_text(profile.immigration, profile.residency_facts, year)
             start = (
                 f"the first day of presence in {year}"
@@ -3657,6 +3714,37 @@ def _unsettled_residency_notes(
         elif election and contradiction is None:
             text += under_election
         notes.append(text)
+    if unsettled_result is not None and contradiction is None and flip_reason is None:
+        # JR1 (P-043): an answer classify does not call definitive for another reason — its open questions name
+        # what settles it; the figure is bracketed by the reading the open question allows.
+        why = [r for r in residency.material_reasons(unsettled_result)
+               if not r.startswith(residency.FIRST_YEAR_CHOICE_PREFIX)]
+        asks = ", ".join(q for q in unsettled_result.open_questions if q != "immigration.first_us_entry")
+        lead = (
+            f"RESIDENCY NOT SETTLED (federal return: undetermined) — the {unsettled_result.classification.replace('_', ' ')} "
+            f"answer for {year} is not definitive" + (f" until {asks} is answered" if asks else "") + ". "
+            + (" ".join(why) + " " if why else "")
+        )
+        if resident_reading is not None:
+            lead += bracket("the reading in which the recount or the missing facts make you a resident").lstrip()
+        elif other_reading is not None:
+            lead += (
+                "The point prices Form 1040 rules for the whole year; the range ALSO prices the same inputs as "
+                + ("a full-year NONRESIDENT (Form 1040-NR rules" if other_reading_kind == "nonresident"
+                   else "a DUAL-STATUS year (Pub 519 ch. 6's restrictions — a full-year approximation, which "
+                        "taxfill does NOT SUPPORT as a return")
+                + f"; {other_status}: {_signed_dollars(other_reading)}, + refund / - owed)."
+            )
+        notes.append(lead)
+    elif other_reading is not None and other_reading_kind == "unknown":
+        notes.append(
+            f"RESIDENCY NOT DETERMINED (federal return: undetermined) — you are not a U.S. person and no visa "
+            f"timeline and day counts classify {year}, so this is either a Form 1040 (resident alien) or a Form "
+            f"1040-NR (nonresident alien) year, or a dual-status one. The point prices Form 1040 rules; the range "
+            f"ALSO prices Form 1040-NR rules ({other_status}: {_signed_dollars(other_reading)}, + refund / - owed). "
+            f"Record the visa timeline, the first U.S. entry and the days present in {year} and the two years before "
+            f"it (the residency tool) to settle it."
+        )
     if spouse_flip_reason is not None and spouse_result is not None:
         sp = profile.household.spouse if profile.household is not None else None
         years = _missing_lookback_text(sp.immigration if sp else None, sp.residency_facts if sp else None, year)
@@ -3845,6 +3933,31 @@ def _state_return_entries(profile: Profile, year: int, knowledge_dir) -> list[st
     ]
 
 
+def _undetermined_return_entry(open_questions: list[str]) -> str:
+    """The roadmap's return entry when residency is not settled (JR1, P-043)."""
+    asks = [q for q in open_questions if q != "immigration.first_us_entry"] or list(open_questions)
+    return (
+        "Undetermined: Form 1040 (resident alien) or Form 1040-NR (nonresident alien) — or a dual-status year, which "
+        "taxfill does not support — the residency answer is not settled"
+        + (f"; answer {', '.join(dict.fromkeys(asks))} (the residency tool) first" if asks else "")
+        + " (see the RESIDENCY notes in the assumptions)."
+    )
+
+
+def _form_8843_entry(profile: Profile, year: int, result) -> list[str]:
+    """['Form 8843'] only when an F/J/M/Q exempt-individual period reaches the year (JR1): the exempt years
+    classify found, else a declared F/J/M/Q period overlapping the year."""
+    if result is not None:
+        exempt = year in result.exempt_years.fully_exempt_years or year in result.exempt_years.partially_exempt_years
+        return ["Form 8843"] if exempt else []
+    imm = profile.immigration
+    overlap = imm is not None and any(
+        residency.is_exempt_category_status(p.status) and p.start.year <= year and (p.end is None or p.end.year >= year)
+        for p in imm.visa_timeline
+    )
+    return ["Form 8843"] if overlap else []
+
+
 def _build_roadmap(
     profile: Profile, year: int, result=None, *, kind: str = "either", income: IncomeSnapshot | None = None,
     lines: list[CompositionLine] | None = None, itemizing: "ItemizingComparison | None" = None,
@@ -3871,32 +3984,54 @@ def _build_roadmap(
                 exempt_this_year
             ):
                 forms.append(_FORM_8843_UNDER_ELECTION)
+        elif not result.definitive and result.classification != "dual_status_candidate":
+            # JR1 (P-043): an answer classify does not call definitive names no return form.
+            forms = [_undetermined_return_entry(result.open_questions), *_form_8843_entry(profile, year, result)]
         elif result.classification == "resident":
             forms, form_1040 = ["Form 1040"], True
         elif result.classification == "nonresident":
-            forms = ["Form 1040-NR", "Form 8843"]
+            forms = ["Form 1040-NR", *_form_8843_entry(profile, year, result)]
         else:  # dual_status_candidate — ONE return + ONE statement for the split year (Pub 519 ch. 6)
+            # JR1 (P-043): taxfill does not prepare a dual-status return (residency.DUAL_STATUS_UNSUPPORTED);
+            # the steps stay, as the hand-off. Pub 519 (2025) p. 48 marks the 2025 return with the new
+            # "Other" checkbox; earlier years' instructions say "across the top".
+            marking = (
+                "check the 'Other' checkbox on top of the return and write 'Dual Status Return' on the entry line "
+                "(Pub 519 (2025) p. 48 — for 2025 the \"Other\" checkbox was added on Forms 1040, 1040-SR and "
+                "1040-NR; earlier years: 'Dual-Status Return' across the top)"
+                if year >= 2025 else "write 'Dual-Status Return' across the top"
+            )
+            statement = (
+                "check the 'Other' checkbox and write 'Dual Status Stmt' on the entry line (Pub 519 (2025) p. 48; "
+                "earlier years: 'Dual-Status Statement' across the top)"
+                if year >= 2025 else "marked 'Dual-Status Statement' across the top"
+            )
             forms = [
-                "Form 1040 — the dual-status RETURN for an arrival year (resident on December 31): "
-                "write 'Dual-Status Return' across the top; it reports worldwide income for the "
-                "resident part of the year (Pub 519 ch. 6).",
+                "Form 1040 — NOT SUPPORTED by taxfill (a dual-status year: no split-year figures, no return or "
+                "statement assembled, and no e-file for tax year 2025 — Pub 519 (2025) p. 48; use a paid preparer "
+                "or follow Pub 519 ch. 6 by hand). The dual-status RETURN for an arrival year (resident on December "
+                f"31): {marking}; it reports worldwide income for the resident part of the year (Pub 519 ch. 6).",
                 "Form 1040-NR — attached as the dual-status STATEMENT for the nonresident part of the "
-                "year, marked 'Dual-Status Statement' across the top (it is not signed separately). "
+                f"year: {statement} (it is not signed separately). "
                 "For a DEPARTURE year (nonresident on December 31) the roles reverse: Form 1040-NR is "
                 "the return and Form 1040 is the statement (Pub 519 ch. 6).",
                 "Form 8843 — documents the exempt-individual days of the nonresident part of the year.",
                 "Residency start date: under the substantial presence test, residency starts on the "
                 "FIRST DAY you were present in the US during the year the test is met (days as an "
-                "exempt individual do not count); under the green-card test, on the first day you were "
-                "a lawful permanent resident (Pub 519 ch. 1, 'Residency starting date').",
-                "First-Year Choice election (IRC 7701(b)(4); Pub 519 ch. 1): if you arrived too late "
-                "to meet the SPT, you may ELECT residency from the first day of a qualifying presence "
-                "period — at least 31 consecutive days present, and present for at least 75% of the "
-                "days from that first day through December 31 — but only once the FOLLOWING year's SPT "
-                "is met (usually: extend with Form 4868 and wait). The election is a signed statement "
-                "attached to the return declaring the facts (the 31-day period, the presence dates, "
-                "that you were not a resident the prior year and meet the SPT the following year); it "
-                "is a recorded POSITION — record it with workspace_record_position, citing Pub 519.",
+                "exempt individual do not count; up to 10 days of presence with a closer connection to and a tax "
+                "home in a foreign country need not be counted for the start date); under the green-card test, on "
+                "the first day you were a lawful permanent resident (Pub 519 ch. 1, 'Residency starting date').",
+                "First-Year Choice election (IRC 7701(b)(4); Pub 519 ch. 1) — itself a dual-status year, NOT "
+                "SUPPORTED by taxfill: if you arrived too late to meet the SPT, you may CHOOSE residency from the "
+                "first day of a qualifying presence period — at least 31 consecutive days present, and present for "
+                "at least 75% of the days from that first day through December 31 (up to 5 days of absence count "
+                "as presence; exempt-individual days do not count) — but only if you met neither the green card "
+                "test nor the substantial presence test for the prior year (and made no choice for it), and only "
+                "once the FOLLOWING year's SPT is met (usually: extend with Form 4868, paying the tax figured as if "
+                "you were a nonresident alien the entire year, and wait). The choice is "
+                "a signed statement attached to the return declaring the facts; once made it may not be revoked "
+                "without IRS approval. It is a recorded POSITION — record it with workspace_record_position, citing "
+                "Pub 519; the residency tool's first_year_choice says whether these facts allow it.",
                 "Dual-status restrictions: NO standard deduction (deductions must be itemized), and "
                 "married filers use married-filing-separately (single if unmarried — an inference, ch. 6 "
                 "names the column only for a married filer) — no joint return "
@@ -3917,7 +4052,9 @@ def _build_roadmap(
         if ident is not None and ident.us_person is not None and ident.us_person.value is True:
             forms, form_1040 = ["Form 1040"], True
         elif ident is not None and ident.us_person is not None and ident.us_person.value is False:
-            forms = ["Form 1040-NR", "Form 8843"]
+            # JR1 (P-043): a declared non-U.S. person with no residency answer is not routed to Form 1040-NR.
+            forms = [_undetermined_return_entry(["immigration.visa_timeline", "residency.days_in_us"]),
+                     *_form_8843_entry(profile, year, None)]
     if form_1040 and income is not None:
         forms = [*forms, *_likely_forms(income, year, lines or [], itemizing)]
     forms = [*forms, *_state_return_entries(profile, year, knowledge_dir)]
@@ -5471,10 +5608,35 @@ def estimate_refund(
     # a bracket, never assumed to be the high end.
     tp_contradiction = residency.prior_year_contradiction(residency_result) if residency_result is not None else None
     tp_flip_reason = residency.may_flip_reason(residency_result) if residency_result is not None else None
+    # JR1 (P-043): any answer classify does not call definitive (near the 183-day line, a recount, an unknown
+    # first day present or green-card start, a truncated timeline) is bracketed too — never priced as settled.
+    tp_unsettled = residency_result is not None and not election and not residency_result.definitive
     resident_reading: int | None = None
-    if nonresident and (tp_contradiction is not None or tp_flip_reason is not None):
+    if nonresident and (tp_contradiction is not None or tp_flip_reason is not None or tp_unsettled):
         resident_reading = _outcome(primary, self_nra=False, record=False).bottom
         values.append(resident_reading)
+    # JR1 (P-043): the other reading of a RESIDENT answer that is not definitive — a nonresident year when the
+    # recount near the 183-day line is open, else a dual-status year (the residency starting date inside the
+    # year) — and of a declared non-U.S. person whose residency cannot be computed at all (the point is priced
+    # on resident rules, the conditional caveat): Form 1040-NR rules. A dual-status or nonresident return has no
+    # joint or head-of-household column, so that reading takes married-filing-separately (married) or single.
+    other_status = (_MFS if married else "single") if primary in (_MFJ, "head_of_household") else primary
+    other_reading: int | None = None
+    other_reading_kind: str | None = None
+    tp_ident = profile.identity
+    if classification == "resident" and tp_unsettled:
+        recount = any(q == f"residency.days_in_us.{year}" for q in residency_result.open_questions)
+        other_reading_kind = "nonresident" if recount else "dual_status"
+        other_reading = _outcome(
+            other_status, self_nra=recount, self_dual=not recount, record=False).bottom
+        values.append(other_reading)
+    elif (
+        residency_result is None and not election and tp_ident is not None and tp_ident.us_person is not None
+        and tp_ident.us_person.value is False
+    ):
+        other_reading_kind = "unknown"
+        other_reading = _outcome(other_status, self_nra=True, self_dual=False, record=False).bottom
+        values.append(other_reading)
     # The same for the SPOUSE's own nonresident answer that may flip (the spouse has no
     # prior-year fact): the two-return MFS pair also prices the spouse's separate return
     # under resident rules. A spouse whose residency is not settled at all is bracketed
@@ -5661,7 +5823,7 @@ def estimate_refund(
     # own, so confirming the status alone does not collapse it.
     residency_bracketed = any(v is not None for v in (
         resident_reading, spouse_flip_alternative, spouse_nra_alternative, hoh_alternative, dual_resident_reading,
-        spouse_resident_alternative))
+        spouse_resident_alternative, other_reading))
     # JF5b part 3a: so does a reading of the §6013 NIIT default (its own note names it).
     niit_bracketed = any(v != outcomes[s].bottom for s, v in niit_alternatives)
     if status_assumed:
@@ -5726,11 +5888,21 @@ def estimate_refund(
             f"ITEMIZED-only (typically state/local income tax withheld), so this estimate used "
             f"${income.itemized_deductions or 0:,} of itemized deductions{forgone}."
         )
-        assumptions.append(
-            "Exception: students/business apprentices from India MAY claim the standard deduction "
-            "under US-India treaty Art. 21(2) — confirm nationality and treaty eligibility, and if "
-            "it applies, rerun with itemized_deductions set to the standard-deduction amount."
+        # JR1: the India exception is named only where it can apply — a recorded Indian citizenship, or none
+        # recorded (then it is said to be conditional on it).
+        citizenship = (
+            profile.identity.citizenship_country.value
+            if profile.identity is not None and profile.identity.citizenship_country is not None else None
         )
+        india = citizenship is not None and citizenship.strip().lower() in ("india", "in", "ind", "indian")
+        if citizenship is None or india:
+            assumptions.append(
+                "Exception: students/business apprentices from India MAY claim the standard deduction "
+                "under US-India treaty Art. 21(2) — confirm nationality and treaty eligibility, and if "
+                "it applies, rerun with itemized_deductions set to the standard-deduction amount."
+                + ("" if india else " (Named because identity.citizenship_country is not recorded; it applies "
+                   "only to an Indian student or business apprentice.)")
+            )
     if _section_6013_recorded(profile) and not election and not state.precondition_unmet:
         assumptions.append(
             "residency_facts.section_6013_election is recorded, but it was NOT applied: "
@@ -6647,25 +6819,45 @@ def estimate_refund(
             for p in imm.visa_timeline
         )
 
+    fica_change = (
+        fica_status_change(profile.immigration.visa_timeline, year) if profile.immigration is not None else None
+    )
     if fica_nonresident and sum(income.ss_withheld_by_employer) > 0 and _exempt_category_in_year(profile.immigration):
         ss_total = sum(income.ss_withheld_by_employer)
-        nra_fica_msg = (
-            ("If the nonresident answer stands (see the first note): "
-             if tp_contradiction is not None or tp_flip_reason is not None else "")
-            + f"${ss_total:,} of Social Security tax (W-2 box 4) was "
-            f"withheld, but exempt F/J students and scholars are generally FICA-EXEMPT (IRC "
-            f"3121(b)(19)): Social Security/Medicare withheld in error is recovered from the "
-            f"EMPLOYER first, otherwise with Form 843 + Form 8316 — a separate claim, NOT on the "
-            + ("Form 1040" if election else
-               "1040-NR, nor on the joint Form 1040 of the married-filing-jointly candidate if you make the "
-               "§6013(g)/(h) election — it does not reach FICA" if election_candidate else "1040-NR")
-            + ". This estimate does not include it. The claim "
-            f"would recover AT LEAST the "
-            f"${ss_total:,} of box-4 Social Security tax PLUS the box-6 Medicare tax withheld — "
-            f"Medicare withholding is not tracked in this snapshot, so add box 4 + box 6 from each "
-            f"W-2 for the actual claim amount."
-            + (f" {residency.SECTION_6013_FICA}" if election else "")
+        venue = (
+            "Form 1040" if election else
+            "1040-NR, nor on the joint Form 1040 of the married-filing-jointly candidate if you make the "
+            "§6013(g)/(h) election — it does not reach FICA" if election_candidate else "1040-NR"
         )
+        lead = ("If the nonresident answer stands (see the first note): "
+                if tp_contradiction is not None or tp_flip_reason is not None or tp_unsettled else "")
+        if fica_change is not None:
+            # JR1 (P-046): an F/J -> H-1B (or other non-exempt status) year — FICA after the change is OWED.
+            before, after, start = fica_change
+            nra_fica_msg = (
+                lead + f"${ss_total:,} of Social Security tax (W-2 box 4) was withheld. Exempt F/J students and "
+                f"scholars are generally FICA-EXEMPT (IRC 3121(b)(19)) — but only for the {before} part of {year}: "
+                f"FICA on wages for services after your change to {after} on {start.isoformat()} is OWED, not "
+                f"withheld in error — {FICA_STATUS_CHANGE} Split each W-2 at that date (calc op employee_fica takes "
+                f"per-period wage segments): only the {before}-period part of box 4 + box 6 can have been withheld "
+                f"in error, recovered from the EMPLOYER first, otherwise with Form 843 + Form 8316 — a separate "
+                f"claim, NOT on the {venue}. This estimate does not include it."
+                + (f" {residency.SECTION_6013_FICA}" if election else "")
+            )
+        else:
+            nra_fica_msg = (
+                lead + f"${ss_total:,} of Social Security tax (W-2 box 4) was "
+                f"withheld, but exempt F/J students and scholars are generally FICA-EXEMPT (IRC "
+                f"3121(b)(19)): Social Security/Medicare withheld in error is recovered from the "
+                f"EMPLOYER first, otherwise with Form 843 + Form 8316 — a separate claim, NOT on the "
+                + venue
+                + ". This estimate does not include it. The claim "
+                f"would recover AT LEAST the "
+                f"${ss_total:,} of box-4 Social Security tax PLUS the box-6 Medicare tax withheld — "
+                f"Medicare withholding is not tracked in this snapshot, so add box 4 + box 6 from each "
+                f"W-2 for the actual claim amount."
+                + (f" {residency.SECTION_6013_FICA}" if election else "")
+            )
         assumptions.append(nra_fica_msg)
     # JF1b.11: the same note for an F/J/M/Q SPOUSE, from the spouse's own snapshot and the
     # spouse's own no-election classification (the election never reaches FICA).
@@ -6892,12 +7084,22 @@ def estimate_refund(
         profile, year, primary=primary, contradiction=tp_contradiction, flip_reason=tp_flip_reason,
         resident_reading=resident_reading, election=election, spouse_result=spouse_result,
         spouse_flip_reason=spouse_flip_reason, spouse_flip_alternative=spouse_flip_alternative,
+        unsettled_result=residency_result if tp_unsettled else None, other_reading=other_reading,
+        other_reading_kind=other_reading_kind, other_status=other_status,
     )
     assumptions[0:0] = residency_front
+    # JR1 (P-043): classify's material reasons (the recount, the residency or green-card starting date, the
+    # First-Year Choice, a truncated timeline, the closer connection) are forwarded, never dropped.
+    forwarded: list[str] = []
+    if residency_result is not None and not election:
+        shown = " ".join(assumptions)
+        forwarded = [r for r in residency.material_reasons(residency_result) if r not in shown]
+        assumptions.extend(forwarded)
 
     changes: list[str] = [*residency_front, *([prior_year_check_note] if prior_year_check_note else [])]
     if residency_caveat is not None:
         changes.append(residency_caveat)
+    changes.extend(forwarded)
     if continuing_note is not None:
         changes.append(continuing_note)
     if ssn_demotion_msg is not None:
@@ -6961,6 +7163,19 @@ def estimate_refund(
             f"national or qualified alien keeps the ${public_benefit[primary][0]:,} Schedule 3-A would otherwise "
             f"hold back — the low end of this range assumes it is held back.")
 
+    # JR1 (P-043): which federal return, and whether the residency answer behind it is settled.
+    us_declared_now = tp_ident is not None and tp_ident.us_person is not None and tp_ident.us_person.value is True
+    if election:
+        residency_definitive: bool | None = True
+        federal_return = "1040"
+    elif residency_result is not None:
+        residency_definitive = residency_result.definitive
+        federal_return = residency_result.return_form
+    elif us_declared_now:
+        residency_definitive, federal_return = True, "1040"
+    else:
+        residency_definitive, federal_return = None, "undetermined"
+
     if low == high:
         headline = f"Estimated bottom line: {_phrase(point)} (estimate — see assumptions)."
     elif low > 0:
@@ -7016,4 +7231,6 @@ def estimate_refund(
         what_would_change_it=changes,
         citations=unique_citations,
         residency_caveat=residency_caveat,
+        residency_definitive=residency_definitive,
+        federal_return=federal_return,
     )
