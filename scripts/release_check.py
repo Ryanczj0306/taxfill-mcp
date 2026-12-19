@@ -18,7 +18,9 @@ outside the checkout. The irreversible steps stay the user's (docs/dev/PUBLISHIN
 - ``bundle-files``: the files ``mcpb pack`` would put in taxfill.mcpb (its built-in exclude list plus
   .mcpbignore, emulated) are exactly manifest.json, pyproject.toml and src/server.py, as CI requires.
 - ``tracked-files``: no workspace path, no secret-shaped file name, binaries only the synthetic allowlist, and every
-  SSN-shaped string in tracked text starts with 9 (never issued as an SSN) or is a documented placeholder.
+  SSN/ITIN-shaped value in tracked text (dashed anywhere; undashed or space-separated after an identifier key such
+  as ``ssn``, ``tax_id`` or ``identifying_number``) is in the synthetic 999-88-xxxx range or on the explicit list
+  of placeholders in ``SSN_PLACEHOLDERS``. A leading 9 alone is not enough: ITINs are issued in the 9xx area.
 - ``clean-tree``: WARN when the working tree has uncommitted changes (the build reads the working tree).
 - ``build`` + ``dists``: both packages built offline from a copy of the tracked files (SKIP when uv is missing or
   the build backend is not in uv's cache; ``--dist DIR`` checks dists built elsewhere; ``--no-build`` skips both):
@@ -113,10 +115,35 @@ SECRET_NAME = re.compile(
     re.IGNORECASE,
 )
 SSN_SHAPE = re.compile(r"(?<![\d-])\d{3}-\d{2}-\d{4}(?![\d-])")
-# Placeholders the tests use on purpose, besides the 9xx area (never issued as an SSN; 999-88-xxxx is the project's
-# synthetic range): the all-zero and 123-45-6789 demo numbers, and 123-45-6780, the spouse twin of the latter in
-# the state overlay tests (test_ct1040_overlay.py and five more).
-SSN_PLACEHOLDERS = {"000-00-0000", "123-45-6789", "123-45-6780"}
+# The same number written undashed or with spaces ("123456789", "123 45 6789": taxfill_core.redact masks all three
+# shapes) right after an identifier key (`"ssn": "..."`, `spouse_ssn=`, `tax_id: ...`, `identifying_number`,
+# `recipient_tin`, `itin`). Only next to a key: a bare nine-digit run is a dollar amount or a reference as often.
+KEYED_TIN = re.compile(
+    r"(?i)(?<![a-z0-9])(?:ssn|tax_?id|itin|identifying_number|tin)(?![a-z0-9_])[\"']?\s*[:=]?\s*[^\d\n]{0,12}?"
+    r"(?<![\d-])(\d{3}) ?(\d{2}) ?(\d{4})(?![\d-])")
+# Synthetic identifiers a tracked file may carry. An explicit list, not "anything starting with 9": ITINs are issued
+# in the 9xx area, so a 9xx number is not synthetic by its first digit (ONB-2). 999-88-xxxx is the project's
+# synthetic range (CONTRIBUTING's PII rule); everything else is a value that already appears in a test on purpose.
+SYNTHETIC_SSN_PREFIXES = ("999-88-",)
+SSN_PLACEHOLDERS = {
+    "000-00-0000", "123-45-6789",  # the documented placeholders
+    "123-45-6780",  # 123-45-6789's spouse twin in the state overlay tests (test_ct1040_overlay.py and five more)
+    "111-11-1111",  # test_verify.py: a second identifying_number that must differ from 000000000
+    "999-00-1234", "999-00-1111",  # test_extract.py / test_intake.py / test_schedule_a_p109.py: a payee or partner TIN
+    "900-70-0000",  # test_education_2026.py / test_estimate.py: the ITIN-range placeholder
+    "912-34-5678",  # test_estimate.py: an ITIN-shaped filer (no SSN)
+}
+
+
+def _synthetic_ssn(value: str) -> bool:
+    """Whether a dashed ``ddd-dd-dddd`` value is one the tracked files may carry."""
+    return value.startswith(SYNTHETIC_SSN_PREFIXES) or value in SSN_PLACEHOLDERS
+
+
+def ssn_shaped_values(text: str) -> set[str]:
+    """Every SSN/ITIN-shaped value in ``text`` as ``ddd-dd-dddd``: each dashed one, and each undashed or
+    space-separated one written after an identifier key."""
+    return set(SSN_SHAPE.findall(text)) | {"-".join(m.groups()) for m in KEYED_TIN.finditer(text)}
 
 # What `uv build --offline` prints when a build dependency is not in uv's cache (no network allowed).
 OFFLINE_MISS = re.compile(r"network (?:connectivity )?(?:is|was) disabled|offline|not found in the cache", re.I)
@@ -383,7 +410,7 @@ def check_tracked_files(paths: list[str], read: Callable[[str], bytes]) -> list[
         if b"\0" in data[:8192]:
             continue
         text = data.decode("utf-8", errors="replace")
-        bad = sorted({m for m in SSN_SHAPE.findall(text) if not m.startswith("9") and m not in SSN_PLACEHOLDERS})
+        bad = sorted(m for m in ssn_shaped_values(text) if not _synthetic_ssn(m))
         if bad:
             masked = ", ".join(f"{m[:3]}-xx-{m[-2:]}" for m in bad[:5])  # never echo a whole number
             out.append(f"{rel}: SSN-shaped value(s) outside the synthetic ranges ({masked}); use 999-88-xxxx")

@@ -195,6 +195,43 @@ def test_check_tracked_files_flags_private_files_binaries_and_real_looking_ssns(
     assert "123-xx-81" in joined
 
 
+def _n(*groups: str, sep: str = "-") -> str:
+    """A number built at run time, so this file never carries it as a literal (the tracked-files check reads it)."""
+    return sep.join(groups)
+
+
+def test_an_itin_shaped_number_is_not_synthetic_by_its_leading_9():
+    """ONB-2: ITINs are issued in the 9xx area, so "starts with 9" let a real ITIN through. Only 999-88-xxxx and the
+    explicit placeholders pass."""
+    itin = _n("912", "78", "1234")
+    texts = {"docs/itin.md": f"ITIN {itin}", "docs/ok.md": "999-88-0001, 999-88-9999 and 912-34-5678"}
+    problems = rc.check_tracked_files(list(texts), lambda rel: texts[rel].encode())
+    assert len(problems) == 1 and problems[0].startswith("docs/itin.md: SSN-shaped"), problems
+    assert "912-xx-34" in problems[0] and itin not in problems[0]
+    assert rc._synthetic_ssn("999-88-1234") and not rc._synthetic_ssn(_n("999", "87", "1234"))
+    assert not rc._synthetic_ssn(_n("900", "71", "0000"))  # a listed placeholder's neighbour is not listed
+
+
+def test_undashed_and_spaced_numbers_next_to_an_identifier_key_are_scanned():
+    """ONB-2: the undashed and the space-separated spelling are the same number (taxfill_core.redact masks all
+    three shapes), and a JSON fixture often writes a tax id without dashes. A nine-digit amount with no identifier
+    key before it is left alone."""
+    texts = {
+        "fixtures/a.json": json.dumps({"ssn": _n("123", "45", "6788", sep=""), "tax_id": _n("123", "45", "6787", sep=" ")}),
+        "tests/b.py": f'spouse_ssn="{_n("912", "78", "1235", sep="")}"\nrecipient_tin = "{_n("123", "45", "6786", sep="")}"',
+        "docs/c.yaml": f"identifying_number: {_n('123', '45', '6785', sep='')}\nitin: '{_n('912', '70', '1236', sep='')}'",
+        "tests/ok.py": 'VALUES = {"ssn": "999880507", "identifying_number": "999 88 0512", "tax_id": "000000000",\n'
+                       '          "recipient_tin": "123456789", "wages": "' + _n("123", "45", "6784", sep="") + '"}',
+    }
+    problems = rc.check_tracked_files(list(texts), lambda rel: texts[rel].encode())
+    joined = "\n".join(problems)
+    assert [p.split(":")[0] for p in problems] == ["fixtures/a.json", "tests/b.py", "docs/c.yaml"], joined
+    for masked in ("123-xx-88", "123-xx-87", "912-xx-35", "123-xx-86", "123-xx-85", "912-xx-36"):
+        assert masked in joined, masked
+    assert "6788" not in joined and "6787" not in joined, "the check must not echo the number it found"
+    assert rc.ssn_shaped_values('{"employee_ssn": "999881234", "amount": 123456789}') == {"999-88-1234"}
+
+
 def test_the_real_tracked_files_pass():
     files = rc.tracked_files(REPO)
     assert files and "README.md" in files

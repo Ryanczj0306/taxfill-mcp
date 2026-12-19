@@ -181,11 +181,13 @@ It checks the eight version sites and `uv.lock`; the CHANGELOG section; the
 bundle manifest against an emulation of the MCPB 0.4 schema (the key sets of
 `@anthropic-ai/mcpb` 2.1.2's own schema file), its tools against the server and
 `EXPECTED_TOOLS`, and the files `mcpb pack` would ship; the tracked files (no
-workspace or secret file, binaries only the synthetic allowlist, SSN-shaped
-strings synthetic); then it builds both packages with `uv build --offline` from
-a copy of the tracked files (outside the checkout, because the core build hook
-writes into its source tree) and checks the wheels and sdists: `_data` byte for
-byte, the LICENSE, the metadata pins, the entry points, no stray PDF. The build
+workspace or secret file, binaries only the synthetic allowlist, every
+SSN/ITIN-shaped value, dashed or written after an id key such as `ssn` or
+`tax_id`, in 999-88-xxxx or the script's short placeholder list); then it
+builds both packages with `uv build --offline` from a copy of the tracked
+files (outside the checkout, because the core build hook writes into its source
+tree) and checks the wheels and sdists: `_data` byte for byte, the LICENSE, the
+metadata pins, the entry points, no stray PDF. The build
 SKIPs when uv is missing or hatchling is not in uv's cache (`--dist dist/`
 checks dists built here instead; `--no-build` skips them). It never uploads,
 tags or pushes. What needs a download stays in steps 2-3 and CI: `twine check`,
