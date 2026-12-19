@@ -93,6 +93,67 @@ def test_p043_mcp_unknown_residency_keeps_ready_to_fill_false():
     assert not est["roadmap"]["returns_and_forms"][0].startswith("Form 1040-NR")
 
 
+def _identity(us_person: bool, lpr_start: str | None = None) -> dict:
+    us = {"kind": "user_stated"}
+    out = {
+        "name": {"value": "Avery Example", "provenance": us},
+        "tax_id": {"value": "999-88-0001", "provenance": us},
+        "dob": {"value": "1998-04-02", "provenance": us},
+        "us_person": {"value": us_person, "provenance": us},
+        "mailing_address": {"value": "100 Example Street, San Jose, CA 95113", "provenance": us},
+    }
+    if lpr_start:
+        out["lpr_start"] = {"value": lpr_start, "provenance": us}
+    return out
+
+
+def test_p043_mcp_the_residency_tool_intake_and_estimate_agree_for_a_green_card_year():
+    """JR1 review (TR-1, TR-2). Pub 519 (2025) p. 10: "your residency starting date is the first day in the
+    calendar year on which you are present in the United States as a lawful permanent resident" — unless the
+    prior year was a resident year, which an empty timeline cannot say; and a card that starts after the year is
+    not one in it. The residency tool, intake_checklist and estimate_refund give the same unsettled answer."""
+    tool = _call("residency", {"visa_periods": [], "days_by_year": {}, "target_year": 2025,
+                               "is_lawful_permanent_resident": True, "lpr_start": "2025-06-01"})
+    assert (tool["classification"], tool["definitive"]) == ("dual_status_candidate", False)
+    mid_year = {"identity": _identity(True, "2025-06-01")}
+    cl = _call("intake_checklist", {"profile": mid_year, "tax_year": 2025})
+    assert cl["ready_to_fill_blockers"][:2] == ["residency.undetermined", "residency.dual_status_unsupported"]
+    assert "immigration.visa_timeline" in [q["id"] for q in cl["next_questions"]]
+    income = {"wages": 50_000, "federal_withholding": 6_000}
+    est = _call("estimate_refund", {"profile": mid_year, "year": 2025, "income": income})
+    assert (est["federal_return"], est["residency_definitive"]) == ("dual_status", False)
+    after = {"identity": _identity(True, "2026-02-01"),
+             "immigration": {"visa_timeline": [
+                 {"status": "F-1", "start": "2021-08-15", "provenance": {"kind": "user_stated"}}]},
+             "residency_facts": {"days_in_us": {"2025": {"value": 365, "provenance": {"kind": "user_stated"}}}}}
+    cl = _call("intake_checklist", {"profile": after, "tax_year": 2025})
+    assert cl["ready_to_fill_blockers"][0] == "residency.undetermined"
+    est = _call("estimate_refund", {"profile": after, "year": 2025, "income": income})
+    assert (est["federal_return"], est["residency_definitive"]) == ("undetermined", None)
+    assert est["low"] < est["high"]
+
+
+def test_p043_mcp_documented_days_settle_a_recount():
+    """JR1 review (TR-6): counts from I-94 travel history (documented_days) are the recount the answer asks for."""
+    args = {"visa_periods": [{"status": "H-1B", "start": "2023-01-01"}],
+            "days_by_year": {"2023": 120, "2024": 120, "2025": 120}, "target_year": 2025}
+    assert _call("residency", args)["definitive"] is False
+    settled = _call("residency", {**args, "documented_days": [2023, 2024, 2025]})
+    assert (settled["definitive"], settled["return_form"]) == (True, "1040-NR")
+    assert settled["inputs"]["documented_days"] == [2023, 2024, 2025]
+
+
+def test_p043_mcp_intake_checklist_description_names_the_residency_blockers():
+    """JR1 review (REG-4): the intake_checklist description says readiness waits on residency."""
+    async def go():
+        async with connect(mcp) as client:
+            return await client.list_tools()
+
+    tool = next(t for t in asyncio.run(go()).tools if t.name == "intake_checklist")
+    assert "residency.undetermined" in tool.description and "residency.dual_status_unsupported" in tool.description
+    assert len(tool.description) <= 4096
+
+
 def test_p043_cli_taxfill_call_residency_reports_the_open_questions(tmp_path):
     env = dict(os.environ, TAXFILL_WORKSPACE=str(tmp_path / "ws"), TAXFILL_BLANKS_CACHE=str(tmp_path / "blanks"))
     proc = subprocess.run(
