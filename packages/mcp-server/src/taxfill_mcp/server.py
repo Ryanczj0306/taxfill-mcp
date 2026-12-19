@@ -2043,8 +2043,9 @@ def residency(
     residents at year end, one a nonresident at the start; one year only, a different statement.
 
     prior_year_resident (JF5b, P-018): the return filed for target_year - 1 — true for a Form 1040
-    or a dual-status return, false for a Form 1040-NR, omitted/null when not filed, unknown, or a
-    joint 1040 under the election (not read as residency: unsettled). On a profile it is
+    or a dual-status return, false for a Form 1040-NR - and false for a year not filed whose own
+    First-Year Choice was open (the choice is made only on a filed return; Pub 519) - otherwise
+    omitted/null when not filed, unknown, or a joint 1040 under the election (unsettled). On a profile it is
     prior_filings.return_forms. Treas. Reg. 301.7701(b)-4(e)(1): a resident "during any part of the
     preceding calendar year" who "is a United States resident for any part of the current year will be
     considered to be taxable as a resident at the beginning of the current year" - so true with the

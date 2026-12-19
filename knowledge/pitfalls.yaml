@@ -1473,7 +1473,10 @@ pitfalls:
       earlier year ('1040', '1040-NR', 'dual_status', '1040_with_6013_election',
       'not_filed'), and only the entry for target_year - 1 is read
       (residency.prior_year_resident_from_return_forms: '1040' and
-      'dual_status' True, '1040-NR' False, the rest unknown — a joint election
+      'dual_status' True, '1040-NR' False, 'not_filed' False when that year's
+      own First-Year Choice was open (residency.prior_year_choice_was_open,
+      JR1 review TR-9: the choice is made only on a filed return, Pub 519) and
+      otherwise unknown with the rest — a joint election
       return is a labeled judgment, residency.prior_year_election_reason — and
       never inferred from filed_years). residency.classify(...,
       prior_year_resident=True) with the SPT met is 'resident' from January 1:

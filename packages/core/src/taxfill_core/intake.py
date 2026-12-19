@@ -2409,7 +2409,17 @@ def _residency_follow_ups(profile: Profile, out: list[IntakeQuestion], notes: li
             if existing is not None:
                 out.remove(existing)
             asked.add(qid)
-            if check:
+            if check and residency.PRIOR_RETURN_RESIDENT.get(recorded or "") is False:
+                # JR1 review, round 3: the mirror CHECK — a nonresident's return recorded for a year the timeline
+                # and day counts make a resident (or dual-status) year; the corrections run the other way.
+                prompt = (
+                    f"Your {prior} return is recorded as '{recorded}', but your visa timeline and day counts make "
+                    f"{prior} a resident (or dual-status) year, which a nonresident's return cannot rest on (see the "
+                    f"CHECK THE PRIOR-YEAR RETURN note). Which is wrong: the return recorded for {prior}, or the facts "
+                    f"(day counts overstated, or an F/J/M/Q period that made those days exempt left out)? Correct the "
+                    f"one that is wrong; if the facts are right, the {prior} return may need Form 1040-X."
+                )
+            elif check:
                 prompt = (
                     f"Your {prior} return is recorded as '{recorded}', but your visa timeline makes {prior} a year a "
                     f"resident's return cannot rest on (see the CHECK THE PRIOR-YEAR RETURN note). Which is wrong: the "

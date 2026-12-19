@@ -47,6 +47,7 @@ from taxfill_core.residency import (
     PRIOR_YEAR_CHOICE_PREFIX,
     PRIOR_YEAR_UNKNOWN_PREFIX,
     classify,
+    prior_year_check,
 )
 from taxfill_core.scenarios import compare_scenarios
 from taxfill_core.schemas.profile import Profile
@@ -324,6 +325,23 @@ def test_tr4_the_prior_year_question_keeps_the_check_wording_only_when_the_check
                 {**full(2020, 2024), YEAR: 350}, prior_forms={2024: "1040"})
     q = next(q for q in intake_checklist(p, tax_year=YEAR).next_questions if q.id == "prior_filings.return_form")
     assert "recorded as '1040'" in q.prompt and "CHECK THE PRIOR-YEAR RETURN" in q.prompt
+    assert "a year a resident's return cannot rest on" in q.prompt
+
+
+def test_tr4_the_mirror_check_question_points_the_corrections_the_other_way():
+    """JR1 review, round 3. The mirror CHECK: a 2024 Form 1040-NR recorded where the H-1B timeline and 300/300/300
+    days make 2024 a resident year (substantial presence test, Pub 519 (2025) ch. 1). classify names it ("recorded as
+    Form 1040-NR, but ... make 2024 a resident (or dual-status) year"); the intake question must say the same — not
+    that 2024 is a year "a resident's return cannot rest on", whose fix (add F/J time) pushes the wrong way."""
+    p = profile([vp("H-1B", "2023-01-01")], {2023: 300, 2024: 300, YEAR: 300}, prior_forms={2024: "1040-NR"},
+                first_day="2025-01-10")
+    r = classify([vp("H-1B", "2023-01-01")], {2023: 300, 2024: 300, YEAR: 300}, YEAR, prior_year_resident=False,
+                 first_day_present="2025-01-10")
+    assert "recorded as Form 1040-NR" in (prior_year_check(r) or "")
+    q = next(q for q in intake_checklist(p, tax_year=YEAR).next_questions if q.id == "prior_filings.return_form")
+    assert "recorded as '1040-NR'" in q.prompt and "a resident (or dual-status) year" in q.prompt
+    assert "a nonresident's return cannot rest on" in q.prompt and "Form 1040-X" in q.prompt
+    assert "a resident's return cannot rest on" not in q.prompt
 
 
 def test_tr9_irs_example_9_stays_a_settled_split_year_because_2023_had_no_first_year_choice():
