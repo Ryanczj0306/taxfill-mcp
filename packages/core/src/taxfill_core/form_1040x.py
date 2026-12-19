@@ -82,8 +82,9 @@ year's ``form_lines`` (P-015), so the crosswalk below names form_lines keys, not
 * REFUSED as well: married filing jointly to married filing separately (the face: "Caution: In general, you can't
   change your filing status from married filing jointly to married filing separately after the return due date.");
   separate to joint (this op's limit: the spouse's original payments and overpayment are not inputs here); a net
-  operating loss or general business credit carryback (the face's line 1 and line 7 boxes; i1040x p. 2: "Write or
-  type "Carryback Claim" at the top of page 1", with Schedules A and B (Form 1045) attached: not worked here); a
+  operating loss or general business credit carryback (the face's line 1 and line 7 boxes; i1040x p. 4, Loss or
+  credit carryback: "Write or type "Carryback Claim" at the top of page 1", with the computations p. 5 lists
+  attached: not worked here); a
   missing required line, a line with cents (this op's whole-dollar convention), a negative amount on a line that is
   never negative, a key that is not the year's own pack key, and a return whose own arithmetic does not hold (its
   taxable income, total tax and total payments; on the original also the overpayment, amount owed and refund lines,
@@ -580,7 +581,7 @@ def form_1040x(
         if flag and box:
             raise _refuse(f"{name}: a carryback claim (the box on 1040-X line {box}) is filed with \"Carryback "
                           f"Claim\" written at the top of page 1 and its computations attached (Instructions for Form "
-                          f"1040-X (Rev. December 2025), Loss or credit carryback, p. 2; Carryback claim, p. 3), or "
+                          f"1040-X (Rev. December 2025), Loss or credit carryback, p. 4; Carryback claim, p. 5), or "
                           f"on Form 1045; this op does not work a carryback.")
     try:
         k = load_knowledge("federal", year, base_dir=knowledge_dir)

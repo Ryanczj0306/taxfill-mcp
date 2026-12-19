@@ -4159,7 +4159,7 @@ def _f1040x_header_checks(
             detail=(f"{key}: \"This return is for calendar year\" {entered}" + (
                 f" — the {year} Form 1040-X pack figures TY{year}" if ok else
                 f", but this is the TY{year} pack: a 1040-X amends one year (\"File a separate Form 1040-X for each "
-                f"tax year you are amending\", Instructions for Form 1040-X); refill the year or use that year's "
+                f"year you are amending\", Instructions for Form 1040-X, p. 2); refill the year or use that year's "
                 f"pack and re-verify")),
         ))
     elif blank_year_fails and not _f1040x_text(pack, fields, "fiscal_year_ended"):
