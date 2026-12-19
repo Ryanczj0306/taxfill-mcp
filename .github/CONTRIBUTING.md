@@ -12,13 +12,55 @@ and file-and-pay instructions, consumable by any MCP client.
 A few ground rules up front:
 
 - **Repo language is English only** — code, docs, comments, examples, commit messages.
-  (Community translations of user-facing docs, like `README.zh.md`, are welcome.)
+  (Community translations of user-facing docs, like [`README.zh-CN.md`](../README.zh-CN.md), are welcome.)
 - **This project is not tax advice and not a tax preparer.** It produces a review
   draft; the human reviews, signs, and files on paper. There is no e-filing, by design.
   Contributions must never weaken this framing.
 - **Privacy is a feature:** 100% local, no telemetry, the only outbound traffic is
   downloading blank forms from the tax agencies' own sites (or, when a state site blocks scripted downloads, an exact Internet Archive copy of that same URL), checksum-verified either way for a form with a pack (a form with no pack has its checksum recorded, not pinned).
 - Be kind. Reviews focus on correctness and data quality, not on people.
+
+## Your first contribution
+
+A path from a fresh clone to a pull request, with synthetic data only:
+
+1. **Set up:**
+   ```bash
+   git clone https://github.com/Ryanczj0306/taxfill-mcp
+   cd taxfill-mcp
+   uv sync
+   ```
+2. **Check your setup:** `uv run taxfill doctor`. It runs offline and reads nothing about you; every line should be
+   `[ok]` (a `[warn]` is fine; a `[FAIL]` prints its fix under it). Stuck? Open an issue with its `--json` output.
+3. **See it work:** `uv run taxfill demo` runs fictitious taxpayers through the real tools and exits 0 when every
+   expected result holds; `uv run taxfill demo --steps` prints each step as a `taxfill call` command you can rerun.
+4. **Run one focused test** before you change anything:
+   ```bash
+   uv run python -m pytest -m "not network" -p no:cacheprovider packages/mcp-server/tests/test_cli.py
+   ```
+5. **Pick a starter task** (one pull request each):
+   - a docs or troubleshooting fix: a step that confused you is worth fixing (docs/USER_GUIDE.md, "Troubleshooting");
+   - a translation of a user-facing doc, next to the English one with a language suffix.
+     [`README.zh-CN.md`](../README.zh-CN.md) is the model: the same commands, no counts (nothing keeps a translated
+     count current), links to the English docs. `docs/INTAKE_WORKSHEET.zh-CN.md` is generated from
+     `taxfill_core.worksheet`: change that module, not the file;
+   - a new synthetic example for `taxfill demo`: one JSON file under
+     `packages/mcp-server/src/taxfill_mcp/examples/` plus its entry in [docs/EXAMPLES.md](../docs/EXAMPLES.md);
+   - an eval scenario in `packages/core/tests/evals/` (a synthetic taxpayer with expected line values);
+   - a regression test for an entry in `knowledge/pitfalls.yaml` (see [the pitfall rule](#the-pitfall-rule-every-bug-fix)).
+6. **Synthetic data only** ([the PII rule](#pii-rule-hard-rule)): fictitious names, SSNs in the never-issued
+   `999-88-xxxx` range, "Example ..." employers, payers and brokerages. Never a real document, a screenshot of one,
+   or your own numbers — not in code, tests, issues or pull requests.
+7. **Keep the quoted numbers true.** After adding tests, run `uv run python scripts/sync_test_count.py --write`;
+   after adding a tool, a calc op or a form pack, `uv run python scripts/sync_doc_counts.py --write`. CI runs both
+   with `--check`.
+8. **Run what CI runs** — the full offline suite and the linter:
+   ```bash
+   uv run python -m pytest -m "not network" -n auto
+   uvx ruff check .
+   ```
+9. **Open the pull request** and work through the [template](PULL_REQUEST_TEMPLATE.md)'s checklist. A bug fix
+   also needs its pitfall entry and regression test (below).
 
 ## Ways to contribute (ordered by leverage)
 

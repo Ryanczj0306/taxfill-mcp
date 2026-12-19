@@ -267,7 +267,7 @@ The README and the user guide it links (docs/USER_GUIDE.md) are deliverables wit
 - **Troubleshooting:** the five real failure modes (uv missing, permissions, client can't see the server, where output files live, how to resume).
 - **FAQ:** is this legal; what if I already filed; what if I get audited (your RECONCILIATION.md is your audit trail); does it e-file (no, by design); cost (free).
 - **Acceptance test for the README itself:** a person with no terminal experience must reach a filled sample form in under 20 minutes following only the README and the user guide it links (this is an explicit M6 QA task with a non-developer tester).
-- English canonical; community translations (`README.zh.md`, …) welcome.
+- English canonical; community translations (`README.zh-CN.md`, …) welcome.
 
 ## 14. Testing & evals
 

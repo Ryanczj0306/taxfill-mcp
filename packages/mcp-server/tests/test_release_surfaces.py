@@ -17,8 +17,9 @@ package docstrings said "IN DEVELOPMENT / not yet published", which would have s
     fails here, not on PyPI; and the bundle's manifest runs its own entry point with `uv run` (this module only reads
     the files: release.yml launches the packed bundle against PyPI with scripts/bundle_probe.py).
 
-The repo-only surfaces (docs/dev/PUBLISHING.md's list: the root README, docs/USER_GUIDE.md, docs/TOOLS.md,
-.github/CONTRIBUTING.md, the bundle recipe and the root pyproject.toml) flip after the upload, in the follow-up
+The repo-only surfaces (docs/dev/PUBLISHING.md's list: the root README and its Simplified Chinese twin
+README.zh-CN.md, docs/USER_GUIDE.md, docs/TOOLS.md, .github/CONTRIBUTING.md, the bundle recipe and the root
+pyproject.toml) flip after the upload, in the follow-up
 commit. (d) holds them as a strict xfail until then, so the flip commit must drop the marker, and holds
 PUBLISHING.md's post-release grep to the same pattern and file list.
 """
@@ -60,7 +61,7 @@ OUTBOUND = ("the tax agencies' own sites (or an exact, digest-checked Internet A
             "blocks scripts)")
 GOV_ONLY = re.compile(r"\.gov`?\s+(?:urls?|sites?|hosts?)|official\s+\.gov", re.IGNORECASE)
 # docs/dev/PUBLISHING.md "The repo-only surfaces flip after the upload": what the post-release grep reads.
-REPO_ONLY_SURFACES = ("README.md", "docs/USER_GUIDE.md", "docs/TOOLS.md", ".github/CONTRIBUTING.md",
+REPO_ONLY_SURFACES = ("README.md", "README.zh-CN.md", "docs/USER_GUIDE.md", "docs/TOOLS.md", ".github/CONTRIBUTING.md",
                       "packages/mcp-server/bundle/README.md", "pyproject.toml")
 PUBLISHING = REPO / "docs" / "dev" / "PUBLISHING.md"
 

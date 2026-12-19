@@ -4,6 +4,7 @@
 > sign every form and file the return yourself, on paper (no e-filing, by design). MIT licensed, with no warranty.
 
 **Contents:** [What it is](#what-it-is-and-is-not) · [Install and connect](#install-and-connect) ·
+[Check your setup](#check-your-setup-taxfill-doctor) · [Try it offline](#try-it-offline-taxfill-demo) ·
 [How a session works](#how-a-session-works) · [What to prepare](#what-to-prepare) ·
 [Your first return](#your-first-return-in-15-minutes) · [Privacy](#privacy-in-plain-words) ·
 [Troubleshooting](#troubleshooting) · [FAQ](#faq)
@@ -33,12 +34,15 @@ You need [`uv`](https://docs.astral.sh/uv/) (it bootstraps Python for you) and `
 git clone https://github.com/Ryanczj0306/taxfill-mcp
 cd taxfill-mcp
 uv sync                 # creates the venv, installs both packages
-uv run taxfill tools    # smoke test: lists every tool (your agent starts the server itself)
+uv run taxfill doctor   # offline setup check (next section)
+uv run taxfill demo     # a synthetic return through the real tools, offline (see "Try it offline")
 ```
 
 Then point your agent at it — always with the **absolute path** to the checkout — and install the workflow skill.
 The skill is what teaches the agent taxfill's rules (confirm every extracted value before filling, never invent a
-number, the mandatory verify gate), so do not skip it:
+number, the mandatory verify gate), so do not skip it. You do not have to type the paths:
+`uv run taxfill doctor --clients` prints every block below with your checkout's absolute path filled in. That output
+contains your home-folder path, so copy it into your client's config, not into a public issue.
 
 - **Claude Code** — `--scope user` makes the server available in every folder (the default scope is only the
   current directory), and the skill goes in your personal skills folder:
@@ -48,9 +52,11 @@ number, the mandatory verify gate), so do not skip it:
   mkdir -p ~/.claude/skills/taxfill && cp skills/claude/SKILL.md ~/.claude/skills/taxfill/
   ```
 
+  `claude mcp list` shows the server's status, and `/mcp` inside Claude Code does the same.
+
 - **Claude Desktop / Cowork** — open the config with Settings → Developer → Edit Config (the file is
   `~/Library/Application Support/Claude/claude_desktop_config.json` on macOS, `%APPDATA%\Claude\claude_desktop_config.json`
-  on Windows), add the server, and restart the app. Desktop apps often do not see your shell's `PATH`: if the server
+  on Windows), add the server, and fully quit and restart the app. Desktop apps often do not see your shell's `PATH`: if the server
   fails with `spawn uv ENOENT`, replace `"uv"` with the full path printed by `which uv`. Then add the skill: zip the
   `skills/claude` folder and upload it as a custom skill ([how](https://support.claude.com/en/articles/12512180-use-skills-in-claude); code execution must be enabled).
 
@@ -60,11 +66,35 @@ number, the mandatory verify gate), so do not skip it:
       "args": ["run", "--project", "/ABSOLUTE/PATH/TO/taxfill-mcp", "taxfill-mcp"] } } }
   ```
 
-- **Codex CLI / Copilot** — point their MCP config at the same `uv run … taxfill-mcp` command, then copy the
-  matching instructions to where the agent reads them: [`skills/codex/AGENTS.md`](../skills/codex/AGENTS.md) into
-  the folder you run Codex from (or `~/.codex/AGENTS.md` for every folder), or
-  [`skills/copilot/instructions.md`](../skills/copilot/instructions.md) to `.github/copilot-instructions.md` in the
-  workspace you open.
+- **Codex CLI** — Codex keeps its MCP servers in `~/.codex/config.toml` (a trusted project can also have its own
+  `.codex/config.toml`). Add taxfill with one command, or write the table yourself:
+
+  ```bash
+  codex mcp add taxfill -- uv run --project /ABSOLUTE/PATH/TO/taxfill-mcp taxfill-mcp
+  ```
+
+  ```toml
+  [mcp_servers.taxfill]
+  command = "uv"
+  args = ["run", "--project", "/ABSOLUTE/PATH/TO/taxfill-mcp", "taxfill-mcp"]
+  ```
+
+  Then copy [`skills/codex/AGENTS.md`](../skills/codex/AGENTS.md) into the folder you run Codex from (or
+  `~/.codex/AGENTS.md` for every folder).
+
+- **VS Code (GitHub Copilot)** — save this as `.vscode/mcp.json` in the workspace you open, or run
+  **MCP: Open User Configuration** from the Command Palette to add it to your user profile for every workspace.
+  VS Code's own format uses `"servers"` (not `"mcpServers"`) and needs `"type": "stdio"`:
+
+  ```json
+  { "servers": { "taxfill": {
+      "type": "stdio",
+      "command": "uv",
+      "args": ["run", "--project", "/ABSOLUTE/PATH/TO/taxfill-mcp", "taxfill-mcp"] } } }
+  ```
+
+  Then copy [`skills/copilot/instructions.md`](../skills/copilot/instructions.md) to
+  `.github/copilot-instructions.md` in that workspace.
 
 Then ask your agent something like *"Help me prepare my 2025 federal return."* — it starts the interview.
 
@@ -74,6 +104,46 @@ Then ask your agent something like *"Help me prepare my 2025 federal return."* �
 - **Claude Code:** `claude mcp add --scope user taxfill -- uvx taxfill-mcp` (`uvx` bootstraps Python; no checkout needed).
 
 A 60-second demo GIF lands with v0.1.
+
+### Check your setup: `taxfill doctor`
+
+`uv run taxfill doctor` (run in the checkout) checks, **offline and read-only**, everything the server needs: your
+Python and the installed packages (matching versions, the MCP SDK below 2), the bundled tax data, that the server
+starts and lists its tools, that your workspace folder can be written (its contents are never read), the blank-form
+cache and `uv`. It never goes online and never reads your documents; its first line says so:
+
+```
+taxfill doctor — offline check; no network, nothing about you is read
+```
+
+Every check prints one line, `[ok]`, `[warn]`, `[FAIL]` or `[info]`, with the fix indented under it, and a
+`Result: …` line sums them up. It exits **0** when nothing FAILs (warnings are fine), **1** when something does,
+and **2** on a mistyped option.
+
+- `taxfill doctor --json` gives the same report as JSON. Both outputs show your home folder as `~`, so they are
+  safe to paste into an issue.
+- `taxfill doctor --clients` adds the copy-paste MCP configs above, for Claude Code, Claude Desktop / Cowork,
+  Codex CLI and VS Code (Copilot), with **absolute paths** — it warns that the output contains your home-folder
+  path; keep it out of public issues.
+- `taxfill --version` prints the installed versions: `taxfill <version> (taxfill-core <version>)`.
+
+### Try it offline: `taxfill demo`
+
+`uv run taxfill demo` runs a fictitious taxpayer through the **real** tools, start to finish, and checks every
+result against the outcome written down for it. Nothing about you is involved: the people are made up (SSNs in the
+never-issued 999-88 range, "Example" employers), the workspace is a temporary folder that is deleted afterwards
+(never your own `taxfill-workspace`), and nothing is downloaded — a fill step runs only when its official blank is
+already cached, and otherwise prints `[skip]`.
+
+- `--list` shows the scenarios, and `--scenario <id>` runs one of them; [the examples page](EXAMPLES.md) says
+  what each one shows and the figures it must reach.
+- `--steps` prints each step's tool and JSON arguments as a ready `taxfill call` command line, so you can run the
+  example by hand, one tool at a time.
+- `--json` gives machine-readable output, and `--keep` keeps the temporary folder so you can look at what the
+  tools wrote.
+
+It exits **0** when every expected result holds, **1** on a mismatch or a tool error, and **2** for an unknown
+scenario.
 
 ## How a session works
 
@@ -157,11 +227,28 @@ An abbreviated, synthetic walkthrough (a hypothetical filer with demo numbers: a
 
 ## Troubleshooting
 
+**Start with `uv run taxfill doctor`** in the checkout. Fix every `[FAIL]` line with the fix printed under it, then
+run it again until no `[FAIL]` is left (it exits 0). Most connection problems below show up there first.
+
 - **`uv: command not found`** — install uv: `curl -LsSf https://astral.sh/uv/install.sh | sh` (macOS/Linux) or see the [uv docs](https://docs.astral.sh/uv/). It bootstraps Python; you don't install Python yourself.
 - **Permission prompts on first run** — your OS may ask to allow network access (only for downloading blank forms from the tax agencies' own sites) and file access (the folder where filled PDFs are written). Both are expected.
-- **The client doesn't see the `taxfill` tools** — make sure the MCP command uses the **absolute** path to the checkout (`uv run --project /ABS/PATH …`), then fully restart the client. `uv run taxfill tools` run in that folder should list the tools. On Claude Desktop, `spawn uv ENOENT` means the app cannot find `uv`: use the full path from `which uv` as the `command`.
+- **The client doesn't see the `taxfill` tools** — make sure the MCP command uses the **absolute** path to the
+  checkout (`uv run --project /ABS/PATH …`; `uv run taxfill doctor --clients` prints it for you), then fully restart
+  the client. `uv run taxfill tools` run in that folder should list the tools.
+  - **Claude Code:** `claude mcp list` shows whether the server connected; `/mcp` inside a session does too.
+  - **Claude Desktop / Cowork:** `spawn uv ENOENT` means the app cannot find `uv`: use the full path from `which uv`
+    as the `command`. The app's MCP logs are in `~/Library/Logs/Claude/` on macOS and `%APPDATA%\Claude\logs` on
+    Windows: `mcp.log`, and `mcp-server-taxfill.log` for the server's own messages.
+  - **Codex CLI:** the table must be `[mcp_servers.taxfill]` in `~/.codex/config.toml`. If Codex reports that the
+    server did not start in time, add `startup_timeout_sec = 30` to that table (Codex waits 10 seconds by default).
+  - **VS Code:** the file is `.vscode/mcp.json` with a top-level `"servers"` object and `"type": "stdio"`;
+    a Claude Desktop style `"mcpServers"` block is a different format.
 - **Where are my filled PDFs?** — wherever the agent set `out_path` in `fill_form`; by default the skill files have it write them to `~/taxfill-workspace/<year>/drafts/`, which `taxfill purge <year>` also removes. Ask the agent for the exact path if you can't find them.
 - **How do I resume later?** — progress can persist to a local workspace: the agent saves your profile and decisions (`workspace_save` / `workspace_record_position`) and resumes them in a later session with `workspace_load`, so you can stop and pick up days later. Wipe it any time with `uv run --project /ABSOLUTE/PATH/TO/taxfill-mcp taxfill purge <year>`.
+- **Still stuck?** — [open an issue](https://github.com/Ryanczj0306/taxfill-mcp/issues/new/choose) and paste the
+  output of `uv run taxfill doctor --json` (it shows your home folder as `~` and contains nothing about you). Never
+  paste the `--clients` output, a document, an SSN or any other real data; a security or privacy problem goes to the
+  private channel in [SECURITY.md](../.github/SECURITY.md) instead.
 
 ## FAQ
 

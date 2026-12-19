@@ -21,7 +21,8 @@ CHANGELOG checks that run before any upload), `docs/CHANGELOG.md`, the bundle's
 uv runtime and its CI check, `scripts/release_smoke.py`,
 `scripts/bundle_probe.py`, and the tests that hold them
 (`test_release_surfaces.py`, `test_release_workflow.py`,
-`test_release_smoke.py`).
+`test_release_smoke.py`). JO2 added the offline pre-flight that runs every
+check needing no network in one pass, `scripts/release_check.py` (step 2).
 
 ## 0. Prerequisites
 
@@ -83,7 +84,8 @@ PyPI; `scripts/release_notes.py` checks the same sites against the tag before
 the new workspace versions (it lists both packages with their version).
 
 **CHANGELOG.** [`docs/CHANGELOG.md`](../CHANGELOG.md) (Keep a Changelog; it
-lives under `docs/` because the repo root is held at 13 entries). Between
+lives under `docs/` because the repo root is held at 14 entries: README.zh-CN.md,
+the Simplified Chinese entry point, is the fourteenth). Between
 releases the next version's section reads `## [<version>] - Unreleased` and
 collects what is merged; its coverage bullets sit between GENERATED markers and
 `scripts/sync_doc_counts.py --write` keeps them equal to the packs (CI's
@@ -129,7 +131,8 @@ upload, against the code, not memory.
 **The repo-only surfaces flip after the upload**, in the follow-up commit, to
 the published form (`uvx taxfill-mcp`, the `.mcpb` bundle, a bare `taxfill` on
 PATH): the root README's status badge, Quickstart callout and connect steps;
-docs/USER_GUIDE.md ("Install and connect", "Coming with v0.1", the
+the same three in README.zh-CN.md (its badge, the 快速开始 callout and the
+connect steps); docs/USER_GUIDE.md ("Install and connect", "Coming with v0.1", the
 `uv run … taxfill purge` lines and the FAQ "What isn't supported yet?");
 docs/TOOLS.md's `uv run taxfill` CLI note; the "Project status" line in
 .github/CONTRIBUTING.md; the "Until then" section of
@@ -164,6 +167,29 @@ rather than the lock. Re-run the resolution on release day and update the
 figures here.
 
 ## 2. Stage data + build
+
+**The offline pre-flight first.** One command runs, with no network, every
+release check that needs no download, and prints `PASS`/`WARN`/`FAIL`/`SKIP` per
+check and `release-ready: yes/no`:
+
+```bash
+uv run python scripts/release_check.py                   # builds both packages offline in a temp copy
+uv run python scripts/release_check.py --tag v0.1.0      # release day: also the tag and a dated CHANGELOG section
+```
+
+It checks the eight version sites and `uv.lock`; the CHANGELOG section; the
+bundle manifest against an emulation of the MCPB 0.4 schema (the key sets of
+`@anthropic-ai/mcpb` 2.1.2's own schema file), its tools against the server and
+`EXPECTED_TOOLS`, and the files `mcpb pack` would ship; the tracked files (no
+workspace or secret file, binaries only the synthetic allowlist, SSN-shaped
+strings synthetic); then it builds both packages with `uv build --offline` from
+a copy of the tracked files (outside the checkout, because the core build hook
+writes into its source tree) and checks the wheels and sdists: `_data` byte for
+byte, the LICENSE, the metadata pins, the entry points, no stray PDF. The build
+SKIPs when uv is missing or hatchling is not in uv's cache (`--dist dist/`
+checks dists built here instead; `--no-build` skips them). It never uploads,
+tags or pushes. What needs a download stays in steps 2-3 and CI: `twine check`,
+the clean-venv smoke and `mcpb validate` / `mcpb pack`.
 
 ```bash
 python scripts/stage_data.py          # copy knowledge/ + formpacks/ into the package
@@ -336,7 +362,7 @@ path the README references.
       If the bundle fails without uv, either keep `server.type "uv"` with uv as
       the documented step 0, or go back to the `binary` manifest (bundle
       README); if older builds refuse it, say which, or go back to `binary`.
-- [ ] No pre-release wording is left on the repo-only surfaces (the list in step 1): `grep -n -i -E "pre-release|pre--release|not on pypi yet|not yet (published|on pypi|available on pypi)|nothing is published|coming with v0\.1|once published|once (taxfill is )?installed from pypi|in development|until then" README.md docs/USER_GUIDE.md docs/TOOLS.md .github/CONTRIBUTING.md packages/mcp-server/bundle/README.md pyproject.toml` is empty, and `test_release_surfaces.py::test_no_repo_only_surface_still_reads_pre_release` has lost its xfail marker (the test holds this grep to that test's pattern and file list; the wheel-shipped surfaces are held by the rest of that module).
+- [ ] No pre-release wording is left on the repo-only surfaces (the list in step 1): `grep -n -i -E "pre-release|pre--release|not on pypi yet|not yet (published|on pypi|available on pypi)|nothing is published|coming with v0\.1|once published|once (taxfill is )?installed from pypi|in development|until then" README.md README.zh-CN.md docs/USER_GUIDE.md docs/TOOLS.md .github/CONTRIBUTING.md packages/mcp-server/bundle/README.md pyproject.toml` is empty, and `test_release_surfaces.py::test_no_repo_only_surface_still_reads_pre_release` has lost its xfail marker (the test holds this grep to that test's pattern and file list; the wheel-shipped surfaces are held by the rest of that module).
 - [ ] `main` moves to the next `.dev0` version, and `docs/CHANGELOG.md` gains
       the next `## [<next>] - Unreleased` section with the GENERATED markers
       (step 1).

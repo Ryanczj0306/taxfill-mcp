@@ -1,5 +1,7 @@
 # taxfill-mcp
 
+English · [简体中文](README.zh-CN.md)
+
 **Your AI assistant prepares a paper U.S. tax return: taxfill fills the official PDFs, verifies every number, and tells you exactly how to sign and mail it.**
 
 ![Status: pre-release](https://img.shields.io/badge/status-pre--release-orange)
@@ -34,15 +36,25 @@ The AI interviews and reasons with you; taxfill does the arithmetic, PDF field m
 
 You need [`uv`](https://docs.astral.sh/uv/) (it installs Python for you) and `git`.
 
+**1. Install, check, try it offline.**
+
 ```bash
 git clone https://github.com/Ryanczj0306/taxfill-mcp
 cd taxfill-mcp
 uv sync                 # creates the venv, installs both packages
-uv run taxfill tools    # smoke test: lists every tool (your agent starts the server itself)
+uv run taxfill doctor   # offline setup check: every line [ok], [warn], [FAIL] or [info], with the fix under it
+uv run taxfill demo     # a synthetic return through the real tools, offline, in a temporary folder
+uv run taxfill tools    # lists every tool (your agent starts the server itself)
 ```
 
-Then connect your agent, using the **absolute path** to the checkout, and install the workflow skill so the agent
-follows taxfill's rules (you confirm every value before filling; the verify gate is mandatory):
+`taxfill doctor` never goes online and reads nothing about you; it exits 1 if anything FAILs. `taxfill demo` runs
+fictitious taxpayers only, never touches your workspace and never downloads (`--list` shows the scenarios; what each
+one shows and the results it must reach: [examples](docs/EXAMPLES.md)).
+
+**2. Connect your agent** with the **absolute path** to the checkout, and install the workflow skill so the agent
+follows taxfill's rules (you confirm every value before filling; the verify gate is mandatory).
+`uv run taxfill doctor --clients` prints each config below with your real paths filled in (that output contains your
+home-folder path, so keep it out of public issues).
 
 - **Claude Code** — add the server for every project, then install the skill:
   ```bash
@@ -59,16 +71,33 @@ follows taxfill's rules (you confirm every value before filling; the verify gate
       "args": ["run", "--project", "/ABSOLUTE/PATH/TO/taxfill-mcp", "taxfill-mcp"] } } }
   ```
 
-- **Codex CLI / Copilot** — put the same `uv run … taxfill-mcp` command in their MCP config, and copy the matching
-  instructions where the agent reads them: [`skills/codex/AGENTS.md`](skills/codex/AGENTS.md) into the folder you run
-  Codex from (or `~/.codex/AGENTS.md`), or [`skills/copilot/instructions.md`](skills/copilot/instructions.md) to
-  `.github/copilot-instructions.md` in your workspace.
+- **Codex CLI** — add the server with `codex mcp add`, or put the same table in `~/.codex/config.toml` yourself; then
+  copy [`skills/codex/AGENTS.md`](skills/codex/AGENTS.md) into the folder you run Codex from (or `~/.codex/AGENTS.md`):
+  ```bash
+  codex mcp add taxfill -- uv run --project /ABSOLUTE/PATH/TO/taxfill-mcp taxfill-mcp
+  ```
+  ```toml
+  [mcp_servers.taxfill]
+  command = "uv"
+  args = ["run", "--project", "/ABSOLUTE/PATH/TO/taxfill-mcp", "taxfill-mcp"]
+  ```
 
-Then ask your agent: *"Help me prepare my 2025 federal return."* Filling in the
+- **VS Code (GitHub Copilot)** — save this as `.vscode/mcp.json` in the workspace you open (or run **MCP: Open User
+  Configuration** to add it for every workspace), then copy [`skills/copilot/instructions.md`](skills/copilot/instructions.md)
+  to `.github/copilot-instructions.md` in that workspace:
+  ```json
+  { "servers": { "taxfill": {
+      "type": "stdio",
+      "command": "uv",
+      "args": ["run", "--project", "/ABSOLUTE/PATH/TO/taxfill-mcp", "taxfill-mcp"] } } }
+  ```
+
+**3. Ask your agent:** *"Help me prepare my 2025 federal return."* Filling in the
 [intake worksheet](docs/INTAKE_WORKSHEET.md) first makes the interview faster.
 
-Tools not showing up? Check that the path is absolute and fully restart the client; if Claude Desktop reports
-`spawn uv ENOENT`, set `"command"` to the full path printed by `which uv`. More: [troubleshooting](docs/USER_GUIDE.md#troubleshooting).
+Tools not showing up? Run `uv run taxfill doctor` and fix any `[FAIL]` line first, check that the path is absolute,
+and fully restart the client; if Claude Desktop reports `spawn uv ENOENT`, set `"command"` to the full path printed
+by `which uv`. More: [troubleshooting](docs/USER_GUIDE.md#troubleshooting).
 
 ## How a session works
 
@@ -102,10 +131,13 @@ Full form-by-year matrix: [docs/COVERAGE.md](docs/COVERAGE.md).
 | If you want to… | Read |
 |---|---|
 | Gather your documents first | [Intake worksheet](docs/INTAKE_WORKSHEET.md) · [中文版](docs/INTAKE_WORKSHEET.zh-CN.md) |
+| Try it offline: synthetic taxpayers through the real tools, with the results each must reach | [Examples](docs/EXAMPLES.md) (`uv run taxfill demo`) |
 | See the nine steps, a sample return, troubleshooting, privacy, FAQ | [User guide](docs/USER_GUIDE.md) |
 | Look up the 23 MCP tools, the 47 calc ops, or the `taxfill` CLI for non-MCP agents | [Tools reference](docs/TOOLS.md) |
 | Browse all docs, including maintainer docs | [Docs index](docs/README.md) · [`docs/dev/`](docs/dev/) |
+| Make your first contribution (synthetic data only) | [Your first contribution](.github/CONTRIBUTING.md#your-first-contribution) |
 | Contribute a form pack or state knowledge | [CONTRIBUTING](.github/CONTRIBUTING.md) · [Pack-authoring guide](docs/dev/CONTRIBUTING-PACKS.md) |
+| Report a bug, a wrong number or a missing form (no real data) | [New issue](https://github.com/Ryanczj0306/taxfill-mcp/issues/new/choose) |
 | Report a security or privacy issue privately | [SECURITY](.github/SECURITY.md) |
 
 **Repo layout:** `packages/core` (pure-Python engine) · `packages/mcp-server` (thin MCP wrapper plus the `taxfill` CLI) ·

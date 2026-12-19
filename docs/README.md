@@ -1,12 +1,13 @@
 # Documentation
 
-New here? Start with the [project README](../README.md), then the user guide.
+New here? Start with the [project README](../README.md) ([简体中文](../README.zh-CN.md)), then the user guide.
 
 ## Using taxfill
 
 | Page | What's in it |
 |---|---|
-| [User guide](USER_GUIDE.md) | Install and connect, how a session works, what to prepare, a sample first return, privacy, troubleshooting, FAQ |
+| [User guide](USER_GUIDE.md) | Install and connect (with the MCP config for each client), `taxfill doctor`, `taxfill demo`, how a session works, what to prepare, a sample first return, privacy, troubleshooting, FAQ |
+| [Examples](EXAMPLES.md) | The synthetic `taxfill demo` scenarios: what each shows and the results it must reach, offline |
 | [Intake worksheet](INTAKE_WORKSHEET.md) · [中文版](INTAKE_WORKSHEET.zh-CN.md) | Everything to gather before you start, as a fill-in checklist |
 | [Coverage](COVERAGE.md) | Every supported form by tax year, federal and state — generated from the packs |
 | [Tool reference](TOOLS.md) | The MCP tools and calc ops, and the `taxfill` shell CLI for agents without MCP |
@@ -16,14 +17,15 @@ New here? Start with the [project README](../README.md), then the user guide.
 
 | Page | What's in it |
 |---|---|
-| [Contributing](../.github/CONTRIBUTING.md) | Ground rules, dev setup, the pitfall rule, testing, the PII rule |
+| [Contributing](../.github/CONTRIBUTING.md) | Ground rules, [your first contribution](../.github/CONTRIBUTING.md#your-first-contribution), dev setup, the pitfall rule, testing, the PII rule |
+| [Issue forms](../.github/ISSUE_TEMPLATE/) | Bug report, wrong number (pitfall report), form or state request, setup or docs — synthetic data only; security problems go to private reporting |
 | [Pack-authoring guide](dev/CONTRIBUTING-PACKS.md) | How a new form or tax year goes from blank PDF to audited pack |
 | [Form-pack conventions](../formpacks/CONVENTIONS.md) | The binding rules every `pack.yaml` follows, and which test enforces each |
 | [Design spec](dev/DEV_PLAN.md) | The single source of truth for the design |
 | [Roadmap](dev/ROADMAP.md) | The remaining work, as the current plan |
 | [History](dev/HISTORY.md) | How the completed phases were built |
 | [Field notes](dev/FIELD_NOTES.md) | Gaps found by driving an agent end to end through hypothetical demo cases |
-| [Publishing](dev/PUBLISHING.md) | The release runbook (PyPI, the `.mcpb` bundle) |
+| [Publishing](dev/PUBLISHING.md) | The release runbook (PyPI, the `.mcpb` bundle), with the offline pre-flight `scripts/release_check.py` |
 | [Changelog](CHANGELOG.md) | What each release contains |
 | [Acceptance test](dev/ACCEPTANCE.md) | The v0.1 ship gate: a non-developer reaches a filled form in under 20 minutes |
 | [Demo storyboard](dev/DEMO.md) | The planned demo GIF |

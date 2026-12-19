@@ -56,6 +56,146 @@ def test_the_manifest_quotes_no_count_outside_the_synced_calc_entry():
     assert COUNT.search("all 41 income-tax states + DC") and not COUNT.search("all 50 states + DC, 2019-2026")
 
 
+# ── README.md and README.zh-CN.md ────────────────────────────────────────────
+
+README = (REPO / "README.md").read_text(encoding="utf-8")
+README_ZH = (REPO / "README.zh-CN.md").read_text(encoding="utf-8")
+GUIDE = (REPO / "docs" / "USER_GUIDE.md").read_text(encoding="utf-8")
+CONTRIBUTING = (REPO / ".github" / "CONTRIBUTING.md").read_text(encoding="utf-8")
+FENCE = re.compile(r"^[ \t]*```(\w*)\n(.*?)^[ \t]*```", re.S | re.M)
+PLACEHOLDER = "/ABSOLUTE/PATH/TO/taxfill-mcp"
+LAUNCH = ["run", "--project", PLACEHOLDER, "taxfill-mcp"]
+
+
+def _section(text: str, heading: str) -> str:
+    """From ``heading`` to the next heading of the same or a higher level."""
+    start = text.index(heading)
+    level = len(heading) - len(heading.lstrip("#"))
+    nxt = re.search(rf"^#{{1,{level}}} ", text[start + len(heading):], re.M)
+    return text[start:start + len(heading) + nxt.start()] if nxt else text[start:]
+
+
+def _blocks(text: str, lang: str) -> list[str]:
+    """The fenced blocks of one language, dedented (a block inside a list item is indented)."""
+    out = []
+    for m in FENCE.finditer(text):
+        if m.group(1) == lang:
+            lines = m.group(2).splitlines()
+            indent = min((len(ln) - len(ln.lstrip()) for ln in lines if ln.strip()), default=0)
+            out.append("\n".join(ln[indent:] for ln in lines).strip())
+    return out
+
+
+def _commands(block: str) -> list[str]:
+    return [ln.split("#", 1)[0].strip() for ln in block.splitlines() if ln.split("#", 1)[0].strip()]
+
+
+def test_the_two_readmes_link_each_other():
+    assert "English · [简体中文](README.zh-CN.md)" in README
+    assert "[English](README.md) · 简体中文" in README_ZH
+
+
+def test_the_quickstart_runs_doctor_demo_and_tools():
+    quickstart = _section(README, "## Quickstart")
+    commands = [c for b in _blocks(quickstart, "bash") for c in _commands(b)]
+    for cmd in ("uv sync", "uv run taxfill doctor", "uv run taxfill demo", "uv run taxfill tools"):
+        assert cmd in commands, cmd
+    assert "uv run taxfill doctor --clients" in quickstart
+
+
+def test_the_chinese_readme_carries_every_quickstart_command_and_config_block():
+    quickstart, zh = _section(README, "## Quickstart"), _section(README_ZH, "## 快速开始")
+    for cmd in (c for b in _blocks(quickstart, "bash") for c in _commands(b)):
+        assert cmd in zh, f"README.zh-CN.md lacks the Quickstart command {cmd!r}"
+    for lang in ("json", "toml"):
+        assert _blocks(zh, lang) == _blocks(quickstart, lang), f"the {lang} config blocks differ"
+
+
+def test_the_user_guide_gives_the_same_config_blocks():
+    install = _section(GUIDE, "## Install and connect")
+    for lang in ("json", "toml"):
+        assert _blocks(install, lang) == _blocks(_section(README, "## Quickstart"), lang), lang
+    assert [c for c in (c for b in _blocks(install, "bash") for c in _commands(b)) if "mcp add" in c] == \
+        [c for c in (c for b in _blocks(_section(README, "## Quickstart"), "bash") for c in _commands(b)) if "mcp add" in c]
+
+
+def test_each_client_config_has_the_shape_its_client_documents():
+    """Claude Desktop: "mcpServers" (modelcontextprotocol.io, Connect to local MCP servers); VS Code: "servers" with
+    a required "type" (code.visualstudio.com, MCP configuration reference); Codex CLI: [mcp_servers.<name>] with
+    command and args in ~/.codex/config.toml (OpenAI Codex docs, MCP); Claude Code: `claude mcp add [options] <name>
+    -- <command> [args...]` (Claude Code docs, MCP)."""
+    import tomllib
+
+    quickstart = _section(README, "## Quickstart")
+    configs = [json.loads(b) for b in _blocks(quickstart, "json")]
+    desktop = next(c for c in configs if "mcpServers" in c)["mcpServers"]["taxfill"]
+    vscode = next(c for c in configs if "servers" in c)["servers"]["taxfill"]
+    assert desktop == {"command": "uv", "args": LAUNCH}
+    assert vscode == {"type": "stdio", "command": "uv", "args": LAUNCH}
+    [codex] = [tomllib.loads(b)["mcp_servers"]["taxfill"] for b in _blocks(quickstart, "toml")]
+    assert codex == {"command": "uv", "args": LAUNCH}
+    commands = [c for b in _blocks(quickstart, "bash") for c in _commands(b)]
+    launch = "uv " + " ".join(LAUNCH)
+    assert f"claude mcp add --scope user taxfill -- {launch}" in commands
+    assert f"codex mcp add taxfill -- {launch}" in commands
+    assert "~/.codex/config.toml" in quickstart and ".vscode/mcp.json" in quickstart
+
+
+ZH_DISCLAIMERS = ("不是税务建议", "不是报税代理", "不电子申报", "无担保")
+
+
+def test_the_chinese_readme_keeps_the_disclaimers_and_quotes_no_count():
+    for phrase in ZH_DISCLAIMERS:
+        assert phrase in README_ZH, phrase
+    assert not re.findall(r"\d+\s*(?:个|种|项|份)", README_ZH), "README.zh-CN.md is not count-synced: quote no count"
+    assert not COUNT.findall(README_ZH), COUNT.findall(README_ZH)
+    assert "docs/INTAKE_WORKSHEET.zh-CN.md" in README_ZH and "docs/COVERAGE.md" in README_ZH
+
+
+def test_the_chinese_readme_still_reads_pre_release_until_the_flip():
+    """It is a repo-only surface (test_release_surfaces.REPO_ONLY_SURFACES): it flips with the English README after
+    the upload, so it must carry a phrase the post-release grep finds."""
+    from test_release_surfaces import PRE_RELEASE, REPO_ONLY_SURFACES
+
+    assert "README.zh-CN.md" in REPO_ONLY_SURFACES
+    assert PRE_RELEASE.search(README_ZH)
+
+
+# ── the CLI contract, as the docs state it (JO1 implements and tests the commands) ──
+
+
+def test_the_docs_state_the_doctor_and_demo_contract():
+    for name, text in (("README.md", README), ("README.zh-CN.md", README_ZH), ("docs/USER_GUIDE.md", GUIDE),
+                       (".github/CONTRIBUTING.md", CONTRIBUTING)):
+        assert "taxfill doctor" in text and "taxfill demo" in text, name
+    doctor = _section(GUIDE, "### Check your setup: `taxfill doctor`")
+    assert "\ntaxfill doctor — offline check; no network, nothing about you is read\n" in doctor  # its header line
+    for token in ("`[ok]`", "`[warn]`", "`[FAIL]`", "`[info]`", "`Result: …`", "--json", "--clients",
+                  "`taxfill <version> (taxfill-core <version>)`", "**0**", "**1**", "**2**"):
+        assert token in doctor, token
+    demo = _section(GUIDE, "### Try it offline: `taxfill demo`")
+    for token in ("--list", "--scenario", "--steps", "--json", "--keep", "`[skip]`", "taxfill call", "**0**",
+                  "**1**", "**2**", "EXAMPLES.md"):
+        assert token in demo, token
+
+
+# ── .github/CONTRIBUTING.md: the first-contribution path ─────────────────────
+
+
+def test_the_first_contribution_path_names_only_what_exists():
+    section = _section(CONTRIBUTING, "## Your first contribution")
+    for script in re.findall(r"scripts/([a-z_]+\.py)", section):
+        assert (REPO / "scripts" / script).is_file(), script
+    for path in re.findall(r"(packages/[\w/.-]+?\.py)\b", section):
+        assert (REPO / path).is_file(), path
+    for folder in ("packages/core/tests/evals/", "packages/mcp-server/src/taxfill_mcp/"):
+        assert folder in section and (REPO / folder).is_dir(), folder
+    for step in ("uv sync", "uv run taxfill doctor", "uv run taxfill demo", "999-88-xxxx", "sync_test_count.py",
+                 "sync_doc_counts.py", '-m "not network" -n auto', "uvx ruff check .", "PULL_REQUEST_TEMPLATE.md"):
+        assert step in section, step
+    assert "README.zh.md" not in CONTRIBUTING and "README.zh-CN.md" in CONTRIBUTING
+
+
 # ── .github/ISSUE_TEMPLATE: issue forms ──────────────────────────────────────
 
 TEMPLATES = REPO / ".github" / "ISSUE_TEMPLATE"
