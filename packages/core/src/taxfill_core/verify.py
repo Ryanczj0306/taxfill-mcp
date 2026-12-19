@@ -4154,6 +4154,7 @@ class _F1040XChart(NamedTuple):
     start: str | None = None              # the chart row's first line, when the 1040-X is read by a chart row
     first: str | None = None              # the first three-column line with any column entered
     reaches_above: bool = False           # lines above `first` blank, yet no chart row explains line `first`
+    why: str | None = None                # set when the row at 4a fits line `first` but not line 5 (round 3)
 
 
 def _f1040x_net_change(values: Mapping[str, float | int | Decimal], line: str) -> tuple[int, int, int] | None:
@@ -4199,9 +4200,37 @@ def _f1040x_chart(
     changes = _f1040x_net_change(values, first) is not None
     for start in reversed(starts):
         if not changes or first in _F1040X_CHART[start][1]:
+            if start == "4a" and (why := _f1040x_row_4a_line_5(values)) is not None:
+                return _F1040XChart(first=first, reaches_above=True, why=why)
             above = _F1040X_COLUMN_LINES[:_F1040X_COLUMN_LINES.index(start)]
             return _F1040XChart(frozenset(f"{n}{column}" for n in above for column in _F1040X_COLUMNS), start, first)
     return _F1040XChart(first=first, reaches_above=True)
+
+
+def _f1040x_row_4a_line_5(values: Mapping[str, float | int | Decimal]) -> str | None:
+    """Why line 5 rules out the chart row "qualified business income deduction / ... Schedule 1-A -> lines 4a-23",
+    or None when it fits (round 3 of the TX1040X-3 review).
+
+    Under that row lines 1-3 are as filed, so line 5 (face: "Subtract the total of lines 4a and 4b from line 3") can
+    change only by lines 4a and 4b: column C line 5 is max(0, X - (4aC - 4aA) - (4bC - 4bA)), where X = 3A - 4aA - 4bA
+    is column A line 5 (exactly X when X is positive, or the actual negative taxable income under the Line 5 rule,
+    i1040x p. 8). Column A line 5 of $0 may hide a negative X (the Line 5 rule covers only changes on lines 1, 2 and
+    4b), so nothing is concluded then. An income change kept as lines 4a-23 (or 4b-23) with lines 1-3 blank shows here:
+    its line 5 moves by more than lines 4a and 4b explain."""
+    def whole(line: str) -> int:
+        amount = _amount(values, line)
+        return irs_round(amount) if amount is not None else 0
+
+    a5 = whole("5.original")
+    if a5 == 0:
+        return None
+    moved = sum(whole(n) - whole(f"{n}.original") for n in ("4a", "4b"))
+    want, got = max(0, a5 - moved), whole("5")
+    if got == want:
+        return None
+    return (f"the chart row that starts at line 4a, \"{_F1040X_CHART['4a'][0]}\", leaves lines 1-3 as filed, so line 5 "
+            f"may change only by lines 4a and 4b: column A {a5:,} less their change of {moved:,} gives column C "
+            f"{want:,}, not {got:,}")
 
 
 def _f1040x_chart_note(chart: _F1040XChart) -> str:
@@ -4242,6 +4271,14 @@ def _f1040x_chart_checks(
     if not chart.reaches_above or chart.first is None:
         return []
     first = chart.first
+    if chart.why is not None:
+        return [CrossFormCheck(
+            form_key=key, relation=f"{key}: lines above line 4a (i1040x p. 7 chart)", status=FAIL,
+            detail=(f"{key}: lines {', '.join(_F1040X_COLUMN_LINES[:_F1040X_COLUMN_LINES.index(first)])} are blank in "
+                    f"columns A, B and C, and {chart.why}: the change reaches above the chart row, so lines 1-3 "
+                    f"changed too. Complete them in all three columns (lines 1-23 for a change in income, adjustments "
+                    f"or deductions; calc op form_1040x fills every line) and re-verify"),
+        )]
     at = _F1040X_COLUMN_LINES.index(first)
     above = _F1040X_COLUMN_LINES[:at]
     start = max((s for s in _F1040X_CHART if _F1040X_COLUMN_LINES.index(s) <= at), key=_F1040X_COLUMN_LINES.index)

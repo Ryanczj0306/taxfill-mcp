@@ -450,6 +450,37 @@ def test_the_chart_does_not_hide_a_change_that_reaches_above_its_row(first):
                                                            _sched3_item(SCHED_3)]))
 
 
+# A missed W-2 of 10,000 in tips with the Schedule 1-A tips deduction of 4,000 (no QBI): AGI 64,000 -> 74,000, taxable
+# income 48,250 -> 54,250, tax 5,555 -> 6,855 (calc op tax). Withholding 9,000 on both returns.
+TIPS_ORIGINAL = {**{k: v for k, v in ORIGINAL.items() if k not in ("25d", "33", "34", "35a")}, "25d": 9_000,
+                 "33": 9_000, "34": 3_445, "35a": 3_445}
+TIPS_ADDED = {"11a": 74_000, "12e": 15_750, "13b": 4_000, "14": 4_000, "15": 54_250, "16": 6_855, "18": 6_855,
+              "22": 6_855, "24": 6_855, "25d": 9_000, "33": 9_000, "34": 2_145, "35a": 2_145}
+
+
+def test_the_chart_row_at_4a_does_not_hide_an_income_change():
+    """TX1040X-3 (round-3 regression). The chart row "deductions for tips, overtime, car loan interest, or seniors from
+    Schedule 1-A (Form 1040) lines 4a-23" (Instructions for Form 1040-X (Rev. December 2025), Columns A Through C,
+    p. 7) leaves lines 1-3 as filed, so line 5 ("Subtract the total of lines 4a and 4b from line 3", the face) may
+    change only by lines 4a and 4b. An income change kept as lines 4b-23 moves line 5 by 6,000 while line 4b explains
+    -4,000: before this fix verify_form and verify_filing passed it with lines 1 and 2 SKIPPED."""
+    r = form_1040x(2025, _ret(TIPS_ORIGINAL), _ret(TIPS_ADDED), payments={"refund_received": 3_445})
+    assert (r.lines["5.original"], r.lines["5.net_change"], r.lines["4b.net_change"]) == (48_250, 6_000, 4_000)
+    lines = _from_line(r.lines, 4)
+    pack = _pack(2025, "f1040x")
+    single = verify_form(pack, _dump(pack, lines), independent={k: v for k, v in r.independent.items() if k in lines})
+    assert not single.ok
+    (check,) = [c for c in single.cross_form if c.relation == "1040-X: lines above line 4a (i1040x p. 7 chart)"]
+    assert check.status == "FAIL" and "column A 48,250 less their change of 4,000 gives column C 44,250, not 54,250" \
+        in check.detail
+    filing = verify_filing([_x_item(lines), _f1040_item(TIPS_ADDED)])
+    assert {"f1040x: lines above line 4a (i1040x p. 7 chart)", "f1040x.1 == f1040.11a"} <= set(_fails(filing))
+    assert not [c for c in _x_checks(filing) if c.status == "SKIPPED"]
+    # The full op output still ties with no chart reading.
+    full = verify_filing([_x_item(r.lines), _f1040_item(TIPS_ADDED)], independent={"f1040x": r.independent})
+    assert _fails(full) == []
+
+
 # ── TX1040X-4: column A line 5 ───────────────────────────────────────────────────────────────────────────────────────
 # The face, line 5: "Taxable income. Subtract the total of lines 4a and 4b from line 3"; Instructions for Form 1040-X
 # (Rev. December 2025), Line 5, p. 8: "If the taxable income on the return you are amending is $0 and you have made
