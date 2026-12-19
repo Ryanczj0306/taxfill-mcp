@@ -827,7 +827,11 @@ def _designator_follows(face: str, end: int, line: str) -> bool:
     if not m:
         return False
     token, split_letter = m.groups()
-    return token == line or bool(split_letter and token.isdigit() and token + split_letter == line)
+    # JX1: pypdf may glue the entry-box label to the margin note beside it ("... from 2022 return 26If you have a
+    # qualifying child" on the 2023 and 2024 Form 1040): the label, then a capital letter, still reads as the label.
+    # A lowercase letter or a digit after it is a different designator ("26a", "261"), so that stays a miss.
+    glued = token.startswith(line) and token[len(line):][:1].isupper() and line[-1:].isdigit()
+    return token == line or glued or bool(split_letter and token.isdigit() and token + split_letter == line)
 
 
 def _on_word_boundary(words: str, face: str) -> bool:
@@ -907,6 +911,11 @@ _FACE_EXCERPTS = {
         "See instructions 8v 8z Other income. List type and amount: 8z 9 Total other income. Add lines 8a "
         "through 8z 9 10 Combine lines 1 through 7 and 9. … (Form 1040) 2026 Created 4/24/26"
     ),
+    # JX1: the line-26 entry box glued to the margin note beside it.
+    "https://www.irs.gov/pub/irs-prior/f1040--2023.pdf": (
+        "d Add lines 25a through 25c 25d 26 2023 estimated tax payments and amount applied from 2022 return "
+        "26If you have a qualifying child, attach Sch. EIC. 27 Earned income credit (EIC) 27"
+    ),
 }
 _EXCERPTED = [
     (2019, "sched1.other_income"),
@@ -915,6 +924,7 @@ _EXCERPTED = [
     (2019, "f8959.withholding_part"),
     (2026, "sched1.other_income"),
     (2022, "f1040.ctc"),
+    (2023, "f1040.estimated_payments"),
 ]
 
 
@@ -959,6 +969,12 @@ def test_the_face_check_passes_the_real_entry_on_its_face(year: int, key: str):
         # Phase K JK31: a caption that lost its first letter is inside the face's word, not on the face
         (2022, "f1040.ctc", {"printed": "19 hild tax credit or credit for other dependents from Schedule 8812"},
          "is on the face only inside a longer word"),
+        # JX1: a label glued to a margin note still names only that label, not a neighbour's
+        (2023, "f1040.estimated_payments",
+         {"line": "2", "printed": "2 2023 estimated tax payments and amount applied from 2022 return"}, "not '2'"),
+        (2023, "f1040.estimated_payments",
+         {"line": "26a", "printed": "26a 2023 estimated tax payments and amount applied from 2022 return"},
+         "not '26a'"),
     ],
 )
 def test_the_face_check_catches_a_renumbered_line_that_kept_its_words(year, key, change, problem):
@@ -1165,3 +1181,53 @@ def test_jf6c_the_1040nr_lines():
 
 def test_jf6c_the_frozen_debt_list_is_empty():
     assert FORM_LINE_DEBT == {} and REBINDING_DEBT == {}
+
+
+# ══ JX1: the Form 1040 and Schedule 3 lines calc op form_1040x reads ═════════
+# Read off the 2023, 2024 and 2025 faces on 2026-12-19 (the years Form 1040-X Rev. 12-2025 serves here); None = the
+# form has no such line that year (recorded as `absent` with the reason).
+JX1_EXPECTED: dict[str, dict[int, str | None]] = {
+    "f1040.qbi_deduction": {2023: "13", 2024: "13", 2025: "13a"},
+    "f1040.tax_before_credits": dict.fromkeys((2023, 2024, 2025), "18"),
+    "f1040.nonrefundable_credits": dict.fromkeys((2023, 2024, 2025), "21"),
+    "f1040.tax_after_credits": dict.fromkeys((2023, 2024, 2025), "22"),
+    "f1040.other_taxes": dict.fromkeys((2023, 2024, 2025), "23"),
+    "f1040.withholding": dict.fromkeys((2023, 2024, 2025), "25d"),
+    "f1040.estimated_payments": dict.fromkeys((2023, 2024, 2025), "26"),
+    "f1040.aotc": dict.fromkeys((2023, 2024, 2025), "29"),
+    "f1040.adoption_credit": {2023: None, 2024: None, 2025: "30"},
+    "f1040.other_payments": dict.fromkeys((2023, 2024, 2025), "31"),
+    "f1040.total_other_payments": dict.fromkeys((2023, 2024, 2025), "32"),
+    "f1040.total_payments": dict.fromkeys((2023, 2024, 2025), "33"),
+    "f1040.overpaid": dict.fromkeys((2023, 2024, 2025), "34"),
+    "f1040.refund": dict.fromkeys((2023, 2024, 2025), "35a"),
+    "f1040.applied_to_estimated_tax": dict.fromkeys((2023, 2024, 2025), "36"),
+    "f1040.amount_owed": dict.fromkeys((2023, 2024, 2025), "37"),
+    "f1040.es_penalty": dict.fromkeys((2023, 2024, 2025), "38"),
+    "sched3.premium_tax_credit": dict.fromkeys((2023, 2024, 2025), "9"),
+    "sched3.extension_payment": dict.fromkeys((2023, 2024, 2025), "10"),
+    "sched3.fuel_tax_credit": dict.fromkeys((2023, 2024, 2025), "12"),
+    "sched3.other_payments_total": dict.fromkeys((2023, 2024, 2025), "14"),
+    "sched3.total_payments": dict.fromkeys((2023, 2024, 2025), "15"),
+}
+
+
+@pytest.mark.parametrize("year", [2023, 2024, 2025])
+@pytest.mark.parametrize("key", sorted(JX1_EXPECTED))
+def test_jx1_every_key_is_read_off_that_years_face(key: str, year: int):
+    entry = form_line_entry(year, key)
+    assert entry.line == JX1_EXPECTED[key][year], (key, year, entry.line)
+    stem = entry.url.rsplit("/", 1)[-1].split("--")[0]
+    assert entry.url == f"https://www.irs.gov/pub/irs-prior/{stem}--{year}.pdf"
+    assert stem == ("f1040s3" if key.startswith("sched3.") else "f1040")
+    if (key, year) != ("f1040.qbi_deduction", 2025):          # read for JW2d (2026-11-16)
+        assert entry.read == "2026-12-19"
+
+
+def test_jx1_the_adoption_credit_line_is_new_in_2025():
+    for year in (2023, 2024):
+        entry = form_line_entry(year, "f1040.adoption_credit")
+        assert entry.line is None and "Reserved for future use" in entry.absent
+        with pytest.raises(FormLineError):
+            form_line(year, "f1040.adoption_credit")
+    assert form_line(2025, "f1040.adoption_credit") == "30"

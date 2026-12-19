@@ -1789,3 +1789,151 @@ form_lines:
     url: https://www.irs.gov/pub/irs-prior/f1040sa--2023.pdf
     read: '2026-12-17'
     printed: '17 Add the amounts in the far right column for lines 4 through 16. Also, enter this amount on Form 1040 or 1040-SR, line 12'
+  # JX1 (2026-12-19): the Form 1040 and Schedule 3 lines calc op form_1040x reads into Form 1040-X lines 1-18.
+  f1040.qbi_deduction:
+    line: '13'
+    line_source: final
+    url: https://www.irs.gov/pub/irs-prior/f1040--2023.pdf
+    read: '2026-12-19'
+    printed: '13 Qualified business income deduction from Form 8995 or Form 8995-A'
+    note: 'Form 1040-X line 4a, column A or C (Instructions for Form 1040-X, Line 4a).'
+  f1040.tax_before_credits:
+    line: '18'
+    line_source: final
+    url: https://www.irs.gov/pub/irs-prior/f1040--2023.pdf
+    read: '2026-12-19'
+    printed: '18 Add lines 16 and 17'
+    note: 'Form 1040-X line 6: "Include on line 6 the amount you reported on Schedule 2 (Form 1040), line 3" (Instructions for Form 1040-X, Line 6), so line 6 is this line, 16 plus 17.'
+  f1040.nonrefundable_credits:
+    line: '21'
+    line_source: final
+    url: https://www.irs.gov/pub/irs-prior/f1040--2023.pdf
+    read: '2026-12-19'
+    printed: '21 Add lines 19 and 20'
+    note: 'Form 1040-X line 7.'
+  f1040.tax_after_credits:
+    line: '22'
+    line_source: final
+    url: https://www.irs.gov/pub/irs-prior/f1040--2023.pdf
+    read: '2026-12-19'
+    printed: '22 Subtract line 21 from line 18. If zero or less, enter -0-'
+    note: 'Form 1040-X line 8.'
+  f1040.other_taxes:
+    line: '23'
+    line_source: final
+    url: https://www.irs.gov/pub/irs-prior/f1040--2023.pdf
+    read: '2026-12-19'
+    printed: '23 Other taxes, including self-employment tax, from Schedule 2, line 21'
+    note: 'Form 1040-X line 10.'
+  f1040.withholding:
+    line: '25d'
+    line_source: final
+    url: https://www.irs.gov/pub/irs-prior/f1040--2023.pdf
+    read: '2026-12-19'
+    printed: 'd Add lines 25a through 25c 25d'
+    note: 'Form 1040-X line 12, with the excess social security and tier 1 RRTA tax of Schedule 3.'
+  f1040.estimated_payments:
+    line: '26'
+    line_source: final
+    url: https://www.irs.gov/pub/irs-prior/f1040--2023.pdf
+    read: '2026-12-19'
+    printed: '26 2023 estimated tax payments and amount applied from 2022 return'
+    note: 'Form 1040-X line 13.'
+  f1040.aotc:
+    line: '29'
+    line_source: final
+    url: https://www.irs.gov/pub/irs-prior/f1040--2023.pdf
+    read: '2026-12-19'
+    printed: '29 American opportunity credit from Form 8863, line 8'
+    note: 'Part of Form 1040-X line 15.'
+  f1040.adoption_credit:
+    line: null
+    line_source: final
+    url: https://www.irs.gov/pub/irs-prior/f1040--2023.pdf
+    read: '2026-12-19'
+    absent: 'line 30 is "Reserved for future use" on the 2023 face; the refundable adoption credit (Form 8839, line 13) first appears there on the 2025 Form 1040'
+    printed: '30 Reserved for future use'
+  f1040.other_payments:
+    line: '31'
+    line_source: final
+    url: https://www.irs.gov/pub/irs-prior/f1040--2023.pdf
+    read: '2026-12-19'
+    printed: '31 Amount from Schedule 3, line 15'
+  f1040.total_other_payments:
+    line: '32'
+    line_source: final
+    url: https://www.irs.gov/pub/irs-prior/f1040--2023.pdf
+    read: '2026-12-19'
+    printed: '32 Add lines 27, 28, 29, and 31. These are your total other payments and refundable credits'
+  f1040.total_payments:
+    line: '33'
+    line_source: final
+    url: https://www.irs.gov/pub/irs-prior/f1040--2023.pdf
+    read: '2026-12-19'
+    printed: '33 Add lines 25d, 26, and 32. These are your total payments'
+  f1040.overpaid:
+    line: '34'
+    line_source: final
+    url: https://www.irs.gov/pub/irs-prior/f1040--2023.pdf
+    read: '2026-12-19'
+    printed: '34 If line 33 is more than line 24, subtract line 24 from line 33. This is the amount you overpaid'
+    note: 'Form 1040-X line 18: "Enter the overpayment from your original return" (Instructions for Form 1040-X, Line 18).'
+  f1040.refund:
+    line: '35a'
+    line_source: final
+    url: https://www.irs.gov/pub/irs-prior/f1040--2023.pdf
+    read: '2026-12-19'
+    printed: '35a Amount of line 34 you want refunded to you. If Form 8888 is attached, check here 35a'
+  f1040.applied_to_estimated_tax:
+    line: '36'
+    line_source: final
+    url: https://www.irs.gov/pub/irs-prior/f1040--2023.pdf
+    read: '2026-12-19'
+    printed: '36 Amount of line 34 you want applied to your 2024 estimated tax'
+  f1040.amount_owed:
+    line: '37'
+    line_source: final
+    url: https://www.irs.gov/pub/irs-prior/f1040--2023.pdf
+    read: '2026-12-19'
+    printed: '37 Subtract line 33 from line 24. This is the amount you owe. For details on how to pay, go to www.irs.gov/Payments or see instructions'
+    note: 'The Line 38 instructions add the penalty: "Add the penalty to any tax due and enter the total on line 37" (P-045).'
+  f1040.es_penalty:
+    line: '38'
+    line_source: final
+    url: https://www.irs.gov/pub/irs-prior/f1040--2023.pdf
+    read: '2026-12-19'
+    printed: '38 Estimated tax penalty (see instructions)'
+  sched3.premium_tax_credit:
+    line: '9'
+    line_source: final
+    url: https://www.irs.gov/pub/irs-prior/f1040s3--2023.pdf
+    read: '2026-12-19'
+    printed: '9 Net premium tax credit. Attach Form 8962'
+    note: 'Part of Form 1040-X line 15.'
+  sched3.extension_payment:
+    line: '10'
+    line_source: final
+    url: https://www.irs.gov/pub/irs-prior/f1040s3--2023.pdf
+    read: '2026-12-19'
+    printed: '10 Amount paid with request for extension to file (see instructions)'
+    note: 'Form 1040-X line 16, not line 15: "Any amount paid with your request for an extension" (Instructions for Form 1040-X, Line 16).'
+  sched3.fuel_tax_credit:
+    line: '12'
+    line_source: final
+    url: https://www.irs.gov/pub/irs-prior/f1040s3--2023.pdf
+    read: '2026-12-19'
+    printed: '12 Credit for federal tax on fuels. Attach Form 4136'
+    note: 'Part of Form 1040-X line 15.'
+  sched3.other_payments_total:
+    line: '14'
+    line_source: final
+    url: https://www.irs.gov/pub/irs-prior/f1040s3--2023.pdf
+    read: '2026-12-19'
+    printed: '14 Total other payments or refundable credits. Add lines 13a through 13z'
+    note: 'Part of Form 1040-X line 15.'
+  sched3.total_payments:
+    line: '15'
+    line_source: final
+    url: https://www.irs.gov/pub/irs-prior/f1040s3--2023.pdf
+    read: '2026-12-19'
+    printed: '15 Add lines 9 through 12 and 14. Enter here and on Form 1040, 1040-SR, or 1040-NR, line 31'
