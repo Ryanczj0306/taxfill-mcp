@@ -4,7 +4,8 @@
 1040-X (Rev. December 2025), Columns A Through C, p. 7); for line 5, "Enclose a negative amount in parentheses."
 (Line 5, p. 8). Before JX1 every money line was written with a minus sign, so a decrease in column B printed -600 on a
 form that asks for (600). The format is opt-in per pack line: the f1040x packs (2023-2025) carry it on lines 1-15 in
-all three columns and on line 19; every other money line keeps the plain rendering.
+all three columns, on line 19, and (TX1040X-5) on Part I's column B, lines 25 and 27, whose head the face prints "B.
+Net change— amount of increase or (decrease)"; every other money line keeps the plain rendering.
 """
 from __future__ import annotations
 
@@ -98,14 +99,39 @@ def test_a_minus_sign_on_a_parentheses_line_fails_the_assertion():
 
 
 @pytest.mark.parametrize("year", [2023, 2024, 2025])
-def test_the_1040x_packs_put_parentheses_on_lines_1_to_15_and_19_only(year: int):
+def test_the_1040x_packs_put_parentheses_on_lines_1_to_15_19_and_part_i_column_b(year: int):
+    # TX1040X-5: until 2026-12-19 this test also pinned 25.net_change and 27.net_change as plain, so a drop in
+    # dependents printed -1 under the face's "B. Net change— amount of increase or (decrease)".
     pack = load_pack(REPO_ROOT / f"formpacks/federal/{year}/f1040x/pack.yaml")
     columns = {f"{n}{s}" for n in ("1", "2", "3", "4a", "4b", "5", "6", "7", "8", "10", "11", "12", "13", "14", "15")
                for s in ("", ".original", ".net_change")}
     with_format = {pf.line for pf in pack.fields if pf.format == MONEY_PARENTHESES}
-    assert with_format == columns | {"19"}
+    assert with_format == columns | {"19", "25.net_change", "27.net_change"}
     plain = {pf.line for pf in pack.fields if pf.type == "money"} - with_format
-    assert {"16", "17", "18", "20", "21", "22", "23", "25", "27"} <= plain
+    assert {"16", "17", "18", "20", "21", "22", "23", "25.original", "25", "27.original", "27"} <= plain
+
+
+def test_a_drop_in_dependents_prints_in_parentheses_and_reads_back(tmp_path: Path):
+    """TX1040X-5: Part I line 25 / 27 column B on the 2025 pack's own field names, filled and read back."""
+    pack = load_pack(REPO_ROOT / "formpacks/federal/2025/f1040x/pack.yaml")
+    part_i = [pf for pf in pack.fields if pf.line.split(".")[0] in ("25", "27")]
+    blank = make_acroform_pdf(tmp_path / "blank.pdf", [{"name": f"{pack.acroform_root}.{pf.field}", "page": 2}
+                                                       for pf in part_i])
+    values = {"25.original": 2, "25.net_change": -1, "25": 1, "27.original": 1, "27.net_change": -1, "27": 0}
+    out = tmp_path / "filled.pdf"
+    fill_form(pack, values, blank, out)
+    disk = _on_disk(out)
+    by_line = {pf.line: f"{pack.acroform_root}.{pf.field}" for pf in part_i}
+    assert (disk[by_line["25.net_change"]], disk[by_line["27.net_change"]]) == ("(1)", "(1)")
+    assert disk[by_line["25"]] == "1" and disk[by_line["25.original"]] == "2"
+    report = verify_form(pack, disk, expected=values)
+    assert all(a.status == "PASS" for a in report.assertions if a.line in values), report.assertions
+    by_relation = {c.relation: c.status for c in report.relations}
+    assert by_relation["25 == 25.original + 25.net_change"] == "PASS"
+    assert by_relation["27 == 27.original + 27.net_change"] == "PASS"
+    minus = {**disk, by_line["25.net_change"]: "-1"}      # the old rendering: the same number, the wrong form
+    assert any(a.status == "FAIL" for a in verify_form(pack, minus, expected=values).assertions
+               if a.line == "25.net_change")
 
 
 def test_no_other_pack_opts_in():
