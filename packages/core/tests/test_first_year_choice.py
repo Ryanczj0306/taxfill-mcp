@@ -146,3 +146,12 @@ def test_refusals():
         first_year_choice(2025, F1_THEN_H1B, {**DAYS, 2025: 300}, presence=ALL_YEAR, **FACTS)
     with pytest.raises(ValueError, match="departs"):
         first_year_choice(2025, F1_THEN_H1B, DAYS, presence=[{"arrive": "2025-05-01", "depart": "2025-04-01"}])
+
+
+def test_the_next_year_test_is_run_when_the_engine_stops_earlier():
+    """Review (P-045): a prior-year resident with 365 days in 2026 is not told the 2026 test is unmet."""
+    r = first_year_choice(2025, [{"status": "H-1B", "start": "2025-10-01", "end": None}], {2025: 92},
+                          presence=[{"arrive": "2025-10-01", "depart": None}], following_year_days=365,
+                          prior_year_resident=True, prior_year_choice=False, first_us_entry="2025-10-01")
+    assert r.status == "not_available" and r.next_year_spt.status == "met"
+    assert not any("not met on 365" in reason for reason in r.not_available_reasons)

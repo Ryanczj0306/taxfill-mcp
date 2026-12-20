@@ -407,17 +407,34 @@ def amend_1040nr(
                               _STATUS_KEYS[corr["form"]][corr["filing_status"]]: True, **corr["lines"]}
     corrected_doc = CorrectedReturn(form=corr["form"], pack=_PACK[corr["form"]], values=values,
                                     independent=dict(corr["lines"]))
-    if original_filed_date and as_of:
-        filed = date.fromisoformat(original_filed_date)
-        due = date(YEAR + 1, 4, 15)
+    def _iso(value: Any, name: str) -> date | None:
+        if value is None:
+            return None
+        try:
+            return date.fromisoformat(value) if isinstance(value, str) else None
+        except ValueError:
+            pass
+        raise _refuse(f"{name} must be an ISO date (YYYY-MM-DD), got {value!r}.")
+
+    filed, today = _iso(original_filed_date, "original_filed_date"), _iso(as_of, "as_of")
+    if (original_filed_date is not None and filed is None) or (as_of is not None and today is None):
+        raise _refuse("original_filed_date and as_of must be ISO date strings (YYYY-MM-DD).")
+    if filed and today:
+        # A 1040-NR filer without wages subject to withholding is due June 15 (Instructions for Form 1040-NR (2025),
+        # When To File); everyone else April 15. An early return counts as filed on the due date (IRC 6513(a)).
+        no_wage_withholding = orig["form"] == _NR and not orig["lines"].get("25a") and not orig["lines"].get("1a")
+        due = date(YEAR + 1, 6, 15) if no_wage_withholding else date(YEAR + 1, 4, 15)
         start = max(filed, due)
-        limit = start.replace(year=start.year + 3)
-        if date.fromisoformat(as_of) > limit and refund_now:
+        limit = date(start.year + 3, start.month, 28 if (start.month, start.day) == (2, 29) else start.day)
+        if today > limit and refund_now:
             confirm.append(f"Time limit: a refund claim is due within 3 years of filing ({limit}, an early return "
                            f"counting as filed on the due date) or 2 years of paying the tax — {limit} has passed "
                            f"(Pub. 519 (2025) p. 51); only tax paid in the last 2 years can come back.")
         else:
             checks.append(f"refund-claim time limit: 3 years from {start} ({limit}) or 2 years from payment")
+        if no_wage_withholding:
+            confirm.append("Due date read as June 15, 2026 (no wages subject to withholding on the original "
+                           "1040-NR); confirm.")
     mailing = ("Department of the Treasury, Internal Revenue Service, Austin, TX 73301-0215 (Instructions for Form "
                "1040-X, Where To File: \"with Form 1040-NR\"; an IRS notice's own address takes precedence)"
                if corr["form"] == _NR or orig["form"] == _NR and switch == "none" else

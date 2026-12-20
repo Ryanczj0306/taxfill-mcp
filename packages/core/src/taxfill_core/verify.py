@@ -4245,6 +4245,29 @@ def _f1040x_chart_note(chart: _F1040XChart) -> str:
             f"fill them in all three columns (calc op form_1040x fills every line) and re-verify")
 
 
+_STATEMENT_TOTALS = frozenset({"33", "34", "35a", "37"})
+
+
+def _dual_status_statement_skips(
+    pack: FormPack, fields: Mapping[str, str], checks: Sequence[RelationCheck],
+) -> list[RelationCheck]:
+    """On a form labelled "Dual Status Stmt", a FAIL of a payment-total relation (lines 33, 34, 35a, 37) is SKIPPED:
+    the statement shows its period's withholding on line 25d, and the RETURN totals it ("Enter amounts from the
+    attached statement ... in the space to the right of line 25d ... and identify and include them in the amount on
+    line 25d", Instructions for Form 1040-NR (2025), Tax withheld). The statement's own refund line stays blank."""
+    box, text = _other_entry(pack, fields)
+    if not box or not any(m in text for m in _DUAL_STMT):
+        return list(checks)
+    return [
+        check.model_copy(update={"status": SKIPPED, "detail": (
+            f"relation '{check.relation}' not checked on a dual-status STATEMENT: the return totals the payments "
+            f"(Instructions for Form 1040-NR (2025): the statement's withholding is entered to the right of the "
+            f"return's line 25d and included in it)")})
+        if check.status == FAIL and check.relation.split("==")[0].strip() in _STATEMENT_TOTALS else check
+        for check in checks
+    ]
+
+
 def _f1040x_chart_skips(
     pack: FormPack, fields: Mapping[str, str], values: Mapping[str, float | int | Decimal],
     checks: Sequence[RelationCheck],
@@ -4422,8 +4445,23 @@ def _f1040x_filled(pack: FormPack, values: Mapping[str, float | int | Decimal]) 
     return {line: irs_round(v) for line, v in money.items() if v is not None and irs_round(v) != 0}
 
 
+def _paper_corrected_return(item: FilingItem, fields_by_key: Mapping[str, Mapping[str, str]] | None) -> bool:
+    """The corrected return of the i1040x p. 2 paper procedure ("to amend Form 1040-NR, or to file the correct
+    return"): a Form 1040-NR, or a Form 1040 whose 'Other' box is checked with "Amended" on its entry line — the
+    marking Pub. 519 (2025) p. 51 gives the correct return of a 1040 <-> 1040-NR switch (a resident's ordinary
+    1040-X attaches no whole return so marked)."""
+    code = _form_code(item.pack)
+    if code == _F1040NR_CODE:
+        return True
+    if code != _F1040_CODE or fields_by_key is None or item.form_key not in fields_by_key:
+        return False
+    box, text = _other_entry(item.pack, fields_by_key[item.form_key])
+    return bool(box) and _AMENDED in text
+
+
 def _f1040x_paper_nr(
     items: Sequence[FilingItem], values_by_key: Mapping[str, Mapping[str, float | int | Decimal]],
+    fields_by_key: Mapping[str, Mapping[str, str]] | None = None,
 ) -> dict[str, str]:
     """1040-X form_key -> the Form 1040-NR's, for each 1040-X filled per the i1040x p. 2 paper procedure (TX1040X-2):
     the one return of its year in the filing is a Form 1040-NR, and lines 1-23 and Part I's lines 25 and 27 carry no
@@ -4433,7 +4471,7 @@ def _f1040x_paper_nr(
         if _form_code(x.pack) != _F1040X_CODE:
             continue
         same_year = _f1040x_corrected_returns(x, items)
-        if len(same_year) == 1 and _form_code(same_year[0].pack) == _F1040NR_CODE and not any(
+        if len(same_year) == 1 and _paper_corrected_return(same_year[0], fields_by_key) and not any(
                 _F1040X_NR_BLANK.match(line) for line in _f1040x_filled(x.pack, values_by_key[x.form_key])):
             paper[x.form_key] = same_year[0].form_key
     return paper
@@ -4506,7 +4544,7 @@ def _amended_return_checks(
         key, year = x.form_key, x.pack.tax_year
         fields, values = fields_by_key[key], values_by_key[x.form_key]
         same_year = _f1040x_corrected_returns(x, items)
-        beside_nr = len(same_year) == 1 and _form_code(same_year[0].pack) == _F1040NR_CODE
+        beside_nr = len(same_year) == 1 and _paper_corrected_return(same_year[0], fields_by_key)
         checks.extend(_f1040x_header_checks(key, x.pack, fields, values, blank_year_fails=not beside_nr))
         if beside_nr and not _f1040x_text(x.pack, fields, "amended_year") \
                 and not _f1040x_text(x.pack, fields, "fiscal_year_ended"):
@@ -4736,7 +4774,8 @@ def verify_form(
         assertion_diff(pack, fields, expected) if expected is not None else []
     ) + value_checks + shared_field_checks(pack, fields)
     # TX1040X-3: a 1040-X completed per the i1040x p. 7 chart leaves the lines above the change blank.
-    relation_checks = _f1040x_chart_skips(pack, fields, merged_values, relations(pack, merged_values, fields=fields))
+    relation_checks = _dual_status_statement_skips(pack, fields, _f1040x_chart_skips(
+        pack, fields, merged_values, relations(pack, merged_values, fields=fields)))
     recompute_checks = (
         independent_recompute(merged_values, independent, pack.unfillable_lines) if independent is not None else []
     )
@@ -4845,6 +4884,14 @@ def _other_entry_checks(
         keys = ", ".join(i.form_key for i in same)
         relation = f"TY{year} dual-status return + statement ({keys})"
         problems: list[str] = []
+        if not pair and len(same) == 1:
+            checks.append(CrossFormCheck(
+                form_key=same[0].form_key, relation=relation, status=SKIPPED,
+                detail=(f"{relation}: no Form 1040 / Form 1040-NR pair in this filing, so the statement is not "
+                        f"checked; caution: attach the dual-status statement (\"You can use Form 1040-NR as the "
+                        f"statement\", Pub. 519 (2025) ch. 6) and include it here to verify the pair. "
+                        f"{_DUAL_LABEL_SOURCE}")))
+            continue
         if not pair:
             problems.append(f"a dual-status filing is one Form 1040 and one Form 1040-NR of the year; found {keys}")
         else:
@@ -4870,11 +4917,12 @@ def _other_entry_checks(
         ))
     for x in (i for i in items if _form_code(i.pack) == _F1040X_CODE):
         same = _f1040x_corrected_returns(x, items)
-        if len(same) != 1 or _form_code(same[0].pack) != _F1040NR_CODE:
+        if len(same) != 1 or not _paper_corrected_return(same[0], fields_by_key):
             continue
         ret = same[0]
         box, text = _other_entry(ret.pack, fields_by_key[ret.form_key])
-        relation = f"{ret.form_key}: corrected Form 1040-NR marked \"Amended\""
+        kind = "1040-NR" if _form_code(ret.pack) == _F1040NR_CODE else "1040"
+        relation = f"{ret.form_key}: corrected Form {kind} marked \"Amended\""
         if box is None:
             checks.append(CrossFormCheck(form_key=ret.form_key, relation=relation, status=SKIPPED, detail=(
                 f"{relation}: the TY{ret.pack.tax_year} form has no 'Other' box — write \"Amended\" across the top "
@@ -4988,7 +5036,7 @@ def verify_filing(
     clipping_checks: list[ClippingCheck] = []
     checkbox_checks: list[CheckboxCheck] = []
     cross_form_checks: list[CrossFormCheck] = []
-    paper_nr = _f1040x_paper_nr(filing_items, values_by_key)  # 1040-X items filled per the 1040-NR paper procedure
+    paper_nr = _f1040x_paper_nr(filing_items, values_by_key, fields_by_key)  # 1040-X items filled per the 1040-NR paper procedure
     widgets_by_key: dict[str, list[TextWidget]] = {}  # each item's widgets, for its page-header mirrors (JK28)
     for item in filing_items:
         item_fields = fields_by_key[item.form_key]
@@ -4997,9 +5045,9 @@ def verify_filing(
             # skipped lists (built from details) say which item a relation belongs to.
             check.model_copy(update={"relation": f"{item.form_key}: {check.relation}",
                                      "detail": f"{item.form_key}: {check.detail}"})
-            for check in _f1040x_chart_skips(  # TX1040X-3: the i1040x p. 7 chart
+            for check in _dual_status_statement_skips(item.pack, item_fields, _f1040x_chart_skips(  # TX1040X-3
                 item.pack, item_fields, values_by_key[item.form_key],
-                relations(item.pack, values_by_key[item.form_key], fields=item_fields))
+                relations(item.pack, values_by_key[item.form_key], fields=item_fields)))
         )
         if independent is not None and item.form_key in independent:
             recompute_checks.extend(

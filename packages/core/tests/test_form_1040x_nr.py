@@ -136,3 +136,46 @@ def test_form_1040x_still_refuses_a_1040nr_and_points_to_this_op():
         ret["lines"]["12e"] = 0
     with pytest.raises(ValueError, match="calc op amend_1040nr"):
         form_1040x(2025, original, corrected, payments={"refund_received": 660})
+
+
+def test_review_fixes_the_switch_to_1040_verifies_and_dates_are_checked():
+    """Review (P-045): the 1040-NR -> 1040 paper switch verifies (its corrected Form 1040 is marked "Amended");
+    the time-limit dates are validated (Feb 29 does not crash) and a no-wage 1040-NR is due June 15."""
+    from taxfill_core.datadir import formpacks_dir
+    from taxfill_core.schemas.formpack import load_pack
+    from taxfill_core.verify import FilingItem, verify_filing
+
+    from test_dual_status import _dump
+
+    original = _income("1040-NR", 61_000, 0, 8_340, 9_000)
+    corrected = _income("1040", 61_000, 15_750, 5_195, 9_000)
+    r = amend_1040nr(2025, original, corrected, payments={"refund_received": 660}, residency=RESIDENT)
+    ident = {"name.first": "Alex", "name.last": "Sample", "identifying_number": "000000000"}
+    x_pack = load_pack(formpacks_dir() / "federal" / "2025" / "f1040x" / "pack.yaml")
+    r_pack = load_pack(formpacks_dir() / "federal" / "2025" / "f1040" / "pack.yaml")
+
+    def report(values):
+        return verify_filing([
+            FilingItem(form_key="f1040x", pack=x_pack, fields=_dump(x_pack, {**ident, **r.printable_1040x})),
+            FilingItem(form_key="f1040", pack=r_pack, fields=_dump(r_pack, {**ident, "digital_assets.no": True,
+                                                                            **values}))])
+
+    ok = report(r.printable_corrected.values)
+    assert ok.ok, [c for c in [*ok.cross_form, *ok.relations, *ok.checkboxes] if c.status == "FAIL"]
+    assert any(c.status == "PASS" and 'corrected Form 1040 marked "Amended"' in c.relation for c in ok.cross_form)
+    unmarked = {k: v for k, v in r.printable_corrected.values.items() if not k.startswith("special_processing")}
+    assert not report(unmarked).ok
+
+    nr_args = (2025, _income("1040-NR", 61_000, 0, 8_340, 9_000), _income("1040-NR", 62_000, 0, 8_560, 9_150))
+    with pytest.raises(ValueError, match="ISO date"):
+        amend_1040nr(*nr_args, payments={"refund_received": 660}, original_filed_date="04/15/2026",
+                     as_of="2026-12-01")
+    leap = amend_1040nr(*nr_args, payments={"refund_received": 660}, original_filed_date="2028-02-29",
+                        as_of="2029-01-01")
+    assert any("2031-02-28" in c for c in leap.checks)
+    interest_only = {"form": "1040-NR", "filing_status": "single", "dual_status": False,
+                     "lines": {"23a": 300, "23d": 300, "24": 300, "33": 300, "25g": 300}}
+    fixed = {"form": "1040-NR", "filing_status": "single", "dual_status": False,
+             "lines": {"23a": 150, "23d": 150, "24": 150, "25g": 300, "33": 300, "34": 150, "35a": 150}}
+    late = amend_1040nr(2025, interest_only, fixed, as_of="2029-05-01", original_filed_date="2026-03-01")
+    assert any("2029-06-15" in c for c in late.checks) and any("June 15, 2026" in c for c in late.confirm)

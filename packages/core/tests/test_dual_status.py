@@ -54,7 +54,13 @@ def test_texas_first_year_choice_arrival_return_and_statement():
     assert (ret.values["1a"], ret.values["15"], ret.values["16"], ret.values["24"]) == (78_000, 78_000, 12_080, 12_080)
     assert (ret.values["25a"], ret.values["33"], ret.values["37"]) == (8_300, 8_300, 3_780)
     assert (stmt.values["1a"], stmt.values["11a"], stmt.values["15"]) == (48_000, 48_000, 48_000)
-    assert not {"16", "24", "25a", "33", "34", "37"} & set(stmt.values)   # the statement shows income only
+    # The statement shows its period's withholding (i1040nr (2025), Tax withheld); the return totals it on 25d and
+    # identifies it to the right of line 25d. The statement's tax, payment-total and refund lines stay blank.
+    assert (stmt.values["25a"], stmt.values["25d"]) == (4_100, 4_100)
+    assert not {"16", "24", "33", "34", "37"} & set(stmt.values)
+    assert ret.values["25d"] == 8_300 and ret.hand_write == [
+        'In the space to the right of line 25d write "Stmt 4,100" (the statement\'s line 25d, already included in '
+        'this line 25d) — Instructions for Form 1040-NR (2025), Tax withheld']
     assert r.reconciliation == {"total_tax": 12_080, "withholding_nonresident_period": 4_100,
                                 "withholding_resident_period": 4_200, "withholding_total": 8_300,
                                 "estimated_payments": 0, "form_1040c_payments": 0, "total_payments": 8_300,
@@ -183,3 +189,29 @@ def test_never_elects_and_never_reads_residency_from_a_visa():
     with pytest.raises(ValueError, match="differs from the residency engine"):
         dual_status_return(2025, "arrival", "2025-06-10", "substantial_presence_test", "single", [H1B_W2],
                            residency=_arrival_residency())
+
+
+def test_review_fixes_handmade_choice_two_changes_and_a_lone_return():
+    """Review (P-045): a hand-made First-Year Choice dict is not an election; a departure year whose residency also
+    started in 2025 is refused; a labelled return verified without its statement is SKIPPED, not FAILed."""
+    with pytest.raises(ValueError, match="not an elected result"):
+        dual_status_return(2025, "arrival", "2025-10-01", "first_year_choice", "single", [OPT_W2, H1B_W2],
+                           first_year_choice={"year": 2025, "elected": True, "residency_starting_date": "2025-10-01"})
+    forged = {**_fyc(elect=False), "elected": True}
+    with pytest.raises(ValueError, match="not an elected result"):
+        dual_status_return(2025, "arrival", "2025-10-01", "first_year_choice", "single", [OPT_W2, H1B_W2],
+                           first_year_choice=forged)
+    both = classify([{"status": "H-1B", "start": "2025-02-01", "end": "2025-11-30"}], {2025: 303}, 2025,
+                    first_us_entry="2025-02-01", prior_year_resident=False).model_dump()
+    assert both["residency_starting_date"] == "2025-02-01"
+    with pytest.raises(ValueError, match="two changes of status"):
+        dual_status_return(2025, "departure", "2025-11-30", "termination", "single", [H1B_W2], residency=both,
+                           next_year_resident=False, closer_connection_statement=True)
+    r = dual_status_return(2025, "arrival", "2025-10-01", "first_year_choice", "single", [OPT_W2, H1B_W2],
+                           first_year_choice=_fyc())
+    alone = verify_filing(_items(r)[:1])
+    (pair,) = [c for c in alone.cross_form if "dual-status return + statement" in c.relation]
+    assert pair.status == "SKIPPED" and "You can use Form 1040-NR as the statement" in pair.detail
+    stmt_report = verify_filing(_items(r))
+    skipped = [c for c in stmt_report.relations if c.status == "SKIPPED" and "dual-status STATEMENT" in c.detail]
+    assert skipped and all(c.relation.startswith("f1040nr: 33 ==") for c in skipped)

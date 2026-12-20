@@ -42,9 +42,10 @@ Residency (p. 12). Quoted in the result:
 
 taxfill's reading where the 2025 texts give no line-by-line layout (labelled so in the result): the RETURN carries
 the combined figures the tax is figured on (both periods' taxable wages, the allowable deductions, the tax on the
-total, every W-2's withholding once on line 25a), so its own arithmetic and the pack relations hold; the STATEMENT
-shows the other period's income, its own itemized deductions and that period's taxable income, and leaves the tax and
-payment section blank (the withholding is claimed once, on the return; nothing is written to the right of line 25d).
+total, every W-2's withholding on lines 25a / 25d), so its own arithmetic and the pack relations hold; the STATEMENT
+shows the other period's income, its own itemized deductions, that period's taxable income and that period's
+withholding on line 25d, which the return's line 25d includes and identifies to its right (as the Form 1040-NR
+instructions say); the statement's tax, payment-total and refund lines stay blank.
 """
 
 from __future__ import annotations
@@ -112,6 +113,7 @@ class Document(BaseModel):
     values: dict[str, int | str | bool] = Field(
         description="fill_form values keyed by this pack's lines (labels, filing status, 12c, money lines). Add the "
                     "name, address and identifying number from the profile (and the spouse's name for MFS).")
+    hand_write: list[str] = Field(default_factory=list, description="Written by hand after the fill (no field).")
     independent: dict[str, int] = Field(description="The money lines: verify_form's `independent` for this pack.")
 
 
@@ -188,7 +190,7 @@ def _pack(form_key: str) -> Any:
     return load_pack(formpacks_dir() / "federal" / str(YEAR) / form_key / "pack.yaml")
 
 
-def _check_relations(form_key: str, values: Mapping[str, Any], label: str) -> str:
+def _check_relations(form_key: str, values: Mapping[str, Any], label: str, statement: bool = False) -> str:
     from taxfill_core.verify import relations  # noqa: PLC0415
 
     pack = _pack(form_key)
@@ -197,7 +199,8 @@ def _check_relations(form_key: str, values: Mapping[str, Any], label: str) -> st
     if unknown:
         raise _refuse(f"internal: {label} values name lines the {form_key} {YEAR} pack lacks: {unknown}.")
     money = {k: v for k, v in values.items() if isinstance(v, int) and not isinstance(v, bool)}
-    failed = [c for c in relations(pack, money) if c.status != "PASS"]
+    failed = [c for c in relations(pack, money) if c.status != "PASS"
+              and not (statement and c.relation.split("==")[0].strip() in ("33", "34", "35a", "37"))]
     if failed:
         raise _refuse(f"internal: the {label} fails its own form's arithmetic: "
                       f"{'; '.join(c.relation for c in failed)}.")
@@ -215,6 +218,19 @@ def _evidence(direction: Direction, basis: Any, change: date, residency: Any, fi
                 raise _refuse("residency_basis 'first_year_choice' needs first_year_choice = the result of calc op "
                               "first_year_choice for 2025 with elected true (the user's decision, passed as "
                               "elect=true). taxfill never makes the choice on its own.")
+            from taxfill_core.first_year_choice import first_year_choice as _fyc  # noqa: PLC0415
+
+            replay_inputs = fyc.get("inputs")
+            try:
+                replay = _fyc(**replay_inputs) if isinstance(replay_inputs, Mapping) else None
+            except (TypeError, ValueError) as exc:
+                raise _refuse(f"the first_year_choice result does not replay from its own inputs ({exc}): pass the "
+                              f"op's result unchanged.") from exc
+            if replay is None or replay.elected is not True or \
+                    replay.residency_starting_date != fyc.get("residency_starting_date"):
+                raise _refuse("first_year_choice is not an elected result of calc op first_year_choice: replayed from "
+                              "its `inputs` it does not elect with that residency starting date. Pass the op's result "
+                              "unchanged (run it with elect=true on an available result).")
             if fyc.get("residency_starting_date") != change.isoformat():
                 raise _refuse(f"change_date {change} is not the First-Year Choice residency starting date "
                               f"{fyc.get('residency_starting_date')}: the choice starts residency on the first day of "
@@ -252,6 +268,11 @@ def _evidence(direction: Direction, basis: Any, change: date, residency: Any, fi
     if res is None or res.get("target_year") != YEAR or not (res.get("spt") or {}).get("meets_spt"):
         raise _refuse("residency = the residency tool's 2025 result showing the substantial presence test met is "
                       "required for a departure year.")
+    start = res.get("residency_starting_date")
+    if start not in (None, f"{YEAR}-01-01"):
+        raise _refuse(f"the residency engine starts residency on {start}: with a termination date in {YEAR} too, the "
+                      f"year has two changes of status (nonresident - resident - nonresident), which this op does not "
+                      f"work. Use a paid preparer.")
     if res.get("is_lawful_permanent_resident"):
         raise _refuse("a green-card holder's departure year (abandonment, Form 8854) is not worked.")
     if next_year_resident is not False:
@@ -455,7 +476,8 @@ def dual_status_return(
                                    "1a": stmt_period.taxable_wages, "1z": stmt_period.taxable_wages,
                                    "9": stmt_period.taxable_wages, "11a": stmt_period.taxable_wages,
                                    "11b": stmt_period.taxable_wages, "14": stmt_period.itemized_deductions,
-                                   "15": stmt_period.taxable_income}
+                                   "15": stmt_period.taxable_income, "25a": stmt_period.withholding,
+                                   "25d": stmt_period.withholding}
     if stmt_key == "f1040":
         stmt_values.update({"12c": True, "12e": stmt_period.itemized_deductions})
     else:
@@ -463,7 +485,8 @@ def dual_status_return(
     ret_values, stmt_values = money(ret_values), money(stmt_values)
     form_of = {"f1040": "1040", "f1040nr": "1040-NR"}
     checks.append(_check_relations(ret_key, ret_values, "the return"))
-    checks.append(_check_relations(stmt_key, stmt_values, "the statement"))
+    checks.append(_check_relations(stmt_key, stmt_values, "the statement", statement=True)
+                  + " (its payment total is the return's: verify_filing skips it on a \"Dual Status Stmt\")")
     checks.append(f"combined taxable wages {wages_total:,} = nonresident-period U.S.-source {nr_taxable_wages:,} + "
                   f"resident-period {r_taxable_wages:,}; withholding {withholding:,} = {totals['nr_wh']:,} + "
                   f"{totals['r_wh']:,}")
@@ -477,11 +500,15 @@ def dual_status_return(
     return_doc = Document(role="return", form=form_of[ret_key], pack=ret_key, label=RETURN_LABEL, sign=True,
                           shows=("the year's combined figures: both periods' taxable wages, the allowable itemized "
                                  "deductions, the tax on the total, every W-2's withholding, the refund or amount "
-                                 "owed"), values=ret_values, independent=independent(ret_values))
+                                 "owed"), values=ret_values, independent=independent(ret_values),
+                          hand_write=([f"In the space to the right of line 25d write \"Stmt {stmt_period.withholding:,}\" "
+                                       f"(the statement's line 25d, already included in this line 25d) — Instructions "
+                                       f"for Form 1040-NR (2025), Tax withheld"] if stmt_period.withholding else []))
     stmt_doc = Document(role="statement", form=other_form, pack=stmt_key, label=STATEMENT_LABEL, sign=False,
                         shows=(f"the income for the part of the year you were a {stmt_period.period} "
                                f"({stmt_period.start} to {stmt_period.end}), its itemized deductions and taxable "
-                               f"income; tax and payment lines blank"), values=stmt_values,
+                               f"income, and that period's withholding on line 25d (the return totals it); tax, payment-total and "
+                               f"refund lines blank"), values=stmt_values,
                         independent=independent(stmt_values))
     disallowed = ["earned income credit", "credit for the elderly or disabled", "education credits (AOTC / LLC)"]
     attachments = [f"Form {other_form} marked \"{STATEMENT_LABEL}\" (unsigned)", "Forms W-2 (copy B) for every wage item"]
@@ -529,9 +556,10 @@ def dual_status_return(
         attachments=attachments,
         reading=("taxfill's reading where the 2025 texts give no line-by-line layout: the return carries the "
                  "combined figures the tax is figured on (so its own arithmetic and the form's relations hold, and "
-                 "every W-2's withholding is claimed once, on line 25a); the statement shows the other period's "
-                 "income, deductions and taxable income with the tax and payment lines blank (nothing to the right "
-                 "of line 25d). Confirm with a preparer if the IRS asks for another layout."),
+                 "every W-2's withholding is totalled on line 25d, the statement's amount identified to its "
+                 "right as the Form 1040-NR instructions say); the statement shows the other period's income, "
+                 "deductions, taxable income and withholding with its tax, payment-total and refund lines blank. "
+                 "Confirm with a preparer if the IRS asks for another layout."),
         checks=checks,
         manifest_item={"form": form_of[ret_key], "tax_year": YEAR, "bottom_line": bottom, "dual_status": True,
                        "dual_status_prepared_by": OP,

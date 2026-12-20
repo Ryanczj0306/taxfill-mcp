@@ -192,6 +192,12 @@ person checks, signs and files.
     needs the residency tool's settled answer. `form_1040x` still refuses these and points here. `verify_filing`
     fails a 1040-X beside a Form 1040-NR whose "Other" box does not say "Amended" (Pub. 519 (2025) p. 51).
   - Two synthetic demos: `first-year-choice` and `amend-1040nr`.
+  - From the review: the dual-status statement shows its period's withholding on line 25d and the return
+    identifies it to the right of its line 25d (`hand_write`), as the Form 1040-NR instructions say; verify skips
+    the statement's payment-total relation. A First-Year Choice result is replayed from its own inputs before it
+    is accepted, and a departure year with a 2025 residency start is refused. `verify_filing` treats a corrected
+    Form 1040 marked "Amended" beside a blank 1040-X as the paper switch from Form 1040-NR, and gives a lone
+    labelled dual-status return a caution, not a failure.
 - **The TY2023 claim-of-right credit is on Schedule 3 line 13b.** `calc` `claim_of_right_repayment` and the 2023
   knowledge named line 13d, the deferred net 965 tax line; the 2023 face prints the section 1341 credit at 13b
   (pitfall P-025 now reads 13d in 2021-2022, 13b from 2023).

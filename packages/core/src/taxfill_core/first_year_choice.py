@@ -383,11 +383,14 @@ def first_year_choice(
         if "residency.days_in_us." + str(nxt) not in missing:
             missing.append(f"residency.days_in_us.{nxt}")
     else:
-        met = bool(fyc and fyc.following_year_spt_met)
+        # The engine leaves following_year_spt_met None when it stops at an earlier condition: run the test here.
+        engine = fyc.following_year_spt_met if fyc else None
+        met = bool(engine) if engine is not None else following_year_days >= need
         nys = NextYearSPT(year=nxt, status="met" if met else "not_met", days_recorded=following_year_days,
                           projected_earliest_date=None, days_needed=need, work=(
                               f"the residency engine ran the {nxt} test on {following_year_days} day(s) present in "
                               f"{nxt}: {'met' if met else 'NOT met'}"
+                              + ("" if engine is not None else f" (at least {need} day(s) needed)")
                               + ("" if met or not fyc or not fyc.refused_reason else f" ({fyc.refused_reason})")))
         if not met:
             reasons.append(f"the substantial presence test for {nxt} is not met on {following_year_days} day(s): "
@@ -513,7 +516,8 @@ def first_year_choice(
         inputs={"year": year, "visa_periods": result.inputs.get("visa_periods"), "days_by_year": result.inputs.get(
             "days_by_year"), "presence": presence, "following_year_days": following_year_days,
                 "prior_year_resident": prior_year_resident, "prior_year_choice": prior_year_choice,
-                "lawful_permanent_resident": lawful_permanent_resident, "as_of": as_of,
+                "lawful_permanent_resident": lawful_permanent_resident, "first_us_entry": first_us_entry,
+                "as_of": as_of,
                 "extension_filed": extension_filed, "elect": elect},
         work=work, citations=[_P519, _IRC, _F4868],
     )
