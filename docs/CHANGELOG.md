@@ -27,7 +27,7 @@ person checks, signs and files.
 ### Coverage
 
 <!-- BEGIN GENERATED release counts: scripts/sync_doc_counts.py --write rewrites this block until the section heading is dated -->
-- **23 MCP tools** over stdio, among them `calc` with **47 deterministic ops** over cited per-year tax data; `taxfill call` runs the same tools from a shell for agents without MCP.
+- **23 MCP tools** over stdio, among them `calc` with **50 deterministic ops** over cited per-year tax data; `taxfill call` runs the same tools from a shell for agents without MCP.
 - **29 tax-document kinds** that `extract_document` structures and validates (W-2, the 1099s, the 1098s, 1042-S, the K-1s, …).
 - **155 federal form packs**: TY2019 1 · TY2020 1 · TY2021 1 · TY2022 5 · TY2023 35 · TY2024 35 · TY2025 38; planning year TY2026 39.
 - **130 fillable state packs** (TY2023 48 · TY2024 41 · TY2025 41) plus **13 print-and-hand-fill state worksheets** (CT, HI, NM and SC for 2023–2025; WV for 2025). Of the 42 income-tax jurisdictions, a state return fills for all 42 in TY2023, 41 in TY2024 and all 42 in TY2025.
@@ -171,6 +171,27 @@ person checks, signs and files.
   3 lines the op reads (`form_lines`). Not covered: Part I (dependents) in the op, a 1040-NR or dual-status
   amendment's numbers, carrybacks, a joint-to-separate change, and a separate-to-joint change when the spouse filed
   an original return.
+- **TY2025 First-Year Choice, a wage-only dual-status return and 1040-NR amendments (P-045).** Three `calc` ops,
+  each worked from the official 2025 texts (Pub. 519 (2025) pp. 10-12, 48 and 51; the 2025 Form 1040-NR and Form 1040
+  instructions; the Form 1040-X instructions, Rev. December 2025) and each refusing what it does not work:
+  - `first_year_choice`: eligibility (no green card, the 2025 test not met, no 2024 residency or choice), the earliest
+    qualifying 31-day period and its 75% window with up to 5 days of absence, the earlier runs that fail, the 2026
+    test pending with its projected earliest date, Form 4868 timing and the risk past October 15, and a statement
+    draft. It never elects on its own (`elect: true` on an available result) and never reads residency from a visa
+    label.
+  - `dual_status_return`: a W-2-wages-only TY2025 year, arrival or departure, single or married filing separately,
+    itemized deductions only. It gives the return ("Dual Status Return") and the attached, unsigned statement ("Dual
+    Status Stmt") on the right forms, the tax on both periods' wages, the withholding reconciled and both forms'
+    relations checked. `file_and_pay` gives its manifest item a PREPARED note in place of the unsupported banner.
+    `verify_filing` checks a dual-status pair's labels, its "Other" boxes and Form 1040 line 12c. Other income,
+    treaty claims, dependents, joint returns and other years stay unsupported.
+  - `amend_1040nr`: the paper Form 1040-X for a TY2025 Form 1040-NR, or a Form 1040 <-> Form 1040-NR switch. The
+    1040-X takes identity and Part II only. The corrected return is marked "Amended". The comparison and the payment
+    reconciliation are kept review-only, apart from the printable values. A corrected 1040-NR is checked as a
+    nonresident's (no standard deduction but India Article 21(2), no joint or head-of-household status), and a switch
+    needs the residency tool's settled answer. `form_1040x` still refuses these and points here. `verify_filing`
+    fails a 1040-X beside a Form 1040-NR whose "Other" box does not say "Amended" (Pub. 519 (2025) p. 51).
+  - Two synthetic demos: `first-year-choice` and `amend-1040nr`.
 - **The TY2023 claim-of-right credit is on Schedule 3 line 13b.** `calc` `claim_of_right_repayment` and the 2023
   knowledge named line 13d, the deferred net 965 tax line; the 2023 face prints the section 1341 credit at 13b
   (pitfall P-025 now reads 13d in 2021-2022, 13b from 2023).

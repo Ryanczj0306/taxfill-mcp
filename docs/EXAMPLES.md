@@ -48,6 +48,8 @@ negative for an amount owed; in an estimate's ledger, amounts that reduce income
 | [`investor`](#investor-w-2-plus-a-brokerage-account-nevada) | Single, W-2 plus a brokerage account, Nevada | Form 8949, Schedules D and B, the capital gain in the estimate, the qualified dividend and capital gain tax worksheet |
 | [`married`](#married-married-filing-jointly-two-w-2s-illinois) | Married couple, two W-2s, Illinois | A joint return, joint versus separate, the Illinois return, both signatures |
 | [`amendment`](#amendment-an-amended-return-after-a-missed-form-1099-int-tennessee) | Single, one W-2, Tennessee; the original refund already paid | Form 1040-X from the original and the corrected Form 1040: the refund already received on line 18, the amount owed on line 20, the amended filing summary and where to mail it; with a cached blank, also the Form 1040-X fill and the verify gate |
+| [`first-year-choice`](#first-year-choice-first-year-choice-and-a-dual-status-return-texas) | F-1 OPT, then H-1B from October 1, Texas; present all of 2026 | The First-Year Choice: pending until the 2026 test is met, then available from October 1 but never elected until asked; the STEM OPT control; the wage-only dual-status Form 1040 with its Form 1040-NR statement; with cached blanks, both fills and the pair's verify gate |
+| [`amend-1040nr`](#amend-1040nr-wrong-form-a-form-1040-switched-to-form-1040-nr-texas) | F-1 student who filed Form 1040, Texas; the refund already paid | The paper Form 1040-X for a Form 1040-NR: identity and Part II only, the corrected Form 1040-NR marked "Amended", the comparison and payment reconciliation kept review-only, a refused standard deduction; with cached blanks, both fills and the verify gate |
 
 Each scenario is one JSON file in
 [`packages/mcp-server/src/taxfill_mcp/examples/`](../packages/mcp-server/src/taxfill_mcp/examples/) and one row and
@@ -285,3 +287,78 @@ the amendment ends on line 21 (overpaid) and line 22 (refunded) instead of line 
 | W-2c variant: 1040-X line 21, overpaid | $600 |
 | W-2c variant: 1040-X line 22, refunded to you | $600 |
 | W-2c variant: filing summary headline | starts with "Federal 2025, amended (Form 1040-X): a further refund of $600" |
+
+### `first-year-choice`: First-Year Choice and a dual-status return, Texas
+
+Kai Example, single, an F-1 student since August 2021 who worked on OPT for Example Widgets LLC and changed to H-1B
+with the same employer on October 1, 2025. Kai was present all of 2025 and all of 2026. Without the choice, 2025 is a
+nonresident year (only the 92 H-1B days count toward the substantial presence test). `calc` op `first_year_choice`
+works Pub. 519 (2025) pp. 10-11:
+
+* in March 2026 the 2026 substantial presence test is not met yet, so the choice is **pending**: the op projects the
+  earliest date it can be met (June 2, 2026, if Kai stays) and says to file Form 4868 by April 15 and wait;
+* with 2026 recorded, every condition holds: 31 days in a row from October 1, and every day of the 92-day window to
+  December 31 present (75% needs 69). The op still does not elect: the statement is a draft until `elect` is true;
+* the control, STEM OPT for the rest of 2025 (F-1 all year), has no counted day, so the choice is not available.
+
+Once Kai elects, `calc` op `dual_status_return` prepares the paper return: a Form 1040 marked "Dual Status Return"
+(line 12c checked, no standard deduction) with an unsigned Form 1040-NR "Dual Status Stmt" for January 1 - September
+30. The tax is figured on both periods' wages together, and both periods' withholding counts.
+
+| Expected outcome | Value |
+|---|---|
+| March 2026: status | pending_next_year_spt |
+| March 2026: projected earliest date the 2026 test can be met | 2026-06-02 |
+| March 2026: what to do by the due date | includes "file Form 4868 by 2026-04-15" |
+| With 2026 recorded: status | available |
+| Residency starting date under the choice | 2025-10-01 |
+| Qualifying window (October 1 - December 31), days | 92 |
+| Elected without the user's decision | no |
+| Return without the choice | 1040-NR |
+| STEM OPT control: status | not_available |
+| Elected after elect=true | yes |
+| Return | 1040 |
+| Return label | Dual Status Return |
+| Statement | 1040-NR |
+| Statement label | Dual Status Stmt |
+| Statement signed | no |
+| Taxable income (no standard deduction) | $96,000 |
+| Tax | $16,040 |
+| Withholding, both periods | $10,800 |
+| Bottom line | -$5,240 |
+| Verified filing | yes |
+| Checklist | includes "PREPARED by calc op dual_status_return" |
+
+The verify row needs the 2025 Form 1040 and Form 1040-NR blanks in your cache. Without them, the fill and verify steps
+are skipped and the summary says so.
+
+### `amend-1040nr`: wrong form, a Form 1040 switched to Form 1040-NR, Texas
+
+Mina Example, single, an F-1 student since August 2023, filed a 2025 Form 1040 with the standard deduction on $40,000
+of W-2 wages from Example Labs Inc ($3,000 withheld) and received the $325 refund. The residency tool settles 2025 as
+a nonresident year (an exempt student inside the 5-year limit), so `calc` op `amend_1040nr` works the paper procedure
+of the Instructions for Form 1040-X (Rev. December 2025) p. 2 and Pub. 519 (2025) p. 51:
+
+* the Form 1040-X carries only the name, address, SSN/ITIN and Part II's explanation: no amounts, no Part I;
+* the corrected Form 1040-NR is attached behind it, "Other" checked and "Amended" written on the entry line. It has no
+  standard deduction, so its own bottom line is $1,565 owed;
+* the original-vs-corrected comparison and the payment reconciliation are review-only: the $325 already refunded
+  comes back, so $1,890 is due with the 1040-X.
+
+A corrected Form 1040-NR that keeps the standard deduction is refused:
+
+> a nonresident itemizes on Schedule A (Form 1040-NR)
+
+| Expected outcome | Value |
+|---|---|
+| Residency answer | 1040-NR |
+| Switch | 1040_to_1040nr |
+| Corrected return marked | Amended |
+| Corrected return's own amount owed (line 37) | $1,565 |
+| Review only: original overpayment already refunded | $325 |
+| Review only: tax to pay with the 1040-X | $1,890 |
+| Bottom line | -$1,890 |
+| Mail the 1040-X to | includes "Austin, TX 73301-0215" |
+| Verified filing | yes |
+
+The verify row needs the 2025 Form 1040-X and Form 1040-NR blanks in your cache.

@@ -1,0 +1,322 @@
+{
+  "format": 1,
+  "id": "amend-1040nr",
+  "order": 8,
+  "title": "Wrong form, Texas: an F-1 student switches from Form 1040 to the 1040-NR",
+  "persona": "Mina Example (fictitious), single, an F-1 student since August 2023 (inside the 5-year student limit), who filed a 2025 Form 1040 with the standard deduction on $40,000 of W-2 wages from Example Labs Inc ($3,000 withheld) and received the $325 refund.",
+  "shows": "The residency tool settles 2025 as a Form 1040-NR year; calc's amend_1040nr op works the paper Form 1040-X procedure: page 1 carries only identity and Part II, the corrected Form 1040-NR is attached with 'Other' checked and 'Amended' written, the original-vs-corrected comparison and the payment reconciliation stay review-only (the $325 already refunded comes back, so $1,890 is due, not the corrected return's own $1,565). A corrected 1040-NR that still takes the standard deduction is refused.",
+  "tax_year": 2025,
+  "data": {
+    "identity": {
+      "name.first": "Mina",
+      "name.last": "Example",
+      "identifying_number": "999880142",
+      "mailing_address.street": "800 Example Lane",
+      "mailing_address.city": "Demo City",
+      "mailing_address.state": "TX",
+      "mailing_address.zip": "75000",
+      "digital_assets.no": true
+    },
+    "original": {
+      "form": "1040",
+      "filing_status": "single",
+      "dual_status": false,
+      "lines": {
+        "1a": 40000,
+        "1z": 40000,
+        "9": 40000,
+        "11a": 40000,
+        "11b": 40000,
+        "12e": 15750,
+        "14": 15750,
+        "15": 24250,
+        "16": 2675,
+        "18": 2675,
+        "22": 2675,
+        "24": 2675,
+        "25a": 3000,
+        "25d": 3000,
+        "33": 3000,
+        "34": 325,
+        "35a": 325
+      }
+    },
+    "corrected": {
+      "form": "1040-NR",
+      "filing_status": "single",
+      "dual_status": false,
+      "lines": {
+        "1a": 40000,
+        "1z": 40000,
+        "9": 40000,
+        "11a": 40000,
+        "11b": 40000,
+        "15": 40000,
+        "16": 4565,
+        "18": 4565,
+        "22": 4565,
+        "24": 4565,
+        "25a": 3000,
+        "25d": 3000,
+        "33": 3000,
+        "37": 1565
+      }
+    },
+    "corrected_with_standard_deduction": {
+      "form": "1040-NR",
+      "filing_status": "single",
+      "dual_status": false,
+      "lines": {
+        "1a": 40000,
+        "1z": 40000,
+        "9": 40000,
+        "11a": 40000,
+        "11b": 40000,
+        "12": 15750,
+        "14": 15750,
+        "15": 24250,
+        "16": 2675,
+        "18": 2675,
+        "22": 2675,
+        "24": 2675,
+        "25a": 3000,
+        "25d": 3000,
+        "33": 3000,
+        "34": 325,
+        "35a": 325
+      }
+    }
+  },
+  "steps": [
+    {
+      "id": "residency",
+      "tool": "residency",
+      "note": "which return was right for 2025?",
+      "args": {
+        "visa_periods": [
+          {
+            "status": "F-1",
+            "sub_status": "student",
+            "start": "2023-08-15",
+            "end": null
+          }
+        ],
+        "days_by_year": {
+          "2023": 139,
+          "2024": 366,
+          "2025": 365
+        },
+        "target_year": 2025,
+        "first_us_entry": "2023-08-15",
+        "prior_year_resident": false
+      }
+    },
+    {
+      "id": "amend",
+      "tool": "calc",
+      "note": "the paper Form 1040-X for the switch to Form 1040-NR",
+      "args": {
+        "op": "amend_1040nr",
+        "args": {
+          "year": 2025,
+          "original": {
+            "$data": "original"
+          },
+          "corrected": {
+            "$data": "corrected"
+          },
+          "payments": {
+            "refund_received": 325
+          },
+          "residency": {
+            "$from": "residency"
+          }
+        }
+      }
+    },
+    {
+      "id": "std_refused",
+      "tool": "calc",
+      "note": "a corrected 1040-NR that keeps the standard deduction is refused",
+      "expect_error": "a nonresident itemizes on Schedule A (Form 1040-NR)",
+      "args": {
+        "op": "amend_1040nr",
+        "args": {
+          "year": 2025,
+          "original": {
+            "$data": "original"
+          },
+          "corrected": {
+            "$data": "corrected_with_standard_deduction"
+          },
+          "payments": {
+            "refund_received": 325
+          },
+          "residency": {
+            "$from": "residency"
+          }
+        }
+      }
+    },
+    {
+      "id": "fill_corrected",
+      "tool": "fill_form",
+      "note": "fill the corrected Form 1040-NR marked Amended (only from a cached blank)",
+      "needs_blank": {
+        "form": "f1040nr",
+        "year": 2025
+      },
+      "args": {
+        "form": "f1040nr",
+        "year": 2025,
+        "out_path": "$workdir/2025/drafts/f1040nr_amended.pdf",
+        "values": {
+          "$merge": [
+            {
+              "$data": "identity"
+            },
+            {
+              "$from": "amend.printable_corrected.values"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "fill_x",
+      "tool": "fill_form",
+      "note": "fill the Form 1040-X: identity and Part II only (only from a cached blank)",
+      "needs_blank": {
+        "form": "f1040x",
+        "year": 2025
+      },
+      "args": {
+        "form": "f1040x",
+        "year": 2025,
+        "out_path": "$workdir/2025/drafts/f1040x_paper_nr.pdf",
+        "values": {
+          "$merge": [
+            {
+              "name.first": "Mina",
+              "name.last": "Example",
+              "identifying_number": "999880142",
+              "mailing_address.street": "800 Example Lane",
+              "mailing_address.city": "Demo City",
+              "mailing_address.state": "TX",
+              "mailing_address.zip": "75000"
+            },
+            {
+              "$from": "amend.printable_1040x"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "verify",
+      "tool": "verify_filing",
+      "note": "the 1040-X beside the corrected 1040-NR: no amounts on page 1, 'Amended' in place",
+      "needs_blank": {
+        "form": "f1040x",
+        "year": 2025
+      },
+      "args": {
+        "items": [
+          {
+            "form": "f1040x",
+            "year": 2025,
+            "pdf_path": {
+              "$from": "fill_x.out_path"
+            }
+          },
+          {
+            "form": "f1040nr",
+            "year": 2025,
+            "pdf_path": {
+              "$from": "fill_corrected.out_path"
+            }
+          }
+        ],
+        "independent": {
+          "f1040nr": {
+            "$from": "amend.printable_corrected.independent"
+          }
+        }
+      }
+    },
+    {
+      "id": "file",
+      "tool": "file_and_pay",
+      "note": "where to mail the paper 1040-X and what to pay",
+      "args": {
+        "manifest": [
+          {
+            "$merge": [
+              {
+                "$from": "amend.manifest_item"
+              },
+              {
+                "state": "TX",
+                "attached_forms": [
+                  "1040-NR",
+                  "8843"
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "expect": [
+    {
+      "label": "Residency answer",
+      "at": "residency.return_form",
+      "equals": "1040-NR"
+    },
+    {
+      "label": "Switch",
+      "at": "amend.switch",
+      "equals": "1040_to_1040nr"
+    },
+    {
+      "label": "Corrected return marked",
+      "at": "amend.printable_corrected.values[\"special_processing.other_text\"]",
+      "equals": "Amended"
+    },
+    {
+      "label": "Corrected return's own amount owed (line 37)",
+      "at": "amend.printable_corrected.values[\"37\"]",
+      "equals": 1565,
+      "format": "money"
+    },
+    {
+      "label": "Review only: original overpayment already refunded",
+      "at": "amend.review_only.reconciliation.original_overpayment",
+      "equals": 325,
+      "format": "money"
+    },
+    {
+      "label": "Review only: tax to pay with the 1040-X",
+      "at": "amend.review_only.reconciliation.tax_to_pay_now",
+      "equals": 1890,
+      "format": "money"
+    },
+    {
+      "label": "Bottom line",
+      "at": "amend.bottom_line",
+      "equals": -1890,
+      "format": "money"
+    },
+    {
+      "label": "Mail the 1040-X to",
+      "at": "amend.mailing",
+      "contains": "Austin, TX 73301-0215"
+    },
+    {
+      "label": "Verified filing",
+      "at": "verify.ok",
+      "equals": true
+    }
+  ]
+}

@@ -78,6 +78,12 @@ lesser tax; nothing at $3,000 or less; never amend the prior year for the income
 corrected Form 1040 lines: never by hand (line 18 is the original overpayment even before the refund arrives;
 line 16 counts tax paid only); it refuses a Form 1040-NR or dual-status amendment (the paper procedure) and
 anything it would have to assume (SKILL.md Recipe B5).
+`calc("amend_1040nr", …)` prepares the PAPER Form 1040-X for a TY2025 Form 1040-NR or a 1040 <-> 1040-NR switch:
+page 1 identity and Part II only, the corrected return marked "Amended", the comparison and payment reconciliation
+review-only (never printed); a switch needs the residency tool's settled answer.
+`calc("first_year_choice", …)` works the TY2025 First-Year Choice (eligibility, windows, 2026 test pending, timing,
+statement draft) and never elects without `elect: true`; `calc("dual_status_return", …)` prepares a TY2025
+WAGE-ONLY dual-status return with its statement; every other dual-status year stays unsupported.
 `calc("paystub_to_w2", …)` turns a pay stub into the job's projected W-2 by PAY date (never annualize an ended
 job; a January 1 check is next year's).
 `calc("underpayment_penalty", …)` prices Form 2210's regular-method penalty (the FIFO crediting of IRC

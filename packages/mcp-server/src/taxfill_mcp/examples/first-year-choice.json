@@ -1,0 +1,419 @@
+{
+  "format": 1,
+  "id": "first-year-choice",
+  "order": 7,
+  "title": "First-Year Choice and a dual-status return: F-1 OPT to H-1B on October 1, Texas",
+  "persona": "Kai Example (fictitious), single, an F-1 student since August 2021 who worked on OPT for Example Widgets LLC and changed to H-1B with the same employer on October 1, 2025, present in Texas all year and all of 2026. One W-2 (box 1 $96,000, box 2 $10,800), split by pay date: $72,000 / $8,100 through September 30 and $24,000 / $2,700 after.",
+  "shows": "calc's first_year_choice op: pending until the 2026 substantial presence test is recorded (a projected earliest date, the Form 4868 wait), then available from October 1, 2025 (a 92-day window, every day present) but NOT elected until the user passes elect=true; the STEM OPT control (F-1 all year, no counted day) is not available. Once elected, calc's dual_status_return op prepares the paper Form 1040 'Dual Status Return' with an unsigned Form 1040-NR 'Dual Status Stmt': no standard deduction, the tax on both periods' wages, the withholding of both periods reconciled; fill_form and verify_filing check the pair (only from cached blanks), and file_and_pay gives the paper checklist.",
+  "tax_year": 2025,
+  "data": {
+    "visa": [
+      {
+        "status": "F-1",
+        "sub_status": "student",
+        "start": "2021-08-15",
+        "end": "2025-05-31"
+      },
+      {
+        "status": "F-1",
+        "sub_status": "opt",
+        "start": "2025-06-01",
+        "end": "2025-09-30"
+      },
+      {
+        "status": "H-1B",
+        "sub_status": "employment",
+        "start": "2025-10-01",
+        "end": null
+      }
+    ],
+    "stem_visa": [
+      {
+        "status": "F-1",
+        "sub_status": "student",
+        "start": "2021-08-15",
+        "end": "2025-05-31"
+      },
+      {
+        "status": "F-1",
+        "sub_status": "stem opt",
+        "start": "2025-06-01",
+        "end": null
+      }
+    ],
+    "days": {
+      "2021": 139,
+      "2022": 365,
+      "2023": 365,
+      "2024": 366,
+      "2025": 365
+    },
+    "identity": {
+      "name.first": "Kai",
+      "name.last": "Example",
+      "identifying_number": "999880141",
+      "mailing_address.street": "800 Example Lane",
+      "mailing_address.city": "Demo City",
+      "mailing_address.state": "TX",
+      "mailing_address.zip": "75000",
+      "digital_assets.no": true
+    },
+    "wages": [
+      {
+        "label": "Example Widgets LLC W-2",
+        "box1": 96000,
+        "box2": 10800,
+        "nonresident_period": {
+          "wages": 72000,
+          "withholding": 8100
+        },
+        "resident_period": {
+          "wages": 24000,
+          "withholding": 2700
+        }
+      }
+    ]
+  },
+  "steps": [
+    {
+      "id": "fyc_pending",
+      "tool": "calc",
+      "note": "March 2026: the 2026 test is not met yet — pending, with the timing",
+      "args": {
+        "op": "first_year_choice",
+        "args": {
+          "year": 2025,
+          "visa_periods": {
+            "$data": "visa"
+          },
+          "days_by_year": {
+            "$data": "days"
+          },
+          "presence": [
+            {
+              "arrive": "2025-01-01",
+              "depart": null
+            }
+          ],
+          "prior_year_resident": false,
+          "prior_year_choice": false,
+          "first_us_entry": "2021-08-15",
+          "as_of": "2026-03-01"
+        }
+      }
+    },
+    {
+      "id": "fyc",
+      "tool": "calc",
+      "note": "2026 recorded (365 days): every condition met — and still not elected",
+      "args": {
+        "op": "first_year_choice",
+        "args": {
+          "year": 2025,
+          "visa_periods": {
+            "$data": "visa"
+          },
+          "days_by_year": {
+            "$data": "days"
+          },
+          "presence": [
+            {
+              "arrive": "2025-01-01",
+              "depart": null
+            }
+          ],
+          "prior_year_resident": false,
+          "prior_year_choice": false,
+          "first_us_entry": "2021-08-15",
+          "following_year_days": 365
+        }
+      }
+    },
+    {
+      "id": "stem",
+      "tool": "calc",
+      "note": "control: STEM OPT all year, every 2025 day an exempt day",
+      "args": {
+        "op": "first_year_choice",
+        "args": {
+          "year": 2025,
+          "visa_periods": {
+            "$data": "stem_visa"
+          },
+          "days_by_year": {
+            "$data": "days"
+          },
+          "presence": [
+            {
+              "arrive": "2025-01-01",
+              "depart": null
+            }
+          ],
+          "prior_year_resident": false,
+          "prior_year_choice": false,
+          "first_us_entry": "2021-08-15",
+          "following_year_days": 365
+        }
+      }
+    },
+    {
+      "id": "fyc_elected",
+      "tool": "calc",
+      "note": "the user decides to make the choice: elect=true",
+      "args": {
+        "op": "first_year_choice",
+        "args": {
+          "year": 2025,
+          "visa_periods": {
+            "$data": "visa"
+          },
+          "days_by_year": {
+            "$data": "days"
+          },
+          "presence": [
+            {
+              "arrive": "2025-01-01",
+              "depart": null
+            }
+          ],
+          "prior_year_resident": false,
+          "prior_year_choice": false,
+          "first_us_entry": "2021-08-15",
+          "following_year_days": 365,
+          "elect": true
+        }
+      }
+    },
+    {
+      "id": "dual",
+      "tool": "calc",
+      "note": "the wage-only dual-status return and its statement",
+      "args": {
+        "op": "dual_status_return",
+        "args": {
+          "year": 2025,
+          "direction": "arrival",
+          "change_date": "2025-10-01",
+          "residency_basis": "first_year_choice",
+          "filing_status": "single",
+          "wages": {
+            "$data": "wages"
+          },
+          "first_year_choice": {
+            "$from": "fyc_elected"
+          }
+        }
+      }
+    },
+    {
+      "id": "fill_return",
+      "tool": "fill_form",
+      "note": "fill the Form 1040 'Dual Status Return' (only from a cached blank)",
+      "needs_blank": {
+        "form": "f1040",
+        "year": 2025
+      },
+      "args": {
+        "form": "f1040",
+        "year": 2025,
+        "out_path": "$workdir/2025/drafts/f1040_dual_status_return.pdf",
+        "values": {
+          "$merge": [
+            {
+              "$data": "identity"
+            },
+            {
+              "$from": "dual.return_document.values"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "fill_statement",
+      "tool": "fill_form",
+      "note": "fill the Form 1040-NR 'Dual Status Stmt' (only from a cached blank)",
+      "needs_blank": {
+        "form": "f1040nr",
+        "year": 2025
+      },
+      "args": {
+        "form": "f1040nr",
+        "year": 2025,
+        "out_path": "$workdir/2025/drafts/f1040nr_dual_status_stmt.pdf",
+        "values": {
+          "$merge": [
+            {
+              "$data": "identity"
+            },
+            {
+              "$from": "dual.statement_document.values"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "verify",
+      "tool": "verify_filing",
+      "note": "the pair: labels, 'Other' boxes, line 12c, both forms' arithmetic",
+      "needs_blank": {
+        "form": "f1040nr",
+        "year": 2025
+      },
+      "args": {
+        "items": [
+          {
+            "form": "f1040",
+            "year": 2025,
+            "pdf_path": {
+              "$from": "fill_return.out_path"
+            }
+          },
+          {
+            "form": "f1040nr",
+            "year": 2025,
+            "pdf_path": {
+              "$from": "fill_statement.out_path"
+            }
+          }
+        ],
+        "independent": {
+          "f1040": {
+            "$from": "dual.return_document.independent"
+          }
+        }
+      }
+    },
+    {
+      "id": "file",
+      "tool": "file_and_pay",
+      "note": "paper only: where to mail it, what to attach, who signs",
+      "args": {
+        "manifest": [
+          {
+            "$merge": [
+              {
+                "$from": "dual.manifest_item"
+              },
+              {
+                "state": "TX"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "expect": [
+    {
+      "label": "March 2026: status",
+      "at": "fyc_pending.status",
+      "equals": "pending_next_year_spt"
+    },
+    {
+      "label": "March 2026: projected earliest date the 2026 test can be met",
+      "at": "fyc_pending.next_year_spt.projected_earliest_date",
+      "equals": "2026-06-02"
+    },
+    {
+      "label": "March 2026: what to do by the due date",
+      "at": "fyc_pending.timing",
+      "contains": "file Form 4868 by 2026-04-15"
+    },
+    {
+      "label": "With 2026 recorded: status",
+      "at": "fyc.status",
+      "equals": "available"
+    },
+    {
+      "label": "Residency starting date under the choice",
+      "at": "fyc.residency_starting_date",
+      "equals": "2025-10-01"
+    },
+    {
+      "label": "Qualifying window (October 1 - December 31), days",
+      "at": "fyc.qualifying_period.window_days",
+      "equals": 92
+    },
+    {
+      "label": "Elected without the user's decision",
+      "at": "fyc.elected",
+      "equals": false
+    },
+    {
+      "label": "Return without the choice",
+      "at": "fyc.without_the_choice.return_form",
+      "equals": "1040-NR"
+    },
+    {
+      "label": "STEM OPT control: status",
+      "at": "stem.status",
+      "equals": "not_available"
+    },
+    {
+      "label": "Elected after elect=true",
+      "at": "fyc_elected.elected",
+      "equals": true
+    },
+    {
+      "label": "Return",
+      "at": "dual.return_document.form",
+      "equals": "1040"
+    },
+    {
+      "label": "Return label",
+      "at": "dual.return_document.label",
+      "equals": "Dual Status Return"
+    },
+    {
+      "label": "Statement",
+      "at": "dual.statement_document.form",
+      "equals": "1040-NR"
+    },
+    {
+      "label": "Statement label",
+      "at": "dual.statement_document.label",
+      "equals": "Dual Status Stmt"
+    },
+    {
+      "label": "Statement signed",
+      "at": "dual.statement_document.sign",
+      "equals": false
+    },
+    {
+      "label": "Taxable income (no standard deduction)",
+      "at": "dual.combined.taxable_income",
+      "equals": 96000,
+      "format": "money"
+    },
+    {
+      "label": "Tax",
+      "at": "dual.combined.tax",
+      "equals": 16040,
+      "format": "money"
+    },
+    {
+      "label": "Withholding, both periods",
+      "at": "dual.reconciliation.withholding_total",
+      "equals": 10800,
+      "format": "money"
+    },
+    {
+      "label": "Bottom line",
+      "at": "dual.bottom_line",
+      "equals": -5240,
+      "format": "money"
+    },
+    {
+      "label": "Verified filing",
+      "at": "verify.ok",
+      "equals": true
+    },
+    {
+      "label": "Checklist",
+      "at": "file.returns[0].notes",
+      "contains": "PREPARED by calc op dual_status_return"
+    }
+  ]
+}
