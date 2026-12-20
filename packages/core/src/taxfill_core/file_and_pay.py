@@ -31,6 +31,7 @@ from __future__ import annotations
 import re
 from datetime import date
 from pathlib import Path
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
@@ -287,6 +288,12 @@ _DUAL_STATUS_UNSUPPORTED_BANNER = (
     "HAND-OFF for a return prepared by a paid preparer or by hand from Pub 519 ch. 6 — it is not a sign the figures "
     "were checked. Pub 519 (2025) p. 48: \"Dual-status taxpayers cannot e-file their U.S. income tax return for tax "
     "year 2025.\""
+)
+_DUAL_STATUS_PREPARED_NOTE = (
+    "PREPARED by calc op dual_status_return inside its TY2025 wage-only scope (U.S.-source W-2 wages split by period, "
+    "itemized deductions only, no credits): its return_document and statement_document were filled and verified. "
+    "Anything outside that scope is not on this return. Pub 519 (2025) p. 48: \"Dual-status taxpayers cannot e-file "
+    "their U.S. income tax return for tax year 2025.\""
 )
 _PUB_519_2025_P48 = Citation(
     source=(
@@ -573,6 +580,25 @@ class FilingManifestItem(BaseModel):
             )
         return self
 
+    dual_status_prepared_by: Literal["dual_status_return"] | None = Field(
+        default=None,
+        description=(
+            "'dual_status_return' when calc op dual_status_return figured this TY2025 dual-status return (its "
+            "wage-only scope; its manifest_item sets it): the checklist then states that scope instead of the "
+            "UNSUPPORTED hand-off banner. Only with dual_status true, tax_year 2025 and an original return."
+        ),
+    )
+
+    @model_validator(mode="after")
+    def _prepared_dual_status_is_scoped(self) -> "FilingManifestItem":
+        if self.dual_status_prepared_by is not None and not (
+                self.dual_status and self.tax_year == 2025 and not self.amended and not _is_1040x(self.form)):
+            raise ValueError(
+                "dual_status_prepared_by is set only on an original TY2025 dual-status return that calc op "
+                "dual_status_return figured (dual_status true, tax_year 2025, not amended)"
+            )
+        return self
+
     @model_validator(mode="after")
     def _dual_status_and_6013_are_alternatives(self) -> "FilingManifestItem":
         if self.dual_status and self.section_6013_election:
@@ -826,8 +852,9 @@ def _federal_return(item: FilingManifestItem, knowledge_dir, today: date | None 
             "Reminder: NO standard deduction on a dual-status return — deductions must be itemized; "
             "double-check the deduction line before printing (Pub 519 ch. 6).",
         ]
-        # JR1 (P-043): the UNSUPPORTED banner leads the return's notes — a hand-off, never a hard refusal.
-        notes.insert(0, _DUAL_STATUS_UNSUPPORTED_BANNER)
+        # JR1 (P-043): the UNSUPPORTED banner leads the return's notes — a hand-off, never a hard refusal — unless
+        # calc op dual_status_return (P-045, DS1) figured it inside its wage-only TY2025 scope.
+        notes.insert(0, _DUAL_STATUS_PREPARED_NOTE if item.dual_status_prepared_by else _DUAL_STATUS_UNSUPPORTED_BANNER)
         citations.append(_PUB_519_2025_P48)
         sign.append(
             f'Sign the Form {item.form} (the dual-status RETURN) only — the attached {statement_form} '

@@ -34,6 +34,7 @@ ADDED_SINCE = {
     "schedule_d",              # Phase K P1-09b: Schedule D (Form 1040), the whole form, TY2023-2026
     "form_1040x",              # JX1: Form 1040-X lines 1-23 from the original and corrected returns, TY2023-2025
     "first_year_choice",       # FY1: the First-Year Choice for TY2025, never elected silently
+    "dual_status_return",      # DS1: a wage-only TY2025 dual-status return and its statement
 }
 
 

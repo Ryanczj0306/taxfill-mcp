@@ -257,7 +257,9 @@ DUAL_STATUS_UNSUPPORTED = (
     "write “Dual Status Return” on the entry line. Attach a statement to your return to show the income for the part "
     "of the year you are a nonresident. You can use Form 1040-NR as the statement, but be sure to check the “Other” "
     "checkbox on top of that return and write “Dual Status Stmt” on the entry line.\"; \"Dual-status taxpayers cannot "
-    "e-file their U.S. income tax return for tax year 2025.\"). Use a paid preparer or follow Pub 519 ch. 6 by hand; "
+    "e-file their U.S. income tax return for tax year 2025.\"). The one exception (P-045): calc op dual_status_return "
+    "prepares a TY2025 WAGE-ONLY year (U.S.-source W-2 wages split by period, itemized deductions only, no credits) "
+    "from this result — it refuses anything else. Otherwise use a paid preparer or follow Pub 519 ch. 6 by hand; "
     "a married filer may instead make the IRC 6013(h) choice, under which \"The special instructions and "
     "restrictions for dual-status taxpayers in chapter 6 do not apply to you.\""
 )
@@ -1594,8 +1596,10 @@ FIRST_YEAR_CHOICE_RULES = (
 )
 FIRST_YEAR_CHOICE_UNSUPPORTED = (
     "NOT SUPPORTED by taxfill: the First-Year Choice makes the year a dual-status year (a nonresident before the "
-    "first day of the qualifying 31-day period, a resident after it), and taxfill computes no split-year figures and "
-    "assembles neither the return nor the statement the choice needs — use a paid preparer or follow Pub 519 by hand."
+    "first day of the qualifying 31-day period, a resident after it); the residency engine computes no split-year figures and "
+    "assembles neither the return nor the statement the choice needs — use a paid preparer or follow Pub 519 by hand. "
+    "P-045: calc op first_year_choice works the conditions, dates and statement draft for TY2025 (never electing), "
+    "and calc op dual_status_return prepares the resulting wage-only dual-status return."
 )
 
 

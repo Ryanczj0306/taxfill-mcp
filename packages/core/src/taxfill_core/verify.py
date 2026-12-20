@@ -4794,6 +4794,100 @@ def verify_form(
     )
 
 
+# ── P-045 (DS1 / NX1): the 2025 'Other' entry line — dual-status labels and the paper amendment's "Amended" ─────────
+
+_DUAL_RETURN, _DUAL_STMT, _AMENDED = "DUALSTATUSRETURN", ("DUALSTATUSSTMT", "DUALSTATUSSTATEMENT"), "AMENDED"
+_DUAL_LABEL_SOURCE = (
+    "Pub. 519 (2025) p. 48: \"Check the “Other” checkbox on top of the return and write “Dual Status Return” on the "
+    "entry line. Attach a statement ... be sure to check the “Other” checkbox on top of that return and write “Dual "
+    "Status Stmt” on the entry line.\""
+)
+
+
+def _other_entry(pack: FormPack, fields: Mapping[str, str]) -> tuple[bool | None, str]:
+    """(the 'Other' box checked — None when the pack has no such box, i.e. before 2025 —, its entry line, normalized)."""
+    by_line = {f.line: f for f in pack.fields}
+    box = by_line.get("special_processing.other")
+    if box is None:
+        return None, ""
+    text = " ".join(_f1040x_text(pack, fields, line) for line in (
+        "special_processing.other_text", "special_processing.other_text_2", "special_processing.other_text_3"))
+    return _checkbox_member_selected(pack, box, fields), re.sub(r"[^A-Z]", "", text.upper())
+
+
+def _other_entry_checks(
+    items: Sequence[FilingItem], fields_by_key: Mapping[str, Mapping[str, str]],
+) -> list[CrossFormCheck]:
+    """The labels on the 2025 'Other' entry line, as cross_form checks.
+
+    * A dual-status year (either return of a year labelled 'Dual Status Return' / 'Dual Status Stmt', or a Form
+      1040 and a Form 1040-NR of one year with no Form 1040-X): exactly one Form 1040 and one Form 1040-NR, one
+      labelled the return and the other the statement, each with its 'Other' box checked, and the Form 1040 with
+      line 12c checked ("If you were a dual-status alien, check the box on line 12c"). Packs without the box
+      (before 2025) are not checked.
+    * A paper Form 1040-X beside a Form 1040-NR: the corrected return's 'Other' box checked with "Amended" on its
+      entry line (Pub. 519 (2025) p. 51: "check the “Other” checkbox on top of the corrected return and write
+      “Amended” on the entry line"). Before 2025 the word is written across the top by hand: SKIPPED.
+    """
+    checks: list[CrossFormCheck] = []
+    returns = [i for i in items if _form_code(i.pack) in (_F1040_CODE, _F1040NR_CODE)]
+    amended_years = {i.pack.tax_year for i in items if _form_code(i.pack) == _F1040X_CODE}
+    for year in sorted({i.pack.tax_year for i in returns}):
+        same = [i for i in returns if i.pack.tax_year == year]
+        entries = {i.form_key: _other_entry(i.pack, fields_by_key[i.form_key]) for i in same}
+        if any(box is None for box, _ in entries.values()):
+            continue
+        labelled = {k: t for k, (_, t) in entries.items() if _DUAL_RETURN in t or any(m in t for m in _DUAL_STMT)}
+        codes = sorted(_form_code(i.pack) for i in same)
+        pair = codes == sorted([_F1040_CODE, _F1040NR_CODE])
+        if not labelled and not (pair and year not in amended_years):
+            continue
+        keys = ", ".join(i.form_key for i in same)
+        relation = f"TY{year} dual-status return + statement ({keys})"
+        problems: list[str] = []
+        if not pair:
+            problems.append(f"a dual-status filing is one Form 1040 and one Form 1040-NR of the year; found {keys}")
+        else:
+            roles = {k: ("return" if _DUAL_RETURN in entries[k][1] else "statement"
+                         if any(m in entries[k][1] for m in _DUAL_STMT) else None) for k in entries}
+            if sorted(r or "" for r in roles.values()) != ["return", "statement"]:
+                problems.append("one return must read \"Dual Status Return\" and the other \"Dual Status Stmt\" on "
+                                "the 'Other' entry line — got " + ", ".join(f"{k}: {r or 'no label'}" for k, r in
+                                                                            roles.items()))
+            for k, (box, _) in entries.items():
+                if not box:
+                    problems.append(f"{k}: the 'Other' box is not checked")
+            f1040 = next(i for i in same if _form_code(i.pack) == _F1040_CODE)
+            line_12c = next((f for f in f1040.pack.fields if f.line == "12c"), None)
+            if line_12c is not None and not _checkbox_member_selected(f1040.pack, line_12c, fields_by_key[f1040.form_key]):
+                problems.append(f"{f1040.form_key}: line 12c (\"You were a dual-status alien\") is not checked — "
+                                f"Instructions for Form 1040 (2025), Line 12c")
+        checks.append(CrossFormCheck(
+            form_key=same[0].form_key, relation=relation, status=FAIL if problems else PASS,
+            detail=(f"{relation}: " + ("; ".join(problems) + f". {_DUAL_LABEL_SOURCE} Refill and re-verify."
+                                       if problems else f"labels, 'Other' boxes and line 12c in place. "
+                                                        f"{_DUAL_LABEL_SOURCE} Sign the return only.")),
+        ))
+    for x in (i for i in items if _form_code(i.pack) == _F1040X_CODE):
+        same = _f1040x_corrected_returns(x, items)
+        if len(same) != 1 or _form_code(same[0].pack) != _F1040NR_CODE:
+            continue
+        ret = same[0]
+        box, text = _other_entry(ret.pack, fields_by_key[ret.form_key])
+        relation = f"{ret.form_key}: corrected Form 1040-NR marked \"Amended\""
+        if box is None:
+            checks.append(CrossFormCheck(form_key=ret.form_key, relation=relation, status=SKIPPED, detail=(
+                f"{relation}: the TY{ret.pack.tax_year} form has no 'Other' box — write \"Amended\" across the top "
+                f"of the corrected return by hand (Instructions for Form 1040-X, Resident and nonresident aliens)")))
+            continue
+        ok = bool(box) and _AMENDED in text
+        checks.append(CrossFormCheck(form_key=ret.form_key, relation=relation, status=PASS if ok else FAIL, detail=(
+            f"{relation}: " + ("in place" if ok else "check the 'Other' box and write \"Amended\" on its entry line")
+            + " — Pub. 519 (2025) p. 51: \"If you amend Form 1040-NR or file the correct return, check the “Other” "
+              "checkbox on top of the corrected return and write “Amended” on the entry line\"")))
+    return checks
+
+
 def verify_filing(
     items: Sequence[FilingItem | Mapping],
     *,
@@ -4938,6 +5032,8 @@ def verify_filing(
     cross_form_checks.extend(_investment_checks(filing_items, fields_by_key, values_by_key))
     # JX1 (P-042): each Form 1040-X against the corrected return it attaches, and its header.
     cross_form_checks.extend(_amended_return_checks(filing_items, fields_by_key, values_by_key))
+    # P-045: the 2025 'Other' entry line — dual-status labels, and "Amended" on a paper 1040-X's corrected 1040-NR.
+    cross_form_checks.extend(_other_entry_checks(filing_items, fields_by_key))
     identity_checks = _identity_checks(filing_items, fields_by_key)
     if confirmed_current_address is not None:
         identity_checks.extend(

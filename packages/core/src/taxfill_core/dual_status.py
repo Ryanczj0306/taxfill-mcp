@@ -1,0 +1,546 @@
+"""A wage-only TY2025 dual-status return and its statement — calc op ``dual_status_return`` (P-045, DS1).
+
+Supported scope (everything else is REFUSED with the reason, never approximated):
+
+* TY2025; one change of status in the year — ``arrival`` (a nonresident who becomes a resident, resident on December
+  31: the return is Form 1040, the statement Form 1040-NR) or ``departure`` (a resident under the substantial
+  presence test who leaves with an earlier residency termination date: the return is Form 1040-NR, the statement
+  Form 1040);
+* income: U.S.-source wages on Forms W-2 (each split between the two periods by pay date) and foreign-source wages
+  received while a nonresident (not taxable: listed, never added); filing status single or married filing separately;
+* deductions: itemized amounts the caller figured for each period (Schedule A (Form 1040) for the resident period,
+  Schedule A (Form 1040-NR) for the nonresident period) — never the standard deduction;
+* payments: Form W-2 withholding, estimated tax, and (departure) tax paid with Form 1040-C.
+
+Sources, read 2026-12-20: IRS Pub. 519 (2025) ch. 6 (pp. 45-48) and the Instructions for Form 1040-NR (2025),
+Dual-Status Taxpayers (pp. 13-15); Instructions for Form 1040 (2025), Line 12c; Pub. 519 (2025) ch. 1, Last Year of
+Residency (p. 12). Quoted in the result:
+
+* Income: "All income for your period of residence and all income that is effectively connected with a trade or
+  business in the United States for your period of nonresidence, after allowable deductions, are added and taxed at
+  the rates that apply to U.S. citizens and residents." For the nonresident part, "you are taxed on income from U.S.
+  sources and on certain foreign source income treated as effectively connected"; "income you received from sources
+  outside the United States while a nonresident alien isn't taxable in most cases". Only U.S.-source wages are
+  effectively connected wages (i1040nr Line 1a: "Only U.S. source income is included on line 1a as effectively
+  connected wages").
+* Restrictions: "You can't take the standard deduction even for the part of the year you were a resident alien";
+  "You can't use the Head of household Tax Table column"; "You can't file a joint return unless you elect to be
+  taxed as a resident alien"; married: "you must use the Married filing separately column"; "You can't take the
+  earned income credit, the credit for the elderly or disabled, or any education credit". Form 1040 line 12c: "If
+  you were a dual-status alien, check the box on line 12c" and then "your standard deduction is zero".
+* Forms: resident at year end — "file Form 1040 or 1040-SR. Enter “Dual-Status Return” across the top and attach a
+  statement showing your income for the part of the year you were a nonresident. You can use Form 1040-NR as the
+  statement; enter “Dual-Status Statement” across the top. Don't sign the Form 1040-NR."; nonresident at year end —
+  the mirror image with Form 1040-NR as the return and Form 1040 as the (unsigned) statement. Pub. 519 (2025) p. 48:
+  "Check the “Other” checkbox on top of the return and write “Dual Status Return” on the entry line" / "“Dual Status
+  Stmt”" ("For 2025, the “Other” checkbox was added on Forms 1040, 1040-SR, and 1040-NR."). Paper only: "Dual-status
+  taxpayers cannot e-file their U.S. income tax return for tax year 2025." Mail: Austin, TX 73301-0215 (no payment) /
+  P.O. Box 1303, Charlotte, NC 28201-1303 (with a payment), i1040nr p. 13.
+* Withholding: "When filing Form 1040 ... show the total tax withheld on Form 1040 ... line 25d. Enter amounts from
+  the attached statement (Form 1040-NR, lines 25d through 25g) in the space to the right of line 25d"; the mirror
+  for Form 1040-NR. Tax paid with Form 1040-C goes on Form 1040-NR line 29.
+
+taxfill's reading where the 2025 texts give no line-by-line layout (labelled so in the result): the RETURN carries
+the combined figures the tax is figured on (both periods' taxable wages, the allowable deductions, the tax on the
+total, every W-2's withholding once on line 25a), so its own arithmetic and the pack relations hold; the STATEMENT
+shows the other period's income, its own itemized deductions and that period's taxable income, and leaves the tax and
+payment section blank (the withholding is claimed once, on the return; nothing is written to the right of line 25d).
+"""
+
+from __future__ import annotations
+
+from datetime import date, timedelta
+from typing import Any, Literal, Mapping
+
+from pydantic import BaseModel, ConfigDict, Field
+
+from taxfill_core.knowledge import Citation
+
+OP = "dual_status_return"
+YEAR = 2025
+RETURN_LABEL = "Dual Status Return"
+STATEMENT_LABEL = "Dual Status Stmt"
+_P519_URL = "https://www.irs.gov/pub/irs-pdf/p519.pdf"
+_I1040NR_URL = "https://www.irs.gov/pub/irs-pdf/i1040nr.pdf"
+_I1040_URL = "https://www.irs.gov/pub/irs-pdf/i1040gi.pdf"
+# Additional Medicare Tax thresholds, IRC 3101(b)(2) / 1401(b)(2) (not indexed): wages above these are out of scope.
+_ADDL_MEDICARE = {"single": 200_000, "married_filing_separately": 125_000}
+_STATUS_KEY = {"f1040": {"single": "filing_status.single", "married_filing_separately": "filing_status.mfs"},
+               "f1040nr": {"single": "filing_status.single",
+                           "married_filing_separately": "filing_status.married_filing_separately"}}
+MAILING = ("Paper only. Without a payment: Department of the Treasury, Internal Revenue Service, Austin, TX "
+           "73301-0215, USA. With a payment: Internal Revenue Service, P.O. Box 1303, Charlotte, NC 28201-1303, USA "
+           "(Instructions for Form 1040-NR (2025), What and Where To File for a Dual-Status Year, p. 13).")
+RESTRICTIONS = [
+    "Instructions for Form 1040-NR (2025) p. 14: \"Standard deduction. You can't take the standard deduction even for "
+    "the part of the year you were a resident alien.\" (Form 1040 line 12c: \"If you checked the box on line 12c, "
+    "your standard deduction is zero\")",
+    "\"Head of household. You can't use the Head of household Tax Table column or Section D of the Tax Computation "
+    "Worksheet\"",
+    "\"Joint return. You can't file a joint return unless you elect to be taxed as a resident alien\"",
+    "\"Tax rates. If you were married and a nonresident of the United States for all or part of the tax year and you "
+    "don't make the election ... you must use the Married filing separately column in the Tax Table\"",
+    "\"Tax credits. You can't take the earned income credit, the credit for the elderly or disabled, or any education "
+    "credit unless you elect to be taxed as a resident alien\"",
+]
+_CITATIONS = [
+    Citation(source="IRS Pub. 519 (2025), ch. 6 Dual-Status Tax Year: Income Subject to Tax, Restrictions, How To "
+                    "Figure Your Tax, Credits, Payments, Forms To File (pp. 45-48)", url=_P519_URL),
+    Citation(source="Instructions for Form 1040-NR (2025), Dual-Status Taxpayers (pp. 13-15); Line 1a (p. 17)",
+             url=_I1040NR_URL),
+    Citation(source="Instructions for Form 1040 (2025), Line 12c and Exception 3—Dual-status alien", url=_I1040_URL),
+]
+_DEPARTURE_CITATION = Citation(source="IRS Pub. 519 (2025), ch. 1, Last Year of Residency (pp. 12-13)",
+                               url=_P519_URL)
+
+Direction = Literal["arrival", "departure"]
+
+
+def _refuse(text: str) -> ValueError:
+    return ValueError(f"{OP} REFUSED: {text} No number is given here.")
+
+
+class Document(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    role: Literal["return", "statement"]
+    form: Literal["1040", "1040-NR"]
+    pack: Literal["f1040", "f1040nr"]
+    label: str = Field(description="Written on the 'Other' entry line (the 'Other' box checked).")
+    sign: bool = Field(description="The return is signed; the statement is NOT (i1040nr p. 13: \"Don't sign\").")
+    shows: str
+    values: dict[str, int | str | bool] = Field(
+        description="fill_form values keyed by this pack's lines (labels, filing status, 12c, money lines). Add the "
+                    "name, address and identifying number from the profile (and the spouse's name for MFS).")
+    independent: dict[str, int] = Field(description="The money lines: verify_form's `independent` for this pack.")
+
+
+class PeriodIncome(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    period: Literal["nonresident", "resident"]
+    start: str
+    end: str
+    us_source_wages: int
+    foreign_source_wages: int
+    taxable_wages: int
+    excluded_wages: int = Field(description="Foreign-source wages received while a nonresident: not taxable.")
+    withholding: int
+    itemized_deductions: int
+    taxable_income: int
+
+
+class DualStatusResult(BaseModel):
+    """A wage-only dual-status year: the return, the statement, the tax and the payments reconciled."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    year: int
+    direction: Direction
+    residency_basis: str
+    residency_starting_date: str | None
+    residency_termination_date: str | None
+    filing_status: str
+    periods: list[PeriodIncome]
+    return_document: Document
+    statement_document: Document
+    combined: dict[str, int] = Field(description="taxable wages, itemized deductions, taxable income, tax, credits, "
+                                                 "total tax (the return's own lines).")
+    reconciliation: dict[str, int] = Field(description="total tax vs withholding (both periods) + estimated tax + "
+                                                       "Form 1040-C payments -> refund or amount owed.")
+    bottom_line: int = Field(description="+refund / -amount owed.")
+    restrictions: list[str]
+    disallowed_credits: list[str]
+    labels: dict[str, str]
+    mailing: str
+    e_file: bool = Field(default=False, description="Always False: \"Dual-status taxpayers cannot e-file\" for 2025.")
+    attachments: list[str]
+    reading: str = Field(description="taxfill's reading where the IRS texts give no line-by-line layout.")
+    checks: list[str] = Field(description="The engine's own checks, all passed (a failure refuses).")
+    manifest_item: dict[str, Any]
+    confirm: list[str]
+    inputs: dict[str, Any]
+    work: str
+    citations: list[Citation]
+
+
+def _whole(value: Any, name: str) -> int:
+    if isinstance(value, bool) or not isinstance(value, int):
+        raise _refuse(f"{name} must be a whole-dollar integer, got {value!r}.")
+    if value < 0:
+        raise _refuse(f"{name} must not be negative, got {value!r}.")
+    return value
+
+
+def _date(value: Any, name: str) -> date:
+    if not isinstance(value, str):
+        raise _refuse(f"{name} must be an ISO date YYYY-MM-DD, got {value!r}.")
+    try:
+        return date.fromisoformat(value.strip())
+    except ValueError:
+        raise _refuse(f"{name} must be an ISO date YYYY-MM-DD, got {value!r}.") from None
+
+
+def _pack(form_key: str) -> Any:
+    from taxfill_core.datadir import formpacks_dir  # noqa: PLC0415
+    from taxfill_core.schemas.formpack import load_pack  # noqa: PLC0415
+
+    return load_pack(formpacks_dir() / "federal" / str(YEAR) / form_key / "pack.yaml")
+
+
+def _check_relations(form_key: str, values: Mapping[str, Any], label: str) -> str:
+    from taxfill_core.verify import relations  # noqa: PLC0415
+
+    pack = _pack(form_key)
+    known = {f.line for f in pack.fields}
+    unknown = sorted(set(values) - known)
+    if unknown:
+        raise _refuse(f"internal: {label} values name lines the {form_key} {YEAR} pack lacks: {unknown}.")
+    money = {k: v for k, v in values.items() if isinstance(v, int) and not isinstance(v, bool)}
+    failed = [c for c in relations(pack, money) if c.status != "PASS"]
+    if failed:
+        raise _refuse(f"internal: the {label} fails its own form's arithmetic: "
+                      f"{'; '.join(c.relation for c in failed)}.")
+    return f"{label} ({form_key}): every printed relation holds ({len(pack.relations)} checked)"
+
+
+def _evidence(direction: Direction, basis: Any, change: date, residency: Any, first_year_choice: Any,
+              next_year_resident: Any, closer_connection_statement: Any) -> list[str]:
+    """The residency facts the change date rests on — never a visa label. Returns confirm notes; refuses gaps."""
+    notes: list[str] = []
+    if direction == "arrival":
+        if basis == "first_year_choice":
+            fyc = first_year_choice if isinstance(first_year_choice, Mapping) else None
+            if fyc is None or fyc.get("year") != YEAR or fyc.get("elected") is not True:
+                raise _refuse("residency_basis 'first_year_choice' needs first_year_choice = the result of calc op "
+                              "first_year_choice for 2025 with elected true (the user's decision, passed as "
+                              "elect=true). taxfill never makes the choice on its own.")
+            if fyc.get("residency_starting_date") != change.isoformat():
+                raise _refuse(f"change_date {change} is not the First-Year Choice residency starting date "
+                              f"{fyc.get('residency_starting_date')}: the choice starts residency on the first day of "
+                              f"the qualifying 31-day period (Pub. 519 (2025) p. 10).")
+            notes.append("Attach the signed First-Year Choice statement (first_year_choice.statement_draft) and file "
+                         "only after the 2026 substantial presence test is met (Pub. 519 (2025) p. 11).")
+            return notes
+        if basis not in ("substantial_presence_test", "green_card"):
+            raise _refuse(f"residency_basis for an arrival must be 'substantial_presence_test', 'green_card' or "
+                          f"'first_year_choice', got {basis!r}.")
+        res = residency if isinstance(residency, Mapping) else None
+        if res is None:
+            raise _refuse("residency = the residency tool's result for 2025 is required: the change date must come "
+                          "from the day counts and the visa / green-card timeline, never from a visa label.")
+        if res.get("target_year") != YEAR or res.get("return_form") != "dual_status" or res.get("definitive") is not True:
+            raise _refuse(f"the residency result does not settle a 2025 dual-status year (target_year "
+                          f"{res.get('target_year')!r}, return_form {res.get('return_form')!r}, definitive "
+                          f"{res.get('definitive')!r}); settle its open_questions first.")
+        if res.get("section_6013_election"):
+            raise _refuse("the §6013(g)/(h) election makes the year a full resident year: \"the special instructions "
+                          "and restrictions for dual-status taxpayers in chapter 6 do not apply\" (Pub. 519).")
+        start = res.get("residency_starting_date")
+        if start != change.isoformat():
+            raise _refuse(f"change_date {change} differs from the residency engine's starting date {start!r}. A later "
+                          f"date needs the up-to-10-day closer-connection exclusion and its signed statement (Pub. 519 "
+                          f"pp. 9-10), which this op does not work.")
+        notes.append(f"The residency starting date {change} comes from the residency engine ({basis}); confirm the "
+                     f"first day present from the I-94 travel history.")
+        return notes
+    if basis != "termination":
+        raise _refuse(f"residency_basis for a departure must be 'termination' (a resident under the substantial "
+                      f"presence test with an earlier residency termination date), got {basis!r}. A green-card "
+                      f"holder's departure (Form 8854, the expatriation rules) is not worked.")
+    res = residency if isinstance(residency, Mapping) else None
+    if res is None or res.get("target_year") != YEAR or not (res.get("spt") or {}).get("meets_spt"):
+        raise _refuse("residency = the residency tool's 2025 result showing the substantial presence test met is "
+                      "required for a departure year.")
+    if res.get("is_lawful_permanent_resident"):
+        raise _refuse("a green-card holder's departure year (abandonment, Form 8854) is not worked.")
+    if next_year_resident is not False:
+        raise _refuse("next_year_resident must be false (confirmed): Pub. 519 (2025) p. 12, \"If you are a U.S. "
+                      "resident during any part of 2026 and you are a resident during any part of 2025, you will be "
+                      "treated as a resident through the end of 2025\" — then the year is not dual-status.")
+    if closer_connection_statement is not True:
+        raise _refuse("closer_connection_statement must be true: the earlier termination date applies \"only if, "
+                      "for the remainder of 2025, your tax home was in a foreign country and you had a closer "
+                      "connection to that foreign country\", and \"You must file a statement with the IRS to establish "
+                      "your residency termination date\" (Pub. 519 (2025) pp. 12-13).")
+    notes.append("Attach the signed residency-termination statement (Pub. 519 (2025) p. 13: name, address, TIN, visa "
+                 "number, passport number and country, the tax year, the last day present, the facts of the foreign "
+                 "tax home and closer connection).")
+    return notes
+
+
+def dual_status_return(
+    year: int,
+    direction: str,
+    change_date: str,
+    residency_basis: str,
+    filing_status: str,
+    wages: list[Any],
+    itemized_deductions: Mapping[str, Any] | None = None,
+    estimated_payments: int = 0,
+    form_1040c_payments: int = 0,
+    residency: Mapping[str, Any] | None = None,
+    first_year_choice: Mapping[str, Any] | None = None,
+    next_year_resident: bool | None = None,
+    closer_connection_statement: bool | None = None,
+    other_income: Any = None,
+    adjustments: Any = None,
+    treaty_exempt_wages: Any = None,
+    dependents: int = 0,
+    knowledge_dir: Any = None,
+) -> DualStatusResult:
+    """A wage-only TY2025 dual-status return and statement. See the module docstring for the scope and sources.
+
+    Args:
+        direction: 'arrival' (resident on December 31) or 'departure' (nonresident on December 31).
+        change_date: arrival — the residency starting date (the first resident day); departure — the residency
+            termination date (the last resident day).
+        residency_basis: arrival — 'substantial_presence_test' / 'green_card' (with ``residency`` = the residency
+            tool's result, return_form 'dual_status', definitive, the same starting date) or 'first_year_choice'
+            (with ``first_year_choice`` = calc op first_year_choice's result, elected); departure — 'termination'
+            (with ``residency``, next_year_resident false and closer_connection_statement true).
+        filing_status: 'single' or 'married_filing_separately'.
+        wages: [{label, source?: 'us' (default) | 'foreign', box1, box2?, medicare_wages?, nonresident_period:
+            {wages, withholding?}, resident_period: {wages, withholding?}}] — a U.S. W-2's periods add to its boxes
+            1 and 2 (split by pay date); a foreign wage item has no boxes and only nonresident-period wages.
+        itemized_deductions: {nonresident_period?, resident_period?} — figured under each period's Schedule A.
+        estimated_payments / form_1040c_payments: payments (1040-C only on a departure return).
+        other_income / adjustments / treaty_exempt_wages / dependents: outside the wage-only scope — REFUSED when given.
+    """
+    from taxfill_core.calc import tax_from_taxable_income  # noqa: PLC0415
+
+    if isinstance(year, bool) or year != YEAR:
+        raise _refuse(f"the dual-status workflow is worked for TY2025 only (the 2025 forms carry the 'Other' box "
+                      f"and line 12c it fills); got {year!r}.")
+    if direction not in ("arrival", "departure"):
+        raise _refuse(f"direction must be 'arrival' or 'departure', got {direction!r}.")
+    for given, what in ((other_income, "other_income"), (adjustments, "adjustments"),
+                        (treaty_exempt_wages, "treaty_exempt_wages")):
+        if given not in (None, 0, {}, []):
+            raise _refuse(f"{what} is outside the wage-only scope: income not effectively connected (the flat 30% "
+                          f"tax, Form 1040 Schedule 2 line 17o / Form 1040-NR line 23a), Schedule 1 items, treaty "
+                          f"exemptions (Form 1040-NR line 1k, Schedule OI item L) and their period rules are not "
+                          f"worked. Prepare the year by hand (Pub. 519 ch. 6) or with a paid preparer.")
+    if isinstance(dependents, bool) or not isinstance(dependents, int) or dependents < 0:
+        raise _refuse(f"dependents must be a whole number, got {dependents!r}.")
+    if dependents:
+        raise _refuse("dependents: the child tax credit / credit for other dependents and the dependent care credit "
+                      "for a dual-status year (Pub. 519 ch. 6, Credits) are not worked.")
+    if filing_status == "married_filing_jointly":
+        raise _refuse("a joint return is not a dual-status return: \"You can't file a joint return unless you elect "
+                      "to be taxed as a resident alien\" — that election (IRC 6013(g)/(h)) makes the year a full "
+                      "resident year on an ordinary Form 1040 (residency tool, section_6013_election).")
+    if filing_status == "head_of_household":
+        raise _refuse("\"Head of household. You can't use the Head of household Tax Table column\" (Instructions for "
+                      "Form 1040-NR (2025) p. 14).")
+    if filing_status not in ("single", "married_filing_separately"):
+        raise _refuse(f"filing_status must be 'single' or 'married_filing_separately' for a dual-status year here, "
+                      f"got {filing_status!r} (qualifying surviving spouse and the single-rate exception for certain "
+                      f"married residents of Canada, Mexico or South Korea are not worked).")
+    change = _date(change_date, "change_date")
+    if change.year != YEAR:
+        raise _refuse(f"change_date {change} is not in {YEAR}.")
+    jan1, dec31 = date(YEAR, 1, 1), date(YEAR, 12, 31)
+    if direction == "arrival":
+        if change == jan1:
+            raise _refuse("a residency starting date of January 1 is a full resident year, not a dual-status year.")
+        nr_span, r_span = (jan1, change - timedelta(days=1)), (change, dec31)
+    else:
+        if change == dec31:
+            raise _refuse("a residency termination date of December 31 is a full resident year (Pub. 519 p. 12).")
+        r_span, nr_span = (jan1, change), (change + timedelta(days=1), dec31)
+    confirm = _evidence(direction, residency_basis, change, residency, first_year_choice, next_year_resident,
+                        closer_connection_statement)
+
+    if not isinstance(wages, list) or not wages:
+        raise _refuse("wages must list at least one wage item: this op is the wage-only dual-status return.")
+    totals = {"nr_us": 0, "nr_foreign": 0, "r_us": 0, "r_foreign": 0, "nr_wh": 0, "r_wh": 0, "medicare": 0}
+    checks: list[str] = []
+    for i, item in enumerate(wages):
+        if not isinstance(item, Mapping):
+            raise _refuse(f"wages[{i}] must be an object, got {item!r}.")
+        extra = set(item) - {"label", "source", "box1", "box2", "medicare_wages", "nonresident_period",
+                             "resident_period"}
+        if extra:
+            raise _refuse(f"wages[{i}] has keys this op does not read: {sorted(extra)}.")
+        label = str(item.get("label") or f"wages[{i}]")
+        source = item.get("source", "us")
+        parts = {}
+        for period in ("nonresident_period", "resident_period"):
+            raw = item.get(period) or {}
+            if not isinstance(raw, Mapping) or set(raw) - {"wages", "withholding"}:
+                raise _refuse(f"wages[{i}].{period} must be {{wages, withholding?}}, got {raw!r}.")
+            parts[period] = (_whole(raw.get("wages", 0), f"wages[{i}].{period}.wages"),
+                             _whole(raw.get("withholding", 0), f"wages[{i}].{period}.withholding"))
+        (nw, nwh), (rw, rwh) = parts["nonresident_period"], parts["resident_period"]
+        if source == "foreign":
+            if {"box1", "box2", "medicare_wages"} & set(item):
+                raise _refuse(f"wages[{i}] ({label}) is foreign-source: it has no Form W-2 boxes.")
+            if rw or rwh or nwh:
+                raise _refuse(f"wages[{i}] ({label}): foreign-source wages received while a RESIDENT are taxable "
+                              f"(Pub. 519 ch. 6) and bring the foreign tax credit / exclusion rules, which this op does "
+                              f"not work; foreign withholding is not a U.S. payment.")
+            totals["nr_foreign"] += nw
+            checks.append(f"{label}: {nw:,} foreign-source wages received while a nonresident — not taxable (Pub. "
+                          f"519 ch. 6), not added")
+            continue
+        if source != "us":
+            raise _refuse(f"wages[{i}].source must be 'us' or 'foreign', got {source!r}.")
+        box1 = _whole(item.get("box1"), f"wages[{i}].box1")
+        box2 = _whole(item.get("box2", 0), f"wages[{i}].box2")
+        if nw + rw != box1:
+            raise _refuse(f"wages[{i}] ({label}): the periods' wages {nw:,} + {rw:,} = {nw + rw:,} are not its box 1 "
+                          f"{box1:,} — split the W-2 by pay date (paystubs) so the two periods add to the W-2.")
+        if nwh + rwh != box2:
+            raise _refuse(f"wages[{i}] ({label}): the periods' withholding {nwh:,} + {rwh:,} is not its box 2 "
+                          f"{box2:,}.")
+        totals["nr_us"] += nw
+        totals["r_us"] += rw
+        totals["nr_wh"] += nwh
+        totals["r_wh"] += rwh
+        totals["medicare"] += _whole(item.get("medicare_wages", box1), f"wages[{i}].medicare_wages")
+        checks.append(f"{label}: box 1 {box1:,} = nonresident {nw:,} + resident {rw:,}; box 2 {box2:,} = {nwh:,} + "
+                      f"{rwh:,}")
+    if totals["medicare"] > _ADDL_MEDICARE[filing_status]:
+        raise _refuse(f"Medicare wages {totals['medicare']:,} exceed {_ADDL_MEDICARE[filing_status]:,}: the "
+                      f"Additional Medicare Tax (Form 8959) for a dual-status year is not worked here.")
+    itemized = itemized_deductions or {}
+    if not isinstance(itemized, Mapping) or set(itemized) - {"nonresident_period", "resident_period"}:
+        raise _refuse(f"itemized_deductions must be {{nonresident_period?, resident_period?}}, got {itemized!r}.")
+    nr_item = _whole(itemized.get("nonresident_period", 0), "itemized_deductions.nonresident_period")
+    r_item = _whole(itemized.get("resident_period", 0), "itemized_deductions.resident_period")
+    est = _whole(estimated_payments, "estimated_payments")
+    c1040 = _whole(form_1040c_payments, "form_1040c_payments")
+    if c1040 and direction == "arrival":
+        raise _refuse("form_1040c_payments on an arrival return: Form 1040 puts them in line 33's total with a note "
+                      "to the left (i1040nr p. 15), which this op does not place.")
+
+    nr_taxable_wages, r_taxable_wages = totals["nr_us"], totals["r_us"]
+    wages_total = nr_taxable_wages + r_taxable_wages
+    deduction = nr_item + r_item
+    taxable = max(0, wages_total - deduction)
+    tax = tax_from_taxable_income(taxable, filing_status, YEAR, knowledge_dir=knowledge_dir)
+    withholding = totals["nr_wh"] + totals["r_wh"]
+    payments = withholding + est + c1040
+    refund, owed = max(0, payments - tax.tax), max(0, tax.tax - payments)
+
+    def period(kind: str, span: tuple[date, date], us: int, foreign: int, wh: int, item_ded: int) -> PeriodIncome:
+        taxable_w = us
+        return PeriodIncome(period=kind, start=span[0].isoformat(), end=span[1].isoformat(), us_source_wages=us,
+                            foreign_source_wages=foreign, taxable_wages=taxable_w,
+                            excluded_wages=foreign if kind == "nonresident" else 0, withholding=wh,
+                            itemized_deductions=item_ded, taxable_income=max(0, taxable_w - item_ded))
+
+    nr = period("nonresident", nr_span, totals["nr_us"], totals["nr_foreign"], totals["nr_wh"], nr_item)
+    r = period("resident", r_span, totals["r_us"], 0, totals["r_wh"], r_item)
+
+    ret_key, stmt_key = ("f1040", "f1040nr") if direction == "arrival" else ("f1040nr", "f1040")
+    stmt_period = nr if direction == "arrival" else r
+
+    def money(values: dict[str, Any]) -> dict[str, Any]:
+        return {k: v for k, v in values.items() if not (isinstance(v, int) and not isinstance(v, bool) and v == 0)}
+
+    ret_values: dict[str, Any] = {"special_processing.other": True, "special_processing.other_text": RETURN_LABEL,
+                                  _STATUS_KEY[ret_key][filing_status]: True,
+                                  "1a": wages_total, "1z": wages_total, "9": wages_total, "11a": wages_total,
+                                  "11b": wages_total, "14": deduction, "15": taxable, "16": tax.tax, "18": tax.tax,
+                                  "22": tax.tax, "24": tax.tax, "25a": withholding, "25d": withholding, "26": est,
+                                  "33": payments, "34": refund, "35a": refund, "37": owed}
+    if ret_key == "f1040":
+        ret_values.update({"12c": True, "12e": deduction})
+    else:
+        ret_values.update({"12": deduction, "29": c1040, "32": c1040})
+    stmt_values: dict[str, Any] = {"special_processing.other": True, "special_processing.other_text": STATEMENT_LABEL,
+                                   _STATUS_KEY[stmt_key][filing_status]: True,
+                                   "1a": stmt_period.taxable_wages, "1z": stmt_period.taxable_wages,
+                                   "9": stmt_period.taxable_wages, "11a": stmt_period.taxable_wages,
+                                   "11b": stmt_period.taxable_wages, "14": stmt_period.itemized_deductions,
+                                   "15": stmt_period.taxable_income}
+    if stmt_key == "f1040":
+        stmt_values.update({"12c": True, "12e": stmt_period.itemized_deductions})
+    else:
+        stmt_values["12"] = stmt_period.itemized_deductions
+    ret_values, stmt_values = money(ret_values), money(stmt_values)
+    form_of = {"f1040": "1040", "f1040nr": "1040-NR"}
+    checks.append(_check_relations(ret_key, ret_values, "the return"))
+    checks.append(_check_relations(stmt_key, stmt_values, "the statement"))
+    checks.append(f"combined taxable wages {wages_total:,} = nonresident-period U.S.-source {nr_taxable_wages:,} + "
+                  f"resident-period {r_taxable_wages:,}; withholding {withholding:,} = {totals['nr_wh']:,} + "
+                  f"{totals['r_wh']:,}")
+    checks.append("no standard deduction (12c / 1040-NR line 12 itemized only); HOH and joint refused; EIC, "
+                  "education and elderly credits not claimed")
+
+    def independent(values: dict[str, Any]) -> dict[str, int]:
+        return {k: v for k, v in values.items() if isinstance(v, int) and not isinstance(v, bool)}
+
+    other_form = form_of[stmt_key]
+    return_doc = Document(role="return", form=form_of[ret_key], pack=ret_key, label=RETURN_LABEL, sign=True,
+                          shows=("the year's combined figures: both periods' taxable wages, the allowable itemized "
+                                 "deductions, the tax on the total, every W-2's withholding, the refund or amount "
+                                 "owed"), values=ret_values, independent=independent(ret_values))
+    stmt_doc = Document(role="statement", form=other_form, pack=stmt_key, label=STATEMENT_LABEL, sign=False,
+                        shows=(f"the income for the part of the year you were a {stmt_period.period} "
+                               f"({stmt_period.start} to {stmt_period.end}), its itemized deductions and taxable "
+                               f"income; tax and payment lines blank"), values=stmt_values,
+                        independent=independent(stmt_values))
+    disallowed = ["earned income credit", "credit for the elderly or disabled", "education credits (AOTC / LLC)"]
+    attachments = [f"Form {other_form} marked \"{STATEMENT_LABEL}\" (unsigned)", "Forms W-2 (copy B) for every wage item"]
+    if direction == "arrival" and residency_basis == "first_year_choice":
+        attachments.append("the signed First-Year Choice statement")
+    if direction == "departure":
+        attachments.append("the signed residency-termination statement")
+    if any(rec.get("exempt") for rec in ((residency or {}).get("exempt_years") or {}).get("records", [])
+           if isinstance(rec, Mapping) and rec.get("year") == YEAR):
+        attachments.append("Form 8843 for the exempt-individual days (Pub. 519 (2025) ch. 1: \"Attach Form 8843 to "
+                           "your 2025 income tax return\")")
+    confirm += [
+        "Split each W-2 between the periods by pay date from the paystubs; the two periods must add to boxes 1 and 2.",
+        "Wages for work done in the United States are U.S.-source; only foreign-source wages received while a "
+        "nonresident are left out.",
+        "Wages earned as an F/J/M/Q exempt individual in the nonresident period are exempt from social security and "
+        "Medicare (Pub. 519 ch. 8); FICA withheld in error is recovered from the employer or with Forms 843 / 8316, "
+        "never on this return (calc op employee_fica).",
+        "State: a state return follows its own residency rules (Texas has no individual income tax).",
+    ]
+    bottom = refund if refund else -owed
+    labels = {"return": f"Form {form_of[ret_key]}: check 'Other', write \"{RETURN_LABEL}\"",
+              "statement": f"Form {other_form}: check 'Other', write \"{STATEMENT_LABEL}\"; do not sign it",
+              "source": "Pub. 519 (2025) p. 48 (the 2025 'Other' checkbox); i1040nr p. 13 says \"Dual-Status Return\" "
+                        "/ \"Dual-Status Statement\" across the top — the same labels"}
+    work = (f"Periods: nonresident {nr.start}..{nr.end}, resident {r.start}..{r.end}. Taxable wages {wages_total:,} "
+            f"(nonresident-period U.S.-source {nr_taxable_wages:,}, foreign-source {totals['nr_foreign']:,} excluded; "
+            f"resident-period {r_taxable_wages:,}) - itemized {deduction:,} (standard deduction 0) = taxable "
+            f"{taxable:,}. Tax ({filing_status} rates, {tax.method}): {tax.tax:,}. Payments: withholding "
+            f"{withholding:,} + estimated {est:,} + Form 1040-C {c1040:,} = {payments:,}. "
+            f"{'Refund' if refund else 'Owed'} {refund or owed:,}.")
+    return DualStatusResult(
+        year=YEAR, direction=direction, residency_basis=residency_basis,
+        residency_starting_date=change.isoformat() if direction == "arrival" else None,
+        residency_termination_date=change.isoformat() if direction == "departure" else None,
+        filing_status=filing_status, periods=[nr, r] if direction == "arrival" else [r, nr],
+        return_document=return_doc, statement_document=stmt_doc,
+        combined={"taxable_wages": wages_total, "itemized_deductions": deduction, "standard_deduction": 0,
+                  "taxable_income": taxable, "tax": tax.tax, "credits": 0, "total_tax": tax.tax},
+        reconciliation={"total_tax": tax.tax, "withholding_nonresident_period": totals["nr_wh"],
+                        "withholding_resident_period": totals["r_wh"], "withholding_total": withholding,
+                        "estimated_payments": est, "form_1040c_payments": c1040, "total_payments": payments,
+                        "refund": refund, "amount_owed": owed},
+        bottom_line=bottom, restrictions=RESTRICTIONS, disallowed_credits=disallowed, labels=labels, mailing=MAILING,
+        attachments=attachments,
+        reading=("taxfill's reading where the 2025 texts give no line-by-line layout: the return carries the "
+                 "combined figures the tax is figured on (so its own arithmetic and the form's relations hold, and "
+                 "every W-2's withholding is claimed once, on line 25a); the statement shows the other period's "
+                 "income, deductions and taxable income with the tax and payment lines blank (nothing to the right "
+                 "of line 25d). Confirm with a preparer if the IRS asks for another layout."),
+        checks=checks,
+        manifest_item={"form": form_of[ret_key], "tax_year": YEAR, "bottom_line": bottom, "dual_status": True,
+                       "dual_status_prepared_by": OP,
+                       "attached_forms": [other_form]},
+        confirm=confirm,
+        inputs={"year": year, "direction": direction, "change_date": change_date, "residency_basis": residency_basis,
+                "filing_status": filing_status, "wages": wages, "itemized_deductions": dict(itemized),
+                "estimated_payments": est, "form_1040c_payments": c1040,
+                "next_year_resident": next_year_resident, "closer_connection_statement": closer_connection_statement},
+        work=work,
+        citations=[*_CITATIONS, tax.citation, *([_DEPARTURE_CITATION] if direction == "departure" else [])],
+    )

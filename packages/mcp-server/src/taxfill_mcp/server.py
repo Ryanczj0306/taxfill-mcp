@@ -1209,6 +1209,32 @@ _CALC_OP_DOCS: dict[str, str] = {
         "  irrevocability, dated by as_of. without_the_choice = the residency engine's answer; next_step points to\n"
         "  calc op dual_status_return once elected)"
     ),
+    "dual_status_return": (
+        "args {year, direction, change_date, residency_basis, filing_status, wages, itemized_deductions?,\n"
+        "  estimated_payments?, form_1040c_payments?, residency?, first_year_choice?, next_year_resident?,\n"
+        "  closer_connection_statement?, other_income?, adjustments?, treaty_exempt_wages?, dependents?} (TY2025\n"
+        "  WAGE-ONLY dual-status year; Pub. 519 (2025) ch. 6 and p. 48, Instructions for Form 1040-NR (2025) pp.\n"
+        "  13-15, Form 1040 line 12c. direction 'arrival' (resident on Dec 31: return Form 1040, statement Form\n"
+        "  1040-NR) or 'departure' (return Form 1040-NR, statement Form 1040). change_date = the residency starting\n"
+        "  date (arrival) or termination date (departure). residency_basis + evidence, never a visa label:\n"
+        "  'substantial_presence_test' / 'green_card' with residency = the residency tool's result (return_form\n"
+        "  dual_status, definitive, the same starting date); 'first_year_choice' with first_year_choice = calc op\n"
+        "  first_year_choice's result, elected; 'termination' with residency (SPT met), next_year_resident false and\n"
+        "  closer_connection_statement true. filing_status 'single' | 'married_filing_separately' (MFJ, HOH, QSS\n"
+        "  REFUSED). wages: [{label, source? 'us' | 'foreign', box1, box2?, medicare_wages?, nonresident_period:\n"
+        "  {wages, withholding?}, resident_period: {wages, withholding?}}] — a W-2's periods must add to boxes 1 and\n"
+        "  2 (split by pay date); foreign-source wages are allowed only while a nonresident (not taxable, listed).\n"
+        "  itemized_deductions {nonresident_period?, resident_period?}; NO standard deduction. The tax is on both\n"
+        "  periods' taxable wages less deductions at single / MFS rates; no credits (EIC, education, elderly\n"
+        "  disallowed). REFUSED: other income, adjustments, treaty-exempt wages, dependents, Medicare wages over the\n"
+        "  Additional Medicare threshold, foreign wages while a resident, 1040-C on an arrival. Returns\n"
+        "  return_document / statement_document (form, pack, label 'Dual Status Return' / 'Dual Status Stmt' on the\n"
+        "  'Other' entry line, sign: return only, values for fill_form, independent for verify_form), periods,\n"
+        "  combined, reconciliation (tax vs withholding of both periods + estimated + 1040-C -> refund / owed),\n"
+        "  restrictions, labels, mailing (paper only), attachments, reading (taxfill's layout reading), checks, and\n"
+        "  manifest_item (dual_status, dual_status_prepared_by) for file_and_pay. verify_filing checks the pair's\n"
+        "  labels, 'Other' boxes and line 12c)"
+    ),
     "withholding_projection": (
         "args {employers: [{label, pay_frequency, wages_per_period, pay_dates? |\n"
         "  first_pay_date?, employment_end?, first_period_wages?, fica_wages_per_period?, w4?: {form (2020_or_later |\n"
@@ -1858,7 +1884,7 @@ def calc(op: str, args: dict[str, Any]) -> dict:
     withholding_projection, employee_fica, estimated_tax_safe_harbor, underpayment_penalty, paystub_to_w2,
     claim_of_right_repayment, annualize_ytd, ira_net_income_attributable, ira_recharacterization,
     elective_deferral_room, contribution_limits, schedule_a_deductions, form_8959, form_8949, schedule_b, schedule_d,
-    form_1040x, first_year_choice, ira_contribution_eligibility, marginal_dollar_savings, magi_ladder, ira_pro_rata, roth_conversion,
+    form_1040x, first_year_choice, dual_status_return, ira_contribution_eligibility, marginal_dollar_savings, magi_ladder, ira_pro_rata, roth_conversion,
     hsa_deduction, espp_disposition, capital_loss_limitation, foreign_tax_credit_election, foreign_asset_reporting,
     state_tax}.
 
@@ -1973,6 +1999,10 @@ def _calc_dispatch(op: str, args: dict[str, Any]) -> dict:
         from taxfill_core.form_1040x import form_1040x as _form_1040x  # noqa: PLC0415
 
         return _stamp_provisional(_dump(_form_1040x(**args)), args)
+    if op == "dual_status_return":
+        from taxfill_core.dual_status import dual_status_return as _dual_status_return  # noqa: PLC0415
+
+        return _dump(_dual_status_return(**args))
     if op == "first_year_choice":
         from taxfill_core.first_year_choice import first_year_choice as _first_year_choice  # noqa: PLC0415
 

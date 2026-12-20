@@ -236,10 +236,20 @@ def test_a_1040x_filled_exactly_per_the_1040nr_paper_procedure_verifies_ok():
     1040-NR, you must complete the Form 1040-X in its entirety", p. 2), in that case only."""
     nr_pack = _pack(2025, "f1040nr")
     nr = FilingItem(form_key="f1040nr", pack=nr_pack, fields=_dump(nr_pack, {
-        **IDENTITY, **ADDRESS, "filing_status.single": True, "digital_assets.no": True}))
+        **IDENTITY, **ADDRESS, "filing_status.single": True, "digital_assets.no": True,
+        # P-045: Pub. 519 (2025) p. 51 — "check the “Other” checkbox on top of the corrected return and write
+        # “Amended” on the entry line".
+        "special_processing.other": True, "special_processing.other_text": "Amended"}))
     page_1 = _x_item({**ADDRESS, "explanation": "Example: filing the correct return, Form 1040-NR attached."})
     report = verify_filing([page_1, nr])
     assert report.ok, [(c.group, c.detail) for c in report.checkboxes if c.status == "FAIL"]
+    (amended,) = [c for c in report.cross_form if "marked \"Amended\"" in c.relation]
+    assert amended.status == "PASS"
+    unmarked = FilingItem(form_key="f1040nr", pack=nr_pack, fields=_dump(nr_pack, {
+        **IDENTITY, **ADDRESS, "filing_status.single": True, "digital_assets.no": True}))
+    bad = verify_filing([page_1, unmarked])
+    assert not bad.ok and any(c.status == "FAIL" and "write \"Amended\" on its entry line" in c.detail
+                              for c in bad.cross_form)
     (status,) = [c for c in report.checkboxes if c.group == "f1040x: filing_status"]
     assert status.status == "SKIPPED"
     assert "Don't enter any other information on page 1" in status.detail
