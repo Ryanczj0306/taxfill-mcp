@@ -1235,7 +1235,7 @@ _CALC_OP_DOCS: dict[str, str] = {
         "  estimated_payments?, form_1040c_payments?, residency?, first_year_choice?, next_year_resident?,\n"
         "  closer_connection_statement?, other_income?, adjustments?, treaty_exempt_wages?, dependents?} (TY2025\n"
         "  WAGE-ONLY dual-status year; Pub. 519 (2025) ch. 6 and p. 48, Instructions for Form 1040-NR (2025) pp.\n"
-        "  13-15, Form 1040 line 12c. direction 'arrival' (resident on Dec 31: return Form 1040, statement Form\n"
+        "  13-15, the Form 1040 dual-status box. direction 'arrival' (resident on Dec 31: return Form 1040, statement Form\n"
         "  1040-NR) or 'departure' (return Form 1040-NR, statement Form 1040). change_date = the residency starting\n"
         "  date (arrival) or termination date (departure). residency_basis + evidence, never a visa label:\n"
         "  'substantial_presence_test' / 'green_card' with residency = the residency tool's result (return_form\n"
