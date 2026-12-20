@@ -33,6 +33,7 @@ ADDED_SINCE = {
     "schedule_b",              # Phase K P1-09b: Schedule B (Form 1040), TY2023-2026
     "schedule_d",              # Phase K P1-09b: Schedule D (Form 1040), the whole form, TY2023-2026
     "form_1040x",              # JX1: Form 1040-X lines 1-23 from the original and corrected returns, TY2023-2025
+    "first_year_choice",       # FY1: the First-Year Choice for TY2025, never elected silently
 }
 
 

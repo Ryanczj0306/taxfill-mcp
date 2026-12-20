@@ -1191,6 +1191,24 @@ _CALC_OP_DOCS: dict[str, str] = {
         "  for Part II, `confirm`, `sign_notes` and `inputs` (replayable: form_1040x(**inputs) gives the same\n"
         "  result))"
     ),
+    "first_year_choice": (
+        "args {year, visa_periods, days_by_year, presence?, following_year_days?, prior_year_resident?,\n"
+        "  prior_year_choice?, lawful_permanent_resident?, first_us_entry?, as_of?, extension_filed?, elect?} (Pub. 519\n"
+        "  (2025) pp. 10-11, IRC 7701(b)(4); TY2025 only, other years REFUSED. visa_periods / days_by_year as the\n"
+        "  residency tool takes them; presence = the stays in the year [{arrive, depart?}] from I-94 history, both\n"
+        "  days counted, which must agree with days_by_year[year]. Exempt-individual days (F/J/M/Q inside the limits,\n"
+        "  OPT / STEM OPT / cap-gap included) count neither as presence nor absence: a visa label never decides.\n"
+        "  Finds the earliest 31-day run of counted presence whose window to December 31 reaches 75% with up to 5\n"
+        "  absence days treated as presence (its first day = the residency starting date; a later period when only\n"
+        "  it qualifies). status: 'available' | 'pending_next_year_spt' (following_year_days not recorded:\n"
+        "  next_year_spt.projected_earliest_date is a PROJECTION) | 'missing_facts' (missing_facts ids) |\n"
+        "  'not_available' (not_available_reasons). NEVER elects: elected is true only with elect=true AND status\n"
+        "  'available' (else election_refused_reason); statement_draft carries Pub. 519's six items with\n"
+        "  [YOUR NAME] / [YOUR ADDRESS] / [SSN OR ITIN] placeholders, a DRAFT unless elected. timing quotes the\n"
+        "  wait-for-the-next-year rule, Form 4868 (pay as a nonresident all year), paper-only filing and\n"
+        "  irrevocability, dated by as_of. without_the_choice = the residency engine's answer; next_step points to\n"
+        "  calc op dual_status_return once elected)"
+    ),
     "withholding_projection": (
         "args {employers: [{label, pay_frequency, wages_per_period, pay_dates? |\n"
         "  first_pay_date?, employment_end?, first_period_wages?, fica_wages_per_period?, w4?: {form (2020_or_later |\n"
@@ -1840,12 +1858,11 @@ def calc(op: str, args: dict[str, Any]) -> dict:
     withholding_projection, employee_fica, estimated_tax_safe_harbor, underpayment_penalty, paystub_to_w2,
     claim_of_right_repayment, annualize_ytd, ira_net_income_attributable, ira_recharacterization,
     elective_deferral_room, contribution_limits, schedule_a_deductions, form_8959, form_8949, schedule_b, schedule_d,
-    form_1040x, ira_contribution_eligibility, marginal_dollar_savings, magi_ladder, ira_pro_rata, roth_conversion,
+    form_1040x, first_year_choice, ira_contribution_eligibility, marginal_dollar_savings, magi_ladder, ira_pro_rata, roth_conversion,
     hsa_deduction, espp_disposition, capital_loss_limitation, foreign_tax_credit_election, foreign_asset_reporting,
     state_tax}.
 
-    ARGUMENTS: calc(op="describe", args={"op": "<name>"}) returns an op's arguments and notes — read it before
-    first use ("estimate_refund": its input guide).
+    ARGUMENTS: calc(op="describe", args={"op": "<name>"}) gives an op's arguments and notes: read it before first use.
 
     A result computed off a PROVISIONAL (planning-only) knowledge pack — a current year authored before its forms
     published, e.g. federal 2026 — carries an extra `provisional` key. When you see it, call the number a PROJECTION to
@@ -1870,8 +1887,8 @@ def calc(op: str, args: dict[str, Any]) -> dict:
       path — plan_to_roth_ira never uses pro-rata.
     - elective_deferral_room: 402(g) spans EVERY EMPLOYER.
     - hsa_deduction: the limit is MONTHLY; W-2 code W goes in employer_contributions, never deducted again; a
-      general-purpose health FSA, the spouse's too, disqualifies. Above the SS wage base a payroll dollar saves 1.45%
-      FICA (2.35% over $200k), never 7.65%.
+      general-purpose health FSA, the spouse's too, disqualifies. Past the SS wage base a payroll dollar saves 1.45%
+      FICA (2.35% over $200k), not 7.65%.
     - espp_disposition: ONE lot; the 1099-B basis omits the ordinary income — use the returned basis.
     - capital_loss_limitation: $3,000 ($1,500 MFS); carryovers keep their character; pass
       taxable_income_before_capital_loss WITHOUT the deduction. child_tax_credit: income_tax_before_credits = the tax
@@ -1956,6 +1973,10 @@ def _calc_dispatch(op: str, args: dict[str, Any]) -> dict:
         from taxfill_core.form_1040x import form_1040x as _form_1040x  # noqa: PLC0415
 
         return _stamp_provisional(_dump(_form_1040x(**args)), args)
+    if op == "first_year_choice":
+        from taxfill_core.first_year_choice import first_year_choice as _first_year_choice  # noqa: PLC0415
+
+        return _dump(_first_year_choice(**args))
     if op == "employee_fica":
         return _stamp_provisional(_dump(_employee_fica(**args)), args)
     if op == "withholding_projection":
