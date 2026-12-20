@@ -1176,7 +1176,7 @@ _CALC_OP_DOCS: dict[str, str] = {
         "  against 11C; 23 = apply_to_estimated_tax (at most 21, with an estimated_tax_year after year); 22 = 21 -\n"
         "  23. REFUSES, with no number: a Form 1040-NR, a switch between Form 1040 and 1040-NR, or dual_status\n"
         "  (quoting the paper procedure: name, address and SSN/ITIN only on page 1, Part II, 'Amended' across the new\n"
-        "  return); TY2026 (a draft revision) or before 2023; MFJ to any other status (\"you can't change your filing\n"
+        "  return; for TY2025 calc op amend_1040nr prepares that procedure); TY2026 (a draft revision) or before 2023; MFJ to any other status (\"you can't change your filing\n"
         "  status from a joint return to separate returns after the due date\", i1040x p. 6; Pub. 501's\n"
         "  personal-representative and annulment cases are not worked either); separate to MFJ without\n"
         "  spouse_filed_original false; an extension payment that differs between the two returns (the refusal says\n"
@@ -1208,6 +1208,27 @@ _CALC_OP_DOCS: dict[str, str] = {
         "  wait-for-the-next-year rule, Form 4868 (pay as a nonresident all year), paper-only filing and\n"
         "  irrevocability, dated by as_of. without_the_choice = the residency engine's answer; next_step points to\n"
         "  calc op dual_status_return once elected)"
+    ),
+    "amend_1040nr": (
+        "args {year, original: {form, filing_status, dual_status, lines, source?}, corrected: {form, filing_status,\n"
+        "  dual_status, lines, source?}, payments?: {paid_with_original?, paid_after_filing?, refund_received?,\n"
+        "  refund_difference?}, explanation?, residency?, india_treaty_standard_deduction?, efile?,\n"
+        "  previously_amended?, irs_adjusted?, original_filed_date?, as_of?} (TY2025 PAPER Form 1040-X for a Form\n"
+        "  1040-NR, or a switch Form 1040 <-> Form 1040-NR; i1040x (Rev. December 2025) p. 2, Pub. 519 (2025) p. 51.\n"
+        "  form '1040' | '1040-NR', lines keyed by that form's 2025 pack, whole dollars; at least one side a\n"
+        "  1040-NR (two Forms 1040: calc op form_1040x). printable_1040x = Part II's explanation only (add name,\n"
+        "  current address, SSN/ITIN; nothing else on page 1, Part I blank); printable_corrected = the corrected\n"
+        "  return's fill values with the 'Other' box and \"Amended\" (attach it behind the 1040-X). review_only =\n"
+        "  NOT PRINTED: the original-vs-corrected comparison by meaning across the two forms' lines, and the payment\n"
+        "  reconciliation (corrected payments + paid with / after the original - the original overpayment, against\n"
+        "  the corrected total tax -> further refund or tax to pay now). The corrected 1040-NR is checked as a\n"
+        "  nonresident's: single / MFS / QSS only, no standard deduction unless india_treaty_standard_deduction\n"
+        "  (Article 21(2)), no resident-only lines, its own relations hold. A switch needs residency = the residency\n"
+        "  tool's definitive 2025 answer naming the corrected form (never a visa label). REFUSED: dual-status,\n"
+        "  e-file, previously amended / IRS-adjusted, 1040-SR, other years, direct deposit on the corrected return, a\n"
+        "  changed line 36, an original balance due without paid_with_original, a refund received that differs\n"
+        "  without refund_difference. Returns manifest_item (Form 1040-X, attached_forms) for file_and_pay, mailing,\n"
+        "  explanation_points, checks and confirm (FICA / Form 8843 / Schedule OI notes on a switch))"
     ),
     "dual_status_return": (
         "args {year, direction, change_date, residency_basis, filing_status, wages, itemized_deductions?,\n"
@@ -1877,14 +1898,14 @@ _SIGNATURE_ERROR = re.compile(r"unexpected keyword argument|missing \d+ required
 
 @mcp.tool()
 def calc(op: str, args: dict[str, Any]) -> dict:
-    """Deterministic tax math; every result shows its work and cites the data pack. op in {tax,
+    """Deterministic tax math; each result shows its work and cites its data. op in {tax,
     tax_with_preferential_rates, standard_deduction, se_tax, additional_medicare_tax, niit, taxable_social_security,
     excess_ss, student_loan_interest_deduction, education_credits, ptc_annual, ptc_monthly, child_tax_credit, eitc,
     dependent_care_credit, treaty_benefit, schedule_1a_deductions, charitable_deduction, qbi_deduction,
     withholding_projection, employee_fica, estimated_tax_safe_harbor, underpayment_penalty, paystub_to_w2,
     claim_of_right_repayment, annualize_ytd, ira_net_income_attributable, ira_recharacterization,
     elective_deferral_room, contribution_limits, schedule_a_deductions, form_8959, form_8949, schedule_b, schedule_d,
-    form_1040x, first_year_choice, dual_status_return, ira_contribution_eligibility, marginal_dollar_savings, magi_ladder, ira_pro_rata, roth_conversion,
+    form_1040x, amend_1040nr, first_year_choice, dual_status_return, ira_contribution_eligibility, marginal_dollar_savings, magi_ladder, ira_pro_rata, roth_conversion,
     hsa_deduction, espp_disposition, capital_loss_limitation, foreign_tax_credit_election, foreign_asset_reporting,
     state_tax}.
 
@@ -1921,7 +1942,7 @@ def calc(op: str, args: dict[str, Any]) -> dict:
       less earlier Schedule 3 credits.
     - foreign_tax_credit_election: no Form 1116 up to $300, $600 only on a joint return (never QSS).
     - foreign_asset_reporting: Form 8938 and FBAR together; read must_ask.
-    - state_tax: taxable_base is the STATE's own base, after its additions and subtractions.
+    - state_tax: taxable_base is the STATE's own base, after its additions/subtractions.
     """
     if op == _DESCRIBE_OP:
         return _calc_describe(args)
@@ -1999,6 +2020,10 @@ def _calc_dispatch(op: str, args: dict[str, Any]) -> dict:
         from taxfill_core.form_1040x import form_1040x as _form_1040x  # noqa: PLC0415
 
         return _stamp_provisional(_dump(_form_1040x(**args)), args)
+    if op == "amend_1040nr":
+        from taxfill_core.form_1040x_nr import amend_1040nr as _amend_1040nr  # noqa: PLC0415
+
+        return _dump(_amend_1040nr(**args))
     if op == "dual_status_return":
         from taxfill_core.dual_status import dual_status_return as _dual_status_return  # noqa: PLC0415
 

@@ -773,7 +773,9 @@ def form_1040x(
                       f"(\"If you are electronically filing Form 1040-X to amend Form 1040-NR, you must complete the "
                       f"Form 1040-X in its entirety\", which this op does not do.) Fill only the name, address and "
                       f"identifying number on the 1040-X, write the explanation in Part II, and verify the new "
-                      f"return with verify_form.")
+                      f"return with verify_form. For TY2025, calc op amend_1040nr prepares this paper procedure "
+                      f"(the corrected return marked \"Amended\", the review-only comparison and the payment "
+                      f"reconciliation).")
     if orig["dual_status"] or corr["dual_status"]:
         raise _refuse(f"a dual-status return (part of the year a resident, part a nonresident) is not one Form 1040's "
                       f"lines, which this op takes (its limit, not an IRS rule). Where the amended or the correct "

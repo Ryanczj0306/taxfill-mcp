@@ -35,6 +35,7 @@ ADDED_SINCE = {
     "form_1040x",              # JX1: Form 1040-X lines 1-23 from the original and corrected returns, TY2023-2025
     "first_year_choice",       # FY1: the First-Year Choice for TY2025, never elected silently
     "dual_status_return",      # DS1: a wage-only TY2025 dual-status return and its statement
+    "amend_1040nr",            # NX1: the paper 1040-X procedure for a TY2025 Form 1040-NR and form switches
 }
 
 
