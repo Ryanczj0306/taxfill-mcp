@@ -314,6 +314,19 @@ RESERVED_LINES_UNMAPPED: tuple[ReservedUnmapped, ...] = (
         None,
         "the line-13 header row is shaded; 13a/13b take the amounts",
     ),
+    # Schedule A 2026 (the draft re-created "Created 12/9/26", Phase K drift re-map 2026-12-21): line 13 now prints
+    # "13 Reserved" (the 5/12/26 draft: "Enter the amount from line 6 of the Charitable Contribution Limitation
+    # Worksheet") and its box f2_03 became ReadOnly (/Ff 8388609, tooltip "13. Reserved."). Line 15 is no longer
+    # "Add lines 13 and 14" but "Enter the amount from line 7 of the Charitable Contribution Limitation Worksheet",
+    # and line 18 adds the far-right column only, so no printed line names 13; the old key meant something else, so
+    # it does not exist and a stale caller gets an error (the f8962 2026 shape).
+    ReservedUnmapped(
+        "federal/2026/sched_a/pack.yaml",
+        ("13",),
+        ("11", "12", "14", "15", "16"),
+        None,
+        "13 prints 'Reserved' on the 12/9/26 draft; line 15 is the worksheet's line 7 and names no line",
+    ),
     ReservedUnmapped(
         "federal/2026/sched_3/pack.yaml",
         ("5b", "6e"),

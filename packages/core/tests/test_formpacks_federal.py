@@ -1972,14 +1972,17 @@ def test_the_2025_schedule_c_27a_27b_keys_follow_the_printed_rows():
 
 def test_jt5d_schedule_a_renumbers_the_gift_and_other_lines():
     old, new = _fed_pack(2025, "sched_a"), _fed_pack(2026, "sched_a")
-    assert (draft_created(new), len(new.fields)) == ("5/12/26", 47)
+    # Re-mapped 2026-12-21 onto the draft re-created "Created 12/9/26" (first mapped on 5/12/26): 46 of 47 widgets.
+    assert (draft_created(new), len(new.fields)) == ("12/9/26", 46)
     f = {pf.line: pf.field for pf in new.fields}
     # 8d is live again (mortgage insurance premiums) and 8e sums it.
     assert f["8d"] == "Page1[0].f1_19[0]" and "8e == 8a + 8b + 8c + 8d" in new.relations
-    # TRAP: 13 is the Charitable Contribution Limitation Worksheet's line 6 (2025: the carryover), 15 = 13 + 14,
-    # 16 casualty, 17a-17k + 17z other itemized, 18 the total, 19 the elect-to-itemize box.
-    assert (f["13"], f["14"], f["15"], f["16"]) == tuple(f"Page2[0].f2_0{n}[0]" for n in range(3, 7))
-    assert "15 == 13 + 14" in new.relations and "17z == sum(17a..17k)" in new.relations
+    # TRAP: 13 is "Reserved" on the 12/9/26 draft (5/12/26: the worksheet's line 6; 2025: the carryover) and is not
+    # mapped, 14 the carryover, 15 the Charitable Contribution Limitation Worksheet's line 7 (no sum), 16 casualty,
+    # 17a-17k + 17z other itemized, 18 the total, 19 the elect-to-itemize box.
+    assert "13" not in f
+    assert (f["14"], f["15"], f["16"]) == tuple(f"Page2[0].f2_0{n}[0]" for n in range(4, 7))
+    assert not any(r.startswith("15 ==") for r in new.relations) and "17z == sum(17a..17k)" in new.relations
     assert {"16.type", "17"}.isdisjoint(f) and "16.type" in {pf.line for pf in old.fields}
     radio = [(pf.line, pf.on_state) for pf in new.fields if pf.group == "line18_limited"]
     assert radio == [("18.not_limited", "/1"), ("18.may_be_limited", "/2")]

@@ -344,7 +344,7 @@ packs:
   federal/2026/sched_3: {checked: 32, lines: 34, mapped: 32, unread: 2, same_row: 0, cross_section: 0, descriptive: 0}
   federal/2026/sched_3a: {checked: 8, lines: 14, mapped: 8, unread: 0, same_row: 0, cross_section: 0, descriptive: 0, declare: ["#"], reason: shape-not-declared, note: "8/14 checked; the 6 unchecked: 6 shape-not-declared; undeclared families: #.no x3, #.yes x3"}
   federal/2026/sched_8812: {checked: 35, lines: 39, mapped: 39, unread: 4, same_row: 2, cross_section: 5, descriptive: 0}
-  federal/2026/sched_a: {checked: 42, lines: 45, mapped: 45, unread: 3, same_row: 2, cross_section: 3, descriptive: 0}
+  federal/2026/sched_a: {checked: 41, lines: 44, mapped: 44, unread: 3, same_row: 2, cross_section: 3, descriptive: 0}
   federal/2026/sched_a_nr: {checked: 23, lines: 24, mapped: 24, unread: 1, same_row: 0, cross_section: 3, descriptive: 0}
   federal/2026/sched_b: {checked: 4, lines: 12, mapped: 5, unread: 6, same_row: 0, cross_section: 0, descriptive: 5, declare: ["#"], reason: shape-not-declared, note: "4/12 checked; the 8 unchecked: 7 shape-not-declared, 1 anchor-reads-no-designators; undeclared families: #.no x1, #.yes x1, #a.fincen.no x1, #a.fincen.yes x1, #a.no x1"}
   federal/2026/sched_c: {checked: 69, lines: 69, mapped: 69, unread: 0, same_row: 15, cross_section: 3, descriptive: 3}

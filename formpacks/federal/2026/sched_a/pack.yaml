@@ -1,13 +1,15 @@
 # Federal Schedule A (Form 1040), TAX YEAR 2026 — DRAFTS-FIRST (Phase J JT5d, read 2026-09-27).
 #
 # Mapped from the IRS early-release DRAFT (irs.gov/pub/irs-dft/f1040sa--dft.pdf, footer "Schedule A
-# (Form 1040) 2026 Created 5/12/26"). PDF page 1 is the IRS cover sheet, so the form's pages 1 and 2 are
-# PDF pages 2 and 3. When the final posts at irs-prior/f1040sa--2026.pdf (scripts/check_finals.py),
-# re-pin source_url, pdf_sha256 and source_status final, drop draft_created, and re-read the face. TY2026
-# is planning-only, so this pack fills only in REHEARSAL mode.
+# (Form 1040) 2026 Created 12/9/26"; first mapped from the "Created 5/12/26" draft, see the re-post note
+# below). PDF page 1 is the IRS cover sheet, so the form's pages 1 and 2 are PDF pages 2 and 3. When the
+# final posts at irs-prior/f1040sa--2026.pdf (scripts/check_finals.py), re-pin source_url, pdf_sha256 and
+# source_status final, drop draft_created, and re-read the face. TY2026 is planning-only, so this pack
+# fills only in REHEARSAL mode.
 #
-# All 47 of the draft's 47 AcroForm widgets are mapped (2025: 33). None is ReadOnly. There is no
-# signature block (attachment-only schedule).
+# 46 of the draft's 47 AcroForm widgets are mapped (2025: 33). The unmapped one is line 13's box
+# (Page2 f2_03), which the Created 12/9/26 draft prints "13 Reserved" on a ReadOnly widget and which no
+# printed line names (the re-post note). There is no signature block (attachment-only schedule).
 #
 # 2025 -> 2026 changes, read off the draft face and widget tree (every binding re-read — the text leaves
 # are zero-padded now, f1_1 -> f1_01, and the page-2 lines are new widgets):
@@ -16,10 +18,11 @@
 # - Line 8d is a real line again: "Mortgage insurance premiums (see instructions)" (2025: "Reserved for
 #   future use", ReadOnly). "8e Add lines 8a through 8d". The 8b payee write-in now FOLLOWS the 8b amount
 #   in widget order (f1_16 amount, f1_17 payee; 2025 the reverse).
-# - Gifts to Charity renumber: 11 cash, 12 other than cash, NEW "13 Enter the amount from line 6 of the
-#   Charitable Contribution Limitation Worksheet", 14 carryover from prior year, "15 Add lines 13 and
-#   14" (2025: 13 carryover, 14 = 11 + 12 + 13). Lines 11 and 12 no longer feed the total directly — the
-#   worksheet (in the unposted 2026 instructions) sits between them and line 13.
+# - Gifts to Charity renumber: 11 cash, 12 other than cash, "13 Reserved", 14 "Carryover from prior
+#   year", "15 Enter the amount from line 7 of the Charitable Contribution Limitation Worksheet" (2025: 13
+#   carryover, 14 = 11 + 12 + 13; the Created 5/12/26 draft: 13 the worksheet's line 6, 15 "Add lines 13
+#   and 14"). No printed sum adds lines 11-14 now: the worksheet (in the unposted 2026 instructions) sits
+#   between them and line 15.
 # - TRAP — every later line moves: 16 casualty and theft (2025: 15); 17 "Other itemized deductions" is
 #   now an itemized ladder 17a-17k + 17z (2025: one 16.type write-in + 16 amount), with 17a "Deductible
 #   gambling losses" carrying a NEW "If you have gambling winnings that you reported on Schedule C or
@@ -31,6 +34,22 @@
 #   Worksheet in the instructions to figure the amount to enter." One radio (c2_1: /1 No, /2 Yes — the
 #   No box prints first).
 #
+# Re-post (Phase K drift re-map, 2026-12-21). The IRS re-created the draft at the same URL ("Created 12/9/26",
+# PDF CreationDate 2026-12-09, ModDate 2026-12-10; sha256 cb9d9e8da952e486..., replacing d49acff9afc2faa1...;
+# the weekly freshness run of 2026-12-21 went red on the checksum). The same 47 widgets on the same pages under
+# the same names. Two printed lines changed, both in Gifts to Charity: line 13 "Enter the amount from line 6 of
+# the Charitable Contribution Limitation Worksheet" now prints "13 Reserved", and its box f2_03 became ReadOnly
+# (/Ff 8388608 -> 8388609, annotation /F 4 -> 68, tooltip "13. Reserved."; the box is 17.5 pt tall, was
+# 11.5); line 15 "Add lines 13 and 14" now prints "15 Enter the amount from line 7 of the Charitable
+# Contribution Limitation Worksheet" (its tooltip the same words). Line 14 "Carryover from prior year" and
+# every other printed word (5e, 17a-17k, 18's "$384,350", 19) are unchanged. The 21 page-2 widgets from line 13
+# down (f2_03-f2_19, IfYou c1_2, c2_1[0], c2_1[1], Line19 c2_2) moved up 12 pt at the same x; every remaining
+# binding keeps its widget, and the label-adjacency gate reads each numbered key beside its printed line on the
+# new blank. So the key "13" is withdrawn: the 5/12/26 key meant the worksheet's line 6, and no printed line
+# names the reserved box, so a stale caller gets "unknown line key" instead of a write into a locked box (the
+# Form 8962 2026 lines 28/29 precedent; RESERVED_LINES_UNMAPPED in test_readonly_widget_mapping.py). The
+# relation "15 == 13 + 14" is withdrawn with it: line 15 is the worksheet's result, not a face sum.
+#
 # Relations: the form-face sums only. Line 18 is NOT encoded: it is the far-right sum only on the "No"
 # answer; on "Yes" it comes from the (unposted) Itemized Deductions Worksheet (the sched_a_nr 2026
 # precedent). Line 3 (7.5% of line 2) and the 5e cap (MFS figure, AGI look-through) cannot branch here.
@@ -41,9 +60,9 @@ form: Schedule A (Form 1040)
 jurisdiction: federal
 tax_year: 2026
 source_url: https://www.irs.gov/pub/irs-dft/f1040sa--dft.pdf
-pdf_sha256: d49acff9afc2faa178b7bf1f70d826d03c2c6def43700880f8ae5bb8bb5a0ffa
+pdf_sha256: cb9d9e8da952e486d1e024a3b713021d63728a4b67b209290458f87a6aab6631
 source_status: draft
-draft_created: "5/12/26"
+draft_created: "12/9/26"
 acroform_root: form1[0]
 fields:
   - { line: "name", field: "Page1[0].f1_01[0]", type: text }
@@ -81,9 +100,12 @@ fields:
   # ----- Gifts to Charity (page 2) -----
   - { line: "11", field: "Page2[0].Line11_ReadOrder[0].f2_01[0]", type: money }  # Gifts by cash or check
   - { line: "12", field: "Page2[0].f2_02[0]", type: money }  # Other than by cash or check
-  - { line: "13", field: "Page2[0].f2_03[0]", type: money }  # NEW: line 6 of the Charitable Contribution Limitation Worksheet
+  # Line 13 is NOT mapped: the Created 12/9/26 draft prints "13 Reserved" on a ReadOnly box (f2_03, tooltip
+  # "13. Reserved.") that no printed line names (the re-post note in the header).
   - { line: "14", field: "Page2[0].f2_04[0]", type: money }  # Carryover from prior year
-  - { line: "15", field: "Page2[0].f2_05[0]", type: money }  # Add lines 13 and 14
+  # "Enter the amount from line 7 of the Charitable Contribution Limitation Worksheet" (the unposted 2026
+  # instructions); no printed sum, so no relation
+  - { line: "15", field: "Page2[0].f2_05[0]", type: money }
   # ----- Casualty and Theft Losses -----
   - { line: "16", field: "Page2[0].f2_06[0]", type: money }  # disaster casualty and theft loss(es), Form 4684 line 18
   # ----- Other Itemized Deductions: NEW 17a-17k ladder -----
@@ -113,7 +135,6 @@ relations:
   - "7 == 5e + 6"                    # "Add lines 5e and 6"
   - "8e == 8a + 8b + 8c + 8d"        # "Add lines 8a through 8d"
   - "10 == 8e + 9"                   # "Add lines 8e and 9"
-  - "15 == 13 + 14"                  # "Add lines 13 and 14"
   - "17z == sum(17a..17k)"           # "Add lines 17a through 17k"
 cross_form:
   - "2 == f1040.11b"                 # "Enter amount from Form 1040 or 1040-SR, line 11b"
