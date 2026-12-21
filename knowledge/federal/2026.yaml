@@ -36,18 +36,29 @@
 #       (lines 5, 7, 9, 11, 16b, 19, 20: $2,200, $500, $400,000 / $200,000, 5%, $1,700,
 #       $2,500, 15%); its instructions are still a draft, so that block's instruction
 #       quotes stay draft-sourced.
+#     * Form 1040-V (2026), Cat. No. 20975C, footer "Created 8/19/26", PDF created
+#       2026-11-10 (irs-prior/f1040v--2026.pdf), and Pub 915 (2026), Nov 13, 2026
+#       (irs-prior/p915--2026.pdf); both read 2026-12-21. The 1040-V final moves
+#       Arizona, Colorado, Oregon, Pennsylvania and Washington from the Louisville
+#       to the Charlotte P.O. Box 1214 with-payment address (mailing_addresses); Pub 915
+#       prints the draft's base amounts (provisional.second_passes).
 #   Drafts only (irs.gov/pub/irs-dft/, projection-grade until each final posts;
 #   footer "Created" dates; from 2026-11-12 a form's move to its final is recorded
 #   in formpacks/federal/repins.yaml by scripts/repin_final.py, not in this list):
 #     * Form 1040 (8/19/26); Schedules 1 (4/24/26), 1-A (6/16/26), 2 (4/27/26),
-#       3 (4/27/26), 3-A (6/24/26), A (5/12/26), B (4/7/26), D (4/1/26);
+#       3 (4/27/26), 3-A (6/24/26), A (5/12/26; re-posted at the same URL as
+#       "Created 12/9/26", read 2026-12-21), B (4/7/26), D (4/1/26);
 #       Forms 8949 (4/1/26), 8959 (5/27/26), 8889 (4/30/26).
 #     * Pub 1040 (2026), Tax and Earned Income Credit Tables, draft dated Aug 28,
-#       2026 (posted 09/16/2026).
+#       2026 (posted 09/16/2026); its final (irs-prior/p1040--2026.pdf) was compared
+#       2026-12-17 (provisional.second_passes).
+#     * The 2026 Instructions for Form 1040 (irs-dft/i1040gi--dft.pdf, DRAFT dated
+#       Nov 24, 2026) and the 2026 Instructions for Form 1040-NR (irs-dft/i1040nr--dft.pdf,
+#       DRAFT created 2026-12-10), both read 2026-12-21. Neither final is posted
+#       (irs-prior answers 404), and no block here is authored from these drafts.
 #   Not posted in any form (irs-prior/<form>--2026.pdf answers 404 and the drafts
 #   page carries no 2026 edition):
-#     * the 2026 Instructions for Form 1040 (i1040gi; the draft on the page is the
-#       2025 edition) and Pub 501 (2026) (likewise the 2025 edition);
+#     * Pub 501 (2026) (irs-pdf/p501.pdf still serves the 2025 edition, read 2026-12-21);
 #     * the Schedule 1-A and Schedule 3-A instructions.
 #   scripts/check_finals.py watches irs-prior for the finals (.github/workflows/finals.yml)
 #   and opens the `ty2026-finals: re-pin now` issue when one posts.
@@ -62,9 +73,11 @@
 #   3. Every form line a 2026 return uses is read off the FINAL 2026 face (form_lines
 #      below). The drafts renumber: the draft Form 1040 puts Schedule 1-A line 44 on
 #      13a and QBI on 13b, and adds 12f, 24a-24c and 32a-32c.
-#   4. The finals of Form 1040 and its schedules, i1040gi, Pub 501 and Pub 1040. By
-#      the 2025 precedent the form finals and Pub 1040 post by mid-January 2027 and
-#      i1040gi around late February (an inference, not a guarantee).
+#   4. The finals of Form 1040 and its schedules, i1040gi and Pub 501 (Pub 1040's
+#      final, PDF created 2026-12-01, is compared: item 2). By the 2025 precedent the form
+#      finals post by mid-January 2027 and i1040gi around late February (an inference,
+#      not a guarantee). The 2026 i1040gi DRAFT (Nov 24, 2026) is posted; a draft is
+#      not the final this item waits on.
 #   Phase J JT6 then re-pins the draft packs to the finals and lifts the marker.
 #
 # TWO-PASS VERIFICATION (DEV_PLAN section 7) — pass 2 DONE 2026-08-04 against Form
