@@ -2136,7 +2136,9 @@ def residency(
     JR1 (P-043) - never assume residency. result.definitive is false when the answer is not settled;
     result.open_questions names what settles it, and result.return_form is '1040', '1040-NR',
     'dual_status' or 'undetermined'. A dual-status year comes back supported=false with
-    unsupported_reason: taxfill prepares no dual-status return, so REFUSE and hand off.
+    unsupported_reason: only calc op dual_status_return prepares one (TY2025, wage-only bounds it
+    names); outside them REFUSE and hand off. result.first_year_choice never elects: only the
+    user's decision does (calc op first_year_choice, elect=true).
     first_us_entry (YYYY-MM-DD, the first U.S. entry ever): a date before the first period marks a
     truncated timeline, and so does a timeline that starts on OPT. lpr_start (with
     is_lawful_permanent_resident): a green card starting inside target_year can make the year
@@ -2178,8 +2180,11 @@ def intake_checklist(profile: dict | None = None, tax_year: int | None = None) -
     the exact field path. `ready_to_fill` stays false while a deductions-and-payments question is open
     (`ready_to_fill_blockers`); record each answer in words under deductions_and_payments.<year> —
     "none" and "unknown" are answers. It also stays false while residency is not settled
-    (`residency.undetermined`) or the year is dual-status (`residency.dual_status_unsupported`: refuse and
-    hand off), and next_questions then asks what settles it - the same answer estimate_refund gives.
+    (`residency.undetermined`) or the year is dual-status: `residency.dual_status_return` (inside calc op
+    dual_status_return's TY2025 wage-only bounds - record the inputs it lists, then run that op, paper only)
+    or `residency.dual_status_unsupported` (outside them - refuse and hand off, naming the failed bound).
+    next_questions then asks what settles it - the same answer estimate_refund gives. A possible
+    First-Year Choice is a note, never an election: the user decides through calc op first_year_choice.
     """
     try:
         prof = Profile.model_validate(profile) if profile else None
@@ -2340,7 +2345,8 @@ def estimate_refund(profile: dict, year: int, income: dict) -> dict:
     Residency (P-018): record the §6013(g)/(h) election as profile residency_facts.section_6013_election (true =
     elected or still in effect, false = declined) and each prior-year return in prior_filings.return_forms; the
     result's residency_caveat and its FIRST assumption carry the election and any contradiction — quote them.
-    JR1: result.federal_return 'undetermined' or 'dual_status' (unsupported) means do not file from it.
+    JR1: federal_return 'undetermined' or 'dual_status' means do not file from it (dual-status: calc op
+    dual_status_return if in bounds).
     Schedule 3-A (2026 onward): record identity.qualified_alien_status (and household.spouse's); without a
     U.S. citizen, national or qualified alien on the return the LOW end holds back the refunded EIC, ACTC and
     AOTC.
@@ -2472,7 +2478,11 @@ def filing_summary(manifest: list[dict]) -> dict:
     signed-by-both-spouses NRA-spouse election statement to the assembly checklist),
     taxpayer? (label each return's owner — "me" / "Partner P" — and a 2+-person household gets
     `household_rollup`: per-person subtotals + the household net, framed as one budget across
-    TWO taxpayers whose refunds/balances never offset each other at the IRS)}.
+    TWO taxpayers whose refunds/balances never offset each other at the IRS)}. dual_status?,
+    dual_status_prepared_by?, first_year_choice? and original_form? as file_and_pay takes them (pass a
+    calc op manifest_item unchanged): a dual-status item says who figured it and that it is paper only
+    (Pub 519 (2025) p. 48); an elected First-Year Choice leads its deadline with the wait for the 2026
+    substantial presence test.
     """
     return _dump(_filing_summary([FilingManifestItem.model_validate(m) for m in manifest]))
 
@@ -2489,7 +2499,11 @@ def file_and_pay(manifest: list[dict]) -> dict:
     Form 1040-X (list the corrected '1040' / '1040-NR' in attached_forms) follows the current Form
     1040-X instructions for its address, payment, attachments and time limits (calc form_1040x returns
     its `manifest_item`); a state amended return follows the state pack's amended-return rules, or
-    points to the DOR when the pack has none."""
+    points to the DOR when the pack has none. Pass calc op manifest_items unchanged: dual_status_return's
+    sets dual_status_prepared_by (prepared, paper only, the dual-status address) and first_year_choice
+    (attach the signed choice statement; wait for the 2026 SPT); amend_1040nr's sets original_form (the
+    paper Form 1040-NR procedure, a 1040 <-> 1040-NR switch included). A dual_status item without
+    dual_status_prepared_by leads with an UNSUPPORTED hand-off banner."""
     return _dump(_file_and_pay([FilingManifestItem.model_validate(m) for m in manifest]))
 
 

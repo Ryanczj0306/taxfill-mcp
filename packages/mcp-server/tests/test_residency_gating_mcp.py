@@ -67,7 +67,9 @@ def test_p043_mcp_a_green_card_holder_with_f1_history():
     assert "immigration.lpr_start" in unknown["open_questions"]
     mid = _call("residency", {**base, "lpr_start": "2025-05-15"})
     assert mid["classification"] == "dual_status_candidate" and mid["supported"] is False
-    assert mid["unsupported_reason"].startswith("NOT SUPPORTED by taxfill: a dual-status year")
+    # P-045 audit: the TY2025 reason names the one prepared case (calc op dual_status_return) and the hand-off.
+    assert mid["unsupported_reason"].startswith("DUAL-STATUS YEAR — not an ordinary Form 1040 or Form 1040-NR")
+    assert "calc op dual_status_return prepares a dual-status year ONLY inside these bounds" in mid["unsupported_reason"]
     assert mid["inputs"]["lpr_start"] == "2025-05-15"
 
 
@@ -117,7 +119,7 @@ def test_p043_mcp_the_residency_tool_intake_and_estimate_agree_for_a_green_card_
     assert (tool["classification"], tool["definitive"]) == ("dual_status_candidate", False)
     mid_year = {"identity": _identity(True, "2025-06-01")}
     cl = _call("intake_checklist", {"profile": mid_year, "tax_year": 2025})
-    assert cl["ready_to_fill_blockers"][:2] == ["residency.undetermined", "residency.dual_status_unsupported"]
+    assert cl["ready_to_fill_blockers"][:2] == ["residency.undetermined", "residency.dual_status_return"]
     assert "immigration.visa_timeline" in [q["id"] for q in cl["next_questions"]]
     income = {"wages": 50_000, "federal_withholding": 6_000}
     est = _call("estimate_refund", {"profile": mid_year, "year": 2025, "income": income})
@@ -151,6 +153,7 @@ def test_p043_mcp_intake_checklist_description_names_the_residency_blockers():
 
     tool = next(t for t in asyncio.run(go()).tools if t.name == "intake_checklist")
     assert "residency.undetermined" in tool.description and "residency.dual_status_unsupported" in tool.description
+    assert "residency.dual_status_return" in tool.description
     assert len(tool.description) <= 4096
 
 

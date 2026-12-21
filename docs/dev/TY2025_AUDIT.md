@@ -259,8 +259,36 @@ synthetic scenarios are in `packages/core/tests/test_residency_gating_2025.py`.
     "Form 8843 instructions", whose penalty paragraph names only athletes and the medical-condition
     days.
 
-Not supported, by design: dual-status returns, and the First-Year Choice return. These are refused,
-and the user is handed off.
+Not supported, by design (at JR1): dual-status returns, and the First-Year Choice return. These are
+refused, and the user is handed off.
+
+**Superseded in part (P-045 audit, 2026-12-21).** DS1, FY1 and NX1 added three bounded TY2025 calc ops, and
+every surface now says the same bounded truth:
+
+* `dual_status_return` prepares ONE kind of dual-status year — TY2025, one change of status, single or
+  married filing separately, U.S.-source W-2 wages only, itemized deductions only, no credits or
+  dependents. `residency`'s `unsupported_reason` lists those bounds for 2025 (any other year: "NOT
+  SUPPORTED by taxfill"); intake blocks with `residency.dual_status_return` until the op's inputs are
+  recorded (the W-2s, the paystubs that split them by pay date, the Form 1095-A and foreign-account
+  answers, the first day present) and with `residency.dual_status_unsupported` outside the bounds, the
+  hand-off question naming the failed bound; `estimate_refund` labels its figures "FULL-YEAR
+  APPROXIMATION, not the dual-status return" inside the bounds and "NOT SUPPORTED: full-year
+  approximation" outside them; `file_and_pay` and `filing_summary` say PREPARED or UNSUPPORTED and that
+  the return is paper only. A TY2025 dual-status return mails to the address of the Instructions for
+  Form 1040-NR (2025) p. 13, What and Where To File for a Dual-Status Year (Austin, TX 73301-0215;
+  with a payment, P.O. Box 1303, Charlotte, NC 28201-1303) — the arrival-year Form 1040 too.
+* `first_year_choice` works the choice and NEVER elects: only `elect=true` on an available result does.
+  `residency` and intake report it as open, as a decision for the user; the dual-status return it makes
+  carries `first_year_choice` in its manifest item, and `file_and_pay` then attaches the signed statement
+  and leads its deadlines with Pub 519 (2025) p. 11: "You cannot file Form 1040 or 1040-SR or the
+  statement until you meet the substantial presence test for 2026."
+* `amend_1040nr` works the paper Form 1040-X for a TY2025 Form 1040-NR and for a switch either way. Its
+  manifest item names the `original_form`, so a 1040-NR -> 1040 switch also gets the paper procedure.
+* A 6th calendar year as a student counts the days. The STUDENT LIMIT reason quotes Pub 519 (2025) p. 7
+  and asks whether the user means to make the two-part showing; the answer stays the counted one.
+
+Everything else (other income, a joint or head-of-household dual-status return, credits, another year,
+amending a dual-status return) is still refused, with the bound named.
 
 ### JR1 — independent review fixes (three rounds)
 

@@ -277,7 +277,7 @@ run it again until no `[FAIL]` is left (it exits 0). Most connection problems be
 Yes. You are preparing and filing your own return — the same thing you'd do with pen and paper, with an AI assistant and verification tooling helping. taxfill is not a paid preparer and never signs anything; you do.
 
 **What if I already filed?**
-v0.1 targets original returns (including late back-filing). Amended returns ship too: Form 1040-X Rev. 12-2025 for TY2023–2025 (the revision the current Form 1040-X instructions are used with; on a TY2023 or TY2024 amendment the qualified business income deduction goes on line 4a and line 4b, the 2025 Schedule 1-A deductions, stays blank), and the Rev. 12-2026 draft for TY2026 (rehearsal-only until the final posts). `file_and_pay` gives an amended return its own checklist: a Form 1040-X gets the address, payment and attachment rules of the current Form 1040-X instructions, and a state amended return gets the state's own rules where its knowledge pack carries them (Georgia's Form 500X today) or a pointer to the state revenue department, never the original return's address or due date.
+v0.1 targets original returns (including late back-filing). Amended returns ship too: Form 1040-X Rev. 12-2025 for TY2023–2025 (the revision the current Form 1040-X instructions are used with; on a TY2023 or TY2024 amendment the qualified business income deduction goes on line 4a and line 4b, the 2025 Schedule 1-A deductions, stays blank), and the Rev. 12-2026 draft for TY2026 (rehearsal-only until the final posts). `file_and_pay` gives an amended return its own checklist: a Form 1040-X gets the address, payment and attachment rules of the current Form 1040-X instructions, and a state amended return gets the state's own rules where its knowledge pack carries them (Georgia's Form 500X today) or a pointer to the state revenue department, never the original return's address or due date. A TY2025 Form 1040-NR, or a switch between Form 1040 and Form 1040-NR, gets the paper Form 1040-X procedure (`calc` op `amend_1040nr`): the 1040-X carries only your identity and the explanation, and the corrected return goes behind it.
 
 **What if I get audited?**
 The agent records every position decision and its cited authority in a `RECONCILIATION.md` — a line-by-line audit trail of what was claimed and why, which is exactly what you want to have on hand. (The skill instructs the agent to maintain it as you go.)
@@ -295,6 +295,10 @@ TY2024 — check your state in [COVERAGE.md](COVERAGE.md). For TY2024 and TY2025
 returns are mapped only for California (Form 540NR) and New York (IT-203) (TY2023 adds Alabama, Arkansas, Arizona
 and Delaware); where one return serves every filer (PA-40, for example), the residency boxes are mapped but most
 nonresident apportionment schedules are not yet. State amended returns get a checklist pointer, not a filled form. TY2026 remains in rehearsal mode for returns even where a final IRS PDF is available.
+A dual-status year is prepared for TY2025 only, and only with U.S. W-2 wages alone (single or married filing
+separately, itemized deductions, no credits or dependents: `calc` op `dual_status_return`, a paper return). Any other
+dual-status year is handed off to a paid preparer. The First-Year Choice is worked by `calc` op `first_year_choice`
+and is made only when you decide to make it.
 As of December 17, 2026, eight packs still use drafts, including Form 8949. Only the 1040-ES vouchers
 are enabled outside rehearsal. Check [form coverage](COVERAGE.md) before use. Maintainers
 track the remaining work in [dev/ROADMAP.md](dev/ROADMAP.md).

@@ -58,7 +58,7 @@ Citizenship (passport country): ____________　　First date you ever entered th
 
 U.S. citizen or green-card holder?　□ Yes　□ No
 If a green-card holder, the date it started (the card's "Resident Since" date): __________
-(A green card that starts during the target year can make it a dual-status year, which taxfill does not prepare.)
+(A green card that starts during the target year can make it a dual-status year. taxfill prepares one only for TY2025 with U.S. W-2 wages alone — calc op dual_status_return; any other dual-status year goes to a paid preparer.)
 
 **Visa timeline** — starting from your first U.S. entry, in order, missing nothing.
 **A change of status, a change of school, starting OPT, an H-1B taking effect — each gets
@@ -257,7 +257,7 @@ _WORKSHEET_ZH_CN = """\
 
 美国公民或绿卡持有者？　□ 是　□ 否
 如果是绿卡持有者，绿卡生效日期（卡上的 "Resident Since"）：__________
-（绿卡在目标年内生效，这一年可能是 dual-status 年，taxfill 不支持准备这种申报。）
+（绿卡在目标年内生效，这一年可能是 dual-status 年。taxfill 只为 TY2025、只有美国 W-2 工资的情形准备这种申报（calc op dual_status_return）；其他 dual-status 年请交给付费报税专业人士。）
 
 **签证时间线** —— 从第一次来美国开始，按时间顺序，一段都不要漏。**换身份、换学校、开始 OPT、
 H-1B 生效，都要单独一行。**

@@ -39,7 +39,7 @@ Citizenship (passport country): ____________　　First date you ever entered th
 
 U.S. citizen or green-card holder?　□ Yes　□ No
 If a green-card holder, the date it started (the card's "Resident Since" date): __________
-(A green card that starts during the target year can make it a dual-status year, which taxfill does not prepare.)
+(A green card that starts during the target year can make it a dual-status year. taxfill prepares one only for TY2025 with U.S. W-2 wages alone — calc op dual_status_return; any other dual-status year goes to a paid preparer.)
 
 **Visa timeline** — starting from your first U.S. entry, in order, missing nothing.
 **A change of status, a change of school, starting OPT, an H-1B taking effect — each gets

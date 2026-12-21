@@ -2568,15 +2568,27 @@ pitfalls:
       Example 6 is not a contradiction). A dual-status year is supported=False
       (DUAL_STATUS_UNSUPPORTED quotes Pub 519 (2025) ch. 6 and p. 48), and
       first_year_choice_status refuses unless the following year's
-      substantial presence test is met. Intake gates ready_to_fill with
-      'residency.undetermined' and 'residency.dual_status_unsupported' and
-      asks the open questions. The estimate classifies a U.S. person on the
-      green card test and brackets the other reading of an answer that is not
+      substantial presence test is met. Since the 2026-12-21 audit the
+      reason states the bounded support: calc op dual_status_return prepares
+      only a TY2025 wage-only year (single or married filing separately,
+      U.S.-source W-2 wages, itemized deductions, no credits or dependents),
+      and calc op first_year_choice never elects without elect=true;
+      anything else is NOT SUPPORTED, naming the failed bound. Intake gates
+      ready_to_fill with 'residency.undetermined', with
+      'residency.dual_status_return' until that op's inputs are recorded
+      (the first day present included, never the visa period's start), and
+      with 'residency.dual_status_unsupported' outside its bounds, and asks
+      the open questions. The estimate classifies a U.S. person on the green
+      card test and brackets the other reading of an answer that is not
       definitive or not known. It carries federal_return and
       residency_definitive, never routes an undetermined filer to Form 1040-NR
-      and labels dual-status figures "NOT SUPPORTED: full-year
-      approximation". file_and_pay leads a dual-status checklist with an
-      UNSUPPORTED banner and the 2025 "Other" checkbox marking. The residency
+      and labels dual-status figures "FULL-YEAR APPROXIMATION, not the
+      dual-status return" inside the op's bounds and "NOT SUPPORTED:
+      full-year approximation" outside them. file_and_pay leads a dual-status
+      checklist with a PREPARED note (the op's manifest_item) or an
+      UNSUPPORTED banner, the 2025 "Other" checkbox marking and the
+      dual-status address of the Instructions for Form 1040-NR (2025) p. 13.
+      Tests also in packages/core/tests/test_dec21_nonresident_e2e.py. The residency
       MCP tool takes first_us_entry, lpr_start, first_day_present and
       following_year_days. Tests, P-043-tagged, in
       packages/core/tests/test_residency_gating_2025.py and, through the MCP

@@ -61,8 +61,10 @@ file_and_pay.
 
 Residency is never assumed (P-043). `residency` with `definitive` false, or `return_form`
 'undetermined' (also the estimate's `federal_return`), means ask its `open_questions` before any
-return. A dual-status year (`supported` false) is NOT supported: refuse, quote
-`unsupported_reason` and hand off (SKILL.md Recipe B3).
+return. A dual-status year (`supported` false) is prepared ONLY by `calc("dual_status_return", …)`
+inside its TY2025 wage-only bounds (intake blocker `residency.dual_status_return`); outside them
+(`residency.dual_status_unsupported`) refuse, quote `unsupported_reason` and the failed bound, and
+hand off (SKILL.md Recipe B3). Never elect the First-Year Choice for the user.
 
 Retirement-account planning has two ops whose whole job is a trap: `calc("ira_pro_rata", …)`
 reproduces Form 8606 Part I / IRC 408(d)(2) — all traditional + SEP + SIMPLE IRAs are ONE
