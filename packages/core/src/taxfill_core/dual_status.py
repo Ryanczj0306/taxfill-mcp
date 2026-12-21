@@ -50,6 +50,7 @@ instructions say); the statement's tax, payment-total and refund lines stay blan
 
 from __future__ import annotations
 
+import re
 from datetime import date, timedelta
 from typing import Any, Literal, Mapping
 
@@ -118,10 +119,23 @@ HANDOFF = ("Outside those bounds taxfill does not prepare the dual-status return
            "519 ch. 6 by hand.")
 PAPER_ONLY = ("Pub. 519 (2025) p. 48: \"Dual-status taxpayers cannot e-file their U.S. income tax return for tax year "
               "2025.\"")
-# Profile document kinds inside the wage-only scope: the W-2s, and the paystub that splits each W-2 by pay date. A
-# Form 1098 (mortgage interest) only feeds the itemized deductions the op takes per period.
-_WAGE_KINDS = {"W-2", "W-2C", "PAYSTUB"}
-_DEDUCTION_KINDS = {"1098"}
+# Profile document kinds inside the wage-only scope: the W-2s (W-2c included), and the paystub that splits each W-2 by
+# pay date. A Form 1098 (mortgage interest) only feeds the itemized deductions the op takes per period. Review fix
+# (2026-12-21): read with intake's token matchers (intake._mentions_w2 / intake._kind_token), so every spelling intake
+# accepts — "W2 (Example Systems)", "Paystub (Sep 26)", "1098 (mortgage)" — is in scope; never an exact-string match.
+# A kind that also names another information return (a 1099, a 1042-S, a W-2G) is other income however it starts.
+_OTHER_FORM_TOKENS = ("1099", "1042", "W2G")
+_PAYSTUB_TOKENS = ("PAYSTUB", "PAYSLIP", "PAYCHECKSTUB", "EARNINGSSTATEMENT")
+# Form 1098 is the mortgage interest statement; 1098-C (vehicle donation), 1098-E (student loan interest), 1098-F
+# (fines and penalties), 1098-MA (mortgage assistance), 1098-Q (longevity annuity) and 1098-T (tuition) are other
+# forms — named by a suffix ("1098-T", "1098 E", "1098T") or by their subject ("1098 (tuition)"). Never loose digits:
+# "acct 10984" is no Form 1098.
+_1098 = re.compile(r"(?<!\d)1098(?!\d)")
+_1098_SUFFIX = re.compile(r"(?<!\d)1098(?:[A-Z]|\s*-\s*[A-Z]|\s+(?:MA|C|E|F|Q|T)(?![A-Z]))")
+_NOT_MORTGAGE_1098 = ("TUITION", "STUDENT", "EDUCATION", "SCHOLARSHIP", "DONAT", "VEHICLE", "ANNUIT", "PENALT",
+                      "ASSISTANCE")
+_NO_W2_WAGES = ("no Form W-2 wages (every Form W-2 recorded is 'not_applicable'): calc op dual_status_return "
+                "prepares only a year with U.S.-source Form W-2 wages")
 _OUT_OF_SCOPE_STATUSES = {"married_filing_jointly": (
     "filing status married_filing_jointly: \"You can't file a joint return unless you elect to be taxed as a resident "
     "alien\" (Instructions for Form 1040-NR (2025) p. 14) — that IRC 6013(g)/(h) election makes the year a full "
@@ -148,8 +162,41 @@ class ScopeCheck(BaseModel):
         return not self.failed
 
 
-def _norm_kind(kind: str) -> str:
-    return "".join(str(kind).upper().split()).replace("FORM", "")
+def _token(kind: str) -> str:
+    from taxfill_core.intake import _kind_token  # noqa: PLC0415 - intake imports this module
+
+    return _kind_token(str(kind))
+
+
+def _kind_class(kind: str, foreign: frozenset[str] | set[str] = frozenset()) -> Literal[
+        "w2", "paystub", "1098", "foreign", "other"]:
+    """A profile document kind read the way intake reads it: a Form W-2 (W-2c included) by intake._mentions_w2, a
+    paystub or a mortgage Form 1098 by a token test, a foreign-account record when its token is in ``foreign``;
+    anything else — or a kind that also names a 1099, a 1042-S or a W-2G — 'other' (income or a credit outside the
+    wage-only scope)."""
+    from taxfill_core.intake import _mentions_w2  # noqa: PLC0415 - intake imports this module
+
+    token = _token(kind)
+    if any(t in token for t in _OTHER_FORM_TOKENS):
+        return "other"
+    if token in foreign:
+        return "foreign"
+    if any(t in token for t in _PAYSTUB_TOKENS):
+        return "paystub"
+    if _mentions_w2(str(kind)):
+        return "w2"
+    if _is_mortgage_1098(kind, token):
+        return "1098"
+    return "other"
+
+
+def _is_mortgage_1098(kind: str, token: str) -> bool:
+    """Form 1098, the mortgage interest statement ("1098", "Form 1098 (Example Bank)", "1098 (mortgage)") — never
+    another 1098 form ("1098-T", "1098 E", "1098-MA (mortgage assistance)", "1098 (tuition)")."""
+    upper = str(kind).upper()
+    if not _1098.search(upper) or any(word in token for word in _NOT_MORTGAGE_1098):
+        return False
+    return "MORTGAGE" in token or not _1098_SUFFIX.search(upper)
 
 
 def scope_check(year: int, *, filing_status: str | None, documents: list[tuple[str, str]] = (), dependents: int = 0,
@@ -157,7 +204,9 @@ def scope_check(year: int, *, filing_status: str | None, documents: list[tuple[s
                 married: bool = False, unanswered: list[str] = ()) -> ScopeCheck:
     """The bounds of :func:`dual_status_return` against the facts a profile (or an estimate's income) records.
 
-    ``documents`` are the TAXPAYER's (kind, status) pairs; a status 'not_applicable' is an answer (no such document).
+    ``documents`` are the TAXPAYER's (kind, status) pairs, each kind read with intake's matchers (:func:`_kind_class`);
+    a status 'not_applicable' is an answer (no such document) — every Form W-2 answered so is a failed bound (no W-2
+    wages), never a request for one. A W-2 is asked only while none is recorded, or one is still 'missing'.
     ``foreign_account_kinds`` are document kinds that record a foreign account (reporting, not income by itself: a
     confirm note). ``other_income`` names income or adjustments the caller already knows are recorded; ``unanswered``
     names inventory questions still open whose answer could put the year outside the bounds (asked, never assumed
@@ -182,25 +231,27 @@ def scope_check(year: int, *, filing_status: str | None, documents: list[tuple[s
     if dependents:
         failed.append(f"{dependents} dependent(s): the child tax credit / credit for other dependents and the "
                       f"dependent care credit for a dual-status year (Pub. 519 (2025) ch. 6) are not worked")
-    foreign = {_norm_kind(k) for k in foreign_account_kinds}
-    others = sorted({kind for kind, status in documents if status in ("have", "missing")
-                     and _norm_kind(kind) not in _WAGE_KINDS | _DEDUCTION_KINDS | foreign})
+    foreign = {_token(k) for k in foreign_account_kinds}
+    docs = [(kind, status, _kind_class(kind, foreign)) for kind, status in documents]
+    others = sorted({kind for kind, status, cls in docs if status in ("have", "missing") and cls == "other"})
     if others or other_income:
         failed.append(f"income or credit documents beyond W-2 wages ({', '.join([*others, *other_income])}): other "
                       f"income, Schedule 1 items, credits and treaty exemptions are outside the wage-only scope")
-    w2 = [status for kind, status in documents if _norm_kind(kind) in ("W-2", "W-2C")]
-    if not any(status == "have" for status in w2):
+    w2 = [status for _, status, cls in docs if cls == "w2"]
+    if w2 and all(status == "not_applicable" for status in w2):
+        failed.append(_NO_W2_WAGES)
+    elif not any(status == "have" for status in w2):
         pending.append("the Form W-2(s) (income_documents, kind 'W-2', status 'have') — the op is the wage-only return")
     elif "missing" in w2:
         pending.append("every Form W-2 recorded as 'missing' (income_documents)")
-    stubs = [status for kind, status in documents if _norm_kind(kind) == "PAYSTUB"]
+    stubs = [status for _, status, cls in docs if cls == "paystub"]
     if not any(status in ("have", "not_applicable") for status in stubs):
         pending.append("the paystub nearest before the change date for each W-2 (income_documents, kind 'paystub', "
                        "status 'have'; 'not_applicable' when every wage was paid in one period) — each W-2's boxes 1 "
                        "and 2 are split by PAY date between the nonresident and resident periods, and the two parts "
                        "must add to the W-2")
     pending.extend(unanswered)
-    if any(status in ("have", "missing") for kind, status in documents if _norm_kind(kind) in foreign):
+    if any(status in ("have", "missing") for _, status, cls in docs if cls == "foreign"):
         confirm.append("a foreign account is recorded: confirm it paid no income in the resident period (worldwide "
                        "income then is taxable and outside the wage-only scope); FBAR / Form 8938 reporting is separate")
     confirm.append("every W-2 is for work done in the United States (U.S.-source) and no wage is treaty-exempt (Form "
