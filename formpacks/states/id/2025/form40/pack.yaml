@@ -8,6 +8,19 @@
 # downloads on 2026-10-01 and the triage copy all agree (868,289 bytes,
 # %PDF-1.7, AcroForm, 11 pages, InDesign CreationDate 2026-03-02).
 #
+# RE-SAVED AT THE SAME URL; DIGEST RE-PINNED (2026-12-21, freshness issue #3).
+# source_url now serves a byte-different file, digest 3b6c5eebad4b… (the full
+# sha256 is pdf_sha256 below), where 1390489138a7… was pinned before. Compared
+# with the pinned bytes (a Wayback Machine copy that carries the pinned
+# digest): the same 187 widgets, each with the same name, page, /FT, /Ff,
+# /MaxLen, /TU and /Rect (within 0.5 pt). The only differences are appearance
+# streams (the checkboxes carry an /Off appearance beside /Yes, the text
+# widgets gained normal appearances), whitespace between words in the text
+# layer, and the document-information dates, which the new file strips. An
+# appearance-only re-save of the same form: no binding, limit or on_state
+# changed (every checkbox on-state stays /Yes), and pdf_sha256 now pins the
+# file source_url serves.
+#
 # PRINTED IDENTITY. Page 1 prints "Form 40 2025", "Individual Income Tax
 # Return", "For calendar year 2025 or fiscal year beginning", "Deceased in
 # 2025" and the footer "EFO00089 03-02-2026 Page 1 of 3"; pages 2-3 print
@@ -203,7 +216,7 @@ form: "40"
 jurisdiction: states/id
 tax_year: 2025
 source_url: https://tax.idaho.gov/wp-content/uploads/forms/EFO00089/EFO00089_03-02-2026.pdf
-pdf_sha256: "1390489138a7df67095155aaf34e6e8f39a4fd36041594f95b766f5e33bb8a13"
+pdf_sha256: "3b6c5eebad4bdc1c0eef4df2dcc476cd756e019817bc7d13dc01b096b8895a9e"
 acroform_root: ''
 fields:
   # ============================================ page 1 -- amended / period

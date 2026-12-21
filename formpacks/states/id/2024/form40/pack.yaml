@@ -7,6 +7,19 @@
 # 2026-09-12 discovery run recorded). Digest f1f577112d6e… — the discovery pair,
 # the JS3a triage and a direct re-download on 2026-09-28 all agree.
 #
+# RE-SAVED AT THE SAME URL; DIGEST RE-PINNED (2026-12-21, freshness issue #3).
+# source_url now serves a byte-different file, digest abcf5111e8b8… (the full
+# sha256 is pdf_sha256 below), where f1f577112d6e… was pinned before. Compared
+# with the pinned bytes (a Wayback Machine copy that carries the pinned
+# digest): the same 183 widgets, each with the same name, page, /FT, /Ff,
+# /MaxLen, /TU and /Rect (within 0.5 pt). The only differences are appearance
+# streams (the checkboxes carry an /Off appearance beside /Yes, the text
+# widgets gained normal appearances), whitespace between words in the text
+# layer, and the document-information dates, which the new file strips. An
+# appearance-only re-save of the same form: no binding, limit or on_state
+# changed (every checkbox on-state stays /Yes), and pdf_sha256 now pins the
+# file source_url serves.
+#
 # PRINTED IDENTITY. Page 1 prints "Form 40 2024", "For calendar year 2024" and
 # the footer "EFO00089 09-04-2024 Page 1 of 2"; page 2 prints "Form 40 2024
 # (continued)" and "Page 2 of 2". printed_year_verified = 2024. Still a 10-page
@@ -127,7 +140,7 @@ form: "40"
 jurisdiction: states/id
 tax_year: 2024
 source_url: https://tax.idaho.gov/wp-content/uploads/forms/EFO00089/EFO00089_09-04-2024.pdf
-pdf_sha256: "f1f577112d6e1bcd9cd5ec8abfd44f3a9db1c53522d5f445114c377ddda952e7"
+pdf_sha256: "abcf5111e8b8770978fb2580883570256335a97ea078bbf9495ec3a9fbc9e581"
 acroform_root: ''
 fields:
   # ============================================ page 1 -- amended / period

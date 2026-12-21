@@ -2565,7 +2565,7 @@
   "mirrors": {"page2_names": "{tp_name_last_first_initial}", "page2_ssn": "{tp_ssn_d01}{tp_ssn_d02}{tp_ssn_d03}-{tp_ssn_d04}{tp_ssn_d05}-{tp_ssn_d06}{tp_ssn_d07}{tp_ssn_d08}{tp_ssn_d09}", "page3_names": "{tp_name_last_first_initial}", "page3_ssn": "{tp_ssn_d01}{tp_ssn_d02}{tp_ssn_d03}-{tp_ssn_d04}{tp_ssn_d05}-{tp_ssn_d06}{tp_ssn_d07}{tp_ssn_d08}{tp_ssn_d09}", "page4_names": "{tp_name_last_first_initial}", "page4_ssn": "{tp_ssn_d01}{tp_ssn_d02}{tp_ssn_d03}-{tp_ssn_d04}{tp_ssn_d05}-{tp_ssn_d06}{tp_ssn_d07}{tp_ssn_d08}{tp_ssn_d09}"},
   "relations": [],
   "source_status": "final",
-  "source_url": "https://www.nj.gov/treasury/taxation/pdf/current/1040.pdf",
+  "source_url": "https://www.nj.gov/treasury/taxation/pdf/other_forms/tgi-ee/2025/1040.pdf",
   "tax_year": 2025,
   "unfillable_lines": {}
  }

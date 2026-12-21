@@ -23,6 +23,18 @@
 # 2026-09-30. So once NJ posts TY2026 here, fetch_blank fails closed on this
 # digest (a cached copy keeps working): re-point source_url at the 2025 dated
 # path, after confirming it serves this digest.
+# RE-POINTED (2026-12-21, freshness issue #3). That swap has happened:
+# /pdf/current/1040.pdf now serves the 2026 NJ-1040 (its own digest
+# ff69d2f2f901…, "2026 NJ-1040"), so the pinned digest failed closed there as
+# designed. The 2025 dated path,
+# https://www.nj.gov/treasury/taxation/pdf/other_forms/tgi-ee/2025/1040.pdf,
+# now answers 200 with EXACTLY this pack's digest 3d15ad99f3ce… (downloaded
+# 2026-12-21), so source_url names it; no byte, binding or limit changed. The
+# dated tgi-ee/<year>/ path is where NJ keeps a past year's return (the 2024
+# pack pins tgi-ee/2024/1040.pdf), so this pin should not rotate again. The
+# TY2026 states watch must not follow this re-point to a tgi-ee/2026/ path
+# that NJ fills only after the 2026 year rotates out: it keeps reading the
+# current/ slot by content (scripts/state_discovery_rows.json `slots`).
 #
 # PRINTED IDENTITY. Page 1 prints "2025 NJ-1040 / New Jersey Resident / Income
 # Tax Return", "Part-year residents, provide months/days you were a New Jersey
@@ -269,7 +281,7 @@
 form: "Form NJ-1040"
 jurisdiction: "states/nj"
 tax_year: 2025
-source_url: "https://www.nj.gov/treasury/taxation/pdf/current/1040.pdf"
+source_url: "https://www.nj.gov/treasury/taxation/pdf/other_forms/tgi-ee/2025/1040.pdf"
 pdf_sha256: "3d15ad99f3ced62a38eb53c25bd53830a0b9e3927abcb75030ef06ec4c7eb6a3"
 acroform_root: ''
 fields:

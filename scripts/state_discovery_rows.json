@@ -137,12 +137,13 @@
    "year": 2024,
    "form": "40",
    "url": "https://tax.idaho.gov/wp-content/uploads/forms/EFO00089/EFO00089_09-04-2024.pdf",
-   "sha256": "f1f577112d6e1bcd9cd5ec8abfd44f3a9db1c53522d5f445114c377ddda952e7",
+   "sha256": "abcf5111e8b8770978fb2580883570256335a97ea078bbf9495ec3a9fbc9e581",
    "verdict": "NEAR-PORT",
    "acroform_fields": 183,
    "base_mapped": 126,
    "base_missing": 2,
-   "printed_year_verified": true
+   "printed_year_verified": true,
+   "resaved": "2026-12-21 (freshness issue #3): Idaho re-saved this blank at the same URL. The new file has the same widget names, count, pages, /FT, /Ff, /MaxLen, /TU and /Rect (within 0.5 pt); only appearance streams, text-layer whitespace and the document-information dates differ. sha256 moved from f1f577112d6e… (the discovery run's digest) to the file the URL serves, with the pack's pin; the names verdict is unchanged."
   },
   {
    "state": "id",
@@ -150,12 +151,13 @@
    "year": 2025,
    "form": "40",
    "url": "https://tax.idaho.gov/wp-content/uploads/forms/EFO00089/EFO00089_03-02-2026.pdf",
-   "sha256": "1390489138a7df67095155aaf34e6e8f39a4fd36041594f95b766f5e33bb8a13",
+   "sha256": "3b6c5eebad4bdc1c0eef4df2dcc476cd756e019817bc7d13dc01b096b8895a9e",
    "verdict": "RE-MAP",
    "acroform_fields": 187,
    "base_mapped": 126,
    "base_missing": 45,
-   "printed_year_verified": true
+   "printed_year_verified": true,
+   "resaved": "2026-12-21 (freshness issue #3): Idaho re-saved this blank at the same URL. The new file has the same widget names, count, pages, /FT, /Ff, /MaxLen, /TU and /Rect (within 0.5 pt); only appearance streams, text-layer whitespace and the document-information dates differ. sha256 moved from 1390489138a7… (the discovery run's digest) to the file the URL serves, with the pack's pin; the names verdict is unchanged."
   },
   {
    "state": "ky",

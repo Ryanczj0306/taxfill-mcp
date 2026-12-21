@@ -182,11 +182,23 @@
 # Cross_form. Line 1's printed label is "Federal adjusted gross income from
 # your federal Form 1040 or 1040-SR, Line 11", so the single cross_form
 # equality 1 == f1040.11 (Form 1040, 2024, line 11 = AGI) is declared.
+#
+# RE-SAVED AT THE SAME URL; DIGEST RE-PINNED (2026-12-21, freshness issue #3).
+# The taxarchive source_url now serves a byte-different file, digest
+# 2e9d7bc6ac80… (/ModDate 2026-12-10; the full sha256 is pdf_sha256 below),
+# where 22317a5388a4… was pinned before. Compared with the pinned bytes (a
+# Wayback Machine copy that carries the 22317a53 digest), a widget diff and a
+# word diff of the text layer find nothing: 0 widgets changed, 0 printed words
+# changed. A re-save of the same R-12/24 form, the shape the 2025 pack's
+# banner records for its own R-12/25 file: no binding, limit or on_state
+# changed, and pdf_sha256 now pins the file source_url serves. (taxarchive
+# re-saves an archived blank in place, so a future digest failure here should
+# first be compared the same way before anything is re-mapped.)
 form: Form IL-1040
 jurisdiction: states/il
 tax_year: 2024
 source_url: https://taxarchive.illinois.gov/content/dam/soi/en/web/taxarchive/forms/income-tax/2024/individual/il-1040.pdf
-pdf_sha256: 22317a5388a444d8429ca1b36ab20d49256bbb0466181127b6f8113cefea2059
+pdf_sha256: 2e9d7bc6ac80b5b8fac8c0cc46c3663a5d461cf8c763378182d140e456728f49
 acroform_root: ''
 fields:
   # ===================================================== header (page 1, Step 1)

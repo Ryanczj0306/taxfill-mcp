@@ -7,6 +7,18 @@
 # "Form 40  2023  (continued)". pdf_sha256 pinned only after reading the
 # rendered pages (freshness protocol).
 #
+# RE-SAVED AT THE SAME URL; DIGEST RE-PINNED (2026-12-21, freshness issue #3).
+# source_url now serves a byte-different file, digest dbcefd16a5fb… (the full
+# sha256 is pdf_sha256 below), where 61bd7574a6e9… was pinned before. Compared
+# with the pinned bytes (the copy in the blank cache): the same 159 widgets,
+# each with the same name, page, /FT, /Ff, /MaxLen, /TU and /Rect (within 0.5
+# pt). The only differences are appearance streams (the checkboxes carry an
+# /Off appearance beside /Yes, the text widgets gained normal appearances),
+# whitespace between words in the text layer, and the document-information
+# dates, which the new file strips. An appearance-only re-save of the same
+# form: no binding, limit or on_state changed (every checkbox on-state stays
+# /Yes), and pdf_sha256 now pins the file source_url serves.
+#
 # Layout / what is mapped. The downloaded PDF is a 10-page bundle.
 #   pages 1-2  -- Form 40 itself, the FILED RETURN. The page-1 footer reads
 #                 "Page 1 of 2" and page 2 "Page 2 of 2". MAPPED in full here.
@@ -89,7 +101,7 @@ form: "40"
 jurisdiction: states/id
 tax_year: 2023
 source_url: https://tax.idaho.gov/wp-content/uploads/forms/EFO00089/EFO00089_08-23-2023.pdf
-pdf_sha256: "61bd7574a6e959ad233a2c01b9712c24220c7ee6a0304a9a880a0a91c62d942f"
+pdf_sha256: "dbcefd16a5fb7ebc53c786a63ad6882f2ff6700f3463de4a2ed1521239ade166"
 acroform_root: ''
 fields:
   # ============================================ page 1 -- amended / period

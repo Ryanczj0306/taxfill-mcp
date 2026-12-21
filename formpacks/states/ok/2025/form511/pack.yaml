@@ -27,6 +27,19 @@
 # (past-year/2025/511-Pkt-2025.pdf and past-year/2025/511-Pkt.pdf both answer
 # 404 on 2026-10-02); re-point source_url there once it answers with this
 # digest.
+# RE-POINTED (2026-12-21, freshness issue #3). That rotation has happened:
+# current/511-Pkt.pdf now serves the 2026 packet ("2026 Form 511 ...", 38
+# pages, no form widgets), so the pinned digest failed closed there as
+# designed.
+# https://oklahoma.gov/content/dam/ok/en/tax/documents/forms/individuals/past-year/2025/511-Pkt-2025.pdf,
+# the name the 2024 packet's past-year/2024/511-Pkt-2024.pdf predicted, now
+# answers 200 with EXACTLY this pack's digest c90cf30381cc… (downloaded
+# 2026-12-21), so source_url names it; no byte, binding or limit changed. The
+# past-year/<year>/ folder holds an archived packet, so this pin should not
+# rotate again. Next year's candidate is NOT derived from this URL (a
+# past-year/2026/ packet exists only once 2026 rotates out):
+# scripts/state_discovery_rows.json `slots` keeps scaffold_state_year.py on
+# the current/511-Pkt.pdf slot.
 #
 # PRINTED IDENTITY (this blank's text layer). Page 1 "2025 Oklahoma Resident
 # Individual Income Tax Forms and Instructions"; PDF page 42 "Form 511" /
@@ -226,7 +239,7 @@
 form: "511"
 jurisdiction: states/ok
 tax_year: 2025
-source_url: https://oklahoma.gov/content/dam/ok/en/tax/documents/forms/individuals/current/511-Pkt.pdf
+source_url: https://oklahoma.gov/content/dam/ok/en/tax/documents/forms/individuals/past-year/2025/511-Pkt-2025.pdf
 pdf_sha256: "c90cf30381cca6262ec94050acde8db1ee58885360f0af4ec21e045d1cc5a572"
 acroform_root: ''
 fields:
