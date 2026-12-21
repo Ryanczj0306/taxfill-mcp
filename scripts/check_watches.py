@@ -240,13 +240,18 @@ def watch_drafts(fetch: Fetch, year: int) -> Watch:
             w.add(base.stem, url, QUIET, f"the recorded draft (Created {base.created}, Last-Modified "
                                          f"{base.last_modified}), unchanged")
             continue
+        # 2026-12-21 (the finals watch's "a 200 is a trigger, not evidence" fix): a web page served with 200 and a
+        # newer Last-Modified used to FIRE as "a newer upload"; it is no draft at all, so the watch is blind there.
+        if not _is_pdf(reply.body):
+            w.add(base.stem, url, BLIND, f"answers 200 with a web page, not the PDF — check "
+                                         f"https://www.irs.gov/draft-tax-forms by hand for the {base.name} draft")
+            continue
         lm = _lm_date(reply.last_modified)
         created = year_printed = None
-        if _is_pdf(reply.body):
-            try:
-                created, year_printed = _draft_facts(reply.body)
-            except Exception:  # noqa: BLE001 — an unreadable PDF is a blind target, not a crash
-                pass
+        try:
+            created, year_printed = _draft_facts(reply.body)
+        except Exception:  # noqa: BLE001 — an unreadable PDF is a blind target, not a crash
+            pass
         seen = f"Created {created or '?'}, Last-Modified {lm or '?'}, prints {year_printed or '?'}"
         recorded = f"(recorded: Created {base.created}, Last-Modified {base.last_modified}, prints {base.year})"
         # The footer and the printed year say WHICH draft this is; Last-Modified only says the file was touched
