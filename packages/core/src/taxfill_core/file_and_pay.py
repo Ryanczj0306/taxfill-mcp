@@ -35,6 +35,8 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
+from taxfill_core.first_year_choice import NO_REVOKE as _FYC_NO_REVOKE
+from taxfill_core.first_year_choice import WAIT_FOR_SPT as _FYC_WAIT_FOR_SPT
 from taxfill_core.knowledge import Citation, load_knowledge, load_state_knowledge
 
 __all__ = ["FilingManifestItem", "ReturnInstructions", "FilingInstructions", "file_and_pay"]
@@ -273,8 +275,10 @@ _FICA_CLAIM_CITATION = Citation(
 # the no-standard-deduction rule, and the sign-the-return rule (verified live,
 # HTTP 200, before pinning); cited inline in the checklist strings too.
 _DUAL_STATUS_URL = "https://www.irs.gov/individuals/international-taxpayers/taxation-of-dual-status-individuals"
-# JR1 (P-043): taxfill does not prepare a dual-status return (residency.DUAL_STATUS_UNSUPPORTED) — the checklist is
-# a hand-off, never a sign that the figures behind it were computed. Pub 519 (2025) p. 48, read 2026-12-19
+# JR1 (P-043): a dual-status return taxfill did not prepare (residency.DUAL_STATUS_UNSUPPORTED) gets a checklist that
+# is a hand-off, never a sign that the figures behind it were computed. P-045 audit (2026-12-21): the one dual-status
+# return taxfill prepares is calc op dual_status_return's (TY2025, wage-only; its manifest_item sets
+# dual_status_prepared_by), and every banner says so — the bounded truth, not a blanket "taxfill does not prepare". Pub 519 (2025) p. 48, read 2026-12-19
 # (irs.gov/pub/irs-pdf/p519.pdf): "Check the “Other” checkbox on top of the return and write “Dual Status Return”
 # on the entry line." / "be sure to check the “Other” checkbox on top of that return and write “Dual Status Stmt”
 # on the entry line." / "Note: For 2025, the “Other” checkbox was added on Forms 1040, 1040-SR, and 1040-NR." /
@@ -282,19 +286,49 @@ _DUAL_STATUS_URL = "https://www.irs.gov/individuals/international-taxpayers/taxa
 # Instructions for Form 1040-NR (What and Where To File for a Dual-Status Year) still say "Enter “Dual-Status
 # Return” across the top", so both markings are named for 2025.
 _DUAL_STATUS_UNSUPPORTED_BANNER = (
-    "UNSUPPORTED — taxfill does not prepare a dual-status return: it computes no split-year figures and assembles "
-    "neither the return nor its statement (Pub 519 (2025) ch. 6: \"different rules apply for the part of the year you "
-    "are a resident of the United States and the part of the year you are a nonresident.\"). This checklist is the "
-    "HAND-OFF for a return prepared by a paid preparer or by hand from Pub 519 ch. 6 — it is not a sign the figures "
-    "were checked. Pub 519 (2025) p. 48: \"Dual-status taxpayers cannot e-file their U.S. income tax return for tax "
-    "year 2025.\""
+    "UNSUPPORTED — this dual-status return was not prepared by taxfill: the only dual-status return taxfill prepares "
+    "is calc op dual_status_return's (TY2025, wage-only: U.S.-source W-2 wages split by period, single or married "
+    "filing separately, itemized deductions only, no credits — its manifest_item sets dual_status_prepared_by). For "
+    "this one taxfill computed no split-year figures and assembled neither the return nor its statement (Pub 519 "
+    "(2025) ch. 6: \"different rules apply for the part of the year you are a resident of the United States and the "
+    "part of the year you are a nonresident.\"). This checklist is the HAND-OFF for a return prepared by a paid "
+    "preparer or by hand from Pub 519 ch. 6 — it is not a sign the figures were checked. Pub 519 (2025) p. 48: "
+    "\"Dual-status taxpayers cannot e-file their U.S. income tax return for tax year 2025.\""
+)
+# P-045 audit: amending a dual-status return is outside every op (form_1040x and amend_1040nr refuse it).
+_DUAL_STATUS_AMENDED_BANNER = (
+    "UNSUPPORTED — taxfill does not prepare the amendment of a dual-status return: calc ops form_1040x and "
+    "amend_1040nr refuse it (it corrects the return AND its statement, Pub 519 (2025) ch. 6). This checklist is the "
+    "HAND-OFF for an amendment prepared by a paid preparer or by hand — it is not a sign the figures were checked."
 )
 _DUAL_STATUS_PREPARED_NOTE = (
     "PREPARED by calc op dual_status_return inside its TY2025 wage-only scope (U.S.-source W-2 wages split by period, "
     "itemized deductions only, no credits): its return_document and statement_document were filled and verified. "
     "Anything outside that scope is not on this return. Pub 519 (2025) p. 48: \"Dual-status taxpayers cannot e-file "
-    "their U.S. income tax return for tax year 2025.\""
+    "their U.S. income tax return for tax year 2025.\" Paper only, to the dual-status address below (Instructions "
+    "for Form 1040-NR (2025) p. 13, What and Where To File for a Dual-Status Year)."
 )
+# Instructions for Form 1040-NR (2025) p. 13, What and Where To File for a Dual-Status Year (re-read 2026-12-21 on
+# i1040nr--2025.pdf): BOTH the arrival return (Form 1040) and the departure return (Form 1040-NR) mail to "Department
+# of the Treasury, Internal Revenue Service, Austin, TX 73301-0215, USA" without a payment and to "Internal Revenue
+# Service, P.O. Box 1303, Charlotte, NC 28201-1303, USA" with one — the knowledge pack's Form 1040-NR pair for 2025.
+_DUAL_STATUS_WHERE = (
+    "A dual-status return mails to the dual-status address, not the Form 1040 table for your state: Instructions "
+    "for Form 1040-NR (2025) p. 13, \"If you aren’t enclosing a payment, mail your return and statement to: "
+    "Department of the Treasury, Internal Revenue Service, Austin, TX 73301-0215, USA\"; \"If enclosing a payment, "
+    "mail your return to: Internal Revenue Service, P.O. Box 1303, Charlotte, NC 28201-1303, USA\"."
+)
+_I1040NR_2025_P13 = Citation(
+    source="Instructions for Form 1040-NR (2025), What and Where To File for a Dual-Status Year (p. 13)",
+    url="https://www.irs.gov/pub/irs-prior/i1040nr--2025.pdf",
+)
+# Pub 519 (2025) pp. 10-11, First-Year Choice (re-read 2026-12-21): the statement and the wait for the 2026 test.
+_FYC_STATEMENT_STEP = (
+    "ATTACH THE SIGNED FIRST-YEAR CHOICE STATEMENT (calc op first_year_choice's statement_draft, completed with your "
+    "name and address): Pub. 519 (2025) p. 11, \"You must attach a statement to Form 1040 or 1040-SR to make the "
+    "first-year choice for 2025.\" " + _FYC_NO_REVOKE
+)
+_FYC_WAIT = "First-Year Choice timing — " + _FYC_WAIT_FOR_SPT
 _PUB_519_2025_P48 = Citation(
     source=(
         "IRS Pub 519 (2025), U.S. Tax Guide for Aliens, p. 48 — dual-status returns: check the “Other” checkbox and "
@@ -599,6 +633,39 @@ class FilingManifestItem(BaseModel):
             )
         return self
 
+    first_year_choice: bool = Field(
+        default=False,
+        description=(
+            "P-045 audit: true when this TY2025 dual-status Form 1040 rests on an ELECTED First-Year Choice (calc op "
+            "dual_status_return's manifest_item sets it for residency_basis 'first_year_choice'): the checklist then "
+            "attaches the signed choice statement and leads its deadlines with Pub 519's wait for the 2026 "
+            "substantial presence test. Never set by taxfill without the user's elect=true."
+        ),
+    )
+    original_form: Literal["1040", "1040-SR", "1040-NR"] | None = Field(
+        default=None,
+        description=(
+            "P-045 audit: for a federal Form 1040-X, the form of the return it amends (calc op amend_1040nr sets it). "
+            "An original Form 1040-NR makes the checklist follow the paper procedure for \"Form 1040-NR, or to file "
+            "the correct return\" even when the corrected return is a Form 1040 (a switch)."
+        ),
+    )
+
+    @model_validator(mode="after")
+    def _p045_flags_are_scoped(self) -> "FilingManifestItem":
+        if self.first_year_choice and not (
+                self.dual_status and self.tax_year == 2025 and not _is_amended(self) and not _is_1040x(self.form)
+                and _is_individual_return(self.form) and not _is_nr_form(self.form)):
+            raise ValueError(
+                "first_year_choice is set only on an original TY2025 dual-status Form 1040 (an arrival year: the "
+                "choice makes the taxpayer a resident on December 31) — dual_status true, tax_year 2025, not amended"
+            )
+        if self.original_form is not None and not (self.jurisdiction == "federal" and _is_amended(self)):
+            raise ValueError(
+                "original_form names the return a federal Form 1040-X amends; this item is not a federal amended return"
+            )
+        return self
+
     @model_validator(mode="after")
     def _dual_status_and_6013_are_alternatives(self) -> "FilingManifestItem":
         if self.dual_status and self.section_6013_election:
@@ -762,10 +829,16 @@ def _federal_return(item: FilingManifestItem, knowledge_dir, today: date | None 
     elif pack is not None and pack.mailing_addresses is not None:
         ma = pack.mailing_addresses
         citations.append(ma.citation)
-        if is_nr:
+        dual_2025 = item.dual_status and item.tax_year == 2025
+        if is_nr or dual_2025:
+            # P-045 audit: a TY2025 dual-status return — arrival (Form 1040) or departure (Form 1040-NR) — mails to the
+            # dual-status address, which i1040nr (2025) p. 13 prints and the pack's Form 1040-NR pair holds.
             mailing_address = ma.f1040nr.with_payment if enclosing_check else ma.f1040nr.no_payment
             if mailing_address is None:
                 notes.append(_unpublished_address_note(item, "Form 1040-NR", enclosing_check))
+            if dual_2025:
+                notes.append(_DUAL_STATUS_WHERE)
+                citations.append(_I1040NR_2025_P13)
         elif item.state:
             try:
                 pair = ma.f1040_for_state(_expand_state(item.state))
@@ -780,6 +853,12 @@ def _federal_return(item: FilingManifestItem, knowledge_dir, today: date | None 
                 )
         else:
             notes.append("No state given — the 1040 mailing address depends on your state; provide it to resolve the exact address.")
+        if item.dual_status and not dual_2025:
+            notes.append(
+                f"A dual-status return has its own address in the Instructions for Form 1040-NR ({item.tax_year}), "
+                f"What and Where To File for a Dual-Status Year — confirm it there before mailing (taxfill reads the "
+                f"2025 edition only)."
+            )
     elif pack is not None and pack.mailing_addresses is None:
         # Pack loaded but the where-to-file block is absent (a partial pack):
         # don't silently return mailing_address=None with no explanation.
@@ -852,6 +931,8 @@ def _federal_return(item: FilingManifestItem, knowledge_dir, today: date | None 
             "Reminder: NO standard deduction on a dual-status return — deductions must be itemized; "
             "double-check the deduction line before printing (Pub 519 ch. 6).",
         ]
+        if item.first_year_choice:
+            assemble.insert(2, _FYC_STATEMENT_STEP)
         # JR1 (P-043): the UNSUPPORTED banner leads the return's notes — a hand-off, never a hard refusal — unless
         # calc op dual_status_return (P-045, DS1) figured it inside its wage-only TY2025 scope.
         notes.insert(0, _DUAL_STATUS_PREPARED_NOTE if item.dual_status_prepared_by else _DUAL_STATUS_UNSUPPORTED_BANNER)
@@ -947,6 +1028,9 @@ def _federal_return(item: FilingManifestItem, knowledge_dir, today: date | None 
             f"not in the knowledge pack — confirm them on irs.gov (prior-year instructions at "
             f"https://www.irs.gov/pub/irs-prior/) before filing."
         )
+    if item.first_year_choice:
+        # P-045 audit: the choice's own timing leads — the due date below does not let the return go out earlier.
+        deadlines.insert(0, _FYC_WAIT)
 
     return ReturnInstructions(
         form=item.form, jurisdiction="federal", tax_year=item.tax_year, bottom_line=bottom,
@@ -1257,6 +1341,9 @@ def _form_1040x_return(item: FilingManifestItem, pack, notes: list[str], today: 
             f"this checklist is for that Form 1040-X."
         )
     amends_nr = corrected is not None and _is_nr_form(corrected)
+    # P-045 audit: a 1040-NR original corrected on a Form 1040 (a switch) follows the same paper procedure
+    # ("to amend Form 1040-NR, or to file the correct return"), though the corrected return is not a 1040-NR.
+    nr_switch = not amends_nr and item.original_form is not None and _is_nr_form(item.original_form)
     owes, refund = item.bottom_line < 0, item.bottom_line > 0
     enclosing_check = owes and not item.paid_online
     due = pack.deadlines.filing_due_date if pack is not None and pack.deadlines is not None else None
@@ -1415,7 +1502,13 @@ def _form_1040x_return(item: FilingManifestItem, pack, notes: list[str], today: 
         "or 1099-R only if tax was withheld; any Form 1042-S, SSA-1042S, RRB-1042S or 8288-A that supports a change. "
         "Attach any supporting Form 8805 to the BACK (p. 11-12).",
     ]
-    if amends_nr:
+    if nr_switch:
+        notes.append(
+            "Switching from Form 1040-NR to Form 1040: the corrected return is a Form 1040, so the Form 1040-X goes to "
+            "the Where To File chart for where you live now (taxfill's reading: the \"with Form 1040-NR\" row names a "
+            "Form 1040-NR filed with the 1040-X); an IRS notice's own address takes precedence."
+        )
+    if amends_nr or nr_switch:
         # Resident and nonresident aliens, p. 2: the paper procedure for a Form 1040-NR (and for switching between
         # Form 1040 and Form 1040-NR) replaces the column model.
         assemble.insert(0, (
@@ -1479,7 +1572,7 @@ def _form_1040x_return(item: FilingManifestItem, pack, notes: list[str], today: 
             f"{_dual_status_statement_marking(item.tax_year)}, and remember that a dual-status return "
             f"takes NO standard deduction (Pub 519 ch. 6; {_DUAL_STATUS_URL})."
         ))
-        notes.insert(0, _DUAL_STATUS_UNSUPPORTED_BANNER)
+        notes.insert(0, _DUAL_STATUS_AMENDED_BANNER)
         citations.append(_PUB_519_2025_P48)
         sign.append(
             f'The {statement_form} marked "Dual-Status Statement" is NOT signed separately; your signature covers the '

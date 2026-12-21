@@ -28,7 +28,7 @@ from datetime import date
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from taxfill_core import residency, residency_profile
+from taxfill_core import dual_status, residency, residency_profile
 from taxfill_core.calc import (
     _FICA_RESIDENT_CONVERSE,
     FICA_BECOME_RESIDENT,
@@ -105,7 +105,10 @@ class IntakeChecklist(BaseModel):
                     "ready_to_fill false. 'none' and 'unknown' are answers and clear a blocker. JR1 (P-043), first: "
                     "'residency.undetermined' (a visa filer's residency is not settled — no timeline or day counts, "
                     "or an answer that is not definitive; the next_questions say what settles it) and "
-                    "'residency.dual_status_unsupported' (a dual-status year: taxfill does not prepare it).",
+                    "'residency.dual_status_unsupported' (a dual-status year outside calc op dual_status_return's "
+                    "TY2025 wage-only bounds: refused, handed off) or 'residency.dual_status_return' (a dual-status "
+                    "year inside them whose inputs are not all recorded yet: prepare it with that op, never as an "
+                    "ordinary return).",
     )
     progress: str = Field(default="", description="Human-readable progress, e.g. '3 of 9 sections started'.")
     notes: list[str] = Field(default_factory=list, description="Gating explanations and assumptions surfaced to the user.")
@@ -2245,10 +2248,28 @@ def _ready_to_fill(profile: Profile) -> bool:
 
 
 # JR1 (P-043): readiness never rests on an assumed residency. A visa filer — or a green-card holder with visa
-# history — whose residency is not settled is blocked, and so is a dual-status year (taxfill computes no
-# split-year figures: residency.DUAL_STATUS_UNSUPPORTED).
+# history — whose residency is not settled is blocked. P-045 audit (2026-12-21): a dual-status year is no longer one
+# dead end — inside calc op dual_status_return's bounds (dual_status.SCOPE) it routes to that op and holds readiness
+# only until the op's inputs are recorded (residency.dual_status_return); outside them it is refused with the bound
+# that failed (residency.dual_status_unsupported).
 RESIDENCY_UNDETERMINED = "residency.undetermined"
 RESIDENCY_DUAL_STATUS_UNSUPPORTED = "residency.dual_status_unsupported"
+RESIDENCY_DUAL_STATUS_RETURN = "residency.dual_status_return"
+
+
+def _dual_status_scope(profile: Profile, year: int) -> dual_status.ScopeCheck:
+    """calc op dual_status_return's bounds against the taxpayer's recorded facts (dual_status.profile_scope)."""
+    return dual_status.profile_scope(profile, year)
+
+
+def _dual_status_basis(profile: Profile, year: int, result) -> str:
+    """residency_basis for calc op dual_status_return: 'green_card' when the residency starting date is the green
+    card's start, else 'substantial_presence_test' (the engine's two arrival bases)."""
+    ident = profile.identity
+    lpr = ident.lpr_start.value if ident is not None and _has(ident.lpr_start) else None
+    if lpr is not None and result.residency_starting_date == lpr.isoformat():
+        return "green_card"
+    return "substantial_presence_test"
 
 
 def _residency_view(profile: Profile, year: int | None):
@@ -2267,9 +2288,10 @@ def _residency_view(profile: Profile, year: int | None):
 
 def _residency_blockers(profile: Profile, tax_year: int | None) -> list[str]:
     """JR1 (P-043): the residency ids that keep ready_to_fill false — 'residency.undetermined' (no timeline or
-    days, facts classify rejects, or an answer that is not definitive) and 'residency.dual_status_unsupported'
-    (a dual-status year: taxfill does not prepare that return). The §6013(g)/(h) election in effect makes the
-    year a full resident year (no dual-status rules), so it clears both. JR1 review (TR-6): classify itself
+    days, facts classify rejects, or an answer that is not definitive), and for a dual-status year (P-045 audit)
+    'residency.dual_status_unsupported' (a bound of calc op dual_status_return fails: refused) or
+    'residency.dual_status_return' (inside the bounds, an input the op needs is not recorded yet). The §6013(g)/(h)
+    election in effect makes the year a full resident year (no dual-status rules), so it clears them all. JR1 review (TR-6): classify itself
     settles a recount once the counts come from I-94 history (documented_days), so ready here is definitive in
     the estimate too."""
     year = _dp_year(profile, tax_year)
@@ -2282,7 +2304,11 @@ def _residency_blockers(profile: Profile, tax_year: int | None) -> list[str]:
     if not result.definitive:
         out.append(RESIDENCY_UNDETERMINED)
     if result.classification == "dual_status_candidate":
-        out.append(RESIDENCY_DUAL_STATUS_UNSUPPORTED)
+        scope = _dual_status_scope(profile, year)
+        if not scope.in_scope:
+            out.append(RESIDENCY_DUAL_STATUS_UNSUPPORTED)
+        elif scope.pending:
+            out.append(RESIDENCY_DUAL_STATUS_RETURN)
     return out
 
 
@@ -2312,7 +2338,7 @@ _RESIDENCY_CLEARING_IDS = ("identity.us_person", "identity.lpr_start", "prior_fi
                            "household.section_6013_election")
 # JR1 review, round 2 (TR-3): residency-section questions whose answers classify never reads — they cannot settle a
 # residency.* blocker, so they never count as the question that clears it.
-_RESIDENCY_NON_SETTLING_IDS = ("residency.home_country_address",)
+_RESIDENCY_NON_SETTLING_IDS = ("residency.home_country_address", RESIDENCY_DUAL_STATUS_RETURN)
 # classify's open-question ids that intake asks under another id.
 _OPEN_QUESTION_ASKED_AS = {"immigration.lpr_start": "identity.lpr_start"}
 
@@ -2336,7 +2362,9 @@ def _open_question_asked(out: list[IntakeQuestion], qid: str) -> bool:
 
 def _residency_follow_ups(profile: Profile, out: list[IntakeQuestion], notes: list[str], tax_year: int | None) -> None:
     """JR1 (P-043): the questions classify's ``open_questions`` name, asked where no other question asks them,
-    and a note when the year is dual-status (not supported: refuse safely, hand off). JR1 review (TR-3): a day
+    and a note when the year is dual-status (P-045 audit: routed to calc op dual_status_return inside its bounds,
+    refused with the failed bound outside them) or a First-Year Choice is open (a decision, never made for the user).
+    JR1 review (TR-3): a day
     count classify needs that is MISSING is asked too (not only a recount of a stated one), a green-card holder
     with no visa timeline is asked for it, and while a residency.* blocker holds the questions always include one
     that can clear it (or, for a settled dual-status year, the hand-off)."""
@@ -2520,34 +2548,106 @@ def _residency_follow_ups(profile: Profile, out: list[IntakeQuestion], notes: li
                        f"Your residency for {year} cannot be determined from the recorded facts"
                        + (f": {problem}" if problem else "")
                        + ". Correct the visa timeline or the day counts it names, then rerun."),
-                      "Residency decides the return (Form 1040 or Form 1040-NR, or a dual-status year taxfill does "
-                      "not prepare), so nothing is filled until it is settled.",
+                      "Residency decides the return (Form 1040 or Form 1040-NR, or a dual-status year — prepared only "
+                      "by calc op dual_status_return inside its TY2025 wage-only bounds), so nothing is filled until "
+                      "it is settled.",
                       "immigration.visa_timeline, residency_facts.days_in_us, residency_facts.first_day_present, "
                       "prior_filings.return_forms"))
     elif RESIDENCY_DUAL_STATUS_UNSUPPORTED in blocked and result is not None:
-        # A settled dual-status year: taxfill refuses it. The one question left names what could change that —
-        # the facts behind the split, or (married) the IRC 6013(h) choice — and the hand-off.
+        # A settled dual-status year outside calc op dual_status_return's bounds: refused. The one question left names
+        # the bound that failed, what could change it — the facts behind the split, or (married) the IRC 6013(h)
+        # choice — and the hand-off.
         married = _married_for_year(profile, year) or _confirmed_status(profile) in _MARRIED_STATUSES
+        failed = _dual_status_scope(profile, year).failed
         out.append(_q("residency.dual_status_handoff", "residency",
                       f"{year} is a DUAL-STATUS year on your recorded facts"
                       + (f" (residency starting {result.residency_starting_date})"
                          if result.residency_starting_date else "")
-                      + ", and taxfill does not prepare a dual-status return. Check the facts behind it — the visa "
-                      "timeline, the days present, the first day present and the return filed for the prior year — "
-                      "and correct any that is wrong"
+                      + ", and taxfill does not prepare a dual-status return outside calc op dual_status_return's "
+                      "TY2025 wage-only bounds — on your facts: " + "; ".join(failed) + ". Check the facts behind "
+                      "it — the visa timeline, the days present, the first day present, the return filed for the prior "
+                      "year and the income documents — and correct any that is wrong"
                       + ("; or, if you and your spouse both choose to be treated as U.S. residents for the whole "
                          "year (IRC 6013(h)), record that choice" if married else "")
                       + ". Otherwise prepare this return outside taxfill (a paid preparer, or Pub 519 ch. 6 by hand).",
-                      residency.DUAL_STATUS_UNSUPPORTED,
+                      residency.dual_status_unsupported_reason(year),
                       "immigration.visa_timeline, residency_facts.first_day_present, prior_filings.return_forms, "
-                      "residency_facts.section_6013_election"))
+                      "income_documents[], residency_facts.section_6013_election"))
+    if RESIDENCY_DUAL_STATUS_RETURN in blocked and result is not None:
+        # P-045 audit: inside the bounds, the question collects exactly what the op still needs — never a hand-off.
+        scope = _dual_status_scope(profile, year)
+        out.append(_q(RESIDENCY_DUAL_STATUS_RETURN, "residency",
+                      f"{year} is a DUAL-STATUS year on your recorded facts"
+                      + (f" (residency starting {result.residency_starting_date})"
+                         if result.residency_starting_date else "")
+                      + ", and calc op dual_status_return can prepare it if it stays inside its bounds (TY2025, "
+                      "W-2 wages only, single or married filing separately, itemized deductions only, no credits). "
+                      "Record what it still needs: " + "; ".join(scope.pending) + ".",
+                      dual_status.SCOPE + ". The return is a paper Form 1040 marked \"Dual Status Return\" with an "
+                      "unsigned Form 1040-NR \"Dual Status Stmt\" — never an ordinary single return. "
+                      + dual_status.PAPER_ONLY,
+                      "household.filing_status, income_documents[], residency_facts.first_day_present",
+                      disambiguation="Each W-2 is split between the nonresident and resident periods by PAY date "
+                                     "(the paystubs' year-to-date figures at the last pay date before the residency "
+                                     "starting date); the two parts must add to boxes 1 and 2. Any income other than "
+                                     "W-2 wages, a credit, a dependent or a treaty-exempt wage puts the year outside "
+                                     "the op's bounds — record it, and the interview says so instead."))
     if result is not None and result.classification == "dual_status_candidate" and not _election_in_effect(profile, year):
-        notes.append(
-            f"{year} reads as a DUAL-STATUS year (a nonresident before the residency starting date"
-            + (f" ({result.residency_starting_date})" if result.residency_starting_date else "")
-            + f", a resident from it). {residency.DUAL_STATUS_UNSUPPORTED} ready_to_fill stays false "
-            f"({RESIDENCY_DUAL_STATUS_UNSUPPORTED})."
-        )
+        start = f" ({result.residency_starting_date})" if result.residency_starting_date else ""
+        lead = (f"{year} reads as a DUAL-STATUS year (a nonresident before the residency starting date{start}, a "
+                f"resident from it). ")
+        scope = _dual_status_scope(profile, year)
+        if not scope.in_scope:
+            notes.append(
+                lead + "NOT SUPPORTED here — outside calc op dual_status_return's bounds: " + "; ".join(scope.failed)
+                + f". {residency.dual_status_unsupported_reason(year)} ready_to_fill stays false "
+                f"({RESIDENCY_DUAL_STATUS_UNSUPPORTED})."
+            )
+        else:
+            call = (f"calc op dual_status_return with year {year}, direction 'arrival', change_date "
+                    f"'{result.residency_starting_date}', residency_basis '{_dual_status_basis(profile, year, result)}', "
+                    f"residency = the residency tool's {year} result"
+                    + (f", filing_status '{_confirmed_status(profile)}'" if _confirmed_status(profile) else "")
+                    + ", wages = each W-2 split by pay date, itemized_deductions per period")
+            notes.append(
+                lead + "On the recorded facts it is inside calc op dual_status_return's bounds — "
+                + dual_status.SCOPE + f". Prepare it with {call}; then fill_form and verify_filing its "
+                "return_document (Form 1040 \"Dual Status Return\", signed) and statement_document (Form 1040-NR "
+                "\"Dual Status Stmt\", not signed) and pass its manifest_item to filing_summary / file_and_pay — "
+                "never an ordinary Form 1040 or Form 1040-NR. " + dual_status.PAPER_ONLY + " "
+                + (f"ready_to_fill stays false until these are recorded ({RESIDENCY_DUAL_STATUS_RETURN}): "
+                   + "; ".join(scope.pending) + "." if scope.pending else
+                   "Every input the op needs from the profile is recorded; ready_to_fill means: run that op.")
+                + " Confirm: " + " ".join(f"{c[0].upper()}{c[1:]}." for c in scope.confirm) + " "
+                + dual_status.HANDOFF
+            )
+    if (result is not None and result.classification == "nonresident" and year == 2025
+            and result.first_year_choice is not None and not _election_in_effect(profile, year)):
+        fyc = result.first_year_choice
+        waiting = (not fyc.available and fyc.following_year_spt_met is None and fyc.refused_reason is not None
+                   and fyc.refused_reason.startswith(f"the substantial presence test for {year + 1} is not recorded"))
+        if fyc.available or waiting:
+            notes.append(_first_year_choice_note(year, available=fyc.available))
+
+
+def _first_year_choice_note(year: int, *, available: bool) -> str:
+    """P-045 audit (case c): an open First-Year Choice is a DECISION put to the user, with the 2026-test timing —
+    never assumed, never elected here (the residency answer stays the no-choice one: Form 1040-NR)."""
+    from taxfill_core.first_year_choice import NO_REVOKE, WAIT_FOR_SPT  # noqa: PLC0415
+
+    return (
+        f"{residency.FIRST_YEAR_CHOICE_PREFIX} — a DECISION for you, never made for you: on the recorded facts {year} is "
+        f"a nonresident year (Form 1040-NR), and the choice to be treated as a U.S. resident for part of {year} "
+        + (f"may be open (the {year + 1} substantial presence test is met on the days recorded)" if available else
+           f"is not ruled out — the days present in {year + 1} are not recorded (residency_facts.days_in_us.{year + 1}),"
+           f" and the choice can be made only once the {year + 1} test is met")
+        + f". Without the choice the Form 1040-NR answer stands, and nothing here assumes it. To weigh it, run calc op "
+        f"first_year_choice (year {year}; the visa timeline and days; presence = the stays in {year} from the I-94 "
+        f"travel history; following_year_days; prior_year_resident; prior_year_choice) and compare the two outcomes; "
+        f"pass elect=true ONLY after you decide — then calc op dual_status_return (residency_basis "
+        f"'first_year_choice') prepares the dual-status year, and only inside its bounds: {dual_status.SCOPE}. "
+        f"{WAIT_FOR_SPT} {NO_REVOKE}"
+    )
 
 
 _EXAMPLE_YEAR = 2025   # the year the example is keyed by when the caller names none — illustrative only

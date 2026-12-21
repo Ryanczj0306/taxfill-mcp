@@ -19,6 +19,8 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from taxfill_core.file_and_pay import (
     _F1040X_CITATION,
+    _FYC_WAIT,
+    _PUB_519_2025_P48,
     FilingManifestItem,
     _as_list,
     _deadline_citation,
@@ -148,11 +150,34 @@ def _federal_item(item: FilingManifestItem, today: date, knowledge_dir) -> Filin
             f"confirm dates on irs.gov."
         )
 
+    if item.dual_status:
+        # P-045 audit: the bounded truth at the approval gate — who figured this dual-status bottom line, and that it
+        # goes on paper; an elected First-Year Choice waits for the 2026 substantial presence test.
+        notes.insert(0, _dual_status_summary_note(item))
+        citations.append(_PUB_519_2025_P48)
+        if item.first_year_choice:
+            deadline_status = (f"{_FYC_WAIT} Then: {deadline_status}" if deadline_status else _FYC_WAIT)
     return FilingSummaryItem(
         form=item.form, jurisdiction="federal", tax_year=item.tax_year, headline=headline,
         refund=refund, owed=owed, plain_explanation=plain, deadline_status=deadline_status,
         citations=citations, notes=notes,
     )
+
+
+_E_FILE_2025 = ("Pub 519 (2025) p. 48: \"Dual-status taxpayers cannot e-file their U.S. income tax return for tax year "
+                "2025.\"")
+
+
+def _dual_status_summary_note(item: FilingManifestItem) -> str:
+    """A dual-status bottom line: prepared by calc op dual_status_return (TY2025 wage-only) or not by taxfill."""
+    if item.dual_status_prepared_by:
+        return (f"Dual-status {item.tax_year} return PREPARED by calc op dual_status_return inside its TY2025 wage-only "
+                f"scope (U.S.-source W-2 wages, single or married filing separately, itemized deductions only, no "
+                f"credits): a paper Form {item.form} \"Dual Status Return\" with its unsigned statement. "
+                f"{_E_FILE_2025}")
+    return (f"Dual-status {item.tax_year} return NOT prepared by taxfill (only calc op dual_status_return's TY2025 "
+            f"wage-only return is): this bottom line is yours or your preparer's, not a figure taxfill checked. "
+            f"{_E_FILE_2025}")
 
 
 def _amended_federal_item(item: FilingManifestItem, today: date, pack) -> FilingSummaryItem:
@@ -214,6 +239,15 @@ def _amended_federal_item(item: FilingManifestItem, today: date, pack) -> Filing
         headline = f"Federal {y}, amended (Form 1040-X): no change in the amount owed or refunded"
         plain = "The correction does not change the amount you owe or are refunded."
         deadline_status = "No refund or balance due changes; file Form 1040-X to put the corrected return on record."
+    if item.dual_status:
+        notes.insert(0, "Amending a dual-status return is NOT prepared by taxfill (calc ops form_1040x and amend_1040nr "
+                        "refuse it): this bottom line is yours or your preparer's, not a figure taxfill checked.")
+    elif item.original_form is not None and (
+            _is_nr_form(item.original_form) or any(_is_nr_form(a) for a in item.attached_forms)):
+        notes.append("Paper Form 1040-X for a Form 1040-NR (or a switch between Form 1040 and Form 1040-NR): the "
+                     "1040-X carries only your identity and Part II; the corrected return behind it carries the "
+                     "figures (Instructions for Form 1040-X (Rev. December 2025) p. 2). This bottom line is the "
+                     "review-only reconciliation, never written on page 1.")
     return FilingSummaryItem(
         form=item.form, jurisdiction="federal", tax_year=y, headline=headline, refund=refund, owed=owed,
         plain_explanation=plain, deadline_status=deadline_status, citations=citations, notes=notes,

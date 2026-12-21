@@ -151,7 +151,8 @@ def test_tr1_a_green_card_starting_mid_year_with_no_timeline_is_not_a_settled_fo
     p = profile(None, None, us_person=True, lpr_start="2025-06-01")
     cl = intake_checklist(p, tax_year=YEAR)
     assert not cl.ready_to_fill
-    assert residency_blockers(cl) == ["residency.undetermined", "residency.dual_status_unsupported"]
+    # P-045 audit: a W-2-only filer is inside calc op dual_status_return's bounds — routed there, not handed off.
+    assert residency_blockers(cl) == ["residency.undetermined", "residency.dual_status_return"]
     assert {"immigration.visa_timeline", "residency.days_in_us"} <= set(qids(cl))
     timeline_q = next(q for q in cl.next_questions if q.id == "immigration.visa_timeline")
     assert "2025-06-01" in timeline_q.prompt and "immigrant visa" in timeline_q.prompt
@@ -161,7 +162,7 @@ def test_tr1_a_green_card_starting_mid_year_with_no_timeline_is_not_a_settled_fo
     assert (est.federal_return, est.residency_definitive) == ("dual_status", False)
     assert est.low < est.high                          # bracketed, never a single full-year Form 1040 figure
     assert est.assumptions[0].startswith("RESIDENCY NOT SETTLED (federal return: dual_status)")
-    assert not est.roadmap.returns_and_forms[0].startswith("Form 1040 ") or "NOT SUPPORTED" in (
+    assert not est.roadmap.returns_and_forms[0].startswith("Form 1040 ") or "NOT definitive" in (
         est.roadmap.returns_and_forms[0])
 
 
@@ -266,13 +267,15 @@ def test_tr9_a_split_year_after_a_possible_first_year_choice_is_not_definitive()
 
 
 _EXAMPLE_8 = dict(timeline=[vp("H-1B", "2024-08-15")], days={2024: 139, YEAR: 350}, first_day="2025-01-10")
-_BOTH = ["residency.undetermined", "residency.dual_status_unsupported"]
+# P-045 audit: the W-2-only profile is inside calc op dual_status_return's bounds — the dual-status blocker routes to
+# the op (its paystub and inventory answers still to record) instead of the old dead-end "unsupported".
+_BOTH = ["residency.undetermined", "residency.dual_status_return"]
 
 
 @pytest.mark.parametrize("form, blockers, federal_return, definitive", [
     (None, _BOTH, "dual_status", False),
-    ("not_filed", ["residency.dual_status_unsupported"], "dual_status", True),
-    ("1040-NR", ["residency.dual_status_unsupported"], "dual_status", True),
+    ("not_filed", ["residency.dual_status_return"], "dual_status", True),
+    ("1040-NR", ["residency.dual_status_return"], "dual_status", True),
     ("dual_status", [], "1040", True),
     ("1040", [], "1040", True),
     ("1040_with_6013_election", _BOTH, "dual_status", False),
@@ -468,7 +471,7 @@ def test_tr3_a_residency_blocker_always_comes_with_a_question_that_can_clear_it(
     assert blockers, label
     assert cl.next_questions
     asked = set(qids(cl))
-    assert asked & (_SETTLING_IDS | {"residency.dual_status_handoff"}), label
+    assert asked & (_SETTLING_IDS | {"residency.dual_status_handoff", "residency.dual_status_return"}), label
     if "residency.undetermined" in blockers:
         assert asked & _SETTLING_IDS, label
         result = residency_profile.classify_person(
@@ -524,14 +527,22 @@ def test_tr3_the_home_country_address_never_counts_as_the_clearing_question():
 
 
 def test_tr3_a_settled_dual_status_year_names_the_hand_off():
-    """TR-3 for a settled dual-status year (taxfill refuses it): the one question left is the hand-off, which
-    names the facts that could change it — Pub 519 (2025) p. 9: "You are a nonresident alien for the part of the
-    year before that date." """
+    """TR-3 for a settled dual-status year: outside calc op dual_status_return's bounds (P-045 audit: here a
+    1099-INT) the one question left is the hand-off, which names the failed bound and the facts that could change it
+    — Pub 519 (2025) p. 9: "You are a nonresident alien for the part of the year before that date." Inside the
+    bounds the question is the op's inputs instead."""
     p = profile([vp("H-1B", "2025-03-01")], {2023: 0, 2024: 0, YEAR: 306}, first_day="2025-03-01")
+    p.income_documents.append(p.income_documents[0].model_copy(update={"kind": "1099-INT", "file": None}))
     cl = intake_checklist(p, tax_year=YEAR)
     assert residency_blockers(cl) == ["residency.dual_status_unsupported"]
     handoff = next(q for q in cl.next_questions if q.id == "residency.dual_status_handoff")
-    assert "does not prepare a dual-status return" in handoff.prompt and "2025-03-01" in handoff.prompt
+    assert "does not prepare a dual-status return outside calc op dual_status_return" in handoff.prompt
+    assert "2025-03-01" in handoff.prompt and "1099-INT" in handoff.prompt
+    inside = profile([vp("H-1B", "2025-03-01")], {2023: 0, 2024: 0, YEAR: 306}, first_day="2025-03-01")
+    cl = intake_checklist(inside, tax_year=YEAR)
+    assert residency_blockers(cl) == ["residency.dual_status_return"]
+    route = next(q for q in cl.next_questions if q.id == "residency.dual_status_return")
+    assert "calc op dual_status_return can prepare it" in route.prompt and "paystub" in route.prompt
 
 
 # ── TR-7: the FICA note in a dual-status or unsettled F/J year ──────────────────────────────────────────────────

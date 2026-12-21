@@ -452,7 +452,9 @@ def amend_1040nr(
                      "comparison": [r.model_dump() for r in rows], "reconciliation": reconciliation},
         explanation_points=points, bottom_line=bottom,
         manifest_item={"form": "1040-X", "tax_year": YEAR, "bottom_line": bottom, "amended": True,
-                       "attached_forms": [corr["form"]]},
+                       "attached_forms": [corr["form"]],
+                       # P-045 audit: file_and_pay follows the paper procedure for a 1040-NR original (a switch too).
+                       "original_form": orig["form"]},
         mailing=mailing, checks=checks, confirm=confirm,
         inputs={"year": year, "original": {k: orig[k] for k in ("form", "filing_status", "lines", "source")} | {
             "dual_status": False}, "corrected": {k: corr[k] for k in ("form", "filing_status", "lines", "source")} | {

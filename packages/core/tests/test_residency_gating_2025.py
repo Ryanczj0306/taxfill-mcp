@@ -2,7 +2,8 @@
 
 P-043: a residency answer the recorded facts cannot settle is never treated as settled. classify says
 whether its answer is ``definitive``, what settles it (``open_questions``) and which return it leads to
-(``return_form``); a dual-status year is ``supported=False`` and every surface refuses it safely.
+(``return_form``); a dual-status year is ``supported=False`` and every surface routes it safely — to calc op
+dual_status_return inside its TY2025 wage-only bounds, refused with the failed bound outside them (P-045 audit).
 P-046: the FICA exemption is read off the status and the residency, never off the visa label alone.
 
 Synthetic facts only ("Example" names, timelines invented for the test); every rule is quoted in the
@@ -22,6 +23,7 @@ from taxfill_core.intake import intake_checklist
 from taxfill_core.residency import (
     DUAL_STATUS_UNSUPPORTED,
     MAY_FLIP_PREFIX,
+    dual_status_unsupported_reason,
     certain_nonresident,
     classify,
     first_year_choice_status,
@@ -139,7 +141,10 @@ def test_p043_irs_example_9_the_split_keys_on_the_first_day_in_the_year():
     days = {2018: 139, 2019: 365, 2020: 366, 2021: 365, 2022: 365, 2023: 181, 2024: 153, 2025: 365}
     r = classify(timeline, days, 2024)
     assert r.classification == "dual_status_candidate" and r.residency_starting_date == "2024-08-01"
-    assert not r.supported and r.unsupported_reason == DUAL_STATUS_UNSUPPORTED
+    # P-045 audit: a dual-status 2024 stays NOT SUPPORTED (calc op dual_status_return works TY2025 only).
+    assert not r.supported and r.unsupported_reason == dual_status_unsupported_reason(2024)
+    assert r.unsupported_reason.startswith("NOT SUPPORTED by taxfill: a dual-status 2024")
+    assert "works TY2025 only" in r.unsupported_reason and DUAL_STATUS_UNSUPPORTED != r.unsupported_reason
     assert r.return_form == "dual_status"
     assert classify(timeline, days, 2025).classification == "resident"
 
@@ -211,8 +216,11 @@ def test_p043_intake_blocks_readiness_on_an_unsettled_or_dual_status_answer():
     arrival = _visa_profile([_vp("H-1B", date(2025, 3, 1))], {2023: 0, 2024: 0, 2025: 300},
                             first_entry=date(2025, 3, 1))
     cl = intake_checklist(arrival, tax_year=2025)
-    assert "residency.dual_status_unsupported" in cl.ready_to_fill_blockers
-    assert any(n.startswith("2025 reads as a DUAL-STATUS year") and "NOT SUPPORTED" in n for n in cl.notes)
+    # P-045 audit: inside calc op dual_status_return's bounds the year routes to that op (no dead end), and readiness
+    # waits for the op's inputs (no W-2 or paystub recorded here).
+    assert "residency.dual_status_return" in cl.ready_to_fill_blockers and not cl.ready_to_fill
+    assert any(n.startswith("2025 reads as a DUAL-STATUS year") and "inside calc op dual_status_return's bounds" in n
+               for n in cl.notes)
     no_days = _visa_profile([_vp("H-1B", date(2025, 3, 1))], {})
     assert "residency.undetermined" in intake_checklist(no_days, tax_year=2025).ready_to_fill_blockers
 
@@ -267,15 +275,21 @@ def test_p043_a_settled_nonresident_without_an_exempt_year_files_no_form_8843():
 def test_p043_dual_status_figures_and_checklists_are_labelled_unsupported():
     arrival = _visa_profile([_vp("H-1B", date(2025, 3, 1))], {2023: 0, 2024: 0, 2025: 300},
                             first_entry=date(2025, 3, 1))
-    est = estimate_refund(arrival, 2025, IncomeSnapshot(wages=60_000, federal_withholding=8_000))
+    # P-045 audit: other income puts the year outside calc op dual_status_return's bounds — NOT SUPPORTED, with why.
+    est = estimate_refund(arrival, 2025, IncomeSnapshot(wages=60_000, federal_withholding=8_000, interest=40))
     assert est.federal_return == "dual_status"
     assert est.residency_caveat.startswith("NOT SUPPORTED: full-year approximation")
+    assert "(interest)" in est.residency_caveat
     assert est.roadmap.returns_and_forms[0].startswith("Form 1040 — NOT SUPPORTED by taxfill")
     assert "Dual Status Return" in est.roadmap.returns_and_forms[0]
+    # Wages only: a full-year approximation still, but the route is the op, not a hand-off.
+    wages = estimate_refund(arrival, 2025, IncomeSnapshot(wages=60_000, federal_withholding=8_000))
+    assert wages.residency_caveat.startswith("FULL-YEAR APPROXIMATION, not the dual-status return")
+    assert wages.roadmap.returns_and_forms[0].startswith("Form 1040 — the dual-status RETURN, prepared by calc op")
     out = file_and_pay([FilingManifestItem(form="1040", jurisdiction="federal", tax_year=2025, bottom_line=500,
                                            dual_status=True)])
     ret = out.returns[0]
-    assert ret.notes[0].startswith("UNSUPPORTED — taxfill does not prepare a dual-status return")
+    assert ret.notes[0].startswith("UNSUPPORTED — this dual-status return was not prepared by taxfill")
     assert '"Other" checkbox' in ret.assemble[0] and '"Dual-Status Return"' in ret.assemble[0]
     assert "Dual Status Stmt" in ret.assemble[1]
     assert any("p519.pdf" in c.url for c in ret.citations)

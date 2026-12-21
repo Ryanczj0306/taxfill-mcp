@@ -101,6 +101,155 @@ def _refuse(text: str) -> ValueError:
     return ValueError(f"{OP} REFUSED: {text} No number is given here.")
 
 
+# ── The bounded support, said the same way on every surface (residency, intake, estimate, file_and_pay, docs) ─────
+# P-045 audit (2026-12-21): the older surfaces called EVERY dual-status year "NOT SUPPORTED" although this op prepares
+# the TY2025 wage-only case. SCOPE names the bounds this op enforces (dual_status_return below refuses anything else);
+# HANDOFF is what is left outside them; PAPER_ONLY quotes Pub. 519 (2025) p. 48 ("Forms To File", Caution).
+SCOPE = (
+    "calc op dual_status_return prepares a dual-status year ONLY inside these bounds: TY2025; one change of status "
+    "(an arrival — a resident on December 31 under the substantial presence test, the green card test or an elected "
+    "First-Year Choice — or a departure under a residency termination date); filing status single or married filing "
+    "separately; income = U.S.-source Form W-2 wages split by pay date between the two periods (foreign-source wages "
+    "received while a nonresident are listed, not taxed); itemized deductions only (no standard deduction); no "
+    "credits, no dependents, no other income, no adjustments, no treaty-exempt wages; Medicare wages at most $200,000 "
+    "(single) / $125,000 (married filing separately)"
+)
+HANDOFF = ("Outside those bounds taxfill does not prepare the dual-status return: use a paid preparer, or follow Pub. "
+           "519 ch. 6 by hand.")
+PAPER_ONLY = ("Pub. 519 (2025) p. 48: \"Dual-status taxpayers cannot e-file their U.S. income tax return for tax year "
+              "2025.\"")
+# Profile document kinds inside the wage-only scope: the W-2s, and the paystub that splits each W-2 by pay date. A
+# Form 1098 (mortgage interest) only feeds the itemized deductions the op takes per period.
+_WAGE_KINDS = {"W-2", "W-2C", "PAYSTUB"}
+_DEDUCTION_KINDS = {"1098"}
+_OUT_OF_SCOPE_STATUSES = {"married_filing_jointly": (
+    "filing status married_filing_jointly: \"You can't file a joint return unless you elect to be taxed as a resident "
+    "alien\" (Instructions for Form 1040-NR (2025) p. 14) — that IRC 6013(g)/(h) election makes the year a full "
+    "resident year, not a dual-status one"),
+    "head_of_household": ("filing status head_of_household: \"You can't use the Head of household Tax Table column\" "
+                          "(Instructions for Form 1040-NR (2025) p. 14)"),
+    "qualifying_surviving_spouse": "filing status qualifying_surviving_spouse: not worked by calc op dual_status_return",
+}
+
+
+class ScopeCheck(BaseModel):
+    """Whether a dual-status year's RECORDED facts fall inside calc op dual_status_return's bounds (P-045 audit)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    year: int
+    failed: list[str] = Field(description="Each bound the recorded facts break, with the rule: non-empty = NOT "
+                                          "SUPPORTED (hand off).")
+    pending: list[str] = Field(description="Inputs the op needs that are not recorded yet (ask; never assume).")
+    confirm: list[str] = Field(default_factory=list, description="Facts the op takes on the user's word: confirm.")
+
+    @property
+    def in_scope(self) -> bool:
+        return not self.failed
+
+
+def _norm_kind(kind: str) -> str:
+    return "".join(str(kind).upper().split()).replace("FORM", "")
+
+
+def scope_check(year: int, *, filing_status: str | None, documents: list[tuple[str, str]] = (), dependents: int = 0,
+                foreign_account_kinds: list[str] = (), other_income: list[str] = (),
+                married: bool = False, unanswered: list[str] = ()) -> ScopeCheck:
+    """The bounds of :func:`dual_status_return` against the facts a profile (or an estimate's income) records.
+
+    ``documents`` are the TAXPAYER's (kind, status) pairs; a status 'not_applicable' is an answer (no such document).
+    ``foreign_account_kinds`` are document kinds that record a foreign account (reporting, not income by itself: a
+    confirm note). ``other_income`` names income or adjustments the caller already knows are recorded; ``unanswered``
+    names inventory questions still open whose answer could put the year outside the bounds (asked, never assumed
+    "no"). Nothing here
+    elects anything or infers residency: the caller passes a year the residency engine already called dual-status."""
+    failed: list[str] = []
+    pending: list[str] = []
+    confirm: list[str] = []
+    if year != YEAR:
+        failed.append(f"TY{year}: calc op dual_status_return works TY2025 only (the 2025 Forms 1040 and 1040-NR carry "
+                      f"the 'Other' box and line 12c it fills)")
+    if filing_status in _OUT_OF_SCOPE_STATUSES:
+        failed.append(_OUT_OF_SCOPE_STATUSES[filing_status])
+    elif filing_status == "single" and married:
+        failed.append("filing status single while married: a married dual-status filer \"must use the Married filing "
+                      "separately column\" (Instructions for Form 1040-NR (2025) p. 14); the single-rate exception "
+                      "(certain married residents of Canada, Mexico or South Korea, or married U.S. nationals) is not "
+                      "worked")
+    elif filing_status is None:
+        pending.append("household.filing_status — single, or married filing separately (\"you must use the Married "
+                       "filing separately column\" when married, Instructions for Form 1040-NR (2025) p. 14)")
+    if dependents:
+        failed.append(f"{dependents} dependent(s): the child tax credit / credit for other dependents and the "
+                      f"dependent care credit for a dual-status year (Pub. 519 (2025) ch. 6) are not worked")
+    foreign = {_norm_kind(k) for k in foreign_account_kinds}
+    others = sorted({kind for kind, status in documents if status in ("have", "missing")
+                     and _norm_kind(kind) not in _WAGE_KINDS | _DEDUCTION_KINDS | foreign})
+    if others or other_income:
+        failed.append(f"income or credit documents beyond W-2 wages ({', '.join([*others, *other_income])}): other "
+                      f"income, Schedule 1 items, credits and treaty exemptions are outside the wage-only scope")
+    w2 = [status for kind, status in documents if _norm_kind(kind) in ("W-2", "W-2C")]
+    if not any(status == "have" for status in w2):
+        pending.append("the Form W-2(s) (income_documents, kind 'W-2', status 'have') — the op is the wage-only return")
+    elif "missing" in w2:
+        pending.append("every Form W-2 recorded as 'missing' (income_documents)")
+    stubs = [status for kind, status in documents if _norm_kind(kind) == "PAYSTUB"]
+    if not any(status in ("have", "not_applicable") for status in stubs):
+        pending.append("the paystub nearest before the change date for each W-2 (income_documents, kind 'paystub', "
+                       "status 'have'; 'not_applicable' when every wage was paid in one period) — each W-2's boxes 1 "
+                       "and 2 are split by PAY date between the nonresident and resident periods, and the two parts "
+                       "must add to the W-2")
+    pending.extend(unanswered)
+    if any(status in ("have", "missing") for kind, status in documents if _norm_kind(kind) in foreign):
+        confirm.append("a foreign account is recorded: confirm it paid no income in the resident period (worldwide "
+                       "income then is taxable and outside the wage-only scope); FBAR / Form 8938 reporting is separate")
+    confirm.append("every W-2 is for work done in the United States (U.S.-source) and no wage is treaty-exempt (Form "
+                   "1040-NR line 1k): the op refuses treaty_exempt_wages")
+    return ScopeCheck(year=year, failed=failed, pending=pending, confirm=confirm)
+
+
+def profile_scope(profile: Any, year: int, *, other_income: list[str] = ()) -> ScopeCheck:
+    """:func:`scope_check` on a profile — the one reading intake and the estimate share: the TAXPAYER's income
+    documents, the confirmed filing status, the dependents, the marriage, and the inventory questions still open
+    (the Form 1095-A and the foreign-account answers). ``other_income``: income the caller's snapshot records."""
+    from taxfill_core.intake import (  # noqa: PLC0415 - intake imports this module
+        _confirmed_status,
+        _married_for_year,
+        _mentions_1095a,
+        _mentions_foreign_account,
+    )
+
+    docs = list(getattr(profile, "income_documents", None) or [])
+    hh = getattr(profile, "household", None)
+    # The change date is a recorded fact, never the visa timeline's period start (P-043): under the substantial
+    # presence test the residency starting date is the first day present in the year (Pub. 519 (2025) p. 9); a green
+    # card starting inside the year gives it as identity.lpr_start.
+    facts = getattr(profile, "residency_facts", None)
+    first_day = (facts.first_day_present.get(year) if facts is not None else None)
+    ident = getattr(profile, "identity", None)
+    lpr = getattr(getattr(ident, "lpr_start", None), "value", None)
+    first_day_open = (getattr(first_day, "value", None) is None
+                      and not (isinstance(lpr, date) and lpr.year == year))
+    return scope_check(
+        year, filing_status=_confirmed_status(profile),
+        documents=[(d.kind, d.status) for d in docs if d.owner != "spouse"],
+        dependents=len(hh.dependents) if hh is not None else 0,
+        foreign_account_kinds=[d.kind for d in docs if _mentions_foreign_account(d.kind)],
+        other_income=list(other_income), married=_married_for_year(profile, year),
+        unanswered=[
+            *([] if any(_mentions_1095a(d.kind) for d in docs) else [
+                "the Marketplace coverage answer (income_documents.marketplace_coverage): a Form 1095-A brings the "
+                "premium tax credit, outside the wage-only scope"]),
+            *([] if any(_mentions_foreign_account(d.kind) for d in docs) else [
+                "the foreign-account answer (income_documents.foreign_accounts): income from it while a resident is "
+                "worldwide income, outside the wage-only scope"]),
+            *([f"the first day you were present in the United States in {year} (residency_facts.first_day_present."
+               f"{year}, from the I-94 travel history): the residency starting date and the op's change_date — the "
+               f"visa timeline gives only the earliest it can be"] if first_day_open else []),
+        ],
+    )
+
+
 class Document(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -563,7 +712,9 @@ def dual_status_return(
         checks=checks,
         manifest_item={"form": form_of[ret_key], "tax_year": YEAR, "bottom_line": bottom, "dual_status": True,
                        "dual_status_prepared_by": OP,
-                       "attached_forms": [other_form]},
+                       "attached_forms": [other_form],
+                       # P-045 audit: file_and_pay attaches the signed choice statement and leads with the 2026 wait.
+                       **({"first_year_choice": True} if residency_basis == "first_year_choice" else {})},
         confirm=confirm,
         inputs={"year": year, "direction": direction, "change_date": change_date, "residency_basis": residency_basis,
                 "filing_status": filing_status, "wages": wages, "itemized_deductions": dict(itemized),

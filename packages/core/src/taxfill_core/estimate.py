@@ -65,7 +65,7 @@ from typing import Annotated, Any, Literal, NamedTuple
 
 from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, model_validator
 
-from taxfill_core import residency, residency_profile
+from taxfill_core import dual_status, residency, residency_profile
 from taxfill_core.calc import (
     FICA_STATUS_CHANGE,
     fica_status_change,
@@ -1290,9 +1290,10 @@ class RefundEstimate(BaseModel):
     federal_return: Literal["1040", "1040-NR", "dual_status", "undetermined"] = Field(
         default="undetermined",
         description=(
-            "JR1 (P-043): the federal return these facts lead to — '1040', '1040-NR', 'dual_status' (NOT supported by "
-            "taxfill: the figures are a full-year approximation) or 'undetermined' (residency not settled or not "
-            "known: never routed to Form 1040-NR by default)."
+            "JR1 (P-043): the federal return these facts lead to — '1040', '1040-NR', 'dual_status' (the figures are "
+            "a full-year approximation, never the return: a TY2025 wage-only year inside calc op dual_status_return's "
+            "bounds is prepared by that op, anything else is NOT supported — residency_caveat says which) or "
+            "'undetermined' (residency not settled or not known: never routed to Form 1040-NR by default)."
         ),
     )
 
@@ -2116,10 +2117,55 @@ def _dual_status_routes(profile: Profile, year: int, *, declined: bool) -> _Dual
                        declined=declined, prior_choice_open=choice_open)
 
 
+_DS_OUT_OF_SCOPE_FIELDS = (
+    "interest", "dividends", "capital_gain_long", "capital_gain_short", "self_employment_net",
+    "retirement_income_taxable", "social_security_benefits", "other_income", "treaty_exempt_income",
+    "student_loan_interest_paid", "pre_agi_adjustments", "qualified_tips", "qualified_overtime_premium",
+    "car_loan_interest", "aotc_qualified_expenses", "dependent_care_expenses", "aca_premiums", "aca_aptc",
+    "foreign_tax_paid",
+)
+
+
+def _dual_status_scope(profile: Profile, year: int, income: "IncomeSnapshot") -> "dual_status.ScopeCheck":
+    """calc op dual_status_return's bounds on the profile (dual_status.profile_scope) and on this snapshot: any
+    income, adjustment or credit input beyond W-2 wages, or Medicare wages over the Additional Medicare threshold."""
+    other = [f for f in _DS_OUT_OF_SCOPE_FIELDS if getattr(income, f, 0)]
+    if getattr(income, "retirement_distributions", None):
+        other.append("retirement_distributions")
+    scope = dual_status.profile_scope(profile, year, other_income=other)
+    status = _confirmed_status(profile)
+    limit = {"single": 200_000, "married_filing_separately": 125_000}.get(status or "single", 200_000)
+    medicare = income.medicare_wages or income.wages
+    if medicare and medicare > limit:
+        scope.failed.append(f"Medicare wages {medicare:,} over {limit:,}: the Additional Medicare Tax (Form 8959) for "
+                            f"a dual-status year is not worked")
+    return scope
+
+
+def _dual_status_lead(year: int, scope: "dual_status.ScopeCheck | None") -> str:
+    """The dual-status caveat's first words (P-045 audit): a full-year approximation either way; inside calc op
+    dual_status_return's bounds it names that op as the preparer, outside them NOT SUPPORTED with the failed bound."""
+    if scope is not None and scope.in_scope:
+        pending = (" Before running it, record: " + "; ".join(scope.pending) + ".") if scope.pending else ""
+        return (
+            "FULL-YEAR APPROXIMATION, not the dual-status return — on the recorded facts this TY2025 year is inside "
+            "calc op dual_status_return's bounds (" + dual_status.SCOPE + "): that op prepares the split-year Form 1040 "
+            "and Form 1040-NR statement whose figures are filed, not these." + pending + " "
+            + dual_status.PAPER_ONLY + " "
+        )
+    failed = "; ".join(scope.failed) if scope is not None else f"TY{year} not checked against the bounds"
+    return (
+        "NOT SUPPORTED: full-year approximation — outside calc op dual_status_return's TY2025 wage-only bounds ("
+        + failed + "), taxfill does not prepare this dual-status return (use a paid preparer or follow Pub 519 ch. 6 "
+        "by hand). "
+    )
+
+
 def _dual_status_caveat(
     year: int, primary: str, *, itemized_used: int, routes: _DualRoutes, resident_reading: int | None,
     niit: bool, married: bool = False, confirmed: bool = False, otherwise_bracketed: bool = False,
     marital_unanswered: bool = False, hoh_not_priced: bool = False, joint_candidate: int | None = None,
+    scope: "dual_status.ScopeCheck | None" = None,
 ) -> str:
     """The dual-status caveat: the point (Pub 519 ch. 6's restrictions), the approximation it
     is, and the range — the full-year-resident figure with the route that would make it
@@ -2166,10 +2212,11 @@ def _dual_status_caveat(
     # names it (no spouse at year end on these facts, and no recorded decline).
     unmarried = routes.married is None and not routes.declined and not married
     text = (
-        # JR1 (P-043): every dual-status figure is labeled, first, as one taxfill does not support as a return.
-        "NOT SUPPORTED: full-year approximation — taxfill does not prepare a dual-status return "
-        "(residency.DUAL_STATUS_UNSUPPORTED: use a paid preparer or follow Pub 519 ch. 6 by hand). "
-        "Your residency result flags a DUAL-STATUS year — a nonresident alien before the residency starting date "
+        # JR1 (P-043): every dual-status figure is labeled, first, as a full-year approximation and never the return;
+        # P-045 audit: with the route — calc op dual_status_return inside its TY2025 wage-only bounds, or NOT SUPPORTED
+        # with the bound that failed.
+        _dual_status_lead(year, scope)
+        + "Your residency result flags a DUAL-STATUS year — a nonresident alien before the residency starting date "
         "and a resident after it (Pub 519 ch. 1: \"You are a nonresident alien for the part of the year before that "
         "date.\")" + ("" if unmarried else " — and no §6013(g)/(h) election is recorded") + ". The point applies "
         "Pub 519 ch. 6, Restrictions for "
@@ -4009,8 +4056,8 @@ def _build_roadmap(
         elif result.classification == "nonresident":
             forms = ["Form 1040-NR", *_form_8843_entry(profile, year, result)]
         else:  # dual_status_candidate — ONE return + ONE statement for the split year (Pub 519 ch. 6)
-            # JR1 (P-043): taxfill does not prepare a dual-status return (residency.DUAL_STATUS_UNSUPPORTED);
-            # the steps stay, as the hand-off. Pub 519 (2025) p. 48 marks the 2025 return with the new
+            # JR1 (P-043) / P-045 audit: the dual-status return is prepared only by calc op dual_status_return inside
+            # its TY2025 wage-only bounds; outside them the steps stay, as the hand-off. Pub 519 (2025) p. 48 marks the 2025 return with the new
             # "Other" checkbox; earlier years' instructions say "across the top".
             marking = (
                 "check the 'Other' checkbox on top of the return and write 'Dual Status Return' on the entry line "
@@ -4023,11 +4070,26 @@ def _build_roadmap(
                 "earlier years: 'Dual-Status Statement' across the top)"
                 if year >= 2025 else "marked 'Dual-Status Statement' across the top"
             )
+            scope = _dual_status_scope(profile, year, income if income is not None else IncomeSnapshot())
+            route = (
+                "Form 1040 — the dual-status RETURN if the residency answer settles as dual-status (it is NOT "
+                "definitive yet: settle the residency open questions first — calc op dual_status_return refuses an "
+                "unsettled answer); then that op prepares it inside its TY2025 wage-only bounds; paper only — "
+                "\"Dual-status taxpayers cannot e-file their U.S. income tax return for tax year 2025\" (Pub 519 "
+                "(2025) p. 48)."
+                if scope.in_scope and not result.definitive else
+                "Form 1040 — the dual-status RETURN, prepared by calc op dual_status_return: the recorded facts are "
+                "inside its TY2025 wage-only bounds (it refuses anything else); paper only — \"Dual-status taxpayers "
+                "cannot e-file their U.S. income tax return for tax year 2025\" (Pub 519 (2025) p. 48)."
+                if scope.in_scope else
+                "Form 1040 — NOT SUPPORTED by taxfill (a dual-status year outside calc op dual_status_return's TY2025 "
+                f"wage-only bounds: {'; '.join(scope.failed)}; no split-year figures, no return or statement "
+                "assembled, and no e-file for tax year 2025 — Pub 519 (2025) p. 48; use a paid preparer or follow "
+                "Pub 519 ch. 6 by hand)."
+            )
             forms = [
-                "Form 1040 — NOT SUPPORTED by taxfill (a dual-status year: no split-year figures, no return or "
-                "statement assembled, and no e-file for tax year 2025 — Pub 519 (2025) p. 48; use a paid preparer "
-                "or follow Pub 519 ch. 6 by hand). The dual-status RETURN for an arrival year (resident on December "
-                f"31): {marking}; it reports worldwide income for the resident part of the year (Pub 519 ch. 6).",
+                f"{route} The dual-status RETURN for an arrival year (resident on December 31): {marking}; it "
+                "reports worldwide income for the resident part of the year (Pub 519 ch. 6).",
                 "Form 1040-NR — attached as the dual-status STATEMENT for the nonresident part of the "
                 f"year: {statement} (it is not signed separately). "
                 "For a DEPARTURE year (nonresident on December 31) the roles reverse: Form 1040-NR is "
@@ -4040,8 +4102,10 @@ def _build_roadmap(
                 "exempt individual do not count; up to 10 days of presence with a closer connection to and a tax "
                 "home in a foreign country need not be counted for the start date); under the green-card test, on "
                 "the first day you were a lawful permanent resident (Pub 519 ch. 1, 'Residency starting date').",
-                "First-Year Choice election (IRC 7701(b)(4); Pub 519 ch. 1) — itself a dual-status year, NOT "
-                "SUPPORTED by taxfill: if you arrived too late to meet the SPT, you may CHOOSE residency from the "
+                "First-Year Choice election (IRC 7701(b)(4); Pub 519 ch. 1) — itself a dual-status year: for "
+                "TY2025 calc op first_year_choice works it and NEVER elects (only your decision, elect=true, does), "
+                "and calc op dual_status_return prepares the wage-only year it makes; any other year or scope is NOT "
+                "SUPPORTED by taxfill. If you arrived too late to meet the SPT, you may CHOOSE residency from the "
                 "first day of a qualifying presence period — at least 31 consecutive days present, and present for "
                 "at least 75% of the days from that first day through December 31 (up to 5 days of absence count "
                 "as presence; exempt-individual days do not count) — but only if you met neither the green card "
@@ -6941,6 +7005,7 @@ def estimate_refund(
             otherwise_bracketed=dual_resident_reading is None and low != high,
             marital_unanswered=_marital(profile) is None and _confirmed_status(profile) is None,
             joint_candidate=outcomes[_MFJ].bottom if election_candidate else None,
+            scope=_dual_status_scope(profile, year, income),
             hoh_not_priced=(
                 dual_resident_reading is not None and not dual_married and "head_of_household" not in statuses
                 and (bool(profile.household and profile.household.dependents) or _confirmed_true(

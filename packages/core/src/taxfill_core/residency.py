@@ -98,9 +98,13 @@ for Aliens) and the IRS international-taxpayer pages on 2026-06-11:
   The arrival split keys on the first covered day of the year, the
   residency starting date follows ``first_day_present`` and ``lpr_start``
   (the earlier of the SPT and green-card starting dates), and a dual-status
-  year — return and statement — is reported as NOT supported: no split-year
-  figures are computed. :func:`first_year_choice_status` refuses the
-  First-Year Choice until the following year's SPT is met.
+  year — return and statement — is never an ordinary return here: no
+  split-year figures are computed, ``supported`` is False and
+  ``unsupported_reason`` says where it goes (P-045 audit): calc op
+  ``dual_status_return`` for a TY2025 wage-only year inside its bounds, a
+  hand-off for everything else. :func:`first_year_choice_status` refuses the
+  First-Year Choice until the following year's SPT is met; calc op
+  ``first_year_choice`` works the TY2025 choice and never makes it.
 
 Scope notes (v1):
 
@@ -143,6 +147,8 @@ from typing import Any, Literal, NamedTuple
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from taxfill_core.dual_status import HANDOFF as _DS_HANDOFF
+from taxfill_core.dual_status import SCOPE as _DS_SCOPE
 from taxfill_core.knowledge import Citation
 
 ExemptCategory = Literal["student", "teacher_trainee"]
@@ -248,21 +254,65 @@ GREEN_CARD_START = (
     "year you are present in the United States under the substantial presence test or as a lawful permanent "
     "resident.\""
 )
-# Pub 519 (2025) ch. 6 and p. 48 — the dual-status year taxfill does not assemble (JR1: refuse safely).
-DUAL_STATUS_UNSUPPORTED = (
-    "NOT SUPPORTED by taxfill: a dual-status year. Pub 519 (2025) ch. 6: \"In determining your U.S. income tax "
-    "liability for a dual-status tax year, different rules apply for the part of the year you are a resident of the "
-    "United States and the part of the year you are a nonresident.\" taxfill computes no split-year figures and does "
-    "not assemble the return and its statement (Pub 519 p. 48: \"Check the “Other” checkbox on top of the return and "
-    "write “Dual Status Return” on the entry line. Attach a statement to your return to show the income for the part "
-    "of the year you are a nonresident. You can use Form 1040-NR as the statement, but be sure to check the “Other” "
-    "checkbox on top of that return and write “Dual Status Stmt” on the entry line.\"; \"Dual-status taxpayers cannot "
-    "e-file their U.S. income tax return for tax year 2025.\"). The one exception (P-045): calc op dual_status_return "
-    "prepares a TY2025 WAGE-ONLY year (U.S.-source W-2 wages split by period, itemized deductions only, no credits) "
-    "from this result — it refuses anything else. Otherwise use a paid preparer or follow Pub 519 ch. 6 by hand; "
-    "a married filer may instead make the IRC 6013(h) choice, under which \"The special instructions and "
-    "restrictions for dual-status taxpayers in chapter 6 do not apply to you.\""
+# Pub 519 (2025) ch. 6 and p. 48 — the dual-status year (JR1: never an ordinary return; P-045 audit, 2026-12-21: the
+# one prepared case is calc op dual_status_return's TY2025 wage-only year, said with its bounds; everything else is
+# refused and handed off). Quotes re-read 2026-12-21 on p519--2025.pdf: ch. 6 Introduction (p. 45) and Forms To File
+# (p. 48). The texts below are dual_status_unsupported_reason(year)'s; DUAL_STATUS_UNSUPPORTED is the TY2025 one.
+_DUAL_STATUS_RULES = (
+    "Pub 519 (2025) ch. 6: \"In determining your U.S. income tax liability for a dual-status tax year, different rules "
+    "apply for the part of the year you are a resident of the United States and the part of the year you are a "
+    "nonresident.\" The residency engine computes no split-year figures. The return is a paper Form 1040 with Form "
+    "1040-NR as its statement for an arrival year, or the reverse for a departure (Pub 519 p. 48: \"Check the “Other” "
+    "checkbox on top of the return and write “Dual Status Return” on the entry line. Attach a statement to your return "
+    "to show the income for the part of the year you are a nonresident. You can use Form 1040-NR as the statement, but "
+    "be sure to check the “Other” checkbox on top of that return and write “Dual Status Stmt” on the entry line.\"; "
+    "\"Dual-status taxpayers cannot e-file their U.S. income tax return for tax year 2025.\")."
 )
+_DUAL_STATUS_6013H = (
+    "A married filer may instead make the IRC 6013(h) choice, under which \"The special instructions and restrictions "
+    "for dual-status taxpayers in chapter 6 do not apply to you.\""
+)
+DUAL_STATUS_UNSUPPORTED = (
+    "DUAL-STATUS YEAR — not an ordinary Form 1040 or Form 1040-NR, and not prepared by the ordinary fill path. "
+    + _DUAL_STATUS_RULES + " " + _DS_SCOPE + " — run it with this result (residency_basis 'substantial_presence_test' "
+    "or 'green_card'). " + _DS_HANDOFF + " " + _DUAL_STATUS_6013H
+)
+
+
+def dual_status_unsupported_reason(year: int) -> str:
+    """The unsupported_reason of a dual-status ``year``: the TY2025 bounded text (calc op dual_status_return), or a
+    plain NOT SUPPORTED for any other year (the op works TY2025 only)."""
+    if year == 2025:
+        return DUAL_STATUS_UNSUPPORTED
+    return (
+        f"NOT SUPPORTED by taxfill: a dual-status {year} — calc op dual_status_return works TY2025 only, so no "
+        f"dual-status return or statement is prepared for {year}. " + _DUAL_STATUS_RULES + " Use a paid preparer or "
+        "follow Pub 519 ch. 6 by hand. " + _DUAL_STATUS_6013H
+    )
+
+
+# Pub 519 (2025) p. 7, Students (re-read 2026-12-21 on p519--2025.pdf): the student exemption ends after any part of
+# 5 calendar years unless BOTH showings are made. The engine never makes them for the user (P-045 audit, control iii).
+STUDENT_LIMIT_PREFIX = "STUDENT LIMIT"
+STUDENT_LIMIT_REASON = (
+    "STUDENT LIMIT — the F/J/M/Q student days of {year} are COUNTED toward the substantial presence test: earlier "
+    "years used up the exemption. Pub 519 (2025) p. 7: \"You will not be an exempt individual as a student in 2025 if "
+    "you have been exempt as a teacher, trainee, or student for any part of more than 5 calendar years unless you meet "
+    "both of the following requirements. • You establish that you do not intend to reside permanently in the United "
+    "States. • You have substantially complied with the requirements of your visa.\" taxfill does not work that "
+    "showing (the facts and circumstances, and the Form 8843 that claims the exclusion) and never treats those days as "
+    "exempt on its own: ASK the user whether they mean to make it — if so, that is a position for a paid preparer "
+    "(record it with workspace_record_position); the answer here stays the counted one."
+)
+
+
+def _ds_short(year: int) -> str:
+    """The one-clause form of :func:`dual_status_unsupported_reason` for the reasons list (P-045 audit)."""
+    if year == 2025:
+        return ("a dual-status year is prepared only by calc op dual_status_return, inside its TY2025 wage-only "
+                "bounds (see unsupported_reason); anything else is NOT supported by taxfill")
+    return f"a dual-status {year} is NOT supported by taxfill (calc op dual_status_return works TY2025 only)"
+
 
 # The §6013(g)/(h) election's effect, quoted (P-018). Read 2026-09-25 on Pub 519
 # (2025) ch. 1 (irs.gov/publications/p519), Pub 501 (2025) and IRC 6013(g)/(h) on
@@ -793,10 +843,12 @@ ReturnForm = Literal["1040", "1040-NR", "dual_status", "undetermined"]
 class FirstYearChoiceStatus(BaseModel):
     """Pub 519's First-Year Choice (IRC 7701(b)(4)) for one year — refused until it can be made (JR1, P-043).
 
-    taxfill never assembles the choice: it makes the year a dual-status year (a resident only from the first
-    day of the qualifying 31-day period), so ``supported`` is always False. ``available`` says whether the
-    conditions taxfill CAN check hold; the rest (31 days in a row, the 75% test, no choice for the prior
-    year) are the agent's and the user's to confirm from the travel history.
+    The residency engine never assembles the choice: it makes the year a dual-status year (a resident only from the
+    first day of the qualifying 31-day period), so ``supported`` is always False here. ``available`` says whether
+    the conditions the engine CAN check hold; the rest (31 days in a row, the 75% test, no choice for the prior
+    year) are the agent's and the user's to confirm from the travel history — for TY2025 calc op
+    ``first_year_choice`` checks them on the I-94 stays, and only the user's explicit decision (elect=true) makes
+    it an election (P-045 audit). ``unsupported_reason`` says which.
     """
 
     model_config = ConfigDict(extra="forbid")
@@ -806,7 +858,8 @@ class FirstYearChoiceStatus(BaseModel):
         description=(
             "False = REFUSED here (refused_reason says why: the following year's substantial presence test is "
             "not met or not recorded, fewer than 31 countable days, the test already met, a prior-year resident). "
-            "True = the conditions taxfill can check hold; the choice is still NOT assembled (supported False)."
+            "True = the conditions the engine can check hold; the choice is still NOT made or assembled here "
+            "(supported False) — for TY2025 calc op first_year_choice works it and never elects for the user."
         )
     )
     refused_reason: str | None = None
@@ -814,7 +867,9 @@ class FirstYearChoiceStatus(BaseModel):
         default=None, description="The substantial presence test for target_year + 1; None = its days were not given."
     )
     conditions: str = Field(description="Pub 519 (2025) pp. 10-11's conditions and filing rule, quoted.")
-    supported: bool = Field(default=False, description="Always False: taxfill does not assemble a dual-status return.")
+    supported: bool = Field(default=False, description="Always False: the residency engine does not assemble the "
+                                                       "dual-status return; unsupported_reason says what does (TY2025: "
+                                                       "calc ops first_year_choice and dual_status_return).")
     unsupported_reason: str
     citations: list[Citation]
 
@@ -893,13 +948,16 @@ class ClassificationResult(BaseModel):
         default="undetermined",
         description=(
             "The federal return this answer leads to: '1040' (resident, or under the §6013(g)/(h) election), "
-            "'1040-NR' (a definitive nonresident), 'dual_status' (a split year — NOT supported, see "
-            "unsupported_reason) or 'undetermined' (not definitive)."
+            "'1040-NR' (a definitive nonresident), 'dual_status' (a split year — not an ordinary return: see "
+            "unsupported_reason; TY2025 wage-only years go to calc op dual_status_return) or 'undetermined' (not "
+            "definitive)."
         ),
     )
     supported: bool = Field(
         default=True,
-        description="False when taxfill does not prepare that return (a dual-status year): figures are not computed.",
+        description="False for a dual-status year: the ordinary fill path does not prepare it and no figures are "
+                    "computed here. unsupported_reason names the one prepared case (TY2025 wage-only, calc op "
+                    "dual_status_return, with its bounds) and the hand-off for everything else.",
     )
     unsupported_reason: str | None = None
     residency_starting_date: str | None = Field(
@@ -1307,9 +1365,8 @@ def _exempt_individual_years(
                         f"student exemption does NOT apply ({_statuses(students)}): already exempt for any "
                         f"part of 5 calendar years ({_year_list(prior)}) — Pub 519 ends the student "
                         f"exemption after 5 calendar years unless the taxpayer establishes to the IRS that "
-                        f"they do not intend to reside permanently in the US (not modeled in v1; if claimed, "
-                        f"exclude those days from days_by_year yourself and record the position in "
-                        f"RECONCILIATION.md)"
+                        f"they do not intend to reside permanently in the US (not worked here: the days are "
+                        f"COUNTED; a claim is a position for a paid preparer — see the STUDENT LIMIT reason)"
                     )
             if teachers:
                 lookback = sorted(y for y in exempt_year_set if year - 6 <= y <= year - 1)
@@ -1595,12 +1652,26 @@ FIRST_YEAR_CHOICE_RULES = (
     "without the approval of the IRS.\""
 )
 FIRST_YEAR_CHOICE_UNSUPPORTED = (
-    "NOT SUPPORTED by taxfill: the First-Year Choice makes the year a dual-status year (a nonresident before the "
-    "first day of the qualifying 31-day period, a resident after it); the residency engine computes no split-year figures and "
-    "assembles neither the return nor the statement the choice needs — use a paid preparer or follow Pub 519 by hand. "
-    "P-045: calc op first_year_choice works the conditions, dates and statement draft for TY2025 (never electing), "
-    "and calc op dual_status_return prepares the resulting wage-only dual-status return."
+    "The First-Year Choice makes the year a dual-status year (a nonresident before the first day of the qualifying "
+    "31-day period, a resident from it); the residency engine neither makes the choice nor computes split-year "
+    "figures. For TY2025 (P-045 audit): calc op first_year_choice works the conditions on the I-94 stays, the "
+    "residency starting date, the statement DRAFT and the timing, and NEVER elects — only the user's explicit decision "
+    "(elect=true on an available result) does; calc op dual_status_return then prepares the resulting dual-status "
+    "year only inside its wage-only bounds. Without the choice the year stays a nonresident year (Form 1040-NR). "
+    "Anything outside those bounds is NOT SUPPORTED by taxfill: use a paid preparer or follow Pub 519 by hand."
 )
+
+
+def first_year_choice_unsupported_reason(year: int) -> str:
+    """The FirstYearChoiceStatus.unsupported_reason for ``year``: the TY2025 bounded text, or NOT SUPPORTED."""
+    if year == 2025:
+        return FIRST_YEAR_CHOICE_UNSUPPORTED
+    return (
+        f"NOT SUPPORTED by taxfill: the First-Year Choice for {year} makes it a dual-status year (a nonresident before "
+        f"the first day of the qualifying 31-day period, a resident after it); calc ops first_year_choice and "
+        f"dual_status_return work TY2025 only, so neither the choice nor the return is worked for {year} — use a paid "
+        f"preparer or follow Pub 519 by hand."
+    )
 
 
 def _fyc_window_possible(periods: list[_Period], year: int, exempt: ExemptYearsResult, countable_current: int) -> bool:
@@ -1684,7 +1755,7 @@ def _first_year_choice(
         following_year_spt_met=met,
         conditions=FIRST_YEAR_CHOICE_RULES,
         supported=False,
-        unsupported_reason=FIRST_YEAR_CHOICE_UNSUPPORTED,
+        unsupported_reason=first_year_choice_unsupported_reason(year),
         citations=[CITATION_PUB519_2025],
     )
 
@@ -1698,12 +1769,14 @@ def _first_year_choice_reason(status: FirstYearChoiceStatus) -> str:
         return (
             f"{FIRST_YEAR_CHOICE_PREFIX} — may be open for {year}: the substantial presence test for {year + 1} is met "
             f"on the days recorded, and {year} has at least 31 countable days. Still to confirm from the travel "
-            f"history: 31 days in a row, the 75% test and no choice made for {year - 1}. {FIRST_YEAR_CHOICE_UNSUPPORTED} "
-            f"Without the choice this nonresident answer stands. {FIRST_YEAR_CHOICE_RULES}"
+            f"history: 31 days in a row, the 75% test and no choice made for {year - 1}. It is the user's DECISION, "
+            f"never made for them. {status.unsupported_reason} Without the choice this nonresident answer stands. "
+            f"{FIRST_YEAR_CHOICE_RULES}"
         )
     return (
-        f"{FIRST_YEAR_CHOICE_PREFIX} — not available here for {year}: {status.refused_reason} If it later can be made, "
-        f"it is still not assembled by taxfill: {FIRST_YEAR_CHOICE_UNSUPPORTED}"
+        f"{FIRST_YEAR_CHOICE_PREFIX} — not available here for {year}: {status.refused_reason} "
+        + (f"Once the facts allow it, it is still the user's decision: {status.unsupported_reason}"
+           if year == 2025 else f"If it later can be made: {status.unsupported_reason}")
     )
 
 
@@ -2177,7 +2250,8 @@ def _classify(
             fyc_note = (
                 " If the recount fails the substantial presence test, the answer becomes nonresident, and Pub 519's "
                 "First-Year Choice is then the way to be a resident for part of the year — refused until the "
-                "following year's test is met, and not assembled by taxfill."
+                "following year's test is met, and worked for TY2025 only by calc op first_year_choice (never "
+                "elected for you)."
                 if prior_resident is not True else ""
             )
             reasons.append(
@@ -2247,8 +2321,7 @@ def _classify(
             f"Green card test: a lawful permanent resident at any time during {year} is a resident for tax "
             f"purposes regardless of the substantial presence test (IRS Pub. 519). If permanent residence "
             f"was granted partway through {year} and you were not already a resident, the first year can be "
-            f"dual-status — the green-card start date (lpr_start) decides it, and a dual-status year is NOT "
-            f"supported by taxfill.",
+            f"dual-status — the green-card start date (lpr_start) decides it, and {_ds_short(year)}.",
         )
         citations.append(CITATION_GREEN_CARD)
         lpr_mid_year = lpr_in_year and lpr_date is not None and lpr_date > jan1
@@ -2281,8 +2354,8 @@ def _classify(
                     + f", so the residency starting date is on or after {start.isoformat()} and the part of {year} "
                     f"before it is a nonresident period. {GREEN_CARD_START} IRS Example 7 (an F-1 student who became "
                     f"a lawful permanent resident on 05-15-2025): \"K can file as a dual-status individual (Form 1040 "
-                    f"with Form 1040-NR attached as a schedule)\". This is a flag, not a determination — and a "
-                    f"dual-status year is NOT supported by taxfill."
+                    f"with Form 1040-NR attached as a schedule)\". This is a flag, not a determination — and "
+                    f"{_ds_short(year)}."
                 )
                 citations.extend([CITATION_PUB519_2025, CITATION_RESIDENCY_EXAMPLES])
                 if prior_resident is None:
@@ -2357,8 +2430,8 @@ def _classify(
                 f"were likely a nonresident for the early part of {year} and a resident from your residency "
                 f"starting date — on these facts on or after {facts.start.isoformat()} (generally the first day "
                 f"you were present in the US not as an exempt individual — IRS Pub. 519, 'Residency starting and "
-                f"ending dates'). This is a flag, not a determination — you and your agent decide; and a dual-status "
-                f"year is NOT supported by taxfill. {prior_note} {RESIDENCY_START_DE_MINIMIS}"
+                f"ending dates'). This is a flag, not a determination — you and your agent decide; and "
+                f"{_ds_short(year)}. {prior_note} {RESIDENCY_START_DE_MINIMIS}"
             )
             reasons.extend(triggers)
             if facts.exempt_after:
@@ -2437,7 +2510,7 @@ def _classify(
                                f"{facts.start.isoformat()}" if split and facts.start is not None else
                                f"is a resident year from January 1 only if you were present on January 1 — the "
                                f"{days.get(year, 0)} day(s) present in {year} leave that open")
-                            + f" — and a dual-status year is NOT supported by taxfill. Settle it first: correct the "
+                            + f" — and {_ds_short(year)}. Settle it first: correct the "
                             f"visa timeline (reading (a)) or the return recorded for {year - 1} (reading (b))"
                             + (f", and record first_day_present (the first day in the US in {year}, from I-94 history)"
                                if open_first_day and not split else "")
@@ -2678,6 +2751,11 @@ def _classify(
     if prior_form_reason is not None and not prior_form_unsettled:
         reasons.append(prior_form_reason)
 
+    if any(rec.year == year and not rec.exempt and "student exemption does NOT apply" in (rec.reason or "")
+           for rec in exempt.records):
+        # P-045 audit (control iii): a 6th student year is never treated as exempt on the engine's own — said here.
+        reasons.append(STUDENT_LIMIT_REASON.replace("{year}", str(year)))
+        citations.append(CITATION_PUB519_2025)
     fyc: FirstYearChoiceStatus | None = None
     if not is_lawful_permanent_resident:
         fyc = _first_year_choice(
@@ -2767,7 +2845,7 @@ def _classify(
         open_questions=_dedup(open_questions),
         return_form=return_form,
         supported=supported,
-        unsupported_reason=None if supported else DUAL_STATUS_UNSUPPORTED,
+        unsupported_reason=None if supported else dual_status_unsupported_reason(year),
         residency_starting_date=start_date.isoformat() if start_date else None,
         first_year_choice=fyc,
     )
