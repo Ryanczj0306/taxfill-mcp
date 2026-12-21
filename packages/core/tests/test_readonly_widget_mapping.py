@@ -575,8 +575,12 @@ STATE_COMPUTED_READONLY: tuple[StateComputed, ...] = (
     ),
     StateComputed(
         "states/ga/2025/ga500/pack.yaml",
-        181,
-        "the 2023 row re-measured field by field on the 2025 blank (Phase J JS5): 189 - 27 + 19. "
+        180,
+        "181 -> 180 on 2026-12-21 (freshness issue #3): the pack was re-pinned to the 2005eee0 build the official "
+        "FillableFormsV2 URL serves, on which AMOUNT (525-TV Amount Paid, voucher.amount_paid) has /Ff 12582914, "
+        "the ReadOnly bit off (12582915 on the c7d56d97 build this row was measured on); no other mapped widget's "
+        "flag changed, so the measurement below otherwise stands, 180 fields but 177 widgets. "
+        "The 2023 row re-measured field by field on the 2025 blank (Phase J JS5): 189 - 27 + 19. "
         "MINUS 27: the 21 bindings of 2023 lines this port drops (6c; 11a-11c and the 11b count; "
         "14a-14c and both counts; Schedule 3 10b, its count and four age / blind boxes, 11a / 11b "
         "and both counts; Schedule 4 Part I line 5, now 'Reserved' and Hidden) and six surviving "

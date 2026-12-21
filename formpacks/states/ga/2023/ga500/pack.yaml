@@ -97,10 +97,21 @@
 # Cross_form. Line 8's printed label is "Federal adjusted gross income (From
 # Federal Form 1040)", so the single cross_form equality 8 == f1040.11 is
 # declared (Form 1040, 2023, line 11 = AGI).
+#
+# URL MOVED (2026-12-21, freshness issue #3; same bytes, so no binding, limit
+# or digest changed). The blank was first pinned at
+# https://apps.dor.ga.gov/FillableForms/webpdf/examples/2023GA500.pdf, which
+# now answers 404 (so does every /FillableForms/ path). GA DOR's Form 500
+# page, https://dor.georgia.gov/500-individual-income-tax-return, now links
+# the viewer https://apps.dor.ga.gov/FillableFormsV2/?form=2023GA500, and that
+# page lists /FillableFormsV2/webpdf/examples/2023GA500.pdf. Downloaded
+# 2026-12-21 (HTTP 200, application/pdf), that file's sha256 is
+# 3f7d6e068976…, the digest pinned below since this pack shipped: the same
+# blank at a new address. source_url now names it.
 form: Form 500
 jurisdiction: states/ga
 tax_year: 2023
-source_url: https://apps.dor.ga.gov/FillableForms/webpdf/examples/2023GA500.pdf
+source_url: https://apps.dor.ga.gov/FillableFormsV2/webpdf/examples/2023GA500.pdf
 pdf_sha256: 3f7d6e068976d865fc36738d14841982e5b7deab9a34b07c48724b64f1dd3ffc
 acroform_root: ''
 fields:

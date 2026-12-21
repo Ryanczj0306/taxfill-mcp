@@ -278,7 +278,7 @@ test:
 - family: states/ga/ga500
   pack: states/ga/2025/ga500
   year: 2025
-  pdf_sha256: c7d56d972dab40bc3145d91bed11767132e0b3b95725c9cf7db196906e7b80f6
+  pdf_sha256: 2005eee0532dc6f0ed1dd5bb6f768867a8f915034aa036cfa80a6ba6d36c890b
   scorable: 47
 - family: states/ia/ia1040
   pack: states/ia/2025/ia1040

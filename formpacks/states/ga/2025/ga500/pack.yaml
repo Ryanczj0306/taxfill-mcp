@@ -9,6 +9,35 @@
 # 2,244,908 bytes each). Both digests are c7d56d972dab…, the same as the JS5
 # triage copy. %PDF-1.7, an AcroForm with no XFA, 28 pages as in 2023.
 #
+# URL MOVED AND DIGEST RE-PINNED (2026-12-21, freshness issue #3). The
+# FillableForms URL above now answers 404 (so does every /FillableForms/
+# path). GA DOR's Form 500 page,
+# https://dor.georgia.gov/500-individual-income-tax-return, now links the
+# viewer https://apps.dor.ga.gov/FillableFormsV2/?form=2025GA500, and that
+# page lists /FillableFormsV2/webpdf/examples/2025GA500.pdf. Downloaded
+# 2026-12-21 (HTTP 200, application/pdf), that file's sha256 is
+# 2005eee0532dc6f0ed1dd5bb6f768867a8f915034aa036cfa80a6ba6d36c890b, not the
+# c7d56d972dab… pinned on 2026-09-30. It is an OLDER build of the same 2025
+# form, not a newer revision: its /ModDate is 2025-12-31 (the c7d56d97
+# copy's: 2026-05-05), and the Wayback Machine's capture of the old URL on
+# 2026-04-23 carries this same 2005eee0 digest (its 2026-11-08 capture,
+# c7d56d97). Compared widget by widget with the c7d56d97 bytes: 676 widgets
+# in both, none added or removed, the page text identical. Three widgets
+# differ:
+#   * AMOUNT (525-TV "Amount Paid", voucher.amount_paid): /Ff 12582915 ->
+#     12582914, so the ReadOnly bit is OFF on this build. The binding is
+#     unchanged (money); the pack's STATE_COMPUTED_READONLY count in
+#     test_readonly_widget_mapping.py drops 181 -> 180.
+#   * DL/STATE_ID ("Your Driver's License/State ID", dl_state_id): /MaxLen
+#     9 -> 8. The pack's maxlen follows the widget: 9 -> 8.
+#   * YY (the voucher Tax Year dropdown, voucher.tax_year): it gains a
+#     normal appearance stream. No binding change.
+# The page text is identical, so every printed word this map quotes stands
+# and no line moved. source_url and pdf_sha256 now name the file the
+# official URL serves. The flag census below ("Flags and limits", "Hidden")
+# was measured on the c7d56d97 build; AMOUNT's ReadOnly bit is its only
+# flag that differs on this one.
+#
 # PRINTED IDENTITY. Page 1 prints "Georgia Form 500 (Rev. 07/09/25)
 # Individual Income Tax Return Georgia Department of Revenue 2025 (Approved
 # web version) Page 1" (2023: "Rev. 08/30/23" and "2023"). Pages 2-5 print
@@ -361,8 +390,8 @@
 form: Form 500
 jurisdiction: states/ga
 tax_year: 2025
-source_url: https://apps.dor.ga.gov/FillableForms/webpdf/examples/2025GA500.pdf
-pdf_sha256: c7d56d972dab40bc3145d91bed11767132e0b3b95725c9cf7db196906e7b80f6
+source_url: https://apps.dor.ga.gov/FillableFormsV2/webpdf/examples/2025GA500.pdf
+pdf_sha256: 2005eee0532dc6f0ed1dd5bb6f768867a8f915034aa036cfa80a6ba6d36c890b
 acroform_root: ''
 fields:
   # ==================================================== PAGE 1 — header / status
@@ -381,10 +410,10 @@ fields:
   - line: dl_state_issued_list      # driver's-license state dropdown (/Ch companion)
     field: STATELIST
     type: text
-  - line: dl_state_id               # Your Driver's License/State ID
+  - line: dl_state_id               # Your Driver's License/State ID (/MaxLen 8 since the 2026-12-21 re-pin; 9 on the c7d56d97 build)
     field: DL/STATE_ID
     type: text
-    maxlen: 9
+    maxlen: 8
   - line: tp_first_name
     field: TP_FIRSTNAME
     type: text

@@ -1212,8 +1212,10 @@ def test_journey_5_network_fill_and_verify_the_1040x(tmp_path):
 
 # Georgia's 2024 Form 500X as a fillable PDF on Georgia DOR's fillable-forms host, the folder the Georgia Form 500
 # pack's source_url names; downloaded live 2026-10-25 (two fetches, one sha256, 8f163dc2ccf96e1a...): 28 pages, page 1
-# prints "Georgia Form 500X" and "2024". (dor.georgia.gov's "blank form printing" 500X is flat.)
-J5_500X = "https://apps.dor.ga.gov/FillableForms/webpdf/examples/2024GA500X.pdf"
+# prints "Georgia Form 500X" and "2024". (dor.georgia.gov's "blank form printing" 500X is flat.) Moved 2026-12-21
+# (freshness issue #3) with the Form 500 packs: the /FillableForms/ folder answers 404, and the FillableFormsV2 folder
+# serves the same 2024 500X (HTTP 200, sha256 8f163dc2ccf96e1a..., the digest above).
+J5_500X = "https://apps.dor.ga.gov/FillableFormsV2/webpdf/examples/2024GA500X.pdf"
 J5_500X_FIELDS = {  # field -> (value source, the words its box sits beside)
     "TP_LASTNAME": ("last", "last name"),
     "ADDRESS_L1": ("street", "address"),
