@@ -19,7 +19,7 @@ citation:
     federal box 1), Exemptions pp. 6-7, Line 42/43 tax pp. 31, How to Pay pp. 46-47 (check payable to 'State of
     New Jersey - TGI'), Where to Mail Your Return p. 47 (PO Box 555 refunds; PO Box 111 payments), Tax Table p.
     54, Tax Rate Schedules p. 63
-  url: https://www.nj.gov/treasury/taxation/pdf/current/1040i.pdf
+  url: https://www.nj.gov/treasury/taxation/pdf/other_forms/tgi-ee/2025/1040i.pdf
 credits_verification: State credits were researched from the cited DOR sources and are not tax advice - confirm
   each amount and your eligibility at the cited source before claiming it. Every amount below was re-read from the
   2025 NJ-1040 instruction booklet; the one figure that CHANGED from 2024 is the NJEITC fixed amount for age-expansion
@@ -38,7 +38,7 @@ credits:
   citation:
     source: 2025 NJ-1040 Resident Income Tax Return Instructions, Line 58 - New Jersey Earned Income Tax Credit
       (40% of the federal EIC; $260 age-expansion amount) (NJ Division of Taxation)
-    url: https://www.nj.gov/treasury/taxation/pdf/current/1040i.pdf
+    url: https://www.nj.gov/treasury/taxation/pdf/other_forms/tgi-ee/2025/1040i.pdf
 - name: Property Tax Deduction/Credit (homeowners and tenants)
   type: refundable
   eligibility: Residents who were domiciled in NJ and maintained a principal residence (main home) as a homeowner
@@ -52,7 +52,7 @@ credits:
   citation:
     source: 2025 NJ-1040 Resident Income Tax Return Instructions - Property Tax Deduction/Credit (Line 41 up to
       $15,000/$7,500, Line 56 $50/$25, Worksheets G/H, pp. 25-30) and the NJ-1040-HW instructions p. 49
-    url: https://www.nj.gov/treasury/taxation/pdf/current/1040i.pdf
+    url: https://www.nj.gov/treasury/taxation/pdf/other_forms/tgi-ee/2025/1040i.pdf
 - name: Child and Dependent Care Credit
   type: refundable
   eligibility: Resident taxpayers who have earned income, paid someone to care for one or more qualifying persons
@@ -63,7 +63,7 @@ credits:
   citation:
     source: 2025 NJ-1040 Resident Income Tax Return Instructions, Line 64 / Worksheet J (50%/40%/30%/20%/10% tiers)
       (NJ Division of Taxation)
-    url: https://www.nj.gov/treasury/taxation/pdf/current/1040i.pdf
+    url: https://www.nj.gov/treasury/taxation/pdf/other_forms/tgi-ee/2025/1040i.pdf
 - name: New Jersey Child Tax Credit
   type: refundable
   eligibility: Resident taxpayers with NJ taxable income (line 42) of $80,000 or less, claiming a credit for each
@@ -73,7 +73,7 @@ credits:
   citation:
     source: 2025 NJ-1040 Resident Income Tax Return Instructions, Line 65 - New Jersey Child Tax Credit ($1,000/$800/$600/$400/$200
       by taxable-income band) (NJ Division of Taxation)
-    url: https://www.nj.gov/treasury/taxation/pdf/current/1040i.pdf
+    url: https://www.nj.gov/treasury/taxation/pdf/other_forms/tgi-ee/2025/1040i.pdf
 mailing_addresses:
   refund_or_no_payment: State of New Jersey, Division of Taxation, Revenue Processing Center - Refunds, PO Box 555,
     Trenton NJ 08647-0555
@@ -82,7 +82,7 @@ mailing_addresses:
   citation:
     source: 2025 NJ-1040 Resident Income Tax Return Instructions, 'Where to Mail Your Return' p. 47 (Payment Due
       Label PO Box 111; Refund Label PO Box 555; do not staple or paper clip the return)
-    url: https://www.nj.gov/treasury/taxation/pdf/current/1040i.pdf
+    url: https://www.nj.gov/treasury/taxation/pdf/other_forms/tgi-ee/2025/1040i.pdf
 payment:
   check_payee: State of New Jersey - TGI (2025 instructions, How to Pay, verbatim - 'Make your check or money order
     payable to State of New Jersey - TGI. Write your Social Security number on the check or money order'; joint
@@ -100,7 +100,7 @@ deadlines:
   citation:
     source: 2025 NJ-1040 Resident Income Tax Return Instructions - 'When to File' and 'Extension of Time to File'
       p. 4 (April 15, 2026 due date; six-month extension conditioned on 80% paid and NJ-630 / federal extension)
-    url: https://www.nj.gov/treasury/taxation/pdf/current/1040i.pdf
+    url: https://www.nj.gov/treasury/taxation/pdf/other_forms/tgi-ee/2025/1040i.pdf
 all_citations:
 - source: 2025 NJ-1040 Resident Income Tax Return Instructions (NJ Division of Taxation, 70 pages) - PASS 1 for
     every engine figure. Do You Have to File p. 3; When to File / Extension p. 4; Things to Know p. 4 (State wages
@@ -111,16 +111,16 @@ all_citations:
     Tax Deduction; Line 42 New Jersey Taxable Income; Line 43 Tax on Amount on Line 42 (tax-table mandate under
     $100,000); Lines 56/58/64/65 credits; How to Pay pp. 46-47; Where to Mail Your Return p. 47; Tax Table p. 54;
     Tax Rate Schedules p. 63
-  url: https://www.nj.gov/treasury/taxation/pdf/current/1040i.pdf
+  url: https://www.nj.gov/treasury/taxation/pdf/other_forms/tgi-ee/2025/1040i.pdf
 - source: 2025 NJ-1040NR Nonresident Income Tax Return Instructions (NJ Division of Taxation, 45 pages) - the independent
     SECOND-PASS source; prints the identical 2025 New Jersey Tax Rate Schedules (Tables A and B, p. 44, keyed to
     NJ-1040NR line 39), including the Table B -$1,154.50 constant
-  url: https://www.nj.gov/treasury/taxation/pdf/current/1040nri.pdf
+  url: https://www.nj.gov/treasury/taxation/pdf/other_forms/tgi-ee/2025/1040nri.pdf
 - source: 2025 Form NJ-1040 New Jersey Resident Income Tax Return (4-page form, PDF build dated 2025-10-27) - line
     structure check for lines 29-43 and the digital-assets oval
-  url: https://www.nj.gov/treasury/taxation/pdf/current/1040.pdf
+  url: https://www.nj.gov/treasury/taxation/pdf/other_forms/tgi-ee/2025/1040.pdf
 - source: 2025 Form NJ-1040NR (nonresident return form)
-  url: https://www.nj.gov/treasury/taxation/pdf/current/1040nr.pdf
+  url: https://www.nj.gov/treasury/taxation/pdf/other_forms/tgi-ee/2025/1040nr.pdf
 - source: NJ Division of Taxation Publication GIT-6, Part-Year Residents and Nonresidents - Domicile, Resident (30-day
     / 183-day statutory) definitions, Income Filing Thresholds, NJ-1040 vs NJ-1040NR (the publication the 2025 booklet
     points to for residency detail)
@@ -133,11 +133,14 @@ unverified:
   (box-16 state wages, no federal-AGI starting point, no statutory treaty recognition; the word ''treaty'' appears
   zero times in the 2025 instructions) rather than from explicit treaty language. Confirm the specific treaty scenario
   directly with the NJ Division of Taxation.'
-- The 2025 booklet is served from the YEAR-AGNOSTIC 'current' path (nj.gov/treasury/taxation/pdf/current/1040i.pdf);
-  the dated 2025 path (.../other_forms/tgi-ee/2025/1040i.pdf) returns 404 during the 2025 filing season. The fetched
-  artifact self-identifies as '2025 NJ-1040 Instructions' on every page footer and in its PDF Title metadata (build
-  date 2025-10-21), so the content is unambiguous, but the cited URL will serve a LATER year's booklet once NJ rolls
-  over. Re-resolve to the archived dated URL after the season.
+- 'Citation URLs re-resolved 2026-12-21 (freshness): the year-agnostic ''current'' path (nj.gov/treasury/taxation/pdf/current/)
+  now serves the 2026 NJ-1040, NJ-1040NR and their instructions, so every 2025 citation here names the dated 2025
+  path, .../pdf/other_forms/tgi-ee/2025/ (1040.pdf, 1040i.pdf, 1040nr.pdf, 1040nri.pdf). Each answered 200 on
+  2026-12-21 with the 2025 document: the booklet is ''2025 NJ-1040 Instructions'' (PDF Title; build 2025-10-21, the
+  build this pack was authored from; sha256 fe7977419b70d0c3...), the NJ-1040NR ''2025 NJ-1040NR Nonresident Income Tax
+  Return'' (09f8c9fa377114fe...) and its instructions ''2025 NJ-1040NR instructions'' (53c2f31419964229...); the
+  NJ-1040 is the formpacks/states/nj/2025 pin (3d15ad99...). scripts/check_quotes.py --pack read every quoted span of
+  this pack VERBATIM on the dated copies.'
 - The general online tax/payment portal URL (nj.gov/treasury/taxation -> nj.gov/taxation) was cited from the instructions
   text; the exact direct e-check / 'Make a Payment' deep link was not separately verified for the 2025 cycle. Confirm
   the current direct payment URL at the DOR.
@@ -155,9 +158,9 @@ tax:
       6-12); Line 29 New Jersey Gross Income and the filing thresholds; Line 30 Exemption Amount and Lines 31-37c deductions;
       Line 38 Total Exemptions and Deductions; Line 39 Taxable Income; Line 41 Property Tax Deduction. Second pass:
       the 2025 NJ-1040NR nonresident instructions print the identical 2025 Tax Rate Schedules (Tables A and B, p. 44,
-      keyed to NJ-1040NR line 39, https://www.nj.gov/treasury/taxation/pdf/current/1040nri.pdf) — both passes agree
+      keyed to NJ-1040NR line 39, https://www.nj.gov/treasury/taxation/pdf/other_forms/tgi-ee/2025/1040nri.pdf) — both passes agree
       on every bound, rate, and printed subtraction constant, including Table B''s -$1,154.50.'
-    url: https://www.nj.gov/treasury/taxation/pdf/current/1040i.pdf
+    url: https://www.nj.gov/treasury/taxation/pdf/other_forms/tgi-ee/2025/1040i.pdf
   brackets:
     single:
     - {over: 0, but_not_over: 20000, rate: 0.014}
@@ -324,7 +327,7 @@ law_changes_checked:
   citation:
     source: >-
       2025 NJ-1040 Resident Return Instructions, the Director's letter and the line instructions (compared with 2024's)
-    url: https://www.nj.gov/treasury/taxation/pdf/current/1040i.pdf
+    url: https://www.nj.gov/treasury/taxation/pdf/other_forms/tgi-ee/2025/1040i.pdf
 # `forms` sits at the END of this pack on purpose (Phase K JK28, 2026-10-16). The source registry
 # (knowledge/sources_states.yaml, built by scripts/assemble_state_sources.py) keeps the FIRST citation of each URL per
 # topic in file order, and get_sources routes a question by those descriptions. forms.citations below reuse the
@@ -361,25 +364,25 @@ forms:
         Jersey sources for the part of the year you were a nonresident.' — and 'Part-Year Residents' (p. 5): 'If you
         received income from a New Jersey source while you were a nonresident, you must also file a New Jersey
         nonresident return.'
-      url: https://www.nj.gov/treasury/taxation/pdf/current/1040i.pdf
+      url: https://www.nj.gov/treasury/taxation/pdf/other_forms/tgi-ee/2025/1040i.pdf
     - source: >-
         2025 NJ-1040NR Nonresident Income Tax Return Instructions (NJ Division of Taxation), 'NJ Residency Status' (p.
         4): 'You must file a nonresident return if you received income from a New Jersey source while you were a
         nonresident and your income for the entire year (not just your period of nonresidency) was more than the
         filing threshold for your filing status (see page 2). Only report income you earned while a nonresident of New
         Jersey.'
-      url: https://www.nj.gov/treasury/taxation/pdf/current/1040nri.pdf
+      url: https://www.nj.gov/treasury/taxation/pdf/other_forms/tgi-ee/2025/1040nri.pdf
     nonresident:
     - source: >-
         2025 NJ-1040NR Nonresident Income Tax Return Instructions (NJ Division of Taxation), 'Which Form to File' (p.
         2): 'File Form NJ-1040NR if you had income from New Jersey sources.' — and 'Do You Have to File a New Jersey
         Income Tax Return?' (p. 2): 'You are required to file a return if – your filing status is: ... and your gross
         income from everywhere for the entire year was more than the filing threshold'
-      url: https://www.nj.gov/treasury/taxation/pdf/current/1040nri.pdf
+      url: https://www.nj.gov/treasury/taxation/pdf/other_forms/tgi-ee/2025/1040nri.pdf
     - source: >-
         2025 NJ-1040NR, New Jersey Nonresident Income Tax Return — the 4-page return itself (page 1: 'For Tax Year
         January 1, 2025 – December 31, 2025')
-      url: https://www.nj.gov/treasury/taxation/pdf/current/1040nr.pdf
+      url: https://www.nj.gov/treasury/taxation/pdf/other_forms/tgi-ee/2025/1040nr.pdf
 
 # ── sources: this pack's citation table (Phase K JK20, 2026-10-24) ──────────────────────────────────────────────
 # One row per distinct (registry topic, url) of the .gov citations this pack carries inline, in first-seen order;
@@ -392,7 +395,7 @@ forms:
 sources:
 - id: forms-1
   topic: forms_and_instructions
-  url: https://www.nj.gov/treasury/taxation/pdf/current/1040i.pdf
+  url: https://www.nj.gov/treasury/taxation/pdf/other_forms/tgi-ee/2025/1040i.pdf
   descriptions:
   - 2025 NJ-1040 Resident Income Tax Return Instructions (NJ Division of Taxation, 70-page booklet, PDF build dated
     2025-10-21) - Do You Have to File p. 3 ($10,000 / $20,000 thresholds), When to File / Extension of Time to File
@@ -419,7 +422,7 @@ sources:
     Jersey nonresident return.'''
 - id: credits-1
   topic: credits
-  url: https://www.nj.gov/treasury/taxation/pdf/current/1040i.pdf
+  url: https://www.nj.gov/treasury/taxation/pdf/other_forms/tgi-ee/2025/1040i.pdf
   descriptions:
   - 2025 NJ-1040 Resident Income Tax Return Instructions, Line 58 - New Jersey Earned Income Tax Credit (40% of
     the federal EIC; $260 age-expansion amount) (NJ Division of Taxation)
@@ -431,7 +434,7 @@ sources:
     by taxable-income band) (NJ Division of Taxation)
 - id: logistics-1
   topic: filing_logistics
-  url: https://www.nj.gov/treasury/taxation/pdf/current/1040i.pdf
+  url: https://www.nj.gov/treasury/taxation/pdf/other_forms/tgi-ee/2025/1040i.pdf
   descriptions:
   - 2025 NJ-1040 Resident Income Tax Return Instructions, 'Where to Mail Your Return' p. 47 (Payment Due Label PO
     Box 111; Refund Label PO Box 555; do not staple or paper clip the return)
@@ -439,7 +442,7 @@ sources:
     15, 2026 due date; six-month extension conditioned on 80% paid and NJ-630 / federal extension)
 - id: forms-2
   topic: forms_and_instructions
-  url: https://www.nj.gov/treasury/taxation/pdf/current/1040nri.pdf
+  url: https://www.nj.gov/treasury/taxation/pdf/other_forms/tgi-ee/2025/1040nri.pdf
   descriptions:
   - 2025 NJ-1040NR Nonresident Income Tax Return Instructions (NJ Division of Taxation, 45 pages) - the independent
     SECOND-PASS source; prints the identical 2025 New Jersey Tax Rate Schedules (Tables A and B, p. 44, keyed to
@@ -454,13 +457,13 @@ sources:
     your gross income from everywhere for the entire year was more than the filing threshold'''
 - id: forms-3
   topic: forms_and_instructions
-  url: https://www.nj.gov/treasury/taxation/pdf/current/1040.pdf
+  url: https://www.nj.gov/treasury/taxation/pdf/other_forms/tgi-ee/2025/1040.pdf
   descriptions:
   - 2025 Form NJ-1040 New Jersey Resident Income Tax Return (4-page form, PDF build dated 2025-10-27) - line structure
     check for lines 29-43 and the digital-assets oval
 - id: forms-4
   topic: forms_and_instructions
-  url: https://www.nj.gov/treasury/taxation/pdf/current/1040nr.pdf
+  url: https://www.nj.gov/treasury/taxation/pdf/other_forms/tgi-ee/2025/1040nr.pdf
   descriptions:
   - 2025 Form NJ-1040NR (nonresident return form)
   - '2025 NJ-1040NR, New Jersey Nonresident Income Tax Return — the 4-page return itself (page 1: ''For Tax Year
@@ -479,7 +482,7 @@ sources:
   - NJ Division of Taxation - Income Tax Forms (Form NJ-1040-V payment voucher / blank vouchers)
 - id: rates-1
   topic: tax_rates_and_brackets
-  url: https://www.nj.gov/treasury/taxation/pdf/current/1040i.pdf
+  url: https://www.nj.gov/treasury/taxation/pdf/other_forms/tgi-ee/2025/1040i.pdf
   descriptions:
   - '2025 Form NJ-1040 Resident Income Tax Return Instructions (NJ Division of Taxation, 70-page booklet, PDF build
     dated 2025-10-21) — New Jersey Tax Rate Schedules, booklet p. 63 (Table A: Single / Married-CU partner filing
@@ -488,10 +491,10 @@ sources:
     (Lines 6-12); Line 29 New Jersey Gross Income and the filing thresholds; Line 30 Exemption Amount and Lines
     31-37c deductions; Line 38 Total Exemptions and Deductions; Line 39 Taxable Income; Line 41 Property Tax Deduction.
     Second pass: the 2025 NJ-1040NR nonresident instructions print the identical 2025 Tax Rate Schedules (Tables
-    A and B, p. 44, keyed to NJ-1040NR line 39, https://www.nj.gov/treasury/taxation/pdf/current/1040nri.pdf) —
+    A and B, p. 44, keyed to NJ-1040NR line 39, https://www.nj.gov/treasury/taxation/pdf/other_forms/tgi-ee/2025/1040nri.pdf) —
     both passes agree on every bound, rate, and printed subtraction constant, including Table B''s -$1,154.50.'
 - id: law-1
   topic: law_changes
-  url: https://www.nj.gov/treasury/taxation/pdf/current/1040i.pdf
+  url: https://www.nj.gov/treasury/taxation/pdf/other_forms/tgi-ee/2025/1040i.pdf
   descriptions:
   - 2025 NJ-1040 Resident Return Instructions, the Director's letter and the line instructions (compared with 2024's)

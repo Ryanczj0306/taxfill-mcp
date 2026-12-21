@@ -22,7 +22,7 @@ citation:
     Schedule 511-C line 6; Electric Vehicle Charging Tax Credit added to Form 511-CR); due date April 15, 2026
     (April 20 e-file/e-pay); WHO MUST FILE thresholds; mailing to PO Box 26800, OKC 73126-0800; check payable to
     Oklahoma Tax Commission; OkTAP at oktap.tax.ok.gov.'
-  url: https://oklahoma.gov/content/dam/ok/en/tax/documents/forms/individuals/current/511-Pkt.pdf
+  url: https://oklahoma.gov/content/dam/ok/en/tax/documents/forms/individuals/past-year/2025/511-Pkt-2025.pdf
 forms:
   resident: Form 511 - Oklahoma Resident Individual Income Tax Return (2025)
   part_year_or_nonresident: Form 511-NR - Oklahoma Nonresident/Part-Year Resident Income Tax Return (2025)
@@ -33,12 +33,13 @@ forms:
   # URLs are the "2025 Form 511 ... Packet & Instructions" and "2025 Form 511-NR ... Packet & Instructions" rows of the
   # OTC forms table (oklahoma.gov/tax/forms.html). Each PDF was downloaded twice on 2026-10-16 with identical sha256:
   # Form 511 packet c90cf30381cca6262ec94050acde8db1ee58885360f0af4ec21e045d1cc5a572, Form 511-NR packet
-  # b9681ba7c4172cf279f173f3ece218c95ae28a7c62bfbaae79938b88e475710d. RE-PIN BOTH WHEN THE 2026 PACKETS POST: they sit
-  # on OTC's `current/` path, as the top-level citation does, so they will then serve the 2026 packets. OTC files a past
-  # year's packet under a year-suffixed name: the 2024 ones are past-year/2024/511-Pkt-2024.pdf and
-  # past-year/2024/511-NR-Pkt-2024.pdf (both 200 on 2026-10-16, while past-year/2024/511-NR-Pkt.pdf is 404). So expect
-  # these at past-year/2025/511-Pkt-2025.pdf and past-year/2025/511-NR-Pkt-2025.pdf (both still 404 on 2026-10-16), and
-  # check each archived file's sha256 against the two above before re-pointing.
+  # b9681ba7c4172cf279f173f3ece218c95ae28a7c62bfbaae79938b88e475710d. RE-POINTED 2026-12-21 (freshness): OTC's
+  # `current/` path now serves the 2026 packets ("2026 Form 511-NR ... Packet & Instructions", PDF created 2026-12-01;
+  # the Form 511 one has no form fields), so every citation in this pack, the top-level one included, names the
+  # year-suffixed archive: past-year/2025/511-Pkt-2025.pdf and past-year/2025/511-NR-Pkt-2025.pdf, both 200 on
+  # 2026-12-21 with exactly the two sha256 above (the Form 511 one is also the formpacks/states/ok/2025 pin).
+  # scripts/check_quotes.py --pack: every quoted span of this pack VERBATIM on them (13 had stopped matching the
+  # 2026 packet on the old path).
   citations:
     part_year:
     - source: >-
@@ -46,26 +47,26 @@ forms:
         'Who Must File?' (p. 4), Part-Year Resident: 'Every part-year resident, during the period of residency, has the
         same filing requirements as a resident. During the period of nonresidency, an Oklahoma return is also required if
         the Oklahoma part-year resident has gross income from Oklahoma sources of $1,000 or more. Use Form 511-NR.'
-      url: https://oklahoma.gov/content/dam/ok/en/tax/documents/forms/individuals/current/511-Pkt.pdf
+      url: https://oklahoma.gov/content/dam/ok/en/tax/documents/forms/individuals/past-year/2025/511-Pkt-2025.pdf
     - source: >-
         2025 Oklahoma Individual Income Tax Forms and Instructions for Nonresidents and Part-Year Residents (Form 511-NR
         packet: the instructions, the Form 511-NR return and the 2025 tax table) — Top of Form Instructions, 'F Residency
         Status' (p. 9): 'Part-Year Resident - If a part-year resident, enter the dates of residency in Oklahoma. If filing
         a joint return, both must be part-year residents.'
-      url: https://oklahoma.gov/content/dam/ok/en/tax/documents/forms/individuals/current/511-NR-Pkt.pdf
+      url: https://oklahoma.gov/content/dam/ok/en/tax/documents/forms/individuals/past-year/2025/511-NR-Pkt-2025.pdf
     nonresident:
     - source: >-
         2025 Form 511, Oklahoma Resident Individual Income Tax Forms and Instructions packet (Oklahoma Tax Commission) —
         'Who Must File?' (p. 4), Nonresident: 'Except as otherwise provided for in the Pass-Through Entity Tax Equity Act
         of 2019 (68 OS Sec. 2355.1P-1 et seq.), every nonresident with gross income from Oklahoma sources of $1,000 or
         more is required to file an Oklahoma income tax return. Use Form 511-NR.'
-      url: https://oklahoma.gov/content/dam/ok/en/tax/documents/forms/individuals/current/511-Pkt.pdf
+      url: https://oklahoma.gov/content/dam/ok/en/tax/documents/forms/individuals/past-year/2025/511-Pkt-2025.pdf
     - source: >-
         2025 Oklahoma Individual Income Tax Forms and Instructions for Nonresidents and Part-Year Residents (Form 511-NR
         packet: the instructions, the Form 511-NR return and the 2025 tax table) — Top of Form Instructions, 'F Residency
         Status' (p. 9): 'Nonresident - If a nonresident the entire year, enter the state of residence. If filing a joint
         return, both must be nonresidents the entire year.'
-      url: https://oklahoma.gov/content/dam/ok/en/tax/documents/forms/individuals/current/511-NR-Pkt.pdf
+      url: https://oklahoma.gov/content/dam/ok/en/tax/documents/forms/individuals/past-year/2025/511-NR-Pkt-2025.pdf
 credits_verification: State credits were researched from the cited DOR sources and are not tax advice — confirm
   each amount and your eligibility at the cited source before claiming it. For 2025 the Parental Choice Tax Credit
   for Homeschool Expenses maximum ($1,000 in qualified expenses per eligible student per tax year) IS printed in the
@@ -84,7 +85,7 @@ credits:
   citation:
     source: Oklahoma Tax Commission, 2025 Oklahoma Resident Individual Income Tax Forms and Instructions (Form 511
       packet) - Line 28 instructions and Schedule 511-G
-    url: https://oklahoma.gov/content/dam/ok/en/tax/documents/forms/individuals/current/511-Pkt.pdf
+    url: https://oklahoma.gov/content/dam/ok/en/tax/documents/forms/individuals/past-year/2025/511-Pkt-2025.pdf
 - name: Child Care / Child Tax Credit
   type: nonrefundable
   eligibility: Filers whose Federal AGI is $100,000 or less and who are allowed either the federal credit for child
@@ -96,7 +97,7 @@ credits:
   citation:
     source: Oklahoma Tax Commission, 2025 Form 511 packet - Line 15 instructions (Child Care/Child Tax Credit) and
       Schedule 511-F
-    url: https://oklahoma.gov/content/dam/ok/en/tax/documents/forms/individuals/current/511-Pkt.pdf
+    url: https://oklahoma.gov/content/dam/ok/en/tax/documents/forms/individuals/past-year/2025/511-Pkt-2025.pdf
 - name: Sales Tax Relief Credit (Sales Tax Refund)
   type: refundable
   eligibility: 'Must be an Oklahoma resident for the entire year. General limit is $20,000 of total gross household
@@ -111,7 +112,7 @@ credits:
   citation:
     source: Oklahoma Tax Commission, 2025 Form 511 packet - Line 25 instructions and the 2025 Form 538-S 'Claim for
       Credit/Refund of Sales Tax' included in the packet (line 15, exemptions x $40)
-    url: https://oklahoma.gov/content/dam/ok/en/tax/documents/forms/individuals/current/511-Pkt.pdf
+    url: https://oklahoma.gov/content/dam/ok/en/tax/documents/forms/individuals/past-year/2025/511-Pkt-2025.pdf
 - name: Credit for Property Tax Relief (Low Income Property Tax Credit)
   type: refundable
   eligibility: Any person 65 years of age or older, or any totally disabled person, who is head of a household and
@@ -122,7 +123,7 @@ credits:
     refundable).
   citation:
     source: Oklahoma Tax Commission, 2025 Form 511 packet - Line 24 instructions ('Credit for Property Tax Relief')
-    url: https://oklahoma.gov/content/dam/ok/en/tax/documents/forms/individuals/current/511-Pkt.pdf
+    url: https://oklahoma.gov/content/dam/ok/en/tax/documents/forms/individuals/past-year/2025/511-Pkt-2025.pdf
 - name: Parental Choice Tax Credit for Homeschool Expenses
   type: nonrefundable
   eligibility: Any Oklahoma taxpayer who incurs a qualified expense on behalf of an eligible homeschool student.
@@ -133,7 +134,7 @@ credits:
   citation:
     source: Oklahoma Tax Commission, 2025 Form 511 packet - Line 29 instructions (Parental Choice Tax Credit for
       Homeschool Expenses; $1,000 maximum in qualified expenses per eligible student per tax year; Form 591-D)
-    url: https://oklahoma.gov/content/dam/ok/en/tax/documents/forms/individuals/current/511-Pkt.pdf
+    url: https://oklahoma.gov/content/dam/ok/en/tax/documents/forms/individuals/past-year/2025/511-Pkt-2025.pdf
 mailing_addresses:
   refund_or_no_payment: Oklahoma Tax Commission, PO Box 26800, Oklahoma City, OK 73126-0800 (this is the single
     mailing address for the 2025 Form 511 return itself, whether refund, no-payment, or with payment enclosed)
@@ -144,7 +145,7 @@ mailing_addresses:
   citation:
     source: 2025 Form 511 packet, 'When You Are Finished' / Form 511 mailing line (PO Box 26800, OKC 73126-0800;
       'If you owe taxes, provide a check or money order payable to Oklahoma Tax Commission. Do not send cash.')
-    url: https://oklahoma.gov/content/dam/ok/en/tax/documents/forms/individuals/current/511-Pkt.pdf
+    url: https://oklahoma.gov/content/dam/ok/en/tax/documents/forms/individuals/past-year/2025/511-Pkt-2025.pdf
   verification: Some state facts could not be independently re-confirmed — see the pack's `unverified` list; confirm
     at the cited DOR source before relying on a specific figure/address.
 payment:
@@ -162,7 +163,7 @@ deadlines:
       timely paid.'' If the due date falls on a weekend or legal holiday when OTC offices are closed, the return is
       due the next business day. A valid federal extension automatically extends the Oklahoma due date if no Oklahoma
       liability is owed (attach a copy); otherwise request an Oklahoma extension on Form 504-I.'
-    url: https://oklahoma.gov/content/dam/ok/en/tax/documents/forms/individuals/current/511-Pkt.pdf
+    url: https://oklahoma.gov/content/dam/ok/en/tax/documents/forms/individuals/past-year/2025/511-Pkt-2025.pdf
 all_citations:
 - source: '2025 Form 511 - Oklahoma Resident Individual Income Tax Forms and Instructions packet (Oklahoma Tax
     Commission): What''s New (poll-worker paid-leave exemption, Schedule 511-C line 6; Electric Vehicle Charging Tax
@@ -173,7 +174,7 @@ all_citations:
     more'' constants ($4,562 plus 0.0475 Single/Married Filing Separate; $4,373 plus 0.0475 Married Filing Joint/Head
     of Household/Qualified Widow(er)); Who Must File; Resident Defined; Due Date; mailing address; check payee;
     Schedules 511-A/511-B/511-C/511-D/511-E/511-F/511-G; Form 538-S'
-  url: https://oklahoma.gov/content/dam/ok/en/tax/documents/forms/individuals/current/511-Pkt.pdf
+  url: https://oklahoma.gov/content/dam/ok/en/tax/documents/forms/individuals/past-year/2025/511-Pkt-2025.pdf
 - source: 'Oklahoma Legislature — 2025 House Bill 2764, ENROLLED text (ENR. H.B. NO. 2764), Section 2 amending 68
     O.S. 2021 Section 2355: subsection C is retitled from ''For all taxable years beginning on or after January 1,
     2024'' to ''tax years 2024 and 2025'' with its six-bracket schedule and 4.75% top rate UNCHANGED (Single/MFS 0.25%
@@ -208,7 +209,7 @@ tax:
       applies only ''For tax year 2026 and for subsequent tax years''. Both passes agree, and printed table rows corroborate
       every boundary (e.g. the 12,300-12,350 row reads $397 Single / $229 MFJ, and the 16,300-16,350 row $587 / $398
       — matching the MFJ 3.75% band that ends at $14,400).'
-    url: https://oklahoma.gov/content/dam/ok/en/tax/documents/forms/individuals/current/511-Pkt.pdf
+    url: https://oklahoma.gov/content/dam/ok/en/tax/documents/forms/individuals/past-year/2025/511-Pkt-2025.pdf
   brackets:
     single:
     - {over: 0, but_not_over: 1000, rate: 0.0025}
@@ -369,7 +370,7 @@ effective_law_changes:
       more' constants ($4,562 plus 0.0475 Single/Married Filing Separate; $4,373 plus 0.0475 Married Filing Joint/Head
       of Household/Qualified Widow(er)); Who Must File; Resident Defined; Due Date; mailing address; check payee;
       Schedules 511-A/511-B/511-C/511-D/511-E/511-F/511-G; Form 538-S
-    url: https://oklahoma.gov/content/dam/ok/en/tax/documents/forms/individuals/current/511-Pkt.pdf
+    url: https://oklahoma.gov/content/dam/ok/en/tax/documents/forms/individuals/past-year/2025/511-Pkt-2025.pdf
 - description: >-
     NEW for 2025 (packet What's New): the Electric Vehicle Charging Tax Credit was added to Form
     511-CR, the other-credits schedule that feeds Form 511. It is a credit against tax, not a
@@ -394,7 +395,7 @@ effective_law_changes:
       more' constants ($4,562 plus 0.0475 Single/Married Filing Separate; $4,373 plus 0.0475 Married Filing Joint/Head
       of Household/Qualified Widow(er)); Who Must File; Resident Defined; Due Date; mailing address; check payee;
       Schedules 511-A/511-B/511-C/511-D/511-E/511-F/511-G; Form 538-S
-    url: https://oklahoma.gov/content/dam/ok/en/tax/documents/forms/individuals/current/511-Pkt.pdf
+    url: https://oklahoma.gov/content/dam/ok/en/tax/documents/forms/individuals/past-year/2025/511-Pkt-2025.pdf
 
 # ── sources: this pack's citation table (Phase K JK20, 2026-10-24) ──────────────────────────────────────────────
 # One row per distinct (registry topic, url) of the .gov citations this pack carries inline, in first-seen order;
@@ -407,7 +408,7 @@ effective_law_changes:
 sources:
 - id: forms-1
   topic: forms_and_instructions
-  url: https://oklahoma.gov/content/dam/ok/en/tax/documents/forms/individuals/current/511-Pkt.pdf
+  url: https://oklahoma.gov/content/dam/ok/en/tax/documents/forms/individuals/past-year/2025/511-Pkt-2025.pdf
   descriptions:
   - '2025 Form 511 - Oklahoma Resident Individual Income Tax Forms and Instructions packet (Oklahoma Tax Commission).
     Source for: Form 511 line 1 = Federal AGI starting point; Schedule 511-B additions list (no treaty add-back);
@@ -435,7 +436,7 @@ sources:
     Form 538-S'
 - id: forms-2
   topic: forms_and_instructions
-  url: https://oklahoma.gov/content/dam/ok/en/tax/documents/forms/individuals/current/511-NR-Pkt.pdf
+  url: https://oklahoma.gov/content/dam/ok/en/tax/documents/forms/individuals/past-year/2025/511-NR-Pkt-2025.pdf
   descriptions:
   - '2025 Oklahoma Individual Income Tax Forms and Instructions for Nonresidents and Part-Year Residents (Form 511-NR
     packet: the instructions, the Form 511-NR return and the 2025 tax table) — Top of Form Instructions, ''F Residency
@@ -447,7 +448,7 @@ sources:
     joint return, both must be nonresidents the entire year.'''
 - id: credits-1
   topic: credits
-  url: https://oklahoma.gov/content/dam/ok/en/tax/documents/forms/individuals/current/511-Pkt.pdf
+  url: https://oklahoma.gov/content/dam/ok/en/tax/documents/forms/individuals/past-year/2025/511-Pkt-2025.pdf
   descriptions:
   - Oklahoma Tax Commission, 2025 Oklahoma Resident Individual Income Tax Forms and Instructions (Form 511 packet)
     - Line 28 instructions and Schedule 511-G
@@ -460,7 +461,7 @@ sources:
     Expenses; $1,000 maximum in qualified expenses per eligible student per tax year; Form 591-D)
 - id: logistics-1
   topic: filing_logistics
-  url: https://oklahoma.gov/content/dam/ok/en/tax/documents/forms/individuals/current/511-Pkt.pdf
+  url: https://oklahoma.gov/content/dam/ok/en/tax/documents/forms/individuals/past-year/2025/511-Pkt-2025.pdf
   descriptions:
   - 2025 Form 511 packet, 'When You Are Finished' / Form 511 mailing line (PO Box 26800, OKC 73126-0800; 'If you
     owe taxes, provide a check or money order payable to Oklahoma Tax Commission. Do not send cash.')
@@ -485,7 +486,7 @@ sources:
     3.5% next $4,600, 4.5% remainder), with subsection E''s revenue-trigger phase-down'
 - id: rates-1
   topic: tax_rates_and_brackets
-  url: https://oklahoma.gov/content/dam/ok/en/tax/documents/forms/individuals/current/511-Pkt.pdf
+  url: https://oklahoma.gov/content/dam/ok/en/tax/documents/forms/individuals/past-year/2025/511-Pkt-2025.pdf
   descriptions:
   - '2025 Form 511 — Oklahoma Resident Individual Income Tax Forms and Instructions packet (Oklahoma Tax Commission):
     Form 511 page 2, lines 10-14a (line 10 standard deduction ''Single or Married Filing Separate: $6,350 - Married
@@ -503,7 +504,7 @@ sources:
     and the 16,300-16,350 row $587 / $398 — matching the MFJ 3.75% band that ends at $14,400).'
 - id: law-1
   topic: law_changes
-  url: https://oklahoma.gov/content/dam/ok/en/tax/documents/forms/individuals/current/511-Pkt.pdf
+  url: https://oklahoma.gov/content/dam/ok/en/tax/documents/forms/individuals/past-year/2025/511-Pkt-2025.pdf
   descriptions:
   - '2025 Form 511 - Oklahoma Resident Individual Income Tax Forms and Instructions packet (Oklahoma Tax Commission):
     What''s New (poll-worker paid-leave exemption, Schedule 511-C line 6; Electric Vehicle Charging Tax Credit added

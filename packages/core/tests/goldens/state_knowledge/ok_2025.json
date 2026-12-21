@@ -5,6 +5,7 @@
   "@@17271fa7fced": "2025 Form 511 - Oklahoma Resident Individual Income Tax Forms and Instructions packet (Oklahoma Tax Commission): What's New (poll-worker paid-leave exemption, Schedule 511-C line 6; Electric Vehicle Charging Tax Credit added to Form 511-CR); Form 511 lines 1-14a; line 10 standard deduction instructions ($6,350 Single/MFS, $12,700 MFJ/Qualifying Surviving Spouse, $9,350 Head of Household); line 11 exemptions X $1,000; Top of Form Instructions F EXEMPTIONS (Special 65-or-older federal-AGI limits $15,000/$25,000/$12,500/$19,000; Legally Blind; Dependents); 2025 Oklahoma Income Tax Table pp. 27-38 including the 'Tax Computation Worksheet ... $100,000 or more' constants ($4,562 plus 0.0475 Single/Married Filing Separate; $4,373 plus 0.0475 Married Filing Joint/Head of Household/Qualified Widow(er)); Who Must File; Resident Defined; Due Date; mailing address; check payee; Schedules 511-A/511-B/511-C/511-D/511-E/511-F/511-G; Form 538-S",
   "@@1b090f3f0709": "Print only the form pages (not instructions), single-sided; attach state copies of W-2/1099.",
   "@@1f247a23e4a5": "Parental Choice Tax Credit for Homeschool Expenses — Any Oklahoma taxpayer who incurs a qualified expense on behalf of an eligible homeschool student. Legible copies of all receipts for claimed expenses must be submitted to the OTC, and a separate Form 591-D must be submitted for each eligible homeschool student. Form 591-D must be filed WITH Form 511 or 511-NR — a stand-alone Form 591-D will not be processed. A qualified expense may not be claimed more than once.",
+  "@@2e2e3260ddd9": "https://oklahoma.gov/content/dam/ok/en/tax/documents/forms/individuals/past-year/2025/511-Pkt-2025.pdf",
   "@@2ec96343e2e3": "For tax year 2025: shipped knowledge packs cover the math; for anything they do not cover, open these URLs (state .gov/.us only), find the 2025 revision of the same document family (state DORs have no uniform prior-year archive — many URLs carry the year, otherwise start from the DOR's forms index), confirm the figure, and record the citation in RECONCILIATION.md. Refuse to fill any line you cannot cite.",
   "@@368d602badff": "Law change NOT modeled by the engine (status final_form_published): NEW for 2025 (packet What's New): the Electric Vehicle Charging Tax Credit was added to Form 511-CR, the other-credits schedule that feeds Form 511. It is a credit against tax, not a change to the income base or the rate schedule, and this pack's `credits` list does not carry it (Form 511-CR is a separate download and was not fetched — see `unverified`). Resolve via: 2025 Form 511 packet What's New (the citation URL) and Form 511-CR at tax.ok.gov for the credit's eligibility and amount; calc.state_tax applies no Oklahoma credits.",
   "@@37d4d0c249ef": "Sales Tax Relief Credit (Sales Tax Refund) — Must be an Oklahoma resident for the entire year. General limit is $20,000 of total gross household income, raised to $50,000 if any one of the following applies: you can claim an exemption for your dependent; you are 65 years of age or older by December 31, 2025; or you have a physical disability constituting a substantial handicap to employment (proof required, see Form 538-S). Excluded: anyone who received TANF for any month of 2025; a person convicted of a felony who was a Department of Corrections inmate for any part of the year. Claimed on Form 538-S (included in the 2025 packet). The credit follows the return's filing deadline, including the April 20 electronic-filing due date.",
@@ -16,14 +17,13 @@
   "@@7290a488ace3": "The newest shipped OK pack's primary authority (TY2025). A revision newer than 2025 published by the state supersedes the shipped pack — treat its appearance as the staleness signal.",
   "@@7f3c3f42beeb": "Credit for Property Tax Relief (Low Income Property Tax Credit) — Any person 65 years of age or older, or any totally disabled person, who is head of a household and was a resident of and domiciled in Oklahoma during the entire preceding calendar year, and whose gross household income for that year does not exceed $12,000. The claim is for property taxes paid on the household occupied during the preceding calendar year, and must be made on Form 538-H.",
   "@@806b1a8793f6": "Child Care / Child Tax Credit — Filers whose Federal AGI is $100,000 or less and who are allowed either the federal credit for child care expenses or the federal child tax credit. Must provide a copy of the federal return and, if applicable, the federal child care credit schedule. If Oklahoma AGI (Form 511 line 7) is less than Federal AGI (line 1), compute on Schedule 511-F (prorated).",
+  "@@82e61babd6f1": "https://oklahoma.gov/content/dam/ok/en/tax/documents/forms/individuals/past-year/2025/511-NR-Pkt-2025.pdf",
   "@@90b2b07e1a31": "Oklahoma Tax Commission, PO Box 26800, Oklahoma City, OK 73126-0800 (this is the single mailing address for the 2025 Form 511 return itself, whether refund, no-payment, or with payment enclosed)",
   "@@94cf5df52d86": "https://www.irs.gov/businesses/small-businesses-self-employed/state-government-websites",
-  "@@c3dfafc11ad0": "https://oklahoma.gov/content/dam/ok/en/tax/documents/forms/individuals/current/511-NR-Pkt.pdf",
   "@@c58c9a6196a6": "Oklahoma Earned Income Credit (EIC) — Resident and part-year resident filers who qualify for the federal Earned Income Credit. The federal EIC is recalculated using the federal EITC eligibility/computation requirements in effect for the 2020 tax year. A copy of the federal return and OTC Form 511-EIC must be provided.",
   "@@d4abf582158e": "Treaty conformity — OK conforms to federal treaty treatment — income exempt from federal tax under a treaty is also excluded from OK income (it flows through the federal starting point; do not add it back on the OK return). (This is about TREATY conformity only — a state can conform on treaties while DECOUPLING from the federal Code for deductions or credits; see any law-change lines below.) State note: Oklahoma's resident return (Form 511) starts at line 1 from \"Federal adjusted gross income (from Federal 1040 or 1040-SR)\" and then applies Schedule 511-A (Oklahoma subtractions) and Schedule 511-B (Oklahoma additions) to arrive at Oklahoma AGI on line 7. The complete Schedule 511-B additions list for 2025 is closed and enumerated (lines 1-9, totalled on line 10 and carried to Form 511 line 6): (1) state and municipal bond interest, (2) out-of-state losses, (3) lump-sum distributions not included in federal AGI, (4) federal net operating loss, (5) recapture of depletion claimed on a lease bonus / add-back of excess federal depletion, (6) recapture of Oklahoma 529 and OklahomaDream 529 contributions, (7) Oklahoma loss distributed by an electing PTE, (8) Oklahoma bonus depreciation add-back, (9) miscellaneous other additions. There is NO add-back of federally treaty-exempt income anywhere in the 2025 resident packet (a full-text search of the packet for \"treaty\"/\"treaties\" returns zero hits). Because OK begins from federal AGI and does not add treaty income back (unlike CA Schedule CA), federally treaty-exempt income already excluded from federal AGI flows through and is NOT re-taxed by Oklahoma. Therefore conforms = true. (Same analysis and result as 2023 and 2024.)",
   "@@daabf38afa4f": "2025 Form 511 — Oklahoma Resident Individual Income Tax Forms and Instructions packet (Oklahoma Tax Commission): Form 511 page 2, lines 10-14a (line 10 standard deduction 'Single or Married Filing Separate: $6,350 - Married Filing Joint or Qualifying Surviving Spouse: $12,700 - Head of Household: $9,350'; line 11 'Exemptions: Enter the total number of exemptions claimed on page 1 ... X $1,000'); Select Line Instructions and Top of Form Instructions (F EXEMPTIONS, incl. the Special 65-or-older federal-AGI limits and Legally Blind); 2025 Oklahoma Income Tax Table pp. 27-38, incl. the 'Tax Computation Worksheet' for taxable income of $100,000 or more ($4,562 plus 0.0475 of the excess over $100,000 for Single/Married Filing Separate; $4,373 plus 0.0475 for Married Filing Joint/Head of Household/Qualified Widow(er) — both constants IDENTICAL to 2024, confirming the schedule did not move). Second pass: the bracket-by-bracket schedule verified verbatim against 68 O.S. Section 2355(C) as amended by 2025 House Bill 2764 (ENROLLED text, oklegislature.gov), which retitles subsection C to 'tax years 2024 and 2025' and leaves the six brackets and the 4.75% top rate unchanged, while its NEW subsection D (three brackets, 4.5% top rate) applies only 'For tax year 2026 and for subsequent tax years'. Both passes agree, and printed table rows corroborate every boundary (e.g. the 12,300-12,350 row reads $397 Single / $229 MFJ, and the 16,300-16,350 row $587 / $398 — matching the MFJ 3.75% band that ends at $14,400).",
   "@@dd584f58f289": "2025 Form 511 - Oklahoma Resident Individual Income Tax Forms and Instructions packet (Oklahoma Tax Commission). Source for: Form 511 line 1 = Federal AGI starting point; Schedule 511-B additions list (no treaty add-back); resident/part-year/nonresident domicile definitions; What's New (poll-worker paid-leave exemption on Schedule 511-C line 6; Electric Vehicle Charging Tax Credit added to Form 511-CR); due date April 15, 2026 (April 20 e-file/e-pay); WHO MUST FILE thresholds; mailing to PO Box 26800, OKC 73126-0800; check payable to Oklahoma Tax Commission; OkTAP at oktap.tax.ok.gov.",
-  "@@e539bf5780d4": "https://oklahoma.gov/content/dam/ok/en/tax/documents/forms/individuals/current/511-Pkt.pdf",
   "@@e77b47f5ba5c": "Texas Comptroller of Public Accounts, A Field Guide to the Taxes of Texas (Publication #96-1774, December 2025), p. 4, Taxes That Texas Does Not Levy: \"Texans pay federal income taxes but not state or local income taxes.\"",
   "@@eb71823a243b": "Multi-state income allocation (which dollars belong to which state) is your and the user's judgment; this tool scopes the returns and supplies the rules/warnings, not the allocation.",
   "@@f8d58d3084e1": "IRS — State government websites: every state's tax agency, the way to its amended-return instructions"
@@ -42,11 +42,11 @@
     "citations": [
      {
       "source": "@@622648ef5678",
-      "url": "@@e539bf5780d4"
+      "url": "@@2e2e3260ddd9"
      },
      {
       "source": "@@40c44dcaa263",
-      "url": "@@e539bf5780d4"
+      "url": "@@2e2e3260ddd9"
      }
     ],
     "deadlines": [
@@ -80,11 +80,11 @@
     "citations": [
      {
       "source": "@@622648ef5678",
-      "url": "@@e539bf5780d4"
+      "url": "@@2e2e3260ddd9"
      },
      {
       "source": "@@40c44dcaa263",
-      "url": "@@e539bf5780d4"
+      "url": "@@2e2e3260ddd9"
      }
     ],
     "deadlines": [
@@ -120,11 +120,11 @@
     "citations": [
      {
       "source": "@@622648ef5678",
-      "url": "@@e539bf5780d4"
+      "url": "@@2e2e3260ddd9"
      },
      {
       "source": "@@40c44dcaa263",
-      "url": "@@e539bf5780d4"
+      "url": "@@2e2e3260ddd9"
      }
     ],
     "deadlines": [
@@ -196,7 +196,7 @@
     "citations": [
      {
       "source": "@@40c44dcaa263",
-      "url": "@@e539bf5780d4"
+      "url": "@@2e2e3260ddd9"
      }
     ],
     "deadline_status": "Due 2026-04-15.",
@@ -213,7 +213,7 @@
     "citations": [
      {
       "source": "@@40c44dcaa263",
-      "url": "@@e539bf5780d4"
+      "url": "@@2e2e3260ddd9"
      }
     ],
     "deadline_status": "Due 2026-04-15.",
@@ -230,7 +230,7 @@
     "citations": [
      {
       "source": "@@40c44dcaa263",
-      "url": "@@e539bf5780d4"
+      "url": "@@2e2e3260ddd9"
      }
     ],
     "deadline_status": "Due 2026-04-15.",
@@ -281,7 +281,7 @@
      "answers": "@@7290a488ace3",
      "cadence": "annual (each filing season)",
      "topic": null,
-     "url": "@@e539bf5780d4"
+     "url": "@@2e2e3260ddd9"
     },
     {
      "answers": "@@4e5544041dbf",
@@ -299,7 +299,7 @@
      "answers": "Oklahoma Tax Commission, 2025 Oklahoma Resident Individual Income Tax Forms and Instructions (Form 511 packet) - Line 28 instructions and Schedule 511-G || Oklahoma Tax Commission, 2025 Form 511 packet - Line 15 instructions (Child Care/Child Tax Credit) and Schedule 511-F || Oklahoma Tax Commission, 2025 Form 511 packet - Line 25 instructions and the 2025 Form 538-S 'Claim for Credit/Refund of Sales Tax' included in the packet (line 15, exemptions x $40) || Oklahoma Tax Commission, 2025 Form 511 packet - Line 24 instructions ('Credit for Property Tax Relief') || Oklahoma Tax Commission, 2025 Form 511 packet - Line 29 instructions (Parental Choice Tax Credit for Homeschool Expenses; $1,000 maximum in qualified expenses per eligible student per tax year; Form 591-D)",
      "cadence": "@@3ee0e3830aa8",
      "topic": "credits",
-     "url": "@@e539bf5780d4"
+     "url": "@@2e2e3260ddd9"
     }
    ],
    "topic": "credits",
@@ -318,7 +318,7 @@
      "answers": "@@7290a488ace3",
      "cadence": "annual (each filing season)",
      "topic": null,
-     "url": "@@e539bf5780d4"
+     "url": "@@2e2e3260ddd9"
     },
     {
      "answers": "@@4e5544041dbf",
@@ -336,7 +336,7 @@
      "answers": "2025 Form 511 packet, 'When You Are Finished' / Form 511 mailing line (PO Box 26800, OKC 73126-0800; 'If you owe taxes, provide a check or money order payable to Oklahoma Tax Commission. Do not send cash.') || 2025 Form 511 packet - 'Generally, your return must be postmarked by April 15, 2026' and the DUE DATE section: 'Generally, your Oklahoma income tax return is due April 15th, the same day as your federal return. However: If you file your return electronically (through a preparer or the internet), your due date is extended to April 20th. Any payment of taxes due on April 20th must be remitted electronically in order to be considered timely paid.' If the due date falls on a weekend or legal holiday when OTC offices are closed, the return is due the next business day. A valid federal extension automatically extends the Oklahoma due date if no Oklahoma liability is owed (attach a copy); otherwise request an Oklahoma extension on Form 504-I.",
      "cadence": "@@3ee0e3830aa8",
      "topic": "filing_logistics",
-     "url": "@@e539bf5780d4"
+     "url": "@@2e2e3260ddd9"
     }
    ],
    "topic": "filing_logistics",
@@ -355,7 +355,7 @@
      "answers": "@@7290a488ace3",
      "cadence": "annual (each filing season)",
      "topic": null,
-     "url": "@@e539bf5780d4"
+     "url": "@@2e2e3260ddd9"
     },
     {
      "answers": "@@4e5544041dbf",
@@ -373,13 +373,13 @@
      "answers": "2025 Form 511 - Oklahoma Resident Individual Income Tax Forms and Instructions packet (Oklahoma Tax Commission). Source for: Form 511 line 1 = Federal AGI starting point; Schedule 511-B additions list (no treaty add-back); resident/part-year/nonresident domicile definitions; What's New (poll-worker paid-leave exemption on Schedule 511-C line 6; Electric Vehicle Charging Tax Credit added to Form 511-CR); due date April 15, 2026 (April 20 e-file/e-pay); WHO MUST FILE thresholds; mailing to PO Box 26800, OKC 73126-0800; check payable to Oklahoma Tax Commission; OkTAP at oktap.tax.ok.gov. || 2025 Form 511, Oklahoma Resident Individual Income Tax Forms and Instructions packet (Oklahoma Tax Commission) — 'Who Must File?' (p. 4), Part-Year Resident: 'Every part-year resident, during the period of residency, has the same filing requirements as a resident. During the period of nonresidency, an Oklahoma return is also required if the Oklahoma part-year resident has gross income from Oklahoma sources of $1,000 or more. Use Form 511-NR.' || 2025 Form 511, Oklahoma Resident Individual Income Tax Forms and Instructions packet (Oklahoma Tax Commission) — 'Who Must File?' (p. 4), Nonresident: 'Except as otherwise provided for in the Pass-Through Entity Tax Equity Act of 2019 (68 OS Sec. 2355.1P-1 et seq.), every nonresident with gross income from Oklahoma sources of $1,000 or more is required to file an Oklahoma income tax return. Use Form 511-NR.' || 2025 Form 511 - Oklahoma Resident Individual Income Tax Forms and Instructions packet (Oklahoma Tax Commission): What's New (poll-worker paid-leave exemption, Schedule 511-C line 6; Electric Vehicle Charging Tax Credit added to Form 511-CR); Form 511 lines 1-14a; line 10 standard deduction instructions ($6,350 Single/MFS, $12,700 MFJ/Qualifying Surviving Spouse, $9,350 Head of Household); line 11 exemptions X $1,000; Top of Form Instructions F EXEMPTIONS (Special 65-or-older federal-AGI limits $15,000/$25,000/$12,500/$19,000; Legally Blind; Dependents); 2025 Oklahoma Income Tax Table pp. 27-38 including the 'Tax Computation Worksheet ... $100,000 or more' constants ($4,562 plus 0.0475 Single/Married Filing Separate; $4,373 plus 0.0475 Married Filing Joint/Head of Household/Qualified Widow(er)); Who Must File; Resident Defined; Due Date; mailing address; check payee; Schedules 511-A/511-B/511-C/511-D/511-E/511-F/511-G; Form 538-S",
      "cadence": "@@3ee0e3830aa8",
      "topic": "forms_and_instructions",
-     "url": "@@e539bf5780d4"
+     "url": "@@2e2e3260ddd9"
     },
     {
      "answers": "2025 Oklahoma Individual Income Tax Forms and Instructions for Nonresidents and Part-Year Residents (Form 511-NR packet: the instructions, the Form 511-NR return and the 2025 tax table) — Top of Form Instructions, 'F Residency Status' (p. 9): 'Part-Year Resident - If a part-year resident, enter the dates of residency in Oklahoma. If filing a joint return, both must be part-year residents.' || 2025 Oklahoma Individual Income Tax Forms and Instructions for Nonresidents and Part-Year Residents (Form 511-NR packet: the instructions, the Form 511-NR return and the 2025 tax table) — Top of Form Instructions, 'F Residency Status' (p. 9): 'Nonresident - If a nonresident the entire year, enter the state of residence. If filing a joint return, both must be nonresidents the entire year.'",
      "cadence": "@@3ee0e3830aa8",
      "topic": "forms_and_instructions",
-     "url": "@@c3dfafc11ad0"
+     "url": "@@82e61babd6f1"
     },
     {
      "answers": "Oklahoma Legislature — 2025 House Bill 2764, ENROLLED text (ENR. H.B. NO. 2764), Section 2 amending 68 O.S. 2021 Section 2355: subsection C is retitled from 'For all taxable years beginning on or after January 1, 2024' to 'tax years 2024 and 2025' with its six-bracket schedule and 4.75% top rate UNCHANGED (Single/MFS 0.25% first $1,000, 0.75% next $1,500, 1.75% next $1,250, 2.75% next $1,150, 3.75% next $2,300, 4.75% remainder; MFJ/surviving spouse/HOH 0.25% first $2,000, 0.75% next $3,000, 1.75% next $2,500, 2.75% next $2,300, 3.75% next $4,600, 4.75% remainder), and a NEW subsection D applies 'For tax year 2026 and for subsequent tax years' (Single/MFS 0% first $3,750, 2.5% next $1,150, 3.5% next $2,300, 4.5% remainder; MFJ/HOH 0% first $7,500, 2.5% next $2,300, 3.5% next $4,600, 4.5% remainder), with subsection E's revenue-trigger phase-down",
@@ -404,7 +404,7 @@
      "answers": "@@7290a488ace3",
      "cadence": "annual (each filing season)",
      "topic": null,
-     "url": "@@e539bf5780d4"
+     "url": "@@2e2e3260ddd9"
     },
     {
      "answers": "@@4e5544041dbf",
@@ -422,7 +422,7 @@
      "answers": "@@17271fa7fced",
      "cadence": "@@3ee0e3830aa8",
      "topic": "law_changes",
-     "url": "@@e539bf5780d4"
+     "url": "@@2e2e3260ddd9"
     }
    ],
    "topic": "law_changes",
@@ -441,7 +441,7 @@
      "answers": "@@7290a488ace3",
      "cadence": "annual (each filing season)",
      "topic": null,
-     "url": "@@e539bf5780d4"
+     "url": "@@2e2e3260ddd9"
     },
     {
      "answers": "@@4e5544041dbf",
@@ -459,7 +459,7 @@
      "answers": "@@daabf38afa4f",
      "cadence": "@@3ee0e3830aa8",
      "topic": "tax_rates_and_brackets",
-     "url": "@@e539bf5780d4"
+     "url": "@@2e2e3260ddd9"
     }
    ],
    "topic": "tax_rates_and_brackets",
@@ -478,7 +478,7 @@
      "answers": "@@7290a488ace3",
      "cadence": "annual (each filing season)",
      "topic": null,
-     "url": "@@e539bf5780d4"
+     "url": "@@2e2e3260ddd9"
     },
     {
      "answers": "@@4e5544041dbf",
@@ -516,23 +516,23 @@
      "citations": [
       {
        "source": "@@17271fa7fced",
-       "url": "@@e539bf5780d4"
+       "url": "@@2e2e3260ddd9"
       },
       {
        "source": "@@17271fa7fced",
-       "url": "@@e539bf5780d4"
+       "url": "@@2e2e3260ddd9"
       },
       {
        "source": "@@dd584f58f289",
-       "url": "@@e539bf5780d4"
+       "url": "@@2e2e3260ddd9"
       },
       {
        "source": "2025 Form 511, Oklahoma Resident Individual Income Tax Forms and Instructions packet (Oklahoma Tax Commission) — 'Who Must File?' (p. 4), Nonresident: 'Except as otherwise provided for in the Pass-Through Entity Tax Equity Act of 2019 (68 OS Sec. 2355.1P-1 et seq.), every nonresident with gross income from Oklahoma sources of $1,000 or more is required to file an Oklahoma income tax return. Use Form 511-NR.'",
-       "url": "@@e539bf5780d4"
+       "url": "@@2e2e3260ddd9"
       },
       {
        "source": "2025 Oklahoma Individual Income Tax Forms and Instructions for Nonresidents and Part-Year Residents (Form 511-NR packet: the instructions, the Form 511-NR return and the 2025 tax table) — Top of Form Instructions, 'F Residency Status' (p. 9): 'Nonresident - If a nonresident the entire year, enter the state of residence. If filing a joint return, both must be nonresidents the entire year.'",
-       "url": "@@c3dfafc11ad0"
+       "url": "@@82e61babd6f1"
       }
      ],
      "filing_role": "nonresident",
@@ -590,23 +590,23 @@
      "citations": [
       {
        "source": "@@17271fa7fced",
-       "url": "@@e539bf5780d4"
+       "url": "@@2e2e3260ddd9"
       },
       {
        "source": "@@17271fa7fced",
-       "url": "@@e539bf5780d4"
+       "url": "@@2e2e3260ddd9"
       },
       {
        "source": "@@dd584f58f289",
-       "url": "@@e539bf5780d4"
+       "url": "@@2e2e3260ddd9"
       },
       {
        "source": "2025 Form 511, Oklahoma Resident Individual Income Tax Forms and Instructions packet (Oklahoma Tax Commission) — 'Who Must File?' (p. 4), Part-Year Resident: 'Every part-year resident, during the period of residency, has the same filing requirements as a resident. During the period of nonresidency, an Oklahoma return is also required if the Oklahoma part-year resident has gross income from Oklahoma sources of $1,000 or more. Use Form 511-NR.'",
-       "url": "@@e539bf5780d4"
+       "url": "@@2e2e3260ddd9"
       },
       {
        "source": "2025 Oklahoma Individual Income Tax Forms and Instructions for Nonresidents and Part-Year Residents (Form 511-NR packet: the instructions, the Form 511-NR return and the 2025 tax table) — Top of Form Instructions, 'F Residency Status' (p. 9): 'Part-Year Resident - If a part-year resident, enter the dates of residency in Oklahoma. If filing a joint return, both must be part-year residents.'",
-       "url": "@@c3dfafc11ad0"
+       "url": "@@82e61babd6f1"
       }
      ],
      "filing_role": "part_year",
@@ -663,15 +663,15 @@
      "citations": [
       {
        "source": "@@17271fa7fced",
-       "url": "@@e539bf5780d4"
+       "url": "@@2e2e3260ddd9"
       },
       {
        "source": "@@17271fa7fced",
-       "url": "@@e539bf5780d4"
+       "url": "@@2e2e3260ddd9"
       },
       {
        "source": "@@dd584f58f289",
-       "url": "@@e539bf5780d4"
+       "url": "@@2e2e3260ddd9"
       }
      ],
      "filing_role": "resident",
@@ -1049,7 +1049,7 @@
    "base_kind": "state_gross_income",
    "citation": {
     "source": "@@daabf38afa4f",
-    "url": "@@e539bf5780d4"
+    "url": "@@2e2e3260ddd9"
    },
    "rate": null,
    "rate_structure": "graduated",
