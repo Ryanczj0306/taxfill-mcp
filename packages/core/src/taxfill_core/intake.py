@@ -2257,9 +2257,11 @@ RESIDENCY_DUAL_STATUS_UNSUPPORTED = "residency.dual_status_unsupported"
 RESIDENCY_DUAL_STATUS_RETURN = "residency.dual_status_return"
 
 
-def _dual_status_scope(profile: Profile, year: int) -> dual_status.ScopeCheck:
-    """calc op dual_status_return's bounds against the taxpayer's recorded facts (dual_status.profile_scope)."""
-    return dual_status.profile_scope(profile, year)
+def _dual_status_scope(profile: Profile, year: int, result) -> dual_status.ScopeCheck:
+    """calc op dual_status_return's bounds against the taxpayer's recorded facts (dual_status.profile_scope), read with
+    the residency engine's ``result`` for the year — whose starting date says whether a green card in the year settles
+    the change date (review fix, 2026-12-21: only when that date IS identity.lpr_start)."""
+    return dual_status.profile_scope(profile, year, residency=result)
 
 
 def _dual_status_basis(profile: Profile, year: int, result) -> str:
@@ -2304,7 +2306,7 @@ def _residency_blockers(profile: Profile, tax_year: int | None) -> list[str]:
     if not result.definitive:
         out.append(RESIDENCY_UNDETERMINED)
     if result.classification == "dual_status_candidate":
-        scope = _dual_status_scope(profile, year)
+        scope = _dual_status_scope(profile, year, result)
         if not scope.in_scope:
             out.append(RESIDENCY_DUAL_STATUS_UNSUPPORTED)
         elif scope.pending:
@@ -2558,7 +2560,7 @@ def _residency_follow_ups(profile: Profile, out: list[IntakeQuestion], notes: li
         # the bound that failed, what could change it — the facts behind the split, or (married) the IRC 6013(h)
         # choice — and the hand-off.
         married = _married_for_year(profile, year) or _confirmed_status(profile) in _MARRIED_STATUSES
-        failed = _dual_status_scope(profile, year).failed
+        failed = _dual_status_scope(profile, year, result).failed
         out.append(_q("residency.dual_status_handoff", "residency",
                       f"{year} is a DUAL-STATUS year on your recorded facts"
                       + (f" (residency starting {result.residency_starting_date})"
@@ -2575,7 +2577,7 @@ def _residency_follow_ups(profile: Profile, out: list[IntakeQuestion], notes: li
                       "income_documents[], residency_facts.section_6013_election"))
     if RESIDENCY_DUAL_STATUS_RETURN in blocked and result is not None:
         # P-045 audit: inside the bounds, the question collects exactly what the op still needs — never a hand-off.
-        scope = _dual_status_scope(profile, year)
+        scope = _dual_status_scope(profile, year, result)
         out.append(_q(RESIDENCY_DUAL_STATUS_RETURN, "residency",
                       f"{year} is a DUAL-STATUS year on your recorded facts"
                       + (f" (residency starting {result.residency_starting_date})"
@@ -2596,7 +2598,7 @@ def _residency_follow_ups(profile: Profile, out: list[IntakeQuestion], notes: li
         start = f" ({result.residency_starting_date})" if result.residency_starting_date else ""
         lead = (f"{year} reads as a DUAL-STATUS year (a nonresident before the residency starting date{start}, a "
                 f"resident from it). ")
-        scope = _dual_status_scope(profile, year)
+        scope = _dual_status_scope(profile, year, result)
         if not scope.in_scope:
             notes.append(
                 lead + "NOT SUPPORTED here — outside calc op dual_status_return's bounds: " + "; ".join(scope.failed)

@@ -246,6 +246,14 @@ def test_intake_never_assumes_the_missing_residency_facts():
     assert _blockers(cl) == ["residency.dual_status_return"] and not cl.ready_to_fill
     q = next(q for q in cl.next_questions if q.id == "residency.dual_status_return")
     assert "residency_facts.first_day_present.2025" in q.prompt and "only the earliest it can be" in q.prompt
+    # A green card later in the year does not settle it when the substantial presence test starts residency earlier
+    # (Pub. 519 (2025) p. 10: the starting date is "the earlier of" the two): still asked, never the visa's start.
+    green = _profile(first_day=None).model_dump(mode="json")
+    green["identity"].update(us_person=_a(True), lpr_start=_a("2025-09-01"))
+    cl = intake_checklist(Profile.model_validate(green), tax_year=YEAR)
+    assert _blockers(cl) == ["residency.dual_status_return"] and not cl.ready_to_fill
+    q = next(q for q in cl.next_questions if q.id == "residency.dual_status_return")
+    assert "residency_facts.first_day_present.2025" in q.prompt
     # No visa timeline at all: residency is undetermined, and the timeline is asked.
     bare = _profile(timeline=None, first_day=None).model_copy(update={"immigration": None})
     cl = intake_checklist(bare, tax_year=YEAR)

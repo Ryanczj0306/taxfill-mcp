@@ -23,11 +23,13 @@ import pytest
 from taxfill_core.dual_status import HANDOFF, profile_scope, scope_check
 from taxfill_core.estimate import IncomeSnapshot, estimate_refund
 from taxfill_core.intake import intake_checklist
+from taxfill_core.residency import classify
 from taxfill_core.schemas.profile import Profile
 
 YEAR = 2025
 US = {"kind": "user_stated"}
 INCOME = IncomeSnapshot(wages=60_000, federal_withholding=8_000)
+FIRST_DAY_Q = "residency_facts.first_day_present.2025"
 NO_W2_BOUND = "calc op dual_status_return prepares only a year with U.S.-source Form W-2 wages"
 
 
@@ -74,6 +76,53 @@ def _question(cl, qid):
 
 def _note(cl):
     return next(n for n in cl.notes if n.startswith(f"{YEAR} reads as a DUAL-STATUS year"))
+
+
+# ── 1. green card + an earlier substantial-presence start: the first day present is still asked ───────────────────
+
+
+def test_a_green_card_after_an_earlier_spt_start_keeps_the_first_day_present_pending():
+    # H-1B from March 1, present every day since; the green card follows on September 1. The engine starts residency
+    # at the earlier substantial-presence date — on these facts only the earliest it can be (the visa period's start).
+    r = classify([{"status": "H-1B", "start": "2025-03-01", "end": None}], H1B_DAYS, YEAR,
+                 is_lawful_permanent_resident=True, lpr_start="2025-09-01")
+    assert (r.classification, r.residency_starting_date) == ("dual_status_candidate", "2025-03-01")
+    p = _profile(first_day=None, lpr="2025-09-01")
+    cl = intake_checklist(p, tax_year=YEAR)
+    assert _blockers(cl) == ["residency.dual_status_return"] and not cl.ready_to_fill
+    q = _question(cl, "residency.dual_status_return")
+    assert FIRST_DAY_Q in q.prompt and "only the earliest it can be" in q.prompt
+    note = _note(cl)
+    assert "ready_to_fill means: run that op" not in note
+    assert "ready_to_fill stays false until these are recorded" in note and FIRST_DAY_Q in note
+    # The estimate reads the same bounds (profile_scope reads the residency engine itself when not handed it).
+    assert any(FIRST_DAY_Q in item for item in profile_scope(p, YEAR).pending)
+    est = estimate_refund(p, YEAR, INCOME)
+    assert est.residency_caveat.startswith("FULL-YEAR APPROXIMATION, not the dual-status return")
+    assert "Before running it, record:" in est.residency_caveat and FIRST_DAY_Q in est.residency_caveat
+
+
+def test_the_recorded_first_day_present_settles_the_green_card_and_spt_case_on_the_spt_date():
+    cl = intake_checklist(_profile(lpr="2025-09-01"), tax_year=YEAR)
+    assert cl.ready_to_fill and _blockers(cl) == []
+    note = _note(cl)
+    assert "change_date '2025-03-01', residency_basis 'substantial_presence_test'" in note
+    assert "ready_to_fill means: run that op" in note
+
+
+def test_a_green_card_start_that_is_the_residency_starting_date_needs_no_first_day_present():
+    # IRS Tax residency status examples, Example 7: an F-1 student who became a lawful permanent resident on
+    # 05-15-2025 — the residency starting date is the green card's (the student's days are exempt: no earlier SPT
+    # start), so the first day present does not move it and is not asked.
+    timeline = [{"status": "F-1", "start": "2023-08-25", "end": "2025-05-14", "provenance": US},
+                {"status": "LPR", "start": "2025-05-15", "end": None, "provenance": US}]
+    days = {2023: 129, 2024: 366, 2025: 365}
+    p = _profile(timeline=timeline, days=days, first_day=None, lpr="2025-05-15")
+    cl = intake_checklist(p, tax_year=YEAR)
+    assert cl.ready_to_fill and _blockers(cl) == []
+    note = _note(cl)
+    assert "change_date '2025-05-15', residency_basis 'green_card'" in note
+    assert not any(FIRST_DAY_Q in item for item in profile_scope(p, YEAR).pending)
 
 
 # ── 2. the W-2 / paystub / Form 1098 spellings intake accepts are inside the wage-only scope ─────────────────────

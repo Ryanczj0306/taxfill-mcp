@@ -259,10 +259,33 @@ def scope_check(year: int, *, filing_status: str | None, documents: list[tuple[s
     return ScopeCheck(year=year, failed=failed, pending=pending, confirm=confirm)
 
 
-def profile_scope(profile: Any, year: int, *, other_income: list[str] = ()) -> ScopeCheck:
+def _start_is_the_green_card(profile: Any, year: int, residency: Any) -> bool:
+    """True only when the residency starting date IS the green card's start (identity.lpr_start inside ``year``).
+
+    Pub. 519 (2025) p. 10: "If you meet both the substantial presence test and the green card test, your residency
+    starting date is the earlier of the first day during the year you are present in the United States under the
+    substantial presence test or as a lawful permanent resident." When the substantial presence test starts residency
+    earlier, that start is the first day present (p. 9) — a green card later in the year does not settle it.
+    ``residency`` is the residency engine's result for ``year``; None reads it from the profile with the call intake
+    and the estimate make (residency_profile.classify_person, through intake._residency_view)."""
+    ident = getattr(profile, "identity", None)
+    lpr = getattr(getattr(ident, "lpr_start", None), "value", None)
+    if not (isinstance(lpr, date) and lpr.year == year):
+        return False
+    if residency is None:
+        from taxfill_core.intake import _residency_view  # noqa: PLC0415 - intake imports this module
+
+        residency = _residency_view(profile, year)[1]
+    start = getattr(residency, "residency_starting_date", None)
+    return start is not None and str(start) == lpr.isoformat()
+
+
+def profile_scope(profile: Any, year: int, *, other_income: list[str] = (), residency: Any = None) -> ScopeCheck:
     """:func:`scope_check` on a profile — the one reading intake and the estimate share: the TAXPAYER's income
     documents, the confirmed filing status, the dependents, the marriage, and the inventory questions still open
-    (the Form 1095-A and the foreign-account answers). ``other_income``: income the caller's snapshot records."""
+    (the Form 1095-A and the foreign-account answers, and the first day present unless the residency starting date is
+    the green card's start). ``other_income``: income the caller's snapshot records. ``residency``: the residency
+    engine's result for ``year`` when the caller has it (None: read from the profile)."""
     from taxfill_core.intake import (  # noqa: PLC0415 - intake imports this module
         _confirmed_status,
         _married_for_year,
@@ -273,14 +296,14 @@ def profile_scope(profile: Any, year: int, *, other_income: list[str] = ()) -> S
     docs = list(getattr(profile, "income_documents", None) or [])
     hh = getattr(profile, "household", None)
     # The change date is a recorded fact, never the visa timeline's period start (P-043): under the substantial
-    # presence test the residency starting date is the first day present in the year (Pub. 519 (2025) p. 9); a green
-    # card starting inside the year gives it as identity.lpr_start.
+    # presence test the residency starting date is the first day present in the year (Pub. 519 (2025) p. 9). Review
+    # fix (2026-12-21): a green card starting inside the year settles it only when the engine's starting date IS
+    # identity.lpr_start — with the substantial presence test met earlier, the start is "the earlier of" the two
+    # (p. 10), so the first day present is still asked.
     facts = getattr(profile, "residency_facts", None)
     first_day = (facts.first_day_present.get(year) if facts is not None else None)
-    ident = getattr(profile, "identity", None)
-    lpr = getattr(getattr(ident, "lpr_start", None), "value", None)
     first_day_open = (getattr(first_day, "value", None) is None
-                      and not (isinstance(lpr, date) and lpr.year == year))
+                      and not _start_is_the_green_card(profile, year, residency))
     return scope_check(
         year, filing_status=_confirmed_status(profile),
         documents=[(d.kind, d.status) for d in docs if d.owner != "spouse"],
