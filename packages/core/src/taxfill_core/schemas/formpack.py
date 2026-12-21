@@ -784,6 +784,18 @@ class FormPack(BaseModel):
             "{'name.full': ['name.first', 'name.middle_initial']} keeps name.last and name.suffix whole."
         ),
     )
+    start_hidden: list[str] = Field(
+        default_factory=list,
+        description=(
+            "AcroForm field names (spelled as in fields[].field) whose widgets fill_form treats as Hidden on the "
+            "blank before its P-027 flag pass: a written one is un-hidden by that pass and prints, an unwritten one "
+            "stays dark on screen and paper. For a block the form's own JavaScript shows only on one path, when the "
+            "pinned build ships it already shown (GA 500 2025's 525-TV voucher on the 2005eee0 build, whose "
+            "pre-ticked 'Paper Return' would otherwise print on every return). Each name must be a field this pack "
+            "maps, and fill_form refuses one the blank lacks. formpacks/CONVENTIONS.md, 'Viewer guards and hidden "
+            "widgets (P-027)'."
+        ),
+    )
     signature: Signature | None = Field(
         default=None,
         description="Omitted for attachment-only schedules that carry no signature block of their own.",
@@ -1028,6 +1040,25 @@ class FormPack(BaseModel):
                         f"line id — the cross-form parser reads {head!r} as a form key and silently "
                         f"skips the rule. Rename the line to avoid the dot (e.g. {tok.replace('.', '_')!r})."
                     )
+        return self
+
+    @model_validator(mode="after")
+    def _check_start_hidden(self) -> "FormPack":
+        # P-027 (2026-12-21): a start_hidden name hides a widget until the fill writes it. One that names no mapped
+        # field would hide a widget no fill can ever write (form text gone from the page) or match nothing at all.
+        if not self.start_hidden:
+            return self
+        mapped = {f.field for f in self.fields}
+        unmapped = [name for name in self.start_hidden if name not in mapped]
+        if unmapped:
+            raise ValueError(
+                f"start_hidden {unmapped} name no field this pack maps"
+                f"{_did_you_mean(unmapped[0], mapped)} — list the AcroForm field names exactly as fields[].field "
+                f"spells them; a widget no line writes would stay hidden on every fill, so it cannot start hidden"
+            )
+        repeated = sorted({name for name in self.start_hidden if self.start_hidden.count(name) > 1})
+        if repeated:
+            raise ValueError(f"start_hidden lists {repeated} more than once — name each field once")
         return self
 
     @model_validator(mode="after")

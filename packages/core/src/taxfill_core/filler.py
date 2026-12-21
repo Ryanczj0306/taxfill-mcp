@@ -1145,13 +1145,21 @@ def _refuse_comma_cells_off_comb(
             )
 
 
-def _annotation_flag_pass(writer: PdfWriter, written: Mapping[str, str]) -> list[str]:
+def _annotation_flag_pass(
+    writer: PdfWriter, written: Mapping[str, str], start_hidden: Collection[str] = ()
+) -> list[str]:
     """P-027: every written widget becomes viewable and printable; every viewer guard is hidden.
 
     A blank may ship a mapped widget Hidden or NoView (OH IT 1040's MFS spouse SSN, DE PIT-RES's
     amended-return lines, every AL Form 40 data field) and un-hide it only through its own JavaScript.
     taxfill writes the value and never runs the script, so without this pass the value sits invisible
     in the file, verify reads it back as present, and the printed return is blank where it matters.
+
+    ``start_hidden`` (the pack's ``start_hidden``, qualified) names widgets treated as Hidden on the blank
+    first, whatever the build ships: a written one is then un-hidden below like any other, an unwritten one
+    stays dark on screen and paper. GA 500 2025's 2005eee0 build ships its 525-TV voucher shown (/F 4), the
+    balance-due state of the form's script, with "Paper Return" pre-ticked; the c7d56d97 build shipped it
+    Hidden (/F 6), and so does the voucher of every fill that does not write it.
     Returns the guards hidden, ``'<field> (page N)'`` each.
     """
     hidden: list[str] = []
@@ -1162,7 +1170,11 @@ def _annotation_flag_pass(writer: PdfWriter, written: Mapping[str, str]) -> list
             if annot.get("/Subtype") != "/Widget":
                 continue
             flags = int(annot.get("/F", 0))
-            if _qualified_name(annot) in written:
+            name = _qualified_name(annot)
+            if name in start_hidden and not flags & F_HIDDEN:
+                flags |= F_HIDDEN
+                annot[NameObject("/F")] = NumberObject(flags)
+            if name in written:
                 wanted = (flags & ~(F_HIDDEN | F_NOVIEW)) | F_PRINT
                 if wanted != flags:
                     annot[NameObject("/F")] = NumberObject(wanted)
@@ -1172,7 +1184,7 @@ def _annotation_flag_pass(writer: PdfWriter, written: Mapping[str, str]) -> list
             if flags & F_HIDDEN and not flags & F_PRINT:
                 continue  # already dark on screen and paper
             annot[NameObject("/F")] = NumberObject(F_HIDDEN)
-            hidden.append(f"{_qualified_name(annot)} (page {index})")
+            hidden.append(f"{name} (page {index})")
     return hidden
 
 
@@ -1593,6 +1605,16 @@ def fill_form(
             f"like {sample}; check the pack's acroform_root ('{pack.acroform_root}') "
             f"and field names, or re-introspect the blank PDF"
         )
+    # P-027 (2026-12-21): the pack's start_hidden widgets start Hidden whatever this build ships (GA 500 2025's
+    # voucher). One the blank lacks would silently hide nothing, so the blank is not the build the pack was read on.
+    start_hidden = {f"{pack.acroform_root}.{name}" if pack.acroform_root else name for name in pack.start_hidden}
+    gone = sorted(start_hidden - available)
+    if gone:
+        raise ValueError(
+            f"start_hidden names field(s) {gone} not found in {blank_pdf.name} — this is not the build the pack's "
+            f"start_hidden was measured on; check pdf_sha256 ({pack.pdf_sha256}) against the blank, or re-introspect "
+            f"it and fix start_hidden"
+        )
     _refuse_dash_cells_off_comb(writer, pack, text_updates, blank_pdf)
     _refuse_comma_cells_off_comb(writer, pack, text_updates, blank_pdf)
 
@@ -1619,8 +1641,9 @@ def fill_form(
         writer.update_page_form_field_values(None, text_updates, auto_regenerate=False)
     if checkbox_updates:
         _set_checkboxes(writer, checkbox_updates)
-    # P-027: what was written must show and print; a DOR's viewer guard must not.
-    guards_hidden = _annotation_flag_pass(writer, written)
+    # P-027: what was written must show and print; a DOR's viewer guard must not; a start_hidden widget left
+    # unwritten must not either.
+    guards_hidden = _annotation_flag_pass(writer, written, start_hidden)
 
     # Viewers must regenerate appearance streams for the values to show.
     writer.set_need_appearances_writer(True)

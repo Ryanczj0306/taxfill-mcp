@@ -967,6 +967,19 @@ run time; taxfill never runs it (P-007 class 4), so the filler does the viewer's
   `SP_SSN_SEP`, DE PIT-RES's amended-return lines, GA 500's voucher, every AL Form 40 data widget on
   page 1). Map it like any other line. `fill_form` clears Hidden and NoView and sets Print on every
   widget it writes, so the value shows on screen and prints in any viewer.
+- **A block the script shows on one path starts hidden (`start_hidden`).** A build may be saved with
+  such a block already shown: GA DOR's 2005eee0 build of the 2025 Form 500 ships the 525-TV voucher's
+  13 balance-due widgets at /F 4 (the c7d56d97 build, and the 2023 and 2024 blanks, at /F 6), so its
+  pre-ticked "Paper Return", the Tax Year and the empty voucher boxes would print on every return. List
+  those widgets under the top-level `start_hidden:` (AcroForm field names, spelled as `fields[].field`
+  spells them). `fill_form` sets each one Hidden before its P-027 pass, so a written one is un-hidden
+  by that pass and prints, and an unwritten one stays dark on screen and paper, which is what the form's
+  own script does off that path. Every name must be a field the pack maps (the schema refuses any
+  other: a widget no line writes would stay hidden on every fill), and `fill_form` refuses a name the
+  blank lacks (it is not the build the list was measured on). Declare only widgets whose script keeps
+  them hidden unless the form needs them, measured on the pinned bytes, and say so in the banner: the
+  key never hides a widget the fill writes, so it cannot drop a value, but an unwritten widget listed
+  here no longer prints what the blank carries.
 - **A viewer guard is never mapped.** A widget covering 85% or more of its page's VISIBLE area (the CropBox — AL 40's
   worksheet pages crop a short window out of a Letter MediaBox) that is a pushbutton or
   a ReadOnly text panel is the form's guard, not a taxpayer line: AL 40's yellow "PLEASE USE A DIFFERENT
