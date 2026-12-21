@@ -984,7 +984,9 @@ federal:
           (for e-filing only)." Also states that income tax filing status has NO
           effect on the FBAR.
         cadence: standing page (re-check each filing season)
-      - url: https://www.fincen.gov/sites/default/files/shared/FBAR%20Line%20Item%20Filing%20Instructions.pdf
+      # 2026-12-21: moved from /sites/default/files/shared/ (now 404) to /system/files/shared/ — the
+      # same Release January 2017 (v1.4), the maximum-value sentence below on it verbatim.
+      - url: https://www.fincen.gov/system/files/shared/FBAR%20Line%20Item%20Filing%20Instructions.pdf
         answers: >-
           FinCEN, "BSA Electronic Filing Requirements For Report of Foreign Bank
           and Financial Accounts (FinCEN Form 114)" — FinCEN's OWN line-by-line
