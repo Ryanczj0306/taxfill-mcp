@@ -462,7 +462,8 @@ def watch_states(fetch: Fetch, year: int, rows: list[dict]) -> Watch:
             w.add(target, row["base_url"], QUIET, status)
             continue
         if row["candidate_url"]:
-            url, rotating = row["candidate_url"], False
+            # a recorded rotating slot (scaffold_state_year `slots`, freshness issue #3) is read by content as well
+            url, rotating = row["candidate_url"], row.get("source") == "slot"
         elif status == "no-year-token" and row["base_url"]:
             url, rotating = row["base_url"], True   # a rotating "current" slot (IL, NJ): read by content
         else:

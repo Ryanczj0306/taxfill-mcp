@@ -43,6 +43,18 @@ its real cost; add `--offline` to classify only what is already cached:
 | `URL-DEAD` | the derived URL 404s | find the year's blank on the DOR forms index |
 | `no-year-token` | no substitutable year in the URL | same, plus a digest-verified `mirror_urls` Wayback snapshot where the host 403s (MA) |
 
+**Pin a dated path, not a rotating slot.** Some states post the year in
+progress at a fixed "current" URL and move it to a dated archive path later
+(NJ `pdf/current/1040.pdf` -> `other_forms/tgi-ee/<year>/1040.pdf`, OK
+`individuals/current/511-Pkt.pdf` -> `past-year/<year>/511-Pkt-<year>.pdf`,
+IL `currentyear/` -> `taxarchive.illinois.gov/.../<year>/`). A pack pinned to
+the slot fails closed the day the next year lands there, as NJ and OK did on
+2026-12-21. Pin the dated path once it serves the same digest. The `slots`
+table in `scripts/state_discovery_rows.json` names each slot and its archive
+pattern, and in `--base newest` mode it keeps the next year's candidate on the
+slot. Without it the candidate would be a dated path the state fills only after
+that year leaves the slot. A recorded row still wins over a slot.
+
 **`PORTABLE` is not "done".** Identical field names do NOT prove the state kept
 its line numbering — a form that renumbered lines while keeping positional field
 names (`f1_12[0]`) will fill the wrong lines and only the render catches it.

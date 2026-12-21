@@ -161,7 +161,10 @@ def test_the_named_targets_are_the_roadmap_s():
     rows = cw.state_targets(2026)
     tier1 = [r["state"].lower() for r in yaml.safe_load((REPO / "scripts" / "tier1_states.yaml").read_text())["tier1"]]
     assert sorted({r["state"] for r in rows}) == sorted(tier1) and len(tier1) == 12
+    # IL's 2025 pack still pins its rotating slot (no year token: the base URL is read by content); NJ's 2025 pack
+    # moved to its dated tgi-ee/2025 path on 2026-12-21, so its recorded slot is the candidate (freshness issue #3)
     rotating = {r["state"]: r["base_url"] for r in rows if r["status"] == "no-year-token"}
+    rotating |= {r["state"]: r["candidate_url"] for r in rows if r.get("source") == "slot"}
     assert set(rotating) == {"il", "nj"} and all("current" in u for u in rotating.values())
     assert cw.newsroom_pages(2027, TODAY) == [
         (cw.NEWSROOM_CURRENT, False),

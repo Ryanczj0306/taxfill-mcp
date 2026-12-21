@@ -209,5 +209,29 @@
    "base_missing": 10,
    "printed_year_verified": true
   }
+ ],
+ "_slots_note": "Freshness issue #3 (2026-12-21): the rotating 'current' slots scaffold_state_year.py reads in --base newest mode (every run, with or without --rows). Each state posts the year in progress at `url` and moves it to the dated `archive` path only after the next year arrives, so once a pack is re-pointed at its archive path the year-token derivation would roll it to an archive URL that does not exist yet (tgi-ee/2026, past-year/2026). For a form whose newest base pack is not on the slot, the slot is the candidate, read by content; a base pack still on the slot keeps the no-year-token path. `evidence` says what each URL served when the row was written.",
+ "slots": [
+  {
+   "state": "nj",
+   "form_dir": "nj1040",
+   "url": "https://www.nj.gov/treasury/taxation/pdf/current/1040.pdf",
+   "archive": "https://www.nj.gov/treasury/taxation/pdf/other_forms/tgi-ee/<year>/1040.pdf",
+   "evidence": "2026-12-21: current/1040.pdf serves the 2026 NJ-1040 (sha256 ff69d2f2f90195a2…, '2026 NJ-1040'); tgi-ee/2025/1040.pdf serves the 2025 blank the 2025 pack pins (3d15ad99f3ced62a…), and the 2023 and 2024 packs pin tgi-ee/2023 and tgi-ee/2024."
+  },
+  {
+   "state": "ok",
+   "form_dir": "form511",
+   "url": "https://oklahoma.gov/content/dam/ok/en/tax/documents/forms/individuals/current/511-Pkt.pdf",
+   "archive": "https://oklahoma.gov/content/dam/ok/en/tax/documents/forms/individuals/past-year/<year>/511-Pkt-<year>.pdf",
+   "evidence": "2026-12-21: current/511-Pkt.pdf serves the 2026 packet ('2026 Form 511 ...', 38 pages, no form widgets); past-year/2025/511-Pkt-2025.pdf serves the 2025 packet the 2025 pack pins (c90cf30381cca626…), and the 2024 pack pins past-year/2024/511-Pkt-2024.pdf."
+  },
+  {
+   "state": "il",
+   "form_dir": "il1040",
+   "url": "https://tax.illinois.gov/content/dam/soi/en/web/tax/forms/incometax/documents/currentyear/individual/il-1040.pdf",
+   "archive": "https://taxarchive.illinois.gov/content/dam/soi/en/web/taxarchive/forms/income-tax/<year>/individual/il-1040.pdf",
+   "evidence": "2026-12-21: the 2025 pack still pins currentyear/ (the states watch reads it serving the 2025 blank; a known latent risk, its banner names the taxarchive re-point), and the 2023 and 2024 packs pin taxarchive. The row keeps the TY2026 watch on currentyear/ once the 2025 pack moves to taxarchive."
+  }
  ]
 }

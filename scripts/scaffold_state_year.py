@@ -72,6 +72,18 @@ mis-binds forward (P-031: AL Form 40 2023 keyed one line high; P-032: ME 1040ME 
 
 ``names_status`` keeps the field-name verdict alone, and a recorded row's ``reproduces`` compares that (the recorded
 verdicts were measured by names).
+
+Freshness issue #3 (2026-12-21) added the rotating-slot table (``slots`` in ``scripts/state_discovery_rows.json``,
+read on every run, with or without ``--rows``). A state that posts the year in progress at a year-agnostic "current"
+path and moves it to a dated archive path only after the next year arrives (NJ ``/pdf/current/1040.pdf`` ->
+``/pdf/other_forms/tgi-ee/<year>/1040.pdf``; OK ``individuals/current/511-Pkt.pdf`` ->
+``individuals/past-year/<year>/511-Pkt-<year>.pdf``) breaks the derivation once a pack is re-pointed at its archive
+path: rolling the year in ``tgi-ee/2025`` gives ``tgi-ee/2026``, a URL that only exists after 2026 has itself rotated
+out, so the TY2026 states watch would 404 quietly while the blank sat in the slot. In ``--base newest`` mode (the
+forward-looking work-list the watch reads) a recorded slot is the candidate for every form whose base pack is NOT
+already on that slot (``source: "slot"``, read by content like any rotating slot). A base pack ON the slot keeps the
+old path (``no-year-token``, the watch reads the base URL by content), a recorded row still wins, and a fixed
+``--base <year>`` census never uses a slot (the slot now serves a later year than the one it measures).
 """
 from __future__ import annotations
 
@@ -389,6 +401,14 @@ def load_rows(path: Path | None) -> dict[tuple[str, str, int], dict]:
     return {(r["state"], r["form_dir"], int(r["year"])): r for r in rows}
 
 
+def load_slots(path: Path = DEFAULT_ROWS) -> dict[tuple[str, str], dict]:
+    """The rotating "current" slots (freshness issue #3, 2026-12-21): (state, form_dir) -> the slot row."""
+    if not path.is_file():
+        return {}
+    slots = json.loads(path.read_text(encoding="utf-8")).get("slots") or []
+    return {(s["state"], s["form_dir"]): s for s in slots}
+
+
 def load_tier1(path: Path = DEFAULT_TIER1) -> list[str]:
     """The tier-1 state codes (lower case, in rank order) from the JK9 triage table; refuses a table whose tier-1 rows
     are not the top ``cut.size`` of its ranking, since the filter would then silently drop or add a state."""
@@ -403,10 +423,12 @@ def load_tier1(path: Path = DEFAULT_TIER1) -> list[str]:
 
 def scaffold(target_year: int, base: str, *, rows_path: Path | None = None, probe: bool = False, triage: bool = False,
              offline: bool = False, cache_dir: Path | None = None, states_dir: Path = STATES,
-             states: set[str] | None = None) -> list[dict]:
-    """``states`` (lower-case codes) limits the work-list to those states; None means every state."""
+             states: set[str] | None = None, slots_path: Path = DEFAULT_ROWS) -> list[dict]:
+    """``states`` (lower-case codes) limits the work-list to those states; None means every state. ``slots_path``
+    names the file whose ``slots`` table gives the rotating "current" slots (used in ``--base newest`` mode only)."""
     cache_dir = cache_dir or (REPO / ".cache" / "triage-blanks")
     rows = load_rows(rows_path)
+    slots = load_slots(slots_path) if base == "newest" else {}
     out = []
     for base_year, pack_path in base_packs(target_year, base, states_dir):
         state, form = pack_path.parts[-4], pack_path.parts[-2]
@@ -434,8 +456,12 @@ def scaffold(target_year: int, base: str, *, rows_path: Path | None = None, prob
             if check and check["reason"]:
                 base_detail["base_label_reason"] = check["reason"]
         recorded = rows.get((state, form, target_year))
+        slot = slots.get((state, form))
         if recorded:
             candidate, changed, source = recorded["url"], True, "recorded"
+        elif slot and url and slot["url"] != url:
+            # freshness issue #3: the base pack sits on its dated archive path; the year in progress is in the slot
+            candidate, changed, source = slot["url"], True, "slot"
         elif not url:
             out.append({**row, "status": base_override("no-source-url", base_detail, base_year), "candidate_url": "",
                         **base_detail})
