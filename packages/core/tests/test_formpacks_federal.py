@@ -1871,7 +1871,8 @@ def test_jt5a_the_near_ports_read_their_drafts():
     ext = load_pack(REPO_ROOT / "formpacks/federal/2026/f4868/pack.yaml")
     niit = load_pack(REPO_ROOT / "formpacks/federal/2026/f8960/pack.yaml")
     assert {(p.form, draft_created(p)) for p in (se, ext, niit)} == {
-        ("Schedule SE (Form 1040)", "4/27/26"), ("4868", "5/13/26"), ("8960", "6/1/26")}
+        ("Schedule SE (Form 1040)", "4/27/26"), ("4868", "12/1/26"), ("8960", "6/1/26")}
+    # Form 4868's draft was re-created 12/1/26 (first read "Created 5/13/26"): the same widgets, re-pinned 2026-12-21.
     # Schedule SE's draft (Created 4/27/26) became the final on 2026-11-03: see test_jt6_* below.
     fields = {f.line: f.field for f in se.fields}
     assert (fields["5a"], fields["8a"]) == ("Page1[0].f1_10[0]", "Page1[0].f1_14[0]")      # the ReadOrder wrappers went

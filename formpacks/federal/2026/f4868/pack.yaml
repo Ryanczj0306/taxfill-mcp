@@ -1,14 +1,27 @@
 # f4868 2026 — DRAFTS-FIRST (Phase J JT5a, read 2026-09-27). Mapped from the IRS early-release DRAFT
-# (irs.gov/pub/irs-dft/f4868--dft.pdf, footer "Created 5/13/26"). Its cover sheet: "there are
-# never any changes to the last posted draft of the form and the final revision of the form". PDF page
-# 1 is that cover sheet, so the form's pages are PDF pages 2 onward. When the final posts at
-# irs-prior/f4868--2026.pdf (scripts/check_finals.py opens the re-pin issue), re-pin source_url,
-# pdf_sha256 and source_status final, drop draft_created, and re-read the face. TY2026 is planning-only,
-# so this pack fills only in REHEARSAL mode.
+# (irs.gov/pub/irs-dft/f4868--dft.pdf, footer "Created 12/1/26"; first mapped from the "Created 5/13/26"
+# draft, see the re-post note below). Its cover sheet: "there are never any changes to the last posted
+# draft of the form and the final revision of the form". PDF page 1 is that cover sheet, so the form's
+# pages are PDF pages 2 onward. When the final posts at irs-prior/f4868--2026.pdf (scripts/check_finals.py
+# opens the re-pin issue), re-pin source_url, pdf_sha256 and source_status final, drop draft_created, and
+# re-read the face. TY2026 is planning-only, so this pack fills only in REHEARSAL mode.
 #
 # 2025 -> 2026: 18 widgets: the 2025 set plus one checkbox, Page1[0].c1_3[0], the NEW line 10 "Check here if
 # you were affected by a state or federally declared disaster". Line 6 now prints "If zero or
 # less, enter -0-" (the relation already had the floor).
+#
+# Re-post (Phase K drift re-pin, 2026-12-21). The IRS re-created the draft at the same URL ("Created 12/1/26",
+# PDF CreationDate 2026-12-01, ModDate 2026-12-03; sha256 e8a27f8384db51a1..., replacing 4514e0c42b609c39...).
+# scripts/repin_final.py's widget comparison of the two drafts: the same 18 widgets, names, flags and rects
+# (none added, removed, changed or moved), 5 pages. Only instruction words changed: PDF page 2 (the form's page
+# 1) "See How To Make a Payment, later, and www.irs.gov/Payments" -> "... and go to www.irs.gov/Payments", and
+# "you should pay electronically (see How To Make a Payment, later)." -> "you should pay electronically. See How
+# To Make a Payment, later."; PDF page 4, How To Make a Payment drops EFTPS from the list, now "Online or by
+# phone using a debit card, a credit card, or a digital wallet such as Click to Pay, PayPal, or Venmo." (was
+# "using the Electronic Federal Tax Payment System (EFTPS), a debit card, ..."); the line-10 and
+# private-delivery URLs re-wrap (PDF pages 4 and 5). The voucher's printed lines are unchanged, so every
+# binding stands; the pins (pdf_sha256, draft_created) follow the new draft.
+#
 # The notes below describe the 2023 -> 2025 port.
 #
 # PORTED 2023 -> 2025 (2026-08-16): topology NEAR — one mechanical subform rename,
@@ -53,9 +66,9 @@ form: "4868"
 jurisdiction: federal
 tax_year: 2026
 source_url: https://www.irs.gov/pub/irs-dft/f4868--dft.pdf
-pdf_sha256: "4514e0c42b609c399029f8dfc1e56693745c03728146a00b32fa571fb20f07fd"
+pdf_sha256: "e8a27f8384db51a1e45f009e32fe8f0c9d3b59ad557ee75b46dd552bd317646c"
 source_status: draft
-draft_created: "5/13/26"
+draft_created: "12/1/26"
 acroform_root: "topmostSubform[0]"
 fields:
   # ---- header --------------------------------------------------------------
