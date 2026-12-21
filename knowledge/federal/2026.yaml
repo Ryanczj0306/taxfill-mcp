@@ -1040,19 +1040,41 @@ charitable_contributions:
 # ─────────────────────────────────────────────────────────────────────────────
 # Deadlines, payment options and the with-payment addresses (Phase J JT2b, read
 # 2026-09-27) — the draft Form 4868 (2026) (Created 5/13/26) and the draft Form
-# 1040-V (2026) (Created 5/21/26). The Form 1040 and 1040-NR instructions for
-# 2026 are not posted (irs-dft/i1040gi--dft.pdf and i1040nr--dft.pdf still serve
-# the 2025 drafts), so the NO-payment addresses and every Form 1040-NR address stay
-# None — never carried from 2025 (the 2025 table itself consolidated the 2024 one).
+# 1040-V (2026) (Created 5/21/26).
+# RE-READ 2026-12-21:
+#   * Form 1040-V (2026) is FINAL (irs-prior/f1040v--2026.pdf, the same file as
+#     irs-pdf/f1040v.pdf; Cat. No. 20975C, footer "Created 8/19/26", PDF created
+#     2026-11-10, no DRAFT marks). Against the 5/21/26 draft only the "Mailing Address
+#     for Payments" table changed: Arizona, Colorado, Oregon, Pennsylvania and
+#     Washington moved from P.O. Box 931000, Louisville to P.O. Box 1214, Charlotte
+#     (f1040_groups below). "How To Prepare Your Payment", "Pay by cash" and "How To
+#     Pay Electronically" print the draft's words; payment_options is re-read on the
+#     final unchanged.
+#   * The draft Form 4868 (2026) was re-posted at the same URL as "Created 12/1/26"
+#     (PDF created 2026-12-01). Its edits on the form pages (the electronic-filing
+#     sentence, the EFTPS mention dropped from the payment list, URL spacing) touch none
+#     of the words quoted below, which are re-quoted from the 12/1/26 draft.
+#   * irs-dft/i1040gi--dft.pdf now serves the 2026 DRAFT Instructions for Form 1040
+#     (dated Nov 24, 2026) and irs-dft/i1040nr--dft.pdf the 2026 DRAFT Instructions for
+#     Form 1040-NR (created 2026-12-10); on 2026-09-27 both still served the 2025 drafts.
+#     Their finals are not posted (irs-prior answers 404). The NO-payment addresses, every
+#     Form 1040-NR address and the filing thresholds wait for those finals and stay
+#     None (filing_thresholds absent): they are not authored from a draft, since a
+#     draft's addresses can change before the final (the 1040-V draft's did), and never
+#     carried from 2025 (the 2025 table itself consolidated the 2024 one). The 2026
+#     i1040gi draft's "Where do you file" with-payment column agrees with the final
+#     1040-V: AL, AZ, CO, FL, GA, LA, MS, NC, OR, PA, SC, TN, TX and WA to P.O. Box 1214
+#     Charlotte, the other states and DC to P.O. Box 931000 Louisville, the foreign /
+#     territory / APO-FPO / Form 2555 or 4563 / dual-status row to P.O. Box 1303 Charlotte.
 deadlines:
   citation:
     source: >-
-      Draft Form 4868 (2026) (Created 5/13/26), When To File Form 4868: "For a 2026 calendar-year
+      Draft Form 4868 (2026) (Created 12/1/26), When To File Form 4868: "For a 2026 calendar-year
       return, this is April 15, 2027, for most people"; IRC 6511(a)
     url: "https://www.irs.gov/pub/irs-dft/f4868--dft.pdf"
   citation_1040nr:
     source: >-
-      Draft Form 4868 (2026) (Created 5/13/26), Form 1040-NR filers: "If you didn't receive wages as an
+      Draft Form 4868 (2026) (Created 12/1/26), Form 1040-NR filers: "If you didn't receive wages as an
       employee subject to U.S. income tax withholding, and your return is due June 15, 2027, check the box
       on line 9"; IRC 6511(a)
     url: "https://www.irs.gov/pub/irs-dft/f4868--dft.pdf"
@@ -1067,14 +1089,14 @@ deadlines:
   postponement_note: No postponement is known for tax year 2026. April 15, 2027 is a Thursday and not a
     weekend or DC/federal holiday, so the statutory due date stands.
   nonwage_1040nr_due_date: '2027-06-15'     # a Tuesday
-  abroad_automatic_extension_date: '2027-06-15'   # the draft 4868: "you can pay the tax and file your return or this form by June 15, 2027"
-  extended_due_date: '2027-10-15'           # the draft 4868: "(October 15, 2027, for most calendar-year taxpayers)"
+  abroad_automatic_extension_date: '2027-06-15'   # the draft 4868 (Created 12/1/26): "you can pay the tax and file your return or this form by June 15, 2027"
+  extended_due_date: '2027-10-15'           # the draft 4868 (Created 12/1/26): "(October 15, 2027, for most calendar-year taxpayers)"
 payment_options:
   citation:
     source: >-
-      Draft Form 1040-V (2026) (Created 5/21/26): "How To Prepare Your Payment", "Pay by cash", "How To
+      Form 1040-V (2026) (Created 8/19/26): "How To Prepare Your Payment", "Pay by cash", "How To
       Pay Electronically"
-    url: "https://www.irs.gov/pub/irs-dft/f1040v--dft.pdf"
+    url: "https://www.irs.gov/pub/irs-prior/f1040v--2026.pdf"
   check:
     payee: United States Treasury
     memo: Write "2026 Form 1040" (or "2026 Form 1040-SR" / "2026 Form 1040-NR") plus your name, address,
@@ -1094,15 +1116,17 @@ payment_options:
     fee: true
     url: https://www.irs.gov/payments
   cash:
-    # The 2026 draft drops the 2025 form's $1,000 per-day sentence: "To find out about the different cash
-    # payment methods, go to www.irs.gov/PayCash. Don't send cash payments through the mail."
+    # The 2026 form (draft and final alike) drops the 2025 form's $1,000 per-day sentence: "To find out
+    # about the different cash payment methods, go to www.irs.gov/PayCash. Don't send cash payments
+    # through the mail."
     url: https://www.irs.gov/paycash
 mailing_addresses:
   citation:
     source: >-
-      Draft Form 1040-V (2026) (Created 5/21/26), "Mailing Address for Payments" — the with-payment
-      addresses only; the no-payment addresses print in the 2026 Instructions for Form 1040 (not posted)
-    url: "https://www.irs.gov/pub/irs-dft/f1040v--dft.pdf"
+      Form 1040-V (2026) (Created 8/19/26), "Mailing Address for Payments" — the with-payment
+      addresses only; the no-payment addresses print in the 2026 Instructions for Form 1040 (final not
+      posted)
+    url: "https://www.irs.gov/pub/irs-prior/f1040v--2026.pdf"
   f1040nr:
     no_payment: null
     with_payment: null
@@ -1116,15 +1140,18 @@ mailing_addresses:
     citation:
       source: 'Form 8843 instructions, "When and Where To File" (filed on its own when no income-tax return is required)'
       url: "https://www.irs.gov/forms-pubs/about-form-8843"
+  # The final 1040-V's two state rows, name for name (read 2026-12-21); the foreign / territory row below is
+  # this pack's short label for the 1040-V's third row. Until 2026-12-21 the block carried the 5/21/26 draft's
+  # grouping, which sent Arizona, Colorado, Oregon, Pennsylvania and Washington to Louisville.
   f1040_groups:
-  - states: [Alabama, Florida, Georgia, Louisiana, Mississippi, North Carolina, South Carolina, Tennessee, Texas]
+  - states: [Alabama, Arizona, Colorado, Florida, Georgia, Louisiana, Mississippi, North Carolina, Oregon,
+      Pennsylvania, South Carolina, Tennessee, Texas, Washington]
     no_payment: null
     with_payment: Internal Revenue Service, P.O. Box 1214, Charlotte, NC 28201-1214
-  - states: [Alaska, Arizona, Arkansas, California, Colorado, Connecticut, Delaware, District of Columbia, Hawaii,
-      Idaho, Illinois, Indiana, Iowa, Kansas, Kentucky, Maine, Maryland, Massachusetts, Michigan, Minnesota,
-      Missouri, Montana, Nebraska, Nevada, New Hampshire, New Jersey, New Mexico, New York, North Dakota, Ohio,
-      Oklahoma, Oregon, Pennsylvania, Rhode Island, South Dakota, Utah, Vermont, Virginia, Washington,
-      West Virginia, Wisconsin, Wyoming]
+  - states: [Alaska, Arkansas, California, Connecticut, Delaware, District of Columbia, Hawaii, Idaho, Illinois,
+      Indiana, Iowa, Kansas, Kentucky, Maine, Maryland, Massachusetts, Michigan, Minnesota, Missouri, Montana,
+      Nebraska, Nevada, New Hampshire, New Jersey, New Mexico, New York, North Dakota, Ohio, Oklahoma,
+      Rhode Island, South Dakota, Utah, Vermont, Virginia, West Virginia, Wisconsin, Wyoming]
     no_payment: null
     with_payment: Internal Revenue Service, P.O. Box 931000, Louisville, KY 40293-1000
   - states:
