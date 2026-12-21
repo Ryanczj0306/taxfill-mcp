@@ -2126,7 +2126,8 @@ def test_state_tax_il_golden_single_one_exemption():
     assert r.rate == Decimal("0.0495")
     assert r.base_kind == "federal_agi"
     assert "IL-1040 Line 12" in r.work and "4.95%" in r.work
-    assert "tax.illinois.gov" in r.citation.url
+    # IDOR moved the 2023 IL-1040 instructions to its taxarchive host (2026-12-21, freshness issue #3)
+    assert r.citation.url.startswith("https://taxarchive.illinois.gov/") and "/2023/" in r.citation.url
     # The base the CALLER must supply is documented in the work (fed AGI +/- IL mods).
     assert "federal AGI" in r.work
 

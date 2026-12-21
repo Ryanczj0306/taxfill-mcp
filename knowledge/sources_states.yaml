@@ -106,7 +106,7 @@ states:
           and worksheet numerically
         cadence: annual (per tax year; the newest shipped AL pack covers 2025 — for any newer year re-resolve at
           this URL family and cite)
-      - url: https://www.revenue.alabama.gov/wp-content/uploads/2025/06/250529_NOTICE_IT_OvertimeExemptionSunset.pdf
+      - url: https://www.revenue.alabama.gov/notice-overtime-exemption-ends-june-30-2025/
         answers: 'ADOR NOTICE, May 29, 2025 — ''Overtime Exemption Ends June 30, 2025'': ''The Alabama state income
           tax exemption applicable to overtime wages ends on June 30, 2025. After this date, any amounts paid/received
           as overtime compensation are subject to income tax.'' Employers denote the exempt wages earned during
@@ -115,7 +115,7 @@ states:
         cadence: annual (per tax year; the newest shipped AL pack covers 2025 — for any newer year re-resolve at
           this URL family and cite)
       law_changes:
-      - url: https://www.revenue.alabama.gov/wp-content/uploads/2025/06/250529_NOTICE_IT_OvertimeExemptionSunset.pdf
+      - url: https://www.revenue.alabama.gov/notice-overtime-exemption-ends-june-30-2025/
         answers: 'ADOR NOTICE, May 29, 2025 — ''Overtime Exemption Ends June 30, 2025'': ''The Alabama state income
           tax exemption applicable to overtime wages ends on June 30, 2025. After this date, any amounts paid/received
           as overtime compensation are subject to income tax.'' Employers denote the exempt wages earned during
@@ -1980,7 +1980,7 @@ states:
           B income allocation for nonresidents/part-year residents'
         cadence: annual (per tax year; the newest shipped KS pack covers 2025 — for any newer year re-resolve at
           this URL family and cite)
-      - url: https://www.ksrevenue.gov/pdf/k-40es25.pdf
+      - url: https://www.ksrevenue.gov/forms-ii.html
         answers: 'Kansas DOR — 2025 K-40ES Individual Estimated Income Tax Voucher (k-40es25.pdf, Rev. 7-24) — INDEPENDENT
           second-pass source for the rate schedule and standard deduction: its STANDARD DEDUCTION CHART prints Single
           $3,605 / Married Filing Joint $8,240 / Married Filing Separate $4,120 / Head of Household $6,180, and
@@ -1988,7 +1988,12 @@ states:
           JOINT ''$0.00 to $46,000 ... 5.2% of line 5'' and ''$46,000 and over ... $2,392 plus 5.58% of excess over
           $46,000''; Schedule II SINGLE, HEAD OF HOUSEHOLD, OR MARRIED FILING SEPARATE ''$0.00 to $23,000 ... 5.2%
           of line 5'' and ''$23,000 and over ... $1,196 plus 5.58% of excess over $23,000''. ($2,392 = 5.2% x $46,000
-          and $1,196 = 5.2% x $23,000 exactly, confirming the shipped marginal brackets.)'
+          and $1,196 = 5.2% x $23,000 exactly, confirming the shipped marginal brackets.) The KS DOR has since removed
+          the 2025 voucher: k-40es25.pdf answers 404 on ksrevenue.gov, and the individual forms page (the url here,
+          which published it) now lists only k-40es26.pdf and k-40es27.pdf. The copy read for this second pass is
+          the archived one, the Wayback Machine capture https://web.archive.org/web/20260828052001/https://www.ksrevenue.gov/pdf/k-40es25.pdf
+          (raw bytes sha256 3a4b542dcf2c…), which prints ''Rev. 7-24'', ''$8,240'', ''$2,392 plus 5.58%'' and ''$1,196
+          plus 5.58%''.'
         cadence: annual (per tax year; the newest shipped KS pack covers 2025 — for any newer year re-resolve at
           this URL family and cite)
       - url: https://www.ksrevenue.gov/pdf/k-4025.pdf
@@ -2036,7 +2041,8 @@ states:
           of Household, $2,320 per qualified disabled veteran ''for tax year 2025 and all tax years thereafter'',
           plus new $2,320 exemptions for a child born in the tax year and for a stillbirth); Line 5 exemption allowance;
           Line 7 taxable income; Line 8 tax-table/worksheet mandate; the QSS-to-Head-of-Household filing status
-          instruction. SECOND PASS (independent document): the 2025 K-40ES estimated-tax voucher worksheet (https://www.ksrevenue.gov/pdf/k-40es25.pdf,
+          instruction. SECOND PASS (independent document): the 2025 K-40ES estimated-tax voucher worksheet (since
+          removed from ksrevenue.gov; the archived copy https://web.archive.org/web/20260828052001/https://www.ksrevenue.gov/pdf/k-40es25.pdf,
           Rev. 7-24) prints its own STANDARD DEDUCTION CHART (Single $3,605 / MFJ $8,240 / MFS $4,120 / HoH $6,180)
           and its own TAX COMPUTATION SCHEDULES in exact marginal form — MFJ ''5.2% of line 5'' to $46,000 then
           ''$2,392 plus 5.58% of excess over $46,000''; Single/HoH/MFS ''5.2% of line 5'' to $23,000 then ''$1,196

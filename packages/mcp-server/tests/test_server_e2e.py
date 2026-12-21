@@ -272,7 +272,8 @@ def test_calc_state_tax_is_dispatched():
         "state": "il", "taxable_base": 50000, "exemptions_count": 1, "year": 2023}})))
     assert il["tax"] == 2355 and il["base_after_exemptions"] == 47575
     assert il["rate"] == "0.0495" and il["base_kind"] == "federal_agi"
-    assert il["citation"]["url"].startswith("https://tax.illinois.gov/")
+    # the 2023 IL-1040 instructions, on IDOR's taxarchive host since 2026-12-21 (freshness issue #3)
+    assert il["citation"]["url"].startswith("https://taxarchive.illinois.gov/")
     # PA: no exemptions, no deduction — the op multiplies the eight-class base only.
     pa = _data(_run(_call("calc", {"op": "state_tax", "args": {
         "state": "pa", "taxable_base": 61000, "year": 2023}})))

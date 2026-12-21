@@ -21,7 +21,10 @@ treaty_note: 'IL-1040 starts from federal adjusted gross income: 2023 IL-1040 St
 citation:
   source: 2023 Form IL-1040 Instructions (IL-1040 Instructions R-12/23) — cover/mailing addresses, due date, income
     tax rate, exemption allowance
-  url: https://tax.illinois.gov/content/dam/soi/en/web/tax/forms/incometax/documents/2023/individual/il-1040-instr.pdf
+  # url moved 2026-12-21 (freshness issue #3), here and in the seven other citations of the same booklet below:
+  # IDOR's tax.illinois.gov copy answers 404, and its taxarchive host serves the same edition, "2023 Form IL-1040
+  # Instructions", printing "R-12/23" and both mailing boxes this pack ships, PO BOX 19041 and PO BOX 19027.
+  url: https://taxarchive.illinois.gov/content/dam/soi/en/web/taxarchive/forms/income-tax/2023/individual/il-1040-instr.pdf
 starts_from: 'federal AGI (2023 IL-1040 Step 2, Line 1: "Adjusted gross income — Enter the adjusted gross income
   from your federal return")'
 residency:
@@ -140,7 +143,7 @@ mailing_addresses:
   citation:
     source: 2023 Form IL-1040 Instructions (IL-1040 Instructions R-12/23) — cover/mailing addresses, due date, income
       tax rate, exemption allowance
-    url: https://tax.illinois.gov/content/dam/soi/en/web/tax/forms/incometax/documents/2023/individual/il-1040-instr.pdf
+    url: https://taxarchive.illinois.gov/content/dam/soi/en/web/taxarchive/forms/income-tax/2023/individual/il-1040-instr.pdf
   verification: Some state facts could not be independently re-confirmed — see the pack's `unverified` list; confirm
     at the cited DOR source before relying on a specific figure/address.
 payment:
@@ -153,21 +156,21 @@ deadlines:
   citation:
     source: 2023 Form IL-1040 Instructions (IL-1040 Instructions R-12/23) — cover/mailing addresses, due date, income
       tax rate, exemption allowance
-    url: https://tax.illinois.gov/content/dam/soi/en/web/tax/forms/incometax/documents/2023/individual/il-1040-instr.pdf
+    url: https://taxarchive.illinois.gov/content/dam/soi/en/web/taxarchive/forms/income-tax/2023/individual/il-1040-instr.pdf
 all_citations:
 - source: 2023 Form IL-1040 Instructions (IL-1040 Instructions R-12/23) — cover/mailing addresses, due date, income
     tax rate, exemption allowance
-  url: https://tax.illinois.gov/content/dam/soi/en/web/tax/forms/incometax/documents/2023/individual/il-1040-instr.pdf
+  url: https://taxarchive.illinois.gov/content/dam/soi/en/web/taxarchive/forms/income-tax/2023/individual/il-1040-instr.pdf
 - source: 2023 IL-1040 Instructions, General Information pp.3-5 — Who must file, Who is an Illinois resident (domicile),
     part-year/nonresident filing, due date April 15 2024
-  url: https://tax.illinois.gov/content/dam/soi/en/web/tax/forms/incometax/documents/2023/individual/il-1040-instr.pdf
+  url: https://taxarchive.illinois.gov/content/dam/soi/en/web/taxarchive/forms/income-tax/2023/individual/il-1040-instr.pdf
 - source: 2023 IL-1040 Instructions, Step-by-Step pp.6-7 — Line D resident status/Schedule NR, Line 1 'Adjusted
     gross income — Enter the adjusted gross income from your federal return', Line 2 federally tax-exempt income,
     Line 3 other additions / Schedule M
-  url: https://tax.illinois.gov/content/dam/soi/en/web/tax/forms/incometax/documents/2023/individual/il-1040-instr.pdf
+  url: https://taxarchive.illinois.gov/content/dam/soi/en/web/taxarchive/forms/income-tax/2023/individual/il-1040-instr.pdf
 - source: 2023 IL-1040 Instructions, Line 40 Payment options p.15 — check payable to 'Illinois Department of Revenue'
     (not IRS), electronic payment via mytax.illinois.gov
-  url: https://tax.illinois.gov/content/dam/soi/en/web/tax/forms/incometax/documents/2023/individual/il-1040-instr.pdf
+  url: https://taxarchive.illinois.gov/content/dam/soi/en/web/taxarchive/forms/income-tax/2023/individual/il-1040-instr.pdf
 - source: IL DOR General Information (IL-1040 instructions, HTML) — residency, due date, what is Illinois income
     (federal AGI)
   url: https://tax.illinois.gov/forms/incometax/currentyear/individual/il-1040-instr/general-information.html
@@ -198,7 +201,7 @@ tax:
       instruction reads "Illinois residents: Follow the instructions on the form" — the 4.95% rate and the
       Line 11 net-income structure are what the booklet states; the Line 12 multiplication is printed on the
       form itself.'
-    url: https://tax.illinois.gov/content/dam/soi/en/web/tax/forms/incometax/documents/2023/individual/il-1040-instr.pdf
+    url: https://taxarchive.illinois.gov/content/dam/soi/en/web/taxarchive/forms/income-tax/2023/individual/il-1040-instr.pdf
   flat_rate: 0.0495
   base: federal_agi
   tax_line: 'IL-1040 Line 12 (Tax) = Line 11 (net income = Line 9 base income minus Line 10 exemption allowance)

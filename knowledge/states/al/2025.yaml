@@ -199,7 +199,9 @@ all_citations:
     overtime compensation are subject to income tax.'' Employers denote the exempt wages earned during the 2025
     period in which the exemption was in effect in Box 14 of the W-2 using ''EX OT WAGES''; ''Do not include exempt
     overtime wages in Box 16 of the W-2.'''
-  url: https://www.revenue.alabama.gov/wp-content/uploads/2025/06/250529_NOTICE_IT_OvertimeExemptionSunset.pdf
+  # url moved 2026-12-21 (freshness issue #3): the notice PDF answers 404; ADOR's HTML page of the same notice
+  # prints the quoted sentences verbatim, 'EX OT WAGES' and 'Do not include exempt overtime wages in Box 16'.
+  url: https://www.revenue.alabama.gov/notice-overtime-exemption-ends-june-30-2025/
 unverified:
 - 'TREATY CONFORMITY: No .gov page confirms whether income exempt under a U.S. income-tax TREATY is excluded for
   Alabama purposes. Alabama does not start from federal AGI, and the only foreign-income mechanism the 2025 Form
@@ -364,7 +366,9 @@ effective_law_changes:
       overtime compensation are subject to income tax.' Employers denote the exempt wages earned during the 2025
       period in which the exemption was in effect in Box 14 of the W-2 using 'EX OT WAGES'; 'Do not include exempt
       overtime wages in Box 16 of the W-2.'
-    url: https://www.revenue.alabama.gov/wp-content/uploads/2025/06/250529_NOTICE_IT_OvertimeExemptionSunset.pdf
+    # url moved 2026-12-21 (freshness issue #3): the notice PDF answers 404; ADOR's HTML page of the same notice
+    # prints the quoted sentences verbatim, 'EX OT WAGES' and 'Do not include exempt overtime wages in Box 16'.
+    url: https://www.revenue.alabama.gov/notice-overtime-exemption-ends-june-30-2025/
 - description: >-
     NEW-VEHICLE LOAN INTEREST DEDUCTION — the 2025 Form 40 booklet's What's New For 2025 page adds a
     deduction for new-vehicle loan interest under Ala. Code Sec. 40-18-15, available for tax years
@@ -524,7 +528,9 @@ sources:
     filing joint) — live re-fetch, matches the 2025 booklet tax table and worksheet numerically
 - id: forms-8
   topic: forms_and_instructions
-  url: https://www.revenue.alabama.gov/wp-content/uploads/2025/06/250529_NOTICE_IT_OvertimeExemptionSunset.pdf
+  # url moved 2026-12-21 (freshness issue #3): the notice PDF answers 404; ADOR's HTML page of the same notice
+  # prints the quoted sentences verbatim, 'EX OT WAGES' and 'Do not include exempt overtime wages in Box 16'.
+  url: https://www.revenue.alabama.gov/notice-overtime-exemption-ends-june-30-2025/
   descriptions:
   - 'ADOR NOTICE, May 29, 2025 — ''Overtime Exemption Ends June 30, 2025'': ''The Alabama state income tax exemption
     applicable to overtime wages ends on June 30, 2025. After this date, any amounts paid/received as overtime compensation
@@ -549,7 +555,9 @@ sources:
     agree; no 2025 rate or bracket change.'
 - id: law-1
   topic: law_changes
-  url: https://www.revenue.alabama.gov/wp-content/uploads/2025/06/250529_NOTICE_IT_OvertimeExemptionSunset.pdf
+  # url moved 2026-12-21 (freshness issue #3): the notice PDF answers 404; ADOR's HTML page of the same notice
+  # prints the quoted sentences verbatim, 'EX OT WAGES' and 'Do not include exempt overtime wages in Box 16'.
+  url: https://www.revenue.alabama.gov/notice-overtime-exemption-ends-june-30-2025/
   descriptions:
   - 'ADOR NOTICE, May 29, 2025 — ''Overtime Exemption Ends June 30, 2025'': ''The Alabama state income tax exemption
     applicable to overtime wages ends on June 30, 2025. After this date, any amounts paid/received as overtime compensation

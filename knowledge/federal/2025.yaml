@@ -1329,7 +1329,10 @@ foreign_account_reporting:
         point, "If the maximum account value of a single account or aggregate of
         the maximum account values of multiple accounts exceeds $10,000, an FBAR
         must be filed."
-      url: "https://www.fincen.gov/sites/default/files/shared/FBAR%20Line%20Item%20Filing%20Instructions.pdf"
+      # url moved 2026-12-21 (freshness issue #3): the /sites/default/files/shared/ copy answers 404; FinCEN
+      # serves the same "Release Date January 2017 (v1.4)" document (sha256 8a92baf0824e…) at /system/files/shared/,
+      # and it still prints the maximum-value sentence quoted above verbatim.
+      url: "https://www.fincen.gov/system/files/shared/FBAR%20Line%20Item%20Filing%20Instructions.pdf"
     form: "FinCEN Form 114"
     form_key: fincen114
     statute: "31 U.S.C. 5314"

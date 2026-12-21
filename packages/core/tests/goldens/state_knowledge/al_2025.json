@@ -8,7 +8,6 @@
   "@@4cf945d1e9e4": "Credit amounts/limits are not independently verified: State credits were researched from the cited DOR sources and are not tax advice — confirm each amount and your eligibility at the cited source before claiming it.",
   "@@4d42ad525021": "Mailing address: Some state facts could not be independently re-confirmed — see the pack's `unverified` list; confirm at the cited DOR source before relying on a specific figure/address.",
   "@@4e5544041dbf": "IRS directory of every state government / tax agency website — the fallback channel when a state DOR reorganizes and a cited URL moves.",
-  "@@50466c2a4d3f": "https://www.revenue.alabama.gov/wp-content/uploads/2025/06/250529_NOTICE_IT_OvertimeExemptionSunset.pdf",
   "@@59380a3b8b10": "If any income was exempt from federal tax under a treaty: AL does not conform to federal tax treaties — that income is still taxable to AL.",
   "@@5c903e46fb09": "Law change NOT modeled by the engine (status final_form_published): SOUND MONEY TAX NEUTRALITY ACT (Act 2024-0447) — beginning January 1, 2025, net capital gains on precious metal bullion are EXCLUDED from Alabama income (2025 Form 40 booklet, What's New For 2025). A new income exclusion, not a credit: it reduces the Alabama income built up on the Form 40 before line 16. Resolve via: 2025 Form 40 Booklet, What's New For 2025 (p.2), Sound Money Tax Neutrality Act / Act 2024-0447 (the citation URL); the excluded amount is the filer's own net capital gain on precious metal bullion.",
   "@@6239d6932d01": "Law change NOT modeled by the engine (status final_form_published): OVERTIME EXEMPTION SUNSET — the Alabama exclusion of overtime pay for full-time hourly employees (Act 2023-421, as amended by Act 2024-437) ENDED June 30, 2025: per the ADOR notice of May 29, 2025, \"The Alabama state income tax exemption applicable to overtime wages ends on June 30, 2025. After this date, any amounts paid/received as overtime compensation are subject to income tax.\" TY2025 is therefore a HALF-YEAR exclusion — overtime earned while the exemption was in effect is denoted in W-2 Box 14 as \"EX OT WAGES\" and is NOT included in Box 16 state wages, while overtime paid after June 30, 2025 is fully taxable. Neither 2025 booklet mentions overtime at all (the rule lives in the withholding/W-2 channel), and the successor Overtime Premium Deduction is a 2026-2028 provision that does NOT apply to TY2025. Resolve via: ADOR NOTICE of May 29, 2025, \"Overtime Exemption Ends June 30, 2025\" (the citation URL); the exempt amount comes from the filer's W-2 Box 14 \"EX OT WAGES\". The allocation rule for overtime straddling June 30, 2025 (paid-date versus earned-date) is NOT stated on any fetched .gov page — confirm with ADOR.",
@@ -431,7 +430,7 @@
      "answers": "@@6fb0fc8ad7ee",
      "cadence": "@@9bc83b51da56",
      "topic": "forms_and_instructions",
-     "url": "@@50466c2a4d3f"
+     "url": "https://www.revenue.alabama.gov/notice-overtime-exemption-ends-june-30-2025/"
     }
    ],
    "topic": "forms_and_instructions",
@@ -468,7 +467,7 @@
      "answers": "@@6fb0fc8ad7ee",
      "cadence": "@@9bc83b51da56",
      "topic": "law_changes",
-     "url": "@@50466c2a4d3f"
+     "url": "https://www.revenue.alabama.gov/notice-overtime-exemption-ends-june-30-2025/"
     },
     {
      "answers": "@@20ce50806315",
@@ -566,7 +565,7 @@
      "citations": [
       {
        "source": "@@6fb0fc8ad7ee",
-       "url": "@@50466c2a4d3f"
+       "url": "https://www.revenue.alabama.gov/notice-overtime-exemption-ends-june-30-2025/"
       },
       {
        "source": "@@20ce50806315",
@@ -643,7 +642,7 @@
      "citations": [
       {
        "source": "@@6fb0fc8ad7ee",
-       "url": "@@50466c2a4d3f"
+       "url": "https://www.revenue.alabama.gov/notice-overtime-exemption-ends-june-30-2025/"
       },
       {
        "source": "@@20ce50806315",
@@ -723,7 +722,7 @@
      "citations": [
       {
        "source": "@@6fb0fc8ad7ee",
-       "url": "@@50466c2a4d3f"
+       "url": "https://www.revenue.alabama.gov/notice-overtime-exemption-ends-june-30-2025/"
       },
       {
        "source": "@@20ce50806315",

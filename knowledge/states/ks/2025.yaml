@@ -164,6 +164,9 @@ all_citations:
     credits (EITC 17% at lines 17/22, child and dependent care 50% at line 14, taxes paid to other states at line
     13)'
   url: https://www.ksrevenue.gov/pdf/ip25.pdf
+# 2026-12-21 (freshness issue #3): the KS DOR removed k-40es25.pdf (404; its forms page lists only the 2026 and
+# 2027 vouchers). As for the JK27 New Mexico files, the url is the .gov page that published the document and the
+# file link, here the Wayback Machine's archived copy, stays in the source text.
 - source: 'Kansas DOR — 2025 K-40ES Individual Estimated Income Tax Voucher (k-40es25.pdf, Rev. 7-24) — INDEPENDENT
     second-pass source for the rate schedule and standard deduction: its STANDARD DEDUCTION CHART prints Single $3,605
     / Married Filing Joint $8,240 / Married Filing Separate $4,120 / Head of Household $6,180, and its TAX COMPUTATION
@@ -171,8 +174,13 @@ all_citations:
     5.2% of line 5'' and ''$46,000 and over ... $2,392 plus 5.58% of excess over $46,000''; Schedule II SINGLE, HEAD
     OF HOUSEHOLD, OR MARRIED FILING SEPARATE ''$0.00 to $23,000 ... 5.2% of line 5'' and ''$23,000 and over ... $1,196
     plus 5.58% of excess over $23,000''. ($2,392 = 5.2% x $46,000 and $1,196 = 5.2% x $23,000 exactly, confirming
-    the shipped marginal brackets.)'
-  url: https://www.ksrevenue.gov/pdf/k-40es25.pdf
+    the shipped marginal brackets.) The KS DOR has since removed the
+    2025 voucher: k-40es25.pdf answers 404 on ksrevenue.gov, and the individual forms page (the url here, which
+    published it) now lists only k-40es26.pdf and k-40es27.pdf. The copy read for this second pass is the archived
+    one, the Wayback Machine capture https://web.archive.org/web/20260828052001/https://www.ksrevenue.gov/pdf/k-40es25.pdf
+    (raw bytes sha256 3a4b542dcf2c…), which prints ''Rev. 7-24'', ''$8,240'', ''$2,392 plus 5.58%'' and ''$1,196
+    plus 5.58%''.'
+  url: https://www.ksrevenue.gov/forms-ii.html
 - source: 'Kansas DOR — 2025 Form K-40 (k-4025.pdf) — second-pass verification of the form face: the Additional Exemptions
     block prints three ''X $2,320 ='' boxes (children born in the tax year; stillbirth; Disabled Veteran Personal
     Exemption allowance, ''enter the total number of disabled veterans being claimed including yourself''), the Total
@@ -232,7 +240,8 @@ tax:
       $2,320 additional for Head of Household, $2,320 per qualified disabled veteran ''for tax year 2025 and all tax
       years thereafter'', plus new $2,320 exemptions for a child born in the tax year and for a stillbirth); Line 5
       exemption allowance; Line 7 taxable income; Line 8 tax-table/worksheet mandate; the QSS-to-Head-of-Household filing
-      status instruction. SECOND PASS (independent document): the 2025 K-40ES estimated-tax voucher worksheet (https://www.ksrevenue.gov/pdf/k-40es25.pdf,
+      status instruction. SECOND PASS (independent document): the 2025 K-40ES estimated-tax voucher worksheet (since removed from
+      ksrevenue.gov; the archived copy https://web.archive.org/web/20260828052001/https://www.ksrevenue.gov/pdf/k-40es25.pdf,
       Rev. 7-24) prints its own STANDARD DEDUCTION CHART (Single $3,605 / MFJ $8,240 / MFS $4,120 / HoH $6,180) and
       its own TAX COMPUTATION SCHEDULES in exact marginal form — MFJ ''5.2% of line 5'' to $46,000 then ''$2,392 plus
       5.58% of excess over $46,000''; Single/HoH/MFS ''5.2% of line 5'' to $23,000 then ''$1,196 plus 5.58% of excess
@@ -497,7 +506,7 @@ sources:
     any due date falls on a Saturday, Sunday, or legal holiday, the next regular workday is substituted.)'
 - id: forms-3
   topic: forms_and_instructions
-  url: https://www.ksrevenue.gov/pdf/k-40es25.pdf
+  url: https://www.ksrevenue.gov/forms-ii.html
   descriptions:
   - 'Kansas DOR — 2025 K-40ES Individual Estimated Income Tax Voucher (k-40es25.pdf, Rev. 7-24) — INDEPENDENT second-pass
     source for the rate schedule and standard deduction: its STANDARD DEDUCTION CHART prints Single $3,605 / Married
@@ -506,7 +515,12 @@ sources:
     of line 5'' and ''$46,000 and over ... $2,392 plus 5.58% of excess over $46,000''; Schedule II SINGLE, HEAD
     OF HOUSEHOLD, OR MARRIED FILING SEPARATE ''$0.00 to $23,000 ... 5.2% of line 5'' and ''$23,000 and over ...
     $1,196 plus 5.58% of excess over $23,000''. ($2,392 = 5.2% x $46,000 and $1,196 = 5.2% x $23,000 exactly, confirming
-    the shipped marginal brackets.)'
+    the shipped marginal brackets.) The KS DOR has since removed the
+    2025 voucher: k-40es25.pdf answers 404 on ksrevenue.gov, and the individual forms page (the url here, which
+    published it) now lists only k-40es26.pdf and k-40es27.pdf. The copy read for this second pass is the archived
+    one, the Wayback Machine capture https://web.archive.org/web/20260828052001/https://www.ksrevenue.gov/pdf/k-40es25.pdf
+    (raw bytes sha256 3a4b542dcf2c…), which prints ''Rev. 7-24'', ''$8,240'', ''$2,392 plus 5.58%'' and ''$1,196
+    plus 5.58%''.'
 - id: forms-4
   topic: forms_and_instructions
   url: https://www.ksrevenue.gov/pdf/k-4025.pdf
@@ -545,7 +559,9 @@ sources:
     year 2025 and all tax years thereafter'', plus new $2,320 exemptions for a child born in the tax year and for
     a stillbirth); Line 5 exemption allowance; Line 7 taxable income; Line 8 tax-table/worksheet mandate; the QSS-to-Head-of-Household
     filing status instruction. SECOND PASS (independent document): the 2025 K-40ES estimated-tax voucher worksheet
-    (https://www.ksrevenue.gov/pdf/k-40es25.pdf, Rev. 7-24) prints its own STANDARD DEDUCTION CHART (Single $3,605
+    (since removed from ksrevenue.gov; the archived copy
+    https://web.archive.org/web/20260828052001/https://www.ksrevenue.gov/pdf/k-40es25.pdf, Rev. 7-24) prints its own
+    STANDARD DEDUCTION CHART (Single $3,605
     / MFJ $8,240 / MFS $4,120 / HoH $6,180) and its own TAX COMPUTATION SCHEDULES in exact marginal form — MFJ ''5.2%
     of line 5'' to $46,000 then ''$2,392 plus 5.58% of excess over $46,000''; Single/HoH/MFS ''5.2% of line 5''
     to $23,000 then ''$1,196 plus 5.58% of excess over $23,000'' ($2,392 = 5.2% x 46,000 and $1,196 = 5.2% x 23,000

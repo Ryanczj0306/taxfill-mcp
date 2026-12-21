@@ -211,7 +211,9 @@ jurisdiction: federal
 tax_year: 2026
 render_mode: hand_fill
 efile_only: true                 # BSA E-Filing System only; source_url is the line-item filing instructions, not a blank (JS4b)
-source_url: https://www.fincen.gov/sites/default/files/shared/FBAR%20Line%20Item%20Filing%20Instructions.pdf
+# source_url moved 2026-12-21 (freshness issue #3): the /sites/default/files/shared/ URL answers 404, and
+# FinCEN serves the same document at /system/files/shared/ (sha256 8a92baf0824e…, the pdf_sha256 below).
+source_url: https://www.fincen.gov/system/files/shared/FBAR%20Line%20Item%20Filing%20Instructions.pdf
 pdf_sha256: "8a92baf0824e117225239aa33cc56b9608f22017fb357c0a8910daea89acb7d4"
 instructions: >-
   DO NOT PRINT AND MAIL THIS FORM. FinCEN Form 114 (the FBAR) is E-FILE ONLY through FinCEN's

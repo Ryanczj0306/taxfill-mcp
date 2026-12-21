@@ -1,6 +1,7 @@
 {
  "_strings": {
   "@@0d0317558bf9": "Treaty conformity — IL conforms to federal treaty treatment — income exempt from federal tax under a treaty is also excluded from IL income (it flows through the federal starting point; do not add it back on the IL return). (This is about TREATY conformity only — a state can conform on treaties while DECOUPLING from the federal Code for deductions or credits; see any law-change lines below.) State note: IL-1040 starts from federal adjusted gross income: 2023 IL-1040 Step 2, Line 1 \"Adjusted gross income — Enter the adjusted gross income from your federal return.\" The instructions (\"What is Illinois income?\") confirm \"Your Illinois income includes the adjusted gross income (AGI) amount figured on your federal return, plus any additional income that must be added to your AGI.\" Income exempt from federal tax under a U.S. income tax treaty is already excluded from federal AGI, so it flows through and is not re-taxed. Illinois additions are limited: Line 2 \"Federally tax-exempt income\" applies ONLY to federally tax-exempt interest and dividend income reported on federal Form 1040 Line 2a (municipal bond interest), not to foreign treaty income; Line 3/Schedule M \"Other additions\" enumerates specific items (child's 8814 interest/dividends, pass-through additions, Section 529/ABLE earnings, IL-4562 special depreciation, business expense recapture, etc.) and contains no add-back of federal income-tax-treaty-exempt income. There is NO California-style Schedule CA treaty addback. Therefore treaty-exempt income is not re-taxed and IL conforms.",
+  "@@0fdd873be8c3": "https://taxarchive.illinois.gov/content/dam/soi/en/web/taxarchive/forms/income-tax/2023/individual/il-1040-instr.pdf",
   "@@11795485b6fb": "2023 Form IL-1040 Instructions (IL-1040 Instructions R-12/23) — cover/mailing addresses, due date, income tax rate, exemption allowance",
   "@@18cee8419820": "Illinois Earned Income Tax Credit (EITC) — In general, anyone who qualified for the federal EITC also qualifies for the Illinois EITC. New for tax year 2023, eligibility was expanded (Public Act 102-0700): taxpayers who meet all federal EITC qualifications EXCEPT that they file with an IRS-issued ITIN (no valid SSN required for taxpayer, spouse, or qualifying children), and/or are age 18-24 or 65+ with no qualifying child, may now also claim it. Must have earned income under the federal limits in Table 1, investment income below $11,000, not have filed federal Form 2555, and have been a US resident for at least half of 2023.",
   "@@1b090f3f0709": "Print only the form pages (not instructions), single-sided; attach state copies of W-2/1099.",
@@ -14,7 +15,6 @@
   "@@6fb69e391e5c": "K-12 Education Expense Credit — Parent or legal guardian of a full-time student who was under age 21 at the close of the school year, where the taxpayer and student were Illinois residents when the expenses were paid, and the student attended kindergarten through 12th grade at a public or nonpublic school in Illinois during 2023. Must complete Section B of Schedule ICR including the K-12 Education Expense Credit Worksheet and attach school receipts.",
   "@@94cf5df52d86": "https://www.irs.gov/businesses/small-businesses-self-employed/state-government-websites",
   "@@a344e38434f8": "Illinois Property Tax Credit — Illinois residents who, during 2022, owned and lived at a principal residence located in Illinois and paid the Illinois property tax on it during the 2023 tax year. Not available for a vacation home, rental property, vacant lot, farmland, mobile home privilege tax, penalties/fees, or property outside Illinois. Nonresidents may not take this credit. The portion of property tax deductible as a business expense is excluded.",
-  "@@ab4c6116d369": "https://tax.illinois.gov/content/dam/soi/en/web/tax/forms/incometax/documents/2023/individual/il-1040-instr.pdf",
   "@@c0779f8e455a": "Volunteer Emergency Worker Credit — Created by Public Act 103-0009 for 2023. Available only to a person who received a 2023 Volunteer Emergency Worker Credit Certificate from IDOR. A volunteer emergency worker is a non-full-time member of a fire department, fire protection district, or fire protection association with a Fire Department Identification Number from the Office of the State Fire Marshal. Must have served as a volunteer emergency worker at least 9 months during the taxable year, not receive more than $5,000 in compensation for those services, submit a complete application with IDOR, and be one of the first 10,000 qualified applicants. Note: the income limit that applies to the property tax / K-12 credits does NOT apply to this credit.",
   "@@ccf283d3745d": "annual (per tax year; the shipped IL 2023 pack's own citation — for another year re-resolve at this URL family and cite)",
   "@@ce530ad98232": "IL state income tax (2023, flat rate): taxable_base $40,000.00 — which must be the state's own income base derived from federal AGI plus/minus the state's additions and subtractions (NOT raw federal AGI when modifications apply) — with no exemptions or standard deduction to subtract; tax = 0.0495 x $40,000 = $1,98",
@@ -37,11 +37,11 @@
     "citations": [
      {
       "source": "@@11795485b6fb",
-      "url": "@@ab4c6116d369"
+      "url": "@@0fdd873be8c3"
      },
      {
       "source": "@@11795485b6fb",
-      "url": "@@ab4c6116d369"
+      "url": "@@0fdd873be8c3"
      }
     ],
     "deadlines": [
@@ -75,11 +75,11 @@
     "citations": [
      {
       "source": "@@11795485b6fb",
-      "url": "@@ab4c6116d369"
+      "url": "@@0fdd873be8c3"
      },
      {
       "source": "@@11795485b6fb",
-      "url": "@@ab4c6116d369"
+      "url": "@@0fdd873be8c3"
      }
     ],
     "deadlines": [
@@ -115,11 +115,11 @@
     "citations": [
      {
       "source": "@@11795485b6fb",
-      "url": "@@ab4c6116d369"
+      "url": "@@0fdd873be8c3"
      },
      {
       "source": "@@11795485b6fb",
-      "url": "@@ab4c6116d369"
+      "url": "@@0fdd873be8c3"
      }
     ],
     "deadlines": [
@@ -191,7 +191,7 @@
     "citations": [
      {
       "source": "@@11795485b6fb",
-      "url": "@@ab4c6116d369"
+      "url": "@@0fdd873be8c3"
      }
     ],
     "deadline_status": "Due 2024-04-15.",
@@ -208,7 +208,7 @@
     "citations": [
      {
       "source": "@@11795485b6fb",
-      "url": "@@ab4c6116d369"
+      "url": "@@0fdd873be8c3"
      }
     ],
     "deadline_status": "Due 2024-04-15.",
@@ -225,7 +225,7 @@
     "citations": [
      {
       "source": "@@11795485b6fb",
-      "url": "@@ab4c6116d369"
+      "url": "@@0fdd873be8c3"
      }
     ],
     "deadline_status": "Due 2024-04-15.",
@@ -275,7 +275,7 @@
      "answers": "@@1b89bebf5071",
      "cadence": "annual (each filing season)",
      "topic": null,
-     "url": "@@ab4c6116d369"
+     "url": "@@0fdd873be8c3"
     },
     {
      "answers": "@@4e5544041dbf",
@@ -329,7 +329,7 @@
      "answers": "@@1b89bebf5071",
      "cadence": "annual (each filing season)",
      "topic": null,
-     "url": "@@ab4c6116d369"
+     "url": "@@0fdd873be8c3"
     },
     {
      "answers": "@@4e5544041dbf",
@@ -347,7 +347,7 @@
      "answers": "@@11795485b6fb",
      "cadence": "@@ccf283d3745d",
      "topic": "filing_logistics",
-     "url": "@@ab4c6116d369"
+     "url": "@@0fdd873be8c3"
     }
    ],
    "topic": "filing_logistics",
@@ -365,7 +365,7 @@
      "answers": "@@1b89bebf5071",
      "cadence": "annual (each filing season)",
      "topic": null,
-     "url": "@@ab4c6116d369"
+     "url": "@@0fdd873be8c3"
     },
     {
      "answers": "@@4e5544041dbf",
@@ -383,7 +383,7 @@
      "answers": "2023 Form IL-1040 Instructions (IL-1040 Instructions R-12/23) — cover/mailing addresses, due date, income tax rate, exemption allowance || 2023 IL-1040 Instructions, General Information pp.3-5 — Who must file, Who is an Illinois resident (domicile), part-year/nonresident filing, due date April 15 2024 || 2023 IL-1040 Instructions, Step-by-Step pp.6-7 — Line D resident status/Schedule NR, Line 1 'Adjusted gross income — Enter the adjusted gross income from your federal return', Line 2 federally tax-exempt income, Line 3 other additions / Schedule M || 2023 IL-1040 Instructions, Line 40 Payment options p.15 — check payable to 'Illinois Department of Revenue' (not IRS), electronic payment via mytax.illinois.gov",
      "cadence": "@@ccf283d3745d",
      "topic": "forms_and_instructions",
-     "url": "@@ab4c6116d369"
+     "url": "@@0fdd873be8c3"
     },
     {
      "answers": "IL DOR General Information (IL-1040 instructions, HTML) — residency, due date, what is Illinois income (federal AGI)",
@@ -419,7 +419,7 @@
      "answers": "@@1b89bebf5071",
      "cadence": "annual (each filing season)",
      "topic": null,
-     "url": "@@ab4c6116d369"
+     "url": "@@0fdd873be8c3"
     },
     {
      "answers": "@@4e5544041dbf",
@@ -437,7 +437,7 @@
      "answers": "@@4c6f33a7e539",
      "cadence": "@@ccf283d3745d",
      "topic": "tax_rates_and_brackets",
-     "url": "@@ab4c6116d369"
+     "url": "@@0fdd873be8c3"
     }
    ],
    "topic": "tax_rates_and_brackets",
@@ -455,7 +455,7 @@
      "answers": "@@1b89bebf5071",
      "cadence": "annual (each filing season)",
      "topic": null,
-     "url": "@@ab4c6116d369"
+     "url": "@@0fdd873be8c3"
     },
     {
      "answers": "@@4e5544041dbf",
@@ -492,7 +492,7 @@
      "citations": [
       {
        "source": "@@11795485b6fb",
-       "url": "@@ab4c6116d369"
+       "url": "@@0fdd873be8c3"
       }
      ],
      "filing_role": "nonresident",
@@ -547,7 +547,7 @@
      "citations": [
       {
        "source": "@@11795485b6fb",
-       "url": "@@ab4c6116d369"
+       "url": "@@0fdd873be8c3"
       }
      ],
      "filing_role": "part_year",
@@ -601,7 +601,7 @@
      "citations": [
       {
        "source": "@@11795485b6fb",
-       "url": "@@ab4c6116d369"
+       "url": "@@0fdd873be8c3"
       }
      ],
      "filing_role": "resident",
@@ -689,7 +689,7 @@
    "base_kind": "federal_agi",
    "citation": {
     "source": "@@4c6f33a7e539",
-    "url": "@@ab4c6116d369"
+    "url": "@@0fdd873be8c3"
    },
    "marginal_rate": "0.0495",
    "rate": "0.0495",
