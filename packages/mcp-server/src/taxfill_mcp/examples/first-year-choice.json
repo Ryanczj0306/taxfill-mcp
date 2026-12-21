@@ -4,7 +4,7 @@
   "order": 7,
   "title": "First-Year Choice and a dual-status return: F-1 OPT to H-1B on October 1, Texas",
   "persona": "Kai Example (fictitious), single, an F-1 student since August 2021 who worked on OPT for Example Widgets LLC and changed to H-1B with the same employer on October 1, 2025, present in Texas all year and all of 2026. One W-2 (box 1 $96,000, box 2 $10,800), split by pay date: $72,000 / $8,100 through September 30 and $24,000 / $2,700 after.",
-  "shows": "calc's first_year_choice op: pending until the 2026 substantial presence test is recorded (a projected earliest date, the Form 4868 wait), then available from October 1, 2025 (a 92-day window, every day present) but NOT elected until the user passes elect=true; the STEM OPT control (F-1 all year, no counted day) is not available. Once elected, calc's dual_status_return op prepares the paper Form 1040 'Dual Status Return' with an unsigned Form 1040-NR 'Dual Status Stmt': no standard deduction, the tax on both periods' wages, the withholding of both periods reconciled; fill_form and verify_filing check the pair (only from cached blanks), and file_and_pay gives the paper checklist.",
+  "shows": "the residency tool keeps 2025 a Form 1040-NR year (92 counted days) and reports the First-Year Choice as open without making it; calc's first_year_choice op: pending until the 2026 substantial presence test is recorded (a projected earliest date, the Form 4868 wait), then available from October 1, 2025 (a 92-day window, every day present) but NOT elected until the user passes elect=true; the STEM OPT control (F-1 all year, no counted day) is not available. Once elected, calc's dual_status_return op prepares the paper Form 1040 'Dual Status Return' with an unsigned Form 1040-NR 'Dual Status Stmt': no standard deduction, the tax on both periods' wages, the withholding of both periods reconciled; fill_form and verify_filing check the pair (only from cached blanks), and file_and_pay gives the paper checklist: the signed choice statement attached, the wait for the 2026 test first, and the dual-status address of the Form 1040-NR instructions.",
   "tax_year": 2025,
   "data": {
     "visa": [
@@ -75,6 +75,23 @@
     ]
   },
   "steps": [
+    {
+      "id": "residency",
+      "tool": "residency",
+      "note": "the residency answer without a choice: 92 counted days, Form 1040-NR; the choice is reported, never made",
+      "args": {
+        "visa_periods": {
+          "$data": "visa"
+        },
+        "days_by_year": {
+          "$data": "days"
+        },
+        "target_year": 2025,
+        "first_us_entry": "2021-08-15",
+        "prior_year_resident": false,
+        "following_year_days": 365
+      }
+    },
     {
       "id": "fyc_pending",
       "tool": "calc",
@@ -307,6 +324,21 @@
   ],
   "expect": [
     {
+      "label": "Residency tool: days counted in 2025",
+      "at": "residency.spt.days_current_year",
+      "equals": 92
+    },
+    {
+      "label": "Residency tool: 2025 return",
+      "at": "residency.return_form",
+      "equals": "1040-NR"
+    },
+    {
+      "label": "Residency tool: First-Year Choice open",
+      "at": "residency.first_year_choice.available",
+      "equals": true
+    },
+    {
       "label": "March 2026: status",
       "at": "fyc_pending.status",
       "equals": "pending_next_year_spt"
@@ -414,6 +446,21 @@
       "label": "Checklist",
       "at": "file.returns[0].notes",
       "contains": "PREPARED by calc op dual_status_return"
+    },
+    {
+      "label": "Checklist: the signed choice statement",
+      "at": "file.returns[0].assemble",
+      "contains": "ATTACH THE SIGNED FIRST-YEAR CHOICE STATEMENT"
+    },
+    {
+      "label": "Checklist: the wait for the 2026 test",
+      "at": "file.returns[0].deadlines",
+      "contains": "You cannot file Form 1040 or 1040-SR or the statement until you meet the substantial presence test for 2026"
+    },
+    {
+      "label": "Mail the return to",
+      "at": "file.returns[0].mailing_address",
+      "contains": "P.O. Box 1303, Charlotte, NC 28201-1303"
     }
   ]
 }

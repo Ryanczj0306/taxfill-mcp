@@ -292,8 +292,9 @@ the amendment ends on line 21 (overpaid) and line 22 (refunded) instead of line 
 
 Kai Example, single, an F-1 student since August 2021 who worked on OPT for Example Widgets LLC and changed to H-1B
 with the same employer on October 1, 2025. Kai was present all of 2025 and all of 2026. Without the choice, 2025 is a
-nonresident year (only the 92 H-1B days count toward the substantial presence test). `calc` op `first_year_choice`
-works Pub. 519 (2025) pp. 10-11:
+nonresident year (only the 92 H-1B days count toward the substantial presence test): the residency tool answers
+Form 1040-NR and reports the First-Year Choice as open, without making it. `calc` op `first_year_choice` works Pub.
+519 (2025) pp. 10-11:
 
 * in March 2026 the 2026 substantial presence test is not met yet, so the choice is **pending**: the op projects the
   earliest date it can be met (June 2, 2026, if Kai stays) and says to file Form 4868 by April 15 and wait;
@@ -303,10 +304,17 @@ works Pub. 519 (2025) pp. 10-11:
 
 Once Kai elects, `calc` op `dual_status_return` prepares the paper return: a Form 1040 marked "Dual Status Return"
 (line 12c checked, no standard deduction) with an unsigned Form 1040-NR "Dual Status Stmt" for January 1 - September
-30. The tax is figured on both periods' wages together, and both periods' withholding counts.
+30. The tax is figured on both periods' wages together, and both periods' withholding counts. The `file_and_pay`
+checklist attaches the signed choice statement, leads its deadlines with Pub. 519's wait for the 2026 test ("You
+cannot file Form 1040 or 1040-SR or the statement until you meet the substantial presence test for 2026") and mails
+to the dual-status address of the Instructions for Form 1040-NR (2025) p. 13 (with a payment: P.O. Box 1303,
+Charlotte), not the Form 1040 address for Texas.
 
 | Expected outcome | Value |
 |---|---|
+| Residency tool: days counted in 2025 | 92 |
+| Residency tool: 2025 return | 1040-NR |
+| Residency tool: First-Year Choice open | yes |
 | March 2026: status | pending_next_year_spt |
 | March 2026: projected earliest date the 2026 test can be met | 2026-06-02 |
 | March 2026: what to do by the due date | includes "file Form 4868 by 2026-04-15" |
@@ -328,6 +336,9 @@ Once Kai elects, `calc` op `dual_status_return` prepares the paper return: a For
 | Bottom line | -$5,240 |
 | Verified filing | yes |
 | Checklist | includes "PREPARED by calc op dual_status_return" |
+| Checklist: the signed choice statement | includes "ATTACH THE SIGNED FIRST-YEAR CHOICE STATEMENT" |
+| Checklist: the wait for the 2026 test | includes "You cannot file Form 1040 or 1040-SR or the statement until you meet the substantial presence test for 2026" |
+| Mail the return to | includes "P.O. Box 1303, Charlotte, NC 28201-1303" |
 
 The verify row needs the 2025 Form 1040 and Form 1040-NR blanks in your cache. Without them, the fill and verify steps
 are skipped and the summary says so.
