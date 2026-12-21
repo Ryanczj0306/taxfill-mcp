@@ -21,6 +21,28 @@ is no pack to re-pin, and scripts/repin_final.py reads watch_list() only. A stem
 is ported: all three TY2026 stems were ported 2026-12-17 (f8995 as a draft, so it is now on watch_list()), so the
 TY2026 unported list is empty; the mechanism stays for the next year's new forms.
 
+Three fixes (2026-12-21), each read off the year's knowledge pack (knowledge/federal/<year>.yaml), never a hand list,
+so they roll over with the watched year:
+
+  1. A recorded publication leaves the re-pin list. A publication's final was re-alerted every run once posted:
+     the final Pub 1040 (2026) (PDF created 2026-12-01) is recorded in the knowledge pack since 2026-12-17, yet the
+     dry run still listed p1040 alone, so every run would re-file the re-pin issue for it. recorded_finals() is the stems whose
+     final (https://www.irs.gov/pub/irs-prior/<stem>--<year>.pdf) the knowledge pack cites while it no longer cites
+     their irs-dft draft; such a publication is printed as "already recorded" and not HEADed. watch_list() itself is
+     unchanged (every draft pack plus the publications): a draft pack is never dropped, its pack still needs the
+     re-pin.
+  2. The irs-dft drafts the knowledge pack cites are watched. The provisional pack cites drafts that are not draft
+     packs (for 2026 the Form 1040-V and Pub 915 drafts); their finals posted in November 2026 unseen, and the
+     1040-V final moved five states' with-payment address. knowledge_draft_list() derives those stems (an irs-dft
+     citation whose stem is no draft pack of the year, not already watched, not recorded final) and HEADs their
+     irs-prior finals like the rest. A posted one goes to its OWN issue, ``ty<year>-finals: re-verify knowledge``,
+     with its own signature marker; never into the re-pin issue or watch_list(), which scripts/repin_final.py
+     reads. A stem leaves the list once the knowledge pack no longer cites its draft.
+  3. A HEAD 200 is a trigger, not evidence. irs.gov can answer 200 with an HTML page; a 200 whose Content-Type is
+     clearly not a PDF (text/*, HTML, XML, JSON) raises NotAPdf, so the URL is reported as an ERROR (the watch is
+     blind) and never as posted. It is not retried (retrying a web page will not help); the 5xx, timeout and
+     connection retries are unchanged, and a 200 with no Content-Type or application/pdf is still the answer.
+
     python scripts/check_finals.py                 # HEAD, then file/update the issue via gh
     python scripts/check_finals.py --dry-run       # HEAD, print the re-pin list and the issue; file nothing
     python scripts/check_finals.py --dry-run --assume-posted f1040es   # rehearse the issue offline
@@ -32,6 +54,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import subprocess
 import sys
 import time
@@ -59,6 +82,12 @@ TIMEOUT = 30.0
 # was green (re-plan JK2). A 200 or a 404 on any attempt is the answer; a 404 is never retried.
 RETRY_ATTEMPTS = 3
 RETRY_BACKOFF = (2.0, 6.0)
+# The year's knowledge pack, read for what it cites (fixes 1 and 2 of 2026-12-21). Only a full irs.gov URL in a YAML
+# value is a citation: a comment, or a bare "irs-dft/<stem>--dft.pdf" remark in prose, is not.
+KNOWLEDGE = "knowledge/federal/{year}.yaml"
+_IRS_PDF = re.compile(r"https?://(?:www\.)?irs\.gov/pub/(irs-prior|irs-dft)/([a-z0-9]+)--([0-9]{4}|dft)\.pdf",
+                      re.IGNORECASE)
+PUBLICATION = "publication"
 
 
 @dataclass(frozen=True)
@@ -99,7 +128,7 @@ def watch_list(year: int, repo: Path = REPO) -> list[Watched]:
             rel = path.parent.relative_to(repo).as_posix()
             watched.setdefault(stem, Watched(stem, f"draft pack {rel} (Created {pack.draft_created})"))
     for stem in PUBLICATIONS:
-        watched.setdefault(stem, Watched(stem, "publication"))
+        watched.setdefault(stem, Watched(stem, PUBLICATION))
     return list(watched.values())
 
 
@@ -137,23 +166,123 @@ def unported_list(year: int, repo: Path = REPO, exclude: frozenset[str] = frozen
             for stem, rel in _federal_stems(base, repo).items() if stem not in skip]
 
 
+def _strings(node, path: str = ""):
+    """(dotted path, text) for every string value of a parsed YAML tree ("mailing_addresses.citation.url", …)."""
+    if isinstance(node, str):
+        yield path, node
+    elif isinstance(node, dict):
+        for key, value in node.items():
+            yield from _strings(value, f"{path}.{key}" if path else str(key))
+    elif isinstance(node, list):
+        for i, value in enumerate(node):
+            yield from _strings(value, f"{path}[{i}]")
+
+
+def knowledge_citations(year: int, repo: Path = REPO) -> dict[tuple[str, str], list[str]]:
+    """(kind, stem) -> the YAML paths of knowledge/federal/<year>.yaml that cite it, where kind is "final" (a full
+    https://www.irs.gov/pub/irs-prior/<stem>--<year>.pdf URL, this year only) or "draft" (irs-dft/<stem>--dft.pdf).
+    Empty when the year has no knowledge pack. Fix 1 and 2 of 2026-12-21 read it."""
+    path = repo / KNOWLEDGE.format(year=year)
+    if not path.is_file():
+        return {}
+    cites: dict[tuple[str, str], list[str]] = {}
+    for where, text in _strings(yaml.safe_load(path.read_text(encoding="utf-8")) or {}):
+        for folder, stem, rev in _IRS_PDF.findall(text):
+            folder, stem, rev = folder.lower(), stem.lower(), rev.lower()
+            if folder == "irs-dft" and rev == "dft":
+                kind = "draft"
+            elif folder == "irs-prior" and rev == str(year):
+                kind = "final"
+            else:   # another year's final (e.g. irs-prior/i8938--2021.pdf), or a malformed pairing
+                continue
+            paths = cites.setdefault((kind, stem), [])
+            if where not in paths:
+                paths.append(where)
+    return cites
+
+
+def _where(paths: list[str], shown: int = 3) -> str:
+    more = f" (+{len(paths) - shown} more)" if len(paths) > shown else ""
+    return ", ".join(paths[:shown]) + more
+
+
+def recorded_finals(year: int, repo: Path = REPO) -> dict[str, list[str]]:
+    """Stem -> the YAML paths citing its final, for every stem whose ``year`` final the knowledge pack cites while it
+    no longer cites the stem's irs-dft draft (fix 1, 2026-12-21): the final is recorded, so a publication among
+    them is not re-alerted. A stem still cited as a draft anywhere is not recorded (its knowledge still rests on
+    the draft somewhere)."""
+    return _recorded(knowledge_citations(year, repo))
+
+
+def _recorded(cites: dict[tuple[str, str], list[str]]) -> dict[str, list[str]]:
+    return {stem: paths for (kind, stem), paths in cites.items() if kind == "final" and ("draft", stem) not in cites}
+
+
+def split_recorded(watched: list[Watched], recorded: dict[str, list[str]]) -> tuple[list[Watched], list[Watched]]:
+    """(still watched, already recorded): a PUBLICATION whose final is recorded leaves the re-pin list. A draft pack
+    never does, whatever the knowledge cites: its pack still needs the re-pin."""
+    keep = [w for w in watched if not (w.why == PUBLICATION and w.stem in recorded)]
+    return keep, [w for w in watched if w not in keep]
+
+
+def _draft_pack_stems(year: int, repo: Path) -> set[str]:
+    """The IRS file stems of the ``year`` federal packs still pinned to a draft (source_status: draft)."""
+    out = set()
+    for path in sorted((repo / "formpacks" / "federal" / str(year)).glob("*/pack.yaml")):
+        data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+        if data.get("source_status") == "draft" and data.get("source_url"):
+            out.add(_stem(data["source_url"]))
+    return out
+
+
+def knowledge_draft_list(year: int, repo: Path = REPO, exclude: frozenset[str] = frozenset()) -> list[Watched]:
+    """Every irs-dft draft the ``year`` knowledge pack cites whose stem is no draft pack of the year and not already
+    recorded final, minus ``exclude`` (the stems this run already watches: the draft packs, the publications and the
+    unported forms), so each final is HEADed and filed once (fix 2, 2026-12-21). A final pack's stem may be listed:
+    its knowledge still citing the draft is exactly what to re-verify. Never part of watch_list(), so never fed to
+    repin_final.py."""
+    cites = knowledge_citations(year, repo)
+    skip = _draft_pack_stems(year, repo) | set(_recorded(cites)) | set(exclude)
+    rel = KNOWLEDGE.format(year=year)
+    return [Watched(stem, f"{rel} cites the draft at {_where(paths)}: re-verify the knowledge, not a re-pin")
+            for (kind, stem), paths in cites.items() if kind == "draft" and stem not in skip]
+
+
+class NotAPdf(ValueError):
+    """A 200 whose Content-Type is clearly not a PDF (fix 3, 2026-12-21): the watch cannot see the final, so the URL
+    is an ERROR (blind), never posted. A ValueError, so scripts/repin_final.py's posted_stems() fails cleanly too."""
+
+
+def not_a_pdf(content_type: str | None) -> bool:
+    """True when a Content-Type header clearly names something other than a PDF (text/*, HTML, XML, JSON). A missing
+    header, application/pdf and application/octet-stream are not clear, so a 200 carrying one stays the answer."""
+    media = (content_type or "").split(";", 1)[0].strip().lower()
+    return media.startswith("text/") or any(word in media for word in ("html", "xml", "json"))
+
+
 def head_status(url: str, sleep: Callable[[float], None] = time.sleep) -> int:
     """The HTTP status of a HEAD request (404 is an answer, not an error); transient failures are retried.
 
     ``sleep`` is the backoff's injection point (tests pass a recorder). After RETRY_ATTEMPTS a 5xx is returned
-    as the status and a connection failure is raised, so run_watch reports either as an ERROR.
+    as the status and a connection failure is raised, so run_watch reports either as an ERROR. A 200 that is clearly
+    not a PDF (not_a_pdf) raises NotAPdf at once, unretried: a web page served with 200 is blind, not posted.
     """
     for attempt in range(1, RETRY_ATTEMPTS + 1):
         req = urllib.request.Request(url, method="HEAD", headers={"User-Agent": _USER_AGENT})
         try:
             with urllib.request.urlopen(req, timeout=TIMEOUT) as resp:
-                return resp.getcode()
+                code, content_type = resp.getcode(), resp.headers.get("Content-Type")
         except urllib.error.HTTPError as exc:
             if attempt == RETRY_ATTEMPTS or not 500 <= exc.code <= 599:
                 return exc.code
         except (urllib.error.URLError, TimeoutError, ConnectionError, OSError):
             if attempt == RETRY_ATTEMPTS:
                 raise
+        else:
+            if code == 200 and not_a_pdf(content_type):
+                raise NotAPdf(f"HTTP 200 with Content-Type {content_type!r}: a web page, not the PDF "
+                              "(a 200 is a trigger, not evidence) — check the final by hand")
+            return code
         sleep(RETRY_BACKOFF[min(attempt, len(RETRY_BACKOFF)) - 1])
     raise AssertionError("unreachable")  # pragma: no cover
 
@@ -334,6 +463,50 @@ def file_port_issue(result: WatchResult, dry_run: bool, runner=subprocess.run) -
                  dry_run=dry_run, runner=runner, signature=signature)
 
 
+def knowledge_issue_label(year: int) -> str:
+    return f"ty{year}-finals: re-verify knowledge"
+
+
+def knowledge_signature(result: WatchResult) -> str:
+    """Its own marker (fix 2, 2026-12-21), so it never matches, or is matched by, the re-pin or port signatures."""
+    return f"<!-- knowledge-finals-signature: {','.join(sorted(w.stem for w in result.posted))} -->"
+
+
+def knowledge_issue_body(result: WatchResult) -> str:
+    rel = KNOWLEDGE.format(year=result.year)
+    lines = [
+        f"The finals watch (scripts/check_finals.py) found {len(result.posted)} TY{result.year} final(s) on "
+        f"irs.gov/pub/irs-prior/ for irs-dft drafts that {rel} still cites (no draft pack mirrors them):",
+        "",
+    ]
+    lines += [f"- [ ] `{w.stem}` — {w.final_url(result.year)} ({w.why})" for w in result.posted]
+    lines += [
+        "",
+        f"Still 404 ({len(result.missing)}): " + (", ".join(f"`{w.stem}`" for w in result.missing) or "none"),
+        "",
+        "Re-verify each knowledge entry that cites the draft against the FINAL: read every figure, address and quoted "
+        "word it takes from the draft off the final (a changed one is a knowledge fix with its tests), then cite the "
+        "final (its irs-prior URL, source_status final, no draft_created). A 200 is the trigger, not the evidence: "
+        f"open the final itself. A stem leaves this list once {rel} no longer cites its draft. These are not "
+        "re-pins: no pack mirrors them, and scripts/repin_final.py must not be run on them. The year stays "
+        "provisional until JT6 flips it.",
+        "",
+        CLOSING_NOTE,
+    ]
+    return "\n".join(lines)
+
+
+def file_knowledge_issue(result: WatchResult, dry_run: bool, runner=subprocess.run) -> None:
+    signature = knowledge_signature(result)
+    upsert_issue(knowledge_issue_label(result.year),
+                 f"TY{result.year} finals posted for drafts the knowledge pack cites: re-verify knowledge",
+                 f"{knowledge_issue_body(result)}\n\n{signature}",
+                 comment=f"Finals watch: now {len(result.posted)} knowledge-cited final(s) posted.", color="5319E7",
+                 description=f"TY{result.year} IRS finals posted for drafts knowledge/federal/{result.year}.yaml "
+                             "cites: re-verify",
+                 dry_run=dry_run, runner=runner, signature=signature)
+
+
 def main(argv: list[str] | None = None, head: Callable[[str], int] = head_status, runner=subprocess.run) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--dry-run", action="store_true", help="print the re-pin list and the issue; file nothing")
@@ -347,14 +520,20 @@ def main(argv: list[str] | None = None, head: Callable[[str], int] = head_status
     if year is None:
         print("No provisional federal knowledge pack ships: every year is filing-grade, nothing to watch.")
         return 0
-    watched = watch_list(year)
+    every = watch_list(year)
+    # Fix 1 (2026-12-21): a publication whose final the knowledge pack records is not HEADed or re-alerted.
+    recorded = recorded_finals(year)
+    watched, already = split_recorded(every, recorded)
     print(f"=== TY{year} finals watch ({len(watched)} watched) ===")
     result = run_watch(year, watched, head=head, assume_posted=assume)
     print(f"\nRe-pin list ({len(result.posted)}): " + (", ".join(w.stem for w in result.posted) or "none yet"))
+    if already:
+        print(f"Already recorded, not re-alerted ({len(already)}; {KNOWLEDGE.format(year=year)} cites the final, not "
+              "the draft): " + "; ".join(f"{w.stem} at {_where(recorded[w.stem])}" for w in already))
     if result.posted:
         file_issue(result, args.dry_run, runner)
     # Unported finals: HEADed like the rest, filed apart, never in the re-pin list (see the module docstring).
-    unported = unported_list(year, exclude=frozenset(w.stem for w in watched))
+    unported = unported_list(year, exclude=frozenset(w.stem for w in every))
     if unported:
         print(f"\n=== TY{year} finals of unported forms ({len(unported)} watched; port, never re-pin) ===")
         port = run_watch(year, unported, head=head, assume_posted=assume)
@@ -362,6 +541,22 @@ def main(argv: list[str] | None = None, head: Callable[[str], int] = head_status
         if port.posted:
             file_port_issue(port, args.dry_run, runner)
         result.errors += port.errors
+    # Fix 2 (2026-12-21): the irs-dft drafts the knowledge pack cites. HEADed like the rest, filed apart, never in the
+    # re-pin list or watch_list(); a stem this run already watches is not HEADed twice.
+    drafts = knowledge_draft_list(year, exclude=frozenset(w.stem for w in every) | {w.stem for w in unported})
+    if drafts:
+        print(f"\n=== TY{year} finals of drafts the knowledge pack cites ({len(drafts)} watched; re-verify the "
+              "knowledge, never re-pin) ===")
+        knowledge = run_watch(year, drafts, head=head, assume_posted=assume)
+        print(f"\nKnowledge re-verify list ({len(knowledge.posted)}): "
+              + (", ".join(w.stem for w in knowledge.posted) or "none yet"))
+        if knowledge.posted:
+            file_knowledge_issue(knowledge, args.dry_run, runner)
+        result.errors += knowledge.errors
+    unknown = sorted(assume - {w.stem for w in [*watched, *unported, *drafts]})
+    if unknown:
+        print(f"\n--assume-posted named {len(unknown)} stem(s) this run does not watch (a recorded final, or no "
+              "draft pack, publication, unported form or knowledge-cited draft): " + ", ".join(unknown))
     if result.errors:
         print(f"\nWATCH BLIND for {len(result.errors)} URL(s):")
         for e in result.errors:

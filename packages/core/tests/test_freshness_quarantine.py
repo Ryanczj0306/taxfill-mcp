@@ -254,6 +254,17 @@ def _draft_repo(tmp_path: Path) -> Path:
     return tmp_path
 
 
+@pytest.fixture
+def synthetic_watch(tmp_path, monkeypatch) -> Path:
+    """main() reads every watched list from a synthetic repo (one 2026 draft pack, no knowledge pack), so a test of the
+    issue mechanics does not move with the real tree. 2026-12-21: the real knowledge pack records Pub 1040 (2026)'s
+    final (2026-12-17), which takes p1040 off the real re-pin list (check_finals fix 1)."""
+    repo = _draft_repo(tmp_path)
+    for name in ("watch_list", "unported_list", "recorded_finals", "knowledge_draft_list"):
+        monkeypatch.setattr(cf, name, lambda year, _f=getattr(cf, name), **kw: _f(year, repo=repo, **kw))
+    return repo
+
+
 def test_the_watch_list_is_every_draft_pack_plus_the_publications(tmp_path: Path):
     watched = cf.watch_list(2026, repo=_draft_repo(tmp_path))
     assert [w.stem for w in watched] == ["f1040s1a", "p1040", "i1040gi", "p501"]
@@ -294,7 +305,7 @@ def test_check_finals_dry_run_prints_the_repin_list_and_the_issue_and_files_noth
         cf.main(["--assume-posted", "p501"], head=_head(set()), runner=runner)
 
 
-def test_check_finals_opens_one_issue_then_updates_it_only_when_the_list_changes(capsys):
+def test_check_finals_opens_one_issue_then_updates_it_only_when_the_list_changes(capsys, synthetic_watch):
     fresh = _Runner()
     assert cf.main([], head=_head({"p1040"}), runner=fresh) == 0
     # label, the open issue (none), the closed ones (Phase K JK8: an acknowledged issue is not re-opened), create.
@@ -335,6 +346,7 @@ def _head_answers(monkeypatch, script: list) -> tuple[list[str], list[float]]:
     class _Resp:
         def __init__(self, code):
             self.code = code
+            self.headers = {"Content-Type": "application/pdf"}   # 2026-12-21: head_status reads it (fix 3)
 
         def getcode(self):
             return self.code
@@ -405,7 +417,7 @@ def test_check_finals_nothing_posted_files_nothing_and_a_blind_watch_fails(capsy
     assert "WATCH BLIND" in capsys.readouterr().out
 
 
-def test_check_finals_a_closed_issue_edited_by_a_person_is_still_acknowledged(capsys):
+def test_check_finals_a_closed_issue_edited_by_a_person_is_still_acknowledged(capsys, synthetic_watch):
     """JK8 re-verify (2026-10-24): a ticked box or a note on the closed issue is not a new finding."""
     fresh = _Runner()
     assert cf.main([], head=_head({"p1040"}), runner=fresh) == 0
@@ -462,14 +474,10 @@ def test_unported_list_is_the_prior_years_stems_with_no_pack_this_year_and_rolls
 
 
 @pytest.fixture
-def pre_port_watch(tmp_path, monkeypatch):
+def pre_port_watch(synthetic_watch):
     """Reproduce the gap before the December ports, independent of the real pack inventory."""
-    repo = _draft_repo(tmp_path)
     for stem in sorted(UNPORTED_2026):
-        _pack(repo, 2025, stem, f"https://www.irs.gov/pub/irs-prior/{stem}--2025.pdf")
-    original_watch, original_port = cf.watch_list, cf.unported_list
-    monkeypatch.setattr(cf, "watch_list", lambda year: original_watch(year, repo=repo))
-    monkeypatch.setattr(cf, "unported_list", lambda year, **kw: original_port(year, repo=repo, **kw))
+        _pack(synthetic_watch, 2025, stem, f"https://www.irs.gov/pub/irs-prior/{stem}--2025.pdf")
 
 
 def test_pre_port_finals_include_nec_oi_and_8995_and_never_reach_the_repin_list(pre_port_watch):
