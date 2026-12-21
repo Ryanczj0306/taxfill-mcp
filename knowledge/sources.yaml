@@ -1443,9 +1443,11 @@ federal:
           amount at which the 37 percent rate bracket under section 1 begins".
           It "shall be applied after the application of any other limitation".
         cadence: statute (changes only by act of Congress)
+      # 2026-12-21: the IRS re-posted the draft at this URL as "Created 12/9/26" (first read on the
+      # 5/12/26 draft); line 18 prints the same words.
       - url: https://www.irs.gov/pub/irs-dft/f1040sa--dft.pdf
         answers: >-
-          DRAFT Schedule A (Form 1040) 2026 (Created 5/12/26), line 18: "Is the
+          DRAFT Schedule A (Form 1040) 2026 (Created 12/9/26), line 18: "Is the
           amount on Form 1040 or 1040-SR, line 11b, minus the amounts on lines
           13a and 13b of that form, more than $384,350?" Yes: "Your deductions
           may be limited." $384,350 is where the 37% rate starts in 2026 for

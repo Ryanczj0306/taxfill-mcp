@@ -116,41 +116,70 @@ provisional:
         line 6 "Did you enter 401% on line 5?" with "Yes. You are not eligible to take the PTC" — the
         bounded top band; lines 28 and 29 "Reserved for future use" — no repayment limitation. The
         applicable percentages and the FPL table are not printed on the form.
+    # The result below was read 2026-09-27 on the draft (Created 6/16/26). From JT2a (2026-09-27) until
+    # 2026-12-21 it sat under the Schedule A entry by mistake: JT2a inserted the Pub 1040, Pub 915 and
+    # Schedule A entries between this entry's verified_blocks and its result. It holds on the final:
+    # formpacks/federal/repins.yaml row federal/2026/sched_1a records final_created "6/16/26" and
+    # words_changed 0.
     - date: "2026-12-17"
       source: "Schedule 1-A (Form 1040) 2026, Created 6/16/26 — Parts I-VI"
       url: "https://www.irs.gov/pub/irs-prior/f1040s1a--2026.pdf"
       verified_blocks: [obbba_schedule_1a]
-    - date: "2026-12-17"
-      source: "Pub 1040 (2026), Tax and Earned Income Credit Tables — the 2026 Tax Table, all 8,248 cells"
-      url: "https://www.irs.gov/pub/irs-prior/p1040--2026.pdf"
-      verified_blocks: [tax_table.row_bands]
-    - date: "2026-09-27"
-      source: "Pub 915 (2026), DRAFT dated Aug 17, 2026 — the base amounts and Worksheet 1"
-      url: "https://www.irs.gov/pub/irs-dft/p915--dft.pdf"
-      source_status: draft
-      verified_blocks: [taxable_social_security]
-    - date: "2026-09-27"
-      source: "Draft Schedule A (Form 1040) 2026, Created 5/12/26 — lines 5e and 18"
-      url: "https://www.irs.gov/pub/irs-dft/f1040sa--dft.pdf"
-      source_status: draft
-      draft_created: "5/12/26"
-      verified_blocks: [salt_cap, itemized_limitation.schedule_a_screen_over]
       result: >-
         every figure, slope and rounding direction matches the statute and the 2025 block: $25,000
         (line 9), $150,000/$300,000 and x $100 (lines 11/14, round down on 13); $12,500/$25,000
         (21), the same phase-out (23-26); $10,000 (30), $100,000/$200,000 (32), round UP (34),
         x $200 (35); $75,000/$150,000 (38), 6% (40), $6,000 (41), "born before January 2, 1962"
         (42a/42b); married must file jointly for Parts II, III and V only.
-  still_assumed: "tax_table.row_bands (the final 2026 Publication 1040 is not posted; a draft, dated Aug 28, 2026, is)"
+    - date: "2026-12-17"
+      source: "Pub 1040 (2026), Tax and Earned Income Credit Tables — the 2026 Tax Table, all 8,248 cells"
+      url: "https://www.irs.gov/pub/irs-prior/p1040--2026.pdf"
+      verified_blocks: [tax_table.row_bands]
+    # First read 2026-09-27 on the DRAFT Pub 915 (2026) (irs-dft/p915--dft.pdf, Aug 17, 2026); re-read
+    # 2026-12-21 on the final, whose base amounts and Worksheet 1 print the draft's words.
+    - date: "2026-12-21"
+      source: "Pub 915 (2026), Nov 13, 2026 — Base amount, Maximum taxable part and Worksheet 1"
+      url: "https://www.irs.gov/pub/irs-prior/p915--2026.pdf"
+      verified_blocks: [taxable_social_security]
+      result: >-
+        "Your base amount is: $25,000 if you are single, head of household, or qualifying surviving
+        spouse; $25,000 if you are married filing separately and lived apart from your spouse for
+        all of 2026; $32,000 if you are married filing jointly; or $0 if you are married filing
+        separately and lived with your spouse at any time during 2026"; up to 85% taxable when
+        one-half of the benefits plus all other income "is more than $34,000 ($44,000 if you are
+        married filing jointly)"; Worksheet 1 lines 2 and 14 "50% (0.50)", line 9 "$32,000" /
+        "$25,000", line 11 "$12,000" / "$9,000", lines 16 and 18 "85% (0.85)". Every figure
+        matches the block and IRC 86(c); unchanged from the draft.
+    # First read 2026-09-27 on the draft Created 5/12/26. The IRS re-posted the draft at the same URL as
+    # "Created 12/9/26" (PDF created 2026-12-09); re-read 2026-12-21.
+    - date: "2026-12-21"
+      source: "Draft Schedule A (Form 1040) 2026, Created 12/9/26 — lines 5e and 18"
+      url: "https://www.irs.gov/pub/irs-dft/f1040sa--dft.pdf"
+      source_status: draft
+      draft_created: "12/9/26"
+      verified_blocks: [salt_cap, itemized_limitation.schedule_a_screen_over]
+      result: >-
+        line 5e still prints "Enter the smaller of line 5d or $40,400 ($20,200 if married filing
+        separately). If Form 1040 or 1040-SR, line 11b, is more than $505,000 ($252,500 if married
+        filing separately)" and line 18 "Is the amount on Form 1040 or 1040-SR, line 11b, minus the
+        amounts on lines 13a and 13b of that form, more than $384,350?", word for word as on the
+        5/12/26 draft. The re-draft changes only line 13 (now "Reserved") and line 15 (now "Enter
+        the amount from line 7 of the Charitable Contribution Limitation Worksheet"), which no
+        block here reads.
+  # 2026-12-21: still_assumed and the first sentence of reason re-worded to the facts of the day (they
+  # still said the final Pub 1040 and every return form were unposted and the Form 1040 instructions
+  # absent); what the marker holds, and why, is unchanged.
+  still_assumed: "tax_table.row_bands (its row-band structure is carried forward from 2019-2025; the final 2026 Publication 1040 matched it on 2026-12-17)"
   reason: >-
-    The 2026 return forms and the Tax Table booklet exist only as drafts, and the
-    Form 1040 instructions are not posted at all; the inflation-adjustment
-    revenue procedure, Circular E and Form 1040-ES are final. The
+    Some 2026 return forms are still IRS drafts, and the 2026 Form 1040 and 1040-NR
+    instructions exist only as drafts; the inflation-adjustment revenue procedure,
+    Circular E, Form 1040-ES, Form 1040-V and the Tax Table booklet (Pub 1040) are
+    final. The
     numbers that ARE here are citable and projection-grade (what will I owe /
     what should I set aside / married-vs-separate comparisons), but the absent
     blocks mean a bottom line built on this pack can OMIT real items — e.g. a
     household's filing requirement and the no-payment mailing addresses are
-    not stated until the 2026 instructions publish — so any consumer must surface which engaged inputs went
+    not stated until the final 2026 instructions publish — so any consumer must surface which engaged inputs went
     unestimated (the estimator emits 'NOT ESTIMATED' assumptions for them).
     Insufficient for filing in every case.
   blocks_deliberately_absent:
@@ -161,6 +190,9 @@ provisional:
     # Phase K P1-09 (2026-12-17): Schedule A's own figures (calc op schedule_a_deductions) ship for
     # 2023-2025. The 2026 Schedule A renumbers its lines and adds the IRC 68 Itemized Deductions
     # Worksheet and the 0.5%-of-AGI charitable floor; the op refuses 2026 until JT6 ports them.
+    # The re-draft (Created 12/9/26, read 2026-12-21) moves the charitable total onto a worksheet:
+    # line 13 "Reserved" and line 15 "Enter the amount from line 7 of the Charitable Contribution
+    # Limitation Worksheet" (the 5/12/26 draft: 13 "line 6 of" that worksheet, 15 "Add lines 13 and 14").
     - schedule_a
 
 tax:
@@ -601,10 +633,13 @@ tax:
   # filing separately and lived apart from your spouse for all of 2026; $32,000 if
   # you are married filing jointly; or $0 if you are married filing separately and
   # lived with your spouse at any time during 2026", and the 85% tier above "$34,000
-  # ($44,000 if you are married filing jointly)".
+  # ($44,000 if you are married filing jointly)". RE-READ ON THE FINAL 2026-12-21: Pub 915
+  # (2026), Nov 13, 2026 (irs-prior/p915--2026.pdf) prints the same base amounts, the same
+  # "$34,000 ($44,000 if you are married filing jointly)" and the same Worksheet 1 (line 11
+  # "Enter $12,000 if married filing jointly; or $9,000 if single, ...").
   taxable_social_security:
     citation:
-      source: "IRC 86(c); checked against the draft Pub 915 (2026) (Aug 17, 2026), Base amount and Worksheet 1"
+      source: "IRC 86(c); checked against Pub 915 (2026) (Nov 13, 2026), Base amount and Worksheet 1"
       url: "https://uscode.house.gov/us/usc/t26/s86/"
     base_amount:
       single: 25000
@@ -645,7 +680,8 @@ tax:
   # "$505,000", reduced "by 30 percent of the excess (if any) of the taxpayer's modified
   # adjusted gross income over the threshold amount (half the threshold amount in the
   # case of a married individual filing a separate return)", but (B)(iii) "not ... less
-  # than $10,000". The draft Schedule A (2026) (Created 5/12/26) line 5e: "Enter the
+  # than $10,000". The draft Schedule A (2026) (Created 5/12/26; the same words on its
+  # re-post Created 12/9/26, read 2026-12-21) line 5e: "Enter the
   # smaller of line 5d or $40,400 ($20,200 if married filing separately). If Form 1040
   # or 1040-SR, line 11b, is more than $505,000 ($252,500 if married filing
   # separately) ... see instructions". Data: estimate_refund's itemizing comparison reads it; calc op
@@ -653,7 +689,7 @@ tax:
   # not read yet).
   salt_cap:
     citation:
-      source: "IRC 164(b)(6)-(7) as amended by P.L. 119-21 §70120; checked against the draft Schedule A (Form 1040) 2026 (Created 5/12/26) line 5e"
+      source: "IRC 164(b)(6)-(7) as amended by P.L. 119-21 §70120; checked against the draft Schedule A (Form 1040) 2026 (Created 12/9/26) line 5e"
       url: "https://uscode.house.gov/us/usc/t26/s164/"
     cap: 40400
     cap_mfs: 20200
@@ -669,7 +705,8 @@ tax:
   # deductions or so much of the taxable income (figured without the reduction and
   # increased by those deductions) "as exceeds the dollar amount at which the 37 percent
   # rate bracket under section 1 begins"; it "shall be applied after the application of
-  # any other limitation". The draft Schedule A (2026) line 18 screens on "$384,350":
+  # any other limitation". The draft Schedule A (2026) line 18 (Created 5/12/26; unchanged
+  # on the re-post Created 12/9/26, read 2026-12-21) screens on "$384,350":
   # "Is the amount on Form 1040 or 1040-SR, line 11b, minus the amounts on lines 13a and
   # 13b of that form, more than $384,350? ... Yes. Your deductions may be limited. See
   # the Itemized Deductions Worksheet in the instructions". That worksheet is not posted
@@ -677,7 +714,7 @@ tax:
   # and the estimator discloses the screen rather than pricing the reduction.
   itemized_limitation:
     citation:
-      source: "IRC 68 as rewritten by P.L. 119-21 §70111; the draft Schedule A (Form 1040) 2026 (Created 5/12/26) line 18"
+      source: "IRC 68 as rewritten by P.L. 119-21 §70111; the draft Schedule A (Form 1040) 2026 (Created 12/9/26) line 18"
       url: "https://uscode.house.gov/us/usc/t26/s68/"
     reduction_numerator: 2
     reduction_denominator: 37
@@ -2246,12 +2283,15 @@ form_lines:
     printed: 11 Excess social security and tier 1 RRTA tax withheld
   scheda.claim_of_right:
     line: '17h'
-    line_source: draft Created 5/12/26
+    line_source: draft Created 12/9/26
     url: https://www.irs.gov/pub/irs-dft/f1040sa--dft.pdf
-    read: '2026-09-28'
+    read: '2026-12-21'
     printed: "h Deduction for repayment of amounts under a claim of right if over $3,000 17h"
     note: >-
       The 2026 draft gives the claim-of-right deduction its own line in the new 17a-17k ladder. (JP4)
+      First read 2026-09-28 on the draft Created 5/12/26; re-read 2026-12-21 on its re-post at the
+      same URL (Created 12/9/26), which prints line 17h in the same words (the re-draft changes lines
+      13 and 15 only).
   sched3.section_1341_credit:
     line: '13b'
     line_source: final
