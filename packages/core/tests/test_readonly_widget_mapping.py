@@ -578,8 +578,11 @@ STATE_COMPUTED_READONLY: tuple[StateComputed, ...] = (
         180,
         "181 -> 180 on 2026-12-21 (freshness issue #3): the pack was re-pinned to the 2005eee0 build the official "
         "FillableFormsV2 URL serves, on which AMOUNT (525-TV Amount Paid, voucher.amount_paid) has /Ff 12582914, "
-        "the ReadOnly bit off (12582915 on the c7d56d97 build this row was measured on); no other mapped widget's "
-        "flag changed, so the measurement below otherwise stands, 180 fields but 177 widgets. "
+        "the ReadOnly bit off (12582915 on the c7d56d97 build this row was measured on). No other mapped widget's "
+        "ReadOnly bit changed, so the measurement below otherwise stands, 180 fields but 177 widgets. (Its "
+        "annotation /F did change: AMOUNT and 12 more 525-TV widgets are /F 4, shown, on 2005eee0 against /F 6 on "
+        "c7d56d97, the state the form's JavaScript sets on its balance-due path, which also clears AMOUNT's "
+        "ReadOnly bit; the pack's start_hidden keeps all 13 Hidden until written, test_dec21_ga_voucher_hidden.py.) "
         "The 2023 row re-measured field by field on the 2025 blank (Phase J JS5): 189 - 27 + 19. "
         "MINUS 27: the 21 bindings of 2023 lines this port drops (6c; 11a-11c and the 11b count; "
         "14a-14c and both counts; Schedule 3 10b, its count and four age / blind boxes, 11a / 11b "

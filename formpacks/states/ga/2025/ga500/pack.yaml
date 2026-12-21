@@ -22,21 +22,45 @@
 # copy's: 2026-05-05), and the Wayback Machine's capture of the old URL on
 # 2026-04-23 carries this same 2005eee0 digest (its 2026-11-08 capture,
 # c7d56d97). Compared widget by widget with the c7d56d97 bytes: 676 widgets
-# in both, none added or removed, the page text identical. Three widgets
-# differ:
-#   * AMOUNT (525-TV "Amount Paid", voucher.amount_paid): /Ff 12582915 ->
-#     12582914, so the ReadOnly bit is OFF on this build. The binding is
-#     unchanged (money); the pack's STATE_COMPUTED_READONLY count in
-#     test_readonly_widget_mapping.py drops 181 -> 180.
+# in both, none added or removed, no /Rect moved, the page text identical.
+# FOURTEEN widgets differ (re-measured 2026-12-21 including the annotation
+# /F flag, which the first comparison left out; the other differences pypdf
+# reports are /MK icon object numbers on the GoTo / VERCTRL / printlid
+# buttons, not attributes):
+#   * The 13 widgets the form's JavaScript shows on its balance-due path
+#     (when GN("L45") > GN("L46") it sets display = 0 on exactly these):
+#     ACCOUNT NUMBER, ADDRESS 1, ADDRESS 1b, ADDRESS 2, ADDRESS 3, AMOUNT,
+#     CITY1, PHONENUMBER, Paper Return, SPOUSESSN, STATE1, YY and ZIP1, the
+#     525-TV's name/address, city/state/ZIP, SSN, Tax Year, phone and Amount
+#     Paid boxes and its "Paper Return" tick ("Amended Return" and
+#     "Electronically Filed" stay /F 6 here, hidden on both branches of the
+#     script; TAXTYPE and SCANLINE are /F 4 on every build, unchanged).
+#     Each of the 13 has /F 4 (Print, shown) here, /F 6 (Print|Hidden) on
+#     c7d56d97 and on the 2023 and 2024 blanks: this build was saved with
+#     the voucher in its balance-due state. Left shown, the voucher page
+#     would print on every return, "Paper Return" pre-ticked (/V /1, /AS /1)
+#     and Tax Year "2025" (YY's /V) included, with no fill warning. The
+#     pack's `start_hidden` (end of file) puts these 13 back to Hidden
+#     before the filler's P-027 pass, so a fill prints what it printed on
+#     c7d56d97: a voucher widget shows once the fill writes it (P-027
+#     un-hides it), an unwritten one stays dark on screen and paper, as the
+#     form's own JavaScript keeps the voucher dark off the balance-due path.
+#   * AMOUNT (525-TV "Amount Paid", voucher.amount_paid), besides its /F:
+#     /Ff 12582915 -> 12582914, so the ReadOnly bit is OFF on this build
+#     (the same branch of the JavaScript sets GF("AMOUNT").readonly =
+#     false). The binding is unchanged (money); the pack's
+#     STATE_COMPUTED_READONLY count in test_readonly_widget_mapping.py drops
+#     181 -> 180.
+#   * YY (the voucher Tax Year dropdown, voucher.tax_year), besides its /F:
+#     it gains a normal appearance stream. No binding change.
 #   * DL/STATE_ID ("Your Driver's License/State ID", dl_state_id): /MaxLen
 #     9 -> 8. The pack's maxlen follows the widget: 9 -> 8.
-#   * YY (the voucher Tax Year dropdown, voucher.tax_year): it gains a
-#     normal appearance stream. No binding change.
 # The page text is identical, so every printed word this map quotes stands
 # and no line moved. source_url and pdf_sha256 now name the file the
 # official URL serves. The flag census below ("Flags and limits", "Hidden")
-# was measured on the c7d56d97 build; AMOUNT's ReadOnly bit is its only
-# flag that differs on this one.
+# compares the 2023 blank with the c7d56d97 build; where this build differs
+# (the 13 voucher /F flags, AMOUNT's ReadOnly bit, DL/STATE_ID's /MaxLen)
+# it says so.
 #
 # PRINTED IDENTITY. Page 1 prints "Georgia Form 500 (Rev. 07/09/25)
 # Individual Income Tax Return Georgia Department of Revenue 2025 (Approved
@@ -117,6 +141,9 @@
 #     lines: the Eligible Itemizer credit, Schedule 2 credits, estimated tax,
 #     interest), CRP12L1C (IND-CR 212 C1) and CRP13L2 (IND-CR 213 line 2).
 #   * /F. S4P1L5 4 -> 6 (Print|Hidden), with its printed line now "Reserved".
+#     On this 2005eee0 build the 13 balance-due voucher widgets also differ
+#     from 2023: 6 -> 4 (the re-pin note above; `start_hidden` restores 6
+#     before a fill's P-027 pass).
 #   * /V. YY, the voucher Tax Year dropdown, '2023' -> '2025' (its only
 #     option now). S4P1L5 '0' -> none.
 #   * /DA. Unchanged on every surviving mapped widget, compared field by
@@ -125,9 +152,16 @@
 #     STATELIST, and /Cour 8, 8.5 and 10 on the 525-TV. Thirteen date widgets
 #     gained an explicit /Q 0 (left), the default. CB_DD_TYPE's two kids now
 #     carry an /Off appearance beside /C and /S.
-#   * Hidden. 21 of the widgets this pack maps are Hidden (/F 6) on the
-#     blank — the same 21 as in 2023, all mapped there too, and the filler
-#     does not change /F, so a value written to one does not print: the
+#   * Hidden. On this 2005eee0 build 8 of the widgets this pack maps are
+#     Hidden (/F 6) on the blank: Amended Return, Electronically Filed,
+#     PhysicianNumber, AssistantNumber, CRP13L2, SUML5, S3L9_TimeRatio and
+#     CB_DEDUCTION_TYPE's /G kid. On the c7d56d97 build, as on the 2023 and
+#     2024 blanks, 21 are: those 8 and the 13 balance-due voucher widgets
+#     this build ships shown (the re-pin note above). The pack lists those
+#     13 in `start_hidden`, so AS FILLED the Hidden set is the same 21 on
+#     either build, less every widget the fill writes: the filler's P-027
+#     pass clears Hidden and sets Print on each written widget, so a written
+#     value prints (see the open points). The 21: the
 #     525-TV block (the name/address, city/state/ZIP, both SSNs, Tax Year,
 #     phone and Amount Paid boxes and the Amended / Paper / Electronically
 #     Filed boxes; when GN("L45") > GN("L46"), a balance due, the form's
@@ -237,7 +271,9 @@
 #     ticks print once written (the form's own JavaScript only sets value /
 #     readonly on S3L9_TimeRatio and CB_DEDUCTION_TYPE, never display, so the
 #     DOR's own fillable form keeps them hidden); verify's P-027 check reads
-#     the flags back.
+#     the flags back. Since the 2026-12-21 re-pin, `start_hidden` keeps the
+#     13 voucher widgets the 2005eee0 build ships shown Hidden until written,
+#     so an unwritten voucher stays dark as on c7d56d97.
 #   * voucher.return_medium — RESOLVED at integration (2026-10-01, P-028):
 #     "Paper Return" is pre-ticked on the blank (/DV /1), and fill_form now
 #     writes /Off to the unselected members of a separate-field group, so
@@ -1202,10 +1238,12 @@ fields:
     type: checkbox
     on_state: /1
   # voucher.return_medium: "Paper Return" ships PRE-TICKED on the blank (/V /1, /DV /1, /AS /1 — the same on the 2023
-  # blank), and the filler writes only the boxes it is given, so voucher.electronically_filed: true ALONE leaves both
-  # boxes at /1 with no fill warning (verify_form's checkbox audit then reports "group voucher.return_medium has 2 boxes
-  # checked"). Send voucher.paper_return: false with it: a "no" answer writes /Off. Both widgets are Hidden (/F 6), so
-  # neither tick prints; the form's JavaScript shows only "Paper Return" on its balance-due path (port banner, Hidden).
+  # blank and on both 2025 builds). Selecting voucher.electronically_filed clears it: fill_form writes /Off to the
+  # unselected members of a separate-field group (P-028), and voucher.paper_return: false writes /Off too. An unanswered
+  # group is left as the blank ships it, "Paper Return" still ticked. Neither box prints until the fill writes it:
+  # "Electronically Filed" ships Hidden (/F 6), and "Paper Return", which the 2005eee0 build ships shown (/F 4), is in
+  # start_hidden (end of file). A written member, or the sibling P-028 clears, is un-hidden by the P-027 pass and prints.
+  # The form's JavaScript shows only "Paper Return" on its balance-due path (port banner, re-pin note and Hidden).
   - line: voucher.paper_return      # pre-ticked on the blank (/DV /1): answer false when the return was e-filed
     field: Paper Return
     type: checkbox
@@ -2487,3 +2525,23 @@ mirrors:
   s4.tp_middle_initial: "{tp_middle_initial}"  # "MI"
   s4.tp_last_name: "{tp_last_name}"  # "LAST NAME"
   s4.tp_suffix: "{tp_suffix}"  # "SUFFIX"
+# Hidden until written (P-027, 2026-12-21). The 2005eee0 build ships these 13 525-TV widgets shown (/F 4), the state
+# the form's JavaScript gives them only on its balance-due path (GN("L45") > GN("L46") sets display = 0 on exactly
+# these); the c7d56d97 build and the 2023 and 2024 blanks ship them Hidden (/F 6). fill_form sets each Hidden before
+# its P-027 pass, which un-hides every widget the fill writes, so an unwritten voucher (a refund return) does not print
+# "Paper Return" pre-ticked, the Tax Year or empty voucher boxes, and a written voucher line prints as before. The
+# port banner's re-pin note lists the 14 widgets that differ between the two builds.
+start_hidden:
+  - ADDRESS 1
+  - ADDRESS 1b
+  - ADDRESS 2
+  - ADDRESS 3
+  - CITY1
+  - STATE1
+  - ZIP1
+  - Paper Return
+  - ACCOUNT NUMBER
+  - SPOUSESSN
+  - YY
+  - PHONENUMBER
+  - AMOUNT

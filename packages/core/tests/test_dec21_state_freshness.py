@@ -5,8 +5,10 @@ against the agency's own host that day and is fixed where it lives, with no quar
 
 * GA Form 500 2023 / 2024 / 2025: DOR moved its fillable forms from /FillableForms/ (404) to /FillableFormsV2/. 2023
   and 2024 serve the pinned bytes there; 2025 serves an OLDER build of the same form (2005eee0..., /ModDate
-  2025-12-31) than the one pinned (c7d56d97..., 2026-05-05), so the 2025 pack is re-pinned to it and follows its three
-  widget differences (DL/STATE_ID /MaxLen 9 -> 8, AMOUNT no longer ReadOnly, YY gained an appearance).
+  2025-12-31) than the one pinned (c7d56d97..., 2026-05-05), so the 2025 pack is re-pinned to it and follows its 14
+  widget differences: DL/STATE_ID /MaxLen 9 -> 8, and 13 525-TV voucher widgets saved shown (/F 6 -> 4, the form
+  script's balance-due state), among them AMOUNT, no longer ReadOnly, and YY, which gained an appearance. The pack's
+  start_hidden keeps those 13 Hidden until written, as on the old build (test_dec21_ga_voucher_hidden.py).
 * ID Form 40 2023 / 2024 / 2025 and IL-1040 2024: appearance- / metadata-only re-saves at the same URLs: re-pinned.
 * NJ-1040 2025 and OK Form 511 2025: their rotating current/ slots now serve the 2026 blanks; the dated archive paths
   serve the pinned 2025 bytes, so each pack points there. The TY2026 states watch must NOT follow that re-point to a
