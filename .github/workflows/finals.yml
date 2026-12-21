@@ -10,6 +10,14 @@
 # since ported, so the TY2026 list is empty) and files them
 # to their own issue, `ty<year>-finals: port new packs`, never the re-pin issue: repin_final.py has no
 # pack to compare. Both issues only read and file issues; the job writes nothing to the repository.
+# Since 2026-12-21 it also reads the year's knowledge pack (knowledge/federal/<year>.yaml), never a hand list:
+# a publication whose final the pack already cites (and whose draft it no longer cites) is "already
+# recorded" and leaves the re-pin list (Pub 1040 (2026) was re-alerted every run after 2026-12-17); an
+# irs-dft draft the pack cites by URL that is no draft pack (2026: the Form 1040-V and Pub 915 drafts, whose
+# finals posted in November unseen) has its final HEADed too and, once posted, files its own issue,
+# `ty<year>-finals: re-verify knowledge`, never the re-pin issue or watch_list(); and a 200 that is not a
+# PDF (irs.gov's HTML pages) is an ERROR, never "posted". A 200 is the trigger, never the evidence: the
+# re-pin and the re-verify read the file.
 #
 # check_watches.py (JK8, KG4: every dated tranche has an automated trigger) watches four named targets,
 # each routed to ITS OWN issue so one signal cannot hide another:

@@ -204,6 +204,11 @@ projection-grade until the final posts.
 The finals are watched by `scripts/check_finals.py` (its own workflow, `.github/workflows/finals.yml`,
 Phase J JT0c): it HEADs `irs.gov/pub/irs-prior/<form>--<year>.pdf` for every draft pack plus Pub 1040,
 the Form 1040 instructions and Pub 501, and opens or updates one `ty<year>-finals: re-pin now` issue.
+It reads the year's knowledge pack too (2026-12-21): a publication whose final the pack already cites is
+not re-alerted, and an irs-dft draft the pack cites **by URL** that no draft pack mirrors is watched and
+files its own `ty<year>-finals: re-verify knowledge` issue. So a knowledge block that rests on a draft
+names the draft's irs-dft URL in its citation, or no watch sees its final post. A 200 that is not a PDF
+is an error, not a posting.
 The same workflow runs `scripts/check_watches.py` (Phase K JK8), whose named watches each open their own
 issue: a newer irs-dft Schedule NEC / OI (Form 1040-NR) draft (JT5g), the next year's inflation
 Rev. Proc. (read from the IRS newsroom), a revised current revision of a non-draft pack's form, and the
