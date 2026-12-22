@@ -1513,6 +1513,64 @@ def _exempt_ordinals(periods: list[_Period], year: int, exempt: ExemptYearsResul
     return _union_ordinals([p for p in periods if p.category in record.categories], year)
 
 
+def _normalize_stays(stays: Iterable[Any] | None) -> list[tuple[date, date]]:
+    """``stays`` as (first day, last day) pairs, both days present."""
+    out: list[tuple[date, date]] = []
+    for index, raw in enumerate(stays or ()):
+        try:
+            first, last = raw
+        except (TypeError, ValueError):
+            raise ValueError(f"stays[{index}] must be a (first day, last day) pair") from None
+        a = _coerce_date(first, f"stays[{index}] first day", required=True)
+        b = _coerce_date(last, f"stays[{index}] last day", required=True)
+        assert a is not None and b is not None
+        if b < a:
+            raise ValueError(f"stays[{index}] ends before it starts")
+        out.append((a, b))
+    return out
+
+
+def _present_by_year(stays: list[tuple[date, date]], days: Mapping[int, int]) -> dict[int, set[int]]:
+    """Day ordinals present, for each year whose recorded count is exactly what the stays give. Another count (the
+    person's own, or one from I-94 history) wins over the stays, which then do not say which days it means."""
+    if not stays:
+        return {}
+    out: dict[int, set[int]] = {}
+    for year, count in days.items():
+        jan1, dec31 = date(year, 1, 1).toordinal(), date(year, 12, 31).toordinal()
+        present: set[int] = set()
+        for first, last in stays:
+            present.update(range(max(first.toordinal(), jan1), min(last.toordinal(), dec31) + 1))
+        if len(present) == count:
+            out[year] = present
+    return out
+
+
+def _countable_range(
+    periods: list[_Period], year: int, reported: int, exempt: ExemptYearsResult, present: set[int] | None, *,
+    truncated: bool,
+) -> tuple[int, int]:
+    """The fewest and the most days of a partially exempt year that can count.
+
+    Pub 519 (2025) p. 5, Days of Presence: "Do not count the following as days of presence in the United States
+    for the substantial presence test. ... Days you are an exempt individual." With the days present known
+    (``present``) they are counted one by one. A total alone cannot be split: at most the non-exempt days the periods
+    cover, plus any reported day no period covers at all; at least what is left when every exempt day was spent here.
+    Days outside every period have no known status, so they are in the most and not in the fewest. A provably
+    truncated timeline does not bound the days, so there the whole non-exempt span can count."""
+    exempt_days = _exempt_ordinals(periods, year, exempt)
+    covered = _union_ordinals(periods, year)
+    if present is not None:
+        counted = present - exempt_days
+        return len(counted & covered), len(counted)
+    ceiling = _days_in_year(year) - len(exempt_days)
+    if truncated:
+        return max(0, reported - len(exempt_days)), min(reported, ceiling)
+    outside = max(0, reported - len(covered))
+    most = min(reported, ceiling, len(covered - exempt_days) + outside)
+    return min(most, max(0, reported - len(exempt_days) - outside)), most
+
+
 class _StartFacts(NamedTuple):
     """Where the residency starting date can fall in a year (JR1, P-043)."""
 
@@ -1525,6 +1583,7 @@ class _StartFacts(NamedTuple):
 
 def _start_facts(
     periods: list[_Period], year: int, exempt: ExemptYearsResult, first_present: date | None,
+    present: set[int] | None = None,
 ) -> _StartFacts:
     covered = sorted(_union_ordinals(periods, year))
     exempt_days = _exempt_ordinals(periods, year, exempt)
@@ -1534,6 +1593,11 @@ def _start_facts(
     if first_present is not None and countable and first_present.toordinal() > countable[0]:
         later = [o for o in countable if o >= first_present.toordinal()]
         start = date.fromordinal(later[0]) if later else first_present
+    if present is not None:
+        # Pub 519 (2025) pp. 9-10: "your residency starting date is generally the first day you are present in the
+        # United States during that calendar year", exempt days not being days of presence. A day abroad is not one.
+        here = [o for o in countable if o in present]
+        start = date.fromordinal(here[0]) if here else start
     return _StartFacts(
         first_covered=date.fromordinal(covered[0]) if covered else None,
         first_countable=first_countable,
@@ -1674,15 +1738,18 @@ def first_year_choice_unsupported_reason(year: int) -> str:
     )
 
 
-def _fyc_window_possible(periods: list[_Period], year: int, exempt: ExemptYearsResult, countable_current: int) -> bool:
+def _fyc_window_possible(
+    periods: list[_Period], year: int, exempt: ExemptYearsResult, countable_current: int, present: set[int] | None = None,
+) -> bool:
     """Could the First-Year Choice's presence conditions hold on this timeline (JR1 review, TR-9)? Pub 519 (2025)
     p. 10: "at least 31 days in a row" and "at least 75% of the number of days beginning with the first day of
     the 31-day period and ending with the last day of 2025", treating "up to 5 days of absence" as presence;
     exempt-individual days do not count. An upper bound: presence on every non-exempt day the declared periods
     cover, and never more than the countable days reported. When the count is more than the periods cover the
-    timeline does not bound it, so the conditions are not ruled out."""
+    timeline does not bound it, so the conditions are not ruled out. With the days ``present`` known, the
+    conditions are worked on those days."""
     exempt_days = _exempt_ordinals(periods, year, exempt)
-    countable = sorted(o for o in _union_ordinals(periods, year) if o not in exempt_days)
+    countable = sorted((_union_ordinals(periods, year) if present is None else present) - exempt_days)
     if countable_current > len(countable):
         return True
     dec31 = date(year, 12, 31).toordinal()
@@ -1704,6 +1771,7 @@ def _fyc_window_possible(periods: list[_Period], year: int, exempt: ExemptYearsR
 def _first_year_choice(
     periods: list[_Period], days: dict[int, int], year: int, *, countable_current: int, spt_met: bool,
     prior_resident: bool | None, following: int | None, exempt: ExemptYearsResult,
+    stays: list[tuple[date, date]], present: set[int] | None,
 ) -> FirstYearChoiceStatus:
     """The First-Year Choice for ``year`` on these facts — refused unless it can be made (JR1, P-043)."""
     nxt = year + 1
@@ -1721,7 +1789,7 @@ def _first_year_choice(
             f"only {countable_current} countable day(s) in {year} — the choice needs \"at least 31 days in a row\", "
             f"and exempt-individual days do not count toward them."
         )
-    elif not _fyc_window_possible(periods, year, exempt, countable_current):
+    elif not _fyc_window_possible(periods, year, exempt, countable_current, present):
         refused = (
             f"the visa timeline leaves no qualifying period in {year}: the choice needs \"at least 31 days in a "
             f"row\" and presence on \"at least 75% of the number of days beginning with the first day of the 31-day "
@@ -1738,7 +1806,7 @@ def _first_year_choice(
         )
     else:
         try:
-            met = _classify(periods, {**days, nxt: following}, nxt, derive_prior=False).spt.meets_spt
+            met = _classify(periods, {**days, nxt: following}, nxt, derive_prior=False, stays=stays).spt.meets_spt
         except (ValueError, AssertionError) as exc:
             refused = f"the substantial presence test for {nxt} cannot be run on these facts: {exc}"
         else:
@@ -1802,6 +1870,7 @@ def classify(
     following_year_days: int | None = None,
     documented_days: Iterable[int] | None = None,
     prior_year_return_form: str | None = None,
+    stays: Iterable[Any] | None = None,
 ) -> ClassificationResult:
     """Classify federal residency for ``target_year``: nonresident, resident, or dual-status candidate.
 
@@ -1824,11 +1893,19 @@ def classify(
     The engine flags; the agent + user decide. Every result carries its
     inputs, the day-count work, and Pub 519 citations. Partially exempt
     years cannot be split with per-year day totals, so the MAXIMUM possible
-    non-exempt-part days are counted: min(reported days, calendar days
-    outside the exempt period) — conservative toward residency. When even
+    non-exempt-part days are counted: at most the non-exempt days the declared
+    periods cover (the whole span outside the exempt period when the timeline
+    is provably truncated) — conservative toward residency. When even
     that ceiling fails the SPT, the nonresident answer is definitive and
     the reasons say so (no recount needed); otherwise a reason explains how
-    to recount and tighten the answer.
+    to recount and tighten the answer. When the SPT is met only because of that
+    maximum, the answer is not definitive.
+
+    ``stays`` (optional) are the stays in the US as (first day, last day) pairs,
+    both days present. In a year whose ``days_by_year`` count they give exactly,
+    the days are then counted one by one: exempt days are left out, the residency
+    starting date is a day actually present, and the First-Year Choice's 31-day
+    and 75% conditions are worked on them. A year with another count ignores them.
 
     The visa timeline must cover every year with counted presence days —
     add a period (e.g. ``"B-2 visitor"``) for stays under other statuses,
@@ -1922,6 +1999,7 @@ def classify(
         documented_days=documented_days,
         prior_year_return_form=prior_year_return_form,
         derive_prior=True,
+        stays=stays,
     )
 
 
@@ -1968,7 +2046,7 @@ def _category_years(periods: list[_Period], upto: int) -> set[int]:
 
 
 def _prior_year_facts(
-    periods: list[_Period], days: dict[int, int], year: int,
+    periods: list[_Period], days: dict[int, int], year: int, stays: list[tuple[date, date]] | None = None,
 ) -> tuple[bool | None, list[str], bool]:
     """Whether the same visa timeline and day counts make ``year - 1`` a resident year (True: resident for any
     part of it), not one (False), or cannot say (None) — JR1 — with, for None, the open questions that settle it.
@@ -1990,7 +2068,7 @@ def _prior_year_facts(
     if days[prior] == 0:
         return False, [], False
     try:
-        own = _classify(periods, days, prior, derive_prior=False)
+        own = _classify(periods, days, prior, derive_prior=False, stays=stays)
     except (ValueError, AssertionError):
         return None, missing or ["immigration.visa_timeline"], False
     if own.classification in ("resident", "dual_status_candidate"):
@@ -2031,6 +2109,7 @@ def _classify(
     documented_days: Iterable[int] | None = None,
     prior_year_return_form: str | None = None,
     derive_prior: bool = True,
+    stays: Iterable[Any] | None = None,
 ) -> ClassificationResult:
     if prior_year_resident is not None and not isinstance(prior_year_resident, bool):
         raise ValueError(
@@ -2047,6 +2126,10 @@ def _classify(
     first_present = _coerce_date(first_day_present, "first_day_present", required=False)
     following = _validate_following_year_days(following_year_days, year)
     documented = _validate_documented_days(documented_days)
+    stay_list = _normalize_stays(stays)
+    present = _present_by_year(stay_list, days)
+    if first_present is None and present.get(year):
+        first_present = date.fromordinal(min(present[year]))
     if prior_year_return_form is not None and prior_year_return_form not in PRIOR_RETURN_RESIDENT:
         raise ValueError(
             f"prior_year_return_form must be one of {sorted(PRIOR_RETURN_RESIDENT)} (the return filed for "
@@ -2104,7 +2187,7 @@ def _classify(
                     f"be applied, or correct the day count"
                 )
 
-    facts = _start_facts(periods, year, exempt, first_present)
+    facts = _start_facts(periods, year, exempt, first_present, present.get(year))
     if (
         first_present is not None and not is_lawful_permanent_resident and facts.first_covered is not None
         and first_present < facts.first_covered
@@ -2142,6 +2225,7 @@ def _classify(
 
     adjusted: dict[int, int] = {}
     partial_capped: list[int] = []  # partially exempt lookback years, counted at the maximum possible
+    fewest: dict[int, int] = {}     # the least each partially exempt year can count (adjusted holds the most)
     for y in lookback_years:
         if y != year and y not in days:
             # Leave the year absent (not a silent 0) so the SPT work flags it explicitly.
@@ -2154,21 +2238,32 @@ def _classify(
             )
             n = 0
         elif y in exempt.partially_exempt_years and n > 0:
-            # The non-exempt part of the year is a known calendar span, so the
-            # countable days can never exceed it — count min(reported, span):
-            # the maximum possible, still conservative toward residency.
+            # At most the non-exempt days the declared periods cover can count — the maximum possible, still
+            # conservative toward residency (_countable_range); with the stays known, the days themselves.
+            fewest[y], capped = _countable_range(periods, y, n, exempt, present.get(y), truncated=bool(truncation))
             ceiling = _days_in_year(y) - exempt.exempt_period_days.get(y, 0)
-            capped = min(n, ceiling)
-            if capped < n:
+            if y in present:
+                work_lines.append(
+                    f"{y}: {n} day(s) present, {n - capped} of them exempt-individual days on the recorded stays; "
+                    f"{capped} counted."
+                )
+            elif capped < n:
+                span = (
+                    f"The non-exempt part of {y} spans {ceiling} calendar day(s)" if capped == ceiling else
+                    f"Of the {ceiling} calendar day(s) of {y} outside the exempt part, the visa timeline accounts for "
+                    f"{capped} (Pub 519: a day counts only when you were in the US and not an exempt individual)"
+                )
                 reasons.append(
                     f"{y} was an exempt-individual year for only PART of the year: only days present during "
                     f"the non-exempt part count toward the SPT, but a per-year day total cannot be split. "
-                    f"The non-exempt part of {y} spans {ceiling} calendar day(s), so at most {ceiling} of "
-                    f"the {n} reported day(s) can count — {ceiling} day(s) were counted (the maximum "
+                    f"{span}, so at most {capped} of "
+                    f"the {n} reported day(s) can count — {capped} day(s) were counted (the maximum "
                     f"possible; conservative toward residency)."
                 )
                 work_lines.append(
                     f"{y}: counted min({n} reported, {ceiling} non-exempt calendar days) = {capped} day(s)."
+                    if capped == ceiling else
+                    f"{y}: counted {capped} of {n} reported day(s): the most the visa timeline leaves non-exempt."
                 )
             else:
                 reasons.append(
@@ -2176,7 +2271,8 @@ def _classify(
                     f"the non-exempt part count toward the SPT, but a per-year day total cannot be split, "
                     f"so all {n} day(s) were counted (the maximum possible; conservative toward residency)."
                 )
-            partial_capped.append(y)
+            if y not in present:
+                partial_capped.append(y)
             n = capped
         adjusted[y] = n
 
@@ -2194,18 +2290,17 @@ def _classify(
     # JR1 review, round 2: a partially exempt year follows the same rule — Pub 519 (2025) p. 5, Days of Presence:
     # "You are treated as present in the United States on any day you are physically present in the country at
     # any time during the day", and "Do not count ... Days you are an exempt individual" — so it counts at most the
-    # NON-exempt days its periods cover, or the reported count (capped at the non-exempt span) if higher; the whole
+    # NON-exempt days its periods cover, or the days counted for it above if higher; the whole
     # non-exempt span only when the timeline is provably truncated. (A gap between an F-1 period and the next
     # status is not presence the recount could find, just as a year no period covers is not.)
     def _max_countable(y: int) -> int:
         if y in exempt.fully_exempt_years:
             return 0
         if y in exempt.partially_exempt_years:
-            ceiling = _days_in_year(y) - exempt.exempt_period_days.get(y, 0)
             if truncation:
-                return ceiling
+                return _days_in_year(y) - exempt.exempt_period_days.get(y, 0)
             covered = len(_union_ordinals(periods, y) - _exempt_ordinals(periods, y, exempt))
-            return max(covered, min(days.get(y, 0), ceiling))
+            return max(covered, adjusted.get(y, 0))
         if truncation:
             return _days_in_year(y)
         return max(len(_union_ordinals(periods, y)), days.get(y, 0))
@@ -2219,7 +2314,7 @@ def _classify(
     # The prior year's residency on the facts themselves (JR1): read when the recorded fact is unknown.
     lpr_in_year = lpr_date is not None and lpr_date.year == year
     prior_from_facts, prior_settle, prior_choice_open = (
-        _prior_year_facts(periods, days, year)
+        _prior_year_facts(periods, days, year, stay_list)
         if derive_prior and (not is_lawful_permanent_resident or lpr_in_year)
         else (None, [], False)
     )
@@ -2244,6 +2339,46 @@ def _classify(
             prior_form_reason = _prior_choice_election_reason(year)
         elif prior_year_resident is None:
             prior_resident = PRIOR_RETURN_RESIDENT[prior_year_return_form]
+
+    # The test is met on the MOST days a partially exempt year can count. When it fails on the fewest, the answer
+    # rests on days nobody has shown to be non-exempt (Pub 519 (2025) p. 5: "Do not count ... Days you are an exempt
+    # individual"), so it is not definitive.
+    rests_on_most: list[int] = []
+    if spt.meets_spt and not is_lawful_permanent_resident and any(fewest[y] < adjusted[y] for y in fewest):
+        if not substantial_presence_test({**adjusted, **fewest}, year).meets_spt:
+            rests_on_most = [y for y in fewest if fewest[y] < adjusted[y]]
+            definitive = False
+            uncovered = [y for y in rests_on_most
+                         if y in present or days[y] > len(_union_ordinals(periods, y))]
+            open_questions.extend(f"residency.days_in_us.{y}" for y in rests_on_most if y not in present)
+            if uncovered:
+                open_questions.append("immigration.visa_timeline")
+            reasons.append(
+                f"NOT SETTLED: the substantial presence test is met for {year} only if the most days possible in "
+                f"{_year_list(rests_on_most)} were spent here outside the exempt part; with the fewest possible it is "
+                f"not met and you would be a nonresident. "
+                + (f"Some days in {_year_list(uncovered)} fall in no declared period: add the status you held then. "
+                   if uncovered else "")
+                + f"To settle it, recount days present in the non-exempt part of {_year_list(rests_on_most)} only, "
+                f"from I-94 history, and give that count instead of the year's total."
+            )
+    # A total that is more than can count is not the recount asked for, whatever its source.
+    unsplit_total = any(y not in present and days[y] > adjusted[y] for y in rests_on_most)
+
+    # With the stays known: days here in no declared period, in a year read as exempt. They are not counted, but
+    # when counting them would meet the test the status held then decides the answer.
+    if not spt.meets_spt and present and not is_lawful_permanent_resident:
+        outside = {y: len(present[y] - _union_ordinals(periods, y)) for y in exempt.fully_exempt_years
+                   if y in present and y in adjusted}
+        if any(outside.values()) and substantial_presence_test(
+                {y: n + outside.get(y, 0) for y, n in adjusted.items()}, year).meets_spt:
+            definitive = False
+            open_questions.append("immigration.visa_timeline")
+            reasons.append(
+                f"NOT SETTLED: you were here on day(s) of {_year_list(sorted(y for y, n in outside.items() if n))} "
+                f"that no declared period covers. If you were not an exempt individual then, they count and could meet "
+                f"the substantial presence test: add the status you held on those days."
+            )
 
     if partial_capped and not is_lawful_permanent_resident:
         if spt.meets_spt:
@@ -2725,7 +2860,7 @@ def _classify(
             # judgment about whether the facts are complete, never a definitive answer.
             definitive = False
             open_questions.extend(["immigration.visa_timeline", "immigration.first_us_entry"])
-            reasons.insert(0, _prior_year_contradiction_reason(periods, days, year, exempt))
+            reasons.insert(0, _prior_year_contradiction_reason(periods, days, year, exempt, stay_list))
             citations.append(CITATION_RESIDENCY_DATES)
 
     if may_flip:
@@ -2739,7 +2874,7 @@ def _classify(
         q.startswith("residency.days_in_us.") and q.rsplit(".", 1)[1].isdigit()
         and int(q.rsplit(".", 1)[1]) in documented and int(q.rsplit(".", 1)[1]) in days
         for q in recount
-    ):
+    ) and not unsplit_total:
         definitive = True
         open_questions = [q for q in open_questions if q not in recount]
         reasons.append(
@@ -2761,6 +2896,7 @@ def _classify(
         fyc = _first_year_choice(
             periods, days, year, countable_current=adjusted.get(year, 0), spt_met=spt.meets_spt,
             prior_resident=prior_resident, following=following, exempt=exempt,
+            stays=stay_list, present=present.get(year),
         )
         if classification == "nonresident" and adjusted.get(year, 0) >= 31 and prior_year_resident is not True:
             reasons.append(_first_year_choice_reason(fyc))
@@ -2831,6 +2967,7 @@ def _classify(
             "following_year_days": following,
             "documented_days": sorted(documented) if documented else None,
             "prior_year_return_form": prior_year_return_form,
+            **({"stays": [[a.isoformat(), b.isoformat()] for a, b in stay_list]} if stay_list else {}),
         },
         work="\n".join(work_lines),
         citations=_dedup_citations(citations),
@@ -2854,7 +2991,10 @@ def _classify(
 CONTRADICTION_PREFIX = "CONTRADICTION"
 
 
-def _prior_year_conflict(periods: list[_Period], days: dict[int, int], year: int, exempt, *, exempt_only: bool = False) -> str:
+def _prior_year_conflict(
+    periods: list[_Period], days: dict[int, int], year: int, exempt, *, exempt_only: bool = False,
+    stays: list[tuple[date, date]] | None = None,
+) -> str:
     """The clause naming why the recorded facts cannot support a resident's return for year-1, or ''.
 
     ``exempt_only``: only the fully-exempt-year conflict. The nonresident-year conflict is
@@ -2871,7 +3011,7 @@ def _prior_year_conflict(periods: list[_Period], days: dict[int, int], year: int
     if exempt_only or prior not in days:
         return ""
     try:
-        own = _classify(periods, days, prior, derive_prior=False) if periods else None
+        own = _classify(periods, days, prior, derive_prior=False, stays=stays) if periods else None
     except (ValueError, AssertionError):
         own = None
     if own is not None and own.classification == "nonresident" and not own.nonresident_may_flip:
@@ -2990,10 +3130,12 @@ def _prior_year_check_reason(year: int, conflict: str) -> str:
     )
 
 
-def _prior_year_contradiction_reason(periods: list[_Period], days: dict[int, int], year: int, exempt) -> str:
+def _prior_year_contradiction_reason(
+    periods: list[_Period], days: dict[int, int], year: int, exempt, stays: list[tuple[date, date]] | None = None,
+) -> str:
     """The first-position reason for a prior-year resident whose recorded facts fail the SPT (JF5b)."""
     prior = year - 1
-    conflict = _prior_year_conflict(periods, days, year, exempt)
+    conflict = _prior_year_conflict(periods, days, year, exempt, stays=stays)
     return (
         f"{CONTRADICTION_PREFIX} — a judgment about whether the recorded facts are complete, not a determination: "
         f"you were a U.S. resident during {prior} (the prior-year residency fact: a resident's or a dual-status "
@@ -3064,6 +3206,7 @@ def first_year_choice_status(
     following_year_days: int | None = None,
     prior_year_resident: bool | None = None,
     first_us_entry: Any = None,
+    stays: Iterable[Any] | None = None,
 ) -> FirstYearChoiceStatus:
     """Pub 519's First-Year Choice for ``target_year`` (JR1, P-043): REFUSED (``available`` False, with the reason)
     unless the substantial presence test is met for ``target_year + 1`` on ``following_year_days`` — Pub 519
@@ -3071,7 +3214,7 @@ def first_year_choice_status(
     test for 2026" — and never assembled (``supported`` False: the choice makes the year a dual-status year)."""
     result = classify(
         visa_periods, days_by_year, target_year, prior_year_resident=prior_year_resident,
-        first_us_entry=first_us_entry, following_year_days=following_year_days,
+        first_us_entry=first_us_entry, following_year_days=following_year_days, stays=stays,
     )
     assert result.first_year_choice is not None  # set for every classification without a green card
     return result.first_year_choice

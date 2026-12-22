@@ -21,7 +21,7 @@ test("both languages use the same placeholders", () => {
 });
 
 test("no text is empty or left in the other language", () => {
-  const same = new Set(["app.name", "lang.en", "start.command", "kind.numbered"]);
+  const same = new Set(["app.name", "lang.en", "start.command", "kind.numbered", "money.sign", "list.separator", "answer.pair", "answer.separator", "visa.activity.opt"]);
   for (const key of keys) {
     expect(en[key].trim(), key).not.toBe("");
     if (!same.has(key)) expect(zh[key], key).toMatch(HAN);
@@ -85,7 +85,7 @@ export function literals(source: string): string[] {
 
 test("no component holds visible text", () => {
   const files = readdirSync(SRC, { recursive: true, encoding: "utf8" }).filter(
-    (name) => /\.tsx?$/.test(name) && !/^i18n[\\/](en|zh)\.ts$/.test(name),
+    (name) => /\.tsx?$/.test(name) && !/^i18n[\\/](en|zh)(\.ts$|[\\/])/.test(name),
   );
   expect(files.length).toBeGreaterThan(15);
   for (const name of files) expect(literals(readFileSync(join(SRC, name), "utf8")), name).toEqual([]);

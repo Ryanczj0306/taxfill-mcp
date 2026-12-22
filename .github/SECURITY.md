@@ -45,8 +45,8 @@ Everything taxfill writes lives under **one directory you own**:
 | What | Where |
 |---|---|
 | The resumable workspace (profile.json with SSN/address, source documents, RECONCILIATION.md, and the filled drafts the agent writes to its `drafts/` folder — `fill_form` writes wherever its `out_path` points, and the skill files point it there) | `~/taxfill-workspace/<year>/` — override with the `TAXFILL_WORKSPACE` env var; an existing `./taxfill-workspace` from an earlier release keeps working |
+| Answers and document figures typed into the web app: `profile.json`, `interview.json` (trips, "I don't know") and `documents/entered/` (box amounts and payer names; text shaped like an SSN, TIN or EIN is refused), owner-only | the return's folder in that workspace; purging or deleting the return removes them |
 | Cached **blank** form PDFs (public documents, no PII) | `<repo>/.cache/blanks` from a checkout; `<workspace root>/.cache/blanks` from an installed wheel; override with `TAXFILL_BLANKS_CACHE` |
-
 | The web app's own state: which kind each return is, and the language. No name, SSN, bank number or amount | `<year>/web.sqlite3` and `.web-settings.json` in the workspace |
 
 The server, the CLI and `taxfill purge` resolve the workspace through the same

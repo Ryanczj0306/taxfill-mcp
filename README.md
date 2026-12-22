@@ -6,7 +6,7 @@ English · [简体中文](README.zh-CN.md)
 
 ![Status: pre-release](https://img.shields.io/badge/status-pre--release-orange)
 ![CI](https://github.com/Ryanczj0306/taxfill-mcp/actions/workflows/ci.yml/badge.svg)
-![Tests: 18,399 passing](https://img.shields.io/badge/tests-18%2C399%20passing-brightgreen)
+![Tests: 18,662 passing](https://img.shields.io/badge/tests-18%2C662%20passing-brightgreen)
 ![License: MIT](https://img.shields.io/badge/license-MIT-green)
 
 > [!WARNING]
@@ -106,9 +106,10 @@ by `which uv`. More: [troubleshooting](docs/USER_GUIDE.md#troubleshooting).
 
 ## In your browser, without an AI assistant (in development)
 
-`taxfill web` is a local app in Chinese and English, in this checkout only and not released. So far it has the start
-page, creating and deleting returns, and a practice run on a made-up person; it does not read your documents or
-prepare your return yet. It answers only on your own computer (127.0.0.1). How to build and start it:
+`taxfill web` is a local app in Chinese and English, in this checkout only and not released. So far it
+asks about your visa, days in the U.S. and household in plain questions, says which federal form that points to and why
+(or which fact is missing), and keeps the figures you copy from a W-2, 1099 and other tax papers. There is also a
+practice run on a made-up person. It does not read files or work out your return yet. It answers only on your own computer (127.0.0.1). How to build and start it:
 [user guide](docs/USER_GUIDE.md#the-web-app-taxfill-web).
 
 ## How a session works

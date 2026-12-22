@@ -1,7 +1,18 @@
 import type { Messages } from "./en";
+import { conclusion } from "./zh/conclusion";
+import { documents } from "./zh/documents";
+import { interview } from "./zh/interview";
+import { overview } from "./zh/overview";
+import { places } from "./zh/places";
 
 // 写给从没报过税的人看：说人话；官方名称第一次出现时用括号附上英文。
 export const zh: Messages = {
+  ...conclusion,
+  ...documents,
+  ...interview,
+  ...overview,
+  ...places,
+
   "app.name": "TaxFill",
   "app.skip": "跳到正文",
   "app.local": "数据只保存在这台电脑上",
@@ -67,10 +78,10 @@ export const zh: Messages = {
   "home.new.title": "2026 年报税",
   "home.new.body": "这是 2027 年初要提交的那一份。2026 年的表格和数字还没有全部定稿，所以目前只能估算。",
   "home.checkup.title": "2025 年报税检查",
-  "home.checkup.body": "2025 年的税已经报过了？拿你手上的文件，核对一下当时提交的内容。",
+  "home.checkup.body": "2025 年的税已经报过了？先把核对那份报税表需要的信息和文件准备好。",
   "home.amend.title": "更正以前的报税",
-  "home.amend.body": "发现已经提交的报税表有错？用更正申报表（Form 1040-X）来改。",
-  "home.not_built": "目前只能先新建。添加文件和计算数字的功能还没做好。",
+  "home.amend.body": "发现已经提交的报税表有错？先准备好更正申报（Form 1040-X）需要的信息和文件。",
+  "home.not_built": "现在可以回答身份问题、输入税务文件。计算数字的功能还没做好。",
   "home.start": "开始",
   "home.start_label": "开始：{title}",
   "home.continue": "继续",
@@ -136,31 +147,15 @@ export const zh: Messages = {
   "return.missing.body": "它可能已经被删除，也可能是网址不对。",
   "return.status": "状态",
   "return.updated": "上次修改",
-  "return.now": "这个版本能做什么",
-  "return.now.saved": "这份报税记录已经保存，你随时可以回来查看或删除。",
-  "return.now.practice": "你可以看一遍练习，里面用虚构的数据演示了一次完整的检查。",
   "return.later": "还没做好的部分",
-  "return.later.new": "回答身份问题、添加你的文件，以及查看估算结果。",
-  "return.later.checkup": "添加你的工资税表（W-2）和已经提交的报税表，逐行对比，找出对不上的金额。",
+  "return.later.new": "根据你的回答和文件算出估算结果。",
+  "return.later.checkup": "输入你已经提交的报税表，和你的文件逐行对比，找出对不上的金额。",
   "return.later.amend": "填写哪里错了、查看对退税的影响，以及生成更正申报表（Form 1040-X）的草稿。",
   "return.estimate": "2026 年仅供估算。官方的 2026 年表格和数字还没有全部定稿，在那之前，TaxFill 不会生成任何可以提交的 2026 年表格。",
   "return.none_yet": "这个页面没有检查过你的任何数字，所以不能说明这份报税有没有问题。",
-  "return.practice": "看看练习",
 
   "soon.coming": "以后这里会有",
   "soon.meanwhile": "现在可以看什么",
-  "soon.documents.intro": "以后你会在这里添加收到的各种税务文件。",
-  "soon.documents.1": "添加工资税表（W-2，雇主每年发一次）或其他收入的税表（1099），可以手动输入，也可以从 PDF 读取",
-  "soon.documents.2": "每个数字都先由你和原件核对，然后才会使用",
-  "soon.documents.3": "文件只放在这份报税记录自己的文件夹里，不离开这台电脑",
-  "soon.documents.practice": "练习里有一份虚构的 W-2，讲解了其中最重要的两格。",
-  "soon.documents.step": "看看练习用的 W-2",
-  "soon.identity.intro": "你持有过什么签证、在美国待了多少天，决定了你该用哪一种报税表。以后你会在这里回答这些问题。",
-  "soon.identity.1": "用简单的话问你：签证身份、第一次入境美国的时间、在美国待了多少天",
-  "soon.identity.2": "告诉你该按税务居民报（Form 1040）还是按非税务居民报（Form 1040-NR），以及依据的官方规则",
-  "soon.identity.3": "如果缺少某项信息，会直接说“无法确定”，并告诉你缺的是哪一项",
-  "soon.identity.practice": "练习里可以看到一位虚构的 H-1B 员工是怎么回答这些问题的。",
-  "soon.identity.step": "看看练习里的回答",
   "soon.calculation.intro": "以后这里会根据你的文件，算出报税表的每一行。",
   "soon.calculation.1": "把你提交的数字和根据文件算出的数字放在一起，逐行对比",
   "soon.calculation.2": "每个数字都能点开，看它从哪里来、怎么算出来的",

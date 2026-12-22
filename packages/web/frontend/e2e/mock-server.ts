@@ -2,6 +2,8 @@ import { readFileSync } from "node:fs";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { join, normalize } from "node:path";
+import backend from "../tests/backend.fixture.json" with { type: "json" };
+import { FakeReturn } from "../tests/fake-return";
 
 const STATIC = join(import.meta.dirname, "../../src/taxfill_web/static");
 const PRACTICE = readFileSync(join(import.meta.dirname, "../tests/practice.fixture.json"), "utf8");
@@ -11,10 +13,10 @@ const CSP =
   "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; " +
   "connect-src 'self'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'";
 
-type Row = { id: string; year: number; return_id: string; kind: string; stage: string; updated: string | null };
+type Row = { id: string; year: number; return_id: string; kind: string; stage: string; documents: number; updated: string | null };
 
 /** The contract's routes in memory, with its headers and its refusals. Synthetic data only. */
-export async function startMock({ rows = [] as Row[], language = null as string | null } = {}) {
+export async function startMock({ rows = [] as Row[], language = null as string | null, returns = {} as Record<string, FakeReturn> } = {}) {
   const token = "mock-token_1";
   let tokenUsed = false;
   let made = 0;
@@ -83,10 +85,18 @@ export async function startMock({ rows = [] as Row[], language = null as string 
         return_id: body.kind === "new" && n === 1 ? "default" : `${body.kind}-${n}`,
         kind: body.kind,
         stage: "empty",
+        documents: 0,
         updated: "2026-12-21T10:00:00-05:00",
       };
       rows = [row, ...rows];
       return send(201, row);
+    }
+    if (route === "GET /api/document-kinds") return send(200, backend.document_kinds);
+    const inside = /^\/api\/returns\/([^/]+)(\/.+)$/.exec(path);
+    const owner = rows.find((r) => r.id === inside?.[1]);
+    if (inside && owner) {
+      const reply = (returns[owner.id] ??= new FakeReturn(owner.year)).handle(request.method!, inside[2]!, body);
+      return reply ? send(reply.status, reply.body) : refuse(404, "not_found");
     }
     if (request.method === "DELETE") {
       const id = path.split("/").pop();
@@ -100,6 +110,7 @@ export async function startMock({ rows = [] as Row[], language = null as string 
   const origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
   return {
     origin,
+    returns,
     launch: `${origin}/#t=${token}`,
     stop: () =>
       new Promise<void>((resolve) => {
@@ -110,7 +121,7 @@ export async function startMock({ rows = [] as Row[], language = null as string 
 }
 
 export const SAMPLE_ROWS: Row[] = [
-  { id: "r_a", year: 2025, return_id: "checkup-1", kind: "checkup", stage: "documents", updated: "2026-12-20T09:00:00-05:00" },
-  { id: "r_b", year: 2026, return_id: "default", kind: "new", stage: "empty", updated: "2026-12-18T09:00:00-05:00" },
-  { id: "r_c", year: 2023, return_id: "amend-1", kind: "amend", stage: "drafts", updated: null },
+  { id: "r_a", year: 2025, return_id: "checkup-1", kind: "checkup", stage: "documents", documents: 2, updated: "2026-12-20T09:00:00-05:00" },
+  { id: "r_b", year: 2026, return_id: "default", kind: "new", stage: "empty", documents: 0, updated: "2026-12-18T09:00:00-05:00" },
+  { id: "r_c", year: 2023, return_id: "amend-1", kind: "amend", stage: "drafts", documents: 2, updated: null },
 ];

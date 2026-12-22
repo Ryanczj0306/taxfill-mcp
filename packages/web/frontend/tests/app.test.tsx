@@ -21,6 +21,7 @@ const row = (over: Partial<ReturnRow> = {}): ReturnRow => ({
   return_id: "checkup-1",
   kind: "checkup",
   stage: "empty",
+  documents: 0,
   updated: "2026-12-20T10:00:00-05:00",
   ...over,
 });

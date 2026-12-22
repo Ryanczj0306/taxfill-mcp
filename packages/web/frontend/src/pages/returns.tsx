@@ -1,9 +1,10 @@
 import { ArrowLeft, Plus } from "lucide-react";
 import { useState } from "react";
 import { useApp, useReturns } from "@/app-context";
-import { ArrowText, BulletList, ErrorNote, LoadingText, PageHeader } from "@/components/common";
+import { ErrorNote, LoadingText, PageHeader } from "@/components/common";
 import { CreateReturnDialog, DeleteReturnDialog } from "@/components/return-dialogs";
 import { EstimateBadge, ReturnList, ReturnListSkeleton } from "@/components/return-list";
+import { ReturnProgress } from "@/components/return-overview";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardTitle } from "@/components/ui/card";
@@ -125,21 +126,11 @@ function ReturnDetail({ row }: { row: ReturnRow }) {
           <EstimateBadge year={row.year} />
         </div>
         {estimate && <Alert>{t("return.estimate")}</Alert>}
-        <div className="grid gap-4 md:grid-cols-2">
-          <Card className="space-y-4">
-            <CardTitle>{t("return.now")}</CardTitle>
-            <BulletList items={[t("return.now.saved"), t("return.now.practice")]} />
-            <Button asChild>
-              <Link to="/practice/1">
-                <ArrowText>{t("return.practice")}</ArrowText>
-              </Link>
-            </Button>
-          </Card>
-          <Card className="space-y-4 bg-transparent">
-            <CardTitle>{t("return.later")}</CardTitle>
-            <p className="text-muted">{t(`return.later.${row.kind}`)}</p>
-          </Card>
-        </div>
+        <ReturnProgress id={row.id} />
+        <Card className="space-y-2 bg-transparent">
+          <CardTitle>{t("return.later")}</CardTitle>
+          <p className="text-muted">{t(`return.later.${row.kind}`)}</p>
+        </Card>
         <p className="text-small text-muted">{t("return.none_yet")}</p>
       </div>
       <DeleteReturnDialog

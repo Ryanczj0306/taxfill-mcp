@@ -167,15 +167,26 @@ scenario.
 ## The web app: `taxfill web`
 
 A local app in your browser, in Chinese and English, for people with no AI assistant. It is in development and not
-released: it runs from a source checkout only. This first part has:
+released: it runs from a source checkout only. So far it has:
 
 - a start page with four cards: a 2026 return (estimate only), a 2025 checkup, amending an earlier return, and a
   practice run;
 - creating and deleting returns, in the same workspace the CLI and your agent use;
+- questions about your status, visa history, days in the U.S., household, states and earlier returns. Answers save as you
+  go, "I don't know" is an answer, and you can stop at any time and go on later;
+- what the answers mean: resident, nonresident or a split year, with the federal form, the reasons and the IRS sources.
+  While a fact is missing it names that fact and no form. It explains choices such as the First-Year Choice and never
+  makes one for you;
+- typing in the boxes of your W-2, 1042-S, 1099s and other tax papers, with a note when boxes do not fit together. It
+  asks for no SSN and refuses text that looks like one;
 - the practice run: a made-up person whose filed return is compared, line by line, with their W-2, each line opening to
   its source. It saves nothing.
 
-It does **not** read your documents, ask about your residency or compute your return yet; the pages for those say so.
+It does **not** read a PDF or photo, or compute your return yet; the pages for that say so.
+
+Your agent and the CLI see the answers and the list of documents of a year's own return ("Prepare a return"), and the
+app shows what they saved. A checkup or an amendment is seen by the app only. The box figures you type stay in files
+beside the profile, which the MCP tools do not read.
 
 Build the page once (you need [Node.js](https://nodejs.org/) 22.12 or newer), then start the app:
 

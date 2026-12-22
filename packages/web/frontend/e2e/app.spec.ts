@@ -1,6 +1,7 @@
 import { expect, test as base, type Page } from "@playwright/test";
 import { en } from "../src/i18n/en";
 import { zh } from "../src/i18n/zh";
+import { studentReturn } from "../tests/fake-return";
 import { SAMPLE_ROWS, startMock } from "./mock-server";
 
 type Mock = Awaited<ReturnType<typeof startMock>>;
@@ -10,7 +11,7 @@ type Fixtures = { saved: boolean; mock: Mock; problems: string[] };
 const test = base.extend<Fixtures>({
   saved: [false, { option: true }],
   mock: async ({ saved }, use) => {
-    const mock = await startMock({ rows: saved ? SAMPLE_ROWS : [] });
+    const mock = await startMock(saved ? { rows: SAMPLE_ROWS, returns: { r_a: studentReturn() } } : {});
     await use(mock);
     await mock.stop();
   },
@@ -27,8 +28,12 @@ const test = base.extend<Fixtures>({
   ],
 });
 
+const STEPS = ["status", "presence", "household", "states", "documents", "earlier", "result"];
 const PAGES = ["/", "/returns", "/returns/r_a", "/returns/r_b", "/documents", "/identity", "/calculation", "/history",
-  "/settings", "/practice/1", "/practice/2", "/practice/3", "/practice/4", "/nowhere"];
+  "/settings", ...STEPS.map((step) => `/returns/r_a/identity/${step}`), "/returns/r_b/identity/status",
+  "/returns/r_a/documents", "/returns/r_a/documents/new", "/returns/r_a/documents/new/W-2", "/returns/r_a/documents/new/1099-B",
+  "/returns/r_a/documents/new/1095-C", "/returns/r_a/documents/new/K-1%20(1041)", "/returns/r_a/documents/d_11", "/returns/r_b/documents",
+  "/practice/1", "/practice/2", "/practice/3", "/practice/4", "/nowhere"];
 const h1 = (page: Page) => page.getByRole("heading", { level: 1 });
 const goto = async (page: Page, path: string) => {
   await page.evaluate((p) => void (location.hash = p), path);

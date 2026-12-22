@@ -6,7 +6,9 @@ without any account or cloud. Everything lives under one directory the user owns
     <root>/<year>/
       profile.json          the intake Profile (answers + provenance)
       positions.json        every decided position with its authority (the audit data)
+      interview.json        the questionnaire's answers the profile has no field for (trips, "I don't know")
       documents/            source docs the user provided (W-2s, 1099s, …)
+      documents/entered/    box values the user typed in, one JSON file per document (entered_documents.py)
       drafts/               filled PDFs produced for review
       RECONCILIATION.md     generated: every position and the source backing it
       CHECKLIST.md          generated: what is still open / unverified
@@ -36,6 +38,7 @@ MCP layer / CLI can pass the wall clock.
 from __future__ import annotations
 
 import contextlib
+import errno
 import functools
 import hashlib
 import json
@@ -69,8 +72,13 @@ __all__ = [
 WORKSPACE_ROOT_ENV = "TAXFILL_WORKSPACE"
 
 SCHEMA_VERSION = 1
+INTERVIEW_SCHEMA = 1  # interview.json and documents/entered/*.json carry their own "schema"
+ENTERED_SCHEMA = 1
 DEFAULT_RETURN = "default"
 _RETURN_ID = re.compile(r"[a-z0-9][a-z0-9_-]{0,63}")
+_ENTERED_ID = re.compile(r"d_[0-9a-f]{16}")
+# _write_text's temporary names, for the files written under the year's lock.
+_LEFTOVER = re.compile(r"\.(?:meta|profile|positions|interview|scenarios|d_[0-9a-f]{16})\.json\.[^.]+\.tmp")
 _LOCK_NAME = ".lock"
 _LOCK_TIMEOUT_S = 10.0
 WEB_STATE_NAME = "web.sqlite3"  # the web app's interface state for the whole year; SQLite adds suffixes to the name
@@ -174,7 +182,14 @@ _LOCKS_GUARD = threading.Lock()
 
 def _acquire_file(path: Path, deadline: float) -> int:
     while True:
-        fd = os.open(path, os.O_RDWR | os.O_CREAT, 0o600)
+        try:
+            fd = os.open(path, os.O_RDWR | os.O_CREAT, 0o600)
+        except OSError as exc:
+            # macOS answers EINVAL while the folder is being removed; the next try finds it gone or made again.
+            if exc.errno != errno.EINVAL or time.monotonic() >= deadline:
+                raise
+            time.sleep(0.02)
+            continue
         try:
             if _try_lock(fd):
                 # A purge may have unlinked the file while this call waited: a lock on the old inode guards nothing.
@@ -389,7 +404,20 @@ class Workspace:
             if not self.root.is_dir():
                 raise WorkspaceMissingError(self._missing())
             self._check_version()
+            self._scrub_leftovers()
             yield
+
+    def _scrub_leftovers(self) -> None:
+        """What a killed write left behind: a whole copy of an answer or document file under a temporary name. The caller
+        holds the lock, so no write of this kind is under way."""
+        folders = [self.root] if self.documents_dir.is_symlink() or self.entered_dir.is_symlink() else [
+            self.root, self.entered_dir]
+        found = []
+        for folder in folders:
+            with contextlib.suppress(OSError):
+                found += [p for p in folder.iterdir() if _LEFTOVER.fullmatch(p.name)]
+        if found:
+            self._scrub(found)
 
     def _missing(self) -> str:
         return (f"the {self.year} tax workspace is not there; if it was open, another program has purged it. "
@@ -407,6 +435,10 @@ class Workspace:
     def positions_path(self) -> Path: return self.root / "positions.json"
     @property
     def documents_dir(self) -> Path: return self.root / "documents"
+    @property
+    def entered_dir(self) -> Path: return self.documents_dir / "entered"
+    @property
+    def interview_path(self) -> Path: return self.root / "interview.json"
     @property
     def drafts_dir(self) -> Path: return self.root / "drafts"
     @property
@@ -429,21 +461,88 @@ class Workspace:
 
     def profile_revision(self) -> str:
         """An opaque id of the profile file as it is now; "" when there is none."""
-        try:
-            return hashlib.sha256(self.profile_path.read_bytes()).hexdigest()
-        except FileNotFoundError:
-            return ""
+        return self._revision(self.profile_path)
 
     def load_profile(self) -> dict | None:
         if not self.profile_path.exists():
             return None
-        try:
-            self._check_version()
-        except WorkspaceVersionError:
-            raise
-        except (OSError, ValueError, AttributeError):
-            pass  # a damaged meta.json does not hide the profile
+        self._check_readable()
         return self._read_json(self.profile_path)
+
+    # ── the questionnaire (interview.json) ───────────────────────────────────
+    def load_interview(self) -> dict | None:
+        """The questionnaire's own file, or None. One a newer TaxFill wrote is refused."""
+        return self._read_own(self.interview_path, INTERVIEW_SCHEMA)
+
+    def answers_revision(self) -> str:
+        """An opaque id of the profile and the questionnaire file together; "" when there is neither. Take it under
+        :meth:`locked` with the two loads, so that it names what was read."""
+        both = [self._revision(self.profile_path), self._revision(self.interview_path)]
+        return hashlib.sha256(":".join(both).encode()).hexdigest() if any(both) else ""
+
+    def save_answers(
+        self, *, profile: dict | BaseModel | None = None, interview: dict | None = None,
+        expected_revision: str | None = None, now: str = "",
+    ) -> str:
+        """Save either file or both under one lock and return the new :meth:`answers_revision`. A stale
+        ``expected_revision`` changes neither. A kill between the two leaves the new questionnaire file beside the old
+        profile, each whole."""
+        with self._writing():
+            if expected_revision is not None and self.answers_revision() != expected_revision:
+                raise WorkspaceConflictError("the saved answers changed since they were read; reload them and answer again")
+            if interview is not None:
+                self._refuse_newer(self.interview_path, INTERVIEW_SCHEMA)
+                self._write_json(self.interview_path, {**interview, "schema": INTERVIEW_SCHEMA})
+            if profile is not None:
+                self.save_profile(profile)
+            self._touch(now)
+            return self.answers_revision()
+
+    # ── typed-in documents (documents/entered/; the rules are in entered_documents.py) ──
+    def entered_path(self, doc_id: str) -> Path:
+        if not isinstance(doc_id, str) or not _ENTERED_ID.fullmatch(doc_id):  # it becomes a file name
+            raise ValueError("not an entered document's id")
+        return self.entered_dir / f"{doc_id}.json"
+
+    def entered_ids(self) -> list[str]:
+        try:
+            names = [p.name for p in self.entered_dir.iterdir()]
+        except (FileNotFoundError, NotADirectoryError):
+            return []
+        return sorted(n[:-5] for n in names if n.endswith(".json") and _ENTERED_ID.fullmatch(n[:-5]))
+
+    def load_entered(self, doc_id: str) -> dict | None:
+        return self._read_own(self.entered_path(doc_id), ENTERED_SCHEMA)
+
+    def entered_revision(self, doc_id: str) -> str:
+        return self._revision(self.entered_path(doc_id))
+
+    def save_entered(self, doc_id: str, data: dict, *, now: str = "") -> None:
+        path = self.entered_path(doc_id)
+        with self._writing():
+            self._refuse_newer(path, ENTERED_SCHEMA)
+            self._refuse_entered_link()
+            self.entered_dir.mkdir(mode=0o700, parents=True, exist_ok=True)
+            self._write_json(path, {**data, "schema": ENTERED_SCHEMA})
+            self._touch(now)
+
+    def _refuse_entered_link(self) -> None:
+        """A purge does not follow links, so nothing personal may be written behind one, or scrubbed there."""
+        if self.documents_dir.is_symlink() or self.entered_dir.is_symlink():
+            raise ValueError("the documents folder is a link; nothing was changed")
+
+    def delete_entered(self, doc_id: str, *, now: str = "") -> bool:
+        """Scrub and remove one document's file; False when it is not there."""
+        path = self.entered_path(doc_id)
+        with self._writing():
+            self._refuse_entered_link()
+            if not path.exists() and not path.is_symlink():
+                return False
+            self._scrub([path])
+            with contextlib.suppress(OSError):  # not empty: other documents are left
+                self.entered_dir.rmdir()
+            self._touch(now)
+            return True
 
     # ── scenario sets (H7: persisted, re-runnable what-ifs) ──────────────────
     def save_scenario_set(self, name: str, payload: dict, *, now: str = "") -> None:
@@ -675,12 +774,14 @@ class Workspace:
     # ── status ───────────────────────────────────────────────────────────────
     def status(self) -> dict:
         positions = self.positions()
+        entered = self.entered_ids()
         return {
             "year": self.year,
             "root": str(self.root),
             "exists": self.exists(),
             "has_profile": self.profile_path.exists(),
-            "documents": sorted(p.name for p in self.documents_dir.glob("*")) if self.documents_dir.exists() else [],
+            "documents": sorted([p.name for p in self.documents_dir.glob("*") if not (entered and p == self.entered_dir)]
+                                + [f"entered/{i}.json" for i in entered]),
             "drafts": sorted(p.name for p in self.drafts_dir.glob("*")) if self.drafts_dir.exists() else [],
             "positions": {
                 "total": len(positions),
@@ -698,6 +799,44 @@ class Workspace:
 
     def _read_json(self, path: Path):
         return json.loads(_read_text(path))
+
+    @staticmethod
+    def _revision(path: Path) -> str:
+        try:
+            return hashlib.sha256(path.read_bytes()).hexdigest()
+        except FileNotFoundError:
+            return ""
+
+    def _check_readable(self) -> None:
+        """:meth:`_check_version`, but a damaged meta.json does not hide the other files."""
+        try:
+            self._check_version()
+        except WorkspaceVersionError:
+            raise
+        except (OSError, ValueError, AttributeError):
+            pass
+
+    def _read_own(self, path: Path, schema: int) -> dict | None:
+        """A JSON object that carries its own ``schema``; None when there is none, ValueError when it is damaged."""
+        if not path.exists():
+            return None
+        self._check_readable()
+        data = self._read_json(path)
+        if not isinstance(data, dict):
+            raise ValueError(f"{path.name} is damaged")
+        found = data.get("schema")
+        if isinstance(found, int) and found > schema:
+            raise WorkspaceVersionError(f"{path.name} was written by a newer TaxFill (schema {found}); update TaxFill to open it")
+        return data
+
+    def _refuse_newer(self, path: Path, schema: int) -> None:
+        """Before a write: a newer file is kept, a damaged one may be replaced."""
+        try:
+            self._read_own(path, schema)
+        except WorkspaceVersionError:
+            raise
+        except ValueError:
+            pass
 
     def _touch(self, now: str) -> None:
         with self.locked():

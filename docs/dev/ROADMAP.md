@@ -31,7 +31,7 @@ plan for what is **not yet done**, as of **2026-10-09** (re-planned 2026-10-09 �
 
 ## Where we are (verified)
 
-Done and on `main` (**18,399 tests** — offline 14,729 + live-.gov 3670; derived
+Done and on `main` (**18,662 tests** — offline 14,992 + live-.gov 3670; derived
 by `scripts/sync_test_count.py --write` at every Phase J commit). The offline layer is green in CI and locally
 (Python 3.11, matching CI, since J0). The weekly network layer has been **RED since
 2026-08-17** — 6 of 6 freshness runs failed through run 35621846216 (2026-09-21) — on
@@ -552,7 +552,8 @@ An agent given only the installed wheel's 23 tools and skills/claude/SKILL.md pr
 - [ ] **JK35 — `taxfill web`, a browser app for people with no AI client** (XL; phase by phase) — decisions in [ADR-0003](adr/ADR-0003-local-web.md), the interface in [WEB_CONTRACT.md](WEB_CONTRACT.md), phases, gates and state in [WEB_PROGRESS.md](WEB_PROGRESS.md). Not released.
   - P0: workspace hardening and the shared service layer (done 2026-12-21).
   - P1: the third package, the security layer, the start page in Chinese and English, creating and deleting returns, the practice run, CI and release steps. It reads no document and computes no real return.
-  - Open: P2 to P5 in WEB_PROGRESS.md. Before the first tag the user adds a third PyPI publisher, `taxfill-web` (PUBLISHING.md step 0).
+  - P2: the identity questionnaire with the engine's residency answer, trips to day counts, typed-in documents, saved progress; one person's whole story is tested in both languages with the server killed twice. It computes no return.
+  - Open: P3 to P5 in WEB_PROGRESS.md. Before the first tag the user adds a third PyPI publisher, `taxfill-web` (PUBLISHING.md step 0).
   - **Acceptance:** each phase passes its gate in WEB_PROGRESS.md; the MCP tool count stays 23 and both golden checks stay byte-identical.
 
 ### Deferred (on demand, Phase K re-plan)

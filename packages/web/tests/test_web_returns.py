@@ -101,7 +101,8 @@ def test_create_takes_the_default_return_only_for_a_new_one(client, root):
         (2025, "checkup-2"): "checkup", (2023, "amend-1"): "amend"}
     assert Workspace(root, 2025).return_ids() == ["default", "checkup-1", "checkup-2", "new-1"]
     row = listed[2025, "default"]
-    assert set(row) == {"id", "year", "return_id", "kind", "stage", "updated"} and row["stage"] == "empty"
+    assert set(row) == {"id", "year", "return_id", "kind", "stage", "documents", "updated"} and row["stage"] == "empty"
+    assert row["documents"] == 0
     assert datetime.fromisoformat(row["updated"]).tzinfo is not None
     assert row["id"].startswith("r_") and "2025" != row["id"] and len({r["id"] for r in listed.values()}) == 5
     assert rows(client_for(root)) == listed  # ids and kinds outlive the server

@@ -145,7 +145,7 @@ NOT_RECORDED = ("no tax year was given", "no visa timeline is recorded", "no day
 
 def _classify_or_problem(
     imm: Any, rf: Any, year: int | None, *, person: Any, prior_year_resident: bool | None, section_6013_election: bool,
-    prior_year_return_form: str | None = None,
+    prior_year_return_form: str | None = None, stays: Any = None,
 ) -> tuple[residency.ClassificationResult | None, str | None]:
     if year is None:
         return None, NOT_RECORDED[0]
@@ -164,7 +164,7 @@ def _classify_or_problem(
             is_lawful_permanent_resident=is_lpr, lpr_start=lpr_start, first_us_entry=first_entry,
             first_day_present=first_day.value if answered(first_day) else None,
             section_6013_election=section_6013_election, documented_days=documented_years(rf),
-            prior_year_return_form=prior_year_return_form,
+            prior_year_return_form=prior_year_return_form, stays=stays,
         ), None
     except (ValueError, AssertionError) as exc:
         # Incomplete or contradictory inputs — cannot classify yet; callers gate conditionally.
@@ -173,16 +173,17 @@ def _classify_or_problem(
 
 def classify_person(
     imm: Any, rf: Any, year: int | None, *, person: Any = None, prior_year_resident: bool | None = None,
-    section_6013_election: bool = False, prior_year_return_form: str | None = None,
+    section_6013_election: bool = False, prior_year_return_form: str | None = None, stays: Any = None,
 ) -> residency.ClassificationResult | None:
     """The full :func:`residency.classify` result on one person's recorded facts, or None when it cannot be
     computed: no visa timeline (except a green card that starts inside the year — then the empty timeline is
     itself what is missing, and classify says so), no day counts (a green-card holder needs none), or facts classify
     rejects. ``prior_year_return_form`` is the TAXPAYER's recorded return for the prior year (classify reads it
-    where the prior year's own First-Year Choice was open — JR1 review, round 2); a spouse has none."""
+    where the prior year's own First-Year Choice was open — JR1 review, round 2); a spouse has none. ``stays`` are the
+    stays in the US behind the day counts, which the profile has no field for (the web app keeps the trips)."""
     return _classify_or_problem(
         imm, rf, year, person=person, prior_year_resident=prior_year_resident,
-        section_6013_election=section_6013_election, prior_year_return_form=prior_year_return_form,
+        section_6013_election=section_6013_election, prior_year_return_form=prior_year_return_form, stays=stays,
     )[0]
 
 

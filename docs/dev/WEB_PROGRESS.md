@@ -8,9 +8,9 @@ of the phase before it has passed.
 |---|---|---|
 | P0 | Workspace hardening, shared `service.py` | **passed 2026-12-21** |
 | P1 | `taxfill web`, security layer, home, zh / en, practice run | **passed 2026-12-21** |
-| P2 | Identity questionnaire, document entry, saved progress | in progress |
-| P3a | Checkup: right form, W-2 match, FICA, deadlines | not started |
-| P3b | Checkup: exact recompute, one return type at a time | not started |
+| P2 | Identity questionnaire, document entry, saved progress | **passed 2026-12-22** |
+| P3a | Checkup: right form, W-2 match, FICA, deadlines | in progress |
+| P3b | Checkup: exact recompute, one return type at a time | in progress |
 | P3c | Checkup: reasons, sources, amendment drafts | not started |
 | P4 | Form review with highlights, confirmation, export | not started |
 | P5 | Clean install, Mac app | not started |
@@ -41,3 +41,12 @@ of the phase before it has passed.
   is tested by simulation only. Not tested: Windows, browsers other than Chromium, a real screen reader. The workflow
   changes have not run on GitHub.
 - **For the user, before a first release:** `taxfill-web` needs its own PyPI Trusted Publisher.
+- **2026-12-22, P2 passed.** Offline suite: 14,851 passed, 138 skipped, 2 expected failures, 0 failed. Both golden checks
+  identical; 81 Vitest and 22 Playwright tests pass. A tax reviewer worked 54 fact patterns by hand from Pub. 519 before
+  running the app: 46 matched, 7 of the 8 others were defects, now fixed. The largest was in the engine: days abroad
+  between two visa periods could count as days in the US. 27 findings confirmed, 26 fixed. After the suite, one fix to
+  the lock (macOS answers EINVAL for a folder being removed), with the web, MCP and workspace tests rerun.
+- **Open from P2:** a W-2 holds one state line (the form says so); the MCP tools and the CLI reach only a year's own
+  return, not a checkup or an amendment; a restored document draft can replace a version saved in another window.
+- **2026-12-22, federal 2026:** Schedule A, 3-A, Schedule A (1040-NR), 1040-X, 2210, 4868, 8949, 8995, both instruction
+  books and Pub. 501 are still not posted. TY2026 stays planning-only.

@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { useI18n } from "@/i18n";
 import { api, ApiError, type ReturnKind, type ReturnRow, type YearInfo } from "@/lib/api";
+import { forgetDocumentDrafts } from "@/lib/document-drafts";
 import { navigate, returnPath } from "@/lib/router";
 import { returnTitle } from "@/lib/text";
 
@@ -162,6 +163,7 @@ export function DeleteReturnDialog({
     setError(undefined);
     try {
       await api.deleteReturn(row.id);
+      forgetDocumentDrafts(row.id);
       await reloadReturns();
       onClose();
       onDeleted();

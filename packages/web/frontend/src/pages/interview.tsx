@@ -1,0 +1,345 @@
+import { ArrowLeft, Check } from "lucide-react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useApp, useReturns } from "@/app-context";
+import { ArrowText, ErrorNote, LoadingText, PageHeader } from "@/components/common";
+import { ConclusionBody, OutcomeTitle } from "@/components/interview/conclusion-panel";
+import { questionAnchor, QuestionCard } from "@/components/interview/question-card";
+import { Alert } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { Card, CardTitle } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
+import { keyOr, useI18n } from "@/i18n";
+import type { Interview, Question, StepId } from "@/lib/api";
+import { openStep, outcomeNow, RESULT, stepsNow } from "@/lib/interview";
+import { keyOf, useInterview, type InterviewState, type InterviewStore } from "@/lib/interview-store";
+import { documentsPath, identityPath, Link, navigate, returnPath } from "@/lib/router";
+import { questionText, returnTitle } from "@/lib/text";
+import { cn } from "@/lib/utils";
+
+export function BackToReturn({ id }: { id: string }) {
+  const { t } = useI18n();
+  const { rows } = useReturns();
+  const row = rows?.find((r) => r.id === id);
+  return (
+    <Link
+      to={returnPath(id)}
+      className="mb-4 inline-flex items-center gap-1.5 py-1 text-small text-accent underline-offset-4 hover:underline"
+    >
+      <ArrowLeft aria-hidden="true" className="size-4" />
+      {row ? returnTitle(t, row) : t("return.back_one")}
+    </Link>
+  );
+}
+
+export function InterviewPage({ id, step, question }: { id: string; step?: string; question?: string }) {
+  const { t } = useI18n();
+  const { store, ...state } = useInterview(id);
+  const { interview, loadError } = state;
+
+  useEffect(() => {
+    if (interview && step === undefined) navigate(identityPath(id, openStep(interview, store.stuck()) ?? RESULT), { replace: true });
+  }, [interview, step, id, store]);
+
+  const known = step === RESULT || interview?.steps.some((s) => s.id === step);
+  return (
+    <>
+      <BackToReturn id={id} />
+      {interview && step !== undefined && known ? (
+        <Step id={id} step={step} asked={question} interview={interview} state={state} store={store} />
+      ) : interview && step !== undefined ? (
+        <PageHeader title={t("missing.title")} intro={t("missing.body")} />
+      ) : (
+        <>
+          <PageHeader title={t("nav.identity")} />
+          {loadError !== undefined ? (
+            <ErrorNote error={loadError} title={t("interview.load_failed")} onRetry={() => void store.load()} />
+          ) : (
+            <div className="space-y-4">
+              <LoadingText />
+              <Skeleton className="h-10" />
+              <Skeleton className="h-64 rounded-2xl" />
+            </div>
+          )}
+        </>
+      )}
+    </>
+  );
+}
+
+function Step({
+  id,
+  step,
+  asked,
+  interview,
+  state,
+  store,
+}: {
+  id: string;
+  step: string;
+  asked?: string;
+  interview: Interview;
+  state: InterviewState;
+  store: InterviewStore;
+}) {
+  const { t } = useI18n();
+  const { announce } = useApp();
+  const [stopped, setStopped] = useState(false);
+  const summary = useRef<HTMLDivElement>(null);
+  const names = [...interview.steps.map((s) => s.id), RESULT];
+  const at = names.indexOf(step);
+  const title = t(keyOr(`step.${step}`, "step.other"));
+  const running = interview.conclusion.facts.year_running === true;
+  const questions = interview.questions
+    .filter((q) => q.step === step)
+    // December 31 is still to come, so the question cannot ask what "was".
+    .map((q) => (running && q.id === "marital_status" ? { ...q, variant: "running" } : q));
+  const stuck = store.stuck();
+  const unsaved = questions.filter((q) => stuck.some((s) => keyOf(s) === keyOf(q)));
+
+  useEffect(() => setStopped(false), [step]);
+  // After the page's own focus on its heading: a link to one question ends at that question.
+  useEffect(() => {
+    if (asked === undefined) return;
+    const timer = setTimeout(() => {
+      const card = document.getElementById(questionAnchor(asked));
+      card?.scrollIntoView({ block: "start" });
+      card?.focus({ preventScroll: true });
+    }, 50);
+    return () => clearTimeout(timer);
+  }, [asked, step]);
+
+  const outcome = outcomeNow(interview, stuck);
+  const before = useRef(outcome);
+  useEffect(() => {
+    if (before.current === outcome) return;
+    before.current = outcome;
+    announce(t("conclusion.changed", { title: t(`conclusion.${outcome}.title`, { year: interview.year }) }));
+  }, [outcome, announce, t, interview.year]);
+
+  const next = names[at + 1];
+  const goOn = () => {
+    store.flush();
+    if (unsaved.length > 0 && !stopped) {
+      setStopped(true);
+      setTimeout(() => summary.current?.focus());
+    } else if (next !== undefined) navigate(identityPath(id, next));
+  };
+  const people = (["taxpayer", "spouse"] as const).filter((person) => questions.some((q) => q.person === person));
+
+  return (
+    <>
+      <Path id={id} step={step} steps={stepsNow(interview, stuck)} />
+      <PageHeader
+        title={title}
+        intro={t(keyOr(`step.${step}.intro`, "step.other.intro"), { year: interview.year })}
+        aside={step !== RESULT && <SaveState state={state} waiting={unsaved.length > 0} onRetry={store.retry} />}
+      />
+      {step === RESULT ? (
+        <Result id={id} interview={interview} stuck={stuck} />
+      ) : (
+        <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_17.5rem]">
+          <div className="min-w-0 space-y-4">
+            {state.loadError !== undefined && <ErrorNote error={state.loadError} title={t("interview.load_failed")} />}
+            {stopped && unsaved.length > 0 && (
+              <div ref={summary} tabIndex={-1} role="alert" className="rounded-xl border border-danger bg-surface p-4 outline-none">
+                <p className="font-semibold">{t("interview.not_saved.title")}</p>
+                <p className="text-small">{t("interview.not_saved.body")}</p>
+                <ul className="mt-2 list-disc pl-5">
+                  {unsaved.map((q) => (
+                    <li key={keyOf(q)}>
+                      <button
+                        type="button"
+                        className="min-h-9 text-left text-small text-accent underline underline-offset-4"
+                        onClick={() => document.getElementById(questionAnchor(keyOf(q)))?.focus()}
+                      >
+                        {questionText(t, q, "prompt", interview.year)}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            {people.map((person) => (
+              <div key={person} className="space-y-4">
+                {people.length > 1 && <h2 className="pt-2 text-heading font-semibold">{t(`interview.person.${person}`)}</h2>}
+                {people.length === 1 && person === "taxpayer" && <h2 className="sr-only">{t("interview.questions")}</h2>}
+                {people.length === 1 && person === "spouse" && (
+                  <h2 className="text-heading font-semibold">{t("interview.person.spouse")}</h2>
+                )}
+                {questions
+                  .filter((q) => q.person === person)
+                  .map((q) => (
+                    <QuestionCard
+                      key={keyOf(q)}
+                      question={q}
+                      store={store}
+                      year={interview.year}
+                      problem={state.entries[keyOf(q)]?.problem}
+                      conflict={state.entries[keyOf(q)]?.conflict}
+                      showProblems={stopped}
+                    />
+                  ))}
+              </div>
+            ))}
+            {questions.length === 0 && (
+              <Card>
+                <p>{t(step === "documents" ? "interview.empty_documents" : "interview.empty")}</p>
+              </Card>
+            )}
+            {step === "documents" && (
+              <Button asChild variant="outline">
+                <Link to={documentsPath(id)}>{t("return.documents.open")}</Link>
+              </Button>
+            )}
+            <div className="flex flex-wrap items-center gap-3 border-t border-line pt-6">
+              {at > 0 && (
+                <Button asChild variant="outline">
+                  <Link to={identityPath(id, names[at - 1])}>
+                    <ArrowLeft aria-hidden="true" />
+                    {t("interview.back")}
+                  </Link>
+                </Button>
+              )}
+              <Button className="ml-auto" onClick={goOn}>
+                <ArrowText>
+                  {stopped && unsaved.length > 0
+                    ? t("interview.go_anyway")
+                    : t("interview.next", { title: t(keyOr(`step.${next}`, "step.other")) })}
+                </ArrowText>
+              </Button>
+            </div>
+          </div>
+          <aside aria-labelledby="so-far" className="rounded-2xl bg-accent-soft p-5 lg:sticky lg:top-6 lg:max-h-[calc(100dvh-3rem)] lg:overflow-y-auto">
+            <h2 id="so-far" className="mb-2 text-fine font-medium text-muted">
+              {t("conclusion.so_far")}
+            </h2>
+            <p className="mb-3 font-semibold">
+              <OutcomeTitle outcome={outcome} year={interview.year} />
+            </p>
+            <ConclusionBody id={id} interview={interview} stuck={stuck} short />
+          </aside>
+        </div>
+      )}
+    </>
+  );
+}
+
+function Path({ id, step, steps: asked }: { id: string; step: string; steps: Interview["steps"] }) {
+  const { t } = useI18n();
+  const steps: { id: StepId | typeof RESULT; state?: string }[] = [...asked, { id: RESULT }];
+  const at = steps.findIndex((s) => s.id === step);
+  const name = (s: string) => t(keyOr(`step.${s}`, "step.other"));
+  const link = (s: (typeof steps)[number], n: number, className: string): ReactNode => (
+    <Link to={identityPath(id, s.id)} aria-current={n === at ? "step" : undefined} className={className}>
+      <span className="flex items-center gap-1">
+        {name(s.id)}
+        {s.state === "done" && <Check aria-hidden="true" className="size-3.5 shrink-0 text-accent" />}
+      </span>
+      {s.state && <span className="sr-only">{t(keyOr(`step.state.${s.state}`, "step.state.todo"))}</span>}
+    </Link>
+  );
+  return (
+    <nav aria-label={t("interview.steps")} className="mb-7">
+      <ol className="hidden grid-flow-col auto-cols-fr gap-2 sm:grid">
+        {steps.map((s, n) => (
+          <li key={s.id}>
+            {link(
+              s,
+              n,
+              cn(
+                "block h-full border-t-4 pt-1.5 text-fine",
+                n === at ? "border-accent font-semibold text-ink" : "text-muted hover:text-ink",
+                n !== at && (s.state === "done" ? "border-accent" : s.state === "started" ? "border-field" : "border-line"),
+              ),
+            )}
+          </li>
+        ))}
+      </ol>
+      <details className="rounded-xl border border-line bg-surface sm:hidden">
+        <summary className="px-4 py-3 text-small">
+          {t("interview.step_of", { step: at + 1, total: steps.length, title: name(step) })}
+        </summary>
+        <ol className="border-t border-line py-1">
+          {steps.map((s, n) => (
+            <li key={s.id}>
+              {link(s, n, cn("flex min-h-11 items-center px-4 text-small", n === at && "font-semibold text-accent"))}
+            </li>
+          ))}
+        </ol>
+      </details>
+    </nav>
+  );
+}
+
+function SaveState({ state, waiting, onRetry }: { state: InterviewState; waiting: boolean; onRetry: () => void }) {
+  const { t } = useI18n();
+  if (state.saveError !== undefined)
+    return (
+      <div className="w-full">
+        <ErrorNote error={state.saveError} title={t("interview.save.failed")} onRetry={onRetry} />
+      </div>
+    );
+  const text = state.saving || state.pending ? "saving" : waiting ? "waiting" : state.saved ? "saved" : "auto";
+  return (
+    <p role="status" className="flex min-h-6 items-center gap-1.5 text-fine text-muted">
+      {text === "saved" && <Check aria-hidden="true" className="size-4 text-accent" />}
+      {t(`interview.save.${text}`)}
+    </p>
+  );
+}
+
+function Result({ id, interview, stuck }: { id: string; interview: Interview; stuck: Question[] }) {
+  const { t } = useI18n();
+  const outcome = outcomeNow(interview, stuck);
+  const unfinished = stepsNow(interview, stuck).filter((s) => s.state !== "done");
+  return (
+    <div className="space-y-6">
+      <section className="rounded-2xl bg-accent-soft p-6 sm:p-8">
+        <h2 className="mb-4 text-heading font-semibold">
+          <OutcomeTitle outcome={outcome} year={interview.year} />
+        </h2>
+        <div className="max-w-[42rem]">
+          <ConclusionBody id={id} interview={interview} stuck={stuck} />
+        </div>
+      </section>
+      {unfinished.length > 0 && (
+        <Card className="space-y-2">
+          <CardTitle>{t("interview.unfinished_steps")}</CardTitle>
+          <ul>
+            {unfinished.map((s) => (
+              <li key={s.id}>
+                <Link
+                  to={identityPath(id, s.id)}
+                  className="inline-flex min-h-11 items-center text-accent underline underline-offset-4 hover:text-accent-hover"
+                >
+                  {t(keyOr(`step.${s.id}`, "step.other"))}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
+      <Card className="space-y-4">
+        <CardTitle>{t("interview.after.title")}</CardTitle>
+        <p>{t("interview.after.body")}</p>
+        <Button asChild>
+          <Link to={documentsPath(id)}>
+            <ArrowText>{t("return.documents.open")}</ArrowText>
+          </Link>
+        </Button>
+      </Card>
+      {interview.handled_later.length > 0 && (
+        <Card className="space-y-3 bg-transparent">
+          <CardTitle>{t("later.title")}</CardTitle>
+          <p className="text-small text-muted">{t("later.intro")}</p>
+          <ul className="space-y-2 text-small">
+            {interview.handled_later.map((code) => (
+              <li key={code}>{t(keyOr(`later.${code}`, "later.other"))}</li>
+            ))}
+          </ul>
+        </Card>
+      )}
+      <Alert>{t("conclusion.check_yourself")}</Alert>
+    </div>
+  );
+}

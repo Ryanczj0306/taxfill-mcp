@@ -340,11 +340,16 @@ person checks, signs and files.
   third package, `taxfill-web`, installed with `taxfill-mcp[web]`; the MCP server does not need it. It has a start page,
   creating and deleting returns in the shared workspace, and a practice run that compares a made-up person's filed Form
   1040 with their W-2 line by line, with sources. `--no-browser` only prints the address.
+- **The web app asks the identity questions and takes documents.** Plain questions about status, visa history, trips,
+  household, states and earlier returns, saved one by one; the engine's residency answer as a form with reasons and IRS
+  sources, or the fact that is missing; and typed-in W-2, 1042-S, 1099 and other boxes with arithmetic checks. In core:
+  `presence` (trips to days in the U.S.), `entered_documents`, and `Workspace.save_answers`. The CLI and the MCP tools
+  read a year's own return as the app saved it, and the reverse.
 
 ### Not in this release
 
-- **The web app does not prepare a return yet.** It does not read documents, ask about residency or compute a real
-  person's figures; the pages for those say so.
+- **The web app does not prepare a return yet.** It does not read a PDF or photo or compute a real person's figures; the
+  pages for those say so.
 - **No dual-status return beyond the TY2025 wage-only case.** `calc` `dual_status_return` prepares one kind: TY2025,
   U.S.-source W-2 wages only, single or married filing separately, itemized deductions, no credits or dependents. Any
   other dual-status year (other income, a treaty claim, a joint return, another tax year, an amendment of a

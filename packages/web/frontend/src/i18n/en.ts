@@ -1,5 +1,18 @@
-// Every visible string. zh.ts must have the same keys (its type is taken from here) and the same {placeholders}.
+import { conclusion } from "./en/conclusion";
+import { documents } from "./en/documents";
+import { interview } from "./en/interview";
+import { overview } from "./en/overview";
+import { places } from "./en/places";
+
+// Every visible string, the larger areas in en/. zh.ts must have the same keys (its type is taken from here) and the
+// same {placeholders}.
 export const en = {
+  ...conclusion,
+  ...documents,
+  ...interview,
+  ...overview,
+  ...places,
+
   "app.name": "TaxFill",
   "app.skip": "Skip to content",
   "app.local": "Data stays on this computer",
@@ -66,10 +79,10 @@ export const en = {
   "home.new.title": "2026 return",
   "home.new.body": "The return you file in early 2027. Not every 2026 form and figure is final, so this is an estimate only.",
   "home.checkup.title": "2025 checkup",
-  "home.checkup.body": "Already filed for 2025? Check the return you sent against your own documents.",
+  "home.checkup.body": "Already filed for 2025? Gather what you need to check that return against your own documents.",
   "home.amend.title": "Amend an earlier return",
-  "home.amend.body": "Found a mistake in a return you filed? Prepare a correction with Form 1040-X.",
-  "home.not_built": "So far you can only create it. Adding documents and working out figures are not built yet.",
+  "home.amend.body": "Found a mistake in a return you filed? Gather your answers and documents for a correction with Form 1040-X.",
+  "home.not_built": "You can answer the identity questions and enter your documents. Working out the figures is not built yet.",
   "home.start": "Start",
   "home.start_label": "Start: {title}",
   "home.continue": "Continue",
@@ -135,33 +148,16 @@ export const en = {
   "return.missing.body": "It may have been deleted, or the address may be wrong.",
   "return.status": "Status",
   "return.updated": "Last changed",
-  "return.now": "What you can do in this version",
-  "return.now.saved": "This return is saved. You can come back to it, or delete it, at any time.",
-  "return.now.practice": "You can go through the practice run, which shows a finished check on fictional data.",
   "return.later": "Not built yet",
-  "return.later.new": "Answering questions about your status, adding your documents, and seeing an estimate.",
-  "return.later.checkup":
-    "Adding your W-2 and the return you filed, comparing them line by line, and seeing which filed amounts do not match.",
+  "return.later.new": "Working out an estimate from your answers and documents.",
+  "return.later.checkup": "Entering the return you filed, comparing it line by line with your documents, and seeing which filed amounts do not match.",
   "return.later.amend": "Entering what was wrong, seeing the effect on your refund, and drafting Form 1040-X.",
   "return.estimate":
     "2026 is an estimate only. Some official 2026 forms and figures are not final, so TaxFill will not produce anything you can file for 2026 until they are.",
   "return.none_yet": "This page has not checked any of your numbers, so it says nothing about whether the return is right.",
-  "return.practice": "See the practice run",
 
   "soon.coming": "What will be here",
   "soon.meanwhile": "What you can see today",
-  "soon.documents.intro": "This is where you will add the tax papers you received.",
-  "soon.documents.1": "Add a W-2 (the yearly pay form from an employer) or a 1099 (other income), by typing it in or from a PDF",
-  "soon.documents.2": "Check each number against the paper before it is used",
-  "soon.documents.3": "Files stay in the return's own folder on this computer",
-  "soon.documents.practice": "The practice run shows a fictional W-2 and the two boxes that matter most.",
-  "soon.documents.step": "See the practice W-2",
-  "soon.identity.intro": "Your visa history and your days in the US decide which form you file. This is where you will answer those questions.",
-  "soon.identity.1": "Plain questions about your visa status, when you first entered the US, and how many days you were here",
-  "soon.identity.2": "Whether you file as a resident (Form 1040) or a nonresident (Form 1040-NR), and the official rule behind it",
-  "soon.identity.3": "If a fact is missing, the answer is “cannot determine”, with the name of the missing fact",
-  "soon.identity.practice": "The practice run shows these questions answered for a fictional H-1B worker.",
-  "soon.identity.step": "See the practice answers",
   "soon.calculation.intro": "This is where each line of your return will be worked out from your documents.",
   "soon.calculation.1": "What you filed beside what your documents give, line by line",
   "soon.calculation.2": "Every number opens to show where it came from and how it was worked out",

@@ -18,15 +18,15 @@ import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { useI18n, type MessageKey } from "@/i18n";
 import type { Language } from "@/lib/api";
-import { Link, type Route } from "@/lib/router";
+import { documentsPath, identityPath, Link, type Route } from "@/lib/router";
 import { cn } from "@/lib/utils";
 
 type Item = { to: string; page: Route["page"]; text: MessageKey; icon: LucideIcon; soon?: boolean };
 const ITEMS: Item[] = [
   { to: "/", page: "home", text: "nav.home", icon: House },
   { to: "/returns", page: "returns", text: "nav.returns", icon: Files },
-  { to: "/documents", page: "documents", text: "nav.documents", icon: FileText, soon: true },
-  { to: "/identity", page: "identity", text: "nav.identity", icon: UserRound, soon: true },
+  { to: "/documents", page: "documents", text: "nav.documents", icon: FileText },
+  { to: "/identity", page: "identity", text: "nav.identity", icon: UserRound },
   { to: "/calculation", page: "calculation", text: "nav.calculation", icon: Calculator, soon: true },
   { to: "/history", page: "history", text: "nav.history", icon: History, soon: true },
   { to: "/settings", page: "settings", text: "nav.settings", icon: Settings },
@@ -55,16 +55,21 @@ export function Brand() {
 
 function NavList({ route, onPick }: { route: Route; onPick?: () => void }) {
   const { t } = useI18n();
-  const current = route.page === "return" ? "returns" : route.page;
+  // Inside a return the menu stays with it: Identity and Documents are that return's.
+  const id = "id" in route ? route.id : undefined;
+  const inside: Partial<Record<Route["page"], Route["page"]>> = { return: "returns", interview: "identity", papers: "documents" };
+  const current = inside[route.page] ?? route.page;
+  const own = (page: Route["page"], to: string) =>
+    id === undefined ? to : page === "identity" ? identityPath(id) : page === "documents" ? documentsPath(id) : to;
   return (
     <nav aria-label={t("nav.label")}>
       <ul className="space-y-0.5">
         {ITEMS.map(({ to, page, text, icon: Icon, soon }) => (
           <li key={page}>
             <Link
-              to={to}
+              to={own(page, to)}
               onClick={onPick}
-              aria-current={current === page ? (route.page === "return" ? "true" : "page") : undefined}
+              aria-current={current === page ? (id === undefined ? "page" : "true") : undefined}
               className={cn(
                 "flex min-h-11 items-center gap-3 rounded-lg px-3 text-small hover:bg-sunken",
                 current === page ? "bg-accent-soft font-semibold text-accent hover:bg-accent-soft" : "text-ink",

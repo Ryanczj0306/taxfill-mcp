@@ -1,0 +1,96 @@
+import type { BoxSpec, DocumentKind } from "@/lib/api";
+
+/** Boxes that hold the payer's own name. The page asks for the payer once and fills this box with it. */
+const PAYER_BOXES = new Set([
+  "employer_name", "payer_name", "filer_name", "lender_name", "trustee_name", "corporation_name", "transferor_name",
+  "partnership_name",
+]);
+export const payerBox = (boxes: BoxSpec[]): string | undefined => boxes.find((box) => PAYER_BOXES.has(box.key))?.key;
+
+/** "Box 1 — Wages, tips" as its place on the paper and its printed name. A pay stub's boxes have only names. */
+export function splitLabel(label: string): { place?: string; name: string } {
+  const match = /^((?:Box|Line|Part|Header|Check to indicate)\b(?:[^(—]|\([^)]*\))*) — (.+)$/.exec(label);
+  return match ? { place: match[1]!, name: match[2]! } : { name: label };
+}
+
+/** "Box 13" gives "13"; "Box 14a (before 2026: box 14)" gives "14a"; anything longer stays as printed. */
+export function boxNumber(place: string | undefined): string | undefined {
+  return place && /^Box (\w+)(?: \(.*\))?$/.exec(place)?.[1];
+}
+
+/** The boxes as one year's paper prints them. The engine keeps one label for all years, "Box 14a (before 2026: box 14)",
+ *  and marks a box that came later, "Box 14b (2026 onward)". One of those that is already `used` stays. */
+export const kindForYear = (kind: DocumentKind, year: number, used: ReadonlySet<string>): DocumentKind => ({
+  ...kind,
+  boxes: kind.boxes.flatMap((box) => {
+    const from = /^Box \w+ \((\d{4}) onward\)/.exec(box.label)?.[1];
+    if (from !== undefined && year < Number(from) && !used.has(box.key)) return [];
+    const label = box.label.replace(/^Box (\w+) \((?:before (\d{4}): box (\w+)|\d{4} onward)\)/, (_, now, before, old) =>
+      `Box ${before !== undefined && year < Number(before) ? old : now}`,
+    );
+    return [{ ...box, label }];
+  }),
+});
+
+/** Rows of box keys in the order of the paper form. Kinds not listed go two boxes to a row in the engine's order. */
+const LAYOUTS: Record<string, string[][]> = {
+  "W-2": [
+    ["employee_name"],
+    ["1", "2"],
+    ["3", "4"],
+    ["5", "6"],
+    ["7", "8"],
+    ["10", "11"],
+    ["12a", "12b"],
+    ["12c", "12d"],
+    ["13_statutory", "13_retirement", "13_sick_pay"],
+    ["14a", "14b"],
+    ["15_state", "16", "17"],
+    ["18", "19", "20"],
+  ],
+  "1042-S": [["1", "2"], ["3a", "3b"], ["4a", "7a"], ["13l"]],
+  "1099-INT": [["1", "2"], ["3", "4"], ["8"]],
+  "1099-DIV": [["1a", "1b"], ["2a", "3"], ["4", "5"], ["7", "12"]],
+  "1099-B": [
+    ["applicable_8949_checkbox"],
+    ["1a"],
+    ["1b", "1c"],
+    ["1d", "1e"],
+    ["1f", "1g"],
+    ["2_short_term", "2_long_term", "2_ordinary"],
+    ["3_collectibles", "3_qof"],
+    ["4", "13"],
+    ["5", "7", "12"],
+    ["6_gross_proceeds", "6_net_proceeds"],
+  ],
+};
+
+export function layout(kind: string, boxes: BoxSpec[]): BoxSpec[][] {
+  const payer = payerBox(boxes);
+  const left = new Map(boxes.filter((box) => box.key !== payer).map((box) => [box.key, box]));
+  const rows: BoxSpec[][] = [];
+  for (const keys of LAYOUTS[kind] ?? []) {
+    const row = keys.flatMap((key) => left.get(key) ?? []);
+    for (const box of row) left.delete(box.key);
+    if (row.length > 0) rows.push(row);
+  }
+  // Boxes this page does not know the place of, a new one of the engine's among them, are never dropped.
+  let row: BoxSpec[] = [];
+  for (const box of left.values()) {
+    const last = row.at(-1);
+    if (last && (row.length === (last.type === "checkbox" ? 3 : 2) || (last.type === "checkbox") !== (box.type === "checkbox"))) {
+      rows.push(row);
+      row = [];
+    }
+    row.push(box);
+  }
+  if (row.length > 0) rows.push(row);
+  return rows;
+}
+
+/** W-2 box 12 is one text for the engine, "D 5000.00", and two spaces on the paper. */
+export const isCodeAmount = (kind: string, key: string) => kind === "W-2" && /^12[a-d]$/.test(key);
+export function splitCodeAmount(text: string): { code: string; amount: string } {
+  const match = /^\s*([A-Za-z]{0,2})[\s:]*(.*)$/.exec(text);
+  return { code: match?.[1] ?? "", amount: match?.[2]?.trim() ?? "" };
+}

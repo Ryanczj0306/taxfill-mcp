@@ -1,75 +1,11 @@
-import { spawn, type ChildProcess } from "node:child_process";
-import { existsSync, mkdtempSync, rmSync } from "node:fs";
+import { existsSync } from "node:fs";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
-import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { createInterface } from "node:readline";
-import { expect, test as base, type Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 import { en } from "../src/i18n/en";
 import { zh } from "../src/i18n/zh";
-
-const REPO = join(import.meta.dirname, "../../../..");
-const PYTHON =
-  process.env.TAXFILL_PYTHON ??
-  [join(REPO, ".venv/bin/python"), join(REPO, ".venv/Scripts/python.exe")].find(existsSync) ??
-  "python3";
-
-type App = { address: string; origin: string; workspace: string; stop: () => Promise<void> };
-
-/** `taxfill web --no-browser` on an empty temporary workspace, stopped and deleted afterwards. */
-async function start(): Promise<App> {
-  const folder = mkdtempSync(join(tmpdir(), "taxfill-e2e-"));
-  const workspace = join(folder, "workspace");
-  const env = { ...process.env, HOME: folder, USERPROFILE: folder };
-  const server: ChildProcess = spawn(PYTHON, ["-m", "taxfill_mcp.cli", "--root", workspace, "web", "--no-browser"], {
-    env,
-    stdio: ["ignore", "pipe", "pipe"],
-  });
-  const ended = new Promise<void>((resolve) => {
-    server.once("exit", () => resolve());
-    server.once("error", () => resolve());
-  });
-  let errors = "";
-  server.stderr!.on("data", (chunk) => (errors += chunk));
-  const stop = async () => {
-    server.kill();
-    await ended;
-    rmSync(folder, { recursive: true, force: true });
-  };
-  const address = await new Promise<string>((resolve, reject) => {
-    createInterface({ input: server.stdout! }).on("line", (line) => {
-      const found = /http:\/\/127\.0\.0\.1:\d+\/#t=\S+/.exec(line);
-      if (found) resolve(found[0]);
-    });
-    void ended.then(() => reject(new Error(`taxfill web did not start (${PYTHON}): ${errors.slice(-800)}`)));
-  }).catch(async (error: unknown) => {
-    await stop();
-    throw error;
-  });
-  return { address, origin: new URL(address).origin, workspace, stop };
-}
-
-const test = base.extend<{ app: App; problems: string[] }>({
-  app: async ({}, use) => {
-    const app = await start();
-    await use(app);
-    await app.stop();
-  },
-  // As in app.spec.ts: a console error, a CSP refusal, an exception or a request to anywhere else fails the test.
-  problems: [
-    async ({ page, app }, use) => {
-      const problems: string[] = [];
-      page.on("console", (m) => ["error", "warning"].includes(m.type()) && problems.push(m.text()));
-      page.on("pageerror", (e) => problems.push(String(e)));
-      page.on("request", (r) => r.url().startsWith(app.origin) || problems.push(`left this origin: ${r.url()}`));
-      await use(problems);
-      expect(problems).toEqual([]);
-    },
-    { auto: true },
-  ],
-});
-const h1 = (page: Page) => page.getByRole("heading", { level: 1 });
+import { h1, test } from "./real-server";
 
 test("a return is created on disk, survives a reload, and is deleted", async ({ page, app }) => {
   await page.goto(app.address);
@@ -132,4 +68,140 @@ test("another server on this computer gets the cookie, but it opens nothing", as
   await expect(h1(page)).toHaveText(en["home.title"]); // this tab still has its key
   other.closeAllConnections();
   other.close();
+});
+
+/** The page's own request, as a second window would send it. */
+const elsewhere = (page: Page, change: { question: string; value: unknown }) =>
+  page.evaluate(async (sent) => {
+    const id = decodeURIComponent(location.hash.split("/")[2]!);
+    const headers = { "X-TaxFill-Key": sessionStorage.getItem("taxfill_key")!, "X-TaxFill": "1", "Content-Type": "application/json" };
+    const { revision } = await (await fetch(`/api/returns/${id}/interview`, { headers })).json();
+    const body = JSON.stringify({ ...sent, person: "taxpayer", state: "answered", revision });
+    return (await fetch(`/api/returns/${id}/answers`, { method: "PUT", headers, body })).status;
+  }, change);
+/** The browser logs each refused request; the ones a test asks for are not problems. */
+const forgiveRefusals = (problems: string[]) => {
+  const others = problems.filter((text) => !/status of (409|422) /.test(text));
+  expect(others.length).toBeLessThan(problems.length);
+  problems.splice(0, problems.length, ...others);
+};
+const question = (page: Page, prompt: string) => page.getByRole("region", { name: prompt });
+const next = (page: Page, step: "presence" | "household" | "states") =>
+  page.getByRole("button", { name: `Next: ${en[`step.${step}`]}` }).click();
+
+test("a student answers, gets a form with reasons, and comes back to it", async ({ page, app, problems }) => {
+  await page.goto(app.address);
+  await page.getByRole("button", { name: "Start: 2025 checkup" }).click();
+  await page.getByRole("link", { name: en["return.next.identity.action"] }).click();
+  await expect(h1(page)).toHaveText(en["step.status"]);
+  const panel = page.getByRole("complementary", { name: en["conclusion.so_far"] });
+  await expect(panel).toContainText(en["conclusion.undetermined.title"]);
+  await page.getByRole("radio", { name: /Neither/ }).check();
+
+  const visas = question(page, en["q.visa_periods.prompt"]);
+  await visas.getByRole("button", { name: en["visa.path.f1_opt"], exact: true }).click();
+  const [study, opt] = [1, 2].map((n) => visas.getByRole("group", { name: `Period ${n}` }));
+  await study!.getByLabel(en["visa.start_date"]).fill("2022-08-15");
+  await study!.getByLabel(en["visa.end_date"]).fill("2025-06-30");
+  await opt!.getByRole("button", { name: /Use .*July 1, 2025|Use .*Jul 1, 2025/ }).click();
+  await expect(page.getByText(en["interview.save.saved"])).toBeVisible();
+  await expect(panel).toContainText(en["q.first_entry.name"]);
+
+  await next(page, "presence");
+  await page.getByRole("textbox", { name: en["q.first_entry.prompt"] }).fill("2022-08-15");
+  const days = question(page, en["q.presence.prompt"]);
+  await days.getByRole("radio", { name: new RegExp(en["presence.stayed"]) }).check();
+  await expect(days).toContainText("365 days");
+  await expect(panel).toContainText(en["conclusion.nonresident.title"]);
+  // A trip before the first entry is refused beside it, and stays there to be corrected.
+  await days.getByRole("radio", { name: new RegExp(en["presence.left"]) }).check();
+  await days.getByLabel(en["presence.left_on"]).fill("2021-06-01");
+  await days.getByLabel(en["presence.returned_on"]).fill("2021-06-20");
+  await expect(days).toContainText(en["code.trip_before_first_entry"].replace("{trip}", "1"));
+  await days.getByLabel(en["presence.left_on"]).fill("2025-06-01");
+  await days.getByLabel(en["presence.returned_on"]).fill("2025-06-20");
+  await expect(days).toContainText("347 days");
+
+  await page.reload();
+  await expect(days.getByLabel(en["presence.left_on"])).toHaveValue("2025-06-01");
+  await page.getByRole("link", { name: en["conclusion.see_full"] }).click();
+  await expect(h1(page)).toHaveText(en["step.result"]);
+  await expect(page.locator("main")).toContainText(en["conclusion.count.exempt"]);
+  await expect(page.locator("main")).toContainText(en["later.tax_id"]);
+  for (const link of await page.locator("main a[target=_blank]").all())
+    expect(await link.getAttribute("href")).toMatch(/^https:\/\/www\.(irs|uscis)\.gov\//);
+  await page.getByRole("link", { name: "2025 checkup" }).click();
+  await expect(page.getByText(en["conclusion.nonresident.title"])).toBeVisible();
+  await expect(page.getByRole("heading", { name: en["return.next.go_on.title"] })).toBeVisible();
+  forgiveRefusals(problems);
+});
+
+test("an answer changed in another window keeps what is typed here", async ({ page, app, problems }) => {
+  await page.goto(app.address);
+  await page.getByRole("button", { name: "Start: 2025 checkup" }).click();
+  await expect(h1(page)).toHaveText("2025 checkup");
+  await page.getByRole("link", { name: en["return.next.identity.action"] }).click();
+  await page.getByRole("radio", { name: /Neither/ }).check();
+  await expect(page.getByText(en["interview.save.saved"])).toBeVisible();
+  await next(page, "presence");
+  // The answer that moved is another one: this one is sent again by itself.
+  expect(await elsewhere(page, { question: "marital_status", value: "unmarried" })).toBe(200);
+  await page.getByRole("textbox", { name: en["q.first_entry.prompt"] }).fill("2022-08-15");
+  await expect(page.getByText(en["interview.save.saved"])).toBeVisible();
+  await expect(page.getByText(en["interview.conflict.title"])).toBeHidden();
+  // The same answer: the person decides.
+  expect(await elsewhere(page, { question: "first_entry", value: "2020-01-05" })).toBe(200);
+  await page.getByRole("textbox", { name: en["q.first_entry.prompt"] }).fill("2022-08-16");
+  await expect(page.getByText(en["interview.conflict.title"])).toBeVisible();
+  await expect(page.getByRole("textbox", { name: en["q.first_entry.prompt"] })).toHaveValue("2022-08-16");
+  await page.getByRole("button", { name: en["interview.conflict.mine"] }).click();
+  await expect(page.getByText(en["interview.conflict.title"])).toBeHidden();
+  await page.reload();
+  await expect(page.getByRole("textbox", { name: en["q.first_entry.prompt"] })).toHaveValue("2022-08-16");
+  forgiveRefusals(problems);
+});
+
+test("a W-2 is typed in, looked at again, changed and deleted", async ({ page, app, problems }) => {
+  await page.goto(app.address);
+  const box = (number: string) => page.getByRole("textbox", { name: new RegExp(`^Box ${number} `) });
+  await page.getByRole("button", { name: "Start: 2025 checkup" }).click();
+  await expect(h1(page)).toHaveText("2025 checkup");
+  await page.getByRole("link", { name: en["return.documents.open"] }).click();
+  await page.getByRole("link", { name: en["doc.add"] }).click();
+  await page.getByRole("link", { name: /^W-2/ }).first().click();
+  await page.getByLabel(en["doc.payer.W-2"]).fill("Example LLC");
+  await box("1").fill("$ 68 000");
+  await box("2").fill("6800,00");
+  await box("3").fill("68,000.00");
+  await box("4").fill("6,800");
+  await page.getByRole("textbox", { name: en["doc.code_of"].replace("{name}", "12a Code/amount") }).fill("d");
+  await page.getByRole("textbox", { name: en["doc.amount_of"].replace("{name}", "12a Code/amount") }).fill("5000");
+  await page.getByRole("button", { name: en["doc.save"] }).click();
+  await expect(page.getByRole("alert")).toContainText(en["doc.fix.title"]);
+  await expect(box("2")).toHaveAttribute("aria-invalid", "true");
+  await box("2").fill("6,800.00");
+  await page.getByRole("button", { name: en["doc.save"] }).click();
+  await expect(page.getByText(en["doc.saved"], { exact: true }).last()).toBeVisible();
+  await expect(page.getByText(/usually 6\.2% of boxes 3 and 7 together, which would be \$4,216/)).toBeVisible();
+  await expect(box("1")).toHaveValue("68,000.00");
+  await box("4").fill("4,216.00");
+  await page.getByRole("button", { name: en["doc.save"] }).click();
+  await expect(page.getByText(en["doc.saved.none"])).toBeVisible();
+
+  await box("14").fill("999-88-6789");
+  await box("20").fill("999-88-4321");
+  await page.getByRole("button", { name: en["doc.save"] }).click();
+  await expect(page.getByText(en["code.looks_like_tax_id"])).toHaveCount(2); // each box has its own
+  await expect(box("14")).toHaveValue("999-88-6789");
+  await box("14").fill("CA SDI 480");
+  await box("20").fill("");
+  await page.getByRole("button", { name: en["doc.save"] }).click();
+  await expect(page.getByText(en["doc.saved.none"])).toBeVisible();
+
+  await page.getByRole("link", { name: en["doc.back_to_list"] }).click();
+  await expect(page.getByRole("link", { name: "W-2 from Example LLC", exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Delete W-2 from Example LLC" }).click();
+  await page.getByRole("button", { name: en["doc.delete.confirm"] }).click();
+  await expect(page.getByText(en["doc.empty.title"])).toBeVisible();
+  forgiveRefusals(problems);
 });

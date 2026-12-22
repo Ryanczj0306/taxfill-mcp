@@ -1,6 +1,8 @@
 """``create_app``: the routes, the built page, and the security layer around both."""
 from __future__ import annotations
 
+from collections.abc import Callable
+from datetime import date
 from pathlib import Path
 
 from fastapi import FastAPI, Request
@@ -12,7 +14,7 @@ from taxfill_web import errors
 from taxfill_web.errors import ApiError
 from taxfill_web.library import Library
 from taxfill_web.routes import app as app_routes
-from taxfill_web.routes import practice, returns, session, settings
+from taxfill_web.routes import documents, interview, practice, returns, session, settings
 from taxfill_web.security import SecurityMiddleware, Session
 from taxfill_web.store import Settings
 
@@ -51,17 +53,19 @@ def _static_file(static_dir: Path, path: str) -> Path | None:
         return None
 
 
-def create_app(root: Path, token: str, *, port: int, static_dir: Path = STATIC_DIR) -> FastAPI:
-    """The app for one workspace, one launch token and one port. ``static_dir`` is for tests."""
+def create_app(root: Path, token: str, *, port: int, static_dir: Path = STATIC_DIR,
+               today: Callable[[], date] = date.today) -> FastAPI:
+    """The app for one workspace, one launch token and one port. ``static_dir`` and ``today`` are for tests."""
     root = user_path(root)
     app = FastAPI(title="TaxFill", docs_url=None, redoc_url=None, openapi_url=None, redirect_slashes=False)
     app.state.root = root
     app.state.session = Session(token, port)
     app.state.library = Library(root)
     app.state.settings = Settings(root)
+    app.state.today = today
     errors.install(app)
     app.add_middleware(SecurityMiddleware, session=app.state.session, port=port)
-    for area in (session, app_routes, returns, settings, practice):
+    for area in (session, app_routes, returns, interview, documents, settings, practice):
         app.include_router(area.router)
     api_routes = list(app.router.routes)
 

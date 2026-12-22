@@ -5,11 +5,13 @@ become part of a path.
 """
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import json
 import os
 import re
 import threading
+from collections.abc import Iterator
 from datetime import datetime
 from pathlib import Path
 
@@ -108,6 +110,7 @@ class Library:
             "return_id": ws.return_id,
             "kind": kinds.get((ws.return_id, created), "new"),
             "stage": stage(ws),
+            "documents": len(ws.entered_ids()),
             "updated": updated.isoformat(timespec="seconds") if updated else None,
         }
 
@@ -150,22 +153,27 @@ class Library:
             n += 1
         return f"{kind}-{n}"
 
+    @contextlib.contextmanager
+    def opened(self, row_id: str) -> Iterator[Workspace]:
+        """The return with this id, under its year's lock, for reading or changing it."""
+        ws = next((ws for ws, row in self._found() if row["id"] == row_id), None)
+        if ws is None:
+            raise ApiError(404, "not_found")
+        try:
+            with ws.locked():
+                # Another program may have replaced the return while this waited for the lock.
+                if not (ws.exists() and self._in_place(ws.root) and self._row(ws, {})["id"] == row_id):
+                    raise ApiError(404, "not_found")
+                yield ws
+        except WorkspaceMissingError:
+            raise ApiError(404, "not_found") from None
+
     def delete(self, row_id: str) -> None:
-        with self._writing:
-            ws = next((ws for ws, row in self._found() if row["id"] == row_id), None)
-            if ws is None:
-                raise ApiError(404, "not_found")
-            try:
-                with ws.locked():
-                    # Another program may have replaced the return while this waited for the lock.
-                    if not (ws.exists() and self._in_place(ws.root) and self._row(ws, {})["id"] == row_id):
-                        raise ApiError(404, "not_found")
-                    ws.purge_return()
-                    if _left(ws):  # the core purge skips a folder it cannot remove; do not call that deleted
-                        raise OSError("the return could not be removed completely")
-                    YearStore(ws.year_root).forget(ws.return_id)
-            except WorkspaceMissingError:
-                raise ApiError(404, "not_found") from None
+        with self._writing, self.opened(row_id) as ws:
+            ws.purge_return()
+            if _left(ws):  # the core purge skips a folder it cannot remove; do not call that deleted
+                raise OSError("the return could not be removed completely")
+            YearStore(ws.year_root).forget(ws.return_id)
 
 
 def _left(ws: Workspace) -> bool:

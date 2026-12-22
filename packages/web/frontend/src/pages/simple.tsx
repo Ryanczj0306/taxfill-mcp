@@ -5,8 +5,8 @@ import { Card, CardTitle } from "@/components/ui/card";
 import { useI18n } from "@/i18n";
 import { Link } from "@/lib/router";
 
-export type SoonArea = "documents" | "identity" | "calculation" | "history";
-const PRACTICE_STEP: Record<SoonArea, number> = { identity: 1, documents: 2, calculation: 3, history: 4 };
+export type SoonArea = "calculation" | "history";
+const PRACTICE_STEP: Record<SoonArea, number> = { calculation: 3, history: 4 };
 
 /** An area this version does not have yet: what it will do, and where to see something like it today. */
 export function SoonPage({ area }: { area: SoonArea }) {

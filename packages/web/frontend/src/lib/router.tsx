@@ -4,6 +4,9 @@ import { useSyncExternalStore, type ComponentProps } from "react";
 export type Route =
   | { page: "home" | "returns" | "documents" | "identity" | "calculation" | "history" | "settings" | "missing" }
   | { page: "return"; id: string }
+  /** `question` is "taxpayer.visa_periods": the question to go to. */
+  | { page: "interview"; id: string; step?: string; question?: string }
+  | { page: "papers"; id: string; doc?: string; kind?: string }
   | { page: "practice"; step: number };
 
 export const PRACTICE_STEPS = 4;
@@ -18,18 +21,33 @@ export function parseRoute(hash: string): Route {
     if (Number.isInteger(step) && step >= 1 && step <= PRACTICE_STEPS) return { page: "practice", step };
     return { page: "missing" };
   }
-  if (first === "returns" && second !== undefined && parts.length === 2) {
-    try {
-      return { page: "return", id: decodeURIComponent(second) };
-    } catch {
-      return { page: "missing" };
-    }
-  }
+  if (first === "returns" && second !== undefined) return returnRoute(parts.slice(1)) ?? { page: "missing" };
   const plain = PLAIN.find((name) => name === first);
   return plain && parts.length === 1 ? { page: plain } : { page: "missing" };
 }
 
-export const returnPath = (id: string) => `/returns/${encodeURIComponent(id)}`;
+/** returns/<id>, returns/<id>/identity/<step>/<question>, returns/<id>/documents/<doc>, …/documents/new/<kind>. */
+function returnRoute(parts: string[]): Route | undefined {
+  let names: string[];
+  try {
+    names = parts.map(decodeURIComponent);
+  } catch {
+    return undefined;
+  }
+  const [id = "", area, first, second] = names;
+  if (area === undefined) return { page: "return", id };
+  if (area === "identity" && names.length <= 4) return { page: "interview", id, step: first, question: second };
+  if (area === "documents" && first === "new" && names.length <= 4) return { page: "papers", id, doc: "new", kind: second };
+  if (area === "documents" && names.length <= 3) return { page: "papers", id, doc: first };
+  return undefined;
+}
+
+const path = (...parts: (string | undefined)[]) =>
+  parts.flatMap((part) => (part === undefined ? [] : `/${encodeURIComponent(part)}`)).join("");
+export const returnPath = (id: string) => path("returns", id);
+export const identityPath = (id: string, step?: string, question?: string) =>
+  path("returns", id, "identity", step, question);
+export const documentsPath = (id: string, doc?: string, kind?: string) => path("returns", id, "documents", doc, kind);
 
 export function navigate(path: string, { replace = false } = {}): void {
   if (replace) window.location.replace(`#${path}`);

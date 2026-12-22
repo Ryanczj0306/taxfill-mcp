@@ -1,0 +1,109 @@
+"""The documents the user types in, and the ones the engine asks for."""
+from __future__ import annotations
+
+import contextlib
+from collections.abc import Iterator
+from datetime import datetime
+from typing import Any
+
+from fastapi import APIRouter, Request, Response
+from pydantic import BaseModel, ConfigDict
+
+from taxfill_core.entered_documents import (
+    EnteredDocumentError,
+    EnteredDocumentNotFound,
+    create_document,
+    delete_document,
+    document_kinds,
+    list_documents,
+    update_document,
+)
+from taxfill_core.intake import intake_checklist
+from taxfill_core.workspace import Workspace, WorkspaceConflictError, WorkspaceVersionError
+from taxfill_web.errors import ApiError
+from taxfill_web.interview import load
+from taxfill_web.questions import MARKERS
+
+router = APIRouter()
+
+
+class DocumentIn(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    owner: str = "taxpayer"
+    payer: str | None = None
+    # Read by core. Checked here, a refusal would name the box, and a box name is the client's own text.
+    boxes: dict[str, Any] = {}
+
+
+class NewDocumentIn(DocumentIn):
+    kind: str
+
+
+class ChangedDocumentIn(DocumentIn):
+    revision: str
+
+
+@contextlib.contextmanager
+def _opened(request: Request, row_id: str) -> Iterator[Workspace]:
+    """The return, and core's refusals as this app's errors. ``problems`` has every reason, the code is the first."""
+    with request.app.state.library.opened(row_id) as ws:
+        if ws.documents_dir.is_symlink() or ws.entered_dir.is_symlink():
+            raise ApiError(409, "folder_is_link")
+        try:
+            yield ws
+        except EnteredDocumentError as exc:
+            problems = [p.model_dump() for p in exc.problems]
+            raise ApiError(422, problems[0]["code"], **{**problems[0]["params"], "problems": problems}) from None
+        except EnteredDocumentNotFound:
+            raise ApiError(404, "not_found") from None
+        except WorkspaceConflictError:
+            raise ApiError(409, "changed_elsewhere") from None
+        except WorkspaceVersionError:
+            raise ApiError(409, "newer_schema") from None
+
+
+def _now() -> str:
+    return datetime.now().astimezone().isoformat()
+
+
+@router.get("/api/document-kinds")
+def get_kinds() -> list[dict]:
+    return document_kinds()
+
+
+@router.get("/api/returns/{row_id}/documents")
+def get_documents(row_id: str, request: Request) -> dict:
+    with _opened(request, row_id) as ws:
+        facts, _ = load(ws, request.app.state.today())
+        entered = [d.model_dump(mode="json") for d in list_documents(ws)]
+        required = intake_checklist(facts.model(), tax_year=ws.year).required_documents
+    # "Yes, I had Marketplace insurance" is a row that says the form is missing. Once the form is there, it is not.
+    have = {d.kind for d in required if d.status == "have"}
+    answers = {kind for kind, _ in MARKERS.values()}
+    return {"documents": entered, "required": [
+        {"kind": d.kind, "status": d.status} for d in required
+        if not (d.kind in answers and d.kind in have and d.status == "missing")]}
+
+
+@router.post("/api/returns/{row_id}/documents", status_code=201)
+def post_document(row_id: str, body: NewDocumentIn, request: Request) -> dict:
+    with _opened(request, row_id) as ws:
+        load(ws, request.app.state.today())  # a damaged profile stops the change
+        return create_document(ws, kind=body.kind, owner=body.owner, payer=body.payer, boxes=body.boxes,
+                               now=_now()).model_dump(mode="json")
+
+
+@router.put("/api/returns/{row_id}/documents/{doc_id}")
+def put_document(row_id: str, doc_id: str, body: ChangedDocumentIn, request: Request) -> dict:
+    with _opened(request, row_id) as ws:
+        load(ws, request.app.state.today())
+        return update_document(ws, doc_id, revision=body.revision, owner=body.owner, payer=body.payer, boxes=body.boxes,
+                               now=_now()).model_dump(mode="json")
+
+
+@router.delete("/api/returns/{row_id}/documents/{doc_id}", status_code=204)
+def remove_document(row_id: str, doc_id: str, request: Request) -> Response:
+    with _opened(request, row_id) as ws:
+        load(ws, request.app.state.today())
+        delete_document(ws, doc_id, now=_now())
+    return Response(status_code=204)

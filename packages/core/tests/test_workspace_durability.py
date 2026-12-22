@@ -1,4 +1,5 @@
 """The workspace shared by an agent, the CLI and the local web app: atomic, locked, private, UTF-8."""
+import errno
 import json
 import os
 import subprocess
@@ -284,6 +285,22 @@ def test_a_program_that_works_while_another_purges_gets_a_plain_answer(tmp_path)
         except wsmod.WorkspaceMissingError:
             pass
     assert purging.returncode == 0 and opened
+
+
+def test_a_folder_being_removed_is_tried_again(tmp_path, monkeypatch):
+    """macOS answers EINVAL, not ENOENT, for a file opened in a folder that is going away."""
+    ws = Workspace.open(tmp_path, 2025)
+    real, refused = os.open, []
+
+    def opened(path, *args, **kwargs):
+        if str(path).endswith(".lock") and len(refused) < 2:
+            refused.append(path)
+            raise OSError(errno.EINVAL, "Invalid argument")
+        return real(path, *args, **kwargs)
+
+    monkeypatch.setattr(wsmod.os, "open", opened)
+    ws.save_profile({"a": 1})
+    assert ws.load_profile() == {"a": 1} and len(refused) == 2
 
 
 def test_windows_retries_a_replace_that_a_reader_blocks(tmp_path, monkeypatch):

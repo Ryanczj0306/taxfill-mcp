@@ -6,9 +6,9 @@ no account, no cloud, no telemetry, no e-file. Everything it produces is a revie
 TaxFill's only outbound traffic is downloading blank forms from the tax agencies' own sites (or an exact, digest-checked
 Internet Archive copy when a state site blocks scripts). This version of the app does not download any.
 
-> **What this version does.** A start page, creating and deleting returns, a practice run on a made-up person (as filed
-> beside recomputed, with the source of each line), the language and the look. It does not read your documents or
-> prepare your return yet; its Documents, Identity, Calculation and History pages say so.
+> **What this version does.** Creating and deleting returns, questions about your status and days in the U.S. with the
+> residency answer, its reasons and sources, typing in the boxes of your tax papers, and a practice run on a made-up
+> person. It does not read files or work out your return yet; its Calculation and History pages say so.
 
 ## Run it
 
@@ -45,6 +45,9 @@ MCP server.
 | File | Content |
 |---|---|
 | `<year>/`, `<year>/returns/<id>/` | the returns, in the layout of `taxfill_core.workspace` |
+| `profile.json` in a return | your answers: name, birth date, visa history, days, household. The CLI and the MCP server read the year's own return |
+| `interview.json` in a return | what the profile has no field for: trips, "I don't know" |
+| `documents/entered/` in a return | the box figures you typed. No SSN, TIN or EIN |
 | `<year>/web.sqlite3` | interface state: which kind each return is. No name, SSN, bank number or amount |
 | `.web-settings.json` | the language |
 

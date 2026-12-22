@@ -5,7 +5,10 @@ import { browserLanguage, LanguageProvider, localeOf } from "@/i18n";
 import { api, setLostHandler, type Language } from "@/lib/api";
 import { parseRoute, useHash, type Route } from "@/lib/router";
 import { openSession, type Boot } from "@/lib/session";
+import { DocumentsPage } from "@/pages/documents";
 import { HomePage } from "@/pages/home";
+import { InterviewPage } from "@/pages/interview";
+import { PickReturnPage } from "@/pages/pick";
 import { PracticePage } from "@/pages/practice";
 import { ReturnPage, ReturnsPage } from "@/pages/returns";
 import { SettingsPage } from "@/pages/settings";
@@ -92,8 +95,13 @@ function Page({ route }: { route: Route }) {
       return <PracticePage step={route.step} />;
     case "settings":
       return <SettingsPage />;
+    case "interview":
+      return <InterviewPage key={route.id} id={route.id} step={route.step} question={route.question} />;
+    case "papers":
+      return <DocumentsPage key={route.id} id={route.id} doc={route.doc} kind={route.kind} />;
     case "documents":
     case "identity":
+      return <PickReturnPage key={route.page} area={route.page} />;
     case "calculation":
     case "history":
       return <SoonPage key={route.page} area={route.page} />;

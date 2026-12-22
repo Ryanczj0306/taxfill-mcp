@@ -27,7 +27,16 @@ export function ReturnListSkeleton() {
   );
 }
 
-export function ReturnList({ rows, canDelete = false }: { rows: ReturnRow[]; canDelete?: boolean }) {
+export function ReturnList({
+  rows,
+  canDelete = false,
+  pathOf = returnPath,
+}: {
+  rows: ReturnRow[];
+  canDelete?: boolean;
+  /** Where a row leads: the return itself, unless the page asks for one of its parts. */
+  pathOf?: (id: string) => string;
+}) {
   const { t, locale } = useI18n();
   const [target, setTarget] = useState<ReturnRow>();
   return (
@@ -39,7 +48,7 @@ export function ReturnList({ rows, canDelete = false }: { rows: ReturnRow[]; can
             return (
               <li key={row.id} className="flex items-center gap-1 pr-2">
                 <Link
-                  to={returnPath(row.id)}
+                  to={pathOf(row.id)}
                   className="group flex min-w-0 flex-1 items-center gap-3 px-4 py-3.5 -outline-offset-2 hover:bg-sunken sm:px-5"
                 >
                   <span className="min-w-0 flex-1">
@@ -49,6 +58,9 @@ export function ReturnList({ rows, canDelete = false }: { rows: ReturnRow[]; can
                     </span>
                     <span className="flex flex-wrap gap-x-3 text-fine text-muted">
                       <span>{stageText(t, row.stage)}</span>
+                      {row.documents > 0 && (
+                        <span>{t(row.documents === 1 ? "return.documents.one" : "return.documents.count", { n: row.documents })}</span>
+                      )}
                       {row.updated && <span>{t("returns.updated", { date: formatDate(row.updated, locale) })}</span>}
                     </span>
                   </span>

@@ -1,0 +1,247 @@
+import { useEffect, useSyncExternalStore } from "react";
+import { toDraft, toValue } from "@/lib/answers";
+import { api, ApiError, type Interview, type Person, type Question } from "@/lib/api";
+
+export const keyOf = (q: { id: string; person: Person }) => `${q.person}.${q.id}`;
+
+type Op = { state: "answered" | "clear" | "unknown"; value?: unknown };
+type Entry = {
+  /** What is in the control, when it differs from what the server has. */
+  draft?: unknown;
+  /** The saved answer this draft started from: someone else changed it when a reload brings another one. */
+  base?: string;
+  problem?: ApiError;
+  conflict?: boolean;
+};
+export type InterviewState = {
+  interview?: Interview;
+  /** The interview could not be loaded. */
+  loadError?: unknown;
+  /** An answer could not be saved, for a reason that is not about the answer. */
+  saveError?: unknown;
+  saving: boolean;
+  /** Something typed waits to be sent, so the page must not say "saved". */
+  pending: boolean;
+  /** Something was saved since the page opened. */
+  saved: boolean;
+  entries: Record<string, Entry>;
+};
+
+const TYPING_PAUSE = 700;
+const answerOf = (q: Question | undefined) => JSON.stringify(q ? [q.state, q.value] : null);
+
+/**
+ * One return's questionnaire: the server's copy, plus what the person has typed that is not saved yet. It outlives the
+ * page, so half an answer is still there after a visit elsewhere. Saves go out one at a time, because each one changes
+ * the revision the next must name.
+ */
+export class InterviewStore {
+  private state: InterviewState = { saving: false, pending: false, saved: false, entries: {} };
+  private listeners = new Set<() => void>();
+  private waiting = new Map<string, Op>();
+  private timers = new Map<string, ReturnType<typeof setTimeout>>();
+  private running: Promise<void> | undefined;
+  private stale = 0;
+
+  constructor(private readonly id: string) {}
+
+  subscribe = (listener: () => void) => {
+    this.listeners.add(listener);
+    return () => void this.listeners.delete(listener);
+  };
+  get = () => this.state;
+  private set(change: Partial<InterviewState>) {
+    this.state = { ...this.state, ...change, pending: this.waiting.size > 0 };
+    for (const listener of this.listeners) listener();
+  }
+  private setEntry(key: string, change: Entry | undefined) {
+    const { [key]: before, ...others } = this.state.entries;
+    this.set({ entries: change === undefined ? others : { ...others, [key]: { ...before, ...change } } });
+  }
+  private question(key: string): Question | undefined {
+    return this.state.interview?.questions.find((q) => keyOf(q) === key);
+  }
+
+  load = async () => {
+    await this.running;
+    try {
+      this.set({ interview: await api.interview(this.id), loadError: undefined });
+    } catch (loadError) {
+      this.set({ loadError });
+    }
+  };
+
+  draftOf(question: Question): unknown {
+    const entry = this.state.entries[keyOf(question)];
+    return entry && "draft" in entry ? entry.draft : toDraft(question);
+  }
+
+  isEditing(question: Question): boolean {
+    return "draft" in (this.state.entries[keyOf(question)] ?? {});
+  }
+
+  /** Typed, but not yet something that can be saved. */
+  isUnfinished(question: Question): boolean {
+    return this.isEditing(question) && toValue(question, this.draftOf(question)) === undefined;
+  }
+
+  /** `now` for a pick; typing waits for a pause. */
+  edit(question: Question, draft: unknown, now = false) {
+    const key = keyOf(question);
+    const entry = this.state.entries[key];
+    clearTimeout(this.timers.get(key));
+    this.timers.delete(key);
+    this.waiting.delete(key);
+    this.setEntry(key, { draft, base: entry?.base ?? answerOf(question), problem: undefined });
+    const value = toValue(question, draft);
+    if (value === undefined || entry?.conflict) return;
+    const op: Op = value === null ? { state: "clear" } : { state: "answered", value };
+    if (now) this.send(key, op);
+    else {
+      this.waiting.set(key, op);
+      this.timers.set(key, setTimeout(() => this.flush(), TYPING_PAUSE));
+      this.set({});
+    }
+  }
+
+  /** Questions whose typed answer is not saved and will not be by itself: unfinished, refused, in conflict, or kept back
+   *  by a failed save. Until one is settled, the server's conclusion does not speak about what is on the page. */
+  stuck(): Question[] {
+    return (this.state.interview?.questions ?? []).filter((q) => {
+      const entry = this.state.entries[keyOf(q)];
+      if (!entry) return false;
+      return entry.conflict || entry.problem !== undefined || this.state.saveError !== undefined || this.isUnfinished(q);
+    });
+  }
+
+  /** "I don't know", or back to not answered. */
+  mark(question: Question, state: "unknown" | "clear") {
+    const key = keyOf(question);
+    clearTimeout(this.timers.get(key));
+    this.timers.delete(key);
+    this.setEntry(key, undefined);
+    this.send(key, { state });
+  }
+
+  /** Someone else changed the same answer: keep what was typed here, or take theirs. */
+  settle(question: Question, keep: "mine" | "theirs") {
+    const key = keyOf(question);
+    const draft = this.draftOf(question);
+    this.setEntry(key, undefined);
+    if (keep === "mine") this.edit(question, draft, true);
+  }
+
+  /** Save now whatever is waiting for a pause in typing. */
+  flush = () => {
+    for (const timer of this.timers.values()) clearTimeout(timer);
+    this.timers.clear();
+    if (this.waiting.size > 0) this.run();
+  };
+  retry = () => {
+    this.set({ saveError: undefined });
+    this.run();
+  };
+
+  /** Questions whose typed answer is not saved: unfinished, refused or in conflict. */
+  unsaved(): string[] {
+    return Object.keys(this.state.entries).filter((key) => this.question(key) !== undefined);
+  }
+
+  private send(key: string, op: Op) {
+    this.waiting.set(key, op);
+    this.run();
+  }
+  private run() {
+    this.running ??= this.drain().finally(() => {
+      this.running = undefined;
+      this.set({ saving: false });
+      // Something was typed while the last answer came back.
+      if (this.waiting.size > 0 && this.timers.size === 0 && this.state.saveError === undefined) this.run();
+    });
+  }
+
+  private async drain() {
+    this.set({ saving: true, saveError: undefined });
+    for (let next = this.next(); next; next = this.next()) {
+      const [key, op] = next;
+      this.waiting.delete(key);
+      const question = this.question(key);
+      if (!question || !this.state.interview) continue;
+      const sent = this.state.entries[key]?.draft;
+      try {
+        const interview = await api.saveAnswer(this.id, {
+          question: question.id,
+          person: question.person,
+          state: op.state,
+          ...(op.state === "answered" && { value: op.value }),
+          revision: this.state.interview.revision,
+        });
+        this.stale = 0;
+        this.set({ interview, saved: true });
+        const entry = this.state.entries[key];
+        if (entry?.draft === sent) this.setEntry(key, undefined);
+        else if (entry) this.setEntry(key, { base: answerOf(this.question(key)) });
+      } catch (error) {
+        if (!(await this.recover(key, op, error))) return;
+      }
+    }
+  }
+  private next(): [string, Op] | undefined {
+    for (const entry of this.waiting) if (!this.timers.has(entry[0])) return entry;
+    return undefined;
+  }
+
+  /** True when the other waiting answers can still be sent. */
+  private async recover(key: string, op: Op, error: unknown): Promise<boolean> {
+    const again = () => void (this.waiting.has(key) || this.waiting.set(key, op));
+    if (error instanceof ApiError && error.code === "changed_elsewhere" && ++this.stale <= 5) {
+      const base = this.state.entries[key]?.base ?? answerOf(this.question(key));
+      try {
+        this.set({ interview: await api.interview(this.id) });
+      } catch (saveError) {
+        again();
+        this.set({ saveError });
+        return false;
+      }
+      // Another answer moved, not this one: send it again. Otherwise the person decides.
+      if (answerOf(this.question(key)) === base) again();
+      else if (this.state.entries[key]) this.setEntry(key, { conflict: true });
+      return true;
+    }
+    this.stale = 0;
+    if (error instanceof ApiError && error.status === 422) {
+      this.setEntry(key, { problem: error });
+      return true;
+    }
+    again();
+    this.set({ saveError: error });
+    return false;
+  }
+}
+
+const stores = new Map<string, InterviewStore>();
+export function interviewStore(id: string): InterviewStore {
+  let store = stores.get(id);
+  if (!store) stores.set(id, (store = new InterviewStore(id)));
+  return store;
+}
+export const forgetInterviews = () => stores.clear();
+
+/** Loads the questionnaire when the page opens, saves what is waiting when it closes. */
+export function useInterview(id: string): InterviewState & { store: InterviewStore } {
+  const store = interviewStore(id);
+  const state = useSyncExternalStore(store.subscribe, store.get);
+  useEffect(() => {
+    void store.load();
+    const warn = (event: BeforeUnloadEvent) => {
+      store.flush();
+      if (store.unsaved().length > 0) event.preventDefault();
+    };
+    window.addEventListener("beforeunload", warn);
+    return () => {
+      window.removeEventListener("beforeunload", warn);
+      store.flush();
+    };
+  }, [store]);
+  return { ...state, store };
+}
