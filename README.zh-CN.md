@@ -41,7 +41,7 @@ AI 负责访谈和推理；taxfill 负责算术、PDF 字段填写、一致性�
 ```bash
 git clone https://github.com/Ryanczj0306/taxfill-mcp
 cd taxfill-mcp
-uv sync                 # 创建虚拟环境，安装两个包
+uv sync                 # 创建虚拟环境，安装各个包
 uv run taxfill doctor   # 离线自检：每一行是 [ok]、[warn]、[FAIL] 或 [info]，如需修复，修复方法写在它下面
 uv run taxfill demo     # 用一位虚构的纳税人跑一遍真实的工具：离线，在一个临时文件夹里
 uv run taxfill tools    # 列出所有工具（服务器由你的 AI 助手自己启动）
@@ -102,6 +102,12 @@ uv run taxfill tools    # 列出所有工具（服务器由你的 AI 助手自�
 看不到工具？先运行 `uv run taxfill doctor`，修好所有 `[FAIL]` 行；再检查路径是否为绝对路径，并彻底重启客户端。
 如果 Claude Desktop 报 `spawn uv ENOENT`，把 `"command"` 改成 `which uv` 打印出的完整路径。更多内容：
 [故障排除（英文）](docs/USER_GUIDE.md#troubleshooting)。
+
+## 不用 AI 助手，在浏览器里使用（开发中）
+
+`taxfill web` 是一个中英文的本地应用，目前只能从源码检出运行，尚未发布。现在有首页、新建和删除报税、以及用虚构人物走一遍的
+练习；它还不能读取你的文件，也不能替你准备报税表。它只在你自己的电脑上（127.0.0.1）响应。构建和启动方法见
+[用户指南（英文）](docs/USER_GUIDE.md#the-web-app-taxfill-web)。
 
 ## 一次会话如何进行
 

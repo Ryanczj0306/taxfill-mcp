@@ -4,8 +4,8 @@
 .github/workflows/release.yml runs this as its FIRST step, before anything is built or uploaded, so a tag that
 cannot be released stops the workflow while nothing irreversible has happened:
 
-- the tag must be ``v<version>`` for the one version every site carries (both pyprojects, the core pin, the bundle
-  manifest and the bundle pyproject's taxfill-mcp pin; test_release_surfaces.py holds the same agreement in CI);
+- the tag must be ``v<version>`` for the one version every site carries (the three pyprojects, the pins between them,
+  the bundle manifest and the bundle pyproject's taxfill-mcp pin; test_release_surfaces.py holds the same agreement in CI);
 - the version must be a public release: a ``.dev`` build or a local ``+label`` version is never uploaded;
 - docs/CHANGELOG.md must hold a non-empty section ``## [<version>] - <YYYY-MM-DD>`` with a real date: the release
   commit dates the section (docs/dev/PUBLISHING.md step 1), which also freezes its generated coverage lines.
@@ -55,6 +55,7 @@ def version_sites(repo: Path = REPO) -> dict[str, str]:
         return hits[0].split("==", 1)[1].strip()
 
     core, mcp = project("packages/core/pyproject.toml"), project("packages/mcp-server/pyproject.toml")
+    web = project("packages/web/pyproject.toml")
     bundle = project("packages/mcp-server/bundle/pyproject.toml")
     manifest = json.loads((repo / "packages/mcp-server/bundle/manifest.json").read_text(encoding="utf-8"))
     return {
@@ -62,6 +63,11 @@ def version_sites(repo: Path = REPO) -> dict[str, str]:
         "packages/mcp-server/pyproject.toml version": mcp["version"],
         "packages/mcp-server/pyproject.toml taxfill-core pin": pin(mcp["dependencies"], "taxfill-core",
                                                                    "packages/mcp-server/pyproject.toml"),
+        "packages/mcp-server/pyproject.toml taxfill-web pin": pin(mcp["optional-dependencies"]["web"], "taxfill-web",
+                                                                  "packages/mcp-server/pyproject.toml's web extra"),
+        "packages/web/pyproject.toml version": web["version"],
+        "packages/web/pyproject.toml taxfill-core pin": pin(web["dependencies"], "taxfill-core",
+                                                            "packages/web/pyproject.toml"),
         "packages/mcp-server/bundle/manifest.json version": manifest["version"],
         "packages/mcp-server/bundle/pyproject.toml version": bundle["version"],
         "packages/mcp-server/bundle/pyproject.toml taxfill-mcp pin": pin(bundle["dependencies"], "taxfill-mcp",

@@ -4,21 +4,22 @@
 # Status: v0.1 is IN DEVELOPMENT — nothing is published to PyPI yet.
 #
 # Quickstart for contributors:
-#   uv sync        # creates .venv and installs both workspace packages (editable)
+#   uv sync        # creates .venv and installs the workspace packages (editable)
 #   uv run pytest  # runs the test suite
 
 [tool.uv.workspace]
-members = ["packages/core", "packages/mcp-server"]
+members = ["packages/core", "packages/mcp-server", "packages/web"]
 
 [dependency-groups]
 dev = [
+    "httpx>=0.27",  # test-only: Starlette's TestClient, for packages/web
     "pytest>=8.0",
     "pytest-xdist>=3.8.0",
     "reportlab>=4.0",  # test-only: generates synthetic AcroForm PDF fixtures (real IRS PDFs are never vendored)
 ]
 
 [tool.pytest.ini_options]
-testpaths = ["packages/core/tests", "packages/mcp-server/tests"]
+testpaths = ["packages/core/tests", "packages/mcp-server/tests", "packages/web/tests"]
 addopts = "-q"
 markers = [
     "network: needs internet access to download official blank PDFs from .gov URLs (skips gracefully when offline; deselect with -m 'not network')",

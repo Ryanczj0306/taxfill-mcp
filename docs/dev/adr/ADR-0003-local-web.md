@@ -22,7 +22,8 @@ plain files under the workspace, which the MCP tools, the CLI and any later agen
    only (progress, line confirmations, document hashes); never a name, an SSN or a bank number. Purging the year
    removes both.
 4. **Loopback only.** 127.0.0.1, a random port, no option to listen elsewhere. A one-time launch token is exchanged
-   for an HttpOnly, SameSite=Strict cookie. Host and Origin are checked, CORS is off, the CSP allows only this origin,
+   for an HttpOnly, SameSite=Strict cookie and a key that the page sends in a header, because a browser shares cookies
+   between the ports of 127.0.0.1. The browser command is given a private redirect file, never the token. Host and Origin are checked, CORS is off, the CSP allows only this origin,
    responses are `no-store`, there is no access log, and errors never echo input.
 5. **No paths from the browser.** The client sends ids; the server chooses every path. An imported PDF is read in a
    separate process with a time limit and size and page caps.

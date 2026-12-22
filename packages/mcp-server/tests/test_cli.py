@@ -141,3 +141,35 @@ def test_call_image_output_written_to_disk(tmp_path, capsys, monkeypatch):
     out = json.loads(capsys.readouterr().out)
     assert out["images"] == [str(tmp_path / "render_form_00.png")]
     assert (tmp_path / "render_form_00.png").read_bytes() == b"\x89PNG\r\n\x1a\nFAKE"
+
+
+def test_a_year_with_only_a_named_return_is_shown_and_purged(tmp_path, capsys):
+    root = str(tmp_path / "ws")
+    named = Workspace.open(root, 2025, return_id="as-filed")
+    named.save_profile({"synthetic": True})
+    assert main(["--root", root, "status", "2025"]) == 0
+    assert "other returns: as-filed" in capsys.readouterr().out
+    assert main(["--root", root, "purge", "2025", "--yes"]) == 0
+    assert "Purged" in capsys.readouterr().out and not named.year_root.exists()
+    Workspace.open(root, 2025)
+    assert main(["--root", root, "status", "2025"]) == 0
+    assert "other returns" not in capsys.readouterr().out
+    Workspace.open(root, 2025, return_id="as-filed")
+    assert main(["--root", root, "status", "2025"]) == 0
+    assert "other returns: as-filed" in capsys.readouterr().out
+
+
+def test_a_busy_or_newer_workspace_is_a_plain_message(tmp_path, capsys, monkeypatch):
+    root = str(tmp_path / "ws")
+    ws = Workspace.open(root, 2025)
+    monkeypatch.setattr("taxfill_core.workspace._try_lock", lambda fd: False)
+    monkeypatch.setattr(Workspace.locked.__wrapped__, "__defaults__", (0.05,))
+    for command in (["reconcile", "2025"], ["purge", "2025", "--yes"]):
+        assert main(["--root", root, *command]) == 1
+        out, err = capsys.readouterr()
+        assert out == "" and "try again in a moment" in err and "Traceback" not in err
+    monkeypatch.undo()
+    meta = json.loads(ws.meta_path.read_text(encoding="utf-8"))
+    ws.meta_path.write_text(json.dumps({**meta, "schema_version": 2}), encoding="utf-8")
+    assert main(["--root", root, "reconcile", "2025"]) == 1
+    assert "newer TaxFill" in capsys.readouterr().err and not ws.reconciliation_path.exists()

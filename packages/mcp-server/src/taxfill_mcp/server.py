@@ -2157,7 +2157,8 @@ def workspace_reconcile(year: int, gaps: list[str] | None = None, root: str = WO
     ws = Workspace.open(root, year, now=_now())
     r = ws.write_reconciliation(now=_now())
     c = ws.write_checklist(gaps=gaps, now=_now())
-    return {"reconciliation_path": str(r), "checklist_path": str(c), "reconciliation_md": r.read_text(), "status": ws.status()}
+    return {"reconciliation_path": str(r), "checklist_path": str(c), "reconciliation_md": r.read_text(encoding="utf-8"),
+            "status": ws.status()}
 
 
 @mcp.tool()

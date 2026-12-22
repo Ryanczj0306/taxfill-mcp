@@ -6,13 +6,13 @@ line), the long description (``packages/mcp-server/README.md`` and ``packages/co
 counts that had already drifted twice ("21 calculation ops" at 40, "22 tools" at 23), and the READMEs and both
 package docstrings said "IN DEVELOPMENT / not yet published", which would have shipped to PyPI verbatim. So:
 
-(a) no frozen surface (the two ``description`` fields, both long descriptions, both package docstrings) carries a
+(a) no frozen surface (each package's ``description`` field, long description and docstring) carries a
     count of tools, ops, packs or forms (a count belongs in a doc a later commit can fix, kept current by
     scripts/sync_doc_counts.py);
-(b) no frozen surface carries pre-release wording; the four long ones state the release status and the same
-    outbound-traffic sentence (an installed copy talks to the tax agencies' own sites or an exact Internet Archive
+(b) no frozen surface carries pre-release wording; the long ones of the engine and the server state the
+    release status, and every long one the same outbound-traffic sentence (an installed copy talks to the tax agencies' own sites or an exact Internet Archive
     copy of a blank, not only to ``.gov`` hosts: the MN packs live on revenue.state.mn.us);
-(c) the four version sites, the core pin in the server's dependencies, the .mcpb manifest and the bundle's
+(c) the six version sites, the pins between the three packages, the .mcpb manifest and the bundle's
     pyproject (its version and its taxfill-mcp pin) agree, so a release commit that bumps one and forgets another
     fails here, not on PyPI; and the bundle's manifest runs its own entry point with `uv run` (this module only reads
     the files: release.yml launches the packed bundle against PyPI with scripts/bundle_probe.py).
@@ -38,6 +38,8 @@ CORE_PYPROJECT = REPO / "packages" / "core" / "pyproject.toml"
 MCP_PYPROJECT = REPO / "packages" / "mcp-server" / "pyproject.toml"
 CORE_INIT = REPO / "packages" / "core" / "src" / "taxfill_core" / "__init__.py"
 MCP_INIT = REPO / "packages" / "mcp-server" / "src" / "taxfill_mcp" / "__init__.py"
+WEB_PYPROJECT = REPO / "packages" / "web" / "pyproject.toml"
+WEB_INIT = REPO / "packages" / "web" / "src" / "taxfill_web" / "__init__.py"
 MANIFEST = REPO / "packages" / "mcp-server" / "bundle" / "manifest.json"
 BUNDLE_PYPROJECT = REPO / "packages" / "mcp-server" / "bundle" / "pyproject.toml"
 
@@ -95,6 +97,9 @@ def _wheel_surfaces() -> dict[str, str]:
         "taxfill-mcp description": _project(MCP_PYPROJECT)["description"],
         "taxfill-core long description (packages/core/README.md)": _readme(CORE_PYPROJECT).read_text(encoding="utf-8"),
         "taxfill-mcp long description (packages/mcp-server/README.md)": _readme(MCP_PYPROJECT).read_text(encoding="utf-8"),
+        "taxfill-web description": _project(WEB_PYPROJECT)["description"],
+        "taxfill-web long description (packages/web/README.md)": _readme(WEB_PYPROJECT).read_text(encoding="utf-8"),
+        "taxfill_web.__doc__": _docstring(WEB_INIT),
         "taxfill_core.__doc__": _docstring(CORE_INIT),
         "taxfill_mcp.__doc__": _docstring(MCP_INIT),
     }
@@ -183,6 +188,7 @@ def test_a_half_flipped_chinese_readme_still_reads_pre_release(tmp_path):
 
 @pytest.mark.parametrize("label", ["taxfill-core long description (packages/core/README.md)",
                                    "taxfill-mcp long description (packages/mcp-server/README.md)",
+                                   "taxfill-web long description (packages/web/README.md)",
                                    "taxfill_core.__doc__", "taxfill_mcp.__doc__"])
 def test_each_long_surface_states_the_same_outbound_traffic(label):
     text = " ".join(_wheel_surfaces()[label].replace(">", " ").split())
@@ -235,11 +241,16 @@ def test_every_version_site_agrees():
         "packages/mcp-server/pyproject.toml version": _project(MCP_PYPROJECT)["version"],
         "taxfill_core.__version__": _version_attr(CORE_INIT),
         "taxfill_mcp.__version__": _version_attr(MCP_INIT),
+        "taxfill_web.__version__": _version_attr(WEB_INIT),
+        "packages/web/pyproject.toml version": _project(WEB_PYPROJECT)["version"],
         "packages/mcp-server/bundle/manifest.json version": json.loads(MANIFEST.read_text(encoding="utf-8"))["version"],
     }
     pins = [d for d in _project(MCP_PYPROJECT)["dependencies"] if re.match(r"taxfill-core\b", d)]
     assert len(pins) == 1, f"taxfill-mcp must depend on taxfill-core exactly once, found {pins}"
     sites["packages/mcp-server/pyproject.toml taxfill-core pin"] = pins[0].split("==", 1)[1] if "==" in pins[0] else pins[0]
+    [web_core] = [d for d in _project(WEB_PYPROJECT)["dependencies"] if d.startswith("taxfill-core")]
+    sites["packages/web/pyproject.toml taxfill-core pin"] = web_core.removeprefix("taxfill-core==")
+    assert _project(MCP_PYPROJECT)["optional-dependencies"] == {"web": [f"taxfill-web=={core}"]}
     bundle = _project(BUNDLE_PYPROJECT)
     sites["packages/mcp-server/bundle/pyproject.toml version"] = bundle["version"]
     sites["packages/mcp-server/bundle/pyproject.toml taxfill-mcp pin"] = _bundle_pin(bundle)

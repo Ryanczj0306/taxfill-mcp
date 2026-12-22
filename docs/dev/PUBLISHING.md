@@ -27,25 +27,29 @@ check needing no network in one pass, `scripts/release_check.py` (step 2).
 ## 0. Prerequisites
 
 - **PyPI Trusted Publishing, set up once by the user** (no API token anywhere).
-  On pypi.org, add a GitHub publisher for EACH of the two projects — before the
+  On pypi.org, add a GitHub publisher for EACH of the three projects — before the
   first upload as a *pending* publisher (Your account → Publishing → Add a new
   pending publisher), afterwards under the project's Manage → Publishing —
   with exactly these values (the header comment of `release.yml` repeats them):
 
-  | Field | taxfill-core | taxfill-mcp |
-  |---|---|---|
-  | PyPI Project Name | `taxfill-core` | `taxfill-mcp` |
-  | Owner | `Ryanczj0306` | `Ryanczj0306` |
-  | Repository name | `taxfill-mcp` | `taxfill-mcp` |
-  | Workflow name | `release.yml` | `release.yml` |
-  | Environment name | `pypi` | `pypi` |
+  | Field | taxfill-core | taxfill-web | taxfill-mcp |
+  |---|---|---|---|
+  | PyPI Project Name | `taxfill-core` | `taxfill-web` | `taxfill-mcp` |
+  | Owner | `Ryanczj0306` | `Ryanczj0306` | `Ryanczj0306` |
+  | Repository name | `taxfill-mcp` | `taxfill-mcp` | `taxfill-mcp` |
+  | Workflow name | `release.yml` | `release.yml` | `release.yml` |
+  | Environment name | `pypi` | `pypi` | `pypi` |
+
+  `taxfill-mcp` is uploaded last and waits for `taxfill-web`, so without the
+  `taxfill-web` publisher a release stops after `taxfill-core`.
 
   Then, in the GitHub repo, Settings → Environments → New environment `pypi`.
-  Adding yourself as a required reviewer there makes each of the two upload jobs
+  Adding yourself as a required reviewer there makes each of the three upload jobs
   wait for your approval in the Actions tab — a last look before the
   irreversible step.
 - `uv` installed. `uvx twine` and `uvx` are used below (no global installs);
-  `npx` (Node.js) for the optional local `mcpb` check.
+  Node.js 22.12 or newer (`npm`, `npx`) for the web app's page and the optional
+  local `mcpb` check.
 - A clean working tree on `main`, CI green. `release.yml` refuses a tag that
   does not point at a commit on `main`.
 
@@ -65,23 +69,27 @@ other site: `mcpb validate` does not check the version's format (on 2026-10-15
 `0.1.0`, with `0.1.0.dev0` and with `banana`), and a bundle is only built from
 a release commit, which carries no suffix.
 
-The version lives in four sites, plus the core pin and the bundle manifest:
+The version lives in six sites, plus the pins and the bundle manifest:
 
 - `packages/core/pyproject.toml` → `version`
 - `packages/mcp-server/pyproject.toml` → `version`
+- `packages/web/pyproject.toml` → `version`
 - `packages/core/src/taxfill_core/__init__.py` → `__version__`
 - `packages/mcp-server/src/taxfill_mcp/__init__.py` → `__version__`
+- `packages/web/src/taxfill_web/__init__.py` → `__version__`
 - `packages/mcp-server/pyproject.toml` → `dependencies` pin `taxfill-core==<version>`
-  (in lock-step so `uvx taxfill-mcp` resolves the matching core)
+  (in lock-step so `uvx taxfill-mcp` resolves the matching core) and, in the
+  `web` extra, `taxfill-web==<version>`
+- `packages/web/pyproject.toml` → `dependencies` pin `taxfill-core==<version>`
 - `packages/mcp-server/bundle/manifest.json` → `version`
 - `packages/mcp-server/bundle/pyproject.toml` → `version` and the
   `taxfill-mcp==<version>` pin (the bundle installs exactly this release)
 
-`packages/mcp-server/tests/test_release_surfaces.py` fails unless all eight
+`packages/mcp-server/tests/test_release_surfaces.py` fails unless all twelve
 agree, so a release commit that bumps one and forgets another fails CI, not
 PyPI; `scripts/release_notes.py` checks the same sites against the tag before
 `release.yml` builds anything. Run `uv lock` after the bump so `uv.lock` records
-the new workspace versions (it lists both packages with their version).
+the new workspace versions (it lists the three packages with their version).
 
 **CHANGELOG.** [`docs/CHANGELOG.md`](../CHANGELOG.md) (Keep a Changelog; it
 lives under `docs/` because the repo root is held at 14 entries: README.zh-CN.md,
@@ -113,19 +121,21 @@ corrected without a new version number:
 - `packages/mcp-server/README.md` (the rendered long description; it once said
   14 tools against a 22-tool server and would have shipped that way)
 - `packages/core/README.md` (same, for the core package)
+- `packages/web/pyproject.toml` → `description`, and `packages/web/README.md`
 - the module docstrings inside the wheels (`taxfill_core/__init__.py`,
-  `taxfill_mcp/__init__.py`)
-- everything in the two sdists (`tar tzf dist/*.tar.gz`): `pyproject.toml`
+  `taxfill_mcp/__init__.py`, `taxfill_web/__init__.py`)
+- everything in the three sdists (`tar tzf dist/*.tar.gz`): `pyproject.toml`
   with its comments, `README.md`, `src/` (in the core sdist with the staged
   `_data/`, plus `hatch_build.py`) and `tests/`. The `.mcpb` recipe
   (`packages/mcp-server/bundle/`) is excluded from the `taxfill-mcp` sdist
-  (`[tool.hatch.build.targets.sdist]`), so it stays a repo-only surface.
+  (`[tool.hatch.build.targets.sdist]`), so it stays a repo-only surface; the
+  `taxfill-web` sdist carries the built page and not `frontend/`.
 
 They already carry the release wording, and `test_release_surfaces.py` holds
-them: no count and no pre-release phrase on any of the six text surfaces, the
-release-status sentences and the same outbound-traffic sentence on the four
-long ones, no "`.gov` URLs only" claim. `scripts/release_smoke.py --dist`
-(step 3) fails if an sdist carries `bundle/`. Re-read them anyway before every
+them: no count and no pre-release phrase on any of the nine text surfaces, the
+release-status sentences on the engine's and the server's long ones, the same
+outbound-traffic sentence on all the long ones, no "`.gov` URLs only" claim. `scripts/release_smoke.py --dist`
+(step 3) fails if an sdist carries `bundle/` or `frontend/`. Re-read them anyway before every
 upload, against the code, not memory.
 
 **The repo-only surfaces flip after the upload**, in the follow-up commit, to
@@ -173,30 +183,34 @@ release check that needs no download, and prints `PASS`/`WARN`/`FAIL`/`SKIP` per
 check and `release-ready: yes/no`:
 
 ```bash
-uv run python scripts/release_check.py                   # builds both packages offline in a temp copy
+uv run python scripts/release_check.py                   # builds the packages offline in a temp copy
 uv run python scripts/release_check.py --tag v0.1.0      # release day: also the tag and a dated CHANGELOG section
 ```
 
-It checks the eight version sites and `uv.lock`; the CHANGELOG section; the
+It checks the twelve version sites and `uv.lock`; the CHANGELOG section; the
 bundle manifest against an emulation of the MCPB 0.4 schema (the key sets of
 `@anthropic-ai/mcpb` 2.1.2's own schema file), its tools against the server and
 `EXPECTED_TOOLS`, and the files `mcpb pack` would ship; the tracked files (no
 workspace or secret file, binaries only the synthetic allowlist, every
 SSN/ITIN-shaped value, dashed or written after an id key such as `ssn` or
 `tax_id`, in 999-88-xxxx or the script's short placeholder list); then it
-builds both packages with `uv build --offline` from a copy of the tracked
-files (outside the checkout, because the core build hook writes into its source
+builds the three packages with `uv build --offline` from a copy of the tracked
+files and the web app's built page (outside the checkout, because the core build hook writes into its source
 tree) and checks the wheels and sdists: `_data` byte for byte, the LICENSE, the
-metadata pins, the entry points, no stray PDF. The build
+metadata pins, the entry points, the web app's page and every file it names, no
+stray PDF. The page is git-ignored: build it first (below), or the build FAILs;
+one older than its sources is a WARN. The build
 SKIPs when uv is missing or hatchling is not in uv's cache (`--dist dist/`
 checks dists built here instead; `--no-build` skips them). It never uploads,
 tags or pushes. What needs a download stays in steps 2-3 and CI: `twine check`,
 the clean-venv smoke and `mcpb validate` / `mcpb pack`.
 
 ```bash
+(cd packages/web/frontend && npm ci && npm run build)   # the web app's page, into src/taxfill_web/static/
 python scripts/stage_data.py          # copy knowledge/ + formpacks/ into the package
 rm -rf dist/
 uv build --package taxfill-core       # sdist + wheel, data force-included via [tool.hatch.build] artifacts
+uv build --package taxfill-web        # its build hook stops when the page is not built
 uv build --package taxfill-mcp
 ```
 
@@ -219,7 +233,10 @@ TMP="$(mktemp -d)"
 uv venv "$TMP/venv" --python 3.11
 uv pip install --python "$TMP/venv/bin/python" --no-cache --find-links dist/ "$(ls dist/taxfill_mcp-*.whl)"
 ( cd "$TMP" && env -u TAXFILL_DATA_DIR "$TMP/venv/bin/python" "$REPO/scripts/release_smoke.py" \
-    --repo "$REPO" --dist "$REPO/dist" )
+    --repo "$REPO" --dist "$REPO/dist" --web absent )
+uv pip install --python "$TMP/venv/bin/python" --no-cache --find-links dist/ "$(ls dist/taxfill_mcp-*.whl)[web]"
+( cd "$TMP" && env -u TAXFILL_DATA_DIR "$TMP/venv/bin/python" "$REPO/scripts/release_smoke.py" \
+    --repo "$REPO" --web served )
 ```
 
 [`scripts/release_smoke.py`](../../scripts/release_smoke.py) types no number:
@@ -231,7 +248,10 @@ wheel byte for byte; that every knowledge pack loads; that every state knowledge
 year has one pack per state jurisdiction (42); and that the server registers
 exactly the tools `packages/mcp-server/tests/test_server_e2e.py` pins
 (`EXPECTED_TOOLS`), the same set CI checks; with `--dist`, that `dist/` holds
-one sdist per package and neither carries the repo-only `bundle/` recipe. It
+one sdist per package and none carries the repo-only `bundle/` recipe or the web
+app's `frontend/`. `--web absent` checks that a plain install does not bring the
+web app and that `taxfill web` then says how to install it; `--web served` starts
+the installed `taxfill web` and reads the page and the API over HTTP. It
 prints the counts it compared and exits nonzero on any mismatch. `uv run python scripts/release_smoke.py
 --repo . --checkout` is a quick self-check in the repo's own (editable) venv;
 it skips the site-packages checks, so it does not test the packaging.
@@ -264,7 +284,7 @@ git tag -a v0.1.0 -m "TaxFill v0.1.0" && git push origin v0.1.0
 ```
 
 This push is the release. It starts `.github/workflows/release.yml`, whose
-upload jobs put both packages on PyPI for good: a version number can never be
+upload jobs put the three packages on PyPI for good: a version number can never be
 reused there (a broken upload can only be yanked and superseded by a new
 version). If the `pypi` environment has required reviewers, each upload job
 waits for your approval in the Actions tab.
@@ -273,10 +293,11 @@ waits for your approval in the Actions tab.
 
 | Job | What it does | Uploads? |
 |---|---|---|
-| `build` | checks the tag is on `main`; `scripts/release_notes.py` (tag = `v<version>` for every version site, no `.dev`/local version, a dated non-empty CHANGELOG section); runs `test_release_surfaces.py` + `test_release_workflow.py`; stages data, builds both packages, `twine check`, the clean-venv smoke (`release_smoke.py --dist`); `mcpb validate` + `mcpb pack`, then checks that `taxfill.mcpb` holds exactly `manifest.json`, `pyproject.toml` and `src/server.py`, each byte-equal to the checkout. Read-only token | no |
+| `build` | checks the tag is on `main`; `scripts/release_notes.py` (tag = `v<version>` for every version site, no `.dev`/local version, a dated non-empty CHANGELOG section); runs `test_release_surfaces.py` + `test_release_workflow.py`; builds the web app's page, stages data, builds the three packages, `twine check`, the clean-venv smoke (`release_smoke.py --dist`, then the `[web]` extra); `mcpb validate` + `mcpb pack`, then checks that `taxfill.mcpb` holds exactly `manifest.json`, `pyproject.toml` and `src/server.py`, each byte-equal to the checkout. Read-only token | no |
 | `publish-core` | uploads `taxfill-core` (Trusted Publishing, environment `pypi`, `skip-existing`) | **yes** |
-| `publish-mcp` | uploads `taxfill-mcp` (it pins `taxfill-core==<version>`, so core goes first; `skip-existing`) | **yes** |
-| `github-release` | waits until `uvx --from taxfill-mcp==<version> taxfill tools` resolves from PyPI; unzips the bundle `build` packed and runs `scripts/bundle_probe.py` on it (its own `uv run` command installs the published server and must answer MCP `initialize` + `tools/list` with exactly the manifest's tools); creates the GitHub release from the CHANGELOG section with the bundle and the four distributions attached. Packs nothing; its checkout keeps no token (`persist-credentials: false`) | no |
+| `publish-web` | uploads `taxfill-web` (it pins `taxfill-core==<version>`, so core goes first; `skip-existing`) | **yes** |
+| `publish-mcp` | uploads `taxfill-mcp` (it pins both, `taxfill-web` for its `web` extra, so it goes last; `skip-existing`) | **yes** |
+| `github-release` | waits until `uvx --from taxfill-mcp==<version> taxfill tools`, and the `[web]` extra, resolve from PyPI; unzips the bundle `build` packed and runs `scripts/bundle_probe.py` on it (its own `uv run` command installs the published server and must answer MCP `initialize` + `tools/list` with exactly the manifest's tools); creates the GitHub release from the CHANGELOG section with the bundle and the six distributions attached. Packs nothing; its checkout keeps no token (`persist-credentials: false`) | no |
 
 - **`build` failed:** nothing was uploaded. Delete the tag
   (`git push --delete origin v0.1.0 && git tag -d v0.1.0`), fix on `main`, tag
@@ -285,12 +306,12 @@ waits for your approval in the Actions tab.
   version; fix the cause (usually the Trusted Publisher values in step 0) and
   use "Re-run failed jobs".
 - **A partial upload** (PyPI shows one of a project's two files, the wheel or
-  the sdist, but not the other): "Re-run failed jobs" as well. Both upload steps
+  the sdist, but not the other): "Re-run failed jobs" as well. All upload steps
   set `skip-existing: true`, and a re-run re-sends the same `release` artifact,
   so the file PyPI already has is skipped (it is the same file) and only the
   missing one is uploaded. Without that setting PyPI would answer
   `400 File already exists` and the job could never pass.
-- **`publish-mcp` or `github-release` failed:** "Re-run failed jobs". Each
+- **`publish-web`, `publish-mcp` or `github-release` failed:** "Re-run failed jobs". Each
   upload is its own job, so a re-run never uploads `taxfill-core` a second
   time. If `github-release` fails in `bundle_probe.py`, the packages are on PyPI
   but the bundle did not start from them: read the probe's stderr tail before

@@ -1,7 +1,7 @@
 # Changelog
 
-Every release of TaxFill: the `taxfill-core` and `taxfill-mcp` packages on PyPI, which share one version, and the
-`taxfill.mcpb` bundle attached to the GitHub release. The format follows
+Every release of TaxFill: the `taxfill-core`, `taxfill-mcp` and `taxfill-web` packages on PyPI, which share one
+version, and the `taxfill.mcpb` bundle attached to the GitHub release. The format follows
 [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/); versions follow
 [PEP 440](https://peps.python.org/pep-0440/).
 
@@ -37,7 +37,7 @@ person checks, signs and files.
 
 ### Added
 
-- **Two packages and a bundle.** `taxfill-core` is the engine (intake, residency, calc, fill, verify, render,
+- **The packages and a bundle.** `taxfill-core` is the engine (intake, residency, calc, fill, verify, render,
   workspace) with the knowledge and form-pack data inside the wheel. `taxfill-mcp` is the stdio MCP server
   (`uvx taxfill-mcp`) plus the `taxfill` CLI. `taxfill.mcpb` is a bundle for Claude Desktop that installs the
   published server on first launch; it uses the experimental uv runtime of the MCPB format (manifest 0.4), which
@@ -326,17 +326,25 @@ person checks, signs and files.
   yourself, disk encryption), and the post-release grep catches its Chinese pre-release wording. CONTRIBUTING has a
   "Your first contribution" path. The GitHub issue forms (bug report, wrong number, form or state request, setup or
   docs) each require a no-personal-data checkbox, and blank issues are turned off.
-- **The MIT LICENSE ships in both distributions** (each wheel's `.dist-info/licenses/` and each sdist), and the
+- **The MIT LICENSE ships in every distribution** (each wheel's `.dist-info/licenses/` and each sdist), and the
   `.mcpb` manifest's `verify_form` description is whole again: it stopped mid-sentence.
 - **An offline release pre-flight for maintainers.** `scripts/release_check.py` (in the repository, not the
   packages) checks the version sites, the CHANGELOG, the bundle manifest and the files `mcpb pack` would ship, the
   tracked files (every SSN/ITIN-shaped value, dashed or undashed after an identifier key, must be in the synthetic
-  999-88 range or on an explicit placeholder list; a leading 9 is not enough, since ITINs start with 9), and both
+  999-88 range or on an explicit placeholder list; a leading 9 is not enough, since ITINs start with 9), and the
   packages built offline, and prints `release-ready: yes/no`. It never uploads, tags or
   pushes.
 
+- **The start of a local web app, `taxfill web`.** For people with no AI assistant: an app in the browser, in Chinese
+  and English, served from the user's own computer (127.0.0.1 only, an address that works once, no telemetry). It is a
+  third package, `taxfill-web`, installed with `taxfill-mcp[web]`; the MCP server does not need it. It has a start page,
+  creating and deleting returns in the shared workspace, and a practice run that compares a made-up person's filed Form
+  1040 with their W-2 line by line, with sources. `--no-browser` only prints the address.
+
 ### Not in this release
 
+- **The web app does not prepare a return yet.** It does not read documents, ask about residency or compute a real
+  person's figures; the pages for those say so.
 - **No dual-status return beyond the TY2025 wage-only case.** `calc` `dual_status_return` prepares one kind: TY2025,
   U.S.-source W-2 wages only, single or married filing separately, itemized deductions, no credits or dependents. Any
   other dual-status year (other income, a treaty claim, a joint return, another tax year, an amendment of a

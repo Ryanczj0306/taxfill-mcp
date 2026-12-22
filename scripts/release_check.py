@@ -5,8 +5,9 @@ It never publishes, uploads, tags, pushes or opens anything on GitHub, and it ne
 it runs are ``git ls-files`` / ``git status`` (read-only) and ``uv build --offline`` into a temporary directory
 outside the checkout. The irreversible steps stay the user's (docs/dev/PUBLISHING.md step 4). What it checks:
 
-- ``versions``: the eight version sites (both pyprojects, both ``__version__`` attributes, the core pin, the bundle
-  manifest, the bundle pyproject's version and its taxfill-mcp pin) and uv.lock's two workspace entries agree; a
+- ``versions``: the twelve version sites (the three pyprojects and ``__version__`` attributes, the core pins of the
+  server and the web app, the server's taxfill-web pin, the bundle manifest, the bundle pyproject's version and its
+  taxfill-mcp pin) and uv.lock's three workspace entries agree; a
   ``.dev`` or ``+local`` version is a WARN (never uploaded). With ``--tag vX.Y.Z`` the tag must name that version.
 - ``changelog``: docs/CHANGELOG.md opens with ``## [Unreleased]`` and holds the version's section. Undated is a WARN
   (the release commit dates it); with ``--tag`` it must be dated and non-empty (scripts/release_notes.py's rule).
@@ -22,13 +23,16 @@ outside the checkout. The irreversible steps stay the user's (docs/dev/PUBLISHIN
   as ``ssn``, ``tax_id`` or ``identifying_number``) is in the synthetic 999-88-xxxx range or on the explicit list
   of placeholders in ``SSN_PLACEHOLDERS``. A leading 9 alone is not enough: ITINs are issued in the 9xx area.
 - ``clean-tree``: WARN when the working tree has uncommitted changes (the build reads the working tree).
-- ``build`` + ``dists``: both packages built offline from a copy of the tracked files (SKIP when uv is missing or
-  the build backend is not in uv's cache; ``--dist DIR`` checks dists built elsewhere; ``--no-build`` skips both):
+- ``build`` + ``dists``: the three packages built offline from a copy of the tracked files and of the web app's built
+  page, which git ignores: without the page the build FAILs, and one older than its sources is a ``web-page`` WARN.
+  SKIP when uv is missing or the build backend is not in uv's cache; ``--dist DIR`` checks dists built elsewhere;
+  ``--no-build`` skips both. Checked:
   one wheel and one sdist per package, the core wheel's ``_data`` equal to the checkout's knowledge/ and formpacks/
-  byte for byte, no PDF in a wheel, the server wheel's files equal to the tracked package source, both console
-  scripts, the METADATA pins (taxfill-core==version, mcp below 2), License-Expression MIT, Requires-Python, the
-  root LICENSE in each wheel's dist-info and each sdist, no repo-only ``bundle/`` and no PDF beyond the synthetic
-  test fixtures in an sdist.
+  byte for byte, no PDF in a wheel, the server and web wheels' files equal to the tracked package source (the web
+  wheel's also hold the built page and every file it names, and no frontend source), both console scripts, the
+  METADATA pins (taxfill-core==version, the web extra, mcp below 2), License-Expression MIT, Requires-Python, the
+  root LICENSE in each wheel's dist-info and each sdist, no repo-only ``bundle/`` or ``frontend/`` and no PDF beyond
+  the synthetic test fixtures in an sdist.
 
 Every line reads ``PASS|WARN|FAIL|SKIP <check> — detail``, then ``release-ready: yes|no``. Exit 0 when nothing
 FAILs (with ``--strict``, nothing WARNs either), 1 on a FAIL, 2 on a usage error or a path that is not a checkout.
@@ -67,7 +71,11 @@ from typing import Callable
 
 REPO = Path(__file__).resolve().parents[1]
 SCRIPTS = Path(__file__).resolve().parent
-PACKAGES = (("taxfill-core", "taxfill_core", "packages/core"), ("taxfill-mcp", "taxfill_mcp", "packages/mcp-server"))
+PACKAGES = (("taxfill-core", "taxfill_core", "packages/core"), ("taxfill-mcp", "taxfill_mcp", "packages/mcp-server"),
+            ("taxfill-web", "taxfill_web", "packages/web"))
+WEB_STATIC = Path("packages") / "web" / "src" / "taxfill_web" / "static"  # git-ignored; `npm run build` writes it
+WEB_FRONTEND = "packages/web/frontend/"
+BUILD_PAGE = "run `npm ci && npm run build` in packages/web/frontend"
 BUNDLE = Path("packages") / "mcp-server" / "bundle"
 E2E_TEST = Path("packages") / "mcp-server" / "tests" / "test_server_e2e.py"
 
@@ -191,8 +199,8 @@ def _version_attr(path: Path) -> str | None:
 
 
 def version_sites(repo: Path) -> dict[str, str]:
-    """All eight version sites plus uv.lock's two workspace entries, as {label: version}."""
-    sites = dict(_sibling("release_notes").version_sites(repo))  # the six release_notes.py checks
+    """All twelve version sites plus uv.lock's three workspace entries, as {label: version}."""
+    sites = dict(_sibling("release_notes").version_sites(repo))  # the nine release_notes.py checks
     for dist, module, root in PACKAGES:
         init = repo / root / "src" / module / "__init__.py"
         sites[f"{module}.__version__"] = _version_attr(init) or "(none)"
@@ -429,10 +437,23 @@ def _metadata(text: str) -> dict[str, list[str]]:
     return out
 
 
-def check_dists(dist_dir: Path, *, version: str, data: dict[str, str], mcp_sources: set[str],
+def check_page(where: str, names: set[str], read: Callable[[str], bytes], static: str) -> list[str]:
+    """Problems with the built page under ``static`` in an archive: index.html, and every file it names."""
+    index = f"{static}index.html"
+    if index not in names:
+        return [f"{where} has no built page ({index}): {BUILD_PAGE}, then build again"]
+    named = re.findall(r'(?:src|href)="/([^"]+)"', read(index).decode("utf-8", "replace"))
+    out = [f"{where}'s page names {name}, which is not in it" for name in named if static + name not in names]
+    out += [f"{where}'s page names no {kind} file: it is not a build" for kind in (".js", ".css")
+            if not any(name.endswith(kind) for name in named)]
+    return out
+
+
+def check_dists(dist_dir: Path, *, version: str, data: dict[str, str], mcp_sources: set[str], web_sources: set[str],
                 license_bytes: bytes) -> list[str]:
     """Problems with the wheels and sdists in ``dist_dir`` (empty = fine). ``data`` is release_smoke.data_digests of
-    the checkout; ``mcp_sources`` the tracked files under packages/mcp-server/src (``taxfill_mcp/...``)."""
+    the checkout; ``mcp_sources`` and ``web_sources`` the tracked files under packages/mcp-server/src
+    (``taxfill_mcp/...``) and packages/web/src (``taxfill_web/...``)."""
     out = []
     for dist, module, _root in PACKAGES:
         wheels = sorted(dist_dir.glob(f"{module}-*.whl"))
@@ -474,12 +495,22 @@ def check_dists(dist_dir: Path, *, version: str, data: dict[str, str], mcp_sourc
                 out += [f"{wheel.name}: {p}" for p in _sibling("release_smoke").check_data_files(data, staged)]
             else:
                 files = {n for n in names if not n.startswith(info) and not n.endswith("/")}
-                if files != mcp_sources:
-                    out.append(f"{wheel.name} files != the tracked package source: extra {sorted(files - mcp_sources)}"
-                               f", missing {sorted(mcp_sources - files)}")
+                sources = mcp_sources if module == "taxfill_mcp" else web_sources
+                if module == "taxfill_web":
+                    static = "taxfill_web/static/"
+                    out += check_page(wheel.name, files, z.read, static)
+                    files = {n for n in files if not n.startswith(static)}
+                if files != sources:
+                    out.append(f"{wheel.name} files != the tracked package source: extra {sorted(files - sources)}"
+                               f", missing {sorted(sources - files)}")
                 requires = meta.get("Requires-Dist", [])
                 if f"taxfill-core=={version}" not in requires:
                     out.append(f"{wheel.name} does not pin taxfill-core=={version}: {requires}")
+            if module == "taxfill_mcp":
+                web_req = [r.replace("'", '"').replace(" ", "") for r in requires if re.match(r"taxfill-web\b", r)]
+                if web_req != [f'taxfill-web=={version};extra=="web"']:
+                    out.append(f"{wheel.name} must require taxfill-web=={version} for the web extra only, "
+                               f"found {web_req}")
                 mcp_req = [r for r in requires if re.match(r"mcp\b", r)]
                 if len(mcp_req) != 1 or "<2" not in mcp_req[0].replace(" ", ""):
                     out.append(f"{wheel.name} must cap mcp below 2 (FastMCP is a 1.x module), found {mcp_req}")
@@ -494,6 +525,9 @@ def check_dists(dist_dir: Path, *, version: str, data: dict[str, str], mcp_sourc
                 out.append(f"{sdist.name} carries no LICENSE")
             elif tar.extractfile(members["LICENSE"]).read() != license_bytes:
                 out.append(f"{sdist.name}'s LICENSE differs from the root LICENSE")
+            if module == "taxfill_web":
+                out += check_page(sdist.name, set(members), lambda n: tar.extractfile(members[n]).read(),
+                                  "src/taxfill_web/static/")
             pdfs = sorted(p for p in members if p.lower().endswith(".pdf") and p not in SDIST_PDF_ALLOWLIST)
             if pdfs:
                 out.append(f"{sdist.name} carries PDF(s) beyond the synthetic test fixtures: {pdfs[:5]}")
@@ -517,8 +551,9 @@ def tracked_files(repo: Path, run: Runner = subprocess.run) -> list[str] | None:
 
 def build_dists(repo: Path, out_dir: Path, files: list[str], *, run: Runner = subprocess.run,
                 which: Callable[[str], str | None] = shutil.which) -> Result:
-    """Build both packages with `uv build --offline` from a copy of the tracked files (the core build hook writes
-    into its source tree, so never in the checkout). SKIP when uv is missing or a build dependency is not cached."""
+    """Build the packages with `uv build --offline` from a copy of the tracked files (the core build hook writes
+    into its source tree, so never in the checkout) and of the web app's built page, which git ignores: without it
+    taxfill-web's own build hook stops the build. SKIP when uv is missing or a build dependency is not cached."""
     uv = which("uv")
     if not uv:
         return Result("SKIP", "build", "uv is not on PATH (https://docs.astral.sh/uv/getting-started/installation/)"
@@ -532,6 +567,8 @@ def build_dists(repo: Path, out_dir: Path, files: list[str], *, run: Runner = su
                 dest = src / rel
                 dest.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(source, dest)
+        if (repo / WEB_STATIC).is_dir():
+            shutil.copytree(repo / WEB_STATIC, src / WEB_STATIC, dirs_exist_ok=True)
         env = {k: v for k, v in os.environ.items() if k not in ("PYTHONPATH", "TAXFILL_DATA_DIR")}
         for dist, _module, _root in PACKAGES:
             proc = _run(["uv", "build", "--offline", "--package", dist, "--out-dir", str(out_dir),
@@ -543,7 +580,23 @@ def build_dists(repo: Path, out_dir: Path, files: list[str], *, run: Runner = su
                                                    f"never downloads ({tail}); build online yourself and pass --dist")
                 return Result("FAIL", "build", f"uv build --offline --package {dist} failed: {tail}")
     uv_version = (version.stdout or "").strip() or "uv"
-    return Result("PASS", "build", f"both packages built offline from {len(files)} tracked files ({uv_version})")
+    return Result("PASS", "build", f"the {len(PACKAGES)} packages built offline from {len(files)} tracked files "
+                                   f"({uv_version})")
+
+
+def check_page_age(repo: Path, files: list[str]) -> list[Result]:
+    """A WARN when a tracked frontend source is newer than the built page that would ship. By file time, so a fresh
+    checkout can warn without cause; building again settles it."""
+    index = repo / WEB_STATIC / "index.html"
+    if not index.is_file():
+        return []  # the build says so
+    built = index.stat().st_mtime
+    newer = [f for f in files if f.startswith(WEB_FRONTEND) and (repo / f).is_file()
+             and (repo / f).stat().st_mtime > built]
+    if newer:
+        return [Result("WARN", "web-page", f"{len(newer)} frontend file(s) changed after the page was built "
+                                           f"({newer[0]}, ...): {BUILD_PAGE}")]
+    return [Result("PASS", "web-page", "the built page is newer than every frontend source")]
 
 
 # ── the run ──────────────────────────────────────────────────────────────────
@@ -614,13 +667,15 @@ def run_checks(repo: Path, *, tag: str | None = None, build: bool = True, dist: 
     data = _sibling("release_smoke").data_digests(repo)
     mcp_sources = {f[len("packages/mcp-server/src/"):] for f in (files or [])
                    if f.startswith("packages/mcp-server/src/taxfill_mcp/")}
+    web_sources = {f[len("packages/web/src/"):] for f in (files or []) if f.startswith("packages/web/src/taxfill_web/")}
     license_bytes = (repo / "LICENSE").read_bytes()
 
     def dist_results(where: Path, label: str) -> Result:
-        bad = check_dists(where, version=version, data=data, mcp_sources=mcp_sources, license_bytes=license_bytes)
+        bad = check_dists(where, version=version, data=data, mcp_sources=mcp_sources, web_sources=web_sources,
+                          license_bytes=license_bytes)
         return (Result("FAIL", "dists", "; ".join(bad)) if bad else
-                Result("PASS", "dists", f"{label}: one wheel + one sdist per package, data byte for byte, LICENSE, "
-                                        f"metadata pins, entry points, no stray PDF"))
+                Result("PASS", "dists", f"{label}: one wheel + one sdist per package, data byte for byte, the web "
+                                        f"page, LICENSE, metadata pins, entry points, no stray PDF"))
 
     if dist is not None:
         results.append(Result("SKIP", "build", f"--dist given: checking {_display(dist)}"))
@@ -633,6 +688,7 @@ def run_checks(repo: Path, *, tag: str | None = None, build: bool = True, dist: 
         results.append(Result("SKIP", "build", "no tracked-file list to build from"))
         results.append(Result("SKIP", "dists", "nothing built"))
     else:
+        results += check_page_age(repo, files)
         with tempfile.TemporaryDirectory(prefix="taxfill-release-dist-") as out:
             built = build_dists(repo, Path(out), files, run=run, which=which)
             results.append(built)

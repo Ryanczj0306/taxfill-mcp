@@ -24,8 +24,9 @@ Two invariants carry the project ethos onto disk:
 
 Several programs may have one workspace open (an MCP agent, the CLI, the local web
 app), so every write is atomic (a reader sees the old file or the new one, never half
-of one), every read-modify-write holds the workspace lock, text is UTF-8 on every
-platform, and the year directory is readable by its owner only. A second return for the
+of one), every read-modify-write holds the workspace lock and refuses a workspace that a
+newer TaxFill wrote, text is UTF-8 on every platform, and the year directory is readable
+by its owner only. A second return for the
 same year (say, the return as filed beside the recomputed one) lives in
 ``<root>/<year>/returns/<id>/`` with this same layout; purging the year purges it too.
 
@@ -35,6 +36,7 @@ MCP layer / CLI can pass the wall clock.
 from __future__ import annotations
 
 import contextlib
+import functools
 import hashlib
 import json
 import locale
@@ -58,6 +60,8 @@ __all__ = [
     "Workspace",
     "WorkspaceBusyError",
     "WorkspaceConflictError",
+    "WorkspaceMissingError",
+    "WorkspaceVersionError",
     "default_workspace_root",
 ]
 
@@ -69,6 +73,9 @@ DEFAULT_RETURN = "default"
 _RETURN_ID = re.compile(r"[a-z0-9][a-z0-9_-]{0,63}")
 _LOCK_NAME = ".lock"
 _LOCK_TIMEOUT_S = 10.0
+WEB_STATE_NAME = "web.sqlite3"  # the web app's interface state for the whole year; SQLite adds suffixes to the name
+_WINDOWS = os.name == "nt"
+_REPLACE_TIMEOUT_S = 2.0
 
 
 class WorkspaceBusyError(RuntimeError):
@@ -77,6 +84,14 @@ class WorkspaceBusyError(RuntimeError):
 
 class WorkspaceConflictError(RuntimeError):
     """The profile on disk is not the revision the caller read, so saving would drop someone's change."""
+
+
+class WorkspaceMissingError(FileNotFoundError):
+    """The return's folder is not there: never opened, or purged by another program since."""
+
+
+class WorkspaceVersionError(ValueError):
+    """A newer TaxFill wrote this workspace."""
 
 
 # ── file primitives ──────────────────────────────────────────────────────────
@@ -90,6 +105,19 @@ def _read_text(path: Path) -> str:
         return data.decode(locale.getpreferredencoding(False))
 
 
+def _replace(source: str, target: Path) -> None:
+    """``os.replace``. Windows refuses it while another program has the target open for a read, so there it is retried."""
+    deadline = time.monotonic() + _REPLACE_TIMEOUT_S
+    while True:
+        try:
+            os.replace(source, target)
+            return
+        except PermissionError:
+            if not _WINDOWS or time.monotonic() >= deadline:
+                raise
+        time.sleep(0.02)
+
+
 def _write_text(path: Path, text: str) -> None:
     """Replace ``path`` atomically with owner-only UTF-8 text, through a symlink if it is one."""
     target = Path(os.path.realpath(path))
@@ -99,7 +127,7 @@ def _write_text(path: Path, text: str) -> None:
             fh.write(text.encode("utf-8"))
             fh.flush()
             os.fsync(fh.fileno())
-        os.replace(tmp, target)
+        _replace(tmp, target)
     except BaseException:
         with contextlib.suppress(OSError):
             os.unlink(tmp)
@@ -137,6 +165,7 @@ class _LockState:
         self.thread = threading.RLock()
         self.depth = 0
         self.fd = -1
+        self.purged = False  # the whole year was purged under this hold
 
 
 _LOCKS: dict[str, _LockState] = {}
@@ -231,6 +260,15 @@ class WorkspaceMeta(BaseModel):
     schema_version: int = 1
 
 
+def _writes(method):
+    """Run the whole method under :meth:`Workspace._writing`."""
+    @functools.wraps(method)
+    def run(self, *args, **kwargs):
+        with self._writing():
+            return method(self, *args, **kwargs)
+    return run
+
+
 class Workspace:
     """A filing workspace for one tax year. Create/open, then save/record/generate/purge."""
 
@@ -261,35 +299,53 @@ class Workspace:
         user's folder and keeps its mode.
         """
         ws = cls(Path(base), year, return_id)
-        for sub in (ws.root, ws.documents_dir, ws.drafts_dir):
+        deadline = time.monotonic() + _LOCK_TIMEOUT_S
+        while True:
+            ws.year_root.parent.mkdir(parents=True, exist_ok=True)
+            ws.year_root.mkdir(mode=0o700, exist_ok=True)
+            try:
+                with ws.locked():
+                    ws._create(now)
+                return ws
+            except WorkspaceMissingError:  # another program purged the year in between: start again
+                if time.monotonic() >= deadline:
+                    raise
+
+    def _create(self, now: str) -> None:
+        """The layout, where it is missing. The caller holds the lock, so no purge is half done."""
+        for sub in (self.root, self.documents_dir, self.drafts_dir):
             sub.mkdir(parents=True, exist_ok=True)
         with contextlib.suppress(OSError):
-            if ws.year_root.stat().st_mode & 0o077:
-                ws.year_root.chmod(0o700)
-        if not ws.meta_path.exists():
-            with ws.locked():
-                if not ws.meta_path.exists():
-                    ws._write_json(ws.meta_path, WorkspaceMeta(tax_year=ws.year, created=now, updated=now).model_dump())
-        version = ws._read_json(ws.meta_path).get("schema_version", SCHEMA_VERSION)
+            if self.year_root.stat().st_mode & 0o077:
+                self.year_root.chmod(0o700)
+        if not self.meta_path.exists():
+            self._write_json(self.meta_path, WorkspaceMeta(tax_year=self.year, created=now, updated=now).model_dump())
+        self._check_version()
+
+    def _check_version(self) -> None:
+        if not self.meta_path.exists():
+            return
+        version = self._read_json(self.meta_path).get("schema_version", SCHEMA_VERSION)
         if isinstance(version, int) and version > SCHEMA_VERSION:
-            raise ValueError(
-                f"the {ws.year} workspace was written by a newer TaxFill (schema {version}); update TaxFill to open it"
+            raise WorkspaceVersionError(
+                f"the {self.year} workspace was written by a newer TaxFill (schema {version}); update TaxFill to open it"
             )
-        return ws
 
     def return_ids(self) -> list[str]:
         """The returns saved for this year: the default one, when it exists, then the others by id."""
-        others = self.year_root / "returns"
-        named = sorted(
-            p.name for p in others.iterdir() if _RETURN_ID.fullmatch(p.name) and (p / "meta.json").exists()
-        ) if others.is_dir() else []
+        try:
+            entries = list((self.year_root / "returns").iterdir())
+        except (FileNotFoundError, NotADirectoryError):
+            entries = []
+        named = sorted(p.name for p in entries if _RETURN_ID.fullmatch(p.name) and (p / "meta.json").exists())
         return ([DEFAULT_RETURN] if (self.year_root / "meta.json").exists() else []) + named
 
     @contextlib.contextmanager
     def locked(self, timeout: float = _LOCK_TIMEOUT_S) -> Iterator[None]:
         """Hold the year's lock across a read-modify-write. Re-entrant within a thread.
 
-        One lock covers every return of the year, so a purge excludes them all.
+        One lock covers every return of the year, so a purge excludes them all. Raises
+        :class:`WorkspaceMissingError` when the year has no folder.
         """
         path = self.year_root / _LOCK_NAME
         key = os.path.realpath(path)
@@ -300,17 +356,44 @@ class Workspace:
             raise WorkspaceBusyError("another program is saving to this tax workspace; try again in a moment")
         try:
             if state.depth == 0:
-                state.fd = _acquire_file(path, deadline)
+                try:
+                    state.fd = _acquire_file(path, deadline)
+                except FileNotFoundError:
+                    raise WorkspaceMissingError(self._missing()) from None
             state.depth += 1
             try:
                 yield
             finally:
                 state.depth -= 1
                 if state.depth == 0:
+                    purged, state.purged = state.purged, False
+                    if purged and not _WINDOWS:
+                        self._remove_empty_year()
                     os.close(state.fd)  # closing releases the lock
                     state.fd = -1
+                    if purged and _WINDOWS:  # which cannot remove the lock file while it is open
+                        self._remove_empty_year()
         finally:
             state.thread.release()
+
+    def _remove_empty_year(self) -> None:
+        """Remove the lock file and then the folder, never a tree: another program may already be saving here again."""
+        with contextlib.suppress(OSError):
+            (self.year_root / _LOCK_NAME).unlink()
+            self.year_root.rmdir()
+
+    @contextlib.contextmanager
+    def _writing(self) -> Iterator[None]:
+        """The lock, for a write into a return that is still there and that this version can write."""
+        with self.locked():
+            if not self.root.is_dir():
+                raise WorkspaceMissingError(self._missing())
+            self._check_version()
+            yield
+
+    def _missing(self) -> str:
+        return (f"the {self.year} tax workspace is not there; if it was open, another program has purged it. "
+                "Nothing was saved. Open it again to start a new one")
 
     def exists(self) -> bool:
         return self.meta_path.exists()
@@ -338,7 +421,7 @@ class Workspace:
         """Save the whole profile. With ``expected_revision`` (from :meth:`profile_revision`, read
         before the edit) a profile someone else saved meanwhile is kept and this raises instead."""
         data = profile.model_dump(mode="json") if isinstance(profile, BaseModel) else profile
-        with self.locked():
+        with self._writing():
             if expected_revision is not None and self.profile_revision() != expected_revision:
                 raise WorkspaceConflictError("the saved profile changed since it was read; reload it and apply the edit again")
             self._write_json(self.profile_path, data)
@@ -354,6 +437,12 @@ class Workspace:
     def load_profile(self) -> dict | None:
         if not self.profile_path.exists():
             return None
+        try:
+            self._check_version()
+        except WorkspaceVersionError:
+            raise
+        except (OSError, ValueError, AttributeError):
+            pass  # a damaged meta.json does not hide the profile
         return self._read_json(self.profile_path)
 
     # ── scenario sets (H7: persisted, re-runnable what-ifs) ──────────────────
@@ -364,7 +453,7 @@ class Workspace:
         saved before a pack correction silently picks the correction up."""
         if not name.strip():
             raise ValueError("scenario set name must be non-empty")
-        with self.locked():
+        with self._writing():
             sets = self._read_scenario_sets()
             entry = {"saved_at": sets.get(name, {}).get("saved_at") or now, "updated_at": now, **payload}
             sets[name] = entry
@@ -397,7 +486,7 @@ class Workspace:
     def record_position(self, position: Position | dict, *, now: str = "") -> Position:
         """Append (or replace by topic) a position and persist it."""
         pos = position if isinstance(position, Position) else Position.model_validate(position)
-        with self.locked():
+        with self._writing():
             existing = [p for p in self.positions() if p.topic != pos.topic]
             existing.append(pos)
             self._write_json(self.positions_path, [p.model_dump(mode="json") for p in existing])
@@ -405,6 +494,7 @@ class Workspace:
         return pos
 
     # ── generated artifacts ──────────────────────────────────────────────────
+    @_writes
     def write_reconciliation(self, *, now: str = "") -> Path:
         """Generate RECONCILIATION.md from the recorded positions."""
         positions = self.positions()
@@ -453,6 +543,7 @@ class Workspace:
         self._touch(now)
         return self.reconciliation_path
 
+    @_writes
     def write_checklist(self, *, gaps: list[str] | None = None, now: str = "") -> Path:
         """Generate CHECKLIST.md: open/unverified positions plus any caller-supplied gaps."""
         positions = self.positions()
@@ -531,20 +622,43 @@ class Workspace:
         Machine retain prior versions. For a hard guarantee use full-disk
         encryption (so deletion is effectively crypto-erase) or vendor secure-erase.
         """
+        return self._purge(alone=False)
+
+    def purge_return(self) -> int:
+        """:meth:`purge` for this return alone. The default return shares the year's folder with the other returns and
+        the year's own files, so those stay; when there is no other return, the whole year goes."""
+        return self._purge(alone=True)
+
+    def _purge(self, *, alone: bool) -> int:
         if not self.root.exists():
             return 0
-        with self.locked():
-            scrubbed = self._scrub()
-            if os.name != "nt":  # Windows cannot remove the open lock file, so there the tree goes after the release
-                shutil.rmtree(self.root, ignore_errors=True)
-        shutil.rmtree(self.root, ignore_errors=True)
-        return scrubbed
+        try:
+            with self.locked():
+                own = list(self.root.iterdir())
+                whole_year = False
+                if self.root == self.year_root:
+                    others = self.root / "returns"
+                    whole_year = not (alone and others.is_dir() and any(others.iterdir()))
+                    own = [p for p in own if p.name != _LOCK_NAME
+                           and (whole_year or not (p == others or p.name.startswith(WEB_STATE_NAME)))]
+                scrubbed = self._scrub(own)
+                for path in own:
+                    if path.is_dir():
+                        shutil.rmtree(path, ignore_errors=True)
+                if whole_year:  # the lock file and the folder go when the lock is released
+                    _LOCKS[os.path.realpath(self.root / _LOCK_NAME)].purged = True
+                elif self.root != self.year_root:
+                    shutil.rmtree(self.root, ignore_errors=True)
+                return scrubbed
+        except WorkspaceMissingError:  # another program purged it first
+            return 0
 
-    def _scrub(self) -> int:
-        lock = self.year_root / _LOCK_NAME
+    def _scrub(self, tops: list[Path]) -> int:
+        paths = [p for top in tops for p in (top, *(top.rglob("*") if top.is_dir() and not top.is_symlink() else ()))]
         scrubbed = 0
-        for path in sorted(self.root.rglob("*"), key=lambda p: len(p.parts), reverse=True):
-            if path != lock and (path.is_file() or path.is_symlink()):
+        # meta.json last: a purge that is cut short leaves a return that is still listed and can be purged again.
+        for path in sorted(paths, key=lambda p: (p != self.meta_path, len(p.parts)), reverse=True):
+            if path.is_file() or path.is_symlink():
                 try:
                     size = path.stat().st_size if path.is_file() and not path.is_symlink() else 0
                     if size:

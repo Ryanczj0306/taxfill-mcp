@@ -73,6 +73,34 @@ jobs:
       - name: Quoted tool / op / DocSpec / pack counts match reality
         run: uv run python scripts/sync_doc_counts.py --check
 
+  web:
+    # The local web app (packages/web): the page builds from its lockfile, and works in Chromium against both the mock
+    # server and the real `taxfill web`. The Python side runs in the `test` job, which needs no Node.
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5.1.0
+      - uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884  # v10.3.0
+        with:
+          version: "0.13.0"
+          python-version: "3.11"
+      # One Node version for every job that builds the page, in ci.yml and release.yml (test_release_workflow.py).
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
+        with:
+          node-version: "22.24.0"
+      - name: Sync workspace
+        run: uv sync
+      - name: Type check and build the page
+        # npm ci installs exactly package-lock.json; .npmrc turns install scripts off.
+        run: npm ci && npm run build
+        working-directory: packages/web/frontend
+      - name: Unit tests
+        run: npm test
+        working-directory: packages/web/frontend
+      - name: Browser tests
+        run: npx playwright install --with-deps chromium && npm run e2e
+        working-directory: packages/web/frontend
+
   packaging:
     # Guards the v0.1 ship invariant: the published wheel must be self-contained —
     # knowledge/ + formpacks/ data resolves from inside the installed package, with
@@ -86,10 +114,18 @@ jobs:
         with:
           version: "0.13.0"
           python-version: "3.11"
-      - name: Stage data + build both distributions
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
+        with:
+          node-version: "22.24.0"
+      - name: Build the web app's page
+        # git ignores the built page; without it taxfill-web's build hook (packages/web/hatch_build.py) stops the build.
+        run: npm ci && npm run build
+        working-directory: packages/web/frontend
+      - name: Stage data + build the three distributions
         run: |
           python scripts/stage_data.py
           uv build --package taxfill-core
+          uv build --package taxfill-web
           uv build --package taxfill-mcp
       - name: twine check (PyPI metadata)
         run: uvx twine check dist/*
@@ -98,7 +134,8 @@ jobs:
         # jurisdiction-year against formpacks/, every staged data file byte for byte, 42 state knowledge packs per
         # year, the tool set test_server_e2e.py pins, and (--dist) that no sdist carries the repo-only bundle/
         # recipe. It replaced a hand-typed federal-2023 form set and tool count, which a pack added later could
-        # slip past. docs/dev/PUBLISHING.md runs the same script.
+        # slip past. docs/dev/PUBLISHING.md runs the same script. The plain install comes first and must not bring the
+        # web app; the second one adds the [web] extra, starts `taxfill web` and reads it over HTTP.
         run: |
           set -e
           TMP="$(mktemp -d)"
@@ -106,10 +143,14 @@ jobs:
           uv pip install --python "$TMP/venv/bin/python" --no-cache --find-links dist/ "$(ls dist/taxfill_mcp-*.whl)"
           cd "$TMP"   # leave the repo so the resolver cannot fall back to repo-root data
           env -u TAXFILL_DATA_DIR "$TMP/venv/bin/python" "$GITHUB_WORKSPACE/scripts/release_smoke.py" \
-            --repo "$GITHUB_WORKSPACE" --dist "$GITHUB_WORKSPACE/dist"
+            --repo "$GITHUB_WORKSPACE" --dist "$GITHUB_WORKSPACE/dist" --web absent
+          uv pip install --python "$TMP/venv/bin/python" --no-cache --find-links "$GITHUB_WORKSPACE/dist" \
+            "$(ls "$GITHUB_WORKSPACE"/dist/taxfill_mcp-*.whl)[web]"
+          env -u TAXFILL_DATA_DIR "$TMP/venv/bin/python" "$GITHUB_WORKSPACE/scripts/release_smoke.py" \
+            --repo "$GITHUB_WORKSPACE" --web served
       - name: The .mcpb bundle validates and packs
         # Phase J JA1.5. The mcpb CLI is pinned to an exact npm version (2.1.2, the latest on 2026-10-15; release.yml
-        # uses the same one, and test_release_workflow.py holds the two equal). Node comes with the runner image.
+        # uses the same one, and test_release_workflow.py holds the two equal).
         # Packing re-validates and proves .mcpbignore keeps the recipe out; the bundle itself is built and attached
         # by release.yml, after the PyPI upload its server depends on.
         run: |

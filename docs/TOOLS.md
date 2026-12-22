@@ -118,6 +118,13 @@ uv run taxfill demo --scenario investor --steps   # print each step as a `taxfil
   skipped otherwise. Without `--scenario` it runs `w2-single`. Exit code 0 means every expected outcome held,
   1 a mismatch or a tool error, 2 an unknown scenario.
 
+### The local web app
+
+**`taxfill web [--no-browser]`** serves the browser app on 127.0.0.1 until Ctrl+C and prints an address that works once;
+`--root` names its workspace. It needs the `taxfill-web` package (a checkout's `uv sync` installs it; otherwise the
+`taxfill-mcp[web]` extra) and exits 2 with that hint when it is missing. In development and not released: see the
+[user guide](USER_GUIDE.md#the-web-app-taxfill-web) for what it does so far. It adds no MCP tool.
+
 ## When a state website refuses the download
 
 If a state host refuses every non-browser fetcher (HTTP 403), `fetch_blank` first tries the

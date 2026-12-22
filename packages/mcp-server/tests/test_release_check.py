@@ -48,11 +48,11 @@ NOT_SYNTHETIC = "-".join(("123", "45", "6781"))
 # ── versions and the CHANGELOG ───────────────────────────────────────────────
 
 
-def test_the_real_version_sites_are_all_ten_and_agree():
+def test_the_real_version_sites_are_all_fifteen_and_agree():
     sites = rc.version_sites(REPO)
-    assert len(sites) == 10, sites
-    assert {"taxfill_core.__version__", "taxfill_mcp.__version__", "uv.lock taxfill-core",
-            "uv.lock taxfill-mcp"} <= set(sites)
+    assert len(sites) == 15, sites
+    assert {"taxfill_core.__version__", "taxfill_mcp.__version__", "taxfill_web.__version__", "uv.lock taxfill-core",
+            "uv.lock taxfill-mcp", "uv.lock taxfill-web"} <= set(sites)
     assert len(set(sites.values())) == 1, sites
 
 
@@ -243,6 +243,10 @@ def test_the_real_tracked_files_pass():
 LICENSE = b"MIT License\n\nCopyright (c) 2026 example\n"
 DATA = {"knowledge/federal/2025.yaml": b"tax_year: 2025\n", "formpacks/federal/2025/f1040/pack.yaml": b"form: 1040\n"}
 MCP_SOURCES = {"taxfill_mcp/__init__.py", "taxfill_mcp/cli.py", "taxfill_mcp/server.py"}
+WEB_SOURCES = {"taxfill_web/__init__.py", "taxfill_web/app.py"}
+PAGE = {"index.html": b'<link href="/assets/a.css"><script src="/assets/a.js"></script>', "assets/a.js": b"1",
+        "assets/a.css": b"b{}"}
+WEB_EXTRA = "taxfill-web==0.1.0; extra == 'web'"
 ENTRY_POINTS = "[console_scripts]\ntaxfill = taxfill_mcp.cli:main\ntaxfill-mcp = taxfill_mcp.server:main\n"
 
 
@@ -269,15 +273,24 @@ def _sdist(dist: Path, module: str, members: dict[str, bytes]) -> None:
             tar.addfile(info, io.BytesIO(data))
 
 
-def _good_dist(dist: Path, *, core=None, mcp=None, core_sdist=None, mcp_sdist=None) -> Path:
+INFO_W = "taxfill_web-0.1.0.dist-info"
+WEB = {**{f: b"" for f in WEB_SOURCES}, **{f"taxfill_web/static/{k}": v for k, v in PAGE.items()},
+       f"{INFO_W}/METADATA": _meta("taxfill-web", "fastapi", "taxfill-core==0.1.0").encode(),
+       f"{INFO_W}/licenses/LICENSE": LICENSE}
+WEB_SDIST = {"LICENSE": LICENSE, "pyproject.toml": b"", **{f"src/taxfill_web/static/{k}": v for k, v in PAGE.items()}}
+
+
+def _good_dist(dist: Path, *, core=None, mcp=None, web=None, core_sdist=None, mcp_sdist=None, web_sdist=None) -> Path:
     info_c, info_m = "taxfill_core-0.1.0.dist-info", "taxfill_mcp-0.1.0.dist-info"
     _wheel(dist, "taxfill_core", core if core is not None else {
         "taxfill_core/__init__.py": b"", **{f"taxfill_core/_data/{k}": v for k, v in DATA.items()},
         f"{info_c}/METADATA": _meta("taxfill-core", "pydantic>=2").encode(), f"{info_c}/licenses/LICENSE": LICENSE})
     _wheel(dist, "taxfill_mcp", mcp if mcp is not None else {
         **{f: b"" for f in MCP_SOURCES}, f"{info_m}/entry_points.txt": ENTRY_POINTS.encode(),
-        f"{info_m}/METADATA": _meta("taxfill-mcp", "mcp<2,>=1.2", "taxfill-core==0.1.0").encode(),
+        f"{info_m}/METADATA": _meta("taxfill-mcp", "mcp<2,>=1.2", "taxfill-core==0.1.0", WEB_EXTRA).encode(),
         f"{info_m}/licenses/LICENSE": LICENSE})
+    _wheel(dist, "taxfill_web", WEB if web is None else web)
+    _sdist(dist, "taxfill_web", WEB_SDIST if web_sdist is None else web_sdist)
     _sdist(dist, "taxfill_core", core_sdist if core_sdist is not None else {
         "LICENSE": LICENSE, "pyproject.toml": b"", "tests/fixtures/pack_path_golden/demo_print.pdf": b"%PDF"})
     _sdist(dist, "taxfill_mcp", mcp_sdist if mcp_sdist is not None else {"LICENSE": LICENSE, "pyproject.toml": b""})
@@ -286,7 +299,8 @@ def _good_dist(dist: Path, *, core=None, mcp=None, core_sdist=None, mcp_sdist=No
 
 def _dist_problems(dist: Path) -> list[str]:
     data = {k: hashlib.sha256(v).hexdigest() for k, v in DATA.items()}
-    return rc.check_dists(dist, version="0.1.0", data=data, mcp_sources=MCP_SOURCES, license_bytes=LICENSE)
+    return rc.check_dists(dist, version="0.1.0", data=data, mcp_sources=MCP_SOURCES, web_sources=WEB_SOURCES,
+                          license_bytes=LICENSE)
 
 
 def test_check_dists_passes_a_good_set(tmp_path):
@@ -302,7 +316,7 @@ def test_check_dists_names_each_packaging_problem(tmp_path):
     core = {"taxfill_core/__init__.py": b"", **{f"taxfill_core/_data/{k}": v for k, v in DATA.items()},
             f"{info_c}/METADATA": _meta("taxfill-core").encode(), f"{info_c}/licenses/LICENSE": LICENSE}
     mcp = {**{f: b"" for f in MCP_SOURCES}, f"{info_m}/entry_points.txt": ENTRY_POINTS.encode(),
-           f"{info_m}/METADATA": _meta("taxfill-mcp", "mcp<2,>=1.2", "taxfill-core==0.1.0").encode(),
+           f"{info_m}/METADATA": _meta("taxfill-mcp", "mcp<2,>=1.2", "taxfill-core==0.1.0", WEB_EXTRA).encode(),
            f"{info_m}/licenses/LICENSE": LICENSE}
     cases = {
         "no LICENSE in taxfill_core-0.1.0.dist-info/licenses/": dict(core=_without(core, "LICENSE")),
@@ -321,6 +335,19 @@ def test_check_dists_names_each_packaging_problem(tmp_path):
         "carries repo-only files": dict(mcp_sdist={"LICENSE": LICENSE, "bundle/manifest.json": b"{}"}),
         "beyond the synthetic test fixtures: ['tests/f1040.pdf']": dict(core_sdist={"LICENSE": LICENSE,
                                                                                     "tests/f1040.pdf": b"%PDF"}),
+        "whl has no built page": dict(web={k: v for k, v in WEB.items() if "/static/" not in k}),
+        "whl's page names assets/a.js, which is not in it": dict(web=_without(WEB, "a.js")),
+        "whl's page names no .js file": dict(web={**WEB, "taxfill_web/static/index.html": b"<h1>hi</h1>"}),
+        "extra ['taxfill_web/frontend/src/app.tsx']": dict(web={**WEB, "taxfill_web/frontend/src/app.tsx": b""}),
+        "missing ['taxfill_web/app.py']": dict(web=_without(WEB, "app.py")),
+        "tar.gz has no built page": dict(web_sdist={"LICENSE": LICENSE}),
+        "taxfill_web-0.1.0.tar.gz carries repo-only files": dict(web_sdist={**WEB_SDIST, "frontend/package.json": b"{}"}),
+        "taxfill_web-0.1.0-py3-none-any.whl does not pin taxfill-core": dict(web={
+            **WEB, f"{INFO_W}/METADATA": _meta("taxfill-web", "fastapi").encode()}),
+        "for the web extra only, found ['taxfill-web==0.1.0']": dict(mcp={**mcp, f"{info_m}/METADATA": _meta(
+            "taxfill-mcp", "mcp<2", "taxfill-core==0.1.0", "taxfill-web==0.1.0").encode()}),
+        "for the web extra only, found []": dict(mcp={**mcp, f"{info_m}/METADATA": _meta(
+            "taxfill-mcp", "mcp<2", "taxfill-core==0.1.0").encode()}),
     }
     for i, (needle, kw) in enumerate(cases.items()):
         problems = _dist_problems(_good_dist(tmp_path / f"d{i}", **kw))
@@ -366,7 +393,8 @@ def test_build_dists_builds_offline_in_a_copy(tmp_path):
     result = rc.build_dists(repo, tmp_path / "out", files, run=runner, which=lambda _: "/usr/bin/uv")
     assert result.status == "PASS", result
     builds = [argv for argv, _ in runner.calls if argv[:2] == ["uv", "build"]]
-    assert [argv[argv.index("--package") + 1] for argv in builds] == ["taxfill-core", "taxfill-mcp"]
+    assert [argv[argv.index("--package") + 1] for argv in builds] == [
+        "taxfill-core", "taxfill-mcp", "taxfill-web"]
     assert all("--offline" in argv and argv[argv.index("--out-dir") + 1] == str(tmp_path / "out") for argv in builds)
 
 
@@ -382,6 +410,62 @@ def test_build_dists_skips_without_uv_or_a_cached_backend_and_fails_otherwise(tm
     assert broken.status == "FAIL" and "bad pyproject" in broken.detail
 
 
+def test_build_dists_takes_the_built_page_along(tmp_path):
+    """git ignores static/, so the copy of the tracked files alone would build a web app with no page."""
+    repo, files = _tiny(tmp_path)
+    seen = []
+
+    def runner(argv, cwd=None, **kw):
+        if argv[:2] == ["uv", "build"]:
+            seen.append((Path(cwd) / rc.WEB_STATIC / "index.html").is_file())
+        return subprocess.CompletedProcess(argv, 0, "", "")
+    rc.build_dists(repo, tmp_path / "out", files, run=runner, which=lambda _: "uv")
+    (repo / rc.WEB_STATIC).mkdir(parents=True)
+    (repo / rc.WEB_STATIC / "index.html").write_text("page", encoding="utf-8")
+    rc.build_dists(repo, tmp_path / "out", files, run=runner, which=lambda _: "uv")
+    assert seen == [False] * 3 + [True] * 3
+
+
+def test_a_page_older_than_its_sources_is_a_warning(tmp_path):
+    page, source = tmp_path / rc.WEB_STATIC / "index.html", tmp_path / rc.WEB_FRONTEND / "src" / "app.tsx"
+    files = [f"{rc.WEB_FRONTEND}src/app.tsx"]
+    assert rc.check_page_age(tmp_path, files) == []  # no page at all: the build fails on it
+    for path in (page, source):
+        path.parent.mkdir(parents=True)
+        path.write_text("x", encoding="utf-8")
+    rc.os.utime(source, (1000, 1000))
+    rc.os.utime(page, (2000, 2000))
+    assert [r.status for r in rc.check_page_age(tmp_path, files)] == ["PASS"]
+    rc.os.utime(source, (3000, 3000))
+    [warned] = rc.check_page_age(tmp_path, files)
+    assert warned.status == "WARN" and "src/app.tsx" in warned.detail and "npm run build" in warned.detail
+
+
+@pytest.mark.parametrize("page", [{}, {"index.html": PAGE["index.html"]}, PAGE])
+def test_the_web_build_hook_refuses_a_missing_or_partial_page(tmp_path, monkeypatch, page):
+    """packages/web/hatch_build.py, with hatchling's base class stubbed (hatchling is a build dependency only)."""
+    module = type(sys)("hatchling.builders.hooks.plugin.interface")
+    module.BuildHookInterface = object
+    for name in ("hatchling", "hatchling.builders", "hatchling.builders.hooks", "hatchling.builders.hooks.plugin"):
+        monkeypatch.setitem(sys.modules, name, type(sys)(name))
+    monkeypatch.setitem(sys.modules, module.__name__, module)
+    spec = importlib.util.spec_from_file_location("web_hatch_build", REPO / "packages" / "web" / "hatch_build.py")
+    hook_module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(hook_module)
+    hook = hook_module.CustomBuildHook()
+    hook.root = str(tmp_path)
+    for name, data in page.items():
+        path = tmp_path / "src" / "taxfill_web" / "static" / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(data)
+    hook.initialize("editable", {})  # `uv sync` works without Node
+    if page == PAGE:
+        hook.initialize("standard", {})
+    else:
+        with pytest.raises(RuntimeError, match="page is not built"):
+            hook.initialize("standard", {})
+
+
 def test_main_with_a_fake_runner_reports_the_built_dists(capsys):
     """The default path (build, then check the dists), with the runner faked: the build writes nothing, so the
     dist check reports the empty output directory and the pre-flight is not release-ready."""
@@ -391,7 +475,7 @@ def test_main_with_a_fake_runner_reports_the_built_dists(capsys):
         return subprocess.CompletedProcess(argv, 0, "", "")
     assert rc.main([], run=runner, which=lambda _: "uv") == 1
     out = capsys.readouterr().out
-    assert "PASS build — both packages built offline" in out
+    assert "PASS build — the 3 packages built offline" in out
     assert "FAIL dists — expected one taxfill_core wheel and one sdist" in out
     assert out.rstrip().splitlines()[-1].startswith("release-ready: no")
 

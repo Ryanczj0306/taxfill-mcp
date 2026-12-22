@@ -1,0 +1,37 @@
+[project]
+name = "taxfill-web"
+version = "0.1.0"
+description = "Local browser app for TaxFill, in Chinese and English. It listens on 127.0.0.1 only: no accounts, no cloud, no telemetry, no e-file."
+requires-python = ">=3.11"
+license = "MIT"
+readme = "README.md"
+dependencies = [
+    # Pinned to the matching core release, like taxfill-mcp.
+    "taxfill-core==0.1.0",
+    # From 0.142 on, FastAPI requires opentelemetry-api and has tracing built in, with exporters an environment
+    # variable can switch on. This app promises no telemetry, so it stays on the last line without that code.
+    "fastapi>=0.135,<0.142",
+    "uvicorn>=0.31,<1",
+    "python-multipart>=0.0.18",  # file import only
+]
+
+[tool.uv.sources]
+taxfill-core = { workspace = true }
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+# The built frontend is git-ignored, so a build has to be told to take it.
+[tool.hatch.build]
+artifacts = ["src/taxfill_web/static/**"]
+
+# Stops a build that has no built frontend.
+[tool.hatch.build.hooks.custom]
+path = "hatch_build.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/taxfill_web"]
+
+[tool.hatch.build.targets.sdist]
+exclude = ["/frontend"]

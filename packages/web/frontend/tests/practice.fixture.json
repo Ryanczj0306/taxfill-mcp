@@ -1,0 +1,490 @@
+{
+  "synthetic": true,
+  "year": 2025,
+  "person": {
+    "name": "Alex Sample"
+  },
+  "identity": {
+    "answers": [
+      {
+        "id": "status_2025",
+        "value": "h1b"
+      },
+      {
+        "id": "status_2024",
+        "value": "h1b"
+      },
+      {
+        "id": "status_2023",
+        "value": "h1b"
+      },
+      {
+        "id": "first_entry_year",
+        "value": 2017
+      },
+      {
+        "id": "days_2025",
+        "value": 350
+      },
+      {
+        "id": "days_2024",
+        "value": 345
+      },
+      {
+        "id": "days_2023",
+        "value": 340
+      }
+    ],
+    "result": {
+      "status": "resident",
+      "return_form": "1040",
+      "definitive": true,
+      "reason_codes": [
+        "substantial_presence_met"
+      ],
+      "citations": [
+        {
+          "title": "IRS Pub. 519 (U.S. Tax Guide for Aliens), 'Substantial Presence Test'",
+          "url": "https://www.irs.gov/individuals/international-taxpayers/substantial-presence-test"
+        },
+        {
+          "title": "IRS Pub. 519, 'Residency starting and ending dates'",
+          "url": "https://www.irs.gov/individuals/international-taxpayers/residency-starting-and-ending-dates"
+        }
+      ]
+    }
+  },
+  "documents": [
+    {
+      "id": "w2-1",
+      "type": "W-2",
+      "issuer": "Example Employer LLC",
+      "boxes": [
+        {
+          "box": "1",
+          "amount": "68000.00"
+        },
+        {
+          "box": "2",
+          "amount": "6800.00"
+        }
+      ]
+    }
+  ],
+  "lines": [
+    {
+      "line": "1a",
+      "key": "wages",
+      "as_filed": "68000.00",
+      "recomputed": "68000.00",
+      "difference": "0.00",
+      "source": {
+        "kind": "document",
+        "document_id": "w2-1",
+        "box": "1",
+        "citations": [
+          {
+            "title": "Form 1040 (2025)",
+            "url": "https://www.irs.gov/pub/irs-prior/f1040--2025.pdf"
+          }
+        ]
+      }
+    },
+    {
+      "line": "1z",
+      "key": "total_wages",
+      "as_filed": "68000.00",
+      "recomputed": "68000.00",
+      "difference": "0.00",
+      "source": {
+        "kind": "calculation",
+        "formula": [
+          {
+            "op": "copy",
+            "line": "1a"
+          }
+        ],
+        "citations": [
+          {
+            "title": "Form 1040 (2025)",
+            "url": "https://www.irs.gov/pub/irs-prior/f1040--2025.pdf"
+          }
+        ]
+      }
+    },
+    {
+      "line": "9",
+      "key": "total_income",
+      "as_filed": "68000.00",
+      "recomputed": "68000.00",
+      "difference": "0.00",
+      "source": {
+        "kind": "calculation",
+        "formula": [
+          {
+            "op": "copy",
+            "line": "1z"
+          }
+        ],
+        "citations": [
+          {
+            "title": "Form 1040 (2025)",
+            "url": "https://www.irs.gov/pub/irs-prior/f1040--2025.pdf"
+          }
+        ]
+      }
+    },
+    {
+      "line": "11a",
+      "key": "agi",
+      "as_filed": "68000.00",
+      "recomputed": "68000.00",
+      "difference": "0.00",
+      "source": {
+        "kind": "calculation",
+        "formula": [
+          {
+            "op": "copy",
+            "line": "9"
+          }
+        ],
+        "citations": [
+          {
+            "title": "Form 1040 (2025)",
+            "url": "https://www.irs.gov/pub/irs-prior/f1040--2025.pdf"
+          }
+        ]
+      }
+    },
+    {
+      "line": "11b",
+      "key": "agi_carried",
+      "as_filed": "68000.00",
+      "recomputed": "68000.00",
+      "difference": "0.00",
+      "source": {
+        "kind": "calculation",
+        "formula": [
+          {
+            "op": "copy",
+            "line": "11a"
+          }
+        ],
+        "citations": [
+          {
+            "title": "Form 1040 (2025)",
+            "url": "https://www.irs.gov/pub/irs-prior/f1040--2025.pdf"
+          }
+        ]
+      }
+    },
+    {
+      "line": "12e",
+      "key": "standard_deduction",
+      "as_filed": "15750.00",
+      "recomputed": "15750.00",
+      "difference": "0.00",
+      "source": {
+        "kind": "law",
+        "citations": [
+          {
+            "title": "2025 Instructions for Form 1040, line 12e Standard Deduction charts and Standard Deduction Worksheet for Dependents (OBBBA, P.L. 119-21, amounts — supersede Rev. Proc. 2024-40, Section 2.15(1)); additional aged/blind amounts per Rev. Proc. 2024-40, Section 2.15(3)",
+            "url": "https://www.irs.gov/pub/irs-prior/i1040gi--2025.pdf"
+          }
+        ]
+      }
+    },
+    {
+      "line": "14",
+      "key": "total_deductions",
+      "as_filed": "15750.00",
+      "recomputed": "15750.00",
+      "difference": "0.00",
+      "source": {
+        "kind": "calculation",
+        "formula": [
+          {
+            "op": "copy",
+            "line": "12e"
+          }
+        ],
+        "citations": [
+          {
+            "title": "Form 1040 (2025)",
+            "url": "https://www.irs.gov/pub/irs-prior/f1040--2025.pdf"
+          }
+        ]
+      }
+    },
+    {
+      "line": "15",
+      "key": "taxable_income",
+      "as_filed": "52250.00",
+      "recomputed": "52250.00",
+      "difference": "0.00",
+      "source": {
+        "kind": "calculation",
+        "formula": [
+          {
+            "op": "subtract",
+            "line": "11b"
+          },
+          {
+            "op": "subtract",
+            "line": "14"
+          }
+        ],
+        "citations": [
+          {
+            "title": "Form 1040 (2025)",
+            "url": "https://www.irs.gov/pub/irs-prior/f1040--2025.pdf"
+          }
+        ]
+      }
+    },
+    {
+      "line": "16",
+      "key": "tax",
+      "as_filed": "6415.00",
+      "recomputed": "6415.00",
+      "difference": "0.00",
+      "source": {
+        "kind": "calculation",
+        "formula": [
+          {
+            "op": "tax_table",
+            "line": "15"
+          }
+        ],
+        "citations": [
+          {
+            "title": "2025 Tax Table, Publication 1040, \"TAX AND EARNED INCOME CREDIT TABLES\" (Cat. No. 46895T), extracted from the 2025 Instructions for Form 1040 (worked example: MFJ taxable income $25,300 -> $2,562)",
+            "url": "https://www.irs.gov/pub/irs-prior/p1040--2025.pdf"
+          }
+        ]
+      }
+    },
+    {
+      "line": "18",
+      "key": "tax_before_credits",
+      "as_filed": "6415.00",
+      "recomputed": "6415.00",
+      "difference": "0.00",
+      "source": {
+        "kind": "calculation",
+        "formula": [
+          {
+            "op": "copy",
+            "line": "16"
+          }
+        ],
+        "citations": [
+          {
+            "title": "Form 1040 (2025)",
+            "url": "https://www.irs.gov/pub/irs-prior/f1040--2025.pdf"
+          }
+        ]
+      }
+    },
+    {
+      "line": "22",
+      "key": "tax_after_credits",
+      "as_filed": "6415.00",
+      "recomputed": "6415.00",
+      "difference": "0.00",
+      "source": {
+        "kind": "calculation",
+        "formula": [
+          {
+            "op": "copy",
+            "line": "18"
+          }
+        ],
+        "citations": [
+          {
+            "title": "Form 1040 (2025)",
+            "url": "https://www.irs.gov/pub/irs-prior/f1040--2025.pdf"
+          }
+        ]
+      }
+    },
+    {
+      "line": "24",
+      "key": "total_tax",
+      "as_filed": "6415.00",
+      "recomputed": "6415.00",
+      "difference": "0.00",
+      "source": {
+        "kind": "calculation",
+        "formula": [
+          {
+            "op": "copy",
+            "line": "22"
+          }
+        ],
+        "citations": [
+          {
+            "title": "Form 1040 (2025)",
+            "url": "https://www.irs.gov/pub/irs-prior/f1040--2025.pdf"
+          }
+        ]
+      }
+    },
+    {
+      "line": "25a",
+      "key": "w2_withholding",
+      "as_filed": "6200.00",
+      "recomputed": "6800.00",
+      "difference": "600.00",
+      "source": {
+        "kind": "document",
+        "document_id": "w2-1",
+        "box": "2",
+        "citations": [
+          {
+            "title": "Form 1040 (2025)",
+            "url": "https://www.irs.gov/pub/irs-prior/f1040--2025.pdf"
+          }
+        ]
+      }
+    },
+    {
+      "line": "25d",
+      "key": "total_withholding",
+      "as_filed": "6200.00",
+      "recomputed": "6800.00",
+      "difference": "600.00",
+      "source": {
+        "kind": "calculation",
+        "formula": [
+          {
+            "op": "copy",
+            "line": "25a"
+          }
+        ],
+        "citations": [
+          {
+            "title": "Form 1040 (2025)",
+            "url": "https://www.irs.gov/pub/irs-prior/f1040--2025.pdf"
+          }
+        ]
+      }
+    },
+    {
+      "line": "33",
+      "key": "total_payments",
+      "as_filed": "6200.00",
+      "recomputed": "6800.00",
+      "difference": "600.00",
+      "source": {
+        "kind": "calculation",
+        "formula": [
+          {
+            "op": "copy",
+            "line": "25d"
+          }
+        ],
+        "citations": [
+          {
+            "title": "Form 1040 (2025)",
+            "url": "https://www.irs.gov/pub/irs-prior/f1040--2025.pdf"
+          }
+        ]
+      }
+    },
+    {
+      "line": "34",
+      "key": "overpaid",
+      "as_filed": "0.00",
+      "recomputed": "385.00",
+      "difference": "385.00",
+      "source": {
+        "kind": "calculation",
+        "formula": [
+          {
+            "op": "subtract",
+            "line": "33"
+          },
+          {
+            "op": "subtract",
+            "line": "24"
+          }
+        ],
+        "citations": [
+          {
+            "title": "Form 1040 (2025)",
+            "url": "https://www.irs.gov/pub/irs-prior/f1040--2025.pdf"
+          }
+        ]
+      }
+    },
+    {
+      "line": "35a",
+      "key": "refund",
+      "as_filed": "0.00",
+      "recomputed": "385.00",
+      "difference": "385.00",
+      "source": {
+        "kind": "calculation",
+        "formula": [
+          {
+            "op": "copy",
+            "line": "34"
+          }
+        ],
+        "citations": [
+          {
+            "title": "Form 1040 (2025)",
+            "url": "https://www.irs.gov/pub/irs-prior/f1040--2025.pdf"
+          }
+        ]
+      }
+    },
+    {
+      "line": "37",
+      "key": "amount_owed",
+      "as_filed": "215.00",
+      "recomputed": "0.00",
+      "difference": "-215.00",
+      "source": {
+        "kind": "calculation",
+        "formula": [
+          {
+            "op": "subtract",
+            "line": "24"
+          },
+          {
+            "op": "subtract",
+            "line": "33"
+          }
+        ],
+        "citations": [
+          {
+            "title": "Form 1040 (2025)",
+            "url": "https://www.irs.gov/pub/irs-prior/f1040--2025.pdf"
+          }
+        ]
+      }
+    }
+  ],
+  "totals": {
+    "federal_only": true,
+    "as_filed": {
+      "kind": "owed",
+      "amount": "215.00"
+    },
+    "recomputed": {
+      "kind": "refund",
+      "amount": "385.00"
+    },
+    "difference": "600.00"
+  },
+  "findings": [
+    {
+      "code": "withholding_mismatch",
+      "line": "25a",
+      "document_id": "w2-1",
+      "box": "2"
+    }
+  ]
+}

@@ -19,14 +19,21 @@ missing from the wheel unnoticed. It checks that:
    and its ``assert len(names) == N``);
 7. with ``--dist <dir>``: the directory holds one sdist per package, and no sdist carries a repo-only surface
    (``bundle/``: the .mcpb recipe, built from the repo at release time — PyPI freezes the sdist as it freezes the
-   wheel, so its pre-upload wording and repo-relative links must not ship in it).
+   wheel, so its pre-upload wording and repo-relative links must not ship in it; ``frontend/``: the web app's sources);
+8. ``taxfill web``: with ``--web absent`` (a plain install) the web packages are not there and the command says how to
+   install them and exits 2; with ``--web served`` (an install of the ``[web]`` extra) it starts on a temporary
+   workspace, is signed in to over HTTP, and serves the page, every file the page names, the practice run and nothing
+   without the session.
 
 Run it with the INSTALLED interpreter, from outside the checkout (CI does exactly this):
 
     REPO="$PWD" && TMP="$(mktemp -d)" && uv venv "$TMP/venv" --python 3.11
     uv pip install --python "$TMP/venv/bin/python" --no-cache --find-links dist/ "$(ls dist/taxfill_mcp-*.whl)"
     (cd "$TMP" && env -u TAXFILL_DATA_DIR "$TMP/venv/bin/python" "$REPO/scripts/release_smoke.py" --repo "$REPO" \
-        --dist "$REPO/dist")
+        --dist "$REPO/dist" --web absent)
+    uv pip install --python "$TMP/venv/bin/python" --no-cache --find-links dist/ "$(ls dist/taxfill_mcp-*.whl)[web]"
+    (cd "$TMP" && env -u TAXFILL_DATA_DIR "$TMP/venv/bin/python" "$REPO/scripts/release_smoke.py" --repo "$REPO" \
+        --web served)
 
 The checkout can also be given as ``TAXFILL_RELEASE_REPO``. A quick self-check in the repo's own venv (no wheel:
 the editable install reads the checkout, so checks 1 and 3 are trivially about the checkout itself):
@@ -38,19 +45,25 @@ from __future__ import annotations
 import argparse
 import ast
 import hashlib
+import http.client
+import importlib.util
+import json
 import os
 import re
+import subprocess
 import sys
 import sysconfig
 import tarfile
+import tempfile
+import threading
 from pathlib import Path
 
 REPO_ENV = "TAXFILL_RELEASE_REPO"
 DATA_TREES = ("knowledge", "formpacks")
 DATA_SUFFIXES = {".yaml", ".yml", ".md"}  # what scripts/stage_data.py copies into taxfill_core/_data/
 E2E_TEST = Path("packages") / "mcp-server" / "tests" / "test_server_e2e.py"
-SDIST_PACKAGES = ("taxfill_core", "taxfill_mcp")  # the sdist file-name prefixes `uv build` writes
-SDIST_REPO_ONLY = ("bundle/",)  # sdist paths (below the top directory) that are repo-only surfaces
+SDIST_PACKAGES = ("taxfill_core", "taxfill_mcp", "taxfill_web")  # the sdist file-name prefixes `uv build` writes
+SDIST_REPO_ONLY = ("bundle/", "frontend/")  # sdist paths (below the top directory) that are repo-only surfaces
 
 FormSets = dict[tuple[str, int], set[str]]
 
@@ -255,6 +268,87 @@ def site_dirs() -> list[Path]:
     return sorted({Path(paths["purelib"]), Path(paths["platlib"])})
 
 
+# ── the web app, started the way a user starts it ───────────────────────────
+
+WEB_COMMAND = [sys.executable, "-m", "taxfill_mcp.cli"]
+
+
+def check_web_absent() -> list[str]:
+    """A plain install: `taxfill web` names the extra and exits 2, and nothing of the web app came along."""
+    out = [f"the plain taxfill-mcp install brought {name}, which only the [web] extra needs"
+           for name in ("taxfill_web", "fastapi") if importlib.util.find_spec(name)]
+    proc = subprocess.run([*WEB_COMMAND, "web", "--no-browser"], capture_output=True, text=True, timeout=120)
+    if proc.returncode != 2 or "taxfill-mcp[web]" not in proc.stderr:
+        out.append(f"`taxfill web` without its package: exit {proc.returncode}, stderr {proc.stderr[-300:]!r} "
+                   "(expected exit 2 and how to install it)")
+    return out
+
+
+def check_web_served() -> list[str]:
+    """An install with the [web] extra: start the app, sign in, and read what a browser would."""
+    if importlib.util.find_spec("taxfill_web") is None:
+        return ["taxfill_web is not installed: install the wheel with its [web] extra"]
+    with tempfile.TemporaryDirectory(prefix="taxfill-web-smoke-") as tmp, open(Path(tmp) / "err", "w+") as err:
+        server = subprocess.Popen([*WEB_COMMAND, "--root", str(Path(tmp) / "workspace"), "web", "--no-browser"],
+                                  stdout=subprocess.PIPE, stderr=err, text=True)
+        watchdog = threading.Timer(120, server.kill)
+        watchdog.start()
+        try:
+            address = next((m for m in (re.search(r"http://127\.0\.0\.1:(\d+)/#t=(\S+)", line)
+                                        for line in server.stdout) if m), None)
+            if address is None:
+                err.seek(0)
+                return [f"`taxfill web --no-browser` printed no address: {err.read()[-500:]}"]
+            return _visit(int(address[1]), address[2])
+        except OSError as exc:
+            return [f"`taxfill web` stopped answering: {type(exc).__name__}: {exc}"]
+        finally:
+            watchdog.cancel()
+            server.terminate()
+            try:
+                server.wait(timeout=15)
+            except subprocess.TimeoutExpired:
+                server.kill()
+                server.wait()
+            server.stdout.close()
+
+
+def _visit(port: int, token: str) -> list[str]:
+    def call(method: str, path: str, body: dict | None = None, headers: dict | None = None):
+        connection = http.client.HTTPConnection("127.0.0.1", port, timeout=30)
+        try:
+            connection.request(method, path, None if body is None else json.dumps(body),
+                               {"Content-Type": "application/json", **(headers or {})})
+            response = connection.getresponse()
+            return response, response.read()
+        finally:
+            connection.close()
+
+    out = []
+    page, html = call("GET", "/")
+    files = re.findall(r'(?:src|href)="(/[^"]+)"', html.decode("utf-8", "replace"))
+    if page.status != 200 or not any(f.endswith(".js") for f in files) or not any(f.endswith(".css") for f in files):
+        out.append(f"GET / answers {page.status} and names {files}: the built page is not in the wheel")
+    for name in files:
+        response, data = call("GET", name)
+        if response.status != 200 or not data:
+            out.append(f"the page names {name}, which answers {response.status}")
+    refused, _ = call("GET", "/api/app")
+    if refused.status != 401:
+        out.append(f"GET /api/app without a session answers {refused.status}, not 401")
+    signed_in, opened = call("POST", "/api/session", {"token": token},
+                        {"Origin": f"http://127.0.0.1:{port}", "X-TaxFill": "1"})
+    if signed_in.status != 200:
+        return [*out, f"the printed address does not sign in: {signed_in.status}"]
+    session = {"Cookie": (signed_in.getheader("Set-Cookie") or "").split(";")[0],
+               "X-TaxFill-Key": json.loads(opened)["key"]}
+    for path in ("/api/app", "/api/returns", "/api/settings", "/api/practice"):
+        response, data = call("GET", path, headers=session)
+        if response.status != 200:
+            out.append(f"GET {path} answers {response.status}: {data[:200]!r}")
+    return out
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--repo", default=os.environ.get(REPO_ENV),
@@ -262,6 +356,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--checkout", action="store_true",
                         help="self-check in the repo's own (editable) venv: skip the site-packages checks")
     parser.add_argument("--dist", help="the dist/ directory `uv build` wrote: also check the sdists' file lists")
+    parser.add_argument("--web", choices=("absent", "served"),
+                        help="also check `taxfill web`: absent = a plain install (it says how to install the app), "
+                             "served = an install with the [web] extra (start it and read it over HTTP)")
     args = parser.parse_args(argv)
     if not args.repo:
         parser.error(f"pass --repo <checkout> or set {REPO_ENV}")
@@ -290,6 +387,13 @@ def main(argv: list[str] | None = None) -> int:
         failures.append(f"state knowledge jurisdictions: wheel {wheel_jurisdictions} != checkout {jurisdictions}")
     failures += check_state_knowledge(jurisdictions, repo_state_counts, wheel_state_counts)
     failures += check_tools(seen["tools"], pinned, pinned_len)
+    if args.web:
+        failures += check_web_absent() if args.web == "absent" else check_web_served()
+        if args.web == "served" and not args.checkout and importlib.util.find_spec("taxfill_web"):
+            import taxfill_web
+
+            if not any(Path(taxfill_web.__file__).resolve().is_relative_to(d.resolve()) for d in site_dirs()):
+                failures.append(f"{taxfill_web.__file__} is imported from outside site-packages")
     sdists = sdist_members(Path(args.dist)) if args.dist else {}
     if args.dist:
         failures += check_sdists(sdists)
@@ -301,6 +405,7 @@ def main(argv: list[str] | None = None) -> int:
           f"{len(data_digests(repo))} data files, state knowledge {repo_state_counts} of {jurisdictions} jurisdictions, "
           f"{len(pinned)} pinned tools | installed: {len(seen['digests'])} data files, "
           f"state knowledge {wheel_state_counts}, {len(seen['tools'])} tools"
+          + (f" | taxfill web: {args.web}" if args.web else "")
           + (f" | sdists: {', '.join(f'{k} ({len(v)} files)' for k, v in sdists.items())}" if args.dist else ""),
           flush=True)
     if failures:

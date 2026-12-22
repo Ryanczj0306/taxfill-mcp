@@ -19,6 +19,8 @@ Subcommands:
                                  print where labels sit on a print-only blank (overlay anchors)
     taxfill tools                list the callable MCP tools (name, description, args)
     taxfill call <name> [json]   invoke one MCP tool and print its JSON result
+    taxfill web [--no-browser]   open the local web app (Chinese and English) on 127.0.0.1, until Ctrl+C;
+                                 needs the taxfill-web package (the taxfill-mcp[web] extra)
 
 The `tools`/`call` pair is a thin shell gateway over the same FastMCP tool
 registry the stdio server exposes — so an agent that can run a shell command but
@@ -38,7 +40,8 @@ there too. The blank cache does not move: the call uses the one it would use wit
 ``--root``. ``taxfill --version`` prints both package versions.
 
 Exit codes: 0 success; 1 a tool error, a failed doctor check or a demo outcome that
-does not hold; 2 a usage error (bad arguments, an unknown tool or demo scenario).
+does not hold; 2 a usage error (bad arguments, an unknown tool or demo scenario) or
+`web` without its package.
 
 `locate` is the AUTHORING helper for hand-fill packs' ``overlay`` coordinates: it
 searches the blank's text layer (pypdfium2) for each needle — a printed line number
@@ -74,7 +77,14 @@ from pathlib import Path
 # errors, so the README's masking promise holds on the MCP path too.
 from taxfill_core.datadir import home_display, user_path
 from taxfill_core.redact import redact as _redact
-from taxfill_core.workspace import Workspace, default_workspace_root
+from taxfill_core.workspace import (
+    DEFAULT_RETURN,
+    Workspace,
+    WorkspaceBusyError,
+    WorkspaceMissingError,
+    WorkspaceVersionError,
+    default_workspace_root,
+)
 
 # The SAME resolver the server uses — what the server writes, purge can wipe.
 DEFAULT_ROOT = str(default_workspace_root())
@@ -87,6 +97,11 @@ def _now() -> str:
 def _cmd_status(args) -> int:
     ws = Workspace(args.root, args.year)
     st = ws.status()
+    others = [r for r in ws.return_ids() if r != DEFAULT_RETURN]
+    if not st["exists"] and others:
+        print(f"Workspace {args.year} — {st['root']}")
+        print(f"  no default return; other returns: {', '.join(others)}")
+        return 0
     if not st["exists"]:
         print(f"No workspace for {args.year} under {home_display(args.root)!r}.")
         return 0
@@ -96,6 +111,8 @@ def _cmd_status(args) -> int:
     pos = st["positions"]
     print(f"  positions: {pos['total']} (decided {pos['decided']}, unverified {pos['unverified']}, open {pos['open']})")
     print(f"  RECONCILIATION.md: {'present' if st['reconciliation'] else 'not generated'}")
+    if others:
+        print(f"  other returns: {', '.join(others)}")
     if pos["unverified"]:
         print(f"  ⚠ {pos['unverified']} position(s) lack a confirmed source — not ready to file.")
     return 0
@@ -118,9 +135,9 @@ def _cmd_purge(args) -> int:
     from taxfill_core.fetch import LOCAL_BLANKS_SUBDIR
 
     ws = Workspace(args.root, args.year)
-    # A year folder taxfill wrote: its meta.json, or only fetch_blank's local_blank storage (`unmapped_blanks`, which
+    # A year folder taxfill wrote: a return's meta.json (the default return's or another's), or only fetch_blank's local_blank storage (`unmapped_blanks`, which
     # needs no saved profile; ONB-3). A folder of the year's name with neither is not ours and is never wiped.
-    if not ws.exists() and not (ws.root / LOCAL_BLANKS_SUBDIR).is_dir():
+    if not ws.return_ids() and not (ws.root / LOCAL_BLANKS_SUBDIR).is_dir():
         print(f"No workspace for {args.year} under {home_display(args.root)!r}.")
         return 0
     if not args.yes:
@@ -553,6 +570,18 @@ def _cmd_doctor(args) -> int:
     return 0 if report.ok else 1
 
 
+def _cmd_web(args) -> int:
+    """The local web app. Imported here only: the MCP server and the other commands never need its packages."""
+    try:
+        from taxfill_web.launch import run
+    except ModuleNotFoundError as exc:
+        print(f"The web app is not installed (no module {exc.name!r}). From a source checkout, run `uv sync` there. "
+              "Otherwise install the extra: `pip install 'taxfill-mcp[web]'`.", file=sys.stderr)
+        return 2
+    run(user_path(args.root), open_browser=not args.no_browser)
+    return 0
+
+
 def _version() -> str:
     from taxfill_core import __version__ as core_version
 
@@ -566,7 +595,7 @@ def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="taxfill", description="TaxFill local workspace management.")
     p.add_argument("--version", action="version", version=_version())
     p.add_argument("--root", default=None,
-                   help=f"workspace root for status/reconcile/purge/doctor, and for `call`: passed to every tool that "
+                   help=f"workspace root for status/reconcile/purge/doctor/web, and for `call`: passed to every tool that "
                         f"takes `root`, and the workspace of the call (the blank cache does not move) "
                         f"(default: {home_display(DEFAULT_ROOT)})")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -635,6 +664,11 @@ def build_parser() -> argparse.ArgumentParser:
     dm.add_argument("--keep", action="store_true", help="keep the temporary workspace folder (its path is printed)")
     dm.add_argument("--steps", action="store_true", help="print each step as a ready `taxfill call` command line")
     dm.set_defaults(_fn=_cmd_demo)
+
+    wb = sub.add_parser("web", help="open the local web app in your browser (127.0.0.1 only; needs taxfill-mcp[web])")
+    wb.add_argument("--no-browser", action="store_true", dest="no_browser",
+                    help="only print the address, which works once")
+    wb.set_defaults(_fn=_cmd_web)
     return p
 
 
@@ -645,7 +679,11 @@ def main(argv: list[str] | None = None) -> int:
     args.root_given = args.root is not None
     if args.root is None:
         args.root = DEFAULT_ROOT
-    return args._fn(args)
+    try:
+        return args._fn(args)
+    except (WorkspaceBusyError, WorkspaceMissingError, WorkspaceVersionError) as exc:  # written for the user
+        print(str(exc), file=sys.stderr)
+        return 1
 
 
 if __name__ == "__main__":

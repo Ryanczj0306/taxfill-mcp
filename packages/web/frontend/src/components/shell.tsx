@@ -1,0 +1,186 @@
+import {
+  Calculator,
+  FileText,
+  Files,
+  History,
+  House,
+  Lock,
+  Menu,
+  Settings,
+  UserRound,
+  X,
+  type LucideIcon,
+} from "lucide-react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useApp } from "@/app-context";
+import { ErrorNote, useFocusHeading } from "@/components/common";
+import { Button } from "@/components/ui/button";
+import { Dialog } from "@/components/ui/dialog";
+import { useI18n, type MessageKey } from "@/i18n";
+import type { Language } from "@/lib/api";
+import { Link, type Route } from "@/lib/router";
+import { cn } from "@/lib/utils";
+
+type Item = { to: string; page: Route["page"]; text: MessageKey; icon: LucideIcon; soon?: boolean };
+const ITEMS: Item[] = [
+  { to: "/", page: "home", text: "nav.home", icon: House },
+  { to: "/returns", page: "returns", text: "nav.returns", icon: Files },
+  { to: "/documents", page: "documents", text: "nav.documents", icon: FileText, soon: true },
+  { to: "/identity", page: "identity", text: "nav.identity", icon: UserRound, soon: true },
+  { to: "/calculation", page: "calculation", text: "nav.calculation", icon: Calculator, soon: true },
+  { to: "/history", page: "history", text: "nav.history", icon: History, soon: true },
+  { to: "/settings", page: "settings", text: "nav.settings", icon: Settings },
+];
+
+/** The same drawing as icon.svg, inline: the "has stopped" screen cannot load a file. */
+function Logo() {
+  return (
+    <svg viewBox="0 0 32 32" width={28} height={28} aria-hidden="true" fill="none" strokeWidth="2.6" strokeLinecap="round">
+      <rect width="32" height="32" rx="8" fill="#0b5d57" />
+      <path d="M9 10h14M9 16h8M9 22h5" stroke="#fff" />
+      <path d="M18 21.5l2.6 2.6L25 19" stroke="#9fe0d4" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+export function Brand() {
+  const { t } = useI18n();
+  return (
+    <span className="flex items-center gap-2.5 text-lead font-semibold tracking-tight">
+      <Logo />
+      {t("app.name")}
+    </span>
+  );
+}
+
+function NavList({ route, onPick }: { route: Route; onPick?: () => void }) {
+  const { t } = useI18n();
+  const current = route.page === "return" ? "returns" : route.page;
+  return (
+    <nav aria-label={t("nav.label")}>
+      <ul className="space-y-0.5">
+        {ITEMS.map(({ to, page, text, icon: Icon, soon }) => (
+          <li key={page}>
+            <Link
+              to={to}
+              onClick={onPick}
+              aria-current={current === page ? (route.page === "return" ? "true" : "page") : undefined}
+              className={cn(
+                "flex min-h-11 items-center gap-3 rounded-lg px-3 text-small hover:bg-sunken",
+                current === page ? "bg-accent-soft font-semibold text-accent hover:bg-accent-soft" : "text-ink",
+              )}
+            >
+              <Icon aria-hidden="true" className={cn("size-[1.125rem] shrink-0", current !== page && "text-muted")} />
+              <span className="flex-1">{t(text)}</span>
+              {soon && <span className="text-fine font-normal text-muted">{t("nav.soon")}</span>}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  );
+}
+
+export function LanguageSwitch({ onPick }: { onPick: (language: Language) => void }) {
+  const { t, language } = useI18n();
+  return (
+    <div role="group" aria-label={t("lang.label")} className="inline-flex rounded-lg border border-field p-0.5">
+      {(["zh", "en"] as Language[]).map((code) => (
+        <button
+          key={code}
+          type="button"
+          lang={code === "zh" ? "zh-CN" : "en"}
+          aria-pressed={language === code}
+          onClick={() => onPick(code)}
+          className={cn(
+            "min-h-9 rounded-md px-3 text-fine font-medium",
+            language === code ? "bg-accent text-on-accent" : "text-muted hover:text-ink",
+          )}
+        >
+          {t(`lang.${code}`)}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export function Shell({ route, place, children }: { route: Route; place: string; children: ReactNode }) {
+  const { t } = useI18n();
+  const { setChoice } = useApp();
+  const [menu, setMenu] = useState(false);
+  const [languageError, setLanguageError] = useState<unknown>();
+  const pickLanguage = (language: Language) => {
+    setLanguageError(undefined);
+    setChoice(language).catch(setLanguageError);
+  };
+  const main = useRef<HTMLElement>(null);
+  // Close first, so the closing dialog hands focus back before the new heading takes it.
+  useEffect(() => {
+    setMenu(false);
+    setLanguageError(undefined);
+  }, [place]);
+  useFocusHeading(place);
+
+  return (
+    <div className="lg:grid lg:min-h-dvh lg:grid-cols-[16.5rem_minmax(0,1fr)]">
+      <button
+        type="button"
+        onClick={() => main.current?.focus()}
+        className="sr-only z-20 rounded-lg bg-accent px-4 py-2 text-on-accent focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:px-4 focus:py-2"
+      >
+        {t("app.skip")}
+      </button>
+
+      <aside className="hidden border-r border-line bg-surface lg:block">
+        <div className="sticky top-0 flex h-dvh flex-col gap-6 overflow-y-auto px-4 py-6">
+          <div className="px-3">
+            <Brand />
+          </div>
+          <NavList route={route} />
+          <div className="mt-auto px-3">
+            <LanguageSwitch onPick={pickLanguage} />
+          </div>
+        </div>
+      </aside>
+
+      <header className="flex items-center justify-between gap-3 border-b border-line bg-surface px-4 py-2 lg:hidden">
+        <Brand />
+        <div className="flex items-center gap-2">
+          <LanguageSwitch onPick={pickLanguage} />
+          <Button variant="ghost" size="icon" aria-label={t("nav.open")} aria-haspopup="dialog" onClick={() => setMenu(true)}>
+            <Menu aria-hidden="true" className="size-5!" />
+          </Button>
+        </div>
+      </header>
+      <Dialog open={menu} onClose={() => setMenu(false)} side="left" label={t("nav.label")}>
+        <div className="flex flex-col gap-4 p-4">
+          <div className="flex items-center justify-between pl-3">
+            <Brand />
+            <Button variant="ghost" size="icon" aria-label={t("nav.close")} onClick={() => setMenu(false)}>
+              <X aria-hidden="true" className="size-5!" />
+            </Button>
+          </div>
+          <NavList route={route} onPick={() => setMenu(false)} />
+        </div>
+      </Dialog>
+
+      <div className="flex min-w-0 flex-col">
+        <main ref={main} tabIndex={-1} className="mx-auto w-full max-w-[60rem] flex-1 px-4 py-8 outline-none sm:px-8 lg:py-12">
+          {languageError !== undefined && (
+            <div className="mb-6">
+              <ErrorNote error={languageError} title={t("lang.not_saved")} />
+            </div>
+          )}
+          {children}
+        </main>
+        <footer className="mx-auto flex w-full max-w-[60rem] flex-wrap items-center gap-x-6 gap-y-1 px-4 pb-8 text-fine text-muted sm:px-8">
+          <span className="flex items-center gap-1.5">
+            <Lock aria-hidden="true" className="size-3.5" />
+            {t("app.local")}
+          </span>
+          <span>{t("app.not_advice")}</span>
+        </footer>
+      </div>
+    </div>
+  );
+}

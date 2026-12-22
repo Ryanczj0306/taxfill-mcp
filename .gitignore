@@ -30,3 +30,7 @@ packages/core/src/taxfill_core/_data/
 
 # Downloaded blanks from scripts/scaffold_state_year.py --triage (network artifact, never committed)
 .cache/
+
+# TaxFill web: the frontend's packages, and its build (made by `npm run build`, shipped in the wheel)
+packages/web/frontend/node_modules/
+packages/web/src/taxfill_web/static/

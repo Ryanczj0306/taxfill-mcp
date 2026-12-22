@@ -153,8 +153,15 @@ def test_check_sdists_wants_both_and_refuses_the_bundle_recipe(tmp_path):
     members = smoke.sdist_members(dist)
     assert members["taxfill_mcp-0.1.0.tar.gz"] == ["README.md", "pyproject.toml", "src/taxfill_mcp/__init__.py",
                                                    "tests/test_server_e2e.py"]
-    assert smoke.check_sdists(members) == []
+    [no_web] = smoke.check_sdists(members)
+    assert "expected one taxfill_web-*.tar.gz" in no_web
+    _sdist(dist, "taxfill_web-0.1.0.tar.gz", ["pyproject.toml", "src/taxfill_web/static/index.html"])
+    assert smoke.check_sdists(smoke.sdist_members(dist)) == []
 
+    _sdist(dist, "taxfill_web-0.1.0.tar.gz", ["pyproject.toml", "frontend/package.json"])
+    [problem] = smoke.check_sdists(smoke.sdist_members(dist))
+    assert "taxfill_web-0.1.0.tar.gz carries repo-only files" in problem
+    _sdist(dist, "taxfill_web-0.1.0.tar.gz", ["pyproject.toml"])
     _sdist(dist, "taxfill_mcp-0.1.0.tar.gz", ["pyproject.toml", "bundle/README.md", "bundle/manifest.json"])
     [problem] = smoke.check_sdists(smoke.sdist_members(dist))
     assert "taxfill_mcp-0.1.0.tar.gz carries repo-only files" in problem and "bundle/README.md" in problem
@@ -246,3 +253,64 @@ def test_checkout_mode_runs_against_this_repo(monkeypatch, capsys):
     """The documented quick self-check, on the real checkout through the editable install (no wheel)."""
     monkeypatch.delenv("TAXFILL_DATA_DIR", raising=False)
     assert smoke.main(["--repo", str(REPO), "--checkout"]) == 0, capsys.readouterr().err
+
+
+# ── check 8: `taxfill web`, against a stand-in for the installed command ─────
+
+FAKE_WEB = '''
+import http.server, sys
+mode, page = sys.argv[1], b'<link href="/a.css"><script src="/a.js"></script>'
+if mode == "missing":
+    print("install 'taxfill-mcp[web]'", file=sys.stderr)
+    sys.exit(2)
+class H(http.server.BaseHTTPRequestHandler):
+    def answer(self):
+        self.rfile.read(int(self.headers.get("Content-Length") or 0))
+        session = "s=1" in (self.headers.get("Cookie") or "") and self.headers.get("X-TaxFill-Key") == "k"
+        ok = session if self.path.startswith("/api/") and self.command == "GET" else True
+        status = 200 if ok or mode == "open" else 401
+        body = page if self.path == "/" and mode != "no-page" else b'{"key": "k"}'
+        if mode == "lost-file" and self.path == "/a.js":
+            status = 404
+        self.send_response(status)
+        self.send_header("Set-Cookie", "s=1; HttpOnly")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+    do_GET = do_POST = answer
+    def log_message(self, *a): pass
+if mode == "dies":
+    sys.exit("boom")
+server = http.server.HTTPServer(("127.0.0.1", 0), H)
+print(f"http://127.0.0.1:{server.server_port}/#t=token", flush=True)
+server.serve_forever()
+'''
+
+
+@pytest.mark.parametrize(("mode", "expected"), [
+    ("good", None),
+    ("no-page", "the built page is not in the wheel"),
+    ("lost-file", "the page names /a.js, which answers 404"),
+    ("open", "GET /api/app without a session answers 200"),
+    ("dies", "printed no address: boom"),
+])
+def test_check_web_served_reads_the_app_like_a_browser(tmp_path, monkeypatch, mode, expected):
+    script = tmp_path / "fake_web.py"
+    script.write_text(FAKE_WEB, encoding="utf-8")
+    monkeypatch.setattr(smoke, "WEB_COMMAND", [sys.executable, str(script), mode])
+    problems = smoke.check_web_served()
+    assert problems == [] if expected is None else any(expected in p for p in problems), problems
+
+
+def test_check_web_absent_wants_the_hint_and_no_web_packages(tmp_path, monkeypatch):
+    script = tmp_path / "fake_web.py"
+    script.write_text(FAKE_WEB, encoding="utf-8")
+    monkeypatch.setattr(smoke, "WEB_COMMAND", [sys.executable, str(script), "missing"])
+    monkeypatch.setattr(smoke.importlib.util, "find_spec", lambda name: None)
+    assert smoke.check_web_absent() == []
+    assert smoke.check_web_served() == ["taxfill_web is not installed: install the wheel with its [web] extra"]
+    monkeypatch.setattr(smoke.importlib.util, "find_spec", lambda name: name == "fastapi" or None)
+    [problem] = smoke.check_web_absent()
+    assert "brought fastapi" in problem
+    monkeypatch.setattr(smoke, "WEB_COMMAND", [sys.executable, str(script), "dies"])
+    assert any("exit 1" in p for p in smoke.check_web_absent())

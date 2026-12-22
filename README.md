@@ -6,7 +6,7 @@ English · [简体中文](README.zh-CN.md)
 
 ![Status: pre-release](https://img.shields.io/badge/status-pre--release-orange)
 ![CI](https://github.com/Ryanczj0306/taxfill-mcp/actions/workflows/ci.yml/badge.svg)
-![Tests: 18,136 passing](https://img.shields.io/badge/tests-18%2C136%20passing-brightgreen)
+![Tests: 18,399 passing](https://img.shields.io/badge/tests-18%2C399%20passing-brightgreen)
 ![License: MIT](https://img.shields.io/badge/license-MIT-green)
 
 > [!WARNING]
@@ -41,7 +41,7 @@ You need [`uv`](https://docs.astral.sh/uv/) (it installs Python for you) and `gi
 ```bash
 git clone https://github.com/Ryanczj0306/taxfill-mcp
 cd taxfill-mcp
-uv sync                 # creates the venv, installs both packages
+uv sync                 # creates the venv, installs the packages
 uv run taxfill doctor   # offline setup check: every line [ok], [warn], [FAIL] or [info], with any fix under it
 uv run taxfill demo     # a synthetic return through the real tools, offline, in a temporary folder
 uv run taxfill tools    # lists every tool (your agent starts the server itself)
@@ -104,6 +104,13 @@ Tools not showing up? Run `uv run taxfill doctor` and fix any `[FAIL]` line firs
 and fully restart the client; if Claude Desktop reports `spawn uv ENOENT`, set `"command"` to the full path printed
 by `which uv`. More: [troubleshooting](docs/USER_GUIDE.md#troubleshooting).
 
+## In your browser, without an AI assistant (in development)
+
+`taxfill web` is a local app in Chinese and English, in this checkout only and not released. So far it has the start
+page, creating and deleting returns, and a practice run on a made-up person; it does not read your documents or
+prepare your return yet. It answers only on your own computer (127.0.0.1). How to build and start it:
+[user guide](docs/USER_GUIDE.md#the-web-app-taxfill-web).
+
 ## How a session works
 
 ```
@@ -146,8 +153,8 @@ Full form-by-year matrix: [docs/COVERAGE.md](docs/COVERAGE.md).
 | Report a security or privacy issue privately | [SECURITY](.github/SECURITY.md) |
 
 **Repo layout:** `packages/core` (pure-Python engine) · `packages/mcp-server` (thin MCP wrapper plus the `taxfill` CLI) ·
-`formpacks/` (per-form field maps as YAML) · `knowledge/` (per-year tax law as cited YAML) · `skills/` (agent instructions) ·
-`scripts/` (maintainer tooling). Coverage grows by adding data packs, not engine code; blank PDFs are fetched at runtime, never stored here.
+`packages/web` (the local web app) · `formpacks/` (per-form field maps as YAML) ·
+`knowledge/` (per-year tax law as cited YAML) · `skills/` (agent instructions) · `scripts/` (maintainer tooling). Coverage grows by adding data packs, not engine code; blank PDFs are fetched at runtime, never stored here.
 
 ## License
 

@@ -1,0 +1,31 @@
+"""List, create and delete returns."""
+from __future__ import annotations
+
+from typing import Literal
+
+from fastapi import APIRouter, Request, Response
+from pydantic import BaseModel, ConfigDict
+
+router = APIRouter()
+
+
+class ReturnIn(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    year: int
+    kind: Literal["new", "checkup", "amend"]
+
+
+@router.get("/api/returns")
+def list_returns(request: Request) -> list[dict]:
+    return request.app.state.library.rows()
+
+
+@router.post("/api/returns", status_code=201)
+def create_return(body: ReturnIn, request: Request) -> dict:
+    return request.app.state.library.create(body.year, body.kind)
+
+
+@router.delete("/api/returns/{row_id}", status_code=204)
+def delete_return(row_id: str, request: Request) -> Response:
+    request.app.state.library.delete(row_id)
+    return Response(status_code=204)

@@ -25,6 +25,7 @@ New here? Start with the [project README](../README.md) ([简体中文](../READM
 | [Roadmap](dev/ROADMAP.md) | The remaining work, as the current plan |
 | [History](dev/HISTORY.md) | How the completed phases were built |
 | [Field notes](dev/FIELD_NOTES.md) | Gaps found by driving an agent end to end through hypothetical demo cases |
+| [Web app: decisions](dev/adr/ADR-0003-local-web.md) · [contract](dev/WEB_CONTRACT.md) · [progress](dev/WEB_PROGRESS.md) | The local web app, `taxfill web`: what was decided, its routes and rules, and how far it is |
 | [Publishing](dev/PUBLISHING.md) | The release runbook (PyPI, the `.mcpb` bundle), with the offline pre-flight `scripts/release_check.py` |
 | [Changelog](CHANGELOG.md) | What each release contains |
 | [Acceptance test](dev/ACCEPTANCE.md) | The v0.1 ship gate: a non-developer reaches a filled form in under 20 minutes |
@@ -39,6 +40,7 @@ taxfill-mcp/
 │   ├── core/          # pure-Python engine: intake, residency, calc, fill, verify, render, workspace
 │   │   └── tests/     # unit + integration tests; evals/ holds the end-to-end synthetic scenarios
 │   ├── mcp-server/    # thin MCP wrapper (stdio) + the `taxfill` CLI; bundle/ is the .mcpb recipe
+│   ├── web/           # the local web app, `taxfill web` (in development); frontend/ is its React source
 │   └── conftest.py    # shared pytest fixtures and the freshness-quarantine hook
 ├── formpacks/         # per-form field maps + verifier relations (federal/<year>/<form>, states/<st>/<year>/<form>)
 ├── knowledge/         # per-year tax law as cited YAML: federal, states, treaties, sources, pitfalls

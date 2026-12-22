@@ -1,0 +1,119 @@
+@import "tailwindcss";
+
+/* Colours are pairs (light, dark). One accent; red only for deleting and failures. */
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#f8f8f5, #111514);
+  --surface: light-dark(#ffffff, #191f1d);
+  --sunken: light-dark(#f0f1ec, #202725);
+  --ink: light-dark(#18201e, #e9edea);
+  --muted: light-dark(#56615d, #a5b0ac);
+  --line: light-dark(#dfe2db, #2d3633);
+  --field: light-dark(#7d8884, #75827d);
+  --accent: light-dark(#0b5d57, #74cbbd);
+  --accent-hover: light-dark(#084a45, #92dacd);
+  --on-accent: light-dark(#ffffff, #06211d);
+  --accent-soft: light-dark(#e2eeea, #1a332f);
+  --danger: light-dark(#a3271d, #f2a097);
+  --on-danger: light-dark(#ffffff, #2d0b07);
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-*: initial;
+  --color-transparent: transparent;
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-sunken: var(--sunken);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-field: var(--field);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-on-accent: var(--on-accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-danger: var(--danger);
+  --color-on-danger: var(--on-danger);
+
+  --font-sans: system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+
+  --text-*: initial;
+  --text-fine: 0.8125rem;
+  --text-fine--line-height: 1.5;
+  --text-small: 0.9375rem;
+  --text-small--line-height: 1.55;
+  --text-body: 1rem;
+  --text-body--line-height: 1.65;
+  --text-lead: 1.125rem;
+  --text-lead--line-height: 1.6;
+  --text-heading: 1.3125rem;
+  --text-heading--line-height: 1.35;
+  --text-title: clamp(1.625rem, 1.35rem + 1.2vw, 2.125rem);
+  --text-title--line-height: 1.2;
+  --text-figure: clamp(1.75rem, 1.4rem + 1.6vw, 2.5rem);
+  --text-figure--line-height: 1.1;
+}
+
+@layer base {
+  html {
+    background: var(--bg);
+    scroll-padding-top: 4.5rem;
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    min-height: 100dvh;
+    background: var(--bg);
+    color: var(--ink);
+    font-size: var(--text-body);
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+  p,
+  li {
+    text-wrap: pretty;
+  }
+  button,
+  select,
+  summary,
+  label {
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: default;
+  }
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  /* Headings take focus after a page change so a screen reader starts there; they are not controls. */
+  h1[tabindex="-1"]:focus {
+    outline: none;
+  }
+  dialog::backdrop {
+    background: rgb(0 0 0 / 0.45);
+  }
+  html:has(dialog[open]) {
+    overflow: hidden;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}

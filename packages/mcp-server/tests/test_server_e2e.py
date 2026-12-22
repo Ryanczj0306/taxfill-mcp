@@ -9,6 +9,9 @@ from __future__ import annotations
 
 import asyncio
 import json
+import os
+import subprocess
+import sys
 
 import pytest
 from mcp.client.session import ClientSession
@@ -127,6 +130,17 @@ def test_workspace_persist_resume_reconcile(tmp_path):
     }}))
     rec = _data(_run(_call("workspace_reconcile", {"year": 2023, "root": root})))
     assert "p17" in rec["reconciliation_md"] and rec["status"]["positions"]["decided"] == 1
+
+
+def test_workspace_reconcile_returns_utf8_text_on_any_locale(tmp_path):
+    """The report is written as UTF-8 and holds an em dash; a Windows code page or a C locale must not garble it."""
+    code = ("import locale, sys\nfrom taxfill_mcp import server\n"
+            "assert locale.getpreferredencoding(False).lower().replace('-', '') != 'utf8'\n"
+            "text = server.workspace_reconcile(2025, root=sys.argv[1])['reconciliation_md']\n"
+            "assert text.startswith('# Reconciliation \\u2014 tax year 2025'), ascii(text[:60])\n")
+    env = {**os.environ, "PYTHONUTF8": "0", "PYTHONCOERCECLOCALE": "0", "LC_ALL": "C"}
+    done = subprocess.run([sys.executable, "-c", code, str(tmp_path)], env=env, capture_output=True, text=True)
+    assert done.returncode == 0, done.stderr
 
 
 def test_intake_checklist_start():

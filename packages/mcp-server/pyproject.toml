@@ -22,12 +22,17 @@ dependencies = [
     "taxfill-core==0.1.0",
 ]
 
+[project.optional-dependencies]
+# The local web app, `taxfill web`. The MCP server never needs it (docs/dev/adr/ADR-0003-local-web.md).
+web = ["taxfill-web==0.1.0"]
+
 [project.scripts]
 taxfill-mcp = "taxfill_mcp.server:main"
 taxfill = "taxfill_mcp.cli:main"
 
 [tool.uv.sources]
 taxfill-core = { workspace = true }
+taxfill-web = { workspace = true }
 
 [build-system]
 requires = ["hatchling"]

@@ -1,0 +1,103 @@
+import { useCallback, useEffect, useLayoutEffect, useState } from "react";
+import { AppProvider } from "@/app-context";
+import { Shell } from "@/components/shell";
+import { browserLanguage, LanguageProvider, localeOf } from "@/i18n";
+import { api, setLostHandler, type Language } from "@/lib/api";
+import { parseRoute, useHash, type Route } from "@/lib/router";
+import { openSession, type Boot } from "@/lib/session";
+import { HomePage } from "@/pages/home";
+import { PracticePage } from "@/pages/practice";
+import { ReturnPage, ReturnsPage } from "@/pages/returns";
+import { SettingsPage } from "@/pages/settings";
+import { MissingPage, SoonPage } from "@/pages/simple";
+import { LostScreen, StartingScreen } from "@/pages/start";
+
+/** `opening` starts before React does, because a token works only once. */
+export function App({ opening }: { opening: Promise<Boot> }) {
+  const [boot, setBoot] = useState<Boot>();
+  const [choice, setChoiceState] = useState<Language | null>(null);
+  const language = choice ?? browserLanguage();
+
+  const take = useCallback((next: Boot) => {
+    if (next.state === "ready") setChoiceState(next.settings.language);
+    setBoot(next);
+  }, []);
+  useEffect(() => {
+    let current = true;
+    void opening.then((next) => current && take(next));
+    setLostHandler((state) => setBoot({ state }));
+    return () => {
+      current = false;
+    };
+  }, [opening, take]);
+  useLayoutEffect(() => {
+    document.documentElement.lang = localeOf(language);
+  }, [language]);
+
+  const setChoice = useCallback(
+    async (next: Language | null) => {
+      const before = choice;
+      setChoiceState(next);
+      try {
+        await api.saveSettings({ language: next });
+      } catch (error) {
+        setChoiceState(before);
+        throw error;
+      }
+    },
+    [choice],
+  );
+
+  return (
+    <LanguageProvider language={language}>
+      {boot === undefined ? (
+        <StartingScreen />
+      ) : boot.state === "ready" ? (
+        <AppProvider app={boot.app} choice={choice} setChoice={setChoice}>
+          <Pages />
+        </AppProvider>
+      ) : (
+        <LostScreen
+          boot={boot}
+          onLanguage={setChoiceState}
+          onRetry={() => {
+            setBoot(undefined);
+            void openSession().then(take);
+          }}
+        />
+      )}
+    </LanguageProvider>
+  );
+}
+
+function Pages() {
+  const hash = useHash();
+  const route = parseRoute(hash);
+  return (
+    <Shell route={route} place={JSON.stringify(route)}>
+      <Page route={route} />
+    </Shell>
+  );
+}
+
+function Page({ route }: { route: Route }) {
+  switch (route.page) {
+    case "home":
+      return <HomePage />;
+    case "returns":
+      return <ReturnsPage />;
+    case "return":
+      return <ReturnPage key={route.id} id={route.id} />;
+    case "practice":
+      return <PracticePage step={route.step} />;
+    case "settings":
+      return <SettingsPage />;
+    case "documents":
+    case "identity":
+    case "calculation":
+    case "history":
+      return <SoonPage key={route.page} area={route.page} />;
+    case "missing":
+      return <MissingPage />;
+  }
+}

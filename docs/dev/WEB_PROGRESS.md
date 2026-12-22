@@ -7,8 +7,8 @@ of the phase before it has passed.
 | Phase | Content | State |
 |---|---|---|
 | P0 | Workspace hardening, shared `service.py` | **passed 2026-12-21** |
-| P1 | `taxfill web`, security layer, home, zh / en, practice run | in progress |
-| P2 | Identity questionnaire, document entry, saved progress | not started |
+| P1 | `taxfill web`, security layer, home, zh / en, practice run | **passed 2026-12-21** |
+| P2 | Identity questionnaire, document entry, saved progress | in progress |
 | P3a | Checkup: right form, W-2 match, FICA, deadlines | not started |
 | P3b | Checkup: exact recompute, one return type at a time | not started |
 | P3c | Checkup: reasons, sources, amendment drafts | not started |
@@ -34,3 +34,10 @@ of the phase before it has passed.
 - **2026-12-21, P0 passed** on `14883cb` plus the P0 change. Offline suite: 14,326 passed, 138 skipped, 2 expected
   failures, 0 failed (14,466 collected). The skips need a blank PDF that was not in the local cache, or tesseract.
   Both golden checks byte-identical (41 pack-path, 127 state-knowledge). Ruff clean. The network tests were not run.
+- **2026-12-21, P1 passed.** Offline suite: 14,589 passed, 138 skipped, 2 expected failures, 0 failed. Both golden checks
+  identical; ruff, tsc, 36 Vitest and 17 Playwright tests pass. Forged Host, cross-site writes, missing, wrong and
+  replayed tokens and path traversal are refused. A browser walk in zh and en made no request off this computer and
+  logged no error. An independent review of P0 and P1 confirmed 27 findings; 26 are fixed. Open: `os.replace` on Windows
+  is tested by simulation only. Not tested: Windows, browsers other than Chromium, a real screen reader. The workflow
+  changes have not run on GitHub.
+- **For the user, before a first release:** `taxfill-web` needs its own PyPI Trusted Publisher.

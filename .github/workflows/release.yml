@@ -1,38 +1,40 @@
 name: Release
 
 # Pushing a tag v<version> releases that version (Phase J JA1.6; runbook: docs/dev/PUBLISHING.md steps 4-6):
-#   build ........ checks the tag against the repo and docs/CHANGELOG.md, builds both packages from freshly staged
-#                  data, runs twine check and the clean-venv smoke, validates and packs taxfill.mcpb and checks the
-#                  packed file list -- read-only token, nothing is uploaded yet;
+#   build ........ checks the tag against the repo and docs/CHANGELOG.md, builds the web app's page and the three
+#                  packages from freshly staged data, runs twine check and the clean-venv smoke, validates and packs
+#                  taxfill.mcpb and checks the packed file list -- read-only token, nothing is uploaded yet;
 #   publish-core . uploads taxfill-core to PyPI (Trusted Publishing);
-#   publish-mcp .. uploads taxfill-mcp, which pins taxfill-core==<version>, so core goes first;
+#   publish-web .. uploads taxfill-web, which pins taxfill-core==<version>, so core goes first;
+#   publish-mcp .. uploads taxfill-mcp, which pins both (taxfill-web only for its [web] extra), so it goes last;
 #   github-release waits until the published taxfill-mcp resolves from PyPI, launches the packed bundle with its
 #                  own manifest command (scripts/bundle_probe.py: MCP initialize + tools/list against that published
 #                  server) and creates the GitHub release from the CHANGELOG section, attaching the bundle the build
 #                  job packed. It packs nothing itself, and its checkout keeps no token.
 # The PyPI upload is IRREVERSIBLE: a version number can never be uploaded twice. Pushing the tag is the user's act;
 # no workflow or agent in this repo pushes one. Each upload is its own job, so "Re-run failed jobs" after a
-# failure in publish-mcp or github-release never tries to upload taxfill-core a second time; and both uploads set
+# failure in a later job never tries to upload taxfill-core a second time; and every upload sets
 # skip-existing, so a re-run after a partial upload (one of a project's two files reached PyPI) uploads only the
 # file that is missing -- the re-run re-sends the same 'release' artifact, so the skipped file is the same file.
 #
 # One-time setup, by the user (Phase J JA2), before the first tag:
-#   1. On pypi.org, add a Trusted Publisher for EACH of the two projects -- before the first upload as a "pending
+#   1. On pypi.org, add a Trusted Publisher for EACH of the three projects -- before the first upload as a "pending
 #      publisher" (Your account -> Publishing -> Add a new pending publisher -> GitHub); once a project exists,
 #      under that project's Manage -> Publishing. Enter exactly:
 #          PyPI Project Name:  taxfill-core      (then a second publisher with: taxfill-mcp)
+#                              (and a third publisher with: taxfill-web)
 #          Owner:              Ryanczj0306
 #          Repository name:    taxfill-mcp
 #          Workflow name:      release.yml
 #          Environment name:   pypi
 #   2. In this repo: Settings -> Environments -> New environment named `pypi` (adding yourself as a required
 #      reviewer makes every upload wait for an explicit approval in the Actions tab).
-# No API token or secret is stored anywhere: the OIDC token of the two publish jobs (id-token: write) is the
+# No API token or secret is stored anywhere: the OIDC token of the three publish jobs (id-token: write) is the
 # credential, and PyPI accepts it only from this repository, this workflow file and the `pypi` environment.
 #
 # Every action is pinned by commit SHA with its tag in a trailing comment (.github/dependabot.yml proposes bumps);
-# checkout, setup-uv and uv are the same pins as ci.yml. packages/mcp-server/tests/test_release_workflow.py checks
-# the pins, the job order and the permissions.
+# checkout, setup-uv, uv, setup-node and Node are the same pins as ci.yml.
+# packages/mcp-server/tests/test_release_workflow.py checks the pins, the job order and the permissions.
 
 on:
   push:
@@ -56,6 +58,9 @@ jobs:
         with:
           version: "0.13.0"
           python-version: "3.11"
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
+        with:
+          node-version: "22.24.0"
       - name: The tag is on main, matches every version site and has a dated CHANGELOG section
         # scripts/release_notes.py refuses a tag that is not v<version>, a .dev version, or a docs/CHANGELOG.md
         # section that is missing, undated or empty; its output is the GitHub release notes.
@@ -68,17 +73,24 @@ jobs:
           uv sync
           uv run pytest -p no:cacheprovider -q packages/mcp-server/tests/test_release_surfaces.py \
             packages/mcp-server/tests/test_release_workflow.py
-      - name: Stage data + build both distributions
+      - name: Build the web app's page
+        # From package-lock.json, install scripts off (.npmrc), no cache. git ignores the result; without it
+        # taxfill-web's build hook (packages/web/hatch_build.py) stops the next step.
+        run: npm ci && npm run build
+        working-directory: packages/web/frontend
+      - name: Stage data + build the three distributions
         run: |
           uv run --no-project python scripts/stage_data.py
           rm -rf dist/
           uv build --package taxfill-core
+          uv build --package taxfill-web
           uv build --package taxfill-mcp
       - name: twine check (PyPI metadata)
         run: uvx twine check dist/*
       - name: Install into a clean venv outside the repo and smoke-test
         # The same check as ci.yml's packaging job: scripts/release_smoke.py derives every expectation from this
-        # checkout, and --dist refuses an sdist that carries the repo-only bundle/ recipe.
+        # checkout, and --dist refuses an sdist that carries the repo-only bundle/ recipe or the web app's
+        # sources; then the [web] extra is added and `taxfill web` is read over HTTP.
         run: |
           set -e
           TMP="$(mktemp -d)"
@@ -86,7 +98,11 @@ jobs:
           uv pip install --python "$TMP/venv/bin/python" --no-cache --find-links dist/ "$(ls dist/taxfill_mcp-*.whl)"
           cd "$TMP"
           env -u TAXFILL_DATA_DIR "$TMP/venv/bin/python" "$GITHUB_WORKSPACE/scripts/release_smoke.py" \
-            --repo "$GITHUB_WORKSPACE" --dist "$GITHUB_WORKSPACE/dist"
+            --repo "$GITHUB_WORKSPACE" --dist "$GITHUB_WORKSPACE/dist" --web absent
+          uv pip install --python "$TMP/venv/bin/python" --no-cache --find-links "$GITHUB_WORKSPACE/dist" \
+            "$(ls "$GITHUB_WORKSPACE"/dist/taxfill_mcp-*.whl)[web]"
+          env -u TAXFILL_DATA_DIR "$TMP/venv/bin/python" "$GITHUB_WORKSPACE/scripts/release_smoke.py" \
+            --repo "$GITHUB_WORKSPACE" --web served
       - name: The .mcpb bundle validates, packs and holds exactly the recipe's three files (before any upload)
         # Packed here, in the job whose token is read-only, and shipped in the 'release' artifact: github-release
         # only attaches it. The same file-list check as ci.yml, plus a byte comparison with the checkout, so what
@@ -107,8 +123,9 @@ jobs:
           sha256sum mcpb/taxfill.mcpb
       - name: One directory per PyPI project
         run: |
-          mkdir -p upload/taxfill-core upload/taxfill-mcp
+          mkdir -p upload/taxfill-core upload/taxfill-web upload/taxfill-mcp
           mv dist/taxfill_core-* upload/taxfill-core/
+          mv dist/taxfill_web-* upload/taxfill-web/
           mv dist/taxfill_mcp-* upload/taxfill-mcp/
           test -z "$(ls -A dist)" || { echo "::error::unexpected files in dist/: $(ls dist)"; exit 1; }
           ls -l upload/*
@@ -140,8 +157,27 @@ jobs:
           packages-dir: release/upload/taxfill-core/
           skip-existing: true   # a re-run after a partial upload sends only the missing file (header comment)
 
-  publish-mcp:
+  publish-web:
     needs: publish-core
+    runs-on: ubuntu-24.04
+    environment:
+      name: pypi
+      url: https://pypi.org/project/taxfill-web/
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: release
+          path: release
+      - name: Publish taxfill-web to PyPI
+        uses: pypa/gh-action-pypi-publish@dc37677b2e1c63e2034f94d8a5b11f265b73ba33  # v1.14.2
+        with:
+          packages-dir: release/upload/taxfill-web/
+          skip-existing: true
+
+  publish-mcp:
+    needs: publish-web
     runs-on: ubuntu-24.04
     environment:
       name: pypi
@@ -182,7 +218,8 @@ jobs:
         run: |
           VERSION="${GITHUB_REF_NAME#v}"
           for attempt in 1 2 3 4 5 6 7 8 9 10; do
-            if (cd "$RUNNER_TEMP" && env -u TAXFILL_DATA_DIR uvx --no-cache --from "taxfill-mcp==$VERSION" taxfill tools > tools.txt); then
+            if (cd "$RUNNER_TEMP" && env -u TAXFILL_DATA_DIR uvx --no-cache --from "taxfill-mcp==$VERSION" taxfill tools > tools.txt \
+                && uvx --no-cache --from "taxfill-mcp[web]==$VERSION" python -c "import taxfill_web.launch"); then
               echo "taxfill-mcp==$VERSION resolves from PyPI (attempt $attempt): $(grep -c . "$RUNNER_TEMP/tools.txt") lines from taxfill tools"
               exit 0
             fi
@@ -212,4 +249,5 @@ jobs:
           case "$VERSION" in *a*|*b*|*rc*) PRE="--prerelease" ;; esac
           gh release create "$GITHUB_REF_NAME" --verify-tag $PRE --title "TaxFill $VERSION" \
             --notes-file release/release-notes.md \
-            release/mcpb/taxfill.mcpb release/upload/taxfill-core/* release/upload/taxfill-mcp/*
+            release/mcpb/taxfill.mcpb release/upload/taxfill-core/* \
+            release/upload/taxfill-web/* release/upload/taxfill-mcp/*

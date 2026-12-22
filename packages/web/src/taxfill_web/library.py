@@ -1,0 +1,175 @@
+"""The returns of a workspace: what is on disk, joined with the web app's own state.
+
+A return the CLI or an MCP agent made is listed like any other. The ids given out are looked up in this list and never
+become part of a path.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import re
+import threading
+from datetime import datetime
+from pathlib import Path
+
+from taxfill_core.datadir import knowledge_dir
+from taxfill_core.knowledge import provisional_marker
+from taxfill_core.workspace import DEFAULT_RETURN, WEB_STATE_NAME, Workspace, WorkspaceMissingError
+from taxfill_web.errors import ApiError
+from taxfill_web.store import YearStore, make_root
+
+_YEAR = re.compile(r"(19|20)[0-9]{2}|2100")
+
+
+def _meta(ws: Workspace) -> dict:
+    try:
+        data = json.loads(ws.meta_path.read_text(encoding="utf-8"))
+    except (OSError, ValueError, RecursionError):
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def _when(value: object) -> datetime | None:
+    """The CLI and the MCP server write local time without a zone; anything unreadable is no date."""
+    try:
+        return datetime.fromisoformat(value).astimezone()  # type: ignore[arg-type]
+    except (TypeError, ValueError, OverflowError, OSError):
+        return None
+
+
+def _has_files(folder: Path) -> bool:
+    try:
+        return any(not p.name.startswith(".") for p in folder.iterdir())
+    except OSError:
+        return False
+
+
+def stage(ws: Workspace) -> str:
+    """The furthest thing on disk. It says what exists, never that it is right."""
+    if _has_files(ws.drafts_dir):
+        return "drafts"
+    try:
+        if ws.positions():
+            return "positions"
+    except (OSError, ValueError, TypeError, RecursionError):  # a damaged file affects its own row only
+        pass
+    if ws.profile_path.is_file():
+        return "profile"
+    return "documents" if _has_files(ws.documents_dir) else "empty"
+
+
+class Library:
+    def __init__(self, root: Path) -> None:
+        self.root = root
+        self._writing = threading.Lock()  # one create or delete at a time; other programs meet the year's lock
+        self._years: list[dict] | None = None
+
+    def supported_years(self) -> list[dict]:
+        if self._years is None:
+            years = sorted((int(p.stem) for p in (knowledge_dir() / "federal").glob("[0-9][0-9][0-9][0-9].yaml")),
+                           reverse=True)
+            self._years = [{"year": y, "status": "filing" if provisional_marker("federal", y) is None
+                            else "planning_only"} for y in years]
+        return self._years
+
+    # ── reading ──────────────────────────────────────────────────────────────
+    def _in_place(self, folder: Path) -> bool:
+        """False when the folder, or one between it and the workspace, is a link. What it points to is not this app's
+        to list, and a purge would destroy it."""
+        return os.path.realpath(folder) == os.path.join(os.path.realpath(self.root), folder.relative_to(self.root))
+
+    def _found(self) -> list[tuple[Workspace, dict]]:
+        try:
+            years = [int(p.name) for p in self.root.iterdir() if _YEAR.fullmatch(p.name) and p.is_dir()]
+        except FileNotFoundError:
+            return []
+        rows = []
+        for year in years:
+            default = Workspace(self.root, year)
+            if not self._in_place(default.year_root):
+                continue
+            kinds = YearStore(default.year_root).kinds()
+            for return_id in default.return_ids():
+                ws = Workspace(self.root, year, return_id)
+                if self._in_place(ws.root):
+                    rows.append((ws, self._row(ws, kinds)))
+        return rows
+
+    def _row(self, ws: Workspace, kinds: dict[tuple[str, str], str]) -> dict:
+        meta = _meta(ws)
+        created = str(meta.get("created", ""))
+        # `created` is in the id, so an old page cannot delete a later return that took the same place.
+        digest = hashlib.sha256(f"{ws.year}\0{ws.return_id}\0{created}".encode("utf-8", "replace")).hexdigest()
+        updated = _when(meta.get("updated"))
+        return {
+            "id": f"r_{digest[:24]}",
+            "year": ws.year,
+            "return_id": ws.return_id,
+            "kind": kinds.get((ws.return_id, created), "new"),
+            "stage": stage(ws),
+            "updated": updated.isoformat(timespec="seconds") if updated else None,
+        }
+
+    def rows(self) -> list[dict]:
+        def order(row: dict) -> tuple[float, int]:
+            updated = _when(row["updated"])
+            return (updated.timestamp() if updated else 0.0, row["year"])
+
+        return sorted((row for _, row in self._found()), key=order, reverse=True)
+
+    # ── writing ──────────────────────────────────────────────────────────────
+    def create(self, year: int, kind: str) -> dict:
+        status = {y["year"]: y["status"] for y in self.supported_years()}.get(year)
+        if status is None:
+            raise ApiError(422, "year_not_supported")
+        if status == "planning_only" and kind != "new":  # nothing has been filed for it yet
+            raise ApiError(422, "kind_not_available")
+        with self._writing:
+            make_root(self.root)
+            default = Workspace(self.root, year)
+            if not self._in_place(default.year_root / "returns"):
+                raise ApiError(409, "folder_is_link")
+            default.year_root.mkdir(mode=0o700, exist_ok=True)  # the lock file needs the folder
+            with default.locked():
+                return_id = self._free_id(default, kind)
+                created = datetime.now().astimezone().isoformat()
+                store = YearStore(default.year_root)
+                # The state first: a row with no return is ignored, a return with no row would lose its kind.
+                store.remember(return_id, kind, created)
+                ws = Workspace.open(self.root, year, now=created, return_id=return_id)
+                return self._row(ws, store.kinds())
+
+    @staticmethod
+    def _free_id(default: Workspace, kind: str) -> str:
+        """``default`` is the return the CLI and the MCP server open, so only a new return may take it."""
+        if kind == "new" and not default.exists():
+            return DEFAULT_RETURN
+        n = 1
+        while (default.year_root / "returns" / f"{kind}-{n}").exists():
+            n += 1
+        return f"{kind}-{n}"
+
+    def delete(self, row_id: str) -> None:
+        with self._writing:
+            ws = next((ws for ws, row in self._found() if row["id"] == row_id), None)
+            if ws is None:
+                raise ApiError(404, "not_found")
+            try:
+                with ws.locked():
+                    # Another program may have replaced the return while this waited for the lock.
+                    if not (ws.exists() and self._in_place(ws.root) and self._row(ws, {})["id"] == row_id):
+                        raise ApiError(404, "not_found")
+                    ws.purge_return()
+                    if _left(ws):  # the core purge skips a folder it cannot remove; do not call that deleted
+                        raise OSError("the return could not be removed completely")
+                    YearStore(ws.year_root).forget(ws.return_id)
+            except WorkspaceMissingError:
+                raise ApiError(404, "not_found") from None
+
+
+def _left(ws: Workspace) -> bool:
+    """Whether anything of the return is still there. The default return's folder also holds what belongs to the year."""
+    if ws.return_id != DEFAULT_RETURN:
+        return ws.root.exists()
+    return any(p.name not in (".lock", "returns") and not p.name.startswith(WEB_STATE_NAME) for p in ws.root.iterdir())

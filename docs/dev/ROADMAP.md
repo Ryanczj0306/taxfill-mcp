@@ -31,7 +31,7 @@ plan for what is **not yet done**, as of **2026-10-09** (re-planned 2026-10-09 �
 
 ## Where we are (verified)
 
-Done and on `main` (**18,136 tests** — offline 14,466 + live-.gov 3670; derived
+Done and on `main` (**18,399 tests** — offline 14,729 + live-.gov 3670; derived
 by `scripts/sync_test_count.py --write` at every Phase J commit). The offline layer is green in CI and locally
 (Python 3.11, matching CI, since J0). The weekly network layer has been **RED since
 2026-08-17** — 6 of 6 freshness runs failed through run 35621846216 (2026-09-21) — on
@@ -546,6 +546,14 @@ An agent given only the installed wheel's 23 tools and skills/claude/SKILL.md pr
 - [ ] **JK34 — The TY2025 nonresident ops' open edges (P-045 audit, 2026-12-21)** (M; on demand) — the audit made every surface (intake, residency, estimate_refund, filing_summary, file_and_pay, tool descriptions, skills, guides EN/zh-CN) state the bounds of `first_year_choice`, `dual_status_return` and `amend_1040nr`: intake routes an in-bounds TY2025 dual-status year to `residency.dual_status_return` and refuses outside with the failed bound named; no path elects; synthetic Texas controls (OPT to H-1B on 2025-10-01, STEM OPT, a 6th student year) are tests and the first-year-choice demo. Its review fixed three more (a green card after an earlier SPT start no longer skips the first-day question; every W-2 spelling intake accepts is wages; all W-2s 'not applicable' is a refusal, not a loop).
   - Open: the pitfall id (code and commits tag these ops P-045; knowledge/pitfalls.yaml P-045 is the line-38 penalty pitfall); the profile cannot record the user's First-Year Choice decision, so intake cannot route straight to the op with basis first_year_choice; `residency.classify` itself still falls back to the first visa period's start when first_day_present is missing (intake asks before routing); departure years are not routed (classify reports arrival splits only); dual-status addresses for years other than 2025 (TY2026 with a payment uses the final 1040-V's row); amending a dual-status return stays outside every op.
   - **Acceptance:** each open item fixed with a test, or recorded as out of scope in docs/dev/TY2025_AUDIT.md.
+
+### K-L — The local web app (approved by the user 2026-12-21)
+
+- [ ] **JK35 — `taxfill web`, a browser app for people with no AI client** (XL; phase by phase) — decisions in [ADR-0003](adr/ADR-0003-local-web.md), the interface in [WEB_CONTRACT.md](WEB_CONTRACT.md), phases, gates and state in [WEB_PROGRESS.md](WEB_PROGRESS.md). Not released.
+  - P0: workspace hardening and the shared service layer (done 2026-12-21).
+  - P1: the third package, the security layer, the start page in Chinese and English, creating and deleting returns, the practice run, CI and release steps. It reads no document and computes no real return.
+  - Open: P2 to P5 in WEB_PROGRESS.md. Before the first tag the user adds a third PyPI publisher, `taxfill-web` (PUBLISHING.md step 0).
+  - **Acceptance:** each phase passes its gate in WEB_PROGRESS.md; the MCP tool count stays 23 and both golden checks stay byte-identical.
 
 ### Deferred (on demand, Phase K re-plan)
 

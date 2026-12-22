@@ -33,7 +33,7 @@ You need [`uv`](https://docs.astral.sh/uv/) (it bootstraps Python for you) and `
 ```bash
 git clone https://github.com/Ryanczj0306/taxfill-mcp
 cd taxfill-mcp
-uv sync                 # creates the venv, installs both packages
+uv sync                 # creates the venv, installs the packages
 uv run taxfill doctor   # offline setup check (next section)
 uv run taxfill demo     # a synthetic return through the real tools, offline (see "Try it offline")
 ```
@@ -163,6 +163,31 @@ already cached; otherwise the step prints `skip` and the outcomes it would have 
 
 It exits **0** when every expected result holds, **1** on a mismatch or a tool error, and **2** for an unknown
 scenario.
+
+## The web app: `taxfill web`
+
+A local app in your browser, in Chinese and English, for people with no AI assistant. It is in development and not
+released: it runs from a source checkout only. This first part has:
+
+- a start page with four cards: a 2026 return (estimate only), a 2025 checkup, amending an earlier return, and a
+  practice run;
+- creating and deleting returns, in the same workspace the CLI and your agent use;
+- the practice run: a made-up person whose filed return is compared, line by line, with their W-2, each line opening to
+  its source. It saves nothing.
+
+It does **not** read your documents, ask about your residency or compute your return yet; the pages for those say so.
+
+Build the page once (you need [Node.js](https://nodejs.org/) 22.12 or newer), then start the app:
+
+```bash
+(cd packages/web/frontend && npm ci && npm run build)
+uv run taxfill web                 # --no-browser only prints the address
+```
+
+The command opens an address that works once; run it again for a new one, and press Ctrl+C to stop. `--root` chooses
+another workspace, as for the other commands. The app answers only on 127.0.0.1, with no option to change that, and
+sends nothing anywhere. Deleting a return overwrites and removes only that return's files; `taxfill purge <year>`
+removes the year, the app's own notes about it included. What protects it: [SECURITY.md](../.github/SECURITY.md).
 
 ## How a session works
 

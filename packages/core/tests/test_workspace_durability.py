@@ -145,3 +145,165 @@ def test_a_newer_schema_is_refused_untouched(tmp_path):
     with pytest.raises(ValueError, match="newer TaxFill"):
         Workspace.open(tmp_path, 2025)
     assert ws.meta_path.read_bytes() == before
+
+
+def _other(code, *args):
+    """Run code in a second process, as another program would."""
+    head = "import sys\nfrom taxfill_core.workspace import Workspace\n"
+    return subprocess.run([sys.executable, "-c", head + code, *map(str, args)], check=True)
+
+
+@pytest.mark.parametrize("windows", [False, True])
+@pytest.mark.parametrize("return_id", ["default", "as-filed"])
+def test_a_save_right_after_a_purge_is_kept(tmp_path, monkeypatch, return_id, windows):
+    """Once the lock is released, or its file is gone, another program may save here again."""
+    ws = Workspace.open(tmp_path, 2025, return_id=return_id)
+    ws.save_profile({"old": 1})
+    monkeypatch.setattr(wsmod, "_WINDOWS", windows)
+    save = "Workspace.open(sys.argv[1], 2025, return_id=sys.argv[2]).save_profile({'new': 1})"
+    real_close, real_rmdir, saved = os.close, wsmod.Path.rmdir, []
+
+    def once():
+        if not saved:
+            saved.append(True)
+            _other(save, tmp_path, return_id)
+
+    lock = ws.year_root / ".lock"
+
+    def close(fd):
+        held = lock.exists() and os.fstat(fd).st_ino == lock.stat().st_ino
+        real_close(fd)
+        if held:
+            once()
+
+    def rmdir(path):
+        once()  # the lock file has just been removed
+        real_rmdir(path)
+
+    monkeypatch.setattr(wsmod.os, "close", close)
+    monkeypatch.setattr(wsmod.Path, "rmdir", rmdir)
+    ws.purge()
+    monkeypatch.undo()
+    if not saved:
+        once()
+    assert ws.load_profile() == {"new": 1}
+
+
+@pytest.mark.parametrize("windows", [False, True])
+def test_a_purge_leaves_no_folder(tmp_path, monkeypatch, windows):
+    monkeypatch.setattr(wsmod, "_WINDOWS", windows)
+    ws = Workspace.open(tmp_path, 2025)
+    Workspace.open(tmp_path, 2025, return_id="as-filed").save_profile({"a": 1})
+    assert ws.purge() == 3
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_purging_the_default_return_alone_keeps_the_others(tmp_path):
+    ws = Workspace.open(tmp_path, 2025)
+    ws.save_profile({"mine": 1})
+    (ws.documents_dir / "w2.txt").write_text("mine")
+    filed = Workspace.open(tmp_path, 2025, return_id="as-filed")
+    filed.save_profile({"filed": 1})
+    (ws.root / "web.sqlite3").write_bytes(b"shared")
+    assert ws.purge_return() == 3
+    assert ws.return_ids() == ["as-filed"] and filed.load_profile() == {"filed": 1}
+    assert sorted(p.name for p in ws.root.iterdir()) == [".lock", "returns", "web.sqlite3"]
+    assert (ws.root / "web.sqlite3").read_bytes() == b"shared"
+    filed.purge_return()
+    assert not filed.root.exists() and ws.year_root.exists()
+    Workspace.open(tmp_path, 2025).purge_return()  # the only one left: the year goes
+    assert not ws.year_root.exists()
+
+
+@pytest.mark.parametrize("write", ["write_reconciliation", "write_checklist"])
+def test_a_generated_file_is_never_older_than_the_positions(tmp_path, monkeypatch, write):
+    slow, other = Workspace.open(tmp_path, 2025), Workspace.open(tmp_path, 2025)
+    real, threads = Workspace.positions, []
+
+    def newer():
+        other.record_position(_pos("NEWER"))
+        getattr(other, write)()
+
+    def positions(self):
+        found = real(self)
+        if self is slow and not threads:
+            threads.append(threading.Thread(target=newer))
+            threads[0].start()
+            threads[0].join(0.3)  # with the lock held it cannot finish yet
+        return found
+
+    monkeypatch.setattr(Workspace, "positions", positions)
+    path = getattr(slow, write)()
+    threads[0].join()
+    assert "NEWER" in path.read_text(encoding="utf-8")
+
+
+def test_a_newer_schema_is_refused_without_open_too(tmp_path):
+    ws = Workspace.open(tmp_path, 2025)
+    ws.save_profile({"a": 1})
+    meta = json.loads(ws.meta_path.read_text(encoding="utf-8"))
+    ws.meta_path.write_text(json.dumps({**meta, "schema_version": 2}), encoding="utf-8")
+    before = {p: p.read_bytes() for p in ws.root.rglob("*") if p.is_file()}
+    direct = Workspace(tmp_path, 2025)
+    for call in (direct.load_profile, lambda: direct.save_profile({}), lambda: direct.record_position(_pos("t")),
+                 lambda: direct.save_scenario_set("s", {}), direct.write_reconciliation, direct.write_checklist):
+        with pytest.raises(wsmod.WorkspaceVersionError, match="newer TaxFill"):
+            call()
+    assert {p: p.read_bytes() for p in ws.root.rglob("*") if p.is_file()} == before
+    direct.purge()  # deleting stays allowed
+    assert not ws.root.exists()
+
+
+def test_a_damaged_meta_does_not_hide_the_profile(tmp_path):
+    ws = Workspace.open(tmp_path, 2025)
+    ws.save_profile({"a": 1})
+    for broken in ("{", "[]"):
+        ws.meta_path.write_text(broken, encoding="utf-8")
+        assert Workspace(tmp_path, 2025).load_profile() == {"a": 1}
+
+
+def test_a_program_that_works_while_another_purges_gets_a_plain_answer(tmp_path):
+    ws = Workspace.open(tmp_path, 2025)
+    ws.purge()
+    with pytest.raises(wsmod.WorkspaceMissingError, match="purged"):
+        ws.save_profile({"a": 1})
+    named = Workspace.open(tmp_path, 2025, return_id="as-filed")
+    Workspace.open(tmp_path, 2025, return_id="other")
+    named.purge()
+    with pytest.raises(wsmod.WorkspaceMissingError, match="purged"):
+        named.save_profile({"a": 1})
+    code = "import time\nend = time.time() + 1.5\nwhile time.time() < end: Workspace(sys.argv[1], 2025).purge()"
+    head = "import sys\nfrom taxfill_core.workspace import Workspace\n"
+    purging = subprocess.Popen([sys.executable, "-c", head + code, str(tmp_path)])
+    opened = 0
+    while purging.poll() is None:
+        again = Workspace.open(tmp_path, 2025)  # never fails
+        opened += 1
+        try:
+            again.save_profile({"n": 1})
+        except wsmod.WorkspaceMissingError:
+            pass
+    assert purging.returncode == 0 and opened
+
+
+def test_windows_retries_a_replace_that_a_reader_blocks(tmp_path, monkeypatch):
+    ws = Workspace.open(tmp_path, 2025)
+    real, refused = os.replace, []
+
+    def replace(source, target):
+        if len(refused) < 3:
+            refused.append(target)
+            raise PermissionError("in use")
+        real(source, target)
+
+    monkeypatch.setattr(wsmod.os, "replace", replace)
+    with pytest.raises(PermissionError):
+        ws.save_profile({"a": 1})  # elsewhere a refusal is final
+    refused.clear()
+    monkeypatch.setattr(wsmod, "_WINDOWS", True)
+    ws.save_profile({"a": 2})
+    assert ws.load_profile() == {"a": 2} and len(refused) == 3
+    monkeypatch.setattr(wsmod, "_REPLACE_TIMEOUT_S", 0.05)
+    monkeypatch.setattr(wsmod.os, "replace", lambda *a: (_ for _ in ()).throw(PermissionError("in use")))
+    with pytest.raises(PermissionError):
+        ws.save_profile({"a": 3})

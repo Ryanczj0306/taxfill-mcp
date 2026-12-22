@@ -1,7 +1,7 @@
 """Guard (JO2): the onboarding and release surfaces a first-time user or contributor meets stay true.
 
-- the root LICENSE ships in both distributions: hatchling picks up ``LICEN[CS]E*`` from each package's own root, so
-  packages/core/LICENSE and packages/mcp-server/LICENSE are byte-identical copies of it;
+- the root LICENSE ships in every distribution: hatchling picks up ``LICEN[CS]E*`` from each package's own root, so
+  packages/core/LICENSE, packages/mcp-server/LICENSE and packages/web/LICENSE are byte-identical copies of it;
 - the .mcpb manifest a one-click install shows carries whole sentences and no count that nothing keeps current;
 - README.zh-CN.md mirrors the README Quickstart (the same commands, the same config blocks), keeps the disclaimers
   and quotes no count; the MCP config blocks have the shape each client's own docs give; the user guide states the
@@ -28,7 +28,7 @@ COUNT = re.compile(r"\b(?!(?:19|20)\d\d\b)(?!50 states)\d+\s+(?:[a-z-]+\s+){0,2}
 # ── the LICENSE in every distribution ────────────────────────────────────────
 
 
-@pytest.mark.parametrize("package", ["core", "mcp-server"])
+@pytest.mark.parametrize("package", ["core", "mcp-server", "web"])
 def test_each_package_carries_the_root_license_byte_for_byte(package):
     copy = REPO / "packages" / package / "LICENSE"
     assert copy.is_file(), f"packages/{package}/LICENSE is missing: its wheel and sdist would ship no license text"

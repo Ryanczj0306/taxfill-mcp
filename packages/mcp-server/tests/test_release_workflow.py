@@ -4,7 +4,7 @@ coverage block (scripts/sync_doc_counts.py), scripts/bundle_probe.py and the sha
 A release tag uploads to PyPI, which can never be undone, so the checks that stop a bad tag must themselves be
 right: the tag must equal the one version every site carries and be a public version, the CHANGELOG section must
 exist and be dated, and the workflow must keep its order (validate before any upload, taxfill-core before
-taxfill-mcp, the bundle after both), its permissions and its SHA pins.
+taxfill-web before taxfill-mcp, the bundle after all three), its permissions and its SHA pins.
 """
 from __future__ import annotations
 
@@ -68,7 +68,7 @@ Nothing yet.
 
 def test_the_repo_version_sites_agree_and_the_tag_must_match_them():
     sites = notes.version_sites()
-    assert len(sites) == 6 and len(set(sites.values())) == 1, sites
+    assert len(sites) == 9 and len(set(sites.values())) == 1, sites
     version = next(iter(sites.values()))
     assert notes.release_version(f"v{version}", sites) == version
     with pytest.raises(notes.ReleaseError, match="does not match"):
@@ -96,11 +96,17 @@ def test_disagreeing_sites_are_named():
 
 
 def test_a_missing_or_loose_pin_is_refused(tmp_path):
-    for rel in ("packages/core/pyproject.toml", "packages/mcp-server/pyproject.toml",
+    for rel in ("packages/core/pyproject.toml", "packages/mcp-server/pyproject.toml", "packages/web/pyproject.toml",
                 "packages/mcp-server/bundle/pyproject.toml", "packages/mcp-server/bundle/manifest.json"):
         (tmp_path / rel).parent.mkdir(parents=True, exist_ok=True)
         (tmp_path / rel).write_text((REPO / rel).read_text(encoding="utf-8"), encoding="utf-8")
-    assert len(notes.version_sites(tmp_path)) == 6
+    assert len(notes.version_sites(tmp_path)) == 9
+    server = tmp_path / "packages/mcp-server/pyproject.toml"
+    pinned = server.read_text(encoding="utf-8")
+    server.write_text(pinned.replace('"taxfill-web==', '"taxfill-web>='), encoding="utf-8")
+    with pytest.raises(notes.ReleaseError, match="web extra must pin taxfill-web=="):
+        notes.version_sites(tmp_path)
+    server.write_text(pinned, encoding="utf-8")
     bundle = tmp_path / "packages/mcp-server/bundle/pyproject.toml"
     bundle.write_text(re.sub(r'"taxfill-mcp==[^"]+"', '"taxfill-mcp>=0.1"', bundle.read_text(encoding="utf-8")),
                       encoding="utf-8")
@@ -233,14 +239,17 @@ def test_release_runs_on_version_tags_only_and_reads_by_default():
 
 def test_every_action_is_sha_pinned_and_shares_ci_pins():
     release, ci = _uses(RELEASE_YML), _uses(CI_YML)
-    assert set(release) == {"actions/checkout", "astral-sh/setup-uv", "actions/upload-artifact",
+    assert set(release) == {"actions/checkout", "astral-sh/setup-uv", "actions/setup-node", "actions/upload-artifact",
                             "actions/download-artifact", "pypa/gh-action-pypi-publish"}
-    for action in ("actions/checkout", "astral-sh/setup-uv"):
+    for action in ("actions/checkout", "astral-sh/setup-uv", "actions/setup-node"):
         assert release[action] == ci[action] and len(ci[action]) == 1, action
     assert all(len(shas) == 1 for shas in release.values()), release
     uv = {v for p in (RELEASE_YML, CI_YML) for v in re.findall(r'^\s+version: "([\d.]+)"', p.read_text(encoding="utf-8"),
                                                                 re.M)}
     assert len(uv) == 1, f"release.yml and ci.yml pin different uv versions: {uv}"
+    node = [v for p in (RELEASE_YML, CI_YML) for v in re.findall(r'^\s+node-version: "([^"]+)"',
+                                                                 p.read_text(encoding="utf-8"), re.M)]
+    assert len(node) == 3 and len(set(node)) == 1 and re.fullmatch(r"\d+\.\d+\.\d+", node[0]), node
 
 
 def test_the_mcpb_cli_is_one_exact_version_in_both_workflows():
@@ -250,13 +259,15 @@ def test_the_mcpb_cli_is_one_exact_version_in_both_workflows():
     assert "@anthropic-ai/mcpb@" in CI_YML.read_text(encoding="utf-8")
 
 
-def test_the_jobs_run_validate_then_core_then_mcp_then_the_bundle():
+def test_the_jobs_run_validate_then_core_then_web_then_mcp_then_the_bundle():
     jobs = _workflow(RELEASE_YML)["jobs"]
-    assert list(jobs) == ["build", "publish-core", "publish-mcp", "github-release"]
+    assert list(jobs) == ["build", "publish-core", "publish-web", "publish-mcp", "github-release"]
     assert jobs["publish-core"]["needs"] == "build"
-    assert jobs["publish-mcp"]["needs"] == "publish-core"
+    assert jobs["publish-web"]["needs"] == "publish-core"
+    assert jobs["publish-mcp"]["needs"] == "publish-web", "taxfill-mcp[web] resolves only once taxfill-web is there"
     assert jobs["github-release"]["needs"] == "publish-mcp"
-    for name, project in (("publish-core", "taxfill-core"), ("publish-mcp", "taxfill-mcp")):
+    for name, project in (("publish-core", "taxfill-core"), ("publish-web", "taxfill-web"),
+                          ("publish-mcp", "taxfill-mcp")):
         job = jobs[name]
         assert job["environment"]["name"] == "pypi", name
         assert job["permissions"] == {"id-token": "write"}, name
@@ -273,7 +284,7 @@ def test_the_build_job_checks_the_tag_first_and_packs_and_checks_the_bundle_befo
     build = _workflow(RELEASE_YML)["jobs"]["build"]
     steps = [s.get("run", "") for s in build["steps"]]
     order = [next(i for i, run in enumerate(steps) if needle in run)
-             for needle in ("scripts/release_notes.py", "scripts/stage_data.py", "twine check",
+             for needle in ("scripts/release_notes.py", "npm ci && npm run build", "scripts/stage_data.py", "twine check",
                             "scripts/release_smoke.py", "mcpb@")]
     assert order == sorted(order), f"build steps out of order: {order}"
     assert "merge-base --is-ancestor" in steps[order[0]]
@@ -288,6 +299,20 @@ def test_the_build_job_checks_the_tag_first_and_packs_and_checks_the_bundle_befo
     assert 'cmp - "packages/mcp-server/bundle/$f"' in bundle
     upload = next(s for s in build["steps"] if s.get("uses", "").startswith("actions/upload-artifact@"))
     assert "mcpb/" in upload["with"]["path"].split(), "the packed bundle travels in the 'release' artifact"
+
+
+@pytest.mark.parametrize(("path", "job"), [(RELEASE_YML, "build"), (CI_YML, "packaging")])
+def test_the_page_is_built_before_the_web_wheel_and_the_installed_app_is_started(path, job):
+    steps = _workflow(path)["jobs"][job]["steps"]
+    page = next(i for i, s in enumerate(steps) if s.get("run") == "npm ci && npm run build")
+    build = next(i for i, s in enumerate(steps) if "uv build" in s.get("run", ""))
+    smoke = next(i for i, s in enumerate(steps) if "release_smoke.py" in s.get("run", ""))
+    assert steps[page]["working-directory"] == "packages/web/frontend"
+    assert page < build < smoke
+    assert all(f"uv build --package {name}" in steps[build]["run"]
+               for name in ("taxfill-core", "taxfill-web", "taxfill-mcp"))
+    run = steps[smoke]["run"]
+    assert run.index("--web absent") < run.index("[web]") < run.index("--web served")
 
 
 def test_the_github_release_waits_for_pypi_launches_the_packed_bundle_and_only_attaches_it():
@@ -307,6 +332,7 @@ def test_the_github_release_waits_for_pypi_launches_the_packed_bundle_and_only_a
 def test_the_trusted_publisher_values_are_written_down():
     text = RELEASE_YML.read_text(encoding="utf-8")
     for line in ("PyPI Project Name:  taxfill-core", "(then a second publisher with: taxfill-mcp)",
+                 "(and a third publisher with: taxfill-web)",
                  "Owner:              Ryanczj0306", "Repository name:    taxfill-mcp",
                  "Workflow name:      release.yml", "Environment name:   pypi"):
         assert line in text, line
