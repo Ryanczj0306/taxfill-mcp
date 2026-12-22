@@ -37,7 +37,13 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_valida
 
 from taxfill_core.first_year_choice import NO_REVOKE as _FYC_NO_REVOKE
 from taxfill_core.first_year_choice import WAIT_FOR_SPT as _FYC_WAIT_FOR_SPT
-from taxfill_core.knowledge import Citation, load_knowledge, load_state_knowledge
+from taxfill_core.knowledge import (
+    Citation,
+    MailingAddresses,
+    StateMailingGroup,
+    load_knowledge,
+    load_state_knowledge,
+)
 
 __all__ = ["FilingManifestItem", "ReturnInstructions", "FilingInstructions", "file_and_pay"]
 
@@ -204,12 +210,39 @@ def _deadline_citation(d, is_nr: bool) -> Citation:
 
 
 def _unpublished_address_note(item: "FilingManifestItem", form: str, enclosing_check: bool) -> str:
-    """JT2b: a planning year whose instructions have not printed this address yet — say so, never guess."""
+    """JT2b: a planning year whose FINAL instructions have not printed this address yet — say so, never guess.
+
+    2026-12-21 review: the year's DRAFT instructions may be posted (the 2026 i1040gi and i1040nr drafts are), so the
+    note names the final; no address is ever taken from a draft (the 2026 Form 1040-V draft's addresses changed
+    before the final)."""
     kind = "with-payment" if enclosing_check else "no-payment (refund / no check enclosed)"
     return (
-        f"The {kind} {form} mailing address for {item.tax_year} is not published yet — it prints in the "
-        f"{item.tax_year} {form} instructions, which are not posted. It is never carried from another year (the "
-        f"2025 table moved every domestic box), so read it off the final instructions before mailing."
+        f"The {kind} {form} mailing address for {item.tax_year} is not published yet — it prints in the final "
+        f"{item.tax_year} {form} instructions, which are not posted (a draft may be, but no address is taken from a "
+        f"draft: a draft's addresses can change before the final). It is never carried from another year (the 2025 "
+        f"table moved every domestic box), so read it off the final instructions before mailing."
+    )
+
+
+def _dual_status_row(ma: MailingAddresses) -> StateMailingGroup | None:
+    """The year's where-to-file row for a dual-status alien (its label names one), or None (2026-12-21 review)."""
+    for group in ma.f1040_groups:
+        if any("dual-status" in label.casefold() for label in group.states):
+            return group
+    return None
+
+
+def _dual_status_row_note(item: "FilingManifestItem", ma: MailingAddresses, row: StateMailingGroup, address: str,
+                          enclosing_check: bool) -> str:
+    """Where a dual-status return's address came from: the row's printed words when the pack holds them (the 2026
+    pack quotes the final Form 1040-V), else the pack's label for the row."""
+    printed = getattr(row, "printed", None)
+    words = (f'prints "{" ".join(str(printed).split())}"' if printed
+             else f'has a row for a dual-status alien (this pack\'s label: "{row.states[0]}")')
+    kind = "with-payment" if enclosing_check else "no-payment"
+    return (
+        f"A dual-status return mails to the dual-status row of the {item.tax_year} where-to-file table, not the row "
+        f"for your state: the table this pack cites ({ma.citation.url}) {words}, whose {kind} address is {address}."
     )
 
 
@@ -830,15 +863,30 @@ def _federal_return(item: FilingManifestItem, knowledge_dir, today: date | None 
         ma = pack.mailing_addresses
         citations.append(ma.citation)
         dual_2025 = item.dual_status and item.tax_year == 2025
+        # 2026-12-21 review: any other dual-status year whose where-to-file table has a dual-status row (the final
+        # 2026 Form 1040-V: "... or are a dual-status alien ..." -> P.O. Box 1303, Charlotte) takes the address from
+        # that row, never the filer's state row; a row address not printed yet (the 2026 no-payment one) stays None.
+        dual_row = _dual_status_row(ma) if item.dual_status and not dual_2025 else None
         if is_nr or dual_2025:
             # P-045 audit: a TY2025 dual-status return — arrival (Form 1040) or departure (Form 1040-NR) — mails to the
             # dual-status address, which i1040nr (2025) p. 13 prints and the pack's Form 1040-NR pair holds.
             mailing_address = ma.f1040nr.with_payment if enclosing_check else ma.f1040nr.no_payment
-            if mailing_address is None:
+            row_address = None if dual_row is None else dual_row.with_payment if enclosing_check \
+                else dual_row.no_payment
+            if mailing_address is None and row_address is not None:
+                mailing_address = row_address
+                notes.append(_dual_status_row_note(item, ma, dual_row, row_address, enclosing_check))
+            elif mailing_address is None:
                 notes.append(_unpublished_address_note(item, "Form 1040-NR", enclosing_check))
             if dual_2025:
                 notes.append(_DUAL_STATUS_WHERE)
                 citations.append(_I1040NR_2025_P13)
+        elif dual_row is not None:
+            mailing_address = dual_row.with_payment if enclosing_check else dual_row.no_payment
+            if mailing_address is None:
+                notes.append(_unpublished_address_note(item, "Form 1040", enclosing_check))
+            else:
+                notes.append(_dual_status_row_note(item, ma, dual_row, mailing_address, enclosing_check))
         elif item.state:
             try:
                 pair = ma.f1040_for_state(_expand_state(item.state))
@@ -854,10 +902,12 @@ def _federal_return(item: FilingManifestItem, knowledge_dir, today: date | None 
         else:
             notes.append("No state given — the 1040 mailing address depends on your state; provide it to resolve the exact address.")
         if item.dual_status and not dual_2025:
+            # A planning year's Form 1040-NR instructions are not final yet (2026: only the draft is posted).
+            when = (f"its final {item.tax_year} edition is not posted yet; when it is, confirm the address there before "
+                    f"mailing" if pack.provisional is not None else "confirm it there before mailing")
             notes.append(
                 f"A dual-status return has its own address in the Instructions for Form 1040-NR ({item.tax_year}), "
-                f"What and Where To File for a Dual-Status Year — confirm it there before mailing (taxfill reads the "
-                f"2025 edition only)."
+                f"What and Where To File for a Dual-Status Year — {when} (taxfill reads the 2025 edition only)."
             )
     elif pack is not None and pack.mailing_addresses is None:
         # Pack loaded but the where-to-file block is absent (a partial pack):
