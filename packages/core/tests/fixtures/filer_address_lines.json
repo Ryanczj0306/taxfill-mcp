@@ -494,6 +494,12 @@
     "state",
     "zip_code"
   ],
+  "states/az/2026/az140/pack.yaml": [
+    "home_address",
+    "city",
+    "state",
+    "zip_code"
+  ],
   "states/ca/2023/form540/pack.yaml": [
     "mailing_address.additional_info",
     "mailing_address.street",
@@ -989,6 +995,12 @@
     "state",
     "zip_code"
   ],
+  "states/nj/2026/nj1040/pack.yaml": [
+    "home_address",
+    "city_town_post_office",
+    "state",
+    "zip_code"
+  ],
   "states/ny/2023/it201/pack.yaml": [
     "mailing_address",
     "mailing_city",
@@ -1161,6 +1173,12 @@
     "zip_code"
   ],
   "states/va/2025/va760/pack.yaml": [
+    "address",
+    "city_town_or_post_office",
+    "state",
+    "zip_code"
+  ],
+  "states/va/2026/va760/pack.yaml": [
     "address",
     "city_town_or_post_office",
     "state",

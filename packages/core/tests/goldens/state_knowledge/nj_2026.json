@@ -1,0 +1,1173 @@
+{
+ "_strings": {
+  "@@008f40243c56": "Credit for Income Taxes Paid to Other Jurisdictions (COJ) — Complete this schedule only if you had income from outside New Jersey that was taxed by another jurisdiction and subject to New Jersey Income Tax in the same tax year.",
+  "@@00a2f19511ba": "2026 NJ-1040 Resident Income Tax Return Instructions (NJ Division of Taxation): where to file, mailing address — Where to Mail Your Return, page 47",
+  "@@0fd17552ab68": "State of New Jersey, Division of Taxation, Revenue Processing Center – Refunds, PO Box 555, Trenton NJ 08647-0555",
+  "@@1b090f3f0709": "Print only the form pages (not instructions), single-sided; attach state copies of W-2/1099.",
+  "@@3fa5aa6e9083": "Law change NOT modeled by the engine (status final_form_published): Form NJ-1040X is discontinued: a TY2026 resident return is amended on a new Form NJ-1040. Resolve via: Amended Returns, page 49 of the cited 2026 NJ-1040 instructions.",
+  "@@4437c6037806": "If any income was exempt from federal tax under a treaty: NJ does not conform to federal tax treaties — that income is still taxable to NJ.",
+  "@@4c67a9bb4a09": "Mailing address: 'Do not staple, paper clip, tape, or use any other fastening device for your return and enclosures.' (2026 instructions, page 47)",
+  "@@4e5544041dbf": "IRS directory of every state government / tax agency website — the fallback channel when a state DOR reorganizes and a cited URL moves.",
+  "@@50bf6f11ecad": "annual (per tax year; the newest shipped NJ pack covers 2026 — for any newer year re-resolve at this URL family and cite)",
+  "@@5aa4a766a11c": "New Jersey Child Tax Credit — If your taxable income is $80,000 or less, you are eligible for a credit for each dependent who is age 5 or younger on the last day of the tax year. If your filing status is married filing separately, you are not eligible for this credit.",
+  "@@6749af6842e4": "State of New Jersey, Division of Taxation, Revenue Processing Center – Payments, PO Box 111, Trenton NJ 08645-0111",
+  "@@6ea9078aac63": "Child and Dependent Care Credit — The Child and Dependent Care Credit is available to certain taxpayers who have earned income and paid someone to care for a qualifying person so they can work or look for work.",
+  "@@712c4b6c067c": "For tax year 2026: shipped knowledge packs cover the math; for anything they do not cover, open these URLs (state .gov/.us only), find the 2026 revision of the same document family (state DORs have no uniform prior-year archive — many URLs carry the year, otherwise start from the DOR's forms index), confirm the figure, and record the citation in RECONCILIATION.md. Refuse to fill any line you cannot cite.",
+  "@@7162b79ff7d9": "NOT READY TO FILE: the federal 2026 knowledge pack is planning-only, and this state return is filed on the federal 2026 return's figures. Treat it as a PROJECTION; fill_form and verify_form refuse the state form for 2026 until the federal year is filing-grade.",
+  "@@797a0122c0ea": "Property Tax Credit (taken instead of the Property Tax Deduction) — If property taxes were paid (directly or through rent) on your principal residence (main home) (see “Terms to Know” on page 4) in New Jersey, you may qualify for either a Property Tax Deduction that reduces your taxable income, or a refundable Property Tax Credit.",
+  "@@809c80b172b7": "NJ Division of Taxation, Tax Law Summaries — 2025 Tax Law Summaries, P.L. 2025, c.67",
+  "@@94cf5df52d86": "https://www.irs.gov/businesses/small-businesses-self-employed/state-government-websites",
+  "@@a5d157352f7c": "2026 NJ-1040NR, New Jersey Nonresident Income Tax Return (NJ Division of Taxation)",
+  "@@a6f323e133b0": "Credit amounts/limits are not independently verified: State credits are listed as pointers to the cited DOR source; confirm your eligibility and the amount there before claiming one.",
+  "@@b3df3757ef56": "2026 NJ-1040 Resident Income Tax Return Instructions (NJ Division of Taxation) — Amended Returns, page 49",
+  "@@b6896b595d38": "Treaty conformity — NJ does NOT conform to federal tax treaties: income exempt from federal tax under a treaty is STILL taxable by NJ. Do not carry a federal treaty exclusion onto the state return. (This is about TREATY conformity only — a state's Internal Revenue Code conformity date and its deduction/credit conformity are separate questions; see any law-change lines below.) State note: Use “State Wages” from box 16 of your W-2, not federal wages (box 1).",
+  "@@b71548882f4d": "Law change NOT modeled by the engine (status final_form_published): The New Jersey Child Tax Credit increased for TY2026. Resolve via: Line 65, page 44 of the cited 2026 NJ-1040 instructions (the credit per dependent by taxable income).",
+  "@@c543c17f3db9": "Law change NOT modeled by the engine (status final_form_published): Gain on qualified small business stock that is excluded federally is exempt from New Jersey income tax, new for TY2026. Resolve via: Examples of Exempt (Nontaxable) Income, page 9 of the cited 2026 NJ-1040 instructions; P.L. 2025, c.67.",
+  "@@cab460cb2c07": "Not automatic: 'You can receive a six-month extension of time to file if you pay at least 80% of your tax liability (line 45) through withholdings, estimated payments, or other payments by the original due date, and' either 'You enclose a copy of your federal Application for Automatic Extension, if filed by paper, and fill in the oval on the front of your NJ-1040' or 'You file Form NJ-630, Application for Extension of Time to File New Jersey Gross Income Tax Return, by April 15, 2027.' 'There is no extension of time to pay your tax due – only to file.' (2026 instructions, page 4)",
+  "@@cb7bf50c7436": "2026 NJ-1040 Resident Income Tax Return Instructions (NJ Division of Taxation) — Line 65, page 44",
+  "@@cba96642809f": "2026 NJ-1040, New Jersey Resident Income Tax Return (NJ Division of Taxation) — Amended-return ovals, top of page 1",
+  "@@d17b280ff42d": "Part-year resident: Form NJ-1040 for the resident part of the year, and Form NJ-1040NR (New Jersey Nonresident Income Tax Return) if there was New Jersey source income while a nonresident. Nonresident: Form NJ-1040NR.",
+  "@@d8622998924f": "2026 NJ-1040 Resident Income Tax Return Instructions (NJ Division of Taxation): due date, extension, penalties — When to File and Extension of Time to File, page 4",
+  "@@e73de5d02235": "If any of your income was exempt from federal tax under a treaty: NJ does not conform to federal tax treaties, so that income is still taxable to NJ — do not carry the federal exclusion onto the state return.",
+  "@@e77b47f5ba5c": "Texas Comptroller of Public Accounts, A Field Guide to the Taxes of Texas (Publication #96-1774, December 2025), p. 4, Taxes That Texas Does Not Levy: \"Texans pay federal income taxes but not state or local income taxes.\"",
+  "@@eb71823a243b": "Multi-state income allocation (which dollars belong to which state) is your and the user's judgment; this tool scopes the returns and supplies the rules/warnings, not the allocation.",
+  "@@f00c3c19daee": "The newest shipped NJ pack's primary authority (TY2026). A revision newer than 2026 published by the state supersedes the shipped pack — treat its appearance as the staleness signal.",
+  "@@f69a6fa89cde": "New Jersey Earned Income Tax Credit (NJEITC) — This is a credit for certain taxpayers who work and have earned income. It reduces the amount of tax you owe and can give you a refund.",
+  "@@f923ab864516": "2026 NJ-1040NR Nonresident Income Tax Return Instructions (NJ Division of Taxation)"
+ },
+ "file_and_pay": {
+  "overall_notes": [
+   "This is a review draft, not tax advice — you are the filer: review every number, then sign and mail it yourself. TaxFill prepares returns for paper filing only; it does not e-file.",
+   "Mail each return in its OWN envelope, even if they go to the same address."
+  ],
+  "returns": [
+   {
+    "assemble": [
+     "@@1b090f3f0709"
+    ],
+    "bottom_line": "Refund of $512",
+    "citations": [
+     {
+      "source": "@@00a2f19511ba",
+      "url": "https://www.nj.gov/treasury/taxation/pdf/current/1040i.pdf"
+     },
+     {
+      "source": "@@d8622998924f",
+      "url": "https://www.nj.gov/treasury/taxation/pdf/current/1040i.pdf"
+     }
+    ],
+    "deadlines": [
+     "Due 2027-04-15.",
+     "@@cab460cb2c07"
+    ],
+    "form": "Form NJ-1040 (New Jersey Resident Income Tax Return)",
+    "jurisdiction": "states/nj",
+    "mail": [
+     "Use a separate envelope from the federal return.",
+     "Certified Mail with Return Receipt gives you proof of timely filing."
+    ],
+    "mailing_address": "@@0fd17552ab68",
+    "notes": [
+     "@@7162b79ff7d9",
+     "@@4c67a9bb4a09",
+     "@@e73de5d02235"
+    ],
+    "payment": [],
+    "records": [
+     "Photograph the signed pages; keep a copy and the mailing receipt."
+    ],
+    "sign": [
+     "Print the form pages, sign and date the return in ink.",
+     "Joint return — BOTH spouses must sign."
+    ],
+    "tax_year": 2026
+   },
+   {
+    "assemble": [
+     "@@1b090f3f0709"
+    ],
+    "bottom_line": "You owe $347.",
+    "citations": [
+     {
+      "source": "@@00a2f19511ba",
+      "url": "https://www.nj.gov/treasury/taxation/pdf/current/1040i.pdf"
+     },
+     {
+      "source": "@@d8622998924f",
+      "url": "https://www.nj.gov/treasury/taxation/pdf/current/1040i.pdf"
+     }
+    ],
+    "deadlines": [
+     "Due 2027-04-15.",
+     "@@cab460cb2c07"
+    ],
+    "form": "Form NJ-1040 (New Jersey Resident Income Tax Return)",
+    "jurisdiction": "states/nj",
+    "mail": [
+     "Use a separate envelope from the federal return.",
+     "Certified Mail with Return Receipt gives you proof of timely filing."
+    ],
+    "mailing_address": "@@6749af6842e4",
+    "notes": [
+     "@@7162b79ff7d9",
+     "@@4c67a9bb4a09",
+     "@@e73de5d02235"
+    ],
+    "payment": [
+     "Pay online via NJ Web Pay: https://www.nj.gov/treasury/taxation/ (no processor fee).",
+     "By check: make it payable to \"State of New Jersey – TGI\". 'Write your Social Security number on the check or money order. If you are filing a joint return, include both Social Security numbers in the same order the names are listed on the return. Send your payment for the balance due with the voucher in the same envelope with your tax return.' The voucher is Form NJ-1040-V. (2026 instructions, page 47)."
+    ],
+    "records": [
+     "Photograph the signed pages; keep a copy and the mailing receipt."
+    ],
+    "sign": [
+     "Print the form pages, sign and date the return in ink."
+    ],
+    "tax_year": 2026
+   },
+   {
+    "assemble": [
+     "@@1b090f3f0709"
+    ],
+    "bottom_line": "You owe $1,205. Already paid.",
+    "citations": [
+     {
+      "source": "@@00a2f19511ba",
+      "url": "https://www.nj.gov/treasury/taxation/pdf/current/1040i.pdf"
+     },
+     {
+      "source": "@@d8622998924f",
+      "url": "https://www.nj.gov/treasury/taxation/pdf/current/1040i.pdf"
+     }
+    ],
+    "deadlines": [
+     "Due 2027-04-15.",
+     "@@cab460cb2c07"
+    ],
+    "form": "Form NJ-1040 (New Jersey Resident Income Tax Return)",
+    "jurisdiction": "states/nj",
+    "mail": [
+     "Use a separate envelope from the federal return.",
+     "Certified Mail with Return Receipt gives you proof of timely filing."
+    ],
+    "mailing_address": "@@0fd17552ab68",
+    "notes": [
+     "@@7162b79ff7d9",
+     "@@4c67a9bb4a09",
+     "@@e73de5d02235"
+    ],
+    "payment": [
+     "Balance already paid — keep the confirmation; do not enclose a check."
+    ],
+    "records": [
+     "Photograph the signed pages; keep a copy and the mailing receipt."
+    ],
+    "sign": [
+     "Print the form pages, sign and date the return in ink."
+    ],
+    "tax_year": 2026
+   },
+   {
+    "assemble": [
+     "'To file an amended resident return, complete a new NJ-1040 and fill in the first oval at the top of the return. If you are filing the amended return due to an out-of-State audit, also fill in the second oval at the top of the return. Enclose all supporting documents, schedules, and forms (W-2, NJK-1, etc.)' (2026 instructions, page 49)"
+    ],
+    "bottom_line": "Amended NJ 2026 return (Form NJ-1040 (a new 2026 return with the amended-return oval at the top filled in)): you owe $88 more.",
+    "citations": [
+     {
+      "source": "@@cba96642809f",
+      "url": "https://www.nj.gov/treasury/taxation/pdf/current/1040.pdf"
+     },
+     {
+      "source": "@@b3df3757ef56",
+      "url": "https://www.nj.gov/treasury/taxation/pdf/current/1040i.pdf"
+     }
+    ],
+    "deadlines": [
+     "'An amended NJ-1040 that results in a refund must be filed within three years of the due date or extended due date or two years from the time the tax was paid, whichever is later, to receive the refund.' (2026 instructions, page 49)",
+     "'There are any changes in your federal income tax (e.g., federal earned income credit or credit for dependent and child care expenses). The amended return must be filed within 90 days.' (2026 instructions, page 49)"
+    ],
+    "form": "Form NJ-1040 (New Jersey Resident Income Tax Return)",
+    "jurisdiction": "states/nj",
+    "mail": [
+     "Use a separate envelope from the federal return.",
+     "Certified Mail with Return Receipt gives you proof of timely filing."
+    ],
+    "mailing_address": "@@6749af6842e4",
+    "notes": [
+     "@@7162b79ff7d9",
+     "'For Tax Year 2025 or prior years, you will still file an amended return using Form NJ-1040X.' (2026 instructions, letter at the front)"
+    ],
+    "payment": [
+     "Line 57 includes 'Amended return filers: Amount paid with your original 2026 NJ-1040.' (2026 instructions, page 42)",
+     "Line 78: 'If you are filing an amended NJ-1040, also include the amount of any refund previously issued for your original 2026 NJ-1040' (2026 instructions, page 45)"
+    ],
+    "records": [
+     "Photograph the signed pages; keep a copy and the mailing receipt."
+    ],
+    "sign": [
+     "Print the form pages, sign and date the amended return in ink."
+    ],
+    "tax_year": 2026
+   }
+  ]
+ },
+ "filing_summary": {
+  "approval_prompt": "Review each bottom line above. This is a draft you approve, sign, and file yourself — nothing is printed or sent until you say so.",
+  "household_rollup": [],
+  "items": [
+   {
+    "citations": [
+     {
+      "source": "@@d8622998924f",
+      "url": "https://www.nj.gov/treasury/taxation/pdf/current/1040i.pdf"
+     }
+    ],
+    "deadline_status": "Due 2027-04-15.",
+    "form": "Form NJ-1040 (New Jersey Resident Income Tax Return)",
+    "headline": "NJ 2026: refund $512",
+    "jurisdiction": "states/nj",
+    "notes": [
+     "@@7162b79ff7d9",
+     "@@4437c6037806"
+    ],
+    "owed": 0,
+    "plain_explanation": "State bottom line — review against your state return.",
+    "refund": 512,
+    "tax_year": 2026
+   },
+   {
+    "citations": [
+     {
+      "source": "@@d8622998924f",
+      "url": "https://www.nj.gov/treasury/taxation/pdf/current/1040i.pdf"
+     }
+    ],
+    "deadline_status": "Due 2027-04-15.",
+    "form": "Form NJ-1040 (New Jersey Resident Income Tax Return)",
+    "headline": "NJ 2026: you owe $347",
+    "jurisdiction": "states/nj",
+    "notes": [
+     "@@7162b79ff7d9",
+     "@@4437c6037806"
+    ],
+    "owed": 347,
+    "plain_explanation": "State bottom line — review against your state return.",
+    "refund": 0,
+    "tax_year": 2026
+   },
+   {
+    "citations": [
+     {
+      "source": "@@d8622998924f",
+      "url": "https://www.nj.gov/treasury/taxation/pdf/current/1040i.pdf"
+     }
+    ],
+    "deadline_status": "Due 2027-04-15.",
+    "form": "Form NJ-1040 (New Jersey Resident Income Tax Return)",
+    "headline": "NJ 2026: you owe $1,205",
+    "jurisdiction": "states/nj",
+    "notes": [
+     "@@7162b79ff7d9",
+     "@@4437c6037806"
+    ],
+    "owed": 1205,
+    "plain_explanation": "State bottom line — review against your state return.",
+    "refund": 0,
+    "tax_year": 2026
+   },
+   {
+    "citations": [
+     {
+      "source": "@@cba96642809f",
+      "url": "https://www.nj.gov/treasury/taxation/pdf/current/1040.pdf"
+     },
+     {
+      "source": "@@b3df3757ef56",
+      "url": "https://www.nj.gov/treasury/taxation/pdf/current/1040i.pdf"
+     }
+    ],
+    "deadline_status": "'An amended NJ-1040 that results in a refund must be filed within three years of the due date or extended due date or two years from the time the tax was paid, whichever is later, to receive the refund.' (2026 instructions, page 49) 'There are any changes in your federal income tax (e.g., federal earned income credit or credit for dependent and child care expenses). The amended return must be filed within 90 days.' (2026 instructions, page 49)",
+    "form": "Form NJ-1040 (New Jersey Resident Income Tax Return)",
+    "headline": "NJ 2026, amended (Form NJ-1040 (New Jersey Resident Income Tax Return)): you owe $88",
+    "jurisdiction": "states/nj",
+    "notes": [
+     "@@7162b79ff7d9",
+     "@@4437c6037806"
+    ],
+    "owed": 88,
+    "plain_explanation": "State bottom line — review against your state return.",
+    "refund": 0,
+    "tax_year": 2026
+   }
+  ],
+  "label": "REVIEW DRAFT, not tax advice, for paper filing only — approve the bottom line before printing"
+ },
+ "get_sources": {
+  "credits": {
+   "available_topics": [
+    "credits",
+    "filing_logistics",
+    "forms_and_instructions",
+    "law_changes",
+    "remote_work_sourcing",
+    "tax_rates_and_brackets"
+   ],
+   "change_channels": [
+    {
+     "answers": "@@f00c3c19daee",
+     "cadence": "annual (each filing season)",
+     "topic": null,
+     "url": "https://www.nj.gov/treasury/taxation/pdf/current/1040i.pdf"
+    },
+    {
+     "answers": "@@4e5544041dbf",
+     "cadence": "standing page",
+     "topic": null,
+     "url": "@@94cf5df52d86"
+    }
+   ],
+   "jurisdiction": "states/nj",
+   "matched": true,
+   "notes": [],
+   "retrieval_hint": "@@712c4b6c067c",
+   "sources": [
+    {
+     "answers": "2026 NJ-1040 Resident Income Tax Return Instructions (NJ Division of Taxation)",
+     "cadence": "@@50bf6f11ecad",
+     "topic": "credits",
+     "url": "https://www.nj.gov/treasury/taxation/pdf/current/1040i.pdf"
+    },
+    {
+     "answers": "NJ Division of Taxation, Child and Dependent Care Credit",
+     "cadence": "@@50bf6f11ecad",
+     "topic": "credits",
+     "url": "https://www.nj.gov/treasury/taxation/depcarecred.shtml"
+    },
+    {
+     "answers": "NJ Division of Taxation, Child Tax Credit",
+     "cadence": "@@50bf6f11ecad",
+     "topic": "credits",
+     "url": "https://www.nj.gov/treasury/taxation/individuals/childtaxcredit.shtml"
+    }
+   ],
+   "topic": "credits",
+   "year": 2026
+  },
+  "filing_logistics": {
+   "available_topics": [
+    "credits",
+    "filing_logistics",
+    "forms_and_instructions",
+    "law_changes",
+    "remote_work_sourcing",
+    "tax_rates_and_brackets"
+   ],
+   "change_channels": [
+    {
+     "answers": "@@f00c3c19daee",
+     "cadence": "annual (each filing season)",
+     "topic": null,
+     "url": "https://www.nj.gov/treasury/taxation/pdf/current/1040i.pdf"
+    },
+    {
+     "answers": "@@4e5544041dbf",
+     "cadence": "standing page",
+     "topic": null,
+     "url": "@@94cf5df52d86"
+    }
+   ],
+   "jurisdiction": "states/nj",
+   "matched": true,
+   "notes": [],
+   "retrieval_hint": "@@712c4b6c067c",
+   "sources": [
+    {
+     "answers": "2026 NJ-1040 Resident Income Tax Return Instructions (NJ Division of Taxation): where to file, mailing address || 2026 NJ-1040 Resident Income Tax Return Instructions (NJ Division of Taxation): due date, extension, penalties || 2026 NJ-1040 Resident Income Tax Return Instructions (NJ Division of Taxation): payment",
+     "cadence": "@@50bf6f11ecad",
+     "topic": "filing_logistics",
+     "url": "https://www.nj.gov/treasury/taxation/pdf/current/1040i.pdf"
+    },
+    {
+     "answers": "2026 NJ-1040, New Jersey Resident Income Tax Return (NJ Division of Taxation)",
+     "cadence": "@@50bf6f11ecad",
+     "topic": "filing_logistics",
+     "url": "https://www.nj.gov/treasury/taxation/pdf/current/1040.pdf"
+    }
+   ],
+   "topic": "filing_logistics",
+   "year": 2026
+  },
+  "forms_and_instructions": {
+   "available_topics": [
+    "credits",
+    "filing_logistics",
+    "forms_and_instructions",
+    "law_changes",
+    "remote_work_sourcing",
+    "tax_rates_and_brackets"
+   ],
+   "change_channels": [
+    {
+     "answers": "@@f00c3c19daee",
+     "cadence": "annual (each filing season)",
+     "topic": null,
+     "url": "https://www.nj.gov/treasury/taxation/pdf/current/1040i.pdf"
+    },
+    {
+     "answers": "@@4e5544041dbf",
+     "cadence": "standing page",
+     "topic": null,
+     "url": "@@94cf5df52d86"
+    }
+   ],
+   "jurisdiction": "states/nj",
+   "matched": true,
+   "notes": [],
+   "retrieval_hint": "@@712c4b6c067c",
+   "sources": [
+    {
+     "answers": "2026 NJ-1040 Resident Income Tax Return Instructions (NJ Division of Taxation)",
+     "cadence": "@@50bf6f11ecad",
+     "topic": "forms_and_instructions",
+     "url": "https://www.nj.gov/treasury/taxation/pdf/current/1040i.pdf"
+    },
+    {
+     "answers": "2026 NJ-1040, New Jersey Resident Income Tax Return (NJ Division of Taxation)",
+     "cadence": "@@50bf6f11ecad",
+     "topic": "forms_and_instructions",
+     "url": "https://www.nj.gov/treasury/taxation/pdf/current/1040.pdf"
+    },
+    {
+     "answers": "@@f923ab864516",
+     "cadence": "@@50bf6f11ecad",
+     "topic": "forms_and_instructions",
+     "url": "https://www.nj.gov/treasury/taxation/pdf/current/1040nri.pdf"
+    },
+    {
+     "answers": "@@a5d157352f7c",
+     "cadence": "@@50bf6f11ecad",
+     "topic": "forms_and_instructions",
+     "url": "https://www.nj.gov/treasury/taxation/pdf/current/1040nr.pdf"
+    },
+    {
+     "answers": "NJ Division of Taxation, Child Tax Credit",
+     "cadence": "@@50bf6f11ecad",
+     "topic": "forms_and_instructions",
+     "url": "https://www.nj.gov/treasury/taxation/individuals/childtaxcredit.shtml"
+    },
+    {
+     "answers": "NJ Division of Taxation, Child and Dependent Care Credit",
+     "cadence": "@@50bf6f11ecad",
+     "topic": "forms_and_instructions",
+     "url": "https://www.nj.gov/treasury/taxation/depcarecred.shtml"
+    },
+    {
+     "answers": "NJ Division of Taxation, Tax Law Summaries",
+     "cadence": "@@50bf6f11ecad",
+     "topic": "forms_and_instructions",
+     "url": "https://www.nj.gov/treasury/taxation/newlegislation.shtml"
+    },
+    {
+     "answers": "NJ Division of Taxation, Convenience of the Employer Sourcing Rule FAQ (last updated 10/30/25)",
+     "cadence": "@@50bf6f11ecad",
+     "topic": "forms_and_instructions",
+     "url": "https://www.nj.gov/treasury/taxation/conveniencerulefaq.shtml"
+    }
+   ],
+   "topic": "forms_and_instructions",
+   "year": 2026
+  },
+  "law_changes": {
+   "available_topics": [
+    "credits",
+    "filing_logistics",
+    "forms_and_instructions",
+    "law_changes",
+    "remote_work_sourcing",
+    "tax_rates_and_brackets"
+   ],
+   "change_channels": [
+    {
+     "answers": "@@f00c3c19daee",
+     "cadence": "annual (each filing season)",
+     "topic": null,
+     "url": "https://www.nj.gov/treasury/taxation/pdf/current/1040i.pdf"
+    },
+    {
+     "answers": "@@4e5544041dbf",
+     "cadence": "standing page",
+     "topic": null,
+     "url": "@@94cf5df52d86"
+    }
+   ],
+   "jurisdiction": "states/nj",
+   "matched": true,
+   "notes": [],
+   "retrieval_hint": "@@712c4b6c067c",
+   "sources": [
+    {
+     "answers": "2026 NJ-1040 Resident Income Tax Return Instructions (NJ Division of Taxation)",
+     "cadence": "@@50bf6f11ecad",
+     "topic": "law_changes",
+     "url": "https://www.nj.gov/treasury/taxation/pdf/current/1040i.pdf"
+    },
+    {
+     "answers": "NJ Division of Taxation, Tax Law Summaries",
+     "cadence": "@@50bf6f11ecad",
+     "topic": "law_changes",
+     "url": "https://www.nj.gov/treasury/taxation/newlegislation.shtml"
+    }
+   ],
+   "topic": "law_changes",
+   "year": 2026
+  },
+  "remote_work_sourcing": {
+   "available_topics": [
+    "credits",
+    "filing_logistics",
+    "forms_and_instructions",
+    "law_changes",
+    "remote_work_sourcing",
+    "tax_rates_and_brackets"
+   ],
+   "change_channels": [
+    {
+     "answers": "@@f00c3c19daee",
+     "cadence": "annual (each filing season)",
+     "topic": null,
+     "url": "https://www.nj.gov/treasury/taxation/pdf/current/1040i.pdf"
+    },
+    {
+     "answers": "@@4e5544041dbf",
+     "cadence": "standing page",
+     "topic": null,
+     "url": "@@94cf5df52d86"
+    }
+   ],
+   "jurisdiction": "states/nj",
+   "matched": true,
+   "notes": [],
+   "retrieval_hint": "@@712c4b6c067c",
+   "sources": [
+    {
+     "answers": "@@f923ab864516",
+     "cadence": "@@50bf6f11ecad",
+     "topic": "remote_work_sourcing",
+     "url": "https://www.nj.gov/treasury/taxation/pdf/current/1040nri.pdf"
+    }
+   ],
+   "topic": "remote_work_sourcing",
+   "year": 2026
+  },
+  "tax_rates_and_brackets": {
+   "available_topics": [
+    "credits",
+    "filing_logistics",
+    "forms_and_instructions",
+    "law_changes",
+    "remote_work_sourcing",
+    "tax_rates_and_brackets"
+   ],
+   "change_channels": [
+    {
+     "answers": "@@f00c3c19daee",
+     "cadence": "annual (each filing season)",
+     "topic": null,
+     "url": "https://www.nj.gov/treasury/taxation/pdf/current/1040i.pdf"
+    },
+    {
+     "answers": "@@4e5544041dbf",
+     "cadence": "standing page",
+     "topic": null,
+     "url": "@@94cf5df52d86"
+    }
+   ],
+   "jurisdiction": "states/nj",
+   "matched": true,
+   "notes": [],
+   "retrieval_hint": "@@712c4b6c067c",
+   "sources": [
+    {
+     "answers": "2026 NJ-1040 Resident Income Tax Return Instructions (NJ Division of Taxation)",
+     "cadence": "@@50bf6f11ecad",
+     "topic": "tax_rates_and_brackets",
+     "url": "https://www.nj.gov/treasury/taxation/pdf/current/1040i.pdf"
+    },
+    {
+     "answers": "2026 NJ-1040, New Jersey Resident Income Tax Return (NJ Division of Taxation)",
+     "cadence": "@@50bf6f11ecad",
+     "topic": "tax_rates_and_brackets",
+     "url": "https://www.nj.gov/treasury/taxation/pdf/current/1040.pdf"
+    }
+   ],
+   "topic": "tax_rates_and_brackets",
+   "year": 2026
+  },
+  "zzqx unmatched probe": {
+   "available_topics": [
+    "credits",
+    "filing_logistics",
+    "forms_and_instructions",
+    "law_changes",
+    "remote_work_sourcing",
+    "tax_rates_and_brackets"
+   ],
+   "change_channels": [
+    {
+     "answers": "@@f00c3c19daee",
+     "cadence": "annual (each filing season)",
+     "topic": null,
+     "url": "https://www.nj.gov/treasury/taxation/pdf/current/1040i.pdf"
+    },
+    {
+     "answers": "@@4e5544041dbf",
+     "cadence": "standing page",
+     "topic": null,
+     "url": "@@94cf5df52d86"
+    }
+   ],
+   "jurisdiction": "states/nj",
+   "matched": false,
+   "notes": [
+    "Topic 'zzqx unmatched probe' is not in the registry. Pick one of available_topics, or use the change_channels + a .gov search and cite the result — never fill a line whose authority is not in the registry (the coverage rule)."
+   ],
+   "retrieval_hint": "@@712c4b6c067c",
+   "sources": [],
+   "topic": "zzqx unmatched probe",
+   "year": 2026
+  }
+ },
+ "jurisdiction": "states/nj",
+ "state_scope": {
+  "nonresident": {
+   "notes": [
+    "@@eb71823a243b"
+   ],
+   "states": [
+    {
+     "benefits_candidates": [
+      "@@008f40243c56",
+      "@@797a0122c0ea",
+      "@@f69a6fa89cde",
+      "@@6ea9078aac63",
+      "@@5aa4a766a11c"
+     ],
+     "citations": [
+      {
+       "source": "@@cb7bf50c7436",
+       "url": "https://www.nj.gov/treasury/taxation/pdf/current/1040i.pdf"
+      },
+      {
+       "source": "@@809c80b172b7",
+       "url": "https://www.nj.gov/treasury/taxation/newlegislation.shtml"
+      },
+      {
+       "source": "@@b3df3757ef56",
+       "url": "https://www.nj.gov/treasury/taxation/pdf/current/1040i.pdf"
+      },
+      {
+       "source": "2026 NJ-1040 Resident Income Tax Return Instructions (NJ Division of Taxation)",
+       "url": "https://www.nj.gov/treasury/taxation/pdf/current/1040i.pdf"
+      },
+      {
+       "source": "2026 NJ-1040NR Nonresident Income Tax Return Instructions (NJ Division of Taxation) — Which Form to File, page 2: 'File Form NJ-1040NR if you had income from New Jersey sources.'",
+       "url": "https://www.nj.gov/treasury/taxation/pdf/current/1040nri.pdf"
+      },
+      {
+       "source": "@@a5d157352f7c",
+       "url": "https://www.nj.gov/treasury/taxation/pdf/current/1040nr.pdf"
+      },
+      {
+       "source": "2026 NJ-1040NR Nonresident Income Tax Return Instructions (NJ Division of Taxation) — Line 15, page 10",
+       "url": "https://www.nj.gov/treasury/taxation/pdf/current/1040nri.pdf"
+      }
+     ],
+     "filing_role": "nonresident",
+     "forms": [
+      "@@d17b280ff42d"
+     ],
+     "income_tax": true,
+     "must_file": true,
+     "reason": "Worked in NJ in 2026 without living there — file a nonresident return on NJ-source income.",
+     "state": "NJ",
+     "warnings": [
+      "@@a6f323e133b0",
+      "@@b6896b595d38",
+      "@@b71548882f4d",
+      "@@c543c17f3db9",
+      "@@3fa5aa6e9083",
+      "Remote-work trap: work performed from TX for an employer sitting in NJ, and NJ HAS a convenience-of-the-employer sourcing rule. 'New Jersey imposes a convenience of the employer test for residents of states that impose a similar test.' Trigger: 'Under the convenience rule, a nonresident’s wage/salary income from a New Jersey employer is taxable to New Jersey if they are working from an out-of-State location for their own convenience and not for the necessity of the employer.' Exceptions: Pennsylvania: 'compensation paid to Pennsylvania residents employed in New Jersey is not subject to New Jersey Income Tax.' (2026 NJ-1040NR instructions, page 33). Which states, from the Division's FAQ (https://www.nj.gov/treasury/taxation/conveniencerulefaq.shtml, last updated 10/30/25): 'The new law only applies to nonresident employees working for a New Jersey employer who are residents of states that also impose a similar test, such as Delaware, Nebraska, and New York. Note that this list may change accordingly based on the laws of different states.' 'This legislation does not apply to Pennsylvania residents who work in New Jersey, since there is a Reciprocal Agreement in place with that state.' 'Based on the reciprocal nature of Connecticut’s law, an employee who works from home in Connecticut for a New Jersey employer will not be subject to New Jersey’s convenience of the employer rule.' 'if an employee performs no services in New Jersey, even if employed by a New Jersey employer, wages are not allocated to this State under P.L.2023, c.125.' [2026 NJ-1040NR Nonresident Income Tax Return Instructions (NJ Division of Taxation) — Line 15, page 10 — https://www.nj.gov/treasury/taxation/pdf/current/1040nri.pdf] If the rule reaches these wages, a NONRESIDENT NJ return is required that the physical footprint alone never shows."
+     ]
+    },
+    {
+     "benefits_candidates": [],
+     "citations": [
+      {
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
+       "url": "https://comptroller.texas.gov"
+      }
+     ],
+     "filing_role": "none",
+     "forms": [],
+     "income_tax": false,
+     "must_file": false,
+     "reason": "TX levies no personal income tax — no state return required.",
+     "state": "TX",
+     "warnings": []
+    }
+   ],
+   "year": 2026
+  },
+  "part_year": {
+   "notes": [
+    "@@eb71823a243b"
+   ],
+   "states": [
+    {
+     "benefits_candidates": [
+      "@@008f40243c56",
+      "@@797a0122c0ea",
+      "@@f69a6fa89cde",
+      "@@6ea9078aac63",
+      "@@5aa4a766a11c"
+     ],
+     "citations": [
+      {
+       "source": "@@cb7bf50c7436",
+       "url": "https://www.nj.gov/treasury/taxation/pdf/current/1040i.pdf"
+      },
+      {
+       "source": "@@809c80b172b7",
+       "url": "https://www.nj.gov/treasury/taxation/newlegislation.shtml"
+      },
+      {
+       "source": "@@b3df3757ef56",
+       "url": "https://www.nj.gov/treasury/taxation/pdf/current/1040i.pdf"
+      },
+      {
+       "source": "2026 NJ-1040 Resident Income Tax Return Instructions (NJ Division of Taxation)",
+       "url": "https://www.nj.gov/treasury/taxation/pdf/current/1040i.pdf"
+      },
+      {
+       "source": "2026 NJ-1040 Resident Income Tax Return Instructions (NJ Division of Taxation) — Page 3: 'There is no part-year resident return.'",
+       "url": "https://www.nj.gov/treasury/taxation/pdf/current/1040i.pdf"
+      },
+      {
+       "source": "2026 NJ-1040NR Nonresident Income Tax Return Instructions (NJ Division of Taxation) — NJ Residency Status, page 4",
+       "url": "https://www.nj.gov/treasury/taxation/pdf/current/1040nri.pdf"
+      }
+     ],
+     "filing_role": "part_year",
+     "forms": [
+      "@@d17b280ff42d"
+     ],
+     "income_tax": true,
+     "must_file": true,
+     "reason": "Lived in NJ part of 2026 — file a part-year return on income while a resident (plus NJ-source income while not).",
+     "state": "NJ",
+     "warnings": [
+      "@@a6f323e133b0",
+      "@@b6896b595d38",
+      "@@b71548882f4d",
+      "@@c543c17f3db9",
+      "@@3fa5aa6e9083"
+     ]
+    },
+    {
+     "benefits_candidates": [],
+     "citations": [
+      {
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
+       "url": "https://comptroller.texas.gov"
+      }
+     ],
+     "filing_role": "none",
+     "forms": [],
+     "income_tax": false,
+     "must_file": false,
+     "reason": "TX levies no personal income tax — no state return required.",
+     "state": "TX",
+     "warnings": []
+    }
+   ],
+   "year": 2026
+  },
+  "resident": {
+   "notes": [
+    "@@eb71823a243b"
+   ],
+   "states": [
+    {
+     "benefits_candidates": [
+      "@@008f40243c56",
+      "@@797a0122c0ea",
+      "@@f69a6fa89cde",
+      "@@6ea9078aac63",
+      "@@5aa4a766a11c"
+     ],
+     "citations": [
+      {
+       "source": "@@cb7bf50c7436",
+       "url": "https://www.nj.gov/treasury/taxation/pdf/current/1040i.pdf"
+      },
+      {
+       "source": "@@809c80b172b7",
+       "url": "https://www.nj.gov/treasury/taxation/newlegislation.shtml"
+      },
+      {
+       "source": "@@b3df3757ef56",
+       "url": "https://www.nj.gov/treasury/taxation/pdf/current/1040i.pdf"
+      },
+      {
+       "source": "2026 NJ-1040 Resident Income Tax Return Instructions (NJ Division of Taxation)",
+       "url": "https://www.nj.gov/treasury/taxation/pdf/current/1040i.pdf"
+      },
+      {
+       "source": "2026 NJ-1040, New Jersey Resident Income Tax Return (NJ Division of Taxation)",
+       "url": "https://www.nj.gov/treasury/taxation/pdf/current/1040.pdf"
+      }
+     ],
+     "filing_role": "resident",
+     "forms": [
+      "Form NJ-1040 (New Jersey Resident Income Tax Return)"
+     ],
+     "income_tax": true,
+     "must_file": true,
+     "reason": "Lived in NJ all of 2026 — file a resident return on income from all sources.",
+     "state": "NJ",
+     "warnings": [
+      "@@a6f323e133b0",
+      "@@b71548882f4d",
+      "@@c543c17f3db9",
+      "@@3fa5aa6e9083"
+     ]
+    }
+   ],
+   "year": 2026
+  }
+ },
+ "state_tax": {
+  "calls": [
+   {
+    "base_after_exemptions": 0,
+    "inputs": {
+     "dependents_count": 0,
+     "exemptions_count": 0,
+     "filing_status": "head_of_household",
+     "state": "nj",
+     "taxable_base": "0",
+     "year": 2026
+    },
+    "marginal_rate": "0.014",
+    "tax": 0,
+    "work_head": "NJ state income tax (2026, graduated brackets): taxable_base $0.00 — which must be the state's OWN gross-income computation (never federal AGI) — for PA, the sum of the eight separately-computed PA income classes, where a loss in one class never offsets another — with no exemptions or standard deduction to subtract; graduated tax on $0 [head_of_household schedule]: $0.00 (base does not exceed the first bracket); total $0.00 -> $0"
+   },
+   {
+    "base_after_exemptions": 5000,
+    "inputs": {
+     "dependents_count": 0,
+     "exemptions_count": 0,
+     "filing_status": "head_of_household",
+     "state": "nj",
+     "taxable_base": "5000",
+     "year": 2026
+    },
+    "marginal_rate": "0.014",
+    "tax": 70,
+    "work_head": "NJ state income tax (2026, graduated brackets): taxable_base $5,000.00 — which must be the state's OWN gross-income computation (never federal AGI) — for PA, the sum of the eight separately-computed PA income classes, where a loss in one class never offsets another — with no exemptions or standard deduction to subtract; graduated tax on $5,000 [head_of_household schedule]: 0.014 x $5,000.00 (the $0-$20,000 bracket) = $70.00; total $70.00 -> $70"
+   },
+   {
+    "base_after_exemptions": 85000,
+    "inputs": {
+     "dependents_count": 0,
+     "exemptions_count": 0,
+     "filing_status": "head_of_household",
+     "state": "nj",
+     "taxable_base": "85000",
+     "year": 2026
+    },
+    "marginal_rate": "0.05525",
+    "tax": 1921,
+    "work_head": "NJ state income tax (2026, graduated brackets): taxable_base $85,000.00 — which must be the state's OWN gross-income computation (never federal AGI) — for PA, the sum of the eight separately-computed PA income classes, where a loss in one class never offsets another — with no exemptions or standard deduction to subtract; graduated tax on $85,000 [head_of_household schedule]: 0.014 x $20,000.00 (the $0-$20,000 bracket) = $280.00; 0.0175 x $30,000.00 (the $20,000-$50,000 bracket) = $525.00; 0.0245 x $20,000.00 (the $50,000-$70,000 bracket) = $490.00; 0.035 x $10,000.00 (the $70,000-$80,000 bracket) = $350.00; 0.05525 x $5,000.00 (the $80,000-$150,000 bracket) = $276.25; total $1,921.25 -> $1,921"
+   },
+   {
+    "base_after_exemptions": 1010000,
+    "inputs": {
+     "dependents_count": 0,
+     "exemptions_count": 0,
+     "filing_status": "head_of_household",
+     "state": "nj",
+     "taxable_base": "1010000",
+     "year": 2026
+    },
+    "marginal_rate": "0.1075",
+    "tax": 73733,
+    "work_head": "NJ state income tax (2026, graduated brackets): taxable_base $1,010,000.00 — which must be the state's OWN gross-income computation (never federal AGI) — for PA, the sum of the eight separately-computed PA income classes, where a loss in one class never offsets another — with no exemptions or standard deduction to subtract; graduated tax on $1,010,000 [head_of_household schedule]: 0.014 x $20,000.00 (the $0-$20,000 bracket) = $280.00; 0.0175 x $30,000.00 (the $20,000-$50,000 bracket) = $525.00; 0.0245 x $20,000.00 (the $50,000-$70,000 bracket) = $490.00; 0.035 x $10,000.00 (the $70,000-$80,000 bracket) = $350.00; 0.05525 x $70,000.00 (the $80,000-$150,000 bracket) = $3,867.50; 0.0637 x $350,000.00 (the $150,000-$500,000 bracket) = $22,295.00; 0.0897 x $500,000.00 (the $500,000-$1,000,000 bracket) = $44,850.00; 0.1075 x $10,000.00 (the $1,000,000+ bracket) = $1,075.00; total $73,732.50 -> $73,733"
+   },
+   {
+    "base_after_exemptions": 40000,
+    "inputs": {
+     "dependents_count": 1,
+     "exemptions_count": 1,
+     "filing_status": "head_of_household",
+     "state": "nj",
+     "taxable_base": "42500",
+     "year": 2026
+    },
+    "marginal_rate": "0.0175",
+    "tax": 630,
+    "work_head": "NJ state income tax (2026, graduated brackets): taxable_base $42,500.00 — which must be the state's OWN gross-income computation (never federal AGI) — for PA, the sum of the eight separately-computed PA income classes, where a loss in one class never offsets another — minus 1 personal exemption(s) x $1,000 = $1,000.00, 1 dependent exemption(s) x $1,500 = $1,500.00 = $40,000.00; graduated tax on $40,000 [head_of_household schedule]: 0.014 x $20,000.00 (the $0-$20,000 bracket) = $280.00; 0.0175 x $20,000.00 (the $20,000-$50,000 bracket) = $350.00; total $630.00 -> $630"
+   },
+   {
+    "base_after_exemptions": 0,
+    "inputs": {
+     "dependents_count": 0,
+     "exemptions_count": 0,
+     "filing_status": "married_filing_jointly",
+     "state": "nj",
+     "taxable_base": "0",
+     "year": 2026
+    },
+    "marginal_rate": "0.014",
+    "tax": 0,
+    "work_head": "NJ state income tax (2026, graduated brackets): taxable_base $0.00 — which must be the state's OWN gross-income computation (never federal AGI) — for PA, the sum of the eight separately-computed PA income classes, where a loss in one class never offsets another — with no exemptions or standard deduction to subtract; graduated tax on $0 [married_filing_jointly schedule]: $0.00 (base does not exceed the first bracket); total $0.00 -> $0"
+   },
+   {
+    "base_after_exemptions": 5000,
+    "inputs": {
+     "dependents_count": 0,
+     "exemptions_count": 0,
+     "filing_status": "married_filing_jointly",
+     "state": "nj",
+     "taxable_base": "5000",
+     "year": 2026
+    },
+    "marginal_rate": "0.014",
+    "tax": 70,
+    "work_head": "NJ state income tax (2026, graduated brackets): taxable_base $5,000.00 — which must be the state's OWN gross-income computation (never federal AGI) — for PA, the sum of the eight separately-computed PA income classes, where a loss in one class never offsets another — with no exemptions or standard deduction to subtract; graduated tax on $5,000 [married_filing_jointly schedule]: 0.014 x $5,000.00 (the $0-$20,000 bracket) = $70.00; total $70.00 -> $70"
+   },
+   {
+    "base_after_exemptions": 85000,
+    "inputs": {
+     "dependents_count": 0,
+     "exemptions_count": 0,
+     "filing_status": "married_filing_jointly",
+     "state": "nj",
+     "taxable_base": "85000",
+     "year": 2026
+    },
+    "marginal_rate": "0.05525",
+    "tax": 1921,
+    "work_head": "NJ state income tax (2026, graduated brackets): taxable_base $85,000.00 — which must be the state's OWN gross-income computation (never federal AGI) — for PA, the sum of the eight separately-computed PA income classes, where a loss in one class never offsets another — with no exemptions or standard deduction to subtract; graduated tax on $85,000 [married_filing_jointly schedule]: 0.014 x $20,000.00 (the $0-$20,000 bracket) = $280.00; 0.0175 x $30,000.00 (the $20,000-$50,000 bracket) = $525.00; 0.0245 x $20,000.00 (the $50,000-$70,000 bracket) = $490.00; 0.035 x $10,000.00 (the $70,000-$80,000 bracket) = $350.00; 0.05525 x $5,000.00 (the $80,000-$150,000 bracket) = $276.25; total $1,921.25 -> $1,921"
+   },
+   {
+    "base_after_exemptions": 1010000,
+    "inputs": {
+     "dependents_count": 0,
+     "exemptions_count": 0,
+     "filing_status": "married_filing_jointly",
+     "state": "nj",
+     "taxable_base": "1010000",
+     "year": 2026
+    },
+    "marginal_rate": "0.1075",
+    "tax": 73733,
+    "work_head": "NJ state income tax (2026, graduated brackets): taxable_base $1,010,000.00 — which must be the state's OWN gross-income computation (never federal AGI) — for PA, the sum of the eight separately-computed PA income classes, where a loss in one class never offsets another — with no exemptions or standard deduction to subtract; graduated tax on $1,010,000 [married_filing_jointly schedule]: 0.014 x $20,000.00 (the $0-$20,000 bracket) = $280.00; 0.0175 x $30,000.00 (the $20,000-$50,000 bracket) = $525.00; 0.0245 x $20,000.00 (the $50,000-$70,000 bracket) = $490.00; 0.035 x $10,000.00 (the $70,000-$80,000 bracket) = $350.00; 0.05525 x $70,000.00 (the $80,000-$150,000 bracket) = $3,867.50; 0.0637 x $350,000.00 (the $150,000-$500,000 bracket) = $22,295.00; 0.0897 x $500,000.00 (the $500,000-$1,000,000 bracket) = $44,850.00; 0.1075 x $10,000.00 (the $1,000,000+ bracket) = $1,075.00; total $73,732.50 -> $73,733"
+   },
+   {
+    "base_after_exemptions": 40000,
+    "inputs": {
+     "dependents_count": 1,
+     "exemptions_count": 2,
+     "filing_status": "married_filing_jointly",
+     "state": "nj",
+     "taxable_base": "43500",
+     "year": 2026
+    },
+    "marginal_rate": "0.0175",
+    "tax": 630,
+    "work_head": "NJ state income tax (2026, graduated brackets): taxable_base $43,500.00 — which must be the state's OWN gross-income computation (never federal AGI) — for PA, the sum of the eight separately-computed PA income classes, where a loss in one class never offsets another — minus 2 personal exemption(s) x $1,000 = $2,000.00, 1 dependent exemption(s) x $1,500 = $1,500.00 = $40,000.00; graduated tax on $40,000 [married_filing_jointly schedule]: 0.014 x $20,000.00 (the $0-$20,000 bracket) = $280.00; 0.0175 x $20,000.00 (the $20,000-$50,000 bracket) = $350.00; total $630.00 -> $630"
+   },
+   {
+    "base_after_exemptions": 0,
+    "inputs": {
+     "dependents_count": 0,
+     "exemptions_count": 0,
+     "filing_status": "married_filing_separately",
+     "state": "nj",
+     "taxable_base": "0",
+     "year": 2026
+    },
+    "marginal_rate": "0.014",
+    "tax": 0,
+    "work_head": "NJ state income tax (2026, graduated brackets): taxable_base $0.00 — which must be the state's OWN gross-income computation (never federal AGI) — for PA, the sum of the eight separately-computed PA income classes, where a loss in one class never offsets another — with no exemptions or standard deduction to subtract; graduated tax on $0 [married_filing_separately schedule]: $0.00 (base does not exceed the first bracket); total $0.00 -> $0"
+   },
+   {
+    "base_after_exemptions": 5000,
+    "inputs": {
+     "dependents_count": 0,
+     "exemptions_count": 0,
+     "filing_status": "married_filing_separately",
+     "state": "nj",
+     "taxable_base": "5000",
+     "year": 2026
+    },
+    "marginal_rate": "0.014",
+    "tax": 70,
+    "work_head": "NJ state income tax (2026, graduated brackets): taxable_base $5,000.00 — which must be the state's OWN gross-income computation (never federal AGI) — for PA, the sum of the eight separately-computed PA income classes, where a loss in one class never offsets another — with no exemptions or standard deduction to subtract; graduated tax on $5,000 [married_filing_separately schedule]: 0.014 x $5,000.00 (the $0-$20,000 bracket) = $70.00; total $70.00 -> $70"
+   },
+   {
+    "base_after_exemptions": 45000,
+    "inputs": {
+     "dependents_count": 0,
+     "exemptions_count": 0,
+     "filing_status": "married_filing_separately",
+     "state": "nj",
+     "taxable_base": "45000",
+     "year": 2026
+    },
+    "marginal_rate": "0.05525",
+    "tax": 994,
+    "work_head": "NJ state income tax (2026, graduated brackets): taxable_base $45,000.00 — which must be the state's OWN gross-income computation (never federal AGI) — for PA, the sum of the eight separately-computed PA income classes, where a loss in one class never offsets another — with no exemptions or standard deduction to subtract; graduated tax on $45,000 [married_filing_separately schedule]: 0.014 x $20,000.00 (the $0-$20,000 bracket) = $280.00; 0.0175 x $15,000.00 (the $20,000-$35,000 bracket) = $262.50; 0.035 x $5,000.00 (the $35,000-$40,000 bracket) = $175.00; 0.05525 x $5,000.00 (the $40,000-$75,000 bracket) = $276.25; total $993.75 -> $994"
+   },
+   {
+    "base_after_exemptions": 1010000,
+    "inputs": {
+     "dependents_count": 0,
+     "exemptions_count": 0,
+     "filing_status": "married_filing_separately",
+     "state": "nj",
+     "taxable_base": "1010000",
+     "year": 2026
+    },
+    "marginal_rate": "0.1075",
+    "tax": 75649,
+    "work_head": "NJ state income tax (2026, graduated brackets): taxable_base $1,010,000.00 — which must be the state's OWN gross-income computation (never federal AGI) — for PA, the sum of the eight separately-computed PA income classes, where a loss in one class never offsets another — with no exemptions or standard deduction to subtract; graduated tax on $1,010,000 [married_filing_separately schedule]: 0.014 x $20,000.00 (the $0-$20,000 bracket) = $280.00; 0.0175 x $15,000.00 (the $20,000-$35,000 bracket) = $262.50; 0.035 x $5,000.00 (the $35,000-$40,000 bracket) = $175.00; 0.05525 x $35,000.00 (the $40,000-$75,000 bracket) = $1,933.75; 0.0637 x $425,000.00 (the $75,000-$500,000 bracket) = $27,072.50; 0.0897 x $500,000.00 (the $500,000-$1,000,000 bracket) = $44,850.00; 0.1075 x $10,000.00 (the $1,000,000+ bracket) = $1,075.00; total $75,648.75 -> $75,649"
+   },
+   {
+    "base_after_exemptions": 40000,
+    "inputs": {
+     "dependents_count": 1,
+     "exemptions_count": 1,
+     "filing_status": "married_filing_separately",
+     "state": "nj",
+     "taxable_base": "42500",
+     "year": 2026
+    },
+    "marginal_rate": "0.035",
+    "tax": 718,
+    "work_head": "NJ state income tax (2026, graduated brackets): taxable_base $42,500.00 — which must be the state's OWN gross-income computation (never federal AGI) — for PA, the sum of the eight separately-computed PA income classes, where a loss in one class never offsets another — minus 1 personal exemption(s) x $1,000 = $1,000.00, 1 dependent exemption(s) x $1,500 = $1,500.00 = $40,000.00; graduated tax on $40,000 [married_filing_separately schedule]: 0.014 x $20,000.00 (the $0-$20,000 bracket) = $280.00; 0.0175 x $15,000.00 (the $20,000-$35,000 bracket) = $262.50; 0.035 x $5,000.00 (the $35,000-$40,000 bracket) = $175.00; total $717.50 -> $718"
+   },
+   {
+    "base_after_exemptions": 0,
+    "inputs": {
+     "dependents_count": 0,
+     "exemptions_count": 0,
+     "filing_status": "single",
+     "state": "nj",
+     "taxable_base": "0",
+     "year": 2026
+    },
+    "marginal_rate": "0.014",
+    "tax": 0,
+    "work_head": "NJ state income tax (2026, graduated brackets): taxable_base $0.00 — which must be the state's OWN gross-income computation (never federal AGI) — for PA, the sum of the eight separately-computed PA income classes, where a loss in one class never offsets another — with no exemptions or standard deduction to subtract; graduated tax on $0 [single schedule]: $0.00 (base does not exceed the first bracket); total $0.00 -> $0"
+   },
+   {
+    "base_after_exemptions": 5000,
+    "inputs": {
+     "dependents_count": 0,
+     "exemptions_count": 0,
+     "filing_status": "single",
+     "state": "nj",
+     "taxable_base": "5000",
+     "year": 2026
+    },
+    "marginal_rate": "0.014",
+    "tax": 70,
+    "work_head": "NJ state income tax (2026, graduated brackets): taxable_base $5,000.00 — which must be the state's OWN gross-income computation (never federal AGI) — for PA, the sum of the eight separately-computed PA income classes, where a loss in one class never offsets another — with no exemptions or standard deduction to subtract; graduated tax on $5,000 [single schedule]: 0.014 x $5,000.00 (the $0-$20,000 bracket) = $70.00; total $70.00 -> $70"
+   },
+   {
+    "base_after_exemptions": 45000,
+    "inputs": {
+     "dependents_count": 0,
+     "exemptions_count": 0,
+     "filing_status": "single",
+     "state": "nj",
+     "taxable_base": "45000",
+     "year": 2026
+    },
+    "marginal_rate": "0.05525",
+    "tax": 994,
+    "work_head": "NJ state income tax (2026, graduated brackets): taxable_base $45,000.00 — which must be the state's OWN gross-income computation (never federal AGI) — for PA, the sum of the eight separately-computed PA income classes, where a loss in one class never offsets another — with no exemptions or standard deduction to subtract; graduated tax on $45,000 [single schedule]: 0.014 x $20,000.00 (the $0-$20,000 bracket) = $280.00; 0.0175 x $15,000.00 (the $20,000-$35,000 bracket) = $262.50; 0.035 x $5,000.00 (the $35,000-$40,000 bracket) = $175.00; 0.05525 x $5,000.00 (the $40,000-$75,000 bracket) = $276.25; total $993.75 -> $994"
+   },
+   {
+    "base_after_exemptions": 1010000,
+    "inputs": {
+     "dependents_count": 0,
+     "exemptions_count": 0,
+     "filing_status": "single",
+     "state": "nj",
+     "taxable_base": "1010000",
+     "year": 2026
+    },
+    "marginal_rate": "0.1075",
+    "tax": 75649,
+    "work_head": "NJ state income tax (2026, graduated brackets): taxable_base $1,010,000.00 — which must be the state's OWN gross-income computation (never federal AGI) — for PA, the sum of the eight separately-computed PA income classes, where a loss in one class never offsets another — with no exemptions or standard deduction to subtract; graduated tax on $1,010,000 [single schedule]: 0.014 x $20,000.00 (the $0-$20,000 bracket) = $280.00; 0.0175 x $15,000.00 (the $20,000-$35,000 bracket) = $262.50; 0.035 x $5,000.00 (the $35,000-$40,000 bracket) = $175.00; 0.05525 x $35,000.00 (the $40,000-$75,000 bracket) = $1,933.75; 0.0637 x $425,000.00 (the $75,000-$500,000 bracket) = $27,072.50; 0.0897 x $500,000.00 (the $500,000-$1,000,000 bracket) = $44,850.00; 0.1075 x $10,000.00 (the $1,000,000+ bracket) = $1,075.00; total $75,648.75 -> $75,649"
+   },
+   {
+    "base_after_exemptions": 40000,
+    "inputs": {
+     "dependents_count": 1,
+     "exemptions_count": 1,
+     "filing_status": "single",
+     "state": "nj",
+     "taxable_base": "42500",
+     "year": 2026
+    },
+    "marginal_rate": "0.035",
+    "tax": 718,
+    "work_head": "NJ state income tax (2026, graduated brackets): taxable_base $42,500.00 — which must be the state's OWN gross-income computation (never federal AGI) — for PA, the sum of the eight separately-computed PA income classes, where a loss in one class never offsets another — minus 1 personal exemption(s) x $1,000 = $1,000.00, 1 dependent exemption(s) x $1,500 = $1,500.00 = $40,000.00; graduated tax on $40,000 [single schedule]: 0.014 x $20,000.00 (the $0-$20,000 bracket) = $280.00; 0.0175 x $15,000.00 (the $20,000-$35,000 bracket) = $262.50; 0.035 x $5,000.00 (the $35,000-$40,000 bracket) = $175.00; total $717.50 -> $718"
+   },
+   {
+    "base_after_exemptions": 40000,
+    "inputs": {
+     "dependents_count": 0,
+     "exemptions_count": 0,
+     "filing_status": "qualifying_surviving_spouse",
+     "state": "nj",
+     "taxable_base": "40000",
+     "year": 2026
+    },
+    "marginal_rate": "0.0175",
+    "tax": 630,
+    "work_head": "NJ state income tax (2026, graduated brackets): taxable_base $40,000.00 — which must be the state's OWN gross-income computation (never federal AGI) — for PA, the sum of the eight separately-computed PA income classes, where a loss in one class never offsets another — with no exemptions or standard deduction to subtract; graduated tax on $40,000 [married_filing_jointly (qualifying surviving spouse uses the married-filing-jointly column) schedule]: 0.014 x $20,000.00 (the $0-$20,000 bracket) = $280.00; 0.0175 x $20,000.00 (the $20,000-$50,000 bracket) = $350.00; total $630.00 -> $630"
+   }
+  ],
+  "common_result": {
+   "base_kind": "state_gross_income",
+   "citation": {
+    "source": "2026 NJ-1040 Resident Income Tax Return Instructions (NJ Division of Taxation) — New Jersey Tax Rate Schedules 2026, Tables A and B, page 63",
+    "url": "https://www.nj.gov/treasury/taxation/pdf/current/1040i.pdf"
+   },
+   "provisional": {
+    "authored": "2026-08-04",
+    "meaning": "PROJECTION-GRADE ONLY. The states/nj 2026 pack is read off the state's own 2026 documents, but a state return is filed on the same year's federal return, and the federal 2026 knowledge pack is planning-only: a base taken from it can still move or omit real items. Never put this figure on a filed return — fill_form and verify_form refuse it. Label it a PROJECTION to the user.",
+    "status": "planning_only",
+    "still_assumed": "tax_table.row_bands (its row-band structure is carried forward from 2019-2025; the final 2026 Publication 1040 matched it on 2026-12-17)"
+   },
+   "rate": null,
+   "rate_structure": "graduated",
+   "state": "nj"
+  },
+  "work_common_tail": ". Tax line: Form NJ-1040 Line 43, 'Tax on amount on line 42 (Tax Table page 54)' Verified exemption kinds shipped but NOT applied by this op (compute them on the form): age_65 ($1,000 — Form NJ-1040 Line 7: 'You can claim a $1,000 exemption if you were 65 or older on the last day of the tax year (born in 1961 or earlier).' (2026 instructions, page 6). Not applied by calc.state_tax: subtract it from the base you supply); blind_or_disabled ($1,000 — Form NJ-1040 Line 8: 'You can claim a $1,000 exemption if you were blind or disabled on the last day of the tax year.' (2026 instructions, page 6). Not applied by calc.state_tax: subtract it from the base you supply); dependent_attending_college ($1,000 — Form NJ-1040 Line 12: 'You can claim an additional $1,000 exemption for each dependent student if all the requirements below are met.' (2026 instructions, page 7). Not applied by calc.state_tax: subtract it from the base you supply); veteran ($6,000 — Form NJ-1040 Line 9: 'You can claim a $6,000 exemption if you are a military veteran who was honorably discharged or released under honorable circumstances from active duty any time before the last day of the tax year.' (2026 instructions, page 6). Not applied by calc.state_tax: subtract it from the base you supply) This op computes the state's rate-schedule tax line ONLY — county/city add-on taxes, state credits, and any amounts outside the rate schedule are NOT modeled. Pack notes: You are required to file a return if your income on line 29 is more than the filing threshold: • $20,000 Married filing jointly, Head of Household, or Qualified Widow(er); • $10,000 Single or married/CU partner filing separate return. You are not required to file a return if your income is at or below the filing threshold. ... Do not complete lines 30 through 50. Continue completing the return with line 51. Not modeled: the filing threshold: the schedule is applied at or below it too, so the result shows a tax where the return leaves Lines 30 to 50 blank and none is due If the income on line 42 is less than $100,000, use the Tax Table on page 54. Otherwise, calculate the tax by using the Tax Rate Schedules on page 63. Not modeled: the printed Tax Table; the rate schedule is applied at every income, so a small-income result can differ from the table Subtract line 41 from line 39 and enter the result. If you did not claim a Property Tax Deduction, enter the amount from line 39. Not modeled: the Property Tax Deduction (Form NJ-1040 Line 41); subtract it from the base you supply Not modeled: the deductions on Form NJ-1040 Lines 31 to 37c; subtract them from the base you supply Not modeled: the pension and other retirement income exclusions (Lines 28a to 28c); Line 29 is already net of them Not modeled: the senior, blind or disabled, veteran and college-dependent exemptions (Lines 7 to 9 and 12) You must prorate exemptions, deductions, credits, and the pension/retirement and other retirement income exclusions based on the number of months you were a New Jersey resident. Not modeled: the part-year proration Not modeled: the credit for taxes paid to other jurisdictions, use tax, estimated tax interest and the shared responsibility payment (Lines 44 to 53c)"
+ },
+ "year": 2026
+}

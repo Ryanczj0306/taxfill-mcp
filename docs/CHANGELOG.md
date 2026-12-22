@@ -30,9 +30,9 @@ person checks, signs and files.
 - **23 MCP tools** over stdio, among them `calc` with **50 deterministic ops** over cited per-year tax data; `taxfill call` runs the same tools from a shell for agents without MCP.
 - **29 tax-document kinds** that `extract_document` structures and validates (W-2, the 1099s, the 1098s, 1042-S, the K-1s, …).
 - **155 federal form packs**: TY2019 1 · TY2020 1 · TY2021 1 · TY2022 5 · TY2023 35 · TY2024 35 · TY2025 38; planning year TY2026 39.
-- **130 fillable state packs** (TY2023 48 · TY2024 41 · TY2025 41) plus **13 print-and-hand-fill state worksheets** (CT, HI, NM and SC for 2023–2025; WV for 2025). Of the 42 income-tax jurisdictions, a state return fills for all 42 in TY2023, 41 in TY2024 and all 42 in TY2025.
+- **133 fillable state packs** (TY2023 48 · TY2024 41 · TY2025 41 · TY2026 3) plus **13 print-and-hand-fill state worksheets** (CT, HI, NM and SC for 2023–2025; WV for 2025). Of the 42 income-tax jurisdictions, a state return fills for all 42 in TY2023, 41 in TY2024, all 42 in TY2025 and 3 in TY2026.
 - **A FinCEN Form 114 (FBAR) worksheet** for 2023–2026, for keying into FinCEN's BSA E-Filing System.
-- **Tax knowledge**: federal 2019–2026 (2026 is planning-only); state, all 42 income-tax jurisdictions for 2023, 2024 and 2025.
+- **Tax knowledge**: federal 2019–2026 (2026 is planning-only); state, all 42 income-tax jurisdictions for 2023, 2024 and 2025; 3 so far for 2026.
 <!-- END GENERATED release counts -->
 
 ### Added
@@ -47,6 +47,11 @@ person checks, signs and files.
   come from `estimate_refund` and `compare_scenarios`; a rehearsal fill of a 2026 draft form is available only
   through the `taxfill-core` Python API, not through the MCP server or the `taxfill` CLI. The exception is the
   2026 Form 1040-ES, whose vouchers are paid during 2026 and fill normally.
+- **The first TY2026 state returns, for planning.** Arizona Form 140, New Jersey NJ-1040 and Virginia Form 760 are
+  mapped from the states' final 2026 blanks, with each state's 2026 rates, credits, law changes and filing rules
+  cited to its own 2026 documents. A state year follows the federal year: until TY2026 is filing-grade, `state_tax`
+  labels the figure a projection, `fill_form` and `verify_form` refuse the form, and `filing_summary` and
+  `file_and_pay` say NOT READY TO FILE. No other state has a TY2026 pack yet.
 - **The session, end to end:** a guided interview (`intake_checklist`, with a fill-in onboarding worksheet),
   document reading the person confirms (`extract_document`), an early refund estimate or planning-year projection
   (`estimate_refund`) and what-if comparisons (`compare_scenarios`), federal residency by the Substantial Presence

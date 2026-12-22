@@ -9,12 +9,12 @@ of the phase before it has passed.
 | P0 | Workspace hardening, shared `service.py` | **passed 2026-12-21** |
 | P1 | `taxfill web`, security layer, home, zh / en, practice run | **passed 2026-12-21** |
 | P2 | Identity questionnaire, document entry, saved progress | **passed 2026-12-22** |
-| P3a | Checkup: right form, W-2 match, FICA, deadlines | in progress |
-| P3b | Checkup: exact recompute, one return type at a time | in progress |
-| P3c | Checkup: reasons, sources, amendment drafts | not started |
+| P3a | Checkup: right form, W-2 match, FICA, deadlines | engine passed 2026-12-22; pages in progress |
+| P3b | Checkup: exact recompute, one return type at a time | engine passed 2026-12-22; pages in progress |
+| P3c | Checkup: reasons, sources, amendment drafts | engine passed 2026-12-22; pages in progress |
 | P4 | Form review with highlights, confirmation, export | not started |
 | P5 | Clean install, Mac app | not started |
-| State | TY2026 VA, NJ, AZ (after P2, own worktree) | not started |
+| State | TY2026 VA, NJ, AZ resident returns, planning-only | **passed 2026-12-22**, merged |
 | Federal 2026 | Remaining finals; check at the start of each phase | waiting on the IRS |
 
 ## Gates
@@ -50,3 +50,15 @@ of the phase before it has passed.
   return, not a checkup or an amendment; a restored document draft can replace a version saved in another window.
 - **2026-12-22, federal 2026:** Schedule A, 3-A, Schedule A (1040-NR), 1040-X, 2210, 4868, 8949, 8995, both instruction
   books and Pub. 501 are still not posted. TY2026 stays planning-only.
+- **2026-12-22, P3 engine passed.** Offline suite: 15,795 collected, 0 failed, 140 skipped; both golden checks identical;
+  ruff, tsc and 81 Vitest pass. 81 hand-worked cases in the repo; every one computes to its key or refuses. Corrected
+  keys are recorded in their files. Random returns compared with separate programs: about 16,700 resident, 9,000
+  nonresident and dual-status; what is left is $1 rounding or a different refusal. Three reviews' findings are fixed.
+- **Open from the P3 engine:** a year of departure, Form 1042-S in a dual-status year and India's standard deduction in
+  a change-of-status year refuse. No source settles the share of state tax tied to exempt pay, or whether OPT pay is
+  student pay: both are the filer's position. While a First-Year Choice return has an open question, the checkup
+  still compares its documents as if the year were nonresident. 2025 only; no OCR; Form 1040-SR is typed by hand.
+- **2026-12-22, state lane passed** (merged from `feat/state-ty2026`): VA 760, NJ-1040, AZ 140 for 2026, each read box by
+  box by a second reader. 15,881 offline tests, 0 failed; earlier output identical. Fill refuses until federal 2026 is
+  filing-grade; then re-check the three blanks for re-issues. No 2026 nonresident or part-year packs. IL 2025 still
+  points at a rotating address because no stable copy is posted yet.

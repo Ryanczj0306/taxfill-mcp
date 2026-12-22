@@ -205,6 +205,15 @@ TIGHTER_THAN_WIDGET: dict[tuple[str, str], str] = {
     ("states/nj/2025/nj1040/pack.yaml", "line65_nj_child_tax_credit_d01"):
         "the thousands digit, one printed cell (14.9 pt at 9 pt, fits 3); its row neighbours carry /MaxLen 1, this "
         "comb widget the DOR's 2",
+    ("states/nj/2026/nj1040/pack.yaml", "line63_pass_through_business_alt_income_tax_credit_d05"):
+        "the thousands digit, one printed cell (15.6 pt at 9 pt, fits 3); its row neighbours carry /MaxLen 1, this "
+        "comb widget the DOR's 2",
+    ("states/nj/2026/nj1040/pack.yaml", "line64_child_dependent_care_credit_d01"):
+        "the thousands digit, one printed cell (16.0 pt at 9 pt, fits 3); its row neighbours carry /MaxLen 1, this "
+        "comb widget the DOR's 2",
+    ("states/nj/2026/nj1040/pack.yaml", "line65_nj_child_tax_credit_d01"):
+        "the thousands digit, one printed cell (14.9 pt at 9 pt, fits 3); its row neighbours carry /MaxLen 1, this "
+        "comb widget the DOR's 2",
     # AL Form 40NR 2023 (JS5, a NEW pack): Courier boxes too narrow for the DOR's /MaxLen; the budget is verify's 0.6-em
     # Courier metric, width / (0.6 x font size).
     ("states/al/2023/al40nr/pack.yaml", "FIRSTNAME"): "the page-1 first name, 98.6 pt at Courier 12 fits 13; the widget says 20",

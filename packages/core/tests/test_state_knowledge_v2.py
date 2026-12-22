@@ -130,7 +130,11 @@ def test_every_v1_pack_still_loads_unchanged():
     assert len(paths) > 100
     for path in paths:
         raw = yaml.safe_load(path.read_text(encoding="utf-8"))
-        assert "schema_version" not in raw, f"{path}: no shipped pack is v2 before JK26"
+        if int(path.stem) >= 2026:  # born v2 (JK25), loaded through the projection
+            assert raw["schema_version"] == 2, f"{path}: a TY2026+ pack is written as v2"
+            assert load_state_knowledge(path.parent.name, int(path.stem)).schema_v2 is not None
+            continue
+        assert "schema_version" not in raw, f"{path}: no shipped TY2025-or-earlier pack is v2 before JK26"
         pack = load_state_knowledge(path.parent.name, int(path.stem))
         assert pack.schema_v2 is None
         assert pack.model_dump() == StateKnowledge.model_validate(raw).model_dump(), path

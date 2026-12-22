@@ -152,6 +152,21 @@ def test_every_pack_of_a_tier1_state_is_in_its_row(row):
     assert listed == {f"{st}/{y}/{f}" for f, y in newest.items()}, row["state"]
 
 
+def test_the_landed_ty2026_packs_are_in_the_table():
+    """JS7a's acceptance: "The triage table row is updated"."""
+    from taxfill_core.state_sources import PARTIAL_STATE_YEARS
+
+    landed = {r["state"].lower(): r["ty2026"] for r in TIER1 if "ty2026" in r}
+    assert set(landed) == PARTIAL_STATE_YEARS[2026]
+    for st, row in landed.items():
+        assert [f"{st}/2026/{p.parent.name}" for p in (STATES / st).glob("2026/*/pack.yaml")] == [row["pack"]]
+        fields = {e["line"]: e["field"] for e in _pack(row["pack"])["fields"]}
+        claim = row["amended_indicator"]
+        [base] = [r["packs"][0] for r in TIER1 if r["state"].lower() == st]
+        assert claim == base["amended_indicator"]      # the amend route did not change with the year
+        assert claim is None or fields[claim["line"]] == claim["field"]
+
+
 def test_load_tier1_reads_the_table_and_refuses_a_cut_that_is_not_the_ranking(tmp_path):
     assert sc.load_tier1() == [r["state"].lower() for r in TIER1]
     doctored = dict(TABLE, tier1=list(reversed(TIER1)))

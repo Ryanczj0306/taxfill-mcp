@@ -185,8 +185,10 @@ def test_the_exceptions_table_names_real_widgets_of_shipped_packs_by_their_key_l
     # (formpacks/federal/repins.yaml, exceptions_cleared), so this pin is the rows ever adjudicated less those: a
     # re-pin moves it without an edit here, and any other added or dropped row still fails. 492 = today's 491 + the
     # one Form 2555 row above.
+    # JS7a (2026-12-22): 5 the first TY2026 state packs brought, AZ 140's 34a / 54a / savings boxes and its tall row
+    # 7C, and NJ-1040's undefined_114 twin.
     from repins import ledger  # noqa: PLC0415
-    assert len(exceptions) == 492 - sum(row["exceptions_cleared"] for row in ledger().values())
+    assert len(exceptions) == 497 - sum(row["exceptions_cleared"] for row in ledger().values())
     from taxfill_core.schemas.formpack import load_pack
 
     packs: dict[str, object] = {}
@@ -849,11 +851,11 @@ RE_KEYED = {
     "states/ok/2025/form511": {"4": "511 Part 1 4b", "4.description": "511 Part 1 4a",
                                "41a": "511 Part 5 41a", "41b": "511 Part 5 41b"},   # 2025 prints 41(a) / 41(b)
     **{f"states/va/{y}/va760": {"17": "17a Spouse Tax Adjustment Dollar Amount",
-                                "17.spouse_vagi": "17. Spouse Tax Adjustment"} for y in (2023, 2024, 2025)},
+                                "17.spouse_vagi": "17. Spouse Tax Adjustment"} for y in (2023, 2024, 2025, 2026)},
     "states/wi/2023/wi_form1": {"14": "14a", "14.federal_credit": "14"},
 }
 GONE = {"states/ok/2023/form511": {"4a", "4b", "40a", "40b"}, "states/ok/2024/form511": {"4a", "4b", "41a", "41b"},
-        "states/ok/2025/form511": {"4a", "4b"}, **{f"states/va/{y}/va760": {"17a"} for y in (2023, 2024, 2025)},
+        "states/ok/2025/form511": {"4a", "4b"}, **{f"states/va/{y}/va760": {"17a"} for y in (2023, 2024, 2025, 2026)},
         "states/wi/2023/wi_form1": {"14a"}}
 
 
@@ -869,7 +871,7 @@ def test_p031_unnumbered_boxes_of_a_line_are_keyed_by_what_they_hold(pack_id):
     assert not set(re.findall(r"[\w.]+", refs)) & GONE[pack_id]
 
 
-@pytest.mark.parametrize("year", [2023, 2024, 2025])
+@pytest.mark.parametrize("year", [2023, 2024, 2025, 2026])
 def test_va760_line_18_subtracts_the_sta_amount_now_keyed_17(year):
     """Phase K JK10 (2026-10-24): with the STA amount box keyed "17", line 18 is declared as the face prints it,
     "18. Net Amount of Tax - Subtract Line 17 from Line 16" (no floor printed); the inline VAGI box
@@ -887,7 +889,7 @@ def test_va760_line_18_subtracts_the_sta_amount_now_keyed_17(year):
 
 
 @pytest.mark.network
-@pytest.mark.parametrize("year", [2023, 2024, 2025])
+@pytest.mark.parametrize("year", [2023, 2024, 2025, 2026])
 def test_va760_the_face_prints_line_18_as_declared(year):
     from taxfill_core.fetch import fetch_pack_blank
     from taxfill_core.schemas.formpack import load_pack
@@ -1081,6 +1083,7 @@ def test_the_shape_face_check_refuses_a_line_the_face_does_not_print():
 PLANTED = {  # three line-bearing keys per pack the gate checked on NO widget before their shape was declared
     "states/ny/2025/it203": ("1_wages_fed", "2_taxable_interest_fed", "3_ordinary_dividends_fed"),
     "states/nj/2025/nj1040": ("line15_d01", "line16a_d01", "line17_d01"),
+    "states/nj/2026/nj1040": ("line15_d01", "line16a_d01", "line17_d01"),
     "states/ca/2025/sched_ca_540nr": ("B3_A", "B4_A", "B5_A"),
     # fixer round 3: the round-2 verifier's plants, which passed with verdict OK under the circular denominator
     "states/ms/2025/f80105": ("13.a", "14.a", "15.a"),
@@ -1097,6 +1100,8 @@ PLANTED = {  # three line-bearing keys per pack the gate checked on NO widget be
     "states/az/2023/az140#ws3": ("ws3_1c_gifts_cash_or_check", "ws3_2c_other", "ws3_4c_add_1c_3c"),
     "states/az/2023/az140py#ws3": ("ws3_3c_carryover", "ws3_5c_credit_contributions", "ws3_7c_multiply_by_rate"),
     "states/az/2025/az140#ws3": ("ws3_1c_gifts_cash_or_check", "ws3_5c_credit_contributions",
+                                 "ws3_6c_subtract_5c_from_4c"),
+    "states/az/2026/az140#ws3": ("ws3_1c_gifts_cash_or_check", "ws3_5c_credit_contributions",
                                  "ws3_6c_subtract_5c_from_4c"),
     "states/mt/2023/form2#ltc": ("ltc.1", "ltc.2", "ltc.3"),
     "states/mt/2023/form2#status2a": ("status2a.1.b", "status2a.2.b", "status2a.4.b"),
@@ -1140,7 +1145,7 @@ def test_a_planted_three_cycle_among_newly_shaped_keys_is_caught(pack_id):
 
 
 @pytest.mark.network
-@pytest.mark.parametrize("year", (2023, 2024, 2025))
+@pytest.mark.parametrize("year", (2023, 2024, 2025, 2026))
 def test_a_rotation_among_nj_1040_filing_status_ovals_is_caught(year):
     """Phase K JK10b (2026-11-11): NJ-1040's filing statuses are one radio field whose ovals differ by on_state, so
     the planted 3-cycle above (which rotates fields) cannot move them. Rotate the on_states of Single, Married/CU

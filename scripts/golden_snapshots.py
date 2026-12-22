@@ -20,7 +20,7 @@ tool functions in ``taxfill_mcp.server`` return (the same functions the MCP host
 
 One extra file, ``_no_income_tax.json``, covers the jurisdictions in
 ``knowledge/states/no_income_tax.yaml`` (state_scope, filing_summary and file_and_pay read
-it; it is not year-specific, so it is snapshotted for the newest knowledge year only).
+it; it is not year-specific, so it is snapshotted for the newest year with a complete cohort only).
 
 The residency tool is not covered: it calls ``_classify`` only and reads no state knowledge.
 
@@ -527,7 +527,9 @@ def build_all(
             if progress:
                 progress(name)
         if only is None or NO_INCOME_TAX_FILE in only:
-            newest = max(year for _, year in pairs)
+            from taxfill_core.state_sources import PARTIAL_STATE_YEARS  # noqa: PLC0415
+
+            newest = max(year for _, year in pairs if year not in PARTIAL_STATE_YEARS)
             files[NO_INCOME_TAX_FILE] = _render(snapshot_no_income_tax(knowledge, newest), root)
     return files
 

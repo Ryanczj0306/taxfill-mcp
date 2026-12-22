@@ -1,0 +1,2136 @@
+{
+ "VA": {
+  "citation": {
+   "source": "2026 Form 760 Resident Individual Income Tax Instructions (Va. Dept. of Taxation 2614089-W Rev. 12/26)",
+   "url": "https://www.tax.virginia.gov/sites/default/files/vatax-pdf/2026-760-instructions.pdf"
+  },
+  "citations": [
+   {
+    "source": "2026 Virginia Schedule ADJ (Form 760-ADJ) (2601050 Rev. 11/26)",
+    "url": "https://www.tax.virginia.gov/sites/default/files/taxforms/individual-income-tax/2026/schedule-adj-2026.pdf"
+   }
+  ],
+  "conforms_to_federal_treaties": true,
+  "treaty_note": {
+   "quote": "Enter the federal adjusted gross income from your federal return.",
+   "citation": {
+    "source": "2026 Form 760 Resident Individual Income Tax Instructions (Va. Dept. of Taxation 2614089-W Rev. 12/26)",
+    "url": "https://www.tax.virginia.gov/sites/default/files/vatax-pdf/2026-760-instructions.pdf",
+    "pinpoint": "Line 1 Federal Adjusted Gross Income, page 10"
+   }
+  },
+  "base_line": {
+   "form": "Form 760",
+   "line": "1",
+   "quote": "1. Adjusted Gross Income from federal return - Not federal taxable income",
+   "citation": {
+    "source": "2026 Virginia Form 760, Resident Income Tax Return (2601031 Rev. 06/26)",
+    "url": "https://www.tax.virginia.gov/sites/default/files/taxforms/individual-income-tax/2026/760-2026.pdf",
+    "pinpoint": "Line 1"
+   }
+  },
+  "tax": {
+   "citation": {
+    "source": "2026 Form 760 Resident Individual Income Tax Instructions (Va. Dept. of Taxation 2614089-W Rev. 12/26)",
+    "url": "https://www.tax.virginia.gov/sites/default/files/vatax-pdf/2026-760-instructions.pdf",
+    "pinpoint": "Tax Rate Schedule, page 36"
+   },
+   "base": "federal_agi",
+   "tax_line": "Form 760 Line 16, 'Amount of Tax from Tax Table or Tax Rate Schedule (round to whole dollars)'",
+   "brackets": {
+    "single": [
+     {
+      "over": 0,
+      "but_not_over": 3000,
+      "rate": "0.02"
+     },
+     {
+      "over": 3000,
+      "but_not_over": 5000,
+      "rate": "0.03"
+     },
+     {
+      "over": 5000,
+      "but_not_over": 17000,
+      "rate": "0.05"
+     },
+     {
+      "over": 17000,
+      "but_not_over": null,
+      "rate": "0.0575"
+     }
+    ],
+    "married_filing_jointly": [
+     {
+      "over": 0,
+      "but_not_over": 3000,
+      "rate": "0.02"
+     },
+     {
+      "over": 3000,
+      "but_not_over": 5000,
+      "rate": "0.03"
+     },
+     {
+      "over": 5000,
+      "but_not_over": 17000,
+      "rate": "0.05"
+     },
+     {
+      "over": 17000,
+      "but_not_over": null,
+      "rate": "0.0575"
+     }
+    ],
+    "married_filing_separately": [
+     {
+      "over": 0,
+      "but_not_over": 3000,
+      "rate": "0.02"
+     },
+     {
+      "over": 3000,
+      "but_not_over": 5000,
+      "rate": "0.03"
+     },
+     {
+      "over": 5000,
+      "but_not_over": 17000,
+      "rate": "0.05"
+     },
+     {
+      "over": 17000,
+      "but_not_over": null,
+      "rate": "0.0575"
+     }
+    ],
+    "head_of_household": [
+     {
+      "over": 0,
+      "but_not_over": 3000,
+      "rate": "0.02"
+     },
+     {
+      "over": 3000,
+      "but_not_over": 5000,
+      "rate": "0.03"
+     },
+     {
+      "over": 5000,
+      "but_not_over": 17000,
+      "rate": "0.05"
+     },
+     {
+      "over": 17000,
+      "but_not_over": null,
+      "rate": "0.0575"
+     }
+    ]
+   },
+   "standard_deduction": {
+    "single": 8750,
+    "married_filing_jointly": 17500,
+    "married_filing_separately": 8750,
+    "head_of_household": 8750
+   },
+   "exemptions": {
+    "personal": {
+     "amount": 930,
+     "note": "Form 760 Exemption Section A, Line 12: 'Multiply the sum of exemptions claimed in the “You,” “Spouse” and “Dependents” boxes by $930.' (2026 instructions, page 10)"
+    },
+    "dependent": {
+     "amount": 930,
+     "note": "Form 760 Exemption Section A, Dependents box, Line 12: the same multiplier (2026 instructions, page 10)"
+    },
+    "age_65": {
+     "amount": 800,
+     "note": "Form 760 Exemption Section B, Line 12: 'Multiply the sum of exemptions claimed for “65 or older” and “Blind” by $800.' and 'you must have been age 65 or older on or before January 1, 2027.' (2026 instructions, page 10). Not applied by calc.state_tax"
+    },
+    "blind": {
+     "amount": 800,
+     "note": "Form 760 Exemption Section B, Line 12: 'you must have been considered blind for federal income tax purposes.' (2026 instructions, page 10). Not applied by calc.state_tax"
+    }
+   },
+   "caveats": [
+    {
+     "quote": "If your Virginia Adjusted Gross Income is less than the filing threshold, do not use the rate schedule or tax table. Enter $0 as your tax instead.",
+     "citation": {
+      "source": "2026 Form 760 Resident Individual Income Tax Instructions (Va. Dept. of Taxation 2614089-W Rev. 12/26)",
+      "url": "https://www.tax.virginia.gov/sites/default/files/vatax-pdf/2026-760-instructions.pdf",
+      "pinpoint": "Tax Rate Schedule, page 36"
+     }
+    },
+    {
+     "quote": "Note: If less than $11,950 for Filing Status 1 or 3; or $23,900 for Filing Status 2, your tax is $0.00",
+     "citation": {
+      "source": "2026 Virginia Form 760, Resident Income Tax Return (2601031 Rev. 06/26)",
+      "url": "https://www.tax.virginia.gov/sites/default/files/taxforms/individual-income-tax/2026/760-2026.pdf",
+      "pinpoint": "Line 9"
+     }
+    },
+    {
+     "not_modeled": "the zero-tax filing threshold on Form 760 Line 9; the rate schedule is applied below it too",
+     "citation": {
+      "source": "2026 Virginia Form 760, Resident Income Tax Return (2601031 Rev. 06/26)",
+      "url": "https://www.tax.virginia.gov/sites/default/files/taxforms/individual-income-tax/2026/760-2026.pdf",
+      "pinpoint": "Line 9"
+     }
+    },
+    {
+     "not_modeled": "Virginia additions and subtractions (Form 760 Lines 2 and 4 to 7) and the Schedule ADJ deductions (Line 13); put them in the base you supply",
+     "citation": {
+      "source": "2026 Virginia Form 760, Resident Income Tax Return (2601031 Rev. 06/26)",
+      "url": "https://www.tax.virginia.gov/sites/default/files/taxforms/individual-income-tax/2026/760-2026.pdf",
+      "pinpoint": "Lines 2-8 and 13"
+     }
+    },
+    {
+     "quote": "Fill in the Head of Household oval if your filing status is Single and you checked the Head of Household box on your federal return.",
+     "citation": {
+      "source": "2026 Form 760 Resident Individual Income Tax Instructions (Va. Dept. of Taxation 2614089-W Rev. 12/26)",
+      "url": "https://www.tax.virginia.gov/sites/default/files/vatax-pdf/2026-760-instructions.pdf",
+      "pinpoint": "Filing Status, page 10"
+     }
+    },
+    {
+     "quote": "The standard deduction for Taxable Year 2026 is $8,750 for single filers and $17,500 for married filers filing jointly.",
+     "citation": {
+      "source": "2026 Form 760 Resident Individual Income Tax Instructions (Va. Dept. of Taxation 2614089-W Rev. 12/26)",
+      "url": "https://www.tax.virginia.gov/sites/default/files/vatax-pdf/2026-760-instructions.pdf",
+      "pinpoint": "Line 11 Standard Deduction, page 12"
+     }
+    },
+    {
+     "not_modeled": "which Virginia filing status a federal qualifying surviving spouse uses: the booklet does not say, and the tool applies the joint deduction; confirm the status with the Department",
+     "citation": {
+      "source": "2026 Form 760 Resident Individual Income Tax Instructions (Va. Dept. of Taxation 2614089-W Rev. 12/26)",
+      "url": "https://www.tax.virginia.gov/sites/default/files/vatax-pdf/2026-760-instructions.pdf",
+      "pinpoint": "Filing Status, page 10; Line 11 Standard Deduction, page 12"
+     }
+    },
+    {
+     "quote": "You must claim itemized deductions on your Virginia return if you claimed itemized deductions on your federal return.",
+     "citation": {
+      "source": "2026 Form 760 Resident Individual Income Tax Instructions (Va. Dept. of Taxation 2614089-W Rev. 12/26)",
+      "url": "https://www.tax.virginia.gov/sites/default/files/vatax-pdf/2026-760-instructions.pdf",
+      "pinpoint": "Line 10 Itemized Deductions, page 12"
+     }
+    },
+    {
+     "not_modeled": "Virginia itemized deductions (Form 760 Line 10, Virginia Schedule A)",
+     "citation": {
+      "source": "2026 Form 760 Resident Individual Income Tax Instructions (Va. Dept. of Taxation 2614089-W Rev. 12/26)",
+      "url": "https://www.tax.virginia.gov/sites/default/files/vatax-pdf/2026-760-instructions.pdf",
+      "pinpoint": "Line 10 Itemized Deductions, page 12"
+     }
+    },
+    {
+     "quote": "If you can be claimed as a dependent on the federal return of another taxpayer, your standard deduction is limited to the amount of your earned income.",
+     "citation": {
+      "source": "2026 Form 760 Resident Individual Income Tax Instructions (Va. Dept. of Taxation 2614089-W Rev. 12/26)",
+      "url": "https://www.tax.virginia.gov/sites/default/files/vatax-pdf/2026-760-instructions.pdf",
+      "pinpoint": "Dependent on Another’s Return, page 12"
+     }
+    },
+    {
+     "not_modeled": "the standard deduction limit for a dependent on another's return",
+     "citation": {
+      "source": "2026 Form 760 Resident Individual Income Tax Instructions (Va. Dept. of Taxation 2614089-W Rev. 12/26)",
+      "url": "https://www.tax.virginia.gov/sites/default/files/vatax-pdf/2026-760-instructions.pdf",
+      "pinpoint": "Dependent on Another’s Return, page 12"
+     }
+    },
+    {
+     "quote": "Couples filing jointly under Filing Status 2 may reduce their tax by up to $259 with the STA if both have taxable income to report and their combined taxable income on Line 15 is more than $3,000.",
+     "citation": {
+      "source": "2026 Form 760 Resident Individual Income Tax Instructions (Va. Dept. of Taxation 2614089-W Rev. 12/26)",
+      "url": "https://www.tax.virginia.gov/sites/default/files/vatax-pdf/2026-760-instructions.pdf",
+      "pinpoint": "Line 17 Spouse Tax Adjustment, page 14"
+     }
+    },
+    {
+     "not_modeled": "the Spouse Tax Adjustment (Form 760 Line 17)",
+     "citation": {
+      "source": "2026 Form 760 Resident Individual Income Tax Instructions (Va. Dept. of Taxation 2614089-W Rev. 12/26)",
+      "url": "https://www.tax.virginia.gov/sites/default/files/vatax-pdf/2026-760-instructions.pdf",
+      "pinpoint": "Spouse Tax Adjustment Worksheet, page 13"
+     }
+    },
+    {
+     "not_modeled": "the age 65 or older and blind exemptions (Exemption Section B) and the age deduction (Line 4)",
+     "citation": {
+      "source": "2026 Form 760 Resident Individual Income Tax Instructions (Va. Dept. of Taxation 2614089-W Rev. 12/26)",
+      "url": "https://www.tax.virginia.gov/sites/default/files/vatax-pdf/2026-760-instructions.pdf",
+      "pinpoint": "Exemptions and Line 4 Age Deduction, page 10"
+     }
+    },
+    {
+     "not_modeled": "the credits on Form 760 Lines 23 to 25",
+     "citation": {
+      "source": "2026 Virginia Form 760, Resident Income Tax Return (2601031 Rev. 06/26)",
+      "url": "https://www.tax.virginia.gov/sites/default/files/taxforms/individual-income-tax/2026/760-2026.pdf",
+      "pinpoint": "Lines 23-25"
+     }
+    },
+    {
+     "quote": "The above tax credits may NOT be claimed if ... claim any of the following: • Age deduction • Exemption for taxpayers who are blind or age 65 and over • Virginia National Guard subtraction (Subtraction Code 28) • Basic military pay subtraction (Subtraction Code 38) • Federal & state employee subtraction (Subtraction Code 39) OR • You are claimed as a dependent on another taxpayer’s return.",
+     "citation": {
+      "source": "2026 Form 760 Resident Individual Income Tax Instructions (Va. Dept. of Taxation 2614089-W Rev. 12/26)",
+      "url": "https://www.tax.virginia.gov/sites/default/files/vatax-pdf/2026-760-instructions.pdf",
+      "pinpoint": "Low-Income Individuals credit or Virginia Earned Income Tax Credit, Eligibility Requirements, page 26"
+     }
+    },
+    {
+     "quote": "To compute your tax, you can use either the tax table or the tax rate schedule on Page 36, or use the Tax Calculator on the Department’s website.",
+     "citation": {
+      "source": "2026 Form 760 Resident Individual Income Tax Instructions (Va. Dept. of Taxation 2614089-W Rev. 12/26)",
+      "url": "https://www.tax.virginia.gov/sites/default/files/vatax-pdf/2026-760-instructions.pdf",
+      "pinpoint": "Line 16 Amount of Tax, page 14"
+     }
+    }
+   ],
+   "test_vectors": [
+    {
+     "taxable_base": 99930,
+     "filing_status": "single",
+     "exemptions_count": 1,
+     "dependents_count": 0,
+     "expected_base_after": 90250,
+     "expected_tax": 4932,
+     "work": "99,930 - 8,750 - 930 = 90,250; 720 + 0.0575 x 73,250 = 4,931.875 -> 4,932"
+    },
+    {
+     "taxable_base": 99680,
+     "filing_status": "single",
+     "exemptions_count": 1,
+     "dependents_count": 0,
+     "expected_base_after": 90000,
+     "expected_tax": 4918,
+     "work": "the booklet's own example: 90,000 -> 720 + 0.0575 x 73,000 = 4,917.50 -> 4,918"
+    },
+    {
+     "taxable_base": 70220,
+     "filing_status": "married_filing_jointly",
+     "exemptions_count": 2,
+     "dependents_count": 2,
+     "expected_base_after": 49000,
+     "expected_tax": 2560,
+     "work": "70,220 - 17,500 - 4 x 930 = 49,000; 720 + 0.0575 x 32,000 = 2,560"
+    }
+   ]
+  },
+  "credits": {
+   "caveat": "State credits are listed as pointers to the cited DOR source; confirm your eligibility and the amount there before claiming one.",
+   "items": [
+    {
+     "name": "Credit for Low-Income Individuals",
+     "line": "Schedule ADJ Lines 10-13 and 17, carried to Form 760 Line 23",
+     "type": "nonrefundable",
+     "eligibility": {
+      "quote": "You can only claim one of these credits. ... The above tax credits may NOT be claimed if you, your spouse, or any dependents claimed on your return or on your spouse’s return claim any of the following ... If your family VAGI on Line 10 is equal to or less than the federal poverty amount for your family size, you are eligible to claim the Credit for Low-Income Individuals.",
+      "citation": {
+       "source": "2026 Form 760 Resident Individual Income Tax Instructions (Va. Dept. of Taxation 2614089-W Rev. 12/26)",
+       "url": "https://www.tax.virginia.gov/sites/default/files/vatax-pdf/2026-760-instructions.pdf",
+       "pinpoint": "Eligibility Requirements (the full list) and Schedule ADJ Line 11, page 26"
+      }
+     },
+     "citation": {
+      "source": "2026 Form 760 Resident Individual Income Tax Instructions (Va. Dept. of Taxation 2614089-W Rev. 12/26)",
+      "url": "https://www.tax.virginia.gov/sites/default/files/vatax-pdf/2026-760-instructions.pdf",
+      "pinpoint": "Schedule ADJ Lines 10-17, pages 25-27"
+     }
+    },
+    {
+     "name": "Refundable Virginia Earned Income Credit",
+     "line": "Schedule ADJ Lines 14, 16b and 17, carried to Form 760 Line 23",
+     "type": "refundable",
+     "eligibility": {
+      "quote": "You are eligible for the Virginia Earned Income Tax Credit if you claimed an Earned Income Tax Credit on your federal return. ... You can only claim one of these credits. ... The above tax credits may NOT be claimed if you, your spouse, or any dependents claimed on your return or on your spouse’s return claim any of the following",
+      "citation": {
+       "source": "2026 Form 760 Resident Individual Income Tax Instructions (Va. Dept. of Taxation 2614089-W Rev. 12/26)",
+       "url": "https://www.tax.virginia.gov/sites/default/files/vatax-pdf/2026-760-instructions.pdf",
+       "pinpoint": "Eligibility Requirements (the full list), page 26"
+      }
+     },
+     "citation": {
+      "source": "2026 Form 760 Resident Individual Income Tax Instructions (Va. Dept. of Taxation 2614089-W Rev. 12/26)",
+      "url": "https://www.tax.virginia.gov/sites/default/files/vatax-pdf/2026-760-instructions.pdf",
+      "pinpoint": "Schedule ADJ Lines 14-17, pages 26-27"
+     }
+    },
+    {
+     "name": "Credit for Tax Paid to Another State",
+     "line": "Schedule OSC Line 21, carried to Form 760 Line 24",
+     "type": "nonrefundable",
+     "eligibility": {
+      "quote": "if you received income from another state and are required to file a nonresident return in that state and pay income taxes, you may be eligible to receive a credit for the taxes paid to the other state. ... Arizona, California, or Oregon If you have income from one of these states, do not claim the credit for tax paid on the income on your Virginia income tax return.",
+      "citation": {
+       "source": "2026 Form 760 Resident Individual Income Tax Instructions (Va. Dept. of Taxation 2614089-W Rev. 12/26)",
+       "url": "https://www.tax.virginia.gov/sites/default/files/vatax-pdf/2026-760-instructions.pdf",
+       "pinpoint": "Credit for Taxes Paid to Another State; Exceptions for AZ, CA, OR, DC, page 33, and KY, MD, PA, WV, page 34"
+      }
+     },
+     "citation": {
+      "source": "2026 Form 760 Resident Individual Income Tax Instructions (Va. Dept. of Taxation 2614089-W Rev. 12/26)",
+      "url": "https://www.tax.virginia.gov/sites/default/files/vatax-pdf/2026-760-instructions.pdf",
+      "pinpoint": "Credit for Taxes Paid to Another State, pages 33-35"
+     }
+    }
+   ]
+  },
+  "law_changes": {
+   "changes": [
+    {
+     "description": "Fixed Internal Revenue Code conformity date, with listed deconformity items (What's New).",
+     "quotes": [
+      {
+       "quote": "the 2026 Amendments to the 2025 Appropriation Act replaced Virginia’s suspended rolling conformity to the IRC with a fixed conformity date of December 31, 2025.",
+       "citation": {
+        "source": "2026 Form 760 Resident Individual Income Tax Instructions (Va. Dept. of Taxation 2614089-W Rev. 12/26)",
+        "url": "https://www.tax.virginia.gov/sites/default/files/vatax-pdf/2026-760-instructions.pdf",
+        "pinpoint": "What’s New, page 1"
+       }
+      },
+      {
+       "quote": "Virginia deconforms from certain business-related provisions of 2025 H.R. 1",
+       "citation": {
+        "source": "2026 Form 760 Resident Individual Income Tax Instructions (Va. Dept. of Taxation 2614089-W Rev. 12/26)",
+        "url": "https://www.tax.virginia.gov/sites/default/files/vatax-pdf/2026-760-instructions.pdf",
+        "pinpoint": "What’s New, page 1"
+       }
+      }
+     ],
+     "status": "final_form_published",
+     "affects": [
+      "base_line",
+      "Schedule ADJ Lines 2a and 6a",
+      "Virginia Schedule A"
+     ],
+     "modeled": false,
+     "lookup_path": "What's New, page 1, and the Conformity Update for 2026, page 18, of the cited 2026 Form 760 instructions; Tax Bulletin 26-1 at www.tax.virginia.gov.",
+     "citation": {
+      "source": "2026 Form 760 Resident Individual Income Tax Instructions (Va. Dept. of Taxation 2614089-W Rev. 12/26)",
+      "url": "https://www.tax.virginia.gov/sites/default/files/vatax-pdf/2026-760-instructions.pdf",
+      "pinpoint": "What’s New, page 1"
+     }
+    },
+    {
+     "description": "Conformity modification for a federal section 179 deduction, new for TY2026.",
+     "quotes": [
+      {
+       "quote": "Also effective for taxable years beginning on and after January 1, 2026, conformity modifications may be necessary if you elect to claim a deduction under I.R.C. § 179 on your federal income tax return.",
+       "citation": {
+        "source": "2026 Form 760 Resident Individual Income Tax Instructions (Va. Dept. of Taxation 2614089-W Rev. 12/26)",
+        "url": "https://www.tax.virginia.gov/sites/default/files/vatax-pdf/2026-760-instructions.pdf",
+        "pinpoint": "What’s New, page 1"
+       }
+      },
+      {
+       "quote": "a § 179 conformity addition will be required to the extent that a federal § 179 deduction greater than $1,280,000 has been claimed, which limitation must be reduced (but not below zero) to the extent that § 179 property in excess of $3,200,000 was placed in service during 2026.",
+       "citation": {
+        "source": "2026 Form 760 Resident Individual Income Tax Instructions (Va. Dept. of Taxation 2614089-W Rev. 12/26)",
+        "url": "https://www.tax.virginia.gov/sites/default/files/vatax-pdf/2026-760-instructions.pdf",
+        "pinpoint": "Conformity Update for 2026, page 18"
+       }
+      }
+     ],
+     "status": "final_form_published",
+     "affects": [
+      "Schedule ADJ Lines 2a and 6a"
+     ],
+     "modeled": false,
+     "lookup_path": "Conformity Update for 2026, page 18 of the cited 2026 Form 760 instructions.",
+     "citation": {
+      "source": "2026 Form 760 Resident Individual Income Tax Instructions (Va. Dept. of Taxation 2614089-W Rev. 12/26)",
+      "url": "https://www.tax.virginia.gov/sites/default/files/vatax-pdf/2026-760-instructions.pdf",
+      "pinpoint": "What’s New, page 1"
+     }
+    },
+    {
+     "description": "Deduction for a Virginia-licensed cannabis business's expenses disallowed under IRC section 280E, new for TY2026.",
+     "quotes": [
+      {
+       "quote": "The 2026 Appropriation Act allows taxpayers to claim a deduction on Line 6a of Schedule ADJ for ordinary and necessary expenditures made in connection with carrying on a trade or business licensed in Virginia pursuant to the Cannabis Control Act (Va. Code § 4.1-600 et seq.) that were disallowed under IRC § 280E of the Internal Revenue Code.",
+       "citation": {
+        "source": "2026 Form 760 Resident Individual Income Tax Instructions (Va. Dept. of Taxation 2614089-W Rev. 12/26)",
+        "url": "https://www.tax.virginia.gov/sites/default/files/vatax-pdf/2026-760-instructions.pdf",
+        "pinpoint": "Conformity Update for 2026, page 18"
+       }
+      }
+     ],
+     "status": "final_form_published",
+     "affects": [
+      "Schedule ADJ Line 6a"
+     ],
+     "modeled": false,
+     "lookup_path": "Conformity Update for 2026, page 18 of the cited 2026 Form 760 instructions.",
+     "citation": {
+      "source": "2026 Form 760 Resident Individual Income Tax Instructions (Va. Dept. of Taxation 2614089-W Rev. 12/26)",
+      "url": "https://www.tax.virginia.gov/sites/default/files/vatax-pdf/2026-760-instructions.pdf",
+      "pinpoint": "What’s New, page 1"
+     }
+    },
+    {
+     "description": "Eligible educator deduction (Schedule ADJ code 118) reinstated for TY2026.",
+     "quotes": [
+      {
+       "quote": "the 2026 Amendments to the 2025 Appropriation Act and the 2026 Appropriation Act reinstated the eligible educator qualifying expenses tax deductions for taxable years beginning on or after January 1, 2026. This deduction was not available during Taxable Year 2025.",
+       "citation": {
+        "source": "2026 Form 760 Resident Individual Income Tax Instructions (Va. Dept. of Taxation 2614089-W Rev. 12/26)",
+        "url": "https://www.tax.virginia.gov/sites/default/files/vatax-pdf/2026-760-instructions.pdf",
+        "pinpoint": "What’s New, page 1"
+       }
+      },
+      {
+       "quote": "an individual income tax deduction is allowed of up to $500 for the amount actually paid or incurred for eligible educator qualifying expenses.",
+       "citation": {
+        "source": "2026 Form 760 Resident Individual Income Tax Instructions (Va. Dept. of Taxation 2614089-W Rev. 12/26)",
+        "url": "https://www.tax.virginia.gov/sites/default/files/vatax-pdf/2026-760-instructions.pdf",
+        "pinpoint": "Deduction Code 118, page 25"
+       }
+      }
+     ],
+     "status": "final_form_published",
+     "affects": [
+      "Schedule ADJ Lines 8a-8c",
+      "Form 760 Line 13"
+     ],
+     "modeled": false,
+     "lookup_path": "Deduction Code 118, page 25 of the cited 2026 Form 760 instructions.",
+     "citation": {
+      "source": "2026 Form 760 Resident Individual Income Tax Instructions (Va. Dept. of Taxation 2614089-W Rev. 12/26)",
+      "url": "https://www.tax.virginia.gov/sites/default/files/vatax-pdf/2026-760-instructions.pdf",
+      "pinpoint": "What’s New, page 1"
+     }
+    },
+    {
+     "description": "New deduction (Schedule ADJ code 119) for a utility interconnect upgrade.",
+     "quotes": [
+      {
+       "quote": "For taxable years beginning on and after January 1, 2026, you may claim a deduction for the amount paid or cost incurred for installing a qualifying upgrade required to interconnect a triggering project.",
+       "citation": {
+        "source": "2026 Form 760 Resident Individual Income Tax Instructions (Va. Dept. of Taxation 2614089-W Rev. 12/26)",
+        "url": "https://www.tax.virginia.gov/sites/default/files/vatax-pdf/2026-760-instructions.pdf",
+        "pinpoint": "Deduction Code 119, page 25"
+       }
+      }
+     ],
+     "status": "final_form_published",
+     "affects": [
+      "Schedule ADJ Lines 8a-8c",
+      "Form 760 Line 13"
+     ],
+     "modeled": false,
+     "lookup_path": "Deduction Code 119, page 25 of the cited 2026 Form 760 instructions.",
+     "citation": {
+      "source": "2026 Form 760 Resident Individual Income Tax Instructions (Va. Dept. of Taxation 2614089-W Rev. 12/26)",
+      "url": "https://www.tax.virginia.gov/sites/default/files/vatax-pdf/2026-760-instructions.pdf",
+      "pinpoint": "Deduction Code 119, page 25"
+     }
+    },
+    {
+     "description": "Higher penalty threshold for an underpayment of estimated tax.",
+     "quotes": [
+      {
+       "quote": "The penalty threshold for an underpayment of estimated tax increases from $150 to $1,000 for taxable years beginning on or after January 1, 2026.",
+       "citation": {
+        "source": "2026 Form 760 Resident Individual Income Tax Instructions (Va. Dept. of Taxation 2614089-W Rev. 12/26)",
+        "url": "https://www.tax.virginia.gov/sites/default/files/vatax-pdf/2026-760-instructions.pdf",
+        "pinpoint": "What’s New, page 1"
+       }
+      }
+     ],
+     "status": "final_form_published",
+     "affects": [
+      "Schedule ADJ Line 18",
+      "Form 760 Line 32"
+     ],
+     "modeled": false,
+     "lookup_path": "Schedule ADJ Line 18, page 27 of the cited 2026 Form 760 instructions, and Form 760C.",
+     "citation": {
+      "source": "2026 Form 760 Resident Individual Income Tax Instructions (Va. Dept. of Taxation 2614089-W Rev. 12/26)",
+      "url": "https://www.tax.virginia.gov/sites/default/files/vatax-pdf/2026-760-instructions.pdf",
+      "pinpoint": "What’s New, page 1"
+     }
+    }
+   ],
+   "checked": {
+    "checked": "2026-12-22",
+    "finding": "What's New (pages 1-2) and the Conformity Update for 2026 (page 18) read in full. Not listed as changes: the new voluntary-contribution fund (Schedule VAC) and the expiry and sunset dates of Schedule CR credits (Credit Changes, page 2). The standard deduction, exemptions, rate schedule and Line 9 threshold are the amounts the 2026 booklet and form print.",
+    "citation": {
+     "source": "2026 Form 760 Resident Individual Income Tax Instructions (Va. Dept. of Taxation 2614089-W Rev. 12/26)",
+     "url": "https://www.tax.virginia.gov/sites/default/files/vatax-pdf/2026-760-instructions.pdf",
+     "pinpoint": "What’s New, pages 1-2"
+    }
+   }
+  },
+  "forms": {
+   "resident": "Form 760 (Resident Individual Income Tax Return)",
+   "part_year_or_nonresident": "Nonresident: Form 763 (Nonresident Individual Income Tax Return). Part-year resident: Form 760PY (Part-Year Resident Individual Income Tax Return).",
+   "citations": {
+    "resident": [
+     {
+      "source": "2026 Virginia Form 760, Resident Income Tax Return (2601031 Rev. 06/26)",
+      "url": "https://www.tax.virginia.gov/sites/default/files/taxforms/individual-income-tax/2026/760-2026.pdf"
+     }
+    ],
+    "part_year": [
+     {
+      "source": "2026 Virginia Form 760PY Part-Year Resident Individual Income Tax Instructions (Va. Dept. of Taxation 2614092 Rev. 10/26)",
+      "url": "https://www.tax.virginia.gov/sites/default/files/vatax-pdf/2026-760py-instructions.pdf",
+      "pinpoint": "Which Form to File, page 8: 'As a general rule, part-year residents file Form 760PY.'"
+     },
+     {
+      "source": "2026 Form 760PY, Virginia Part-Year Resident Income Tax Return",
+      "url": "https://www.tax.virginia.gov/sites/default/files/taxforms/individual-income-tax/2026/760py-2026.pdf"
+     }
+    ],
+    "nonresident": [
+     {
+      "source": "2026 Virginia Form 763 Nonresident Individual Income Tax Instructions (Va. Dept. of Taxation 2614090 Rev. 11/26)",
+      "url": "https://www.tax.virginia.gov/sites/default/files/vatax-pdf/2026-763-instructions.pdf",
+      "pinpoint": "Which Form To File, page 8: 'Nonresidents File Form 763'"
+     },
+     {
+      "source": "2026 Form 763, Virginia Nonresident Income Tax Return",
+      "url": "https://www.tax.virginia.gov/sites/default/files/taxforms/individual-income-tax/2026/763-2026.pdf"
+     }
+    ]
+   }
+  },
+  "logistics": {
+   "mailing": {
+    "refund_or_no_payment": "Virginia Department of Taxation, P.O. Box 1498, Richmond, VA 23218-1498",
+    "with_payment": "Virginia Department of Taxation, P.O. Box 760, Richmond, VA 23218-0760",
+    "verification": "'You may mail your income tax return directly to the Department of Taxation at the addresses listed to the right or to your Commissioner of the Revenue at the above address.' (2026 instructions, page 38; the localities are listed on pages 37-38)",
+    "citation": {
+     "source": "2026 Form 760 Resident Individual Income Tax Instructions (Va. Dept. of Taxation 2614089-W Rev. 12/26): where to file, mailing address",
+     "url": "https://www.tax.virginia.gov/sites/default/files/vatax-pdf/2026-760-instructions.pdf",
+     "pinpoint": "Mailing Addresses and Locality Codes, pages 37-38: REFUND RETURNS, TAX DUE RETURNS"
+    }
+   },
+   "deadlines": {
+    "filing_due_date": "2027-05-01",
+    "automatic_extension": "'All taxpayers are granted an automatic 6-month extension of time to file their income tax returns. No application for extension is required; however, any tentative tax due must be paid with an extension voucher, Form 760IP, by the original due date for filing the return.' (2026 instructions, page 3). 'you must pay at least 90% of your tax by the due date, May 1 for calendar year filers, to avoid penalty.' (page 4). Outside the United States or Puerto Rico: 'you must file your return by July 1, 2027.' (page 4). Penalties: 'The extension penalty is applied at the rate of 2% per month or part of a month, from the due date through the date your return is filed. The maximum extension penalty is 12% of the tax due.' 'If you do not pay the tax in full when you file your return, a late payment penalty will be assessed at the rate of 6% per month or part of a month from the date the return is filed through the date the tax is paid, to a maximum of 30%.' 'If you file your return more than 6 months after the due date, no extension provisions apply and you must compute a late filing penalty of 30% of the tax due with your return.' (page 27)",
+    "verification": "May 1, 2027 is the date the form and the instructions print, and it is a Saturday: 'If the due date falls on a Saturday, Sunday or legal holiday, your return must be postmarked by the next business day.' (2026 instructions, page 4)",
+    "citation": {
+     "source": "2026 Form 760 Resident Individual Income Tax Instructions (Va. Dept. of Taxation 2614089-W Rev. 12/26): due date, extension, penalties",
+     "url": "https://www.tax.virginia.gov/sites/default/files/vatax-pdf/2026-760-instructions.pdf",
+     "pinpoint": "When to File Your Return, page 4"
+    }
+   },
+   "payment": {
+    "check_payee": "Department of Taxation",
+    "check_payee_note": "'If you file your return locally, make your check payable to the Treasurer or Director of Finance of the city or county in which you reside; otherwise, make your check payable to the Department of Taxation.' 'Make sure your Social Security Number is on your check and make a notation that it is your 2026 Virginia income tax payment.' (2026 instructions, page 16)",
+    "web_pay_url": "https://www.tax.virginia.gov/payments",
+    "note": "'You must submit your payment electronically if:' an installment or a return or extension payment 'exceeded $1,500' or the year's total estimated tax 'exceeded $6,000' (2026 instructions, page 16)",
+    "citation": {
+     "source": "2026 Form 760 Resident Individual Income Tax Instructions (Va. Dept. of Taxation 2614089-W Rev. 12/26): payment",
+     "url": "https://www.tax.virginia.gov/sites/default/files/vatax-pdf/2026-760-instructions.pdf",
+     "pinpoint": "Payment Options, page 16"
+    }
+   }
+  },
+  "gaps": [
+   {
+    "about": "tax",
+    "detail": "The 2026 tax table is not carried. The booklet prints only the rate schedule and points to www.tax.virginia.gov for the table; no 2026 table PDF was found on 2026-12-22."
+   },
+   {
+    "about": "tax",
+    "detail": "The 2026 poverty guideline table, the age deduction worksheet and the Spouse Tax Adjustment worksheet are in the cited booklet (pages 26, 11 and 13) and are not carried as data."
+   },
+   {
+    "about": "tax",
+    "detail": "The booklet lists Filing Statuses 1 (single), 2 (joint) and 3 (separate) and does not say which one a federal qualifying surviving spouse uses. calc.state_tax applies the joint standard deduction to that status; the filer must confirm the Virginia status with the Department."
+   },
+   {
+    "about": "credits",
+    "detail": "Schedule CR credits (Form 760 Line 25) are not listed: the booklet says only that most of them are nonrefundable. Read the 2026 Schedule CR and its instructions."
+   },
+   {
+    "about": "credits",
+    "detail": "The nonrefundable earned income credit option listed for TY2025 is not listed for TY2026: the 2026 Schedule ADJ prints Lines 15 and 16a as reserved for future use, and its Line 17 offers the Line 16b refundable credit or a nonrefundable credit from Line 13."
+   },
+   {
+    "about": "law_changes",
+    "detail": "Tax Bulletin 26-1, which the booklet cites for the conformity adjustments, was not read. The booklet also says to check www.tax.virginia.gov before filing for conformity changes made by the 2027 Session of the General Assembly."
+   },
+   {
+    "about": "logistics",
+    "detail": "The locality addresses and phone numbers (booklet pages 37-38) are not carried; the pack holds only the Department's own two addresses."
+   },
+   {
+    "about": "forms",
+    "detail": "Form 763 and Form 760PY are pointers only: this tool has no TY2026 form pack for either."
+   }
+  ]
+ },
+ "NJ": {
+  "citation": {
+   "source": "2026 NJ-1040 Resident Income Tax Return Instructions (NJ Division of Taxation)",
+   "url": "https://www.nj.gov/treasury/taxation/pdf/current/1040i.pdf"
+  },
+  "citations": [
+   {
+    "source": "2026 NJ-1040 Resident Income Tax Return Instructions (NJ Division of Taxation)",
+    "url": "https://www.nj.gov/treasury/taxation/pdf/current/1040i.pdf"
+   },
+   {
+    "source": "2026 NJ-1040, New Jersey Resident Income Tax Return (NJ Division of Taxation)",
+    "url": "https://www.nj.gov/treasury/taxation/pdf/current/1040.pdf"
+   },
+   {
+    "source": "2026 NJ-1040NR Nonresident Income Tax Return Instructions (NJ Division of Taxation)",
+    "url": "https://www.nj.gov/treasury/taxation/pdf/current/1040nri.pdf"
+   },
+   {
+    "source": "2026 NJ-1040NR, New Jersey Nonresident Income Tax Return (NJ Division of Taxation)",
+    "url": "https://www.nj.gov/treasury/taxation/pdf/current/1040nr.pdf"
+   },
+   {
+    "source": "NJ Division of Taxation, Child Tax Credit",
+    "url": "https://www.nj.gov/treasury/taxation/individuals/childtaxcredit.shtml"
+   },
+   {
+    "source": "NJ Division of Taxation, Child and Dependent Care Credit",
+    "url": "https://www.nj.gov/treasury/taxation/depcarecred.shtml"
+   },
+   {
+    "source": "NJ Division of Taxation, Tax Law Summaries",
+    "url": "https://www.nj.gov/treasury/taxation/newlegislation.shtml"
+   },
+   {
+    "source": "NJ Division of Taxation, Convenience of the Employer Sourcing Rule FAQ (last updated 10/30/25)",
+    "url": "https://www.nj.gov/treasury/taxation/conveniencerulefaq.shtml"
+   }
+  ],
+  "conforms_to_federal_treaties": false,
+  "treaty_note": {
+   "quote": "Use “State Wages” from box 16 of your W-2, not federal wages (box 1).",
+   "citation": {
+    "source": "2026 NJ-1040 Resident Income Tax Return Instructions (NJ Division of Taxation)",
+    "url": "https://www.nj.gov/treasury/taxation/pdf/current/1040i.pdf",
+    "pinpoint": "Filling Out the Form Properly, page 4"
+   }
+  },
+  "base_line": {
+   "form": "Form NJ-1040",
+   "line": "29",
+   "quote": "29. New Jersey Gross Income (Subtract line 28c from line 27)",
+   "citation": {
+    "source": "2026 NJ-1040, New Jersey Resident Income Tax Return (NJ Division of Taxation)",
+    "url": "https://www.nj.gov/treasury/taxation/pdf/current/1040.pdf",
+    "pinpoint": "Line 29, page 2"
+   }
+  },
+  "tax": {
+   "state": "nj",
+   "classification": "graduated",
+   "citation": {
+    "source": "2026 NJ-1040 Resident Income Tax Return Instructions (NJ Division of Taxation)",
+    "url": "https://www.nj.gov/treasury/taxation/pdf/current/1040i.pdf",
+    "pinpoint": "New Jersey Tax Rate Schedules 2026, Tables A and B, page 63"
+   },
+   "base": "state_gross_income",
+   "tax_line": "Form NJ-1040 Line 43, 'Tax on amount on line 42 (Tax Table page 54)'",
+   "brackets": {
+    "single": [
+     {
+      "over": 0,
+      "but_not_over": 20000,
+      "rate": "0.014"
+     },
+     {
+      "over": 20000,
+      "but_not_over": 35000,
+      "rate": "0.0175"
+     },
+     {
+      "over": 35000,
+      "but_not_over": 40000,
+      "rate": "0.035"
+     },
+     {
+      "over": 40000,
+      "but_not_over": 75000,
+      "rate": "0.05525"
+     },
+     {
+      "over": 75000,
+      "but_not_over": 500000,
+      "rate": "0.0637"
+     },
+     {
+      "over": 500000,
+      "but_not_over": 1000000,
+      "rate": "0.0897"
+     },
+     {
+      "over": 1000000,
+      "but_not_over": null,
+      "rate": "0.1075"
+     }
+    ],
+    "married_filing_jointly": [
+     {
+      "over": 0,
+      "but_not_over": 20000,
+      "rate": "0.014"
+     },
+     {
+      "over": 20000,
+      "but_not_over": 50000,
+      "rate": "0.0175"
+     },
+     {
+      "over": 50000,
+      "but_not_over": 70000,
+      "rate": "0.0245"
+     },
+     {
+      "over": 70000,
+      "but_not_over": 80000,
+      "rate": "0.035"
+     },
+     {
+      "over": 80000,
+      "but_not_over": 150000,
+      "rate": "0.05525"
+     },
+     {
+      "over": 150000,
+      "but_not_over": 500000,
+      "rate": "0.0637"
+     },
+     {
+      "over": 500000,
+      "but_not_over": 1000000,
+      "rate": "0.0897"
+     },
+     {
+      "over": 1000000,
+      "but_not_over": null,
+      "rate": "0.1075"
+     }
+    ],
+    "married_filing_separately": [
+     {
+      "over": 0,
+      "but_not_over": 20000,
+      "rate": "0.014"
+     },
+     {
+      "over": 20000,
+      "but_not_over": 35000,
+      "rate": "0.0175"
+     },
+     {
+      "over": 35000,
+      "but_not_over": 40000,
+      "rate": "0.035"
+     },
+     {
+      "over": 40000,
+      "but_not_over": 75000,
+      "rate": "0.05525"
+     },
+     {
+      "over": 75000,
+      "but_not_over": 500000,
+      "rate": "0.0637"
+     },
+     {
+      "over": 500000,
+      "but_not_over": 1000000,
+      "rate": "0.0897"
+     },
+     {
+      "over": 1000000,
+      "but_not_over": null,
+      "rate": "0.1075"
+     }
+    ],
+    "head_of_household": [
+     {
+      "over": 0,
+      "but_not_over": 20000,
+      "rate": "0.014"
+     },
+     {
+      "over": 20000,
+      "but_not_over": 50000,
+      "rate": "0.0175"
+     },
+     {
+      "over": 50000,
+      "but_not_over": 70000,
+      "rate": "0.0245"
+     },
+     {
+      "over": 70000,
+      "but_not_over": 80000,
+      "rate": "0.035"
+     },
+     {
+      "over": 80000,
+      "but_not_over": 150000,
+      "rate": "0.05525"
+     },
+     {
+      "over": 150000,
+      "but_not_over": 500000,
+      "rate": "0.0637"
+     },
+     {
+      "over": 500000,
+      "but_not_over": 1000000,
+      "rate": "0.0897"
+     },
+     {
+      "over": 1000000,
+      "but_not_over": null,
+      "rate": "0.1075"
+     }
+    ]
+   },
+   "exemptions": {
+    "personal": {
+     "amount": 1000,
+     "note": "Form NJ-1040 Line 6: 'You can claim a $1,000 exemption for yourself and your spouse/CU partner (if filing a joint return) or your domestic partner.' (2026 instructions, page 6)"
+    },
+    "dependent": {
+     "amount": 1500,
+     "note": "Form NJ-1040 Line 10: 'You can claim a $1,500 exemption for each child who qualifies as your dependent for federal tax purposes.' Line 11: 'You can claim a $1,500 exemption for each other dependent who qualifies as your dependent for federal tax purposes.' (2026 instructions, page 7)"
+    },
+    "age_65": {
+     "amount": 1000,
+     "note": "Form NJ-1040 Line 7: 'You can claim a $1,000 exemption if you were 65 or older on the last day of the tax year (born in 1961 or earlier).' (2026 instructions, page 6). Not applied by calc.state_tax: subtract it from the base you supply"
+    },
+    "blind_or_disabled": {
+     "amount": 1000,
+     "note": "Form NJ-1040 Line 8: 'You can claim a $1,000 exemption if you were blind or disabled on the last day of the tax year.' (2026 instructions, page 6). Not applied by calc.state_tax: subtract it from the base you supply"
+    },
+    "veteran": {
+     "amount": 6000,
+     "note": "Form NJ-1040 Line 9: 'You can claim a $6,000 exemption if you are a military veteran who was honorably discharged or released under honorable circumstances from active duty any time before the last day of the tax year.' (2026 instructions, page 6). Not applied by calc.state_tax: subtract it from the base you supply"
+    },
+    "dependent_attending_college": {
+     "amount": 1000,
+     "note": "Form NJ-1040 Line 12: 'You can claim an additional $1,000 exemption for each dependent student if all the requirements below are met.' (2026 instructions, page 7). Not applied by calc.state_tax: subtract it from the base you supply"
+    }
+   },
+   "caveats": [
+    {
+     "quote": "You are required to file a return if your income on line 29 is more than the filing threshold: • $20,000 Married filing jointly, Head of Household, or Qualified Widow(er); • $10,000 Single or married/CU partner filing separate return.",
+     "citation": {
+      "source": "2026 NJ-1040 Resident Income Tax Return Instructions (NJ Division of Taxation)",
+      "url": "https://www.nj.gov/treasury/taxation/pdf/current/1040i.pdf",
+      "pinpoint": "Line 29, Required to file a return, page 20"
+     }
+    },
+    {
+     "quote": "You are not required to file a return if your income is at or below the filing threshold. ... Do not complete lines 30 through 50. Continue completing the return with line 51.",
+     "citation": {
+      "source": "2026 NJ-1040 Resident Income Tax Return Instructions (NJ Division of Taxation)",
+      "url": "https://www.nj.gov/treasury/taxation/pdf/current/1040i.pdf",
+      "pinpoint": "Line 29, Not required to file a return, pages 20 and 23"
+     }
+    },
+    {
+     "not_modeled": "the filing threshold: the schedule is applied at or below it too, so the result shows a tax where the return leaves Lines 30 to 50 blank and none is due",
+     "citation": {
+      "source": "2026 NJ-1040 Resident Income Tax Return Instructions (NJ Division of Taxation)",
+      "url": "https://www.nj.gov/treasury/taxation/pdf/current/1040i.pdf",
+      "pinpoint": "Line 29, pages 20 and 23"
+     }
+    },
+    {
+     "quote": "If the income on line 42 is less than $100,000, use the Tax Table on page 54. Otherwise, calculate the tax by using the Tax Rate Schedules on page 63.",
+     "citation": {
+      "source": "2026 NJ-1040 Resident Income Tax Return Instructions (NJ Division of Taxation)",
+      "url": "https://www.nj.gov/treasury/taxation/pdf/current/1040i.pdf",
+      "pinpoint": "Line 43, page 31"
+     }
+    },
+    {
+     "not_modeled": "the printed Tax Table; the rate schedule is applied at every income, so a small-income result can differ from the table",
+     "citation": {
+      "source": "2026 NJ-1040 Resident Income Tax Return Instructions (NJ Division of Taxation)",
+      "url": "https://www.nj.gov/treasury/taxation/pdf/current/1040i.pdf",
+      "pinpoint": "Tax Table, page 54"
+     }
+    },
+    {
+     "quote": "Subtract line 41 from line 39 and enter the result. If you did not claim a Property Tax Deduction, enter the amount from line 39.",
+     "citation": {
+      "source": "2026 NJ-1040 Resident Income Tax Return Instructions (NJ Division of Taxation)",
+      "url": "https://www.nj.gov/treasury/taxation/pdf/current/1040i.pdf",
+      "pinpoint": "Line 42, page 31"
+     }
+    },
+    {
+     "not_modeled": "the Property Tax Deduction (Form NJ-1040 Line 41); subtract it from the base you supply",
+     "citation": {
+      "source": "2026 NJ-1040 Resident Income Tax Return Instructions (NJ Division of Taxation)",
+      "url": "https://www.nj.gov/treasury/taxation/pdf/current/1040i.pdf",
+      "pinpoint": "Property Tax Deduction/Credit, page 25"
+     }
+    },
+    {
+     "not_modeled": "the deductions on Form NJ-1040 Lines 31 to 37c; subtract them from the base you supply",
+     "citation": {
+      "source": "2026 NJ-1040, New Jersey Resident Income Tax Return (NJ Division of Taxation)",
+      "url": "https://www.nj.gov/treasury/taxation/pdf/current/1040.pdf",
+      "pinpoint": "Lines 31-37c, page 2"
+     }
+    },
+    {
+     "not_modeled": "the pension and other retirement income exclusions (Lines 28a to 28c); Line 29 is already net of them",
+     "citation": {
+      "source": "2026 NJ-1040 Resident Income Tax Return Instructions (NJ Division of Taxation)",
+      "url": "https://www.nj.gov/treasury/taxation/pdf/current/1040i.pdf",
+      "pinpoint": "Lines 28a-28c, page 20"
+     }
+    },
+    {
+     "not_modeled": "the senior, blind or disabled, veteran and college-dependent exemptions (Lines 7 to 9 and 12)",
+     "citation": {
+      "source": "2026 NJ-1040 Resident Income Tax Return Instructions (NJ Division of Taxation)",
+      "url": "https://www.nj.gov/treasury/taxation/pdf/current/1040i.pdf",
+      "pinpoint": "Exemptions, pages 6-7"
+     }
+    },
+    {
+     "quote": "You must prorate exemptions, deductions, credits, and the pension/retirement and other retirement income exclusions based on the number of months you were a New Jersey resident.",
+     "citation": {
+      "source": "2026 NJ-1040 Resident Income Tax Return Instructions (NJ Division of Taxation)",
+      "url": "https://www.nj.gov/treasury/taxation/pdf/current/1040i.pdf",
+      "pinpoint": "Part-Year Residents, page 5"
+     }
+    },
+    {
+     "not_modeled": "the part-year proration",
+     "citation": {
+      "source": "2026 NJ-1040 Resident Income Tax Return Instructions (NJ Division of Taxation)",
+      "url": "https://www.nj.gov/treasury/taxation/pdf/current/1040i.pdf",
+      "pinpoint": "Part-Year Residents, page 5"
+     }
+    },
+    {
+     "not_modeled": "the credit for taxes paid to other jurisdictions, use tax, estimated tax interest and the shared responsibility payment (Lines 44 to 53c)",
+     "citation": {
+      "source": "2026 NJ-1040, New Jersey Resident Income Tax Return (NJ Division of Taxation)",
+      "url": "https://www.nj.gov/treasury/taxation/pdf/current/1040.pdf",
+      "pinpoint": "Lines 44-53c, page 3"
+     }
+    }
+   ],
+   "test_vectors": [
+    {
+     "taxable_base": 130000,
+     "filing_status": "single",
+     "exemptions_count": 1,
+     "dependents_count": 0,
+     "expected_base_after": 129000,
+     "expected_tax": 6091,
+     "work": "130,000 - 1,000 = 129,000; x .0637 - 2,126.25 = 6,091.05 -> 6,091"
+    },
+    {
+     "taxable_base": 144000,
+     "filing_status": "married_filing_jointly",
+     "exemptions_count": 2,
+     "dependents_count": 2,
+     "expected_base_after": 139000,
+     "expected_tax": 4905,
+     "work": "144,000 - 2,000 - 3,000 = 139,000; x .05525 - 2,775.00 = 4,904.75 -> 4,905"
+    },
+    {
+     "taxable_base": 120000,
+     "filing_status": "head_of_household",
+     "exemptions_count": 1,
+     "dependents_count": 1,
+     "expected_base_after": 117500,
+     "expected_tax": 3717,
+     "work": "120,000 - 1,000 - 1,500 = 117,500; x .05525 - 2,775.00 = 3,716.875 -> 3,717"
+    },
+    {
+     "taxable_base": 600000,
+     "filing_status": "married_filing_separately",
+     "exemptions_count": 1,
+     "dependents_count": 0,
+     "expected_base_after": 599000,
+     "expected_tax": 38604,
+     "work": "600,000 - 1,000 = 599,000; x .0897 - 15,126.25 = 38,604.05 -> 38,604"
+    },
+    {
+     "taxable_base": 1205000,
+     "filing_status": "married_filing_jointly",
+     "exemptions_count": 2,
+     "dependents_count": 0,
+     "expected_base_after": 1203000,
+     "expected_tax": 94480,
+     "work": "1,205,000 - 2,000 = 1,203,000; x .1075 - 34,842.50 = 94,480.00"
+    }
+   ]
+  },
+  "credits": {
+   "caveat": "State credits are listed as pointers to the cited DOR source; confirm your eligibility and the amount there before claiming one.",
+   "items": [
+    {
+     "name": "Credit for Income Taxes Paid to Other Jurisdictions (COJ)",
+     "line": "Schedule NJ-COJ, carried to Form NJ-1040 Line 44",
+     "type": "nonrefundable",
+     "eligibility": {
+      "quote": "Complete this schedule only if you had income from outside New Jersey that was taxed by another jurisdiction and subject to New Jersey Income Tax in the same tax year.",
+      "citation": {
+       "source": "2026 NJ-1040 Resident Income Tax Return Instructions (NJ Division of Taxation)",
+       "url": "https://www.nj.gov/treasury/taxation/pdf/current/1040i.pdf",
+       "pinpoint": "Schedule NJ-COJ, page 31"
+      }
+     },
+     "citation": {
+      "source": "2026 NJ-1040 Resident Income Tax Return Instructions (NJ Division of Taxation)",
+      "url": "https://www.nj.gov/treasury/taxation/pdf/current/1040i.pdf",
+      "pinpoint": "Line 44, pages 31-34"
+     }
+    },
+    {
+     "name": "Property Tax Credit (taken instead of the Property Tax Deduction)",
+     "line": "Form NJ-1040 Line 56, or Form NJ-1040-HW",
+     "type": "refundable",
+     "eligibility": {
+      "quote": "If property taxes were paid (directly or through rent) on your principal residence (main home) (see “Terms to Know” on page 4) in New Jersey, you may qualify for either a Property Tax Deduction that reduces your taxable income, or a refundable Property Tax Credit.",
+      "citation": {
+       "source": "2026 NJ-1040 Resident Income Tax Return Instructions (NJ Division of Taxation)",
+       "url": "https://www.nj.gov/treasury/taxation/pdf/current/1040i.pdf",
+       "pinpoint": "Property Tax Deduction/Credit, page 25"
+      }
+     },
+     "citation": {
+      "source": "2026 NJ-1040 Resident Income Tax Return Instructions (NJ Division of Taxation)",
+      "url": "https://www.nj.gov/treasury/taxation/pdf/current/1040i.pdf",
+      "pinpoint": "Property Tax Deduction/Credit, page 25; Line 56, page 41"
+     }
+    },
+    {
+     "name": "New Jersey Earned Income Tax Credit (NJEITC)",
+     "line": "Form NJ-1040 Line 58",
+     "type": "refundable",
+     "eligibility": {
+      "quote": "This is a credit for certain taxpayers who work and have earned income. It reduces the amount of tax you owe and can give you a refund.",
+      "citation": {
+       "source": "2026 NJ-1040 Resident Income Tax Return Instructions (NJ Division of Taxation)",
+       "url": "https://www.nj.gov/treasury/taxation/pdf/current/1040i.pdf",
+       "pinpoint": "Line 58, page 42"
+      }
+     },
+     "citation": {
+      "source": "2026 NJ-1040 Resident Income Tax Return Instructions (NJ Division of Taxation)",
+      "url": "https://www.nj.gov/treasury/taxation/pdf/current/1040i.pdf",
+      "pinpoint": "Line 58, page 42"
+     }
+    },
+    {
+     "name": "Child and Dependent Care Credit",
+     "line": "Worksheet J, carried to Form NJ-1040 Line 64",
+     "type": "refundable",
+     "eligibility": {
+      "quote": "The Child and Dependent Care Credit is available to certain taxpayers who have earned income and paid someone to care for a qualifying person so they can work or look for work.",
+      "citation": {
+       "source": "2026 NJ-1040 Resident Income Tax Return Instructions (NJ Division of Taxation)",
+       "url": "https://www.nj.gov/treasury/taxation/pdf/current/1040i.pdf",
+       "pinpoint": "Line 64, page 44"
+      }
+     },
+     "citation": {
+      "source": "NJ Division of Taxation, Child and Dependent Care Credit",
+      "url": "https://www.nj.gov/treasury/taxation/depcarecred.shtml"
+     }
+    },
+    {
+     "name": "New Jersey Child Tax Credit",
+     "line": "Form NJ-1040 Line 65",
+     "type": "refundable",
+     "eligibility": {
+      "quote": "If your taxable income is $80,000 or less, you are eligible for a credit for each dependent who is age 5 or younger on the last day of the tax year. If your filing status is married filing separately, you are not eligible for this credit.",
+      "citation": {
+       "source": "2026 NJ-1040 Resident Income Tax Return Instructions (NJ Division of Taxation)",
+       "url": "https://www.nj.gov/treasury/taxation/pdf/current/1040i.pdf",
+       "pinpoint": "Line 65, page 44"
+      }
+     },
+     "citation": {
+      "source": "NJ Division of Taxation, Child Tax Credit",
+      "url": "https://www.nj.gov/treasury/taxation/individuals/childtaxcredit.shtml"
+     }
+    }
+   ]
+  },
+  "law_changes": {
+   "changes": [
+    {
+     "description": "The New Jersey Child Tax Credit increased for TY2026.",
+     "status": "final_form_published",
+     "affects": [
+      "Form NJ-1040 Line 65"
+     ],
+     "modeled": false,
+     "lookup_path": "Line 65, page 44 of the cited 2026 NJ-1040 instructions (the credit per dependent by taxable income).",
+     "quotes": [
+      {
+       "quote": "The New Jersey Child Tax Credit increased for Tax Year 2026.",
+       "citation": {
+        "source": "2026 NJ-1040 Resident Income Tax Return Instructions (NJ Division of Taxation)",
+        "url": "https://www.nj.gov/treasury/taxation/pdf/current/1040i.pdf",
+        "pinpoint": "Line 65, page 44"
+       }
+      }
+     ],
+     "citation": {
+      "source": "2026 NJ-1040 Resident Income Tax Return Instructions (NJ Division of Taxation)",
+      "url": "https://www.nj.gov/treasury/taxation/pdf/current/1040i.pdf",
+      "pinpoint": "Line 65, page 44"
+     }
+    },
+    {
+     "description": "Gain on qualified small business stock that is excluded federally is exempt from New Jersey income tax, new for TY2026.",
+     "status": "final_form_published",
+     "affects": [
+      "Form NJ-1040 Line 19"
+     ],
+     "modeled": false,
+     "lookup_path": "Examples of Exempt (Nontaxable) Income, page 9 of the cited 2026 NJ-1040 instructions; P.L. 2025, c.67.",
+     "quotes": [
+      {
+       "quote": "Net gains or income from the sale, exchange, or other disposition of qualified small business stock to the extent the gains are excluded for federal income tax purposes",
+       "citation": {
+        "source": "2026 NJ-1040 Resident Income Tax Return Instructions (NJ Division of Taxation)",
+        "url": "https://www.nj.gov/treasury/taxation/pdf/current/1040i.pdf",
+        "pinpoint": "Examples of Exempt (Nontaxable) Income, page 9"
+       }
+      },
+      {
+       "quote": "Effective: July 1, 2025, and applies to taxable years beginning on or after January 1, 2026.",
+       "citation": {
+        "source": "NJ Division of Taxation, Tax Law Summaries",
+        "url": "https://www.nj.gov/treasury/taxation/newlegislation.shtml",
+        "pinpoint": "2025 Tax Law Summaries, P.L. 2025, c.67"
+       }
+      }
+     ],
+     "citation": {
+      "source": "NJ Division of Taxation, Tax Law Summaries",
+      "url": "https://www.nj.gov/treasury/taxation/newlegislation.shtml",
+      "pinpoint": "2025 Tax Law Summaries, P.L. 2025, c.67"
+     }
+    },
+    {
+     "description": "Form NJ-1040X is discontinued: a TY2026 resident return is amended on a new Form NJ-1040.",
+     "status": "final_form_published",
+     "affects": [
+      "amended return"
+     ],
+     "modeled": false,
+     "lookup_path": "Amended Returns, page 49 of the cited 2026 NJ-1040 instructions.",
+     "quotes": [
+      {
+       "quote": "Form NJ-1040X has been discontinued effective Tax Year 2026. To file an amended resident return, complete a new NJ-1040 and fill in the first oval at the top of the return.",
+       "citation": {
+        "source": "2026 NJ-1040 Resident Income Tax Return Instructions (NJ Division of Taxation)",
+        "url": "https://www.nj.gov/treasury/taxation/pdf/current/1040i.pdf",
+        "pinpoint": "Amended Returns, page 49"
+       }
+      },
+      {
+       "quote": "For Tax Year 2025 or prior years, you will still file an amended return using Form NJ-1040X.",
+       "citation": {
+        "source": "2026 NJ-1040 Resident Income Tax Return Instructions (NJ Division of Taxation)",
+        "url": "https://www.nj.gov/treasury/taxation/pdf/current/1040i.pdf",
+        "pinpoint": "Letter from the Division of Taxation, front of the booklet"
+       }
+      }
+     ],
+     "citation": {
+      "source": "2026 NJ-1040 Resident Income Tax Return Instructions (NJ Division of Taxation)",
+      "url": "https://www.nj.gov/treasury/taxation/pdf/current/1040i.pdf",
+      "pinpoint": "Amended Returns, page 49"
+     }
+    }
+   ],
+   "checked": {
+    "checked": "2026-12-22",
+    "finding": "The 2026 NJ-1040 instructions have no What's New section. The front letter, the line instructions (compared with the 2025 booklet) and the Division's Tax Law Summaries page were read. The rate schedules and exemptions are the amounts the 2026 booklet prints.",
+    "citation": {
+     "source": "2026 NJ-1040 Resident Income Tax Return Instructions (NJ Division of Taxation)",
+     "url": "https://www.nj.gov/treasury/taxation/pdf/current/1040i.pdf",
+     "pinpoint": "Letter from the Division of Taxation, front of the booklet"
+    }
+   }
+  },
+  "convenience_rule": {
+   "summary": "'New Jersey imposes a convenience of the employer test for residents of states that impose a similar test.'",
+   "trigger": "'Under the convenience rule, a nonresident’s wage/salary income from a New Jersey employer is taxable to New Jersey if they are working from an out-of-State location for their own convenience and not for the necessity of the employer.'",
+   "citation": {
+    "source": "2026 NJ-1040NR Nonresident Income Tax Return Instructions (NJ Division of Taxation)",
+    "url": "https://www.nj.gov/treasury/taxation/pdf/current/1040nri.pdf",
+    "pinpoint": "Line 15, page 10"
+   },
+   "exceptions": "Pennsylvania: 'compensation paid to Pennsylvania residents employed in New Jersey is not subject to New Jersey Income Tax.' (2026 NJ-1040NR instructions, page 33). Which states, from the Division's FAQ (https://www.nj.gov/treasury/taxation/conveniencerulefaq.shtml, last updated 10/30/25): 'The new law only applies to nonresident employees working for a New Jersey employer who are residents of states that also impose a similar test, such as Delaware, Nebraska, and New York. Note that this list may change accordingly based on the laws of different states.' 'This legislation does not apply to Pennsylvania residents who work in New Jersey, since there is a Reciprocal Agreement in place with that state.' 'Based on the reciprocal nature of Connecticut’s law, an employee who works from home in Connecticut for a New Jersey employer will not be subject to New Jersey’s convenience of the employer rule.' 'if an employee performs no services in New Jersey, even if employed by a New Jersey employer, wages are not allocated to this State under P.L.2023, c.125.'"
+  },
+  "forms": {
+   "resident": "Form NJ-1040 (New Jersey Resident Income Tax Return)",
+   "part_year_or_nonresident": "Part-year resident: Form NJ-1040 for the resident part of the year, and Form NJ-1040NR (New Jersey Nonresident Income Tax Return) if there was New Jersey source income while a nonresident. Nonresident: Form NJ-1040NR.",
+   "citations": {
+    "resident": [
+     {
+      "source": "2026 NJ-1040, New Jersey Resident Income Tax Return (NJ Division of Taxation)",
+      "url": "https://www.nj.gov/treasury/taxation/pdf/current/1040.pdf"
+     }
+    ],
+    "part_year": [
+     {
+      "source": "2026 NJ-1040 Resident Income Tax Return Instructions (NJ Division of Taxation)",
+      "url": "https://www.nj.gov/treasury/taxation/pdf/current/1040i.pdf",
+      "pinpoint": "Page 3: 'There is no part-year resident return.'"
+     },
+     {
+      "source": "2026 NJ-1040NR Nonresident Income Tax Return Instructions (NJ Division of Taxation)",
+      "url": "https://www.nj.gov/treasury/taxation/pdf/current/1040nri.pdf",
+      "pinpoint": "NJ Residency Status, page 4"
+     }
+    ],
+    "nonresident": [
+     {
+      "source": "2026 NJ-1040NR Nonresident Income Tax Return Instructions (NJ Division of Taxation)",
+      "url": "https://www.nj.gov/treasury/taxation/pdf/current/1040nri.pdf",
+      "pinpoint": "Which Form to File, page 2: 'File Form NJ-1040NR if you had income from New Jersey sources.'"
+     },
+     {
+      "source": "2026 NJ-1040NR, New Jersey Nonresident Income Tax Return (NJ Division of Taxation)",
+      "url": "https://www.nj.gov/treasury/taxation/pdf/current/1040nr.pdf"
+     }
+    ]
+   }
+  },
+  "logistics": {
+   "mailing": {
+    "refund_or_no_payment": "State of New Jersey, Division of Taxation, Revenue Processing Center – Refunds, PO Box 555, Trenton NJ 08647-0555",
+    "with_payment": "State of New Jersey, Division of Taxation, Revenue Processing Center – Payments, PO Box 111, Trenton NJ 08645-0111",
+    "verification": "'Do not staple, paper clip, tape, or use any other fastening device for your return and enclosures.' (2026 instructions, page 47)",
+    "citation": {
+     "source": "2026 NJ-1040 Resident Income Tax Return Instructions (NJ Division of Taxation): where to file, mailing address",
+     "url": "https://www.nj.gov/treasury/taxation/pdf/current/1040i.pdf",
+     "pinpoint": "Where to Mail Your Return, page 47"
+    }
+   },
+   "deadlines": {
+    "filing_due_date": "2027-04-15",
+    "automatic_extension": "Not automatic: 'You can receive a six-month extension of time to file if you pay at least 80% of your tax liability (line 45) through withholdings, estimated payments, or other payments by the original due date, and' either 'You enclose a copy of your federal Application for Automatic Extension, if filed by paper, and fill in the oval on the front of your NJ-1040' or 'You file Form NJ-630, Application for Extension of Time to File New Jersey Gross Income Tax Return, by April 15, 2027.' 'There is no extension of time to pay your tax due – only to file.' (2026 instructions, page 4)",
+    "citation": {
+     "source": "2026 NJ-1040 Resident Income Tax Return Instructions (NJ Division of Taxation): due date, extension, penalties",
+     "url": "https://www.nj.gov/treasury/taxation/pdf/current/1040i.pdf",
+     "pinpoint": "When to File and Extension of Time to File, page 4"
+    }
+   },
+   "payment": {
+    "check_payee": "State of New Jersey – TGI",
+    "check_payee_note": "'Write your Social Security number on the check or money order. If you are filing a joint return, include both Social Security numbers in the same order the names are listed on the return. Send your payment for the balance due with the voucher in the same envelope with your tax return.' The voucher is Form NJ-1040-V. (2026 instructions, page 47)",
+    "web_pay_url": "https://www.nj.gov/treasury/taxation/",
+    "note": "'Do not send in the payment voucher if you are paying electronically.' (2026 instructions, page 47)",
+    "citation": {
+     "source": "2026 NJ-1040 Resident Income Tax Return Instructions (NJ Division of Taxation): payment",
+     "url": "https://www.nj.gov/treasury/taxation/pdf/current/1040i.pdf",
+     "pinpoint": "How to Pay, page 47"
+    }
+   },
+   "amended_return": {
+    "form": "Form NJ-1040 (a new 2026 return with the amended-return oval at the top filled in)",
+    "with_payment": "State of New Jersey, Division of Taxation, Revenue Processing Center – Payments, PO Box 111, Trenton NJ 08645-0111",
+    "refund_or_no_payment": "State of New Jersey, Division of Taxation, Revenue Processing Center – Refunds, PO Box 555, Trenton NJ 08647-0555",
+    "payment": [
+     "Line 57 includes 'Amended return filers: Amount paid with your original 2026 NJ-1040.' (2026 instructions, page 42)",
+     "Line 78: 'If you are filing an amended NJ-1040, also include the amount of any refund previously issued for your original 2026 NJ-1040' (2026 instructions, page 45)"
+    ],
+    "assemble": [
+     "'To file an amended resident return, complete a new NJ-1040 and fill in the first oval at the top of the return. If you are filing the amended return due to an out-of-State audit, also fill in the second oval at the top of the return. Enclose all supporting documents, schedules, and forms (W-2, NJK-1, etc.)' (2026 instructions, page 49)"
+    ],
+    "timing": [
+     "'An amended NJ-1040 that results in a refund must be filed within three years of the due date or extended due date or two years from the time the tax was paid, whichever is later, to receive the refund.' (2026 instructions, page 49)",
+     "'There are any changes in your federal income tax (e.g., federal earned income credit or credit for dependent and child care expenses). The amended return must be filed within 90 days.' (2026 instructions, page 49)"
+    ],
+    "notes": [
+     "'For Tax Year 2025 or prior years, you will still file an amended return using Form NJ-1040X.' (2026 instructions, letter at the front)"
+    ],
+    "citations": [
+     {
+      "source": "2026 NJ-1040, New Jersey Resident Income Tax Return (NJ Division of Taxation)",
+      "url": "https://www.nj.gov/treasury/taxation/pdf/current/1040.pdf",
+      "pinpoint": "Amended-return ovals, top of page 1"
+     },
+     {
+      "source": "2026 NJ-1040 Resident Income Tax Return Instructions (NJ Division of Taxation)",
+      "url": "https://www.nj.gov/treasury/taxation/pdf/current/1040i.pdf",
+      "pinpoint": "Amended Returns, page 49"
+     }
+    ]
+   }
+  },
+  "gaps": [
+   {
+    "about": "sources",
+    "detail": "The 2026 documents are served only from New Jersey's rolling pdf/current/ address, which will serve the 2027 edition later. The dated 2026 address (tgi-ee/2026/) answered 404 on 2026-12-22. The form pack pins the return's sha256."
+   },
+   {
+    "about": "treaty",
+    "detail": "The 2026 NJ-1040 instructions do not mention tax treaties. The conformity answer rests on New Jersey building gross income from its own categories and State wages, not from federal adjusted gross income; confirm a specific treaty article with the Division."
+   },
+   {
+    "about": "tax",
+    "detail": "The 2026 Tax Table (instructions, page 54) is not carried as data. For income under the printed limit the table's amount is the one to enter."
+   },
+   {
+    "about": "tax",
+    "detail": "The retirement exclusion amounts and Worksheets D, F, G, H and I (instructions, pages 20-34) are not carried as data."
+   },
+   {
+    "about": "credits",
+    "detail": "The Wounded Warrior Caregivers Credit (Form NJ-1040 Line 62, instructions page 43) is not listed as a credit: the pages read do not say in words whether it is refundable."
+   },
+   {
+    "about": "credits",
+    "detail": "The credits on Form NJ-1040 Lines 46 to 48, the excess contribution credits on Lines 59 to 61 and the Pass-Through Business Alternative Income Tax Credit on Line 63 are not listed; read the cited instructions."
+   },
+   {
+    "about": "convenience_rule",
+    "detail": "The Division's FAQ names the states with a similar test as examples ('such as') and says the list may change; the tool does not decide whether a filer's home state is on it. The FAQ page was last updated 10/30/25, before the 2026 instructions."
+   },
+   {
+    "about": "logistics",
+    "detail": "The booklet gives no separate mailing address for an amended return; the two addresses are the ones it prints for Form NJ-1040. The payment address is the Division's home page, as the booklet prints it."
+   },
+   {
+    "about": "forms",
+    "detail": "Form NJ-1040NR, Form NJ-1040-HW and the Schedules are pointers only: this tool has no TY2026 form pack for them."
+   }
+  ]
+ },
+ "AZ": {
+  "citation": {
+   "source": "2026 Arizona Form 140 Resident Personal Income Tax Return Instructions",
+   "url": "https://azdor.gov/sites/default/files/document/FORMS_INDIVIDUAL_2026_140_i.pdf"
+  },
+  "citations": [
+   {
+    "source": "2026 Arizona Form 140 Resident Personal Income Tax Return Instructions",
+    "url": "https://azdor.gov/sites/default/files/document/FORMS_INDIVIDUAL_2026_140_i.pdf"
+   },
+   {
+    "source": "2026 Arizona Form 140, Resident Personal Income Tax Return (ADOR 10413 (26))",
+    "url": "https://azdor.gov/sites/default/files/document/FORMS_INDIVIDUAL_2026_140_f.pdf"
+   },
+   {
+    "source": "2026 Arizona Form 301, Nonrefundable Individual Tax Credits and Recapture (ADOR 10127 (26))",
+    "url": "https://azdor.gov/sites/default/files/document/FORMS_CREDIT_2026_301_f.pdf"
+   },
+   {
+    "source": "2026 Arizona Form 301 Instructions",
+    "url": "https://azdor.gov/sites/default/files/document/FORMS_CREDIT_2026_301_i.pdf"
+   },
+   {
+    "source": "2026 Arizona Form 309, Credit for Taxes Paid to Another State or Country",
+    "url": "https://azdor.gov/sites/default/files/document/FORMS_CREDIT_2026_309_f.pdf"
+   },
+   {
+    "source": "2026 Arizona Form 309 Instructions",
+    "url": "https://azdor.gov/sites/default/files/document/FORMS_CREDIT_2026_309_i.pdf"
+   },
+   {
+    "source": "A.R.S. 43-1022, Subtractions from Arizona gross income",
+    "url": "https://www.azleg.gov/ars/43/01022.htm"
+   }
+  ],
+  "conforms_to_federal_treaties": true,
+  "treaty_note": {
+   "quote": "Arizona uses federal adjusted gross income as a starting point to determine Arizona taxable income. Your federal adjusted gross income is your Arizona gross income.",
+   "citation": {
+    "source": "2026 Arizona Form 140 Resident Personal Income Tax Return Instructions",
+    "url": "https://azdor.gov/sites/default/files/document/FORMS_INDIVIDUAL_2026_140_i.pdf",
+    "pinpoint": "Line 12, page 8"
+   }
+  },
+  "base_line": {
+   "form": "Form 140",
+   "line": "12",
+   "quote": "12 Federal adjusted gross income (from your federal return)",
+   "citation": {
+    "source": "2026 Arizona Form 140, Resident Personal Income Tax Return (ADOR 10413 (26))",
+    "url": "https://azdor.gov/sites/default/files/document/FORMS_INDIVIDUAL_2026_140_f.pdf",
+    "pinpoint": "Line 12, page 1"
+   }
+  },
+  "tax": {
+   "state": "az",
+   "classification": "flat",
+   "citation": {
+    "source": "2026 Arizona Form 140 Resident Personal Income Tax Return Instructions",
+    "url": "https://azdor.gov/sites/default/files/document/FORMS_INDIVIDUAL_2026_140_i.pdf",
+    "pinpoint": "Line 46, page 21"
+   },
+   "base": "federal_agi",
+   "tax_line": "Form 140 Line 46 (Tax)",
+   "flat_rate": "0.025",
+   "brackets": null,
+   "standard_deduction": {
+    "single": 16100,
+    "married_filing_jointly": 32200,
+    "married_filing_separately": 16100,
+    "head_of_household": 24150
+   },
+   "exemptions": {
+    "age_65": {
+     "amount": 2100,
+     "note": "Form 140 Line 38: 'Multiply the number in box 8 by $2,100' (2026 Form 140, page 2). Not applied by calc.state_tax; enter it on Line 38."
+    },
+    "blind": {
+     "amount": 1500,
+     "note": "Form 140 Line 39: 'Multiply the number in box 9 by $1,500' (2026 Form 140, page 2). Not applied by calc.state_tax; enter it on Line 39."
+    },
+    "other": {
+     "amount": 2300,
+     "note": "Form 140 Line 40: 'Multiply the number in box 40E by $2,300' (2026 Form 140, page 2). Not applied by calc.state_tax; enter it on Line 40."
+    },
+    "qualifying_parent_grandparent": {
+     "amount": 10000,
+     "note": "Form 140 Line 41: 'Multiply the number in box 11a by $10,000' (2026 Form 140, page 2). Not applied by calc.state_tax; enter it on Line 41."
+    }
+   },
+   "caveats": [
+    {
+     "quote": "Multiply line 45 by 2.5% (.025) and enter the result.",
+     "citation": {
+      "source": "2026 Arizona Form 140 Resident Personal Income Tax Return Instructions",
+      "url": "https://azdor.gov/sites/default/files/document/FORMS_INDIVIDUAL_2026_140_i.pdf",
+      "pinpoint": "Line 46, page 21"
+     }
+    },
+    {
+     "not_modeled": "the exemptions on Form 140 Lines 38 to 41 (age 65 or over, blind, other, qualifying parents and grandparents)",
+     "citation": {
+      "source": "2026 Arizona Form 140, Resident Personal Income Tax Return (ADOR 10413 (26))",
+      "url": "https://azdor.gov/sites/default/files/document/FORMS_INDIVIDUAL_2026_140_f.pdf",
+      "pinpoint": "Lines 38-41, page 2"
+     }
+    },
+    {
+     "quote": "A taxpayer may increase the allowable standard deduction amount up to $1,000 if single, head of household, married filing separate, or $2,000 if married filing jointly.",
+     "citation": {
+      "source": "2026 Arizona Form 140 Resident Personal Income Tax Return Instructions",
+      "url": "https://azdor.gov/sites/default/files/document/FORMS_INDIVIDUAL_2026_140_i.pdf",
+      "pinpoint": "Line 44, page 21"
+     }
+    },
+    {
+     "not_modeled": "the increased standard deduction for charitable contributions (Form 140 Line 44, page 3 worksheet)",
+     "citation": {
+      "source": "2026 Arizona Form 140 Resident Personal Income Tax Return Instructions",
+      "url": "https://azdor.gov/sites/default/files/document/FORMS_INDIVIDUAL_2026_140_i.pdf",
+      "pinpoint": "Line 44, page 21"
+     }
+    },
+    {
+     "not_modeled": "Arizona additions and subtractions (Form 140 Lines 13 to 36); put them in the base you supply",
+     "citation": {
+      "source": "2026 Arizona Form 140, Resident Personal Income Tax Return (ADOR 10413 (26))",
+      "url": "https://azdor.gov/sites/default/files/document/FORMS_INDIVIDUAL_2026_140_f.pdf",
+      "pinpoint": "Lines 13-36"
+     }
+    },
+    {
+     "not_modeled": "Arizona itemized deductions (Form 140 Line 43, Form 140 Schedule A)",
+     "citation": {
+      "source": "2026 Arizona Form 140 Resident Personal Income Tax Return Instructions",
+      "url": "https://azdor.gov/sites/default/files/document/FORMS_INDIVIDUAL_2026_140_i.pdf",
+      "pinpoint": "Your Itemized Deductions, page 21"
+     }
+    },
+    {
+     "not_modeled": "the recapture tax on Form 140 Line 47 and the credits on Lines 49 to 51 and 56 to 58",
+     "citation": {
+      "source": "2026 Arizona Form 140, Resident Personal Income Tax Return (ADOR 10413 (26))",
+      "url": "https://azdor.gov/sites/default/files/document/FORMS_INDIVIDUAL_2026_140_f.pdf",
+      "pinpoint": "Lines 47-58, page 2"
+     }
+    },
+    {
+     "not_modeled": "the Form 140-SBI small business income election (Form 140 Line 13)",
+     "citation": {
+      "source": "2026 Arizona Form 140, Resident Personal Income Tax Return (ADOR 10413 (26))",
+      "url": "https://azdor.gov/sites/default/files/document/FORMS_INDIVIDUAL_2026_140_f.pdf",
+      "pinpoint": "Line 13, page 1"
+     }
+    }
+   ],
+   "test_vectors": [
+    {
+     "taxable_base": 56100,
+     "filing_status": "single",
+     "exemptions_count": 0,
+     "dependents_count": 0,
+     "expected_base_after": 40000,
+     "expected_tax": 1000,
+     "work": "56,100 - 16,100 standard deduction = 40,000; x 0.025 = 1,000"
+    },
+    {
+     "taxable_base": 132200,
+     "filing_status": "married_filing_jointly",
+     "exemptions_count": 0,
+     "dependents_count": 0,
+     "expected_base_after": 100000,
+     "expected_tax": 2500,
+     "work": "132,200 - 32,200 standard deduction = 100,000; x 0.025 = 2,500"
+    },
+    {
+     "taxable_base": 88100,
+     "filing_status": "married_filing_separately",
+     "exemptions_count": 0,
+     "dependents_count": 0,
+     "expected_base_after": 72000,
+     "expected_tax": 1800,
+     "work": "88,100 - 16,100 standard deduction = 72,000; x 0.025 = 1,800"
+    },
+    {
+     "taxable_base": 64150,
+     "filing_status": "head_of_household",
+     "exemptions_count": 0,
+     "dependents_count": 0,
+     "expected_base_after": 40000,
+     "expected_tax": 1000,
+     "work": "64,150 - 24,150 standard deduction = 40,000; x 0.025 = 1,000"
+    }
+   ]
+  },
+  "credits": {
+   "caveat": "State credits are listed as pointers to the cited DOR source; confirm your eligibility and the amount there before claiming one.",
+   "items": [
+    {
+     "name": "Dependent Tax Credit",
+     "line": "Form 140 Line 49",
+     "type": "nonrefundable",
+     "eligibility": {
+      "quote": "Taxpayers may claim a nonrefundable Dependent Tax Credit for certain qualifying dependents.",
+      "citation": {
+       "source": "2026 Arizona Form 140 Resident Personal Income Tax Return Instructions",
+       "url": "https://azdor.gov/sites/default/files/document/FORMS_INDIVIDUAL_2026_140_i.pdf",
+       "pinpoint": "Line 49, page 22"
+      }
+     },
+     "citation": {
+      "source": "2026 Arizona Form 140 Resident Personal Income Tax Return Instructions",
+      "url": "https://azdor.gov/sites/default/files/document/FORMS_INDIVIDUAL_2026_140_i.pdf",
+      "pinpoint": "Line 49, page 22"
+     }
+    },
+    {
+     "name": "Family Income Tax Credit",
+     "line": "Form 140 Line 50 (Worksheets I and II in the instructions)",
+     "type": "nonrefundable",
+     "eligibility": {
+      "quote": "You may claim this credit if your income does not exceed the maximum income allowed for your filing status.",
+      "citation": {
+       "source": "2026 Arizona Form 140 Resident Personal Income Tax Return Instructions",
+       "url": "https://azdor.gov/sites/default/files/document/FORMS_INDIVIDUAL_2026_140_i.pdf",
+       "pinpoint": "Line 50, page 23"
+      }
+     },
+     "citation": {
+      "source": "2026 Arizona Form 140 Resident Personal Income Tax Return Instructions",
+      "url": "https://azdor.gov/sites/default/files/document/FORMS_INDIVIDUAL_2026_140_i.pdf",
+      "pinpoint": "Line 50, page 23"
+     }
+    },
+    {
+     "name": "Credit for Increased Excise Taxes",
+     "line": "Form 140 Line 56 (or Form 140PTC, page 1, Line 17)",
+     "type": "refundable",
+     "eligibility": {
+      "quote": "You must have an SSN that is valid for employment.",
+      "citation": {
+       "source": "2026 Arizona Form 140 Resident Personal Income Tax Return Instructions",
+       "url": "https://azdor.gov/sites/default/files/document/FORMS_INDIVIDUAL_2026_140_i.pdf",
+       "pinpoint": "Line 56, page 25"
+      }
+     },
+     "citation": {
+      "source": "2026 Arizona Form 140 Resident Personal Income Tax Return Instructions",
+      "url": "https://azdor.gov/sites/default/files/document/FORMS_INDIVIDUAL_2026_140_i.pdf",
+      "pinpoint": "Line 56, page 25"
+     }
+    },
+    {
+     "name": "Property Tax Credit (Form 140PTC)",
+     "line": "Form 140PTC, page 1, Line 15, carried to Form 140 Line 57",
+     "type": "refundable",
+     "eligibility": {
+      "quote": "You were either 65 or older in 2026 or, if under age 65, you were receiving SSI Title 16 income from the Social Security Administration.",
+      "citation": {
+       "source": "2026 Arizona Form 140 Resident Personal Income Tax Return Instructions",
+       "url": "https://azdor.gov/sites/default/files/document/FORMS_INDIVIDUAL_2026_140_i.pdf",
+       "pinpoint": "Line 57, page 26"
+      }
+     },
+     "citation": {
+      "source": "2026 Arizona Form 140 Resident Personal Income Tax Return Instructions",
+      "url": "https://azdor.gov/sites/default/files/document/FORMS_INDIVIDUAL_2026_140_i.pdf",
+      "pinpoint": "Line 57, page 26"
+     }
+    }
+   ]
+  },
+  "law_changes": {
+   "changes": [
+    {
+     "description": "Internal Revenue Code conformity date for taxable years beginning in 2026.",
+     "quotes": [
+      {
+       "quote": "\"internal revenue code\" means the United States internal revenue code of 1986, as amended, in effect on January 1, 2026",
+       "citation": {
+        "source": "A.R.S. 43-105, Internal revenue code; definition; application",
+        "url": "https://www.azleg.gov/ars/43/00105.htm",
+        "pinpoint": "Subsection A"
+       }
+      }
+     ],
+     "status": "final_form_published",
+     "lookup_path": "A.R.S. 43-105, subsection A, at the cited page.",
+     "affects": [
+      "base_line"
+     ],
+     "modeled": false,
+     "citation": {
+      "source": "A.R.S. 43-105, Internal revenue code; definition; application",
+      "url": "https://www.azleg.gov/ars/43/00105.htm",
+      "pinpoint": "Subsection A"
+     }
+    },
+    {
+     "description": "Standard deduction: the 2026 inflation-adjusted amounts.",
+     "quotes": [
+      {
+       "quote": "Married filing joint $ 32,200",
+       "citation": {
+        "source": "2026 Arizona Form 140 Resident Personal Income Tax Return Instructions",
+        "url": "https://azdor.gov/sites/default/files/document/FORMS_INDIVIDUAL_2026_140_i.pdf",
+        "pinpoint": "Your Standard Deduction, page 21"
+       }
+      },
+      {
+       "quote": "the department shall adjust the dollar amounts prescribed by subsection A, paragraphs 1, 2 and 3 of this section for inflation in the same manner in which the federal basic standard deduction is adjusted for inflation pursuant to section 63 of the internal revenue code",
+       "citation": {
+        "source": "A.R.S. 43-1041, Optional standard deduction",
+        "url": "https://www.azleg.gov/ars/43/01041.htm",
+        "pinpoint": "Subsection H"
+       }
+      }
+     ],
+     "status": "final_form_published",
+     "lookup_path": "Your Standard Deduction, page 21 of the cited 2026 Form 140 instructions.",
+     "affects": [
+      "tax.standard_deduction",
+      "Form 140 Line 43"
+     ],
+     "modeled": true,
+     "citation": {
+      "source": "2026 Arizona Form 140 Resident Personal Income Tax Return Instructions",
+      "url": "https://azdor.gov/sites/default/files/document/FORMS_INDIVIDUAL_2026_140_i.pdf",
+      "pinpoint": "Your Standard Deduction, page 21"
+     }
+    },
+    {
+     "description": "Increased standard deduction for charitable contributions: a dollar limit by filing status, no longer a percentage of the gifts.",
+     "quotes": [
+      {
+       "quote": "For taxable years beginning from and after December 31, 2025, by an amount equal to the total amount of a taxpayer's charitable contributions as defined in section 170(c) of the internal revenue code.",
+       "citation": {
+        "source": "A.R.S. 43-1041, Optional standard deduction",
+        "url": "https://www.azleg.gov/ars/43/01041.htm",
+        "pinpoint": "Subsection I, paragraph 2"
+       }
+      },
+      {
+       "quote": "Enter $1,000 if filing status single, head of household or married filing separately. If Married filing jointly enter $2,000.",
+       "citation": {
+        "source": "2026 Arizona Form 140, Resident Personal Income Tax Return (ADOR 10413 (26))",
+        "url": "https://azdor.gov/sites/default/files/document/FORMS_INDIVIDUAL_2026_140_f.pdf",
+        "pinpoint": "Page 3, Line 7C"
+       }
+      }
+     ],
+     "status": "final_form_published",
+     "lookup_path": "Form 140 page 3 worksheet and Line 44, page 21 of the cited 2026 Form 140 instructions.",
+     "affects": [
+      "Form 140 Line 44",
+      "Form 140 page 3, Lines 7C and 8C"
+     ],
+     "modeled": false,
+     "citation": {
+      "source": "2026 Arizona Form 140 Resident Personal Income Tax Return Instructions",
+      "url": "https://azdor.gov/sites/default/files/document/FORMS_INDIVIDUAL_2026_140_i.pdf",
+      "pinpoint": "Line 44, page 21"
+     }
+    },
+    {
+     "description": "Dependent Tax Credit: a new amount for a dependent under 17.",
+     "quotes": [
+      {
+       "quote": "$125 for each qualifying dependent who is under 17 years of age at the end of the taxable year.",
+       "citation": {
+        "source": "2026 Arizona Form 140 Resident Personal Income Tax Return Instructions",
+        "url": "https://azdor.gov/sites/default/files/document/FORMS_INDIVIDUAL_2026_140_i.pdf",
+        "pinpoint": "Line 49, page 22"
+       }
+      }
+     ],
+     "status": "final_form_published",
+     "lookup_path": "Line 49, Tables I to V, page 22 of the cited 2026 Form 140 instructions.",
+     "affects": [
+      "Form 140 Line 49"
+     ],
+     "modeled": false,
+     "citation": {
+      "source": "2026 Arizona Form 140 Resident Personal Income Tax Return Instructions",
+      "url": "https://azdor.gov/sites/default/files/document/FORMS_INDIVIDUAL_2026_140_i.pdf",
+      "pinpoint": "Line 49, page 22"
+     }
+    },
+    {
+     "description": "Form 140 now prints its own rows for the subtractions for qualified tips, qualified overtime compensation and the enhanced deduction for seniors (page 6, rows T, U and V). The subtractions themselves are not new for 2026: the statute gives them for taxable years beginning after December 31, 2024.",
+     "quotes": [
+      {
+       "quote": "T. Qualified Tips Deduction Enter the amount from I.R.S. Schedule 1 – A.",
+       "citation": {
+        "source": "2026 Arizona Form 140 Resident Personal Income Tax Return Instructions",
+        "url": "https://azdor.gov/sites/default/files/document/FORMS_INDIVIDUAL_2026_140_i.pdf",
+        "pinpoint": "Line 36, item T, page 20"
+       }
+      },
+      {
+       "quote": "U. Qualified Overtime Compensation Deduction Enter the amount from I.R.S. Schedule 1 – A.",
+       "citation": {
+        "source": "2026 Arizona Form 140 Resident Personal Income Tax Return Instructions",
+        "url": "https://azdor.gov/sites/default/files/document/FORMS_INDIVIDUAL_2026_140_i.pdf",
+        "pinpoint": "Line 36, item U, page 20"
+       }
+      },
+      {
+       "quote": "V. Enhanced Deduction for Seniors Enter the amount from I.R.S. Schedule 1 – A.",
+       "citation": {
+        "source": "2026 Arizona Form 140 Resident Personal Income Tax Return Instructions",
+        "url": "https://azdor.gov/sites/default/files/document/FORMS_INDIVIDUAL_2026_140_i.pdf",
+        "pinpoint": "Line 36, item V, page 20"
+       }
+      },
+      {
+       "quote": "For taxable years beginning from and after December 31, 2024, to the extent not already excluded from Arizona gross income under the internal revenue code, the amount of qualified tips received during the taxable year that is deducted under section 224 of the internal revenue code.",
+       "citation": {
+        "source": "A.R.S. 43-1022, Subtractions from Arizona gross income",
+        "url": "https://www.azleg.gov/ars/43/01022.htm",
+        "pinpoint": "Paragraph 31 (tips); paragraphs 32 (overtime) and 35 (seniors) begin the same way"
+       }
+      }
+     ],
+     "status": "final_form_published",
+     "lookup_path": "Line 36, items T to V, page 20 of the cited 2026 Form 140 instructions; A.R.S. 43-1022, paragraphs 31, 32 and 35.",
+     "affects": [
+      "Form 140 Line 36",
+      "Form 140 page 6"
+     ],
+     "modeled": false,
+     "citation": {
+      "source": "2026 Arizona Form 140 Resident Personal Income Tax Return Instructions",
+      "url": "https://azdor.gov/sites/default/files/document/FORMS_INDIVIDUAL_2026_140_i.pdf",
+      "pinpoint": "Line 36, page 20"
+     }
+    },
+    {
+     "description": "New subtractions for a section 530A account distribution and for child and dependent care expenses above the federal credit (Form 140 page 6, rows W and X).",
+     "quotes": [
+      {
+       "quote": "Distribution from “Trump Account” included in taxpayers Arizona Gross Income.",
+       "citation": {
+        "source": "2026 Arizona Form 140 Resident Personal Income Tax Return Instructions",
+        "url": "https://azdor.gov/sites/default/files/document/FORMS_INDIVIDUAL_2026_140_i.pdf",
+        "pinpoint": "Line 36, item W, page 20"
+       }
+      },
+      {
+       "quote": "Enter the amount of child and dependent care expenses under Section 21 of the IRC paid or incurred by the taxpayer for the taxable year that exceeds the amount of the federal credit.",
+       "citation": {
+        "source": "2026 Arizona Form 140 Resident Personal Income Tax Return Instructions",
+        "url": "https://azdor.gov/sites/default/files/document/FORMS_INDIVIDUAL_2026_140_i.pdf",
+        "pinpoint": "Line 36, item X, page 20"
+       }
+      }
+     ],
+     "status": "final_form_published",
+     "lookup_path": "Line 36, items W and X, page 20 of the cited 2026 Form 140 instructions.",
+     "affects": [
+      "Form 140 Line 36",
+      "Form 140 page 6"
+     ],
+     "modeled": false,
+     "citation": {
+      "source": "2026 Arizona Form 140 Resident Personal Income Tax Return Instructions",
+      "url": "https://azdor.gov/sites/default/files/document/FORMS_INDIVIDUAL_2026_140_i.pdf",
+      "pinpoint": "Line 36, page 20"
+     }
+    },
+    {
+     "description": "Adoption expenses: a new limit on the subtraction, by filing status (Form 140 page 6, row BB).",
+     "status": "final_form_published",
+     "lookup_path": "Line 36, item BB, page 17 of the cited 2026 Form 140 instructions; A.R.S. 43-1022, paragraph 12.",
+     "affects": [
+      "Form 140 Line 36",
+      "Form 140 page 6"
+     ],
+     "modeled": false,
+     "quotes": [
+      {
+       "quote": "Include the lesser of the total of the following adoption expenses or $10,000 for married filing jointly, or $5,000 for a single individual or head of household.",
+       "citation": {
+        "source": "2026 Arizona Form 140 Resident Personal Income Tax Return Instructions",
+        "url": "https://azdor.gov/sites/default/files/document/FORMS_INDIVIDUAL_2026_140_i.pdf",
+        "pinpoint": "Line 36, item BB, page 17"
+       }
+      },
+      {
+       "quote": "In taxable years beginning from and after December 31, 2025, $5,000 for a single individual or head of household.",
+       "citation": {
+        "source": "A.R.S. 43-1022, Subtractions from Arizona gross income",
+        "url": "https://www.azleg.gov/ars/43/01022.htm",
+        "pinpoint": "Paragraph 12, subdivision (b)"
+       }
+      },
+      {
+       "quote": "For taxable years beginning from and after December 31, 2025, $10,000 for a married couple filing a joint return.",
+       "citation": {
+        "source": "A.R.S. 43-1022, Subtractions from Arizona gross income",
+        "url": "https://www.azleg.gov/ars/43/01022.htm",
+        "pinpoint": "Paragraph 12, subdivision (c)"
+       }
+      }
+     ],
+     "citation": {
+      "source": "2026 Arizona Form 140 Resident Personal Income Tax Return Instructions",
+      "url": "https://azdor.gov/sites/default/files/document/FORMS_INDIVIDUAL_2026_140_i.pdf",
+      "pinpoint": "Line 36, item BB, page 17"
+     }
+    },
+    {
+     "description": "The subtraction for qualified passenger vehicle loan interest ended after taxable year 2025.",
+     "status": "enacted",
+     "lookup_path": "A.R.S. 43-1022, paragraph 36.",
+     "affects": [
+      "Form 140 Line 36"
+     ],
+     "modeled": false,
+     "quotes": [
+      {
+       "quote": "For taxable years beginning from and after December 31, 2024 through December 31, 2025, to the extent not already excluded from Arizona gross income under the internal revenue code, the amount deducted for qualified passenger vehicle loan interest under section 163(h)(4) of the internal revenue code.",
+       "citation": {
+        "source": "A.R.S. 43-1022, Subtractions from Arizona gross income",
+        "url": "https://www.azleg.gov/ars/43/01022.htm",
+        "pinpoint": "Paragraph 36"
+       }
+      }
+     ],
+     "citation": {
+      "source": "A.R.S. 43-1022, Subtractions from Arizona gross income",
+      "url": "https://www.azleg.gov/ars/43/01022.htm",
+      "pinpoint": "Paragraph 36"
+     }
+    },
+    {
+     "description": "New addition for the federal special depreciation allowance on qualified production property (Form 140 page 5, row S).",
+     "quotes": [
+      {
+       "quote": "The amount of the special depreciation allowance for qualified production property allowed pursuant to section 168(n) of the internal revenue code for the taxable year to the extent not previously added.",
+       "citation": {
+        "source": "2026 Arizona Form 140 Resident Personal Income Tax Return Instructions",
+        "url": "https://azdor.gov/sites/default/files/document/FORMS_INDIVIDUAL_2026_140_i.pdf",
+        "pinpoint": "Line 18, item S, page 12"
+       }
+      }
+     ],
+     "status": "final_form_published",
+     "lookup_path": "Line 18, item S, of the cited 2026 Form 140 instructions.",
+     "affects": [
+      "Form 140 Line 18",
+      "Form 140 page 5"
+     ],
+     "modeled": false,
+     "citation": {
+      "source": "2026 Arizona Form 140 Resident Personal Income Tax Return Instructions",
+      "url": "https://azdor.gov/sites/default/files/document/FORMS_INDIVIDUAL_2026_140_i.pdf",
+      "pinpoint": "Line 18, item S, page 12"
+     }
+    },
+    {
+     "description": "The research activities credit is no longer refundable; two other credits are limited to carryovers.",
+     "quotes": [
+      {
+       "quote": "For taxable years beginning from and after December 31, 2025, the refundable portion of this credit is no longer available.",
+       "citation": {
+        "source": "2026 Arizona Form 140 Resident Personal Income Tax Return Instructions",
+        "url": "https://azdor.gov/sites/default/files/document/FORMS_INDIVIDUAL_2026_140_i.pdf",
+        "pinpoint": "Line 58, page 26"
+       }
+      },
+      {
+       "quote": "For taxable year beginning from and after December 31, 2025, taxpayers may no longer claim this credit.",
+       "citation": {
+        "source": "2026 Arizona Form 140 Resident Personal Income Tax Return Instructions",
+        "url": "https://azdor.gov/sites/default/files/document/FORMS_INDIVIDUAL_2026_140_i.pdf",
+        "pinpoint": "Credit for New Employment, page 24"
+       }
+      },
+      {
+       "quote": "This credit expired as of 01/01/2026.",
+       "citation": {
+        "source": "2026 Arizona Form 140 Resident Personal Income Tax Return Instructions",
+        "url": "https://azdor.gov/sites/default/files/document/FORMS_INDIVIDUAL_2026_140_i.pdf",
+        "pinpoint": "Affordable Housing Tax Credit, page 25"
+       }
+      }
+     ],
+     "status": "final_form_published",
+     "lookup_path": "Lines 51 and 58, pages 24 to 26 of the cited 2026 Form 140 instructions.",
+     "affects": [
+      "Form 140 Line 51",
+      "Form 140 Line 58"
+     ],
+     "modeled": false,
+     "citation": {
+      "source": "2026 Arizona Form 140 Resident Personal Income Tax Return Instructions",
+      "url": "https://azdor.gov/sites/default/files/document/FORMS_INDIVIDUAL_2026_140_i.pdf",
+      "pinpoint": "Line 58, page 26"
+     }
+    }
+   ],
+   "checked": {
+    "checked": "2026-12-22",
+    "finding": "The 2026 Form 140 instructions have no What's New section. Their text was compared sentence by sentence with the 2025 instructions, the form row by row with the 2025 form, and the subtractions with A.R.S. 43-1022, paragraphs 12 and 31 to 36; the changes listed are the ones those comparisons show. Other statutes were not searched.",
+    "citation": {
+     "source": "2026 Arizona Form 140 Resident Personal Income Tax Return Instructions",
+     "url": "https://azdor.gov/sites/default/files/document/FORMS_INDIVIDUAL_2026_140_i.pdf"
+    }
+   }
+  },
+  "forms": {
+   "resident": "Form 140 (Resident Personal Income Tax Return)",
+   "part_year_or_nonresident": "Nonresident: Form 140NR (Nonresident Personal Income Tax Return). Part-year resident: Form 140PY (Part-Year Resident Personal Income Tax Return).",
+   "citations": {
+    "resident": [
+     {
+      "source": "2026 Arizona Form 140, Resident Personal Income Tax Return (ADOR 10413 (26))",
+      "url": "https://azdor.gov/sites/default/files/document/FORMS_INDIVIDUAL_2026_140_f.pdf"
+     }
+    ],
+    "part_year": [
+     {
+      "source": "2026 Arizona Form 140PY Part-Year Resident Personal Income Tax Return Instructions",
+      "url": "https://azdor.gov/sites/default/files/document/FORMS_INDIVIDUAL_2026_140PY_i.pdf",
+      "pinpoint": "Part-Year Residents, page 2: 'If you are a part-year resident, you must file Arizona Form 140PY'"
+     },
+     {
+      "source": "2026 Arizona Form 140PY, Part-Year Resident Personal Income Tax Return",
+      "url": "https://azdor.gov/sites/default/files/document/FORMS_INDIVIDUAL_2026_140PY_f.pdf"
+     }
+    ],
+    "nonresident": [
+     {
+      "source": "2026 Arizona Form 140NR Nonresident Personal Income Tax Return Instructions",
+      "url": "https://azdor.gov/sites/default/files/document/FORMS_INDIVIDUAL_2026_140NR_i.pdf",
+      "pinpoint": "Nonresidents, page 2: 'If you are a nonresident (including nonresident aliens), you must file Arizona Form 140NR'"
+     },
+     {
+      "source": "2026 Arizona Form 140NR, Nonresident Personal Income Tax Return",
+      "url": "https://azdor.gov/sites/default/files/document/FORMS_INDIVIDUAL_2026_140NR_f.pdf"
+     }
+    ]
+   }
+  },
+  "logistics": {
+   "mailing": {
+    "refund_or_no_payment": "Arizona Department of Revenue, PO Box 52138, Phoenix, AZ 85072-2138",
+    "with_payment": "Arizona Department of Revenue, PO Box 52016, Phoenix, AZ 85072-2016",
+    "verification": "The 2026 Form 140 (foot of page 2) and its instructions (page 30) print the same two addresses.",
+    "citation": {
+     "source": "2026 Arizona Form 140 Resident Personal Income Tax Return Instructions: where to file, mailing address",
+     "url": "https://azdor.gov/sites/default/files/document/FORMS_INDIVIDUAL_2026_140_i.pdf",
+     "pinpoint": "Where Should I Mail my return?, page 30"
+    }
+   },
+   "deadlines": {
+    "filing_due_date": "2027-04-15",
+    "automatic_extension": "'You may request an automatic 6-month extension if you know you will not be able to file on time.' 'To apply for a state extension, file Form 204 by April 15, 2027.' 'An extension does not extend the time to pay your income tax.' (2026 instructions, page 3)",
+    "citation": {
+     "source": "2026 Arizona Form 140 Resident Personal Income Tax Return Instructions: due date, extension, penalties",
+     "url": "https://azdor.gov/sites/default/files/document/FORMS_INDIVIDUAL_2026_140_i.pdf",
+     "pinpoint": "When Should You File?, page 3"
+    }
+   },
+   "payment": {
+    "check_payee": "Arizona Department of Revenue",
+    "check_payee_note": "'Write your SSN, Form 140 and tax year on the front of your check or money order.' (2026 instructions, page 29)",
+    "web_pay_url": "https://www.AZTaxes.gov",
+    "note": "'To make an electronic payment, go to www.AZTaxes.gov and click on the “Make a Payment” link.' (2026 instructions, page 29)",
+    "citation": {
+     "source": "2026 Arizona Form 140 Resident Personal Income Tax Return Instructions: payment",
+     "url": "https://azdor.gov/sites/default/files/document/FORMS_INDIVIDUAL_2026_140_i.pdf",
+     "pinpoint": "Line 80, page 29"
+    }
+   },
+   "amended_return": {
+    "form": "Form 140X (Individual Amended Income Tax Return)",
+    "citations": [
+     {
+      "source": "2026 Arizona Form 140X Individual Amended Income Tax Return Instructions",
+      "url": "https://azdor.gov/sites/default/files/document/FORMS_INDIVIDUAL_2026_140X_i.pdf",
+      "pinpoint": "Who Should Use Form 140X?, page 1"
+     },
+     {
+      "source": "2026 Arizona Form 140 Resident Personal Income Tax Return Instructions",
+      "url": "https://azdor.gov/sites/default/files/document/FORMS_INDIVIDUAL_2026_140_i.pdf",
+      "pinpoint": "When Should You Amend a Return?, page 3"
+     }
+    ]
+   }
+  },
+  "gaps": [
+   {
+    "about": "forms",
+    "detail": "Form 140NR, Form 140PY, Form 140X, Form 140A and Form 140PTC for 2026 are posted but are pointers only: this tool has no TY2026 form pack for them."
+   },
+   {
+    "about": "forms",
+    "detail": "The 2026 Form 140 PDF has no form field for page 3 row 8C, page 5 row U and page 6 rows N, P, X, Y and Z, and page 5 row T's field lies across a rule: write those rows by hand."
+   },
+   {
+    "about": "credits",
+    "detail": "The Form 301 credits (Form 140 Line 51) and the Line 58 credits (Forms 334 and 349) are not listed. The 2026 Forms 301 and 309 and their instructions are posted and are pointers only: this tool has no TY2026 form pack for them. No 2026 Form 140 booklet was found on 2026-12-22."
+   },
+   {
+    "about": "credits",
+    "detail": "The income tables for the family income, excise tax and property tax credits are not carried as data; read them in the cited instructions, pages 23 to 26, and Form 140PTC."
+   },
+   {
+    "about": "sources",
+    "detail": "The 2026 Form 140 instructions still use some 2025 row letters and line numbers. They send the tax rebate to page 6 item 'U' (the form prints S), Line 47 to Form 301 line 31 (Form 140 and the 2026 Form 301 print line 30), and Line 51 to Form 301 line 62 (Form 140 and the 2026 Form 301 print line 60). Follow the forms."
+   }
+  ],
+  "unverified": [
+   "The 2026 standard deduction amounts are printed in the Form 140 instructions (pages 1 and 21), not on Form 140 itself; the 2026 Form 140A, Line 18, prints the same amounts."
+  ]
+ }
+}

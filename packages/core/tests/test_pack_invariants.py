@@ -972,6 +972,7 @@ IDENTITY_MIRROR_COUNTS: dict[str, int] = {
     "states/nj/2023/nj1040/pack.yaml": 6,
     "states/nj/2024/nj1040/pack.yaml": 6,
     "states/nj/2025/nj1040/pack.yaml": 6,
+    "states/nj/2026/nj1040/pack.yaml": 6,
     # Ohio names the mirror after the header it fills (tp_ssn_page_header), so no page-number shape matched it and
     # it sat in EXTRA_IDENTITY_MIRRORS until Phase K JK28 (2026-10-23). TP_SSN1 is a SEPARATE AcroForm field from
     # the page-1 TP_SSN with 12 widget kids, 11 of them on document pages 2-12, captioned "SSN:" or "Primary
@@ -1936,6 +1937,7 @@ MONEY_COMBS_WITHOUT_COMMA_CELLS: dict[str, str] = {
     "states/va/2023/va760/pack.yaml": f"Form 760 dollar boxes (3-9 cells): {_COMMA_ON_THE_RULE}",
     "states/va/2024/va760/pack.yaml": f"Form 760 dollar boxes (3-9 cells): {_COMMA_ON_THE_RULE}",
     "states/va/2025/va760/pack.yaml": f"Form 760 dollar boxes (3-9 cells): {_COMMA_ON_THE_RULE}",
+    "states/va/2026/va760/pack.yaml": f"Form 760 dollar boxes (3-9 cells): {_COMMA_ON_THE_RULE}",
 }
 
 

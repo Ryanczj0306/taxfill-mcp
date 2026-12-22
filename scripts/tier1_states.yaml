@@ -114,6 +114,7 @@ ranking:
 #   packs: each 2025 return pack of the state and the amended indicator it maps: {line, field} (the line key and the
 #     blank's widget), or null where the blank has no amended indicator. `not_the_indicator` names a mapped line that
 #     mentions "amend" but is not the return's indicator. The test reads the pack and fails on any drift.
+#   ty2026: the state's landed TY2026 resident pack (JS7a) and the amended indicator it maps; no key = not ported yet.
 #   schedules: any other pack of the state (a schedule filed with the return). Every form the state ships a pack for
 #     is named in packs, nrpy_lineage or schedules, so a new pack shows up here (the test checks).
 tier1:
@@ -262,11 +263,12 @@ tier1:
       route: separate_x_form
       form: "Form NJ-1040X"
       quote: "If you filed your original return and need to make changes or correct mistakes, you must file an amended return (NJ-1040X). Do not refile Form NJ-1040."
-      url: https://www.nj.gov/treasury/taxation/pdf/current/1040i.pdf
+      url: https://www.nj.gov/treasury/taxation/pdf/other_forms/tgi-ee/2025/1040i.pdf
       page: "2025 NJ-1040 instructions, printed page 49 (PDF page 51)"
       sha256: fe7977419b70d0c3dcc392c328adc5f58f3b99937e0d2f79aecf6ac368872c31
     packs:
       - {pack: nj/2025/nj1040, amended_indicator: null}
+    ty2026: {pack: nj/2026/nj1040, amended_indicator: null, landed: 2026-12-22}
 
   - state: VA
     resident_form: "Form 760"
@@ -281,6 +283,7 @@ tier1:
       sha256: d557ee51d6e1e572d3db05624d2882db0093b6f85ef1075140754a845653ec18
     packs:
       - {pack: va/2025/va760, amended_indicator: {line: "amended_return::on", field: "Amended Return"}}
+    ty2026: {pack: va/2026/va760, amended_indicator: {line: "amended_return::on", field: "Amended Return"}, landed: 2026-12-22}
 
   - state: MA
     resident_form: "Form 1"
@@ -315,6 +318,7 @@ tier1:
       sha256: fc5de97b82a807ea89296e4512985ff0a5b01bc9253682a3022c59d810fdfa04
     packs:
       - {pack: az/2025/az140, amended_indicator: null}
+    ty2026: {pack: az/2026/az140, amended_indicator: null, landed: 2026-12-22}
 
 # PENDING — not applied. The ranking above is volume only (the user's criterion, 2026-10-09).
 recommendation:

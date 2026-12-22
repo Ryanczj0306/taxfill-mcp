@@ -34,6 +34,7 @@
 #   states/oh/2023/it1040_oh         c8d35ebb84d5bf48    states/oh/2024/it1040_oh         123ef74533bb449f
 #   states/oh/2025/it1040_oh         4e6432e23df3bf18    states/ga/2023/ga500             3f7d6e068976d865
 #   states/ga/2024/ga500             56251bd42f103e63    states/ga/2025/ga500             2005eee0532dc6f0
+#   states/nj/2026/nj1040            ff69d2f2f90195a2    states/va/2026/va760             52eaec8708e66bf5
 #   (states/ga/2025/ga500 re-pinned 2026-12-21 from c7d56d972dab40bc: the same 676 widgets and page text, see its banner)
 shapes:
   - id: ny-it203-line-boxes
@@ -45,7 +46,7 @@ shapes:
     examples: {1_wages_fed: "1", 1_wages_ny: "1", 52a_subtract_52_from_51: "52a", 9_iras_beneficiary: "9"}
 
   - id: nj1040-amount-digit-cells
-    packs: [states/nj/2023/nj1040, states/nj/2024/nj1040, states/nj/2025/nj1040]
+    packs: [states/nj/2023/nj1040, states/nj/2024/nj1040, states/nj/2025/nj1040, states/nj/2026/nj1040]
     pattern: '^(?:line)?0*(?P<n>\d{1,3})(?P<x>[a-z])?_(?:[a-z][a-z0-9_]*_)?d\d{2}$'
     means: >-
       one digit cell (d01, d02, ...) of printed line N's amount comb ("line19_d01", "line15a_d03",
@@ -317,7 +318,7 @@ shapes:
     examples: {schedule_e.1a.yourself: "1a", schedule_e.4c: "4c", schedule_e.5: "5"}
 
   - id: nj1040-exemption-lines
-    packs: [states/nj/2023/nj1040, states/nj/2024/nj1040, states/nj/2025/nj1040]
+    packs: [states/nj/2023/nj1040, states/nj/2024/nj1040, states/nj/2025/nj1040, states/nj/2026/nj1040]
     pattern: '^exemption_0*(?P<n>\d{1,3})_[a-z][a-z0-9_]*$'
     means: >-
       a box of exemption line N (6-12: "6. Regular ... x $1,000 =", "11. Other Dependents ... x $1,500 ="): its
@@ -340,6 +341,7 @@ shapes:
   # by the cached file; the others are listed above):
   #   states/az/2023/az140   6ac62b1984154d2a    states/az/2023/az140py 082ee7ac0e2b9a50    states/az/2023/az140nr c7b67205786808aa
   #   states/az/2024/az140   3bcbe35485f97d52    states/az/2025/az140   2acdda2a07ab46d7 (the 2026-11-02 re-issue; no printed word, rule or box moved)    states/md/2023/md502   0f690e03e385c768
+  #   states/az/2026/az140   a3b2f4d65000028c (the page 3 worksheet prints 1C-8C and has no field for 8C)
   #   states/md/2024/md502   e72500955f3c032c    states/md/2025/md502   4f4d604f27cf6995    states/ny/2023/it201   b0c12743b32fb723
   #   states/ny/2024/it201   dc1562c7b4ddbf40    states/ny/2025/it201   cfe63039ffa4374f    federal/2026/sched_1a  d9fa8bcd087b92d1
   #   federal/2023/f8863     dae8814d278f144b    federal/2024/f8863     71644cc3a12e89de    federal/2025/f8863     a251a1cfbd613d5d
@@ -347,7 +349,7 @@ shapes:
   #   federal/2022/f8843     23e9e02f763c7216    federal/2023/f8843     b70a3950b138a515    federal/2024/f8843     41f1a4ba4227a9b5
   #   federal/2025/f8843     b685fcb296ae6a86    federal/2026/f8843     fa350c49d804c21e
   - id: az140-charitable-worksheet
-    packs: [states/az/2023/az140, states/az/2023/az140py, states/az/2024/az140, states/az/2025/az140,
+    packs: [states/az/2023/az140, states/az/2023/az140py, states/az/2024/az140, states/az/2025/az140, states/az/2026/az140,
             states/az/2023/az140nr]
     pattern: '^ws3_(?P<n>\d)(?P<x>c)_'
     means: >-
@@ -357,7 +359,7 @@ shapes:
     examples: {ws3_1c_gifts_cash_or_check: "1c", ws3_4c_add_1c_3c: "4c", ws3_7c_multiply_by_rate: "7c"}
 
   - id: az140-lettered-boxes
-    packs: [states/az/2023/az140, states/az/2023/az140py, states/az/2024/az140, states/az/2025/az140,
+    packs: [states/az/2023/az140, states/az/2023/az140py, states/az/2024/az140, states/az/2025/az140, states/az/2026/az140,
             states/az/2023/az140nr]
     pattern: '^0*(?P<n>\d{1,3})(?:(?P<x>[EF])|[CS])(?:_[a-z][a-z0-9_]*)?$'
     means: >-
@@ -930,35 +932,35 @@ shapes:
   # disagrees. Read on page 1 of the three faces (blanks listed at the top of this file). The rest of NJ-1040's
   # unchecked keys are amount-comb digit cells the anchor reads no line beside (the ledger rows say which).
   - id: nj1040-filing-status-1
-    packs: [states/nj/2023/nj1040, states/nj/2024/nj1040, states/nj/2025/nj1040]
+    packs: [states/nj/2023/nj1040, states/nj/2024/nj1040, states/nj/2025/nj1040, states/nj/2026/nj1040]
     pattern: '^filing_status::single$'
     line: "1"
     means: 'a named block: the oval of filing status "1. Single"'
     examples: {"filing_status::single": "1"}
 
   - id: nj1040-filing-status-2
-    packs: [states/nj/2023/nj1040, states/nj/2024/nj1040, states/nj/2025/nj1040]
+    packs: [states/nj/2023/nj1040, states/nj/2024/nj1040, states/nj/2025/nj1040, states/nj/2026/nj1040]
     pattern: '^filing_status::mfj$'
     line: "2"
     means: 'a named block: the oval of filing status "2. Married/CU Couple, filing joint return"'
     examples: {"filing_status::mfj": "2"}
 
   - id: nj1040-filing-status-3
-    packs: [states/nj/2023/nj1040, states/nj/2024/nj1040, states/nj/2025/nj1040]
+    packs: [states/nj/2023/nj1040, states/nj/2024/nj1040, states/nj/2025/nj1040, states/nj/2026/nj1040]
     pattern: '^filing_status::mfs$'
     line: "3"
     means: 'a named block: the oval of filing status "3. Married/CU Partner, filing separate return"'
     examples: {"filing_status::mfs": "3"}
 
   - id: nj1040-filing-status-4
-    packs: [states/nj/2023/nj1040, states/nj/2024/nj1040, states/nj/2025/nj1040]
+    packs: [states/nj/2023/nj1040, states/nj/2024/nj1040, states/nj/2025/nj1040, states/nj/2026/nj1040]
     pattern: '^filing_status::hoh$'
     line: "4"
     means: 'a named block: the oval of filing status "4. Head of Household"'
     examples: {"filing_status::hoh": "4"}
 
   - id: nj1040-filing-status-5
-    packs: [states/nj/2023/nj1040, states/nj/2024/nj1040, states/nj/2025/nj1040]
+    packs: [states/nj/2023/nj1040, states/nj/2024/nj1040, states/nj/2025/nj1040, states/nj/2026/nj1040]
     pattern: '^filing_status(?:::qualifying_widow|_qw_year_of_death::\d{4})$'
     line: "5"
     means: >-
@@ -998,7 +1000,7 @@ shapes:
             federal/2026/sched_2, federal/2026/sched_8812, federal/2026/sched_a, federal/2026/sched_a_nr, federal/2026/sched_c,
             federal/2026/sched_d, federal/2026/sched_e, states/al/2023/al40nr, states/ar/2023/ar1000f,
             states/ar/2023/ar1000nr, states/ar/2024/ar1000f, states/ar/2025/ar1000f, states/az/2023/az140,
-            states/az/2023/az140nr, states/az/2023/az140py, states/az/2024/az140, states/az/2025/az140,
+            states/az/2023/az140nr, states/az/2023/az140py, states/az/2024/az140, states/az/2025/az140, states/az/2026/az140,
             states/ca/2023/form540,
             states/ca/2023/form540nr, states/ca/2023/sched_ca_540nr, states/ca/2024/form540,
             states/ca/2024/form540nr, states/ca/2024/sched_ca_540nr, states/ca/2025/form540,
@@ -1017,12 +1019,12 @@ shapes:
             states/mo/2025/mo1040, states/mt/2024/form2, states/mt/2025/form2, states/nc/2023/d400,
             states/nc/2024/d400, states/nc/2025/d400, states/nd/2023/nd1, states/nd/2024/nd1, states/nd/2025/nd1,
             states/ne/2023/f1040n, states/ne/2024/f1040n, states/ne/2025/f1040n, states/nj/2023/nj1040,
-            states/nj/2024/nj1040, states/nj/2025/nj1040, states/ny/2023/it201, states/ny/2024/it201,
+            states/nj/2024/nj1040, states/nj/2025/nj1040, states/nj/2026/nj1040, states/ny/2023/it201, states/ny/2024/it201,
             states/ny/2025/it201, states/oh/2023/it1040_oh, states/oh/2024/it1040_oh, states/oh/2025/it1040_oh,
             states/ok/2023/form511, states/ok/2024/form511, states/ok/2025/form511, states/or/2023/or40,
             states/or/2024/or40, states/or/2025/or40, states/pa/2023/pa40, states/pa/2024/pa40, states/pa/2025/pa40,
             states/ri/2023/ri1040, states/ri/2024/ri1040, states/ri/2025/ri1040, states/va/2023/va760,
-            states/va/2024/va760, states/va/2025/va760, states/vt/2023/in111, states/vt/2024/in111,
+            states/va/2024/va760, states/va/2025/va760, states/va/2026/va760, states/vt/2023/in111, states/vt/2024/in111,
             states/vt/2025/in111, states/wi/2023/wi_form1, states/wi/2024/wi_form1, states/wi/2025/wi_form1,
             states/wv/2023/it140, states/wv/2024/it140]
     pattern: '^(?:line_?)?0*(?P<n>\d{1,3})(?P<x>[a-z])?(?:[._]|::)(?!cont\d)(?:[a-z][a-z0-9_:]*(?:\.(?:yes|no|cents))?|65_(?:or_)?older[a-z_:]*|\d{3}[a-z][a-z0-9_:]*)$'

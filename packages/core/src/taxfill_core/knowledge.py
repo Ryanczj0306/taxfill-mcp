@@ -2817,11 +2817,39 @@ def provisional_marker(
     helper answers one question only — "may this year's numbers back a filed
     return?" — and must never be the thing that turns a missing pack into a
     confusing error at fill time.
+
+    A state has no marker of its own: a state return is filed on the same year's federal return, so it takes the
+    FEDERAL year's marker (JS7a, 2026-12-22). A TY2026 state pack is read off the state's own final documents and is
+    still not ready to file while the federal 2026 pack is planning-only.
     """
+    if jurisdiction != "federal":
+        base = Path(base_dir) if base_dir is not None else _repo_knowledge_dir()
+        try:
+            stat = (base / "federal" / f"{year}.yaml").stat()
+        except OSError:
+            return None
+        return _federal_marker(str(base), year, stat.st_mtime_ns, stat.st_size)
     try:
         return load_knowledge(jurisdiction, year, base_dir=base_dir).provisional
     except (FileNotFoundError, ValueError):
         return None
+
+
+@lru_cache(maxsize=32)
+def _federal_marker(base: str, year: int, mtime_ns: int, size: int) -> Provisional | None:
+    """The federal year's marker, cached per file version: state_tax asks for it on every call."""
+    return provisional_marker("federal", year, base_dir=base)
+
+
+def state_planning_note(year: int, base_dir: str | Path | None = None) -> str | None:
+    """The line a state's filing output carries while the same year's federal pack is planning-only, else None."""
+    if provisional_marker("federal", year, base_dir=base_dir) is None:
+        return None
+    return (
+        f"NOT READY TO FILE: the federal {year} knowledge pack is planning-only, and this state return is filed on "
+        f"the federal {year} return's figures. Treat it as a PROJECTION; fill_form and verify_form refuse the state "
+        f"form for {year} until the federal year is filing-grade."
+    )
 
 
 def assert_pack_filing_grade(pack, action: str = "file") -> None:
@@ -2855,6 +2883,14 @@ def assert_filing_grade(
     marker = provisional_marker(jurisdiction, year, base_dir=base_dir)
     if marker is None:
         return
+    if jurisdiction != "federal":
+        raise ProvisionalPackError(
+            f"refusing to {action} for {jurisdiction} {year}: a state return is filed on the same year's federal "
+            f"return, and the federal {year} knowledge pack is marked '{marker.status}' (authored {marker.authored}), "
+            f"so its figures must not back a filed return. Use calc(op=state_tax) for a PROJECTION only. To file for "
+            f"{year}, wait until the federal {year} pack is filing-grade (docs/dev/DEV_PLAN.md section 7), or file "
+            f"for a year whose pack is."
+        )
     still = f" Still resting on a carried-forward assumption: {marker.still_assumed}." if marker.still_assumed else ""
     raise ProvisionalPackError(
         f"refusing to {action} against the {jurisdiction} {year} knowledge pack: it is marked "

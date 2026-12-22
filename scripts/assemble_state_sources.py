@@ -8,7 +8,8 @@ newer than the newest pack (the TY2026 planning case) had no registered
 authority to resolve against.
 
 This script derives the registry EXCLUSIVELY from the state knowledge packs'
-own citations (newest year per state; taxfill_core.state_sources builds each block,
+own citations (newest year per state, a still-partial
+year of state_sources.PARTIAL_STATE_YEARS left out; taxfill_core.state_sources builds each block,
 and get_sources builds an older year's block from that year's pack the same way): every citation URL in a pack was
 web-verified when the pack was authored, so nothing here is invented — the
 generator only regroups verified (source, url) pairs by topic (from a pack's
@@ -31,7 +32,7 @@ import yaml
 
 REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO / "packages" / "core" / "src"))
-from taxfill_core.state_sources import state_block  # noqa: E402
+from taxfill_core.state_sources import registry_year, state_block  # noqa: E402
 
 STATES_DIR = REPO / "knowledge" / "states"
 OUT = REPO / "knowledge" / "sources_states.yaml"
@@ -51,13 +52,10 @@ HEADER = """\
 
 
 def _newest_pack(state_dir: Path) -> tuple[int, dict] | None:
-    years = sorted(
-        (int(p.stem), p) for p in state_dir.glob("*.yaml") if p.stem.isdigit()
-    )
-    if not years:
+    year = registry_year(state_dir.name, [int(p.stem) for p in state_dir.glob("*.yaml") if p.stem.isdigit()])
+    if year is None:
         return None
-    year, path = years[-1]
-    return year, yaml.safe_load(path.read_text(encoding="utf-8"))
+    return year, yaml.safe_load((state_dir / f"{year}.yaml").read_text(encoding="utf-8"))
 
 
 def build() -> dict:

@@ -34,7 +34,7 @@ from taxfill_core.file_and_pay import (
     _refund_window_expiry,
     _STATE_REVENUE_SITES,
 )
-from taxfill_core.knowledge import Citation, load_knowledge, load_state_knowledge
+from taxfill_core.knowledge import Citation, load_knowledge, load_state_knowledge, state_planning_note
 
 __all__ = ["FilingSummaryItem", "FilingSummary", "filing_summary"]
 
@@ -388,6 +388,9 @@ def _state_item(item: FilingManifestItem, knowledge_dir) -> FilingSummaryItem:
         )
     try:
         sk = load_state_knowledge(code, item.tax_year, knowledge_dir)
+        planning = state_planning_note(item.tax_year, knowledge_dir)
+        if planning:
+            notes.append(planning)
         am = getattr(sk, "amended_return", None) or {}
         dl = {} if amended else (getattr(sk, "deadlines", None) or {})
         if amended and not am:

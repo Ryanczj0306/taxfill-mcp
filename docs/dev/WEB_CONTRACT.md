@@ -661,6 +661,76 @@ Rules
   days or by the First-Year Choice, here and in the document checks alike), a second
   change of a Form 1040-NR, or a joint return turned into separate ones. The text of the explanation is the op's draft.
 
+## P3 web: the 2025 checkup
+
+For a return of kind `checkup` (year 2025). Five parts, each with its own state on the overview: Identity and Documents
+(P2, unchanged), The return you filed, A few more questions, Results. The person may open Results at any time; it shows
+what can be told so far and names what is missing.
+
+Pages: `#/returns/<id>/filed` (choose: import a PDF, or type the key lines), `/filed/lines` (check and correct),
+`/questions`, `/checkup` (results), `/checkup/<form>.<line>` (one difference open), `/checkup/amend`.
+
+### Where things are kept
+
+- Core module `filed_return.py`, beside `entered_documents.py` and with its rules (owner-only JSON, `schema`, lock, atomic
+  write, revision, links refused, removed by `purge_return`): `filed.json` holds form, filing status, lines, boxes, which
+  lines the person confirmed, and the `FilingHistory`. The PDF is never kept: it is read from a private temporary file,
+  removed before the answer is sent, also after a failure or a kill (swept at the next start).
+- Return questions go into `interview.json` `return_answers` through core (`read_answer` checks them).
+- Nothing computed is stored. SQLite gets no amount, name or line.
+
+### Routes
+
+| Route | Result |
+|---|---|
+| `GET /api/returns/{id}/filed` | `{"revision", "filed": Filed or null, "history": History, "key_lines": {"1040": [...], "1040-NR": [...]}}` |
+| `POST /api/returns/{id}/filed/import` (multipart, one PDF, 20 MB) | `Preview`; saves nothing |
+| `PUT /api/returns/{id}/filed` `{form, filing_status, lines, boxes, confirmed, revision}` | as GET |
+| `DELETE /api/returns/{id}/filed` | 204 |
+| `PUT /api/returns/{id}/filed/history` `{history, revision}` | as GET |
+| `POST /api/blanks` `{forms}` | 204; downloads official IRS blanks for `blank_needed`, only after the person agrees |
+| `GET /api/returns/{id}/return-questions` | `{"revision", "questions": [Question], "elsewhere": [...]}` |
+| `PUT /api/returns/{id}/return-answers` `{question, person, state, value?, revision}` | as GET |
+| `GET /api/returns/{id}/checkup` | `CheckupView` |
+| `POST /api/returns/{id}/checkup/amendment` | `AmendmentView`; computed on request, saved nowhere |
+
+- Import runs `read_return` in its worker process. A line in `unread` is shown as "could not read", never as 0 or blank.
+  Every line with `confirm` must be ticked or corrected before it counts; until then the checkup leaves it out and says so.
+- Typed lines go through `filed_from_entries`; every wrong entry is marked at once. A line left empty is asked: blank on
+  the return, or not looked at. The two are never the same.
+- Return questions are what `compute_return` still asks (`question_open`, `question_unknown`), one round after another,
+  rendered from `all_questions()`. A question that belongs to the questionnaire or a document links there (`elsewhere`).
+  "I don't know" is an answer. `dependent_N` answers are cleared when the list of dependents changes.
+- Elections and treaty claims are asked in neutral words with both outcomes explained; nothing is preselected.
+
+### CheckupView
+
+The engine's `Checkup` as codes and decimal strings, plus document titles. No engine English reaches the page except
+citation titles.
+
+- While residency is open, the view has no `totals.recomputed`, no `line_diffs` and no `computed`; a test sends every
+  incomplete answer set through the route and looks for a figure.
+- Order on the page: the form used and the form expected; what differs from the documents; the money
+  (as filed, adjusted by the IRS, recomputed, already paid or received, in separate columns, "federal only"); line
+  differences, root causes first and the lines that only follow folded under them; FICA in its own box with its own
+  total; dates; what could not be checked, always visible and never folded away.
+- With no difference: "No differences found in what was checked", with the list of what was checked. Never "correct",
+  "right" or "ready to file". A test bans those words in both languages on this page.
+- Each difference opens to: as filed, recomputed, reason, the documents and boxes behind it, the calculation steps, the
+  official source.
+- A date that has passed says what is no longer possible and what still is. It never says that a refund is certain.
+
+### Amendment drafts
+
+A button, never automatic. It says first that this is a draft to read, not a form to send, and that a refund claim is the
+person's decision. Shows the op's own result (columns A, B, C or the 1040-NR replacement), what is still missing, and
+that the state return and FICA are separate. PDF drafts come in P4.
+
+### Errors added
+
+`pdf_not_readable`, `pdf_encrypted`, `pdf_too_large`, `pdf_no_text`, `wrong_year`, `form_not_supported`, `two_returns`,
+`blank_needed` (`forms`), `blank_unavailable`, `reader_timeout`; the reader's codes, mapped one to one and tested.
+
 ## Text
 
 - Every visible string is a key in `frontend/src/i18n/{zh,en}.ts` or the files by area under `i18n/{zh,en}/`; both

@@ -310,7 +310,9 @@ def release_counts_markdown(c: dict) -> str:
         f"- **A FinCEN Form 114 (FBAR) worksheet** for {_years(c['fbar_years'])}, for keying into FinCEN's BSA "
         f"E-Filing System.",
         f"- **Tax knowledge**: federal {know[0]}–{know[-1]} ({_planning_note(c['planning'])}); state, all {n} "
-        f"income-tax jurisdictions for {_join(state_complete)}.",
+        f"income-tax jurisdictions for {_join(state_complete)}"
+        + "".join(f"; {k} so far for {y}" for y, k in c["state_knowledge_counts"].items() if y not in state_complete)
+        + ".",
     ])
 
 
@@ -345,6 +347,8 @@ def anchors(c: dict) -> list[tuple[Path, str, str]]:
     tools_md = REPO / "docs" / "TOOLS.md"
     roadmap = REPO / "docs" / "dev" / "ROADMAP.md"
     sy, jy = c["state_by_year"], c["juris_by_year"]
+    # every state year, the partial one included, so the split always adds up to the total beside it (JS7a)
+    per_year, words = " / ".join(f"TY{y} {n}" for y, n in sy.items()), {3: "three", 4: "four", 5: "five", 6: "six"}
     know, planning, ffy = c["federal_knowledge"], c["planning"], c["federal_form_years"]
     filing_1040 = [y for y in ffy["f1040"] if y not in planning]
     state_complete = [y for y, n in c["state_knowledge_counts"].items() if n == c["jurisdictions"]]
@@ -384,9 +388,8 @@ def anchors(c: dict) -> list[tuple[Path, str, str]]:
         # sentence named only "2024 and 2025" and "2024 only" states, so the 2025-only ports went unlisted)
         *[(path, r"TY2024 for \*\*\d+\*\* \([A-Z, ]+\) and TY2025 for \*\*\d+\*\* \([A-Z, ]+\)", roster)
           for path in (skill, REPO / "skills" / "codex" / "AGENTS.md", REPO / "skills" / "copilot" / "instructions.md")],
-        (roadmap, r"\*\*State form packs — \d+ across three years\*\* \(TY2023 \d+ / TY2024 \d+ / TY2025 \d+\)",
-         f"**State form packs — {c['state']} across three years** (TY2023 {sy[2023]} / TY2024 {sy[2024]} / "
-         f"TY2025 {sy[2025]})"),
+        (roadmap, r"\*\*State form packs — \d+ across \w+ years\*\* \(TY\d{4} \d+(?: / TY\d{4} \d+)*\)",
+         f"**State form packs — {c['state']} across {words.get(len(sy), len(sy))} years** ({per_year})"),
         (roadmap, r"\*\*\d+ of the 42 jurisdictions fill a post-2023 year\*\*",
          f"**{c['post2023']} of the 42 jurisdictions fill a post-2023 year**"),
         # the per-year roster (the old "both years / 2024 only" split had no slot for the 2025-only ports)
@@ -403,12 +406,12 @@ def anchors(c: dict) -> list[tuple[Path, str, str]]:
         (roadmap, r"\*\*\d+ form packs total\*\* — \d+ `pack\.yaml` \(\d+ federal \+ \d+ state\) \+ \d+",
          f"**{c['federal'] + c['state'] + c['handfill']} form packs total** — {c['federal'] + c['state']} `pack.yaml` "
          f"({c['federal']} federal + {c['state']} state) + {c['handfill']}"),
-        (roadmap, r"The state \d+ breaks down \*\*TY2023 \d+ / TY2024 \d+ / TY2025 \d+\*\*",
-         f"The state {c['state']} breaks down **TY2023 {sy[2023]} / TY2024 {sy[2024]} / TY2025 {sy[2025]}**"),
-        (roadmap, r"38 via fillable AcroForm \(\d+ packs across TY2023–TY2025\)",
-         f"38 via fillable AcroForm ({c['state']} packs across TY2023–TY2025)"),
-        (roadmap, r"TY2023-only\*\*: \d+ packs across TY2023 \(\d+\) / TY2024 \(\d+\) / TY2025 \(\d+\)",
-         f"TY2023-only**: {c['state']} packs across TY2023 ({sy[2023]}) / TY2024 ({sy[2024]}) / TY2025 ({sy[2025]})"),
+        (roadmap, r"The state \d+ breaks down \*\*TY\d{4} \d+(?: / TY\d{4} \d+)*\*\*",
+         f"The state {c['state']} breaks down **{per_year}**"),
+        (roadmap, r"38 via fillable AcroForm \(\d+ packs across TY\d{4}–TY\d{4}\)",
+         f"38 via fillable AcroForm ({c['state']} packs across TY{min(sy)}–TY{max(sy)})"),
+        (roadmap, r"TY2023-only\*\*: \d+ packs across TY\d{4} \(\d+\)(?: / TY\d{4} \(\d+\))*",
+         f"TY2023-only**: {c['state']} packs across " + " / ".join(f"TY{y} ({n})" for y, n in sy.items())),
     ]
 
 
