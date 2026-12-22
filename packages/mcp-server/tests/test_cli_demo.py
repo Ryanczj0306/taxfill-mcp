@@ -52,9 +52,9 @@ def sandbox(tmp_path, monkeypatch):
     roots: list[Path] = []
     original = Workspace.__init__
 
-    def recording(self, base, year):
+    def recording(self, base, year, *args, **kwargs):
         roots.append(Path(base))
-        original(self, base, year)
+        original(self, base, year, *args, **kwargs)
 
     monkeypatch.setattr(Workspace, "__init__", recording)
 

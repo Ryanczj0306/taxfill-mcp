@@ -22,14 +22,29 @@ Two invariants carry the project ethos onto disk:
   copy-on-write filesystems (APFS/Btrfs/ZFS) and wear-leveled SSDs the original
   blocks may survive — see :meth:`Workspace.purge` for the honest guarantee.
 
+Several programs may have one workspace open (an MCP agent, the CLI, the local web
+app), so every write is atomic (a reader sees the old file or the new one, never half
+of one), every read-modify-write holds the workspace lock, text is UTF-8 on every
+platform, and the year directory is readable by its owner only. A second return for the
+same year (say, the return as filed beside the recomputed one) lives in
+``<root>/<year>/returns/<id>/`` with this same layout; purging the year purges it too.
+
 Timestamps are caller-supplied (``now`` strings) so the module stays pure and the
 MCP layer / CLI can pass the wall clock.
 """
 from __future__ import annotations
 
+import contextlib
+import hashlib
 import json
+import locale
 import os
+import re
 import shutil
+import tempfile
+import threading
+import time
+from collections.abc import Iterator
 from pathlib import Path
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
@@ -37,10 +52,117 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 from taxfill_core.datadir import user_path
 from taxfill_core.knowledge import Citation
 
-__all__ = ["Position", "WorkspaceMeta", "Workspace", "default_workspace_root"]
+__all__ = [
+    "Position",
+    "WorkspaceMeta",
+    "Workspace",
+    "WorkspaceBusyError",
+    "WorkspaceConflictError",
+    "default_workspace_root",
+]
 
 
 WORKSPACE_ROOT_ENV = "TAXFILL_WORKSPACE"
+
+SCHEMA_VERSION = 1
+DEFAULT_RETURN = "default"
+_RETURN_ID = re.compile(r"[a-z0-9][a-z0-9_-]{0,63}")
+_LOCK_NAME = ".lock"
+_LOCK_TIMEOUT_S = 10.0
+
+
+class WorkspaceBusyError(RuntimeError):
+    """Another program held the workspace lock for the whole wait."""
+
+
+class WorkspaceConflictError(RuntimeError):
+    """The profile on disk is not the revision the caller read, so saving would drop someone's change."""
+
+
+# ── file primitives ──────────────────────────────────────────────────────────
+def _read_text(path: Path) -> str:
+    """UTF-8 text. A file an earlier release wrote in the platform's own encoding (it named
+    none, so a Windows code page) is still read; the next save rewrites it as UTF-8."""
+    data = path.read_bytes()
+    try:
+        return data.decode("utf-8")
+    except UnicodeDecodeError:
+        return data.decode(locale.getpreferredencoding(False))
+
+
+def _write_text(path: Path, text: str) -> None:
+    """Replace ``path`` atomically with owner-only UTF-8 text, through a symlink if it is one."""
+    target = Path(os.path.realpath(path))
+    fd, tmp = tempfile.mkstemp(dir=target.parent, prefix=f".{target.name}.", suffix=".tmp")  # mode 0600
+    try:
+        with os.fdopen(fd, "wb") as fh:
+            fh.write(text.encode("utf-8"))
+            fh.flush()
+            os.fsync(fh.fileno())
+        os.replace(tmp, target)
+    except BaseException:
+        with contextlib.suppress(OSError):
+            os.unlink(tmp)
+        raise
+
+
+def _try_lock(fd: int) -> bool:
+    """One non-blocking try at an exclusive lock. True also where the filesystem has no locks."""
+    if os.name == "nt":
+        import msvcrt
+
+        try:
+            msvcrt.locking(fd, msvcrt.LK_NBLCK, 1)
+        except OSError:
+            return False
+        return True
+    import errno
+    import fcntl
+
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError as exc:
+        if exc.errno in (errno.EWOULDBLOCK, errno.EAGAIN, errno.EACCES):
+            return False
+        if exc.errno in (errno.ENOTSUP, errno.EOPNOTSUPP, errno.ENOLCK, errno.ENOSYS):
+            return True
+        raise
+    return True
+
+
+class _LockState:
+    """This process's hold on one lock file: a re-entrant thread lock and the open descriptor."""
+
+    def __init__(self) -> None:
+        self.thread = threading.RLock()
+        self.depth = 0
+        self.fd = -1
+
+
+_LOCKS: dict[str, _LockState] = {}
+_LOCKS_GUARD = threading.Lock()
+
+
+def _acquire_file(path: Path, deadline: float) -> int:
+    while True:
+        fd = os.open(path, os.O_RDWR | os.O_CREAT, 0o600)
+        try:
+            if _try_lock(fd):
+                # A purge may have unlinked the file while this call waited: a lock on the old inode guards nothing.
+                try:
+                    current = os.stat(path)
+                except FileNotFoundError:
+                    current = None
+                held = os.fstat(fd)
+                if current is not None and (current.st_dev, current.st_ino) == (held.st_dev, held.st_ino):
+                    return fd
+        except BaseException:
+            os.close(fd)
+            raise
+        os.close(fd)
+        if time.monotonic() >= deadline:
+            raise WorkspaceBusyError("another program is saving to this tax workspace; try again in a moment")
+        time.sleep(0.02)
 
 
 def default_workspace_root() -> Path:
@@ -112,7 +234,7 @@ class WorkspaceMeta(BaseModel):
 class Workspace:
     """A filing workspace for one tax year. Create/open, then save/record/generate/purge."""
 
-    def __init__(self, base: Path, year: int):
+    def __init__(self, base: Path, year: int, return_id: str = DEFAULT_RETURN):
         # Bound the year to an integer so str(year) can never carry a path separator
         # or '..' — the workspace dir name is then always a safe, local component.
         try:
@@ -123,19 +245,72 @@ class Workspace:
             raise ValueError(f"year out of range (1900–2100): {year}")
         self.year = year
         # A tool's or the CLI's `root` may be "~/..." (Phase K JK28): a JSON argument is never shell-expanded.
-        self.root = user_path(base) / str(year)
+        self.year_root = user_path(base) / str(year)
+        # The id becomes a directory name, so only a plain lowercase slug is accepted.
+        if not isinstance(return_id, str) or not _RETURN_ID.fullmatch(return_id):
+            raise ValueError("return_id must be 1-64 lowercase letters, digits, '-' or '_', starting with a letter or digit")
+        self.return_id = return_id
+        self.root = self.year_root if return_id == DEFAULT_RETURN else self.year_root / "returns" / return_id
 
     # ── lifecycle ──────────────────────────────────────────────────────────
     @classmethod
-    def open(cls, base: str | Path, year: int, *, now: str = "") -> "Workspace":
-        """Open the workspace for ``year`` under ``base``, creating the layout if new."""
-        ws = cls(Path(base), year)
-        first = not ws.root.exists()
+    def open(cls, base: str | Path, year: int, *, now: str = "", return_id: str = DEFAULT_RETURN) -> "Workspace":
+        """Open the workspace for ``year`` under ``base``, creating the layout if new.
+
+        The year directory is made owner-only (0700), an older one included; ``base`` itself is the
+        user's folder and keeps its mode.
+        """
+        ws = cls(Path(base), year, return_id)
         for sub in (ws.root, ws.documents_dir, ws.drafts_dir):
             sub.mkdir(parents=True, exist_ok=True)
-        if first or not ws.meta_path.exists():
-            ws._write_json(ws.meta_path, WorkspaceMeta(tax_year=year, created=now, updated=now).model_dump())
+        with contextlib.suppress(OSError):
+            if ws.year_root.stat().st_mode & 0o077:
+                ws.year_root.chmod(0o700)
+        if not ws.meta_path.exists():
+            with ws.locked():
+                if not ws.meta_path.exists():
+                    ws._write_json(ws.meta_path, WorkspaceMeta(tax_year=ws.year, created=now, updated=now).model_dump())
+        version = ws._read_json(ws.meta_path).get("schema_version", SCHEMA_VERSION)
+        if isinstance(version, int) and version > SCHEMA_VERSION:
+            raise ValueError(
+                f"the {ws.year} workspace was written by a newer TaxFill (schema {version}); update TaxFill to open it"
+            )
         return ws
+
+    def return_ids(self) -> list[str]:
+        """The returns saved for this year: the default one, when it exists, then the others by id."""
+        others = self.year_root / "returns"
+        named = sorted(
+            p.name for p in others.iterdir() if _RETURN_ID.fullmatch(p.name) and (p / "meta.json").exists()
+        ) if others.is_dir() else []
+        return ([DEFAULT_RETURN] if (self.year_root / "meta.json").exists() else []) + named
+
+    @contextlib.contextmanager
+    def locked(self, timeout: float = _LOCK_TIMEOUT_S) -> Iterator[None]:
+        """Hold the year's lock across a read-modify-write. Re-entrant within a thread.
+
+        One lock covers every return of the year, so a purge excludes them all.
+        """
+        path = self.year_root / _LOCK_NAME
+        key = os.path.realpath(path)
+        with _LOCKS_GUARD:
+            state = _LOCKS.setdefault(key, _LockState())
+        deadline = time.monotonic() + timeout
+        if not state.thread.acquire(timeout=timeout):
+            raise WorkspaceBusyError("another program is saving to this tax workspace; try again in a moment")
+        try:
+            if state.depth == 0:
+                state.fd = _acquire_file(path, deadline)
+            state.depth += 1
+            try:
+                yield
+            finally:
+                state.depth -= 1
+                if state.depth == 0:
+                    os.close(state.fd)  # closing releases the lock
+                    state.fd = -1
+        finally:
+            state.thread.release()
 
     def exists(self) -> bool:
         return self.meta_path.exists()
@@ -159,15 +334,27 @@ class Workspace:
     def scenarios_path(self) -> Path: return self.root / "scenarios.json"
 
     # ── profile ──────────────────────────────────────────────────────────────
-    def save_profile(self, profile: dict | BaseModel, *, now: str = "") -> None:
+    def save_profile(self, profile: dict | BaseModel, *, now: str = "", expected_revision: str | None = None) -> None:
+        """Save the whole profile. With ``expected_revision`` (from :meth:`profile_revision`, read
+        before the edit) a profile someone else saved meanwhile is kept and this raises instead."""
         data = profile.model_dump(mode="json") if isinstance(profile, BaseModel) else profile
-        self._write_json(self.profile_path, data)
-        self._touch(now)
+        with self.locked():
+            if expected_revision is not None and self.profile_revision() != expected_revision:
+                raise WorkspaceConflictError("the saved profile changed since it was read; reload it and apply the edit again")
+            self._write_json(self.profile_path, data)
+            self._touch(now)
+
+    def profile_revision(self) -> str:
+        """An opaque id of the profile file as it is now; "" when there is none."""
+        try:
+            return hashlib.sha256(self.profile_path.read_bytes()).hexdigest()
+        except FileNotFoundError:
+            return ""
 
     def load_profile(self) -> dict | None:
         if not self.profile_path.exists():
             return None
-        return json.loads(self.profile_path.read_text())
+        return self._read_json(self.profile_path)
 
     # ── scenario sets (H7: persisted, re-runnable what-ifs) ──────────────────
     def save_scenario_set(self, name: str, payload: dict, *, now: str = "") -> None:
@@ -177,11 +364,12 @@ class Workspace:
         saved before a pack correction silently picks the correction up."""
         if not name.strip():
             raise ValueError("scenario set name must be non-empty")
-        sets = self._read_scenario_sets()
-        entry = {"saved_at": sets.get(name, {}).get("saved_at") or now, "updated_at": now, **payload}
-        sets[name] = entry
-        self._write_json(self.scenarios_path, sets)
-        self._touch(now)
+        with self.locked():
+            sets = self._read_scenario_sets()
+            entry = {"saved_at": sets.get(name, {}).get("saved_at") or now, "updated_at": now, **payload}
+            sets[name] = entry
+            self._write_json(self.scenarios_path, sets)
+            self._touch(now)
 
     def load_scenario_set(self, name: str) -> dict:
         sets = self._read_scenario_sets()
@@ -198,21 +386,22 @@ class Workspace:
     def _read_scenario_sets(self) -> dict:
         if not self.scenarios_path.exists():
             return {}
-        return json.loads(self.scenarios_path.read_text())
+        return self._read_json(self.scenarios_path)
 
     # ── positions (the audit trail) ─────────────────────────────────────────
     def positions(self) -> list[Position]:
         if not self.positions_path.exists():
             return []
-        return [Position.model_validate(p) for p in json.loads(self.positions_path.read_text())]
+        return [Position.model_validate(p) for p in self._read_json(self.positions_path)]
 
     def record_position(self, position: Position | dict, *, now: str = "") -> Position:
         """Append (or replace by topic) a position and persist it."""
         pos = position if isinstance(position, Position) else Position.model_validate(position)
-        existing = [p for p in self.positions() if p.topic != pos.topic]
-        existing.append(pos)
-        self._write_json(self.positions_path, [p.model_dump(mode="json") for p in existing])
-        self._touch(now)
+        with self.locked():
+            existing = [p for p in self.positions() if p.topic != pos.topic]
+            existing.append(pos)
+            self._write_json(self.positions_path, [p.model_dump(mode="json") for p in existing])
+            self._touch(now)
         return pos
 
     # ── generated artifacts ──────────────────────────────────────────────────
@@ -260,7 +449,7 @@ class Workspace:
             "the return is not ready while any remain.",
         )
         _table("Open questions", open_)
-        self.reconciliation_path.write_text("\n".join(lines))
+        _write_text(self.reconciliation_path, "\n".join(lines))
         self._touch(now)
         return self.reconciliation_path
 
@@ -310,7 +499,7 @@ class Workspace:
         else:
             lines.append("- [x] No outstanding inputs recorded.")
         lines.append("")
-        self.checklist_path.write_text("\n".join(lines))
+        _write_text(self.checklist_path, "\n".join(lines))
         self._touch(now)
         return self.checklist_path
 
@@ -344,9 +533,18 @@ class Workspace:
         """
         if not self.root.exists():
             return 0
+        with self.locked():
+            scrubbed = self._scrub()
+            if os.name != "nt":  # Windows cannot remove the open lock file, so there the tree goes after the release
+                shutil.rmtree(self.root, ignore_errors=True)
+        shutil.rmtree(self.root, ignore_errors=True)
+        return scrubbed
+
+    def _scrub(self) -> int:
+        lock = self.year_root / _LOCK_NAME
         scrubbed = 0
         for path in sorted(self.root.rglob("*"), key=lambda p: len(p.parts), reverse=True):
-            if path.is_file() or path.is_symlink():
+            if path != lock and (path.is_file() or path.is_symlink()):
                 try:
                     size = path.stat().st_size if path.is_file() and not path.is_symlink() else 0
                     if size:
@@ -358,7 +556,6 @@ class Workspace:
                     pass
                 path.unlink(missing_ok=True)
                 scrubbed += 1
-        shutil.rmtree(self.root, ignore_errors=True)
         return scrubbed
 
     # ── status ───────────────────────────────────────────────────────────────
@@ -383,12 +580,16 @@ class Workspace:
 
     # ── internals ──────────────────────────────────────────────────────────
     def _write_json(self, path: Path, data) -> None:
-        path.write_text(json.dumps(data, indent=2, ensure_ascii=False))
+        _write_text(path, json.dumps(data, indent=2, ensure_ascii=False))
+
+    def _read_json(self, path: Path):
+        return json.loads(_read_text(path))
 
     def _touch(self, now: str) -> None:
-        if not self.meta_path.exists():
-            return
-        meta = json.loads(self.meta_path.read_text())
-        if now:
-            meta["updated"] = now
-        self._write_json(self.meta_path, meta)
+        with self.locked():
+            if not self.meta_path.exists():
+                return
+            meta = self._read_json(self.meta_path)
+            if now:
+                meta["updated"] = now
+            self._write_json(self.meta_path, meta)

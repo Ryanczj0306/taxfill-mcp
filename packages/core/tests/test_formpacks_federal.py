@@ -1489,7 +1489,7 @@ def test_jt0a_mcp_fill_form_still_refuses_the_draft_year(tmp_path: Path, monkeyp
     from taxfill_core.knowledge import ProvisionalPackError  # noqa: PLC0415
     from taxfill_mcp import server  # noqa: PLC0415
     blank = _harness_blank(tmp_path)
-    monkeypatch.setattr(server, "load_form_pack", lambda form, year, jurisdiction: _draft_pack())
+    monkeypatch.setattr(server, "_load_any_pack", lambda form, year, jurisdiction: _draft_pack())
     monkeypatch.setattr(server, "_fetch_pack_blank", lambda pack: blank)
     with pytest.raises(ProvisionalPackError):
         server.fill_form("TEST-HARNESS", 2026, synthetic_values(_draft_pack()), str(tmp_path / "out.pdf"))
