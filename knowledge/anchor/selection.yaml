@@ -68,7 +68,7 @@ dev:
   pack: federal/2026/sched_a
   year: 2026
   pdf_sha256: cb9d9e8da952e486d1e024a3b713021d63728a4b67b209290458f87a6aab6631
-  scorable: 38
+  scorable: 37
 - family: federal/sched_e
   pack: federal/2026/sched_e
   year: 2026
