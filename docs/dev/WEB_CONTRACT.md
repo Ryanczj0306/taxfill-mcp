@@ -45,6 +45,35 @@ without the package prints how to install it. It has no option for a host.
 | `GET, PUT /api/settings` | `{language: "zh" or "en" or null}` (null: follow the browser) |
 | `GET /api/practice` | the synthetic person, documents, computed lines and sources; writes nothing |
 
+## Practice run
+
+One fictional story, 2025: Alex Sample, single, on H-1B all year and in the US since 2017, files Form 1040 with one
+W-2. The filed copy carried $6,200 of withholding; the W-2 says $6,800. Every figure and the identity result come from
+`taxfill_core` when the route is called; the as-filed column is the story's input. It writes nothing.
+
+```
+{ "synthetic": true, "year": 2025,
+  "person": {"name": "Alex Sample"},
+  "identity": {"answers": [{"id": "status_2025", "value": "h1b"}, {"id": "first_entry_year", "value": 2017},
+                           {"id": "days_2025", "value": 350}, {"id": "days_2024", "value": 345},
+                           {"id": "days_2023", "value": 340}],
+               "result": {"status": "resident", "return_form": "1040", "definitive": true,
+                          "reason_codes": ["substantial_presence_met"], "citations": [Citation]}},
+  "documents": [{"id": "w2-1", "type": "W-2", "issuer": "Example Employer LLC",
+                 "boxes": [{"box": "1", "amount": "68000.00"}, {"box": "2", "amount": "6800.00"}]}],
+  "lines": [{"line": "1a", "key": "wages", "as_filed": "68000.00", "recomputed": "68000.00", "difference": "0.00",
+             "source": {"kind": "document" | "calculation" | "law", "document_id": "w2-1"?, "box": "1"?,
+                        "formula": [{"op": "subtract", "line": "11b"}, ...]?, "citations": [Citation]}}],
+  "totals": {"federal_only": true, "as_filed": {"kind": "owed", "amount": "215.00"},
+             "recomputed": {"kind": "refund", "amount": "385.00"}, "difference": "600.00"},
+  "findings": [{"code": "withholding_mismatch", "line": "25a", "document_id": "w2-1", "box": "2"}] }
+Citation = {"title": "...", "url": "https://..."}
+```
+
+Line numbers are those printed on the 2025 Form 1040; `key` is the i18n key. Screens: who Alex is, the documents,
+as filed beside recomputed (each line opens to its source and calculation), what it means and what a real person would
+do next. "Practice, fictional data" stays visible throughout.
+
 ## Text
 
 - Every visible string is a key in `frontend/src/i18n/{zh,en}.ts`; both must have the same keys (a test fails
