@@ -192,6 +192,50 @@ person checks, signs and files.
     needs the residency tool's settled answer. `form_1040x` still refuses these and points here. `verify_filing`
     fails a 1040-X beside a Form 1040-NR whose "Other" box does not say "Amended" (Pub. 519 (2025) p. 51).
   - Two synthetic demos: `first-year-choice` and `amend-1040nr`.
+- **The nonresident ops, end to end (P-045 audit, 2026-12-21).** Intake, `residency`, `estimate_refund`,
+  `filing_summary`, `file_and_pay`, the tool descriptions, the skills and the guides state the same bounds.
+  - A TY2025 dual-status year inside `dual_status_return`'s bounds gets the blocker `residency.dual_status_return`
+    until the op's inputs are recorded: the W-2s, the paystubs that split them by pay date, the Form 1095-A and
+    foreign-account answers, and the first day present. The first day present is asked unless the residency starting
+    date is the green card's (Pub. 519 (2025) p. 10: "the earlier of" the two). Outside the bounds,
+    `residency.dual_status_unsupported` stays and names the bound that failed. Every W-2 spelling intake accepts
+    counts as wages, and a year whose W-2s are all answered "not applicable" is refused, not asked again.
+  - The estimate says "FULL-YEAR APPROXIMATION, not the dual-status return" inside the bounds and "NOT SUPPORTED:
+    full-year approximation (<the bound>)" outside them. A TY2025 dual-status return mails to the dual-status address
+    in the Instructions for Form 1040-NR (2025) p. 13. An elected First-Year Choice attaches its signed statement and
+    puts the wait for the 2026 substantial presence test first; a 1040-NR to 1040 switch gets the paper Form 1040-X
+    procedure.
+  - A 6th calendar year as a student is flagged (Pub. 519 (2025) p. 7) and asked, never treated as exempt.
+  - Synthetic Texas controls: F-1 OPT to H-1B on October 1, 2025 (92 counted days, Form 1040-NR, the choice open but
+    not made), the STEM OPT student who stays exempt all year, and the 6th-year student.
+- **TY2026 finals and re-drafts, read 2026-12-21 (JT6).** The 2026 year stays provisional.
+  - The final Form 1040-V (2026) moves Arizona, Colorado, Oregon, Pennsylvania and Washington's with-payment address
+    to P.O. Box 1214, Charlotte (the draft grouped them with Louisville). `file_and_pay` follows it, and a TY2026
+    dual-status return with a payment takes the 1040-V's dual-status row, P.O. Box 1303, Charlotte.
+  - The finals of Pub 915 (2026), the Instructions for Form 2441 (2026), Form 2441 and Form 8863 now back the
+    taxable Social Security, dependent-care and education-credit blocks; no figure changed.
+  - The IRS re-created two drafts at the same URLs. Schedule A ("Created 12/9/26"): line 13 is "Reserved" on a
+    read-only box and line 15 takes the worksheet's line 7, so the pack no longer fills 13 or checks `15 == 13 + 14`.
+    Form 4868 ("Created 12/1/26"): wording only. Both packs are re-pinned and stay drafts.
+  - Not final yet: Forms 1040-X, 2210, 4868, 8949 and 8995, Schedules 3-A, A and A (Form 1040-NR), the 2026
+    Instructions for Form 1040 and 1040-NR (posted as drafts; no address or filing threshold is taken from a draft)
+    and Pub 501.
+- **The finals watch reads the knowledge pack.** `scripts/check_finals.py` stops re-alerting a publication whose
+  final the year's knowledge already records (Pub 1040 (2026) was re-alerted on every run). It watches the finals of
+  the irs-dft drafts the knowledge cites by URL and files them in their own `ty<year>-finals: re-verify knowledge`
+  issue (the 1040-V and Pub 915 finals had posted unseen). A 200 that is not a PDF is an error, never "posted", and
+  the drafts watch of `check_watches.py` reports such a page as BLIND.
+- **Freshness (issue #3): every drift and network red of 2026-12-21 fixed at its source, nothing quarantined.**
+  - Georgia moved its fillable forms to FillableFormsV2: Form 500 2023-2025 re-pointed, and 2025 re-pinned to the
+    build Georgia serves. That build ships its 525-TV voucher shown with "Paper Return" pre-ticked; a new optional
+    pack key, `start_hidden`, keeps the voucher hidden until written. The driver's-license box takes 8 characters.
+  - Idaho Form 40 2023-2025 and the 2024 IL-1040 re-pinned (re-saves with no field change).
+  - The NJ 2025 NJ-1040 and OK 2025 Form 511 packs, and the NJ, OK and UT 2025 knowledge, cite their dated 2025
+    paths now that the "current" paths serve the 2026 documents; every quoted span re-read verbatim there.
+  - Re-pointed: the FBAR line-item instructions (fincen.gov/system/files), the Kansas 2025 estimated-tax voucher (an
+    archived copy; Kansas removed it), Alabama's overtime notice and the Illinois 2023 instructions.
+  - The TY2026 states watch stays on the paths where the 2026 blanks post. The anchor benchmark and the label
+    measurement are re-measured on the re-pinned blanks.
   - From the review: the dual-status statement shows its period's withholding on line 25d and the return
     identifies it to the right of its line 25d (`hand_write`), as the Form 1040-NR instructions say; verify skips
     the statement's payment-total relation. A First-Year Choice result is replayed from its own inputs before it
@@ -215,9 +259,12 @@ person checks, signs and files.
     asks for the earlier status and the prior-year days); one that starts after the year leaves that year a visa
     filer's year, never a settled Form 1040.
   - A declared U.S. person is classified on the green card test, never as a nonresident.
-  - Intake keeps `ready_to_fill` false with `residency.undetermined` or `residency.dual_status_unsupported`, and while
-    it does, `next_questions` holds a question whose answer can settle it (a missing day count, the timeline, the first
-    day present, the prior-year return) or a `residency.facts_check` naming the reasons.
+  - Intake keeps `ready_to_fill` false with `residency.undetermined`; with `residency.dual_status_return` for a TY2025
+    dual-status year inside `calc` `dual_status_return`'s bounds, until that op's inputs are recorded (the first day
+    present among them, never the visa period's start); or with `residency.dual_status_unsupported` outside them, the
+    failed bound named. While it does, `next_questions` holds a question whose answer can settle it (a missing day
+    count, the timeline, the first day present, the prior-year return) or a `residency.facts_check` naming the
+    reasons.
   - `estimate_refund` brackets the other reading of an unsettled answer. It reports `federal_return` and
     `residency_definitive`, and never routes an undetermined filer to Form 1040-NR. Intake, `estimate_refund` and
     `compare_scenarios` read the profile through one residency view, so intake is ready exactly when the estimate is
@@ -289,9 +336,12 @@ person checks, signs and files.
 
 ### Not in this release
 
-- **No dual-status return.** A dual-status year, including one a First-Year Choice would create, is refused
-  (`supported: false`). The estimate labels its figures "NOT SUPPORTED: full-year approximation", and the
-  `file_and_pay` checklist leads with an UNSUPPORTED banner, as the hand-off to a preparer or to Pub 519 ch. 6. Pub
+- **No dual-status return beyond the TY2025 wage-only case.** `calc` `dual_status_return` prepares one kind: TY2025,
+  U.S.-source W-2 wages only, single or married filing separately, itemized deductions, no credits or dependents. Any
+  other dual-status year (other income, a treaty claim, a joint return, another tax year, an amendment of a
+  dual-status return) is refused (`supported: false`) with the failed bound named: the estimate labels its figures
+  "NOT SUPPORTED: full-year approximation (<the bound>)" and the `file_and_pay` checklist leads with an UNSUPPORTED
+  banner, as the hand-off to a preparer or to Pub 519 ch. 6. A First-Year Choice is never made for the person. Pub
   519 (2025) p. 48: "Dual-status taxpayers cannot e-file their U.S. income tax return for tax year 2025."
 - **No e-file.** Returns are printed, signed and mailed. The FBAR worksheet's values are keyed into FinCEN's own
   system by the person.
