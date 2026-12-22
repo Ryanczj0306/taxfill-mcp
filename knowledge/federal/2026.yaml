@@ -42,6 +42,16 @@
 #       Arizona, Colorado, Oregon, Pennsylvania and Washington from the Louisville
 #       to the Charlotte P.O. Box 1214 with-payment address (mailing_addresses); Pub 915
 #       prints the draft's base amounts (provisional.second_passes).
+#     * The 2026 Instructions for Form 2441, final (irs-prior/i2441--2026.pdf, PDF created
+#       2026-12-15), and Form 2441 (2026), final (irs-prior/f2441--2026.pdf, "Created
+#       4/30/26"), both read 2026-12-21: the "2026 Phaseout Schedule" is the draft's row for
+#       row and line 21 prints "$7,500 ($3,750 ...)", so dependent_care rests on the finals
+#       (provisional.second_passes). Form 8863 (2026), final (irs-prior/f8863--2026.pdf,
+#       "Created 4/28/26"), prints the draft's lines 2 and 13 (education_credits).
+#     * Every draft a block's values name carries its irs-dft URL, so scripts/check_finals.py
+#       HEADs its final (it sees a draft only by its full URL): on 2026-12-21 the Instructions
+#       for Form 8863 (irs-dft/i8863--dft.pdf), for Schedule 8812 (irs-dft/i1040s8--dft.pdf)
+#       and for Form 1040-NR (irs-dft/i1040nr--dft.pdf), whose finals answer 404.
 #   Drafts only (irs.gov/pub/irs-dft/, projection-grade until each final posts;
 #   footer "Created" dates; from 2026-11-12 a form's move to its final is recorded
 #   in formpacks/federal/repins.yaml by scripts/repin_final.py, not in this list):
@@ -155,10 +165,11 @@ provisional:
       url: "https://www.irs.gov/pub/irs-prior/p915--2026.pdf"
       verified_blocks: [taxable_social_security]
       result: >-
-        "Your base amount is: $25,000 if you are single, head of household, or qualifying surviving
-        spouse; $25,000 if you are married filing separately and lived apart from your spouse for
-        all of 2026; $32,000 if you are married filing jointly; or $0 if you are married filing
-        separately and lived with your spouse at any time during 2026"; up to 85% taxable when
+        Base amount: "Your base amount is:" and four bullets, each quoted here on its own (the printed
+        bullets are not reproduced): "$25,000 if you are single, head of household, or qualifying
+        surviving spouse;" "$25,000 if you are married filing separately and lived apart from your
+        spouse for all of 2026;" "$32,000 if you are married filing jointly; or" "$0 if you are
+        married filing separately and lived with your spouse at any time during 2026."; up to 85% taxable when
         one-half of the benefits plus all other income "is more than $34,000 ($44,000 if you are
         married filing jointly)"; Worksheet 1 lines 2 and 14 "50% (0.50)", line 9 "$32,000" /
         "$25,000", line 11 "$12,000" / "$9,000", lines 16 and 18 "85% (0.85)". Every figure
@@ -179,6 +190,26 @@ provisional:
         5/12/26 draft. The re-draft changes only line 13 (now "Reserved") and line 15 (now "Enter
         the amount from line 7 of the Charitable Contribution Limitation Worksheet"), which no
         block here reads.
+    # dependent_care (pass 1 = IRC 21 and 129(a)(2)(A) as amended by P.L. 119-21, see the block). First read
+    # on the drafts (irs-dft/i2441--dft.pdf, created 2026-08-21, and the draft Form 2441, Created 4/30/26);
+    # re-read 2026-12-21 on the finals, whose schedule rows and line 21 print the drafts' words.
+    - date: "2026-12-21"
+      source: >-
+        2026 Instructions for Form 2441 (final; PDF created 2026-12-15) — 2026 Phaseout Schedule (line 8),
+        Married Persons Filing Separately and line 21; Form 2441 (2026), Created 4/30/26
+        (https://www.irs.gov/pub/irs-prior/f2441--2026.pdf), line 21
+      url: "https://www.irs.gov/pub/irs-prior/i2441--2026.pdf"
+      verified_blocks: [dependent_care.phase_downs, dependent_care.dependent_care_benefits]
+      result: >-
+        the 2026 Phaseout Schedule prints both columns row for row as the draft did. Married filing jointly:
+        "$0 – $15,000 .50", "15,000 – 17,000 .49" and one point less per $2,000 to "43,000 – 150,000 .35",
+        then "150,000 – 154,000 .34" and one point less per $4,000 to "202,000 – 206,000 .21" and
+        "206,000 – No limit .20". Any other filing status: the same rows to "41,000 – 43,000 .36", then
+        "43,000 – 75,000 .35", "75,000 – 77,000 .34" and one point less per $2,000 to "101,000 – 103,000 .21"
+        and "103,000 – No limit .20" — the three phase_downs legs exactly. Form 2441 line 21: "Enter $7,500
+        ($3,750 if married filing separately and you were required to enter your spouse's earned income on
+        line 19)"; the instructions for line 21: "The maximum amount is increased to $7,500 (previously
+        $5,000)". Every figure matches the block, IRC 21(a)(2) and 129(a)(2)(A); unchanged from the drafts.
   # 2026-12-21: still_assumed and the first sentence of reason re-worded to the facts of the day (they
   # still said the final Pub 1040 and every return form were unposted and the Form 1040 instructions
   # absent); what the marker holds, and why, is unchanged.
@@ -592,19 +623,26 @@ tax:
   # percent) by 1 percentage point for each $2,000 ($4,000 in the case of a joint
   # return) or fraction thereof by which the taxpayer's adjusted gross income for
   # the taxable year exceeds $75,000 ($150,000 in the case of a joint return)".
-  # The draft 2026 Instructions for Form 2441's "2026 Phaseout Schedule" prints
-  # both columns row for row (.50 up to $15,000; .35 over $43,000 up to $150,000
-  # joint / $75,000 other; .20 over $206,000 joint / $103,000 other) — every row
-  # is a test golden. IRC 21(c) keeps the $3,000 / $6,000 caps and 21(d)(2) the
-  # $250 / $500 deemed income. IRC 129(a)(2)(A) as amended by §70404: the
-  # exclusion "shall not exceed $7,500 ($3,750 in the case of a separate return by
-  # a married individual)" — the draft Form 2441 (Created 4/30/26) line 21.
+  # The 2026 Instructions for Form 2441's "2026 Phaseout Schedule" prints both
+  # columns row for row (.50 up to $15,000; .35 over $43,000 up to $150,000 joint /
+  # $75,000 other; .20 over $206,000 joint / $103,000 other) — every row is a test
+  # golden. IRC 21(c) keeps the $3,000 / $6,000 caps and 21(d)(2) the $250 / $500
+  # deemed income. IRC 129(a)(2)(A) as amended by §70404: the exclusion "shall not
+  # exceed $7,500 ($3,750 in the case of a separate return by a married
+  # individual)" — Form 2441 (Created 4/30/26) line 21. First read on the drafts
+  # (irs-dft/i2441--dft.pdf, created 2026-08-21, and the draft Form 2441); RE-READ
+  # ON THE FINALS 2026-12-21: the 2026 Instructions for Form 2441
+  # (irs-prior/i2441--2026.pdf, PDF created 2026-12-15) print the same schedule row
+  # for row and the same Married Persons Filing Separately conditions, and the final
+  # Form 2441 (irs-prior/f2441--2026.pdf, re-pinned 2026-12-17, words unchanged)
+  # the same line 21 (provisional.second_passes). No figure moved.
   dependent_care:
     citation:
       source: >-
         IRC 21(a)(2) (P.L. 119-21 §70405), 21(c), 21(d)(2) and 129(a)(2)(A) (§70404), taxable years
-        beginning after December 31, 2025; draft 2026 Instructions for Form 2441 (2026 Phaseout
-        Schedule) and draft Form 2441 (Created 4/30/26) line 21
+        beginning after December 31, 2025; the final 2026 Instructions for Form 2441, 2026 Phaseout
+        Schedule (https://www.irs.gov/pub/irs-prior/i2441--2026.pdf), and the final Form 2441 (2026)
+        (Created 4/30/26) line 21 (https://www.irs.gov/pub/irs-prior/f2441--2026.pdf)
       url: "https://uscode.house.gov/us/usc/t26/s21/"
     expense_cap:
       one_qualifying_person: 3000
@@ -634,7 +672,8 @@ tax:
       lived apart from the spouse during the last 6 months of 2026, their home
       was the qualifying person's main home for more than half the year, and
       they paid more than half the cost of keeping up that home (IRC 21(e)(4));
-      the 2026 instructions are still a draft.
+      the final 2026 Instructions for Form 2441, Married Persons Filing
+      Separately, print the same three conditions.
     dependent_care_benefits:
       exclusion_max: 7500
       exclusion_max_mfs: 3750
@@ -702,7 +741,9 @@ tax:
   # not read yet).
   salt_cap:
     citation:
-      source: "IRC 164(b)(6)-(7) as amended by P.L. 119-21 §70120; checked against the draft Schedule A (Form 1040) 2026 (Created 12/9/26) line 5e"
+      source: >-
+        IRC 164(b)(6)-(7) as amended by P.L. 119-21 §70120; checked against the draft Schedule A (Form 1040)
+        2026 (Created 12/9/26) line 5e (https://www.irs.gov/pub/irs-dft/f1040sa--dft.pdf)
       url: "https://uscode.house.gov/us/usc/t26/s164/"
     cap: 40400
     cap_mfs: 20200
@@ -727,7 +768,9 @@ tax:
   # and the estimator discloses the screen rather than pricing the reduction.
   itemized_limitation:
     citation:
-      source: "IRC 68 as rewritten by P.L. 119-21 §70111; the draft Schedule A (Form 1040) 2026 (Created 12/9/26) line 18"
+      source: >-
+        IRC 68 as rewritten by P.L. 119-21 §70111; the draft Schedule A (Form 1040) 2026 (Created 12/9/26)
+        line 18 (https://www.irs.gov/pub/irs-dft/f1040sa--dft.pdf)
       url: "https://uscode.house.gov/us/usc/t26/s68/"
     reduction_numerator: 2
     reduction_denominator: 37
@@ -747,9 +790,22 @@ tax:
   # and the American opportunity credit MAGI limits are $180,000 if you're married
   # filing jointly ($90,000 if you're filing single, head of household, or
   # qualifying surviving spouse)". NEW for 2026: the SSN rule below.
+  # RE-READ 2026-12-21: the FINAL Form 8863 (2026) (irs-prior/f8863--2026.pdf, footer
+  # "Created 4/28/26", re-pinned 2026-12-17) prints lines 2 and 13 word for word as the
+  # draft: "Enter $180,000 if married filing jointly; or $90,000 if single, head of
+  # household, or qualifying surviving spouse" (and line 5, "$20,000" / "$10,000").
+  # The 2026 Instructions for Form 8863 are still a draft (irs-prior/i8863--2026.pdf
+  # answers 404), so the instruction quotes stay draft-sourced and the citation carries
+  # the draft's irs-dft URL: scripts/check_finals.py HEADs the final of every draft
+  # cited by URL (ssn_requirement.instructions keeps its "Draft Instructions for Form
+  # 8863 (2026): " prefix, which calc op education_credits strips).
   education_credits:
     citation:
-      source: "IRC 25A(b)-(d), (g)(1) and (i) as amended by P.L. 119-21 §70606; checked against the draft Form 8863 (2026) (Created 4/28/26) lines 2 and 13 and its draft instructions"
+      source: >-
+        IRC 25A(b)-(d), (g)(1) and (i) as amended by P.L. 119-21 §70606; checked against the final
+        Form 8863 (2026) (Created 4/28/26) lines 2 and 13 (https://www.irs.gov/pub/irs-prior/f8863--2026.pdf)
+        and the draft 2026 Instructions for Form 8863 (https://www.irs.gov/pub/irs-dft/i8863--dft.pdf; the
+        final instructions are not posted)
       url: "https://uscode.house.gov/us/usc/t26/s25A/"
     aotc:
       per_student_cap: 2500
@@ -799,13 +855,15 @@ tax:
   #   At least 250% but less than 300%      8.44% -> 9.96%
   #   At least 300% but not more than 400%  9.96% -> 9.96%
   # "not more than 400%" is the bounded top band (fpl_pct_less_than: 401 on the
-  # integer line 5); above it no band applies — the draft 2026 Form 8962 (Created
-  # 4/21/26) line 6: "Did you enter 401% on line 5?" / "Yes. You are not eligible
-  # to take the PTC". Rev. Proc. 2025-32 §2.04: "Section 71305 of the OBBBA removes
+  # integer line 5); above it no band applies — Form 8962 (2026) (Created 4/21/26)
+  # line 6: "Did you enter 401% on line 5?" / "Yes. You are not eligible to take the
+  # PTC". Rev. Proc. 2025-32 §2.04: "Section 71305 of the OBBBA removes
   # § 36B(f)(2)(B), which limited the tax increase from excess advance payments for
   # certain households, effective for taxable years beginning after December 31,
-  # 2025" — so repayment_limitation is EMPTY, and the draft Form 8962 prints lines
-  # 28 and 29 "Reserved for future use".
+  # 2025" — so repayment_limitation is EMPTY, and Form 8962 prints lines 28 and 29
+  # "Reserved for future use". First read on the draft; the final
+  # (irs-prior/f8962--2026.pdf, re-pinned 2026-12-17, words unchanged) prints the same
+  # lines (provisional.second_passes, 2026-12-17).
   # Line 4 uses the PRIOR year's HHS guidelines: the 2025 Poverty Guidelines (FR
   # Doc. 2025-01377, 90 FR, January 17, 2025). The posted draft i8962 still prints
   # the 2024 figures ("For 2025, the 2024 federal poverty lines are used"), so it
@@ -815,8 +873,8 @@ tax:
       source: >-
         Rev. Proc. 2025-25 §3.01 (2026 Applicable Percentage Table); Rev. Proc. 2025-32 §2.04 (OBBBA
         §71305 removes IRC 36B(f)(2)(B), the repayment limitation, for taxable years beginning after
-        December 31, 2025); 2025 HHS Poverty Guidelines (FR Doc. 2025-01377, January 17, 2025); draft
-        2026 Form 8962 (Created 4/21/26) lines 5-6 and 28-29
+        December 31, 2025); 2025 HHS Poverty Guidelines (FR Doc. 2025-01377, January 17, 2025); the final
+        Form 8962 (2026) (Created 4/21/26) lines 5-6 and 28-29 (https://www.irs.gov/pub/irs-prior/f8962--2026.pdf)
       url: "https://www.irs.gov/pub/irs-drop/rp-25-25.pdf"
     applicable_percentage_table:
       - { fpl_pct_at_least: 0, fpl_pct_less_than: 133, initial: "0.0210", final: "0.0210" }
@@ -861,23 +919,26 @@ tax:
   # PASS 2 (provisional.second_passes): the FINAL Form W-4 (2026), Step 4(b)
   # Deductions Worksheet lines 1a-1c and 3a/3b ($150,000/$300,000 and $25,000;
   # $12,500 ($25,000 MFJ); $100,000/$200,000 and $10,000; $75,000/$150,000 and
-  # $6,000), and the DRAFT 2026 Schedule 1-A (Created 6/16/26): lines 9, 11, 13
+  # $6,000), and the 2026 Schedule 1-A (Created 6/16/26): lines 9, 11, 13
   # (round down), 14; 21, 23, 25, 26; 30, 32, 34 ("increase the result to the next
   # higher whole number"), 35; 38, 40 (6%), 41 ($6,000), 42a "born before January 2,
   # 1962"; and the married-must-file-jointly cautions on Parts II, III and V only.
+  # Read 2026-09-27 on the draft; the final (irs-prior/f1040s1a--2026.pdf, re-pinned
+  # 2026-12-17, the same "Created 6/16/26" and words unchanged) holds it
+  # (provisional.second_passes, 2026-12-17).
   obbba_schedule_1a:
     citation:
       source: >-
         IRC 224(b) (qualified tips), 225(b) (qualified overtime compensation), 163(h)(4)
         (qualified passenger vehicle loan interest) and 151(d)(5)(C) (deduction for seniors), as
         added by P.L. 119-21 — statutory, not inflation-indexed; checked against the final Form
-        W-4 (2026) Step 4(b) Deductions Worksheet and the draft 2026 Schedule 1-A (Form 1040),
-        Created 6/16/26
+        W-4 (2026) Step 4(b) Deductions Worksheet and the final Schedule 1-A (Form 1040) 2026,
+        Created 6/16/26 (https://www.irs.gov/pub/irs-prior/f1040s1a--2026.pdf)
       url: "https://uscode.house.gov/us/usc/t26/s224/"
     effective_years: "2025 through 2028 (OBBBA, P.L. 119-21, enacted 2025-07-04)"
     magi_definition: >-
       Form 1040/1040-SR/1040-NR line 11b (AGI) + excluded Puerto Rico income +
-      Form 2555 lines 45 and 50 + Form 4563 line 15 (the draft 2026 Schedule 1-A
+      Form 2555 lines 45 and 50 + Form 4563 line 15 (Schedule 1-A (Form 1040) 2026,
       Part I, lines 1-3; IRC 224(b)(2)(B): AGI increased by amounts excluded under
       sections 911, 931 or 933).
     tips:
@@ -886,21 +947,21 @@ tax:
       phaseout:
         magi_threshold: { married_filing_jointly: 300000, other: 150000 }
         reduction_per_1000_of_excess: 100
-        excess_rounding: down   # draft 2026 Schedule 1-A line 13: decrease to the next LOWER whole number
+        excess_rounding: down   # 2026 Schedule 1-A line 13: decrease to the next LOWER whole number
       mfs_allowed: false
     overtime:
       deduction_cap: { married_filing_jointly: 25000, other: 12500 }
       phaseout:
         magi_threshold: { married_filing_jointly: 300000, other: 150000 }
         reduction_per_1000_of_excess: 100
-        excess_rounding: down   # draft 2026 Schedule 1-A line 25
+        excess_rounding: down   # 2026 Schedule 1-A line 25
       mfs_allowed: false
     car_loan_interest:
       deduction_cap: 10000
       phaseout:
         magi_threshold: { married_filing_jointly: 200000, other: 100000 }
         reduction_per_1000_of_excess: 200
-        excess_rounding: up   # 163(h)(4)(C)(ii) "(or portion thereof)"; draft 2026 Schedule 1-A line 34
+        excess_rounding: up   # 163(h)(4)(C)(ii) "(or portion thereof)"; 2026 Schedule 1-A line 34
       loan_originated_after: "2024-12-31"
       new_vehicle_only: true
       us_final_assembly_required: true
@@ -1174,8 +1235,10 @@ mailing_addresses:
   citation:
     source: >-
       Form 1040-V (2026) (Created 8/19/26), "Mailing Address for Payments" — the with-payment
-      addresses only; the no-payment addresses print in the 2026 Instructions for Form 1040 (final not
-      posted)
+      addresses only; the no-payment addresses print in the 2026 Instructions for Form 1040 and every
+      Form 1040-NR address in the 2026 Instructions for Form 1040-NR, whose finals are not posted (only
+      their drafts, https://www.irs.gov/pub/irs-dft/i1040gi--dft.pdf and
+      https://www.irs.gov/pub/irs-dft/i1040nr--dft.pdf; no address is taken from a draft)
     url: "https://www.irs.gov/pub/irs-prior/f1040v--2026.pdf"
   f1040nr:
     no_payment: null
@@ -1191,8 +1254,10 @@ mailing_addresses:
       source: 'Form 8843 instructions, "When and Where To File" (filed on its own when no income-tax return is required)'
       url: "https://www.irs.gov/forms-pubs/about-form-8843"
   # The final 1040-V's two state rows, name for name (read 2026-12-21); the foreign / territory row below is
-  # this pack's short label for the 1040-V's third row. Until 2026-12-21 the block carried the 5/21/26 draft's
-  # grouping, which sent Arizona, Colorado, Oregon, Pennsylvania and Washington to Louisville.
+  # this pack's short label for the 1040-V's third row, and its `printed` is that row's own words (file_and_pay
+  # quotes them: a dual-status return with a payment mails to this row, whatever the filer's state). Until
+  # 2026-12-21 the block carried the 5/21/26 draft's grouping, which sent Arizona, Colorado, Oregon, Pennsylvania
+  # and Washington to Louisville.
   f1040_groups:
   - states: [Alabama, Arizona, Colorado, Florida, Georgia, Louisiana, Mississippi, North Carolina, Oregon,
       Pennsylvania, South Carolina, Tennessee, Texas, Washington]
@@ -1206,6 +1271,10 @@ mailing_addresses:
     with_payment: Internal Revenue Service, P.O. Box 931000, Louisville, KY 40293-1000
   - states:
     - A foreign country, U.S. territory, APO/FPO address, Form 2555 or 4563 filer, or dual-status alien
+    printed: >-
+      A foreign country, American Samoa, or Puerto Rico (or are excluding income under Internal Revenue
+      Code section 933), or use an APO or FPO address, or file Form 2555 or 4563, or are a dual-status
+      alien or nonpermanent resident of Guam or the U.S. Virgin Islands
     no_payment: null
     with_payment: Internal Revenue Service, P.O. Box 1303, Charlotte, NC 28201-1303
 
@@ -1256,7 +1325,9 @@ credits:
       IRC 24(h)(7)(A): no credit "unless the taxpayer includes on the return of tax for the
       taxable year- (i) the taxpayer's social security number (or, in the case of a joint
       return, the social security number of at least 1 spouse), and (ii) the social security
-      number of such qualifying child." The draft 2026 Schedule 8812 instructions: "If you are
+      number of such qualifying child." The draft 2026 Schedule 8812 instructions
+      (https://www.irs.gov/pub/irs-dft/i1040s8--dft.pdf; the final instructions are not posted,
+      irs-prior/i1040s8--2026.pdf answers 404): "If you are
       filing a joint return, only one filer must have a valid SSN. The other filer must have
       either an SSN or an individual taxpayer identification number (ITIN), and it must have
       been issued on or before the due date of your return." A child with only an ITIN/ATIN
@@ -1411,7 +1482,7 @@ federal_public_benefit:
       Reconciliation Act of 1996 to the Refunded Portion of Certain Federal Refundable Tax
       Credits, 91 FR 53812 (Aug. 20, 2026) — proposed Treas. Reg. 1.23-2, 1.24-3, 1.25A-7 and
       1.32-4; 8 U.S.C. 1641(b)-(c); checked against the draft Schedule 3-A (Form 1040) 2026
-      (Created 6/24/26)
+      (Created 6/24/26) (https://www.irs.gov/pub/irs-dft/f1040s3a--dft.pdf)
     url: "https://www.federalregister.gov/documents/2026/08/20/2026-16985/application-of-the-personal-responsibility-and-work-opportunity-reconciliation-act-of-1996-to-the"
   rule_status: proposed
   applicability: >-
@@ -1515,8 +1586,9 @@ effective_law_changes:
   - description: >-
       From 2026 itemized deductions are reduced by 2/37 of the lesser of the deductions or the
       taxable income over the start of the 37% bracket (IRC 68 as rewritten by P.L. 119-21
-      §70111). The draft Schedule A line 18 screens at $384,350; the worksheet that prices the
-      reduction is not posted, so the estimator discloses the screen and does not price it.
+      §70111). The draft Schedule A line 18 (Created 12/9/26,
+      https://www.irs.gov/pub/irs-dft/f1040sa--dft.pdf) screens at $384,350; the worksheet that
+      prices the reduction is not posted, so the estimator discloses the screen and does not price it.
     citation:
       source: "IRC 68 (uscode.house.gov, read 2026-09-27)"
       url: "https://uscode.house.gov/us/usc/t26/s68/"
@@ -1570,10 +1642,12 @@ effective_law_changes:
       overtime compensation, 163(h)(4) qualified passenger vehicle loan interest, 151(d)(5)(C)
       the deduction for seniors) apply for taxable years 2025 through 2028. Their figures are
       statutory and not inflation-indexed, so tax.obbba_schedule_1a carries the 2025 figures
-      for 2026, read off the statute and checked against the final Form W-4 (2026) and the
-      draft 2026 Schedule 1-A (Phase J JF8, 2026-09-27; until then this entry declared the
-      block absent and — the G28 defect — cited Pub 15's supplemental-wage text). Only the
-      senior birth-date rule moves with the year: "born before January 2, 1962".
+      for 2026, read off the statute and checked against the final Form W-4 (2026) and Schedule
+      1-A (Form 1040) 2026 (Phase J JF8, 2026-09-27, on its draft; until then this entry declared
+      the block absent and — the G28 defect — cited Pub 15's supplemental-wage text). The final
+      Schedule 1-A (https://www.irs.gov/pub/irs-prior/f1040s1a--2026.pdf) prints the draft's
+      words (2026-12-17). Only the senior birth-date rule moves with the year: "born before
+      January 2, 1962".
     citation:
       source: >-
         IRC 224(b)(1)-(2) and (h), 225(b)(1)-(2) and (g), 163(h)(4)(A)-(C) and 151(d)(5)(C), as
@@ -1587,8 +1661,9 @@ effective_law_changes:
   - description: >-
       P.L. 119-21 adds a charitable deduction for an individual who does not itemize, IRC 170(p)
       (§70424): cash gifts to a 170(b)(1)(A) organization, not a 509(a)(3) supporting organization
-      and not a donor advised fund, up to $1,000 ($2,000 on a joint return), taken on the draft
-      2026 Form 1040 line 12f. It also adds a floor for itemizers, IRC 170(b)(1)(I) (§70425):
+      and not a donor advised fund, up to $1,000 ($2,000 on a joint return), taken on the 2026
+      Form 1040 line 12f (the final, https://www.irs.gov/pub/irs-prior/f1040--2026.pdf, prints
+      the line the draft added). It also adds a floor for itemizers, IRC 170(b)(1)(I) (§70425):
       contributions count only above 0.5 percent of the contribution base (AGI). Both apply to
       taxable years beginning after December 31, 2025. Modeled by calc op charitable_deduction and
       the estimator's nonitemizer_charitable_deduction slot (Phase J JF9).
