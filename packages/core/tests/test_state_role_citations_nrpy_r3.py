@@ -69,8 +69,9 @@ STATES = {
                                     "nonresident": ("2025/f_1040N_Schs.pdf", "Schedule III")}),
     "nm": ("realfile.tax.newmexico.gov", {"part_year": ("/2025pit-b.pdf", "PIT-B"),
                                           "nonresident": ("/2025pit-b.pdf", "PIT-B")}),
-    "ok": ("oklahoma.gov", {"part_year": ("/511-NR-Pkt.pdf", "Form 511-NR"),
-                            "nonresident": ("/511-NR-Pkt.pdf", "Form 511-NR")}),
+    # OK's individuals/current/ slot serves the 2026 packet since late 2026: cited at past-year/2025/ (2026-12-21)
+    "ok": ("oklahoma.gov", {"part_year": ("/past-year/2025/511-NR-Pkt-2025.pdf", "Form 511-NR"),
+                            "nonresident": ("/past-year/2025/511-NR-Pkt-2025.pdf", "Form 511-NR")}),
     "or": ("www.oregon.gov", {"part_year": ("form-or-40-p_101-055_2025.pdf", "Form OR-40-P"),
                               "nonresident": ("form-or-40-n_101-048_2025.pdf", "Form OR-40-N")}),
     "ri": ("tax.ri.gov", {"part_year": ("2025%20RI-1040NR%20Schedule%20III_w.pdf", "Schedule III"),

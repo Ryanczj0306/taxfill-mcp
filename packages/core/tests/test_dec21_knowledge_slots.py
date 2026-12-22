@@ -3,9 +3,10 @@
 A TY2023-2025 state knowledge pack that cites a year-agnostic "current" path names a LATER year's document the day
 the state posts it there: NJ (pdf/current/1040i.pdf and the NJ-1040NR pair) and OK (individuals/current/511-Pkt.pdf
 and 511-NR-Pkt.pdf) did in Nov-Dec 2026, and scripts/check_quotes.py then failed 13 OK quotes against the 2026 packet.
-Those packs, and UT's (whose /tax/forms/2025/ copies now resolve, byte-identical to /current/), cite the dated 2025
-paths since 2026-12-21; every span re-checked VERBATIM there. The rest is a short, explicit list of known latent
-cases, each with the reason it is not drift yet, so a new slot citation fails here instead of silently rotting.
+Those packs cite the dated 2025 paths since 2026-12-21; every span re-checked VERBATIM there. The rest is a short,
+explicit list of known latent cases, each with the reason it is not drift yet, so a new slot citation fails here
+instead of silently rotting. UT 2025 is one: its /tax/forms/2025/ copies resolve, byte-identical to /current/, but
+re-pointing merges two sources rows and moves three pinned get_sources routes (see its row).
 """
 from __future__ import annotations
 
@@ -37,6 +38,15 @@ KNOWN_LATENT = {
         "https://tax.illinois.gov/forms/incometax/currentyear/individual/il-1040-instr/general-information.html":
             "a general-information web page cited for year-independent filing facts (pre-existing)",
     },
+    "ut/2025": {
+        url: "Utah's /tax/forms/current/ still serves the 2025 TC-40 and its instructions (2026-12-21: byte-identical to "
+             "/tax/forms/2025/, every quoted span VERBATIM). Re-pointing now folds the booklet's description and the "
+             "Who-Must-File role quote (already on the 2025 path) into one sources row, and get_sources('nonresident') "
+             "then loses the role documents (test_state_source_routes.py); re-point with a routing fix when /current/ "
+             "turns over (the pack's CITATION-URL CAVEAT)"
+        for url in ("https://files.tax.utah.gov/tax/forms/current/tc-40inst.pdf",
+                    "https://files.tax.utah.gov/tax/forms/current/tc-40.pdf")
+    },
     "ny/2023": {
         "https://www.tax.ny.gov/pdf/current_forms/it/it201v_fill_in.pdf":
             "the IT-201-V voucher instructions (now 'Revised 12/26'); every span this pack quotes from it still reads "
@@ -47,7 +57,6 @@ KNOWN_LATENT = {
 RE_POINTED = {
     "nj/2025": "https://www.nj.gov/treasury/taxation/pdf/other_forms/tgi-ee/2025/",
     "ok/2025": "https://oklahoma.gov/content/dam/ok/en/tax/documents/forms/individuals/past-year/2025/",
-    "ut/2025": "https://files.tax.utah.gov/tax/forms/2025/",
 }
 
 
@@ -89,7 +98,7 @@ def test_no_2023_to_2025_state_knowledge_cites_a_rotating_slot_but_the_known_lat
     assert not {k: v for k, v in stale.items() if v}, f"KNOWN_LATENT rows no longer cited — drop them: {stale}"
 
 
-def test_the_nj_ok_ut_2025_packs_cite_the_dated_2025_paths():
+def test_the_nj_ok_2025_packs_cite_the_dated_2025_paths():
     for key, prefix in RE_POINTED.items():
         st, year = key.split("/")
         path = STATES / st / f"{year}.yaml"

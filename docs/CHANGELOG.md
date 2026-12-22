@@ -230,8 +230,9 @@ person checks, signs and files.
     build Georgia serves. That build ships its 525-TV voucher shown with "Paper Return" pre-ticked; a new optional
     pack key, `start_hidden`, keeps the voucher hidden until written. The driver's-license box takes 8 characters.
   - Idaho Form 40 2023-2025 and the 2024 IL-1040 re-pinned (re-saves with no field change).
-  - The NJ 2025 NJ-1040 and OK 2025 Form 511 packs, and the NJ, OK and UT 2025 knowledge, cite their dated 2025
-    paths now that the "current" paths serve the 2026 documents; every quoted span re-read verbatim there.
+  - The NJ 2025 NJ-1040 and OK 2025 Form 511 packs, and the NJ and OK 2025 knowledge, cite their dated 2025 paths
+    now that the "current" paths serve the 2026 documents; every quoted span re-read verbatim there. Utah's and
+    Illinois's 2025 knowledge stay on their "current" folders, which still serve 2025, on a short reasoned list.
   - Re-pointed: the FBAR line-item instructions (fincen.gov/system/files), the Kansas 2025 estimated-tax voucher (an
     archived copy; Kansas removed it), Alabama's overtime notice and the Illinois 2023 instructions.
   - The TY2026 states watch stays on the paths where the 2026 blanks post. The anchor benchmark and the label

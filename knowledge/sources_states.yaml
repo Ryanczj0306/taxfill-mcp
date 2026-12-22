@@ -5148,7 +5148,7 @@ states:
   ut:
     by_topic:
       credits:
-      - url: https://files.tax.utah.gov/tax/forms/2025/tc-40inst.pdf
+      - url: https://files.tax.utah.gov/tax/forms/current/tc-40inst.pdf
         answers: 2025 Utah TC-40 Individual Income Tax Instructions (Utah State Tax Commission), Lines 11-20 Taxpayer
           Tax Credit and the Line 17 filing-status table ($18,213 Single / $36,426 Married filing jointly / $18,213
           Married filing separately / $27,320 Head of household / $36,426 Qualifying surviving spouse); second pass
@@ -5163,7 +5163,7 @@ states:
         cadence: annual (per tax year; the newest shipped UT pack covers 2025 — for any newer year re-resolve at
           this URL family and cite)
       filing_logistics:
-      - url: https://files.tax.utah.gov/tax/forms/2025/tc-40inst.pdf
+      - url: https://files.tax.utah.gov/tax/forms/current/tc-40inst.pdf
         answers: 2025 Utah TC-40 Individual Income Tax Instructions, "Tax Commission Mailing address" — ALL RETURNS
           WITH PAYMENTS 210 N 1950 W, Salt Lake City UT 84134-0266; ALL OTHER RETURNS (including refunds) 210 N
           1950 W, Salt Lake City UT 84134-0260 || 2025 Utah TC-40 Individual Income Tax Instructions, "When to File
@@ -5174,37 +5174,41 @@ states:
         cadence: annual (per tax year; the newest shipped UT pack covers 2025 — for any newer year re-resolve at
           this URL family and cite)
       forms_and_instructions:
-      - url: https://files.tax.utah.gov/tax/forms/2025/tc-40inst.pdf
-        answers: '2025 Utah TC-40 Individual Income Tax Instructions (official PDF, title "2025 TC-40 Instructions")
-          — What''s New (HB 106 rate cut 4.55% to 4.5%, expanded child tax credit, employer-provided childcare credits;
+      - url: https://files.tax.utah.gov/tax/forms/current/tc-40inst.pdf
+        answers: 2025 Utah TC-40 Individual Income Tax Instructions (official PDF, title "2025 TC-40 Instructions")
+          — What's New (HB 106 rate cut 4.55% to 4.5%, expanded child tax credit, employer-provided childcare credits;
           HB 547 and SB 151 voluntary contributions; HB 60 credit carryforward), Who Must File, Utah Domicile Tests
           1 and 2 / Resident / Nonresident / Part-Year Resident definitions, Line 4 Federal Adjusted Gross Income
           starting point, Line 10 tax 4.5 percent (.045), Line 11 personal exemption $2,111 per dependent, Line
           17 phase-out bases, TC-40A Part 1 Additions (codes 51-69), Income from Other Countries, Rounding Off to
           Whole Dollars, When to File and Pay (April 15, 2026), paper-return mailing addresses (84134-0266 with
           payment / 84134-0260 all other returns), check payee, tap.utah.gov || 2025 Utah TC-40 Individual Income
-          Tax Instructions — ''Who Must File'' (p. 2): ''You must file a TC-40 return if you: 1. are a Utah resident
-          or part-year resident who must file a federal return, 2. are a nonresident or part-year resident with
-          income from Utah sources who must file a federal return''; ''Residency'' (p. 7): ''If you or your spouse
-          answer "N," complete and attach Schedule B, Non or Part-year Resident Schedule.''; ''TC-40B - Non or Part-year
-          Resident Schedule'' (p. 28): ''Use TC-40B to calculate the Utah tax for a nonresident or a part-year resident.''
-          — ''1. If you are a part-year resident, enter the date you established residency in Utah and the date
-          the residency ended.'' || 2025 Utah TC-40 Individual Income Tax Instructions — ''Who Must File'' (p. 2):
-          ''You must file a TC-40 return if you: ... 2. are a nonresident or part-year resident with income from
-          Utah sources who must file a federal return''; ''Residency'' (p. 7): ''If you or your spouse answer "N,"
-          complete and attach Schedule B, Non or Part-year Resident Schedule.''; ''TC-40B - Non or Part-year Resident
-          Schedule'' (p. 28): ''Use TC-40B to calculate the Utah tax for a nonresident or a part-year resident.''
-          — ''2. If you (and your spouse) are a nonresident, enter the two-character home state postal abbreviation.''
-          || 2025 Utah TC-40 Individual Income Tax Instructions (official PDF, title "2025 TC-40 Instructions",
-          CreationDate 2025-12-10) — What''s New (HB 106 rate 4.55% -> 4.5%, expanded child tax credit age window,
-          employer-provided childcare credits AW/AX; HB 547 Diapering Supplies Fund; SB 151 Statewide Hunger Relief
-          Fund; HB 60 pass-through entity credit carryforward 5 -> 10 years), Who Must File and the qualified-exempt-taxpayer
-          rule, Utah Domicile Tests 1 and 2 plus spousal attribution, Resident / Nonresident / Part-Year Resident
-          definitions, the 20-day nonresident exemption and its exclusions, Line 4 FAGI starting point, Line 10
-          tax = 4.5 percent (.045), Line 11 personal exemption $2,111 per dependent, Line 17 phase-out bases $18,213/$36,426/$18,213/$27,320/$36,426,
+          Tax Instructions (official PDF, title "2025 TC-40 Instructions", CreationDate 2025-12-10) — What's New
+          (HB 106 rate 4.55% -> 4.5%, expanded child tax credit age window, employer-provided childcare credits
+          AW/AX; HB 547 Diapering Supplies Fund; SB 151 Statewide Hunger Relief Fund; HB 60 pass-through entity
+          credit carryforward 5 -> 10 years), Who Must File and the qualified-exempt-taxpayer rule, Utah Domicile
+          Tests 1 and 2 plus spousal attribution, Resident / Nonresident / Part-Year Resident definitions, the 20-day
+          nonresident exemption and its exclusions, Line 4 FAGI starting point, Line 10 tax = 4.5 percent (.045),
+          Line 11 personal exemption $2,111 per dependent, Line 17 phase-out bases $18,213/$36,426/$18,213/$27,320/$36,426,
           TC-40A Part 1 Additions (codes 51-69), Income from Other Countries and Foreign Nationals & Expatriates,
           Rounding Off to Whole Dollars, credit worksheets (AM/18/AH/AT/01/04/AJ/AS), When to File and Pay (April
-          15, 2026), mailing addresses (84134-0266 / 84134-0260), check payee, tap.utah.gov'
+          15, 2026), mailing addresses (84134-0266 / 84134-0260), check payee, tap.utah.gov
+        cadence: annual (per tax year; the newest shipped UT pack covers 2025 — for any newer year re-resolve at
+          this URL family and cite)
+      - url: https://files.tax.utah.gov/tax/forms/2025/tc-40inst.pdf
+        answers: '2025 Utah TC-40 Individual Income Tax Instructions — ''Who Must File'' (p. 2): ''You must file
+          a TC-40 return if you: 1. are a Utah resident or part-year resident who must file a federal return, 2.
+          are a nonresident or part-year resident with income from Utah sources who must file a federal return'';
+          ''Residency'' (p. 7): ''If you or your spouse answer "N," complete and attach Schedule B, Non or Part-year
+          Resident Schedule.''; ''TC-40B - Non or Part-year Resident Schedule'' (p. 28): ''Use TC-40B to calculate
+          the Utah tax for a nonresident or a part-year resident.'' — ''1. If you are a part-year resident, enter
+          the date you established residency in Utah and the date the residency ended.'' || 2025 Utah TC-40 Individual
+          Income Tax Instructions — ''Who Must File'' (p. 2): ''You must file a TC-40 return if you: ... 2. are
+          a nonresident or part-year resident with income from Utah sources who must file a federal return''; ''Residency''
+          (p. 7): ''If you or your spouse answer "N," complete and attach Schedule B, Non or Part-year Resident
+          Schedule.''; ''TC-40B - Non or Part-year Resident Schedule'' (p. 28): ''Use TC-40B to calculate the Utah
+          tax for a nonresident or a part-year resident.'' — ''2. If you (and your spouse) are a nonresident, enter
+          the two-character home state postal abbreviation.'''
         cadence: annual (per tax year; the newest shipped UT pack covers 2025 — for any newer year re-resolve at
           this URL family and cite)
       - url: https://files.tax.utah.gov/tax/forms/2025/tc-40b.pdf
@@ -5213,7 +5217,7 @@ states:
           Status: ''Nonresident: Home state abbreviation'''
         cadence: annual (per tax year; the newest shipped UT pack covers 2025 — for any newer year re-resolve at
           this URL family and cite)
-      - url: https://files.tax.utah.gov/tax/forms/2025/tc-40.pdf
+      - url: https://files.tax.utah.gov/tax/forms/current/tc-40.pdf
         answers: '2025 Utah TC-40 form (official PDF, form number 40501, "202[5]" tax year on the face; second-pass
           verification: Line 1 filing status codes 1-5; Line 2 qualifying dependents a (age 16 and under) / b (other
           dependents) / c (dependents born in 2025) / d (total); Line 4 federal adjusted gross income; Line 9 "Utah
@@ -5231,7 +5235,7 @@ states:
         cadence: annual (per tax year; the newest shipped UT pack covers 2025 — for any newer year re-resolve at
           this URL family and cite)
       law_changes:
-      - url: https://files.tax.utah.gov/tax/forms/2025/tc-40inst.pdf
+      - url: https://files.tax.utah.gov/tax/forms/current/tc-40inst.pdf
         answers: 2025 Utah TC-40 Individual Income Tax Instructions (official PDF, title "2025 TC-40 Instructions",
           CreationDate 2025-12-10) — What's New (HB 106 rate 4.55% -> 4.5%, expanded child tax credit age window,
           employer-provided childcare credits AW/AX; HB 547 Diapering Supplies Fund; SB 151 Statewide Hunger Relief
@@ -5247,7 +5251,7 @@ states:
         cadence: annual (per tax year; the newest shipped UT pack covers 2025 — for any newer year re-resolve at
           this URL family and cite)
       tax_rates_and_brackets:
-      - url: https://files.tax.utah.gov/tax/forms/2025/tc-40inst.pdf
+      - url: https://files.tax.utah.gov/tax/forms/current/tc-40inst.pdf
         answers: 'Utah State Tax Commission — 2025 Utah TC-40 form (form 40501): Line 4 ''Federal adjusted gross
           income from federal return''; Line 9 ''Utah taxable income/loss - subtract the sum of lines 7 and 8 from
           line 6''; Line 10 ''Utah tax - multiply line 9 by 4.5% (.045) (not less than zero)''; Lines 11-20 Taxpayer
@@ -5264,7 +5268,7 @@ states:
         cadence: annual (per tax year; the newest shipped UT pack covers 2025 — for any newer year re-resolve at
           this URL family and cite)
     change_channels:
-    - url: https://files.tax.utah.gov/tax/forms/2025/tc-40inst.pdf
+    - url: https://files.tax.utah.gov/tax/forms/current/tc-40inst.pdf
       answers: The newest shipped UT pack's primary authority (TY2025). A revision newer than 2025 published by
         the state supersedes the shipped pack — treat its appearance as the staleness signal.
       cadence: annual (each filing season)
