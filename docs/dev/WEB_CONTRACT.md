@@ -415,30 +415,36 @@ Rules
 - **The same income twice.** Every scope calls `shared.check_documents`: two documents of one kind, owner and payer with the
   same figures (`SAME_DOCUMENT`; a Form 1042-S also by income code, a Form 1099-B also by its dates), or a Form 1042-S and a
   Form 1099 with the same income in whole dollars, are `possible_duplicate_document`. A payer nobody typed counts as the
-  same. There is no answer that says "they are two": combine them into one document, or name the payers apart (as with the
-  account number). A kind that a scope takes must be in `SAME_DOCUMENT` or `NO_FIGURES`; a test holds it.
+  same. **The person says which it is**, for each pair: `possible_duplicate_document {documents: [id, id], question:
+  "same_document", person: "<id>+<id>"}` is an open question, and the answer goes into `return_answers` under
+  `"<person>.<question>"`, with `person` copied from the problem (the ids in sorted order): "different" counts both, "same" is
+  `same_document_entered_twice {documents}` until one of the two is deleted. "I don't know" gives `question_unknown` with the
+  same params. The answer is about the figures of that time: `update_document` drops it (from `return_answers` and
+  `unknown`) when the owner, the payer or any box of either document changes, so a pair that is still alike, or alike again, is
+  asked about anew. That changes the answers' revision. An answer or an "I don't know" about a deleted document is ignored. A
+  kind that a scope takes must be in `SAME_DOCUMENT` or `NO_FIGURES`; a test holds it.
 - **Answers** are keyed as in the questionnaire. What the profile and the questionnaire have no field for is stored in
   `interview.json` as `return_answers: {"taxpayer.blind": false}`; "I don't know" goes into its `unknown` list. The
   questions are `all_questions()` (control, options); a scope may add its own. Money is a string or a whole number.
   The three payment answers and `itemizable_items` stay in words: "none" is none, anything else needs the dollars
   (`estimated_tax_paid`, `overpayment_applied`, `extension_paid`, `itemized_amounts`), federal payments only.
-- `question_open {question, person, year?}` and `question_unknown` are the only way a question is raised, and only when a
-  line depends on it. Always: `birth_date`, `blind`, `claimed_as_dependent`, `other_items` (a checklist, `[]` = none of
-  them), Marketplace insurance, foreign accounts, the items to deduct and the three payments. Within reach only:
-  `ssn_valid_for_work`, `main_home_in_us` (read from the state periods when they settle it), `eic_child_of_another`,
-  `eic_disallowed_before`, `full_time_student`, `treaty_exemption`, `student_arrival_in_time`.
+- `question_open {question, person, year?}` and `question_unknown` raise a question (and `possible_duplicate_document`, about
+  a pair of documents), only when a line depends on it. Always: `birth_date`, `blind`, `claimed_as_dependent`, `other_items`
+  (a checklist, `[]` = none of them), Marketplace insurance, foreign accounts, the items to deduct and the three payments.
+  Within reach only: `ssn_valid_for_work`, `main_home_in_us` (read from the state periods when they settle it),
+  `eic_child_of_another`, `eic_disallowed_before`, `full_time_student`, `treaty_exemption`, `student_arrival_in_time`.
 - Problem params hold ids, years, positions, codes and the row kind of the profile, never a typed amount or answer.
 - `PROBLEM_CODES` and `NOTE_CODES` (`compute/codes.py`) list every code; `test_compute_codes.py` holds them to the source and
   to this file. `document_kind_not_covered` has `{document_id, document_kind}` for an entered document and
   `{document_kind, owner}` for a listed form that cannot be typed in here (1099-LTC, 1098). The figures of a Form 1098 are
   answers: `itemized_amounts`.
 - Other problem codes: `document_missing` / `document_not_entered {document_kind, owner}`, `document_damaged {id}`,
-  `document_box_missing` / `box_not_readable {document_id, box}`, `possible_duplicate_document {documents}`,
-  `answer_not_readable`, `facts_contradict {questions}`, `residency_not_settled`, `year_not_covered`, `year_not_over`,
-  `left_before_year_end`, `section_6013_election_not_covered`, `residency_not_covered`, `filing_status_not_covered`,
-  `dependents_not_covered`, `claimed_as_dependent_not_covered`, `document_owner_not_covered`, `w2_code_not_covered`,
-  `box_14_not_covered`, `negative_amount`, `excess_deferral_possible`, `item_not_covered {item}`,
-  `itemizing_may_be_larger`, `savers_credit_may_be_due`, `eic_after_disallowance_not_covered`,
+  `document_box_missing` / `box_not_readable {document_id, box}`, `possible_duplicate_document {documents, question,
+  person}`, `same_document_entered_twice {documents}`, `answer_not_readable`, `facts_contradict {questions}`,
+  `residency_not_settled`, `year_not_covered`, `year_not_over`, `left_before_year_end`, `section_6013_election_not_covered`,
+  `residency_not_covered`, `filing_status_not_covered`, `dependents_not_covered`, `claimed_as_dependent_not_covered`,
+  `document_owner_not_covered`, `w2_code_not_covered`, `box_14_not_covered`, `negative_amount`, `excess_deferral_possible`,
+  `item_not_covered {item}`, `itemizing_may_be_larger`, `savers_credit_may_be_due`, `eic_after_disallowance_not_covered`,
   `treaty_claim_not_covered`, `internal_check_failed {form, relation}`.
 - Note codes: `underpayment_penalty_not_figured`, `one_employer_withheld_too_much_social_security {document_id}`,
   `treaty_exemption_not_claimed`, `treaty_not_checked`, `closer_connection_not_considered`.
@@ -446,8 +452,17 @@ Rules
   as on the residency page; `test_web_compute_residency.py` holds the two together.
 - Form 8959 is filed only as its instructions say (Who Must File): over the amounts, or when more than 1.45% was withheld. The
   rounding of lines 19 and 21 alone makes no credit of $1.
-- `resident_w2` leaves these to later scopes and refuses them: itemizing that could be larger, the saver's credit, a
-  person claimed as a dependent, tips, overtime, HSA, any income beside wages.
+- **A filer someone else can claim** (`claimed_as_dependent`; both resident scopes, and either spouse of a joint return):
+  box 12a, and the standard deduction from the worksheet for dependents. Two more questions, each only when a line depends on
+  it. `claimed_on_another_return`: does somebody claim them for the year? Then there is no student loan interest deduction, no
+  education credit and no saver's credit. `claimant_has_to_file`: must the one who could claim them file a return, or do they
+  file one for more than a refund of withheld or estimated tax? Then there is no earned income credit without a child (a joint
+  return is not asked) and no dependents: `dependents_of_a_dependent_not_covered`. With "no" both are open, as printed
+  (i1040gi pp. 18, 19 and 42), and the deduction stays limited. Notes: `student_loan_interest_not_for_a_dependent`,
+  `education_credits_not_for_a_dependent`. A nonresident who needs the answer still refuses
+  (`claimed_as_dependent_not_covered`), and so does investment income over $2,700 taxed at a parent's rate.
+- `resident_w2` leaves these to later scopes and refuses them: itemizing that could be larger, the saver's credit, tips,
+  overtime, HSA, any income beside wages.
 
 #### `resident_common` (`compute/{common,household,investments,deductions,credits}.py`)
 
@@ -469,7 +484,17 @@ Rules
   `care_benefits_carried_in`, `care_benefits_not_used`. Deductions: `mortgage_fully_deductible`, `charity_not_cash`,
   `qualified_tips`, `qualified_overtime` (each filer), `car_loan_interest`. `compute/common.py` says what each one means.
 - `other_items` has a new item, `capital_loss_carryover`. Worked here: that one, `overtime_pay`, `tip_income`,
-  `car_loan_interest`, `student_loan_interest`, `education_costs`. Every other item refuses.
+  `car_loan_interest`, `student_loan_interest`, `education_costs`, and `foreign_tax_paid` when a Form 1099 shows the tax.
+  Every other item refuses.
+- **Foreign tax** (1099-DIV box 7, 1099-INT box 6) up to $300, $600 on a joint return, is a credit on Schedule 3 line 1
+  without Form 1116, and only by the person's own choice: `foreign_tax_credit` ("claim", "do_not_claim"). A claim asks for the
+  conditions of i1040gi p. 115: `foreign_income_all_on_us_forms` (1: all of the year's foreign income is interest and
+  dividends, and it and the tax are on Forms 1099 or K-3), `foreign_shares_held_16_days` (3: at least 16 days, and no duty to
+  pass the payments on), `foreign_tax_creditable` (4 and 5: no Form 4563 or Puerto Rico exclusion; the tax was owed, with no
+  refund or lower treaty rate open, to a country the United States recognizes and does not list for terrorism). The text must
+  say that tax above the U.S. tax is lost and carries to no other year (`foreign_tax_over_the_tax_is_lost {amount}`). Over the
+  limit, whatever was chosen, is `foreign_tax_credit_not_covered {limit}`; a condition not met is the same code with
+  `{questions}`. Not claiming leaves the note `foreign_tax_credit_not_claimed`.
 - Overtime is asked about with `overtime_pay` in `other_items`, or when a W-2 names it in box 14 (i1040gi p. 106). The other
   scopes refuse that label (`box_14_not_covered`).
 - A form filed once per student or page has the keys `f8863`, `f8863_2`, ... and `f8949`, `f8949_2`, ...
@@ -503,8 +528,17 @@ Rules
 
 - `nonresident_wages`: 1040-NR, single or married filing separately. Forms W-2, 1042-S (wages codes 18 and 20 and
   scholarship 16, exempt by treaty, code 04), 1098-E. `nonresident_income` takes over when there is a 1099-DIV, -INT, -MISC
-  or -B or an investment 1042-S, with or without wages. `dual_status_wages`: Forms W-2 only, state tax as the one deduction,
+  or -B or an investment 1042-S, with or without wages. `dual_status_wages`: Forms W-2 (at least one), 1099-INT (boxes 1,
+  3, 4) and 1099-DIV (boxes 1a, 1b, 4), state tax as the one deduction, on `sched_a` and `sched_a_nr` by part of the year,
   arrival only; `form` is "1040" and `forms.f1040nr` is the statement, which stops at line 25d.
+- **Which part of the year** a Form 1099's income was received in is asked, one amount for all documents of a kind, and
+  never worked out from days: `nonresident_period_interest` (of 1099-INT boxes 1 and 3), `nonresident_period_dividends` (of
+  1099-DIV box 1a), and only when the income is in both parts `nonresident_period_qualified_dividends` (box 1b) and
+  `nonresident_period_other_withholding` (box 4 of both kinds). 0 is all of it as a resident. The resident part is on Form
+  1040 lines 2b to 3b (Schedule B when due). The nonresident part: dividends on `sched_nec`, at 30% or the claimed treaty
+  rate, that tax on `sched_2` line 17o and on the statement's lines 23a to 24; bank and documented Treasury interest is left
+  out, and any other refuses `interest_not_covered`. Refused: net investment income tax (`dual_status_not_covered`), Form
+  8615, and Schedule B for several payers whose income is in both parts (`schedule_b_not_covered`).
 - A 1099 given to a nonresident goes on Schedule NEC, not on 1040-NR lines 3b or 7a: the form a payer chose changes neither
   the source nor the kind of the income. Bank and documented Treasury interest is not taxed (`interest_not_taxed`).
 - A gain is taxed only with 183 or more days **of presence in the tax year** (exempt student days count) and a tax home in
@@ -512,23 +546,42 @@ Rules
 - Treaty benefits need the person's "claim": `treaty_exemption` (China and Korea students, Canada's $10,000),
   `treaty_standard_deduction` (students from India), `treaty_investment_rates`. The rates are `investment_income` in
   `knowledge/treaties/*.yaml`. A teacher or researcher claim refuses.
+- **A change of status in the year** (F-1 to H-1B, J-1 scholar to F-1): with the claim, `wages_while_student` asks for the
+  part of the W-2 box 1 and Form 1042-S wages that is for work done while a student. The exemption is at most that and at most
+  the treaty's yearly amount. Less than the wages on Form 1042-S, or more than all wages, is `facts_contradict`. India's
+  standard deduction and a scholarship exempt by treaty refuse in such a year (`treaty_status_changed`). Every student claim
+  has the note `treaty_student_work_is_your_position`: no source says whether optional practical training (OPT) pay counts.
+  With several Forms W-2, state tax and only some of the pay earned as a student, `student_wages_on_w2` asks each form for
+  its part of box 1. It is about a document: the problem's `person` is the document id and the answer is kept under
+  `"<id>.student_wages_on_w2"`. The parts must add up (`facts_contradict`); an answer or an "I don't know" about a deleted
+  document is ignored.
 - **Years a treaty gives a student** (`student.time_limit_taxable_years`; only Korea's Article 21(1) counts them: 5 taxable
   years, the year of arrival is the first). When they are over nothing is offered and a claim is `treaty_time_limit_over`.
   When the record does not say when this stay began (an earlier entry in another status, whole years away), a claim asks
   `student_arrival_in_time {year}`: did you arrive for this stay in `year` or later?
 - A sale needs its date (box 1c), and one of another year is `sale_in_another_year`, whatever the days of presence.
-- State tax on treaty-exempt wages is left out of Schedule A by share of box 16 (`state_tax_on_exempt_wages_left_out`), a
-  reading of i1040nr p. 39; `_state_share` is the one place that decides it.
+- State tax on treaty-exempt wages is left out of Schedule A (`state_tax_on_exempt_wages_left_out`; i1040nr p. 39), Form W-2
+  by Form W-2 because 26 CFR 1.265-1(c) allocates directly first: the tax of a job that was all student pay goes with that
+  pay. On a form with both kinds it is shared by box 16, which is a reading; `_state_tax_left_out` is the one place that
+  decides it.
+- Student loan interest without wages here changes nothing: Schedule NEC has no deductions. The note is the one of a
+  separate return, `student_loan_interest_not_allowed`.
 - Schedule OI is filled from recorded facts. What nobody was asked is in the note `schedule_oi_open {items}` and must be
   answered before filing; an empty item is not a "No".
 - `first_year_choice` "make" sends a nonresident to `dual_status_wages`. Without an answer the note
   `first_year_choice_available` says it exists. The choice is never made for the person. The days of the next year come from
   the recorded stays, so before its day test is met the answer is `first_year_choice_not_available`. When last year's days do
   not settle whether it was a resident year, `filed_forms {year}` is asked.
+- **Going back and forth between a treaty claim and the choice** needs no answer erased: what only the other path
+  uses (`wages_while_student`, `student_wages_on_w2`, `spouse_itemizes`; the `nonresident_period_*` questions) is
+  ignored. A treaty "claim" that still stands beside the choice refuses, and so does "yes" to `first_year_choice_last_year` on
+  Form 1040-NR: that choice made the person a resident last year.
 - Questions: `worked_outside_us`, `treaty_standard_deduction`, `treaty_investment_rates`, `dividends_from_us_companies`,
   `interest_from_bank_deposits`, `foreign_status_certified` (Form W-8BEN given to the payer), `royalty_type`,
   `tax_home_in_us`, `first_year_choice`, `first_year_choice_last_year`, `nonresident_period_wages`,
-  `nonresident_period_withholding`, `nonresident_period_state_tax`; shared with `resident_common`: `spouse_itemizes`,
+  `nonresident_period_withholding`, `nonresident_period_state_tax`, `nonresident_period_interest`,
+  `nonresident_period_dividends`, `nonresident_period_qualified_dividends`, `nonresident_period_other_withholding`,
+  `wages_while_student`, `student_wages_on_w2`; shared with `resident_common`: `spouse_itemizes`,
   `charity_not_cash`. `presence {year}` is asked when sales need the day count.
 - More problem codes: `age_65_not_covered`, `income_code_not_covered {document_id, income_code}`, `treaty_status_changed`,
   `treaty_amount_over_limit`, `treaty_rate_not_covered {income}`, `treaty_gain_exemption_not_covered`,
@@ -537,20 +590,20 @@ Rules
   `first_year_choice_made`, `first_year_choice_not_available`, `excess_social_security_not_covered`,
   `dual_status_not_covered`.
 - More note codes: `schedule_oi_open {items}`, `form_8843_goes_with_it`, `treaty_statement_for_w2_wages`,
-  `state_tax_on_exempt_wages_left_out`, `treaty_rates_not_claimed`, `payer_treated_as_us_person`, `interest_not_taxed`,
-  `gains_not_taxed_under_183_days`, `gains_not_from_us_sources`, `no_net_gain`, `itemized_larger_than_standard`,
-  `student_loan_interest_not_allowed`, `deductions_not_allowed_for_nonresident`, `dependents_not_allowed_for_nonresident`,
+  `treaty_student_work_is_your_position`, `state_tax_on_exempt_wages_left_out`, `treaty_rates_not_claimed`,
+  `payer_treated_as_us_person`, `interest_not_taxed`, `gains_not_taxed_under_183_days`, `gains_not_from_us_sources`,
+  `no_net_gain`, `itemized_larger_than_standard`, `student_loan_interest_not_allowed`,
+  `deductions_not_allowed_for_nonresident`, `dependents_not_allowed_for_nonresident`,
   `social_security_withheld_while_exempt`, `first_year_choice_available`, `first_year_choice_statement_needed`,
   `dual_status_paper_only`, `dual_status_statement_withholding {amount}` ("Stmt" and the amount beside line 25d).
 
 #### Cases worked by hand (`packages/core/tests/data/hand_cases/`)
 
-- 61 cases by someone who had only the official sources. `test_hand_cases.py` takes each one through a workspace and compares
+- 81 cases by someone who had only the official sources. `test_hand_cases.py` takes each one through a workspace and compares
   every line both ways, then puts the result through `checkup`, which must find nothing.
 - A key changes only where a source proves it wrong; `corrections` in the file says what, why and where it is printed.
-  `calculator.refuses` marks a case that must refuse. Six of those have a hand-worked answer but are outside what is built:
-  a year of departure, a dual-status year or a First-Year Choice with interest, a student treaty claim in the year the
-  status changes, foreign tax on a 1099-DIV within the $300 election, and a filer claimed as a dependent.
+  `calculator.refuses` marks a case that must refuse. Two of those have a hand-worked answer but are outside what is
+  built: a year of departure, and Form 1042-S in a dual-status year.
 
 ### Reading a filed return (`taxfill_core/read_return.py`, `line_boxes.py`)
 
@@ -604,7 +657,8 @@ Rules
   are not worked out: `special_claim_periods_not_considered`.
 - Totals are federal income tax only, without interest or a later penalty. `still_open` is empty until payments, refund
   and later changes are known. A difference has a direction code whoever it favours, and no "too small" limit.
-- `amendment_draft` returns the calc op's result or every missing fact. It does not cover a dual-status year, a second
+- `amendment_draft` returns the calc op's result or every missing fact. It does not cover a dual-status year (by the
+  days or by the First-Year Choice, here and in the document checks alike), a second
   change of a Form 1040-NR, or a joint return turned into separate ones. The text of the explanation is the op's draft.
 
 ## Text

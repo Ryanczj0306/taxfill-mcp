@@ -22,8 +22,7 @@ CASES = {id_: hand_cases.load(id_) for id_ in hand_cases.ids()}
 REFUSED = [i for i, c in CASES.items() if "calculator" in c]
 COMPUTED = [i for i in CASES if i not in REFUSED]
 # Worked by hand, but outside what is built. Taking one off this list is progress; adding one needs a decision.
-OUTSIDE = {"ds01_arrival", "ds02_departure", "ds03_first_year_choice", "nw05b_f1_2021_to_h1b_china",
-           "rc17_foreign_tax_within_election", "rw08_dependent_student"}
+OUTSIDE = {"ds02_departure", "ds10_arrival_us_dividend_before"}
 
 FORMS = {
     "schedule_1": "sched_1", "schedule_1a": "sched_1a", "schedule_2": "sched_2", "schedule_3": "sched_3",
@@ -32,7 +31,7 @@ FORMS = {
     "form_8959": "f8959",
 }
 WORKSHEET = "qualified_dividends_and_capital_gain_tax_worksheet"
-_BESIDE = {"form", "lines", "refund", "amount_owed", "marked", "separate_claim", "capital_loss_carryover_to_2026", WORKSHEET}
+_BESIDE = {"form", "lines", "refund", "amount_owed", "marked", "separate_claim", "state_tax_left_out", "capital_loss_carryover_to_2026", WORKSHEET}
 # Lines the keys give in another way: rows behind a total, a printed count, the sale prices behind a gain.
 _DETAIL = re.compile(r"sched_b\.(interest|dividend)_\d+\.amount|sched_8812\.16b\.num_children|"
                      r"sched_nec\.16\.row\d\.[defg]|sched_oi\.treaty_1\.exempt_amount")
@@ -72,6 +71,10 @@ def _compare(done, expected):
     parts = {k: v for k, v in expected.items() if k not in _BESIDE}
     assert set(parts) <= set(FORMS)
     keys = {main: expected["lines"], **{FORMS[k]: v for k, v in parts.items()}}
+    # The keys of a dual-status year name the statement (Form 1040-NR) and give no lines of it: here it is empty.
+    if expected.get("marked", "").startswith("Dual-Status Return"):
+        assert not any(_amounts(done, "f1040nr").values())
+        keys["f1040nr"] = {}
     assert set(done.forms) == set(keys)
     wrong = {}
     for form, key in keys.items():
@@ -116,13 +119,17 @@ def test_every_line(id_, tmp_path):
     assert {n.code for n in done.notes} <= NOTE_CODES
     _compare(done, case["expected"])
     _worksheet(done, case["expected"].get(WORKSHEET))
+    if "state_tax_left_out" in case["expected"]:
+        paid = sum(d.get("box_17", 0) for d in case["facts"]["documents"])
+        assert paid - _amounts(done, "sched_a_nr")["1a"] == case["expected"]["state_tax_left_out"]
     left = case["expected"].get("capital_loss_carryover_to_2026")
     assert [n.params for n in done.notes if n.code == "capital_loss_left_for_next_year"] == ([left] if left else [])
 
     # The same figures as a filed return: the checkup finds nothing, and FICA only where the case says so.
     result = checkup(_filed(done), checkup_facts(ws, today=hand_cases.TODAY), today=hand_cases.TODAY)
     assert result.line_diffs == [] and result.arithmetic == []
-    assert (result.form_check.code, result.totals.code, result.totals.difference) == ("same_form", "no_difference", 0)
+    assert (result.form_check.code, result.totals.code, result.totals.difference) == (
+        "dual_status_statement" if done.scope_id == "dual_status_wages" else "same_form", "no_difference", 0)
     claim = case["expected"].get("separate_claim", {}).get("fica_withheld_in_error")
     assert claim is None or (result.fica.amount, result.fica.route) == (
         claim, ["ask_employer_first", "form_843_with_form_8316"])
@@ -148,7 +155,8 @@ def _filed(done):
         return blank | {k: v for k, v in _amounts(done, form).items() if k in blank}
 
     parts = [filed_from_entries(done.form, lines(main), filing_status=done.filing_status)]
-    parts += [filed_from_entries(form, lines(form)) for form in done.forms if form != main]
+    # A dual-status statement is a second return to the reader, and is empty in these cases.
+    parts += [filed_from_entries(form, lines(form)) for form in done.forms if form not in (main, "f1040nr")]
     filed = combine(parts)
     assert filed.ok, filed.problems
     return filed
@@ -162,22 +170,22 @@ def test_a_refusal_has_fitting_codes_and_no_figure(id_, tmp_path):
     assert sorted({p.code for p in result.problems}) == sorted(CASES[id_]["calculator"]["refuses"])
     named = {str(v) for p in result.problems for v in p.params.values()}
     for word in {"rf01": ["filing_status"], "rf02": ["presence"], "rf03": ["claimed_as_dependent"], "rf04": ["1099-NEC"],
-                 "rf05": ["K-1"], "rf06": ["1099-MISC"], "rf07": ["1099-DIV", "7"], "rf08": ["1099-SA"], "rf09": ["1095-A"],
-                 "rf10": ["1099-LTC"], "rf11": ["1099-NEC"]}.get(id_[:4], []):
+                 "rf05": ["K-1"], "rf06": ["1099-MISC"], "rf07": ["300"], "rf08": ["1099-SA"], "rf09": ["1095-A"],
+                 "rf10": ["1099-LTC"], "rf11": ["1099-NEC"],
+                 "rf12": ["300"], "rf13": [], "rf14": ["wages_while_student"], "ds10": ["1042-S"]}.get(id_[:4], []):
         assert word in named
 
 
 def test_no_case_is_left_out():
-    assert len(CASES) == 61
+    assert len(CASES) == 81
     assert {i for i in REFUSED if CASES[i]["expected"] is not None} == OUTSIDE
     assert all(CASES[i]["expected"] for i in COMPUTED)
-    # dual_status_wages has only cases with something beside wages: its figures rest on the two tests below.
-    assert {CASES[i]["scope"] for i in COMPUTED} == {s.id for s in scopes()} - {"dual_status_wages"}
+    assert {CASES[i]["scope"] for i in COMPUTED} == {s.id for s in scopes()}
 
 
 # ── the wages of the dual-status cases ───────────────────────────────────────
-# The scope takes no 1099-INT, so ds01 and ds03 refuse. Without that form they are worked again here, by the arbiter
-# from the printed 2025 Tax Table (i1040gi pp. 68-79) and not by the independent worker.
+# Without their Form 1099-INT the two cases are worked again here, by the arbiter from the
+# printed 2025 Tax Table (i1040gi pp. 68-79) and not by the independent worker.
 @pytest.mark.parametrize("id_, wages, state, taxable, tax, withheld", [
     ("ds01_arrival", 90000, 4000, 86000, 13840, 13000),            # row 86,000-86,050, single: 13,840. Owed 840
     ("ds03_first_year_choice", 30000, 1300, 28700, 3209, 3900),    # row 28,700-28,750, single: 3,209. Refund 691
@@ -194,6 +202,30 @@ def test_dual_status_wages_without_the_interest(id_, wages, state, taxable, tax,
                    **dict.fromkeys(("16", "18", "22", "24"), tax), "25a": withheld, "25d": withheld, "33": withheld, **rest}
     assert not any(_amounts(done, "f1040nr").values())  # nothing was earned here before the starting date
     assert (done.form, done.scope_id) == ("1040", "dual_status_wages")
+
+
+def test_a_dividend_of_the_nonresident_part_on_a_1099(tmp_path):
+    """ds10 has it on Form 1042-S, which refuses. On a Form 1099-DIV the same key holds: only the withholding is then on
+    line 25b and not on 25c."""
+    case = copy.deepcopy(CASES["ds10_arrival_us_dividend_before"])
+    slip = case["facts"]["documents"][1]
+    assert (slip["box_2"], slip["box_10"]) == (800, 240)
+    case["facts"]["documents"][1] = {"form": "1099-DIV", "for": "Marta", "box_1a": 800, "box_4": 240, "period": "nonresident part"}
+    case["facts"]["answers"]["dividends_all_from_us_corporations"] = True  # "dividends on U.S. shares"
+    result, *_ = hand_cases.settle(case, tmp_path)
+    assert result.problems == []
+    done, key = compute_return(result.facts), case["expected"]
+
+    def filled(form):
+        return {name: amount for name, amount in _amounts(done, form).items() if amount}
+
+    lines = {**key["lines"], "25b": key["lines"]["25c"]}
+    del lines["25c"]
+    assert filled("f1040") == lines
+    assert (filled("sched_2"), filled("sched_a")) == (key["schedule_2"], key["schedule_a"])
+    assert filled("sched_nec") == {_line("sched_nec", name): a for name, a in key["schedule_nec_on_statement"].items()}
+    assert filled("f1040nr") == {**dict.fromkeys(("23a", "23d", "24"), 240), "25b": 240, "25d": 240}
+    assert (done.outcome.kind, done.outcome.amount) == ("owed", key["amount_owed"])
 
 
 # ── the gate ─────────────────────────────────────────────────────────────────

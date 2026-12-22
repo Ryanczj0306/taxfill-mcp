@@ -1,0 +1,60 @@
+id: rf12_foreign_tax_two_forms_over_300
+scope: refusals
+story: Single; foreign tax of 160 on interest and 150.50 on dividends. Each is under 300 but together they are 310.50.
+facts:
+  tax_year: 2025
+  filing_status: single
+  people:
+  - name: Uma
+    born: '1990-06-01'
+    status: U.S. citizen, in the U.S. all of 2025
+    ssn: valid for work, issued before the due date
+    blind: false
+  residency: U.S. citizen(s) or full-year resident(s) as stated under people
+  documents:
+  - form: W-2
+    for: Uma
+    box_1: 61000
+    box_2: 6100
+    box_3: 61000
+    box_4: 3782.0
+    box_5: 61000
+    box_6: 884.5
+  - form: 1099-INT
+    for: Uma
+    box_1: 1400
+    box_6: 160
+  - form: 1099-DIV
+    for: Uma
+    box_1a: 1350
+    box_1b: 1100
+    box_7: 150.5
+  answers:
+    can_be_claimed_as_dependent: false
+    digital_assets: false
+    foreign_accounts: false
+    main_home_in_us_more_than_half_of_2025: true
+    spouse_itemizes_separately: false
+    estimated_tax_paid: 0
+    other_income: none
+    itemize: standard deduction is larger
+    wants_foreign_tax_credit_without_form_1116: true
+    all_foreign_income_is_interest_and_dividends_on_payee_statements: true
+    held_shares_at_least_16_days: true
+    obligated_to_pay_dividends_to_someone_else: false
+    files_form_4563_or_excludes_puerto_rico_income: false
+    foreign_tax_legally_owed_and_no_refund_or_treaty_reduction_due: true
+    countries_recognized_and_not_supporting_terrorism: true
+expected: null
+working: []
+refuse:
+- Foreign tax of 160 + 150.50 = 310.50 is over 300, so the credit needs Form 1116 (i1040gi 2025 p. 115; i1116 2025 p.
+  1). It must not be capped at 300, tested form by form, or dropped without a word.
+doubts:
+- A filer may give up the credit; that is a choice only the filer can make.
+must_not_be:
+- line 20 = 300
+- line 20 = 311
+calculator:  # added by the arbiter: what the calculator says instead of figures
+  refuses: [foreign_tax_credit_not_covered]
+  why: '310.50 together is over the 300 that needs no Form 1116.'

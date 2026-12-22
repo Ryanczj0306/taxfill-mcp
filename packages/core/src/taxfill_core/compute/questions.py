@@ -15,7 +15,7 @@ from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
 from typing import Any, Literal
 
-__all__ = ["ITEMIZED", "OTHER_ITEMS", "QUESTIONS", "Question", "is_none", "read_answer"]
+__all__ = ["ABOUT_DOCUMENTS", "ITEMIZED", "OTHER_ITEMS", "QUESTIONS", "SAME_PAPER", "Question", "is_none", "read_answer"]
 
 # What else can change a federal return, as one checklist. Nothing ticked is the answer [].
 OTHER_ITEMS = (
@@ -35,6 +35,11 @@ OTHER_ITEMS = (
 )
 # Schedule A items beyond the W-2's own state tax, in whole or with cents.
 ITEMIZED = ("state_local_tax", "real_estate_tax", "personal_property_tax", "mortgage_interest", "charity", "medical", "other")
+
+# Asked about two documents, not about a person: the key is "<id>+<id>.same_document", the ids in sorted order.
+SAME_PAPER = "same_document"
+# These and the questions about one document, whose key has its id: "<id>.student_wages_on_w2".
+ABOUT_DOCUMENTS = frozenset({SAME_PAPER, "student_wages_on_w2"})
 
 Control = Literal["yes_no", "date", "words", "money", "choice", "items", "amounts"]
 
@@ -68,6 +73,10 @@ QUESTIONS: tuple[Question, ...] = (
     *(_known(name, "money", (0,)) for name in ("traditional_ira", "roth_ira", "hsa")),
     Question("blind", "yes_no"),
     Question("claimed_as_dependent", "yes_no"),
+    # Only of someone who can be claimed, and only when a line depends on it.
+    Question("claimed_on_another_return", "yes_no", (True, False)),  # somebody does claim them for the year
+    # The one who could claim them has to file, or files for more than a refund of withheld or estimated tax.
+    Question("claimant_has_to_file", "yes_no", (True, False)),
     Question("other_items", "items", ([],), OTHER_ITEMS),
     # The dollars behind three answers in words. Federal payments only.
     *(Question(name, "money", (Decimal("0.00"),)) for name in (
@@ -80,6 +89,7 @@ QUESTIONS: tuple[Question, ...] = (
     Question("eic_disallowed_before", "yes_no", (True, False)),
     Question("full_time_student", "yes_no", (True, False)),
     Question("treaty_exemption", "choice", ("do_not_claim",), ("claim", "do_not_claim")),
+    Question(SAME_PAPER, "choice", ("different", "same"), ("different", "same")),
     Question("student_arrival_in_time", "yes_no", (True, False)),  # here for this stay since the year in the problem or later
 )
 

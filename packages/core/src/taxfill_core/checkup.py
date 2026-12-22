@@ -736,6 +736,8 @@ class _Trace:
             if blank is not None:
                 away = next((f for f, _ in rule.inputs if f != form and f not in self.filed.forms), None)
                 return [Reason(code="schedule_not_given", params={"form": away})] if away else self._leaf(node)
+            if self.line(node).source.op == "standard_deduction":  # a dependent's, from line 1z
+                return [self._deduction(node)]
             return [Reason(code="amount_differs", params={"op": self.line(node).source.op})]
         expected = self.worked(node)
         if abs(amount - expected) <= (_slack(self.filed, form, len(rule.inputs)) if rule.kind == "relation" else 0):
@@ -820,7 +822,8 @@ class _Trace:
         mine = self.computed.filing_status
         if self.status not in (None, mine) and amount in _deductions(self.status, year):
             return self._status_reason()
-        if amount in _deductions(mine, year):
+        claimed = {"12a.you_dependent", "12a.spouse_dependent"} & set(self.computed.boxes.get("f1040", ()))
+        if amount in _deductions(mine, year) and not claimed:
             return Reason(code="age_or_blindness", params={"expected": self.right(node)})
         return Reason(code="standard_deduction_differs", params={"expected": self.right(node)})
 
@@ -884,6 +887,14 @@ def _deductions(status: str, year: int) -> frozenset[int]:
 
 
 # ── the form ─────────────────────────────────────────────────────────────────
+def _status(facts: CheckupFacts) -> str | None:
+    """The residency status the return is made under. The First-Year Choice is among the facts only when it can be made:
+    a dual-status year, Form 1040 with a statement (Pub. 519 (2025) pp. 10-11)."""
+    if facts.facts is not None and facts.facts.answers.get("taxpayer.first_year_choice") == "make":
+        return "dual_status"
+    return facts.residency.status if facts.residency is not None else None
+
+
 def _form_check(filed: FiledReturn, facts: CheckupFacts) -> FormCheck:
     residency, form = facts.residency, filed.form if filed.ok else None
     was = STATUS_OF_BOX.get(filed.filing_status or "") if filed.ok else None
@@ -891,7 +902,8 @@ def _form_check(filed: FiledReturn, facts: CheckupFacts) -> FormCheck:
     if residency is None:
         return FormCheck(code="residency_not_settled", filed=form, expected=None, filed_status=was, expected_status=is_,
                          problems=facts.residency_problems or facts.problems)
-    expected = "1040-NR" if residency.status == "nonresident" else "1040"
+    status = _status(facts)
+    expected = "1040-NR" if status == "nonresident" else "1040"
     conditions = ["other_filing_status"] if None not in (was, is_) and was != is_ else []
     if form == "1040" and expected == "1040-NR":
         if filed.filing_status == "mfj":
@@ -899,8 +911,8 @@ def _form_check(filed: FiledReturn, facts: CheckupFacts) -> FormCheck:
         if ((residency.result or {}).get("first_year_choice") or {}).get("available"):
             conditions.append("first_year_choice_not_recorded")
     code = ("filed_form_unknown" if form is None else "other_form" if form != expected else
-            "dual_status_statement" if residency.status == "dual_status" else "same_form")
-    return FormCheck(code=code, filed=form, expected=expected, residency=residency.status, filed_status=was,
+            "dual_status_statement" if status == "dual_status" else "same_form")
+    return FormCheck(code=code, filed=form, expected=expected, residency=status, filed_status=was,
                      expected_status=is_, conditions=conditions)
 
 
@@ -962,7 +974,7 @@ def _document_checks(filed: _Filed, form: str, status: FilingStatus | None, fact
         _Row("withheld_other", [(main, "25c")], less=[("f8959", "24")]),
     }
     skip: set[str] = {"tax_exempt_interest", "qualified_dividends"} if nonresident else set()
-    if facts.residency is not None and facts.residency.status == "dual_status":
+    if _status(facts) == "dual_status":
         # income of the nonresident part is taxed by its own rules, so a year's total is no measure
         skip |= {"tax_exempt_interest", "interest", "qualified_dividends", "dividends"}
         if any(d.kind in ("1099-INT", "1099-DIV", "1042-S") for d in facts.documents):
@@ -1397,7 +1409,7 @@ def amendment_draft(result: Checkup, filed: FiledReturn, history: FilingHistory 
     out.op = "form_1040x" if filed.form == computed.form == "1040" else "amend_1040nr"
     out.switch = filed.form != computed.form
     residency = result.residency
-    if residency is not None and residency.status == "dual_status":
+    if result.form_check.residency == "dual_status":  # by the days or by the First-Year Choice
         missing.say("dual_status_not_covered")
     if filed.filing_status not in STATUS_OF_BOX:
         missing.say("filing_status_unknown")

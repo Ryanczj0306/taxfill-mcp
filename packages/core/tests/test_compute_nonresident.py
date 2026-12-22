@@ -156,6 +156,18 @@ def test_student_loan_interest():
     assert "10" not in amounts(done) and "student_loan_interest_not_allowed" in noted(done)
 
 
+def test_student_loan_interest_with_little_or_no_pay():
+    # 1,000 - 2,500 is below zero. That is no gift over a limit, and the taxable income is zero.
+    loan = FactDocument(id="l", kind="1098-E", boxes={"1": "3000"})
+    done = compute_return(facts("Brazil", w2(b1="1000", b2="50"), loan, claimed_as_dependent=False))
+    assert (amounts(done)["10"], amounts(done)["11a"], amounts(done).get("15", 0), done.outcome.amount) == (2500, -1500, 0, 50)
+    # No pay: nothing connected with a U.S. business to take it from. 30% of 1,000 stays due.
+    paid = FactDocument(id="d", kind="1099-DIV", payer="Example Fund", boxes={"1a": "1000"})
+    done = compute_return(facts("Brazil", paid, loan, claimed_as_dependent=False, dividends_from_us_companies=True))
+    assert "sched_1" not in done.forms and "10" not in amounts(done) and amounts(done)["24"] == 300
+    assert "student_loan_interest_not_allowed" in noted(done)
+
+
 def test_scholarship_exempt_by_treaty():
     given = [w2(b1="6000", b2="0"), slip(b1="16", b2="9000", b3a="04", b7a="10")]
     done = compute_return(facts("China", *given, **CHINA))
@@ -195,9 +207,138 @@ def test_a_scholar_is_not_a_student():
     assert codes(facts("China", paid, residency=who, treaty_exemption="claim")) == {"treaty_claim_not_covered"}
 
 
-def test_a_change_of_status_leaves_the_student_wages_open():
-    who = person("China", [{**STUDENT[0], "end": "2025-09-30"}, {"status": "H-1B", "start": "2025-10-01", "end": None}])
-    assert codes(facts("China", w2(b1="30000", b2="2000"), residency=who, **CHINA)) == {"treaty_status_changed"}
+WORKER = [{**STUDENT[0], "end": "2025-09-30"}, {"status": "H-1B", "start": "2025-10-01", "end": None}]
+
+
+def test_a_change_of_status_asks_for_the_student_wages():
+    who = person("China", WORKER)
+    paid = w2(b1="30000", b2="2000", b16="30000", b17="900")
+
+    def given(*more, **answers):
+        return facts("China", paid, *more, residency=who, **{**CHINA, **answers})
+
+    assert codes(given()) == {"wages_while_student"}
+    # 21,000 earned as a student, over the 5,000 of Article 20(c): the figures of test_chinese_student_all_in_the_w2. State
+    # tax 900 x 25,000/30,000 = 750.
+    done = compute_return(given(wages_while_student=Decimal(21000)))
+    got = amounts(done)
+    assert (got["1a"], got["1k"], got["12"], got["15"], got["16"], got["37"]) == (25000, 5000, 750, 24250, 2675, 675)
+    assert {"treaty_student_work_is_your_position", "state_tax_on_exempt_wages_left_out"} <= noted(done)
+    assert "taxpayer.wages_while_student" in {
+        ref.question for ref in done.forms["sched_oi"]["treaty_1.exempt_amount"].source.inputs}
+    # 3,000 earned as a student: only that is exempt. 27,000 on line 1a; 900 x 27,000/30,000 = 810; 26,190 taxable. Row
+    # 26,150-26,200 at 26,175: 1,192.50 + 12% x 14,250 = 2,902.50 -> 2,903. Withheld 2,000: 903 owed.
+    got = amounts(compute_return(given(wages_while_student=Decimal(3000))))
+    assert (got["1a"], got["1k"], got["12"], got["15"], got["16"], got["37"]) == (27000, 3000, 810, 26190, 2903, 903)
+    # Nothing earned as a student: nothing is exempt, and all of the state tax counts.
+    done = compute_return(given(wages_while_student=Decimal(0)))
+    assert (amounts(done)["1a"], amounts(done)["12"]) == (30000, 900) and "1k" not in amounts(done)
+    assert "treaty_student_work_is_your_position" not in noted(done)
+
+
+def test_the_student_wages_must_fit_the_documents():
+    who, paid, reported = person("China", WORKER), w2(b1="30000", b2="2000"), slip(b1="20", b2="3000", b3a="04")
+
+    def given(earned, *more, **answers):
+        return facts("China", paid, *more, residency=who, wages_while_student=Decimal(earned), **{**CHINA, **answers})
+
+    assert codes(given(30001)) == {"facts_contradict"}
+    # 3,000 of the 5,000 are on Form 1042-S and were earned as a student; 4,000 were in all, so 1,000 is in the W-2.
+    got = amounts(compute_return(given(4000, reported)))
+    assert (got["1a"], got["1k"]) == (29000, 4000)
+    assert codes(given(2999, reported)) == {"facts_contradict"}
+    # Not claimed: the answer is of no use, and nothing is asked.
+    assert amounts(compute_return(given(4000, treaty_exemption="do_not_claim")))["1a"] == 30000
+    # A grant has no date here.
+    assert codes(given(4000, slip(b1="16", b2="9000", b3a="04"))) == {"treaty_status_changed"}
+    asked = facts("China", paid, residency=who, **CHINA)
+    asked.unknown.append("taxpayer.wages_while_student")
+    assert codes(asked) == {"question_unknown"}
+
+
+def test_korea_and_india_in_a_year_with_a_change_of_status():
+    paid = w2(b1="30000", b2="2000")
+    who = person("South Korea", WORKER)  # Article 21(1)(b)(iii): 2,000
+    for earned, exempt in ((9000, 2000), (1500, 1500)):
+        done = compute_return(facts("South Korea", paid, residency=who, wages_while_student=Decimal(earned), **CHINA))
+        assert (amounts(done)["1a"], amounts(done)["1k"]) == (30000 - exempt, exempt)
+    # No source says how Article 21(2) works for a part of the year. Without the claim the return is computed.
+    claim = {"treaty_standard_deduction": "claim", "blind": False, "claimed_as_dependent": False}
+    who = person("India", WORKER)
+    assert codes(facts("India", paid, residency=who, **claim)) == {"treaty_status_changed"}
+    done = compute_return(facts("India", paid, residency=who, treaty_standard_deduction="do_not_claim"))
+    assert amounts(done)["15"] == 30000
+
+
+CAMPUS, JOB = "campus.student_wages_on_w2", "w.student_wages_on_w2"
+
+
+def _two_jobs(earned, by_form=(), *more, campus="4100", **answers):
+    """A campus job with 41 of state tax, then an H-1B employer with 1,040."""
+    first = FactDocument(id="campus", kind="W-2", payer="Example University", boxes={"1": campus, "2": "210", "16": "4100", "17": "41"})
+    given = facts("China", first, w2(b1="26000", b2="3300", b16="26000", b17="1040"), *more, residency=person("China", WORKER),
+                  wages_while_student=Decimal(earned), **{**CHINA, **answers})
+    given.answers.update({key: Decimal(value) for key, value in by_form})
+    return given
+
+
+def test_state_tax_goes_with_the_w2_it_was_withheld_on():
+    # 26 CFR 1.265-1(c): what is "directly allocable" to exempt or to taxed income goes there. 4,100 is exempt, all of it on
+    # the campus form: its 41 stays out and the 1,040 counts, not 1,081 x 26,000/30,100 = 934.
+    assert codes(_two_jobs(4100)) == {"student_wages_on_w2"}
+    done = compute_return(_two_jobs(4100, ((CAMPUS, 4100), (JOB, 0))))
+    assert (amounts(done)["1a"], amounts(done)["1k"], amounts(done)["12"]) == (26000, 4100, 1040)
+    assert {CAMPUS, JOB} <= {ref.question for ref in done.forms["sched_a_nr"]["1a"].source.inputs}
+    # 10,000 as a student, 5,900 of it on the second form. Exempt 5,000: 5,000 x 4,100/10,000 = 2,050 on the first, half of its
+    # wages, and 2,950 on the second. 41 x 2,050/4,100 = 20.50 and 1,040 x 2,950/26,000 = 118 stay out: 942.50 -> 943.
+    assert amounts(compute_return(_two_jobs(10000, ((CAMPUS, 4100), (JOB, 5900)))))["12"] == 943
+    # Everything or nothing as a student: no one has to say which form it is on.
+    assert amounts(compute_return(_two_jobs(0)))["12"] == 1081
+    assert amounts(compute_return(_two_jobs(30100)))["12"] == 901  # 1,081 x 25,100/30,100 = 901.43
+    # All student pay on Form 1042-S. The state taxed it on the campus form, whose box 1 is empty: 41 stays out.
+    done = compute_return(_two_jobs(4100, (), slip(b1="20", b2="4100", b3a="04"), campus="0"))
+    assert (amounts(done)["1a"], amounts(done)["1k"], amounts(done)["12"]) == (26000, 4100, 1040)
+
+
+def test_the_student_wages_by_form_must_add_up():
+    assert codes(_two_jobs(4100, ((CAMPUS, 4000), (JOB, 0)))) == {"facts_contradict"}
+    assert codes(_two_jobs(5000, ((CAMPUS, 5000), (JOB, 0)))) == {"facts_contradict"}  # over its box 1
+    assert codes(_two_jobs(4100, ((CAMPUS, 4100),))) == {"student_wages_on_w2"}
+
+
+def test_an_answer_about_a_w2_that_was_deleted_is_ignored(tmp_path):
+    ws = Workspace.open(tmp_path, 2025)
+    kept = create_document(ws, kind="W-2", owner="taxpayer", payer="Example", boxes={"1": "100", "2": "0"}).id
+
+    def unreadable(person):
+        ws.save_answers(profile={}, interview={"return_answers": {f"{person}.student_wages_on_w2": "50"}}, expected_revision=None)
+        return "answer_not_readable" in {p.code for p in facts_from_workspace(ws, today=date(2026, 12, 22)).problems}
+
+    assert [unreadable(p) for p in (kept, "0" * 12, "taxpayer", f"{kept}+{kept}")] == [False, False, True, True]
+
+    # "I don't know" about it too: a resident's return has no use for the question, so it would refuse.
+    told = lambda value: {"value": value, "provenance": {"kind": "user_stated"}}  # noqa: E731
+    profile = {**ws.load_profile(), "identity": {"us_person": told(True)},
+               "household": {"marital_status": told("unmarried"), "hoh_qualifying_person": told(False)}}
+
+    def unknown(person):
+        ws.save_answers(profile=profile, expected_revision=None, interview={
+            "us_status": {"taxpayer": "citizen"}, "no_dependents": True, "unknown": [f"{person}.student_wages_on_w2"]})
+        problems = facts_from_workspace(ws, today=date(2026, 12, 22)).problems
+        return [p.params["person"] for p in problems if p.params.get("question") == "student_wages_on_w2"]
+
+    assert (unknown(kept), unknown("0" * 12)) == ([kept], [])
+
+
+def test_a_scholar_who_became_a_student():
+    # J-1 is not always a student: only the student's own pay is under Article 20(c).
+    who = person("China", [{"status": "J-1 research scholar", "start": "2024-08-15", "end": "2025-08-14"},
+                           {"status": "F-1", "start": "2025-08-15", "end": None}], (0, 139, 365), (("2024-08-15", "2025-12-31"),))
+    assert codes(facts("China", w2(b1="30000", b2="2000"), residency=who, **CHINA)) == {"wages_while_student"}
+
+
+def test_schedule_oi_names_the_change_of_status():
+    who = person("China", WORKER)
     done = compute_return(facts("China", w2(b1="30000", b2="2000"), residency=who, treaty_exemption="do_not_claim"))
     assert done.entries["sched_oi"]["f.details"] == "Changed status from F-1 to H-1B on 10/01/25"
     assert "f.yes" in done.boxes["sched_oi"] and done.entries["sched_oi"]["e"] == "H-1B"

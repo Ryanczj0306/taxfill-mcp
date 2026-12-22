@@ -1,0 +1,149 @@
+id: rc19_foreign_tax_joint_within_600
+scope: resident_common
+story: Married filing jointly; foreign tax of 310.40 on one spouse's fund and 204.85 on the other's, 515.25 together,
+  within the joint limit of 600.
+facts:
+  tax_year: 2025
+  filing_status: married filing jointly
+  people:
+  - name: Olga
+    born: '1982-10-19'
+    status: U.S. citizen, in the U.S. all of 2025
+    ssn: valid for work, issued before the due date
+    blind: false
+  - name: Piet
+    born: '1980-03-11'
+    status: U.S. citizen, in the U.S. all of 2025
+    ssn: valid for work, issued before the due date
+    blind: false
+  residency: U.S. citizen(s) or full-year resident(s) as stated under people
+  documents:
+  - form: W-2
+    for: Olga
+    box_1: 96000
+    box_2: 9800
+    box_3: 96000
+    box_4: 5952.0
+    box_5: 96000
+    box_6: 1392.0
+  - form: W-2
+    for: Piet
+    box_1: 71000
+    box_2: 7000
+    box_3: 71000
+    box_4: 4402.0
+    box_5: 71000
+    box_6: 1029.5
+  - form: 1099-DIV
+    for: Olga
+    payer: fund A
+    box_1a: 6200
+    box_1b: 5000
+    box_7: 310.4
+  - form: 1099-DIV
+    for: Piet
+    payer: fund B
+    box_1a: 3900
+    box_1b: 3000
+    box_7: 204.85
+  answers:
+    can_be_claimed_as_dependent: false
+    digital_assets: false
+    foreign_accounts: false
+    main_home_in_us_more_than_half_of_2025: true
+    spouse_itemizes_separately: false
+    estimated_tax_paid: 0
+    other_income: none
+    itemize: standard deduction is larger
+    wants_foreign_tax_credit_without_form_1116: true
+    all_foreign_income_is_interest_and_dividends_on_payee_statements: true
+    held_shares_at_least_16_days: true
+    obligated_to_pay_dividends_to_someone_else: false
+    files_form_4563_or_excludes_puerto_rico_income: false
+    foreign_tax_legally_owed_and_no_refund_or_treaty_reduction_due: true
+    countries_recognized_and_not_supporting_terrorism: true
+expected:
+  form: '1040'
+  lines:
+    1a: 167000
+    1z: 167000
+    3a: 8000
+    3b: 10100
+    '9': 177100
+    11a: 177100
+    11b: 177100
+    12e: 31500
+    '14': 31500
+    '15': 145600
+    '16': 21300
+    '18': 21300
+    '20': 515
+    '21': 515
+    '22': 20785
+    '24': 20785
+    25a: 16800
+    25d: 16800
+    '33': 16800
+    '37': 3985
+  qualified_dividends_and_capital_gain_tax_worksheet:
+    '1': 145600
+    '2': 8000
+    '3': 0
+    '4': 8000
+    '5': 137600
+    '6': 96700
+    '7': 96700
+    '8': 96700
+    '9': 0
+    '10': 8000
+    '11': 0
+    '12': 8000
+    '13': 600050
+    '14': 145600
+    '15': 137600
+    '16': 8000
+    '17': 8000
+    '18': 1200
+    '19': 8000
+    '20': 0
+    '21': 0
+    '22': 20100
+    '23': 21300
+    '24': 21860
+    '25': 21300
+  schedule_3:
+    '1': 515
+    '8': 515
+  schedule_b:
+    '5': 10100
+    '6': 10100
+    7a: 'No'
+    '8': 'No'
+  amount_owed: 3985
+working:
+- All five conditions are met (i1040gi 2025 p. 115, Schedule 3 line 1; i1116 2025 p. 1) and the filer makes the election
+- 'Foreign tax: 310.40 + 204.85 = 515.25 -> 515, not more than 600 on a joint return; one spouse alone being over 300
+  does not matter'
+- 'Line 1a/1z: wages, W-2 box 1 = 167,000'
+- 'Lines 3a/3b: qualified dividends = 8,000, ordinary dividends = 10,100'
+- Line 9 and AGI lines 11a/11b = 177,100
+- 'Line 12e: standard deduction for married filing jointly printed on Form 1040 (2025) p. 2 = 31,500'
+- 'Line 14 = 31,500; line 15: taxable income = 177,100 - 31,500 = 145,600'
+- 'Qualified Dividends and Capital Gain Tax Worksheet (i1040gi 2025 p. 38): line 4 = 8,000; line 5 = 137,600; line 9
+  taxed at 0% = 0; line 17 taxed at 15% = 8,000, line 18 = 1,200'
+- 'Worksheet line 22: tax on 137,600: Tax Computation Worksheet Section B: 137,600 x 0.22 - 10,172 = 20,100.0 (i1040gi
+  2025 p. 80)'
+- 'Worksheet line 23 = 21,300; line 24: tax on 145,600: Tax Computation Worksheet Section B: 145,600 x 0.22 - 10,172
+  = 21,860.0 (i1040gi 2025 p. 80); line 25 = smaller = 21,300'
+- Line 16 = 21,300
+- 'Line 20: Schedule 3 line 1 = smaller of foreign tax 515 and line 16 21,300 = 515'
+- 'Line 22 = 20,785; line 24: total tax = 20,785'
+- 'Line 25d: withholding = 16,800'
+- 'Line 33 = 16,800; line 37: 20,785 - 16,800 = 3,985 owed'
+refuse: []
+doubts:
+- The credit is an election with conditions the filer must confirm. If any answer is no or unknown, Form 1116 is needed
+  and the program must stop.
+must_not_be:
+- refusal because 310 is over 300
+- line 16 without the Qualified Dividends worksheet

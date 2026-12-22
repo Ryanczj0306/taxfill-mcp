@@ -1,0 +1,92 @@
+id: rw10_dependent_wages_above_full_deduction
+scope: resident_common
+story: Full-time student aged 20, claimed by her parents, with 21,400 of wages, student loan interest and tuition. The
+  deduction stops at 15,750; the loan interest and the education credit are not hers.
+facts:
+  tax_year: 2025
+  filing_status: single
+  people:
+  - name: Gwen
+    born: '2005-03-15'
+    status: U.S. citizen, in the U.S. all of 2025
+    ssn: valid for work, issued before the due date
+    blind: false
+    full_time_student: true
+  residency: U.S. citizen(s) or full-year resident(s) as stated under people
+  documents:
+  - form: W-2
+    for: Gwen
+    box_1: 21400
+    box_2: 900
+    box_3: 21400
+    box_4: 1326.8
+    box_5: 21400
+    box_6: 310.3
+  - form: 1098-E
+    for: Gwen
+    box_1: 600
+  - form: 1098-T
+    for: Gwen
+    box_1: 9000
+    box_5: 0
+    box_8: true
+  answers:
+    can_be_claimed_as_dependent: true
+    digital_assets: false
+    foreign_accounts: false
+    main_home_in_us_more_than_half_of_2025: true
+    spouse_itemizes_separately: false
+    estimated_tax_paid: 0
+    other_income: none
+    itemize: standard deduction is larger
+    claimed_on_someone_elses_2025_return: true
+    qualifying_child_of_another_person: true
+    paid_more_than_half_of_own_support: false
+    legally_obliged_to_pay_loan: true
+expected:
+  form: '1040'
+  lines:
+    1a: 21400
+    1z: 21400
+    '9': 21400
+    11a: 21400
+    11b: 21400
+    12e: 15750
+    '14': 15750
+    '15': 5650
+    '16': 568
+    '18': 568
+    '22': 568
+    '24': 568
+    25a: 900
+    25d: 900
+    '33': 900
+    '34': 332
+    35a: 332
+  refund: 332
+working:
+- 'Student loan interest 600: not deductible, she is claimed as a dependent on her parents'' return (i1040gi 2025 p.
+  98, Schedule 1 line 21; Pub. 970 2025 ch. 4)'
+- 'Education credit: not hers, for the same reason (i8863 2025, "Who cannot claim a credit")'
+- No unearned income, so Form 8615 does not apply (i1040gi 2025 p. 36)
+- 'Line 1a/1z: wages, W-2 box 1 = 21,400'
+- Line 9 and AGI lines 11a/11b = 21,400
+- 'Line 12e: Standard Deduction Worksheet for Dependents (i1040gi 2025 p. 35): 21,400 + 450 = 21,850; limited to 15,750
+  = 15,750'
+- 'Line 14 = 15,750; line 15: taxable income = 21,400 - 15,750 = 5,650'
+- 'Line 16: Tax Table, row at least 5,650 but less than 5,700, column Single = 568 (i1040gi 2025, Tax Table pp. 68-79)'
+- 'Line 22 = 568; line 24: total tax = 568'
+- 'Line 25d: withholding = 900'
+- 'Line 33 = 900; line 34/35a: 900 - 568 = 332 refund'
+refuse: []
+doubts:
+- 'Two different tests: the deduction worksheet and the EIC ask whether someone CAN claim her; loan interest and the
+  education credit ask whether someone DOES claim her. Had her parents not claimed her, line 12e would stay 15,750 but
+  the 600 would be deductible, and an education credit possible. The program needs both answers.'
+must_not_be:
+- line 12e = 21,850
+- line 10 = 600
+- line 29 or Schedule 3 line 3 above zero
+corrections:  # by the arbiter, 2026-12-22
+- 'scope: resident_w2 is now resident_common, the part of the calculator that takes Forms 1098-E and 1098-T. It is a label of the
+    calculator, not a tax figure. No expected figure changed.'

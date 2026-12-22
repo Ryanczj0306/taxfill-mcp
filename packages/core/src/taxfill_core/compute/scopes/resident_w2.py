@@ -1,6 +1,7 @@
 """``resident_w2``: a single U.S. resident all year whose income is wages on Forms W-2, with the standard deduction.
 
-Computed: the standard deduction with age and blindness, Schedule 1-A's deduction for people 65 or older, the tax,
+Computed: the standard deduction with age and blindness, and of a filer someone can claim as a dependent, Schedule 1-A's
+deduction for people 65 or older, the tax,
 Additional Medicare Tax (Form 8959), uncollected Social Security and Medicare tax (W-2 codes A, B, M, N), the credit for
 too much Social Security tax from two or more employers, the earned income credit without a child, and payments beside
 withholding. Whatever else could change the return refuses: a credit that may be due, itemized deductions that may be
@@ -22,7 +23,7 @@ from taxfill_core.compute import shared, w2
 from taxfill_core.compute.engine import ANY_BOX, Check, Scope, law, money, source
 from taxfill_core.compute.models import ComputedReturn, FactDocument, Note, Problem, ReturnFacts
 from taxfill_core.compute.sheet import Sheet, answer, line
-from taxfill_core.knowledge import list_treaty_countries, load_treaty, normalize_treaty_country
+from taxfill_core.knowledge import Citation, list_treaty_countries, load_treaty, normalize_treaty_country
 
 __all__ = ["SCOPE", "check_treaty", "treaty_state"]
 
@@ -48,8 +49,10 @@ def _born_65(facts: ReturnFacts, born: date) -> bool:
     return shared.born_65(facts.year, born)
 
 
-def _standard(facts: ReturnFacts, born: date) -> calc.StandardDeductionResult:
-    return calc.standard_deduction(STATUS, facts.year, int(_born_65(facts, born)), int(bool(_says(facts, "blind"))))
+def _standard(facts: ReturnFacts, born: date) -> tuple[int, list[Citation]]:
+    return shared.standard_deduction(
+        facts.year, STATUS, int(_born_65(facts, born)), int(bool(_says(facts, "blind"))),
+        claimed=bool(_says(facts, "claimed_as_dependent")), earned=_wages(facts))
 
 
 def _eic_in_reach(facts: ReturnFacts, born: date) -> bool:
@@ -80,8 +83,7 @@ def _check(check: Check) -> None:
     shared.check_documents(check)
     shared.check_paystubs(check)
     w2.check_w2s(check, documents, born)
-    if check.need("claimed_as_dependent"):
-        check.refuse("claimed_as_dependent_not_covered")  # its own standard deduction worksheet, p. 35
+    check.need("claimed_as_dependent")
     for question in ("marketplace_insurance", "foreign_accounts"):
         if check.need(question):
             check.refuse("answer_not_covered", question=question, person=ME)
@@ -105,7 +107,7 @@ def _check_itemizing(check: Check, documents: list[FactDocument], born: date, it
     medical = items.get("medical", Decimal(0)) - tax.schedule_a.medical_agi_floor_rate * _wages(check.facts)
     most = min(local, Decimal(tax.salt_cap["cap"])) + max(medical, Decimal(0)) + sum(
         items.get(k, Decimal(0)) for k in ("mortgage_interest", "charity", "other"))
-    if most > _standard(check.facts, born).amount:
+    if most > _standard(check.facts, born)[0]:
         check.refuse("itemizing_may_be_larger")
 
 
@@ -116,9 +118,12 @@ def _check_credits(check: Check, documents: list[FactDocument], born: date) -> N
         valid = check.need("ssn_valid_for_work")
         if eic and valid is not False:
             home, child = check.need("main_home_in_us"), check.need("eic_child_of_another")
-            if home is not False and child is not True and check.need("eic_disallowed_before"):
-                check.refuse("eic_after_disallowance_not_covered")  # Form 8862, p. 43
-    if _standard(facts, born).amount < wages:
+            if home is not False and child is not True:
+                # Step 4, question 6 (p. 42): household.dependent_taxpayer has the rule and its exception.
+                claimed = _says(facts, "claimed_as_dependent") and check.need("claimant_has_to_file") is not False
+                if not claimed and check.need("eic_disallowed_before"):
+                    check.refuse("eic_after_disallowance_not_covered")  # Form 8862, p. 43
+    if _standard(facts, born)[0] < wages:
         shared.check_savers_credit(check, documents, ME, wages)
 
 
@@ -171,9 +176,13 @@ def _compute(facts: ReturnFacts) -> ComputedReturn:
         s.derive(f, name)
 
     # deductions
-    standard, over_65 = _standard(facts, born), _born_65(facts, born)
-    s.put(f, "12e", standard.amount, "law", "standard_deduction", [answer(f"{ME}.birth_date"), answer(f"{ME}.blind")],
-          [standard.citation])
+    (standard, cited), over_65 = _standard(facts, born), _born_65(facts, born)
+    claimed = bool(_says(facts, "claimed_as_dependent"))
+    if claimed:
+        s.tick(f, "12a.you_dependent")
+    s.put(f, "12e", standard, "law", "standard_deduction", [
+        *([line(f, "1z"), answer(f"{ME}.claimed_as_dependent")] if claimed else []), answer(f"{ME}.birth_date"),
+        answer(f"{ME}.blind")], cited)
     if over_65:
         s.tick_born_65("you")
         if _says(facts, "ssn_valid_for_work"):
@@ -238,7 +247,10 @@ def _credits(s: Sheet, facts: ReturnFacts, documents: list[FactDocument], notes:
     if _eic_in_reach(facts, born):
         keys = ("ssn_valid_for_work", "main_home_in_us", "eic_child_of_another")
         valid, home, child = (_says(facts, k) for k in keys)
-        if valid and home and not child:
+        claimed = _says(facts, "claimed_as_dependent") and _says(facts, "claimant_has_to_file")
+        if valid and home and not child and claimed:
+            s.blank(f, ["27a"], [*income, *(answer(f"{ME}.{k}") for k in ("claimed_as_dependent", "claimant_has_to_file"))])
+        elif valid and home and not child:
             earned = s.amount(f, "1z")
             credit = calc.eitc(earned, s.amount(f, "11b"), 0, STATUS, facts.year)
             if credit.eitc:
@@ -262,7 +274,8 @@ SCOPE = Scope(
     id="resident_w2", order=10, matches=_matches, check=_check, compute=_compute,
     documents={"W-2": w2.BOXES, "1095-B": ANY_BOX, "1095-C": ANY_BOX, "paystub": ANY_BOX},
     answers=frozenset({
-        "birth_date", "blind", "claimed_as_dependent", "other_items", "marketplace_insurance", "foreign_accounts",
+        "birth_date", "blind", "claimed_as_dependent", "claimed_on_another_return", "claimant_has_to_file", "other_items",
+        "marketplace_insurance", "foreign_accounts",
         "itemizable_items", "itemized_amounts", *shared.PAYMENTS, *shared.PAYMENTS.values(), "w2_box14", "ssn_valid_for_work",
         "main_home_in_us", "eic_child_of_another", "eic_disallowed_before", "full_time_student", "treaty_exemption",
     }),

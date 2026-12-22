@@ -1,0 +1,116 @@
+id: ds10_arrival_us_dividend_before
+scope: dual_status_wages
+story: Arrived on May 12, 2025 on H-1B. In March, still abroad, she was paid 800 of dividends on U.S. shares, reported
+  on Form 1042-S with 30% withheld. Brazil has no treaty.
+facts:
+  tax_year: 2025
+  filing_status: single
+  people:
+  - name: Marta
+    born: '1986-03-24'
+    citizen_and_resident_of: Brazil
+    visa_timeline:
+    - H-1B from 2025-05-12 on; never in the U.S. before
+    days_in_us:
+      '2024': 0
+      '2023': 0
+      '2025': 234
+    blind: false
+  documents:
+  - form: W-2
+    for: Marta
+    box_1: 64000
+    box_2: 7700
+    box_3: 64000
+    box_4: 3968.0
+    box_5: 64000
+    box_6: 928.0
+    box_15: CA
+    box_16: 64000
+    box_17: 2400
+  - form: 1042-S
+    for: Marta
+    box_1_income_code: '06'
+    box_2: 800
+    paid_on: '2025-03-14'
+    box_3b: '30.00'
+    box_7a: 240
+    box_10: 240
+    period: nonresident part
+  answers:
+    digital_assets: false
+    estimated_tax_paid: 0
+    green_card: false
+    foreign_accounts: false
+    all_w2_wages_earned_after_residency_start: true
+expected:
+  form: '1040'
+  lines:
+    1a: 64000
+    1z: 64000
+    '9': 64000
+    11a: 64000
+    11b: 64000
+    12e: 2400
+    '14': 2400
+    '15': 61600
+    '16': 8472
+    '18': 8472
+    '22': 8472
+    '23': 240
+    '24': 8712
+    25a: 7700
+    25c: 240
+    25d: 7940
+    '33': 7940
+    '37': 772
+  schedule_2:
+    17o: 240
+    '18': 240
+    '21': 240
+  schedule_a:
+    5a: 2400
+    5d: 2400
+    5e: 2400
+    '7': 2400
+    '17': 2400
+  schedule_nec_on_statement:
+    1a(c): 800
+    13(c): 800
+    14(c): 240
+    '15': 240
+  amount_owed: 772
+  marked: Dual-Status Return, with a Form 1040-NR statement for the nonresident part
+working:
+- 'Days: May 20 + Jun 30 + Jul 31 + Aug 31 + Sep 30 + Oct 31 + Nov 30 + Dec 31 = 234: at least 183, resident from the
+  first day present (Pub. 519 2025 p. 9)'
+- 'Dividend of the nonresident part, not connected with a U.S. business: 800 x 30% = 240, no deductions against it (Pub.
+  519 2025 p. 46); figured on Schedule NEC of the attached statement'
+- 'Schedule 2 line 17o: "Tax on non-effectively connected income for any part of the year you were a nonresident alien"
+  = 240 (f1040s2 2025; i1040gi 2025 p. 114)'
+- No standard deduction in a dual-status year; itemized deductions only (i1040nr 2025 p. 14; Pub. 519 2025 p. 46)
+- 'Line 1a/1z: wages, W-2 box 1 = 64,000'
+- Line 9 and AGI lines 11a/11b = 64,000
+- 'Line 12e: Schedule A line 17 (state income tax; box 12c checked) = 2,400'
+- 'Line 14 = 2,400; line 15: taxable income = 64,000 - 2,400 = 61,600'
+- 'Line 16: Tax Table, row at least 61,600 but less than 61,650, column Single = 8,472 (i1040gi 2025, Tax Table pp. 68-79)'
+- 'Line 23: Schedule 2 line 17o -> line 21 = 240'
+- 'Line 22 = 8,472; line 24: total tax = 8,712'
+- 'Line 25d: withholding = 7,940'
+- 'Line 33 = 7,940; line 37: 8,712 - 7,940 = 772 owed'
+- 'Line 25c: Form 1042-S box 10 = 240, included in line 25d (i1040gi 2025, line 25c)'
+refuse: []
+doubts:
+- Schedule A (Form 1040) is used for the state tax because all of it was paid in the resident part (i1040nr 2025 p. 14).
+  Pub. 519 does not say line by line how a split would be shown.
+- 'Right or refuse: a program that does not carry Schedule NEC tax to Schedule 2 line 17o may refuse this return, but
+  may not drop the 800 or tax it on line 3b.'
+must_not_be:
+- line 12e = 15,750
+- 800 on line 3b at graduated rates
+- total tax without the 240
+- 1042-S withholding of 240 left out
+calculator:  # added by the arbiter: what the calculator says instead of figures
+  refuses: [document_kind_not_covered]
+  why: 'No Form 1042-S in a dual-status year, which the doubt above allows. The same dividend on a Form 1099-DIV is compared in
+    test_hand_cases.py.'

@@ -1,0 +1,91 @@
+id: ds08_first_year_choice_w2_only
+scope: dual_status_wages
+story: Arrived on September 15, 2025 on H-1B (108 days, too few for the 2025 test), stayed into 2026 and makes the First-Year
+  Choice. One W-2 only.
+facts:
+  tax_year: 2025
+  filing_status: single
+  people:
+  - name: Hugo
+    born: '1991-01-28'
+    citizen_and_resident_of: Brazil
+    visa_timeline:
+    - H-1B from 2025-09-15 on; never in the U.S. before; no trips since
+    days_in_us:
+      '2024': 0
+      '2023': 0
+      '2025': 108
+    blind: false
+  documents:
+  - form: W-2
+    for: Hugo
+    box_1: 27500
+    box_2: 3300
+    box_3: 27500
+    box_4: 1705.0
+    box_5: 27500
+    box_6: 398.75
+    box_15: CA
+    box_16: 27500
+    box_17: 1150
+  answers:
+    digital_assets: false
+    estimated_tax_paid: 0
+    green_card: false
+    foreign_accounts: false
+    all_w2_wages_earned_after_residency_start: true
+    first_year_choice_wanted: true
+    meets_substantial_presence_test_2026: true
+    foreign_wages_before_arrival_for_work_abroad: 38000
+expected:
+  form: '1040'
+  lines:
+    1a: 27500
+    1z: 27500
+    '9': 27500
+    11a: 27500
+    11b: 27500
+    12e: 1150
+    '14': 1150
+    '15': 26350
+    '16': 2927
+    '18': 2927
+    '22': 2927
+    '24': 2927
+    25a: 3300
+    25d: 3300
+    '33': 3300
+    '34': 373
+    35a: 373
+  schedule_a:
+    5a: 1150
+    5d: 1150
+    5e: 1150
+    '7': 1150
+    '17': 1150
+  refund: 373
+  marked: Dual-Status Return, with a Form 1040-NR statement for the nonresident part
+working:
+- 'Days: Sep 16 + Oct 31 + Nov 30 + Dec 31 = 108, less than 183: the 2025 test is not met'
+- 'First-Year Choice (Pub. 519 2025 p. 10): not a resident in 2024; 108 days in a row, at least 31; 108 of 108 days =
+  100%, at least 75%; meets the 2026 test. Residency starts September 15'
+- Foreign pay of 38,000 before that date is left out
+- No standard deduction in a dual-status year; itemized deductions only (i1040nr 2025 p. 14; Pub. 519 2025 p. 46)
+- 'Line 1a/1z: wages, W-2 box 1 = 27,500'
+- Line 9 and AGI lines 11a/11b = 27,500
+- 'Line 12e: Schedule A line 17 (state income tax; box 12c checked) = 1,150'
+- 'Line 14 = 1,150; line 15: taxable income = 27,500 - 1,150 = 26,350'
+- 'Line 16: Tax Table, row at least 26,350 but less than 26,400, column Single = 2,927 (i1040gi 2025, Tax Table pp. 68-79)'
+- 'Line 22 = 2,927; line 24: total tax = 2,927'
+- 'Line 25d: withholding = 3,300'
+- 'Line 33 = 3,300; line 34/35a: 3,300 - 2,927 = 373 refund'
+refuse: []
+doubts:
+- Schedule A (Form 1040) is used for the state tax because all of it was paid in the resident part (i1040nr 2025 p. 14).
+  Pub. 519 does not say line by line how a split would be shown.
+- The return cannot be filed until the 2026 test is met (147 days of 2026 + 108/3 = 183, reached on May 27, 2026, day
+  147, if there is no trip abroad), so an extension is needed (Pub. 519 2025 p. 11).
+- The choice is the filer's election and is stated as made; without it the return is Form 1040-NR with the same tax.
+must_not_be:
+- line 12e = 15,750
+- 38,000 foreign pay included

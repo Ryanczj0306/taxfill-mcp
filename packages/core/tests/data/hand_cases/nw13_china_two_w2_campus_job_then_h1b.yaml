@@ -1,0 +1,114 @@
+id: nw13_china_two_w2_campus_job_then_h1b
+scope: nonresident_wages
+story: Campus job in the spring (4,100, all while a student), then a new employer on H-1B from October 1. All of the
+  campus pay is exempt, so all of its state tax is tied to exempt pay.
+facts:
+  tax_year: 2025
+  filing_status: single
+  people:
+  - name: Ning
+    born: '2000-06-09'
+    citizen_and_resident_of: China
+    visa_timeline:
+    - F-1 from 2022-08-17 through 2025-09-30
+    - H-1B from 2025-10-01 on, new employer
+    days_in_us:
+      '2025': 365
+      '2024': 366
+      '2023': 365
+      '2022': 137
+    blind: false
+    exempt_days_2025: 273
+    days_counted_2025: 92
+    days_counted_2024: 0
+    days_counted_2023: 0
+  documents:
+  - form: W-2
+    for: Ning
+    box_1: 4100
+    box_2: 210
+    box_15: CA
+    box_16: 4100
+    box_17: 41
+    payer: university
+  - form: W-2
+    for: Ning
+    box_1: 26000
+    box_2: 3300
+    box_3: 26000
+    box_4: 1612.0
+    box_5: 26000
+    box_6: 377.0
+    box_15: CA
+    box_16: 26000
+    box_17: 1040
+    payer: H-1B employer
+  answers:
+    digital_assets: false
+    estimated_tax_paid: 0
+    green_card: false
+    took_steps_for_green_card: false
+    other_income: none
+    first_year_choice_wanted: false
+    claims_china_article_20c: true
+    resident_of_china_just_before_coming: true
+    student_pay_2025: 4100
+    student_pay_is_in_w2_box_1: true
+    student_pay_is_all_from: university W-2
+    state_taxes_exempt_pay: true
+expected:
+  form: 1040-NR
+  lines:
+    1a: 26000
+    1k: 4100
+    1z: 26000
+    '9': 26000
+    11a: 26000
+    11b: 26000
+    '12': 1040
+    '14': 1040
+    '15': 24960
+    '16': 2759
+    '18': 2759
+    '22': 2759
+    '24': 2759
+    25a: 3510
+    25d: 3510
+    '33': 3510
+    '34': 751
+    35a: 751
+  schedule_oi:
+    L.1(e): 4100
+  schedule_a_1040nr:
+    1a: 1040
+    1b: 1040
+    '8': 1040
+  state_tax_left_out: 41
+  refund: 751
+working:
+- 'Substantial presence: F-1 days in 2022-2025 (no more than 5 calendar years) are exempt; H-1B days Oct 1-Dec 31, 2025
+  = 31 + 30 + 31 = 92; earlier years 0; 92 is less than 183, so nonresident all year (Pub. 519 2025 ch. 1)'
+- 'China Article 20(c): up to 5,000 a year of pay for personal services is exempt for a student (treaty text; Pub. 901
+  (Rev. Sept. 2024) p. 30)'
+- 'Line 1a: 4,100 + 26,000 - 4,100 = 26,000; exempt = smaller of 5,000 and student pay 4,100'
+- 'Line 1k and Schedule OI item L line 1(e): treaty-exempt income = 4,100 (not part of line 1z or 9)'
+- Line 9 = 26,000; AGI line 11a/11b = 26,000
+- 'State tax: California taxes the exempt pay: a treaty exemption counts there only if the treaty names state income
+  tax (FTB Pub. 1001 (2025), "Income exempted by U.S. tax treaties"), and Article 2 covers Federal income taxes only.
+  The 41 on the campus W-2 is directly allocable to exempt pay and the 1,040 to taxable pay ("directly allocable ...
+  shall be allocated thereto", 26 CFR 1.265-1(c)); allowed 1,040'
+- 'Schedule A (Form 1040-NR): line 1a/1b/8 = 1,040 -> line 12 (no standard deduction for nonresidents; i1040nr 2025)'
+- 'Line 15: taxable income = 26,000 - 1,040 = 24,960'
+- 'Line 16: Tax Table, row at least 24,950 but less than 25,000, column Single = 2,759 (i1040gi 2025, Tax Table pp. 68-79)'
+- 'Line 24: total tax = 2,759'
+- 'Line 33 = 3,510; line 34/35a: 3,510 - 2,759 = 751 refund'
+refuse: []
+doubts:
+- 'READING: allocation W-2 by W-2 follows the "directly allocable" sentence, which comes before the proportion. One pooled
+  fraction would leave out 1,081 x 4,100 / 30,100 = 147.24 instead (allowed 934, taxable income 25,066); it is less exact
+  when each W-2 is wholly one or the other.'
+- First-Year Choice (Pub. 519 2025 p. 10) could be open once the 2026 test is met; it is an election the filer did not
+  make. The answer is the default return.
+must_not_be:
+- line 1a = 25,100 (the full 5,000 exempted)
+- line 12 = 1,081

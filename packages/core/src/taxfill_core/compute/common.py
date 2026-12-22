@@ -61,6 +61,11 @@ QUESTIONS: tuple[Question, ...] = (
     _q("foreign_account_income", (False,)),     # income of a foreign account that is on no entered document
     _q("foreign_accounts_over_10000", (True, False)),
     _q("foreign_trust", (False,)),
+    # foreign tax on Forms 1099-DIV and 1099-INT: the credit without Form 1116, and what has to be true of it
+    Question("foreign_tax_credit", "choice", ("claim", "do_not_claim"), ("claim", "do_not_claim")),
+    _q("foreign_income_all_on_us_forms"),       # all of the year's foreign income is interest and dividends, on U.S. forms
+    _q("foreign_shares_held_16_days"),          # at least 16 days each, and nothing owed to someone else for the payments
+    _q("foreign_tax_creditable"),               # owed, no refund or lower treaty rate, a recognized country; no Form 4563
     Question("capital_loss_carryover_short", "money", _NOTHING),
     Question("capital_loss_carryover_long", "money", _NOTHING),
     # a filer under 24

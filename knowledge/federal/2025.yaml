@@ -883,6 +883,16 @@ credits:
       source: "Instructions for Form 1040 (2025), Line 16, Form 8615, p. 37: 'You had more than $2,700 of unearned income'"
       url: "https://www.irs.gov/pub/irs-prior/i1040gi--2025.pdf"
     over: 2700
+  # The standard deduction of someone another person can claim (read 2026-12-22).
+  dependent_standard_deduction:
+    citation:
+      source: >-
+        Instructions for Form 1040 (2025), Standard Deduction Worksheet for Dependents, Line 12e, p. 35: "Is your earned
+        income more than $900? Yes. Add $450 to your earned income ... No. Enter $1,350", and not more than the amount
+        for the filing status
+      url: "https://www.irs.gov/pub/irs-prior/i1040gi--2025.pdf"
+    least: 1350
+    added_to_earned_income: 450
 
 # Where each rule the return calculator (taxfill_core/compute) uses is printed for this year, read 2026-12-22. Only for
 # rules with no citation of their own above. A new year needs this block (compute/years.py).
@@ -907,6 +917,9 @@ return_sources:
     url: "https://www.irs.gov/pub/irs-prior/i1040gi--2025.pdf"
   earned_income_credit:
     source: 'Instructions for Form 1040 (2025), Lines 27a, 27b, and 27c, Steps 1 to 6 and Worksheet A, pp. 40-46'
+    url: "https://www.irs.gov/pub/irs-prior/i1040gi--2025.pdf"
+  foreign_tax_credit:
+    source: 'Instructions for Form 1040 (2025), Schedule 3, Line 1, Exception, p. 115'
     url: "https://www.irs.gov/pub/irs-prior/i1040gi--2025.pdf"
   student_loan_interest:
     source: 'Instructions for Form 1040 (2025), Student Loan Interest Deduction Worksheet, Schedule 1, Line 21, p. 99'

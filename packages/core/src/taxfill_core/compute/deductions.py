@@ -12,9 +12,9 @@ from taxfill_core import calc
 from taxfill_core.compute import w2
 from taxfill_core.compute.common import SEPARATE, Work
 from taxfill_core.compute.engine import money
-from taxfill_core.compute.household import considered_age, filer_ssn
+from taxfill_core.compute.household import can_be_claimed, claimed_elsewhere, considered_age, filer_ssn
 from taxfill_core.compute.investments import Sales
-from taxfill_core.compute.shared import born_65, boxes, senior_deduction
+from taxfill_core.compute.shared import born_65, boxes, senior_deduction, standard_deduction
 from taxfill_core.compute.sheet import Sheet, answer, line
 from taxfill_core.schedule_a import schedule_a_deductions
 
@@ -38,7 +38,11 @@ def adjustments(w: Work) -> None:
     if paid:
         magi = s.amount("f1040", "9") - s.amount(one, "18")
         done = calc.student_loan_interest_deduction(sum(paid.values()), magi, w.status, w.year)
-        if done.deduction:
+        if done.deduction and claimed_elsewhere(w):
+            s.blank(one, ["21"], [answer(f"{p}.claimed_on_another_return") for p in can_be_claimed(w)],
+                    [w.cite("student_loan_interest")])
+            w.note("student_loan_interest_not_for_a_dependent")
+        elif done.deduction:
             w.add(one, "21", paid, citations=[done.citation, w.cite("student_loan_interest")])
             if s.amount(one, "21") != done.deduction:  # over $2,500, or phased out
                 found = s.forms[one]["21"].source
@@ -73,18 +77,23 @@ def deduction(w: Work, items: dict[str, Decimal], w2s: list[Any]) -> None:
     """Form 1040 line 12e: the standard deduction, or Schedule A when it is larger or when a spouse itemizes."""
     s, f = w.s, "f1040"
     forced = w.status == SEPARATE and bool(w.need("spouse_itemizes"))
+    claimed = can_be_claimed(w)
+    for person in claimed:
+        s.tick(f, f"12a.{'you' if person == 'taxpayer' else 'spouse'}_dependent")
     counted = _age_boxes(w)
     old = sum(born_65(w.year, w.says("birth_date", p)) for p in counted)
     blind = sum(bool(w.says("blind", p)) for p in counted)
-    standard = calc.standard_deduction(w.status, w.year, old, blind)
+    standard, cited = standard_deduction(w.year, w.status, old, blind, claimed=bool(claimed), earned=s.amount(f, "1z"))
     if forced:
         s.tick(f, "12b")
-    if not _itemize(w, items, w2s, 0 if forced else standard.amount, forced):
+    if not _itemize(w, items, w2s, 0 if forced else standard, forced):
         if forced:
             s.put(f, "12e", 0, "law", "standard_deduction", [answer("taxpayer.spouse_itemizes")], [w.cite("deduction_line")])
         else:
-            s.put(f, "12e", standard.amount, "law", "standard_deduction",
-                  [answer(f"{p}.{q}") for p in counted for q in ("birth_date", "blind")], [standard.citation, w.cite("deduction_line")])
+            read = [answer(f"{p}.{q}") for p in counted for q in ("birth_date", "blind")]
+            if claimed:
+                read = [line(f, "1z"), *(answer(f"{p}.claimed_as_dependent") for p in claimed), *read]
+            s.put(f, "12e", standard, "law", "standard_deduction", read, [*cited, w.cite("deduction_line")])
 
 
 def _itemize(w: Work, items: dict[str, Decimal], w2s: list[Any], standard: int, forced: bool) -> bool:

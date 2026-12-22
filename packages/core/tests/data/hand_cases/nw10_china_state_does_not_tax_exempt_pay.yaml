@@ -1,0 +1,111 @@
+id: nw10_china_state_does_not_tax_exempt_pay
+scope: nonresident_wages
+story: 'F-1 to H-1B with the same New York employer. Form 8233 was filed: 5,000 is on Form 1042-S and is in neither box
+  1 nor box 16. New York did not tax it, so no state tax is left out.'
+facts:
+  tax_year: 2025
+  filing_status: single
+  people:
+  - name: Lan
+    born: '1998-04-14'
+    citizen_and_resident_of: China
+    visa_timeline:
+    - F-1 from 2022-08-20 through 2025-09-30 (OPT, then cap-gap)
+    - H-1B from 2025-10-01 on, same employer
+    days_in_us:
+      '2025': 365
+      '2024': 366
+      '2023': 365
+      '2022': 134
+    blind: false
+    exempt_days_2025: 273
+    days_counted_2025: 92
+    days_counted_2024: 0
+    days_counted_2023: 0
+  documents:
+  - form: W-2
+    for: Lan
+    box_1: 49000
+    box_2: 5600
+    box_3: 18000
+    box_4: 1116.0
+    box_5: 18000
+    box_6: 261.0
+    box_15: NY
+    box_16: 49000
+    box_17: 2450
+  - form: 1042-S
+    for: Lan
+    box_1_income_code: 20
+    box_2: 5000
+    exemption: treaty, China
+    box_7a: 0
+    box_10: 0
+  answers:
+    digital_assets: false
+    estimated_tax_paid: 0
+    green_card: false
+    took_steps_for_green_card: false
+    other_income: none
+    first_year_choice_wanted: false
+    claims_china_article_20c: true
+    resident_of_china_just_before_coming: true
+    student_pay_2025: 36000
+    student_pay_note: 36,000 = 5,000 on Form 1042-S + 31,000 in W-2 box 1
+    lives_in_new_york_city: false
+    state_taxes_exempt_pay: false
+expected:
+  form: 1040-NR
+  lines:
+    1a: 49000
+    1k: 5000
+    1z: 49000
+    '9': 49000
+    11a: 49000
+    11b: 49000
+    '12': 2450
+    '14': 2450
+    '15': 46550
+    '16': 5351
+    '18': 5351
+    '22': 5351
+    '24': 5351
+    25a: 5600
+    25d: 5600
+    '33': 5600
+    '34': 249
+    35a: 249
+  schedule_oi:
+    L.1(e): 5000
+  schedule_a_1040nr:
+    1a: 2450
+    1b: 2450
+    '8': 2450
+  state_tax_left_out: 0
+  refund: 249
+working:
+- 'Substantial presence: F-1 days in 2022-2025 (no more than 5 calendar years) are exempt; H-1B days Oct 1-Dec 31, 2025
+  = 31 + 30 + 31 = 92; earlier years 0; 92 is less than 183, so nonresident all year (Pub. 519 2025 ch. 1)'
+- 'China Article 20(c): up to 5,000 a year of pay for personal services is exempt for a student (treaty text; Pub. 901
+  (Rev. Sept. 2024) p. 30)'
+- 'Line 1a: W-2 box 1 = 49,000; it already leaves out the 5,000 (i1040nr 2025 p. 18, Example 1)'
+- 'Line 1k and Schedule OI item L line 1(e): treaty-exempt income = 5,000 (not part of line 1z or 9)'
+- Line 9 = 49,000; AGI line 11a/11b = 49,000
+- 'State tax: New York starts from the federal amounts of income (IT-203-I (2025), Step 3), which leave out the 5,000,
+  and box 16 = 49,000 shows none of it was taxed. Nothing is allocable to exempt pay: 2,450 x 0 / 49,000 = 0 left out'
+- 'Schedule A (Form 1040-NR): line 1a/1b/8 = 2,450 -> line 12 (no standard deduction for nonresidents; i1040nr 2025)'
+- 'Line 15: taxable income = 49,000 - 2,450 = 46,550'
+- 'Line 16: Tax Table, row at least 46,550 but less than 46,600, column Single = 5,351 (i1040gi 2025, Tax Table pp. 68-79)'
+- 'Line 24: total tax = 5,351'
+- 'Line 33 = 5,600; line 34/35a: 5,600 - 5,351 = 249 refund'
+refuse: []
+doubts:
+- Whether OPT or CPT pay is still earned while present "solely" (China) or "primarily" (Korea) for study is not settled
+  in the treaty text or Pub. 901. The claim is common, but it is the filer's position.
+- First-Year Choice (Pub. 519 2025 p. 10) could be open once the 2026 test is met; it is an election the filer did not
+  make. The answer is the default return.
+- 'READING: a zero share follows from box 16 leaving out the exempt pay. 1.265-1(c) does not mention this case.'
+must_not_be:
+- line 1a = 44,000 (5,000 taken off twice)
+- line 1k = 10,000
+- line 12 = 2,200 or 2,223 (a share left out though the state did not tax the exempt pay)

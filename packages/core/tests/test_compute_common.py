@@ -554,7 +554,7 @@ def test_the_savers_credit():
 
 
 @pytest.mark.parametrize("change,code", [
-    ({"spouse.claimed_as_dependent": True}, "claimed_as_dependent_not_covered"),
+    ({"spouse.claimed_as_dependent": True, "spouse.claimant_has_to_file": True}, "dependents_of_a_dependent_not_covered"),
     ({"spouse.resident_all_year": False}, "spouse_not_resident_all_year"),
     ({"other_items": ["gambling_or_prizes"]}, "item_not_covered"),
     ({"marketplace_insurance": True}, "answer_not_covered"),
@@ -568,7 +568,8 @@ def test_answers_that_refuse(change, code):
 
 
 @pytest.mark.parametrize("document,code", [
-    (form("1099-INT", b1="10", b6="1"), "box_not_covered"), (form("1099-DIV", b1a="10", b7="1"), "box_not_covered"),
+    (form("1099-INT", b1="10", b6="301"), "foreign_tax_credit_not_covered"),
+    (form("1099-DIV", b1a="10", b7="301"), "foreign_tax_credit_not_covered"),
     (form("1099-DIV", b1a="10", b5="1"), "box_not_covered"), (form("1099-INT", b1="-10"), "negative_amount"),
     (form("1099-DIV", b1a="-10"), "negative_amount"), (form("1099-DIV", b1a="10", b1b="11"), "facts_contradict"),
     (form("1099-R", b1="10"), "document_kind_not_covered"), (form("1099-INT"), "document_box_missing"),

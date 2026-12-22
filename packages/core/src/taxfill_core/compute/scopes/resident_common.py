@@ -2,8 +2,8 @@
 
 Beside what ``resident_w2`` works: a spouse, dependents, Schedule B, Form 8949 and Schedule D with a loss carried in,
 qualified dividends and long-term gains at their own rates, student loan interest, Schedule A when it is larger,
-Schedule 1-A, the child tax credit and Schedule 8812, Form 2441, Form 8863, the earned income credit with children, and
-Form 8960. Anything else refuses by code.
+Schedule 1-A, foreign tax that needs no Form 1116, the child tax credit and Schedule 8812, Form 2441, Form 8863, the
+earned income credit with children, and Form 8960. Anything else refuses by code.
 
 The return is worked once, in the order of the forms, by the parts in ``compute/``. A part asks for a fact when a line
 depends on it, so the reasons come from the same pass that gives the figures. With any reason there is no figure.
@@ -27,7 +27,7 @@ __all__ = ["SCOPE"]
 _BOX = {status: box for box, status in STATUS_OF_BOX.items()}
 # Items of the checklist that are worked here. The dollars come from a document or a question of their own.
 _ITEMS = frozenset({"overtime_pay", "tip_income", "car_loan_interest", "student_loan_interest", "education_costs",
-                    "capital_loss_carryover"})
+                    "capital_loss_carryover", "foreign_tax_paid"})
 _INCOME = ("W-2", "1099-INT", "1099-DIV", "1099-B")
 
 
@@ -104,10 +104,11 @@ def _work(facts: ReturnFacts) -> Work:
     investments.carryover_note(w, sold)
 
     # credits against the tax, each after the ones before it
+    credits.foreign_tax(w)
     credits.care_credit(w, care, w2s)
     credits.education(w, members)
     credits.savers_credit(w, w2s)
-    if s.amount("sched_3", "2") or s.amount("sched_3", "3"):
+    if any(s.amount("sched_3", n) for n in ("1", "2", "3")):
         s.derive("sched_3", "8")
         s.copy(f, "20", "sched_3", "8")
     credits.child_credit(w, members)

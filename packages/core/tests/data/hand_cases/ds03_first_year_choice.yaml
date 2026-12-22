@@ -92,6 +92,3 @@ doubts:
 must_not_be:
 - line 12e = 15,750
 - 45,000 foreign pay included
-calculator:  # added by the arbiter: what the calculator says instead of figures
-  refuses: [document_kind_not_covered]
-  why: 'The scope takes Forms W-2 only. The wages without the 1099-INT are compared in test_hand_cases.py.'

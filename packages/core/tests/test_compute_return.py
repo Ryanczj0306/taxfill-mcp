@@ -359,7 +359,8 @@ def test_an_empty_box_matters_only_where_it_could_change_a_line():
 def test_the_same_form_twice():
     given = facts(("68000", "6800"), ("68000", "6800"))
     given.documents[1].payer = "employer 0"
-    assert refused(given) == [("possible_duplicate_document", {"documents": ["w0", "w1"]})]
+    assert refused(given) == [("possible_duplicate_document", {
+        "documents": ["w0", "w1"], "question": "same_document", "person": "w0+w1"})]
 
 
 def test_itemizing_that_could_be_larger(only_resident_w2):
@@ -407,7 +408,6 @@ def test_who_is_outside(only_resident_w2):
     assert codes(facts(w2, residency=Residency(status="nonresident"))) == {"residency_not_covered"}
     assert codes(facts(w2, status="head_of_household")) == {"filing_status_not_covered"}
     assert codes(facts(w2, dependents=[Dependent(name="A")])) == {"dependents_not_covered"}
-    assert codes(facts(w2, claimed_as_dependent=True)) == {"claimed_as_dependent_not_covered"}
     assert codes(facts()) == {"document_missing"}
     given = facts(w2)
     given.documents[0].owner = "spouse"

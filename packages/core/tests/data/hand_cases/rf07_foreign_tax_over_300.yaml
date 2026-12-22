@@ -40,5 +40,5 @@ refuse:
   dropped or capped at 300 without saying so.
 doubts: []
 calculator:  # added by the arbiter: what the calculator says instead of figures
-  refuses: [box_not_covered]
-  why: '1099-DIV box 7'
+  refuses: [foreign_tax_credit_not_covered]
+  why: '1099-DIV box 7 over the 300 that needs no Form 1116.'

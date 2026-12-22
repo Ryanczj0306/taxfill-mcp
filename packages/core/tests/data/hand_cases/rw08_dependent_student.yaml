@@ -70,6 +70,3 @@ doubts:
 must_not_be:
 - line 12e = 15,750
 - EIC
-calculator:  # added by the arbiter: what the calculator says instead of figures
-  refuses: [claimed_as_dependent_not_covered]
-  why: 'The standard deduction worksheet for dependents is not computed.'

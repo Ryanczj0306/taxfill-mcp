@@ -10,13 +10,16 @@ import test_compute_dual_status as dual
 import test_compute_nonresident as nonresident
 from test_compute_nonresident import _read_the_law_once, amounts, codes, person, slip, w2  # noqa: F401 - a fixture
 
-from taxfill_core.compute import shared, years
+from taxfill_core.compute import engine, shared, years
 from taxfill_core.compute.engine import Check, law
 from taxfill_core.compute.shared import NO_FIGURES, SAME_DOCUMENT, student_time
-from taxfill_core.compute_return import FactDocument, OutOfScope, compute_return, scopes
+from taxfill_core.compute_return import FactDocument, OutOfScope, compute_return, facts_from_workspace, scopes
+from taxfill_core.entered_documents import create_document, delete_document, list_documents, update_document
 from taxfill_core.read_return import SUPPORTED_YEARS
+from taxfill_core.workspace import Workspace
 
 COMPUTE = Path(shared.__file__).parent
+TOLD = {"kind": "user_stated"}
 US = {"dividends_from_us_companies": True}
 KINDS = sorted({(s.id, kind) for s in scopes() for kind in s.documents})
 FILLED = {  # any figures that a check of the kind compares
@@ -49,12 +52,32 @@ def pairs(scope, documents):
     return [p.params["documents"] for p in check.problems if p.code == "possible_duplicate_document"]
 
 
+def pair_codes(scope, documents, said):
+    """What the whole engine says about the pair, its guard for undeclared answers included."""
+    found, given = next(s for s in scopes() if s.id == scope), facts_of(scope, documents)
+    if said == "unknown":
+        given.unknown.append("a+b.same_document")
+    elif said:
+        given.answers["a+b.same_document"] = said
+    check = Check(given)
+    engine._coverage(found, check)
+    found.check(check)
+    return [(p.code, p.kind, p.params) for p in check.problems
+            if "documents" in p.params or p.params.get("question") == "same_document"]
+
+
 @pytest.mark.parametrize(("scope", "kind"), KINDS)
 def test_no_scope_adds_one_document_twice(scope, kind):
     if kind in NO_FIGURES:
         return
     assert kind in SAME_DOCUMENT, f"{kind}: say in shared.py what makes two of them the same"
     assert pairs(scope, twice(kind)) == [["a", "b"]]
+    # The person can say that they are two, that they are one, or that they do not know.
+    assert pair_codes(scope, twice(kind), "different") == []
+    assert pair_codes(scope, twice(kind), "same") == [("same_document_entered_twice", "missing", {"documents": ["a", "b"]})]
+    asked = {"documents": ["a", "b"], "question": "same_document", "person": "a+b"}
+    assert pair_codes(scope, twice(kind), None) == [("possible_duplicate_document", "missing", asked)]
+    assert pair_codes(scope, twice(kind), "unknown") == [("question_unknown", "unknown", asked)]
 
 
 def test_two_documents_that_are_not_the_same():
@@ -66,6 +89,75 @@ def test_two_documents_that_are_not_the_same():
     assert check("1099-B", b1c="03/05/2025") == [] and check("1099-B", b1c="2025-03-04") == [["a", "b"]]
     assert check("1099-DIV", payers=("One Fund", "")) == [["a", "b"]]  # no name tells nothing apart
     assert pairs("resident_common", twice("1099-INT", owners=("taxpayer", "spouse"))) == []
+
+
+def test_each_pair_of_three_is_asked():
+    # 20,000 three times from one employer. Two answers of three leave the third pair open.
+    given = common.facts(*(common.w2("20000", "1000") for _ in range(3)))
+    for d in given.documents:
+        d.payer = "Example Employer"
+    assert [p["person"] for _, p in common.refused(given)] == ["d0+d1", "d0+d2", "d1+d2"]
+    given.answers |= {"d0+d1.same_document": "different", "d0+d2.same_document": "different"}
+    assert [p["documents"] for _, p in common.refused(given)] == [["d1", "d2"]]
+    given.answers["d1+d2.same_document"] = "different"
+    # 60,000 - 15,750 = 44,250. Middle 44,275: 1,192.50 + 12% x (44,275 - 11,925) = 5,074.50 -> 5,075. 3,000 withheld.
+    done = compute_return(given)
+    assert common.some(done, "f1040", "1a", "15", "16", "25a", "37") == (60000, 44250, 5075, 3000, 2075)
+
+
+def test_two_real_documents_on_a_nonresident_return():
+    # Two dividends of 1,000 from one payer: 2,000 x 30% = 600.
+    given = nonresident.facts("Brazil", w2(b1="30000", b2="3000"), dividend("a", "1000"), dividend("b", "1000"), **US)
+    given.answers["a+b.same_document"] = "different"
+    assert amounts(compute_return(given))["23a"] == 600
+    given.answers["a+b.same_document"] = "same"
+    assert codes(given) == {"same_document_entered_twice"}
+
+
+def test_a_pair_in_the_workspace(tmp_path):
+    ws = Workspace.open(tmp_path, 2025)
+    boxes = {"1": "50.00"}
+    household = {"marital_status": {"value": "unmarried", "provenance": TOLD},
+                 "hoh_qualifying_person": {"value": False, "provenance": TOLD}}
+    ws.save_answers(expected_revision=None, interview={}, profile={
+        "identity": {"us_person": {"value": True, "provenance": TOLD}}, "household": household})
+    one, two = (create_document(ws, kind="1099-INT", owner="taxpayer", payer="Example Bank", boxes=boxes) for _ in "ab")
+    key = "+".join(sorted((one.id, two.id))) + ".same_document"
+
+    def said():
+        problems = facts_from_workspace(ws, today=date(2026, 12, 22)).problems
+        return [p.code for p in problems if "documents" in p.params or p.params.get("question") == "same_document"]
+
+    def found(**interview):
+        ws.save_answers(profile=ws.load_profile(), expected_revision=None, interview={
+            "us_status": {"taxpayer": "citizen"}, "no_dependents": True, **interview})
+        return said()
+
+    assert found() == ["possible_duplicate_document"]
+    assert found(return_answers={key: "different"}) == []
+    assert found(return_answers={key: "same"}) == ["same_document_entered_twice"]
+    assert "answer_not_readable" in found(return_answers={key: True})
+    assert found(return_answers={"taxpayer.same_document": "same"}) == ["answer_not_readable", "possible_duplicate_document"]
+    assert found(return_answers={}, unknown=[key]) == ["question_unknown"]
+    # The answer was about these figures. Saving the same ones keeps it; new ones that are alike again are asked about.
+    third = f"{one.id}.student_wages_on_w2"
+
+    def edit(id_, payer, amount):
+        now = next(d for d in list_documents(ws) if d.id == id_)
+        update_document(ws, id_, revision=now.revision, payer=payer, boxes={"1": amount})
+        return said()
+
+    assert found(return_answers={key: "different", "taxpayer.blind": False}, unknown=[third]) == []
+    assert edit(one.id, "Example Bank", "50") == [] and key in ws.load_interview()["return_answers"]
+    assert edit(one.id, "Other Bank", "900") == []
+    assert edit(two.id, "Other Bank", "900") == ["possible_duplicate_document"]
+    assert (ws.load_interview()["return_answers"], ws.load_interview()["unknown"]) == ({"taxpayer.blind": False}, [third])
+    assert found(return_answers={}, unknown=[key]) == ["question_unknown"]
+    assert edit(two.id, "Other Bank", "901") == [] and edit(two.id, "Other Bank", "900") == ["possible_duplicate_document"]
+    # Deleting one settles it, whatever was answered before.
+    found(return_answers={key: "same"}, unknown=[key])
+    delete_document(ws, two.id)
+    assert said() == []
 
 
 def dividend(id_, amount, payer="Example Broker"):

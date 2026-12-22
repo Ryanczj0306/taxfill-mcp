@@ -4,7 +4,7 @@ from decimal import Decimal
 
 import pytest
 
-from taxfill_core import calc, checkup as module, form_8959
+from taxfill_core import calc, checkup as module, form_8959, residency
 from taxfill_core.checkup import (
     CheckupFacts,
     FicaPart,
@@ -394,6 +394,42 @@ def test_the_form(status, form, code, expected):
     assert (result.form_check.code, result.form_check.expected) == (code, expected)
 
 
+def test_the_form_after_a_first_year_choice():
+    # Pub. 519 (2025) p. 10: the choice makes the nonresident year a dual-status one that ends on Form 1040.
+    away = Residency(status="nonresident")
+    given = CheckupFacts(year=2025, residency=away, facts=facts(first_year_choice="make").model_copy(update={"residency": away}))
+    for form, code in (("1040", "dual_status_statement"), ("1040-NR", "other_form")):
+        found = module._form_check(filed(form=form, l1a=100), given)
+        assert (found.code, found.expected, found.residency, found.conditions) == (code, "1040", "dual_status", [])
+
+
+def first_year_choice(wages="60000"):
+    """H-1B from August 1, 2025 with the choice made: 4,000 of the dividends and 300 of the interest came before."""
+    result = residency.classify(
+        [{"status": "H-1B", "start": "2025-08-01", "end": None}], {2023: 0, 2024: 0, 2025: 153}, 2025,
+        first_us_entry="2025-08-01", stays=[(date(2025, 8, 1), DEC31)], following_year_days=300, prior_year_resident=False)
+    who = Residency(status="nonresident", country="Brazil", statuses_in_year=["H-1B"], result=result.model_dump(mode="json"))
+    given = facts(
+        w2(b1=wages, b2="6000", b17="1500"), w2("d", "Example Broker", "1099-DIV", b1a="5000"),
+        w2("i", "Example Bank", "1099-INT", b1="400"), blind=None, claimed_as_dependent=None, worked_outside_us=False,
+        first_year_choice="make", first_year_choice_last_year=False, interest_adjustments=False, dividend_adjustments=False,
+        foreign_trust=False, dividends_from_us_companies=True, interest_from_bank_deposits=True,
+        **{f"nonresident_period_{k}": Decimal(v) for k, v in {
+            "wages": 0, "withholding": 0, "state_tax": 0, "dividends": 4000, "interest": 300}.items()})
+    return given.model_copy(update={"form": "1040-NR", "residency": who})
+
+
+def test_the_documents_after_a_first_year_choice():
+    # Lines 2b and 3b have the resident part, 100 and 1,000. The Forms 1099 are of the whole year, so they are no measure.
+    given = first_year_choice()
+    lines = as_computed(given)
+    assert (lines["l2b"], lines["l3b"]) == (100, 1000)
+    found = run(filed(**lines), given)
+    assert found.form_check.code == "dual_status_statement" and found.line_diffs == []
+    assert {(c.check, c.code) for c in found.document_checks} == {("wages", "matches"), ("withheld_w2", "matches")}
+    assert "dual_status_amounts_not_compared" in unable(found)
+
+
 def test_a_filing_status_that_changes_no_amount():
     # Separate and single share the deduction and, at this income, the tax.
     found = run(filed(status="mfs", **as_computed(facts())), facts())
@@ -592,6 +628,17 @@ def test_a_draft_says_what_is_missing():
     assert "original_arithmetic" in {u.code for u in amendment_draft(run(broken, given, history), broken, history).missing}
     refused = run(same, facts(blind=None))
     assert [u.code for u in amendment_draft(refused, same).missing] == ["not_recomputed"]
+
+
+def test_no_draft_after_a_first_year_choice():
+    # form_1040x takes no dual-status return, whether the days or the choice made it one.
+    given = first_year_choice()
+    wrong = filed(**as_computed(first_year_choice("59000")))
+    history = FilingHistory(**PLAIN, payments=[])
+    found = run(wrong, given, history)
+    assert found.line_diffs
+    draft = amendment_draft(found, wrong, history)
+    assert [u.code for u in draft.missing] == ["dual_status_not_covered"] and draft.result is None
 
 
 def nonresident_result():

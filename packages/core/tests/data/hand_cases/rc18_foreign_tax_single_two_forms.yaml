@@ -1,0 +1,129 @@
+id: rc18_foreign_tax_single_two_forms
+scope: resident_common
+story: Single; foreign tax of 41 on interest and 96 on dividends, 137 together, within the 300 limit.
+facts:
+  tax_year: 2025
+  filing_status: single
+  people:
+  - name: Ines
+    born: '1988-07-04'
+    status: U.S. citizen, in the U.S. all of 2025
+    ssn: valid for work, issued before the due date
+    blind: false
+  residency: U.S. citizen(s) or full-year resident(s) as stated under people
+  documents:
+  - form: W-2
+    for: Ines
+    box_1: 58000
+    box_2: 5600
+    box_3: 58000
+    box_4: 3596.0
+    box_5: 58000
+    box_6: 841.0
+  - form: 1099-INT
+    for: Ines
+    box_1: 950
+    box_6: 41
+  - form: 1099-DIV
+    for: Ines
+    box_1a: 1300
+    box_1b: 1000
+    box_7: 96
+  answers:
+    can_be_claimed_as_dependent: false
+    digital_assets: false
+    foreign_accounts: false
+    main_home_in_us_more_than_half_of_2025: true
+    spouse_itemizes_separately: false
+    estimated_tax_paid: 0
+    other_income: none
+    itemize: standard deduction is larger
+    wants_foreign_tax_credit_without_form_1116: true
+    all_foreign_income_is_interest_and_dividends_on_payee_statements: true
+    held_shares_at_least_16_days: true
+    obligated_to_pay_dividends_to_someone_else: false
+    files_form_4563_or_excludes_puerto_rico_income: false
+    foreign_tax_legally_owed_and_no_refund_or_treaty_reduction_due: true
+    countries_recognized_and_not_supporting_terrorism: true
+expected:
+  form: '1040'
+  lines:
+    1a: 58000
+    1z: 58000
+    2b: 950
+    3a: 1000
+    3b: 1300
+    '9': 60250
+    11a: 60250
+    11b: 60250
+    12e: 15750
+    '14': 15750
+    '15': 44500
+    '16': 4985
+    '18': 4985
+    '20': 137
+    '21': 137
+    '22': 4848
+    '24': 4848
+    25a: 5600
+    25d: 5600
+    '33': 5600
+    '34': 752
+    35a: 752
+  qualified_dividends_and_capital_gain_tax_worksheet:
+    '1': 44500
+    '2': 1000
+    '3': 0
+    '4': 1000
+    '5': 43500
+    '6': 48350
+    '7': 44500
+    '8': 43500
+    '9': 1000
+    '10': 1000
+    '11': 1000
+    '12': 0
+    '13': 533400
+    '14': 44500
+    '15': 44500
+    '16': 0
+    '17': 0
+    '18': 0
+    '19': 1000
+    '20': 0
+    '21': 0
+    '22': 4985
+    '23': 4985
+    '24': 5105
+    '25': 4985
+  schedule_3:
+    '1': 137
+    '8': 137
+  refund: 752
+working:
+- All five conditions are met (i1040gi 2025 p. 115, Schedule 3 line 1; i1116 2025 p. 1) and the filer makes the election
+- 'Foreign tax: 1099-INT box 6 41 + 1099-DIV box 7 96 = 137, not more than 300'
+- 'Line 1a/1z: wages, W-2 box 1 = 58,000'
+- 'Line 2b: taxable interest = 950'
+- 'Lines 3a/3b: qualified dividends = 1,000, ordinary dividends = 1,300'
+- Line 9 and AGI lines 11a/11b = 60,250
+- 'Line 12e: standard deduction for single printed on Form 1040 (2025) p. 2 = 15,750'
+- 'Line 14 = 15,750; line 15: taxable income = 60,250 - 15,750 = 44,500'
+- 'Qualified Dividends and Capital Gain Tax Worksheet (i1040gi 2025 p. 38): line 4 = 1,000; line 5 = 43,500; line 9 taxed
+  at 0% = 1,000; line 17 taxed at 15% = 0, line 18 = 0'
+- 'Worksheet line 22: tax on 43,500: Tax Table, row at least 43,500 but less than 43,550, column Single = 4,985 (i1040gi
+  2025, Tax Table pp. 68-79)'
+- 'Worksheet line 23 = 4,985; line 24: tax on 44,500: Tax Table, row at least 44,500 but less than 44,550, column Single
+  = 5,105 (i1040gi 2025, Tax Table pp. 68-79); line 25 = smaller = 4,985'
+- Line 16 = 4,985
+- 'Line 20: Schedule 3 line 1 = smaller of foreign tax 137 and line 16 4,985 = 137'
+- 'Line 22 = 4,848; line 24: total tax = 4,848'
+- 'Line 25d: withholding = 5,600'
+- 'Line 33 = 5,600; line 34/35a: 5,600 - 4,848 = 752 refund'
+refuse: []
+doubts:
+- The credit is an election with conditions the filer must confirm. If any answer is no or unknown, Form 1116 is needed
+  and the program must stop.
+must_not_be:
+- line 20 = 96 or 41 (one form missed)
+- a credit entered without asking the conditions

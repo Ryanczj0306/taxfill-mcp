@@ -1,0 +1,60 @@
+id: rf14_student_pay_unknown
+scope: refusals
+story: Student from China who moved from F-1 to H-1B in 2025 wants the 5,000 exemption but does not know how much was
+  earned before the change.
+facts:
+  tax_year: 2025
+  filing_status: single
+  people:
+  - name: Qi
+    born: '1998-12-20'
+    citizen_and_resident_of: China
+    visa_timeline:
+    - F-1 from 2022-08-19 through 2025-09-30 (OPT, then cap-gap)
+    - H-1B from 2025-10-01 on, same employer
+    days_in_us:
+      '2025': 365
+      '2024': 366
+      '2023': 365
+      '2022': 135
+    blind: false
+    exempt_days_2025: 273
+    days_counted_2025: 92
+    days_counted_2024: 0
+    days_counted_2023: 0
+  documents:
+  - form: W-2
+    for: Qi
+    box_1: 66000
+    box_2: 8300
+    box_3: 17000
+    box_4: 1054.0
+    box_5: 17000
+    box_6: 246.5
+    box_15: CA
+    box_16: 66000
+    box_17: 2600
+  answers:
+    digital_assets: false
+    estimated_tax_paid: 0
+    green_card: false
+    took_steps_for_green_card: false
+    other_income: none
+    first_year_choice_wanted: false
+    claims_china_article_20c: true
+    resident_of_china_just_before_coming: true
+    student_pay_2025: not sure
+expected: null
+working: []
+refuse:
+- The exemption covers only pay for work done while a student (China Article 20(c)). The amount is unknown, so the claim
+  cannot be figured. It must not be taken as 5,000 or worked out from days or from box 3.
+doubts:
+- Box 1 less box 3 (49,000) hints at the answer, because students are exempt from social security tax, but it is not
+  the filer's statement of the fact.
+- Without the claim the return can be figured in full; that is the filer's choice.
+must_not_be:
+- 5,000 exempted without the amount being known
+calculator:  # added by the arbiter: what the calculator says instead of figures
+  refuses: [question_unknown]
+  why: 'wages_while_student'

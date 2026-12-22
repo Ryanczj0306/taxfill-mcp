@@ -13,7 +13,7 @@ from taxfill_core import residency_profile
 from taxfill_core.compute import residence
 from taxfill_core.compute.engine import YEARS, all_questions, check_facts
 from taxfill_core.compute.models import Dependent, FactDocument, FactsResult, Problem, ReturnFacts
-from taxfill_core.compute.questions import read_answer
+from taxfill_core.compute.questions import ABOUT_DOCUMENTS, SAME_PAPER, read_answer
 from taxfill_core.extract import DOC_SPECS
 from taxfill_core.entered_documents import EnteredDocumentError, list_documents
 # Private in core: which free-text rows record an answer, and who counts as married for the year.
@@ -63,7 +63,7 @@ def facts_from_workspace(ws: Workspace, *, today: date | None = None) -> FactsRe
             entered, damaged = [], True
             problems += [_missing(p.code, **p.params) for p in exc.problems]
     documents = [FactDocument(id=d.id, kind=d.kind, owner=d.owner, payer=d.payer, boxes=d.boxes) for d in entered]
-    answers, unknown = _answers(profile, interview, year, problems)
+    answers, unknown = _answers(profile, interview, year, problems, {d.id for d in documents})
     if not damaged:
         problems += _inventory(profile, files) + _employers(profile, documents, year)
     residency, open_, notes = residence.settle(profile, interview, year, today)
@@ -90,7 +90,7 @@ def _unique(problems: list[Problem]) -> list[Problem]:
 
 
 def _answers(
-    profile: Profile, interview: Mapping[str, Any], year: int, problems: list[Problem],
+    profile: Profile, interview: Mapping[str, Any], year: int, problems: list[Problem], ids: set[str],
 ) -> tuple[dict[str, Any], list[str]]:
     """Every answer by key, and the keys answered "I don't know"."""
     known = all_questions()
@@ -104,7 +104,19 @@ def _answers(
         rows = [d for d in profile.income_documents if mentions(d.kind)]
         if rows:
             out[f"taxpayer.{id_}"] = any(d.status != "not_applicable" for d in rows)
-    unknown = [k for k in interview.get("unknown") or [] if k.partition(".")[2] in known]
+    count = len(profile.household.dependents) if profile.household is not None else 0
+    people = ("taxpayer", "spouse", *(f"dependent_{i}" for i in range(1, count + 1)))  # in the order of the list
+
+    def about(person: str, id_: str) -> list[str]:
+        """The documents a key names, as many as its question is about; else none."""
+        named = person.split("+") if id_ in ABOUT_DOCUMENTS and person not in people else []
+        return named if len(named) == (2 if id_ == SAME_PAPER else 1) else []
+
+    def deleted(person: str, id_: str) -> bool:
+        return not set(about(person, id_)) <= ids
+
+    unknown = [k for k in interview.get("unknown") or []
+               if (id_ := k.partition(".")[2]) in known and not deleted(k.partition(".")[0], id_)]
     payments, savings = profile.deductions_and_payments.get(year), profile.retirement_contributions.get(year)
     for id_ in _WORDS:
         said = getattr(payments, id_) if payments is not None else None
@@ -117,13 +129,14 @@ def _answers(
         said = getattr(savings, id_) if savings is not None else None
         if residency_profile.answered(said):
             out[f"taxpayer.{id_}"] = said.value
-    count = len(profile.household.dependents) if profile.household is not None else 0
-    people = ("taxpayer", "spouse", *(f"dependent_{i}" for i in range(1, count + 1)))  # in the order of the list
     for key, value in (interview.get("return_answers") or {}).items():
         person, _, id_ = key.partition(".")
         question = known.get(id_)
+        if deleted(person, id_):
+            continue
         try:
-            if question is None or not question.stored or person not in people:
+            if question is None or not question.stored or not (
+                    about(person, id_) if id_ in ABOUT_DOCUMENTS else person in people):
                 raise ValueError
             if value is not None:
                 out[key] = read_answer(question, value)

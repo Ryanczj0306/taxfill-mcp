@@ -117,6 +117,3 @@ working:
 - 'Line 33 = 9,000; line 37: 9,337 - 9,000 = 337 owed'
 refuse: []
 doubts: []
-calculator:  # added by the arbiter: what the calculator says instead of figures
-  refuses: [box_not_covered]
-  why: 'Form 1099-DIV box 7 is not computed, not even within the 300 (600 joint) that needs no Form 1116.'

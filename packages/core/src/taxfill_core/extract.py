@@ -171,6 +171,7 @@ _SPECS: list[DocSpec] = [
             _b("2", "Box 2 — Early withdrawal penalty", "money"),
             _b("3", "Box 3 — Interest on U.S. Savings Bonds and Treasury obligations", "money"),
             _b("4", "Box 4 — Federal income tax withheld", "money"),
+            _b("6", "Box 6 — Foreign tax paid", "money"),
             _b("8", "Box 8 — Tax-exempt interest", "money"),
         ],
     ),

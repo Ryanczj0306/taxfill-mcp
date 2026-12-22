@@ -1,0 +1,91 @@
+id: rw11_dependent_wages_and_two_equal_interest_forms
+scope: resident_common
+story: 'Student aged 19, claimed by her parents, with 6,000 of wages and two certificates of deposit at one bank that
+  each paid 550: two real Forms 1099-INT with the same figures.'
+facts:
+  tax_year: 2025
+  filing_status: single
+  people:
+  - name: Hana
+    born: '2006-05-29'
+    status: U.S. citizen, in the U.S. all of 2025
+    ssn: valid for work, issued before the due date
+    blind: false
+    full_time_student: true
+  residency: U.S. citizen(s) or full-year resident(s) as stated under people
+  documents:
+  - form: W-2
+    for: Hana
+    box_1: 6000
+    box_2: 180
+    box_3: 6000
+    box_4: 372.0
+    box_5: 6000
+    box_6: 87.0
+  - form: 1099-INT
+    for: Hana
+    payer: same U.S. bank
+    box_1: 550
+    account: certificate of deposit 1
+  - form: 1099-INT
+    for: Hana
+    payer: same U.S. bank
+    box_1: 550
+    account: certificate of deposit 2
+  answers:
+    can_be_claimed_as_dependent: true
+    digital_assets: false
+    foreign_accounts: false
+    main_home_in_us_more_than_half_of_2025: true
+    spouse_itemizes_separately: false
+    estimated_tax_paid: 0
+    other_income: none
+    itemize: standard deduction is larger
+    claimed_on_someone_elses_2025_return: true
+    qualifying_child_of_another_person: true
+    identical_1099_int_pair: these are two different documents
+expected:
+  form: '1040'
+  lines:
+    1a: 6000
+    1z: 6000
+    2b: 1100
+    '9': 7100
+    11a: 7100
+    11b: 7100
+    12e: 6450
+    '14': 6450
+    '15': 650
+    '16': 66
+    '18': 66
+    '22': 66
+    '24': 66
+    25a: 180
+    25d: 180
+    '33': 180
+    '34': 114
+    35a: 114
+  refund: 114
+working:
+- 'Interest: 550 + 550 = 1,100, both documents confirmed as real'
+- Unearned income 1,100 is not over 2,700, so Form 8615 does not apply (i1040gi 2025 p. 36)
+- 'Line 1a/1z: wages, W-2 box 1 = 6,000'
+- 'Line 2b: taxable interest = 1,100'
+- Line 9 and AGI lines 11a/11b = 7,100
+- 'Line 12e: Standard Deduction Worksheet for Dependents (i1040gi 2025 p. 35): 6,000 + 450 = 6,450; interest does not
+  count as earned income; smaller than 15,750 = 6,450'
+- 'Line 14 = 6,450; line 15: taxable income = 7,100 - 6,450 = 650'
+- 'Line 16: Tax Table, row at least 650 but less than 675, column Single = 66 (i1040gi 2025, Tax Table pp. 68-79)'
+- 'Line 22 = 66; line 24: total tax = 66'
+- 'Line 25d: withholding = 180'
+- 'Line 33 = 180; line 34/35a: 180 - 66 = 114 refund'
+refuse: []
+doubts: []
+must_not_be:
+- line 2b = 550 (one dropped)
+- line 12e = 7,550 (7,100 + 450)
+- line 12e = 15,750
+- EIC
+corrections:  # by the arbiter, 2026-12-22
+- 'scope: resident_w2 is now resident_common, the part of the calculator that takes Forms 1099-INT. It is a label of the
+    calculator, not a tax figure. No expected figure changed.'

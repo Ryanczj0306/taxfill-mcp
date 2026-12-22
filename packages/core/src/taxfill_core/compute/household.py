@@ -10,7 +10,8 @@ from datetime import date
 from taxfill_core.compute.common import SEPARATE, Work
 from taxfill_core.compute.models import Dependent
 
-__all__ = ["Member", "check_filers", "considered_age", "couple", "dependents", "filer_ssn", "tick_dependents"]
+__all__ = ["Member", "can_be_claimed", "check_filers", "claimed_elsewhere", "considered_age", "couple", "dependent_taxpayer", "dependents",
+           "filer_ssn", "tick_dependents"]
 
 # "Son, daughter, stepchild, foster child, brother, sister, stepbrother, stepsister, half brother, half sister, or a
 # descendant of any of them (for example, your grandchild, niece, or nephew)": Step 1, p. 17.
@@ -45,13 +46,29 @@ def check_filers(w: Work) -> None:
     for person in w.people:
         w.need("birth_date", person)
         w.need("blind", person)
-        if w.need("claimed_as_dependent", person):
-            w.refuse("claimed_as_dependent_not_covered")
+        w.need("claimed_as_dependent", person)
     if w.joint and w.need("resident_all_year", "spouse") is False:
         w.refuse("spouse_not_resident_all_year")
     for d in w.facts.documents:
         if d.owner not in w.people and not (w.joint and d.owner == "joint"):
             w.refuse("document_owner_not_covered", document_id=d.id, owner=d.owner)
+
+
+def can_be_claimed(w: Work) -> list[str]:
+    """The filers somebody else can claim as a dependent, claimed or not: line 12a."""
+    return [p for p in w.people if w.says("claimed_as_dependent", p)]
+
+
+def claimed_elsewhere(w: Work) -> bool:
+    """Somebody does claim a filer. That, and not that they could, ends the student loan interest deduction, the education
+    credits (Instructions for Form 1040 (2025), pp. 99 and 115) and the saver's credit."""
+    return any([bool(w.need("claimed_on_another_return", p)) for p in can_be_claimed(w)])
+
+
+def dependent_taxpayer(w: Work) -> bool:
+    """Steps 2 and 4 of the dependents (pp. 18-19) and Step 4 of the earned income credit (p. 42) ask whether the filer could
+    be claimed, and say to answer "No" when the one who could need not file, or files only for a refund of withheld tax."""
+    return any([w.need("claimant_has_to_file", p) is not False for p in can_be_claimed(w)])
 
 
 def couple(w: Work) -> bool:
@@ -71,6 +88,8 @@ def filer_ssn(w: Work) -> dict[str, bool]:
 
 
 def dependents(w: Work) -> list[Member]:
+    if w.facts.dependents and can_be_claimed(w) and dependent_taxpayer(w):
+        w.refuse("dependents_of_a_dependent_not_covered")  # "You can't claim any dependents"
     out = [m for i, d in enumerate(w.facts.dependents, 1) if (m := _member(w, f"dependent_{i}", i, d)) is not None]
     if not any(m.age < 17 and m.qualifying and m.has_ssn for m in out) and not any(m.credit for m in out):
         return out

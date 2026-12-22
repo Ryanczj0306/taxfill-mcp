@@ -555,11 +555,30 @@ def _known(ws: Workspace, doc_id: str) -> None:
 
 def _store(
     ws: Workspace, doc_id: str, data: dict[str, Any], others: Mapping[str, dict[str, Any] | None], now: str,
+    interview: dict[str, Any] | None = None,
 ) -> None:
     profile = _planned_profile(ws, {**others, doc_id: data})
+    if interview is not None:  # first: a kill after it only has the question asked again
+        ws.save_answers(interview=interview, now=now)
     ws.save_entered(doc_id, data, now=now)
     if profile is not None:
         ws.save_profile(profile, now=now)
+
+
+def _without_pairs(ws: Workspace, doc_id: str) -> dict[str, Any] | None:
+    """The questionnaire file without what was said of this document and another being the same paper, or None when it
+    has nothing of the kind. The answer was about the figures of that time."""
+    interview = ws.load_interview() or {}
+
+    def stale(key: str) -> bool:
+        pair, _, question = key.partition(".")
+        return question == "same_document" and doc_id in pair.split("+")
+
+    answers, unknown = interview.get("return_answers") or {}, interview.get("unknown") or []
+    if not any(map(stale, [*answers, *unknown])):
+        return None
+    return {**interview, "return_answers": {k: v for k, v in answers.items() if not stale(k)},
+            "unknown": [k for k in unknown if not stale(k)]}
 
 
 def create_document(
@@ -580,14 +599,14 @@ def update_document(
     ws: Workspace, doc_id: str, *, revision: str, owner: str = "taxpayer", payer: str | None = None,
     boxes: Mapping[str, Any] | None = None, now: str = "",
 ) -> EnteredDocument:
-    """Replace the owner, the payer and all boxes; the kind stays. Raises :class:`WorkspaceConflictError` when
-    ``revision`` is not the stored one."""
+    """Replace the owner, the payer and all boxes; the kind stays. A change of any of them drops the ``same_document``
+    answers about this document. Raises :class:`WorkspaceConflictError` when ``revision`` is not the stored one."""
     with ws._writing():
         before = _existing(ws, doc_id)
         if ws.entered_revision(doc_id) != revision:
             raise WorkspaceConflictError("the document changed since it was read; reload it and apply the edit again")
         data = {**_read_input(before["kind"], owner, payer, boxes), "order": before["order"]}
-        _store(ws, doc_id, data, _load_all(ws), now)
+        _store(ws, doc_id, data, _load_all(ws), now, _without_pairs(ws, doc_id) if data != before else None)
         return _present(ws, doc_id, data)
 
 

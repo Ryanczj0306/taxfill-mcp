@@ -179,7 +179,8 @@ class Sheet:
         self.not_due = {form: kept for form, lines in self.not_due.items()
                         if (kept := {n: v for n, v in lines.items() if n not in self.forms.get(form, {})})}
         for form in {*self.forms, *self.boxes}:
-            if _COPY.match(form):  # only the first copy carries amounts to another form
+            # Only the first copy carries amounts to another form. Schedules 1 to 3 go with the return, not its statement.
+            if _COPY.match(form) or form == statement:
                 continue
             for relation in self.pack(form).cross_form:
                 self._carried(form, relation)

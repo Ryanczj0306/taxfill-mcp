@@ -1,0 +1,85 @@
+id: ds04_arrival_w2_only
+scope: dual_status_wages
+story: Arrived for the first time on March 10, 2025 on H-1B and stayed. One W-2 and nothing else.
+facts:
+  tax_year: 2025
+  filing_status: single
+  people:
+  - name: Rui
+    born: '1990-10-03'
+    citizen_and_resident_of: Brazil
+    visa_timeline:
+    - H-1B from 2025-03-10 on; never in the U.S. before
+    days_in_us:
+      '2024': 0
+      '2023': 0
+      '2025': 297
+    blind: false
+  documents:
+  - form: W-2
+    for: Rui
+    box_1: 72000
+    box_2: 8900
+    box_3: 72000
+    box_4: 4464.0
+    box_5: 72000
+    box_6: 1044.0
+    box_15: CA
+    box_16: 72000
+    box_17: 2700
+  answers:
+    digital_assets: false
+    estimated_tax_paid: 0
+    green_card: false
+    foreign_accounts: false
+    all_w2_wages_earned_after_residency_start: true
+    foreign_wages_before_arrival_for_work_abroad: 16000
+    income_after_arrival_from_abroad: 0
+expected:
+  form: '1040'
+  lines:
+    1a: 72000
+    1z: 72000
+    '9': 72000
+    11a: 72000
+    11b: 72000
+    12e: 2700
+    '14': 2700
+    '15': 69300
+    '16': 10166
+    '18': 10166
+    '22': 10166
+    '24': 10166
+    25a: 8900
+    25d: 8900
+    '33': 8900
+    '37': 1266
+  schedule_a:
+    5a: 2700
+    5d: 2700
+    5e: 2700
+    '7': 2700
+    '17': 2700
+  amount_owed: 1266
+  marked: Dual-Status Return, with a Form 1040-NR statement for the nonresident part
+working:
+- 'Days: Mar 22 + Apr 30 + May 31 + Jun 30 + Jul 31 + Aug 31 + Sep 30 + Oct 31 + Nov 30 + Dec 31 = 297: at least 183,
+  resident from the first day present (Pub. 519 2025 p. 9)'
+- Foreign pay of 16,000 before arrival is not U.S. income and is left out (Pub. 519 2025 p. 45)
+- No standard deduction in a dual-status year; itemized deductions only (i1040nr 2025 p. 14; Pub. 519 2025 p. 46)
+- 'Line 1a/1z: wages, W-2 box 1 = 72,000'
+- Line 9 and AGI lines 11a/11b = 72,000
+- 'Line 12e: Schedule A line 17 (state income tax; box 12c checked) = 2,700'
+- 'Line 14 = 2,700; line 15: taxable income = 72,000 - 2,700 = 69,300'
+- 'Line 16: Tax Table, row at least 69,300 but less than 69,350, column Single = 10,166 (i1040gi 2025, Tax Table pp.
+  68-79)'
+- 'Line 22 = 10,166; line 24: total tax = 10,166'
+- 'Line 25d: withholding = 8,900'
+- 'Line 33 = 8,900; line 37: 10,166 - 8,900 = 1,266 owed'
+refuse: []
+doubts:
+- Schedule A (Form 1040) is used for the state tax because all of it was paid in the resident part (i1040nr 2025 p. 14).
+  Pub. 519 does not say line by line how a split would be shown.
+must_not_be:
+- line 12e = 15,750
+- 16,000 foreign pay on line 1h

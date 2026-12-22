@@ -31,6 +31,7 @@ facts:
     box_4: 1612.0
     box_5: 26000
     box_6: 377.0
+    box_16: 98000
     box_17: 5100
     for: Wei
   answers:
@@ -51,25 +52,25 @@ expected:
     '9': 93000
     11a: 93000
     11b: 93000
-    '12': 5100
-    '14': 5100
-    '15': 87900
-    '16': 14258
-    '18': 14258
-    '22': 14258
-    '24': 14258
+    '12': 4840
+    '14': 4840
+    '15': 88160
+    '16': 14313
+    '18': 14313
+    '22': 14313
+    '24': 14313
     25a: 15000
     25d: 15000
     '33': 15000
-    '34': 742
-    35a: 742
+    '34': 687
+    35a: 687
   schedule_oi:
     L.1(e): 5000
   schedule_a_1040nr:
-    1a: 5100
-    1b: 5100
-    '8': 5100
-  refund: 742
+    1a: 4840
+    1b: 4840
+    '8': 4840
+  refund: 687
 working:
 - 'Substantial presence: F-1 days in 2021-2025 (5 calendar years) are exempt; H-1B days Oct 1-Dec 31, 2025 = 31
   + 30 + 31 = 92; earlier years 0; 92 is less than 183, so nonresident all year (Pub. 519 2025 ch. 1)'
@@ -79,19 +80,23 @@ working:
 - 'Line 1a: taxable wages = 93,000'
 - 'Line 1k and Schedule OI item L line 1(e): treaty-exempt income = 5,000 (not part of line 1z or 9)'
 - Line 9 = 93,000; AGI line 11a/11b = 93,000
-- 'Schedule A (Form 1040-NR): line 1a/1b state income tax = 5,100, line 8 = 5,100 -> line 12 (no standard deduction
+- 'Schedule A (Form 1040-NR): line 1a/1b state income tax = 5,100 x 93,000/98,000 = 4,839.80 -> 4,840 (corrections), line 8 = 4,840 -> line 12 (no standard deduction
   for nonresidents)'
-- 'Line 15: taxable income = 93,000 - 5,100 = 87,900'
-- 'Line 16: Tax Table, row at least 87,900 but less than 87,950, column Single = 14,258 (i1040gi 2025, Tax Table
+- 'Line 15: taxable income = 93,000 - 4,840 = 88,160'
+- 'Line 16: Tax Table, row at least 88,150 but less than 88,200, column Single = 14,313 (i1040gi 2025, Tax Table
   pp. 68-79)'
-- 'Line 24: total tax = 14,258 + 0 = 14,258'
-- 'Line 33: payments = W-2 box 2 15,000 = 15,000; line 34/35a: 15,000 - 14,258 = 742 refund'
+- 'Line 24: total tax = 14,313 + 0 = 14,313'
+- 'Line 33: payments = W-2 box 2 15,000 = 15,000; line 34/35a: 15,000 - 14,313 = 687 refund'
 refuse: []
 doubts:
 - First-Year Choice (Pub. 519 2025 p. 10) could be open once the 2026 test is met, and is an election the filer
   did not make; the answer here is the default return.
 - Whether OPT work is still "solely for the purpose of education or training" is not settled in the treaty text
   or Pub. 901. The claim is common, but it is the filer's position.
-calculator:  # added by the arbiter: what the calculator says instead of figures
-  refuses: [treaty_status_changed]
-  why: 'A student claim in a year with a change of status is not computed: only wages earned as a student are exempt, and the calculator does not ask for them. By the correction in nw03b, a computed answer would also leave out the state tax on the exempt 5,000.'
+corrections:  # 2026-12-22, with G1: the same correction as in nw03b
+- fact_added: W-2 box 16 = 98,000, the wages the state taxed. The case did not say, and the share below needs it.
+- was: line 12 = 5,100, taxable income 87,900, tax 14,258, refund 742
+  now: line 12 = 4,840, taxable income 88,160, tax 14,313, refund 687
+  reason: '"Do not include deductions and/or losses that relate to exempt income" (i1040nr (2025) p. 2, row Schedule A
+    (Form 1040-NR), and p. 39). The state taxed all 98,000, of which 5,000 is exempt: 5,000/98,000 of the 5,100 stays out.
+    The source and the reading are in nw03b.'

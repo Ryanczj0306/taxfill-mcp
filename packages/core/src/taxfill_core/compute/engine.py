@@ -14,7 +14,7 @@ from decimal import Decimal
 from typing import Any
 
 from taxfill_core.compute.models import ComputedReturn, FactDocument, OutOfScope, Problem, ReturnFacts
-from taxfill_core.compute.questions import QUESTIONS, Question, is_none
+from taxfill_core.compute.questions import QUESTIONS, SAME_PAPER, Question, is_none
 from taxfill_core.compute.years import RETURN_YEARS as YEARS
 from taxfill_core.datadir import knowledge_dir
 from taxfill_core.knowledge import Citation, KnowledgePack, load_knowledge
@@ -141,7 +141,7 @@ def _coverage(scope: Scope, check: Check) -> None:
             check.refuse("answer_not_covered", question=id_, person=person)
     for key in check.facts.unknown:
         person, _, id_ = key.partition(".")
-        if id_ not in scope.answers:
+        if id_ not in scope.answers and id_ != SAME_PAPER:  # shared.check_documents asks it of a pair that is still alike
             check.add("unknown", "question_unknown", question=id_, person=person)
 
 

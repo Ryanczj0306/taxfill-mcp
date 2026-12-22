@@ -18,6 +18,11 @@ Read 2026-12-22. "i1040nr" is the Instructions for Form 1040-NR (2025).
   a nonresident with 365 days. And the gain must be from U.S. sources, which for securities depends on the seller's tax
   home (Pub. 519 (2025) p. 20; IRC 865(g)). Losses count against gains and nothing is carried over.
 * Treaties: a benefit is applied only when the person claims it. One that is available and not claimed is a note.
+* A student who changed status in the year: China's Article 20 is for a person present "solely for the purpose of his
+  education, training", "only for such period of time as is reasonably necessary to complete" it, and Korea's Article 21(1)
+  is alike. So only the pay for work done as a student counts toward the yearly limit, and only the person knows it.
+  Neither the treaties nor Pub. 901 say whether optional practical training counts: that is the person's position, and a
+  note. No source says how India's standard deduction works in such a year, so that claim refuses.
 
 Alternative minimum tax is not figured because it cannot apply here: the only add-back is state tax within its limit, and
 the regular tax is higher everywhere in reach (test_compute_nonresident.py scans it)."""
@@ -27,6 +32,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
+from fractions import Fraction
 from typing import Any
 
 from pydantic import BaseModel, ConfigDict
@@ -42,8 +48,8 @@ from taxfill_core.knowledge import Citation, list_treaty_countries, load_treaty,
 from taxfill_core.schedule_a import salt_limit
 
 __all__ = [
-    "ANSWERS", "INCOME_DOCUMENTS", "QUESTIONS", "WAGE_DOCUMENTS", "check", "compute", "has_investments", "investment_rates",
-    "is_nonresident_return", "offer", "slip_kind",
+    "ANSWERS", "INCOME_DOCUMENTS", "ON_W2", "QUESTIONS", "WAGE_DOCUMENTS", "check", "check_investments", "compute", "has_investments",
+    "investment_rates", "is_nonresident_return", "offer", "schedule_nec", "slip_kind",
 ]
 
 ME = "taxpayer"
@@ -76,8 +82,13 @@ _INVESTMENTS: dict[str, frozenset[str] | None] = {
 INCOME_DOCUMENTS = {**WAGE_DOCUMENTS, **_INVESTMENTS}
 
 _CHOICE = ("claim", "do_not_claim")
+STUDENT_WAGES = "wages_while_student"
+ON_W2 = "student_wages_on_w2"
 QUESTIONS = (
     Question("worked_outside_us", "yes_no"),            # any of these wages for work done outside the U.S.
+    # In a year with a change of status: the part of W-2 box 1 and of Form 1042-S wages for work done while a student.
+    Question(STUDENT_WAGES, "money", (Decimal("0.00"),)),
+    Question(ON_W2, "money", (Decimal("0.00"),)),       # of that, the part in box 1 of one Form W-2; the person is its id
     Question("treaty_standard_deduction", "choice", ("do_not_claim",), _CHOICE),
     Question("spouse_itemizes", "yes_no"),               # also asked by resident_common, as is the next one
     Question("charity_not_cash", "money", (Decimal("0.00"),)),
@@ -89,11 +100,18 @@ QUESTIONS = (
     Question("tax_home_in_us", "yes_no", (True, False)),
     Question("first_year_choice", "choice", ("do_not_make",), ("make", "do_not_make")),
 )
+# Asked by dual_status_wages after the First-Year Choice. They only divide income that is on the documents, so once the
+# choice is taken back their answers change nothing here. "Yes" to first_year_choice_last_year is not among them and
+# refuses: that choice made the person a resident last year.
+_OF_THE_CHOICE = (
+    "nonresident_period_wages", "nonresident_period_withholding", "nonresident_period_state_tax",
+    "nonresident_period_interest", "nonresident_period_dividends", "nonresident_period_qualified_dividends",
+    "nonresident_period_other_withholding")
 ANSWERS = frozenset({
     "birth_date", "blind", "claimed_as_dependent", "other_items", "marketplace_insurance", "foreign_accounts",
     "itemizable_items", "itemized_amounts", *PAYMENTS, *PAYMENTS.values(), "w2_box14", "full_time_student",
     "treaty_exemption", *(q.id for q in QUESTIONS), "student_arrival_in_time", "ssn_valid_for_work", "main_home_in_us", "eic_child_of_another",
-    "eic_disallowed_before",
+    "eic_disallowed_before", *_OF_THE_CHOICE,
 })
 
 
@@ -172,6 +190,15 @@ def _held(facts: ReturnFacts) -> list[str]:
     return [s.strip().upper() for s in facts.residency.statuses_in_year]
 
 
+def _as_student(status: str) -> bool:
+    return status.startswith(("F-1", "M-1")) or status.startswith(("J-1", "Q-1")) and "STUDENT" in status
+
+
+def _changed_status(facts: ReturnFacts) -> bool:
+    """Whether the person was something else than a student for a part of the year."""
+    return any(not _as_student(s) for s in _held(facts))
+
+
 def slip_kind(document: FactDocument) -> str | None:
     """What a Form 1042-S reports: 'wages' or 'scholarship' (exempt by treaty), 'untaxed' interest, a Schedule NEC kind, or
     None for a combination with no rule here (income connected with a U.S. business, teaching, prizes, pensions)."""
@@ -214,8 +241,7 @@ def offer(facts: ReturnFacts) -> str | None:
     if country is None:
         return "unread"
     treaty, held, kinds = load_treaty(country), _held(facts), _exempt_kinds(facts)
-    student = "student" in kinds or any(s.startswith(("F-1", "M-1")) or (
-        s.startswith(("J-1", "Q-1")) and "STUDENT" in s) for s in held)
+    student = "student" in kinds or any(_as_student(s) for s in held)
     if student and treaty.student is not None:
         if treaty.student.compensation_limit is not None and shared.student_time(facts) != "past":
             return "wages"
@@ -245,11 +271,24 @@ class _Exempt:
         return self.slips + self.from_w2
 
 
+def _by_student_article(facts: ReturnFacts) -> bool:
+    """Whether the exemption on offer is the yearly amount of a student (China, Korea), not Canada's $10,000."""
+    return offer(facts) == "wages" and load_treaty(_shipped(facts)).student.compensation_limit is not None
+
+
+def _treaty_wages(facts: ReturnFacts) -> Decimal:
+    """The wages a treaty amount is worked on: in a year with a change of status only those earned as a student."""
+    if _by_student_article(facts) and _changed_status(facts):
+        return _says(facts, STUDENT_WAGES) or Decimal(0)
+    return _w2_wages(facts) + _slip_wages(facts)
+
+
 def _exempt_wages(facts: ReturnFacts) -> _Exempt:
     if offer(facts) != "wages" or _says(facts, "treaty_exemption") != "claim":
         return _Exempt()
     wages, slips = _w2_wages(facts), _slip_wages(facts)
-    done = calc.treaty_benefit(facts.residency.country, "student_wages", wages + slips, year=facts.year, resident_alien=False)
+    done = calc.treaty_benefit(facts.residency.country, "student_wages", _treaty_wages(facts), year=facts.year,
+                               resident_alien=False)
     on_slips = calc.irs_round(slips)
     return _Exempt(on_slips, max(0, min(done.exempt_amount - on_slips, calc.irs_round(wages))), done.article or "",
                    (done.citation, source(facts.year, "nonresident_wages")))
@@ -262,7 +301,7 @@ def _taxed_wages(facts: ReturnFacts) -> int:
 
 def _loan_interest(facts: ReturnFacts) -> calc.StudentLoanInterestResult | None:
     paid = _sum(boxes(_of(facts, "1098-E"), "1").values())
-    if not paid:
+    if not paid or not _of(facts, "W-2"):  # nothing on lines 1 to 9 to take it from, and Schedule NEC has no deductions
         return None
     return calc.student_loan_interest_deduction(paid, _taxed_wages(facts), facts.filing_status, facts.year)
 
@@ -278,22 +317,52 @@ def _state_boxes(facts: ReturnFacts) -> dict[tuple[str, str], Decimal]:
     return shared.state_tax_boxes(_of(facts, "W-2"))
 
 
-def _state_share(facts: ReturnFacts) -> Decimal:
-    """The share of the state tax that belongs to wages the U.S. taxes.
+def _student_wages(facts: ReturnFacts) -> dict[str, Decimal] | None:
+    """The part of box 1 of each Form W-2 that a treaty amount is worked on, or None when only the person can say which
+    form it is on."""
+    paid = {d.id: money(d, "1") or Decimal(0) for d in _of(facts, "W-2")}
+    earned = _treaty_wages(facts) - _slip_wages(facts)
+    if earned >= sum(paid.values()):
+        return paid
+    if sum(amount > 0 for amount in paid.values()) == 1:
+        return {id_: earned if amount else amount for id_, amount in paid.items()}
+    said = {id_: facts.answers.get(f"{id_}.{ON_W2}") if amount else amount for id_, amount in paid.items()}
+    return None if None in said.values() else said
 
-    A reading: i1040nr p. 39 leaves out deductions "that relate to exempt income" (IRC 265(a)(1)) and gives no method.
-    State wages (box 16) above the taxed federal wages are taken to be the treaty-exempt ones. A state that follows the
-    treaty taxes none of them, and all of its tax counts. Return 1 here to deduct all of box 17 always."""
-    exempt = _exempt_wages(facts).total
-    state = _sum(boxes(_of(facts, "W-2"), "16").values())
-    if not exempt or not state:
-        return Decimal(1)
-    taxed_by_state = min(max(state - _taxed_wages(facts), Decimal(0)), Decimal(exempt))
-    return 1 - taxed_by_state / state
+
+def _asks_by_w2(facts: ReturnFacts) -> bool:
+    return bool(_exempt_wages(facts).from_w2 and _state_boxes(facts)) and _student_wages(facts) is None
+
+
+def _state_tax_left_out(facts: ReturnFacts) -> Fraction:
+    """The state tax that belongs to wages a treaty exempts.
+
+    i1040nr p. 39 leaves out deductions "that relate to exempt income" (IRC 265(a)(1)) and gives no method. 26 CFR
+    1.265-1(c): what is "directly allocable" to one kind of income goes there, so each Form W-2 is taken by itself; an amount
+    that belongs to both kinds is shared in "a reasonable proportion". The proportion is a reading: the exempt amount is
+    spread over the student pay of the forms, and the state wages (box 16) of a form above its taxed federal wages are taken
+    to be the exempt ones. A state that follows the treaty taxes none of them, and all of its tax counts. Return 0 here to
+    deduct all of box 17 always."""
+    exempt, out = _exempt_wages(facts), Fraction(0)
+    if not exempt.total:
+        return out
+    student = (_student_wages(facts) or {}) if exempt.from_w2 else {}
+    earned, slips = sum(student.values()), Fraction(exempt.slips)
+    # Pay on Form 1042-S is looked for last in the state wages of a job that was not a student's.
+    for d in sorted(_of(facts, "W-2"), key=lambda d: bool(money(d, "1") and not student.get(d.id))):
+        state = Fraction(money(d, "16") or 0)
+        if not state:
+            continue
+        here = Fraction(exempt.from_w2) * Fraction(student[d.id]) / Fraction(earned) if earned else Fraction(0)
+        taxed_by_state = min(max(state - (Fraction(money(d, "1") or 0) - here), Fraction(0)), here + slips)
+        slips -= max(taxed_by_state - here, Fraction(0))
+        out += sum(map(Fraction, shared.state_tax_boxes([d]).values())) * taxed_by_state / state
+    return out
 
 
 def _state_tax(facts: ReturnFacts) -> int:
-    return calc.irs_round(_sum(_state_boxes(facts).values()) * _state_share(facts))
+    kept = Fraction(_sum(_state_boxes(facts).values())) - _state_tax_left_out(facts)
+    return calc.irs_round(Decimal(kept.numerator) / Decimal(kept.denominator))
 
 
 # ── investment income ────────────────────────────────────────────────────────
@@ -404,10 +473,11 @@ def check(c: Check, *, investments: bool) -> None:
     if facts.residency.country is not None:
         _check_treaty(c)
     if investments:
-        _check_investments(c)
+        check_investments(c)
     if any(money(d, "1") is None for d in documents) or any(p.code in _UNSETTLED for p in c.problems) or (
             offer(facts) in ("wages", "standard") and any(
-                p.params.get("question") in ("treaty_exemption", "treaty_standard_deduction") for p in c.problems)):
+                p.params.get("question") in ("treaty_exemption", "treaty_standard_deduction", STUDENT_WAGES, ON_W2)
+                for p in c.problems)):
         return  # nothing below can be judged without these
     _check_figures(c, items)
 
@@ -431,7 +501,7 @@ def _check_slips(c: Check, investments: bool) -> None:
 def _check_treaty(c: Check) -> None:
     facts, found = c.facts, offer(c.facts)
     exempt_slips = [*_slips(facts, "wages"), *_slips(facts, "scholarship")]
-    student = found == "standard" or found == "wages" and load_treaty(_shipped(facts)).student.compensation_limit is not None
+    student = found == "standard" or _by_student_article(facts)
     asked = found in ("wages", "teacher") and (_w2_wages(facts) or _slips(facts, "wages")) or (
         _slips(facts, "scholarship") and found not in (None, "unread"))
     if asked:
@@ -454,8 +524,15 @@ def _check_treaty(c: Check) -> None:
     elif _says(facts, "treaty_standard_deduction") == "claim":
         c.refuse("treaty_claim_not_covered")
     claimed = "claim" in (_says(facts, "treaty_exemption"), _says(facts, "treaty_standard_deduction"))
-    if student and claimed and any(not s.startswith(("F-1", "J-1", "M-1", "Q-1")) for s in _held(facts)):
-        c.refuse("treaty_status_changed")  # which wages were earned as a student is not recorded
+    if student and claimed and _changed_status(facts):
+        if found == "standard" or _slips(facts, "scholarship"):
+            c.refuse("treaty_status_changed")  # no rule for a part of the year, and a grant has no date here
+        elif _says(facts, "treaty_exemption") == "claim":
+            earned = c.need(STUDENT_WAGES)
+            if earned is not None and not _slip_wages(facts) <= earned <= _w2_wages(facts) + _slip_wages(facts):
+                c.add("missing", "facts_contradict", questions=[STUDENT_WAGES])
+            elif earned is not None:
+                _check_by_w2(c)
     if _slips(facts, "scholarship") and asked:
         for d in _slips(facts, "scholarship"):
             done = calc.treaty_benefit(facts.residency.country, "scholarship", money(d, "2") or 0, year=facts.year)
@@ -468,6 +545,19 @@ def _check_treaty(c: Check) -> None:
             c.refuse("treaty_amount_over_limit")
 
 
+def _check_by_w2(c: Check) -> None:
+    """Which Form W-2 the student pay is on, asked only when the state tax to leave out depends on it."""
+    facts, paid = c.facts, [d for d in _of(c.facts, "W-2") if money(d, "1")]
+    if _asks_by_w2(facts):
+        for d in paid:
+            c.need(ON_W2, d.id)
+    elif _exempt_wages(facts).from_w2 and _state_boxes(facts):
+        on_forms = _student_wages(facts)
+        if sum(on_forms.values()) != min(_treaty_wages(facts) - _slip_wages(facts), _w2_wages(facts)) or any(
+                on_forms[d.id] > money(d, "1") for d in paid):
+            c.add("missing", "facts_contradict", questions=[STUDENT_WAGES, ON_W2])
+
+
 def _ask_arrival(c: Check) -> None:
     """Whether this stay began early enough in the years the treaty counts. ``year``: the first arrival that still does."""
     question = "student_arrival_in_time"
@@ -477,7 +567,7 @@ def _ask_arrival(c: Check) -> None:
           year=c.facts.year - limit + 1)
 
 
-def _check_investments(c: Check) -> None:
+def check_investments(c: Check) -> None:
     facts = c.facts
     for d in _of(facts, *_INVESTMENTS):
         for name, value in d.boxes.items():
@@ -560,7 +650,7 @@ def _check_figures(c: Check, items: dict[str, Decimal]) -> None:
     if (reduced or status != "single") and _state_tax(facts) > limit:
         c.refuse("state_tax_limit_not_covered")
     # Pub. 526 has further limits above 20% of income.
-    if items.get("charity", 0) > Decimal(str(law(facts.year).tax.schedule_a.charitable_lowest_limit_rate)) * agi:
+    if items.get("charity", 0) > Decimal(str(law(facts.year).tax.schedule_a.charitable_lowest_limit_rate)) * max(0, agi):
         c.refuse("charity_limit_not_covered")
     if agi > 0:
         shared.check_savers_credit(c, documents, ME, agi)
@@ -608,7 +698,8 @@ def compute(facts: ReturnFacts, scope_id: str) -> ComputedReturn:
               [box(*key) for key in boxes(_of(facts, "1098-E"), "1")], [loan.citation])
         s.derive("sched_1", "26")
         s.copy(F, "10", "sched_1", "26")
-    elif loan and facts.filing_status == "married_filing_separately":
+    elif _sum(boxes(_of(facts, "1098-E"), "1").values()) and (
+            not documents or facts.filing_status == "married_filing_separately"):
         notes.append(Note(code="student_loan_interest_not_allowed"))
     if documents:
         for name in ("11a", "11b"):
@@ -627,7 +718,7 @@ def compute(facts: ReturnFacts, scope_id: str) -> ComputedReturn:
     if "sched_2" in s.forms:
         s.derive("sched_2", "21")
         s.copy(F, "23b", "sched_2", "21")
-    _schedule_nec(s, facts, entries, notes)
+    schedule_nec(s, facts, entries, notes)
     if s.amount(F, "23a") or s.amount(F, "23b"):
         s.derive(F, "23d")
     s.derive(F, "24")
@@ -655,7 +746,9 @@ def _treaty_items(facts: ReturnFacts, exempt: _Exempt) -> list[_TreatyItem]:
         inputs = [box(*key) for key in boxes(_slips(facts, "wages"), "2")]
         if exempt.from_w2:
             inputs += [box(*key) for key in boxes(_of(facts, "W-2"), "1")]
-        out.append(_TreatyItem(exempt.article, exempt.total, [*inputs, answer(f"{ME}.treaty_exemption")], [*exempt.citations]))
+        asked = ["treaty_exemption", *([STUDENT_WAGES] if _by_student_article(facts) and _changed_status(facts) else [])]
+        out.append(_TreatyItem(exempt.article, exempt.total, [*inputs, *(answer(f"{ME}.{q}") for q in asked)],
+                               [*exempt.citations]))
     grants = boxes(_slips(facts, "scholarship"), "2")
     if grants and _sum(grants.values()):
         done = calc.treaty_benefit(facts.residency.country, "scholarship", _sum(grants.values()), year=facts.year,
@@ -676,17 +769,17 @@ def _treaty_items(facts: ReturnFacts, exempt: _Exempt) -> list[_TreatyItem]:
 
 def _deductions(s: Sheet, facts: ReturnFacts, notes: list[Note]) -> None:
     items = _says(facts, "itemized_amounts") or {}
-    state, share = _state_boxes(facts), _state_share(facts)
+    state, left_out = _state_boxes(facts), _state_tax_left_out(facts)
     if state and _state_tax(facts):
-        if share == 1:
+        if not left_out:
             s.add_boxes(SA, "1a", state)
             s.forms[SA]["1a"].source.citations.append(source(facts.year, "nonresident_state_tax"))
         else:
             s.put(SA, "1a", _state_tax(facts), "calculation", "state_tax_on_taxed_wages",
                   [*(box(*key) for key in state), *(box(*key) for key in boxes(_of(facts, "W-2"), "16")), line(F, "1a"),
-                   line(OI, "1e")], [source(facts.year, "nonresident_state_tax")])
+                   line(OI, "1e"), *(answer(key) for key in facts.answers if key.endswith(f".{ON_W2}"))], [source(facts.year, "nonresident_state_tax")])
         s.derive(SA, "1b")
-    if share != 1:
+    if left_out:
         notes.append(Note(code="state_tax_on_exempt_wages_left_out"))
     if items.get("charity"):
         s.put(SA, "2", calc.irs_round(items["charity"]), "answer", "entered", [answer(f"{ME}.itemized_amounts")], [source(facts.year, "nonresident_gifts")])
@@ -708,7 +801,7 @@ def _deductions(s: Sheet, facts: ReturnFacts, notes: list[Note]) -> None:
         s.copy(F, "12", SA, "8")
 
 
-def _schedule_nec(s: Sheet, facts: ReturnFacts, entries: dict[str, dict[str, str]], notes: list[Note]) -> None:
+def schedule_nec(s: Sheet, facts: ReturnFacts, entries: dict[str, dict[str, str]], notes: list[Note]) -> None:
     cells: dict[tuple[str, Decimal], dict[tuple[str, str], Decimal]] = {}
     for row in _rows(facts):
         if not _tax_free(facts, row):
@@ -878,6 +971,8 @@ def _more_notes(facts: ReturnFacts, owed: int, notes: list[Note]) -> None:
     if found in ("wages", "teacher") and _says(facts, "treaty_exemption") == "do_not_claim" or (
             found == "standard" and _says(facts, "treaty_standard_deduction") == "do_not_claim"):
         add("treaty_exemption_not_claimed")
+    if _by_student_article(facts) and _exempt_wages(facts).total:
+        add("treaty_student_work_is_your_position")
     if _rows(facts) and _says(facts, "treaty_investment_rates") == "do_not_claim":
         add("treaty_rates_not_claimed")
     if _of(facts, *_INVESTMENTS):

@@ -1,0 +1,51 @@
+id: rf13_same_document_entered_twice
+scope: refusals
+story: One W-2 and one Form 1099-INT that was entered twice; asked about it, the filer answers "same document".
+facts:
+  tax_year: 2025
+  filing_status: single
+  people:
+  - name: Karin
+    born: '1984-02-02'
+    status: U.S. citizen, in the U.S. all of 2025
+    ssn: valid for work, issued before the due date
+    blind: false
+  residency: U.S. citizen(s) or full-year resident(s) as stated under people
+  documents:
+  - form: W-2
+    for: Karin
+    box_1: 52000
+    box_2: 4300
+    box_3: 52000
+    box_4: 3224.0
+    box_5: 52000
+    box_6: 754.0
+  - form: 1099-INT
+    for: Karin
+    payer: same U.S. bank
+    box_1: 480
+  - form: 1099-INT
+    for: Karin
+    payer: same U.S. bank
+    box_1: 480
+  answers:
+    can_be_claimed_as_dependent: false
+    digital_assets: false
+    foreign_accounts: false
+    main_home_in_us_more_than_half_of_2025: true
+    spouse_itemizes_separately: false
+    estimated_tax_paid: 0
+    other_income: none
+    itemize: standard deduction is larger
+    identical_1099_int_pair: same document
+expected: null
+working: []
+refuse:
+- The filer says the two entries are the same document. One must be deleted before the return is figured; the program
+  says so and does not silently drop one or add both (480, not 960, is the interest).
+doubts: []
+must_not_be:
+- line 2b = 960
+calculator:  # added by the arbiter: what the calculator says instead of figures
+  refuses: [same_document_entered_twice]
+  why: 'One of the two has to be deleted.'

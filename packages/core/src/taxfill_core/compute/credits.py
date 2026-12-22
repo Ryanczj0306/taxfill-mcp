@@ -1,8 +1,9 @@
-"""Dependent care (Form 2441), education (Form 8863), children (Schedule 8812) and the earned income credit.
+"""Foreign tax without Form 1116, dependent care (Form 2441), education (Form 8863), children (Schedule 8812) and
+the earned income credit.
 
 Read 2026-12-22: Form 2441 and its instructions (2025); Form 8863 and its instructions (2025); Schedule 8812 and its
-instructions (2025); Instructions for Form 1040 (2025), Lines 27a, 27b, and 27c, pp. 40-46, and Schedule 3 line 4,
-pp. 115-116."""
+instructions (2025); Instructions for Form 1040 (2025), Lines 27a, 27b, and 27c, pp. 40-46, and Schedule 3 lines 1
+and 4, pp. 115-116; Instructions for Form 1116 (2025), Election To Claim the Foreign Tax Credit Without Filing Form 1116."""
 from __future__ import annotations
 
 from decimal import Decimal
@@ -12,12 +13,53 @@ from taxfill_core import calc
 from taxfill_core.compute.common import SEPARATE, Work
 from taxfill_core.compute.deductions import child_rule
 from taxfill_core.compute.engine import money
-from taxfill_core.compute.household import Member, filer_ssn
+from taxfill_core.compute.household import Member, can_be_claimed, claimed_elsewhere, dependent_taxpayer, filer_ssn
 from taxfill_core.compute.shared import boxes, check_savers_credit, eic_age, eic_in_reach
 from taxfill_core.compute.sheet import Sheet, answer, box, line
 
 __all__ = ["Care", "additional_child_credit", "care_benefits", "care_credit", "child_credit", "earned_income_credit",
-           "education", "savers_credit"]
+           "education", "foreign_tax", "savers_credit"]
+
+
+# ── Schedule 3 line 1 ────────────────────────────────────────────────────────
+_FOREIGN_TAX = ("foreign_income_all_on_us_forms", "foreign_shares_held_16_days", "foreign_tax_creditable")
+
+
+def foreign_tax(w: Work) -> None:
+    """The credit for foreign tax on Forms 1099-INT and 1099-DIV when it needs no Form 1116. Electing it is the person's own
+    act, and so is each of the five conditions. Form 6251 takes the same credit off both taxes it compares (lines 8 and
+    10), so the minimum tax check does not change."""
+    s, three = w.s, "sched_3"
+    found = {**boxes(w.docs("1099-INT"), "6"), **boxes(w.docs("1099-DIV"), "7")}
+    paid = {key: a for key, a in found.items() if a > 0}
+    if not paid:
+        if w.ticked("foreign_tax_paid"):  # on none of these forms: Form 1116
+            w.refuse("item_not_covered", item="foreign_tax_paid")
+        return
+    limits = w.law.credits.foreign_tax_credit["de_minimis_election"]["creditable_foreign_taxes_limit"]
+    limit, total = limits["joint_return" if w.joint else "other"], sum(paid.values())
+    if total > limit:
+        return w.refuse("foreign_tax_credit_not_covered", limit=limit)
+    said = w.need("foreign_tax_credit")
+    if said == "do_not_claim":
+        w.note("foreign_tax_credit_not_claimed")
+    if said != "claim":
+        return
+    met = {q: w.need(q) for q in _FOREIGN_TAX}
+    if False in met.values():
+        return w.refuse("foreign_tax_credit_not_covered", questions=[q for q, a in met.items() if a is False])
+    if None in met.values():
+        return
+    done = calc.foreign_tax_credit_election(total, True, True, w.year, w.status, regular_tax=s.amount("f1040", "16"))
+    read, cited = [box(*key) for key in paid], [w.cite("foreign_tax_credit"), done.citation]
+    if done.credit_lost_to_regular_tax_cap:
+        w.note("foreign_tax_over_the_tax_is_lost", amount=done.credit_lost_to_regular_tax_cap)
+        read.append(line("f1040", "16"))
+    if not done.credit_on_schedule_3:
+        return s.blank(three, ["1"], read, cited)
+    whole = not done.credit_lost_to_regular_tax_cap
+    s.put(three, "1", done.credit_on_schedule_3, "document" if whole else "law", "sum_boxes" if whole else "smaller_of", read,
+          cited)
 
 
 # ── Form 2441 ────────────────────────────────────────────────────────────────
@@ -104,6 +146,11 @@ def _wage_boxes(w: Work, person: str) -> list[Any]:
     return _boxes(w.docs("W-2", person), "1")
 
 
+def _taken(s: Sheet, *names: str) -> list[Any]:
+    """The credits on Schedule 3 that come before another one and leave it less tax."""
+    return [line("sched_3", n) for n in names if s.amount("sched_3", n)]
+
+
 def care_credit(w: Work, care: Care, w2s: list[Any]) -> None:
     """Form 2441 Part II, on Schedule 3 line 2."""
     s, form = w.s, "f2441"
@@ -167,7 +214,8 @@ def care_credit(w: Work, care: Care, w2s: list[Any]) -> None:
         return s.blank("sched_3", ["2"], [line("f1040", "1z")])
     s.put(form, "9a", done.credit, "law", "care_credit_rate", [line(form, "6"), line(form, "7")], [done.citation])
     s.derive(form, "9c")
-    s.put(form, "10", limit, "calculation", "credit_limit", [line("f1040", "18")], [w.cite("dependent_care")])
+    s.put(form, "10", limit, "calculation", "credit_limit", [line("f1040", "18"), *_taken(s, "1")],
+          [w.cite("dependent_care")])
     if s.derive(form, "11"):
         s.copy("sched_3", "2", form, "11")
     w.note("care_provider_needed")  # Part I: name, address and tax ID
@@ -194,6 +242,12 @@ def education(w: Work, members: list[Member]) -> None:
         s.blank("sched_3", ["3"], income)
         s.blank("f1040", ["29"], income)
         return w.note("education_credits_income_too_high")
+    if claimed_elsewhere(w):  # the school costs count as the claimant's (Instructions for Form 8863, p. 2)
+        told = [answer(f"{p}.claimed_on_another_return") for p in can_be_claimed(w)]
+        s.blank(form, ["*"], told)
+        s.blank("sched_3", ["3"], told)
+        s.blank("f1040", ["29"], told)
+        return w.note("education_credits_not_for_a_dependent")
     for d in forms:
         if (money(d, "5") or 0) > (money(d, "1") or 0):
             w.note("scholarship_more_than_tuition", document_id=d.id)
@@ -249,7 +303,7 @@ def education(w: Work, members: list[Member]) -> None:
     allowed = min(whole, max(0, limit))
     s.put(form, "19", allowed, "calculation", "credit_limit",
           [*(line(form, n) for n in ("9", "18") if n in s.forms[form]), line("f1040", "18"),
-           *([line("sched_3", "2")] if s.amount("sched_3", "2") else [])], [w.cite("education")])
+           *_taken(s, "1", "2")], [w.cite("education")])
     w.carry("sched_3", "3", form, "19")
     w.carry("f1040", "29", form, "8")
     w.note("school_details_needed")  # line 22: name, address and EIN of the school
@@ -346,8 +400,8 @@ def child_credit(w: Work, members: list[Member]) -> None:
     s.tick(form, "12.yes")
     if s.derive(form, "12") != done.credit_after_phaseout:
         raise ValueError("Schedule 8812 line 12: child_tax_credit and the printed arithmetic differ")
-    before = [line("sched_3", n) for n in ("2", "3") if s.amount("sched_3", n)]
-    s.put(form, "13", limit, "calculation", "credit_limit", [line("f1040", "18"), *before], [w.cite("child_credit")])
+    s.put(form, "13", limit, "calculation", "credit_limit", [line("f1040", "18"), *_taken(s, "1", "2", "3")],
+          [w.cite("child_credit")])
     if s.derive(form, "14"):
         s.copy("f1040", "19", form, "14")
     else:
@@ -466,6 +520,9 @@ def earned_income_credit(w: Work, members: list[Member], married: bool) -> dict[
         if False in home or not w.joint and w.need("eic_child_of_another"):
             s.tick(f, "27c")
             return none(*(f"{p}.main_home_in_us" for p in w.people), *(() if w.joint else ("taxpayer.eic_child_of_another",)))
+        # Question 6, which a joint return skips. The box on 27c is not for this answer.
+        if not w.joint and can_be_claimed(w) and dependent_taxpayer(w):
+            return none("taxpayer.claimed_as_dependent", "taxpayer.claimant_has_to_file")
     if w.need("eic_disallowed_before"):
         w.refuse("eic_after_disallowance_not_covered")  # Form 8862, p. 43
     # A separate return of spouses who live apart uses the column of every return that is not joint.

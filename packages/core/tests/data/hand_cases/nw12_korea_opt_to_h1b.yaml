@@ -1,0 +1,107 @@
+id: nw12_korea_opt_to_h1b
+scope: nonresident_wages
+story: Student from Korea in the 4th of the 5 tax years, F-1 to H-1B on October 1, 2025, California. Korea exempts 2,000
+  of student pay, not 5,000.
+facts:
+  tax_year: 2025
+  filing_status: single
+  people:
+  - name: Jiho
+    born: '1997-02-18'
+    citizen_and_resident_of: South Korea
+    visa_timeline:
+    - F-1 from 2022-08-22 through 2025-09-30 (OPT, then cap-gap)
+    - H-1B from 2025-10-01 on, same employer
+    days_in_us:
+      '2025': 365
+      '2024': 366
+      '2023': 365
+      '2022': 132
+    blind: false
+    exempt_days_2025: 273
+    days_counted_2025: 92
+    days_counted_2024: 0
+    days_counted_2023: 0
+  documents:
+  - form: W-2
+    for: Jiho
+    box_1: 70000
+    box_2: 9200
+    box_3: 19000
+    box_4: 1178.0
+    box_5: 19000
+    box_6: 275.5
+    box_15: CA
+    box_16: 70000
+    box_17: 3150
+  answers:
+    digital_assets: false
+    estimated_tax_paid: 0
+    green_card: false
+    took_steps_for_green_card: false
+    other_income: none
+    first_year_choice_wanted: false
+    claims_korea_article_21: true
+    resident_of_korea_just_before_coming: true
+    date_of_arrival: '2022-08-22'
+    student_pay_2025: 51000
+    student_pay_is_in_w2_box_1: true
+    state_taxes_exempt_pay: true
+expected:
+  form: 1040-NR
+  lines:
+    1a: 68000
+    1k: 2000
+    1z: 68000
+    '9': 68000
+    11a: 68000
+    11b: 68000
+    '12': 3060
+    '14': 3060
+    '15': 64940
+    '16': 9198
+    '18': 9198
+    '22': 9198
+    '24': 9198
+    25a: 9200
+    25d: 9200
+    '33': 9200
+    '34': 2
+    35a: 2
+  schedule_oi:
+    L.1(e): 2000
+  schedule_a_1040nr:
+    1a: 3060
+    1b: 3060
+    '8': 3060
+  state_tax_left_out: 90
+  refund: 2
+working:
+- 'Substantial presence: F-1 days in 2022-2025 (no more than 5 calendar years) are exempt; H-1B days Oct 1-Dec 31, 2025
+  = 31 + 30 + 31 = 92; earlier years 0; 92 is less than 183, so nonresident all year (Pub. 519 2025 ch. 1)'
+- 'Korea Article 21(1)(b)(iii): up to 2,000 a year of pay for personal services, for not more than 5 taxable years from
+  arrival (treaty text; Pub. 901 (Rev. Sept. 2024)); 2022, 2023, 2024, 2025 = year 4'
+- 'Line 1a: 70,000 - 2,000 = 68,000; exempt = smaller of 2,000 and student pay 51,000'
+- 'Line 1k and Schedule OI item L line 1(e): treaty-exempt income = 2,000 (not part of line 1z or 9)'
+- Line 9 = 68,000; AGI line 11a/11b = 68,000
+- 'State tax: California taxes the exempt pay: a treaty exemption counts there only if the treaty names state income
+  tax (FTB Pub. 1001 (2025), "Income exempted by U.S. tax treaties"), and Article 1 of the Korea convention covers Federal
+  income taxes only. Share left out = 3,150 x 2,000 / 70,000 = 90; allowed 3,060 (26 CFR 1.265-1(c))'
+- 'Schedule A (Form 1040-NR): line 1a/1b/8 = 3,060 -> line 12 (no standard deduction for nonresidents; i1040nr 2025)'
+- 'Line 15: taxable income = 68,000 - 3,060 = 64,940'
+- 'Line 16: Tax Table, row at least 64,900 but less than 64,950, column Single = 9,198 (i1040gi 2025, Tax Table pp. 68-79)'
+- 'Line 24: total tax = 9,198'
+- 'Line 33 = 9,200; line 34/35a: 9,200 - 9,198 = 2 refund'
+refuse: []
+doubts:
+- 'READING, not settled: the size of the state tax share. 26 CFR 1.265-1(c) asks for "a reasonable proportion ... in
+  the light of all the facts and circumstances" and names no formula. The fraction used is exempt pay in box 16 / all
+  of box 16. The Form 1040-NR instructions (p. 39) do not mention a split.'
+- Whether OPT or CPT pay is still earned while present "solely" (China) or "primarily" (Korea) for study is not settled
+  in the treaty text or Pub. 901. The claim is common, but it is the filer's position.
+- First-Year Choice (Pub. 519 2025 p. 10) could be open once the 2026 test is met; it is an election the filer did not
+  make. The answer is the default return.
+must_not_be:
+- line 1k = 5,000 (China limit)
+- line 12 = 3,150
+- line 12 = 15,750

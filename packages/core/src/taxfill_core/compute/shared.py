@@ -14,7 +14,7 @@ from taxfill_core import calc
 from taxfill_core.compute import w2
 from taxfill_core.compute.engine import Check, law, money, source
 from taxfill_core.compute.models import FactDocument, Note, Outcome, ReturnFacts
-from taxfill_core.compute.questions import is_none
+from taxfill_core.compute.questions import SAME_PAPER, is_none
 from taxfill_core.compute.sheet import Sheet, answer, box, line
 from taxfill_core.form_8959 import form_8959
 from taxfill_core.knowledge import Citation, list_treaty_countries, load_treaty, normalize_treaty_country
@@ -22,7 +22,8 @@ from taxfill_core.knowledge import Citation, list_treaty_countries, load_treaty,
 __all__ = [
     "NO_FIGURES", "PAYMENTS", "SAME_DOCUMENT", "born_65", "boxes", "check_box14_told", "check_documents", "check_payments",
     "check_paystubs", "check_savers_credit", "check_words", "eic_age", "eic_in_reach", "entered", "excess_social_security",
-    "refund_or_owed", "sale_day", "senior_deduction", "state_tax_boxes", "student_time", "taxes_on_wages",
+    "refund_or_owed", "sale_day", "senior_deduction", "standard_deduction", "state_tax_boxes", "student_time",
+    "taxes_on_wages",
 ]
 
 ME = "taxpayer"
@@ -68,14 +69,28 @@ _ALSO_ON_A_1099 = {
 
 def check_documents(check: Check) -> None:
     """The same income typed twice is taxed twice, and so is its withholding. A payee has several copies of a Form 1042-S,
-    and a payer who changes its mind about the person's status sends both a Form 1099 and a Form 1042-S."""
+    and a payer who changes its mind about the person's status sends both a Form 1099 and a Form 1042-S. Two real documents
+    can be alike too, so each pair is asked about."""
     before: list[FactDocument] = []
     for d in check.facts.documents:
         for other in before:
             if d.owner == other.owner and _one_payer(d, other) and (_same_paper(d, other) or _same_income(d, other)):
-                check.add("missing", "possible_duplicate_document", documents=[other.id, d.id])
-                break
+                _ask_pair(check, other, d)
         before.append(d)
+
+
+def _ask_pair(check: Check, one: FactDocument, two: FactDocument) -> None:
+    pair = {"documents": [one.id, two.id]}
+    asked = {**pair, "question": SAME_PAPER, "person": "+".join(sorted((one.id, two.id)))}
+    key = f"{asked['person']}.{SAME_PAPER}"
+    said = check.facts.answers.get(key)
+    if said == "same":
+        check.add("missing", "same_document_entered_twice", **pair)
+    elif said != "different":
+        if key in check.facts.unknown:
+            check.add("unknown", "question_unknown", **asked)
+        else:
+            check.add("missing", "possible_duplicate_document", **asked)
 
 
 def _one_payer(d: FactDocument, other: FactDocument) -> bool:
@@ -133,6 +148,19 @@ def born_65(year: int, born: date | None) -> bool:
     return born is not None and born < law(year).tax.obbba_schedule_1a.senior_deduction.born_before
 
 
+def standard_deduction(
+    year: int, status: str, old: int, blind: int, *, claimed: bool = False, earned: int = 0,
+) -> tuple[int, list[Citation]]:
+    """``claimed``: someone can claim the filer, or a spouse on a joint return, as a dependent. The earned income then limits
+    the basic amount, and what age and blindness add stays whole (the worksheet for line 12e, lines 2 to 4c)."""
+    whole = calc.standard_deduction(status, year, old, blind)
+    if not claimed:
+        return whole.amount, [whole.citation]
+    rule, basic = law(year).credits.dependent_standard_deduction, calc.standard_deduction(status, year).amount
+    limited = min(basic, max(rule["least"], earned + rule["added_to_earned_income"]))
+    return limited + whole.amount - basic, [Citation.model_validate(rule["citation"]), whole.citation]
+
+
 def eic_in_reach(year: int, earned: int, agi: int, children: int, *, joint: bool = False, invested: int = 0) -> bool:
     """The income leaves an earned income credit possible: Instructions for Form 1040, Lines 27a to 27c, Steps 1, 2 and 5."""
     rule = law(year).credits.earned_income_tax_credit
@@ -154,7 +182,9 @@ def check_savers_credit(check: Check, documents: Iterable[FactDocument], person:
     if saved and born and agi <= rule["agi_limit"][check.facts.filing_status] and (
             born <= date.fromisoformat(rule["not_born_after"])):
         if check.need("full_time_student", person) is False:
-            check.refuse("savers_credit_may_be_due")
+            can_be = check.facts.answers.get(f"{person}.claimed_as_dependent")
+            if not can_be or check.need("claimed_on_another_return", person) is False:
+                check.refuse("savers_credit_may_be_due")
 
 
 def student_time(facts: ReturnFacts) -> str | None:
