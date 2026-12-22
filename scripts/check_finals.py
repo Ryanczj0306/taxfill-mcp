@@ -31,13 +31,18 @@ so they roll over with the watched year:
      their irs-dft draft; such a publication is printed as "already recorded" and not HEADed. watch_list() itself is
      unchanged (every draft pack plus the publications): a draft pack is never dropped, its pack still needs the
      re-pin.
-  2. The irs-dft drafts the knowledge pack cites are watched. The provisional pack cites drafts that are not draft
+  2. The irs-dft drafts the knowledge pack cites are watched. The provisional pack cited drafts that are not draft
      packs (for 2026 the Form 1040-V and Pub 915 drafts); their finals posted in November 2026 unseen, and the
      1040-V final moved five states' with-payment address. knowledge_draft_list() derives those stems (an irs-dft
      citation whose stem is no draft pack of the year, not already watched, not recorded final) and HEADs their
      irs-prior finals like the rest. A posted one goes to its OWN issue, ``ty<year>-finals: re-verify knowledge``,
      with its own signature marker; never into the re-pin issue or watch_list(), which scripts/repin_final.py
-     reads. A stem leaves the list once the knowledge pack no longer cites its draft.
+     reads. A stem leaves the list once the knowledge pack no longer cites its draft. Only a full irs-dft URL in a
+     YAML value counts (see KNOWLEDGE below): a draft named by title alone is invisible, so the knowledge pack gives
+     every draft a block names its URL (2026-12-21 review: the 2026 pack named the Form 2441 and Form 8863
+     instructions, Form 8863 and the Schedule 8812 instructions by title, and this list was empty; it now holds the
+     i8863, i1040s8 and i1040nr drafts, and the posted Form 2441, its instructions and Form 8863 are recorded
+     finals; packages/core/tests/test_dec21_fed_fixes.py guards the pack).
   3. A HEAD 200 is a trigger, not evidence. irs.gov can answer 200 with an HTML page; a 200 whose Content-Type is
      clearly not a PDF (text/*, HTML, XML, JSON) raises NotAPdf, so the URL is reported as an ERROR (the watch is
      blind) and never as posted. It is not retried (retrying a web page will not help); the 5xx, timeout and
