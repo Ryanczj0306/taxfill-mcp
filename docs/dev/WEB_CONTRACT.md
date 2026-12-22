@@ -328,23 +328,60 @@ document boxes keep cents until the line that adds them.
 
 ```python
 # compute_return.py
-compute_return(facts: ReturnFacts) -> ComputedReturn        # raises OutOfScope(problems=[Problem(code, params)])
-facts_from_workspace(ws) -> FactsResult                     # ReturnFacts, or the open facts and out-of-scope codes
-ReturnFacts:   year, form "1040"|"1040-NR", filing_status, residency (the engine's settled result), documents, people
-               (born, blind, dependents), deductions, payments, treaty claims the person confirmed
-ComputedReturn: form, filing_status, scope_id, forms {form_key: {line: Line}}, outcome {kind, amount}, notes [code]
+compute_return(facts: ReturnFacts) -> ComputedReturn        # raises OutOfScope(problems=[Problem])
+facts_from_workspace(ws, today=None) -> FactsResult         # facts, or None with every problem; scope_id
+check_facts(facts) -> (Scope, [Problem])                    # what facts_from_workspace ends with
+all_questions() -> {id: Question}, read_answer(question, value)
+PROBLEM_CODES, NOTE_CODES                                   # every code; each needs a text
+Problem:       code, params, kind "missing"|"unknown"|"out_of_scope"
+ReturnFacts:   year, form "1040"|"1040-NR", filing_status, residency Residency, documents [FactDocument], dependents,
+               answers {"taxpayer.blind": value}, unknown ["taxpayer.blind"], notes [Note]
+Residency:     status "resident"|"nonresident"|"dual_status", starting_date, citizen, country, statuses_in_year, result
+ComputedReturn: year, form, filing_status, scope_id, forms {form_key: {line: Line}}, boxes {form_key: [checkbox line]},
+               entries {form_key: {line: text}} (dates, a country, a treaty article, the rate of a Schedule NEC column),
+               not_due {form_key: {line: Source}} (worked, and blank because of these inputs; "*": the whole form),
+               outcome {kind "refund"|"owed"|"even", amount}, notes [Note(code, params)]
 Line:          amount, source Source
 Source:        kind "document"|"calculation"|"law"|"answer", inputs [{form, line} | {document_id, box} | {question}],
-               op code, citations
+               op (one of OPS), citations
 
 # read_return.py
-read_return(pdf, year) -> FiledReturn        # fillable official PDFs only; anything else says so with a code
-FiledReturn:   form, year, lines {key: FiledLine(raw, amount, page)}, boxes {filing status, ...}, unread [key], problems
+read_return(pdf, year=2025, *, timeout, memory_mb) -> FiledReturn       # in a separate process; never raises for content
+filed_from_entries(form, {line: amount}, *, year, filing_status) -> FiledReturn        # typed lines, the main path
+combine([FiledReturn]) -> FiledReturn        # the return and its schedules read or typed one by one
+KEY_LINES:     {form_key: (KeyLine(line, label, first),)}   # what to ask for; READABLE_FORMS = its keys
+PARENTHESES_LINES: {form_key: {line}}        # boxes printed inside ( ): compare by size, the sign is as written
+FiledReturn:   ok, form "1040"|"1040-NR"|None, year, filing_status, forms {form_key: FiledForm},
+               copies {form_key: [FiledForm]}, problems [ReadProblem(code, params, blocking)]
+FiledForm:     lines {key: FiledLine(raw, amount, page, how, confirm)}, boxes {key: FiledBox(checked, page, how, confirm)},
+               unread [key], pages
+               how "field"|"position"|"typed"
+
+# line_boxes.py
+line_boxes(form_key, year, *, blank=None, download=True) -> {line: LineBox}
+LineBox:       line, type, page, rects [LineRect(pdf (x0, y0, x1, y1), left, top, width, height)], label
 
 # checkup.py
-checkup(filed, facts) -> Checkup
-Checkup:       form_check, document_checks, line_diffs [LineDiff], fica, deadlines, totals, unable [code]
-LineDiff:      form, line, as_filed, recomputed, difference, reasons [Reason(code, params, caused_by)], source
+checkup(filed, facts: ReturnFacts | CheckupFacts, history: FilingHistory | None = None, *, today=None) -> Checkup
+checkup_facts(ws, *, today=None) -> CheckupFacts     # use this, not facts_from_workspace: it survives a refusal
+amendment_draft(result: Checkup, filed, history=None) -> AmendmentDraft       # only when the person asks for one
+FilingHistory: filed_on, extended, payments [TaxPayment(kind "with_return"|"after_filing", amount, paid_on)],
+               refund_received, refund_difference, irs_changed, irs_adjusted, amended_before, spouse_filed,
+               fica_parts {document_id: FicaPart(social_security, medicare)}, fica_repaid {document_id: amount}
+Checkup:       year, form_check, document_checks [DocumentCheck], arithmetic [ArithmeticCheck], line_diffs [LineDiff],
+               fica, deadlines [Deadline], totals, computed ComputedReturn|None, problems [Problem],
+               unable [Unable(code, params)], residency
+FormCheck:     code, filed, expected, residency, conditions [code], filed_status, expected_status, problems, citations
+DocumentCheck: check, code, params, lines, boxes, not_entered, as_filed, documents, difference, hints [Hint(code, params)],
+               confirm, citations
+LineDiff:      form, line, as_filed, recomputed, difference (recomputed less as filed),
+               reasons [Reason(code, params, caused_by [Ref])], source, confirm
+FicaCheck:     findings [FicaFinding(document_id, code, exempt [Period], amount, at_most, conditions, ...)], amount,
+               route, citations
+Deadline:      code, date, passed, params, amount_limit, citations
+Totals:        as_filed, irs_adjusted, recomputed (ReturnTotals each), paid, refund_received, difference, code,
+               still_open, assumed_blank, citations
+AmendmentDraft: op "form_1040x"|"amend_1040nr", switch, result (the op's own), missing [Unable], detail
 ```
 
 Rules
@@ -362,6 +399,213 @@ Rules
   Schedule OI, Form 8843), `nonresident_income` (Schedule NEC: dividends, royalties, gains and the 183-day rule, portfolio and
   bank interest exemptions, 1042-S credit), `dual_status_wages` (through `dual_status_return`).
 - FICA withheld in error is its own finding with its own amount and route (employer first, then Form 843 with 8316).
+
+### The calculator (`taxfill_core/compute/`, imported through `compute_return.py`)
+
+- **A scope is one file** in `compute/scopes/` with a module-level `SCOPE`; it is found by itself, so scopes are written
+  side by side. It declares the documents (kind: boxes that may be filled) and the answers it uses. Any other document,
+  filled box or answer that says something refuses (`document_kind_not_covered`, `box_not_covered`,
+  `answer_not_covered`). The first scope by `order` that takes the facts computes them. If none does and
+  only answers are missing, the simplest scope that could compute them asks; if something is outside, the reasons are those
+  of the scope with a use for the most of the documents, boxes and answers. Shared helpers: `sheet.py` (lines, sources,
+  printed relations, carried amounts), `w2.py`, `shared.py` (the one copy of every rule two scopes need: the document
+  checks, who can reach a credit, the senior deduction, Form 8959, excess Social Security, the payments, refund or owed).
+- **Amounts, dates and citations of a year are in `knowledge/federal/<year>.yaml`**, never in the code: `return_sources` has
+  the citation of each rule without one of its own (`engine.source`). `compute/years.py` is the one list of years.
+- **The same income twice.** Every scope calls `shared.check_documents`: two documents of one kind, owner and payer with the
+  same figures (`SAME_DOCUMENT`; a Form 1042-S also by income code, a Form 1099-B also by its dates), or a Form 1042-S and a
+  Form 1099 with the same income in whole dollars, are `possible_duplicate_document`. A payer nobody typed counts as the
+  same. There is no answer that says "they are two": combine them into one document, or name the payers apart (as with the
+  account number). A kind that a scope takes must be in `SAME_DOCUMENT` or `NO_FIGURES`; a test holds it.
+- **Answers** are keyed as in the questionnaire. What the profile and the questionnaire have no field for is stored in
+  `interview.json` as `return_answers: {"taxpayer.blind": false}`; "I don't know" goes into its `unknown` list. The
+  questions are `all_questions()` (control, options); a scope may add its own. Money is a string or a whole number.
+  The three payment answers and `itemizable_items` stay in words: "none" is none, anything else needs the dollars
+  (`estimated_tax_paid`, `overpayment_applied`, `extension_paid`, `itemized_amounts`), federal payments only.
+- `question_open {question, person, year?}` and `question_unknown` are the only way a question is raised, and only when a
+  line depends on it. Always: `birth_date`, `blind`, `claimed_as_dependent`, `other_items` (a checklist, `[]` = none of
+  them), Marketplace insurance, foreign accounts, the items to deduct and the three payments. Within reach only:
+  `ssn_valid_for_work`, `main_home_in_us` (read from the state periods when they settle it), `eic_child_of_another`,
+  `eic_disallowed_before`, `full_time_student`, `treaty_exemption`, `student_arrival_in_time`.
+- Problem params hold ids, years, positions, codes and the row kind of the profile, never a typed amount or answer.
+- `PROBLEM_CODES` and `NOTE_CODES` (`compute/codes.py`) list every code; `test_compute_codes.py` holds them to the source and
+  to this file. `document_kind_not_covered` has `{document_id, document_kind}` for an entered document and
+  `{document_kind, owner}` for a listed form that cannot be typed in here (1099-LTC, 1098). The figures of a Form 1098 are
+  answers: `itemized_amounts`.
+- Other problem codes: `document_missing` / `document_not_entered {document_kind, owner}`, `document_damaged {id}`,
+  `document_box_missing` / `box_not_readable {document_id, box}`, `possible_duplicate_document {documents}`,
+  `answer_not_readable`, `facts_contradict {questions}`, `residency_not_settled`, `year_not_covered`, `year_not_over`,
+  `left_before_year_end`, `section_6013_election_not_covered`, `residency_not_covered`, `filing_status_not_covered`,
+  `dependents_not_covered`, `claimed_as_dependent_not_covered`, `document_owner_not_covered`, `w2_code_not_covered`,
+  `box_14_not_covered`, `negative_amount`, `excess_deferral_possible`, `item_not_covered {item}`,
+  `itemizing_may_be_larger`, `savers_credit_may_be_due`, `eic_after_disallowance_not_covered`,
+  `treaty_claim_not_covered`, `internal_check_failed {form, relation}`.
+- Note codes: `underpayment_penalty_not_figured`, `one_employer_withheld_too_much_social_security {document_id}`,
+  `treaty_exemption_not_claimed`, `treaty_not_checked`, `closer_connection_not_considered`.
+- A dual-status year that ends as a resident has `form` "1040" and `residency.status` "dual_status". Residency is settled
+  as on the residency page; `test_web_compute_residency.py` holds the two together.
+- Form 8959 is filed only as its instructions say (Who Must File): over the amounts, or when more than 1.45% was withheld. The
+  rounding of lines 19 and 21 alone makes no credit of $1.
+- `resident_w2` leaves these to later scopes and refuses them: itemizing that could be larger, the saver's credit, a
+  person claimed as a dependent, tips, overtime, HSA, any income beside wages.
+
+#### `resident_common` (`compute/{common,household,investments,deductions,credits}.py`)
+
+- A U.S. resident all year, any of the five statuses. Documents: W-2 (boxes 7 and 10 too), 1099-INT, 1099-DIV, 1099-B (one
+  form is one sale, or a broker's total without a date), 1098-E, 1098-T. It fills Schedules 1, 1-A, 2, 3, A, B, D and 8812,
+  and Forms 2441, 8863, 8949, 8959, 8960. The figures and the reasons come from one pass.
+- **Persons.** Answers can be about `dependent_1`, `dependent_2`, ... in the order of the saved dependents, as in
+  `return_answers: {"dependent_1.lived_with_you": true}`. The number is a place, not a name: when a dependent is added,
+  removed or moved, the web must move or clear these answers. One past the end of the list is `answer_not_readable`.
+- **A question appears when a line depends on it**, so answering can bring new ones; ask again after each save.
+  Couple: `resident_all_year` (spouse), `married_at_year_end`, `spouse_itemizes`, `community_property_state`,
+  `spouse_no_income_not_filing`, `separated_from_spouse`. Dependent: `can_be_claimed`, `relation` (choice),
+  `lived_with_you`, `lived_with_you_in_us`, `full_time_student`, `permanently_disabled`, `has_itin_or_atin`; also
+  `unlisted_child`, `credits_disallowed_before`. Income: `interest_adjustments`, `dividend_adjustments`,
+  `nondividend_over_basis`, `sales_adjustments`, `foreign_account_income`, `foreign_accounts_over_10000`, `foreign_trust`,
+  `capital_loss_carryover_short`, `capital_loss_carryover_long`. Under 24: `earned_over_half_support`, `parent_alive`.
+  School, for each student: `education_expenses`, `aotc_claimed_four_years`, `half_time_toward_degree`,
+  `finished_four_years`, `drug_felony`. Care: `care_expenses` (each child), `unable_to_care_for_self`,
+  `care_benefits_carried_in`, `care_benefits_not_used`. Deductions: `mortgage_fully_deductible`, `charity_not_cash`,
+  `qualified_tips`, `qualified_overtime` (each filer), `car_loan_interest`. `compute/common.py` says what each one means.
+- `other_items` has a new item, `capital_loss_carryover`. Worked here: that one, `overtime_pay`, `tip_income`,
+  `car_loan_interest`, `student_loan_interest`, `education_costs`. Every other item refuses.
+- Overtime is asked about with `overtime_pay` in `other_items`, or when a W-2 names it in box 14 (i1040gi p. 106). The other
+  scopes refuse that label (`box_14_not_covered`).
+- A form filed once per student or page has the keys `f8863`, `f8863_2`, ... and `f8949`, `f8949_2`, ...
+- **Amounts and checkboxes only.** Text cells are left out and must be filled from the documents and the profile: payer names
+  (Schedule B), description, dates and code (Form 8949), the decimals on Form 2441 line 8 and Form 8863 lines 6 and 17,
+  the care provider, the school, the vehicle, Schedule EIC. A note names what the person still has to supply.
+- Schedule B adds its rows as printed, in whole dollars, and lines 2b and 3b follow it. Without Schedule B the cents are
+  added first.
+- Checked and refused, never left out in silence: alternative minimum tax (Form 6251 is worked as a test), a child's
+  investment income (Form 8615), the saver's credit, a mortgage or gifts past the simple limits, community property.
+- More problem codes: `alternative_minimum_tax_not_covered`, `care_benefits_on_separate_return_not_covered`,
+  `care_benefits_over_limit_not_covered {person}`, `care_for_unlisted_person_not_covered`, `child_elsewhere_not_covered
+  {person}`, `child_unearned_income_tax_not_covered`, `community_property_not_covered`,
+  `credit_after_disallowance_not_covered`, `dependent_cannot_be_claimed {person}`, `dividend_adjustments_not_covered`,
+  `foreign_account_income_not_covered`, `foreign_trust_not_covered`, `gifts_of_property_not_covered`,
+  `gifts_over_limit_not_covered`, `interest_adjustments_not_covered`, `itemized_deductions_not_covered`,
+  `mortgage_interest_limit_not_covered`, `negative_amount {document_id, box}`, `nondividend_over_basis_not_covered`,
+  `other_itemized_not_covered`, `sale_in_another_year {document_id}`, `sales_adjustments_not_covered`,
+  `sales_not_covered {documents}`, `schedule_b_not_covered`, `separated_spouse_care_not_covered`,
+  `spouse_not_resident_all_year`, `student_or_disabled_spouse_not_covered {person}`, `tips_beyond_box_7_not_covered
+  {person}`, `tips_over_wage_base_not_covered {person}`, `too_many_payers_not_covered`, `unlisted_child_not_covered`.
+- More note codes: `capital_loss_left_for_next_year {short_term, long_term}`, `care_provider_needed`,
+  `care_statement_needed`, `child_credit_income_too_high`, `dependents_statement_needed`,
+  `education_credits_income_too_high`, `education_credits_not_on_separate_return`, `fbar_due`, `form_8938_not_checked`,
+  `niit_state_tax_not_deducted`, `sales_tax_not_considered`, `schedule_eic_needed`, `scholarship_more_than_tuition
+  {document_id}`, `school_details_needed`, `spouse_must_itemize_too`, `student_loan_interest_not_on_separate_return`,
+  `tips_and_overtime_not_on_separate_return`, `vehicle_number_needed`.
+- Not checked: a treaty exemption of the spouse (only the taxpayer's own is asked about).
+
+#### Nonresident and dual-status scopes (`compute/nonresident.py`, three files in `scopes/`)
+
+- `nonresident_wages`: 1040-NR, single or married filing separately. Forms W-2, 1042-S (wages codes 18 and 20 and
+  scholarship 16, exempt by treaty, code 04), 1098-E. `nonresident_income` takes over when there is a 1099-DIV, -INT, -MISC
+  or -B or an investment 1042-S, with or without wages. `dual_status_wages`: Forms W-2 only, state tax as the one deduction,
+  arrival only; `form` is "1040" and `forms.f1040nr` is the statement, which stops at line 25d.
+- A 1099 given to a nonresident goes on Schedule NEC, not on 1040-NR lines 3b or 7a: the form a payer chose changes neither
+  the source nor the kind of the income. Bank and documented Treasury interest is not taxed (`interest_not_taxed`).
+- A gain is taxed only with 183 or more days **of presence in the tax year** (exempt student days count) and a tax home in
+  the U.S. This is not the residency test: a student can be a nonresident with 365 days.
+- Treaty benefits need the person's "claim": `treaty_exemption` (China and Korea students, Canada's $10,000),
+  `treaty_standard_deduction` (students from India), `treaty_investment_rates`. The rates are `investment_income` in
+  `knowledge/treaties/*.yaml`. A teacher or researcher claim refuses.
+- **Years a treaty gives a student** (`student.time_limit_taxable_years`; only Korea's Article 21(1) counts them: 5 taxable
+  years, the year of arrival is the first). When they are over nothing is offered and a claim is `treaty_time_limit_over`.
+  When the record does not say when this stay began (an earlier entry in another status, whole years away), a claim asks
+  `student_arrival_in_time {year}`: did you arrive for this stay in `year` or later?
+- A sale needs its date (box 1c), and one of another year is `sale_in_another_year`, whatever the days of presence.
+- State tax on treaty-exempt wages is left out of Schedule A by share of box 16 (`state_tax_on_exempt_wages_left_out`), a
+  reading of i1040nr p. 39; `_state_share` is the one place that decides it.
+- Schedule OI is filled from recorded facts. What nobody was asked is in the note `schedule_oi_open {items}` and must be
+  answered before filing; an empty item is not a "No".
+- `first_year_choice` "make" sends a nonresident to `dual_status_wages`. Without an answer the note
+  `first_year_choice_available` says it exists. The choice is never made for the person. The days of the next year come from
+  the recorded stays, so before its day test is met the answer is `first_year_choice_not_available`. When last year's days do
+  not settle whether it was a resident year, `filed_forms {year}` is asked.
+- Questions: `worked_outside_us`, `treaty_standard_deduction`, `treaty_investment_rates`, `dividends_from_us_companies`,
+  `interest_from_bank_deposits`, `foreign_status_certified` (Form W-8BEN given to the payer), `royalty_type`,
+  `tax_home_in_us`, `first_year_choice`, `first_year_choice_last_year`, `nonresident_period_wages`,
+  `nonresident_period_withholding`, `nonresident_period_state_tax`; shared with `resident_common`: `spouse_itemizes`,
+  `charity_not_cash`. `presence {year}` is asked when sales need the day count.
+- More problem codes: `age_65_not_covered`, `income_code_not_covered {document_id, income_code}`, `treaty_status_changed`,
+  `treaty_amount_over_limit`, `treaty_rate_not_covered {income}`, `treaty_gain_exemption_not_covered`,
+  `state_tax_limit_not_covered`, `charity_limit_not_covered`, `dividend_source_not_covered`, `interest_not_covered
+  {document_id}`, `royalty_not_covered`, `too_many_sales`, `investment_income_not_covered`, `no_investment_income`,
+  `first_year_choice_made`, `first_year_choice_not_available`, `excess_social_security_not_covered`,
+  `dual_status_not_covered`.
+- More note codes: `schedule_oi_open {items}`, `form_8843_goes_with_it`, `treaty_statement_for_w2_wages`,
+  `state_tax_on_exempt_wages_left_out`, `treaty_rates_not_claimed`, `payer_treated_as_us_person`, `interest_not_taxed`,
+  `gains_not_taxed_under_183_days`, `gains_not_from_us_sources`, `no_net_gain`, `itemized_larger_than_standard`,
+  `student_loan_interest_not_allowed`, `deductions_not_allowed_for_nonresident`, `dependents_not_allowed_for_nonresident`,
+  `social_security_withheld_while_exempt`, `first_year_choice_available`, `first_year_choice_statement_needed`,
+  `dual_status_paper_only`, `dual_status_statement_withholding {amount}` ("Stmt" and the amount beside line 25d).
+
+#### Cases worked by hand (`packages/core/tests/data/hand_cases/`)
+
+- 61 cases by someone who had only the official sources. `test_hand_cases.py` takes each one through a workspace and compares
+  every line both ways, then puts the result through `checkup`, which must find nothing.
+- A key changes only where a source proves it wrong; `corrections` in the file says what, why and where it is printed.
+  `calculator.refuses` marks a case that must refuse. Six of those have a hand-worked answer but are outside what is built:
+  a year of departure, a dual-status year or a First-Year Choice with interest, a student treaty claim in the year the
+  status changes, foreign tax on a 1099-DIV within the $300 election, and a filer claimed as a dependent.
+
+### Reading a filed return (`taxfill_core/read_return.py`, `line_boxes.py`)
+
+- `ok` false: `problems` holds the reason (`blocking`) and nothing else is given. `BLOCKING_CODES` and `NOTICE_CODES` list
+  every code with its params. `ok` true can still carry notices.
+- **An empty line and an unread line differ.** `lines[key]` with `raw` "" was read and is blank. A key in `unread` is not
+  known: never count it as zero. Typed returns list every line that was not typed there.
+- `amount` is whole dollars, `raw` the text as filed ("-0-" is 0, cents are kept in `raw`). A text line (a date, a treaty
+  article, a country) has `raw` only.
+- Form, year and page come from the printed words, not the file name. Fields are matched to the official blank by name and
+  place, so files joined or renamed by other programs read the same. A printed or flattened copy is read by position when
+  it lies exactly over the official blank; `confirm` is then true on each line (`needs_confirmation`). A copy in
+  another layout is `layout_unknown`, a picture `scanned`: ask for the key lines.
+- Form 1040 with its dual-status statement on Form 1040-NR in one file is `two_returns`: ask for the 1040 alone.
+- `filed_from_entries` takes the calculator's `filing_status` names as well; `FiledReturn` always has the short ones.
+- macOS ties checkboxes of one name together when PDFs are joined and can change them. Such boxes carry `confirm`
+  (`linked_fields`).
+- The reader never downloads. With an official blank missing from the cache, a file that needs it is `blank_needed
+  {forms}`: fetch those (`fetch.fetch_pack_blank`) and read again.
+- Names, addresses, tax IDs, bank and phone numbers, and payer names are never returned. An amount box that holds words or
+  an ID is `unread`. The few text lines take words from closed lists only: "Various" and "Inherited" for the dates of a sale,
+  country names (`countries.py`) for Schedule OI items A and B and Form 8843, visa types and status words for item E, the
+  code letters of Form 8949. Eight digits are a date only when the calendar has it. Anything else is `unread`.
+- `rects` are shares of the page image (top-left origin, after CropBox and /Rotate); `pdf` is in points, bottom-left.
+  `label` is the wording recorded in `knowledge/` and exists for few lines; `KEY_LINES` has a label for each of its lines.
+
+### Comparing (`taxfill_core/checkup.py`)
+
+- Codes are in `FORM_CODES`, `FORM_CONDITIONS`, `DOCUMENT_CODES`, `DOCUMENT_HINTS`, `REASON_CODES`, `FICA_CODES`,
+  `FICA_CONDITIONS`, `FICA_ROUTE`, `DEADLINE_CODES`, `TOTAL_CODES`, `UNABLE_CODES`, `AMENDMENT_CODES`; each needs a text.
+  `unable` is what could not be checked, with params; show it, it is never empty by silence.
+- `history` is what only the person knows. `None` is "not answered" and is never read as zero or as "no".
+- Every `difference` is what it should be less what was filed, for a line, a total and a document check alike.
+- **Causes.** The filed amounts go through the computed return's own steps. A line that its inputs explain has one
+  reason `follows` with `caused_by`, the lines the difference starts at (often several). A line that they do not explain
+  is a cause itself and can also follow from others. `checked: false` on `follows`: the step (a credit table, a
+  schedule) was not worked again with the filed amounts. Causes name documents, boxes or questions, never a payer.
+- A line the correct return leaves blank follows from its inputs like any other (`not_due`): a credit claimed on too low an
+  income is a consequence. `not_in_facts` is only for a line the calculator never works on.
+- `arithmetic` is the filed return against its own printed calculations; it needs no facts. A line that was not given is
+  never taken as zero: the relation is skipped, or the difference gets `lines_not_given`.
+- Document checks allow 50 cents for each amount added. Hints are possibilities, all that fit. A nonresident's Forms
+  1099-INT, the interest and dividends of a dual-status year, a spouse's documents on a separate return and kinds
+  without a rule here are not compared and are listed in `unable`.
+- Line by line only on the same main form. With the other form there are the form check and the totals.
+- FICA: the person's own F, J, M or Q time as a nonresident, within the time worked for that employer. Only part of the
+  time exempt: `split_needed` with `at_most`, until `fica_parts` gives the pay statements' figures. Additional Medicare
+  Tax is left out (Form 8959, not Form 843). `amount` is empty while a finding is open.
+- Deadlines state the rule, not advice. `refund_claim_prepaid` is the earlier day after which a claim no longer reaches
+  withholding, for a return filed late without an extension. Exceptions (disability, disaster, bad debts, foreign tax)
+  are not worked out: `special_claim_periods_not_considered`.
+- Totals are federal income tax only, without interest or a later penalty. `still_open` is empty until payments, refund
+  and later changes are known. A difference has a direction code whoever it favours, and no "too small" limit.
+- `amendment_draft` returns the calc op's result or every missing fact. It does not cover a dual-status year, a second
+  change of a Form 1040-NR, or a joint return turned into separate ones. The text of the explanation is the op's draft.
 
 ## Text
 

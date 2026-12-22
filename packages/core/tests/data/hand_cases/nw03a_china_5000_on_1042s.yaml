@@ -1,0 +1,91 @@
+id: nw03a_china_5000_on_1042s
+scope: nonresident_wages
+story: 'F-1 student from China. The university split the pay: 5,000 on Form 1042-S as treaty-exempt, the other 27,000
+  on the W-2.'
+facts:
+  tax_year: 2025
+  filing_status: single
+  people:
+  - name: Tao
+    born: '1999-09-19'
+    citizen_and_resident_of: China
+    visa_timeline:
+    - F-1 from 2023-08-20 through 2025-12-31
+    days_in_us:
+      '2025': 365
+    blind: false
+    exempt_days_2025: 365
+    days_counted_2025: 0
+  documents:
+  - form: W-2
+    for: Tao
+    box_1: 27000
+    box_2: 2600
+    box_16: 27000
+    box_17: 1050
+  - form: 1042-S
+    for: Tao
+    box_1_income_code: 20
+    box_2: 5000
+    exemption: treaty, China
+    box_7a: 0
+    box_10: 0
+  answers:
+    digital_assets: false
+    estimated_tax_paid: 0
+    green_card: false
+    took_steps_for_green_card: false
+    other_income: none
+    resident_of_china_just_before_coming: true
+    present_solely_for_study: true
+expected:
+  form: 1040-NR
+  lines:
+    1a: 27000
+    1k: 5000
+    1z: 27000
+    '9': 27000
+    11a: 27000
+    11b: 27000
+    '12': 1050
+    '14': 1050
+    '15': 25950
+    '16': 2879
+    '18': 2879
+    '22': 2879
+    '24': 2879
+    25a: 2600
+    25d: 2600
+    '33': 2600
+    '37': 279
+  schedule_oi:
+    L.1(e): 5000
+  schedule_a_1040nr:
+    1a: 1050
+    1b: 1050
+    '8': 1050
+  amount_owed: 279
+working:
+- F-1 days are not counted for the first 5 calendar years, so 0 days count and the filer is a nonresident for all
+  of 2025 (Pub. 519 2025 ch. 1, Students)
+- 'China Article 20(c): up to 5,000 a year of pay for personal services is exempt for a student (treaty text; Pub.
+  901 (Rev. Sept. 2024) pp. 30-31)'
+- W-2 box 1 already leaves out the 5,000 (i1040nr 2025 p. 18, Example 1)
+- 'Line 1a: taxable wages = 27,000'
+- 'Line 1k and Schedule OI item L line 1(e): treaty-exempt income = 5,000 (not part of line 1z or 9)'
+- Line 9 = 27,000; AGI line 11a/11b = 27,000
+- 'Schedule A (Form 1040-NR): line 1a/1b state income tax = 1,050, line 8 = 1,050 -> line 12 (no standard deduction
+  for nonresidents)'
+- 'Line 15: taxable income = 27,000 - 1,050 = 25,950'
+- 'Line 16: Tax Table, row at least 25,950 but less than 26,000, column Single = 2,879 (i1040gi 2025, Tax Table
+  pp. 68-79)'
+- 'Line 24: total tax = 2,879 + 0 = 2,879'
+- 'Line 33: payments = W-2 box 2 2,600 = 2,600; line 37: 2,879 - 2,600 = 279 owed'
+refuse: []
+doubts: []
+must_not_be:
+- 5,000 subtracted a second time (line 1a = 22,000)
+corrections:  # by the arbiter, 2026-12-22
+- fact_added: W-2 box 16 = 27,000, the wages the state taxed. The case did not say, and the calculator asks, because the
+    state tax on exempt pay is not deductible (see nw03b). The state taxed only the pay on the W-2, so all of the 1,050
+    stays. No expected figure changed.

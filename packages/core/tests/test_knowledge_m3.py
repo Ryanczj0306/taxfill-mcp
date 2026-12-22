@@ -56,6 +56,8 @@ BLOCK_TO_REQUIRED_TOPICS = {
     # "prior year": the first draft had it, and every "prior year ..." query
     # (the safe-harbor ones included) moved onto this topic.
     "form_lines": ("form_line_numbers",),
+    # Web P3: where the rules of the return calculator are printed, in the instructions of Forms 1040 and 1040-NR.
+    "return_sources": ("filing_basics",),
     # Phase J item JF9: the 2026 charitable rules. JF2's charitable_nonitemizer topic already
     # carries IRC 170(p), the W-4 (2026) worksheet lines and the TEOS codes.
     "charitable_contributions": ("charitable_nonitemizer",),

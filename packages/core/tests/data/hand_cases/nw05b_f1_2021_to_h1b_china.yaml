@@ -1,0 +1,97 @@
+id: nw05b_f1_2021_to_h1b_china
+scope: nonresident_wages
+story: 'The same timeline for a student from China: 5,000 of the pay earned before October 1 on F-1/OPT is exempt
+  under Article 20(c).'
+facts:
+  tax_year: 2025
+  filing_status: single
+  people:
+  - name: Wei
+    born: '1997-07-27'
+    citizen_and_resident_of: China
+    visa_timeline:
+    - F-1 from 2021-08-15 through 2025-09-30 (OPT, then cap-gap)
+    - H-1B from 2025-10-01 on, same employer
+    days_in_us:
+      '2025': 365
+      '2024': 366
+      '2023': 365
+      '2022': 365
+      '2021': 139
+    blind: false
+    exempt_days_2025: 273
+    days_counted_2025: 92
+    days_counted_2024: 0
+    days_counted_2023: 0
+  documents:
+  - form: W-2
+    box_1: 98000
+    box_2: 15000
+    box_3: 26000
+    box_4: 1612.0
+    box_5: 26000
+    box_6: 377.0
+    box_17: 5100
+    for: Wei
+  answers:
+    digital_assets: false
+    estimated_tax_paid: 0
+    green_card: false
+    took_steps_for_green_card: false
+    other_income: none
+    first_year_choice_wanted: false
+    claims_china_article_20c: true
+    pay_earned_while_f1_2025: 72000
+expected:
+  form: 1040-NR
+  lines:
+    1a: 93000
+    1k: 5000
+    1z: 93000
+    '9': 93000
+    11a: 93000
+    11b: 93000
+    '12': 5100
+    '14': 5100
+    '15': 87900
+    '16': 14258
+    '18': 14258
+    '22': 14258
+    '24': 14258
+    25a: 15000
+    25d: 15000
+    '33': 15000
+    '34': 742
+    35a: 742
+  schedule_oi:
+    L.1(e): 5000
+  schedule_a_1040nr:
+    1a: 5100
+    1b: 5100
+    '8': 5100
+  refund: 742
+working:
+- 'Substantial presence: F-1 days in 2021-2025 (5 calendar years) are exempt; H-1B days Oct 1-Dec 31, 2025 = 31
+  + 30 + 31 = 92; earlier years 0; 92 is less than 183, so nonresident all year (Pub. 519 2025 ch. 1)'
+- 'China Article 20(c): up to 5,000 a year of pay for personal services is exempt for a student (treaty text; Pub.
+  901 (Rev. Sept. 2024) pp. 30-31)'
+- 'All pay is in W-2 box 1: 98,000 - 5,000 = 93,000 on line 1a'
+- 'Line 1a: taxable wages = 93,000'
+- 'Line 1k and Schedule OI item L line 1(e): treaty-exempt income = 5,000 (not part of line 1z or 9)'
+- Line 9 = 93,000; AGI line 11a/11b = 93,000
+- 'Schedule A (Form 1040-NR): line 1a/1b state income tax = 5,100, line 8 = 5,100 -> line 12 (no standard deduction
+  for nonresidents)'
+- 'Line 15: taxable income = 93,000 - 5,100 = 87,900'
+- 'Line 16: Tax Table, row at least 87,900 but less than 87,950, column Single = 14,258 (i1040gi 2025, Tax Table
+  pp. 68-79)'
+- 'Line 24: total tax = 14,258 + 0 = 14,258'
+- 'Line 33: payments = W-2 box 2 15,000 = 15,000; line 34/35a: 15,000 - 14,258 = 742 refund'
+refuse: []
+doubts:
+- First-Year Choice (Pub. 519 2025 p. 10) could be open once the 2026 test is met, and is an election the filer
+  did not make; the answer here is the default return.
+- Whether OPT work is still "solely for the purpose of education or training" is not settled in the treaty text
+  or Pub. 901. The claim is common, but it is the filer's position.
+calculator:  # added by the arbiter: what the calculator says instead of figures
+  refuses: [treaty_status_changed]
+  why: 'A student claim in a year with a change of status is not computed: only wages earned as a student are exempt, and the calculator does not ask for them. By the correction in nw03b, a computed answer would also leave out the state tax on the exempt 5,000.'

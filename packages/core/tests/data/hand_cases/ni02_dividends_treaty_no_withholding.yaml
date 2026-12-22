@@ -1,0 +1,59 @@
+id: ni02_dividends_treaty_no_withholding
+scope: nonresident_income
+story: F-1 student from China, no job; an app broker reported 640 of dividends on Form 1099-DIV as if he were a
+  resident and withheld nothing. Treaty rate 10%.
+facts:
+  tax_year: 2025
+  filing_status: single
+  people:
+  - name: Bo
+    born: '2002-02-22'
+    citizen_and_resident_of: China
+    visa_timeline:
+    - F-1 from 2024-08-19 through 2025-12-31
+    days_in_us:
+      '2025': 365
+    blind: false
+    exempt_days_2025: 365
+    days_counted_2025: 0
+  documents:
+  - form: 1099-DIV
+    for: Bo
+    box_1a: 640
+    box_1b: 500
+    box_4: 0
+  answers:
+    digital_assets: false
+    estimated_tax_paid: 0
+    green_card: false
+    took_steps_for_green_card: false
+    other_income: none
+    resident_of_china_just_before_coming: true
+    dividends_all_from_us_corporations: true
+expected:
+  form: 1040-NR
+  lines:
+    23a: 64
+    23d: 64
+    '24': 64
+    '33': 0
+    '37': 64
+  schedule_nec:
+    1a(a): 640
+    13(a): 640
+    14(a): 64
+    '15': 64
+  amount_owed: 64
+working:
+- F-1 days are not counted for the first 5 calendar years, so 0 days count and the filer is a nonresident for all
+  of 2025 (Pub. 519 2025 ch. 1, Students)
+- 'U.S.-China treaty Article 9(2): dividends taxed at no more than 10%; 640 x 10% = 64 (Schedule NEC line 1a, column
+  (a)). The 0/15% qualified dividend rates do not apply to a nonresident''s portfolio dividends.'
+- Schedule NEC line 15 = 64 -> lines 23a and 23d
+- 'Line 24: total tax = 0 + 64 = 64'
+- 'Line 33: payments = W-2 box 2 0 = 0; line 37: 64 - 0 = 64 owed'
+refuse: []
+doubts:
+- Lines 9 to 22 and line 33 are blank or 0.
+- Treaty Article 9 needs the filer to be still a resident of China under Article 4 while studying here; taken as
+  true for a student with home and family in China.

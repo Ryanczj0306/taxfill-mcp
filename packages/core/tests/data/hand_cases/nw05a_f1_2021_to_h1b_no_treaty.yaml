@@ -1,0 +1,85 @@
+id: nw05a_f1_2021_to_h1b_no_treaty
+scope: nonresident_wages
+story: 'Came in August 2021 on F-1, moved to H-1B on October 1, 2025. Looks like a resident, but only 92 days count:
+  nonresident for all of 2025.'
+facts:
+  tax_year: 2025
+  filing_status: single
+  people:
+  - name: Vera
+    born: '1997-07-27'
+    citizen_and_resident_of: Brazil
+    visa_timeline:
+    - F-1 from 2021-08-15 through 2025-09-30 (OPT, then cap-gap)
+    - H-1B from 2025-10-01 on, same employer
+    days_in_us:
+      '2025': 365
+      '2024': 366
+      '2023': 365
+      '2022': 365
+      '2021': 139
+    blind: false
+    exempt_days_2025: 273
+    days_counted_2025: 92
+    days_counted_2024: 0
+    days_counted_2023: 0
+  documents:
+  - form: W-2
+    box_1: 98000
+    box_2: 15000
+    box_3: 26000
+    box_4: 1612.0
+    box_5: 26000
+    box_6: 377.0
+    box_17: 5100
+    for: Vera
+  answers:
+    digital_assets: false
+    estimated_tax_paid: 0
+    green_card: false
+    took_steps_for_green_card: false
+    other_income: none
+    first_year_choice_wanted: false
+expected:
+  form: 1040-NR
+  lines:
+    1a: 98000
+    1z: 98000
+    '9': 98000
+    11a: 98000
+    11b: 98000
+    '12': 5100
+    '14': 5100
+    '15': 92900
+    '16': 15358
+    '18': 15358
+    '22': 15358
+    '24': 15358
+    25a: 15000
+    25d: 15000
+    '33': 15000
+    '37': 358
+  schedule_a_1040nr:
+    1a: 5100
+    1b: 5100
+    '8': 5100
+  amount_owed: 358
+working:
+- 'Substantial presence: F-1 days in 2021-2025 (5 calendar years) are exempt; H-1B days Oct 1-Dec 31, 2025 = 31
+  + 30 + 31 = 92; earlier years 0; 92 is less than 183, so nonresident all year (Pub. 519 2025 ch. 1)'
+- 'Line 1a: taxable wages = 98,000'
+- Line 9 = 98,000; AGI line 11a/11b = 98,000
+- 'Schedule A (Form 1040-NR): line 1a/1b state income tax = 5,100, line 8 = 5,100 -> line 12 (no standard deduction
+  for nonresidents)'
+- 'Line 15: taxable income = 98,000 - 5,100 = 92,900'
+- 'Line 16: Tax Table, row at least 92,900 but less than 92,950, column Single = 15,358 (i1040gi 2025, Tax Table
+  pp. 68-79)'
+- 'Line 24: total tax = 15,358 + 0 = 15,358'
+- 'Line 33: payments = W-2 box 2 15,000 = 15,000; line 37: 15,358 - 15,000 = 358 owed'
+refuse: []
+doubts:
+- First-Year Choice (Pub. 519 2025 p. 10) could be open once the 2026 test is met, and is an election the filer
+  did not make; the answer here is the default return.
+must_not_be:
+- Form 1040 with a 15,750 standard deduction
+- dual-status return from October 1

@@ -35,6 +35,7 @@ student:
   scholarship_text: >-
     Art. 21(1)(b)(ii): "the grant, allowance, or award" from a governmental, religious, charitable,
     scientific, literary or educational organization
+  time_limit_taxable_years: 5       # Art. 21(1)(a) and (4); the year of arrival is the first
   time_limit_text: >-
     5 taxable years from date of arrival (Art. 21(1)(a)); Art. 21(4): teacher (Art. 20) + student
     (Art. 21(1)) benefits COMBINED may not exceed 5 taxable years from arrival
@@ -104,3 +105,18 @@ other_income:
   citation:
     source: "US-Korea income tax convention (1976): Table of Articles (Articles 1-32, PDF pp. 1-2 — no Other Income article) and Article 4(1) (General Rules of Taxation), transcribed verbatim."
     url: "https://www.irs.gov/pub/irs-trty/korea.pdf"
+
+# Web P3, read 2026-12-22 in the treaty text and in Treaty Table 1 (Rev. May 2023), which agree. The highest U.S. rate
+# for an individual on income that is not effectively connected, for Schedule NEC (Form 1040-NR). rate null: no
+# single rate. 0.30 is the statutory rate, where the treaty gives no relief.
+investment_income:
+  dividends:            { rate: 0.15, article: "Art. 12(2)(a)" }
+  interest:             { rate: 0.12, article: "Art. 13(2)" }
+  royalties_industrial: { rate: 0.15, article: "Art. 14(1)" }
+  royalties_film_tv:    { rate: 0.10, article: "Art. 14(2)" }
+  royalties_copyright:  { rate: 0.10, article: "Art. 14(2)" }
+  capital_gains:        { rate: 0.30, article: "Art. 16(1)(c)(ii)" }
+  notes: "The exemption for gains (Art. 16) does not reach a person present 183 days or more in the tax year, the only case the Code taxes."
+  citation:
+    source: "Treaty Table 1, Tax Rates on Income Other Than Personal Service Income (Rev. May 2023); US-Korea convention Art. 12(2)(a), 13(2), 14(1)-(2), 16(1)(c)(ii)"
+    url: "https://www.irs.gov/pub/irs-lbi/tax-treaty-table-1.pdf"

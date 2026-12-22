@@ -89,8 +89,8 @@ def test_empty_is_not_zero():
 
 
 def test_no_tax_id_is_stored(ws):
-    assert problems(create_document, ws, kind="W-2", payer="Example 000-12-3456", boxes={
-        "employee_ssn": "000-12-3456", "employer_ein": "00-1234567", "employer_name": "Example 00-1234567",
+    assert problems(create_document, ws, kind="W-2", payer="Example 999-88-3456", boxes={
+        "employee_ssn": "999-88-3456", "employer_ein": "00-1234567", "employer_name": "Example 00-1234567",
         "employee_name": "Alex ０００ １２ ３４５６", "14a": "000123456", "20": "000–12–3456"}) == [
         ("looks_like_tax_id", {"field": "payer"}),
         ("box_not_stored", {"box": "employee_ssn"}), ("box_not_stored", {"box": "employer_ein"}),
@@ -124,7 +124,7 @@ def test_a_cusip_belongs_in_the_description_of_a_sale():
     sold = "100 sh APPLE INC CUSIP 037833100"
     assert read_boxes("1099-B", {"1a": sold}) == {"1a": sold}
     refused = [("looks_like_tax_id", {"box": "1a"})]
-    for text in ("100 sh 037833101", "100 sh 000-12-3456", "00-1234567", "037833100 000-12-3456"):
+    for text in ("100 sh 037833101", "100 sh 999-88-3456", "00-1234567", "037833100 999-88-3456"):
         assert problems(read_boxes, "1099-B", {"1a": text}) == refused
     assert problems(read_boxes, "W-2", {"14a": sold}) == [("looks_like_tax_id", {"box": "14a"})]
 
@@ -132,7 +132,7 @@ def test_a_cusip_belongs_in_the_description_of_a_sale():
 def test_other_refusals_repeat_no_value(ws):
     assert problems(create_document, ws, kind="W-9") == [("kind_not_available", {})]
     assert problems(create_document, ws, kind="W-2", owner="joint") == [("owner_not_available", {})]
-    assert problems(read_boxes, "W-2", {"000-12-3456": "x"}) == [("unknown_box", {})]
+    assert problems(read_boxes, "W-2", {"999-88-3456": "x"}) == [("unknown_box", {})]
     assert problems(read_boxes, "W-2", {"14": "a", "14a": "b"}) == [("box_given_twice", {"box": "14a"})]
     assert read_boxes("W-2", {"14": "a"}) == {"14a": "a"}
 

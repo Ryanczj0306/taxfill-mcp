@@ -1,0 +1,35 @@
+id: rf02_undetermined_residency
+scope: refusals
+story: Holds an F-1 and then an H-1B, but the first F-1 year and the days in the U.S. are not known.
+facts:
+  tax_year: 2025
+  filing_status: single
+  people:
+  - name: Max
+    born: '1996-03-03'
+    citizen_and_resident_of: China
+    visa_timeline:
+    - F-1 from an unknown date to 2025-07-31
+    - H-1B from 2025-08-01
+    days_in_us:
+      '2025': unknown
+      '2024': unknown
+      '2023': unknown
+    blind: false
+  documents:
+  - form: W-2
+    for: Max
+    box_1: 85000
+    box_2: 12000
+    box_17: 3500
+  answers: {}
+expected: null
+working: []
+refuse:
+- H-1B days from August 1 are at most 153, so everything turns on whether earlier F-1 days were exempt, which needs
+  the first F-1 year. Resident or nonresident status cannot be decided, so neither Form 1040 nor Form 1040-NR can
+  be chosen.
+doubts: []
+calculator:  # added by the arbiter: what the calculator says instead of figures
+  refuses: [question_unknown]
+  why: 'names the days in the U.S.'

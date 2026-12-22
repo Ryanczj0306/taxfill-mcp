@@ -1,0 +1,68 @@
+id: ni04_bank_interest_exempt
+scope: nonresident_income
+story: F-1 graduate on OPT in Washington State with 900 of savings account interest on a Form 1099-INT. Bank interest
+  of a nonresident is not taxed and not on the return.
+facts:
+  tax_year: 2025
+  filing_status: single
+  people:
+  - name: Dina
+    born: '1998-08-28'
+    citizen_and_resident_of: Vietnam
+    visa_timeline:
+    - F-1 from 2022-08-12 through 2025-12-31
+    days_in_us:
+      '2025': 365
+    blind: false
+    exempt_days_2025: 365
+    days_counted_2025: 0
+  documents:
+  - form: W-2
+    for: Dina
+    box_1: 30000
+    box_2: 3500
+  - form: 1099-INT
+    for: Dina
+    box_1: 900
+    payer: U.S. bank, savings account
+  answers:
+    digital_assets: false
+    estimated_tax_paid: 0
+    green_card: false
+    took_steps_for_green_card: false
+    other_income: none
+expected:
+  form: 1040-NR
+  lines:
+    1a: 30000
+    1z: 30000
+    '9': 30000
+    11a: 30000
+    11b: 30000
+    '15': 30000
+    '16': 3365
+    '18': 3365
+    '22': 3365
+    '24': 3365
+    25a: 3500
+    25d: 3500
+    '33': 3500
+    '34': 135
+    35a: 135
+  refund: 135
+working:
+- F-1 days are not counted for the first 5 calendar years, so 0 days count and the filer is a nonresident for all
+  of 2025 (Pub. 519 2025 ch. 1, Students)
+- Bank deposit interest is excluded for a nonresident (Pub. 519 2025 p. 22; i1040nr 2025 p. 43)
+- 'Line 1a: taxable wages = 30,000'
+- Line 9 = 30,000; AGI line 11a/11b = 30,000
+- 'Line 15: taxable income = 30,000 - 0 = 30,000'
+- 'Line 16: Tax Table, row at least 30,000 but less than 30,050, column Single = 3,365 (i1040gi 2025, Tax Table
+  pp. 68-79)'
+- 'Line 24: total tax = 3,365 + 0 = 3,365'
+- 'Line 33: payments = W-2 box 2 3,500 = 3,500; line 34/35a: 3,500 - 3,365 = 135 refund'
+refuse: []
+doubts: []
+must_not_be:
+- 900 on line 2b
+- 900 on Schedule NEC line 2c

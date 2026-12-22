@@ -33,6 +33,7 @@ student:
   scholarship_text: >-
     no separate grant exclusion — only foreign-source / remitted-from-abroad payments are exempt
     under Art. 21
+  time_limit_taxable_years: null    # none stated
   time_limit_text: "none stated ('solely for the purpose of his education or training')"
   saving_clause_exception: true
   saving_clause_exception_text: >-
@@ -81,3 +82,18 @@ other_income:
   citation:
     source: "US-Mexico income tax convention (1992), Article 23 (Other Income), transcribed verbatim (PDF p. 24)."
     url: "https://www.irs.gov/pub/irs-trty/mexico.pdf"
+
+# Web P3, read 2026-12-22 in the treaty text and in Treaty Table 1 (Rev. May 2023), which agree. The highest U.S. rate
+# for an individual on income that is not effectively connected, for Schedule NEC (Form 1040-NR). rate null: no
+# single rate. 0.30 is the statutory rate, where the treaty gives no relief.
+investment_income:
+  dividends:            { rate: 0.10, article: "Art. 10(2)(b)" }
+  interest:             { rate: 0.15, article: "Art. 11(2)(c)" }
+  royalties_industrial: { rate: 0.10, article: "Art. 12(2)" }
+  royalties_film_tv:    { rate: 0.10, article: "Art. 12(2)" }
+  royalties_copyright:  { rate: 0.10, article: "Art. 12(2)" }
+  capital_gains:        { rate: 0.00, article: "Art. 13(7)" }
+  notes: "Interest on publicly traded bonds is 4.9% and on bank loans less than 15%. Art. 13(4) keeps the tax on gains from a holding of 25% or more."
+  citation:
+    source: "Treaty Table 1, Tax Rates on Income Other Than Personal Service Income (Rev. May 2023); US-Mexico convention Art. 10(2)(b), 11(2)(c), 12(2), 13(7)"
+    url: "https://www.irs.gov/pub/irs-lbi/tax-treaty-table-1.pdf"

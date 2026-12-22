@@ -1,0 +1,98 @@
+id: rc02_hoh_interest_above_threshold
+scope: resident_common
+story: Unmarried mother paying all the costs of the home; daughter aged 17 lived with her all year (too old for
+  the child tax credit, so the 500 credit). Interest 1,900 needs Schedule B.
+facts:
+  tax_year: 2025
+  filing_status: head of household
+  people:
+  - name: Oda
+    born: '1979-12-01'
+    status: U.S. citizen, in the U.S. all of 2025
+    ssn: valid for work, issued before the due date
+    blind: false
+  - name: Pia
+    born: '2008-03-15'
+    relationship: daughter, dependent, student, lived with Oda 12 months, U.S. citizen, SSN valid
+    income: 0
+  residency: U.S. citizen(s) or full-year resident(s) as stated under people
+  documents:
+  - form: W-2
+    for: Oda
+    box_1: 72000
+    box_2: 6000
+    box_3: 72000
+    box_4: 4464.0
+    box_5: 72000
+    box_6: 1044.0
+  - form: 1099-INT
+    for: Oda
+    box_1: 1900
+  answers:
+    can_be_claimed_as_dependent: false
+    digital_assets: false
+    foreign_accounts: false
+    main_home_in_us_more_than_half_of_2025: true
+    spouse_itemizes_separately: false
+    estimated_tax_paid: 0
+    other_income: none
+    itemize: standard deduction is larger
+    paid_over_half_of_home_costs: true
+expected:
+  form: '1040'
+  lines:
+    1a: 72000
+    1z: 72000
+    2b: 1900
+    '9': 73900
+    11a: 73900
+    11b: 73900
+    12e: 23625
+    '14': 23625
+    '15': 50275
+    '16': 5693
+    '18': 5693
+    '19': 500
+    '21': 500
+    '22': 5193
+    '24': 5193
+    25a: 6000
+    25d: 6000
+    '33': 6000
+    '34': 807
+    35a: 807
+  schedule_b:
+    '1': 1900
+    '2': 1900
+    '4': 1900
+    7a: 'No'
+    '8': 'No'
+  schedule_8812:
+    '1': 73900
+    '3': 73900
+    '6': 1
+    '7': 500
+    '8': 500
+    '9': 200000
+    '10': 0
+    '11': 0
+    '12': 500
+    '13': 5693
+    '14': 500
+  refund: 807
+working:
+- 'Line 1a/1z: wages, W-2 box 1 = 72,000'
+- 'Line 2b: taxable interest, 1099-INT box 1 = 1,900 (over 1,500, so Schedule B)'
+- 'Line 9: total income = 73,900'
+- 'Lines 11a/11b: AGI = 73,900'
+- 'Line 12e: standard deduction for head of household printed on Form 1040 (2025) p. 2 = 23,625'
+- 'Line 14 = 23,625; line 15: taxable income = 73,900 - 23,625 = 50,275'
+- 'Line 16: Tax Table, row at least 50,250 but less than 50,300, column Head of household = 5,693 (i1040gi 2025,
+  Tax Table pp. 68-79)'
+- 'Schedule 8812: line 8 = 500; AGI below the line 9 threshold; Credit Limit Worksheet A = 5,693 (i1040s8 2025 p.
+  4); line 14 = 500 -> line 19'
+- 'Line 22 = 5,193; line 24: total tax = 5,193'
+- 'Line 25d: withholding = 6,000 (W-2 box 2)'
+- 'Line 33 = 6,000; line 34/35a: 6,000 - 5,193 = 807 refund'
+refuse: []
+doubts: []

@@ -1,0 +1,68 @@
+id: rw07a_table_edge_50000
+scope: resident_w2
+story: Single; taxable income lands exactly on 50,000, the first dollar of a Tax Table row ("at least 50,000 but
+  less than 50,050").
+facts:
+  tax_year: 2025
+  filing_status: single
+  people:
+  - name: Ivo
+    born: '1993-03-03'
+    status: U.S. citizen, in the U.S. all of 2025
+    ssn: valid for work, issued before the due date
+    blind: false
+  residency: U.S. citizen(s) or full-year resident(s) as stated under people
+  documents:
+  - form: W-2
+    for: Ivo
+    box_1: 65750
+    box_2: 6500
+    box_3: 65750
+    box_4: 4076.5
+    box_5: 65750
+    box_6: 953.38
+  answers:
+    can_be_claimed_as_dependent: false
+    digital_assets: false
+    foreign_accounts: false
+    main_home_in_us_more_than_half_of_2025: true
+    spouse_itemizes_separately: false
+    estimated_tax_paid: 0
+    other_income: none
+    itemize: standard deduction is larger
+expected:
+  form: '1040'
+  lines:
+    1a: 65750
+    1z: 65750
+    '9': 65750
+    11a: 65750
+    11b: 65750
+    12e: 15750
+    '14': 15750
+    '15': 50000
+    '16': 5920
+    '18': 5920
+    '22': 5920
+    '24': 5920
+    25a: 6500
+    25d: 6500
+    '33': 6500
+    '34': 580
+    35a: 580
+  refund: 580
+working:
+- 'Line 1a/1z: wages, W-2 box 1 = 65,750'
+- 'Line 9: total income = 65,750'
+- 'Lines 11a/11b: AGI = 65,750'
+- 'Line 12e: standard deduction for single printed on Form 1040 (2025) p. 2 = 15,750'
+- 'Line 14 = 15,750; line 15: taxable income = 65,750 - 15,750 = 50,000'
+- 'Line 16: Tax Table, row at least 50,000 but less than 50,050, column Single = 5,920 (i1040gi 2025, Tax Table
+  pp. 68-79)'
+- 'Line 22 = 5,920; line 24: total tax = 5,920'
+- 'Line 25d: withholding = 6,500 (W-2 box 2)'
+- 'Line 33 = 6,500; line 34/35a: 6,500 - 5,920 = 580 refund'
+refuse: []
+doubts: []
+must_not_be:
+- the row 49,950-50,000

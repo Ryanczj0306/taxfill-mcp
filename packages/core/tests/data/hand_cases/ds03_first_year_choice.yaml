@@ -1,0 +1,97 @@
+id: ds03_first_year_choice
+scope: dual_status_wages
+story: 'Arrived on October 1, 2025 on H-1B (92 days, too few for the 2025 test) and stayed into 2026. Makes the
+  First-Year Choice: resident from October 1.'
+facts:
+  tax_year: 2025
+  filing_status: single
+  people:
+  - name: Karl
+    born: '1992-06-26'
+    citizen_and_resident_of: Brazil
+    visa_timeline:
+    - H-1B from 2025-10-01 on; never in the U.S. before; no trips since
+    days_in_us:
+      '2025': 92
+      '2024': 0
+      '2023': 0
+    blind: false
+  documents:
+  - form: W-2
+    for: Karl
+    box_1: 30000
+    box_2: 3900
+    box_3: 30000
+    box_4: 1860.0
+    box_5: 30000
+    box_6: 435.0
+    box_17: 1300
+  - form: 1099-INT
+    for: Karl
+    box_1: 150
+    payer: U.S. bank, credited October-December
+  answers:
+    digital_assets: false
+    estimated_tax_paid: 0
+    green_card: false
+    first_year_choice_wanted: true
+    meets_substantial_presence_test_2026: true
+    foreign_wages_jan_to_sep_for_work_abroad: 45000
+expected:
+  form: '1040'
+  lines:
+    1a: 30000
+    1z: 30000
+    2b: 150
+    '9': 30150
+    11a: 30150
+    11b: 30150
+    12e: 1300
+    '14': 1300
+    '15': 28850
+    '16': 3227
+    '18': 3227
+    '22': 3227
+    '24': 3227
+    25a: 3900
+    25d: 3900
+    '33': 3900
+    '34': 673
+    35a: 673
+  schedule_a:
+    5a: 1300
+    5d: 1300
+    5e: 1300
+    '7': 1300
+    '17': 1300
+  refund: 673
+  marked: Dual-Status Return, with a Form 1040-NR statement for the nonresident part
+working:
+- 'First-Year Choice (Pub. 519 2025 p. 10): not a resident in 2024; 92 days in a row, at least 31; 92 of 92 days
+  = 100%, at least 75%; meets the 2026 test. Residency starts October 1'
+- Foreign pay before October 1 is left out; bank interest of 150 is taxable because he is now a resident
+- No standard deduction in a dual-status year; itemized deductions only (i1040nr 2025 pp. 13-14; Pub. 519 2025 p.
+  46)
+- 'Line 1a/1z: wages, W-2 box 1 = 30,000'
+- 'Line 2b: taxable interest, 1099-INT box 1 = 150 (not over 1,500, no Schedule B; f1040sb 2025 note at line 4)'
+- 'Line 9: total income = 30,150'
+- 'Lines 11a/11b: AGI = 30,150'
+- 'Line 12e: Schedule A line 17 (state income tax; box 12c checked) = 1,300'
+- 'Line 14 = 1,300; line 15: taxable income = 30,150 - 1,300 = 28,850'
+- 'Line 16: Tax Table, row at least 28,850 but less than 28,900, column Single = 3,227 (i1040gi 2025, Tax Table
+  pp. 68-79)'
+- 'Line 22 = 3,227; line 24: total tax = 3,227'
+- 'Line 25d: withholding = 3,900 (W-2 box 2)'
+- 'Line 33 = 3,900; line 34/35a: 3,900 - 3,227 = 673 refund'
+refuse: []
+doubts:
+- The return cannot be filed until the 2026 test is met (2026 days + 92/3 = 183, reached on June 2, 2026, day 153),
+  so an extension is needed.
+- Without the choice he would file Form 1040-NR, leave out the 150, and pay slightly less; the choice helps mainly
+  married filers.
+must_not_be:
+- line 12e = 15,750
+- 45,000 foreign pay included
+calculator:  # added by the arbiter: what the calculator says instead of figures
+  refuses: [document_kind_not_covered]
+  why: 'The scope takes Forms W-2 only. The wages without the 1099-INT are compared in test_hand_cases.py.'

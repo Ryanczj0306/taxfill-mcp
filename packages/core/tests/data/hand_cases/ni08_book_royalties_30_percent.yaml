@@ -1,0 +1,57 @@
+id: ni08_book_royalties_30_percent
+scope: nonresident_income
+story: F-1 student from Brazil, no job; royalties of 2,000 on a book written before coming, 30% withheld. Tax equals
+  withholding.
+facts:
+  tax_year: 2025
+  filing_status: single
+  people:
+  - name: Hugo
+    born: '1994-01-14'
+    citizen_and_resident_of: Brazil
+    visa_timeline:
+    - F-1 from 2022-08-17 through 2025-12-31
+    days_in_us:
+      '2025': 365
+    blind: false
+    exempt_days_2025: 365
+    days_counted_2025: 0
+  documents:
+  - form: 1042-S
+    for: Hugo
+    box_1_income_code: '12'
+    box_2: 2000
+    box_3b: '30.00'
+    box_7a: 600
+    box_10: 600
+  answers:
+    digital_assets: false
+    estimated_tax_paid: 0
+    green_card: false
+    took_steps_for_green_card: false
+    other_income: none
+    royalty_from_a_trade_or_business: false
+expected:
+  form: 1040-NR
+  lines:
+    23a: 600
+    23d: 600
+    '24': 600
+    25g: 600
+    '33': 600
+  schedule_nec:
+    5(c): 2000
+    13(c): 2000
+    14(c): 600
+    '15': 600
+  refund: 0
+working:
+- F-1 days are not counted for the first 5 calendar years, so 0 days count and the filer is a nonresident for all
+  of 2025 (Pub. 519 2025 ch. 1, Students)
+- 2,000 x 30% = 600 (Schedule NEC line 5, column (c))
+- Schedule NEC line 15 = 600 -> lines 23a and 23d
+- 'Line 24: total tax = 0 + 600 = 600'
+- 'Line 33: payments = W-2 box 2 0 + Form 1042-S 600 = 600; line 34/35a: 600 - 600 = 0 refund'
+refuse: []
+doubts:
+- Refund 0 and amount owed 0; lines 34, 35a and 37 are blank or 0.

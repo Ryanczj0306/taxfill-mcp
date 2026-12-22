@@ -1,0 +1,92 @@
+id: ds01_arrival
+scope: dual_status_wages
+story: Arrived for the first time on May 1, 2025 on H-1B and stayed. Resident from May 1; the pay earned abroad
+  before that is not taxed.
+facts:
+  tax_year: 2025
+  filing_status: single
+  people:
+  - name: Igor
+    born: '1989-04-19'
+    citizen_and_resident_of: Brazil
+    visa_timeline:
+    - H-1B from 2025-05-01 on; never in the U.S. before
+    days_in_us:
+      '2025': 245
+      '2024': 0
+      '2023': 0
+    blind: false
+  documents:
+  - form: W-2
+    for: Igor
+    box_1: 90000
+    box_2: 13000
+    box_3: 90000
+    box_4: 5580.0
+    box_5: 90000
+    box_6: 1305.0
+    box_17: 4000
+  - form: 1099-INT
+    for: Igor
+    box_1: 200
+    payer: U.S. bank, all credited after May 1
+  answers:
+    digital_assets: false
+    estimated_tax_paid: 0
+    green_card: false
+    foreign_wages_jan_to_apr_for_work_abroad: 20000
+    income_after_arrival_from_abroad: 0
+expected:
+  form: '1040'
+  lines:
+    1a: 90000
+    1z: 90000
+    2b: 200
+    '9': 90200
+    11a: 90200
+    11b: 90200
+    12e: 4000
+    '14': 4000
+    '15': 86200
+    '16': 13884
+    '18': 13884
+    '22': 13884
+    '24': 13884
+    25a: 13000
+    25d: 13000
+    '33': 13000
+    '37': 884
+  schedule_a:
+    5a: 4000
+    5d: 4000
+    5e: 4000
+    '7': 4000
+    '17': 4000
+  amount_owed: 884
+  marked: Dual-Status Return, with a Form 1040-NR statement for the nonresident part
+working:
+- 'Days: May 31 + Jun 30 + Jul 31 + Aug 31 + Sep 30 + Oct 31 + Nov 30 + Dec 31 = 245, at least 183: resident from
+  the first day present, May 1 (Pub. 519 2025 p. 9)'
+- Foreign pay of 20,000 before arrival is not U.S. income and is left out (Pub. 519 2025 ch. 6)
+- No standard deduction in a dual-status year; itemized deductions only (i1040nr 2025 pp. 13-14; Pub. 519 2025 p.
+  46)
+- 'Line 1a/1z: wages, W-2 box 1 = 90,000'
+- 'Line 2b: taxable interest, 1099-INT box 1 = 200 (not over 1,500, no Schedule B; f1040sb 2025 note at line 4)'
+- 'Line 9: total income = 90,200'
+- 'Lines 11a/11b: AGI = 90,200'
+- 'Line 12e: Schedule A line 17 (state income tax; box 12c checked) = 4,000'
+- 'Line 14 = 4,000; line 15: taxable income = 90,200 - 4,000 = 86,200'
+- 'Line 16: Tax Table, row at least 86,200 but less than 86,250, column Single = 13,884 (i1040gi 2025, Tax Table
+  pp. 68-79)'
+- 'Line 22 = 13,884; line 24: total tax = 13,884'
+- 'Line 25d: withholding = 13,000 (W-2 box 2)'
+- 'Line 33 = 13,000; line 37: 13,884 - 13,000 = 884 owed'
+refuse: []
+doubts:
+- Schedule A (Form 1040) is used for the deduction because the state tax was all paid in the resident part.
+must_not_be:
+- line 12e = 15,750
+- 20,000 foreign pay on line 1h
+calculator:  # added by the arbiter: what the calculator says instead of figures
+  refuses: [document_kind_not_covered]
+  why: 'The scope takes Forms W-2 only. The wages without the 1099-INT are compared in test_hand_cases.py.'

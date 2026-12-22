@@ -38,6 +38,7 @@ student:
   payments_from_abroad_text: "Art. 20(a): payments from abroad for maintenance, education, study, research, training"
   scholarship_exempt: true
   scholarship_text: "Art. 20(b): 'grants or awards from a government, scientific, educational or other tax-exempt organization'"
+  time_limit_taxable_years: null    # "reasonably necessary": no count of years
   time_limit_text: >-
     no fixed year count — benefits extend 'only for such period of time as is reasonably necessary
     to complete the education or training' (Art. 20 flush language; Technical Explanation: e.g.
@@ -98,3 +99,18 @@ other_income:
   citation:
     source: "US-China income tax agreement (1984), Article 21 (Other Income), paragraphs 1-3 transcribed verbatim from the treaty text (PDF p. 13)."
     url: "https://www.irs.gov/pub/irs-trty/china.pdf"
+
+# Web P3, read 2026-12-22 in the treaty text and in Treaty Table 1 (Rev. May 2023), which agree. The highest U.S. rate
+# for an individual on income that is not effectively connected, for Schedule NEC (Form 1040-NR). rate null: no
+# single rate. 0.30 is the statutory rate, where the treaty gives no relief.
+investment_income:
+  dividends:            { rate: 0.10, article: "Art. 9(2)" }
+  interest:             { rate: 0.10, article: "Art. 10(2)" }
+  royalties_industrial: { rate: 0.10, article: "Art. 11(2)" }
+  royalties_film_tv:    { rate: 0.10, article: "Art. 11(2)" }
+  royalties_copyright:  { rate: 0.10, article: "Art. 11(2)" }
+  capital_gains:        { rate: 0.30, article: "Art. 12(6)" }
+  notes: "Gains not named in Article 12 may be taxed where they arise (Art. 12(6)), so the statutory rate stays."
+  citation:
+    source: "Treaty Table 1, Tax Rates on Income Other Than Personal Service Income (Rev. May 2023); US-China convention Art. 9(2), 10(2), 11(2), 12(6)"
+    url: "https://www.irs.gov/pub/irs-lbi/tax-treaty-table-1.pdf"

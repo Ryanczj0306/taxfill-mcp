@@ -1,0 +1,92 @@
+id: nw03b_china_5000_not_on_1042s
+scope: nonresident_wages
+story: 'Same student story, but no Form 8233 was filed: the whole 32,000 is in W-2 box 1. Line 1a is reduced by
+  the 5,000.'
+facts:
+  tax_year: 2025
+  filing_status: single
+  people:
+  - name: Tao
+    born: '1999-09-19'
+    citizen_and_resident_of: China
+    visa_timeline:
+    - F-1 from 2023-08-20 through 2025-12-31
+    days_in_us:
+      '2025': 365
+    blind: false
+    exempt_days_2025: 365
+    days_counted_2025: 0
+  documents:
+  - form: W-2
+    for: Tao
+    box_1: 32000
+    box_2: 3200
+    box_16: 32000
+    box_17: 1050
+  answers:
+    digital_assets: false
+    estimated_tax_paid: 0
+    green_card: false
+    took_steps_for_green_card: false
+    other_income: none
+    resident_of_china_just_before_coming: true
+    present_solely_for_study: true
+expected:
+  form: 1040-NR
+  lines:
+    1a: 27000
+    1k: 5000
+    1z: 27000
+    '9': 27000
+    11a: 27000
+    11b: 27000
+    '12': 886
+    '14': 886
+    '15': 26114
+    '16': 2897
+    '18': 2897
+    '22': 2897
+    '24': 2897
+    25a: 3200
+    25d: 3200
+    '33': 3200
+    '34': 303
+    35a: 303
+  schedule_oi:
+    L.1(e): 5000
+  schedule_a_1040nr:
+    1a: 886
+    1b: 886
+    '8': 886
+  refund: 303
+working:
+- F-1 days are not counted for the first 5 calendar years, so 0 days count and the filer is a nonresident for all
+  of 2025 (Pub. 519 2025 ch. 1, Students)
+- 'China Article 20(c): up to 5,000 a year of pay for personal services is exempt for a student (treaty text; Pub.
+  901 (Rev. Sept. 2024) pp. 30-31)'
+- Line 1a = 32,000 - 5,000 = 27,000, with a statement attached (i1040nr 2025 p. 18, Example 2)
+- 'Line 1a: taxable wages = 27,000'
+- 'Line 1k and Schedule OI item L line 1(e): treaty-exempt income = 5,000 (not part of line 1z or 9)'
+- Line 9 = 27,000; AGI line 11a/11b = 27,000
+- 'Schedule A (Form 1040-NR): line 1a/1b state income tax = 1,050 x 27,000/32,000 = 885.94 -> 886 (corrections), line 8 = 886 -> line 12 (no standard deduction
+  for nonresidents)'
+- 'Line 15: taxable income = 27,000 - 886 = 26,114'
+- 'Line 16: Tax Table, row at least 26,100 but less than 26,150, column Single = 2,897 (i1040gi 2025, Tax Table
+  pp. 68-79)'
+- 'Line 24: total tax = 2,897 + 0 = 2,897'
+- 'Line 33: payments = W-2 box 2 3,200 = 3,200; line 34/35a: 3,200 - 2,897 = 303 refund'
+refuse: []
+doubts:
+- The state tax belongs partly to pay that is exempt from federal tax. Strictly, the part tied to the exempt 5,000
+  (164 of 1,050) may not be deductible under Code section 265; the form instructions do not ask for a split, and
+  none is made.
+corrections:  # by the arbiter, 2026-12-22
+- fact_added: W-2 box 16 = 32,000, the wages the state taxed. The case did not say, and the share below needs it.
+- was: line 12 = 1,050, taxable income 25,950, tax 2,879, refund 321, because "the form instructions do not ask for a split".
+  now: line 12 = 886, taxable income 26,114, tax 2,897, refund 303
+  reason: 'The instructions do ask for it: "Do not include deductions and/or losses that relate to exempt income" (i1040nr
+    (2025) p. 2, table of schedules, row Schedule A (Form 1040-NR); again in the instructions for that schedule, p. 39). The
+    state tax on the treaty-exempt 5,000 relates to exempt income (IRC 265(a)(1)). For an amount that belongs to both
+    kinds, 26 CFR 1.265-1(c) asks for "a reasonable proportion thereof determined in the light of all the facts and
+    circumstances"; the share of the wages the state taxed, 5,000 of 32,000, is that proportion here. That some of the
+    1,050 stays out is the source; that it is shared by wages is a reading.'

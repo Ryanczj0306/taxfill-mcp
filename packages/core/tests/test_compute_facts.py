@@ -1,0 +1,326 @@
+"""facts_from_workspace: what a saved return says, what is missing, what is unknown and what is outside. Invented data."""
+import json
+from datetime import date
+
+import pytest
+
+from taxfill_core import calc
+from taxfill_core.compute import engine
+from taxfill_core.compute_return import all_questions, compute_return, facts_from_workspace, scopes
+from taxfill_core.entered_documents import create_document
+from taxfill_core.workspace import Workspace
+
+TODAY = date(2026, 12, 22)
+TOLD = {"kind": "user_stated"}
+
+
+@pytest.fixture(autouse=True)
+def _read_the_law_once(monkeypatch):
+    monkeypatch.setattr(calc, "_load_federal", lambda *a, **k: engine.law(2025))
+
+
+@pytest.fixture
+def only_resident_w2(monkeypatch):
+    """What this one scope refuses. A wider scope may compute the same facts."""
+    all_questions()
+    monkeypatch.setattr(engine, "scopes", lambda: tuple(s for s in scopes() if s.id == "resident_w2"))
+
+def a(value):
+    return {"value": value, "provenance": TOLD}
+
+
+def plain():
+    """A single citizen, every question answered."""
+    profile = {
+        "identity": {"dob": a("1995-03-01"), "us_person": a(True)},
+        "household": {"marital_status": a("unmarried"), "hoh_qualifying_person": a(False)},
+        "income_documents": [
+            {"kind": "1095-A", "status": "not_applicable", "provenance": TOLD},
+            {"kind": "foreign account statement", "status": "not_applicable", "provenance": TOLD}],
+        "deductions_and_payments": {"2025": {k: a("none") for k in (
+            "itemizable_items", "estimated_payments", "extension", "prior_year_overpayment_applied")}},
+    }
+    interview = {"us_status": {"taxpayer": "citizen"}, "no_dependents": True, "return_answers": {
+        "taxpayer.blind": False, "taxpayer.claimed_as_dependent": False, "taxpayer.other_items": []}}
+    return profile, interview
+
+
+def alien(profile, interview, periods, trips=(), entry=None, **extra):
+    """A person on a visa: ``periods`` are (status, sub_status, start, end)."""
+    profile["identity"] |= {"us_person": a(False), "citizenship_country": a("Brazil")}
+    profile["immigration"] = {
+        "first_us_entry": a(entry or periods[0][2]),
+        "visa_timeline": [{"status": s, "sub_status": sub, "start": b, "end": e, "provenance": TOLD} for s, sub, b, e in periods]}
+    interview["us_status"] = {"taxpayer": "neither"}
+    interview["presence"] = {"taxpayer": {
+        "trips": [{"left": x, "returned": y} for x, y in trips], "no_trips": not trips, "day_counts": {}, **extra}}
+
+
+@pytest.fixture
+def save(tmp_path):
+    def run(profile, interview, *w2s, year=2025, today=TODAY):
+        ws = Workspace.open(tmp_path, year)
+        ws.save_answers(profile=profile, interview=interview, expected_revision=None)
+        for boxes in w2s:
+            create_document(ws, kind="W-2", payer="Example Systems", boxes=boxes)
+        return facts_from_workspace(ws, today=today)
+    return run
+
+
+W2 = {"1": "68000", "2": "6800"}
+
+
+def said(result):
+    assert result.facts is None and result.problems
+    return [(p.kind, p.code, p.params) for p in result.problems]
+
+
+def open_questions(result):
+    return {p.params["question"] for p in result.problems if p.code == "question_open"}
+
+
+def test_a_whole_return_from_a_workspace(save):
+    result = save(*plain(), W2)
+    assert result.problems == [] and result.scope_id == "resident_w2"
+    assert (result.facts.filing_status, result.facts.form, result.facts.residency.citizen) == ("single", "1040", True)
+    assert compute_return(result.facts).outcome.amount == 385  # worked in test_compute_return.py
+
+
+def test_an_empty_workspace_asks_and_never_assumes(save):
+    result = save({}, {})
+    assert {p.kind for p in result.problems} == {"missing"}
+    assert {"us_status", "marital_status", "dependents"} <= open_questions(result)
+
+
+def test_everything_open_is_listed_at_once(save):
+    profile, interview = plain()
+    del profile["deductions_and_payments"]["2025"]["extension"]
+    profile["income_documents"] = profile["income_documents"][:1] + [
+        {"kind": "1099-INT", "status": "missing", "provenance": TOLD},
+        {"kind": "1099-DIV", "status": "have", "file": "documents/dividends.pdf", "provenance": TOLD}]
+    interview["unknown"] = ["taxpayer.foreign_accounts", "taxpayer.birth_date", "taxpayer.first_entry"]
+    del profile["identity"]["dob"]
+    interview["return_answers"]["taxpayer.other_items"] = ["gambling_or_prizes"]
+    found = said(save(profile, interview, W2))
+    assert sorted(found, key=str) == sorted([
+        ("missing", "document_missing", {"document_kind": "1099-INT", "owner": "taxpayer"}),
+        ("missing", "document_not_entered", {"document_kind": "1099-DIV", "owner": "taxpayer"}),
+        ("unknown", "question_unknown", {"question": "birth_date", "person": "taxpayer"}),
+        ("unknown", "question_unknown", {"question": "foreign_accounts", "person": "taxpayer"}),
+        ("missing", "question_open", {"question": "extension", "person": "taxpayer"}),
+        ("out_of_scope", "item_not_covered", {"item": "gambling_or_prizes"}),
+    ], key=str)
+
+
+def test_answers_that_change_the_return_are_noticed(save, tmp_path):
+    profile, interview = plain()
+    profile["income_documents"][0]["status"] = "missing"  # yes, there was Marketplace coverage
+    profile["retirement_contributions"] = {"2025": {"traditional_ira": a(3000), "roth_ira": a(0)}}
+    profile["deductions_and_payments"]["2025"] |= {"hsa_coverage": a("family, all year"), "ira_basis": a("none")}
+    assert {(p["question"]) for _, code, p in said(save(profile, interview, W2)) if code == "answer_not_covered"} == {
+        "marketplace_insurance", "traditional_ira", "hsa_coverage"}
+
+
+def test_an_unknown_in_words_is_unknown(save):
+    profile, interview = plain()
+    profile["deductions_and_payments"]["2025"]["estimated_payments"] = a("unknown")
+    assert said(save(profile, interview, W2)) == [
+        ("unknown", "question_unknown", {"question": "estimated_payments", "person": "taxpayer"})]
+
+
+def test_a_stored_answer_that_cannot_be_read(save):
+    profile, interview = plain()
+    interview["return_answers"] |= {"taxpayer.blind": "maybe", "taxpayer.never_heard_of": 1}
+    codes = [(c, p.get("question")) for _, c, p in said(save(profile, interview, W2))]
+    assert codes == [("answer_not_readable", "blind"), ("answer_not_readable", "never_heard_of"), ("question_open", "blind")]
+
+
+def test_a_document_nobody_planned_for(save, tmp_path, only_resident_w2):
+    save(*plain(), W2)
+    ws = Workspace.open(tmp_path, 2025)
+    added = create_document(ws, kind="1099-INT", payer="Example Bank", boxes={"1": "3.10"})
+    assert said(facts_from_workspace(ws, today=TODAY)) == [
+        ("out_of_scope", "document_kind_not_covered", {"document_id": added.id, "document_kind": "1099-INT"})]
+
+
+def test_a_form_that_cannot_be_typed_in_is_outside_not_missing(save):
+    profile, interview = plain()
+    rows = profile["income_documents"]
+    rows += [{"kind": "1099-LTC", "status": "have", "provenance": TOLD}, {"kind": "1098", "status": "missing", "provenance": TOLD}]
+    assert [f for f in said(save(profile, interview, W2)) if f[0] == "out_of_scope"] == [
+        ("out_of_scope", "document_kind_not_covered", {"document_kind": k, "owner": "taxpayer"}) for k in ("1099-LTC", "1098")]
+    rows[-2:] = [{"kind": "W-2 from the library", "status": "missing", "provenance": TOLD}]
+    assert "document_kind_not_covered" not in {c for _, c, _ in said(save(profile, interview))}
+
+
+def test_a_damaged_document_is_never_left_out(save, tmp_path):
+    save(*plain(), W2)
+    ws = Workspace.open(tmp_path, 2025)
+    path = next((tmp_path / "2025" / "documents" / "entered").glob("*.json"))
+    path.write_text("{")
+    assert said(facts_from_workspace(ws, today=TODAY)) == [("missing", "document_damaged", {"id": path.stem})]
+
+
+def test_more_jobs_than_forms(save):
+    profile, interview = plain()
+    profile["employment"] = {"2025": [{"employer": n, "provenance": TOLD} for n in ("Example Systems", "Other Co")]}
+    assert [c for _, c, _ in said(save(profile, interview, W2))] == ["document_missing"]
+
+
+def test_the_year(save):
+    assert said(save(*plain(), W2, today=date(2025, 12, 31))) == [("out_of_scope", "year_not_over", {"year": 2025})]
+    assert said(save(*plain(), year=2024)) == [("out_of_scope", "year_not_covered", {"year": 2024})]
+
+
+# ── filing status ────────────────────────────────────────────────────────────
+@pytest.mark.parametrize("household,status,open_", [
+    ({"marital_status": a("unmarried")}, None, "home_for_relative"),
+    ({"marital_status": a("unmarried"), "hoh_qualifying_person": a(True)}, "head_of_household", None),
+    ({"marital_status": a("unmarried"), "hoh_qualifying_person": a(True), "filing_status": a("single")}, "single", None),
+    ({"marital_status": a("married")}, None, "filing_status"),
+    ({"marital_status": a("married"), "filing_status": a("married_filing_separately")}, "married_filing_separately", None),
+    ({"marital_status": a("widowed")}, None, "spouse_death_year"),
+    ({"marital_status": a("widowed"), "spouse_death_year": a(2025)}, None, "filing_status"),  # married for the whole year
+    ({"marital_status": a("widowed"), "spouse_death_year": a(2023)}, None, "home_for_child"),
+    ({"marital_status": a("widowed"), "spouse_death_year": a(2023), "maintained_home_for_dependent_child": a(True)},
+     "qualifying_surviving_spouse", None),
+    ({"marital_status": a("widowed"), "spouse_death_year": a(2022)}, "single", None),  # the two years are over
+    ({"marital_status": a("unmarried"), "hoh_qualifying_person": a(False), "filing_status": a("married_filing_jointly")},
+     None, None),
+])
+def test_filing_status(save, household, status, open_, only_resident_w2):
+    profile, interview = plain()
+    profile["household"] = household
+    result = save(profile, interview, W2)
+    if status == "single":
+        assert result.facts.filing_status == "single"
+    elif status:
+        assert {"filing_status": status} in [p.params for p in result.problems if p.code == "filing_status_not_covered"]
+    elif open_:
+        assert open_questions(result) == {open_}
+    else:
+        assert [p.code for p in result.problems] == ["facts_contradict"]
+
+
+# ── the home, and the number ─────────────────────────────────────────────────
+@pytest.mark.parametrize("footprint,home", [
+    ({"lived": [{"state": "CA", "start": "2024-06-01", "provenance": TOLD}]}, True),
+    ({"lived": [{"state": "CA", "start": "2025-07-03", "provenance": TOLD}]}, None),   # 182 of 365 days, the rest not said
+    ({"lived": [{"state": "CA", "start": "2025-07-02", "provenance": TOLD}]}, True),   # 183
+    ({"lived": [{"state": "ABROAD", "start": "2025-01-01", "end": "2025-08-01", "provenance": TOLD},
+                {"state": "CA", "start": "2025-08-02", "provenance": TOLD}]}, False),
+    ({"lived": [{"state": "PR", "start": "2024-01-01", "provenance": TOLD}]}, False),  # not the 50 states or DC
+    ({"no_us_residence": True}, False),
+])
+def test_the_main_home_comes_from_the_state_periods(save, footprint, home):
+    profile, interview = plain()
+    profile["state_footprint"] = {"2025": footprint}
+    result = save(profile, interview, W2)
+    assert result.facts.answers.get("taxpayer.main_home_in_us") is home
+
+
+def test_an_itin_is_no_number_for_work(save):
+    profile, interview = plain()
+    profile["identity"]["tax_id"] = a("999-88-0001")
+    assert save(profile, interview, W2).facts.answers["taxpayer.ssn_valid_for_work"] is False
+
+
+# ── residency ────────────────────────────────────────────────────────────────
+def counted(result):
+    """The days the residency answer rests on."""
+    return {str(y): n for y, n in result.facts.residency.result["inputs"]["days_by_year"].items()}
+
+
+def test_an_f1_student_who_has_become_a_resident(save):
+    # First here 2019-08-15 on F-1: 2019 to 2023 are the five exempt years, so 2024 and 2025 count. 365 + 366/3 = 487.
+    profile, interview = plain()
+    alien(profile, interview, [("F-1", "student", "2019-08-15", "2024-05-31"), ("F-1", "opt", "2024-06-01", None)])
+    result = save(profile, interview, W2)
+    assert result.facts.residency.status == "resident" and result.facts.residency.statuses_in_year == ["F-1"]
+    assert [n.code for n in compute_return(result.facts).notes] == ["treaty_not_checked"]
+
+
+def test_an_f1_student_in_the_exempt_years_is_a_nonresident(save):
+    profile, interview = plain()
+    alien(profile, interview, [("F-1", "student", "2022-08-15", None)])
+    result = save(profile, interview, W2)
+    assert open_questions(result) == {"worked_outside_us"} and result.scope_id == "nonresident_wages"
+    interview["return_answers"]["taxpayer.worked_outside_us"] = False
+    result = save(profile, interview)
+    assert (result.facts.residency.status, result.facts.form) == ("nonresident", "1040-NR")
+
+
+def test_an_october_change_is_a_dual_status_year_or_not_by_the_days(save):
+    # 2021 to 2025 are the exempt years, so only Oct 1 to Dec 31, 2025 counts, 92 days: a nonresident all year.
+    profile, interview = plain()
+    alien(profile, interview, [("F-1", "student", "2021-08-15", "2025-09-30"), ("H-1B", None, "2025-10-01", None)])
+    interview["return_answers"]["taxpayer.worked_outside_us"] = False
+    result = save(profile, interview, W2)
+    assert (result.facts.residency.status, result.scope_id) == ("nonresident", "nonresident_wages")
+    # First here on H-1B on March 1, 2025: 306 days, a resident from that day.
+    profile, interview = plain()
+    alien(profile, interview, [("H-1B", None, "2025-03-01", None)])
+    interview["return_answers"] |= {"taxpayer.worked_outside_us": False, "taxpayer.nonresident_period_wages": "0",
+                                    "taxpayer.nonresident_period_withholding": "0"}
+    result = save(profile, interview)
+    assert (result.facts.residency.status, result.scope_id) == ("dual_status", "dual_status_wages")
+    assert result.facts.residency.starting_date == date(2025, 3, 1)
+
+
+def test_leaving_before_the_year_ends_is_refused(save):
+    profile, interview = plain()
+    alien(profile, interview, [("H-1B", None, "2020-01-10", None)], trips=[("2025-10-05", None)])
+    assert ("out_of_scope", "left_before_year_end", {"last_day": "2025-10-05"}) in said(save(profile, interview, W2))
+
+
+def test_a_trip_that_comes_back_is_not_leaving(save):
+    # Away over the New Year and back in January: 2026 is a resident year too, so residency did not end.
+    profile, interview = plain()
+    alien(profile, interview, [("H-1B", None, "2020-01-10", None)], trips=[("2025-12-20", "2026-01-05")])
+    assert save(profile, interview, W2).facts.residency.status == "resident"
+
+
+def test_a_count_from_a_running_year_is_taken_again(save):
+    # Saved on March 1, 2025, when the year had 60 days; the trips are the record, so 2025 is whole now.
+    profile, interview = plain()
+    alien(profile, interview, [("H-1B", None, "2025-01-01", None)], entry="2025-01-01",
+          written={"days_in_us": {"2025": a(60)}, "first_day_present": {}})
+    profile["residency_facts"] = {"days_in_us": {"2025": a(60), "2024": a(0), "2023": a(0)}}
+    interview["presence"]["taxpayer"]["written"]["days_in_us"] |= {"2024": a(0), "2023": a(0)}
+    assert counted(save(profile, interview, W2))["2025"] == 365
+
+
+def test_another_programs_count_stays(save):
+    profile, interview = plain()
+    alien(profile, interview, [("H-1B", None, "2020-01-10", None)])
+    profile["residency_facts"] = {"days_in_us": {"2025": {"value": 300, "provenance": {"kind": "computed"}}}}
+    assert counted(save(profile, interview, W2))["2025"] == 300
+
+
+@pytest.mark.parametrize("change,found", [
+    (lambda p, i: p["identity"].pop("us_person"), {"us_status"}),
+    (lambda p, i: i["us_status"].update(taxpayer="green_card"), {"green_card_since"}),
+    (lambda p, i: (p["identity"].update(us_person=a(False)), i["us_status"].update(taxpayer="neither")), {"visa_periods", "presence"}),
+])
+def test_what_residency_still_needs(save, change, found):
+    profile, interview = plain()
+    change(profile, interview)
+    assert found <= open_questions(save(profile, interview, W2))
+
+
+def test_answers_that_contradict_each_other(save):
+    profile, interview = plain()
+    profile["identity"]["lpr_start"] = a("2025-06-01")  # beside "citizen"
+    assert [c for _, c, _ in said(save(profile, interview, W2))] == ["facts_contradict"]
+
+
+def test_nothing_is_written_and_no_answer_is_repeated(save, tmp_path):
+    profile, interview = plain()
+    interview["return_answers"]["taxpayer.other_items"] = ["PRIVATE-WORDS"]
+    profile["deductions_and_payments"]["2025"]["extension"] = a("PRIVATE-WORDS")
+    result = save(profile, interview, W2)
+    ws = Workspace.open(tmp_path, 2025)
+    before = {p: p.read_bytes() for p in tmp_path.rglob("*") if p.is_file()}
+    assert facts_from_workspace(ws, today=TODAY) == result
+    assert before == {p: p.read_bytes() for p in tmp_path.rglob("*") if p.is_file()}
+    assert "PRIVATE" not in json.dumps(result.model_dump(mode="json"))

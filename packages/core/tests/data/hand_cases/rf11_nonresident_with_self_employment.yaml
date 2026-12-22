@@ -1,0 +1,35 @@
+id: rf11_nonresident_with_self_employment
+scope: refusals
+story: F-1 student with a 1099-NEC for contract work.
+facts:
+  tax_year: 2025
+  filing_status: single
+  people:
+  - name: Oto
+    born: '1999-02-09'
+    citizen_and_resident_of: Brazil
+    visa_timeline:
+    - F-1 from 2023-08-12 through 2025-12-31
+    days_in_us:
+      '2025': 365
+    blind: false
+    exempt_days_2025: 365
+    days_counted_2025: 0
+  documents:
+  - form: W-2
+    for: Oto
+    box_1: 15000
+    box_2: 1000
+  - form: 1099-NEC
+    for: Oto
+    box_1: 4000
+  answers: {}
+expected: null
+working: []
+refuse:
+- Contract income effectively connected with a U.S. business needs Schedule C, and possibly raises a visa work-permission
+  question.
+doubts: []
+calculator:  # added by the arbiter: what the calculator says instead of figures
+  refuses: [document_kind_not_covered]
+  why: '1099-NEC'

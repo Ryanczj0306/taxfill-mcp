@@ -1,0 +1,71 @@
+id: nw02_india_standard_deduction
+scope: nonresident_wages
+story: F-1 student from India with a campus and summer job, single. Article 21(2) lets her take the 15,750 standard
+  deduction instead of 1,100 state tax.
+facts:
+  tax_year: 2025
+  filing_status: single
+  people:
+  - name: Sita
+    born: '2000-06-16'
+    citizen_and_resident_of: India
+    visa_timeline:
+    - F-1 from 2023-08-05 through 2025-12-31
+    days_in_us:
+      '2025': 365
+    blind: false
+    exempt_days_2025: 365
+    days_counted_2025: 0
+  documents:
+  - form: W-2
+    for: Sita
+    box_1: 32000
+    box_2: 2100
+    box_17: 1100
+  answers:
+    digital_assets: false
+    estimated_tax_paid: 0
+    green_card: false
+    took_steps_for_green_card: false
+    other_income: none
+    resident_of_india_just_before_coming: true
+    present_mainly_for_study: true
+    can_be_claimed_as_dependent: false
+expected:
+  form: 1040-NR
+  lines:
+    1a: 32000
+    1z: 32000
+    '9': 32000
+    11a: 32000
+    11b: 32000
+    '12': 15750
+    '14': 15750
+    '15': 16250
+    '16': 1715
+    '18': 1715
+    '22': 1715
+    '24': 1715
+    25a: 2100
+    25d: 2100
+    '33': 2100
+    '34': 385
+    35a: 385
+  refund: 385
+working:
+- F-1 days are not counted for the first 5 calendar years, so 0 days count and the filer is a nonresident for all
+  of 2025 (Pub. 519 2025 ch. 1, Students)
+- 'Line 1a: taxable wages = 32,000'
+- Line 9 = 32,000; AGI line 11a/11b = 32,000
+- 'Line 12: standard deduction under Article 21(2) of the U.S.-India treaty = 15,750 (Pub. 519 2025 Worksheet 5-1,
+  p. 40)'
+- 'Line 15: taxable income = 32,000 - 15,750 = 16,250'
+- 'Line 16: Tax Table, row at least 16,250 but less than 16,300, column Single = 1,715 (i1040gi 2025, Tax Table
+  pp. 68-79)'
+- 'Line 24: total tax = 1,715 + 0 = 1,715'
+- 'Line 33: payments = W-2 box 2 2,100 = 2,100; line 34/35a: 2,100 - 1,715 = 385 refund'
+refuse: []
+doubts: []
+must_not_be:
+- line 12 = 1,100
+- line 12 = 16,850 (both)

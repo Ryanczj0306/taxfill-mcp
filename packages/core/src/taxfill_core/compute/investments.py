@@ -1,0 +1,375 @@
+"""Interest, dividends and simple stock sales: Schedule B, Form 8949, Schedule D, and Form 8960.
+
+Read 2026-12-22: Instructions for Form 1040 (2025), Lines 2a to 3b and 7a, pp. 25-26 and 31; Instructions for Schedule B,
+Schedule D and Form 8949 (2025); Instructions for Form 8960 (2025), pp. 5-7."""
+from __future__ import annotations
+
+import re
+from datetime import date
+from decimal import Decimal
+from typing import Any
+
+from taxfill_core import calc
+from taxfill_core.compute.common import Work
+from taxfill_core.compute.engine import money
+from taxfill_core.compute.models import FactDocument
+from taxfill_core.compute.shared import boxes, read_day, sale_day
+from taxfill_core.compute.sheet import answer, box, line
+from taxfill_core.form_8949 import _term_from_dates, form_8949  # private: one count of "more than 1 year"
+from taxfill_core.schedule_b import schedule_b
+from taxfill_core.schedule_d import ScheduleDResult, schedule_d
+
+__all__ = ["DOCUMENTS", "Sales", "carryover_note", "form_8960", "interest_and_dividends", "sales"]
+
+DOCUMENTS = {
+    "1099-INT": frozenset({"payer_name", "1", "2", "3", "4", "8"}),
+    # 5 (Form 8995) and 7 (foreign tax credit) refuse.
+    "1099-DIV": frozenset({"payer_name", "1a", "1b", "2a", "3", "4", "12"}),
+    # 1f, 2_ordinary, 3_collectibles, 3_qof, 7 and 13 each need a rule that is not here.
+    "1099-B": frozenset({
+        "applicable_8949_checkbox", "1a", "1b", "1c", "1d", "1e", "1g", "2_short_term", "2_long_term", "4", "5",
+        "6_gross_proceeds", "6_net_proceeds", "12"}),
+}
+_REQUIRED = {"1099-INT": ("1",), "1099-DIV": ("1a",), "1099-B": ("1d", "1e")}
+_TERM_OF_BOX = {"A": "short", "B": "short", "D": "long", "E": "long"}  # printed on a Form 1099-B
+_ROW_OF_BOX = {"A": "1b", "B": "2", "C": "3", "D": "8b", "E": "9", "F": "10"}
+_CARRYOVER = ("capital_loss_carryover_short", "capital_loss_carryover_long")
+
+
+def _check_documents(w: Work) -> None:
+    for kind, names in _REQUIRED.items():
+        for d in w.docs(kind):
+            for name in names:
+                if money(d, name) is None:
+                    w.check.need_box(d, name)
+            for name in DOCUMENTS[kind]:
+                words = kind == "1099-B" and name in ("1a", "1b", "1c")
+                if name[0].isdigit() and isinstance(d.boxes.get(name), str) and not words and (money(d, name) or 0) < 0:
+                    w.refuse("negative_amount", document_id=d.id, box=name)
+    for d in w.docs("1099-DIV"):
+        if (qualified := money(d, "1b")) and qualified > (money(d, "1a") or 0):
+            w.check.add("missing", "facts_contradict", document_id=d.id, boxes=["1a", "1b"])
+
+
+def interest_and_dividends(w: Work) -> None:
+    """Form 1040 lines 2a to 3b, Schedule B when it is due, and Schedule 1 line 18."""
+    _check_documents(w)
+    f = "f1040"
+    interest, dividends = w.docs("1099-INT"), w.docs("1099-DIV")
+    if interest and w.need("interest_adjustments"):
+        w.refuse("interest_adjustments_not_covered")
+    if dividends and w.need("dividend_adjustments"):
+        w.refuse("dividend_adjustments_not_covered")
+    # Box 3 lowers the cost of the shares and is income only past it (Pub 550).
+    if any(money(d, "3") for d in dividends) and w.need("nondividend_over_basis"):
+        w.refuse("nondividend_over_basis_not_covered")
+    w.add(f, "2a", {**boxes(interest, "8"), **boxes(dividends, "12")})
+    taxable = w.add(f, "2b", boxes(interest, "1", "3"))
+    w.add(f, "3a", boxes(dividends, "1b"))
+    ordinary = w.add(f, "3b", boxes(dividends, "1a"))
+    w.add("sched_1", "18", boxes(interest, "2"))
+    _schedule_b(w, interest, dividends, taxable, ordinary)
+
+
+def _schedule_b(w: Work, interest: list[FactDocument], dividends: list[FactDocument], taxable: int, ordinary: int) -> None:
+    abroad = bool(w.need("foreign_accounts"))
+    form = "sched_b"
+
+    def rows(documents: list[FactDocument], *names: str) -> list[dict[str, Any]]:
+        out = []
+        for d in documents:
+            amount = sum(boxes([d], *names).values(), Decimal(0))
+            if amount:
+                out.append({"payer": d.payer.strip() or d.id, "amount": str(amount), "source": d.id})
+        return out
+
+    first, second = rows(interest, "1", "3"), rows(dividends, "1a")
+    try:
+        done = schedule_b(w.year, w.status, interest=first, dividends=second, foreign_trust=False,
+                          foreign_accounts={"has_interest_or_signature_authority": False})
+    except ValueError:
+        if not any(p.code == "negative_amount" for p in w.check.problems):  # already said
+            w.refuse("schedule_b_not_covered")
+        return None
+    if not done.schedule_b_required and not abroad:
+        return None
+    if len(first) > 14 or len(second) > 15:
+        return w.refuse("too_many_payers_not_covered")  # a statement in place of the lines
+    for d in [*interest, *dividends]:
+        if not d.payer.strip() and (taxable or ordinary):
+            w.check.need_box(d, "payer_name")
+    for part, found, names in (("interest", first, (interest, "1", "3")), ("dividend", second, (dividends, "1a"))):
+        for i, row in enumerate(found, 1):
+            w.add(form, f"{part}_{i}.amount", {k: a for k, a in boxes(*names).items() if k[0] == row["source"]})
+    # "Add the amounts on line 1": the rows as printed, each in whole dollars. Lines 2b and 3b then follow the schedule.
+    s, f = w.s, "f1040"
+    for name, part, found, target in (("2", "interest", first, "2b"), ("6", "dividend", second, "3b")):
+        listed = [n for i in range(1, len(found) + 1) if (n := f"{part}_{i}.amount") in s.forms.get(form, {})]
+        if not listed:
+            continue
+        s.put(form, name, sum(s.amount(form, n) for n in listed), "calculation", "add", [line(form, n) for n in listed],
+              [done.citation])
+        if name == "2":
+            s.derive(form, "4")
+        s.copy(f, target, form, "4" if name == "2" else "6")
+    if s.amount(f, "3a") > s.amount(f, "3b"):  # by the rounding of the rows alone
+        s.copy(f, "3a", f, "3b")
+    for name in ("4", "6"):  # the calculator's own totals
+        if name in done.independent and done.independent[name] != w.s.amount(form, name):
+            raise ValueError(f"Schedule B line {name}: schedule_b and the lines here differ")
+    if w.need("foreign_trust"):
+        w.refuse("foreign_trust_not_covered")
+    w.s.tick(form, "8.no")
+    w.s.tick(form, "7a.yes" if abroad else "7a.no")
+    if abroad:
+        if w.need("foreign_account_income"):
+            w.refuse("foreign_account_income_not_covered")
+        over = w.need("foreign_accounts_over_10000")
+        w.s.tick(form, "7a.fincen.yes" if over else "7a.fincen.no")
+        if over:
+            w.note("fbar_due")  # line 7b also asks for the country
+        w.note("form_8938_not_checked")
+    return None
+
+
+# ── sales ────────────────────────────────────────────────────────────────────
+class Sales:
+    """Schedule D's result, or a plain capital gain distribution (``done`` is None)."""
+
+    def __init__(self, done: ScheduleDResult | None, distributions: int, given: dict[str, Any] | None = None):
+        self.done, self.given = done, given
+        self.long = done.net_long_term if done else distributions
+        self.short = done.net_short_term if done else 0
+
+    @property
+    def net_capital_gain(self) -> int:
+        """Line 3 of the Qualified Dividends and Capital Gain Tax Worksheet."""
+        return max(0, self.long + min(self.short, 0))
+
+
+def sales(w: Work) -> Sales:
+    """Form 1040 line 7a, with Form 8949 and Schedule D when they are due."""
+    f, s = "f1040", w.s
+    dividends = w.docs("1099-DIV")
+    distributed = {k: a for k, a in boxes(dividends, "2a").items() if a}
+    carried = {k: w.dollars(k) for k in _CARRYOVER}
+    if w.ticked("capital_loss_carryover") and not any(carried.values()):
+        for question in _CARRYOVER:
+            w.need(question)
+        if all(w.says(q) is not None for q in _CARRYOVER):
+            w.check.add("missing", "facts_contradict", questions=["other_items", *_CARRYOVER])
+    sold = w.docs("1099-B")
+    if not sold and not any(carried.values()):
+        amount = w.add(f, "7a", distributed, citations=[w.cite("capital_gain_distributions")])
+        if amount:
+            s.tick(f, "7b.schedule_d_not_required")
+        return Sales(None, amount)
+    given = _transactions(w, sold)
+    if given is None:
+        return Sales(None, 0)
+    given |= {
+        "year": w.year, "filing_status": w.status, "qof_disposed": False, "form_4952_filed": False,
+        "has_qualified_dividends": bool(s.amount(f, "3a")),
+        "capital_gain_distributions": [{"amount": str(a), "source": d} for (d, _), a in distributed.items()] or None,
+        "carryover": {"short_term": str(carried[_CARRYOVER[0]]), "long_term": str(carried[_CARRYOVER[1]]),
+                      "source": "last year's worksheet"} if any(carried.values()) else None,
+    }
+    try:
+        done = schedule_d(**given)
+    except ValueError:
+        w.refuse("sales_not_covered", documents=[d.id for d in sold])
+        return Sales(None, 0)
+    _schedule_d(w, done, distributed)
+    return Sales(done, 0, given)
+
+
+def _transactions(w: Work, sold: list[FactDocument]) -> dict[str, Any] | None:
+    """Each Form 1099-B as one sale, on Schedule D's own lines or on Form 8949."""
+    if sold and w.need("sales_adjustments"):
+        w.refuse("sales_adjustments_not_covered")
+    before = len(w.check.problems)
+    rows: list[dict[str, Any]] = []
+    totals: dict[str, list[FactDocument]] = {}
+    for d in sold:
+        reported = _basis_reported(w, d)
+        terms = [name for name in ("short", "long") if d.boxes.get(f"2_{name}_term")]
+        if len(terms) == 2:
+            w.check.add("missing", "facts_contradict", document_id=d.id, boxes=["2_short_term", "2_long_term"])
+        elif printed := _TERM_OF_BOX.get(_letter(d)):
+            _check_term(w, d, printed, terms)
+        day_sold = sale_day(w.check, d)
+        # A broker's total of many sales: Schedule D lines 1a and 8a take one when the basis was reported and nothing is
+        # adjusted (Instructions for Form 8949 (2025), Exception 1). It has no single date.
+        if reported and len(terms) == 1 and not money(d, "1g") and (not d.boxes.get("1c") or day_sold == "VARIOUS"):
+            totals.setdefault("1a" if terms == ["short"] else "8a", []).append(d)
+            continue
+        acquired = read_day(d.boxes.get("1b"))
+        for name, day in (("1b", acquired), ("1c", day_sold)):
+            if not d.boxes.get(name):
+                w.check.need_box(d, name)
+            elif day is None or name == "1c" and not day[0].isdigit():
+                w.check.add("missing", "box_not_readable", document_id=d.id, box=name)
+        if acquired == "VARIOUS" and not terms:
+            w.check.need_box(d, "2_long_term")
+        if not d.boxes.get("1a"):
+            w.check.need_box(d, "1a")
+        wash = money(d, "1g")
+        rows.append({
+            "id": d.id, "source": d.id, "description": str(d.boxes.get("1a") or d.id), "date_acquired": acquired,
+            "date_sold": day_sold, "proceeds": str(money(d, "1d")), "cost_basis": str(money(d, "1e")),
+            "reported_on": "1099-B", "basis_reported_to_irs": bool(reported),
+            "reported_term": terms[0] if terms else None, "term": terms[0] if terms and acquired == "VARIOUS" else None,
+            "adjustments": [{"code": "W", "amount": str(wash)}] if wash else []})
+    if len(w.check.problems) > before or any(money(d, b) is None for d in sold for b in ("1d", "1e")):
+        return None
+    out: dict[str, Any] = {"form_8949_pages": None, "direct": {}}
+    if rows:
+        try:
+            done = form_8949(w.year, rows)
+        except ValueError as exc:  # its text names the sale; the person's own words stay here
+            named = [r["id"] for r in rows if r["id"] in str(exc)]
+            w.refuse("sales_not_covered", documents=named or [r["id"] for r in rows])
+            return None
+        _form_8949(w, done)
+        out |= {k: v for k, v in done.schedule_d_input.items() if v}
+        for row, entry in (out["direct"] or {}).items():
+            totals.setdefault(row, []).extend(d for d in sold if d.id in entry["transaction_ids"])
+    out["direct"] = {row: {
+        "d": str(sum(boxes(group, "1d").values())), "e": str(sum(boxes(group, "1e").values())),
+        "transaction_ids": [d.id for d in group]} for row, group in totals.items()} or None
+    w.direct = totals
+    return out
+
+
+def _letter(d: FactDocument) -> str:
+    return str(d.boxes.get("applicable_8949_checkbox") or "").strip().upper()
+
+
+def _check_term(w: Work, d: FactDocument, printed: str, terms: list[str]) -> None:
+    """The printed Form 8949 letter names a term too: A and B are on Part I, D and E on Part II."""
+    if terms and terms != [printed]:
+        w.check.add("missing", "facts_contradict", document_id=d.id, boxes=["applicable_8949_checkbox", f"2_{terms[0]}_term"])
+        return
+    days = [read_day(d.boxes.get(name)) for name in ("1b", "1c")]
+    if days[0] == "INHERITED":  # long-term by rule, whatever the broker printed (Instructions for Form 8949, column (b))
+        return
+    if all(day and day[0].isdigit() for day in days):
+        found = _term_from_dates(*map(date.fromisoformat, days))
+        if found is not None and found != printed:
+            w.check.add("missing", "facts_contradict", document_id=d.id, boxes=["applicable_8949_checkbox", "1b", "1c"])
+
+
+def _basis_reported(w: Work, d: FactDocument) -> bool | None:
+    """Box 12, box 5 and the printed Form 8949 letter say the same thing. At least one must be there."""
+    letter = _letter(d)
+    said = set()
+    if "12" in d.boxes:
+        said.add(bool(d.boxes["12"]))
+    if letter in ("A", "D"):
+        said.add(True)
+    if letter in ("B", "E") or d.boxes.get("5"):
+        said.add(False)
+    if letter and letter not in ("A", "B", "D", "E"):
+        w.check.add("missing", "box_not_readable", document_id=d.id, box="applicable_8949_checkbox")
+    if len(said) == 2:
+        w.check.add("missing", "facts_contradict", document_id=d.id, boxes=["12", "5", "applicable_8949_checkbox"])
+        return None
+    if not said:
+        w.check.need_box(d, "12")
+        return None
+    return said.pop()
+
+
+def _form_8949(w: Work, done: Any) -> None:
+    s, columns = w.s, {"d": "1d", "e": "1e", "g": "1g"}
+    for copy in done.copies:
+        form = copy.form_key
+        rows = {part: next((p.transaction_ids for p in done.pages if p.form_key == form and p.part == part), [])
+                for part in ("I", "II")}
+        for name, value in copy.lines.items():
+            if value is True:
+                s.tick(form, name)
+                continue
+            if not isinstance(value, int):
+                continue  # the description, the dates and the code are in the document
+            found = re.fullmatch(r"(short|long)_term\.1\.row([0-9]+)\.([deg])", name)
+            if found:
+                document = rows["I" if found[1] == "short" else "II"][int(found[2]) - 1]
+                s.put(form, name, value, "document", "sum_boxes", [box(document, columns[found[3]])], [done.citation])
+            elif s.derive(form, name) != value:
+                raise ValueError(f"Form 8949 {name}: form_8949 and the printed arithmetic differ")
+    w.pages = {}
+    for page in done.pages:
+        w.pages.setdefault(_ROW_OF_BOX[page.box], []).append((page.form_key, "short_term" if page.part == "I" else "long_term"))
+
+
+def _schedule_d(w: Work, done: ScheduleDResult, distributed: dict[tuple[str, str], Decimal]) -> None:
+    s, form = w.s, "sched_d"
+    asked = {"6": _CARRYOVER[0], "14": _CARRYOVER[1]}
+    for name, value in done.lines.items():
+        row, _, column = name.partition(".")
+        if value is True:
+            s.tick(form, name)
+        elif not isinstance(value, int) or isinstance(value, bool):
+            continue
+        elif row in ("1a", "8a") and column in ("d", "e"):
+            s.put(form, name, value, "document", "sum_boxes", [box(d.id, f"1{column}") for d in w.direct[row]], [done.citation])
+        elif column in ("d", "e", "g"):
+            s.put(form, name, value, "calculation", "add",
+                  [line(key, f"{part}.2.{column}") for key, part in w.pages[row]], [done.citation])
+        elif name in asked:
+            s.put(form, name, value, "answer", "entered", [answer(f"taxpayer.{asked[name]}")], [done.citation])
+        elif name == "13":
+            s.put(form, name, value, "document", "sum_boxes", [box(*key) for key in distributed], [done.citation])
+        elif name == "21":
+            s.put(form, name, value, "law", "capital_loss_limit", [line(form, "16")], [done.citation])
+        elif s.derive(form, name) != value:
+            raise ValueError(f"Schedule D line {name}: schedule_d and the printed arithmetic differ")
+        elif not s.forms[form][name].source.inputs:  # nothing of that term was sold
+            del s.forms[form][name]
+    if "21" not in s.forms[form]:  # only a loss is limited
+        s.blank(form, ["21"], [line(form, "16")])
+    amount = done.destinations["f1040.capital_gain"]
+    source = "21" if amount < 0 else "16"
+    if amount or done.lines.get("16") == 0:
+        s.put("f1040", "7a", amount, "calculation", "capital_loss_limit" if amount < 0 else "copy", [line(form, source)],
+              [done.citation])
+
+
+def carryover_note(w: Work, found: Sales) -> None:
+    """What is left of a loss for next year: the Capital Loss Carryover Worksheet, once the deductions are known."""
+    if found.done is None or found.done.net_capital >= 0:
+        return
+    f = "f1040"
+    before = w.s.amount(f, "11b") - w.s.amount(f, "7a") - w.s.amount(f, "14")
+    left = schedule_d(**{**found.given, "taxable_income_before_capital_loss": before}).carryover_to_next_year
+    if left is not None and (left.short_term or left.long_term):
+        w.note("capital_loss_left_for_next_year", short_term=left.short_term, long_term=left.long_term)
+
+
+# ── Form 8960 ────────────────────────────────────────────────────────────────
+def form_8960(w: Work) -> int:
+    """Net investment income tax, Schedule 2 line 12. Taxable interest, dividends and line 7a are all of the investment
+    income these documents hold."""
+    s, form, f = w.s, "f8960", "f1040"
+    income = s.amount(f, "2b") + s.amount(f, "3b") + s.amount(f, "7a")
+    done = calc.niit(income, s.amount(f, "11a"), w.status, w.year)
+    if not done.niit:
+        rests = [line(f, n) for n in ("2b", "3b", "7a", "11a")]
+        s.blank(form, ["*"], rests)
+        s.blank("sched_2", ["12"], rests)
+        return 0
+    for name, source in (("1", "2b"), ("2", "3b"), ("5a", "7a")):
+        w.carry(form, name, f, source)
+    if s.amount(form, "5a"):
+        s.derive(form, "5d")
+    for name in ("8", "12"):
+        s.derive(form, name)
+    s.copy(form, "13", f, "11a")
+    s.put(form, "14", int(done.threshold), "law", "fixed_amount", (), [done.citation])
+    s.derive(form, "15")
+    s.derive(form, "16")
+    s.put(form, "17", done.niit, "law", "net_investment_income_tax", [line(form, "16")], [done.citation])
+    if "sched_a" in s.forms and s.amount("sched_a", "5a"):
+        w.note("niit_state_tax_not_deducted")  # line 9b, by a method the person chooses
+    return s.copy("sched_2", "12", form, "17")

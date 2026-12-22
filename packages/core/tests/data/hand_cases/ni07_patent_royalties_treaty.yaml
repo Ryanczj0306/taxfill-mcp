@@ -1,0 +1,59 @@
+id: ni07_patent_royalties_treaty
+scope: nonresident_income
+story: F-1 student from China, no job; royalties of 3,000 from a U.S. company for a patent she made before coming.
+  30% was withheld, the treaty rate is 10%.
+facts:
+  tax_year: 2025
+  filing_status: single
+  people:
+  - name: Gao
+    born: '1995-09-15'
+    citizen_and_resident_of: China
+    visa_timeline:
+    - F-1 from 2023-08-17 through 2025-12-31
+    days_in_us:
+      '2025': 365
+    blind: false
+    exempt_days_2025: 365
+    days_counted_2025: 0
+  documents:
+  - form: 1042-S
+    for: Gao
+    box_1_income_code: '10'
+    box_2: 3000
+    box_3b: '30.00'
+    box_7a: 900
+    box_10: 900
+  answers:
+    digital_assets: false
+    estimated_tax_paid: 0
+    green_card: false
+    took_steps_for_green_card: false
+    other_income: none
+    resident_of_china_just_before_coming: true
+    royalty_from_a_trade_or_business: false
+expected:
+  form: 1040-NR
+  lines:
+    23a: 300
+    23d: 300
+    '24': 300
+    25g: 900
+    '33': 900
+    '34': 600
+    35a: 600
+  schedule_nec:
+    3(a): 3000
+    13(a): 3000
+    14(a): 300
+    '15': 300
+  refund: 600
+working:
+- F-1 days are not counted for the first 5 calendar years, so 0 days count and the filer is a nonresident for all
+  of 2025 (Pub. 519 2025 ch. 1, Students)
+- 'Treaty Article 11(2): royalties at no more than 10%; 3,000 x 10% = 300 (Schedule NEC line 3, column (a))'
+- Schedule NEC line 15 = 300 -> lines 23a and 23d
+- 'Line 24: total tax = 0 + 300 = 300'
+- 'Line 33: payments = W-2 box 2 0 + Form 1042-S 900 = 900; line 34/35a: 900 - 300 = 600 refund'
+refuse: []
+doubts: []

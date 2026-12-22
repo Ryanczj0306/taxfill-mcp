@@ -1,0 +1,65 @@
+id: rw01_single_68000
+scope: resident_w2
+story: Single engineer, one job, no children, wages 68,000 and 6,800 withheld.
+facts:
+  tax_year: 2025
+  filing_status: single
+  people:
+  - name: Ana
+    born: '1990-04-12'
+    status: U.S. citizen, in the U.S. all of 2025
+    ssn: valid for work, issued before the due date
+    blind: false
+  residency: U.S. citizen(s) or full-year resident(s) as stated under people
+  documents:
+  - form: W-2
+    for: Ana
+    box_1: 68000
+    box_2: 6800
+    box_3: 68000
+    box_4: 4216.0
+    box_5: 68000
+    box_6: 986.0
+  answers:
+    can_be_claimed_as_dependent: false
+    digital_assets: false
+    foreign_accounts: false
+    main_home_in_us_more_than_half_of_2025: true
+    spouse_itemizes_separately: false
+    estimated_tax_paid: 0
+    other_income: none
+    itemize: standard deduction is larger
+expected:
+  form: '1040'
+  lines:
+    1a: 68000
+    1z: 68000
+    '9': 68000
+    11a: 68000
+    11b: 68000
+    12e: 15750
+    '14': 15750
+    '15': 52250
+    '16': 6415
+    '18': 6415
+    '22': 6415
+    '24': 6415
+    25a: 6800
+    25d: 6800
+    '33': 6800
+    '34': 385
+    35a: 385
+  refund: 385
+working:
+- 'Line 1a/1z: wages, W-2 box 1 = 68,000'
+- 'Line 9: total income = 68,000'
+- 'Lines 11a/11b: AGI = 68,000'
+- 'Line 12e: standard deduction for single printed on Form 1040 (2025) p. 2 = 15,750'
+- 'Line 14 = 15,750; line 15: taxable income = 68,000 - 15,750 = 52,250'
+- 'Line 16: Tax Table, row at least 52,250 but less than 52,300, column Single = 6,415 (i1040gi 2025, Tax Table
+  pp. 68-79)'
+- 'Line 22 = 6,415; line 24: total tax = 6,415'
+- 'Line 25d: withholding = 6,800 (W-2 box 2)'
+- 'Line 33 = 6,800; line 34/35a: 6,800 - 6,415 = 385 refund'
+refuse: []
+doubts: []

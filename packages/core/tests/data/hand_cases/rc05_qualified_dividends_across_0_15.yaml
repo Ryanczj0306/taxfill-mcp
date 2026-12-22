@@ -1,0 +1,110 @@
+id: rc05_qualified_dividends_across_0_15
+scope: resident_common
+story: 'Single with a brokerage account: part of the qualified dividends falls in the 0% band and part in the 15%
+  band.'
+facts:
+  tax_year: 2025
+  filing_status: single
+  people:
+  - name: Uma
+    born: '1982-08-18'
+    status: U.S. citizen, in the U.S. all of 2025
+    ssn: valid for work, issued before the due date
+    blind: false
+  residency: U.S. citizen(s) or full-year resident(s) as stated under people
+  documents:
+  - form: W-2
+    for: Uma
+    box_1: 55000
+    box_2: 5000
+    box_3: 55000
+    box_4: 3410.0
+    box_5: 55000
+    box_6: 797.5
+  - form: 1099-DIV
+    for: Uma
+    box_1a: 12500
+    box_1b: 12000
+  answers:
+    can_be_claimed_as_dependent: false
+    digital_assets: false
+    foreign_accounts: false
+    main_home_in_us_more_than_half_of_2025: true
+    spouse_itemizes_separately: false
+    estimated_tax_paid: 0
+    other_income: none
+    itemize: standard deduction is larger
+expected:
+  form: '1040'
+  lines:
+    1a: 55000
+    1z: 55000
+    3a: 12000
+    3b: 12500
+    '9': 67500
+    11a: 67500
+    11b: 67500
+    12e: 15750
+    '14': 15750
+    '15': 51750
+    '16': 5045
+    '18': 5045
+    '22': 5045
+    '24': 5045
+    25a: 5000
+    25d: 5000
+    '33': 5000
+    '37': 45
+  schedule_b:
+    '5': 12500
+    '6': 12500
+    7a: 'No'
+    '8': 'No'
+  qualified_dividends_and_capital_gain_tax_worksheet:
+    '1': 51750
+    '2': 12000
+    '3': 0
+    '4': 12000
+    '5': 39750
+    '6': 48350
+    '7': 48350
+    '8': 39750
+    '9': 8600
+    '10': 12000
+    '11': 8600
+    '12': 3400
+    '13': 533400
+    '14': 51750
+    '15': 48350
+    '16': 3400
+    '17': 3400
+    '18': 510
+    '19': 12000
+    '20': 0
+    '21': 0
+    '22': 4535
+    '23': 5045
+    '24': 6305
+    '25': 5045
+  amount_owed: 45
+working:
+- 'Line 1a/1z: wages, W-2 box 1 = 55,000'
+- 'Lines 3a/3b: 1099-DIV box 1b = 12,000, box 1a = 12,500'
+- 'Line 9: total income = 67,500'
+- 'Lines 11a/11b: AGI = 67,500'
+- 'Line 12e: standard deduction for single printed on Form 1040 (2025) p. 2 = 15,750'
+- 'Line 14 = 15,750; line 15: taxable income = 67,500 - 15,750 = 51,750'
+- 'Qualified Dividends and Capital Gain Tax Worksheet (i1040gi 2025 p. 38): line 4 = 12,000; line 5 = 51,750 - 12,000
+  = 39,750; line 9 taxed at 0% = 48,350 - 39,750 = 8,600; line 17 taxed at 15% = 3,400, line 18 = 510.00; line 21
+  = 0.0'
+- 'Worksheet line 22: tax on 39,750: Tax Table, row at least 39,750 but less than 39,800, column Single = 4,535
+  (i1040gi 2025, Tax Table pp. 68-79)'
+- 'Worksheet line 23 = 5045.00; line 24 = tax on 51,750: Tax Table, row at least 51,750 but less than 51,800, column
+  Single = 6,305 (i1040gi 2025, Tax Table pp. 68-79); line 25 = smaller = 5045.00 -> 5,045'
+- 'Line 22 = 5,045; line 24: total tax = 5,045'
+- 'Line 25d: withholding = 5,000 (W-2 box 2)'
+- 'Line 33 = 5,000; line 37: 5,045 - 5,000 = 45 owed'
+refuse: []
+doubts: []
+must_not_be:
+- ordinary rates on the whole 51,750

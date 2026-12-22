@@ -228,6 +228,11 @@ provisional:
     Insufficient for filing in every case.
   blocks_deliberately_absent:
     - filing_thresholds
+    # Web P3 (2026-12-22): the Schedule NEC constants (the return calculator, compute/nonresident.py) ship for 2025
+    # only; read them off the final 2026 Instructions for Form 1040-NR when JT6 ports the pack.
+    - nonresident_income
+    # The calculator's citations (compute/): read them off the final 2026 instructions with the block above.
+    - return_sources
     # Phase K JW2d (2026-11-16): the Form 8995 block (calc op qbi_deduction) ships for 2025 only; the 2026
     # taxable-income thresholds are read off the 2026 Form 8995 and its instructions when JT6 ports the pack.
     - qbi_deduction

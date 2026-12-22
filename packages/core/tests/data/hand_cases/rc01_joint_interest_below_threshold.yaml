@@ -1,0 +1,82 @@
+id: rc01_joint_interest_below_threshold
+scope: resident_common
+story: 'Married couple, both work, joint savings interest 1,480: no Schedule B.'
+facts:
+  tax_year: 2025
+  filing_status: married filing jointly
+  people:
+  - name: Mia
+    born: '1987-02-02'
+    status: U.S. citizen, in the U.S. all of 2025
+    ssn: valid for work, issued before the due date
+    blind: false
+  - name: Ned
+    born: '1986-06-06'
+    status: U.S. citizen, in the U.S. all of 2025
+    ssn: valid for work, issued before the due date
+    blind: false
+  residency: U.S. citizen(s) or full-year resident(s) as stated under people
+  documents:
+  - form: W-2
+    for: Mia
+    box_1: 62000
+    box_2: 5100
+    box_3: 62000
+    box_4: 3844.0
+    box_5: 62000
+    box_6: 899.0
+  - form: W-2
+    for: Ned
+    box_1: 48000
+    box_2: 3400
+    box_3: 48000
+    box_4: 2976.0
+    box_5: 48000
+    box_6: 696.0
+  - form: 1099-INT
+    for: joint
+    box_1: 1480
+  answers:
+    can_be_claimed_as_dependent: false
+    digital_assets: false
+    foreign_accounts: false
+    main_home_in_us_more_than_half_of_2025: true
+    spouse_itemizes_separately: false
+    estimated_tax_paid: 0
+    other_income: none
+    itemize: standard deduction is larger
+expected:
+  form: '1040'
+  lines:
+    1a: 110000
+    1z: 110000
+    2b: 1480
+    '9': 111480
+    11a: 111480
+    11b: 111480
+    12e: 31500
+    '14': 31500
+    '15': 79980
+    '16': 9120
+    '18': 9120
+    '22': 9120
+    '24': 9120
+    25a: 8500
+    25d: 8500
+    '33': 8500
+    '37': 620
+  amount_owed: 620
+working:
+- 'Line 1a/1z: wages, W-2 box 1 = 110,000'
+- 'Line 2b: taxable interest, 1099-INT box 1 = 1,480 (not over 1,500, no Schedule B; f1040sb 2025 note at line 4)'
+- 'Line 9: total income = 111,480'
+- 'Lines 11a/11b: AGI = 111,480'
+- 'Line 12e: standard deduction for married filing jointly printed on Form 1040 (2025) p. 2 = 31,500'
+- 'Line 14 = 31,500; line 15: taxable income = 111,480 - 31,500 = 79,980'
+- 'Line 16: Tax Table, row at least 79,950 but less than 80,000, column Married filing jointly = 9,120 (i1040gi
+  2025, Tax Table pp. 68-79)'
+- 'Line 22 = 9,120; line 24: total tax = 9,120'
+- 'Line 25d: withholding = 8,500 (W-2 box 2)'
+- 'Line 33 = 8,500; line 37: 9,120 - 8,500 = 620 owed'
+refuse: []
+doubts: []

@@ -1,0 +1,76 @@
+id: rc03_married_separate
+scope: resident_common
+story: Married, lived together all year, chose to file separately. Spouse also takes the standard deduction and
+  had income of her own.
+facts:
+  tax_year: 2025
+  filing_status: married filing separately
+  people:
+  - name: Quin
+    born: '1990-01-19'
+    status: U.S. citizen, in the U.S. all of 2025
+    ssn: valid for work, issued before the due date
+    blind: false
+  - name: Rae (spouse)
+    born: '1991-04-04'
+    status: U.S. citizen, in the U.S. all of 2025
+    ssn: valid for work, issued before the due date
+    blind: false
+    income: files her own return
+  residency: U.S. citizen(s) or full-year resident(s) as stated under people
+  documents:
+  - form: W-2
+    for: Quin
+    box_1: 82000
+    box_2: 9500
+    box_3: 82000
+    box_4: 5084.0
+    box_5: 82000
+    box_6: 1189.0
+  - form: 1099-INT
+    for: Quin
+    box_1: 240
+  answers:
+    can_be_claimed_as_dependent: false
+    digital_assets: false
+    foreign_accounts: false
+    main_home_in_us_more_than_half_of_2025: true
+    spouse_itemizes_separately: false
+    estimated_tax_paid: 0
+    other_income: none
+    itemize: standard deduction is larger
+expected:
+  form: '1040'
+  lines:
+    1a: 82000
+    1z: 82000
+    2b: 240
+    '9': 82240
+    11a: 82240
+    11b: 82240
+    12e: 15750
+    '14': 15750
+    '15': 66490
+    '16': 9539
+    '18': 9539
+    '22': 9539
+    '24': 9539
+    25a: 9500
+    25d: 9500
+    '33': 9500
+    '37': 39
+  amount_owed: 39
+working:
+- 'Line 1a/1z: wages, W-2 box 1 = 82,000'
+- 'Line 2b: taxable interest, 1099-INT box 1 = 240 (not over 1,500, no Schedule B; f1040sb 2025 note at line 4)'
+- 'Line 9: total income = 82,240'
+- 'Lines 11a/11b: AGI = 82,240'
+- 'Line 12e: standard deduction for married filing separately printed on Form 1040 (2025) p. 2 = 15,750'
+- 'Line 14 = 15,750; line 15: taxable income = 82,240 - 15,750 = 66,490'
+- 'Line 16: Tax Table, row at least 66,450 but less than 66,500, column Married filing separately = 9,539 (i1040gi
+  2025, Tax Table pp. 68-79)'
+- 'Line 22 = 9,539; line 24: total tax = 9,539'
+- 'Line 25d: withholding = 9,500 (W-2 box 2)'
+- 'Line 33 = 9,500; line 37: 9,539 - 9,500 = 39 owed'
+refuse: []
+doubts: []

@@ -606,4 +606,3 @@ function Damaged({ id, doc, onDone }: { id: string; doc: string; onDone: () => P
     </Alert>
   );
 }
-

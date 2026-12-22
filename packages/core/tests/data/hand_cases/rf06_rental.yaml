@@ -1,0 +1,42 @@
+id: rf06_rental
+scope: refusals
+story: One W-2 and a flat let out for the year.
+facts:
+  tax_year: 2025
+  filing_status: single
+  people:
+  - name: Lia
+    born: '1990-01-15'
+    status: U.S. citizen, in the U.S. all of 2025
+    ssn: valid for work, issued before the due date
+    blind: false
+  documents:
+  - form: W-2
+    for: Lia
+    box_1: 68000
+    box_2: 6800
+    box_3: 68000
+    box_4: 4216.0
+    box_5: 68000
+    box_6: 986.0
+  - form: 1099-MISC
+    for: Lia
+    box_1: 18000
+  answers:
+    can_be_claimed_as_dependent: false
+    digital_assets: false
+    foreign_accounts: false
+    main_home_in_us_more_than_half_of_2025: true
+    spouse_itemizes_separately: false
+    estimated_tax_paid: 0
+    other_income: none
+    itemize: standard deduction is larger
+    rental_income: 18000
+expected: null
+working: []
+refuse:
+- Rental income needs Schedule E Part I, depreciation and the passive-loss rules.
+doubts: []
+calculator:  # added by the arbiter: what the calculator says instead of figures
+  refuses: [document_kind_not_covered]
+  why: '1099-MISC'

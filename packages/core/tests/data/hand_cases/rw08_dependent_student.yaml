@@ -1,0 +1,75 @@
+id: rw08_dependent_student
+scope: resident_w2
+story: Single student aged 19 whose parents claim him; summer job only. His standard deduction is limited to wages
+  plus 450.
+facts:
+  tax_year: 2025
+  filing_status: single
+  people:
+  - name: Leo
+    born: '2006-08-08'
+    status: U.S. citizen, in the U.S. all of 2025
+    ssn: valid for work, issued before the due date
+    blind: false
+    full_time_student: true
+  residency: U.S. citizen(s) or full-year resident(s) as stated under people
+  documents:
+  - form: W-2
+    for: Leo
+    box_1: 5200
+    box_2: 260
+    box_3: 5200
+    box_4: 322.4
+    box_5: 5200
+    box_6: 75.4
+  answers:
+    can_be_claimed_as_dependent: true
+    digital_assets: false
+    foreign_accounts: false
+    main_home_in_us_more_than_half_of_2025: true
+    spouse_itemizes_separately: false
+    estimated_tax_paid: 0
+    other_income: none
+    itemize: standard deduction is larger
+    qualifying_child_of_another_person: true
+expected:
+  form: '1040'
+  lines:
+    1a: 5200
+    1z: 5200
+    '9': 5200
+    11a: 5200
+    11b: 5200
+    12e: 5650
+    '14': 5650
+    '15': 0
+    '16': 0
+    '18': 0
+    '22': 0
+    '24': 0
+    25a: 260
+    25d: 260
+    '33': 260
+    '34': 260
+    35a: 260
+  refund: 260
+working:
+- 'Line 1a/1z: wages, W-2 box 1 = 5,200'
+- 'Line 9: total income = 5,200'
+- 'Lines 11a/11b: AGI = 5,200'
+- 'Line 12e: Standard Deduction Worksheet for Dependents (i1040gi 2025 p. 35): 5,200 + 450 = 5,650, less than 15,750
+  = 5,650'
+- 'Line 14 = 5,650; line 15: taxable income = 5,200 - 5,650 = 0'
+- 'Line 16: Tax Table, row at least 0 but less than 5, column Single = 0 (i1040gi 2025, Tax Table pp. 68-79)'
+- 'Line 22 = 0; line 24: total tax = 0'
+- 'Line 25d: withholding = 260 (W-2 box 2)'
+- 'Line 33 = 260; line 34/35a: 260 - 0 = 260 refund'
+refuse: []
+doubts:
+- Refund is the same with a 15,750 deduction; only line 12e and 14 show the difference.
+must_not_be:
+- line 12e = 15,750
+- EIC
+calculator:  # added by the arbiter: what the calculator says instead of figures
+  refuses: [claimed_as_dependent_not_covered]
+  why: 'The standard deduction worksheet for dependents is not computed.'

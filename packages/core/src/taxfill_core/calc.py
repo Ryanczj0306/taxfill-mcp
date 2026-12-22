@@ -4740,9 +4740,30 @@ def _dc_emancipation_day(year: int) -> date:
     return d
 
 
+def _dc_holidays(year: int) -> frozenset[date]:
+    """The legal holidays in the District of Columbia that fall on or are observed in ``year`` (IRC 7503 names them).
+
+    5 U.S.C. 6103(a), with (b)(1) for a Saturday (the Friday before) and E.O. 11582 for a Sunday (the Monday after);
+    Inauguration Day, 6103(c), January 20 or the Monday after a Sunday; and Emancipation Day, D.C. Code 28-2701."""
+    def nth(month: int, weekday: int, n: int) -> date:
+        first = date(year, month, 1)
+        return first + timedelta(days=(weekday - first.weekday()) % 7 + 7 * (n - 1))
+
+    def observed(d: date) -> date:
+        return d + timedelta(days={5: -1, 6: 1}.get(d.weekday(), 0))
+
+    fixed = [(1, 1), (7, 4), (11, 11), (12, 25), *([(6, 19)] if year >= 2021 else [])]  # Juneteenth: P.L. 117-17
+    days = {observed(date(year, *d)) for d in fixed} | {observed(date(year + 1, 1, 1)), _dc_emancipation_day(year)}
+    days |= {nth(1, 0, 3), nth(2, 0, 3), nth(9, 0, 1), nth(10, 0, 2), nth(11, 3, 4)}
+    days.add(nth(6, 0, 1) - timedelta(days=7))  # the last Monday of May
+    if year % 4 == 1:
+        days.add(date(year, 1, 21 if date(year, 1, 20).weekday() == 6 else 20))
+    return frozenset(days)
+
+
 def _roll_7503(d: date) -> date:
     """IRC 7503: an act due on a Saturday, Sunday or DC legal holiday is timely on the next day that is none."""
-    while d.weekday() >= 5 or d == _dc_emancipation_day(d.year):
+    while d.weekday() >= 5 or d in _dc_holidays(d.year):
         d += timedelta(days=1)
     return d
 

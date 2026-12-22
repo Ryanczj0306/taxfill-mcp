@@ -703,10 +703,24 @@ tax:
     medical_agi_floor_rate: 0.075
     charitable_lowest_limit_rate: 0.20
     charitable_cash_limit_rate: 0.60
+    form_8283_over: 500                 # Schedule A line 12 and its Instructions: "If the amount of your deduction is more than $500, you must complete and attach Form 8283"
     acquisition_debt_limit: 750000
     acquisition_debt_limit_mfs: 375000
     grandfathered_debt_limit: 1000000
     grandfathered_debt_limit_mfs: 500000
+
+  # Web P3, read 2026-12-22. Income of a nonresident that is not effectively connected with a U.S. business. Schedule
+  # NEC (Form 1040-NR) 2025 prints columns (a) 10%, (b) 15%, (c) 30% and (d) other. Instructions for Form 1040-NR
+  # (2025) p. 43, category 4: "Capital gains in excess of capital losses from U.S. sources during 2025. Include these
+  # gains only if you were in the United States at least 183 days during 2025." IRC 871(a)(1) and (a)(2). Treaty rates
+  # are in knowledge/treaties/<country>.yaml, investment_income.
+  nonresident_income:
+    citation:
+      source: "Instructions for Form 1040-NR (2025), Instructions for Schedule NEC, pp. 42-44; Schedule NEC (Form 1040-NR) 2025, line 14; IRC 871(a)"
+      url: "https://www.irs.gov/pub/irs-prior/i1040nr--2025.pdf"
+    statutory_rate: 0.30
+    capital_gain_days: 183
+    oi_total_compensation: 250000   # Schedule OI item K: "total compensation of $250,000 or more", p. 45
 
 # Pub 501 (2025) Table 1 (Filing Requirements Chart for Most Taxpayers): the
 # gross-income level at or above which a return is required, by status and age.
@@ -740,6 +754,10 @@ credits:
     per_qualifying_child: 2200
     additional_ctc_refundable_cap_per_child: 1700   # ACTC cap per child for 2025 (Credit Limit Worksheet B line 2; Rev. Proc. 2024-40 Section 2.05)
     credit_for_other_dependents: 500
+    # Schedule 8812 (2025) Part II, read 2026-12-22. Line 19: "Is the amount on line 18a more than $2,500?" Below line 20:
+    # "On line 16b, is the amount $5,100 or more?" (three children: then lines 21 to 26 can give more).
+    additional_ctc_earned_income_over: 2500
+    additional_ctc_social_security_from: 5100
     qualifying_child_age_test: "under age 17 at the end of 2025"
     magi_phaseout_threshold:
       married_filing_jointly: 400000
@@ -823,6 +841,109 @@ credits:
       phaseout_from: rounded_maximum
       verified: "10928 cells, Instructions for Form 1040 (2025), 2026-09-27"
       source_url: "https://www.irs.gov/pub/irs-prior/i1040gi--2025.pdf"
+    # The age test of a filer without a qualifying child, as its two printed dates (compute_return, read 2026-12-22).
+    childless_age:
+      citation:
+        source: >-
+          Instructions for Form 1040 (2025), Lines 27a, 27b, and 27c, Step 4, question 2, p. 41: "born after
+          December 31, 1960, and before January 2, 2001"
+        url: "https://www.irs.gov/pub/irs-prior/i1040gi--2025.pdf"
+      born_after: '1960-12-31'
+      born_before: '2001-01-02'
+
+  # Who can take the credit, not its amount (compute_return, read 2026-12-22): Form 8880 is not figured.
+  savers_credit:
+    citation:
+      source: >-
+        Instructions for Form 1040 (2025), Schedule 3, Line 4, pp. 115-116: no credit when Form 1040 line 11b "is
+        more than $39,500 ($59,250 if head of household; $79,000 if married filing jointly)", or for a person who
+        "was born after January 1, 2008", is claimed as a dependent, or was a student
+      url: "https://www.irs.gov/pub/irs-prior/i1040gi--2025.pdf"
+    agi_limit: { single: 39500, married_filing_separately: 39500, head_of_household: 59250, married_filing_jointly: 79000, qualifying_surviving_spouse: 39500 }
+    not_born_after: '2008-01-01'
+
+  # Not credits: two taxes compute_return tells apart from none, and does not put on a return (read 2026-12-22). They
+  # stay beside savers_credit, which has the same purpose, because every block under tax: is read for each year.
+  alternative_minimum_tax:
+    citation:
+      source: >-
+        Form 6251 (2025), lines 5, 7, 18, 31, 34 and 39; Instructions for Form 6251 (2025), Line 4 ("more than $900,350 ...
+        include 25% of the excess", "$68,500" from $1,174,350) and the Exemption Worksheet, p. 9
+      url: "https://www.irs.gov/pub/irs-prior/i6251--2025.pdf"
+    exemption: { single: 88100, married_filing_jointly: 137000, married_filing_separately: 68500, head_of_household: 88100, qualifying_surviving_spouse: 137000 }
+    exemption_phaseout_begins: { single: 626350, married_filing_jointly: 1252700, married_filing_separately: 626350, head_of_household: 626350, qualifying_surviving_spouse: 1252700 }
+    exemption_phaseout_rate: 0.25
+    rates: { first: 0.26, second: 0.28 }
+    second_rate_over: 239100
+    second_rate_over_mfs: 119550
+    mfs_addition: { over: 900350, rate: 0.25, maximum: 68500 }
+    capital_gain_rates: { middle: 0.15, top: 0.20 }   # lines 31 and 34; below them the rate is 0%
+  child_unearned_income:
+    citation:
+      source: "Instructions for Form 1040 (2025), Line 16, Form 8615, p. 37: 'You had more than $2,700 of unearned income'"
+      url: "https://www.irs.gov/pub/irs-prior/i1040gi--2025.pdf"
+    over: 2700
+
+# Where each rule the return calculator (taxfill_core/compute) uses is printed for this year, read 2026-12-22. Only for
+# rules with no citation of their own above. A new year needs this block (compute/years.py).
+return_sources:
+  citation:
+    source: "Instructions for Form 1040 (2025); Instructions for Form 1040-NR (2025)"
+    url: "https://www.irs.gov/pub/irs-prior/i1040gi--2025.pdf"
+  wages:
+    source: 'Instructions for Form 1040 (2025), Line 1a, pp. 23-24: Form W-2, box 1'
+    url: "https://www.irs.gov/pub/irs-prior/i1040gi--2025.pdf"
+  capital_gain_distributions:
+    source: 'Instructions for Form 1040 (2025), Line 7a, Exception 1, p. 31'
+    url: "https://www.irs.gov/pub/irs-prior/i1040gi--2025.pdf"
+  deduction_line:
+    source: 'Instructions for Form 1040 (2025), Lines 12b to 12e, pp. 33-34'
+    url: "https://www.irs.gov/pub/irs-prior/i1040gi--2025.pdf"
+  capital_gain_worksheet:
+    source: 'Instructions for Form 1040 (2025), Qualified Dividends and Capital Gain Tax Worksheet, Line 16, p. 38'
+    url: "https://www.irs.gov/pub/irs-prior/i1040gi--2025.pdf"
+  payments:
+    source: 'Instructions for Form 1040 (2025), Line 26, p. 39, and Schedule 3, Line 10, p. 117'
+    url: "https://www.irs.gov/pub/irs-prior/i1040gi--2025.pdf"
+  earned_income_credit:
+    source: 'Instructions for Form 1040 (2025), Lines 27a, 27b, and 27c, Steps 1 to 6 and Worksheet A, pp. 40-46'
+    url: "https://www.irs.gov/pub/irs-prior/i1040gi--2025.pdf"
+  student_loan_interest:
+    source: 'Instructions for Form 1040 (2025), Student Loan Interest Deduction Worksheet, Schedule 1, Line 21, p. 99'
+    url: "https://www.irs.gov/pub/irs-prior/i1040gi--2025.pdf"
+  uncollected_tax:
+    source: 'Instructions for Form 1040 (2025), Schedule 2, Line 13, p. 113: Form W-2, box 12, codes A, B, M and N'
+    url: "https://www.irs.gov/pub/irs-prior/i1040gi--2025.pdf"
+  dependent_care:
+    source: 'Form 2441 (2025) and its Instructions, Lines 2 to 31, pp. 3-6'
+    url: "https://www.irs.gov/pub/irs-prior/i2441--2025.pdf"
+  education:
+    source: 'Form 8863 (2025) and its Instructions, Parts I to III and the Credit Limit Worksheet'
+    url: "https://www.irs.gov/pub/irs-prior/i8863--2025.pdf"
+  child_credit:
+    source: 'Schedule 8812 (Form 1040) (2025) and its Instructions, Lines 4 to 27 and Credit Limit Worksheet A'
+    url: "https://www.irs.gov/pub/irs-prior/i1040s8--2025.pdf"
+  nonresident_wages:
+    source: 'Instructions for Form 1040-NR (2025), Line 1a, pp. 17-18, and Line 1k, p. 19'
+    url: "https://www.irs.gov/pub/irs-prior/i1040nr--2025.pdf"
+  nonresident_state_tax:
+    source: 'Instructions for Form 1040-NR (2025), Schedule A (Form 1040-NR), Line 1a, p. 39 ("Don''t include deductions and/or losses that relate to exempt income")'
+    url: "https://www.irs.gov/pub/irs-prior/i1040nr--2025.pdf"
+  nonresident_gifts:
+    source: 'Instructions for Form 1040-NR (2025), Schedule A (Form 1040-NR), Lines 2 Through 4, pp. 39-40'
+    url: "https://www.irs.gov/pub/irs-prior/i1040nr--2025.pdf"
+  nonresident_india:
+    source: 'Instructions for Form 1040-NR (2025), Line 12, pp. 20-21: students and business apprentices from India, Article 21(2)'
+    url: "https://www.irs.gov/pub/irs-prior/i1040nr--2025.pdf"
+  nonresident_withholding:
+    source: 'Instructions for Form 1040-NR (2025), Lines 25a through 25g, p. 22'
+    url: "https://www.irs.gov/pub/irs-prior/i1040nr--2025.pdf"
+  nonresident_gains:
+    source: 'Instructions for Form 1040-NR (2025), Categories of Noneffectively Connected Income, category 4, p. 43'
+    url: "https://www.irs.gov/pub/irs-prior/i1040nr--2025.pdf"
+  nonresident_exempt_income:
+    source: 'Instructions for Form 1040-NR (2025), Line 1k and Line 2b, p. 19'
+    url: "https://www.irs.gov/pub/irs-prior/i1040nr--2025.pdf"
 
 # One Big Beautiful Bill Act (P.L. 119-21, enacted 2025-07-04) deltas that are
 # LIVE for tax year 2025. All are final_form_published: the 2025 forms and

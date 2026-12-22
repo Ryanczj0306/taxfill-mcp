@@ -1,0 +1,72 @@
+id: nw01_state_tax_itemized
+scope: nonresident_wages
+story: F-1 graduate on OPT, single, no treaty. A nonresident gets no standard deduction; the only deduction is the
+  state income tax withheld.
+facts:
+  tax_year: 2025
+  filing_status: single
+  people:
+  - name: Ravi
+    born: '1998-02-02'
+    citizen_and_resident_of: Brazil
+    visa_timeline:
+    - F-1 from 2022-08-10 through 2025-12-31
+    days_in_us:
+      '2025': 365
+    blind: false
+    exempt_days_2025: 365
+    days_counted_2025: 0
+  documents:
+  - form: W-2
+    for: Ravi
+    box_1: 46000
+    box_2: 4700
+    box_17: 1900
+  answers:
+    digital_assets: false
+    estimated_tax_paid: 0
+    green_card: false
+    took_steps_for_green_card: false
+    other_income: none
+expected:
+  form: 1040-NR
+  lines:
+    1a: 46000
+    1z: 46000
+    '9': 46000
+    11a: 46000
+    11b: 46000
+    '12': 1900
+    '14': 1900
+    '15': 44100
+    '16': 5057
+    '18': 5057
+    '22': 5057
+    '24': 5057
+    25a: 4700
+    25d: 4700
+    '33': 4700
+    '37': 357
+  schedule_a_1040nr:
+    1a: 1900
+    1b: 1900
+    '8': 1900
+  amount_owed: 357
+working:
+- F-1 days are not counted for the first 5 calendar years, so 0 days count and the filer is a nonresident for all
+  of 2025 (Pub. 519 2025 ch. 1, Students)
+- 'Line 1a: taxable wages = 46,000'
+- Line 9 = 46,000; AGI line 11a/11b = 46,000
+- 'Schedule A (Form 1040-NR): line 1a/1b state income tax = 1,900, line 8 = 1,900 -> line 12 (no standard deduction
+  for nonresidents)'
+- 'Line 15: taxable income = 46,000 - 1,900 = 44,100'
+- 'Line 16: Tax Table, row at least 44,100 but less than 44,150, column Single = 5,057 (i1040gi 2025, Tax Table
+  pp. 68-79)'
+- 'Line 24: total tax = 5,057 + 0 = 5,057'
+- 'Line 33: payments = W-2 box 2 4,700 = 4,700; line 37: 5,057 - 4,700 = 357 owed'
+refuse: []
+doubts:
+- Pub. 519 (2025) p. 39 still prints the old 10,000 state tax limit; Schedule A (Form 1040-NR) 2025 prints 40,000.
+  The form is followed; no case here is above 10,000.
+must_not_be:
+- line 12 = 15,750

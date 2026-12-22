@@ -1,0 +1,75 @@
+id: rc16_student_loan_phase_out
+scope: resident_common
+story: Single, paid 2,700 of student loan interest; the deduction is capped at 2,500 and cut by 40% for income.
+facts:
+  tax_year: 2025
+  filing_status: single
+  people:
+  - name: Nia
+    born: '1995-05-15'
+    status: U.S. citizen, in the U.S. all of 2025
+    ssn: valid for work, issued before the due date
+    blind: false
+  residency: U.S. citizen(s) or full-year resident(s) as stated under people
+  documents:
+  - form: W-2
+    for: Nia
+    box_1: 91000
+    box_2: 10500
+    box_3: 91000
+    box_4: 5642.0
+    box_5: 91000
+    box_6: 1319.5
+  - form: 1098-E
+    for: Nia
+    box_1: 2700
+  answers:
+    can_be_claimed_as_dependent: false
+    digital_assets: false
+    foreign_accounts: false
+    main_home_in_us_more_than_half_of_2025: true
+    spouse_itemizes_separately: false
+    estimated_tax_paid: 0
+    other_income: none
+    itemize: standard deduction is larger
+    legally_obliged_to_pay_loan: true
+expected:
+  form: '1040'
+  lines:
+    1a: 91000
+    1z: 91000
+    '9': 91000
+    '10': 1500
+    11a: 89500
+    11b: 89500
+    12e: 15750
+    '14': 15750
+    '15': 73750
+    '16': 11145
+    '18': 11145
+    '22': 11145
+    '24': 11145
+    25a: 10500
+    25d: 10500
+    '33': 10500
+    '37': 645
+  schedule_1:
+    '21': 1500
+    '26': 1500
+  amount_owed: 645
+working:
+- 'Student Loan Interest Deduction Worksheet (i1040gi 2025 p. 99): line 1 = 2,500; 91,000 - 85,000 = 6,000; / 15,000
+  = 0.400; 2,500 x 0.400 = 1,000; 2,500 - 1,000 = 1,500'
+- 'Line 1a/1z: wages, W-2 box 1 = 91,000'
+- 'Line 9: total income = 91,000'
+- 'Line 10: Schedule 1 line 26 = 1,500'
+- 'Lines 11a/11b: AGI = 89,500'
+- 'Line 12e: standard deduction for single printed on Form 1040 (2025) p. 2 = 15,750'
+- 'Line 14 = 15,750; line 15: taxable income = 89,500 - 15,750 = 73,750'
+- 'Line 16: Tax Table, row at least 73,750 but less than 73,800, column Single = 11,145 (i1040gi 2025, Tax Table
+  pp. 68-79)'
+- 'Line 22 = 11,145; line 24: total tax = 11,145'
+- 'Line 25d: withholding = 10,500 (W-2 box 2)'
+- 'Line 33 = 10,500; line 37: 11,145 - 10,500 = 645 owed'
+refuse: []
+doubts: []

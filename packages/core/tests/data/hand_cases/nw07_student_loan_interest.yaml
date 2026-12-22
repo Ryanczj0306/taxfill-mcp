@@ -1,0 +1,77 @@
+id: nw07_student_loan_interest
+scope: nonresident_wages
+story: 'Single F-1 graduate on OPT who paid 1,400 interest on a U.S. student loan: deductible on Schedule 1 even
+  for a nonresident.'
+facts:
+  tax_year: 2025
+  filing_status: single
+  people:
+  - name: Yen
+    born: '1997-10-20'
+    citizen_and_resident_of: Vietnam
+    visa_timeline:
+    - F-1 from 2021-08-21 through 2025-12-31
+    days_in_us:
+      '2025': 365
+    blind: false
+    exempt_days_2025: 365
+    days_counted_2025: 0
+  documents:
+  - form: W-2
+    for: Yen
+    box_1: 50000
+    box_2: 5300
+    box_17: 2000
+  - form: 1098-E
+    for: Yen
+    box_1: 1400
+  answers:
+    digital_assets: false
+    estimated_tax_paid: 0
+    green_card: false
+    took_steps_for_green_card: false
+    other_income: none
+    legally_obliged_to_pay_loan: true
+expected:
+  form: 1040-NR
+  lines:
+    1a: 50000
+    1z: 50000
+    '9': 50000
+    '10': 1400
+    11a: 48600
+    11b: 48600
+    '12': 2000
+    '14': 2000
+    '15': 46600
+    '16': 5357
+    '18': 5357
+    '22': 5357
+    '24': 5357
+    25a: 5300
+    25d: 5300
+    '33': 5300
+    '37': 57
+  schedule_1:
+    '21': 1400
+    '26': 1400
+  schedule_a_1040nr:
+    1a: 2000
+    1b: 2000
+    '8': 2000
+  amount_owed: 57
+working:
+- F-1 days are not counted for the first 5 calendar years, so 0 days count and the filer is a nonresident for all
+  of 2025 (Pub. 519 2025 ch. 1, Students)
+- 'Student loan interest: 1,400, income under 85,000 -> Schedule 1 lines 21 and 26 (i1040nr 2025, line 21)'
+- 'Line 1a: taxable wages = 50,000'
+- Line 9 = 50,000; AGI line 11a/11b = 48,600
+- 'Schedule A (Form 1040-NR): line 1a/1b state income tax = 2,000, line 8 = 2,000 -> line 12 (no standard deduction
+  for nonresidents)'
+- 'Line 15: taxable income = 48,600 - 2,000 = 46,600'
+- 'Line 16: Tax Table, row at least 46,600 but less than 46,650, column Single = 5,357 (i1040gi 2025, Tax Table
+  pp. 68-79)'
+- 'Line 24: total tax = 5,357 + 0 = 5,357'
+- 'Line 33: payments = W-2 box 2 5,300 = 5,300; line 37: 5,357 - 5,300 = 57 owed'
+refuse: []
+doubts: []

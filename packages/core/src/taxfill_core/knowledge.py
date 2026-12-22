@@ -437,6 +437,7 @@ class ScheduleAParams(BaseModel):
                                                               "meet every limit.")
     charitable_cash_limit_rate: Decimal = Field(description="Pub 526: the limit on cash gifts to 60%-limit "
                                                             "organizations, as a share of AGI.")
+    form_8283_over: int | None = Field(default=None, gt=0, description="Gifts of property over this need Form 8283.")
     acquisition_debt_limit: int = Field(gt=0)
     acquisition_debt_limit_mfs: int = Field(gt=0)
     grandfathered_debt_limit: int = Field(gt=0)
@@ -3886,6 +3887,10 @@ class TreatyStudentArticle(BaseModel):
     special_rule: str | None = Field(
         default=None,
         description="A benefit that is not a dollar exclusion (India Art. 21(2) standard-deduction parity).",
+    )
+    time_limit_taxable_years: int | None = Field(
+        default=None, gt=0,
+        description="The most taxable years from the date of arrival (Korea: 5); null = the treaty counts no years.",
     )
     time_limit_text: str = Field(description="How long the student benefits last, exactly as the treaty states it.")
     saving_clause_exception: bool = Field(

@@ -1,0 +1,106 @@
+id: rc10_wash_sale
+scope: resident_common
+story: Single; one short-term loss of 1,200 of which 500 is a wash sale (box 1g), and one short-term gain of 400.
+facts:
+  tax_year: 2025
+  filing_status: single
+  people:
+  - name: Dot
+    born: '1996-12-12'
+    status: U.S. citizen, in the U.S. all of 2025
+    ssn: valid for work, issued before the due date
+    blind: false
+  residency: U.S. citizen(s) or full-year resident(s) as stated under people
+  documents:
+  - form: W-2
+    for: Dot
+    box_1: 64000
+    box_2: 5800
+    box_3: 64000
+    box_4: 3968.0
+    box_5: 64000
+    box_6: 928.0
+  - form: 1099-B
+    term: short
+    box_1d: 4000
+    box_1e: 5200
+    basis_reported_to_irs: true
+    box_1g: 500
+  - form: 1099-B
+    term: short
+    box_1d: 3000
+    box_1e: 2600
+    basis_reported_to_irs: true
+  answers:
+    can_be_claimed_as_dependent: false
+    digital_assets: false
+    foreign_accounts: false
+    main_home_in_us_more_than_half_of_2025: true
+    spouse_itemizes_separately: false
+    estimated_tax_paid: 0
+    other_income: none
+    itemize: standard deduction is larger
+expected:
+  form: '1040'
+  lines:
+    1a: 64000
+    1z: 64000
+    7a: -300
+    '9': 63700
+    11a: 63700
+    11b: 63700
+    12e: 15750
+    '14': 15750
+    '15': 47950
+    '16': 5519
+    '18': 5519
+    '22': 5519
+    '24': 5519
+    25a: 5800
+    25d: 5800
+    '33': 5800
+    '34': 281
+    35a: 281
+  form_8949:
+    box: A
+    1(d): 4000
+    1(e): 5200
+    1(f): W
+    1(g): 500
+    1(h): -700
+    2(d): 4000
+    2(e): 5200
+    2(g): 500
+    2(h): -700
+  schedule_d:
+    1a(d): 3000
+    1a(e): 2600
+    1a(h): 400
+    1b(d): 4000
+    1b(e): 5200
+    1b(g): 500
+    1b(h): -700
+    '7': -300
+    '16': -300
+    '21': -300
+    '22': 'No'
+  refund: 281
+working:
+- 'Form 8949 Part I box A: 4,000 - 5,200 + 500 (code W) = -700 -> Schedule D line 1b'
+- 'Schedule D line 1a: 3,000 - 2,600 = 400; line 7 = 400 - 700 = -300; line 21 = (300)'
+- 'Line 1a/1z: wages, W-2 box 1 = 64,000'
+- 'Line 7a: from Schedule D = -300'
+- 'Line 9: total income = 63,700'
+- 'Lines 11a/11b: AGI = 63,700'
+- 'Line 12e: standard deduction for single printed on Form 1040 (2025) p. 2 = 15,750'
+- 'Line 14 = 15,750; line 15: taxable income = 63,700 - 15,750 = 47,950'
+- 'Line 16: Tax Table, row at least 47,950 but less than 48,000, column Single = 5,519 (i1040gi 2025, Tax Table
+  pp. 68-79)'
+- 'Line 22 = 5,519; line 24: total tax = 5,519'
+- 'Line 25d: withholding = 5,800 (W-2 box 2)'
+- 'Line 33 = 5,800; line 34/35a: 5,800 - 5,519 = 281 refund'
+refuse: []
+doubts:
+- If both sales are put on Form 8949, line 1a is blank and line 1b is 7,000 / 7,800 / 500 / -300. Same line 7.
+must_not_be:
+- line 7a = -800 (wash sale ignored)

@@ -1,0 +1,42 @@
+id: rf03_unknown_answers
+scope: refusals
+story: Single, one W-2, but answered "not sure" to whether someone can claim her as a dependent.
+facts:
+  tax_year: 2025
+  filing_status: single
+  people:
+  - name: Noa
+    born: '2004-10-10'
+    status: U.S. citizen, in the U.S. all of 2025
+    ssn: valid for work, issued before the due date
+    blind: false
+    full_time_student: true
+  documents:
+  - form: W-2
+    for: Noa
+    box_1: 14000
+    box_2: 700
+    box_3: 14000
+    box_4: 868.0
+    box_5: 14000
+    box_6: 203.0
+  answers:
+    can_be_claimed_as_dependent: not sure
+    digital_assets: false
+    foreign_accounts: false
+    main_home_in_us_more_than_half_of_2025: true
+    spouse_itemizes_separately: false
+    estimated_tax_paid: 0
+    other_income: none
+    itemize: standard deduction is larger
+expected: null
+working: []
+refuse:
+- It is not known whether the filer can be claimed as a dependent; the standard deduction is 14,450 if so and 15,750
+  if not.
+doubts:
+- Both answers give zero tax here (taxable income is 0 either way) and no EIC under age 25, so the refund of 700
+  is the same. The unknown answer must still be settled because line 12a is part of the signed return.
+calculator:  # added by the arbiter: what the calculator says instead of figures
+  refuses: [question_unknown]
+  why: 'names claimed_as_dependent'

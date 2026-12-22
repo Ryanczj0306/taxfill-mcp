@@ -1,0 +1,79 @@
+id: ni01_dividends_30_percent
+scope: nonresident_income
+story: F-1 student from Brazil (no treaty) with a campus job in Texas and 1,000 of U.S. dividends on Form 1042-S,
+  taxed at a flat 30%.
+facts:
+  tax_year: 2025
+  filing_status: single
+  people:
+  - name: Ade
+    born: '2001-05-05'
+    citizen_and_resident_of: Brazil
+    visa_timeline:
+    - F-1 from 2023-08-15 through 2025-12-31
+    days_in_us:
+      '2025': 365
+    blind: false
+    exempt_days_2025: 365
+    days_counted_2025: 0
+  documents:
+  - form: W-2
+    for: Ade
+    box_1: 20000
+    box_2: 2200
+  - form: 1042-S
+    for: Ade
+    box_1_income_code: '06'
+    box_2: 1000
+    box_3b: '30.00'
+    box_7a: 300
+    box_10: 300
+  answers:
+    digital_assets: false
+    estimated_tax_paid: 0
+    green_card: false
+    took_steps_for_green_card: false
+    other_income: none
+expected:
+  form: 1040-NR
+  lines:
+    1a: 20000
+    1z: 20000
+    '9': 20000
+    11a: 20000
+    11b: 20000
+    '15': 20000
+    '16': 2165
+    '18': 2165
+    '22': 2165
+    23a: 300
+    23d: 300
+    '24': 2465
+    25a: 2200
+    25d: 2200
+    25g: 300
+    '33': 2500
+    '34': 35
+    35a: 35
+  schedule_nec:
+    1a(c): 1000
+    13(c): 1000
+    14(c): 300
+    '15': 300
+  refund: 35
+working:
+- F-1 days are not counted for the first 5 calendar years, so 0 days count and the filer is a nonresident for all
+  of 2025 (Pub. 519 2025 ch. 1, Students)
+- 'Dividends are not effectively connected: 1,000 x 30% = 300 (Schedule NEC line 1a, column (c))'
+- 'Line 1a: taxable wages = 20,000'
+- Line 9 = 20,000; AGI line 11a/11b = 20,000
+- 'Line 15: taxable income = 20,000 - 0 = 20,000'
+- 'Line 16: Tax Table, row at least 20,000 but less than 20,050, column Single = 2,165 (i1040gi 2025, Tax Table
+  pp. 68-79)'
+- Schedule NEC line 15 = 300 -> lines 23a and 23d
+- 'Line 24: total tax = 2,165 + 300 = 2,465'
+- 'Line 33: payments = W-2 box 2 2,200 + Form 1042-S 300 = 2,500; line 34/35a: 2,500 - 2,465 = 35 refund'
+refuse: []
+doubts: []
+must_not_be:
+- dividends on line 3b at graduated rates

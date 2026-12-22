@@ -1,0 +1,117 @@
+"""The questions a return rests on, beyond the documents.
+
+Three sources feed :attr:`ReturnFacts.answers`: the profile and ``interview.json`` (the questionnaire already asks
+those), and ``interview.json``'s ``return_answers`` for what neither has a field for: ``{"taxpayer.blind": false}``,
+checked by :func:`read_answer`. "I don't know" is an entry in interview.json's ``unknown``, as everywhere.
+
+A question is asked only when a scope needs it, by the problem ``question_open``. Every answer that is not ``neutral``
+must be declared by the scope that computes the return, or the scope refuses (:mod:`taxfill_core.compute.engine`).
+"""
+from __future__ import annotations
+
+import re
+import unicodedata
+from dataclasses import dataclass
+from decimal import Decimal, InvalidOperation
+from typing import Any, Literal
+
+__all__ = ["ITEMIZED", "OTHER_ITEMS", "QUESTIONS", "Question", "is_none", "read_answer"]
+
+# What else can change a federal return, as one checklist. Nothing ticked is the answer [].
+OTHER_ITEMS = (
+    # income no entered document shows
+    "self_employment", "household_work_without_w2", "unreported_tips", "interest_or_dividends", "investment_sales",
+    "digital_assets", "rental_or_royalty", "partnership_estate_or_trust", "unemployment", "state_tax_refund",
+    "social_security", "retirement_distribution", "disability_pension", "taxable_scholarship", "gambling_or_prizes",
+    "alimony", "cancelled_debt", "foreign_income", "inmate_wages", "clergy_or_church_wages", "medicaid_waiver_payments",
+    "other_income", "capital_loss_carryover",
+    # deductions
+    "overtime_pay", "tip_income", "car_loan_interest", "student_loan_interest", "educator_expenses", "ira_contribution",
+    "hsa_contribution", "military_or_performer_expenses", "casualty_or_disaster_loss",
+    # credits and other taxes
+    "education_costs", "adoption", "home_energy", "clean_vehicle", "foreign_tax_paid", "retirement_savings_distribution",
+    "prior_year_amt_credit", "household_employee", "early_retirement_withdrawal", "first_home_credit_repayment",
+    "incentive_stock_options", "other_credit_or_tax",
+)
+# Schedule A items beyond the W-2's own state tax, in whole or with cents.
+ITEMIZED = ("state_local_tax", "real_estate_tax", "personal_property_tax", "mortgage_interest", "charity", "medical", "other")
+
+Control = Literal["yes_no", "date", "words", "money", "choice", "items", "amounts"]
+
+
+@dataclass(frozen=True)
+class Question:
+    """``neutral``: the answers that change nothing on any return. ``stored``: kept in ``return_answers``; the others are
+    read from the profile and interview.json and are answered in the questionnaire."""
+
+    id: str
+    control: Control
+    neutral: tuple[Any, ...] = (False,)
+    options: tuple[str, ...] = ()
+    stored: bool = True
+
+
+def _known(id_: str, control: Control, neutral: tuple[Any, ...] = (False,)) -> Question:
+    return Question(id_, control, neutral, stored=False)
+
+
+QUESTIONS: tuple[Question, ...] = (
+    _known("birth_date", "date"),
+    _known("marketplace_insurance", "yes_no"),
+    _known("foreign_accounts", "yes_no"),
+    _known("child_care", "yes_no"),
+    # In words. "none" is the neutral answer (is_none).
+    *(_known(name, "words") for name in (
+        "itemizable_items", "estimated_payments", "extension", "prior_year_overpayment_applied", "w2_box14",
+        "hsa_coverage", "ira_basis", "employer_stock_sales", "dividend_boxes")),
+    # From the profile's retirement_contributions, which the questionnaire does not ask.
+    *(_known(name, "money", (0,)) for name in ("traditional_ira", "roth_ira", "hsa")),
+    Question("blind", "yes_no"),
+    Question("claimed_as_dependent", "yes_no"),
+    Question("other_items", "items", ([],), OTHER_ITEMS),
+    # The dollars behind three answers in words. Federal payments only.
+    *(Question(name, "money", (Decimal("0.00"),)) for name in (
+        "estimated_tax_paid", "overpayment_applied", "extension_paid")),
+    Question("itemized_amounts", "amounts", ({},), ITEMIZED),
+    # Asked only when a credit or deduction is within reach.
+    Question("ssn_valid_for_work", "yes_no", (True, False)),
+    Question("main_home_in_us", "yes_no", (True, False)),
+    Question("eic_child_of_another", "yes_no", (True, False)),
+    Question("eic_disallowed_before", "yes_no", (True, False)),
+    Question("full_time_student", "yes_no", (True, False)),
+    Question("treaty_exemption", "choice", ("do_not_claim",), ("claim", "do_not_claim")),
+    Question("student_arrival_in_time", "yes_no", (True, False)),  # here for this stay since the year in the problem or later
+)
+
+_NONE = frozenset({"none", "no", "0", "n/a", "nothing"})
+_MONEY = re.compile(r"[0-9]{1,9}(\.[0-9]{1,2})?")
+
+
+def is_none(words: Any) -> bool:
+    """An answer in words that says "nothing". Anything longer is not guessed at."""
+    return isinstance(words, str) and unicodedata.normalize("NFKC", words).strip().rstrip(".").casefold() in _NONE
+
+
+def _money(value: Any) -> Decimal:
+    text = str(value).strip().replace(",", "").removeprefix("$") if isinstance(value, (str, int, Decimal)) else ""
+    if isinstance(value, bool) or not _MONEY.fullmatch(text):
+        raise ValueError("not an amount")
+    try:
+        return Decimal(text).quantize(Decimal("0.01"))
+    except InvalidOperation:  # pragma: no cover - the pattern bounds it
+        raise ValueError("not an amount") from None
+
+
+def read_answer(question: Question, value: Any) -> Any:
+    """A stored answer in its own type. ValueError, without the value, when it is not one the question takes."""
+    if question.control == "yes_no" and isinstance(value, bool):
+        return value
+    if question.control == "money":
+        return _money(value)
+    if question.control == "choice" and isinstance(value, str) and value in question.options:
+        return value
+    if question.control == "items" and isinstance(value, list) and all(v in question.options for v in value):
+        return [o for o in question.options if o in value]
+    if question.control == "amounts" and isinstance(value, dict) and set(value) <= set(question.options):
+        return {k: _money(value[k]) for k in question.options if k in value}
+    raise ValueError(f"{question.id}: not an answer to this question")

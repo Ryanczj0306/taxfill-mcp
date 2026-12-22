@@ -87,4 +87,12 @@ def test_jr2a_the_due_date_comes_from_the_pack_or_a_labeled_fallback(planning_ye
     from taxfill_core.calc import _roll_7503  # noqa: PLC0415
     assert _roll_7503(date(2022, 4, 15)) == date(2022, 4, 18)
     assert _roll_7503(date(2023, 4, 15)) == date(2023, 4, 18)          # Saturday; Monday the 17th observed the 16th
+    for due, day in (  # the legal holidays of 5 U.S.C. 6103(a), as IRC 7503 reads them
+            ((2029, 5, 28), (2029, 5, 29)), ((2029, 6, 19), (2029, 6, 20)),   # Memorial Day, Juneteenth
+            ((2027, 7, 4), (2027, 7, 6)), ((2026, 7, 3), (2026, 7, 6)),       # a Sunday: Monday too; a Saturday: Friday too
+            ((2029, 1, 1), (2029, 1, 2)), ((2027, 12, 31), (2028, 1, 3)),     # New Year's Day, on a Friday for a Saturday
+            ((2029, 1, 20), (2029, 1, 22)), ((2025, 1, 20), (2025, 1, 21)),   # Inauguration Day
+            ((2026, 11, 26), (2026, 11, 27)), ((2019, 6, 19), (2019, 6, 19)),  # Thanksgiving; no Juneteenth before 2021
+            ((2026, 10, 15), (2026, 10, 15)), ((2026, 10, 12), (2026, 10, 13))):
+        assert _roll_7503(date(*due)) == date(*day), due
     assert _return_due_date(2026, override="2027-05-17")[0] == date(2027, 5, 17)

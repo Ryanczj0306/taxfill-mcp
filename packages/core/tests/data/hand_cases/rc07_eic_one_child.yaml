@@ -1,0 +1,104 @@
+id: rc07_eic_one_child
+scope: resident_common
+story: Single father, head of household, one child aged 6.
+facts:
+  tax_year: 2025
+  filing_status: head of household
+  people:
+  - name: Zed
+    born: '1994-04-24'
+    status: U.S. citizen, in the U.S. all of 2025
+    ssn: valid for work, issued before the due date
+    blind: false
+  - name: Abe
+    born: '2019-06-30'
+    relationship: child, dependent, lived with the filer(s) in the U.S. 12 months, U.S. citizen, SSN valid for work
+    income: 0
+  residency: U.S. citizen(s) or full-year resident(s) as stated under people
+  documents:
+  - form: W-2
+    for: Zed
+    box_1: 24000
+    box_2: 480
+    box_3: 24000
+    box_4: 1488.0
+    box_5: 24000
+    box_6: 348.0
+  answers:
+    can_be_claimed_as_dependent: false
+    digital_assets: false
+    foreign_accounts: false
+    main_home_in_us_more_than_half_of_2025: true
+    spouse_itemizes_separately: false
+    estimated_tax_paid: 0
+    other_income: none
+    itemize: standard deduction is larger
+    investment_income: 0
+    wants_eic: true
+    paid_over_half_of_home_costs: true
+expected:
+  form: '1040'
+  lines:
+    1a: 24000
+    1z: 24000
+    '9': 24000
+    11a: 24000
+    11b: 24000
+    12e: 23625
+    '14': 23625
+    '15': 375
+    '16': 39
+    '18': 39
+    '19': 39
+    '21': 39
+    '22': 0
+    '24': 0
+    25a: 480
+    25d: 480
+    27a: 4220
+    '28': 1700
+    '32': 5920
+    '33': 6400
+    '34': 6400
+    35a: 6400
+  schedule_8812:
+    '1': 24000
+    '3': 24000
+    '4': 1
+    '5': 2200
+    '8': 2200
+    '9': 200000
+    '10': 0
+    '11': 0
+    '12': 2200
+    '13': 39
+    '14': 39
+    16a: 2161
+    16b: 1700
+    '17': 1700
+    18a: 24000
+    '19': 21500
+    '20': 3225
+    '27': 1700
+  refund: 6400
+working:
+- 'Line 1a/1z: wages, W-2 box 1 = 24,000'
+- 'Line 9: total income = 24,000'
+- 'Lines 11a/11b: AGI = 24,000'
+- 'Line 12e: standard deduction for head of household printed on Form 1040 (2025) p. 2 = 23,625'
+- 'Line 14 = 23,625; line 15: taxable income = 24,000 - 23,625 = 375'
+- 'Line 16: Tax Table, row at least 375 but less than 400, column Head of household = 39 (i1040gi 2025, Tax Table
+  pp. 68-79)'
+- 'Schedule 8812: line 8 = 2,200; AGI below the line 9 threshold; Credit Limit Worksheet A = 39 (i1040s8 2025 p.
+  4); line 14 = 39 -> line 19'
+- 'Line 22 = 0; line 24: total tax = 0'
+- 'Line 25d: withholding = 480 (W-2 box 2)'
+- 'Line 27a: Worksheet A (i1040gi 2025 p. 46): earned income 24,000: EIC Table row 24,000-24,050, single/HOH/QSS,
+  1 child(ren) = 4,220; AGI is the same; EIC = 4,220'
+- 'Schedule 8812 Part II-A: 16a = 2,161, 16b = 1 x 1,700 = 1,700, 17 = 1,700, 20 = 15% x (24,000 - 2,500) = 3,225,
+  line 27 = 1,700 -> line 28'
+- 'Line 32: other payments and refundable credits = 5,920'
+- 'Line 33 = 6,400; line 34/35a: 6,400 - 0 = 6,400 refund'
+refuse: []
+doubts:
+- ACTC is limited by 1,700 per child, not by 15% of earnings.

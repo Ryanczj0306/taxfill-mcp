@@ -1,0 +1,100 @@
+id: rc14_two_seniors_phase_down
+scope: resident_common
+story: 'Married, both over 65, joint income 170,000: larger standard deduction (two boxes) and the 2025 senior deduction,
+  each cut from 6,000 to 4,800.'
+facts:
+  tax_year: 2025
+  filing_status: married filing jointly
+  people:
+  - name: Kay
+    born: '1955-10-02'
+    status: U.S. citizen, in the U.S. all of 2025
+    ssn: valid for work, issued before the due date
+    blind: false
+  - name: Lou
+    born: '1958-06-17'
+    status: U.S. citizen, in the U.S. all of 2025
+    ssn: valid for work, issued before the due date
+    blind: false
+  residency: U.S. citizen(s) or full-year resident(s) as stated under people
+  documents:
+  - form: W-2
+    for: Kay
+    box_1: 130000
+    box_2: 18000
+    box_3: 130000
+    box_4: 8060.0
+    box_5: 130000
+    box_6: 1885.0
+  - form: 1099-INT
+    for: joint
+    box_1: 40000
+  answers:
+    can_be_claimed_as_dependent: false
+    digital_assets: false
+    foreign_accounts: false
+    main_home_in_us_more_than_half_of_2025: true
+    spouse_itemizes_separately: false
+    estimated_tax_paid: 0
+    other_income: none
+    itemize: standard deduction is larger
+    social_security_benefits: 0
+expected:
+  form: '1040'
+  lines:
+    1a: 130000
+    1z: 130000
+    2b: 40000
+    '9': 170000
+    11a: 170000
+    11b: 170000
+    12e: 34700
+    13b: 9600
+    '14': 44300
+    '15': 125700
+    '16': 17482
+    '18': 17482
+    '22': 17482
+    '24': 17482
+    25a: 18000
+    25d: 18000
+    '33': 18000
+    '34': 518
+    35a: 518
+  schedule_1a:
+    '1': 170000
+    '3': 170000
+    '31': 170000
+    '32': 150000
+    '33': 20000
+    '34': 1200
+    '35': 4800
+    36a: 4800
+    36b: 4800
+    '37': 9600
+    '38': 9600
+  schedule_b:
+    '1': 40000
+    '2': 40000
+    '4': 40000
+    7a: 'No'
+    '8': 'No'
+  refund: 518
+working:
+- 'Schedule 1-A Part V: 170,000 - 150,000 = 20,000; x 6% = 1,200; 6,000 - 1,200 = 4,800 for each spouse; 9,600 together'
+- 'Line 1a/1z: wages, W-2 box 1 = 130,000'
+- 'Line 2b: taxable interest, 1099-INT box 1 = 40,000 (over 1,500, so Schedule B)'
+- 'Line 9: total income = 170,000'
+- 'Lines 11a/11b: AGI = 170,000'
+- 'Line 12e: standard deduction chart, joint, 2 boxes (i1040gi 2025 p. 35) = 34,700'
+- 'Line 13b: Schedule 1-A line 38 = 9,600'
+- 'Line 14 = 44,300; line 15: taxable income = 170,000 - 44,300 = 125,700'
+- 'Line 16: Tax Computation Worksheet Section B: 125,700 x 0.22 - 10,172.00 = 17,482.00 -> 17,482 (i1040gi 2025
+  p. 80)'
+- 'Line 22 = 17,482; line 24: total tax = 17,482'
+- 'Line 25d: withholding = 18,000 (W-2 box 2)'
+- 'Line 33 = 18,000; line 34/35a: 18,000 - 17,482 = 518 refund'
+refuse: []
+doubts: []
+must_not_be:
+- one reduction of 1,200 taken from 12,000 (10,800)

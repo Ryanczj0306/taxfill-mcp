@@ -32,6 +32,7 @@ student:
   scholarship_text: >-
     no separate grant exclusion — a scholarship is exempt only if paid from outside the US under
     Art. XX
+  time_limit_taxable_years: null    # none stated for students
   time_limit_text: >-
     none stated for students (duration of full-time education/training); apprentices and business
     trainees limited to 1 year per Pub 901 (Rev. 9-2024) p. 30
@@ -90,3 +91,18 @@ other_income:
   citation:
     source: "US-Canada income tax convention (1980) Article XXII (Other Income) para. 1-2 (PDF p. 26) + Protocol 3 (1995) adding para. 3 (PDF p. 66), transcribed verbatim."
     url: "https://www.irs.gov/pub/irs-trty/canada.pdf"
+
+# Web P3, read 2026-12-22 in the treaty text and in Treaty Table 1 (Rev. May 2023), which agree. The highest U.S. rate
+# for an individual on income that is not effectively connected, for Schedule NEC (Form 1040-NR). rate null: no
+# single rate. 0.30 is the statutory rate, where the treaty gives no relief.
+investment_income:
+  dividends:            { rate: 0.15, article: "Art. X(2)(b)" }
+  interest:             { rate: 0.00, article: "Art. XI(1)" }
+  royalties_industrial: { rate: null, article: "Art. XII(2)-(3)" }
+  royalties_film_tv:    { rate: 0.10, article: "Art. XII(2)" }
+  royalties_copyright:  { rate: 0.00, article: "Art. XII(3)(a)" }
+  capital_gains:        { rate: 0.00, article: "Art. XIII(4)" }
+  notes: "Interest is 0% since the Fifth Protocol (2007), as Treaty Table 1 shows; canada.pdf prints the older wording. Industrial royalties have no single rate: patents and know-how 0%, equipment and trademarks 10%. Art. XIII(5) lets the U.S. tax some former residents' gains."
+  citation:
+    source: "Treaty Table 1, Tax Rates on Income Other Than Personal Service Income (Rev. May 2023); US-Canada convention Art. X(2)(b), XI(1), XII(2)-(3), XIII(4)"
+    url: "https://www.irs.gov/pub/irs-lbi/tax-treaty-table-1.pdf"

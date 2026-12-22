@@ -1,0 +1,78 @@
+id: rw02_two_w2_with_cents
+scope: resident_w2
+story: Single, changed jobs in June; both W-2s carry cents. Rounding each slip first gives 53,730 and 4,140, which
+  is wrong.
+facts:
+  tax_year: 2025
+  filing_status: single
+  people:
+  - name: Ben
+    born: '1988-09-03'
+    status: U.S. citizen, in the U.S. all of 2025
+    ssn: valid for work, issued before the due date
+    blind: false
+  residency: U.S. citizen(s) or full-year resident(s) as stated under people
+  documents:
+  - form: W-2
+    for: Ben
+    box_1: 31250.49
+    box_2: 2410.45
+    box_3: 31250.49
+    box_4: 1937.53038
+    box_5: 31250.49
+    box_6: 453.13
+  - form: W-2
+    for: Ben
+    box_1: 22480.36
+    box_2: 1730.27
+    box_3: 22480.36
+    box_4: 1393.78232
+    box_5: 22480.36
+    box_6: 325.97
+  answers:
+    can_be_claimed_as_dependent: false
+    digital_assets: false
+    foreign_accounts: false
+    main_home_in_us_more_than_half_of_2025: true
+    spouse_itemizes_separately: false
+    estimated_tax_paid: 0
+    other_income: none
+    itemize: standard deduction is larger
+expected:
+  form: '1040'
+  lines:
+    1a: 53731
+    1z: 53731
+    '9': 53731
+    11a: 53731
+    11b: 53731
+    12e: 15750
+    '14': 15750
+    '15': 37981
+    '16': 4319
+    '18': 4319
+    '22': 4319
+    '24': 4319
+    25a: 4141
+    25d: 4141
+    '33': 4141
+    '37': 178
+  amount_owed: 178
+working:
+- 'Rounding (i1040gi 2025 p. 23): add with cents, round only the total: 31,250.49 + 22,480.36 = 53,730.85 -> 53,731'
+- 'Withholding: 2,410.45 + 1,730.27 = 4,140.72 -> 4,141'
+- 'Line 1a/1z: wages, W-2 box 1 = 53,731'
+- 'Line 9: total income = 53,731'
+- 'Lines 11a/11b: AGI = 53,731'
+- 'Line 12e: standard deduction for single printed on Form 1040 (2025) p. 2 = 15,750'
+- 'Line 14 = 15,750; line 15: taxable income = 53,731 - 15,750 = 37,981'
+- 'Line 16: Tax Table, row at least 37,950 but less than 38,000, column Single = 4,319 (i1040gi 2025, Tax Table
+  pp. 68-79)'
+- 'Line 22 = 4,319; line 24: total tax = 4,319'
+- 'Line 25d: withholding = 4,141 (W-2 box 2)'
+- 'Line 33 = 4,141; line 37: 4,319 - 4,141 = 178 owed'
+refuse: []
+doubts: []
+must_not_be:
+- line 1a = 53,730
+- line 25a = 4,140

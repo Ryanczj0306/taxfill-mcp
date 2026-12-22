@@ -1,0 +1,106 @@
+id: rc11_itemized_salt_under_40000
+scope: resident_common
+story: Married homeowners. State income tax 17,000 and property tax 11,000 are deductible in full under the 2025
+  cap of 40,000 (the old cap was 10,000).
+facts:
+  tax_year: 2025
+  filing_status: married filing jointly
+  people:
+  - name: Eli
+    born: '1981-01-31'
+    status: U.S. citizen, in the U.S. all of 2025
+    ssn: valid for work, issued before the due date
+    blind: false
+  - name: Flo
+    born: '1982-02-28'
+    status: U.S. citizen, in the U.S. all of 2025
+    ssn: valid for work, issued before the due date
+    blind: false
+  residency: U.S. citizen(s) or full-year resident(s) as stated under people
+  documents:
+  - form: W-2
+    for: Eli
+    box_1: 120000
+    box_2: 15500
+    box_3: 120000
+    box_4: 7440.0
+    box_5: 120000
+    box_6: 1740.0
+    box_17: 9800
+  - form: W-2
+    for: Flo
+    box_1: 90000
+    box_2: 11000
+    box_3: 90000
+    box_4: 5580.0
+    box_5: 90000
+    box_6: 1305.0
+    box_17: 7200
+  - form: '1098'
+    for: joint
+    box_1: 15000
+    box_2: 480000
+    box_3: '2020-05-15'
+    property_tax_paid_box_10: 11000
+  answers:
+    can_be_claimed_as_dependent: false
+    digital_assets: false
+    foreign_accounts: false
+    main_home_in_us_more_than_half_of_2025: true
+    spouse_itemizes_separately: false
+    estimated_tax_paid: 0
+    other_income: none
+    itemize: true
+    cash_gifts_to_us_charity_with_receipts: 4000
+    mortgage_used_to_buy_home: true
+    medical_expenses: 0
+expected:
+  form: '1040'
+  lines:
+    1a: 210000
+    1z: 210000
+    '9': 210000
+    11a: 210000
+    11b: 210000
+    12e: 47000
+    '14': 47000
+    '15': 163000
+    '16': 25688
+    '18': 25688
+    '22': 25688
+    '24': 25688
+    25a: 26500
+    25d: 26500
+    '33': 26500
+    '34': 812
+    35a: 812
+  schedule_a:
+    5a: 17000
+    5b: 11000
+    5d: 28000
+    5e: 28000
+    '7': 28000
+    8a: 15000
+    8e: 15000
+    '10': 15000
+    '11': 4000
+    '14': 4000
+    '17': 47000
+  refund: 812
+working:
+- 'Schedule A (f1040sa 2025): 5a = 9,800 + 7,200 = 17,000; 5b = 11,000; 5d = 28,000; AGI 210,000 is under 500,000
+  so 5e = smaller of 28,000 and 40,000 = 28,000; mortgage 15,000 (loan under 750,000); gifts 4,000; total 47,000'
+- 'Line 1a/1z: wages, W-2 box 1 = 210,000'
+- 'Line 9: total income = 210,000'
+- 'Lines 11a/11b: AGI = 210,000'
+- 'Line 12e: Schedule A line 17, more than the 31,500 standard deduction = 47,000'
+- 'Line 14 = 47,000; line 15: taxable income = 210,000 - 47,000 = 163,000'
+- 'Line 16: Tax Computation Worksheet Section B: 163,000 x 0.22 - 10,172.00 = 25,688.00 -> 25,688 (i1040gi 2025
+  p. 80)'
+- 'Line 22 = 25,688; line 24: total tax = 25,688'
+- 'Line 25d: withholding = 26,500 (W-2 box 2)'
+- 'Line 33 = 26,500; line 34/35a: 26,500 - 25,688 = 812 refund'
+refuse: []
+doubts: []
+must_not_be:
+- line 5e = 10,000

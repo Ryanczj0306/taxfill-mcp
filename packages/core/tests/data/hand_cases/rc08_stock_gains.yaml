@@ -1,0 +1,122 @@
+id: rc08_stock_gains
+scope: resident_common
+story: Single; sold shares at a short-term and a long-term gain, both with cost reported to the IRS and no corrections.
+facts:
+  tax_year: 2025
+  filing_status: single
+  people:
+  - name: Bea
+    born: '1989-09-29'
+    status: U.S. citizen, in the U.S. all of 2025
+    ssn: valid for work, issued before the due date
+    blind: false
+  residency: U.S. citizen(s) or full-year resident(s) as stated under people
+  documents:
+  - form: W-2
+    for: Bea
+    box_1: 60000
+    box_2: 6000
+    box_3: 60000
+    box_4: 3720.0
+    box_5: 60000
+    box_6: 870.0
+  - form: 1099-B
+    term: short
+    box_1d: 8000
+    box_1e: 6500
+    basis_reported_to_irs: true
+  - form: 1099-B
+    term: long
+    box_1d: 20000
+    box_1e: 12000
+    basis_reported_to_irs: true
+  answers:
+    can_be_claimed_as_dependent: false
+    digital_assets: false
+    foreign_accounts: false
+    main_home_in_us_more_than_half_of_2025: true
+    spouse_itemizes_separately: false
+    estimated_tax_paid: 0
+    other_income: none
+    itemize: standard deduction is larger
+expected:
+  form: '1040'
+  lines:
+    1a: 60000
+    1z: 60000
+    7a: 9500
+    '9': 69500
+    11a: 69500
+    11b: 69500
+    12e: 15750
+    '14': 15750
+    '15': 53750
+    '16': 6065
+    '18': 6065
+    '22': 6065
+    '24': 6065
+    25a: 6000
+    25d: 6000
+    '33': 6000
+    '37': 65
+  schedule_d:
+    1a(d): 8000
+    1a(e): 6500
+    1a(h): 1500
+    '7': 1500
+    8a(d): 20000
+    8a(e): 12000
+    8a(h): 8000
+    '15': 8000
+    '16': 9500
+    '17': 'Yes'
+    '20': 'Yes'
+  qualified_dividends_and_capital_gain_tax_worksheet:
+    '1': 53750
+    '2': 0
+    '3': 8000
+    '4': 8000
+    '5': 45750
+    '6': 48350
+    '7': 48350
+    '8': 45750
+    '9': 2600
+    '10': 8000
+    '11': 2600
+    '12': 5400
+    '13': 533400
+    '14': 53750
+    '15': 48350
+    '16': 5400
+    '17': 5400
+    '18': 810
+    '19': 8000
+    '20': 0
+    '21': 0
+    '22': 5255
+    '23': 6065
+    '24': 6745
+    '25': 6065
+  amount_owed: 65
+working:
+- 'Schedule D (f1040sd 2025): line 1a 8,000 - 6,500 = 1,500; line 8a 20,000 - 12,000 = 8,000; line 16 = 9,500. Totals
+  go straight on lines 1a and 8a, no Form 8949 needed.'
+- 'Line 1a/1z: wages, W-2 box 1 = 60,000'
+- 'Line 7a: from Schedule D = 9,500'
+- 'Line 9: total income = 69,500'
+- 'Lines 11a/11b: AGI = 69,500'
+- 'Line 12e: standard deduction for single printed on Form 1040 (2025) p. 2 = 15,750'
+- 'Line 14 = 15,750; line 15: taxable income = 69,500 - 15,750 = 53,750'
+- 'Qualified Dividends and Capital Gain Tax Worksheet (i1040gi 2025 p. 38): line 4 = 8,000; line 5 = 53,750 - 8,000
+  = 45,750; line 9 taxed at 0% = 48,350 - 45,750 = 2,600; line 17 taxed at 15% = 5,400, line 18 = 810.00; line 21
+  = 0.0'
+- 'Worksheet line 22: tax on 45,750: Tax Table, row at least 45,750 but less than 45,800, column Single = 5,255
+  (i1040gi 2025, Tax Table pp. 68-79)'
+- 'Worksheet line 23 = 6065.00; line 24 = tax on 53,750: Tax Table, row at least 53,750 but less than 53,800, column
+  Single = 6,745 (i1040gi 2025, Tax Table pp. 68-79); line 25 = smaller = 6065.00 -> 6,065'
+- 'Line 22 = 6,065; line 24: total tax = 6,065'
+- 'Line 25d: withholding = 6,000 (W-2 box 2)'
+- 'Line 33 = 6,000; line 37: 6,065 - 6,000 = 65 owed'
+refuse: []
+doubts:
+- Listing the sales on Form 8949 (lines 1b and 8b) is also allowed; line 16 is the same.

@@ -1,0 +1,115 @@
+id: ds02_departure
+scope: dual_status_wages
+story: 'On H-1B since 2022, left for good on June 30, 2025 and will not be a resident in 2026. Resident through
+  June 30, nonresident after: files Form 1040-NR.'
+facts:
+  tax_year: 2025
+  filing_status: single
+  people:
+  - name: Julia
+    born: '1988-12-08'
+    citizen_and_resident_of: Brazil
+    visa_timeline:
+    - H-1B from 2022-02-01 to 2025-06-30; left the U.S. on 2025-06-30 and did not return
+    days_in_us:
+      '2025': 181
+      '2024': 366
+      '2023': 365
+    blind: false
+  documents:
+  - form: W-2
+    for: Julia
+    box_1: 60000
+    box_2: 8200
+    box_3: 60000
+    box_4: 3720.0
+    box_5: 60000
+    box_6: 870.0
+    box_17: 2500
+  - form: 1099-INT
+    for: Julia
+    box_1: 120
+    payer: U.S. bank, credited January-June
+  - form: 1099-INT
+    for: Julia
+    box_1: 100
+    payer: U.S. bank, credited July-December
+  - form: 1042-S
+    for: Julia
+    box_1_income_code: '06'
+    box_2: 500
+    paid_on: '2025-09-15'
+    box_3b: '30.00'
+    box_7a: 150
+    box_10: 150
+  answers:
+    closer_connection_to_brazil_after_leaving: true
+    tax_home_abroad_after_leaving: true
+    resident_in_2026: false
+    digital_assets: false
+    estimated_tax_paid: 0
+    green_card: false
+    foreign_income_jan_to_jun: 0
+expected:
+  form: 1040-NR
+  lines:
+    1a: 60000
+    1z: 60000
+    2b: 120
+    '9': 60120
+    11a: 60120
+    11b: 60120
+    '12': 2500
+    '14': 2500
+    '15': 57620
+    '16': 7592
+    '18': 7592
+    '22': 7592
+    23a: 150
+    23d: 150
+    '24': 7742
+    25a: 8200
+    25d: 8200
+    25g: 150
+    '33': 8350
+    '34': 608
+    35a: 608
+  schedule_a:
+    5a: 2500
+    5d: 2500
+    5e: 2500
+    '7': 2500
+    '17': 2500
+  schedule_nec:
+    1a(c): 500
+    13(c): 500
+    14(c): 150
+    '15': 150
+  marked: Dual-Status Return, with a Form 1040 statement for the resident part
+  refund: 608
+working:
+- 'Substantial presence: 181 + 366/3 (122) + 365/6 (60.83) = 363.83, at least 183: resident; residency ends June
+  30, the last day present, because of the closer connection to Brazil (Pub. 519 2025 p. 12)'
+- 'Line 1a: wages, all January-June = 60,000; line 2b: resident-period interest = 120; the later 100 is bank interest
+  of a nonresident and exempt'
+- No standard deduction in a dual-status year; itemized deductions only (i1040nr 2025 pp. 13-14; Pub. 519 2025 p.
+  46)
+- 'Line 12: state income tax on resident-period wages = 2,500'
+- Line 15 = 60,120 - 2,500 = 57,620
+- 'Line 16: Tax Table, row at least 57,600 but less than 57,650, column Single = 7,592 (i1040gi 2025, Tax Table
+  pp. 68-79)'
+- 'Schedule NEC: dividend after leaving 500 x 30% = 150 -> line 23a'
+- Line 24 = 7,592 + 150 = 7,742
+- Line 33 = 8,200 + 150 (1042-S box 10) = 8,350; refund = 608
+refuse: []
+doubts:
+- The IRS does not say on which printed lines of the Form 1040-NR the resident-period income is entered; the usual
+  way (all taxed-at-graduated-rates income on lines 1a-9) is used. Total tax does not depend on it.
+- The resident-period deduction may be shown on Schedule A (Form 1040) line 5a (as here) or Schedule A (Form 1040-NR)
+  line 1a; same 2,500.
+must_not_be:
+- Form 1040 for the whole year
+- line 12 = 15,750
+calculator:  # added by the arbiter: what the calculator says instead of figures
+  refuses: [left_before_year_end]
+  why: 'A year of departure is not computed.'

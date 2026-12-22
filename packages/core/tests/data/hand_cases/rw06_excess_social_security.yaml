@@ -1,0 +1,83 @@
+id: rw06_excess_social_security
+scope: resident_w2
+story: Single, two employers in turn, 190,000 in all. Together they withheld more than one person's Social Security
+  maximum.
+facts:
+  tax_year: 2025
+  filing_status: single
+  people:
+  - name: Hana
+    born: '1985-01-25'
+    status: U.S. citizen, in the U.S. all of 2025
+    ssn: valid for work, issued before the due date
+    blind: false
+  residency: U.S. citizen(s) or full-year resident(s) as stated under people
+  documents:
+  - form: W-2
+    for: Hana
+    box_1: 110000
+    box_2: 20000
+    box_3: 110000
+    box_4: 6820.0
+    box_5: 110000
+    box_6: 1595.0
+  - form: W-2
+    for: Hana
+    box_1: 80000
+    box_2: 14000
+    box_3: 80000
+    box_4: 4960.0
+    box_5: 80000
+    box_6: 1160.0
+  answers:
+    can_be_claimed_as_dependent: false
+    digital_assets: false
+    foreign_accounts: false
+    main_home_in_us_more_than_half_of_2025: true
+    spouse_itemizes_separately: false
+    estimated_tax_paid: 0
+    other_income: none
+    itemize: standard deduction is larger
+expected:
+  form: '1040'
+  lines:
+    1a: 190000
+    1z: 190000
+    '9': 190000
+    11a: 190000
+    11b: 190000
+    12e: 15750
+    '14': 15750
+    '15': 174250
+    '16': 34667
+    '18': 34667
+    '22': 34667
+    '24': 34667
+    25a: 34000
+    25d: 34000
+    '31': 862
+    '32': 862
+    '33': 34862
+    '34': 195
+    35a: 195
+  schedule_3:
+    '11': 862
+    '15': 862
+  refund: 195
+working:
+- 'Excess Social Security (i1040gi 2025 p. 117, Schedule 3 line 11): box 4: 6,820.00 + 4,960.00 = 11,780.00; less
+  10,918.20 = 861.80 -> 862. Neither employer alone withheld over 10,918.20.'
+- 'Line 1a/1z: wages, W-2 box 1 = 190,000'
+- 'Line 9: total income = 190,000'
+- 'Lines 11a/11b: AGI = 190,000'
+- 'Line 12e: standard deduction for single printed on Form 1040 (2025) p. 2 = 15,750'
+- 'Line 14 = 15,750; line 15: taxable income = 190,000 - 15,750 = 174,250'
+- 'Line 16: Tax Computation Worksheet Section A: 174,250 x 0.24 - 7,153.00 = 34,667.00 -> 34,667 (i1040gi 2025 p.
+  80)'
+- 'Line 22 = 34,667; line 24: total tax = 34,667'
+- 'Line 25d: withholding = 34,000 (W-2 box 2)'
+- 'Line 32: other payments and refundable credits = 862'
+- 'Line 33 = 34,862; line 34/35a: 34,862 - 34,667 = 195 refund'
+refuse: []
+doubts:
+- Medicare wages total 190,000, under 200,000, so no Form 8959.

@@ -1,0 +1,115 @@
+id: rc12_salt_cap_phase_down
+scope: resident_common
+story: Single, high wage. AGI 560,000 is 60,000 over the 500,000 line, so the 40,000 cap drops by 30% of the excess
+  to 22,000. Additional Medicare Tax applies and was withheld.
+facts:
+  tax_year: 2025
+  filing_status: single
+  people:
+  - name: Gil
+    born: '1975-05-25'
+    status: U.S. citizen, in the U.S. all of 2025
+    ssn: valid for work, issued before the due date
+    blind: false
+  residency: U.S. citizen(s) or full-year resident(s) as stated under people
+  documents:
+  - form: W-2
+    for: Gil
+    box_1: 560000
+    box_2: 160000
+    box_3: 176100
+    box_4: 10918.2
+    box_5: 560000
+    box_6: 11360.0
+    box_17: 38000
+  - form: '1098'
+    for: Gil
+    box_1: 14000
+    box_2: 400000
+    box_3: '2019-03-01'
+    property_tax_paid_box_10: 9000
+  answers:
+    can_be_claimed_as_dependent: false
+    digital_assets: false
+    foreign_accounts: false
+    main_home_in_us_more_than_half_of_2025: true
+    spouse_itemizes_separately: false
+    estimated_tax_paid: 0
+    other_income: none
+    itemize: true
+    cash_gifts_to_us_charity_with_receipts: 2000
+    mortgage_used_to_buy_home: true
+    medical_expenses: 0
+expected:
+  form: '1040'
+  lines:
+    1a: 560000
+    1z: 560000
+    '9': 560000
+    11a: 560000
+    11b: 560000
+    12e: 38000
+    '14': 38000
+    '15': 522000
+    '16': 152247
+    '18': 152247
+    '22': 152247
+    '23': 3240
+    '24': 155487
+    25a: 160000
+    25c: 3240
+    25d: 163240
+    '33': 163240
+    '34': 7753
+    35a: 7753
+  schedule_a:
+    5a: 38000
+    5b: 9000
+    5d: 47000
+    5e: 22000
+    '7': 22000
+    8a: 14000
+    8e: 14000
+    '10': 14000
+    '11': 2000
+    '14': 2000
+    '17': 38000
+  form_8959:
+    '1': 560000
+    '4': 560000
+    '5': 200000
+    '6': 360000
+    '7': 3240
+    '18': 3240
+    '19': 11360
+    '20': 560000
+    '21': 8120
+    '22': 3240
+    '24': 3240
+  schedule_2:
+    '11': 3240
+    '21': 3240
+  refund: 7753
+working:
+- 'SALT Deduction Worksheet (i1040sca 2025 p. 7): 560,000 - 500,000 = 60,000; x 30% = 18,000; 40,000 - 18,000 =
+  22,000; more than 10,000; smaller than 47,000 -> line 5e = 22,000'
+- Schedule A line 17 = 22,000 + 14,000 + 2,000 = 38,000
+- 'Form 8959 (2025): (560,000 - 200,000) x 0.9% = 3,240 tax; withheld: 11,360 - 560,000 x 1.45% (8,120) = 3,240'
+- 'AMT check (f6251 2025): 522,000 + 22,000 taxes = 544,000; less 88,100 = 455,900 x 28% - 4,782 = 122,870, below
+  the regular tax, so no AMT'
+- 'Line 1a/1z: wages, W-2 box 1 = 560,000'
+- 'Line 9: total income = 560,000'
+- 'Lines 11a/11b: AGI = 560,000'
+- 'Line 12e: Schedule A line 17, more than 15,750 = 38,000'
+- 'Line 14 = 38,000; line 15: taxable income = 560,000 - 38,000 = 522,000'
+- 'Line 16: Tax Computation Worksheet Section A: 522,000 x 0.35 - 30,452.75 = 152,247.25 -> 152,247 (i1040gi 2025
+  p. 80)'
+- 'Line 23: Schedule 2 line 21 = 3,240'
+- 'Line 22 = 152,247; line 24: total tax = 155,487'
+- 'Line 25d: withholding = 163,240 (W-2 box 2 160,000 + Form 8959 line 24 3,240)'
+- 'Line 33 = 163,240; line 34/35a: 163,240 - 155,487 = 7,753 refund'
+refuse: []
+doubts: []
+must_not_be:
+- line 5e = 40,000
+- line 5e = 10,000

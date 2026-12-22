@@ -1,0 +1,122 @@
+id: rc17_foreign_tax_within_election
+scope: resident_common
+story: 'Single with a fund that paid foreign tax of 120 on its dividends: within the 300 limit, so the credit is
+  taken without Form 1116.'
+facts:
+  tax_year: 2025
+  filing_status: single
+  people:
+  - name: Ola
+    born: '1986-01-06'
+    status: U.S. citizen, in the U.S. all of 2025
+    ssn: valid for work, issued before the due date
+    blind: false
+  residency: U.S. citizen(s) or full-year resident(s) as stated under people
+  documents:
+  - form: W-2
+    for: Ola
+    box_1: 80000
+    box_2: 9000
+    box_3: 80000
+    box_4: 4960.0
+    box_5: 80000
+    box_6: 1160.0
+  - form: 1099-DIV
+    for: Ola
+    box_1a: 2400
+    box_1b: 1800
+    box_7: 120
+  answers:
+    can_be_claimed_as_dependent: false
+    digital_assets: false
+    foreign_accounts: false
+    main_home_in_us_more_than_half_of_2025: true
+    spouse_itemizes_separately: false
+    estimated_tax_paid: 0
+    other_income: none
+    itemize: standard deduction is larger
+    all_foreign_income_passive_and_on_payee_statements: true
+    held_shares_at_least_16_days: true
+expected:
+  form: '1040'
+  lines:
+    1a: 80000
+    1z: 80000
+    3a: 1800
+    3b: 2400
+    '9': 82400
+    11a: 82400
+    11b: 82400
+    12e: 15750
+    '14': 15750
+    '15': 66650
+    '16': 9457
+    '18': 9457
+    '20': 120
+    '21': 120
+    '22': 9337
+    '24': 9337
+    25a: 9000
+    25d: 9000
+    '33': 9000
+    '37': 337
+  schedule_b:
+    '5': 2400
+    '6': 2400
+    7a: 'No'
+    '8': 'No'
+  schedule_3:
+    '1': 120
+    '8': 120
+  qualified_dividends_and_capital_gain_tax_worksheet:
+    '1': 66650
+    '2': 1800
+    '3': 0
+    '4': 1800
+    '5': 64850
+    '6': 48350
+    '7': 48350
+    '8': 48350
+    '9': 0
+    '10': 1800
+    '11': 0
+    '12': 1800
+    '13': 533400
+    '14': 66650
+    '15': 64850
+    '16': 1800
+    '17': 1800
+    '18': 270
+    '19': 1800
+    '20': 0
+    '21': 0
+    '22': 9187
+    '23': 9457
+    '24': 9583
+    '25': 9457
+  amount_owed: 337
+working:
+- 'Foreign tax credit without Form 1116 (i1040gi 2025, Schedule 3 line 1): 120 is not more than 300 -> Schedule
+  3 line 1'
+- 'Line 1a/1z: wages, W-2 box 1 = 80,000'
+- 'Lines 3a/3b: 1099-DIV box 1b = 1,800, box 1a = 2,400'
+- 'Line 9: total income = 82,400'
+- 'Lines 11a/11b: AGI = 82,400'
+- 'Line 12e: standard deduction for single printed on Form 1040 (2025) p. 2 = 15,750'
+- 'Line 14 = 15,750; line 15: taxable income = 82,400 - 15,750 = 66,650'
+- 'Qualified Dividends and Capital Gain Tax Worksheet (i1040gi 2025 p. 38): line 4 = 1,800; line 5 = 66,650 - 1,800
+  = 64,850; line 9 taxed at 0% = 48,350 - 48,350 = 0; line 17 taxed at 15% = 1,800, line 18 = 270.00; line 21 =
+  0.0'
+- 'Worksheet line 22: tax on 64,850: Tax Table, row at least 64,850 but less than 64,900, column Single = 9,187
+  (i1040gi 2025, Tax Table pp. 68-79)'
+- 'Worksheet line 23 = 9457.00; line 24 = tax on 66,650: Tax Table, row at least 66,650 but less than 66,700, column
+  Single = 9,583 (i1040gi 2025, Tax Table pp. 68-79); line 25 = smaller = 9457.00 -> 9,457'
+- 'Line 20: Schedule 3 line 8 = 120'
+- 'Line 22 = 9,337; line 24: total tax = 9,337'
+- 'Line 25d: withholding = 9,000 (W-2 box 2)'
+- 'Line 33 = 9,000; line 37: 9,337 - 9,000 = 337 owed'
+refuse: []
+doubts: []
+calculator:  # added by the arbiter: what the calculator says instead of figures
+  refuses: [box_not_covered]
+  why: 'Form 1099-DIV box 7 is not computed, not even within the 300 (600 joint) that needs no Form 1116.'

@@ -1,0 +1,126 @@
+id: rc13_salt_cap_floor
+scope: resident_common
+story: 'Married, AGI 620,000: the phase-down would leave 4,000, but the cap never falls below 10,000. Additional
+  Medicare Tax is more than was withheld.'
+facts:
+  tax_year: 2025
+  filing_status: married filing jointly
+  people:
+  - name: Ida
+    born: '1974-04-14'
+    status: U.S. citizen, in the U.S. all of 2025
+    ssn: valid for work, issued before the due date
+    blind: false
+  - name: Jan
+    born: '1973-03-13'
+    status: U.S. citizen, in the U.S. all of 2025
+    ssn: valid for work, issued before the due date
+    blind: false
+  residency: U.S. citizen(s) or full-year resident(s) as stated under people
+  documents:
+  - form: W-2
+    for: Ida
+    box_1: 310000
+    box_2: 70000
+    box_3: 176100
+    box_4: 10918.2
+    box_5: 310000
+    box_6: 5485.0
+    box_17: 21000
+  - form: W-2
+    for: Jan
+    box_1: 310000
+    box_2: 70000
+    box_3: 176100
+    box_4: 10918.2
+    box_5: 310000
+    box_6: 5485.0
+    box_17: 21000
+  - form: '1098'
+    for: joint
+    box_1: 18000
+    box_2: 600000
+    box_3: '2021-07-01'
+    property_tax_paid_box_10: 16000
+  answers:
+    can_be_claimed_as_dependent: false
+    digital_assets: false
+    foreign_accounts: false
+    main_home_in_us_more_than_half_of_2025: true
+    spouse_itemizes_separately: false
+    estimated_tax_paid: 0
+    other_income: none
+    itemize: true
+    cash_gifts_to_us_charity_with_receipts: 6010
+    mortgage_used_to_buy_home: true
+    medical_expenses: 0
+expected:
+  form: '1040'
+  lines:
+    1a: 620000
+    1z: 620000
+    '9': 620000
+    11a: 620000
+    11b: 620000
+    12e: 34010
+    '14': 34010
+    '15': 585990
+    '16': 144191
+    '18': 144191
+    '22': 144191
+    '23': 3330
+    '24': 147521
+    25a: 140000
+    25c: 1980
+    25d: 141980
+    '33': 141980
+    '37': 5541
+  schedule_a:
+    5a: 42000
+    5b: 16000
+    5d: 58000
+    5e: 10000
+    '7': 10000
+    8a: 18000
+    8e: 18000
+    '10': 18000
+    '11': 6010
+    '14': 6010
+    '17': 34010
+  form_8959:
+    '1': 620000
+    '4': 620000
+    '5': 250000
+    '6': 370000
+    '7': 3330
+    '18': 3330
+    '19': 10970
+    '20': 620000
+    '21': 8990
+    '22': 1980
+    '24': 1980
+  schedule_2:
+    '11': 3330
+    '21': 3330
+  amount_owed: 5541
+working:
+- 'SALT Deduction Worksheet: 620,000 - 500,000 = 120,000; x 30% = 36,000; 40,000 - 36,000 = 4,000; larger of 4,000
+  and 10,000 = 10,000'
+- Schedule A line 17 = 10,000 + 18,000 + 6,010 = 34,010
+- 'Form 8959: (620,000 - 250,000) x 0.9% = 3,330; withheld: each employer 5,485 (4,495 + 0.9% x 110,000 = 990),
+  10,970 - 8,990 = 1,980'
+- 'AMT check: 585,990 + 10,000 - 137,000 = 458,990 x 28% - 4,782 = 123,735, below the regular tax, so no AMT'
+- 'Line 1a/1z: wages, W-2 box 1 = 620,000'
+- 'Line 9: total income = 620,000'
+- 'Lines 11a/11b: AGI = 620,000'
+- 'Line 12e: Schedule A line 17, more than 31,500 = 34,010'
+- 'Line 14 = 34,010; line 15: taxable income = 620,000 - 34,010 = 585,990'
+- 'Line 16: Tax Computation Worksheet Section B: 585,990 x 0.35 - 60,905.50 = 144,191.00 -> 144,191 (i1040gi 2025
+  p. 80)'
+- 'Line 23: Schedule 2 line 21 = 3,330'
+- 'Line 22 = 144,191; line 24: total tax = 147,521'
+- 'Line 25d: withholding = 141,980 (W-2 box 2 140,000 + Form 8959 line 24 1,980)'
+- 'Line 33 = 141,980; line 37: 147,521 - 141,980 = 5,541 owed'
+refuse: []
+doubts:
+- The amount owed is over 1,000, but payments of 141,980 are over 90% of the total tax, so no penalty.

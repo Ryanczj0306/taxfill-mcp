@@ -1,0 +1,67 @@
+id: rw05b_blind
+scope: resident_w2
+story: 'Single, aged 45 and blind: one box on line 12d, larger standard deduction, no senior deduction.'
+facts:
+  tax_year: 2025
+  filing_status: single
+  people:
+  - name: Gus
+    born: '1980-07-07'
+    status: U.S. citizen, in the U.S. all of 2025
+    ssn: valid for work, issued before the due date
+    blind: true
+  residency: U.S. citizen(s) or full-year resident(s) as stated under people
+  documents:
+  - form: W-2
+    for: Gus
+    box_1: 60000
+    box_2: 5000
+    box_3: 60000
+    box_4: 3720.0
+    box_5: 60000
+    box_6: 870.0
+  answers:
+    can_be_claimed_as_dependent: false
+    digital_assets: false
+    foreign_accounts: false
+    main_home_in_us_more_than_half_of_2025: true
+    spouse_itemizes_separately: false
+    estimated_tax_paid: 0
+    other_income: none
+    itemize: standard deduction is larger
+expected:
+  form: '1040'
+  lines:
+    1a: 60000
+    1z: 60000
+    '9': 60000
+    11a: 60000
+    11b: 60000
+    12e: 17750
+    '14': 17750
+    '15': 42250
+    '16': 4835
+    '18': 4835
+    '22': 4835
+    '24': 4835
+    25a: 5000
+    25d: 5000
+    '33': 5000
+    '34': 165
+    35a: 165
+  refund: 165
+working:
+- 'Line 1a/1z: wages, W-2 box 1 = 60,000'
+- 'Line 9: total income = 60,000'
+- 'Lines 11a/11b: AGI = 60,000'
+- 'Line 12e: standard deduction chart, single, 1 box (i1040gi 2025 p. 35) = 17,750'
+- 'Line 14 = 17,750; line 15: taxable income = 60,000 - 17,750 = 42,250'
+- 'Line 16: Tax Table, row at least 42,250 but less than 42,300, column Single = 4,835 (i1040gi 2025, Tax Table
+  pp. 68-79)'
+- 'Line 22 = 4,835; line 24: total tax = 4,835'
+- 'Line 25d: withholding = 5,000 (W-2 box 2)'
+- 'Line 33 = 5,000; line 34/35a: 5,000 - 4,835 = 165 refund'
+refuse: []
+doubts: []
+must_not_be:
+- Schedule 1-A senior deduction

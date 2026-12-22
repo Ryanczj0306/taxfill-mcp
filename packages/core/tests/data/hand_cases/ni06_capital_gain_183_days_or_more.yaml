@@ -1,0 +1,95 @@
+id: ni06_capital_gain_183_days_or_more
+scope: nonresident_income
+story: 'F-1 student from India, in the U.S. 345 days in 2025. For this rule days in the U.S. count even though F-1
+  days do not count for residency: net stock gain taxed at 30%.'
+facts:
+  tax_year: 2025
+  filing_status: single
+  people:
+  - name: Farah
+    born: '1999-12-24'
+    citizen_and_resident_of: India
+    visa_timeline:
+    - F-1 from 2023-08-10 through 2025-12-31
+    days_in_us:
+      '2025': 345
+    blind: false
+    exempt_days_2025: 345
+    days_counted_2025: 0
+  documents:
+  - form: W-2
+    for: Farah
+    box_1: 25000
+    box_2: 1300
+  - form: 1099-B
+    for: Farah
+    sales:
+    - box_1d: 11000
+      box_1e: 6000
+      gain: 5000
+    - box_1d: 2800
+      box_1e: 4000
+      gain: -1200
+  answers:
+    digital_assets: false
+    estimated_tax_paid: 0
+    green_card: false
+    took_steps_for_green_card: false
+    other_income: none
+    resident_of_india_just_before_coming: true
+    can_be_claimed_as_dependent: false
+    tax_home_in_us: true
+    us_company_shares: true
+expected:
+  form: 1040-NR
+  lines:
+    1a: 25000
+    1z: 25000
+    '9': 25000
+    11a: 25000
+    11b: 25000
+    '12': 15750
+    '14': 15750
+    '15': 9250
+    '16': 928
+    '18': 928
+    '22': 928
+    23a: 1140
+    23d: 1140
+    '24': 2068
+    25a: 1300
+    25d: 1300
+    '33': 1300
+    '37': 768
+  schedule_nec:
+    16(g): 5000
+    16(f): 1200
+    17(f): -1200
+    17(g): 5000
+    '18': 3800
+    9(c): 3800
+    13(c): 3800
+    14(c): 1140
+    '15': 1140
+  amount_owed: 768
+working:
+- F-1 days are not counted for the first 5 calendar years, so 0 days count and the filer is a nonresident for all
+  of 2025 (Pub. 519 2025 ch. 1, Students)
+- 'Present 345 days, 183 or more: net U.S. gain 5,000 - 1,200 = 3,800 x 30% = 1,140 (Pub. 519 2025 p. 32). Treaty
+  Article 13 leaves gains to domestic law.'
+- 'Line 1a: taxable wages = 25,000'
+- Line 9 = 25,000; AGI line 11a/11b = 25,000
+- 'Line 12: standard deduction under Article 21(2) of the U.S.-India treaty = 15,750 (Pub. 519 2025 Worksheet 5-1,
+  p. 40)'
+- 'Line 15: taxable income = 25,000 - 15,750 = 9,250'
+- 'Line 16: Tax Table, row at least 9,250 but less than 9,300, column Single = 928 (i1040gi 2025, Tax Table pp.
+  68-79)'
+- Schedule NEC line 15 = 1,140 -> lines 23a and 23d
+- 'Line 24: total tax = 928 + 1,140 = 2,068'
+- 'Line 33: payments = W-2 box 2 1,300 = 1,300; line 37: 2,068 - 1,300 = 768 owed'
+refuse: []
+doubts:
+- The gain is U.S.-source only if the student's tax home is in the U.S. (Pub. 519 2025 ch. 2, Personal Property).
+  She works and lives here, so it is treated so; some practitioners argue otherwise.
+must_not_be:
+- 0 tax because F-1 days are "exempt"

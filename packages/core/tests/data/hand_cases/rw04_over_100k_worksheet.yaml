@@ -1,0 +1,73 @@
+id: rw04_over_100k_worksheet
+scope: resident_w2
+story: 'Single, on an H-1B since January 2022 and in the U.S. every day since: a full-year resident. Taxable income
+  over 100,000 uses the Tax Computation Worksheet.'
+facts:
+  tax_year: 2025
+  filing_status: single
+  people:
+  - name: Eun
+    born: '1991-11-30'
+    status: H-1B since 2022-01-10, never F or J, citizen of Brazil
+    days_in_us:
+      '2025': 365
+      '2024': 366
+      '2023': 365
+    ssn: valid for work
+    blind: false
+  residency: U.S. citizen(s) or full-year resident(s) as stated under people
+  documents:
+  - form: W-2
+    for: Eun
+    box_1: 175000
+    box_2: 30000
+    box_3: 175000
+    box_4: 10850.0
+    box_5: 175000
+    box_6: 2537.5
+  answers:
+    can_be_claimed_as_dependent: false
+    digital_assets: false
+    foreign_accounts: false
+    main_home_in_us_more_than_half_of_2025: true
+    spouse_itemizes_separately: false
+    estimated_tax_paid: 0
+    other_income: none
+    itemize: standard deduction is larger
+expected:
+  form: '1040'
+  lines:
+    1a: 175000
+    1z: 175000
+    '9': 175000
+    11a: 175000
+    11b: 175000
+    12e: 15750
+    '14': 15750
+    '15': 159250
+    '16': 31067
+    '18': 31067
+    '22': 31067
+    '24': 31067
+    25a: 30000
+    25d: 30000
+    '33': 30000
+    '37': 1067
+  amount_owed: 1067
+working:
+- 'Substantial presence test: 365 days in 2025 alone is 183 or more; resident in 2024 too, so resident from January
+  1, 2025 (Pub. 519 2025 ch. 1)'
+- 'Line 1a/1z: wages, W-2 box 1 = 175,000'
+- 'Line 9: total income = 175,000'
+- 'Lines 11a/11b: AGI = 175,000'
+- 'Line 12e: standard deduction for single printed on Form 1040 (2025) p. 2 = 15,750'
+- 'Line 14 = 15,750; line 15: taxable income = 175,000 - 15,750 = 159,250'
+- 'Line 16: Tax Computation Worksheet Section A: 159,250 x 0.24 - 7,153.00 = 31,067.00 -> 31,067 (i1040gi 2025 p.
+  80)'
+- 'Line 22 = 31,067; line 24: total tax = 31,067'
+- 'Line 25d: withholding = 30,000 (W-2 box 2)'
+- 'Line 33 = 30,000; line 37: 31,067 - 30,000 = 1,067 owed'
+refuse: []
+doubts:
+- The amount owed is over 1,000, but withholding is more than 90% of the 2025 tax (30,000 / 31,067 = 96.6%), so
+  no estimated tax penalty on line 38.

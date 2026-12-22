@@ -1,0 +1,76 @@
+id: ni05_capital_gain_under_183_days
+scope: nonresident_income
+story: H-1B engineer who first arrived on August 1, 2025 (153 days), from Brazil, working in Texas. His 4,000 stock
+  gain is not taxed.
+facts:
+  tax_year: 2025
+  filing_status: single
+  people:
+  - name: Enzo
+    born: '1990-10-30'
+    citizen_and_resident_of: Brazil
+    visa_timeline:
+    - H-1B from 2025-08-01 on; never in the U.S. before
+    days_in_us:
+      '2025': 153
+      '2024': 0
+      '2023': 0
+    blind: false
+    days_counted_2025: 153
+  documents:
+  - form: W-2
+    for: Enzo
+    box_1: 45000
+    box_2: 5000
+    box_3: 45000
+    box_4: 2790.0
+    box_5: 45000
+    box_6: 652.5
+  - form: 1099-B
+    box_1d: 14000
+    box_1e: 10000
+    term: short
+    basis_reported_to_irs: true
+    for: Enzo
+  answers:
+    digital_assets: false
+    estimated_tax_paid: 0
+    green_card: false
+    took_steps_for_green_card: false
+    other_income: none
+    first_year_choice_wanted: false
+expected:
+  form: 1040-NR
+  lines:
+    1a: 45000
+    1z: 45000
+    '9': 45000
+    11a: 45000
+    11b: 45000
+    '15': 45000
+    '16': 5165
+    '18': 5165
+    '22': 5165
+    '24': 5165
+    25a: 5000
+    25d: 5000
+    '33': 5000
+    '37': 165
+  amount_owed: 165
+working:
+- 'Aug 31 + Sep 30 + Oct 31 + Nov 30 + Dec 31 = 153 days, under 183: nonresident, and under the 183-day rule for
+  gains'
+- Stock gains of a nonresident present under 183 days are exempt (Pub. 519 2025 p. 32; i1040nr 2025 p. 44)
+- 'Line 1a: taxable wages = 45,000'
+- Line 9 = 45,000; AGI line 11a/11b = 45,000
+- 'Line 15: taxable income = 45,000 - 0 = 45,000'
+- 'Line 16: Tax Table, row at least 45,000 but less than 45,050, column Single = 5,165 (i1040gi 2025, Tax Table
+  pp. 68-79)'
+- 'Line 24: total tax = 5,165 + 0 = 5,165'
+- 'Line 33: payments = W-2 box 2 5,000 = 5,000; line 37: 5,165 - 5,000 = 165 owed'
+refuse: []
+doubts:
+- First-Year Choice (Pub. 519 2025 p. 10) could be open once the 2026 test is met, and is an election the filer
+  did not make; the answer here is the default return.
+must_not_be:
+- 4,000 on line 7a or on Schedule NEC

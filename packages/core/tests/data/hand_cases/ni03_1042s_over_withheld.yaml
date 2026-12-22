@@ -1,0 +1,59 @@
+id: ni03_1042s_over_withheld
+scope: nonresident_income
+story: F-1 student from China, no job; the broker withheld 30% on dividends of 2,000 though the treaty rate is 10%.
+  The difference is refunded.
+facts:
+  tax_year: 2025
+  filing_status: single
+  people:
+  - name: Mei
+    born: '2001-11-01'
+    citizen_and_resident_of: China
+    visa_timeline:
+    - F-1 from 2023-08-19 through 2025-12-31
+    days_in_us:
+      '2025': 365
+    blind: false
+    exempt_days_2025: 365
+    days_counted_2025: 0
+  documents:
+  - form: 1042-S
+    for: Mei
+    box_1_income_code: '06'
+    box_2: 2000
+    box_3b: '30.00'
+    box_7a: 600
+    box_10: 600
+  answers:
+    digital_assets: false
+    estimated_tax_paid: 0
+    green_card: false
+    took_steps_for_green_card: false
+    other_income: none
+    resident_of_china_just_before_coming: true
+expected:
+  form: 1040-NR
+  lines:
+    23a: 200
+    23d: 200
+    '24': 200
+    25g: 600
+    '33': 600
+    '34': 400
+    35a: 400
+  schedule_nec:
+    1a(a): 2000
+    13(a): 2000
+    14(a): 200
+    '15': 200
+  refund: 400
+working:
+- F-1 days are not counted for the first 5 calendar years, so 0 days count and the filer is a nonresident for all
+  of 2025 (Pub. 519 2025 ch. 1, Students)
+- 'Treaty Article 9(2): 2,000 x 10% = 200'
+- 'Withholding credit: Form 1042-S box 10 = 600 -> line 25g'
+- Schedule NEC line 15 = 200 -> lines 23a and 23d
+- 'Line 24: total tax = 0 + 200 = 200'
+- 'Line 33: payments = W-2 box 2 0 + Form 1042-S 600 = 600; line 34/35a: 600 - 200 = 400 refund'
+refuse: []
+doubts: []

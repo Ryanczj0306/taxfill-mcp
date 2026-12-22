@@ -1,0 +1,360 @@
+"""What every scope does the same way: the checks of the documents, the questions about payments and pay statements, who
+can reach a credit, the time a treaty gives a student, the lines that take Form W-2 boxes, the taxes on wages beside
+income tax, the deduction for people 65 or older, and the last lines of the return.
+
+A rule two scopes need is here once. test_compute_shared.py holds every scope to the document checks."""
+from __future__ import annotations
+
+from collections.abc import Iterable
+from datetime import date, datetime, timedelta
+from decimal import Decimal
+from typing import Any
+
+from taxfill_core import calc
+from taxfill_core.compute import w2
+from taxfill_core.compute.engine import Check, law, money, source
+from taxfill_core.compute.models import FactDocument, Note, Outcome, ReturnFacts
+from taxfill_core.compute.questions import is_none
+from taxfill_core.compute.sheet import Sheet, answer, box, line
+from taxfill_core.form_8959 import form_8959
+from taxfill_core.knowledge import Citation, list_treaty_countries, load_treaty, normalize_treaty_country
+
+__all__ = [
+    "NO_FIGURES", "PAYMENTS", "SAME_DOCUMENT", "born_65", "boxes", "check_box14_told", "check_documents", "check_payments",
+    "check_paystubs", "check_savers_credit", "check_words", "eic_age", "eic_in_reach", "entered", "excess_social_security",
+    "refund_or_owed", "sale_day", "senior_deduction", "state_tax_boxes", "student_time", "taxes_on_wages",
+]
+
+ME = "taxpayer"
+EXCHANGE = ("F-1", "J-1", "M-1", "Q-1")
+
+# The questionnaire's answer in words, and the question for its dollars.
+PAYMENTS = {
+    "estimated_payments": "estimated_tax_paid",
+    "prior_year_overpayment_applied": "overpayment_applied",
+    "extension": "extension_paid",
+}
+
+
+def _says(facts: ReturnFacts, question: str) -> Any:
+    return facts.answers.get(f"{ME}.{question}")
+
+
+def boxes(documents: Iterable[FactDocument], *names: str) -> dict[tuple[str, str], Decimal]:
+    return {(d.id, name): amount for d in documents for name in names if (amount := money(d, name)) is not None}
+
+
+# ── documents ────────────────────────────────────────────────────────────────
+# What makes two forms of one kind and payer the same paper typed twice: the amounts, and the boxes in words that tell two
+# papers with the same amounts apart.
+SAME_DOCUMENT: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
+    "W-2": (("1", "2", "3", "4", "5", "6"), ()),
+    "1042-S": (("2", "7a"), ("1",)),
+    "1098-E": (("1",), ()),
+    "1098-T": (("1", "5"), ()),
+    "1099-B": (("1d", "1e", "1g"), ("1a", "1b", "1c")),
+    "1099-DIV": (("1a", "1b", "2a", "3", "4", "12"), ()),
+    "1099-INT": (("1", "2", "3", "4", "8"), ()),
+    "1099-MISC": (("2", "4"), ()),
+}
+NO_FIGURES = frozenset({"1095-B", "1095-C", "paystub"})  # nothing on the return comes from these
+# One income on two kinds of form: the income code of a Form 1042-S, and where a Form 1099 has the same income. Wages are
+# not here: Form 1042-S holds the treaty-exempt part and Form W-2 the rest, and the two can be equal.
+_ALSO_ON_A_1099 = {
+    "01": ("1099-INT", ("1", "3")), "29": ("1099-INT", ("1", "3")), "06": ("1099-DIV", ("1a",)),
+    "10": ("1099-MISC", ("2",)), "11": ("1099-MISC", ("2",)), "12": ("1099-MISC", ("2",)),
+}
+
+
+def check_documents(check: Check) -> None:
+    """The same income typed twice is taxed twice, and so is its withholding. A payee has several copies of a Form 1042-S,
+    and a payer who changes its mind about the person's status sends both a Form 1099 and a Form 1042-S."""
+    before: list[FactDocument] = []
+    for d in check.facts.documents:
+        for other in before:
+            if d.owner == other.owner and _one_payer(d, other) and (_same_paper(d, other) or _same_income(d, other)):
+                check.add("missing", "possible_duplicate_document", documents=[other.id, d.id])
+                break
+        before.append(d)
+
+
+def _one_payer(d: FactDocument, other: FactDocument) -> bool:
+    """A name nobody typed tells no two payers apart."""
+    one, two = w2.same_name(d.payer), w2.same_name(other.payer)
+    return one == two or not one or not two
+
+
+def _same_paper(d: FactDocument, other: FactDocument) -> bool:
+    if d.kind != other.kind or d.kind not in SAME_DOCUMENT:
+        return False
+    amounts, words = SAME_DOCUMENT[d.kind]
+    return any(money(d, n) for n in amounts) and all((money(d, n) or 0) == (money(other, n) or 0) for n in amounts) and all(
+        _said(d, n) == _said(other, n) for n in words)
+
+
+def _said(d: FactDocument, name: str) -> str:
+    raw = str(d.boxes.get(name) or "")
+    return read_day(raw) or " ".join(raw.split()).casefold().lstrip("0")
+
+
+def _same_income(d: FactDocument, other: FactDocument) -> bool:
+    """Form 1042-S is in whole dollars ("You must round off cents": its Instructions (2025), p. 24)."""
+    if other.kind == "1042-S":
+        d, other = other, d
+    if d.kind != "1042-S" or not (paid := calc.irs_round(money(d, "2") or 0)):
+        return False
+    kind, names = _ALSO_ON_A_1099.get(str(d.boxes.get("1") or "").strip().zfill(2), ("", ()))
+    return other.kind == kind and any(calc.irs_round(money(other, n) or 0) == paid for n in names)
+
+
+def read_day(raw: Any) -> str | None:
+    """A date as Form 8949's calculator takes it, or VARIOUS or INHERITED. None when it cannot be read."""
+    text = str(raw or "").strip()
+    if text.upper() in ("VARIOUS", "INHERITED"):
+        return text.upper()
+    for pattern in ("%Y-%m-%d", "%m/%d/%Y", "%m/%d/%y", "%m-%d-%Y"):
+        try:
+            return datetime.strptime(text, pattern).date().isoformat()
+        except ValueError:
+            continue
+    return None
+
+
+def sale_day(check: Check, d: FactDocument) -> str | None:
+    """Form 1099-B, box 1c. A sale of another year belongs on that year's return."""
+    day = read_day(d.boxes.get("1c"))
+    if day and day[0].isdigit() and date.fromisoformat(day).year != check.facts.year:
+        check.refuse("sale_in_another_year", document_id=d.id)
+    return day
+
+
+# ── who can reach a credit or a deduction ────────────────────────────────────
+def born_65(year: int, born: date | None) -> bool:
+    return born is not None and born < law(year).tax.obbba_schedule_1a.senior_deduction.born_before
+
+
+def eic_in_reach(year: int, earned: int, agi: int, children: int, *, joint: bool = False, invested: int = 0) -> bool:
+    """The income leaves an earned income credit possible: Instructions for Form 1040, Lines 27a to 27c, Steps 1, 2 and 5."""
+    rule = law(year).credits.earned_income_tax_credit
+    top = rule["by_qualifying_children"]["3+" if children > 2 else str(children)][
+        "phaseout_complete_mfj" if joint else "phaseout_complete_other"]
+    return 0 < earned < top and agi < top and invested <= rule["investment_income_limit"]
+
+
+def eic_age(year: int, born: date | None) -> bool:
+    """The age a filer without a qualifying child needs: Step 4."""
+    age = law(year).credits.earned_income_tax_credit["childless_age"]
+    return born is not None and date.fromisoformat(age["born_after"]) < born < date.fromisoformat(age["born_before"])
+
+
+def check_savers_credit(check: Check, documents: Iterable[FactDocument], person: str, agi: int) -> None:
+    """Form 8880 is not worked: refuse when it would give a credit. The caller knows whether any tax is left for it."""
+    rule, born = law(check.facts.year).credits.savers_credit, check.facts.answers.get(f"{person}.birth_date")
+    saved = any((a or 0) > 0 for d in documents if d.owner == person for _, code, a in w2.box12(d) if code in w2.DEFERRALS)
+    if saved and born and agi <= rule["agi_limit"][check.facts.filing_status] and (
+            born <= date.fromisoformat(rule["not_born_after"])):
+        if check.need("full_time_student", person) is False:
+            check.refuse("savers_credit_may_be_due")
+
+
+def student_time(facts: ReturnFacts) -> str | None:
+    """The years a treaty counts from the arrival of a student: 'past' when they are over, 'open' when the arrival for this
+    stay is not clear, None when they are running or the treaty counts none.
+
+    U.S.-Korea convention, Art. 21(1): "for a period not exceeding 5 taxable years from the date of his arrival", and Art.
+    21(4) for a stay as a teacher and a student together. The year of arrival is the first. An earlier entry for another
+    reason, or a year away, can mean a later arrival, and only the person knows it."""
+    country = facts.residency.country and normalize_treaty_country(facts.residency.country)
+    if country not in list_treaty_countries() or (student := load_treaty(country).student) is None:
+        return None
+    if student.time_limit_taxable_years is None:
+        return None
+    oldest = facts.year - student.time_limit_taxable_years + 1  # an arrival in this year or later still counts
+    given = (facts.residency.result or {}).get("inputs") or {}
+    periods = sorted((p for p in given.get("visa_periods") or () if str(p["start"]) <= f"{facts.year}-12-31"),
+                     key=lambda p: str(p["start"]))
+    first = str(given.get("first_us_entry") or (periods[0]["start"] if periods else ""))
+    if first and int(first[:4]) >= oldest:
+        return None
+    if (said := facts.answers.get(f"{ME}.student_arrival_in_time")) is not None:
+        return None if said else "past"
+    start = _since(periods)
+    if not first or start is None or int(start[:4]) >= oldest:
+        return "open"
+    days = {int(y): n for y, n in (given.get("days_by_year") or {}).items()}
+    return "open" if any(days.get(y) == 0 for y in range(int(max(start, first)[:4]), facts.year)) else "past"
+
+
+def _since(periods: list[dict[str, Any]]) -> str | None:
+    """Since when the person has held F, J, M or Q status without a break."""
+    start: str | None = None
+    for p in reversed(periods):
+        if not str(p["status"]).strip().upper().startswith(EXCHANGE):
+            if start is not None:
+                break
+            continue  # a later status in the same year
+        if start is not None and p.get("end") and (
+                date.fromisoformat(str(p["end"])) + timedelta(days=1) < date.fromisoformat(start)):
+            break
+        start = str(p["start"])
+    return start
+
+
+# ── questions ────────────────────────────────────────────────────────────────
+def check_words(check: Check, words: str, dollars: str) -> Any:
+    """The dollars of an answer in words: none when the words say so, else the amount question."""
+    said, amount = _says(check.facts, words), _says(check.facts, dollars)
+    if amount is not None:
+        if amount and is_none(said):
+            check.add("missing", "facts_contradict", questions=[words, dollars])
+        return amount
+    if said is None:
+        check.need(words)
+    elif not is_none(said):
+        check.need(dollars)
+    return None
+
+
+def check_payments(check: Check) -> None:
+    for words, dollars in PAYMENTS.items():
+        check_words(check, words, dollars)
+
+
+def check_paystubs(check: Check) -> None:
+    """A pay statement of an employer without a Form W-2 from it: that form is still to come."""
+    for d in check.facts.documents:
+        if d.kind == "paystub" and w2.same_name(d.payer):
+            mine = [x for x in check.facts.documents if x.kind == "W-2" and x.owner == d.owner]
+            if w2.same_name(d.payer) not in w2.by_employer(mine):
+                check.add("missing", "document_missing", document_kind="W-2", owner=d.owner)
+
+
+def check_box14_told(check: Check, documents: list[FactDocument]) -> None:
+    """Box 14 told in words, and on no entered form."""
+    if f"{ME}.w2_box14" in check.facts.unknown or not is_none(_says(check.facts, "w2_box14") or "none"):
+        if not any(d.boxes.get("14a") for d in documents):
+            for d in documents:
+                check.need_box(d, "14a")
+
+
+# ── lines ────────────────────────────────────────────────────────────────────
+def entered(s: Sheet, facts: ReturnFacts, form: str, name: str, questions: tuple[str, ...]) -> None:
+    found = {f"{ME}.{q}": amount for q in questions if (amount := _says(facts, q))}
+    if found:
+        s.put(form, name, calc.irs_round(sum(found.values(), Decimal(0))), "answer", "entered",
+              [answer(key) for key in found], [source(facts.year, "payments")])
+
+
+def state_tax_boxes(documents: list[FactDocument]) -> dict[tuple[str, str], Decimal]:
+    """State and local income tax withheld in the year, state disability and leave programs included."""
+    out = {**boxes(documents, "17", "19"), **{(d.id, "14a"): w2.box14_state_taxes([d]) for d in documents}}
+    return {key: amount for key, amount in out.items() if amount}
+
+
+def _additional_medicare(facts: ReturnFacts, documents: list[FactDocument]) -> Any:
+    """Form 8959's result, or None when there is no form to file.
+
+    Instructions for Form 8959 (2025), Who Must File, p. 1: box 5 of one Form W-2 over $200,000, or the total over the
+    threshold of the filing status. Below both, the form is used only when the employers withheld more than 1.45%:
+    lines 19 and 21 are each rounded, and their rounding alone is no withholding to claim."""
+    if not documents:
+        return None
+    done = form_8959(facts.filing_status, facts.year, w2s=w2.medicare_rows(documents))
+    if not done.file_required:
+        return None
+    rule = law(facts.year).tax.additional_medicare_tax
+    wages = list(boxes(documents, "5").values())
+    total = sum(wages, Decimal(0))
+    if any(x > rule.single_w2_filing_trigger for x in wages) or total > done.threshold:
+        return done
+    withheld = sum((Decimal(r["box6"]) + Decimal(r["uncollected_medicare"]) for r in w2.medicare_rows(documents)), Decimal(0))
+    return done if withheld - total * rule.regular_medicare_withholding_rate > 1 else None
+
+
+def taxes_on_wages(s: Sheet, facts: ReturnFacts, documents: list[FactDocument]) -> int:
+    """Schedule 2 lines 11 and 13. Returns Form 8959 line 24, the withholding it moves to line 25c."""
+    done = _additional_medicare(facts, documents)
+    if done is not None:
+        _write_8959(s, documents, done)
+        if s.amount("f8959", "18"):
+            s.copy("sched_2", "11", "f8959", "18")
+    elif documents:
+        form = "f8959"
+        s.blank(form, ["*"], [line(form, "1")])
+        for name, read in (("1", "5"), ("19", "6")):
+            s.blank(form, [name], [box(*key) for key in boxes(documents, read)])
+        s.blank("sched_2", ["11"], [line(form, "18")])
+        s.blank("f1040" if facts.form == "1040" else "f1040nr", ["25c"], [line(form, "24")])
+    uncollected = {(d.id, name): amount for d in documents for name, code, amount in w2.box12(d)
+                   if code in w2.UNCOLLECTED and amount}
+    if uncollected:
+        s.add_boxes("sched_2", "13", uncollected)
+        s.forms["sched_2"]["13"].source.citations.append(source(facts.year, "uncollected_tax"))
+    return done.additional_medicare_withholding if done is not None else 0
+
+
+def _write_8959(s: Sheet, documents: list[FactDocument], done: Any) -> None:
+    """The calc module's own lines, with where each one came from."""
+    form = "f8959"
+    uncollected = [box(d.id, name) for d in documents for name, code, a in w2.box12(d) if code in ("B", "N") and a]
+    read = {"1": [box(*key) for key in boxes(documents, "5")],
+            "19": [*(box(*key) for key in boxes(documents, "6")), *uncollected]}
+    for name, amount in done.lines.items():
+        if name in read:
+            s.put(form, name, amount, "document", "sum_boxes", read[name], done.citations)
+        elif name == "5":
+            s.put(form, name, amount, "law", "fixed_amount", (), done.citations)
+        elif s.derive(form, name) != amount:
+            raise ValueError(f"Form 8959 line {name}: form_8959 and the printed arithmetic differ")
+
+
+def senior_deduction(s: Sheet, year: int, seniors: Iterable[str], part: Any, citation: Citation) -> None:
+    """Schedule 1-A Part V, lines 31 to 37, from ``calc``'s own part."""
+    a, rule = "sched_1a", law(year).tax.obbba_schedule_1a.senior_deduction
+    whole = rule.amount_per_qualifying_individual
+    s.copy(a, "31", a, "3")
+    s.put(a, "32", part.magi_threshold, "law", "fixed_amount", (), [citation])
+    # "Subtract line 32 from line 31. If zero or less, enter $6,000 on line 35"
+    if part.magi_excess > 0:
+        s.put(a, "33", part.magi_excess, "calculation", "subtract", [line(a, "31"), line(a, "32")])
+        cut = calc.irs_round(part.magi_excess * Decimal(str(rule.phaseout.rate)))
+        s.put(a, "34", cut, "calculation", "multiply", [line(a, "33")], [citation])
+        s.put(a, "35", max(0, whole - cut), "calculation", "subtract_not_below_zero", [line(a, "34")], [citation])
+    else:
+        s.put(a, "35", whole, "law", "fixed_amount", [line(a, "31"), line(a, "32")], [citation])
+    for person, name in ((ME, "36a"), ("spouse", "36b")):
+        if person in seniors:
+            s.copy(a, name, a, "35")
+    s.derive(a, "37")
+
+
+def excess_social_security(s: Sheet, facts: ReturnFacts, documents: list[FactDocument], people: Iterable[str]) -> list[Note]:
+    """Schedule 3 line 11: Social Security tax past the year's most, each person against their own limit. What one
+    employer took too much is the employer's to give back (Instructions for Form 1040, p. 117) and only a note."""
+    total, read, cited, notes = 0, [], [], []
+    for person in people:
+        groups = w2.by_employer([d for d in documents if d.owner == person])
+        taxed = {name: sum(boxes(group, "4").values(), Decimal(0)) for name, group in groups.items()}
+        if not taxed:
+            continue
+        done = calc.excess_ss([str(a) for a in taxed.values()], facts.year)
+        notes += [Note(code="one_employer_withheld_too_much_social_security", params={"document_id": group[0].id})
+                  for name, group in groups.items() if taxed[name] > done.max_withholding]
+        if done.credit:
+            total += done.credit
+            read += [box(*key) for group in groups.values() for key in boxes(group, "4")]
+            cited = [done.citation]
+    if total:
+        s.put("sched_3", "11", total, "document", "excess_social_security", read, cited)
+    return notes
+
+
+def refund_or_owed(s: Sheet, form: str) -> Outcome:
+    """Lines 34, 35a and 37. The one that is zero stays blank."""
+    refund, owed = s.derive(form, "34"), s.derive(form, "37")
+    for name, amount in (("34", refund), ("37", owed)):
+        if not amount:
+            del s.forms[form][name]
+    if refund:
+        s.derive(form, "35a")
+    return Outcome(kind="refund" if refund else "owed" if owed else "even", amount=refund or owed)

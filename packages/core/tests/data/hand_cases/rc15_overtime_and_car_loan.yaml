@@ -1,0 +1,97 @@
+id: rc15_overtime_and_car_loan
+scope: resident_common
+story: Single hourly worker with FLSA overtime (the "half" part is 7,000, shown in W-2 box 14) and interest on a
+  loan for a new U.S.-assembled car bought in March 2025.
+facts:
+  tax_year: 2025
+  filing_status: single
+  people:
+  - name: Moe
+    born: '1987-11-17'
+    status: U.S. citizen, in the U.S. all of 2025
+    ssn: valid for work, issued before the due date
+    blind: false
+  residency: U.S. citizen(s) or full-year resident(s) as stated under people
+  documents:
+  - form: W-2
+    for: Moe
+    box_1: 108500
+    box_2: 13500
+    box_3: 108500
+    box_4: 6727.0
+    box_5: 108500
+    box_6: 1573.25
+    box_14: FLSA overtime premium 7,000
+  answers:
+    can_be_claimed_as_dependent: false
+    digital_assets: false
+    foreign_accounts: false
+    main_home_in_us_more_than_half_of_2025: true
+    spouse_itemizes_separately: false
+    estimated_tax_paid: 0
+    other_income: none
+    itemize: standard deduction is larger
+    car_loan_interest_paid: 2400
+    car_new_personal_use_final_assembly_us_loan_after_2024: true
+expected:
+  form: '1040'
+  lines:
+    1a: 108500
+    1z: 108500
+    '9': 108500
+    11a: 108500
+    11b: 108500
+    12e: 15750
+    13b: 7600
+    '14': 23350
+    '15': 85150
+    '16': 13653
+    '18': 13653
+    '22': 13653
+    '24': 13653
+    25a: 13500
+    25d: 13500
+    '33': 13500
+    '37': 153
+  schedule_1a:
+    '1': 108500
+    '3': 108500
+    14a: 7000
+    14c: 7000
+    '15': 7000
+    '16': 108500
+    '17': 150000
+    '18': 0
+    '21': 7000
+    22a(iii): 2400
+    '23': 2400
+    '24': 2400
+    '25': 108500
+    '26': 100000
+    '27': 8500
+    '28': 9
+    '29': 1800
+    '30': 600
+    '37': 0
+    '38': 7600
+  amount_owed: 153
+working:
+- 'Schedule 1-A Part III: 7,000, under 12,500; MAGI 108,500 is under 150,000 -> 7,000'
+- 'Part IV: 108,500 - 100,000 = 8,500; / 1,000 = 8.5, raised to 9; x 200 = 1,800; 2,400 - 1,800 = 600'
+- Line 38 = 7,000 + 600 = 7,600
+- 'Line 1a/1z: wages, W-2 box 1 = 108,500'
+- 'Line 9: total income = 108,500'
+- 'Lines 11a/11b: AGI = 108,500'
+- 'Line 12e: standard deduction for single printed on Form 1040 (2025) p. 2 = 15,750'
+- 'Line 13b: Schedule 1-A line 38 = 7,600'
+- 'Line 14 = 23,350; line 15: taxable income = 108,500 - 23,350 = 85,150'
+- 'Line 16: Tax Table, row at least 85,150 but less than 85,200, column Single = 13,653 (i1040gi 2025, Tax Table
+  pp. 68-79)'
+- 'Line 22 = 13,653; line 24: total tax = 13,653'
+- 'Line 25d: withholding = 13,500 (W-2 box 2)'
+- 'Line 33 = 13,500; line 37: 13,653 - 13,500 = 153 owed'
+refuse: []
+doubts:
+- Line 37 would be blank rather than 0 for someone who does not fill in Part V.
+must_not_be:
+- line 28 = 8 (rounded down)

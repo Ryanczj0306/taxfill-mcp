@@ -1,0 +1,185 @@
+"""Which scope computes a return, and the guard in front of every scope.
+
+A scope is one file in ``compute/scopes/`` with a module-level ``SCOPE``; nothing else has to be registered, so scopes
+can be written side by side. A scope declares the documents, boxes and answers it uses. What it does not declare makes
+it refuse: that is how a fact nobody planned for is noticed."""
+from __future__ import annotations
+
+import functools
+import importlib
+import pkgutil
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass, field
+from decimal import Decimal
+from typing import Any
+
+from taxfill_core.compute.models import ComputedReturn, FactDocument, OutOfScope, Problem, ReturnFacts
+from taxfill_core.compute.questions import QUESTIONS, Question, is_none
+from taxfill_core.compute.years import RETURN_YEARS as YEARS
+from taxfill_core.datadir import knowledge_dir
+from taxfill_core.knowledge import Citation, KnowledgePack, load_knowledge
+
+__all__ = ["YEARS", "ANY_BOX", "Check", "Scope", "all_questions", "check_facts", "compute_return", "law", "money",
+           "scopes", "source"]
+
+ANY_BOX: frozenset[str] | None = None  # every box of the kind may be filled
+
+
+@dataclass(frozen=True)
+class Scope:
+    """``matches`` names what keeps these facts out of the scope altogether (filing status, residency); a scope that does
+    not match is asked nothing more. ``check`` adds every problem inside it. ``compute`` runs only when there is none."""
+
+    id: str
+    order: int  # the first that takes the facts computes them
+    matches: Callable[[ReturnFacts], list[Problem]]
+    check: Callable[["Check"], None]
+    compute: Callable[[ReturnFacts], ComputedReturn]
+    documents: Mapping[str, frozenset[str] | None]  # kind: the boxes that may be filled
+    answers: frozenset[str] = frozenset()  # question ids whose answer the scope reads
+    questions: tuple[Question, ...] = field(default=())  # its own, beside compute.questions.QUESTIONS
+
+
+class Check:
+    """Collects a scope's problems. ``need`` and ``refuse`` never stop at the first."""
+
+    def __init__(self, facts: ReturnFacts):
+        self.facts = facts
+        self.problems: list[Problem] = []
+
+    def add(self, kind: str, code: str, **params: Any) -> None:
+        found = Problem(code=code, params=params, kind=kind)
+        if found not in self.problems:
+            self.problems.append(found)
+
+    def refuse(self, code: str, **params: Any) -> None:
+        self.add("out_of_scope", code, **params)
+
+    def need(self, question: str, person: str = "taxpayer") -> Any:
+        """The answer, or None with ``question_open`` or ``question_unknown`` added."""
+        key = f"{person}.{question}"
+        if key in self.facts.unknown:
+            self.add("unknown", "question_unknown", question=question, person=person)
+            return None
+        value = self.facts.answers.get(key)
+        if value is None:
+            self.add("missing", "question_open", question=question, person=person)
+        return value
+
+    def need_box(self, document: FactDocument, box: str) -> None:
+        self.add("missing", "document_box_missing", document_id=document.id, box=box)
+
+
+@functools.lru_cache(maxsize=8)
+def _pack(year: int, base: str) -> KnowledgePack:
+    return load_knowledge("federal", year, base_dir=base)
+
+
+def law(year: int) -> KnowledgePack:
+    """The year's federal knowledge, read once (a pack takes about a tenth of a second). Do not change it."""
+    return _pack(year, str(knowledge_dir()))
+
+
+def source(year: int, key: str) -> Citation:
+    """Where the year's form or instructions print a rule: ``return_sources`` of the year's knowledge."""
+    return Citation.model_validate((law(year).model_extra or {})["return_sources"][key])
+
+
+def money(document: FactDocument, box: str) -> Decimal | None:
+    """A money box, or None when it was not typed."""
+    raw = document.boxes.get(box)
+    return Decimal(raw) if isinstance(raw, str) and raw else None
+
+
+@functools.cache
+def scopes() -> tuple[Scope, ...]:
+    package = importlib.import_module("taxfill_core.compute.scopes")
+    found = [importlib.import_module(f"{package.__name__}.{m.name}").SCOPE
+             for m in pkgutil.iter_modules(package.__path__) if not m.name.startswith("_")]
+    if len({s.id for s in found}) != len(found):
+        raise ValueError("two scopes share an id")
+    return tuple(sorted(found, key=lambda s: (s.order, s.id)))
+
+
+@functools.cache
+def all_questions() -> dict[str, Question]:
+    out = {q.id: q for q in QUESTIONS}
+    for scope in scopes():
+        for question in scope.questions:
+            if out.setdefault(question.id, question) != question:
+                raise ValueError(f"two questions share the id {question.id}")
+    return out
+
+
+def _filled(value: str | bool) -> bool:
+    if isinstance(value, bool):
+        return value
+    try:
+        return Decimal(value) != 0
+    except ArithmeticError:
+        return bool(value.strip())
+
+
+def _coverage(scope: Scope, check: Check) -> None:
+    """Every document kind, every filled box and every answer that says something: used by the scope, or a refusal."""
+    for document in check.facts.documents:
+        if document.kind not in scope.documents:
+            check.refuse("document_kind_not_covered", document_id=document.id, document_kind=document.kind)
+            continue
+        allowed = scope.documents[document.kind]
+        if allowed is not None:
+            for name, value in document.boxes.items():
+                if name not in allowed and _filled(value):
+                    check.refuse("box_not_covered", document_id=document.id, document_kind=document.kind, box=name)
+    known = all_questions()
+    for key, value in check.facts.answers.items():
+        person, _, id_ = key.partition(".")
+        question = known.get(id_)
+        if id_ in scope.answers or value is None:
+            continue
+        if question is None or not (value in question.neutral or question.control == "words" and is_none(value)):
+            check.refuse("answer_not_covered", question=id_, person=person)
+    for key in check.facts.unknown:
+        person, _, id_ = key.partition(".")
+        if id_ not in scope.answers:
+            check.add("unknown", "question_unknown", question=id_, person=person)
+
+
+def check_facts(facts: ReturnFacts) -> tuple[Scope, list[Problem]]:
+    """The scope that computes these facts and no problems, or the nearest scope and all of its problems."""
+    if facts.year not in YEARS:
+        return scopes()[0], [Problem(code="year_not_covered", params={"year": facts.year}, kind="out_of_scope")]
+    tried: list[tuple[Scope, list[Problem], bool, int]] = []
+    for scope in scopes():
+        problems = scope.matches(facts)
+        inside, unplanned = not problems, 0
+        if inside:
+            check = Check(facts)
+            _coverage(scope, check)
+            unplanned = sum(p.kind == "out_of_scope" for p in check.problems)
+            scope.check(check)
+            problems = check.problems
+            if not problems:
+                return scope, []
+        tried.append((scope, problems, inside, unplanned))
+    # A scope that matched comes before one that did not. A person who only has questions to answer is asked those of the
+    # simplest scope that will do. When none will, the widest says why, the one with the fewest documents, boxes and
+    # answers it has no use for: "this document is not covered" would be wrong from a scope next to one that takes it.
+    def nearest(entry: tuple[Scope, list[Problem], bool, int]) -> tuple[bool, bool, int, int]:
+        scope, problems, inside, unplanned = entry
+        outside = inside and any(p.kind == "out_of_scope" for p in problems)
+        return not inside, outside, unplanned, -scope.order if outside else scope.order
+
+    scope, problems, *_ = min(tried, key=nearest)
+    return scope, problems
+
+
+def compute_return(facts: ReturnFacts) -> ComputedReturn:
+    """The whole return, or :class:`OutOfScope` with every reason and no figure.
+
+    The result is one computation. It may not serve as its own ``independent`` values in ``verify_form``."""
+    scope, problems = check_facts(facts)
+    if problems:
+        raise OutOfScope(problems)
+    done = scope.compute(facts)
+    return done.model_copy(update={"notes": [*facts.notes, *done.notes]})

@@ -1,0 +1,97 @@
+id: rc09_stock_loss_over_3000
+scope: resident_common
+story: Single; short-term loss 2,000 and long-term loss 5,500. Only 3,000 counts this year; 4,500 long-term is carried
+  to 2026.
+facts:
+  tax_year: 2025
+  filing_status: single
+  people:
+  - name: Cal
+    born: '1978-02-14'
+    status: U.S. citizen, in the U.S. all of 2025
+    ssn: valid for work, issued before the due date
+    blind: false
+  residency: U.S. citizen(s) or full-year resident(s) as stated under people
+  documents:
+  - form: W-2
+    for: Cal
+    box_1: 70000
+    box_2: 7000
+    box_3: 70000
+    box_4: 4340.0
+    box_5: 70000
+    box_6: 1015.0
+  - form: 1099-B
+    term: short
+    box_1d: 4000
+    box_1e: 6000
+    basis_reported_to_irs: true
+  - form: 1099-B
+    term: long
+    box_1d: 9500
+    box_1e: 15000
+    basis_reported_to_irs: true
+  answers:
+    can_be_claimed_as_dependent: false
+    digital_assets: false
+    foreign_accounts: false
+    main_home_in_us_more_than_half_of_2025: true
+    spouse_itemizes_separately: false
+    estimated_tax_paid: 0
+    other_income: none
+    itemize: standard deduction is larger
+expected:
+  form: '1040'
+  lines:
+    1a: 70000
+    1z: 70000
+    7a: -3000
+    '9': 67000
+    11a: 67000
+    11b: 67000
+    12e: 15750
+    '14': 15750
+    '15': 51250
+    '16': 6195
+    '18': 6195
+    '22': 6195
+    '24': 6195
+    25a: 7000
+    25d: 7000
+    '33': 7000
+    '34': 805
+    35a: 805
+  schedule_d:
+    1a(d): 4000
+    1a(e): 6000
+    1a(h): -2000
+    '7': -2000
+    8a(d): 9500
+    8a(e): 15000
+    8a(h): -5500
+    '15': -5500
+    '16': -7500
+    '21': -3000
+    '22': 'No'
+  capital_loss_carryover_to_2026:
+    short_term: 0
+    long_term: 4500
+  refund: 805
+working:
+- Schedule D line 16 = -2,000 - 5,500 = -7,500; line 21 = smaller loss of 7,500 and 3,000 = (3,000)
+- 'Carryover (i1040sd Capital Loss Carryover Worksheet): the 3,000 uses the 2,000 short-term loss first, then 1,000
+  long-term: 5,500 - 1,000 = 4,500 long-term'
+- 'Line 1a/1z: wages, W-2 box 1 = 70,000'
+- 'Line 7a: from Schedule D = -3,000'
+- 'Line 9: total income = 67,000'
+- 'Lines 11a/11b: AGI = 67,000'
+- 'Line 12e: standard deduction for single printed on Form 1040 (2025) p. 2 = 15,750'
+- 'Line 14 = 15,750; line 15: taxable income = 67,000 - 15,750 = 51,250'
+- 'Line 16: Tax Table, row at least 51,250 but less than 51,300, column Single = 6,195 (i1040gi 2025, Tax Table
+  pp. 68-79)'
+- 'Line 22 = 6,195; line 24: total tax = 6,195'
+- 'Line 25d: withholding = 7,000 (W-2 box 2)'
+- 'Line 33 = 7,000; line 34/35a: 7,000 - 6,195 = 805 refund'
+refuse: []
+doubts:
+- Printed line 21 has brackets; the value is shown here as negative.

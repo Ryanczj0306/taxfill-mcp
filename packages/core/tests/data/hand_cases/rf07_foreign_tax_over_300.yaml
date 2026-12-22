@@ -1,0 +1,44 @@
+id: rf07_foreign_tax_over_300
+scope: refusals
+story: One W-2 and dividends with 420 of foreign tax, over the 300 limit for a single filer.
+facts:
+  tax_year: 2025
+  filing_status: single
+  people:
+  - name: Lia
+    born: '1990-01-15'
+    status: U.S. citizen, in the U.S. all of 2025
+    ssn: valid for work, issued before the due date
+    blind: false
+  documents:
+  - form: W-2
+    for: Lia
+    box_1: 68000
+    box_2: 6800
+    box_3: 68000
+    box_4: 4216.0
+    box_5: 68000
+    box_6: 986.0
+  - form: 1099-DIV
+    for: Lia
+    box_1a: 5000
+    box_1b: 4000
+    box_7: 420
+  answers:
+    can_be_claimed_as_dependent: false
+    digital_assets: false
+    foreign_accounts: false
+    main_home_in_us_more_than_half_of_2025: true
+    spouse_itemizes_separately: false
+    estimated_tax_paid: 0
+    other_income: none
+    itemize: standard deduction is larger
+expected: null
+working: []
+refuse:
+- Foreign tax of 420 is over 300, so the credit needs Form 1116 (i1040gi 2025, Schedule 3 line 1). It must not be
+  dropped or capped at 300 without saying so.
+doubts: []
+calculator:  # added by the arbiter: what the calculator says instead of figures
+  refuses: [box_not_covered]
+  why: '1099-DIV box 7'

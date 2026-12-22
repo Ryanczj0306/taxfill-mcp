@@ -1,0 +1,65 @@
+id: rw07c_first_dollar_of_worksheet
+scope: resident_w2
+story: Single; taxable income exactly 100,000 is the first dollar for which the Tax Computation Worksheet is used.
+facts:
+  tax_year: 2025
+  filing_status: single
+  people:
+  - name: Kit
+    born: '1984-10-11'
+    status: U.S. citizen, in the U.S. all of 2025
+    ssn: valid for work, issued before the due date
+    blind: false
+  residency: U.S. citizen(s) or full-year resident(s) as stated under people
+  documents:
+  - form: W-2
+    for: Kit
+    box_1: 115750
+    box_2: 17000
+    box_3: 115750
+    box_4: 7176.5
+    box_5: 115750
+    box_6: 1678.38
+  answers:
+    can_be_claimed_as_dependent: false
+    digital_assets: false
+    foreign_accounts: false
+    main_home_in_us_more_than_half_of_2025: true
+    spouse_itemizes_separately: false
+    estimated_tax_paid: 0
+    other_income: none
+    itemize: standard deduction is larger
+expected:
+  form: '1040'
+  lines:
+    1a: 115750
+    1z: 115750
+    '9': 115750
+    11a: 115750
+    11b: 115750
+    12e: 15750
+    '14': 15750
+    '15': 100000
+    '16': 16914
+    '18': 16914
+    '22': 16914
+    '24': 16914
+    25a: 17000
+    25d: 17000
+    '33': 17000
+    '34': 86
+    35a: 86
+  refund: 86
+working:
+- 'Line 1a/1z: wages, W-2 box 1 = 115,750'
+- 'Line 9: total income = 115,750'
+- 'Lines 11a/11b: AGI = 115,750'
+- 'Line 12e: standard deduction for single printed on Form 1040 (2025) p. 2 = 15,750'
+- 'Line 14 = 15,750; line 15: taxable income = 115,750 - 15,750 = 100,000'
+- 'Line 16: Tax Computation Worksheet Section A: 100,000 x 0.22 - 5,086.00 = 16,914.00 -> 16,914 (i1040gi 2025 p.
+  80)'
+- 'Line 22 = 16,914; line 24: total tax = 16,914'
+- 'Line 25d: withholding = 17,000 (W-2 box 2)'
+- 'Line 33 = 17,000; line 34/35a: 17,000 - 16,914 = 86 refund'
+refuse: []
+doubts: []

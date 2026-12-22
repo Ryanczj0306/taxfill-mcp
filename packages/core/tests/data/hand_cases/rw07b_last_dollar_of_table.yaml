@@ -1,0 +1,67 @@
+id: rw07b_last_dollar_of_table
+scope: resident_w2
+story: Single; taxable income 99,999 is the last dollar for which the Tax Table must be used.
+facts:
+  tax_year: 2025
+  filing_status: single
+  people:
+  - name: Jo
+    born: '1984-10-10'
+    status: U.S. citizen, in the U.S. all of 2025
+    ssn: valid for work, issued before the due date
+    blind: false
+  residency: U.S. citizen(s) or full-year resident(s) as stated under people
+  documents:
+  - form: W-2
+    for: Jo
+    box_1: 115749
+    box_2: 17000
+    box_3: 115749
+    box_4: 7176.438
+    box_5: 115749
+    box_6: 1678.36
+  answers:
+    can_be_claimed_as_dependent: false
+    digital_assets: false
+    foreign_accounts: false
+    main_home_in_us_more_than_half_of_2025: true
+    spouse_itemizes_separately: false
+    estimated_tax_paid: 0
+    other_income: none
+    itemize: standard deduction is larger
+expected:
+  form: '1040'
+  lines:
+    1a: 115749
+    1z: 115749
+    '9': 115749
+    11a: 115749
+    11b: 115749
+    12e: 15750
+    '14': 15750
+    '15': 99999
+    '16': 16909
+    '18': 16909
+    '22': 16909
+    '24': 16909
+    25a: 17000
+    25d: 17000
+    '33': 17000
+    '34': 91
+    35a: 91
+  refund: 91
+working:
+- 'Line 1a/1z: wages, W-2 box 1 = 115,749'
+- 'Line 9: total income = 115,749'
+- 'Lines 11a/11b: AGI = 115,749'
+- 'Line 12e: standard deduction for single printed on Form 1040 (2025) p. 2 = 15,750'
+- 'Line 14 = 15,750; line 15: taxable income = 115,749 - 15,750 = 99,999'
+- 'Line 16: Tax Table, row at least 99,950 but less than 100,000, column Single = 16,909 (i1040gi 2025, Tax Table
+  pp. 68-79)'
+- 'Line 22 = 16,909; line 24: total tax = 16,909'
+- 'Line 25d: withholding = 17,000 (W-2 box 2)'
+- 'Line 33 = 17,000; line 34/35a: 17,000 - 16,909 = 91 refund'
+refuse: []
+doubts: []
+must_not_be:
+- 16,914 from the Tax Computation Worksheet formula (99,999 x 22% - 5,086 = 16,913.78)

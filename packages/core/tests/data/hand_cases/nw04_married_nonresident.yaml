@@ -1,0 +1,82 @@
+id: nw04_married_nonresident
+scope: nonresident_wages
+story: F-1 engineer on OPT, married; the spouse stayed in Brazil and has no U.S. income. Files separately. Student
+  loan interest is not deductible for married filing separately.
+facts:
+  tax_year: 2025
+  filing_status: married filing separately
+  people:
+  - name: Ugo
+    born: '1993-03-23'
+    citizen_and_resident_of: Brazil
+    visa_timeline:
+    - F-1 from 2021-08-18 through 2025-12-31
+    days_in_us:
+      '2025': 365
+    blind: false
+    exempt_days_2025: 365
+    days_counted_2025: 0
+  - name: spouse
+    location: Brazil all year
+    us_income: 0
+    status: nonresident alien
+  documents:
+  - form: W-2
+    for: Ugo
+    box_1: 120000
+    box_2: 21000
+    box_17: 6200
+  - form: 1098-E
+    for: Ugo
+    box_1: 800
+  answers:
+    digital_assets: false
+    estimated_tax_paid: 0
+    green_card: false
+    took_steps_for_green_card: false
+    other_income: none
+    lived_apart_with_child: false
+expected:
+  form: 1040-NR
+  lines:
+    1a: 120000
+    1z: 120000
+    '9': 120000
+    11a: 120000
+    11b: 120000
+    '12': 6200
+    '14': 6200
+    '15': 113800
+    '16': 20159
+    '18': 20159
+    '22': 20159
+    '24': 20159
+    25a: 21000
+    25d: 21000
+    '33': 21000
+    '34': 841
+    35a: 841
+  schedule_a_1040nr:
+    1a: 6200
+    1b: 6200
+    '8': 6200
+  refund: 841
+working:
+- F-1 days are not counted for the first 5 calendar years, so 0 days count and the filer is a nonresident for all
+  of 2025 (Pub. 519 2025 ch. 1, Students) (2021-2025 is year 5 of 5)
+- 'Student loan interest: not allowed for married filing separately (i1040nr 2025, Schedule 1 line 21, Exception
+  2)'
+- 'Line 1a: taxable wages = 120,000'
+- Line 9 = 120,000; AGI line 11a/11b = 120,000
+- 'Schedule A (Form 1040-NR): line 1a/1b state income tax = 6,200, line 8 = 6,200 -> line 12 (no standard deduction
+  for nonresidents)'
+- 'Line 15: taxable income = 120,000 - 6,200 = 113,800'
+- 'Line 16: Tax Computation Worksheet Section C: 113,800 x 0.24 - 7,153.00 = 20,159.00 -> 20,159 (i1040gi 2025 p.
+  80)'
+- 'Line 24: total tax = 20,159 + 0 = 20,159'
+- 'Line 33: payments = W-2 box 2 21,000 = 21,000; line 34/35a: 21,000 - 20,159 = 841 refund'
+refuse: []
+doubts: []
+must_not_be:
+- filing status single or joint
+- line 10 = 800

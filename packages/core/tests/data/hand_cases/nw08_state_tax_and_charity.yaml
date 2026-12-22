@@ -1,0 +1,70 @@
+id: nw08_state_tax_and_charity
+scope: nonresident_wages
+story: F-1 graduate with state tax and a 600 cash gift to a U.S. charity.
+facts:
+  tax_year: 2025
+  filing_status: single
+  people:
+  - name: Zora
+    born: '1996-04-06'
+    citizen_and_resident_of: Brazil
+    visa_timeline:
+    - F-1 from 2022-01-11 through 2025-12-31
+    days_in_us:
+      '2025': 365
+    blind: false
+    exempt_days_2025: 365
+    days_counted_2025: 0
+  documents:
+  - form: W-2
+    for: Zora
+    box_1: 58000
+    box_2: 6900
+    box_17: 2700
+  answers:
+    digital_assets: false
+    estimated_tax_paid: 0
+    green_card: false
+    took_steps_for_green_card: false
+    other_income: none
+    cash_gifts_to_us_charity_with_receipts: 600
+expected:
+  form: 1040-NR
+  lines:
+    1a: 58000
+    1z: 58000
+    '9': 58000
+    11a: 58000
+    11b: 58000
+    '12': 3300
+    '14': 3300
+    '15': 54700
+    '16': 6954
+    '18': 6954
+    '22': 6954
+    '24': 6954
+    25a: 6900
+    25d: 6900
+    '33': 6900
+    '37': 54
+  schedule_a_1040nr:
+    1a: 2700
+    1b: 2700
+    '2': 600
+    '5': 600
+    '8': 3300
+  amount_owed: 54
+working:
+- F-1 days are not counted for the first 5 calendar years, so 0 days count and the filer is a nonresident for all
+  of 2025 (Pub. 519 2025 ch. 1, Students)
+- 'Line 1a: taxable wages = 58,000'
+- Line 9 = 58,000; AGI line 11a/11b = 58,000
+- 'Schedule A (Form 1040-NR): line 1a/1b state income tax = 2,700, line 8 = 3,300 -> line 12 (no standard deduction
+  for nonresidents)'
+- 'Line 15: taxable income = 58,000 - 3,300 = 54,700'
+- 'Line 16: Tax Table, row at least 54,700 but less than 54,750, column Single = 6,954 (i1040gi 2025, Tax Table
+  pp. 68-79)'
+- 'Line 24: total tax = 6,954 + 0 = 6,954'
+- 'Line 33: payments = W-2 box 2 6,900 = 6,900; line 37: 6,954 - 6,900 = 54 owed'
+refuse: []
+doubts: []

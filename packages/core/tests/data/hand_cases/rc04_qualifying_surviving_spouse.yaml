@@ -1,0 +1,89 @@
+id: rc04_qualifying_surviving_spouse
+scope: resident_common
+story: Wife died in June 2023; not remarried; son aged 8 lived with him all year. Joint rates and joint standard
+  deduction.
+facts:
+  tax_year: 2025
+  filing_status: qualifying surviving spouse
+  people:
+  - name: Sam
+    born: '1983-05-05'
+    status: U.S. citizen, in the U.S. all of 2025
+    ssn: valid for work, issued before the due date
+    blind: false
+  - name: Tom
+    born: '2017-09-09'
+    relationship: son, dependent, lived with Sam 12 months, U.S. citizen, SSN valid for work
+    income: 0
+  residency: U.S. citizen(s) or full-year resident(s) as stated under people
+  documents:
+  - form: W-2
+    for: Sam
+    box_1: 71000
+    box_2: 3000
+    box_3: 71000
+    box_4: 4402.0
+    box_5: 71000
+    box_6: 1029.5
+  answers:
+    can_be_claimed_as_dependent: false
+    digital_assets: false
+    foreign_accounts: false
+    main_home_in_us_more_than_half_of_2025: true
+    spouse_itemizes_separately: false
+    estimated_tax_paid: 0
+    other_income: none
+    itemize: standard deduction is larger
+    spouse_died: '2023-06-10'
+    remarried: false
+    paid_over_half_of_home_costs: true
+expected:
+  form: '1040'
+  lines:
+    1a: 71000
+    1z: 71000
+    '9': 71000
+    11a: 71000
+    11b: 71000
+    12e: 31500
+    '14': 31500
+    '15': 39500
+    '16': 4266
+    '18': 4266
+    '19': 2200
+    '21': 2200
+    '22': 2066
+    '24': 2066
+    25a: 3000
+    25d: 3000
+    '33': 3000
+    '34': 934
+    35a: 934
+  schedule_8812:
+    '1': 71000
+    '3': 71000
+    '4': 1
+    '5': 2200
+    '8': 2200
+    '9': 200000
+    '10': 0
+    '11': 0
+    '12': 2200
+    '13': 4266
+    '14': 2200
+  refund: 934
+working:
+- 'Line 1a/1z: wages, W-2 box 1 = 71,000'
+- 'Line 9: total income = 71,000'
+- 'Lines 11a/11b: AGI = 71,000'
+- 'Line 12e: standard deduction for married filing jointly printed on Form 1040 (2025) p. 2 = 31,500'
+- 'Line 14 = 31,500; line 15: taxable income = 71,000 - 31,500 = 39,500'
+- 'Line 16: Tax Table, row at least 39,500 but less than 39,550, column Married filing jointly = 4,266 (i1040gi
+  2025, Tax Table pp. 68-79)'
+- 'Schedule 8812: line 8 = 2,200; AGI below the line 9 threshold; Credit Limit Worksheet A = 4,266 (i1040s8 2025
+  p. 4); line 14 = 2,200 -> line 19'
+- 'Line 22 = 2,066; line 24: total tax = 2,066'
+- 'Line 25d: withholding = 3,000 (W-2 box 2)'
+- 'Line 33 = 3,000; line 34/35a: 3,000 - 2,066 = 934 refund'
+refuse: []
+doubts: []
