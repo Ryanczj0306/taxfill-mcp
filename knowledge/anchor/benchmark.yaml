@@ -214,7 +214,7 @@ notes:
   labelled Yes/No, capped below the top tier (yes_no_pair). Text widgets are unchanged from jk15-v4. This table scores printed_line
   only; the labels are measured apart, in knowledge/anchor/labels.yaml (scripts/anchor_label_check.py), which licenses nothing.'
 measured:
-  selection_sha256: 1c75565e9b2fe227
+  selection_sha256: 3bca732c1670e191
   selection_disclosure:
     siblings_across_split:
     - dev: states/al/al40
@@ -262,31 +262,31 @@ measured:
     states_distinct: 22
     tiers:
       top:
-        emitted: 1444
-        scored: 1088
-        agree: 1078
-        disagree: 10
-        unscored: 356
-        provisional_precision: 0.9908
+        emitted: 1416
+        scored: 1063
+        agree: 1054
+        disagree: 9
+        unscored: 353
+        provisional_precision: 0.9915
         wilson_95:
-        - 0.9832
-        - 0.995
+        - 0.984
+        - 0.9955
       med:
-        emitted: 3348
-        scored: 564
-        agree: 409
-        disagree: 155
-        unscored: 2784
-        provisional_precision: 0.7252
+        emitted: 3384
+        scored: 589
+        agree: 433
+        disagree: 156
+        unscored: 2795
+        provisional_precision: 0.7351
         wilson_95:
-        - 0.6869
-        - 0.7604
+        - 0.6981
+        - 0.7692
       low:
-        emitted: 3580
+        emitted: 3572
         scored: 39
         agree: 39
         disagree: 0
-        unscored: 3541
+        unscored: 3533
         provisional_precision: 1.0
         wilson_95:
         - 0.9103
@@ -301,21 +301,21 @@ measured:
         wilson_95: null
     top_by_kind:
       text:
-        emitted: 1431
-        scored: 1079
-        agree: 1070
-        provisional_precision: 0.9917
+        emitted: 1414
+        scored: 1062
+        agree: 1053
+        provisional_precision: 0.9915
         wilson_95:
-        - 0.9842
-        - 0.9956
+        - 0.984
+        - 0.9955
       checkbox:
-        emitted: 13
-        scored: 9
-        agree: 8
-        provisional_precision: 0.8889
+        emitted: 2
+        scored: 1
+        agree: 1
+        provisional_precision: 1.0
         wilson_95:
-        - 0.565
-        - 0.9801
+        - 0.2065
+        - 1.0
     forms_with_a_mis_anchored_top_widget: 1
     per_form_any_mis_anchored_top_rate: 0.0278
     forms_with_top_tier: 36
@@ -328,35 +328,35 @@ measured:
     states_distinct: 17
     tiers:
       top:
-        emitted: 1153
-        scored: 867
-        agree: 867
+        emitted: 1076
+        scored: 793
+        agree: 793
         disagree: 0
-        unscored: 286
+        unscored: 283
         provisional_precision: 1.0
         wilson_95:
-        - 0.9956
+        - 0.9952
         - 1.0
       med:
-        emitted: 2590
-        scored: 484
-        agree: 350
+        emitted: 2662
+        scored: 560
+        agree: 426
         disagree: 134
-        unscored: 2106
-        provisional_precision: 0.7231
+        unscored: 2102
+        provisional_precision: 0.7607
         wilson_95:
-        - 0.6816
-        - 0.7611
+        - 0.7237
+        - 0.7942
       low:
-        emitted: 3091
-        scored: 100
-        agree: 97
+        emitted: 3096
+        scored: 97
+        agree: 94
         disagree: 3
-        unscored: 2991
-        provisional_precision: 0.97
+        unscored: 2999
+        provisional_precision: 0.9691
         wilson_95:
-        - 0.9155
-        - 0.9897
+        - 0.913
+        - 0.9894
       none:
         emitted: 988
         scored: 0
@@ -367,25 +367,25 @@ measured:
         wilson_95: null
     top_by_kind:
       text:
-        emitted: 1137
-        scored: 858
-        agree: 858
+        emitted: 1069
+        scored: 789
+        agree: 789
         provisional_precision: 1.0
         wilson_95:
-        - 0.9955
+        - 0.9952
         - 1.0
       checkbox:
-        emitted: 16
-        scored: 9
-        agree: 9
+        emitted: 7
+        scored: 4
+        agree: 4
         provisional_precision: 1.0
         wilson_95:
-        - 0.7009
+        - 0.5101
         - 1.0
     forms_with_a_mis_anchored_top_widget: 0
     per_form_any_mis_anchored_top_rate: 0.0
     forms_with_top_tier: 30
-    widgets_with_truth: 1598
+    widgets_with_truth: 1597
     widgets_with_truth_but_no_printed_line: 147
   mandatory:
     al_form40_2023:
@@ -476,7 +476,7 @@ measured:
     count: 185
     test: 165
     mandatory: 20
-    ids_sha256: d5bb5d244bb84be3
+    ids_sha256: 40b8a669ad5c5d30
   unscored_sample:
     size: 48
     seed: 20261024
@@ -486,25 +486,25 @@ adjudication:
   unadjudicated: 0
   tiers:
     top:
-      scored: 1088
-      right: 1087
-      wrong: 1
+      scored: 1063
+      right: 1063
+      wrong: 0
       ambiguous: 0
       unadjudicated: 0
-      precision: 0.9991
+      precision: 1.0
       wilson_95:
-      - 0.9948
-      - 0.9998
+      - 0.9964
+      - 1.0
     med:
-      scored: 564
-      right: 558
-      wrong: 6
+      scored: 589
+      right: 582
+      wrong: 7
       ambiguous: 0
       unadjudicated: 0
-      precision: 0.9894
+      precision: 0.9881
       wilson_95:
-      - 0.977
-      - 0.9951
+      - 0.9757
+      - 0.9942
     low:
       scored: 39
       right: 39
@@ -525,25 +525,25 @@ adjudication:
       wilson_95: null
   top_by_kind:
     text:
-      scored: 1079
-      right: 1079
+      scored: 1062
+      right: 1062
       wrong: 0
       ambiguous: 0
       unadjudicated: 0
       precision: 1.0
       wilson_95:
-      - 0.9965
+      - 0.9964
       - 1.0
     checkbox:
-      scored: 9
-      right: 8
-      wrong: 1
+      scored: 1
+      right: 1
+      wrong: 0
       ambiguous: 0
       unadjudicated: 0
-      precision: 0.8889
+      precision: 1.0
       wilson_95:
-      - 0.565
-      - 0.9801
+      - 0.2065
+      - 1.0
   per_form_any_mis_anchored_top_rate: 0.0
   forms_with_top_tier: 36
   forms_with_a_mis_anchored_top_widget: []
@@ -742,14 +742,14 @@ adjudication:
   combined_top_estimate:
     groups:
     - text
-    scored_n: 1079
+    scored_n: 1062
     unscored_population: 352
     weights:
-      scored: 0.754
-      unscored: 0.246
+      scored: 0.7511
+      unscored: 0.2489
     precision: 1.0
     wilson_95:
-    - 0.9791
+    - 0.9788
     - 1.0
     how: each stratum's precision weighted by its size in the top tier; the interval is the same size-weighted mix of the
       two strata's 95% Wilson bounds (conservative)

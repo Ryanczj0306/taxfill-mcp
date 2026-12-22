@@ -53,7 +53,12 @@ def test_the_committed_measurement_records_the_method_before_and_the_current_met
     by = {e["method"]: e for e in data["measurements"]}
     assert {"jk15-v4", A.METHOD} <= set(by)
     before, after = by["jk15-v4"], by[A.METHOD]
-    assert before["all_named_options"]["widgets"] == after["all_named_options"]["widgets"]  # one population
+    # The before/after pair was measured on one population (278 packs, 2026-10-25); jk15-v4 and jk15-v5 stay frozen
+    # there. The current method's entry is re-measured as packs ship (2026-12-21: 282 packs, after the 2026-12-17
+    # ports of Schedule NEC / OI of Form 1040-NR and Form 8995), so its population may only GROW from the frozen one.
+    assert by["jk15-v5"]["all_named_options"]["widgets"] == before["all_named_options"]["widgets"]  # one population
+    assert after["packs"] >= before["packs"]
+    assert after["all_named_options"]["widgets"] >= before["all_named_options"]["widgets"]
     for group in ("all_named_options", "yes_no", "filing_status"):
         assert after[group]["rate"] > before[group]["rate"], group
     assert after["yes_no_with_printed_line"] > before["yes_no_with_printed_line"]
