@@ -125,6 +125,82 @@ Screens: who Alex is, the documents,
 as filed beside recomputed (each line opens to its source and calculation), what it means and what a real person would
 do next. "Practice, fictional data" stays visible throughout.
 
+## P2: questionnaire and documents
+
+Pages: `#/returns/<id>` (overview with real progress), `#/returns/<id>/identity`, `#/returns/<id>/documents`. The
+sidebar's Identity and Documents open the only or latest return, or a picker.
+
+### Where things are kept
+
+- Answers go into the profile (`Workspace.save_profile` with `expected_revision`, provenance user-stated), so the CLI
+  and the MCP server see them. Nothing the profile already holds, from any program, is dropped or restated.
+- What the profile cannot hold goes into owner-only JSON beside it, written by core through the same lock and atomic
+  write, never into SQLite: `interview.json` (trips, "I don't know" marks) and `documents/entered/<doc id>.json` (box
+  values). Each has a `schema`; a newer one is refused. `purge_return` removes both.
+- New core modules: `presence.py` (trips to day counts, first day present), `entered_documents.py` (store, list,
+  delete, check). An entered document also has its row in `profile.income_documents` (kind, `have`, file, owner).
+
+### Interview
+
+The server owns the questions; the page renders controls. No tax rule is written in TypeScript or in a route: which
+question is open comes from `intake_checklist` and `classify_person`, and the conclusion is theirs unchanged.
+
+| Route | Result |
+|---|---|
+| `GET /api/returns/{id}/interview` | `Interview` |
+| `PUT /api/returns/{id}/answers` `{question, state, value?, revision}` | `Interview`; 409 `changed_elsewhere` when the revision is old |
+
+```
+Interview = {"revision": "...", "year": 2025,
+  "steps": [{"id": "status" | "presence" | "household" | "states" | "documents" | "earlier", "state": "todo" | "started" | "done"}],
+  "questions": [Question], "conclusion": Conclusion, "handled_later": ["tax_id", "address", "bank_account", ...]}
+Question = {"id": "visa_periods", "person": "taxpayer" | "spouse", "step": "status", "control": Control,
+  "state": "open" | "answered" | "unknown", "value": ... or null, "needed": bool,
+  "options"?: [code], "min"?, "max"?, "years"?: [2025, 2024, 2023], "computed"?: {...}}
+Conclusion = {"status": "resident" | "nonresident" | "dual_status" | "undetermined", "return_form": "1040" | "1040-NR"
+  | "dual_status" | "undetermined", "definitive": bool, "supported": bool, "reason_codes": [code],
+  "facts": {...numbers the reasons use: exempt years, weighted days...}, "missing": [{"question": id, "year"?: n}],
+  "citations": [Citation]}
+```
+
+`state` in the PUT is `answered`, `unknown` or `clear`. "I don't know" is a real answer: it is kept, it is not asked
+again on every visit, and the conclusion names it as missing where it matters. A question the facts make pointless is
+not in the list; its stored answer is kept and comes back when it matters again.
+
+| Control | Value |
+|---|---|
+| `yes_no`, `choice`, `date`, `integer`, `country`, `text` | `true`, a code, ISO date, number, ISO 3166 alpha-2 code, string |
+| `visa_periods` | `[{"status": "F-1", "activity": "student" or null, "start": date, "end": date or null}]` |
+| `presence` | `{"trips": [{"left": date, "returned": date or null}], "no_trips": bool, "day_counts": {"2024": 300}}`; `computed`: `{"2025": {"days": 351, "first_day": date or null, "source": "trips" or "stated"}}` |
+| `state_periods` | `{"lived": [{"state", "start", "end"}], "worked": [{"state", "start", "end", "remote"}]}` |
+| `dependents` | `[{"name", "relationship", "born", "has_ssn", "us_status"}]`, `[]` for none |
+| `filed_forms` | `{"2024": "1040" or "1040-NR" or "dual_status" or "not_filed" or "unknown"}` |
+
+Presence: from the first entry onward a person is in the US except for the trips. The day of leaving and the day of
+coming back both count as days in the US. `years` always holds the tax year, the two before it and every year touched
+by an F or J period, because the engine needs them all. A stated count wins over the trips and says so.
+
+Text keys: `q.<id>.prompt`, `q.<id>.help`, `q.<id>.why`, `q.<id>.option.<code>`, `reason.<code>`; `.spouse` variants
+where the wording differs. SSN, address and bank account are not asked in P2; the page says when they will be.
+
+### Documents
+
+| Route | Result |
+|---|---|
+| `GET /api/document-kinds` | `[{"kind": "W-2", "title", "source_url", "boxes": [{"key", "label", "type", "required"}]}]` from `DOC_SPECS`, without SSN, TIN and EIN boxes |
+| `GET /api/returns/{id}/documents` | `[Document]` and the engine's required documents with their status |
+| `POST /api/returns/{id}/documents` `{kind, owner, payer, boxes}` | 201 `Document` |
+| `PUT`, `DELETE /api/returns/{id}/documents/{doc_id}` | `Document` (body has `revision`), 204 |
+
+```
+Document = {"id": "d_...", "kind": "W-2", "owner": "taxpayer" | "spouse" | "joint", "payer": "Example LLC",
+  "boxes": {"1": "68000.00"}, "revision": "...", "missing": ["2"], "checks": [{"code": "...", "boxes": ["4"], "params": {}}]}
+```
+
+First: W-2, 1042-S, 1099-INT, 1099-DIV, 1099-B, with bilingual box names. Other kinds in `DOC_SPECS` are offered with
+the printed English label. An empty box is "not entered", never zero. `checks` are arithmetic oddities to look at
+again (for example W-2 box 4 far from 6.2% of box 3); they never say a document is right. Copy the printed figure.
+
 ## Text
 
 - Every visible string is a key in `frontend/src/i18n/{zh,en}.ts`; both must have the same keys (a test fails
