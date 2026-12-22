@@ -321,6 +321,48 @@ the printed English label. An empty box is "not entered", never zero. `checks` a
 say a document is right. Copy the printed figure. The W-2 form has one state line; it says to keep a second one for
 later and not to add a second W-2 for it.
 
+## P3 engine: read, compute, compare
+
+Core modules, no web imports. Tax year 2025, federal. Money inside is whole dollars rounded the way the forms say;
+document boxes keep cents until the line that adds them.
+
+```python
+# compute_return.py
+compute_return(facts: ReturnFacts) -> ComputedReturn        # raises OutOfScope(problems=[Problem(code, params)])
+facts_from_workspace(ws) -> FactsResult                     # ReturnFacts, or the open facts and out-of-scope codes
+ReturnFacts:   year, form "1040"|"1040-NR", filing_status, residency (the engine's settled result), documents, people
+               (born, blind, dependents), deductions, payments, treaty claims the person confirmed
+ComputedReturn: form, filing_status, scope_id, forms {form_key: {line: Line}}, outcome {kind, amount}, notes [code]
+Line:          amount, source Source
+Source:        kind "document"|"calculation"|"law"|"answer", inputs [{form, line} | {document_id, box} | {question}],
+               op code, citations
+
+# read_return.py
+read_return(pdf, year) -> FiledReturn        # fillable official PDFs only; anything else says so with a code
+FiledReturn:   form, year, lines {key: FiledLine(raw, amount, page)}, boxes {filing status, ...}, unread [key], problems
+
+# checkup.py
+checkup(filed, facts) -> Checkup
+Checkup:       form_check, document_checks, line_diffs [LineDiff], fica, deadlines, totals, unable [code]
+LineDiff:      form, line, as_filed, recomputed, difference, reasons [Reason(code, params, caused_by)], source
+```
+
+Rules
+
+- A fact that is missing, unknown or outside the scope gives a refusal with every reason at once. No partial total, no
+  refund figure, ever. The checks that need no recomputation (form, W-2 match, FICA, deadlines) still run.
+- Every figure on a computed return carries its source. Constants come from `knowledge/`, tax from `calc`.
+- Printed relations of the form pack must hold (as `dual_status._check_relations` does), but they are not the proof: the
+  proof is a hand-worked case per scope, written from the official instructions by someone who has not read the code.
+- The filed figures are never "fixed". As filed, IRS-adjusted, recomputed and already paid or refunded stay apart.
+- A difference is explained by its root: a changed withholding line causes the total, the refund and the amount owed.
+- Scopes, in order: `resident_w2` (single, one or more W-2, standard deduction), `resident_common` (all filing statuses,
+  interest, dividends with preferential rates, dependents credits, simple stock sales, itemized when larger),
+  `nonresident_wages` (Schedule A (1040-NR) state tax, India Article 21(2), student treaty exemptions the engine knows,
+  Schedule OI, Form 8843), `nonresident_income` (Schedule NEC: dividends, royalties, gains and the 183-day rule, portfolio and
+  bank interest exemptions, 1042-S credit), `dual_status_wages` (through `dual_status_return`).
+- FICA withheld in error is its own finding with its own amount and route (employer first, then Form 843 with 8316).
+
 ## Text
 
 - Every visible string is a key in `frontend/src/i18n/{zh,en}.ts` or the files by area under `i18n/{zh,en}/`; both
