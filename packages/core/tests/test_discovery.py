@@ -58,7 +58,7 @@ def test_list_all_packs():
     # the 2026 f5329 draft = 149, + JP5c's NEW f2210 (2025 final and the 2026 draft) = 151, + JW2d's NEW f8995
     # (2025), plus the 2026 OI, NEC and Form 8995 ports = 155.
     assert len([s for s in allf if s.jurisdiction == "federal"]) == 155
-    ty2026 = {s.form_key: s for s in allf if s.tax_year == 2026}
+    ty2026 = {s.form_key: s for s in allf if s.tax_year == 2026 and s.jurisdiction == "federal"}
     drafts = {k for k, s in ty2026.items() if s.source_status == "draft"}
     finals = {k for k, s in ty2026.items() if s.source_status == "final"}
     # JT6: a draft moves to final only through a re-pin, and every re-pin is a ledger row. So the drafts are the
@@ -88,14 +88,17 @@ def test_list_all_packs():
     # TY2025 41 — state coverage is no longer TY2023-only, and any claim that it is
     # should be corrected wherever it survives.
     states = [s for s in allf if s.jurisdiction.startswith("states/")]
-    assert len(states) == 130
-    assert len({s.tax_year for s in states}) == 3
+    # + AZ Form 140, NJ-1040 and VA Form 760 2026 (Phase K JS7a, 2026-12-22, the first TY2026 state packs) = 133.
+    assert len(states) == 133
+    assert len({s.tax_year for s in states}) == 4
     assert len([s for s in states if s.tax_year == 2023]) == 48
     assert len([s for s in states if s.tax_year == 2024]) == 41
     assert len([s for s in states if s.tax_year == 2025]) == 41
+    assert {(s.jurisdiction, s.form_key) for s in states if s.tax_year == 2026} == {
+        ("states/az", "az140"), ("states/nj", "nj1040"), ("states/va", "va760")}
     # Every discovered pack is one or the other, so the total is the sum. This
     # catches a pack landing under a third top-level jurisdiction unnoticed.
-    assert len(allf) == 155 + 130 == 285
+    assert len(allf) == 155 + 133 == 288
 
 
 def test_list_filters_by_jurisdiction_and_year():

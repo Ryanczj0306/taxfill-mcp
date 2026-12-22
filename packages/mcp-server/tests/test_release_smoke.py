@@ -87,8 +87,13 @@ def test_the_real_e2e_pin_is_self_consistent():
 
 
 def test_the_real_checkout_has_one_state_pack_per_jurisdiction_every_year():
+    from taxfill_core.state_sources import PARTIAL_STATE_YEARS
+
     jurisdictions, counts = smoke.state_knowledge_counts(REPO / "knowledge")
-    assert jurisdictions == 42 and counts and set(counts.values()) == {42}
+    assert jurisdictions == 42 and counts
+    assert {counts[y] for y in counts if y not in PARTIAL_STATE_YEARS} == {42}
+    assert {y: counts[y] for y in PARTIAL_STATE_YEARS} == {2026: 3}
+    assert smoke.check_partial_years(smoke.state_packs(REPO / "knowledge"), PARTIAL_STATE_YEARS, "checkout") == []
 
 
 # ── the comparisons, on synthetic counts ─────────────────────────────────────
@@ -120,6 +125,17 @@ def test_check_state_knowledge_wants_every_jurisdiction_every_year():
     assert any("wheel {2024: 41" in line for line in out)
     assert any("state knowledge 2024: 41 packs" in line for line in out)
     assert smoke.check_state_knowledge(42, {}, {}) == ["the checkout has no state knowledge year at all"]
+    short = {2025: 42, 2026: 3}
+    assert any("state knowledge 2026: 3 packs" in line for line in smoke.check_state_knowledge(42, short, short))
+    assert smoke.check_state_knowledge(42, short, short, {2026: {"az", "nj", "va"}}) == []
+
+
+def test_a_partial_year_fails_on_a_missing_and_on_an_unexpected_pack():
+    partial = {2026: {"az", "nj", "va"}}
+    assert smoke.check_partial_years({2026: {"az", "nj", "va"}}, partial, "wheel") == []
+    [line] = smoke.check_partial_years({2026: {"az", "nj", "ca"}}, partial, "wheel")
+    assert "missing ['va']" in line and "['ca']" in line
+    assert smoke.check_partial_years({}, partial, "wheel")  # none shipped at all
 
 
 def test_check_tools_compares_names_not_only_the_count():
@@ -193,6 +209,8 @@ def _observed(repo: Path, site: Path) -> dict:
         "forms": smoke.repo_form_sets(repo / "formpacks"),
         "digests": smoke.data_digests(repo),
         "state_knowledge": smoke.state_knowledge_counts(repo / "knowledge"),
+        "state_packs": smoke.state_packs(repo / "knowledge"),
+        "partial_state_years": {},
         "load_errors": [],
         "tools": smoke.pinned_tools(repo / smoke.E2E_TEST)[0],
     }
@@ -213,6 +231,7 @@ def test_main_passes_when_the_wheel_matches_and_fails_on_each_drift(tiny_repo, t
     drifts = {
         "forms": {("federal", 2025): {"f1040"}, ("states/ca", 2025): {"ca540"}},
         "state_knowledge": (2, {2025: 1}),
+        "partial_state_years": {2025: {"ca"}},      # the tiny checkout ships CA and NY
         "tools": {"calc"},
         "load_errors": ["load_state_knowledge('ny', 2025): ValidationError"],
         "data_root": tiny_repo,

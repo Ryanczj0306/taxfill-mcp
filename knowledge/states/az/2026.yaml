@@ -1,0 +1,535 @@
+# AZ state knowledge — tax year 2026, schema v2 (taxfill_core.knowledge_v2.StateKnowledgeV2).
+# Written by scripts/assemble_state_knowledge.py --year 2026 (scripts/state_knowledge_v2_writer.py) from a
+# cited fetch input. Each quote is the source's own words (scripts/check_quotes.py --pack holds it to its
+# `sources` row); the pack knowingly leaves out what its `gaps` list says.
+schema_version: 2
+jurisdiction: states/az
+tax_year: 2026
+income_tax: true
+citation:
+  id: forms-1
+treaty:
+  conforms_to_federal_treaties: true
+  note:
+    quote: Arizona uses federal adjusted gross income as a starting point to determine Arizona taxable income. Your federal
+      adjusted gross income is your Arizona gross income.
+    ref:
+      id: forms-1
+      pinpoint: Line 12, page 8
+base_line:
+  form: Form 140
+  line: '12'
+  quote:
+    quote: 12 Federal adjusted gross income (from your federal return)
+    ref:
+      id: forms-2
+      pinpoint: Line 12, page 1
+tax:
+  citation:
+    id: rates-1
+    pinpoint: Line 46, page 21
+  flat_rate: 0.025
+  base: federal_agi
+  tax_line: Form 140 Line 46 (Tax)
+  exemptions:
+    age_65:
+      amount: 2100
+      note: 'Form 140 Line 38: ''Multiply the number in box 8 by $2,100'' (2026 Form 140, page 2). Not applied by calc.state_tax;
+        enter it on Line 38.'
+    blind:
+      amount: 1500
+      note: 'Form 140 Line 39: ''Multiply the number in box 9 by $1,500'' (2026 Form 140, page 2). Not applied by calc.state_tax;
+        enter it on Line 39.'
+    other:
+      amount: 2300
+      note: 'Form 140 Line 40: ''Multiply the number in box 40E by $2,300'' (2026 Form 140, page 2). Not applied by calc.state_tax;
+        enter it on Line 40.'
+    qualifying_parent_grandparent:
+      amount: 10000
+      note: 'Form 140 Line 41: ''Multiply the number in box 11a by $10,000'' (2026 Form 140, page 2). Not applied by calc.state_tax;
+        enter it on Line 41.'
+  standard_deduction:
+    single: 16100
+    married_filing_jointly: 32200
+    married_filing_separately: 16100
+    head_of_household: 24150
+  caveats:
+  - quote: Multiply line 45 by 2.5% (.025) and enter the result.
+    ref:
+      id: rates-1
+      pinpoint: Line 46, page 21
+  - not_modeled: the exemptions on Form 140 Lines 38 to 41 (age 65 or over, blind, other, qualifying parents and grandparents)
+    ref:
+      id: rates-2
+      pinpoint: Lines 38-41, page 2
+  - quote: A taxpayer may increase the allowable standard deduction amount up to $1,000 if single, head of household, married
+      filing separate, or $2,000 if married filing jointly.
+    ref:
+      id: rates-1
+      pinpoint: Line 44, page 21
+  - not_modeled: the increased standard deduction for charitable contributions (Form 140 Line 44, page 3 worksheet)
+    ref:
+      id: rates-1
+      pinpoint: Line 44, page 21
+  - not_modeled: Arizona additions and subtractions (Form 140 Lines 13 to 36); put them in the base you supply
+    ref:
+      id: rates-2
+      pinpoint: Lines 13-36
+  - not_modeled: Arizona itemized deductions (Form 140 Line 43, Form 140 Schedule A)
+    ref:
+      id: rates-1
+      pinpoint: Your Itemized Deductions, page 21
+  - not_modeled: the recapture tax on Form 140 Line 47 and the credits on Lines 49 to 51 and 56 to 58
+    ref:
+      id: rates-2
+      pinpoint: Lines 47-58, page 2
+  - not_modeled: the Form 140-SBI small business income election (Form 140 Line 13)
+    ref:
+      id: rates-2
+      pinpoint: Line 13, page 1
+credits:
+  caveat: State credits are listed as pointers to the cited DOR source; confirm your eligibility and the amount there before
+    claiming one.
+  items:
+  - name: Dependent Tax Credit
+    line: Form 140 Line 49
+    type: nonrefundable
+    eligibility:
+      quote: Taxpayers may claim a nonrefundable Dependent Tax Credit for certain qualifying dependents.
+      ref:
+        id: credits-1
+        pinpoint: Line 49, page 22
+    ref:
+      id: credits-1
+      pinpoint: Line 49, page 22
+  - name: Family Income Tax Credit
+    line: Form 140 Line 50 (Worksheets I and II in the instructions)
+    type: nonrefundable
+    eligibility:
+      quote: You may claim this credit if your income does not exceed the maximum income allowed for your filing status.
+      ref:
+        id: credits-1
+        pinpoint: Line 50, page 23
+    ref:
+      id: credits-1
+      pinpoint: Line 50, page 23
+  - name: Credit for Increased Excise Taxes
+    line: Form 140 Line 56 (or Form 140PTC, page 1, Line 17)
+    type: refundable
+    eligibility:
+      quote: You must have an SSN that is valid for employment.
+      ref:
+        id: credits-1
+        pinpoint: Line 56, page 25
+    ref:
+      id: credits-1
+      pinpoint: Line 56, page 25
+  - name: Property Tax Credit (Form 140PTC)
+    line: Form 140PTC, page 1, Line 15, carried to Form 140 Line 57
+    type: refundable
+    eligibility:
+      quote: You were either 65 or older in 2026 or, if under age 65, you were receiving SSI Title 16 income from the Social
+        Security Administration.
+      ref:
+        id: credits-1
+        pinpoint: Line 57, page 26
+    ref:
+      id: credits-1
+      pinpoint: Line 57, page 26
+law_changes:
+  changes:
+  - description: Internal Revenue Code conformity date for taxable years beginning in 2026.
+    status: final_form_published
+    lookup_path: A.R.S. 43-105, subsection A, at the cited page.
+    affects:
+    - base_line
+    modeled: false
+    quotes:
+    - quote: '"internal revenue code" means the United States internal revenue code of 1986, as amended, in effect on January
+        1, 2026'
+      ref:
+        id: law-1
+        pinpoint: Subsection A
+    ref:
+      id: law-1
+      pinpoint: Subsection A
+  - description: 'Standard deduction: the 2026 inflation-adjusted amounts.'
+    status: final_form_published
+    lookup_path: Your Standard Deduction, page 21 of the cited 2026 Form 140 instructions.
+    affects:
+    - tax.standard_deduction
+    - Form 140 Line 43
+    modeled: true
+    quotes:
+    - quote: Married filing joint $ 32,200
+      ref:
+        id: law-2
+        pinpoint: Your Standard Deduction, page 21
+    - quote: the department shall adjust the dollar amounts prescribed by subsection A, paragraphs 1, 2 and 3 of this section
+        for inflation in the same manner in which the federal basic standard deduction is adjusted for inflation pursuant
+        to section 63 of the internal revenue code
+      ref:
+        id: law-3
+        pinpoint: Subsection H
+    ref:
+      id: law-2
+      pinpoint: Your Standard Deduction, page 21
+  - description: 'Increased standard deduction for charitable contributions: a dollar limit by filing status, no longer
+      a percentage of the gifts.'
+    status: final_form_published
+    lookup_path: Form 140 page 3 worksheet and Line 44, page 21 of the cited 2026 Form 140 instructions.
+    affects:
+    - Form 140 Line 44
+    - Form 140 page 3, Lines 7C and 8C
+    modeled: false
+    quotes:
+    - quote: For taxable years beginning from and after December 31, 2025, by an amount equal to the total amount of a taxpayer's
+        charitable contributions as defined in section 170(c) of the internal revenue code.
+      ref:
+        id: law-3
+        pinpoint: Subsection I, paragraph 2
+    - quote: Enter $1,000 if filing status single, head of household or married filing separately. If Married filing jointly
+        enter $2,000.
+      ref:
+        id: law-4
+        pinpoint: Page 3, Line 7C
+    ref:
+      id: law-2
+      pinpoint: Line 44, page 21
+  - description: 'Dependent Tax Credit: a new amount for a dependent under 17.'
+    status: final_form_published
+    lookup_path: Line 49, Tables I to V, page 22 of the cited 2026 Form 140 instructions.
+    affects:
+    - Form 140 Line 49
+    modeled: false
+    quotes:
+    - quote: $125 for each qualifying dependent who is under 17 years of age at the end of the taxable year.
+      ref:
+        id: law-2
+        pinpoint: Line 49, page 22
+    ref:
+      id: law-2
+      pinpoint: Line 49, page 22
+  - description: 'Form 140 now prints its own rows for the subtractions for qualified tips, qualified overtime compensation
+      and the enhanced deduction for seniors (page 6, rows T, U and V). The subtractions themselves are not new for 2026:
+      the statute gives them for taxable years beginning after December 31, 2024.'
+    status: final_form_published
+    lookup_path: Line 36, items T to V, page 20 of the cited 2026 Form 140 instructions; A.R.S. 43-1022, paragraphs 31,
+      32 and 35.
+    affects:
+    - Form 140 Line 36
+    - Form 140 page 6
+    modeled: false
+    quotes:
+    - quote: T. Qualified Tips Deduction Enter the amount from I.R.S. Schedule 1 – A.
+      ref:
+        id: law-2
+        pinpoint: Line 36, item T, page 20
+    - quote: U. Qualified Overtime Compensation Deduction Enter the amount from I.R.S. Schedule 1 – A.
+      ref:
+        id: law-2
+        pinpoint: Line 36, item U, page 20
+    - quote: V. Enhanced Deduction for Seniors Enter the amount from I.R.S. Schedule 1 – A.
+      ref:
+        id: law-2
+        pinpoint: Line 36, item V, page 20
+    - quote: For taxable years beginning from and after December 31, 2024, to the extent not already excluded from Arizona
+        gross income under the internal revenue code, the amount of qualified tips received during the taxable year that
+        is deducted under section 224 of the internal revenue code.
+      ref:
+        id: law-5
+        pinpoint: Paragraph 31 (tips); paragraphs 32 (overtime) and 35 (seniors) begin the same way
+    ref:
+      id: law-2
+      pinpoint: Line 36, page 20
+  - description: New subtractions for a section 530A account distribution and for child and dependent care expenses above
+      the federal credit (Form 140 page 6, rows W and X).
+    status: final_form_published
+    lookup_path: Line 36, items W and X, page 20 of the cited 2026 Form 140 instructions.
+    affects:
+    - Form 140 Line 36
+    - Form 140 page 6
+    modeled: false
+    quotes:
+    - quote: Distribution from “Trump Account” included in taxpayers Arizona Gross Income.
+      ref:
+        id: law-2
+        pinpoint: Line 36, item W, page 20
+    - quote: Enter the amount of child and dependent care expenses under Section 21 of the IRC paid or incurred by the taxpayer
+        for the taxable year that exceeds the amount of the federal credit.
+      ref:
+        id: law-2
+        pinpoint: Line 36, item X, page 20
+    ref:
+      id: law-2
+      pinpoint: Line 36, page 20
+  - description: 'Adoption expenses: a new limit on the subtraction, by filing status (Form 140 page 6, row BB).'
+    status: final_form_published
+    lookup_path: Line 36, item BB, page 17 of the cited 2026 Form 140 instructions; A.R.S. 43-1022, paragraph 12.
+    affects:
+    - Form 140 Line 36
+    - Form 140 page 6
+    modeled: false
+    quotes:
+    - quote: Include the lesser of the total of the following adoption expenses or $10,000 for married filing jointly, or
+        $5,000 for a single individual or head of household.
+      ref:
+        id: law-2
+        pinpoint: Line 36, item BB, page 17
+    - quote: In taxable years beginning from and after December 31, 2025, $5,000 for a single individual or head of household.
+      ref:
+        id: law-5
+        pinpoint: Paragraph 12, subdivision (b)
+    - quote: For taxable years beginning from and after December 31, 2025, $10,000 for a married couple filing a joint return.
+      ref:
+        id: law-5
+        pinpoint: Paragraph 12, subdivision (c)
+    ref:
+      id: law-2
+      pinpoint: Line 36, item BB, page 17
+  - description: The subtraction for qualified passenger vehicle loan interest ended after taxable year 2025.
+    status: enacted
+    lookup_path: A.R.S. 43-1022, paragraph 36.
+    affects:
+    - Form 140 Line 36
+    modeled: false
+    quotes:
+    - quote: For taxable years beginning from and after December 31, 2024 through December 31, 2025, to the extent not already
+        excluded from Arizona gross income under the internal revenue code, the amount deducted for qualified passenger
+        vehicle loan interest under section 163(h)(4) of the internal revenue code.
+      ref:
+        id: law-5
+        pinpoint: Paragraph 36
+    ref:
+      id: law-5
+      pinpoint: Paragraph 36
+  - description: New addition for the federal special depreciation allowance on qualified production property (Form 140
+      page 5, row S).
+    status: final_form_published
+    lookup_path: Line 18, item S, of the cited 2026 Form 140 instructions.
+    affects:
+    - Form 140 Line 18
+    - Form 140 page 5
+    modeled: false
+    quotes:
+    - quote: The amount of the special depreciation allowance for qualified production property allowed pursuant to section
+        168(n) of the internal revenue code for the taxable year to the extent not previously added.
+      ref:
+        id: law-2
+        pinpoint: Line 18, item S, page 12
+    ref:
+      id: law-2
+      pinpoint: Line 18, item S, page 12
+  - description: The research activities credit is no longer refundable; two other credits are limited to carryovers.
+    status: final_form_published
+    lookup_path: Lines 51 and 58, pages 24 to 26 of the cited 2026 Form 140 instructions.
+    affects:
+    - Form 140 Line 51
+    - Form 140 Line 58
+    modeled: false
+    quotes:
+    - quote: For taxable years beginning from and after December 31, 2025, the refundable portion of this credit is no longer
+        available.
+      ref:
+        id: law-2
+        pinpoint: Line 58, page 26
+    - quote: For taxable year beginning from and after December 31, 2025, taxpayers may no longer claim this credit.
+      ref:
+        id: law-2
+        pinpoint: Credit for New Employment, page 24
+    - quote: This credit expired as of 01/01/2026.
+      ref:
+        id: law-2
+        pinpoint: Affordable Housing Tax Credit, page 25
+    ref:
+      id: law-2
+      pinpoint: Line 58, page 26
+  checked:
+    checked: '2026-12-22'
+    finding: The 2026 Form 140 instructions have no What's New section. Their text was compared sentence by sentence with
+      the 2025 instructions, the form row by row with the 2025 form, and the subtractions with A.R.S. 43-1022, paragraphs
+      12 and 31 to 36; the changes listed are the ones those comparisons show. Other statutes were not searched.
+    ref:
+      id: law-2
+forms:
+  resident: Form 140 (Resident Personal Income Tax Return)
+  part_year_or_nonresident: 'Nonresident: Form 140NR (Nonresident Personal Income Tax Return). Part-year resident: Form
+    140PY (Part-Year Resident Personal Income Tax Return).'
+  refs:
+    resident:
+    - id: forms-2
+    part_year:
+    - id: forms-3
+      pinpoint: 'Part-Year Residents, page 2: ''If you are a part-year resident, you must file Arizona Form 140PY'''
+    - id: forms-4
+    nonresident:
+    - id: forms-5
+      pinpoint: 'Nonresidents, page 2: ''If you are a nonresident (including nonresident aliens), you must file Arizona
+        Form 140NR'''
+    - id: forms-6
+logistics:
+  mailing:
+    refund_or_no_payment: Arizona Department of Revenue, PO Box 52138, Phoenix, AZ 85072-2138
+    with_payment: Arizona Department of Revenue, PO Box 52016, Phoenix, AZ 85072-2016
+    verification: The 2026 Form 140 (foot of page 2) and its instructions (page 30) print the same two addresses.
+    ref:
+      id: logistics-1
+      pinpoint: Where Should I Mail my return?, page 30
+  deadlines:
+    filing_due_date: '2027-04-15'
+    automatic_extension: '''You may request an automatic 6-month extension if you know you will not be able to file on time.''
+      ''To apply for a state extension, file Form 204 by April 15, 2027.'' ''An extension does not extend the time to pay
+      your income tax.'' (2026 instructions, page 3)'
+    ref:
+      id: logistics-1
+      description: 1
+      pinpoint: When Should You File?, page 3
+  payment:
+    check_payee: Arizona Department of Revenue
+    check_payee_note: '''Write your SSN, Form 140 and tax year on the front of your check or money order.'' (2026 instructions,
+      page 29)'
+    web_pay_url: https://www.AZTaxes.gov
+    note: '''To make an electronic payment, go to www.AZTaxes.gov and click on the “Make a Payment” link.'' (2026 instructions,
+      page 29)'
+    ref:
+      id: logistics-1
+      description: 2
+      pinpoint: Line 80, page 29
+  amended_return:
+    form: Form 140X (Individual Amended Income Tax Return)
+    refs:
+    - id: logistics-2
+      pinpoint: Who Should Use Form 140X?, page 1
+    - id: logistics-1
+      description: 3
+      pinpoint: When Should You Amend a Return?, page 3
+gaps:
+- about: forms
+  detail: 'Form 140NR, Form 140PY, Form 140X, Form 140A and Form 140PTC for 2026 are posted but are pointers only: this
+    tool has no TY2026 form pack for them.'
+- about: forms
+  detail: 'The 2026 Form 140 PDF has no form field for page 3 row 8C, page 5 row U and page 6 rows N, P, X, Y and Z, and
+    page 5 row T''s field lies across a rule: write those rows by hand.'
+- about: credits
+  detail: 'The Form 301 credits (Form 140 Line 51) and the Line 58 credits (Forms 334 and 349) are not listed. The 2026
+    Forms 301 and 309 and their instructions are posted and are pointers only: this tool has no TY2026 form pack for them.
+    No 2026 Form 140 booklet was found on 2026-12-22.'
+- about: credits
+  detail: The income tables for the family income, excise tax and property tax credits are not carried as data; read them
+    in the cited instructions, pages 23 to 26, and Form 140PTC.
+- about: sources
+  detail: The 2026 Form 140 instructions still use some 2025 row letters and line numbers. They send the tax rebate to page
+    6 item 'U' (the form prints S), Line 47 to Form 301 line 31 (Form 140 and the 2026 Form 301 print line 30), and Line
+    51 to Form 301 line 62 (Form 140 and the 2026 Form 301 print line 60). Follow the forms.
+- about: unverified
+  detail: The 2026 standard deduction amounts are printed in the Form 140 instructions (pages 1 and 21), not on Form 140
+    itself; the 2026 Form 140A, Line 18, prints the same amounts.
+sources:
+- id: forms-1
+  topic: forms_and_instructions
+  url: https://azdor.gov/sites/default/files/document/FORMS_INDIVIDUAL_2026_140_i.pdf
+  descriptions:
+  - 2026 Arizona Form 140 Resident Personal Income Tax Return Instructions
+- id: forms-2
+  topic: forms_and_instructions
+  url: https://azdor.gov/sites/default/files/document/FORMS_INDIVIDUAL_2026_140_f.pdf
+  descriptions:
+  - 2026 Arizona Form 140, Resident Personal Income Tax Return (ADOR 10413 (26))
+- id: rates-1
+  topic: tax_rates_and_brackets
+  url: https://azdor.gov/sites/default/files/document/FORMS_INDIVIDUAL_2026_140_i.pdf
+  descriptions:
+  - 2026 Arizona Form 140 Resident Personal Income Tax Return Instructions
+- id: rates-2
+  topic: tax_rates_and_brackets
+  url: https://azdor.gov/sites/default/files/document/FORMS_INDIVIDUAL_2026_140_f.pdf
+  descriptions:
+  - 2026 Arizona Form 140, Resident Personal Income Tax Return (ADOR 10413 (26))
+- id: credits-1
+  topic: credits
+  url: https://azdor.gov/sites/default/files/document/FORMS_INDIVIDUAL_2026_140_i.pdf
+  descriptions:
+  - 2026 Arizona Form 140 Resident Personal Income Tax Return Instructions
+- id: law-1
+  topic: law_changes
+  url: https://www.azleg.gov/ars/43/00105.htm
+  descriptions:
+  - A.R.S. 43-105, Internal revenue code; definition; application
+- id: law-2
+  topic: law_changes
+  url: https://azdor.gov/sites/default/files/document/FORMS_INDIVIDUAL_2026_140_i.pdf
+  descriptions:
+  - 2026 Arizona Form 140 Resident Personal Income Tax Return Instructions
+- id: law-3
+  topic: law_changes
+  url: https://www.azleg.gov/ars/43/01041.htm
+  descriptions:
+  - A.R.S. 43-1041, Optional standard deduction
+- id: law-4
+  topic: law_changes
+  url: https://azdor.gov/sites/default/files/document/FORMS_INDIVIDUAL_2026_140_f.pdf
+  descriptions:
+  - 2026 Arizona Form 140, Resident Personal Income Tax Return (ADOR 10413 (26))
+- id: law-5
+  topic: law_changes
+  url: https://www.azleg.gov/ars/43/01022.htm
+  descriptions:
+  - A.R.S. 43-1022, Subtractions from Arizona gross income
+- id: forms-3
+  topic: forms_and_instructions
+  url: https://azdor.gov/sites/default/files/document/FORMS_INDIVIDUAL_2026_140PY_i.pdf
+  descriptions:
+  - 2026 Arizona Form 140PY Part-Year Resident Personal Income Tax Return Instructions
+- id: forms-4
+  topic: forms_and_instructions
+  url: https://azdor.gov/sites/default/files/document/FORMS_INDIVIDUAL_2026_140PY_f.pdf
+  descriptions:
+  - 2026 Arizona Form 140PY, Part-Year Resident Personal Income Tax Return
+- id: forms-5
+  topic: forms_and_instructions
+  url: https://azdor.gov/sites/default/files/document/FORMS_INDIVIDUAL_2026_140NR_i.pdf
+  descriptions:
+  - 2026 Arizona Form 140NR Nonresident Personal Income Tax Return Instructions
+- id: forms-6
+  topic: forms_and_instructions
+  url: https://azdor.gov/sites/default/files/document/FORMS_INDIVIDUAL_2026_140NR_f.pdf
+  descriptions:
+  - 2026 Arizona Form 140NR, Nonresident Personal Income Tax Return
+- id: logistics-1
+  topic: filing_logistics
+  url: https://azdor.gov/sites/default/files/document/FORMS_INDIVIDUAL_2026_140_i.pdf
+  descriptions:
+  - '2026 Arizona Form 140 Resident Personal Income Tax Return Instructions: where to file, mailing address'
+  - '2026 Arizona Form 140 Resident Personal Income Tax Return Instructions: due date, extension, penalties'
+  - '2026 Arizona Form 140 Resident Personal Income Tax Return Instructions: payment'
+  - 2026 Arizona Form 140 Resident Personal Income Tax Return Instructions
+- id: logistics-2
+  topic: filing_logistics
+  url: https://azdor.gov/sites/default/files/document/FORMS_INDIVIDUAL_2026_140X_i.pdf
+  descriptions:
+  - 2026 Arizona Form 140X Individual Amended Income Tax Return Instructions
+- id: forms-7
+  topic: forms_and_instructions
+  url: https://azdor.gov/sites/default/files/document/FORMS_CREDIT_2026_301_f.pdf
+  descriptions:
+  - 2026 Arizona Form 301, Nonrefundable Individual Tax Credits and Recapture (ADOR 10127 (26))
+- id: forms-8
+  topic: forms_and_instructions
+  url: https://azdor.gov/sites/default/files/document/FORMS_CREDIT_2026_301_i.pdf
+  descriptions:
+  - 2026 Arizona Form 301 Instructions
+- id: forms-9
+  topic: forms_and_instructions
+  url: https://azdor.gov/sites/default/files/document/FORMS_CREDIT_2026_309_f.pdf
+  descriptions:
+  - 2026 Arizona Form 309, Credit for Taxes Paid to Another State or Country
+- id: forms-10
+  topic: forms_and_instructions
+  url: https://azdor.gov/sites/default/files/document/FORMS_CREDIT_2026_309_i.pdf
+  descriptions:
+  - 2026 Arizona Form 309 Instructions
+- id: forms-11
+  topic: forms_and_instructions
+  url: https://www.azleg.gov/ars/43/01022.htm
+  descriptions:
+  - A.R.S. 43-1022, Subtractions from Arizona gross income

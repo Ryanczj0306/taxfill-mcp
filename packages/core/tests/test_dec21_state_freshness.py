@@ -26,6 +26,7 @@ from __future__ import annotations
 import importlib.util
 import json
 import re
+import shutil
 import sys
 from pathlib import Path
 
@@ -208,8 +209,16 @@ def test_each_slot_row_names_its_state_s_slot_and_archive():
 # ── what the TY2026 states watch reads ─────────────────────────────────────────
 
 
-def test_the_ty2026_candidates_stay_where_the_2026_blanks_are_posted():
-    rows = {r["state"]: r for r in sc.scaffold(2026, "newest", states={"ga", "nj", "ok", "il"})}
+def _before_the_2026_ports(tmp_path: Path) -> Path:
+    """A states tree as it was before JS7a's first ports (2026-12-22): the newest pack of each form is TY2025's."""
+    for rel in ("ga/2025/ga500", "nj/2025/nj1040", "ok/2025/form511", "il/2025/il1040"):
+        shutil.copytree(STATES / rel, tmp_path / "states" / rel)
+    return tmp_path / "states"
+
+
+def test_the_ty2026_candidates_stay_where_the_2026_blanks_are_posted(tmp_path: Path):
+    rows = {r["state"]: r for r in sc.scaffold(2026, "newest", states={"ga", "nj", "ok", "il"},
+                                               states_dir=_before_the_2026_ports(tmp_path))}
     assert (rows["ga"]["candidate_url"], rows["ga"]["source"]) == (GA_V2.format(y=2026), "derived")
     # NJ posts the 2026 NJ-1040 at current/ (it serves it now); tgi-ee/2026 fills only once 2026 rotates out
     assert (rows["nj"]["candidate_url"], rows["nj"]["source"], rows["nj"]["base_url"]) == (NJ_SLOT, "slot", NJ_2025)
@@ -222,12 +231,18 @@ def test_the_ty2026_candidates_stay_where_the_2026_blanks_are_posted():
 
 def test_the_watch_reads_the_tier1_slots_and_ga_s_new_folder():
     targets = {r["state"]: r for r in cw.state_targets(2026)}
-    assert targets["nj"]["candidate_url"] == NJ_SLOT and targets["ga"]["candidate_url"] == GA_V2.format(y=2026)
+    assert targets["ga"]["candidate_url"] == GA_V2.format(y=2026)
+    # JS7a (2026-12-22): AZ, NJ and VA are ported, so the watch lists them as shipped and fetches nothing for them
+    shipped = [r for r in cw.state_targets(2026) if r["status"] == "shipped (2026 pack exists)"]
+    assert {(r["state"], r["form"]) for r in shipped} == {("az", "az140"), ("nj", "nj1040"), ("va", "va760")}
+    web = _Web({})
+    w = cw.watch_states(web, 2026, shipped)
+    assert web.seen == [] and len(w.by(cw.QUIET)) == 3 and not w.should_file()
     assert "ok" not in targets       # OK is not tier 1 (rank 25): only the work-list reads its slot
 
 
-def test_a_slot_candidate_fires_only_when_the_slot_serves_the_2026_blank():
-    [row] = [r for r in cw.state_targets(2026) if r["state"] == "nj"]
+def test_a_slot_candidate_fires_only_when_the_slot_serves_the_2026_blank(tmp_path: Path):
+    [row] = sc.scaffold(2026, "newest", states={"nj"}, states_dir=_before_the_2026_ports(tmp_path))
     w = cw.watch_states(_Web({NJ_SLOT: cw.Reply(200, _blank(2025, "NJ-1040"))}), 2026, [row])
     [quiet] = w.by(cw.QUIET)
     assert "rotating slot still serves the 2025 blank" in quiet.detail and not w.should_file()

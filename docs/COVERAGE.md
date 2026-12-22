@@ -84,59 +84,59 @@ The 2022 schedule packs serve Form 1040-NR, which attaches them; there is no For
 
 ## State forms
 
-State returns for **42 income-tax jurisdictions** — 42 in 2023, 41 in 2024, 42 in 2025 — from **130 fillable state packs** and **13 print-and-hand-fill worksheets**. Each row lists the resident return and, where mapped, the state's separate nonresident / part-year return (such as CA Form 540NR or NY IT-203).
+State returns for **42 income-tax jurisdictions** — 42 in 2023, 41 in 2024, 42 in 2025, 3 in 2026 — from **133 fillable state packs** and **13 print-and-hand-fill worksheets**. Each row lists the resident return and, where mapped, the state's separate nonresident / part-year return (such as CA Form 540NR or NY IT-203).
 
-| Jurisdiction | 2023 | 2024 | 2025 |
-|---|---|---|---|
-| AL — Alabama | Form 40, Form 40NR | Form 40 | Form 40 |
-| AR — Arkansas | AR1000F, AR1000NR | AR1000F | AR1000F |
-| AZ — Arizona | Form 140, Form 140NR, Form 140PY | Form 140 | Form 140 |
-| CA — California | Form 540, Form 540NR, Schedule CA (540), Schedule CA (540NR) | Form 540, Form 540NR, Schedule CA (540), Schedule CA (540NR) | Form 540, Form 540NR, Schedule CA (540), Schedule CA (540NR) |
-| CO — Colorado | Form DR 0104, Form DR 0104PN | Form DR 0104 | Form DR 0104 |
-| CT — Connecticut | CT-1040 ✎ | CT-1040 ✎ | CT-1040 ✎ |
-| DC — District of Columbia | D-40 | D-40 | D-40 |
-| DE — Delaware | PIT-NON, PIT-RES | PIT-RES | PIT-RES |
-| GA — Georgia | Form 500 | Form 500 | Form 500 |
-| HI — Hawaii | N-11 ✎ | N-11 ✎ | N-11 ✎ |
-| IA — Iowa | IA 1040 | IA 1040 | IA 1040 |
-| ID — Idaho | Form 40 | Form 40 | Form 40 |
-| IL — Illinois | Form IL-1040 | Form IL-1040 | Form IL-1040 |
-| IN — Indiana | Form IT-40 | Form IT-40 | Form IT-40 |
-| KS — Kansas | K-40 | K-40 | K-40 |
-| KY — Kentucky | Form 740 | Form 740 | Form 740 |
-| LA — Louisiana | IT-540 | IT-540 | IT-540 |
-| MA — Massachusetts | MA Form 1 | — | MA Form 1 |
-| MD — Maryland | Form 502 | Form 502 | Form 502 |
-| ME — Maine | Form 1040ME | Form 1040ME | Form 1040ME |
-| MI — Michigan | Form MI-1040 | Form MI-1040 | Form MI-1040 |
-| MN — Minnesota | Form M1 | Form M1 | Form M1 |
-| MO — Missouri | Form MO-1040 | Form MO-1040 | Form MO-1040 |
-| MS — Mississippi | Form 80-105 | Form 80-105 | Form 80-105 |
-| MT — Montana | Form 2 | Form 2 | Form 2 |
-| NC — North Carolina | Form D-400 | Form D-400 | Form D-400 |
-| ND — North Dakota | ND-1 | ND-1 | ND-1 |
-| NE — Nebraska | Form 1040N | Form 1040N | Form 1040N |
-| NJ — New Jersey | Form NJ-1040 | Form NJ-1040 | Form NJ-1040 |
-| NM — New Mexico | PIT-1 ✎ | PIT-1 ✎ | PIT-1 ✎ |
-| NY — New York | Form IT-201, Form IT-203 | Form IT-201, Form IT-203 | Form IT-201, Form IT-203 |
-| OH — Ohio | Form IT 1040 | Form IT 1040 | Form IT 1040 |
-| OK — Oklahoma | Form 511 | Form 511 | Form 511 |
-| OR — Oregon | OR-40 | OR-40 | OR-40 |
-| PA — Pennsylvania | Form PA-40 | Form PA-40 | Form PA-40 |
-| RI — Rhode Island | RI-1040 | RI-1040 | RI-1040 |
-| SC — South Carolina | SC1040 ✎ | SC1040 ✎ | SC1040 ✎ |
-| UT — Utah | UT TC-40 | UT TC-40 | UT TC-40 |
-| VA — Virginia | Form 760 | Form 760 | Form 760 |
-| VT — Vermont | IN-111 | IN-111 | IN-111 |
-| WI — Wisconsin | Form 1 | Form 1 | Form 1 |
-| WV — West Virginia | IT-140 | IT-140 | IT-140 ✎ |
+| Jurisdiction | 2023 | 2024 | 2025 | 2026 |
+|---|---|---|---|---|
+| AL — Alabama | Form 40, Form 40NR | Form 40 | Form 40 | — |
+| AR — Arkansas | AR1000F, AR1000NR | AR1000F | AR1000F | — |
+| AZ — Arizona | Form 140, Form 140NR, Form 140PY | Form 140 | Form 140 | Form 140 (rehearsal) |
+| CA — California | Form 540, Form 540NR, Schedule CA (540), Schedule CA (540NR) | Form 540, Form 540NR, Schedule CA (540), Schedule CA (540NR) | Form 540, Form 540NR, Schedule CA (540), Schedule CA (540NR) | — |
+| CO — Colorado | Form DR 0104, Form DR 0104PN | Form DR 0104 | Form DR 0104 | — |
+| CT — Connecticut | CT-1040 ✎ | CT-1040 ✎ | CT-1040 ✎ | — |
+| DC — District of Columbia | D-40 | D-40 | D-40 | — |
+| DE — Delaware | PIT-NON, PIT-RES | PIT-RES | PIT-RES | — |
+| GA — Georgia | Form 500 | Form 500 | Form 500 | — |
+| HI — Hawaii | N-11 ✎ | N-11 ✎ | N-11 ✎ | — |
+| IA — Iowa | IA 1040 | IA 1040 | IA 1040 | — |
+| ID — Idaho | Form 40 | Form 40 | Form 40 | — |
+| IL — Illinois | Form IL-1040 | Form IL-1040 | Form IL-1040 | — |
+| IN — Indiana | Form IT-40 | Form IT-40 | Form IT-40 | — |
+| KS — Kansas | K-40 | K-40 | K-40 | — |
+| KY — Kentucky | Form 740 | Form 740 | Form 740 | — |
+| LA — Louisiana | IT-540 | IT-540 | IT-540 | — |
+| MA — Massachusetts | MA Form 1 | — | MA Form 1 | — |
+| MD — Maryland | Form 502 | Form 502 | Form 502 | — |
+| ME — Maine | Form 1040ME | Form 1040ME | Form 1040ME | — |
+| MI — Michigan | Form MI-1040 | Form MI-1040 | Form MI-1040 | — |
+| MN — Minnesota | Form M1 | Form M1 | Form M1 | — |
+| MO — Missouri | Form MO-1040 | Form MO-1040 | Form MO-1040 | — |
+| MS — Mississippi | Form 80-105 | Form 80-105 | Form 80-105 | — |
+| MT — Montana | Form 2 | Form 2 | Form 2 | — |
+| NC — North Carolina | Form D-400 | Form D-400 | Form D-400 | — |
+| ND — North Dakota | ND-1 | ND-1 | ND-1 | — |
+| NE — Nebraska | Form 1040N | Form 1040N | Form 1040N | — |
+| NJ — New Jersey | Form NJ-1040 | Form NJ-1040 | Form NJ-1040 | Form NJ-1040 (rehearsal) |
+| NM — New Mexico | PIT-1 ✎ | PIT-1 ✎ | PIT-1 ✎ | — |
+| NY — New York | Form IT-201, Form IT-203 | Form IT-201, Form IT-203 | Form IT-201, Form IT-203 | — |
+| OH — Ohio | Form IT 1040 | Form IT 1040 | Form IT 1040 | — |
+| OK — Oklahoma | Form 511 | Form 511 | Form 511 | — |
+| OR — Oregon | OR-40 | OR-40 | OR-40 | — |
+| PA — Pennsylvania | Form PA-40 | Form PA-40 | Form PA-40 | — |
+| RI — Rhode Island | RI-1040 | RI-1040 | RI-1040 | — |
+| SC — South Carolina | SC1040 ✎ | SC1040 ✎ | SC1040 ✎ | — |
+| UT — Utah | UT TC-40 | UT TC-40 | UT TC-40 | — |
+| VA — Virginia | Form 760 | Form 760 | Form 760 | Form 760 (rehearsal) |
+| VT — Vermont | IN-111 | IN-111 | IN-111 | — |
+| WI — Wisconsin | Form 1 | Form 1 | Form 1 | — |
+| WV — West Virginia | IT-140 | IT-140 | IT-140 ✎ | — |
 
 ✎ = print-and-hand-fill: that year's official form is not a fillable PDF, so `hand_fill_worksheet` lists every line and `fill_form` stamps the values onto the official blank. (draft) / (rehearsal) = fills in rehearsal mode only, as in the federal legend. — = not yet mapped for that year (the tax itself can still be *computed* from the state knowledge pack).
 
 ## Tax knowledge (rates, thresholds, credits, addresses)
 
 - **Federal:** 2019–2026 (2026 is planning-only: projections, not filing).
-- **States:** all 42 income-tax jurisdictions for 2023, 2024 and 2025. No return is needed for wages in AK, FL, NV, SD, TN, TX, WY; NH and WA tax some investment income in some years (see `knowledge/states/no_income_tax.yaml`), which `state_scope` flags.
+- **States:** all 42 income-tax jurisdictions for 2023, 2024 and 2025; 3 in 2026. No return is needed for wages in AK, FL, NV, SD, TN, TX, WY; NH and WA tax some investment income in some years (see `knowledge/states/no_income_tax.yaml`), which `state_scope` flags.
 
 <!-- END GENERATED -->
 

@@ -7,8 +7,9 @@ occasionally serves a PDF from a CDN) are dropped by the same rule the typed Cit
 Two callers share this one builder:
 
 * ``scripts/assemble_state_sources.py`` writes each state's NEWEST pack into ``knowledge/sources_states.yaml`` (the
-  registry for the newest year and for any year without a pack, such as a planning year);
-* ``get_sources`` builds the block for an OLDER year from that year's own pack, so a TY2024 question about a state gets
+  registry for the newest year and for any year without a pack, such as a planning year; a year whose cohort is still
+  partial is left out, see PARTIAL_STATE_YEARS);
+* ``get_sources`` builds the block for any OTHER year from that year's own pack, so a TY2024 question about a state gets
   the TY2024 booklet and not the TY2025 one (Phase K JK27, 2026-10-16; before it every year got the newest pack's URLs).
 
 Phase K JK20 (2026-10-24): a TY2025-and-later pack carries a top-level ``sources`` table (one entry per distinct
@@ -31,14 +32,34 @@ __all__ = [
     "ANSWERS_SEPARATOR",
     "BLOCK_TO_TOPIC",
     "FALLBACK_TOPIC",
+    "PARTIAL_STATE_YEARS",
     "TOPIC_ID_PREFIX",
     "hoist_sources",
     "is_gov",
     "merge_descriptions",
+    "registry_year",
     "source_entries",
     "state_block",
     "walk_citations",
 ]
+
+# JS7a (2026-12-22): a tax year whose state packs land state by state, as each state posts its forms, names EXACTLY the
+# states that ship. Every other shipped year has a pack for every income-tax jurisdiction (42). A pack missing from
+# this list, or one it does not name, fails (test_state_knowledge.py, scripts/release_smoke.py); drop the year once
+# its cohort is complete.
+PARTIAL_STATE_YEARS: dict[int, frozenset[str]] = {2026: frozenset({"az", "nj", "va"})}
+
+
+def registry_year(st: str, years: list[int]) -> int | None:
+    """The year of ``st``'s pack that the generated registry (sources_states.yaml) holds.
+
+    The newest one, except that a year listed for ``st`` in PARTIAL_STATE_YEARS is left out while any other ships:
+    get_sources builds that year's block from the pack itself, so the registry, and the text of every earlier year's
+    answers, stay as they are while the new year's cohort is filling up (KG8, the output freeze).
+    """
+    settled = [y for y in years if st not in PARTIAL_STATE_YEARS.get(y, ())]
+    return max(settled or years, default=None)
+
 
 # Which pack block a citation sits under decides the registry topic it backs.
 BLOCK_TO_TOPIC = {

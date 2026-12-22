@@ -26,6 +26,7 @@ import pytest
 import yaml
 
 from taxfill_core.knowledge import Citation, validate_gov_url
+from taxfill_core.knowledge_v2 import v1_mapping
 from taxfill_core.schemas.profile import Profile, Provenance, ResidencePeriod, StateFootprintYear, WorkPeriod
 from taxfill_core.statescope import StateFiling, state_scope
 
@@ -55,7 +56,8 @@ ROLE_PACKS = _role_packs()
 
 @cache
 def _role_citations(st: str, year: int) -> dict[str, tuple[Citation, ...]]:
-    raw = yaml.safe_load((KNOWLEDGE / "states" / st / f"{year}.yaml").read_text(encoding="utf-8"))
+    # a v2 pack (TY2026+) cites by reference: read the projection the consumers read; a v1 mapping passes unchanged
+    raw = v1_mapping(yaml.safe_load((KNOWLEDGE / "states" / st / f"{year}.yaml").read_text(encoding="utf-8")))
     cites = (raw.get("forms") or {}).get("citations") or {}
     return {role: tuple(Citation.model_validate(c) for c in cites.get(role) or []) for role in ROLES}
 

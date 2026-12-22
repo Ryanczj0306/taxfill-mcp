@@ -151,6 +151,11 @@ def stamp_provisional(result: Any, args: dict[str, Any]) -> Any:
         "status": marker.status,
         "authored": marker.authored,
         "meaning": (
+            f"PROJECTION-GRADE ONLY. The {jurisdiction} {year} pack is read off the state's own {year} documents, but "
+            f"a state return is filed on the same year's federal return, and the federal {year} knowledge pack is "
+            f"planning-only: a base taken from it can still move or omit real items. Never put this figure on a "
+            f"filed return — fill_form and verify_form refuse it. Label it a PROJECTION to the user."
+        ) if jurisdiction != "federal" else (
             f"PROJECTION-GRADE ONLY. The {jurisdiction} {year} knowledge pack was authored before "
             f"that year's forms, instructions and Tax Table published, and some blocks are "
             f"deliberately ABSENT (calc fails closed on those rather than inventing figures) — so "

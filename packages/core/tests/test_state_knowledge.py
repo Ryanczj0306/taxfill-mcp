@@ -37,7 +37,9 @@ COMPLETE_YEARS = sorted(
 # test_tax_block_shipping_matches_the_g4_rollout — the very test that would report it
 # incomplete. RI/2025 hid here for weeks that way. Empty means every shipped year is
 # complete; a year appearing here without an entry below is a hard failure.
-KNOWN_INCOMPLETE_YEARS: dict[int, str] = {}
+# 2026 (JS7a, 2026-12-22): the states post their 2026 forms one by one. Which states ship is an explicit list
+# (taxfill_core.state_sources.PARTIAL_STATE_YEARS), checked both ways by test_a_partial_year_ships_exactly_its_states.
+KNOWN_INCOMPLETE_YEARS: dict[int, str] = {2026: "TY2026 lands per state as each blank posts (ROADMAP JS7a)"}
 STATE_YEAR_IDS = [f"{c}-{y}" for c, y in STATE_YEARS]
 
 US = Provenance.user_stated()
@@ -247,6 +249,8 @@ FLAT_TAX_RATES_BY_YEAR: dict[int, dict[str, Decimal]] = {
         "mi": Decimal("0.0425"), "nc": Decimal("0.0425"), "pa": Decimal("0.0307"),
         "ut": Decimal("0.045"),
     },
+    # The partial TY2026 cohort (JS7a): 2026 Form 140 instructions, Line 46, page 21.
+    2026: {"az": Decimal("0.025")},
 }
 
 
@@ -433,6 +437,19 @@ def test_every_shipped_year_is_a_complete_cohort():
     )
     stale = sorted(set(KNOWN_INCOMPLETE_YEARS) - set(incomplete))
     assert not stale, f"KNOWN_INCOMPLETE_YEARS lists {stale}, which are now complete — drop the entries"
+
+
+def test_a_partial_year_ships_exactly_its_states():
+    # JS7a: "every shipped year has all 42" became "every year but a listed one, and a listed one has exactly its
+    # list", so a pack that goes missing from 2026 fails here, and so does one nobody listed.
+    from taxfill_core.state_sources import PARTIAL_STATE_YEARS
+
+    assert set(PARTIAL_STATE_YEARS) == set(KNOWN_INCOMPLETE_YEARS) == {2026}
+    assert PARTIAL_STATE_YEARS[2026] == {"va", "nj", "az"}
+    assert {2023, 2024, 2025} <= set(COMPLETE_YEARS)
+    for year in SHIPPED_YEARS:
+        shipped = {c for c, y in STATE_YEARS if y == year}
+        assert shipped == PARTIAL_STATE_YEARS.get(year, frozenset(STATE_CODES)), year
 
 
 @pytest.mark.parametrize("code", GRADUATED_TAX_STATES, ids=lambda c: c)

@@ -43,6 +43,7 @@ from taxfill_core.knowledge import (
     StateMailingGroup,
     load_knowledge,
     load_state_knowledge,
+    state_planning_note,
 )
 
 __all__ = ["FilingManifestItem", "ReturnInstructions", "FilingInstructions", "file_and_pay"]
@@ -1899,11 +1900,15 @@ def _state_return(
                    f"file and the deadline at the state DOR (state support grows per dev plan section 6)."],
         )
 
+    planning = state_planning_note(item.tax_year, knowledge_dir)
     if _is_amended(item):
-        return _amended_state_return(item, sk, state)
+        amended = _amended_state_return(item, sk, state)
+        if planning:
+            amended.notes.insert(0, planning)
+        return amended
     enclosing_check = owes and not item.paid_online
     citations: list[Citation] = []
-    payment, mailing_address, deadlines, notes = [], None, [], []
+    payment, mailing_address, deadlines, notes = [], None, [], [planning] if planning else []
 
     pay = getattr(sk, "payment", None) or {}
     if owes and item.paid_online:

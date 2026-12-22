@@ -1,0 +1,1125 @@
+{
+ "_strings": {
+  "@@01cfea05cc47": "2026 Arizona Form 140 Resident Personal Income Tax Return Instructions: due date, extension, penalties — When Should You File?, page 3",
+  "@@0fab453a9b82": "https://azdor.gov/sites/default/files/document/FORMS_INDIVIDUAL_2026_140PY_i.pdf",
+  "@@1b090f3f0709": "Print only the form pages (not instructions), single-sided; attach state copies of W-2/1099.",
+  "@@2892d8a8742e": "The newest shipped AZ pack's primary authority (TY2026). A revision newer than 2026 published by the state supersedes the shipped pack — treat its appearance as the staleness signal.",
+  "@@2f87c12467ef": "Law change NOT modeled by the engine (status final_form_published): Dependent Tax Credit: a new amount for a dependent under 17. Resolve via: Line 49, Tables I to V, page 22 of the cited 2026 Form 140 instructions.",
+  "@@37d2f0b90dae": "2026 Arizona Form 140X Individual Amended Income Tax Return Instructions — Who Should Use Form 140X?, page 1",
+  "@@38c94889e68c": "2026 Arizona Form 140 Resident Personal Income Tax Return Instructions: where to file, mailing address — Where Should I Mail my return?, page 30",
+  "@@4e5544041dbf": "IRS directory of every state government / tax agency website — the fallback channel when a state DOR reorganizes and a cited URL moves.",
+  "@@523ec1f949eb": "Law change NOT modeled by the engine (status enacted): The subtraction for qualified passenger vehicle loan interest ended after taxable year 2025. Resolve via: A.R.S. 43-1022, paragraph 36.",
+  "@@576f5fe0497a": "Law change NOT modeled by the engine (status final_form_published): Internal Revenue Code conformity date for taxable years beginning in 2026. Resolve via: A.R.S. 43-105, subsection A, at the cited page.",
+  "@@68a7b74c78ae": "Law change NOT modeled by the engine (status final_form_published): The research activities credit is no longer refundable; two other credits are limited to carryovers. Resolve via: Lines 51 and 58, pages 24 to 26 of the cited 2026 Form 140 instructions.",
+  "@@6e3a67367834": "2026 Arizona Form 140 Resident Personal Income Tax Return Instructions — Line 49, page 22",
+  "@@712c4b6c067c": "For tax year 2026: shipped knowledge packs cover the math; for anything they do not cover, open these URLs (state .gov/.us only), find the 2026 revision of the same document family (state DORs have no uniform prior-year archive — many URLs carry the year, otherwise start from the DOR's forms index), confirm the figure, and record the citation in RECONCILIATION.md. Refuse to fill any line you cannot cite.",
+  "@@7162b79ff7d9": "NOT READY TO FILE: the federal 2026 knowledge pack is planning-only, and this state return is filed on the federal 2026 return's figures. Treat it as a PROJECTION; fill_form and verify_form refuse the state form for 2026 until the federal year is filing-grade.",
+  "@@797f892bd13b": "'You may request an automatic 6-month extension if you know you will not be able to file on time.' 'To apply for a state extension, file Form 204 by April 15, 2027.' 'An extension does not extend the time to pay your income tax.' (2026 instructions, page 3)",
+  "@@8a0cd2a15d64": "2026 Arizona Form 140 Resident Personal Income Tax Return Instructions — Line 36, page 20",
+  "@@94cf5df52d86": "https://www.irs.gov/businesses/small-businesses-self-employed/state-government-websites",
+  "@@979e0f66f3e8": "Law change NOT modeled by the engine (status final_form_published): New addition for the federal special depreciation allowance on qualified production property (Form 140 page 5, row S). Resolve via: Line 18, item S, of the cited 2026 Form 140 instructions.",
+  "@@9f2b61796292": "https://azdor.gov/sites/default/files/document/FORMS_INDIVIDUAL_2026_140NR_f.pdf",
+  "@@a0b3fe076653": "Property Tax Credit (Form 140PTC) — You were either 65 or older in 2026 or, if under age 65, you were receiving SSI Title 16 income from the Social Security Administration.",
+  "@@a5d109d08b2b": "annual (per tax year; the newest shipped AZ pack covers 2026 — for any newer year re-resolve at this URL family and cite)",
+  "@@a6f323e133b0": "Credit amounts/limits are not independently verified: State credits are listed as pointers to the cited DOR source; confirm your eligibility and the amount there before claiming one.",
+  "@@a764a754bce4": "Law change NOT modeled by the engine (status final_form_published): Adoption expenses: a new limit on the subtraction, by filing status (Form 140 page 6, row BB). Resolve via: Line 36, item BB, page 17 of the cited 2026 Form 140 instructions; A.R.S. 43-1022, paragraph 12.",
+  "@@aa8ead5cb073": "Mailing address: The 2026 Form 140 (foot of page 2) and its instructions (page 30) print the same two addresses.",
+  "@@b23ee502576c": "2026 Arizona Form 140 Resident Personal Income Tax Return Instructions — Line 18, item S, page 12",
+  "@@b3ae51287ee5": "2026 Arizona Form 140 Resident Personal Income Tax Return Instructions — Line 36, item BB, page 17",
+  "@@b8347720ff9b": "Dependent Tax Credit — Taxpayers may claim a nonrefundable Dependent Tax Credit for certain qualifying dependents.",
+  "@@c158facdf000": "Law change NOT modeled by the engine (status final_form_published): New subtractions for a section 530A account distribution and for child and dependent care expenses above the federal credit (Form 140 page 6, rows W and X). Resolve via: Line 36, items W and X, page 20 of the cited 2026 Form 140 instructions.",
+  "@@d7941345b2a2": "https://azdor.gov/sites/default/files/document/FORMS_INDIVIDUAL_2026_140PY_f.pdf",
+  "@@da10b0f8aa70": "Treaty conformity — AZ conforms to federal treaty treatment — income exempt from federal tax under a treaty is also excluded from AZ income (it flows through the federal starting point; do not add it back on the AZ return). (This is about TREATY conformity only — a state can conform on treaties while DECOUPLING from the federal Code for deductions or credits; see any law-change lines below.) State note: Arizona uses federal adjusted gross income as a starting point to determine Arizona taxable income. Your federal adjusted gross income is your Arizona gross income.",
+  "@@dde402326b15": "Law change NOT modeled by the engine (status final_form_published): Form 140 now prints its own rows for the subtractions for qualified tips, qualified overtime compensation and the enhanced deduction for seniors (page 6, rows T, U and V). The subtractions themselves are not new for 2026: the statute gives them for taxable years beginning after December 31, 2024. Resolve via: Line 36, items T to V, page 20 of the cited 2026 Form 140 instructions; A.R.S. 43-1022, paragraphs 31, 32 and 35.",
+  "@@e77b47f5ba5c": "Texas Comptroller of Public Accounts, A Field Guide to the Taxes of Texas (Publication #96-1774, December 2025), p. 4, Taxes That Texas Does Not Levy: \"Texans pay federal income taxes but not state or local income taxes.\"",
+  "@@eafeaeaedcaa": "Credit for Increased Excise Taxes — You must have an SSN that is valid for employment.",
+  "@@eb71823a243b": "Multi-state income allocation (which dollars belong to which state) is your and the user's judgment; this tool scopes the returns and supplies the rules/warnings, not the allocation.",
+  "@@f08e4e8c0c18": "Nonresident: Form 140NR (Nonresident Personal Income Tax Return). Part-year resident: Form 140PY (Part-Year Resident Personal Income Tax Return).",
+  "@@f2367e883b50": "Family Income Tax Credit — You may claim this credit if your income does not exceed the maximum income allowed for your filing status.",
+  "@@f3e057ce24df": "https://azdor.gov/sites/default/files/document/FORMS_INDIVIDUAL_2026_140NR_i.pdf",
+  "@@f42799654ee8": "2026 Arizona Form 140 Resident Personal Income Tax Return Instructions — When Should You Amend a Return?, page 3",
+  "@@f9c4cf9e4b26": "2026 Arizona Form 140 Resident Personal Income Tax Return Instructions — Line 44, page 21",
+  "@@ff0fad121daa": "Law change NOT modeled by the engine (status final_form_published): Increased standard deduction for charitable contributions: a dollar limit by filing status, no longer a percentage of the gifts. Resolve via: Form 140 page 3 worksheet and Line 44, page 21 of the cited 2026 Form 140 instructions.",
+  "@@fff786446078": "2026 Arizona Form 140 Resident Personal Income Tax Return Instructions — Line 58, page 26"
+ },
+ "file_and_pay": {
+  "overall_notes": [
+   "This is a review draft, not tax advice — you are the filer: review every number, then sign and mail it yourself. TaxFill prepares returns for paper filing only; it does not e-file.",
+   "Mail each return in its OWN envelope, even if they go to the same address."
+  ],
+  "returns": [
+   {
+    "assemble": [
+     "@@1b090f3f0709"
+    ],
+    "bottom_line": "Refund of $512",
+    "citations": [
+     {
+      "source": "@@38c94889e68c",
+      "url": "https://azdor.gov/sites/default/files/document/FORMS_INDIVIDUAL_2026_140_i.pdf"
+     },
+     {
+      "source": "@@01cfea05cc47",
+      "url": "https://azdor.gov/sites/default/files/document/FORMS_INDIVIDUAL_2026_140_i.pdf"
+     }
+    ],
+    "deadlines": [
+     "Due 2027-04-15.",
+     "@@797f892bd13b"
+    ],
+    "form": "Form 140 (Resident Personal Income Tax Return)",
+    "jurisdiction": "states/az",
+    "mail": [
+     "Use a separate envelope from the federal return.",
+     "Certified Mail with Return Receipt gives you proof of timely filing."
+    ],
+    "mailing_address": "Arizona Department of Revenue, PO Box 52138, Phoenix, AZ 85072-2138",
+    "notes": [
+     "@@7162b79ff7d9",
+     "@@aa8ead5cb073"
+    ],
+    "payment": [],
+    "records": [
+     "Photograph the signed pages; keep a copy and the mailing receipt."
+    ],
+    "sign": [
+     "Print the form pages, sign and date the return in ink.",
+     "Joint return — BOTH spouses must sign."
+    ],
+    "tax_year": 2026
+   },
+   {
+    "assemble": [
+     "@@1b090f3f0709"
+    ],
+    "bottom_line": "You owe $347.",
+    "citations": [
+     {
+      "source": "@@38c94889e68c",
+      "url": "https://azdor.gov/sites/default/files/document/FORMS_INDIVIDUAL_2026_140_i.pdf"
+     },
+     {
+      "source": "@@01cfea05cc47",
+      "url": "https://azdor.gov/sites/default/files/document/FORMS_INDIVIDUAL_2026_140_i.pdf"
+     }
+    ],
+    "deadlines": [
+     "Due 2027-04-15.",
+     "@@797f892bd13b"
+    ],
+    "form": "Form 140 (Resident Personal Income Tax Return)",
+    "jurisdiction": "states/az",
+    "mail": [
+     "Use a separate envelope from the federal return.",
+     "Certified Mail with Return Receipt gives you proof of timely filing."
+    ],
+    "mailing_address": "Arizona Department of Revenue, PO Box 52016, Phoenix, AZ 85072-2016",
+    "notes": [
+     "@@7162b79ff7d9",
+     "@@aa8ead5cb073"
+    ],
+    "payment": [
+     "Pay online via AZ Web Pay: https://www.AZTaxes.gov (no processor fee).",
+     "By check: make it payable to \"Arizona Department of Revenue\". 'Write your SSN, Form 140 and tax year on the front of your check or money order.' (2026 instructions, page 29)."
+    ],
+    "records": [
+     "Photograph the signed pages; keep a copy and the mailing receipt."
+    ],
+    "sign": [
+     "Print the form pages, sign and date the return in ink."
+    ],
+    "tax_year": 2026
+   },
+   {
+    "assemble": [
+     "@@1b090f3f0709"
+    ],
+    "bottom_line": "You owe $1,205. Already paid.",
+    "citations": [
+     {
+      "source": "@@38c94889e68c",
+      "url": "https://azdor.gov/sites/default/files/document/FORMS_INDIVIDUAL_2026_140_i.pdf"
+     },
+     {
+      "source": "@@01cfea05cc47",
+      "url": "https://azdor.gov/sites/default/files/document/FORMS_INDIVIDUAL_2026_140_i.pdf"
+     }
+    ],
+    "deadlines": [
+     "Due 2027-04-15.",
+     "@@797f892bd13b"
+    ],
+    "form": "Form 140 (Resident Personal Income Tax Return)",
+    "jurisdiction": "states/az",
+    "mail": [
+     "Use a separate envelope from the federal return.",
+     "Certified Mail with Return Receipt gives you proof of timely filing."
+    ],
+    "mailing_address": "Arizona Department of Revenue, PO Box 52138, Phoenix, AZ 85072-2138",
+    "notes": [
+     "@@7162b79ff7d9",
+     "@@aa8ead5cb073"
+    ],
+    "payment": [
+     "Balance already paid — keep the confirmation; do not enclose a check."
+    ],
+    "records": [
+     "Photograph the signed pages; keep a copy and the mailing receipt."
+    ],
+    "sign": [
+     "Print the form pages, sign and date the return in ink."
+    ],
+    "tax_year": 2026
+   },
+   {
+    "assemble": [
+     "Print only the form pages (not instructions), single-sided, with the schedules and documents the amended form asks for."
+    ],
+    "bottom_line": "Amended AZ 2026 return (Form 140X (Individual Amended Income Tax Return)): you owe $88 more.",
+    "citations": [
+     {
+      "source": "@@37d2f0b90dae",
+      "url": "https://azdor.gov/sites/default/files/document/FORMS_INDIVIDUAL_2026_140X_i.pdf"
+     },
+     {
+      "source": "@@f42799654ee8",
+      "url": "https://azdor.gov/sites/default/files/document/FORMS_INDIVIDUAL_2026_140_i.pdf"
+     }
+    ],
+    "deadlines": [],
+    "form": "Form 140 (Resident Personal Income Tax Return)",
+    "jurisdiction": "states/az",
+    "mail": [
+     "Use a separate envelope from the federal return.",
+     "Certified Mail with Return Receipt gives you proof of timely filing."
+    ],
+    "mailing_address": null,
+    "notes": [
+     "@@7162b79ff7d9"
+    ],
+    "payment": [],
+    "records": [
+     "Photograph the signed pages; keep a copy and the mailing receipt."
+    ],
+    "sign": [
+     "Print the form pages, sign and date the amended return in ink."
+    ],
+    "tax_year": 2026
+   }
+  ]
+ },
+ "filing_summary": {
+  "approval_prompt": "Review each bottom line above. This is a draft you approve, sign, and file yourself — nothing is printed or sent until you say so.",
+  "household_rollup": [],
+  "items": [
+   {
+    "citations": [
+     {
+      "source": "@@01cfea05cc47",
+      "url": "https://azdor.gov/sites/default/files/document/FORMS_INDIVIDUAL_2026_140_i.pdf"
+     }
+    ],
+    "deadline_status": "Due 2027-04-15.",
+    "form": "Form 140 (Resident Personal Income Tax Return)",
+    "headline": "AZ 2026: refund $512",
+    "jurisdiction": "states/az",
+    "notes": [
+     "@@7162b79ff7d9"
+    ],
+    "owed": 0,
+    "plain_explanation": "State bottom line — review against your state return.",
+    "refund": 512,
+    "tax_year": 2026
+   },
+   {
+    "citations": [
+     {
+      "source": "@@01cfea05cc47",
+      "url": "https://azdor.gov/sites/default/files/document/FORMS_INDIVIDUAL_2026_140_i.pdf"
+     }
+    ],
+    "deadline_status": "Due 2027-04-15.",
+    "form": "Form 140 (Resident Personal Income Tax Return)",
+    "headline": "AZ 2026: you owe $347",
+    "jurisdiction": "states/az",
+    "notes": [
+     "@@7162b79ff7d9"
+    ],
+    "owed": 347,
+    "plain_explanation": "State bottom line — review against your state return.",
+    "refund": 0,
+    "tax_year": 2026
+   },
+   {
+    "citations": [
+     {
+      "source": "@@01cfea05cc47",
+      "url": "https://azdor.gov/sites/default/files/document/FORMS_INDIVIDUAL_2026_140_i.pdf"
+     }
+    ],
+    "deadline_status": "Due 2027-04-15.",
+    "form": "Form 140 (Resident Personal Income Tax Return)",
+    "headline": "AZ 2026: you owe $1,205",
+    "jurisdiction": "states/az",
+    "notes": [
+     "@@7162b79ff7d9"
+    ],
+    "owed": 1205,
+    "plain_explanation": "State bottom line — review against your state return.",
+    "refund": 0,
+    "tax_year": 2026
+   },
+   {
+    "citations": [
+     {
+      "source": "@@37d2f0b90dae",
+      "url": "https://azdor.gov/sites/default/files/document/FORMS_INDIVIDUAL_2026_140X_i.pdf"
+     },
+     {
+      "source": "@@f42799654ee8",
+      "url": "https://azdor.gov/sites/default/files/document/FORMS_INDIVIDUAL_2026_140_i.pdf"
+     }
+    ],
+    "deadline_status": "An amended return's time limit is not the original due date: confirm it in the AZ instructions for amended returns on the AZ revenue department's site (https://azdor.gov/).",
+    "form": "Form 140 (Resident Personal Income Tax Return)",
+    "headline": "AZ 2026, amended (Form 140 (Resident Personal Income Tax Return)): you owe $88",
+    "jurisdiction": "states/az",
+    "notes": [
+     "@@7162b79ff7d9"
+    ],
+    "owed": 88,
+    "plain_explanation": "State bottom line — review against your state return.",
+    "refund": 0,
+    "tax_year": 2026
+   }
+  ],
+  "label": "REVIEW DRAFT, not tax advice, for paper filing only — approve the bottom line before printing"
+ },
+ "get_sources": {
+  "credits": {
+   "available_topics": [
+    "credits",
+    "filing_logistics",
+    "forms_and_instructions",
+    "law_changes",
+    "tax_rates_and_brackets"
+   ],
+   "change_channels": [
+    {
+     "answers": "@@2892d8a8742e",
+     "cadence": "annual (each filing season)",
+     "topic": null,
+     "url": "https://azdor.gov/sites/default/files/document/FORMS_INDIVIDUAL_2026_140_i.pdf"
+    },
+    {
+     "answers": "@@4e5544041dbf",
+     "cadence": "standing page",
+     "topic": null,
+     "url": "@@94cf5df52d86"
+    }
+   ],
+   "jurisdiction": "states/az",
+   "matched": true,
+   "notes": [],
+   "retrieval_hint": "@@712c4b6c067c",
+   "sources": [
+    {
+     "answers": "2026 Arizona Form 140 Resident Personal Income Tax Return Instructions",
+     "cadence": "@@a5d109d08b2b",
+     "topic": "credits",
+     "url": "https://azdor.gov/sites/default/files/document/FORMS_INDIVIDUAL_2026_140_i.pdf"
+    }
+   ],
+   "topic": "credits",
+   "year": 2026
+  },
+  "filing_logistics": {
+   "available_topics": [
+    "credits",
+    "filing_logistics",
+    "forms_and_instructions",
+    "law_changes",
+    "tax_rates_and_brackets"
+   ],
+   "change_channels": [
+    {
+     "answers": "@@2892d8a8742e",
+     "cadence": "annual (each filing season)",
+     "topic": null,
+     "url": "https://azdor.gov/sites/default/files/document/FORMS_INDIVIDUAL_2026_140_i.pdf"
+    },
+    {
+     "answers": "@@4e5544041dbf",
+     "cadence": "standing page",
+     "topic": null,
+     "url": "@@94cf5df52d86"
+    }
+   ],
+   "jurisdiction": "states/az",
+   "matched": true,
+   "notes": [],
+   "retrieval_hint": "@@712c4b6c067c",
+   "sources": [
+    {
+     "answers": "2026 Arizona Form 140 Resident Personal Income Tax Return Instructions: where to file, mailing address || 2026 Arizona Form 140 Resident Personal Income Tax Return Instructions: due date, extension, penalties || 2026 Arizona Form 140 Resident Personal Income Tax Return Instructions: payment",
+     "cadence": "@@a5d109d08b2b",
+     "topic": "filing_logistics",
+     "url": "https://azdor.gov/sites/default/files/document/FORMS_INDIVIDUAL_2026_140_i.pdf"
+    },
+    {
+     "answers": "2026 Arizona Form 140X Individual Amended Income Tax Return Instructions",
+     "cadence": "@@a5d109d08b2b",
+     "topic": "filing_logistics",
+     "url": "https://azdor.gov/sites/default/files/document/FORMS_INDIVIDUAL_2026_140X_i.pdf"
+    }
+   ],
+   "topic": "filing_logistics",
+   "year": 2026
+  },
+  "forms_and_instructions": {
+   "available_topics": [
+    "credits",
+    "filing_logistics",
+    "forms_and_instructions",
+    "law_changes",
+    "tax_rates_and_brackets"
+   ],
+   "change_channels": [
+    {
+     "answers": "@@2892d8a8742e",
+     "cadence": "annual (each filing season)",
+     "topic": null,
+     "url": "https://azdor.gov/sites/default/files/document/FORMS_INDIVIDUAL_2026_140_i.pdf"
+    },
+    {
+     "answers": "@@4e5544041dbf",
+     "cadence": "standing page",
+     "topic": null,
+     "url": "@@94cf5df52d86"
+    }
+   ],
+   "jurisdiction": "states/az",
+   "matched": true,
+   "notes": [],
+   "retrieval_hint": "@@712c4b6c067c",
+   "sources": [
+    {
+     "answers": "2026 Arizona Form 140 Resident Personal Income Tax Return Instructions",
+     "cadence": "@@a5d109d08b2b",
+     "topic": "forms_and_instructions",
+     "url": "https://azdor.gov/sites/default/files/document/FORMS_INDIVIDUAL_2026_140_i.pdf"
+    },
+    {
+     "answers": "2026 Arizona Form 140, Resident Personal Income Tax Return (ADOR 10413 (26))",
+     "cadence": "@@a5d109d08b2b",
+     "topic": "forms_and_instructions",
+     "url": "https://azdor.gov/sites/default/files/document/FORMS_INDIVIDUAL_2026_140_f.pdf"
+    },
+    {
+     "answers": "2026 Arizona Form 140PY Part-Year Resident Personal Income Tax Return Instructions",
+     "cadence": "@@a5d109d08b2b",
+     "topic": "forms_and_instructions",
+     "url": "@@0fab453a9b82"
+    },
+    {
+     "answers": "2026 Arizona Form 140PY, Part-Year Resident Personal Income Tax Return",
+     "cadence": "@@a5d109d08b2b",
+     "topic": "forms_and_instructions",
+     "url": "@@d7941345b2a2"
+    },
+    {
+     "answers": "2026 Arizona Form 140NR Nonresident Personal Income Tax Return Instructions",
+     "cadence": "@@a5d109d08b2b",
+     "topic": "forms_and_instructions",
+     "url": "@@f3e057ce24df"
+    },
+    {
+     "answers": "2026 Arizona Form 140NR, Nonresident Personal Income Tax Return",
+     "cadence": "@@a5d109d08b2b",
+     "topic": "forms_and_instructions",
+     "url": "@@9f2b61796292"
+    },
+    {
+     "answers": "2026 Arizona Form 301, Nonrefundable Individual Tax Credits and Recapture (ADOR 10127 (26))",
+     "cadence": "@@a5d109d08b2b",
+     "topic": "forms_and_instructions",
+     "url": "https://azdor.gov/sites/default/files/document/FORMS_CREDIT_2026_301_f.pdf"
+    },
+    {
+     "answers": "2026 Arizona Form 301 Instructions",
+     "cadence": "@@a5d109d08b2b",
+     "topic": "forms_and_instructions",
+     "url": "https://azdor.gov/sites/default/files/document/FORMS_CREDIT_2026_301_i.pdf"
+    },
+    {
+     "answers": "2026 Arizona Form 309, Credit for Taxes Paid to Another State or Country",
+     "cadence": "@@a5d109d08b2b",
+     "topic": "forms_and_instructions",
+     "url": "https://azdor.gov/sites/default/files/document/FORMS_CREDIT_2026_309_f.pdf"
+    },
+    {
+     "answers": "2026 Arizona Form 309 Instructions",
+     "cadence": "@@a5d109d08b2b",
+     "topic": "forms_and_instructions",
+     "url": "https://azdor.gov/sites/default/files/document/FORMS_CREDIT_2026_309_i.pdf"
+    },
+    {
+     "answers": "A.R.S. 43-1022, Subtractions from Arizona gross income",
+     "cadence": "@@a5d109d08b2b",
+     "topic": "forms_and_instructions",
+     "url": "https://www.azleg.gov/ars/43/01022.htm"
+    }
+   ],
+   "topic": "forms_and_instructions",
+   "year": 2026
+  },
+  "law_changes": {
+   "available_topics": [
+    "credits",
+    "filing_logistics",
+    "forms_and_instructions",
+    "law_changes",
+    "tax_rates_and_brackets"
+   ],
+   "change_channels": [
+    {
+     "answers": "@@2892d8a8742e",
+     "cadence": "annual (each filing season)",
+     "topic": null,
+     "url": "https://azdor.gov/sites/default/files/document/FORMS_INDIVIDUAL_2026_140_i.pdf"
+    },
+    {
+     "answers": "@@4e5544041dbf",
+     "cadence": "standing page",
+     "topic": null,
+     "url": "@@94cf5df52d86"
+    }
+   ],
+   "jurisdiction": "states/az",
+   "matched": true,
+   "notes": [],
+   "retrieval_hint": "@@712c4b6c067c",
+   "sources": [
+    {
+     "answers": "A.R.S. 43-105, Internal revenue code; definition; application",
+     "cadence": "@@a5d109d08b2b",
+     "topic": "law_changes",
+     "url": "https://www.azleg.gov/ars/43/00105.htm"
+    },
+    {
+     "answers": "2026 Arizona Form 140 Resident Personal Income Tax Return Instructions",
+     "cadence": "@@a5d109d08b2b",
+     "topic": "law_changes",
+     "url": "https://azdor.gov/sites/default/files/document/FORMS_INDIVIDUAL_2026_140_i.pdf"
+    },
+    {
+     "answers": "A.R.S. 43-1041, Optional standard deduction",
+     "cadence": "@@a5d109d08b2b",
+     "topic": "law_changes",
+     "url": "https://www.azleg.gov/ars/43/01041.htm"
+    },
+    {
+     "answers": "2026 Arizona Form 140, Resident Personal Income Tax Return (ADOR 10413 (26))",
+     "cadence": "@@a5d109d08b2b",
+     "topic": "law_changes",
+     "url": "https://azdor.gov/sites/default/files/document/FORMS_INDIVIDUAL_2026_140_f.pdf"
+    },
+    {
+     "answers": "A.R.S. 43-1022, Subtractions from Arizona gross income",
+     "cadence": "@@a5d109d08b2b",
+     "topic": "law_changes",
+     "url": "https://www.azleg.gov/ars/43/01022.htm"
+    }
+   ],
+   "topic": "law_changes",
+   "year": 2026
+  },
+  "tax_rates_and_brackets": {
+   "available_topics": [
+    "credits",
+    "filing_logistics",
+    "forms_and_instructions",
+    "law_changes",
+    "tax_rates_and_brackets"
+   ],
+   "change_channels": [
+    {
+     "answers": "@@2892d8a8742e",
+     "cadence": "annual (each filing season)",
+     "topic": null,
+     "url": "https://azdor.gov/sites/default/files/document/FORMS_INDIVIDUAL_2026_140_i.pdf"
+    },
+    {
+     "answers": "@@4e5544041dbf",
+     "cadence": "standing page",
+     "topic": null,
+     "url": "@@94cf5df52d86"
+    }
+   ],
+   "jurisdiction": "states/az",
+   "matched": true,
+   "notes": [],
+   "retrieval_hint": "@@712c4b6c067c",
+   "sources": [
+    {
+     "answers": "2026 Arizona Form 140 Resident Personal Income Tax Return Instructions",
+     "cadence": "@@a5d109d08b2b",
+     "topic": "tax_rates_and_brackets",
+     "url": "https://azdor.gov/sites/default/files/document/FORMS_INDIVIDUAL_2026_140_i.pdf"
+    },
+    {
+     "answers": "2026 Arizona Form 140, Resident Personal Income Tax Return (ADOR 10413 (26))",
+     "cadence": "@@a5d109d08b2b",
+     "topic": "tax_rates_and_brackets",
+     "url": "https://azdor.gov/sites/default/files/document/FORMS_INDIVIDUAL_2026_140_f.pdf"
+    }
+   ],
+   "topic": "tax_rates_and_brackets",
+   "year": 2026
+  },
+  "zzqx unmatched probe": {
+   "available_topics": [
+    "credits",
+    "filing_logistics",
+    "forms_and_instructions",
+    "law_changes",
+    "tax_rates_and_brackets"
+   ],
+   "change_channels": [
+    {
+     "answers": "@@2892d8a8742e",
+     "cadence": "annual (each filing season)",
+     "topic": null,
+     "url": "https://azdor.gov/sites/default/files/document/FORMS_INDIVIDUAL_2026_140_i.pdf"
+    },
+    {
+     "answers": "@@4e5544041dbf",
+     "cadence": "standing page",
+     "topic": null,
+     "url": "@@94cf5df52d86"
+    }
+   ],
+   "jurisdiction": "states/az",
+   "matched": false,
+   "notes": [
+    "Topic 'zzqx unmatched probe' is not in the registry. Pick one of available_topics, or use the change_channels + a .gov search and cite the result — never fill a line whose authority is not in the registry (the coverage rule)."
+   ],
+   "retrieval_hint": "@@712c4b6c067c",
+   "sources": [],
+   "topic": "zzqx unmatched probe",
+   "year": 2026
+  }
+ },
+ "jurisdiction": "states/az",
+ "state_scope": {
+  "nonresident": {
+   "notes": [
+    "@@eb71823a243b"
+   ],
+   "states": [
+    {
+     "benefits_candidates": [
+      "@@b8347720ff9b",
+      "@@f2367e883b50",
+      "@@eafeaeaedcaa",
+      "@@a0b3fe076653"
+     ],
+     "citations": [
+      {
+       "source": "A.R.S. 43-105, Internal revenue code; definition; application — Subsection A",
+       "url": "https://www.azleg.gov/ars/43/00105.htm"
+      },
+      {
+       "source": "@@f9c4cf9e4b26",
+       "url": "https://azdor.gov/sites/default/files/document/FORMS_INDIVIDUAL_2026_140_i.pdf"
+      },
+      {
+       "source": "@@6e3a67367834",
+       "url": "https://azdor.gov/sites/default/files/document/FORMS_INDIVIDUAL_2026_140_i.pdf"
+      },
+      {
+       "source": "@@8a0cd2a15d64",
+       "url": "https://azdor.gov/sites/default/files/document/FORMS_INDIVIDUAL_2026_140_i.pdf"
+      },
+      {
+       "source": "@@8a0cd2a15d64",
+       "url": "https://azdor.gov/sites/default/files/document/FORMS_INDIVIDUAL_2026_140_i.pdf"
+      },
+      {
+       "source": "@@b3ae51287ee5",
+       "url": "https://azdor.gov/sites/default/files/document/FORMS_INDIVIDUAL_2026_140_i.pdf"
+      },
+      {
+       "source": "A.R.S. 43-1022, Subtractions from Arizona gross income — Paragraph 36",
+       "url": "https://www.azleg.gov/ars/43/01022.htm"
+      },
+      {
+       "source": "@@b23ee502576c",
+       "url": "https://azdor.gov/sites/default/files/document/FORMS_INDIVIDUAL_2026_140_i.pdf"
+      },
+      {
+       "source": "@@fff786446078",
+       "url": "https://azdor.gov/sites/default/files/document/FORMS_INDIVIDUAL_2026_140_i.pdf"
+      },
+      {
+       "source": "2026 Arizona Form 140 Resident Personal Income Tax Return Instructions",
+       "url": "https://azdor.gov/sites/default/files/document/FORMS_INDIVIDUAL_2026_140_i.pdf"
+      },
+      {
+       "source": "2026 Arizona Form 140NR Nonresident Personal Income Tax Return Instructions — Nonresidents, page 2: 'If you are a nonresident (including nonresident aliens), you must file Arizona Form 140NR'",
+       "url": "@@f3e057ce24df"
+      },
+      {
+       "source": "2026 Arizona Form 140NR, Nonresident Personal Income Tax Return",
+       "url": "@@9f2b61796292"
+      }
+     ],
+     "filing_role": "nonresident",
+     "forms": [
+      "@@f08e4e8c0c18"
+     ],
+     "income_tax": true,
+     "must_file": true,
+     "reason": "Worked in AZ in 2026 without living there — file a nonresident return on AZ-source income.",
+     "state": "AZ",
+     "warnings": [
+      "@@a6f323e133b0",
+      "@@da10b0f8aa70",
+      "@@576f5fe0497a",
+      "@@ff0fad121daa",
+      "@@2f87c12467ef",
+      "@@dde402326b15",
+      "@@c158facdf000",
+      "@@a764a754bce4",
+      "@@523ec1f949eb",
+      "@@979e0f66f3e8",
+      "@@68a7b74c78ae",
+      "Remote-work trap: work performed from TX for an employer sitting in AZ. If AZ applies a convenience-of-the-employer sourcing rule (New York's is the best-known), it can source those wages to AZ and require a NONRESIDENT AZ return that the physical footprint alone never shows — and the W-2's Box 15 often already names AZ. This AZ pack year carries no researched convenience rule: verify AZ's nonresident wage-sourcing rule at its DOR before assuming no AZ filing."
+     ]
+    },
+    {
+     "benefits_candidates": [],
+     "citations": [
+      {
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
+       "url": "https://comptroller.texas.gov"
+      }
+     ],
+     "filing_role": "none",
+     "forms": [],
+     "income_tax": false,
+     "must_file": false,
+     "reason": "TX levies no personal income tax — no state return required.",
+     "state": "TX",
+     "warnings": []
+    }
+   ],
+   "year": 2026
+  },
+  "part_year": {
+   "notes": [
+    "@@eb71823a243b"
+   ],
+   "states": [
+    {
+     "benefits_candidates": [
+      "@@b8347720ff9b",
+      "@@f2367e883b50",
+      "@@eafeaeaedcaa",
+      "@@a0b3fe076653"
+     ],
+     "citations": [
+      {
+       "source": "A.R.S. 43-105, Internal revenue code; definition; application — Subsection A",
+       "url": "https://www.azleg.gov/ars/43/00105.htm"
+      },
+      {
+       "source": "@@f9c4cf9e4b26",
+       "url": "https://azdor.gov/sites/default/files/document/FORMS_INDIVIDUAL_2026_140_i.pdf"
+      },
+      {
+       "source": "@@6e3a67367834",
+       "url": "https://azdor.gov/sites/default/files/document/FORMS_INDIVIDUAL_2026_140_i.pdf"
+      },
+      {
+       "source": "@@8a0cd2a15d64",
+       "url": "https://azdor.gov/sites/default/files/document/FORMS_INDIVIDUAL_2026_140_i.pdf"
+      },
+      {
+       "source": "@@8a0cd2a15d64",
+       "url": "https://azdor.gov/sites/default/files/document/FORMS_INDIVIDUAL_2026_140_i.pdf"
+      },
+      {
+       "source": "@@b3ae51287ee5",
+       "url": "https://azdor.gov/sites/default/files/document/FORMS_INDIVIDUAL_2026_140_i.pdf"
+      },
+      {
+       "source": "A.R.S. 43-1022, Subtractions from Arizona gross income — Paragraph 36",
+       "url": "https://www.azleg.gov/ars/43/01022.htm"
+      },
+      {
+       "source": "@@b23ee502576c",
+       "url": "https://azdor.gov/sites/default/files/document/FORMS_INDIVIDUAL_2026_140_i.pdf"
+      },
+      {
+       "source": "@@fff786446078",
+       "url": "https://azdor.gov/sites/default/files/document/FORMS_INDIVIDUAL_2026_140_i.pdf"
+      },
+      {
+       "source": "2026 Arizona Form 140 Resident Personal Income Tax Return Instructions",
+       "url": "https://azdor.gov/sites/default/files/document/FORMS_INDIVIDUAL_2026_140_i.pdf"
+      },
+      {
+       "source": "2026 Arizona Form 140PY Part-Year Resident Personal Income Tax Return Instructions — Part-Year Residents, page 2: 'If you are a part-year resident, you must file Arizona Form 140PY'",
+       "url": "@@0fab453a9b82"
+      },
+      {
+       "source": "2026 Arizona Form 140PY, Part-Year Resident Personal Income Tax Return",
+       "url": "@@d7941345b2a2"
+      }
+     ],
+     "filing_role": "part_year",
+     "forms": [
+      "@@f08e4e8c0c18"
+     ],
+     "income_tax": true,
+     "must_file": true,
+     "reason": "Lived in AZ part of 2026 — file a part-year return on income while a resident (plus AZ-source income while not).",
+     "state": "AZ",
+     "warnings": [
+      "@@a6f323e133b0",
+      "@@da10b0f8aa70",
+      "@@576f5fe0497a",
+      "@@ff0fad121daa",
+      "@@2f87c12467ef",
+      "@@dde402326b15",
+      "@@c158facdf000",
+      "@@a764a754bce4",
+      "@@523ec1f949eb",
+      "@@979e0f66f3e8",
+      "@@68a7b74c78ae"
+     ]
+    },
+    {
+     "benefits_candidates": [],
+     "citations": [
+      {
+       "source": "@@e77b47f5ba5c",
+       "url": "https://comptroller.texas.gov/transparency/revenue/docs/96-1774.pdf"
+      },
+      {
+       "source": "Texas Comptroller of Public Accounts",
+       "url": "https://comptroller.texas.gov"
+      }
+     ],
+     "filing_role": "none",
+     "forms": [],
+     "income_tax": false,
+     "must_file": false,
+     "reason": "TX levies no personal income tax — no state return required.",
+     "state": "TX",
+     "warnings": []
+    }
+   ],
+   "year": 2026
+  },
+  "resident": {
+   "notes": [
+    "@@eb71823a243b"
+   ],
+   "states": [
+    {
+     "benefits_candidates": [
+      "@@b8347720ff9b",
+      "@@f2367e883b50",
+      "@@eafeaeaedcaa",
+      "@@a0b3fe076653"
+     ],
+     "citations": [
+      {
+       "source": "A.R.S. 43-105, Internal revenue code; definition; application — Subsection A",
+       "url": "https://www.azleg.gov/ars/43/00105.htm"
+      },
+      {
+       "source": "@@f9c4cf9e4b26",
+       "url": "https://azdor.gov/sites/default/files/document/FORMS_INDIVIDUAL_2026_140_i.pdf"
+      },
+      {
+       "source": "@@6e3a67367834",
+       "url": "https://azdor.gov/sites/default/files/document/FORMS_INDIVIDUAL_2026_140_i.pdf"
+      },
+      {
+       "source": "@@8a0cd2a15d64",
+       "url": "https://azdor.gov/sites/default/files/document/FORMS_INDIVIDUAL_2026_140_i.pdf"
+      },
+      {
+       "source": "@@8a0cd2a15d64",
+       "url": "https://azdor.gov/sites/default/files/document/FORMS_INDIVIDUAL_2026_140_i.pdf"
+      },
+      {
+       "source": "@@b3ae51287ee5",
+       "url": "https://azdor.gov/sites/default/files/document/FORMS_INDIVIDUAL_2026_140_i.pdf"
+      },
+      {
+       "source": "A.R.S. 43-1022, Subtractions from Arizona gross income — Paragraph 36",
+       "url": "https://www.azleg.gov/ars/43/01022.htm"
+      },
+      {
+       "source": "@@b23ee502576c",
+       "url": "https://azdor.gov/sites/default/files/document/FORMS_INDIVIDUAL_2026_140_i.pdf"
+      },
+      {
+       "source": "@@fff786446078",
+       "url": "https://azdor.gov/sites/default/files/document/FORMS_INDIVIDUAL_2026_140_i.pdf"
+      },
+      {
+       "source": "2026 Arizona Form 140 Resident Personal Income Tax Return Instructions",
+       "url": "https://azdor.gov/sites/default/files/document/FORMS_INDIVIDUAL_2026_140_i.pdf"
+      },
+      {
+       "source": "2026 Arizona Form 140, Resident Personal Income Tax Return (ADOR 10413 (26))",
+       "url": "https://azdor.gov/sites/default/files/document/FORMS_INDIVIDUAL_2026_140_f.pdf"
+      }
+     ],
+     "filing_role": "resident",
+     "forms": [
+      "Form 140 (Resident Personal Income Tax Return)"
+     ],
+     "income_tax": true,
+     "must_file": true,
+     "reason": "Lived in AZ all of 2026 — file a resident return on income from all sources.",
+     "state": "AZ",
+     "warnings": [
+      "@@a6f323e133b0",
+      "@@576f5fe0497a",
+      "@@ff0fad121daa",
+      "@@2f87c12467ef",
+      "@@dde402326b15",
+      "@@c158facdf000",
+      "@@a764a754bce4",
+      "@@523ec1f949eb",
+      "@@979e0f66f3e8",
+      "@@68a7b74c78ae"
+     ]
+    }
+   ],
+   "year": 2026
+  }
+ },
+ "state_tax": {
+  "calls": [
+   {
+    "base_after_exemptions": 0,
+    "inputs": {
+     "dependents_count": 0,
+     "exemptions_count": 0,
+     "filing_status": "head_of_household",
+     "state": "az",
+     "taxable_base": "0",
+     "year": 2026
+    },
+    "tax": 0,
+    "work_head": "AZ state income tax (2026, flat rate): taxable_base $0.00 — which must be the state's own income base derived from federal AGI plus/minus the state's additions and subtractions (NOT raw federal AGI when modifications apply) — minus standard deduction [head_of_household] = $24,150 = -$24,150.00 (clamped to $0 — exemptions/deduction exceed the base); tax = 0.025 x $0 = $"
+   },
+   {
+    "base_after_exemptions": 0,
+    "inputs": {
+     "dependents_count": 0,
+     "exemptions_count": 0,
+     "filing_status": "head_of_household",
+     "state": "az",
+     "taxable_base": "24150",
+     "year": 2026
+    },
+    "tax": 0,
+    "work_head": "AZ state income tax (2026, flat rate): taxable_base $24,150.00 — which must be the state's own income base derived from federal AGI plus/minus the state's additions and subtractions (NOT raw federal AGI when modifications apply) — minus standard deduction [head_of_household] = $24,150 = $0.00; tax = 0.025 x $0 = $"
+   },
+   {
+    "base_after_exemptions": 40000,
+    "inputs": {
+     "dependents_count": 0,
+     "exemptions_count": 0,
+     "filing_status": "head_of_household",
+     "state": "az",
+     "taxable_base": "64150",
+     "year": 2026
+    },
+    "tax": 1000,
+    "work_head": "AZ state income tax (2026, flat rate): taxable_base $64,150.00 — which must be the state's own income base derived from federal AGI plus/minus the state's additions and subtractions (NOT raw federal AGI when modifications apply) — minus standard deduction [head_of_household] = $24,150 = $40,000.00; tax = 0.025 x $40,000 = $1,00"
+   },
+   {
+    "base_after_exemptions": 0,
+    "inputs": {
+     "dependents_count": 0,
+     "exemptions_count": 0,
+     "filing_status": "married_filing_jointly",
+     "state": "az",
+     "taxable_base": "0",
+     "year": 2026
+    },
+    "tax": 0,
+    "work_head": "AZ state income tax (2026, flat rate): taxable_base $0.00 — which must be the state's own income base derived from federal AGI plus/minus the state's additions and subtractions (NOT raw federal AGI when modifications apply) — minus standard deduction [married_filing_jointly] = $32,200 = -$32,200.00 (clamped to $0 — exemptions/deduction exceed the base); tax = 0.025 x $0 = $"
+   },
+   {
+    "base_after_exemptions": 0,
+    "inputs": {
+     "dependents_count": 0,
+     "exemptions_count": 0,
+     "filing_status": "married_filing_jointly",
+     "state": "az",
+     "taxable_base": "32200",
+     "year": 2026
+    },
+    "tax": 0,
+    "work_head": "AZ state income tax (2026, flat rate): taxable_base $32,200.00 — which must be the state's own income base derived from federal AGI plus/minus the state's additions and subtractions (NOT raw federal AGI when modifications apply) — minus standard deduction [married_filing_jointly] = $32,200 = $0.00; tax = 0.025 x $0 = $"
+   },
+   {
+    "base_after_exemptions": 40000,
+    "inputs": {
+     "dependents_count": 0,
+     "exemptions_count": 0,
+     "filing_status": "married_filing_jointly",
+     "state": "az",
+     "taxable_base": "72200",
+     "year": 2026
+    },
+    "tax": 1000,
+    "work_head": "AZ state income tax (2026, flat rate): taxable_base $72,200.00 — which must be the state's own income base derived from federal AGI plus/minus the state's additions and subtractions (NOT raw federal AGI when modifications apply) — minus standard deduction [married_filing_jointly] = $32,200 = $40,000.00; tax = 0.025 x $40,000 = $1,00"
+   },
+   {
+    "base_after_exemptions": 0,
+    "inputs": {
+     "dependents_count": 0,
+     "exemptions_count": 0,
+     "filing_status": "married_filing_separately",
+     "state": "az",
+     "taxable_base": "0",
+     "year": 2026
+    },
+    "tax": 0,
+    "work_head": "AZ state income tax (2026, flat rate): taxable_base $0.00 — which must be the state's own income base derived from federal AGI plus/minus the state's additions and subtractions (NOT raw federal AGI when modifications apply) — minus standard deduction [married_filing_separately] = $16,100 = -$16,100.00 (clamped to $0 — exemptions/deduction exceed the base); tax = 0.025 x $0 = $"
+   },
+   {
+    "base_after_exemptions": 0,
+    "inputs": {
+     "dependents_count": 0,
+     "exemptions_count": 0,
+     "filing_status": "married_filing_separately",
+     "state": "az",
+     "taxable_base": "16100",
+     "year": 2026
+    },
+    "tax": 0,
+    "work_head": "AZ state income tax (2026, flat rate): taxable_base $16,100.00 — which must be the state's own income base derived from federal AGI plus/minus the state's additions and subtractions (NOT raw federal AGI when modifications apply) — minus standard deduction [married_filing_separately] = $16,100 = $0.00; tax = 0.025 x $0 = $"
+   },
+   {
+    "base_after_exemptions": 40000,
+    "inputs": {
+     "dependents_count": 0,
+     "exemptions_count": 0,
+     "filing_status": "married_filing_separately",
+     "state": "az",
+     "taxable_base": "56100",
+     "year": 2026
+    },
+    "tax": 1000,
+    "work_head": "AZ state income tax (2026, flat rate): taxable_base $56,100.00 — which must be the state's own income base derived from federal AGI plus/minus the state's additions and subtractions (NOT raw federal AGI when modifications apply) — minus standard deduction [married_filing_separately] = $16,100 = $40,000.00; tax = 0.025 x $40,000 = $1,00"
+   },
+   {
+    "base_after_exemptions": 0,
+    "inputs": {
+     "dependents_count": 0,
+     "exemptions_count": 0,
+     "filing_status": "single",
+     "state": "az",
+     "taxable_base": "0",
+     "year": 2026
+    },
+    "tax": 0,
+    "work_head": "AZ state income tax (2026, flat rate): taxable_base $0.00 — which must be the state's own income base derived from federal AGI plus/minus the state's additions and subtractions (NOT raw federal AGI when modifications apply) — minus standard deduction [single] = $16,100 = -$16,100.00 (clamped to $0 — exemptions/deduction exceed the base); tax = 0.025 x $0 = $"
+   },
+   {
+    "base_after_exemptions": 0,
+    "inputs": {
+     "dependents_count": 0,
+     "exemptions_count": 0,
+     "filing_status": "single",
+     "state": "az",
+     "taxable_base": "16100",
+     "year": 2026
+    },
+    "tax": 0,
+    "work_head": "AZ state income tax (2026, flat rate): taxable_base $16,100.00 — which must be the state's own income base derived from federal AGI plus/minus the state's additions and subtractions (NOT raw federal AGI when modifications apply) — minus standard deduction [single] = $16,100 = $0.00; tax = 0.025 x $0 = $"
+   },
+   {
+    "base_after_exemptions": 40000,
+    "inputs": {
+     "dependents_count": 0,
+     "exemptions_count": 0,
+     "filing_status": "single",
+     "state": "az",
+     "taxable_base": "56100",
+     "year": 2026
+    },
+    "tax": 1000,
+    "work_head": "AZ state income tax (2026, flat rate): taxable_base $56,100.00 — which must be the state's own income base derived from federal AGI plus/minus the state's additions and subtractions (NOT raw federal AGI when modifications apply) — minus standard deduction [single] = $16,100 = $40,000.00; tax = 0.025 x $40,000 = $1,00"
+   },
+   {
+    "args": {
+     "exemptions_count": 1,
+     "filing_status": "head_of_household",
+     "state": "az",
+     "taxable_base": 40000,
+     "year": 2026
+    },
+    "error": "ValueError: AZ 2026: exemptions_count was supplied but the pack ships no 'personal' exemption amount — this state has no personal exemption for state_tax to apply (verified exemption kinds shipped: age_65, blind, other, qualifying_parent_grandparent). Pass exemptions_count=0 and see the pack's tax.notes for how the state handles it."
+   },
+   {
+    "args": {
+     "dependents_count": 1,
+     "filing_status": "head_of_household",
+     "state": "az",
+     "taxable_base": 40000,
+     "year": 2026
+    },
+    "error": "ValueError: AZ 2026: dependents_count was supplied but the pack ships no 'dependent' exemption amount — this state does not model dependents as a verified per-dependent base exemption (verified exemption kinds shipped: age_65, blind, other, qualifying_parent_grandparent). Pass dependents_count=0 and handle dependents per the pack's tax.notes."
+   },
+   {
+    "base_after_exemptions": 40000,
+    "inputs": {
+     "dependents_count": 0,
+     "exemptions_count": 0,
+     "filing_status": "qualifying_surviving_spouse",
+     "state": "az",
+     "taxable_base": "72200",
+     "year": 2026
+    },
+    "tax": 1000,
+    "work_head": "AZ state income tax (2026, flat rate): taxable_base $72,200.00 — which must be the state's own income base derived from federal AGI plus/minus the state's additions and subtractions (NOT raw federal AGI when modifications apply) — minus standard deduction [married_filing_jointly (qualifying surviving spouse uses the married-filing-jointly column)] = $32,200 = $40,000.00; tax = 0.025 x $40,000 = $1,00"
+   }
+  ],
+  "common_result": {
+   "base_kind": "federal_agi",
+   "citation": {
+    "source": "2026 Arizona Form 140 Resident Personal Income Tax Return Instructions — Line 46, page 21",
+    "url": "https://azdor.gov/sites/default/files/document/FORMS_INDIVIDUAL_2026_140_i.pdf"
+   },
+   "marginal_rate": "0.025",
+   "provisional": {
+    "authored": "2026-08-04",
+    "meaning": "PROJECTION-GRADE ONLY. The states/az 2026 pack is read off the state's own 2026 documents, but a state return is filed on the same year's federal return, and the federal 2026 knowledge pack is planning-only: a base taken from it can still move or omit real items. Never put this figure on a filed return — fill_form and verify_form refuse it. Label it a PROJECTION to the user.",
+    "status": "planning_only",
+    "still_assumed": "tax_table.row_bands (its row-band structure is carried forward from 2019-2025; the final 2026 Publication 1040 matched it on 2026-12-17)"
+   },
+   "rate": "0.025",
+   "rate_structure": "flat",
+   "state": "az"
+  },
+  "work_common_tail": "0. Tax line: Form 140 Line 46 (Tax) Verified exemption kinds shipped but NOT applied by this op (compute them on the form): age_65 ($2,100 — Form 140 Line 38: 'Multiply the number in box 8 by $2,100' (2026 Form 140, page 2). Not applied by calc.state_tax; enter it on Line 38.); blind ($1,500 — Form 140 Line 39: 'Multiply the number in box 9 by $1,500' (2026 Form 140, page 2). Not applied by calc.state_tax; enter it on Line 39.); other ($2,300 — Form 140 Line 40: 'Multiply the number in box 40E by $2,300' (2026 Form 140, page 2). Not applied by calc.state_tax; enter it on Line 40.); qualifying_parent_grandparent ($10,000 — Form 140 Line 41: 'Multiply the number in box 11a by $10,000' (2026 Form 140, page 2). Not applied by calc.state_tax; enter it on Line 41.) This op computes the state's flat-rate tax line ONLY — county/city add-on taxes, state credits, and any amounts outside the rate schedule are NOT modeled. Pack notes: Multiply line 45 by 2.5% (.025) and enter the result. Not modeled: the exemptions on Form 140 Lines 38 to 41 (age 65 or over, blind, other, qualifying parents and grandparents) A taxpayer may increase the allowable standard deduction amount up to $1,000 if single, head of household, married filing separate, or $2,000 if married filing jointly. Not modeled: the increased standard deduction for charitable contributions (Form 140 Line 44, page 3 worksheet) Not modeled: Arizona additions and subtractions (Form 140 Lines 13 to 36); put them in the base you supply Not modeled: Arizona itemized deductions (Form 140 Line 43, Form 140 Schedule A) Not modeled: the recapture tax on Form 140 Line 47 and the credits on Lines 49 to 51 and 56 to 58 Not modeled: the Form 140-SBI small business income election (Form 140 Line 13)"
+ },
+ "year": 2026
+}

@@ -1,0 +1,565 @@
+# NJ state knowledge — tax year 2026, schema v2 (taxfill_core.knowledge_v2.StateKnowledgeV2).
+# Written by scripts/assemble_state_knowledge.py --year 2026 (scripts/state_knowledge_v2_writer.py) from a
+# cited fetch input. Each quote is the source's own words (scripts/check_quotes.py --pack holds it to its
+# `sources` row); the pack knowingly leaves out what its `gaps` list says.
+schema_version: 2
+jurisdiction: states/nj
+tax_year: 2026
+income_tax: true
+citation:
+  id: forms-1
+treaty:
+  conforms_to_federal_treaties: false
+  note:
+    quote: Use “State Wages” from box 16 of your W-2, not federal wages (box 1).
+    ref:
+      id: forms-1
+      pinpoint: Filling Out the Form Properly, page 4
+base_line:
+  form: Form NJ-1040
+  line: '29'
+  quote:
+    quote: 29. New Jersey Gross Income (Subtract line 28c from line 27)
+    ref:
+      id: forms-2
+      pinpoint: Line 29, page 2
+tax:
+  citation:
+    id: rates-1
+    pinpoint: New Jersey Tax Rate Schedules 2026, Tables A and B, page 63
+  brackets:
+    single:
+    - over: 0
+      but_not_over: 20000
+      rate: 0.014
+    - over: 20000
+      but_not_over: 35000
+      rate: 0.0175
+    - over: 35000
+      but_not_over: 40000
+      rate: 0.035
+    - over: 40000
+      but_not_over: 75000
+      rate: 0.05525
+    - over: 75000
+      but_not_over: 500000
+      rate: 0.0637
+    - over: 500000
+      but_not_over: 1000000
+      rate: 0.0897
+    - over: 1000000
+      but_not_over: null
+      rate: 0.1075
+    married_filing_jointly:
+    - over: 0
+      but_not_over: 20000
+      rate: 0.014
+    - over: 20000
+      but_not_over: 50000
+      rate: 0.0175
+    - over: 50000
+      but_not_over: 70000
+      rate: 0.0245
+    - over: 70000
+      but_not_over: 80000
+      rate: 0.035
+    - over: 80000
+      but_not_over: 150000
+      rate: 0.05525
+    - over: 150000
+      but_not_over: 500000
+      rate: 0.0637
+    - over: 500000
+      but_not_over: 1000000
+      rate: 0.0897
+    - over: 1000000
+      but_not_over: null
+      rate: 0.1075
+    married_filing_separately:
+    - over: 0
+      but_not_over: 20000
+      rate: 0.014
+    - over: 20000
+      but_not_over: 35000
+      rate: 0.0175
+    - over: 35000
+      but_not_over: 40000
+      rate: 0.035
+    - over: 40000
+      but_not_over: 75000
+      rate: 0.05525
+    - over: 75000
+      but_not_over: 500000
+      rate: 0.0637
+    - over: 500000
+      but_not_over: 1000000
+      rate: 0.0897
+    - over: 1000000
+      but_not_over: null
+      rate: 0.1075
+    head_of_household:
+    - over: 0
+      but_not_over: 20000
+      rate: 0.014
+    - over: 20000
+      but_not_over: 50000
+      rate: 0.0175
+    - over: 50000
+      but_not_over: 70000
+      rate: 0.0245
+    - over: 70000
+      but_not_over: 80000
+      rate: 0.035
+    - over: 80000
+      but_not_over: 150000
+      rate: 0.05525
+    - over: 150000
+      but_not_over: 500000
+      rate: 0.0637
+    - over: 500000
+      but_not_over: 1000000
+      rate: 0.0897
+    - over: 1000000
+      but_not_over: null
+      rate: 0.1075
+  base: state_gross_income
+  tax_line: Form NJ-1040 Line 43, 'Tax on amount on line 42 (Tax Table page 54)'
+  exemptions:
+    personal:
+      amount: 1000
+      note: 'Form NJ-1040 Line 6: ''You can claim a $1,000 exemption for yourself and your spouse/CU partner (if filing
+        a joint return) or your domestic partner.'' (2026 instructions, page 6)'
+    dependent:
+      amount: 1500
+      note: 'Form NJ-1040 Line 10: ''You can claim a $1,500 exemption for each child who qualifies as your dependent for
+        federal tax purposes.'' Line 11: ''You can claim a $1,500 exemption for each other dependent who qualifies as your
+        dependent for federal tax purposes.'' (2026 instructions, page 7)'
+    age_65:
+      amount: 1000
+      note: 'Form NJ-1040 Line 7: ''You can claim a $1,000 exemption if you were 65 or older on the last day of the tax
+        year (born in 1961 or earlier).'' (2026 instructions, page 6). Not applied by calc.state_tax: subtract it from the
+        base you supply'
+    blind_or_disabled:
+      amount: 1000
+      note: 'Form NJ-1040 Line 8: ''You can claim a $1,000 exemption if you were blind or disabled on the last day of the
+        tax year.'' (2026 instructions, page 6). Not applied by calc.state_tax: subtract it from the base you supply'
+    veteran:
+      amount: 6000
+      note: 'Form NJ-1040 Line 9: ''You can claim a $6,000 exemption if you are a military veteran who was honorably discharged
+        or released under honorable circumstances from active duty any time before the last day of the tax year.'' (2026
+        instructions, page 6). Not applied by calc.state_tax: subtract it from the base you supply'
+    dependent_attending_college:
+      amount: 1000
+      note: 'Form NJ-1040 Line 12: ''You can claim an additional $1,000 exemption for each dependent student if all the
+        requirements below are met.'' (2026 instructions, page 7). Not applied by calc.state_tax: subtract it from the base
+        you supply'
+  caveats:
+  - quote: 'You are required to file a return if your income on line 29 is more than the filing threshold: • $20,000 Married
+      filing jointly, Head of Household, or Qualified Widow(er); • $10,000 Single or married/CU partner filing separate
+      return.'
+    ref:
+      id: rates-1
+      pinpoint: Line 29, Required to file a return, page 20
+  - quote: You are not required to file a return if your income is at or below the filing threshold. ... Do not complete
+      lines 30 through 50. Continue completing the return with line 51.
+    ref:
+      id: rates-1
+      pinpoint: Line 29, Not required to file a return, pages 20 and 23
+  - not_modeled: 'the filing threshold: the schedule is applied at or below it too, so the result shows a tax where the
+      return leaves Lines 30 to 50 blank and none is due'
+    ref:
+      id: rates-1
+      pinpoint: Line 29, pages 20 and 23
+  - quote: If the income on line 42 is less than $100,000, use the Tax Table on page 54. Otherwise, calculate the tax by
+      using the Tax Rate Schedules on page 63.
+    ref:
+      id: rates-1
+      pinpoint: Line 43, page 31
+  - not_modeled: the printed Tax Table; the rate schedule is applied at every income, so a small-income result can differ
+      from the table
+    ref:
+      id: rates-1
+      pinpoint: Tax Table, page 54
+  - quote: Subtract line 41 from line 39 and enter the result. If you did not claim a Property Tax Deduction, enter the
+      amount from line 39.
+    ref:
+      id: rates-1
+      pinpoint: Line 42, page 31
+  - not_modeled: the Property Tax Deduction (Form NJ-1040 Line 41); subtract it from the base you supply
+    ref:
+      id: rates-1
+      pinpoint: Property Tax Deduction/Credit, page 25
+  - not_modeled: the deductions on Form NJ-1040 Lines 31 to 37c; subtract them from the base you supply
+    ref:
+      id: rates-2
+      pinpoint: Lines 31-37c, page 2
+  - not_modeled: the pension and other retirement income exclusions (Lines 28a to 28c); Line 29 is already net of them
+    ref:
+      id: rates-1
+      pinpoint: Lines 28a-28c, page 20
+  - not_modeled: the senior, blind or disabled, veteran and college-dependent exemptions (Lines 7 to 9 and 12)
+    ref:
+      id: rates-1
+      pinpoint: Exemptions, pages 6-7
+  - quote: You must prorate exemptions, deductions, credits, and the pension/retirement and other retirement income exclusions
+      based on the number of months you were a New Jersey resident.
+    ref:
+      id: rates-1
+      pinpoint: Part-Year Residents, page 5
+  - not_modeled: the part-year proration
+    ref:
+      id: rates-1
+      pinpoint: Part-Year Residents, page 5
+  - not_modeled: the credit for taxes paid to other jurisdictions, use tax, estimated tax interest and the shared responsibility
+      payment (Lines 44 to 53c)
+    ref:
+      id: rates-2
+      pinpoint: Lines 44-53c, page 3
+credits:
+  caveat: State credits are listed as pointers to the cited DOR source; confirm your eligibility and the amount there before
+    claiming one.
+  items:
+  - name: Credit for Income Taxes Paid to Other Jurisdictions (COJ)
+    line: Schedule NJ-COJ, carried to Form NJ-1040 Line 44
+    type: nonrefundable
+    eligibility:
+      quote: Complete this schedule only if you had income from outside New Jersey that was taxed by another jurisdiction
+        and subject to New Jersey Income Tax in the same tax year.
+      ref:
+        id: credits-1
+        pinpoint: Schedule NJ-COJ, page 31
+    ref:
+      id: credits-1
+      pinpoint: Line 44, pages 31-34
+  - name: Property Tax Credit (taken instead of the Property Tax Deduction)
+    line: Form NJ-1040 Line 56, or Form NJ-1040-HW
+    type: refundable
+    eligibility:
+      quote: If property taxes were paid (directly or through rent) on your principal residence (main home) (see “Terms
+        to Know” on page 4) in New Jersey, you may qualify for either a Property Tax Deduction that reduces your taxable
+        income, or a refundable Property Tax Credit.
+      ref:
+        id: credits-1
+        pinpoint: Property Tax Deduction/Credit, page 25
+    ref:
+      id: credits-1
+      pinpoint: Property Tax Deduction/Credit, page 25; Line 56, page 41
+  - name: New Jersey Earned Income Tax Credit (NJEITC)
+    line: Form NJ-1040 Line 58
+    type: refundable
+    eligibility:
+      quote: This is a credit for certain taxpayers who work and have earned income. It reduces the amount of tax you owe
+        and can give you a refund.
+      ref:
+        id: credits-1
+        pinpoint: Line 58, page 42
+    ref:
+      id: credits-1
+      pinpoint: Line 58, page 42
+  - name: Child and Dependent Care Credit
+    line: Worksheet J, carried to Form NJ-1040 Line 64
+    type: refundable
+    eligibility:
+      quote: The Child and Dependent Care Credit is available to certain taxpayers who have earned income and paid someone
+        to care for a qualifying person so they can work or look for work.
+      ref:
+        id: credits-1
+        pinpoint: Line 64, page 44
+    ref:
+      id: credits-2
+  - name: New Jersey Child Tax Credit
+    line: Form NJ-1040 Line 65
+    type: refundable
+    eligibility:
+      quote: If your taxable income is $80,000 or less, you are eligible for a credit for each dependent who is age 5 or
+        younger on the last day of the tax year. If your filing status is married filing separately, you are not eligible
+        for this credit.
+      ref:
+        id: credits-1
+        pinpoint: Line 65, page 44
+    ref:
+      id: credits-3
+law_changes:
+  changes:
+  - description: The New Jersey Child Tax Credit increased for TY2026.
+    status: final_form_published
+    affects:
+    - Form NJ-1040 Line 65
+    modeled: false
+    lookup_path: Line 65, page 44 of the cited 2026 NJ-1040 instructions (the credit per dependent by taxable income).
+    quotes:
+    - quote: The New Jersey Child Tax Credit increased for Tax Year 2026.
+      ref:
+        id: law-1
+        pinpoint: Line 65, page 44
+    ref:
+      id: law-1
+      pinpoint: Line 65, page 44
+  - description: Gain on qualified small business stock that is excluded federally is exempt from New Jersey income tax,
+      new for TY2026.
+    status: final_form_published
+    affects:
+    - Form NJ-1040 Line 19
+    modeled: false
+    lookup_path: Examples of Exempt (Nontaxable) Income, page 9 of the cited 2026 NJ-1040 instructions; P.L. 2025, c.67.
+    quotes:
+    - quote: Net gains or income from the sale, exchange, or other disposition of qualified small business stock to the
+        extent the gains are excluded for federal income tax purposes
+      ref:
+        id: law-1
+        pinpoint: Examples of Exempt (Nontaxable) Income, page 9
+    - quote: 'Effective: July 1, 2025, and applies to taxable years beginning on or after January 1, 2026.'
+      ref:
+        id: law-2
+        pinpoint: 2025 Tax Law Summaries, P.L. 2025, c.67
+    ref:
+      id: law-2
+      pinpoint: 2025 Tax Law Summaries, P.L. 2025, c.67
+  - description: 'Form NJ-1040X is discontinued: a TY2026 resident return is amended on a new Form NJ-1040.'
+    status: final_form_published
+    affects:
+    - amended return
+    modeled: false
+    lookup_path: Amended Returns, page 49 of the cited 2026 NJ-1040 instructions.
+    quotes:
+    - quote: Form NJ-1040X has been discontinued effective Tax Year 2026. To file an amended resident return, complete a
+        new NJ-1040 and fill in the first oval at the top of the return.
+      ref:
+        id: law-1
+        pinpoint: Amended Returns, page 49
+    - quote: For Tax Year 2025 or prior years, you will still file an amended return using Form NJ-1040X.
+      ref:
+        id: law-1
+        pinpoint: Letter from the Division of Taxation, front of the booklet
+    ref:
+      id: law-1
+      pinpoint: Amended Returns, page 49
+  checked:
+    checked: '2026-12-22'
+    finding: The 2026 NJ-1040 instructions have no What's New section. The front letter, the line instructions (compared
+      with the 2025 booklet) and the Division's Tax Law Summaries page were read. The rate schedules and exemptions are
+      the amounts the 2026 booklet prints.
+    ref:
+      id: law-1
+      pinpoint: Letter from the Division of Taxation, front of the booklet
+convenience_rule:
+  summary: '''New Jersey imposes a convenience of the employer test for residents of states that impose a similar test.'''
+  trigger: '''Under the convenience rule, a nonresident’s wage/salary income from a New Jersey employer is taxable to New
+    Jersey if they are working from an out-of-State location for their own convenience and not for the necessity of the
+    employer.'''
+  exceptions: 'Pennsylvania: ''compensation paid to Pennsylvania residents employed in New Jersey is not subject to New
+    Jersey Income Tax.'' (2026 NJ-1040NR instructions, page 33). Which states, from the Division''s FAQ (https://www.nj.gov/treasury/taxation/conveniencerulefaq.shtml,
+    last updated 10/30/25): ''The new law only applies to nonresident employees working for a New Jersey employer who are
+    residents of states that also impose a similar test, such as Delaware, Nebraska, and New York. Note that this list may
+    change accordingly based on the laws of different states.'' ''This legislation does not apply to Pennsylvania residents
+    who work in New Jersey, since there is a Reciprocal Agreement in place with that state.'' ''Based on the reciprocal
+    nature of Connecticut’s law, an employee who works from home in Connecticut for a New Jersey employer will not be subject
+    to New Jersey’s convenience of the employer rule.'' ''if an employee performs no services in New Jersey, even if employed
+    by a New Jersey employer, wages are not allocated to this State under P.L.2023, c.125.'''
+  ref:
+    id: remote-1
+    pinpoint: Line 15, page 10
+forms:
+  resident: Form NJ-1040 (New Jersey Resident Income Tax Return)
+  part_year_or_nonresident: 'Part-year resident: Form NJ-1040 for the resident part of the year, and Form NJ-1040NR (New
+    Jersey Nonresident Income Tax Return) if there was New Jersey source income while a nonresident. Nonresident: Form NJ-1040NR.'
+  refs:
+    resident:
+    - id: forms-2
+    part_year:
+    - id: forms-1
+      pinpoint: 'Page 3: ''There is no part-year resident return.'''
+    - id: forms-3
+      pinpoint: NJ Residency Status, page 4
+    nonresident:
+    - id: forms-3
+      pinpoint: 'Which Form to File, page 2: ''File Form NJ-1040NR if you had income from New Jersey sources.'''
+    - id: forms-4
+logistics:
+  mailing:
+    refund_or_no_payment: State of New Jersey, Division of Taxation, Revenue Processing Center – Refunds, PO Box 555, Trenton
+      NJ 08647-0555
+    with_payment: State of New Jersey, Division of Taxation, Revenue Processing Center – Payments, PO Box 111, Trenton NJ
+      08645-0111
+    verification: '''Do not staple, paper clip, tape, or use any other fastening device for your return and enclosures.''
+      (2026 instructions, page 47)'
+    ref:
+      id: logistics-1
+      pinpoint: Where to Mail Your Return, page 47
+  deadlines:
+    filing_due_date: '2027-04-15'
+    automatic_extension: 'Not automatic: ''You can receive a six-month extension of time to file if you pay at least 80%
+      of your tax liability (line 45) through withholdings, estimated payments, or other payments by the original due date,
+      and'' either ''You enclose a copy of your federal Application for Automatic Extension, if filed by paper, and fill
+      in the oval on the front of your NJ-1040'' or ''You file Form NJ-630, Application for Extension of Time to File New
+      Jersey Gross Income Tax Return, by April 15, 2027.'' ''There is no extension of time to pay your tax due – only to
+      file.'' (2026 instructions, page 4)'
+    ref:
+      id: logistics-1
+      description: 1
+      pinpoint: When to File and Extension of Time to File, page 4
+  payment:
+    check_payee: State of New Jersey – TGI
+    check_payee_note: '''Write your Social Security number on the check or money order. If you are filing a joint return,
+      include both Social Security numbers in the same order the names are listed on the return. Send your payment for the
+      balance due with the voucher in the same envelope with your tax return.'' The voucher is Form NJ-1040-V. (2026 instructions,
+      page 47)'
+    web_pay_url: https://www.nj.gov/treasury/taxation/
+    note: '''Do not send in the payment voucher if you are paying electronically.'' (2026 instructions, page 47)'
+    ref:
+      id: logistics-1
+      description: 2
+      pinpoint: How to Pay, page 47
+  amended_return:
+    form: Form NJ-1040 (a new 2026 return with the amended-return oval at the top filled in)
+    with_payment: State of New Jersey, Division of Taxation, Revenue Processing Center – Payments, PO Box 111, Trenton NJ
+      08645-0111
+    refund_or_no_payment: State of New Jersey, Division of Taxation, Revenue Processing Center – Refunds, PO Box 555, Trenton
+      NJ 08647-0555
+    payment:
+    - 'Line 57 includes ''Amended return filers: Amount paid with your original 2026 NJ-1040.'' (2026 instructions, page
+      42)'
+    - 'Line 78: ''If you are filing an amended NJ-1040, also include the amount of any refund previously issued for your
+      original 2026 NJ-1040'' (2026 instructions, page 45)'
+    assemble:
+    - '''To file an amended resident return, complete a new NJ-1040 and fill in the first oval at the top of the return.
+      If you are filing the amended return due to an out-of-State audit, also fill in the second oval at the top of the
+      return. Enclose all supporting documents, schedules, and forms (W-2, NJK-1, etc.)'' (2026 instructions, page 49)'
+    timing:
+    - '''An amended NJ-1040 that results in a refund must be filed within three years of the due date or extended due date
+      or two years from the time the tax was paid, whichever is later, to receive the refund.'' (2026 instructions, page
+      49)'
+    - '''There are any changes in your federal income tax (e.g., federal earned income credit or credit for dependent and
+      child care expenses). The amended return must be filed within 90 days.'' (2026 instructions, page 49)'
+    notes:
+    - '''For Tax Year 2025 or prior years, you will still file an amended return using Form NJ-1040X.'' (2026 instructions,
+      letter at the front)'
+    refs:
+    - id: logistics-2
+      pinpoint: Amended-return ovals, top of page 1
+    - id: logistics-1
+      description: 3
+      pinpoint: Amended Returns, page 49
+gaps:
+- about: sources
+  detail: The 2026 documents are served only from New Jersey's rolling pdf/current/ address, which will serve the 2027 edition
+    later. The dated 2026 address (tgi-ee/2026/) answered 404 on 2026-12-22. The form pack pins the return's sha256.
+- about: treaty
+  detail: The 2026 NJ-1040 instructions do not mention tax treaties. The conformity answer rests on New Jersey building
+    gross income from its own categories and State wages, not from federal adjusted gross income; confirm a specific treaty
+    article with the Division.
+- about: tax
+  detail: The 2026 Tax Table (instructions, page 54) is not carried as data. For income under the printed limit the table's
+    amount is the one to enter.
+- about: tax
+  detail: The retirement exclusion amounts and Worksheets D, F, G, H and I (instructions, pages 20-34) are not carried as
+    data.
+- about: credits
+  detail: 'The Wounded Warrior Caregivers Credit (Form NJ-1040 Line 62, instructions page 43) is not listed as a credit:
+    the pages read do not say in words whether it is refundable.'
+- about: credits
+  detail: The credits on Form NJ-1040 Lines 46 to 48, the excess contribution credits on Lines 59 to 61 and the Pass-Through
+    Business Alternative Income Tax Credit on Line 63 are not listed; read the cited instructions.
+- about: convenience_rule
+  detail: The Division's FAQ names the states with a similar test as examples ('such as') and says the list may change;
+    the tool does not decide whether a filer's home state is on it. The FAQ page was last updated 10/30/25, before the 2026
+    instructions.
+- about: logistics
+  detail: The booklet gives no separate mailing address for an amended return; the two addresses are the ones it prints
+    for Form NJ-1040. The payment address is the Division's home page, as the booklet prints it.
+- about: forms
+  detail: 'Form NJ-1040NR, Form NJ-1040-HW and the Schedules are pointers only: this tool has no TY2026 form pack for them.'
+sources:
+- id: forms-1
+  topic: forms_and_instructions
+  url: https://www.nj.gov/treasury/taxation/pdf/current/1040i.pdf
+  descriptions:
+  - 2026 NJ-1040 Resident Income Tax Return Instructions (NJ Division of Taxation)
+- id: forms-2
+  topic: forms_and_instructions
+  url: https://www.nj.gov/treasury/taxation/pdf/current/1040.pdf
+  descriptions:
+  - 2026 NJ-1040, New Jersey Resident Income Tax Return (NJ Division of Taxation)
+- id: rates-1
+  topic: tax_rates_and_brackets
+  url: https://www.nj.gov/treasury/taxation/pdf/current/1040i.pdf
+  descriptions:
+  - 2026 NJ-1040 Resident Income Tax Return Instructions (NJ Division of Taxation)
+- id: rates-2
+  topic: tax_rates_and_brackets
+  url: https://www.nj.gov/treasury/taxation/pdf/current/1040.pdf
+  descriptions:
+  - 2026 NJ-1040, New Jersey Resident Income Tax Return (NJ Division of Taxation)
+- id: credits-1
+  topic: credits
+  url: https://www.nj.gov/treasury/taxation/pdf/current/1040i.pdf
+  descriptions:
+  - 2026 NJ-1040 Resident Income Tax Return Instructions (NJ Division of Taxation)
+- id: credits-2
+  topic: credits
+  url: https://www.nj.gov/treasury/taxation/depcarecred.shtml
+  descriptions:
+  - NJ Division of Taxation, Child and Dependent Care Credit
+- id: credits-3
+  topic: credits
+  url: https://www.nj.gov/treasury/taxation/individuals/childtaxcredit.shtml
+  descriptions:
+  - NJ Division of Taxation, Child Tax Credit
+- id: law-1
+  topic: law_changes
+  url: https://www.nj.gov/treasury/taxation/pdf/current/1040i.pdf
+  descriptions:
+  - 2026 NJ-1040 Resident Income Tax Return Instructions (NJ Division of Taxation)
+- id: law-2
+  topic: law_changes
+  url: https://www.nj.gov/treasury/taxation/newlegislation.shtml
+  descriptions:
+  - NJ Division of Taxation, Tax Law Summaries
+- id: remote-1
+  topic: remote_work_sourcing
+  url: https://www.nj.gov/treasury/taxation/pdf/current/1040nri.pdf
+  descriptions:
+  - 2026 NJ-1040NR Nonresident Income Tax Return Instructions (NJ Division of Taxation)
+- id: forms-3
+  topic: forms_and_instructions
+  url: https://www.nj.gov/treasury/taxation/pdf/current/1040nri.pdf
+  descriptions:
+  - 2026 NJ-1040NR Nonresident Income Tax Return Instructions (NJ Division of Taxation)
+- id: forms-4
+  topic: forms_and_instructions
+  url: https://www.nj.gov/treasury/taxation/pdf/current/1040nr.pdf
+  descriptions:
+  - 2026 NJ-1040NR, New Jersey Nonresident Income Tax Return (NJ Division of Taxation)
+- id: logistics-1
+  topic: filing_logistics
+  url: https://www.nj.gov/treasury/taxation/pdf/current/1040i.pdf
+  descriptions:
+  - '2026 NJ-1040 Resident Income Tax Return Instructions (NJ Division of Taxation): where to file, mailing address'
+  - '2026 NJ-1040 Resident Income Tax Return Instructions (NJ Division of Taxation): due date, extension, penalties'
+  - '2026 NJ-1040 Resident Income Tax Return Instructions (NJ Division of Taxation): payment'
+  - 2026 NJ-1040 Resident Income Tax Return Instructions (NJ Division of Taxation)
+- id: logistics-2
+  topic: filing_logistics
+  url: https://www.nj.gov/treasury/taxation/pdf/current/1040.pdf
+  descriptions:
+  - 2026 NJ-1040, New Jersey Resident Income Tax Return (NJ Division of Taxation)
+- id: forms-5
+  topic: forms_and_instructions
+  url: https://www.nj.gov/treasury/taxation/individuals/childtaxcredit.shtml
+  descriptions:
+  - NJ Division of Taxation, Child Tax Credit
+- id: forms-6
+  topic: forms_and_instructions
+  url: https://www.nj.gov/treasury/taxation/depcarecred.shtml
+  descriptions:
+  - NJ Division of Taxation, Child and Dependent Care Credit
+- id: forms-7
+  topic: forms_and_instructions
+  url: https://www.nj.gov/treasury/taxation/newlegislation.shtml
+  descriptions:
+  - NJ Division of Taxation, Tax Law Summaries
+- id: forms-8
+  topic: forms_and_instructions
+  url: https://www.nj.gov/treasury/taxation/conveniencerulefaq.shtml
+  descriptions:
+  - NJ Division of Taxation, Convenience of the Employer Sourcing Rule FAQ (last updated 10/30/25)

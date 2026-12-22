@@ -186,6 +186,15 @@ families:
       - {pack: states/az/2024/az140, field: "54a", widget: 0, line: "54a", anchor: "54"}
       - {pack: states/az/2025/az140, field: "34a", widget: 0, line: "34a", anchor: "34"}
       - {pack: states/az/2025/az140, field: "54a", widget: 0, line: "54a", anchor: "54"}
+      - {pack: states/az/2026/az140, field: "34a", widget: 0, line: "34a", anchor: "34"}
+      - {pack: states/az/2026/az140, field: "54a", widget: 0, line: "54a", anchor: "54"}
+  - family: az140-2026-7c-tall-row
+    reason: >-
+      the 2026 page 3 worksheet's row 7C is a taller row (its text runs over two lines) and its widget lies wholly
+      inside it; the anchor read the label of the row above, 6C
+    adjudication: JS7a vision read of the page 3 crop on the 2026 blank, 2026-12-22
+    rows:
+      - {pack: states/az/2026/az140, field: "3_7c", widget: 0, line: "7c", anchor: "6c"}
   - family: ca-sched-ca-inline-a
     reason: >-
       the inline box after the printed 'a' on row N (dividends, IRA distributions, pensions, social security); Nb
@@ -273,6 +282,7 @@ families:
       - {pack: states/nj/2023/nj1040, field: "undefined_114", widget: 1, line: "42", anchor: "55"}
       - {pack: states/nj/2024/nj1040, field: "undefined_114", widget: 1, line: "42", anchor: "55"}
       - {pack: states/nj/2025/nj1040, field: "undefined_114", widget: 1, line: "42", anchor: "55"}
+      - {pack: states/nj/2026/nj1040, field: "undefined_114", widget: 1, line: "42", anchor: "55"}
   - family: ca-sched-ca-540-part2-5a
     reason: >-
       the boxes sit on Part II's printed row "5 a State and local income tax or general sales taxes . 5a" (columns A
@@ -618,6 +628,7 @@ families:
       - {pack: states/az/2023/az140py, field: "Refund", widget: 1, line: "88", anchor: "98"}  # 88_account_type::savings
       - {pack: states/az/2024/az140, field: "Refund", widget: 1, line: "79", anchor: "98"}  # 79_account_type::savings
       - {pack: states/az/2025/az140, field: "Refund", widget: 1, line: "79", anchor: "98"}  # 79_account_type::savings
+      - {pack: states/az/2026/az140, field: "Refund", widget: 1, line: "79", anchor: "98"}  # 79_account_type::savings
       - {pack: states/nc/2023/d400, field: "y_d400wf_Ex_good", widget: 0, line: "26e", anchor: "28"}  # 26e_exception
       - {pack: states/nc/2024/d400, field: "y_d400wf_Ex_good", widget: 0, line: "26e", anchor: "28"}  # 26e_exception
       - {pack: states/nc/2025/d400, field: "y_d400wf_Ex_good", widget: 0, line: "26e", anchor: "28"}  # 26e_exception

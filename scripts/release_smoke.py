@@ -14,7 +14,8 @@ missing from the wheel unnoticed. It checks that:
    stages) is in the wheel byte for byte, and the wheel carries no other;
 4. every federal and state knowledge pack loads through the installed models;
 5. every state knowledge year has one pack per state jurisdiction (42: the directories under
-   ``knowledge/states/``), in the checkout and in the wheel;
+   ``knowledge/states/``), in the checkout and in the wheel; a year still landing state by state
+   (``taxfill_core.state_sources.PARTIAL_STATE_YEARS``) has exactly the states it lists;
 6. the server registers exactly the tools ``packages/mcp-server/tests/test_server_e2e.py`` pins (``EXPECTED_TOOLS``
    and its ``assert len(names) == N``);
 7. with ``--dist <dir>``: the directory holds one sdist per package, and no sdist carries a repo-only surface
@@ -56,6 +57,7 @@ import sysconfig
 import tarfile
 import tempfile
 import threading
+from collections.abc import Mapping, Set
 from pathlib import Path
 
 REPO_ENV = "TAXFILL_RELEASE_REPO"
@@ -107,6 +109,14 @@ def state_knowledge_counts(knowledge: Path) -> tuple[int, dict[int, int]]:
     return len(states), dict(sorted(counts.items()))
 
 
+def state_packs(knowledge: Path) -> dict[int, set[str]]:
+    """{year: the states that ship a pack} from ``knowledge/states/<st>/<year>.yaml``."""
+    out: dict[int, set[str]] = {}
+    for pack in (knowledge / "states").glob("*/[0-9][0-9][0-9][0-9].yaml"):
+        out.setdefault(int(pack.stem), set()).add(pack.parent.name)
+    return out
+
+
 def pinned_tools(test_file: Path) -> tuple[set[str], int | None]:
     """(EXPECTED_TOOLS, the N in ``assert len(names) == N``) as test_server_e2e.py pins them, read without
     importing it (pytest is not in the clean venv)."""
@@ -147,14 +157,27 @@ def check_data_files(expected: dict[str, str], observed: dict[str, str]) -> list
     return out
 
 
-def check_state_knowledge(jurisdictions: int, repo_counts: dict[int, int], wheel_counts: dict[int, int]) -> list[str]:
+def check_partial_years(packs: dict[int, set[str]], partial: Mapping[int, Set[str]], where: str) -> list[str]:
+    """A partial year ships exactly the states its list names: neither one fewer nor one nobody listed."""
+    out = []
+    for year, states in sorted(partial.items()):
+        got = packs.get(year, set())
+        if got != states:
+            out.append(f"state knowledge {year} in the {where}: missing {sorted(states - got)}, "
+                       f"not in PARTIAL_STATE_YEARS {sorted(got - states)}")
+    return out
+
+
+def check_state_knowledge(jurisdictions: int, repo_counts: dict[int, int], wheel_counts: dict[int, int],
+                          partial: Mapping[int, Set[str]] | None = None) -> list[str]:
+    """``partial`` years are check_partial_years' to hold; every other year needs one pack per jurisdiction."""
     out = []
     if repo_counts != wheel_counts:
         out.append(f"state knowledge packs per year: wheel {wheel_counts} != checkout {repo_counts}")
     if not repo_counts:
         out.append("the checkout has no state knowledge year at all")
     for year, n in sorted(wheel_counts.items()):
-        if n != jurisdictions:
+        if n != jurisdictions and year not in (partial or {}):
             out.append(f"state knowledge {year}: {n} packs, expected one per state jurisdiction ({jurisdictions})")
     return out
 
@@ -226,6 +249,7 @@ def observe(form_keys: list[tuple[str, int]]) -> dict[str, object]:
     from taxfill_core import load_knowledge, load_state_knowledge
     from taxfill_core.datadir import data_root
     from taxfill_core.discovery import list_forms
+    from taxfill_core.state_sources import PARTIAL_STATE_YEARS
 
     root = data_root()
     forms: FormSets = {}
@@ -258,6 +282,8 @@ def observe(form_keys: list[tuple[str, int]]) -> dict[str, object]:
         "forms": forms,
         "digests": data_digests(root),
         "state_knowledge": state_knowledge_counts(root / "knowledge"),
+        "state_packs": state_packs(root / "knowledge"),
+        "partial_state_years": PARTIAL_STATE_YEARS,
         "load_errors": load_errors,
         "tools": {t.name for t in asyncio.run(server.mcp.list_tools())},
     }
@@ -385,7 +411,10 @@ def main(argv: list[str] | None = None) -> int:
     wheel_jurisdictions, wheel_state_counts = seen["state_knowledge"]
     if wheel_jurisdictions != jurisdictions:
         failures.append(f"state knowledge jurisdictions: wheel {wheel_jurisdictions} != checkout {jurisdictions}")
-    failures += check_state_knowledge(jurisdictions, repo_state_counts, wheel_state_counts)
+    partial = seen["partial_state_years"]
+    failures += check_state_knowledge(jurisdictions, repo_state_counts, wheel_state_counts, partial)
+    failures += check_partial_years(state_packs(repo / "knowledge"), partial, "checkout")
+    failures += check_partial_years(seen["state_packs"], partial, "wheel")
     failures += check_tools(seen["tools"], pinned, pinned_len)
     if args.web:
         failures += check_web_absent() if args.web == "absent" else check_web_served()

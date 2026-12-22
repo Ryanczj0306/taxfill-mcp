@@ -24,7 +24,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from taxfill_core.datadir import DATA_DIR_ENV, display_path, knowledge_dir
 from taxfill_core.knowledge import validate_gov_url
-from taxfill_core.state_sources import ANSWERS_SEPARATOR, state_block
+from taxfill_core.state_sources import ANSWERS_SEPARATOR, registry_year, state_block
 
 __all__ = ["Source", "SourcesResult", "get_sources"]
 
@@ -135,7 +135,8 @@ def _jurisdiction_block(registry: dict, jurisdiction: str, year: int, base: Path
     Federal: sources.yaml's one block. A state: a hand-authored sources.yaml entry wins; otherwise the requested
     year's own pack when one ships, built the way the generator builds the newest one (the generated registry holds
     only each state's newest pack, so before Phase K JK27 a TY2024 query got the TY2025 booklet); for a year with no
-    pack, the newest pack's block and a note that says so.
+    pack, the newest pack's block and a note that says so. A pack of a still-partial year (JS7a:
+    state_sources.PARTIAL_STATE_YEARS) is not in the generated registry, so its block is built from the pack too.
     """
     if jurisdiction == "federal":
         return registry.get("federal") or {}, None
@@ -145,18 +146,25 @@ def _jurisdiction_block(registry: dict, jurisdiction: str, year: int, base: Path
         return block, None
     state_dir = base / "states" / st
     years = sorted(int(p.stem) for p in state_dir.glob("*.yaml") if p.stem.isdigit()) if state_dir.is_dir() else []
-    if not years or year == years[-1]:
+    held = registry_year(st, years)
+    if not years or year == held:
         return block, None
-    if year in years:
-        path = state_dir / f"{year}.yaml"
+
+    def own_block(y: int) -> dict | None:
+        path = state_dir / f"{y}.yaml"
         stat = path.stat()
-        built = state_block(st, year, _state_pack_raw(str(path), stat.st_mtime_ns, stat.st_size), newest=False)
+        return state_block(st, y, _state_pack_raw(str(path), stat.st_mtime_ns, stat.st_size), newest=y == years[-1])
+
+    if year in years:
+        built = own_block(year)
         if built is not None:
             return built, None
         return {}, (
             f"The {st.upper()} {year} pack cites no government source, so no {year} sources are listed; resolve the "
             f"{year} documents at the state's site and cite them."
         )
+    if held != years[-1]:
+        block = own_block(years[-1]) or {}
     if not block:
         return block, None
     return block, (

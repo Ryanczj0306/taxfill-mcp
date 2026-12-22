@@ -6,7 +6,7 @@ English · [简体中文](README.zh-CN.md)
 
 ![Status: pre-release](https://img.shields.io/badge/status-pre--release-orange)
 ![CI](https://github.com/Ryanczj0306/taxfill-mcp/actions/workflows/ci.yml/badge.svg)
-![Tests: 19,381 passing](https://img.shields.io/badge/tests-19%2C381%20passing-brightgreen)
+![Tests: 19,611 passing](https://img.shields.io/badge/tests-19%2C611%20passing-brightgreen)
 ![License: MIT](https://img.shields.io/badge/license-MIT-green)
 
 > [!WARNING]
@@ -131,7 +131,7 @@ recorded with its authority in `RECONCILIATION.md`, your audit trail. Progress i
 | **State forms** | Resident returns for 42 of the 42 income-tax jurisdictions in TY2025, 41 in TY2024, all 42 in TY2023; separate nonresident returns for CA and NY — [check your state](docs/COVERAGE.md#state-forms) |
 | **Print-and-hand-fill** | 13 state-return worksheets for years whose form is not a fillable PDF (CT, HI, NM, SC; WV for 2025) — the values are stamped onto the official blank |
 | **FBAR** | A FinCEN Form 114 worksheet, for keying into FinCEN's BSA E-Filing System (the FBAR is e-filed, never mailed with the return) |
-| **State tax law** | All 50 states + DC, 2023–2025 |
+| **State tax law** | All 50 states + DC, 2023–2025 (2026: 3 jurisdictions so far) |
 | **Documents read** | 29 tax-document kinds (W-2, 1099s, 1098s, 1042-S, …) |
 
 TY2026 remains in rehearsal mode for returns even where a final IRS PDF is available.

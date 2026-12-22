@@ -31,7 +31,7 @@ plan for what is **not yet done**, as of **2026-10-09** (re-planned 2026-10-09 �
 
 ## Where we are (verified)
 
-Done and on `main` (**19,381 tests** — offline 15,711 + live-.gov 3670; derived
+Done and on `main` (**19,611 tests** — offline 15,881 + live-.gov 3730; derived
 by `scripts/sync_test_count.py --write` at every Phase J commit). The offline layer is green in CI and locally
 (Python 3.11, matching CI, since J0). The weekly network layer has been **RED since
 2026-08-17** — 6 of 6 freshness runs failed through run 35621846216 (2026-09-21) — on
@@ -87,7 +87,7 @@ uscode.house.gov links while that site runs in a temporary format, all 18 quaran
   an empty checkbox frame; 1,414 before). The first two of those had been
   federal-only while CONVENTIONS.md called them binding — see Phase E for what
   shipped through the gap, and for the two live defects the widening found.
-- **State form packs — 130 across three years** (TY2023 48 / TY2024 41 / TY2025 41).
+- **State form packs — 133 across four years** (TY2023 48 / TY2024 41 / TY2025 41 / TY2026 3).
   The 2026-08-21 tranche added 10 (AR 2024 + 2025, NC/NJ/OH/RI/UT/VA 2024,
   OR/PA 2025) and closed **every PORTABLE row** in D2's measured triage for both
   TY2024 and TY2025; the 2026-08-25 tranche added 4 (IL-1040, ND-1, OR-40,
@@ -108,15 +108,15 @@ uscode.house.gov links while that site runs in a temporary format, all 18 quaran
 golden):** federal — f1040, f1040-NR, f8843, Schedule 1/2/3/A/B/C/OI/SE/D/E/8812,
 Schedule A (1040-NR), Schedule NEC, Forms 8863, 2555, 4868, 1040-ES, 1040-X, W-7,
 8959, 8960, 8962, 2441, 843 (Rev. 12-2024), 8316, 8606, 8889, 8949, 8833, 1116, 8938, 5329 (2023–2025), Form 2210 and Schedule 1-A (2025), and FinCEN 114 as a hand-fill worksheet. state — **all 42 income-tax
-jurisdictions**: **38 via fillable AcroForm (130 packs across TY2023–TY2025)** — CA (540 + 540NR +
+jurisdictions**: **38 via fillable AcroForm (133 packs across TY2023–TY2026)** — CA (540 + 540NR +
 Schedule CA 540/540NR), NY (IT-201 + IT-203), IL, PA, OH, GA, NC, MI, NJ, VA, AZ,
 IN, MO, MD, AL, CO, MN, WI, KY (740), OR (OR-40), LA (IT-540), KS (K-40),
 AR (AR1000F), ID (40), NE (1040N), OK (511), ME (1040ME), MS (80-105),
 RI (RI-1040), MT (Form 2), ND (ND-1), DE (PIT-RES), VT (IN-111), DC (D-40),
 WV (IT-140), IA (IA 1040), MA (Form 1), UT (TC-40) — plus **4 via print/hand-fill
 manifests**: CT (CT-1040), HI (N-11), NM (PIT-1), SC (SC1040).
-**302 form packs total** — 285 `pack.yaml` (155 federal + 130 state) + 17
-`handfill.yaml`. The state 130 breaks down **TY2023 48 / TY2024 41 / TY2025 41**.
+**305 form packs total** — 288 `pack.yaml` (155 federal + 133 state) + 17
+`handfill.yaml`. The state 133 breaks down **TY2023 48 / TY2024 41 / TY2025 41 / TY2026 3**.
 > ⚠️ State form-pack year coverage is now **partial, no longer TY2023-only**:
 > **42 of the 42 jurisdictions fill a post-2023 year** —
 > TY2024 for **41** (AL, AR, AZ, CA, CO, CT, DC, DE, GA, HI, IA, ID, IL, IN, KS, KY, LA, MD, ME, MI, MN, MO, MS, MT, NC, ND, NE, NJ, NM, NY, OH, OK, OR, PA, RI, SC, UT, VA, VT, WI, WV) and TY2025 for **42** (AL, AR, AZ, CA, CO, CT, DC, DE, GA, HI, IA, ID, IL, IN, KS, KY, LA, MA, MD, ME, MI, MN, MO, MS, MT, NC, ND, NE, NJ, NM, NY, OH, OK, OR, PA, RI, SC, UT, VA, VT, WI, WV) — after the 2026-08-21
@@ -391,6 +391,13 @@ Since 2026-10-15 (Phase K JK1) Phases C and D hold no open box: C2 and D2 are cl
   - NR/PY packs only where a lineage exists and the state is tier-1 (CA 540NR + Schedule CA (540NR), NY IT-203).
   - Born v2 only if JK25 landed by 2026-12-01; otherwise v1. JS7a is never blocked on the knowledge layer.
   - **Inventory 2026-12-21 (the states watch, issue #7: AZ, NJ, VA fired; MA Form 1 and NY IT-201 / IT-203 BLIND; 12 quiet).** AZ Form 140 (2026, ADOR 10413 (26), 429 widgets): against the 2025 blank 156 names removed, 162 added, 266 changed, 171 printed words: a re-map (140NR / 140PY 2026 not posted). NJ-1040 (2026, pdf/current/1040.pdf, 846 widgets): 2 added, 203 changed, 53 words. VA 760 (2026, "Rev. 06/26", 115 widgets): `SSN 1` / `SSN 2` merged into one `SSN`, 4 tooltips, 21 words. Blockers for each port: no TY2026 state knowledge (v2, from each state's 2026 instructions); the federal TY2026 base still provisional; the JK10 guard and a page read per port. No port started.
+  - **AZ, NJ and VA landed 2026-12-22** (box stays open: 9 tier-1 states and the NR/PY packs are left). AZ Form 140, NJ-1040 and VA Form 760 2026, each with its schema-v2 knowledge pack, rebuilt from `scripts/worklists/state_knowledge_ty2026_facts.json` by `assemble_state_knowledge.py`. Every quote is verbatim in the state's own 2026 document, a Division FAQ or a statute (check_quotes: 120 of 120).
+    - **The cohort is an explicit list.** `state_sources.PARTIAL_STATE_YEARS[2026] = {az, nj, va}`: a missing or an unlisted TY2026 pack fails test_state_knowledge.py and release_smoke.py; 2024 and 2025 still need all 42. **A new port adds its state there**, to key_shapes.yaml, and to the goldens (`--write`, additions only).
+    - **Planning-only until the federal year flips.** A state year inherits the federal year's marker (`knowledge.provisional_marker`): `state_tax` says projection, `fill_form` / `verify_form` / `verify_filing` refuse outside rehearsal, `filing_summary` and `file_and_pay` open with NOT READY TO FILE. When JT6 makes federal 2026 filing-grade the three states follow with no edit, so re-check their blanks and booklets for a re-issue in that change.
+    - **`get_sources` for a partial year is built from the state's own 2026 pack.** The generated registry stays on 2025 during KG8, so the 2025 answers of these three still say "The newest shipped XX pack"; regenerate it when the freeze ends or the cohort is whole.
+    - **Left out, each declared in the pack's `gaps` or `not_modeled`:** VA's filing status for a federal qualifying surviving spouse; the arithmetic of NJ's $10,000 / $20,000 filing threshold and of VA's age deduction and dependent-filer limit; AZ's Form 301 credits (the 2026 Forms 301 and 309 are posted, pointers only) and any 2026 Form 140 booklet (none found).
+    - **Next for AZ:** 140NR and 140PY 2026 are now posted; the lineage is 2023 only.
+    - **IL (KNOWN_LATENT_ROTATING):** the 2025 form pack and every URL of `knowledge/states/il/2025.yaml` point at `currentyear/`. On 2026-12-22 that path still served 2025 and all eight documents answered 404 at `taxarchive.illinois.gov/.../income-tax/2025/individual/`. Re-point both when the archive answers with the same digests; it changes output, so not during KG8 unless the slot rotates first.
   - **Acceptance:** each tier-1 resident pack ships within ~10 business days of its blank. The triage table row is updated.
 - **JS7b** — every other state's TY2026 return: deferred (on demand, Phase K re-plan). Calc figures ship if the knowledge pack exists. The form goes through the fallback (JK13-JK18) as an unmapped draft and is never filing-grade. A pack is built on demand (the on-demand rule) or when volume justifies one. Exception: a state whose blanks come only from a pinned-only host cannot use the unpinned fallback fetch — today NM (fetch.py:88-95, refused at :335-340) — so it gets a refusal with a pointer, or a user-supplied local blank (JK14).
 - [ ] **JK32 — Review the MCP surface against Anthropic's official MCP design guidance** (S; before JK12; the user's pointer, 2026-11-05)
@@ -807,7 +814,7 @@ pipeline (the `taxfill introspect` CLI seeds the field map).
       2025 42/42** (RI 2025 closed the cohort 2026-08-07), every pack carrying the
       same 18 blocks incl. a typed `tax` block, auto-enrolled into the suite by the
       glob at `test_state_knowledge.py:26`. State *form* packs are **no longer
-      TY2023-only**: 130 packs across TY2023 (48) / TY2024 (41) / TY2025 (41), so
+      TY2023-only**: 133 packs across TY2023 (48) / TY2024 (41) / TY2025 (41) / TY2026 (3), so
       **42 of the 42 jurisdictions** can fill a post-2023 year —
       TY2024 for **41** (AL, AR, AZ, CA, CO, CT, DC, DE, GA, HI, IA, ID, IL, IN, KS, KY, LA, MD, ME, MI, MN, MO, MS, MT, NC, ND, NE, NJ, NM, NY, OH, OK, OR, PA, RI, SC, UT, VA, VT, WI, WV) and TY2025 for **42** (AL, AR, AZ, CA, CO, CT, DC, DE, GA, HI, IA, ID, IL, IN, KS, KY, LA, MA, MD, ME, MI, MN, MO, MS, MT, NC, ND, NE, NJ, NM, NY, OH, OK, OR, PA, RI, SC, UT, VA, VT, WI, WV). For the
       other **0**, a 2024/2025 return still computes but cannot be filled.

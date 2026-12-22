@@ -1,0 +1,508 @@
+# VA state knowledge — tax year 2026, schema v2 (taxfill_core.knowledge_v2.StateKnowledgeV2).
+# Written by scripts/assemble_state_knowledge.py --year 2026 (scripts/state_knowledge_v2_writer.py) from a
+# cited fetch input. Each quote is the source's own words (scripts/check_quotes.py --pack holds it to its
+# `sources` row); the pack knowingly leaves out what its `gaps` list says.
+schema_version: 2
+jurisdiction: states/va
+tax_year: 2026
+income_tax: true
+citation:
+  id: forms-1
+treaty:
+  conforms_to_federal_treaties: true
+  note:
+    quote: Enter the federal adjusted gross income from your federal return.
+    ref:
+      id: forms-1
+      pinpoint: Line 1 Federal Adjusted Gross Income, page 10
+base_line:
+  form: Form 760
+  line: '1'
+  quote:
+    quote: 1. Adjusted Gross Income from federal return - Not federal taxable income
+    ref:
+      id: forms-2
+      pinpoint: Line 1
+tax:
+  citation:
+    id: rates-1
+    pinpoint: Tax Rate Schedule, page 36
+  brackets:
+    single:
+    - over: 0
+      but_not_over: 3000
+      rate: 0.02
+    - over: 3000
+      but_not_over: 5000
+      rate: 0.03
+    - over: 5000
+      but_not_over: 17000
+      rate: 0.05
+    - over: 17000
+      but_not_over: null
+      rate: 0.0575
+    married_filing_jointly:
+    - over: 0
+      but_not_over: 3000
+      rate: 0.02
+    - over: 3000
+      but_not_over: 5000
+      rate: 0.03
+    - over: 5000
+      but_not_over: 17000
+      rate: 0.05
+    - over: 17000
+      but_not_over: null
+      rate: 0.0575
+    married_filing_separately:
+    - over: 0
+      but_not_over: 3000
+      rate: 0.02
+    - over: 3000
+      but_not_over: 5000
+      rate: 0.03
+    - over: 5000
+      but_not_over: 17000
+      rate: 0.05
+    - over: 17000
+      but_not_over: null
+      rate: 0.0575
+    head_of_household:
+    - over: 0
+      but_not_over: 3000
+      rate: 0.02
+    - over: 3000
+      but_not_over: 5000
+      rate: 0.03
+    - over: 5000
+      but_not_over: 17000
+      rate: 0.05
+    - over: 17000
+      but_not_over: null
+      rate: 0.0575
+  base: federal_agi
+  tax_line: Form 760 Line 16, 'Amount of Tax from Tax Table or Tax Rate Schedule (round to whole dollars)'
+  exemptions:
+    personal:
+      amount: 930
+      note: 'Form 760 Exemption Section A, Line 12: ''Multiply the sum of exemptions claimed in the “You,” “Spouse” and
+        “Dependents” boxes by $930.'' (2026 instructions, page 10)'
+    dependent:
+      amount: 930
+      note: 'Form 760 Exemption Section A, Dependents box, Line 12: the same multiplier (2026 instructions, page 10)'
+    age_65:
+      amount: 800
+      note: 'Form 760 Exemption Section B, Line 12: ''Multiply the sum of exemptions claimed for “65 or older” and “Blind”
+        by $800.'' and ''you must have been age 65 or older on or before January 1, 2027.'' (2026 instructions, page 10).
+        Not applied by calc.state_tax'
+    blind:
+      amount: 800
+      note: 'Form 760 Exemption Section B, Line 12: ''you must have been considered blind for federal income tax purposes.''
+        (2026 instructions, page 10). Not applied by calc.state_tax'
+  standard_deduction:
+    single: 8750
+    married_filing_jointly: 17500
+    married_filing_separately: 8750
+    head_of_household: 8750
+  caveats:
+  - quote: If your Virginia Adjusted Gross Income is less than the filing threshold, do not use the rate schedule or tax
+      table. Enter $0 as your tax instead.
+    ref:
+      id: rates-1
+      pinpoint: Tax Rate Schedule, page 36
+  - quote: 'Note: If less than $11,950 for Filing Status 1 or 3; or $23,900 for Filing Status 2, your tax is $0.00'
+    ref:
+      id: rates-2
+      pinpoint: Line 9
+  - not_modeled: the zero-tax filing threshold on Form 760 Line 9; the rate schedule is applied below it too
+    ref:
+      id: rates-2
+      pinpoint: Line 9
+  - not_modeled: Virginia additions and subtractions (Form 760 Lines 2 and 4 to 7) and the Schedule ADJ deductions (Line
+      13); put them in the base you supply
+    ref:
+      id: rates-2
+      pinpoint: Lines 2-8 and 13
+  - quote: Fill in the Head of Household oval if your filing status is Single and you checked the Head of Household box
+      on your federal return.
+    ref:
+      id: rates-1
+      pinpoint: Filing Status, page 10
+  - quote: The standard deduction for Taxable Year 2026 is $8,750 for single filers and $17,500 for married filers filing
+      jointly.
+    ref:
+      id: rates-1
+      pinpoint: Line 11 Standard Deduction, page 12
+  - not_modeled: 'which Virginia filing status a federal qualifying surviving spouse uses: the booklet does not say, and
+      the tool applies the joint deduction; confirm the status with the Department'
+    ref:
+      id: rates-1
+      pinpoint: Filing Status, page 10; Line 11 Standard Deduction, page 12
+  - quote: You must claim itemized deductions on your Virginia return if you claimed itemized deductions on your federal
+      return.
+    ref:
+      id: rates-1
+      pinpoint: Line 10 Itemized Deductions, page 12
+  - not_modeled: Virginia itemized deductions (Form 760 Line 10, Virginia Schedule A)
+    ref:
+      id: rates-1
+      pinpoint: Line 10 Itemized Deductions, page 12
+  - quote: If you can be claimed as a dependent on the federal return of another taxpayer, your standard deduction is limited
+      to the amount of your earned income.
+    ref:
+      id: rates-1
+      pinpoint: Dependent on Another’s Return, page 12
+  - not_modeled: the standard deduction limit for a dependent on another's return
+    ref:
+      id: rates-1
+      pinpoint: Dependent on Another’s Return, page 12
+  - quote: Couples filing jointly under Filing Status 2 may reduce their tax by up to $259 with the STA if both have taxable
+      income to report and their combined taxable income on Line 15 is more than $3,000.
+    ref:
+      id: rates-1
+      pinpoint: Line 17 Spouse Tax Adjustment, page 14
+  - not_modeled: the Spouse Tax Adjustment (Form 760 Line 17)
+    ref:
+      id: rates-1
+      pinpoint: Spouse Tax Adjustment Worksheet, page 13
+  - not_modeled: the age 65 or older and blind exemptions (Exemption Section B) and the age deduction (Line 4)
+    ref:
+      id: rates-1
+      pinpoint: Exemptions and Line 4 Age Deduction, page 10
+  - not_modeled: the credits on Form 760 Lines 23 to 25
+    ref:
+      id: rates-2
+      pinpoint: Lines 23-25
+  - quote: 'The above tax credits may NOT be claimed if ... claim any of the following: • Age deduction • Exemption for
+      taxpayers who are blind or age 65 and over • Virginia National Guard subtraction (Subtraction Code 28) • Basic military
+      pay subtraction (Subtraction Code 38) • Federal & state employee subtraction (Subtraction Code 39) OR • You are claimed
+      as a dependent on another taxpayer’s return.'
+    ref:
+      id: rates-1
+      pinpoint: Low-Income Individuals credit or Virginia Earned Income Tax Credit, Eligibility Requirements, page 26
+  - quote: To compute your tax, you can use either the tax table or the tax rate schedule on Page 36, or use the Tax Calculator
+      on the Department’s website.
+    ref:
+      id: rates-1
+      pinpoint: Line 16 Amount of Tax, page 14
+credits:
+  caveat: State credits are listed as pointers to the cited DOR source; confirm your eligibility and the amount there before
+    claiming one.
+  items:
+  - name: Credit for Low-Income Individuals
+    line: Schedule ADJ Lines 10-13 and 17, carried to Form 760 Line 23
+    type: nonrefundable
+    eligibility:
+      quote: You can only claim one of these credits. ... The above tax credits may NOT be claimed if you, your spouse,
+        or any dependents claimed on your return or on your spouse’s return claim any of the following ... If your family
+        VAGI on Line 10 is equal to or less than the federal poverty amount for your family size, you are eligible to claim
+        the Credit for Low-Income Individuals.
+      ref:
+        id: credits-1
+        pinpoint: Eligibility Requirements (the full list) and Schedule ADJ Line 11, page 26
+    ref:
+      id: credits-1
+      pinpoint: Schedule ADJ Lines 10-17, pages 25-27
+  - name: Refundable Virginia Earned Income Credit
+    line: Schedule ADJ Lines 14, 16b and 17, carried to Form 760 Line 23
+    type: refundable
+    eligibility:
+      quote: You are eligible for the Virginia Earned Income Tax Credit if you claimed an Earned Income Tax Credit on your
+        federal return. ... You can only claim one of these credits. ... The above tax credits may NOT be claimed if you,
+        your spouse, or any dependents claimed on your return or on your spouse’s return claim any of the following
+      ref:
+        id: credits-1
+        pinpoint: Eligibility Requirements (the full list), page 26
+    ref:
+      id: credits-1
+      pinpoint: Schedule ADJ Lines 14-17, pages 26-27
+  - name: Credit for Tax Paid to Another State
+    line: Schedule OSC Line 21, carried to Form 760 Line 24
+    type: nonrefundable
+    eligibility:
+      quote: if you received income from another state and are required to file a nonresident return in that state and pay
+        income taxes, you may be eligible to receive a credit for the taxes paid to the other state. ... Arizona, California,
+        or Oregon If you have income from one of these states, do not claim the credit for tax paid on the income on your
+        Virginia income tax return.
+      ref:
+        id: credits-1
+        pinpoint: Credit for Taxes Paid to Another State; Exceptions for AZ, CA, OR, DC, page 33, and KY, MD, PA, WV, page
+          34
+    ref:
+      id: credits-1
+      pinpoint: Credit for Taxes Paid to Another State, pages 33-35
+law_changes:
+  changes:
+  - description: Fixed Internal Revenue Code conformity date, with listed deconformity items (What's New).
+    status: final_form_published
+    affects:
+    - base_line
+    - Schedule ADJ Lines 2a and 6a
+    - Virginia Schedule A
+    modeled: false
+    lookup_path: What's New, page 1, and the Conformity Update for 2026, page 18, of the cited 2026 Form 760 instructions;
+      Tax Bulletin 26-1 at www.tax.virginia.gov.
+    quotes:
+    - quote: the 2026 Amendments to the 2025 Appropriation Act replaced Virginia’s suspended rolling conformity to the IRC
+        with a fixed conformity date of December 31, 2025.
+      ref:
+        id: law-1
+        pinpoint: What’s New, page 1
+    - quote: Virginia deconforms from certain business-related provisions of 2025 H.R. 1
+      ref:
+        id: law-1
+        pinpoint: What’s New, page 1
+    ref:
+      id: law-1
+      pinpoint: What’s New, page 1
+  - description: Conformity modification for a federal section 179 deduction, new for TY2026.
+    status: final_form_published
+    affects:
+    - Schedule ADJ Lines 2a and 6a
+    modeled: false
+    lookup_path: Conformity Update for 2026, page 18 of the cited 2026 Form 760 instructions.
+    quotes:
+    - quote: Also effective for taxable years beginning on and after January 1, 2026, conformity modifications may be necessary
+        if you elect to claim a deduction under I.R.C. § 179 on your federal income tax return.
+      ref:
+        id: law-1
+        pinpoint: What’s New, page 1
+    - quote: a § 179 conformity addition will be required to the extent that a federal § 179 deduction greater than $1,280,000
+        has been claimed, which limitation must be reduced (but not below zero) to the extent that § 179 property in excess
+        of $3,200,000 was placed in service during 2026.
+      ref:
+        id: law-1
+        pinpoint: Conformity Update for 2026, page 18
+    ref:
+      id: law-1
+      pinpoint: What’s New, page 1
+  - description: Deduction for a Virginia-licensed cannabis business's expenses disallowed under IRC section 280E, new for
+      TY2026.
+    status: final_form_published
+    affects:
+    - Schedule ADJ Line 6a
+    modeled: false
+    lookup_path: Conformity Update for 2026, page 18 of the cited 2026 Form 760 instructions.
+    quotes:
+    - quote: The 2026 Appropriation Act allows taxpayers to claim a deduction on Line 6a of Schedule ADJ for ordinary and
+        necessary expenditures made in connection with carrying on a trade or business licensed in Virginia pursuant to
+        the Cannabis Control Act (Va. Code § 4.1-600 et seq.) that were disallowed under IRC § 280E of the Internal Revenue
+        Code.
+      ref:
+        id: law-1
+        pinpoint: Conformity Update for 2026, page 18
+    ref:
+      id: law-1
+      pinpoint: What’s New, page 1
+  - description: Eligible educator deduction (Schedule ADJ code 118) reinstated for TY2026.
+    status: final_form_published
+    affects:
+    - Schedule ADJ Lines 8a-8c
+    - Form 760 Line 13
+    modeled: false
+    lookup_path: Deduction Code 118, page 25 of the cited 2026 Form 760 instructions.
+    quotes:
+    - quote: the 2026 Amendments to the 2025 Appropriation Act and the 2026 Appropriation Act reinstated the eligible educator
+        qualifying expenses tax deductions for taxable years beginning on or after January 1, 2026. This deduction was not
+        available during Taxable Year 2025.
+      ref:
+        id: law-1
+        pinpoint: What’s New, page 1
+    - quote: an individual income tax deduction is allowed of up to $500 for the amount actually paid or incurred for eligible
+        educator qualifying expenses.
+      ref:
+        id: law-1
+        pinpoint: Deduction Code 118, page 25
+    ref:
+      id: law-1
+      pinpoint: What’s New, page 1
+  - description: New deduction (Schedule ADJ code 119) for a utility interconnect upgrade.
+    status: final_form_published
+    affects:
+    - Schedule ADJ Lines 8a-8c
+    - Form 760 Line 13
+    modeled: false
+    lookup_path: Deduction Code 119, page 25 of the cited 2026 Form 760 instructions.
+    quotes:
+    - quote: For taxable years beginning on and after January 1, 2026, you may claim a deduction for the amount paid or
+        cost incurred for installing a qualifying upgrade required to interconnect a triggering project.
+      ref:
+        id: law-1
+        pinpoint: Deduction Code 119, page 25
+    ref:
+      id: law-1
+      pinpoint: Deduction Code 119, page 25
+  - description: Higher penalty threshold for an underpayment of estimated tax.
+    status: final_form_published
+    affects:
+    - Schedule ADJ Line 18
+    - Form 760 Line 32
+    modeled: false
+    lookup_path: Schedule ADJ Line 18, page 27 of the cited 2026 Form 760 instructions, and Form 760C.
+    quotes:
+    - quote: The penalty threshold for an underpayment of estimated tax increases from $150 to $1,000 for taxable years
+        beginning on or after January 1, 2026.
+      ref:
+        id: law-1
+        pinpoint: What’s New, page 1
+    ref:
+      id: law-1
+      pinpoint: What’s New, page 1
+  checked:
+    checked: '2026-12-22'
+    finding: 'What''s New (pages 1-2) and the Conformity Update for 2026 (page 18) read in full. Not listed as changes:
+      the new voluntary-contribution fund (Schedule VAC) and the expiry and sunset dates of Schedule CR credits (Credit
+      Changes, page 2). The standard deduction, exemptions, rate schedule and Line 9 threshold are the amounts the 2026
+      booklet and form print.'
+    ref:
+      id: law-1
+      pinpoint: What’s New, pages 1-2
+forms:
+  resident: Form 760 (Resident Individual Income Tax Return)
+  part_year_or_nonresident: 'Nonresident: Form 763 (Nonresident Individual Income Tax Return). Part-year resident: Form
+    760PY (Part-Year Resident Individual Income Tax Return).'
+  refs:
+    resident:
+    - id: forms-2
+    part_year:
+    - id: forms-3
+      pinpoint: 'Which Form to File, page 8: ''As a general rule, part-year residents file Form 760PY.'''
+    - id: forms-4
+    nonresident:
+    - id: forms-5
+      pinpoint: 'Which Form To File, page 8: ''Nonresidents File Form 763'''
+    - id: forms-6
+logistics:
+  mailing:
+    refund_or_no_payment: Virginia Department of Taxation, P.O. Box 1498, Richmond, VA 23218-1498
+    with_payment: Virginia Department of Taxation, P.O. Box 760, Richmond, VA 23218-0760
+    verification: '''You may mail your income tax return directly to the Department of Taxation at the addresses listed
+      to the right or to your Commissioner of the Revenue at the above address.'' (2026 instructions, page 38; the localities
+      are listed on pages 37-38)'
+    ref:
+      id: logistics-1
+      pinpoint: 'Mailing Addresses and Locality Codes, pages 37-38: REFUND RETURNS, TAX DUE RETURNS'
+  deadlines:
+    filing_due_date: '2027-05-01'
+    automatic_extension: '''All taxpayers are granted an automatic 6-month extension of time to file their income tax returns.
+      No application for extension is required; however, any tentative tax due must be paid with an extension voucher, Form
+      760IP, by the original due date for filing the return.'' (2026 instructions, page 3). ''you must pay at least 90%
+      of your tax by the due date, May 1 for calendar year filers, to avoid penalty.'' (page 4). Outside the United States
+      or Puerto Rico: ''you must file your return by July 1, 2027.'' (page 4). Penalties: ''The extension penalty is applied
+      at the rate of 2% per month or part of a month, from the due date through the date your return is filed. The maximum
+      extension penalty is 12% of the tax due.'' ''If you do not pay the tax in full when you file your return, a late payment
+      penalty will be assessed at the rate of 6% per month or part of a month from the date the return is filed through
+      the date the tax is paid, to a maximum of 30%.'' ''If you file your return more than 6 months after the due date,
+      no extension provisions apply and you must compute a late filing penalty of 30% of the tax due with your return.''
+      (page 27)'
+    verification: 'May 1, 2027 is the date the form and the instructions print, and it is a Saturday: ''If the due date
+      falls on a Saturday, Sunday or legal holiday, your return must be postmarked by the next business day.'' (2026 instructions,
+      page 4)'
+    ref:
+      id: logistics-1
+      description: 1
+      pinpoint: When to File Your Return, page 4
+  payment:
+    check_payee: Department of Taxation
+    check_payee_note: '''If you file your return locally, make your check payable to the Treasurer or Director of Finance
+      of the city or county in which you reside; otherwise, make your check payable to the Department of Taxation.'' ''Make
+      sure your Social Security Number is on your check and make a notation that it is your 2026 Virginia income tax payment.''
+      (2026 instructions, page 16)'
+    web_pay_url: https://www.tax.virginia.gov/payments
+    note: '''You must submit your payment electronically if:'' an installment or a return or extension payment ''exceeded
+      $1,500'' or the year''s total estimated tax ''exceeded $6,000'' (2026 instructions, page 16)'
+    ref:
+      id: logistics-1
+      description: 2
+      pinpoint: Payment Options, page 16
+gaps:
+- about: tax
+  detail: The 2026 tax table is not carried. The booklet prints only the rate schedule and points to www.tax.virginia.gov
+    for the table; no 2026 table PDF was found on 2026-12-22.
+- about: tax
+  detail: The 2026 poverty guideline table, the age deduction worksheet and the Spouse Tax Adjustment worksheet are in the
+    cited booklet (pages 26, 11 and 13) and are not carried as data.
+- about: tax
+  detail: The booklet lists Filing Statuses 1 (single), 2 (joint) and 3 (separate) and does not say which one a federal
+    qualifying surviving spouse uses. calc.state_tax applies the joint standard deduction to that status; the filer must
+    confirm the Virginia status with the Department.
+- about: credits
+  detail: 'Schedule CR credits (Form 760 Line 25) are not listed: the booklet says only that most of them are nonrefundable.
+    Read the 2026 Schedule CR and its instructions.'
+- about: credits
+  detail: 'The nonrefundable earned income credit option listed for TY2025 is not listed for TY2026: the 2026 Schedule ADJ
+    prints Lines 15 and 16a as reserved for future use, and its Line 17 offers the Line 16b refundable credit or a nonrefundable
+    credit from Line 13.'
+- about: law_changes
+  detail: Tax Bulletin 26-1, which the booklet cites for the conformity adjustments, was not read. The booklet also says
+    to check www.tax.virginia.gov before filing for conformity changes made by the 2027 Session of the General Assembly.
+- about: logistics
+  detail: The locality addresses and phone numbers (booklet pages 37-38) are not carried; the pack holds only the Department's
+    own two addresses.
+- about: forms
+  detail: 'Form 763 and Form 760PY are pointers only: this tool has no TY2026 form pack for either.'
+sources:
+- id: forms-1
+  topic: forms_and_instructions
+  url: https://www.tax.virginia.gov/sites/default/files/vatax-pdf/2026-760-instructions.pdf
+  descriptions:
+  - 2026 Form 760 Resident Individual Income Tax Instructions (Va. Dept. of Taxation 2614089-W Rev. 12/26)
+- id: forms-2
+  topic: forms_and_instructions
+  url: https://www.tax.virginia.gov/sites/default/files/taxforms/individual-income-tax/2026/760-2026.pdf
+  descriptions:
+  - 2026 Virginia Form 760, Resident Income Tax Return (2601031 Rev. 06/26)
+- id: rates-1
+  topic: tax_rates_and_brackets
+  url: https://www.tax.virginia.gov/sites/default/files/vatax-pdf/2026-760-instructions.pdf
+  descriptions:
+  - 2026 Form 760 Resident Individual Income Tax Instructions (Va. Dept. of Taxation 2614089-W Rev. 12/26)
+- id: rates-2
+  topic: tax_rates_and_brackets
+  url: https://www.tax.virginia.gov/sites/default/files/taxforms/individual-income-tax/2026/760-2026.pdf
+  descriptions:
+  - 2026 Virginia Form 760, Resident Income Tax Return (2601031 Rev. 06/26)
+- id: credits-1
+  topic: credits
+  url: https://www.tax.virginia.gov/sites/default/files/vatax-pdf/2026-760-instructions.pdf
+  descriptions:
+  - 2026 Form 760 Resident Individual Income Tax Instructions (Va. Dept. of Taxation 2614089-W Rev. 12/26)
+- id: law-1
+  topic: law_changes
+  url: https://www.tax.virginia.gov/sites/default/files/vatax-pdf/2026-760-instructions.pdf
+  descriptions:
+  - 2026 Form 760 Resident Individual Income Tax Instructions (Va. Dept. of Taxation 2614089-W Rev. 12/26)
+- id: forms-3
+  topic: forms_and_instructions
+  url: https://www.tax.virginia.gov/sites/default/files/vatax-pdf/2026-760py-instructions.pdf
+  descriptions:
+  - 2026 Virginia Form 760PY Part-Year Resident Individual Income Tax Instructions (Va. Dept. of Taxation 2614092 Rev. 10/26)
+- id: forms-4
+  topic: forms_and_instructions
+  url: https://www.tax.virginia.gov/sites/default/files/taxforms/individual-income-tax/2026/760py-2026.pdf
+  descriptions:
+  - 2026 Form 760PY, Virginia Part-Year Resident Income Tax Return
+- id: forms-5
+  topic: forms_and_instructions
+  url: https://www.tax.virginia.gov/sites/default/files/vatax-pdf/2026-763-instructions.pdf
+  descriptions:
+  - 2026 Virginia Form 763 Nonresident Individual Income Tax Instructions (Va. Dept. of Taxation 2614090 Rev. 11/26)
+- id: forms-6
+  topic: forms_and_instructions
+  url: https://www.tax.virginia.gov/sites/default/files/taxforms/individual-income-tax/2026/763-2026.pdf
+  descriptions:
+  - 2026 Form 763, Virginia Nonresident Income Tax Return
+- id: logistics-1
+  topic: filing_logistics
+  url: https://www.tax.virginia.gov/sites/default/files/vatax-pdf/2026-760-instructions.pdf
+  descriptions:
+  - '2026 Form 760 Resident Individual Income Tax Instructions (Va. Dept. of Taxation 2614089-W Rev. 12/26): where to file,
+    mailing address'
+  - '2026 Form 760 Resident Individual Income Tax Instructions (Va. Dept. of Taxation 2614089-W Rev. 12/26): due date, extension,
+    penalties'
+  - '2026 Form 760 Resident Individual Income Tax Instructions (Va. Dept. of Taxation 2614089-W Rev. 12/26): payment'
+- id: forms-7
+  topic: forms_and_instructions
+  url: https://www.tax.virginia.gov/sites/default/files/taxforms/individual-income-tax/2026/schedule-adj-2026.pdf
+  descriptions:
+  - 2026 Virginia Schedule ADJ (Form 760-ADJ) (2601050 Rev. 11/26)
