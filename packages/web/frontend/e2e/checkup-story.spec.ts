@@ -169,11 +169,12 @@ for (const [language, words, locale] of LANGUAGES) {
       await app.kill();
       await page.getByRole("button", { name: t("history.save") }).click();
       await expect(page.getByRole("heading", { name: t("start.stopped.title") })).toBeVisible();
-      expect(problems.filter((text) => !REFUSED.test(text))).toEqual([]);
-      problems.length = 0;
 
       // Started again: the saved lines are there, and the half-typed answers, never saved, are asked again.
       app = await go.open(folder, servers);
+      // A refused request can be written down after the page has said that the server is gone, so look only now.
+      expect(problems.filter((text) => !REFUSED.test(text))).toEqual([]);
+      problems.length = 0;
       await page.getByRole("main").getByRole("link", { name: go.title }).first().click();
       await expect(h1(page)).toHaveText(go.title);
       await page.getByRole("link", { name: t("return.filed.open") }).click();
@@ -304,7 +305,7 @@ for (const [language, words, locale] of LANGUAGES) {
     });
 
     test("TWO: 6,200 on the return and 6,800 on the W-2, from the PDF to the draft", async ({ page, folder, servers, problems }) => {
-      test.skip(!process.env.TAXFILL_BLANKS_CACHE, "needs the official blank forms: set TAXFILL_BLANKS_CACHE");
+      test.skip(!process.env.TAXFILL_BLANKS_CACHE && !process.env.CI, "needs the official blank forms: set TAXFILL_BLANKS_CACHE");
       test.setTimeout(180_000);
       const { t, region, next, part, lineBox, ...go } = checkup(page, words);
       const app = await go.open(folder, servers);

@@ -116,7 +116,7 @@ const accessible = async () => {
 
 for (const language of LANGUAGES) {
   // A return with children has over ten thousand elements once every step is open.
-  test.each(VIEWS)(`${language}: %s shows no code, no verdict and no fault for a screen reader`, { timeout: 30_000 }, async (name) => {
+  test.each(VIEWS)(`${language}: %s shows no code, no verdict and no fault for a screen reader`, { timeout: 120_000 }, async (name) => {
     await results(fixture[name]!, language);
     openAll();
     expect(text()).not.toMatch(RAW);

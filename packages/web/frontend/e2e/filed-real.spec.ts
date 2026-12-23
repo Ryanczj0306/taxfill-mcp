@@ -157,7 +157,7 @@ test("an answer brings the next question below it, and nothing answered moves", 
 });
 
 test("a filled form is read, looked over, saved, and its file is kept nowhere", async ({ page, app }) => {
-  test.skip(!process.env.TAXFILL_BLANKS_CACHE, "needs the official blank forms: set TAXFILL_BLANKS_CACHE");
+  test.skip(!process.env.TAXFILL_BLANKS_CACHE && !process.env.CI, "needs the official blank forms: set TAXFILL_BLANKS_CACHE");
   test.setTimeout(90_000);
   const pdf = join(app.workspace, "..", "return.pdf");
   await taxfill(app.workspace, "call", "fill_form", JSON.stringify({

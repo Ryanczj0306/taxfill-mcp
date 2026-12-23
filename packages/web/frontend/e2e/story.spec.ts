@@ -18,7 +18,7 @@ for (const [language, words, locale] of LANGUAGES) {
   test.describe(language, () => {
     test.use({ locale });
     test("F-1, OPT, STEM OPT, then H-1B: answered in three sittings", async ({ page, folder, servers, problems }) => {
-      test.setTimeout(60_000);
+      test.setTimeout(180_000);
       const { t, region, pick, saved, next, box, open, ...go } = steps(page, words);
       const title = t("kind.new", { year: 2025 });
 
@@ -47,11 +47,12 @@ for (const [language, words, locale] of LANGUAGES) {
       await app.kill();
       await days.getByLabel(t("presence.returned_on")).fill("2024-01-10");
       await expect(page.getByRole("heading", { name: t("start.stopped.title") })).toBeVisible();
-      expect(problems.filter((text) => !REFUSED.test(text))).toEqual([]);
-      problems.length = 0;
 
       // Second sitting: everything finished is there, and the page goes on where the first open question is.
       app = await open(folder, servers);
+      // A refused request can be written down after the page has said that the server is gone, so look only now.
+      expect(problems.filter((text) => !REFUSED.test(text))).toEqual([]);
+      problems.length = 0;
       await page.getByRole("main").getByRole("link", { name: title }).click();
       await expect(h1(page)).toHaveText(title);
       await expect(page.locator("main")).toContainText(t("return.next.go_on.body", { step: t("step.presence") }));

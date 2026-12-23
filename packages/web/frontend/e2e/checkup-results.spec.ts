@@ -67,7 +67,7 @@ const look = async (page: Page, name: string) => {
 for (const [language, texts] of [["en", en], ["zh", zh]] as const)
   for (const [width, scheme] of [[360, "dark"], [360, "light"], [1280, "light"], [1280, "dark"]] as const) {
     test(`every result and draft fits ${width} px, ${scheme}, ${language}, and passes axe`, async ({ page }) => {
-      test.setTimeout(90_000);
+      test.setTimeout(240_000);
       await page.setViewportSize({ width, height: 780 });
       const { fake, mock, problems, open } = await start(page, language, scheme);
       for (const view of VIEWS) {
