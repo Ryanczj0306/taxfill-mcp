@@ -5000,7 +5000,7 @@ def _bottom_line(
     # age at year end under the year's limit (17; 18 in 2021), and a work-eligible
     # SSN; every other dependent WITH a known DOB gets the $500 ODC. Dependents
     # without a DOB are excluded entirely (surfaced as an assumption upstream).
-    deps = [d for i, d in enumerate(deps) if i not in facts.left_out]
+    deps = [(a, facts.child_ssns or None if s is None else s) for i, (a, s) in enumerate(deps) if i not in facts.left_out]
     known_deps = [(a, s) for a, s in deps if a is not None and a >= 0]
     ctc_cfg = getattr(credits_block, "child_tax_credit", None) if credits_block is not None else None
     actc = 0
@@ -6677,18 +6677,24 @@ def estimate_refund(
         dep_credits = load_knowledge("federal", year, base_dir=knowledge_dir).credits
         dep_ctc_cfg = getattr(dep_credits, "child_tax_credit", None) if dep_credits is not None else None
     if dep_ctc_cfg:
-        child_age_limit = int(dep_ctc_cfg.get("child_under_age", 17))
-        n_ssn_unconfirmed = sum(1 for a, s in deps if a is not None and 0 <= a < child_age_limit and s is None)
-        if n_ssn_unconfirmed:
+        known = _with_facts(primary, view.facts(primary, ssns=True))
+        if known.bottom != point:   # said only where a number would change the result
+            child_age_limit = int(dep_ctc_cfg.get("child_under_age", 17))
             odc = int(dep_ctc_cfg["credit_for_other_dependents"])
             per_child = int(dep_ctc_cfg["per_qualifying_child"])
+            under_6 = int(dep_ctc_cfg.get("per_qualifying_child_under_6", per_child))   # 2021
+            worth = [under_6 if a < 6 else per_child for a, s in deps if a is not None and 0 <= a < child_age_limit and s is None]
+            eic = [sum(ln.amount for ln in r.lines if ln.slot == "eitc") for r in (outcomes[primary], known)]
             ssn_demotion_msg = (
-                f"{n_ssn_unconfirmed} dependent(s) under {child_age_limit} were counted for the "
-                f"${odc:,} Credit for Other Dependents ONLY because SSN status was not confirmed — "
-                f"with a work-eligible SSN each qualifies for the ${per_child:,} Child Tax Credit "
-                f"instead (${(per_child - odc) * n_ssn_unconfirmed:,} more across "
-                f"{n_ssn_unconfirmed} dependent(s), and they would count for the EITC). Confirm "
-                f"each dependent's has_ssn."
+                (f"{len(worth)} dependent(s) under {child_age_limit} were counted for the "
+                 f"${odc:,} Credit for Other Dependents ONLY because SSN status was not confirmed — "
+                 f"with a work-eligible SSN each qualifies for the Child Tax Credit of ${max(worth):,} "
+                 f"instead (up to ${sum(worth) - odc * len(worth):,} more across {len(worth)} dependent(s)). "
+                 if worth and view.facts(primary).claim < CLAIMABLE else "")
+                + "The earned income credit counts a child only with a work-eligible SSN, and that is not recorded. "
+                * (eic[0] != eic[1])
+                + f"With an SSN for every dependent the estimate comes to {_phrase(known.bottom)}. The range holds that "
+                  "figure. Confirm each dependent's has_ssn."
             )
             assumptions.append(ssn_demotion_msg)
     if "fully refundable" in labels:
