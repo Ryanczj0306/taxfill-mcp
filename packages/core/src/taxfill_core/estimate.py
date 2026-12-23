@@ -97,6 +97,9 @@ from taxfill_core.estimate_nra import (
     flat_rate_part,
     investment_notes,
     nonresident_readings,
+    nonresidents_by_end,
+    resident_readings,
+    self_employment_notes,
     untold_exempt_pay,
 )
 from taxfill_core.knowledge import (
@@ -436,7 +439,8 @@ class IncomeSnapshot(BaseModel):
     )
     self_employment_net: int = Field(
         default=0,
-        description="Net profit (+) or loss (-) from self-employment (Schedule C line 31). Signed.",
+        description="Net profit (+) or loss (-) from self-employment (Schedule C line 31). Signed. A NONRESIDENT alien owes no "
+                    "self-employment tax on it (IRC 1402(b)).",
     )
     retirement_distributions: list[RetirementDistribution] = Field(
         default_factory=list,
@@ -3659,6 +3663,7 @@ class _ElectionState(NamedTuple):
     joint_blocked: bool     # a confirmed MFJ status that no_joint rules out — priced MFS, named first
     taxpayer_6013: str | None = None  # section_6013_kind's inputs: 'us' for a declared U.S. person,
     spouse_6013: str | None = None    # else the no-election classification (JF5b part 3a's NIIT default)
+    certain_6013: tuple[str | None, str | None] = (None, None)  # the two again, None for a nonresident answer that may flip
 
 
 def _election_state(profile: Profile, year: int) -> _ElectionState:
@@ -3700,14 +3705,14 @@ def _election_state(profile: Profile, year: int) -> _ElectionState:
     # asserted (residency.certain_nonresident — intake's gate shares it).
     hh = profile.household
     sp = hh.spouse if hh is not None else None
-    unavailable = (
+    certain = (
         _gate_classification(
             taxpayer, profile.immigration, profile.residency_facts, year,
             prior_year_resident=_prior_year_resident(profile, year),
-        ) == "nonresident"
-        and sp is not None
-        and _gate_classification(spouse, sp.immigration, sp.residency_facts, year) == "nonresident"
+        ),
+        _gate_classification(spouse, sp.immigration, sp.residency_facts, year) if sp is not None else None,
     )
+    unavailable = certain == ("nonresident", "nonresident")
     unmet = (recorded or implied) and unavailable
     election = (recorded or implied) and not unmet
     residency_result = _classify_residency(profile, year, section_6013_election=True) if election else base
@@ -3737,6 +3742,7 @@ def _election_state(profile: Profile, year: int) -> _ElectionState:
         joint_blocked=no_joint and confirmed == _MFJ,
         taxpayer_6013=taxpayer,
         spouse_6013=spouse,
+        certain_6013=certain,
     )
 
 
@@ -4576,7 +4582,8 @@ def _bottom_line(
     se_citation = None
     persons = se_persons if se_persons is not None else [(income.self_employment_net, income.wages)]
     ss_boxes = se_ss_wages if se_ss_wages is not None else [income.ss_wages]
-    for (se_net, own_wages), own_ss in zip(persons, [*ss_boxes, *[None] * (len(persons) - len(ss_boxes))]):
+    profits = [0 if i in reading.no_se_tax else net for i, (net, _) in enumerate(persons)]
+    for se_net, (_, own_wages), own_ss in zip(profits, persons, [*ss_boxes, *[None] * (len(persons) - len(ss_boxes))]):
         if se_net >= 400:
             # Schedule SE: the W-2 social security wages (boxes 3 + 7) consume the wage base first;
             # box 1 stands in only when the box is not given — disclosed (JF3, P-019).
@@ -5038,9 +5045,9 @@ def _bottom_line(
     # JF3 (P-019): Form 8959 prices W-2 box 5, never box 1 when box 5 is known — an exempt F/J
     # student's box 5 is $0, and a 401(k) deferrer's box 5 is above box 1.
     medicare_wages = income.wages if income.medicare_wages is None else income.medicare_wages
-    if (medicare_wages or income.self_employment_net) and pack_tax.additional_medicare_tax is not None:
+    if (medicare_wages or sum(profits)) and pack_tax.additional_medicare_tax is not None:
         addmed = additional_medicare_tax(
-            medicare_wages, sep_status, year, se_net_profit=income.self_employment_net, knowledge_dir=knowledge_dir
+            medicare_wages, sep_status, year, se_net_profit=sum(profits), knowledge_dir=knowledge_dir
         )
         if addmed.additional_medicare_tax:
             if married_7703 and notes is not None:
@@ -5588,6 +5595,10 @@ def estimate_refund(
     people = (profile.identity, profile.household.spouse if profile.household is not None else None)
     born = tuple(p.dob.value if p is not None and p.dob is not None else None for p in people)
     nra_dependents = dependents_rule(profile, year)   # whether the dependents count on your Form 1040-NR
+    own_residency = (state.taxpayer_6013, state.spouse_6013)   # without the election
+    nonresidents = nonresidents_by_end(
+        own_residency, state.certain_6013,
+        tuple(p is not None and p.us_person is not None and p.us_person.value is False for p in people))
 
     def _price(
         snap: IncomeSnapshot, status: str, *, nonresident: bool, person: int = 0, reading: Reading | None = None,
@@ -5596,7 +5607,9 @@ def estimate_refund(
         """One return at its point, with the low and the high end of what the profile leaves open on it. ``person`` 1 is
         your spouse's own return, ``couple`` the two snapshots of a joint one. ``reading`` prices that one reading alone."""
         point, low, high = (
-            nonresident_readings(profile, year, person, snap, knowledge_dir) if nonresident else (Reading(),) * 3)
+            nonresident_readings(profile, year, person, snap, knowledge_dir) if nonresident else
+            resident_readings(nonresidents, person, couple or (snap,), joint=status == _MFJ, election=election,
+                              split_year=bool(rules.get("dual_status"))))
         low = low._replace(exempt_elsewhere=untold_exempt_pay(*(couple or (snap,))))
         readings = [reading] if reading is not None else list(dict.fromkeys((point, low, high)))
         runs = [
@@ -6323,6 +6336,9 @@ def estimate_refund(
         [(1, income.spouse)] if spouse_nra_return or (spouse_nra_alternative is not None and not spouse_dual_point) else [])
     for person, snap in nra_people:
         assumptions.extend(investment_notes(profile, year, person, snap, knowledge_dir))
+    assumptions.extend(self_employment_notes(
+        own_residency, nonresidents, [income, *([income.spouse] if spouse_split else [])],
+        on_1040nr={person for person, _ in nra_people}, election=election, joint=_MFJ in statuses))
     # N-8 / P-013: the §871(i)(2)(A) exclusion is MODELED, and each disclosure names
     # the amount it applies to — never a generic "may OVERTAX". The EXCLUDED amounts
     # come from the returns _bottom_line actually excluded them on: a nonresident's
@@ -6775,10 +6791,11 @@ def estimate_refund(
             "disabled, the deemed $250/$500-per-month income rule can restore the credit (agent "
             "judgment; recompute with calc op dependent_care_credit using the deemed amount)."
         )
+    after_half = " after half of the self-employment tax" if "self-employment tax" in labels else ""
     if "qbi_taken" in notes:
         assumptions.append(
-            "The qualified business income deduction (IRC 199A) is 20% of the business profit after half of the "
-            "self-employment tax, at most 20% of the taxable income over net capital gain (Form 8995). It is for a business "
+            f"The qualified business income deduction (IRC 199A) is 20% of the business profit{after_half}, at most 20% of the "
+            "taxable income over net capital gain (Form 8995). It is for a business "
             "carried on in the United States. Your own health insurance and retirement plan contributions as a "
             "self-employed person, and a business loss carried from an earlier year, make it smaller."
         )
@@ -6795,9 +6812,9 @@ def estimate_refund(
             direction="understates_refund",
         ))
         assumptions.append(
-            f"NOT ESTIMATED: the qualified business income deduction (IRC 199A), up to 20% of the business profit after half "
-            f"of the self-employment tax. The {year} pack carries no Form 8995 figures, so the deduction was $0. This "
-            f"bottom line likely UNDERSTATES your refund."
+            f"NOT ESTIMATED: the qualified business income deduction (IRC 199A), up to 20% of the business profit{after_half}. "
+            f"The {year} pack carries no Form 8995 figures, so the deduction was $0. This bottom line likely UNDERSTATES your "
+            f"refund."
         )
     if "early_corrective" in notes:
         assumptions.append(
@@ -7506,7 +7523,7 @@ def estimate_refund(
             + "your own age for the childless EITC) keep those parts "
             "directional — providing them changes the number."
         )
-    if income.self_employment_net >= 400:
+    if income.self_employment_net >= 400 and "Plus: self-employment tax" in labels:
         changes.append(
             "Self-employment tax is included; quarterly estimated payments you already made (pass them as "
             "estimated_payments) would reduce what you owe." if not income.estimated_payments else

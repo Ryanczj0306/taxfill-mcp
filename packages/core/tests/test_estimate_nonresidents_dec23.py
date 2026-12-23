@@ -436,3 +436,99 @@ def test_the_part_on_form_1042_s_is_part_of_the_exempt_income():
     with pytest.raises(ValueError, match=r"treaty_exempt_on_1042s \(501\) cannot exceed treaty_exempt_income \(500\)"):
         IncomeSnapshot(treaty_exempt_income=500, treaty_exempt_on_1042s=501)
     assert IncomeSnapshot(treaty_exempt_income=500).treaty_exempt_on_1042s is None
+
+
+# ── B8: self-employment tax of a nonresident ─────────────────────────────────
+# IRC 1402(b): self-employment income is that of "an individual (other than a nonresident alien individual, except as provided
+# by an agreement under section 233 of the Social Security Act)". Pub. 519 (2025) ch. 8: "Nonresident aliens are not subject
+# to self-employment tax unless an international social security agreement in effect determines that they are covered".
+NO_SE_TAX = "bears no self-employment tax"
+COUPLE = {"identity": {"us_person": a(True)}, "household": {"marital_status": a("married"), "spouse": F2}}
+
+
+@pytest.mark.parametrize("year,right", [
+    # Wages 15,000, a profit of 4,000, withheld 1,000. 2025: 19,000 less the QBI deduction of 20% of 4,000 = 18,200, tax
+    # 1,192.50 + 12% of 6,300 = 1,949. No QBI figures in the packs of the other two years: 19,000, tax 2019 970 + 12% of
+    # 9,325 = 2,089; 2026 1,240 + 12% of 6,625 = 2,035.
+    (2019, -1_089), (2025, -949), (2026, -1_035)])
+def test_a_nonresident_owes_no_self_employment_tax(year, right):
+    income = IncomeSnapshot(wages=15_000, self_employment_net=4_000, federal_withholding=1_000)
+    est = estimate_refund(nonresident("China", year=year), year, income)
+    assert ends(est) == (right,) * 3 and amount(est, "se_tax") == amount(est, "half_se_adjustment") == 0
+    assert note(est, NO_SE_TAX).startswith("On Form 1040-NR your profit of $4,000 bears no self-employment tax (IRC 1402(b)).")
+    assert "social security agreement" in note(est, NO_SE_TAX)
+    assert silent(est, "Self-employment tax is included") and silent(est, "half of the self-employment tax")
+
+
+def test_nor_the_additional_medicare_tax_on_the_profit():
+    # 300,000: 1,192.50 + 4,386 + 12,072.50 + 22,548 + 17,032 + 35% of 49,475 = 74,547.25, and nothing on 100,000 of it.
+    est = estimate_refund(nonresident("China"), 2025, IncomeSnapshot(self_employment_net=300_000))
+    assert ends(est) == (-74_547,) * 3 and amount(est, "additional_medicare_tax") == 0
+
+
+def test_a_split_year_says_that_only_the_resident_part_owes_it():
+    # In H-1B status since March 2025, so a resident from then on; Form 1040-NR for 2024. 10,000 x 92.35% x 15.3% = 1,413 on
+    # the whole profit, half of it 707: 9,293 less 20% = 7,434, tax 743, with the 1,413: 2,156. No part of it earned as a
+    # resident: 10,000 less 20% = 8,000, tax 803. No standard deduction in a split year.
+    split = Profile.model_validate({
+        **nonresident("China").model_dump(mode="json", exclude={"immigration", "residency_facts"}),
+        "immigration": {"visa_timeline": [{"start": "2025-03-01", "status": "H-1B", "provenance": US}]},
+        "residency_facts": {"days_in_us": {"2023": a(0), "2024": a(0), "2025": a(306)}},
+        "prior_filings": {"return_forms": {"2024": a("1040-NR")}}})
+    est = estimate_refund(split, 2025, IncomeSnapshot(self_employment_net=10_000))
+    assert est.federal_return == "dual_status" and ends(est) == (-2_156, -2_156, -803) and silent(est, NO_SE_TAX)
+    assert "only on what was paid while you were a resident of the United States" in note(est, "whole profit of $10,000")
+
+
+def test_the_election_does_not_bring_it_to_a_nonresident_spouse():
+    # Treas. Reg. 1.6013-6(a)(1): a resident "for purposes of chapters 1, 5, and 24"; the self-employment tax is chapter 2.
+    # You: wages 60,000, withheld 5,000. Your nonresident spouse: a profit of 10,000, QBI deduction 2,000.
+    # Joint: 70,000 - 31,500 - 2,000 = 36,500, tax 2,385 + 12% of 12,675 = 3,906: 1,094 back.
+    # Separate: 60,000 - 15,750 = 44,250, tax 5,075: -75; the spouse's Form 1040-NR 8,000, tax 803.
+    income = IncomeSnapshot(wages=60_000, federal_withholding=5_000, spouse=IncomeSnapshot(self_employment_net=10_000))
+    est = estimate_refund(Profile.model_validate(COUPLE), 2025, income)
+    assert {c.status: c.bottom_line for c in est.comparison.candidates} == {
+        "married_filing_jointly": 1_094, "married_filing_separately": -878}
+    text = note(est, NO_SE_TAX)
+    assert text.startswith("On your spouse's Form 1040-NR the profit of $10,000") and "the election does not change that" in text
+    # Separate returns under a recorded election: the spouse takes the standard deduction, 10,000 - 15,750, so only the -75.
+    elected = Profile.model_validate({
+        **COUPLE, "residency_facts": {"section_6013_election": a(True)},
+        "household": {**COUPLE["household"], "filing_status": a("married_filing_separately")}})
+    est = estimate_refund(elected, 2025, income)
+    assert est.point == -75 and note(est, NO_SE_TAX).startswith("Your spouse's profit of $10,000 bears")
+
+
+def h4(start, **days):   # a spouse in H-4 status, with the days of these years
+    return {"us_person": a(False), "immigration": {"visa_timeline": [{"start": start, "status": "H-4", "provenance": US}]},
+            "residency_facts": {"days_in_us": {year.strip("y"): a(n) for year, n in days.items()}}}
+
+
+# The couple above on a joint return, 1,094 back without the tax. With it: 1,413, half of it 707. 70,000 - 707 - 31,500 =
+# 37,793, less 20% of 9,293 = 1,859: 35,934, tax 2,385 + 12% of 12,075 = 3,834. 5,000 - 3,834 - 1,413 = -247.
+@pytest.mark.parametrize("spouse,right,words", [
+    ({"us_person": a(True)}, (-247, -247, -247), None),
+    ({}, (-247, -247, -247), None),
+    ({"us_person": a(False)}, (-247, -247, 1_094), "If your spouse was a nonresident none is due"),
+    (h4("2025-03-01", y2023=0, y2024=0, y2025=306), (-247, -247, 1_094), "while your spouse was a resident"),
+    # 130 days in 2025, and those of 2023 and 2024 are not recorded: with them the spouse can be a resident.
+    (h4("2023-08-01", y2025=130), (-247, 1_094, 1_094), "Your spouse's residency is not settled"),
+])
+def test_an_open_residency_of_the_spouse_keeps_both_figures(spouse, right, words):
+    joint = Profile.model_validate({**COUPLE, "household": {
+        "marital_status": a("married"), "filing_status": a("married_filing_jointly"), "spouse": spouse}})
+    income = IncomeSnapshot(wages=60_000, federal_withholding=5_000, spouse=IncomeSnapshot(self_employment_net=10_000))
+    est = estimate_refund(joint, 2025, income)
+    assert ends(est) == right
+    assert note(est, words) if words else silent(est, "IRC 1402(b)")
+
+
+def test_with_one_snapshot_for_a_couple_nobody_said_whose_the_profit_is():
+    joint = Profile.model_validate({
+        **COUPLE, "household": {**COUPLE["household"], "filing_status": a("married_filing_jointly")}})
+    yours = IncomeSnapshot(wages=60_000, federal_withholding=5_000, self_employment_net=10_000)
+    est = estimate_refund(joint, 2025, yours)
+    assert ends(est) == (-247, -247, 1_094)
+    assert "record your spouse's own amounts in income.spouse" in note(est, "counted on the whole profit")
+    est = estimate_refund(joint, 2025, yours.model_copy(update={"spouse": IncomeSnapshot()}))
+    assert ends(est) == (-247,) * 3 and silent(est, "IRC 1402(b)")

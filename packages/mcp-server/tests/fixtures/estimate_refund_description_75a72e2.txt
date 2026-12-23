@@ -97,7 +97,9 @@ without deposit character and net gains leave the brackets too (Schedule NEC, no
 income): 30%, or the treaty rate for Canada, China, India, South Korea and Mexico. Such interest is free at the high
 end (portfolio interest, IRC 871(h)); gains are taxed only from 183 days in the year on
 (residency_facts.days_in_us). other_income and pensions stay in the brackets, and the assumptions name the kinds
-(prizes, gambling winnings, royalties, rents) that are taxed at 30% instead.
+(prizes, gambling winnings, royalties, rents) that are taxed at 30% instead. No self-employment tax on a
+nonresident's self_employment_net (IRC 1402(b)), under the election too: give each spouse's own profit
+(income.spouse). A split year counts it on the whole profit, and the high end leaves it out.
 
 Residency (P-018): record the §6013(g)/(h) election as profile residency_facts.section_6013_election
 (true = elected or still in effect) — it makes both spouses residents for the whole year, so the

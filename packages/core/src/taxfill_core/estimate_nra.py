@@ -19,6 +19,11 @@
 * Pay a treaty exempts. Form W-2, box 1, does not contain the part that Form 1042-S reports: that part goes on Schedule OI
   and line 1k and is never taken off the wages. "Do not include this exempt income on any other line of Form 1040-NR"
   (Instructions for Form 1040-NR (2025) p. 19, line 1k; p. 18, line 1a, Example 1).
+* Self-employment. "The term 'self-employment income' means the net earnings from self-employment derived by an individual
+  (other than a nonresident alien individual, except as provided by an agreement under section 233 of the Social Security
+  Act)" (IRC 1402(b)): no self-employment tax, so no half of it to deduct, and no Additional Medicare Tax on the profit.
+  The election to be treated as a resident does not reach it. It holds "for purposes of chapters 1, 5, and 24" (Treas. Reg.
+  1.6013-6(a)(1)), and the self-employment tax is chapter 2.
 
 The profile records the country of citizenship. It stands here for the country of residence the law asks for, and the
 sentences say so. A spouse's country is not part of the profile.
@@ -41,7 +46,8 @@ if TYPE_CHECKING:
 
 __all__ = [
     "FLAT_TAX_SOURCE", "DependentsRule", "Reading", "benefits_note", "country_key", "country_name", "dependents_note",
-    "dependents_rule", "exempt_pay_notes", "flat_rate_part", "investment_notes", "nonresident_readings", "untold_exempt_pay",
+    "dependents_rule", "exempt_pay_notes", "flat_rate_part", "investment_notes", "nonresident_readings", "nonresidents_by_end",
+    "resident_readings", "self_employment_notes", "untold_exempt_pay",
 ]
 
 # How a citizenship can be written beside the names normalize_treaty_country knows: ISO codes and the word for a citizen.
@@ -81,6 +87,7 @@ class Reading(NamedTuple):
     interest: Decimal = STATUTORY_RATE  # interest that is not on a bank deposit
     gains: Decimal = STATUTORY_RATE
     exempt_elsewhere: int = 0  # how much of the treaty-exempt pay no income field contains, beyond what is recorded
+    no_se_tax: tuple[int, ...] = ()  # which persons of the return owe no self-employment tax, by their place on it
 
 
 def country_name(profile: Profile) -> str | None:
@@ -366,7 +373,76 @@ def exempt_pay_notes(*people: IncomeSnapshot) -> list[str]:
     return notes
 
 
+# ── self-employment tax ──────────────────────────────────────────────────────
+SE_FLOOR = 400  # no self-employment tax for anyone below (IRC 1402(b)(2))
+
+
+def nonresidents_by_end(
+    own: tuple[str | None, ...], certain: tuple[str | None, ...], foreign: tuple[bool, ...],
+) -> tuple[tuple[int, ...], ...]:
+    """Who of a couple is a nonresident when the election is left aside (0 you, 1 your spouse): at the point, at the low
+    end (only an answer that cannot flip) and at the high end (also for a part of the year, or when nothing is recorded but
+    that the person is no U.S. person). ``own`` and ``certain``: estimate._ElectionState; ``foreign``: that record."""
+    ends = (
+        [kind == "nonresident" for kind in own], [kind == "nonresident" for kind in certain],
+        [kind in ("nonresident", "dual_status_candidate") or (kind is None and not_us) for kind, not_us in zip(own, foreign)],
+    )
+    return tuple(tuple(person for person, yes in enumerate(end) if yes) for end in ends)
+
+
+def self_employment_notes(
+    own: tuple[str | None, ...], nonresidents: tuple[tuple[int, ...], ...], people: list[IncomeSnapshot], *,
+    on_1040nr: set[int], election: bool, joint: bool,
+) -> list[str]:
+    """Who owes no self-employment tax, in words. ``people``: the snapshots, yours first; ``on_1040nr``: who files Form
+    1040-NR in a figure; ``joint``: a joint return is among the figures, which a nonresident is on only by the election."""
+    notes = []
+    point, low, high = nonresidents
+    both = joint and len(people) > 1
+    for person, (snap, kind) in enumerate(zip(people, own)):
+        whose, was = ("your spouse's", "your spouse was") if person else ("your", "you were")
+        profit = f"profit of ${snap.self_employment_net:,}"
+        if snap.self_employment_net < SE_FLOOR:
+            continue
+        if kind == "dual_status_candidate" and (both or not joint):
+            notes.append(f"Self-employment tax is counted on {whose} whole {profit}. It is due only on what was paid while {was} "
+                         f"a resident of the United States (Pub. 519, chapter 8). That part is not recorded, so the high end "
+                         f"counts none.")
+        elif kind is None and both and person in high:
+            notes.append(f"Self-employment tax is counted on {whose} {profit}. If {was} a nonresident none is due, on a joint "
+                         f"return too (IRC 1402(b)): the high end leaves it out.")
+        elif person in on_1040nr or (kind == "nonresident" and (both or (election and not joint))):
+            elected = kind == "nonresident" and (both or election)
+            notes.append(f"{_whose(person) if person in on_1040nr else whose.capitalize()} {profit} bears no self-employment tax"
+                         + (", and the election does not change that: it is for the income tax (IRC 1402(b), 6013(g)(1))."
+                            if elected else " (IRC 1402(b)).")
+                         + " It is due only when a social security agreement covers the work in the United States (Instructions "
+                           "for Schedule SE)."
+                         + (f" {whose.capitalize()} residency is not settled, so the range also has the figure with this tax."
+                            if person in point and person not in low else ""))
+    if joint and not both and high and people[0].self_employment_net >= SE_FLOOR:
+        notes.append("On the joint return self-employment tax is counted on the whole profit. For the time as a nonresident "
+                     "none is due, with the election too (IRC 1402(b)), so the high end leaves it out: record your spouse's own "
+                     "amounts in income.spouse, also when there are none.")
+    return notes
+
+
 # ── pricing ──────────────────────────────────────────────────────────────────
+def resident_readings(
+    nonresidents: tuple[tuple[int, ...], ...], person: int, people: tuple[IncomeSnapshot, ...], *, joint: bool, election: bool,
+    split_year: bool,
+) -> tuple[Reading, ...]:
+    """The point, the low and the high end of a return under the resident rules: who on it owes no self-employment tax.
+    ``people``: the snapshots on it. A joint return with one does not say whose the profit is."""
+    if all(snap.self_employment_net < SE_FLOOR for snap in people):
+        return (Reading(),) * 3
+    if joint and len(people) > 1:
+        return tuple(Reading(no_se_tax=who) for who in nonresidents)
+    free = (tuple(person in who for who in nonresidents) if election and not joint else
+            (False, False, bool(nonresidents[2]) if joint else split_year))
+    return tuple(Reading(no_se_tax=(0,) if yes else ()) for yes in free)
+
+
 def nonresident_readings(
     profile: Profile, year: int, person: int, income: IncomeSnapshot, knowledge_dir,
 ) -> tuple[Reading, ...]:
@@ -375,7 +451,7 @@ def nonresident_readings(
     benefits = _benefits(profile, person) if income.social_security_benefits else (_BENEFITS_TAXED,) * 3
     rates = _rates(profile, year, person, knowledge_dir)
     invested = (rates[kind] if amount else (STATUTORY_RATE,) * 3 for kind, amount in _invested(income).items())
-    return tuple(map(Reading, dependents, benefits, *invested))
+    return tuple(Reading(*facts, no_se_tax=(0,)) for facts in zip(dependents, benefits, *invested))
 
 
 def _flat_tax(columns: Iterable[tuple[Decimal, int]]) -> int:
