@@ -384,6 +384,18 @@ person checks, signs and files.
   sources, or the fact that is missing; and typed-in W-2, 1042-S, 1099 and other boxes with arithmetic checks. In core:
   `presence` (trips to days in the U.S.), `entered_documents`, and `Workspace.save_answers`. The CLI and the MCP tools
   read a year's own return as the app saved it, and the reverse.
+- **The return calculator in core works tax year 2026, as an estimate.** `compute_return` works a whole Form 1040 or 1040-NR
+  from the saved answers and typed documents, line by line with the source of every figure: residents, nonresidents, and years
+  with a change of status. No tool answer changes.
+  - New in 2026: gifts of money without itemizing, the 0.5% floor on itemized gifts, mortgage insurance, the cut in the 37%
+    bracket, tips and overtime as Form W-2 box 12 shows them, a Social Security number valid for work for the education credits,
+    and Schedule 3-A, which holds back refunded credits from somebody who does not qualify.
+  - Before the W-2 comes, the latest pay stub of each job stands in for it, with the pay days still to come in the year.
+  - Every figure that rests on a draft form or draft instructions is named in a note.
+  - Checked against returns of 2026 worked by hand from the official texts by someone who had not seen the calculator: 23 whole
+    returns and 21 about the refunded credits agree on every line, but for one text cell of Schedule OI. Nine more refuse, because
+    they need something that is not covered in 2025 either (self-employment, Marketplace insurance, Forms 1099-NEC and 1099-R,
+    adoption, a spouse treated as a resident by choice).
 
 ### Not in this release
 
