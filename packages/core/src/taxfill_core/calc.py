@@ -7948,7 +7948,7 @@ def hsa_deduction(
         "LINE 2 IS NOT FORM 5498-SA BOX 2: the box counts what was paid in during the calendar year, also when it was "
         "for the year before (Instructions for Forms 1099-SA and 5498-SA, Box 2); the line counts what was paid FOR the "
         "year, also when it was paid in the next year by the due date of the return without extensions (Instructions for "
-        "Form 8889, Line 2). So line 2 = box 2, less the part of box 2 "
+        "Form 8889: 'by the unextended deadline'). So line 2 = box 2, less the part of box 2 "
         "paid this year for last year (by anyone; the form does not show it apart, so ask: it is box 3 of last "
         "year's Form 5498-SA), plus box 3, less the employer's part for this year (line 9), less any qualified HSA "
         "funding distribution (line 10). Rollovers (box 4) are in neither box. Line 9 is code W, unless the "
