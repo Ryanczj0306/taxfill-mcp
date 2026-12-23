@@ -676,3 +676,53 @@ def test_estimated_payments_are_asked_for_with_self_employment_tax_and_not_twice
     assert _changes(_estimate(_filer("single"), 2025, **business), "estimated payments")
     assert not _changes(_estimate(_filer("single"), 2025, estimated_payments=5_000, **business), "estimated payments")
     assert not _changes(_estimate(_filer("single"), 2025, wages=40_000), "estimated payments")
+
+
+# ── C11: every sentence is true for the person who reads it ──────────────────
+def test_the_closing_sentences_do_not_say_that_every_item_changes_the_number():
+    # The saver's credit ends at an AGI of 39,500 for a single filer (Form 8880, 2025), so it cannot move this result.
+    est = _estimate(_filer("single"), 2025, wages=62_000)
+    assert _says(est, "Not modeled in this estimate, even where they apply to you", "saver's credit")
+    assert not _says(est, "each could change the number") and not _says(est, "see what could change it")
+
+
+@pytest.mark.parametrize("year, wages, child, asked", [
+    # IRC 21(b)(1)(A): care of a child under 13. The credit only lowers the tax: 24,000 is above the deduction of 23,625.
+    (2025, 40_000, _child("2017-03-10"), True),
+    (2025, 40_000, _child("2012-03-10"), True),      # 13 during the year: the months before count
+    (2025, 40_000, _child("2011-03-10"), False),
+    (2025, 40_000, _child("2017-03-10", lived_with_you=False), False),
+    (2025, 20_000, _child("2017-03-10"), False),
+    (2021, 15_000, _child("2017-03-10"), True),      # 2021 alone: refundable (IRC 21(g)(1))
+])
+def test_the_cost_of_care_is_asked_for_only_where_the_credit_is_possible(year, wages, child, asked):
+    est = _estimate(_filer("head_of_household", child), year, wages=wages)
+    assert bool(_changes(est, "dependent_care_expenses")) is asked
+
+
+def test_a_pensioner_on_a_single_return_reads_nothing_about_separate_returns():
+    pension = dict(social_security_benefits=24_000, interest=2_100, federal_withholding=1_500)
+    single = _estimate(_filer("single", born="1954-02-02"), 2025, **pension)
+    assert _says(single, "Taxable Social Security is computed") and not _says(single, "married-filing-separately")
+    separate = _estimate(_filer("married_filing_separately", born="1954-02-02", spouse=_spouse("1956-02-02")), 2025, **pension)
+    assert _says(separate, "Taxable Social Security is computed", "household.spouses_lived_apart_all_year")
+
+
+@pytest.mark.parametrize("income, said", [
+    (dict(qualified_tips=5_000), "list of tipped occupations"),
+    (dict(qualified_overtime_premium=900), "which the FLSA requires"),
+    (dict(car_loan_interest=700), "its VIN"),
+])
+def test_schedule_1a_names_only_what_nobody_checked(income, said):
+    est = _estimate(_filer("single"), 2025, wages=60_000, **income)
+    line = next(a for a in est.assumptions if a.startswith("Schedule 1-A deductions"))
+    assert said in line and line.count(";") == 0
+    # 71 years old: the recorded date of birth and the SSN settle the deduction for people of 65.
+    senior = _estimate(_filer("single", born="1954-02-02"), 2025, wages=60_000)
+    assert _says(senior, "Schedule 1-A deductions") and not _says(senior, "Not checked")
+
+
+def test_the_direction_of_an_error_is_right_for_a_person_who_owes():
+    # 54,000 of profit in 2026: the pack has no Form 8995 figures, and this person owes.
+    est = _estimate(_filer("single"), 2026, self_employment_net=54_000)
+    assert est.point < 0 and _says(est, "qualified business income", "or overstates what you owe")

@@ -1547,6 +1547,7 @@ _MFJ = "married_filing_jointly"
 _MFS = "married_filing_separately"
 
 _BOTTOM_LINE_LABEL = "Estimated refund (+) or amount owed (-)"
+_TOO_LOW = "This bottom line likely UNDERSTATES your refund or overstates what you owe."
 _DEPOSIT_EXCLUSION_LABEL = (
     "Less: US bank-deposit interest excluded (IRC 871(i)(2)(A) — not income to a nonresident)"
 )
@@ -3942,7 +3943,7 @@ def _salt_source(paid_box17: int, paid_other: int) -> str:
 _SCHEDULE_B_OVER: dict[int, int] = {2023: 1500, 2024: 1500, 2025: 1500, 2026: 1500}
 _ROADMAP_NOTE = (
     "Entries marked 'Likely:' are derived from the inputs given so far — a schedule or form is listed only when "
-    "an input that implies it is present — so the list is NOT exhaustive and each entry is to confirm against the "
+    "one of them or a line of this figure implies it — so the list is NOT exhaustive and each entry is to confirm against the "
     "form's own instructions. The dollar figures in this estimate are the FEDERAL return only: a 'State return' "
     "entry names a return the state footprint requires (state_scope has the role, forms and warnings), and no "
     "state tax is estimated."
@@ -6565,11 +6566,12 @@ def estimate_refund(
         assumptions.append(
             "Taxable Social Security is computed with the benefits worksheet using this snapshot's "
             "other income (tax-exempt interest is not tracked — assumed $0; the student-loan-interest "
-            "deduction is excluded from the worksheet's modified AGI per Pub 915). "
-            + ("The spouses lived apart at all times during the year (household.spouses_lived_apart_all_year), "
+            "deduction is excluded from the worksheet's modified AGI per Pub 915)."
+            + ("" if _MFS not in statuses else
+               " The spouses lived apart at all times during the year (household.spouses_lived_apart_all_year), "
                "so a married-filing-separately figure uses the $25,000 base amount (IRC 86(c)(1)(A))."
                if apart_all_year else
-               "A married-filing-separately candidate assumes the spouses did NOT live apart at all times "
+               " A married-filing-separately candidate assumes the spouses did NOT live apart at all times "
                "during the year (IRC 86(c)(1)(C): both thresholds $0) — record "
                "household.spouses_lived_apart_all_year if you lived apart all year.")
         )
@@ -6586,7 +6588,7 @@ def estimate_refund(
             f"NOT ESTIMATED — Additional Medicare Tax withholding: W-2 box 6 was supplied, but the {year} pack "
             "carries no employee Medicare rate (employee_social_security.medicare_rate, or Form 8959's own "
             "tax.additional_medicare_tax.regular_medicare_withholding_rate), so the credit for box 6 "
-            "above the regular 1.45% of box 5 is not in this figure. This bottom line likely UNDERSTATES your refund."
+            f"above the regular 1.45% of box 5 is not in this figure. {_TOO_LOW}"
         )
     if "Form 8960" in labels:
         assumptions.append(
@@ -6768,15 +6770,16 @@ def estimate_refund(
     if "child and dependent care credit" in labels:
         assumptions.append(
             "Child and dependent care credit (Form 2441) estimated from the expenses and "
-            "qualifying-person count supplied. Not verified here: that the care let you (and your "
-            "spouse) work, the qualifying-person tests, and each provider's name/address/TIN — "
+            "qualifying-person count supplied. Not verified here: that the care let you" + (" and your spouse" if joint_shown else "")
+            + " work, the qualifying-person tests, and each provider's name/address/TIN — "
             "Form 2441 Part I requires the provider TIN or the credit can be denied. "
             + (f"Employer-provided dependent care benefits (W-2 box 10, ${income.combined_with_spouse().dependent_care_benefits:,}) "
-               f"reduce the expense limit (Form 2441 Part III). "
+               f"reduce the expense limit (Form 2441 Part III)."
                if income.combined_with_spouse().dependent_care_benefits else
                "Employer-provided dependent care benefits (W-2 box 10) REDUCE the credit — none were given; pass "
-               "dependent_care_benefits (or the W-2s) if box 10 is nonzero. ")
-            + "The deemed $250/$500-per-month income rule for a full-time-student or disabled spouse is not applied."
+               "dependent_care_benefits (or the W-2s) if box 10 is nonzero.")
+            + (" The deemed $250/$500-per-month income rule for a full-time-student or disabled spouse is not applied."
+               if joint_shown else "")
         )
     if "child and dependent care credit (2021" in labels:
         assumptions.append(
@@ -6822,7 +6825,7 @@ def estimate_refund(
         assumptions.append(
             "The qualified business income deduction (IRC 199A) is NOT in this estimate: at this taxable income it depends "
             "on the wages and property of the business and on its kind (Form 8995-A), which are not modeled. This bottom "
-            "line can UNDERSTATE your refund."
+            "line can UNDERSTATE your refund or overstate what you owe."
         )
     if "qbi_absent" in notes:
         missing_blocks.append(MissingBlock(
@@ -6832,8 +6835,7 @@ def estimate_refund(
         ))
         assumptions.append(
             f"NOT ESTIMATED: the qualified business income deduction (IRC 199A), up to 20% of the business profit after half "
-            f"of the self-employment tax. The {year} pack carries no Form 8995 figures, so the deduction was $0. This "
-            f"bottom line likely UNDERSTATES your refund."
+            f"of the self-employment tax. The {year} pack carries no Form 8995 figures, so the deduction was $0. {_TOO_LOW}"
         )
     if "early_corrective" in notes:
         assumptions.append(
@@ -6921,11 +6923,17 @@ def estimate_refund(
     if _schedule_1a_engaged(s1a_view, int(bool(s1a_view.senior_taxpayer)) + int(bool(s1a_view.senior_spouse))):
         s1a_pack = load_knowledge("federal", year, base_dir=knowledge_dir)
         if s1a_pack.tax.obbba_schedule_1a is not None:
+            unchecked = [text for given, text in (
+                (s1a_view.qualified_tips, "that the tips come from an occupation on the list of tipped occupations"),
+                (s1a_view.qualified_overtime_premium, "that the overtime is only the premium part which the FLSA requires"),
+                (s1a_view.car_loan_interest, "that the car was new, was assembled in the U.S. and its VIN is at hand"),
+                (s1a_view.senior_taxpayer and born[0] is None or s1a_view.senior_spouse and born[1] is None,
+                 "that whoever counts as 65 was so by the end of the year and has a valid SSN"),
+            ) if given]
             assumptions.append(
                 "Schedule 1-A deductions (P.L. 119-21) were priced below AGI, after the deduction, with calc op "
                 "schedule_1a_deductions: MAGI is taken as AGI (the Puerto Rico / Form 2555 / Form 4563 add-backs "
-                "are not modeled), and each part's eligibility — a tipped occupation, the FLSA overtime premium, a "
-                "new US-assembled vehicle with its VIN, 65 by year end with a valid SSN — is the caller's judgment."
+                "are not modeled)." + (f" Not checked: {'; '.join(unchecked)}." if unchecked else "")
                 + (" On married filing separately tips, overtime and the senior deduction are FORFEITED; car-loan "
                    "interest is not." if "schedule_1a_forfeit" in notes else "")
             )
@@ -7027,9 +7035,8 @@ def estimate_refund(
         assumptions.append(
             f"NOT ESTIMATED — child tax credit / credit for other dependents (and the EITC): the {year} "
             f"pack carries no credits block, so the {known_dep_count} dependent(s) on the profile added "
-            f"$0 here. On a filing-grade year these credits are typically worth four figures per child, "
-            f"so this bottom line likely UNDERSTATES your refund. Resolve them separately before "
-            f"relying on a year-over-year comparison."
+            f"$0 here. On a filing-grade year these credits are typically worth four figures per child. {_TOO_LOW} "
+            f"Resolve them separately before relying on a year-over-year comparison."
         )
     if income.social_security_benefits > 0 and pack_for_gaps.tax.taxable_social_security is None:
         missing_blocks.append(MissingBlock(
@@ -7039,8 +7046,8 @@ def estimate_refund(
         ))
         assumptions.append(
             f"NOT ESTIMATED — taxable Social Security: benefits were supplied but the {year} pack has "
-            f"no taxable-Social-Security worksheet, so they were treated as $0 taxable. Up to 85% is "
-            f"typically taxable, so this bottom line likely OVERSTATES your refund."
+            f"no taxable-Social-Security worksheet, so they were treated as $0 taxable. Up to 85% can be "
+            f"taxable, so this bottom line likely OVERSTATES your refund or understates what you owe."
         )
     if (
         not nonresident
@@ -7059,7 +7066,7 @@ def estimate_refund(
             f"NOT ESTIMATED — education credits: 1098-T expenses were supplied but the {year} pack has "
             f"no Form 8863 parameters, so no AOTC/LLC was credited. "
             + ("The full-year-resident figure in the range likely UNDERSTATES your refund (the dual-status point "
-               "cannot claim the credit)." if dual else "This bottom line likely UNDERSTATES your refund.")
+               "cannot claim the credit)." if dual else _TOO_LOW)
         )
     # JT4a: what the W-2s say that the snapshot cannot price — each person's IRC 402(g) total, and code W.
     limits = load_knowledge("federal", year, base_dir=knowledge_dir).contribution_limits
@@ -7111,13 +7118,13 @@ def estimate_refund(
         if "edu_ssn_filer_unknown" in notes:
             assumptions.append(f"NOT ESTIMATED — education credits: {rule} No tax ID is recorded "
                                f"(identity.tax_id, and household.spouse.tax_id on a joint return), so the credit is "
-                               f"left out; with a valid SSN it likely UNDERSTATES your refund.")
+                               f"left out. With a valid SSN your result is better.")
         if "edu_ssn_student_missing" in notes:
             assumptions.append(f"No education credit for a dependent student without a valid SSN: {rule}")
         if "edu_ssn_student_unknown" in notes:
-            assumptions.append(f"NOT ESTIMATED — education credits for a student whose SSN status is not recorded: "
-                               f"{rule} Pass aotc_students_ssn_ok (one entry per student: True for you, your spouse "
-                               f"or a dependent with a valid SSN) — the credit is left out until then.")
+            assumptions.append(f"NOT ESTIMATED — education credits, because it is not recorded who studied and whether that "
+                               f"person has an SSN: {rule} Pass aotc_students_ssn_ok (one entry per student: True for you, "
+                               f"your spouse or a dependent with a valid SSN) — the credit is left out until then.")
     if (
         income.student_loan_interest_paid + (income.spouse.student_loan_interest_paid if income.spouse else 0)
     ) > 0 and pack_for_gaps.tax.student_loan_interest is None:
@@ -7128,8 +7135,7 @@ def estimate_refund(
         ))
         assumptions.append(
             f"NOT ESTIMATED — student-loan interest deduction: 1098-E interest was supplied but the "
-            f"{year} pack has no IRC 221 phase-out parameters, so the deduction was $0. This bottom "
-            f"line likely UNDERSTATES your refund."
+            f"{year} pack has no IRC 221 phase-out parameters, so the deduction was $0. {_TOO_LOW}"
         )
     if (
         not nonresident
@@ -7303,12 +7309,11 @@ def estimate_refund(
             continuing_from=year - 1 if _prior_year_form(profile, year) == "1040_with_6013_election" else None,
         ))
     assumptions.append(
-        "Not modeled in this estimate: AMT, LLC (available via the calc tool), itemized-deduction "
-        "sub-limits, capital-loss carryovers, and "
-        "the retirement-savers credit — each could change the number. (The dependent-care credit IS "
-        "estimated when dependent_care_expenses/persons are supplied.)"
+        "Not modeled in this estimate, even where they apply to you: the alternative minimum tax, the lifetime learning credit "
+        "(the calc tool has it), the saver's credit for retirement contributions, a capital loss carried over from an earlier "
+        "year, and the limits on single itemized deductions."
     )
-    assumptions.append("Before unclaimed credits not captured by these inputs — see what could change it.")
+    assumptions.append("Before unclaimed credits that have no input here, such as the adoption credit.")
 
     # §6013(g)/(h) caveat (H1): surfaced in BOTH assumptions and what-would-change-it.
     us_person_false = _us_person_for_year(profile, year) is False   # JR1 review (TR-2): per year
@@ -7540,6 +7545,9 @@ def estimate_refund(
     may_study = education is not None and not nonresident and not dual and own_claim < CLAIMED and any(
         s != _MFS and figure[s]["agi"] < getattr(education.aotc.phaseout, _MFJ if s == _MFJ else "other").end for s in priced)
     snapshots = [p for p in (income, income.spouse) if p is not None]
+    may_pay_care = not nonresident and not dual and own_claim < CLAIMABLE and any(
+        s != _MFS and (year == 2021 or figure[s]["income_tax"]) for s in priced) and any(   # 2021: refundable (IRC 21(g))
+        d.dob is not None and 0 <= year - d.dob.year <= 13 and not lives_elsewhere(d, year) for d in view.dependents)
     # An empty list of dependents means none once the status is confirmed (intake asks for both in this order).
     open_inputs = [text for is_open, text in (
         (status_assumed and not deps and own_claim < CLAIMABLE,
@@ -7547,6 +7555,8 @@ def estimate_refund(
         (n_no_dob, "the date of birth of every dependent"),
         (may_study and not _ruled_out(profile, "1098T") and not any(p.aotc_qualified_expenses for p in snapshots),
          "Form 1098-T expenses, if somebody on the return studied"),
+        (may_pay_care and not any(p.dependent_care_expenses for p in snapshots),
+         "what you paid for the care of a child under 13 while you worked (dependent_care_expenses, dependent_care_persons)"),
         (not _ruled_out(profile, "1095A") and not any(p.aca_slcsp or p.aca_aptc for p in snapshots),
          "Form 1095-A amounts, if you had health insurance from the Marketplace"),
         ("eitc_age_open" in notes and blank, f"a date of birth for the earned income credit ({' and '.join(blank)})"),

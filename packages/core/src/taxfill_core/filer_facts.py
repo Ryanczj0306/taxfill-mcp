@@ -348,7 +348,7 @@ class FilerView:
             notes.append(
                 (f"If somebody does claim you as a dependent for {year}, " if claimable else
                  f"Can somebody, a parent for example, claim you as a dependent for {year}? It is not recorded "
-                 "(identity.claimed_as_dependent). If so, ")
+                 "(identity.claimed_as_dependent). If somebody does, ")
                 + " and ".join([f"your deduction is ${less:,} instead of ${full:,}"] * (less != full)
                                + [f"you cannot take {lost}"] * bool(lost)
                                + ["your Marketplace insurance is settled on that person's return"] * marketplace)
