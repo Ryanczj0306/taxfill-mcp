@@ -137,14 +137,3 @@ def test_two_rules_that_2025_has_no_fact_for():
 def test_the_schedule_a_figures_have_the_typed_shape_of_2025():
     old = OLD.tax.schedule_a.model_dump(exclude={"citation", "charitable_citation"})
     assert ScheduleAParams.model_validate(ONLY["schedule_a"]).model_dump(exclude={"citation", "charitable_citation"}) == old
-
-
-def test_who_may_receive_the_refunded_credits_is_the_final_rule():
-    """The older block says "proposed" until the user decides (KG8); this one is what an estimate may promise."""
-    old, new = NEW.federal_public_benefit, ONLY["refunded_credits"]
-    assert (old.rule_status, new["rule_status"]) == ("proposed", "final")
-    assert "2026-26208" in Citation.model_validate(new["citation"]).url
-    assert new["affected_credits"] == old.affected_credits
-    categories = new["qualified_categories"]           # 1641(b) as before, and 1641(c), which the final rule counts
-    assert [c["id"] for c in categories] == [c.id for c in (*old.qualified_categories, *old.statute_also_includes)]
-    assert [c["id"] for c in categories if c.get("agency_decides")] == ["battered_alien"]

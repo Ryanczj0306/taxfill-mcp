@@ -1,0 +1,152 @@
+id: r17_citizen_nothing_changes
+scope: resident_common
+story: The pay and the family of r02, but the parent is a U.S. citizen. The refunded part is still figured on Schedule 3-A,
+  and nothing is held back.
+facts:
+  tax_year: 2026
+  filing_status: head of household
+  people:
+  - name: Grace
+    born: '1988-07-30'
+    status: U.S. citizen, in the U.S. all of 2026
+    ssn: valid for work, issued before the due date
+    blind: false
+  - name: Lily
+    born: '2016-01-08'
+    relationship: child, dependent, lived with the filer(s) in the U.S. 12 months, U.S. citizen, SSN valid for work
+    income: 0
+  - name: Ben
+    born: '2019-04-22'
+    relationship: child, dependent, lived with the filer(s) in the U.S. 12 months, U.S. citizen, SSN valid for work
+    income: 0
+  - name: Ruth
+    born: '2022-09-13'
+    relationship: child, dependent, lived with the filer(s) in the U.S. 12 months, U.S. citizen, SSN valid for work
+    income: 0
+  residency: U.S. citizen
+  documents:
+  - form: W-2
+    for: Grace
+    box_1: 30000
+    box_2: 600
+    box_3: 30000
+    box_4: 1860.0
+    box_5: 30000
+    box_6: 435.0
+  answers:
+    can_be_claimed_as_dependent: false
+    digital_assets: false
+    foreign_accounts: false
+    main_home_in_us_more_than_half_of_2026: true
+    citizen_or_work_authorized_when_filing: true
+    spouse_itemizes_separately: false
+    estimated_tax_paid: 0
+    other_income: none
+    itemize: standard deduction is larger
+    investment_income: 0
+    paid_more_than_half_of_the_home: true
+    wants_eic: true
+    status_when_filing: U.S. citizen
+    wants_federal_public_benefit: true
+expected:
+  form: '1040'
+  lines:
+    1a: 30000
+    1z: 30000
+    '9': 30000
+    11a: 30000
+    11b: 30000
+    12e: 24150
+    '14': 24150
+    '15': 5850
+    '16': 588
+    '18': 588
+    '19': 588
+    '21': 588
+    '22': 0
+    24a: 0
+    24c: 0
+    25a: 600
+    25d: 600
+    27a: 6939
+    '28': 4125
+    32a: 11064
+    32b: 0
+    32c: 11064
+    '33': 11664
+    '34': 11664
+    35a: 11664
+  schedule_8812:
+    '1': 30000
+    '3': 30000
+    '4': 3
+    '5': 6600
+    '8': 6600
+    '9': 200000
+    '10': 0
+    '11': 0
+    '12': 6600
+    '13': 588
+    '14': 588
+    16a: 6012
+    16b: 5100
+    '17': 5100
+    18a: 30000
+    '19': 27500
+    '20': 4125
+    '21': 2295
+    '22': 0
+    '23': 2295
+    '24': 6939
+    '25': 0
+    '26': 4125
+    '27': 4125
+  schedule_3a:
+    1a: 11064
+    1b: 0
+    '2': 11064
+    '3': 0
+    '4': 0
+    '5': 0
+    '6': 11064
+    '7': 'Yes'
+    '8': 0
+  refund: 11664
+  refund_without_rule: 11664
+  refunded_part: 11064
+  by_status:
+    citizen_national_or_qualified_alien:
+      refund: 11664
+    all_recorded_as_not_qualified:
+      refund: 600
+    one_spouse_qualified: does not apply, not a joint return
+    t_status:
+      refund: 11664
+    not_recorded:
+      count_on:
+        refund: 600
+      at_most:
+        refund: 11664
+      ask: true
+working:
+- The lines are those of r02
+- Schedule 3-A line 6 = 11,064; line 8 = Yes, a U.S. citizen; line 32b = 0
+- Refund 600 + 11,064 = 11,664
+refuse: []
+doubts:
+- Schedule 3-A and its instructions are drafts older than the final rule. The amounts follow the regulation; the line numbers
+  follow the draft.
+must_not_be:
+- '600'
+- a return without Schedule 3-A
+- a lower figure than before the rule
+basis:
+  final:
+  - T.D. 10064 (FR Doc. 2026-26208), 26 CFR 1.24-3(d), 1.32-4(d) and 1.32-4(b)
+  - Form 1040 (2026), final, created 11/17/26
+  - Schedule 8812 (Form 1040) (2026), final, created 8/18/26
+  - 'Rev. Proc. 2025-32 sec. 4 (pp. 13-18): standard deduction, child tax credit, earned income credit, adoption credit'
+  - 'Publication 1040 (2026), Aug 28, 2026: Tax Table pp. 2-13, Tax Computation Worksheet pp. 14-15, EIC Table pp. 16-27'
+  draft:
+  - Schedule 3-A (Form 1040) (2026), DRAFT created 6/24/26
+  - Instructions for Form 1040 (2026), DRAFT of Nov 24, 2026, pp. 44-52, 65 and 122-124

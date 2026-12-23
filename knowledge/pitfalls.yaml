@@ -1812,40 +1812,50 @@ pitfalls:
       6/24/26), takes the refunded portion of the EIC, the ACTC, the refundable
       AOTC and the refundable adoption credit off the refund (Form 1040 line
       32b) unless the answer to "Are you or your spouse a U.S. citizen, U.S.
-      national, or qualified alien?" is Yes. The rule behind it, REG-119882-25
-      (91 FR 53812, Aug. 20, 2026), is proposed: the refunded portion "is a
-      Federal public benefit", a qualified alien is 8 U.S.C. 1641(b)'s list,
-      status is judged "on the date the taxpayer files the taxpayer's return",
-      and on a joint return "if one spouse is a U.S. citizen, U.S. national,
-      or qualified alien, then the other spouse will be treated as a qualified
-      alien". The estimator priced every refundable credit into the refund for
-      any resident. The mistake the question exists to catch: a resident alien
-      for tax — an H-1B or F-1 holder who meets the substantial presence test,
-      files Form 1040 and qualifies for the credits — read as eligible to
-      receive them, when neither status is on 1641(b)'s list (lawful permanent
+      national, or qualified alien?" is Yes. The rule behind it is final: T.D.
+      10064 (FR Doc. 2026-26208, filed Dec. 21, 2026, scheduled for publication
+      Dec. 23, 2026), Treas. Reg. 1.23-2, 1.24-3, 1.25A-7 and 1.32-4. The
+      refunded portion "is a Federal public benefit", a qualified alien is all
+      of 8 U.S.C. 1641, status is judged "on the date the taxpayer files the
+      taxpayer's return" that first claims the credit, and on a joint return "if
+      one spouse is a U.S. citizen, U.S. national, or qualified alien, then the
+      other spouse will be treated as a qualified alien". It "applies to taxable
+      years ending on or after" its publication, so to calendar year 2026 and
+      not to 2025. The estimator priced every refundable credit into the refund
+      for any resident. The mistake the question exists to catch: a resident
+      alien for tax — an H-1B or F-1 holder who meets the substantial presence
+      test, files Form 1040 and qualifies for the credits — read as eligible to
+      receive them, when 1641 names neither status (it names lawful permanent
       residents, asylees, refugees, parolees for at least 1 year, deportation
       withheld, conditional entrants, Cuban and Haitian entrants, Compact of
-      Free Association residents). Two readings stay open: 1641(c) adds
-      battered aliens and T nonimmigrants "For purposes of this chapter", but
-      the proposed definition cites 1641(b) only; and the rule is "proposed to
-      apply for taxable years ending on or after the date these regulations
-      are published as final regulations". Found by the 2026-09-23 TY2026
-      review (TY26-18).
+      Free Association residents, T nonimmigrants and, on conditions the IRS has
+      to judge, battered aliens). Found by the 2026-09-23 TY2026 review
+      (TY26-18). While the rule was a proposal (REG-119882-25) only the low end
+      of the range left the money out; under the final rule a point that still
+      counts it promises money the filer will not get.
     countermeasure: >-
       The 2026 knowledge pack's federal_public_benefit block (JT1c) carries the
-      rule, quoted: the four credits, the subtitle A measure, the joint-return
-      and filing-date rules, the 1641(b) categories and the 1641(c) ones kept
-      apart. A federal credits block from 2026 without it is refused at load,
-      and rule_status admits only 'proposed' until the estimator prices a final
-      rule in the point. The estimator computes Schedule 3-A lines 1a-6 per
-      return (the affected credits over the total tax less the Section B wage
-      part of the Additional Medicare Tax) and reads each person's answer:
-      identity.qualified_alien_status (and the spouse's), else us_person True
-      (a citizen or green-card holder), else the latest visa status (T is
-      1641(c)(4); any other nonimmigrant class is on neither list). With no one
-      on the return qualifying, the LOW end holds the amount back and the point
-      keeps it, with the rule's words; an unrecorded answer asks for the fact.
-      Tests: test_p023_* in packages/core/tests/test_public_benefit.py.
+      rule, quoted, and is its only copy. A federal credits block from 2026
+      without it is refused at load, and rule_status admits only 'final'. The
+      estimator computes Schedule 3-A lines 1a-6 per return (the affected
+      credits over the total tax less Schedule 2 Section B: the wage part of the
+      Additional Medicare Tax and the excise on excess IRA contributions) and
+      reads each person's answer (benefit_status.py) as of the day the return
+      can be filed: identity.qualified_alien_status (and the spouse's), else
+      us_person True (a citizen or green-card holder), else the green-card date
+      and the visa periods in force that day, matched as whole expressions
+      against closed lists (a T visa is 1641(c)(4), "Green card pending" is not
+      a green card). Recorded as not qualified, on a joint return both spouses:
+      the amount is out of the point, the whole range, every candidate status
+      and compare_scenarios, on a ledger line of its own
+      (public_benefit_held_back), while the credits keep their full lines, also
+      as Form 2210 inputs. Qualified: nothing is held back. In doubt (a recorded
+      fact speaks against it, or two facts contradict): only the HIGH end counts
+      it. Nothing recorded, or a battered alien: only the LOW end leaves it out.
+      In both cases the answer names the figure to count on, and
+      compare_scenarios prints each scenario's other figure. Tests:
+      test_p023_* in packages/core/tests/test_public_benefit.py, and hand cases
+      for every status in test_public_benefit_hand_cases.py.
   - id: P-024
     incident: >-
       AN EDUCATION CREDIT PRICED FOR A FILER WHO HAS NO SSN. From 2026 IRC

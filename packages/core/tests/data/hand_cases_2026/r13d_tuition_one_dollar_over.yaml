@@ -1,0 +1,139 @@
+id: r13d_tuition_one_dollar_over
+scope: resident_common
+story: The student of r13c with tuition of 3,992 instead of 3,988. The credit is 2,498, one dollar more than the tax. The
+  refunded part is 1.
+facts:
+  tax_year: 2026
+  filing_status: single
+  people:
+  - name: Farah
+    born: '2002-01-31'
+    status: 'citizen of Malaysia, F-1 since August 2020 (language school, then a four-year college from August 2022), in
+      the U.S. all of 2025 and 2026: resident alien for the whole year; graduated in May 2026, then OPT'
+    ssn: valid for work with DHS authorization, issued before the due date
+    blind: false
+  residency: resident alien(s) for the whole year under the green card or substantial presence test, as stated under people
+  documents:
+  - form: W-2
+    for: Farah
+    box_1: 38975
+    box_2: 2450
+    box_3: 38975
+    box_4: 2416.45
+    box_5: 38975
+    box_6: 565.14
+  - form: 1098-T
+    for: Farah
+    box_1: 3992
+    box_5: 0
+    box_8_at_least_half_time: true
+    paid_on: '2026-01-12'
+  answers:
+    can_be_claimed_as_dependent: false
+    digital_assets: false
+    foreign_accounts: false
+    main_home_in_us_more_than_half_of_2026: true
+    citizen_or_work_authorized_when_filing: true
+    spouse_itemizes_separately: false
+    estimated_tax_paid: 0
+    other_income: none
+    itemize: standard deduction is larger
+    investment_income: 0
+    american_opportunity_credit_claimed_before: false
+    finished_first_four_years_before_2026: false
+    felony_drug_conviction: false
+    status_when_filing: F-1 (OPT); none of the groups of 8 U.S.C. 1641
+    wants_federal_public_benefit: true
+expected:
+  form: '1040'
+  lines:
+    1a: 38975
+    1z: 38975
+    '9': 38975
+    11a: 38975
+    11b: 38975
+    12e: 16100
+    '14': 16100
+    '15': 22875
+    '16': 2497
+    '18': 2497
+    '20': 1499
+    '21': 1499
+    '22': 998
+    24a: 998
+    24c: 998
+    25a: 2450
+    25d: 2450
+    '29': 999
+    32a: 999
+    32b: 1
+    32c: 998
+    '33': 3448
+    '34': 2450
+    35a: 2450
+  form_8863:
+    '27': 3992
+    '28': 1992
+    '29': 498
+    '30': 2498
+    '1': 2498
+    '2': 90000
+    '3': 38975
+    '4': 51025
+    '5': 10000
+    '6': 1.0
+    '7': 2498
+    '8': 999
+    '9': 1499
+    '19': 1499
+  schedule_3:
+    '3': 1499
+    '8': 1499
+  schedule_3a:
+    1a: 999
+    1b: 0
+    '2': 999
+    '3': 998
+    '4': 0
+    '5': 998
+    '6': 1
+    '7': 'Yes'
+    '8': 1
+  refund: 2450
+  refund_without_rule: 2451
+  refunded_part: 1
+  by_status:
+    citizen_national_or_qualified_alien:
+      refund: 2451
+    all_recorded_as_not_qualified:
+      refund: 2450
+    one_spouse_qualified: does not apply, not a joint return
+    t_status:
+      refund: 2451
+    not_recorded:
+      count_on:
+        refund: 2450
+      at_most:
+        refund: 2451
+      ask: true
+working:
+- 'Form 8863: 2,000 + 25% x (3,992 - 2,000) = 2,498; 40% = 999.20 -> 999; 2,498 - 999 = 1,499'
+- 'Line 22 = 2,497 - 1,499 = 998; refunded part: 999 - 998 = 1'
+- 'Without the rule: 2,450 + 999 - 998 = 2,451. With it: 2,450'
+refuse: []
+doubts:
+- Schedule 3-A and its instructions are drafts older than the final rule. The amounts follow the regulation; the line numbers
+  follow the draft.
+must_not_be:
+- 1,452 (the refundable 999 held back)
+basis:
+  final:
+  - T.D. 10064 (FR Doc. 2026-26208), 26 CFR 1.25A-7(c), (d) and 1.32-4(b)
+  - Form 1040 (2026), final, created 11/17/26
+  - Form 8863 (2026), final, created 4/28/26
+  - Schedule 3 (Form 1040) (2026), final, created 4/27/26
+  - 'Rev. Proc. 2025-32 sec. 4 (pp. 13-18): standard deduction, child tax credit, earned income credit, adoption credit'
+  - 'Publication 1040 (2026), Aug 28, 2026: Tax Table pp. 2-13, Tax Computation Worksheet pp. 14-15, EIC Table pp. 16-27'
+  draft:
+  - Schedule 3-A (Form 1040) (2026), DRAFT created 6/24/26
+  - Instructions for Form 1040 (2026), DRAFT of Nov 24, 2026, pp. 44-52, 65 and 122-124

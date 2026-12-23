@@ -1523,9 +1523,9 @@ credits:
 #   filing_thresholds   2025: filing_thresholds, at the top level
 #   form_lines          2025: form_lines (sched_a.<role>, f1040.qbi_deduction)
 # They are not at those places because provisional.blocks_deliberately_absent names them, because calc ops would start to
-# answer, or because an unknown form_lines key makes a refusal list every key. NEW for 2026: schedule_a_new_rules and
-# refunded_credits. compute/ takes the savers credit, the alternative minimum tax and the other new facts from tax: and
-# credits:, where 2025 has them.
+# answer, or because an unknown form_lines key makes a refusal list every key. NEW for 2026: schedule_a_new_rules.
+# compute/ takes the savers credit, the alternative minimum tax and the other new facts from tax: and credits:, where
+# 2025 has them, and who is paid the refunded part of the credits from federal_public_benefit.
 return_calculator:
   citation:
     source: 'DRAFT Instructions for Form 1040 (2026), Nov 24, 2026; each fact below has its own citation'
@@ -1885,106 +1885,6 @@ return_calculator:
       printed: '18 Is the amount on Form 1040 or 1040-SR, line 11b, minus the amounts on lines 13a and 13b of that form, more than $384,350? No. ... Add the amounts in far-right column for lines 4 through 17z. ... Yes. Your deductions may be limited. See the Itemized Deductions Worksheet in the instructions to figure the amount to enter'
       note: 'No entry for 17b and 17c (net qualified disaster loss): the working does not take one.'
 
-  # Who may receive the refunded part of the credits, under the FINAL rule: T.D. 10064 (FR Doc. 2026-26208, filed
-  # 2026-12-21, scheduled for publication 2026-12-23). It "applies to taxable years ending on or after" its publication, so
-  # to all of calendar year 2026, and an estimate must not promise that part to a filer who does not qualify.
-  # The older block federal_public_benefit still says rule_status: proposed (REG-119882-25). That is out of date and
-  # stays on purpose: estimate_refund reads it, so correcting it changes that tool's output, which waits for the user's
-  # decision (output freeze KG8). The two differ in more than the date: the final definition cites all of 8 U.S.C. 1641, the
-  # proposed one 1641(b) only, so battered aliens and T status are in qualified_categories here.
-  # STILL A DRAFT: Schedule 3-A itself (Created 6/24/26) and its instructions, pages 122-124 of the DRAFT Instructions for
-  # Form 1040 (Nov 24, 2026): complete it only with an amount on Form 1040 line 27a, 28, 29 or 30; status counts "on the
-  # date you file a return first claiming the credit". Page 122 leaves the explanations of its status chart "(Reserved)";
-  # page 123 does not name T status, which 1641(c)(4) covers.
-  refunded_credits:
-    citation:
-      source: >-
-        T.D. 10064, Application of the Personal Responsibility and Work Opportunity Reconciliation
-        Act of 1996 to the Refunded Portion of Certain Federal Refundable Tax Credits, FR Doc.
-        2026-26208 (filed Dec. 21, 2026; publication date Dec. 23, 2026; read 2026-12-22) — final
-        Treas. Reg. 1.23-2, 1.24-3, 1.25A-7 and 1.32-4; IR-2026-153 (Dec. 21, 2026); 8 U.S.C.
-        1641(b)-(c); the form lines from the draft Schedule 3-A (Form 1040) 2026
-        (Created 6/24/26) (https://www.irs.gov/pub/irs-dft/f1040s3a--dft.pdf)
-      url: "https://public-inspection.federalregister.gov/2026-26208.pdf"
-    rule_status: final
-    applicability: >-
-      1.32-4(g): "This section applies to taxable years ending on or after" the date of publication in
-      the Federal Register, which the document gives as 12/23/2026 (1.23-2(g), 1.24-3(g) and
-      1.25A-7(g) say the same).
-    affected_credits: [eitc, actc_refundable, aotc_refundable, adoption_refundable]
-    refunded_portion: >-
-      1.32-4(c)(2): "the taxpayer must first sum all such refundable credits claimed,
-      and then calculate the portion of the sum of these credits that exceeds the tax imposed on
-      the taxpayer by subtitle A of the Code (reduced by credits allowable under subparts A, B, D,
-      and G of part IV of subchapter A of chapter 1 of the Code)." Withholding is outside it
-      (1.32-4(f)(8)): "The $250 withholding credit is not included in the calculation of a
-      Federal public benefit".
-    form_flow: >-
-      Draft Schedule 3-A: line 1a "Enter the amount from Form 1040 or 1040-SR, line 32a", line 1b
-      "Enter the amount from Form 1040 or 1040-SR, line 31", line 2 "Subtract line 1b from line
-      1a"; line 3 "Enter the amount from Form 1040, 1040-SR, or 1040-NR, line 24a", line 4 "Enter
-      the amount from Schedule 2 (Form 1040), line 20", line 5 "Subtract line 4 from line 3"; line
-      6 "Is line 2 more than line 5? Yes. Subtract line 5 from line 2. This is your federal public
-      benefit." Line 8 "Are you or your spouse a U.S. citizen, U.S. national, or qualified alien?
-      See instructions." — "No. Enter the amount from line 6 here and on Form 1040, 1040-SR, or
-      1040-NR, line 32b."
-    qualified_alien_definition: >-
-      1.32-4(b)(4): "The term qualified alien has the same meaning as provided in section 431 of
-      PRWORA, 8 U.S.C. 1641."
-    joint_return_rule: >-
-      1.32-4(b)(4): "In case of married individuals filing a joint return, if one spouse
-      is a U.S. citizen, U.S. national, or qualified alien, then the other spouse will be treated
-      as a qualified alien for this purpose."
-    status_date_rule: >-
-      1.32-4(e): "a taxpayer's status as a U.S. citizen, U.S. national, or qualified
-      alien is determined on the date the taxpayer files the taxpayer's return for the taxable
-      year that first claims the section 32 credit (without regard to whether the return is
-      deemed by the Code to be filed on another date)."
-    qualified_categories:
-      - id: lpr
-        cite: "8 U.S.C. 1641(b)(1)"
-        text: "an alien who is lawfully admitted for permanent residence under the Immigration and Nationality Act"
-      - id: asylee
-        cite: "8 U.S.C. 1641(b)(2)"
-        text: "an alien who is granted asylum under section 208 of such Act"
-      - id: refugee
-        cite: "8 U.S.C. 1641(b)(3)"
-        text: "a refugee who is admitted to the United States under section 207 of such Act"
-      - id: parolee_1yr
-        cite: "8 U.S.C. 1641(b)(4)"
-        text: "an alien who is paroled into the United States under section 212(d)(5) of such Act for a period of at least 1 year"
-      - id: deportation_withheld
-        cite: "8 U.S.C. 1641(b)(5)"
-        text: >-
-          an alien whose deportation is being withheld under section 243(h) of such Act (as in effect
-          immediately before the effective date of section 307 of division C of Public Law 104-208) or
-          section 241(b)(3) of such Act (as amended by section 305(a) of division C of Public Law 104-208)
-      - id: conditional_entrant
-        cite: "8 U.S.C. 1641(b)(6)"
-        text: "an alien who is granted conditional entry pursuant to section 203(a)(7) of such Act as in effect prior to April 1, 1980"
-      - id: cuban_haitian_entrant
-        cite: "8 U.S.C. 1641(b)(7)"
-        text: "an alien who is a Cuban and Haitian entrant (as defined in section 501(e) of the Refugee Education Assistance Act of 1980)"
-      - id: cofa_resident
-        cite: "8 U.S.C. 1641(b)(8)"
-        text: "an individual who lawfully resides in the United States in accordance with a Compact of Free Association"
-      - id: battered_alien
-        cite: "8 U.S.C. 1641(c)(1)-(3)"
-        text: >-
-          an alien who "has been battered or subjected to extreme cruelty in the United States by a
-          spouse or a parent" (or whose child or parent has been), with an approved or prima facie
-          petition, "but only if (in the opinion of the agency providing such benefits) there is a
-          substantial connection between such battery or cruelty and the need for the benefits to be
-          provided"
-        # The IRS decides this for each person (T.D. 10064, preamble part B), so a recorded answer alone does not settle it.
-        agency_decides: true
-      - id: t_nonimmigrant
-        cite: "8 U.S.C. 1641(c)(4)"
-        text: >-
-          an alien who has been granted nonimmigrant status under section 101(a)(15)(T) of the
-          Immigration and Nationality Act (8 U.S.C. 1101(a)(15)(T)) or who has a pending application
-          that sets forth a prima facie case for eligibility for such nonimmigrant status
-
 # ─────────────────────────────────────────────────────────────────────────────
 # payroll_withholding (Phase J JP1b) — Publication 15-T (2026), Federal Income Tax
 # Withholding Methods (irs-prior/p15t--2026.pdf, 71 pages), read 2026-09-27:
@@ -2067,40 +1967,40 @@ payroll_withholding:
     rounding is used, it must be used consistently."
 
 # ─────────────────────────────────────────────────────────────────────────────
-# federal_public_benefit (Phase J JT1c, pitfall P-023). The draft Schedule 3-A
-# (Form 1040) 2026 (Created 6/24/26) and the PROPOSED rule behind it,
-# REG-119882-25 (91 FR 53812, Aug. 20, 2026; comments closed 2026-10-05, hearing
-# 2026-10-14), both read 2026-09-27. The refunded portion of four refundable
-# credits is a "Federal public benefit" (8 U.S.C. 1611(c)) that an alien who is
-# not a qualified alien (8 U.S.C. 1641) may not receive. The rule is proposed "to
-# apply for taxable years ending on or after the date these regulations are
-# published as final regulations", so it reaches TY2026 only if the final rule
-# publishes by 2026-12-31: the estimator puts the forfeiture on the LOW end of
-# its range, never the point. The Schedule 3-A instructions are not posted
-# (irs-dft/i1040s3a--dft.pdf answered 404 on 2026-09-27). Two open readings,
-# kept apart below: the proposed definition cites 1641(b) only, while 1641(c)
-# says "For purposes of this chapter, the term 'qualified alien' includes" the
-# battered-alien and T-status categories.
+# federal_public_benefit (Phase J JT1c, pitfall P-023). Who is paid the refunded part of four refundable credits. It is a
+# "Federal public benefit" (8 U.S.C. 1611(c)), so only a U.S. citizen, a U.S. national or a qualified alien (8 U.S.C.
+# 1641) gets it. The rule is FINAL: T.D. 10064 (FR Doc. 2026-26208, filed 2026-12-21, scheduled for publication
+# 2026-12-23), read 2026-12-23. It replaces the proposal this block was first written from, REG-119882-25 (91 FR 53812,
+# Aug. 20, 2026). It reaches every tax year that ends on or after its publication: calendar year 2026, never 2025.
+# estimate_refund takes the refunded part off every figure when the filer is recorded as not qualified. In doubt it leaves
+# the high end alone with it, and with nothing recorded it takes it off the low end only and names that figure.
+# The final definition cites all of 1641, where the proposed one cited 1641(b) only. So both statute_also_includes
+# categories count: T status by itself, a battered alien only if the IRS finds the connection 1641(c) asks for.
+# STILL A DRAFT: Schedule 3-A (Created 6/24/26) and its instructions, pages 122-124 of the DRAFT Instructions for Form
+# 1040 (Nov 24, 2026). Page 122 leaves the explanations of its status chart "(Reserved)", and page 123 does not name T
+# status, which 1641(c)(4) covers.
 federal_public_benefit:
   citation:
     source: >-
-      REG-119882-25, Application of the Personal Responsibility and Work Opportunity
-      Reconciliation Act of 1996 to the Refunded Portion of Certain Federal Refundable Tax
-      Credits, 91 FR 53812 (Aug. 20, 2026) — proposed Treas. Reg. 1.23-2, 1.24-3, 1.25A-7 and
-      1.32-4; 8 U.S.C. 1641(b)-(c); checked against the draft Schedule 3-A (Form 1040) 2026
-      (Created 6/24/26) (https://www.irs.gov/pub/irs-dft/f1040s3a--dft.pdf)
-    url: "https://www.federalregister.gov/documents/2026/08/20/2026-16985/application-of-the-personal-responsibility-and-work-opportunity-reconciliation-act-of-1996-to-the"
-  rule_status: proposed
+      T.D. 10064, Application of the Personal Responsibility and Work Opportunity Reconciliation
+      Act of 1996 to the Refunded Portion of Certain Federal Refundable Tax Credits, FR Doc.
+      2026-26208 (filed Dec. 21, 2026; scheduled for publication Dec. 23, 2026) — final Treas. Reg.
+      1.23-2, 1.24-3, 1.25A-7 and 1.32-4; 8 U.S.C. 1641(b)-(c); the form lines from the draft
+      Schedule 3-A (Form 1040) 2026 (Created 6/24/26)
+      (https://www.irs.gov/pub/irs-dft/f1040s3a--dft.pdf)
+    url: "https://public-inspection.federalregister.gov/2026-26208.pdf"
+  rule_status: final
+  # A sentence for the answer: estimate_refund prints it.
   applicability: >-
-    These proposed regulations are proposed to apply for taxable years ending on or after the
-    date these regulations are published as final regulations in the Federal Register.
+    It "applies to taxable years ending on or after" its publication in the Federal Register
+    (1.32-4(g)), which is scheduled for December 23, 2026, so it reaches calendar year 2026.
   affected_credits: [eitc, actc_refundable, aotc_refundable, adoption_refundable]
   refunded_portion: >-
-    Proposed 1.32-4(c)(2): "the taxpayer must first sum all such refundable credits claimed,
+    1.32-4(c)(2): "the taxpayer must first sum all such refundable credits claimed,
     and then calculate the portion of the sum of these credits that exceeds the tax imposed on
     the taxpayer by subtitle A of the Code (reduced by credits allowable under subparts A, B, D,
     and G of part IV of subchapter A of chapter 1 of the Code)." Withholding is outside it
-    (1.23-2(f)(8)): "The $250 withholding credit is not included in the calculation of a
+    (1.32-4(f)(8)): "The $250 withholding credit is not included in the calculation of a
     Federal public benefit".
   form_flow: >-
     Draft Schedule 3-A: line 1a "Enter the amount from Form 1040 or 1040-SR, line 32a", line 1b
@@ -2112,14 +2012,14 @@ federal_public_benefit:
     See instructions." — "No. Enter the amount from line 6 here and on Form 1040, 1040-SR, or
     1040-NR, line 32b."
   qualified_alien_definition: >-
-    Proposed 1.32-4(b)(4): "The term qualified alien has the same meaning as provided in section
-    431 of PRWORA, 8 U.S.C. 1641(b)."
+    1.32-4(b)(4): "The term qualified alien has the same meaning as provided in section 431 of
+    PRWORA, 8 U.S.C. 1641."
   joint_return_rule: >-
-    Proposed 1.32-4(b)(4): "In case of married individuals filing a joint return, if one spouse
+    1.32-4(b)(4): "In case of married individuals filing a joint return, if one spouse
     is a U.S. citizen, U.S. national, or qualified alien, then the other spouse will be treated
     as a qualified alien for this purpose."
   status_date_rule: >-
-    Proposed 1.32-4(e): "a taxpayer's status as a U.S. citizen, U.S. national, or qualified
+    1.32-4(e): "a taxpayer's status as a U.S. citizen, U.S. national, or qualified
     alien is determined on the date the taxpayer files the taxpayer's return for the taxable
     year that first claims the section 32 credit (without regard to whether the return is
     deemed by the Code to be filed on another date)."
@@ -2138,7 +2038,10 @@ federal_public_benefit:
       text: "an alien who is paroled into the United States under section 212(d)(5) of such Act for a period of at least 1 year"
     - id: deportation_withheld
       cite: "8 U.S.C. 1641(b)(5)"
-      text: "an alien whose deportation is being withheld under section 243(h) of such Act"
+      text: >-
+        an alien whose deportation is being withheld under section 243(h) of such Act (as in effect
+        immediately before the effective date of section 307 of division C of Public Law 104-208) or
+        section 241(b)(3) of such Act (as amended by section 305(a) of division C of Public Law 104-208)
     - id: conditional_entrant
       cite: "8 U.S.C. 1641(b)(6)"
       text: "an alien who is granted conditional entry pursuant to section 203(a)(7) of such Act as in effect prior to April 1, 1980"

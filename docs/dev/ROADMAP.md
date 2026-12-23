@@ -31,7 +31,7 @@ plan for what is **not yet done**, as of **2026-10-09** (re-planned 2026-10-09 �
 
 ## Where we are (verified)
 
-Done and on `main` (**20,037 tests** — offline 16,307 + live-.gov 3730; derived
+Done and on `main` (**20,238 tests** — offline 16,508 + live-.gov 3730; derived
 by `scripts/sync_test_count.py --write` at every Phase J commit). The offline layer is green in CI and locally
 (Python 3.11, matching CI, since J0). The weekly network layer has been **RED since
 2026-08-17** — 6 of 6 freshness runs failed through run 35621846216 (2026-09-21) — on
@@ -1397,7 +1397,11 @@ line items sum to the headline delta.
     - Re-verify every draft-backed block against the final instructions, flipping its second_passes entries.
       - Including tax.obbba_schedule_1a (JF8): re-read the final Schedule 1-A and its instructions (the statutory figures cannot move; the face's slopes, rounding and birth date can).
     - Settle the 2026 total-tax line (24a vs 24c).
-    - Re-verify the Schedule 3-A qualified-alien mapping.
+    - Re-verify the Schedule 3-A qualified-alien mapping on the final schedule and its instructions.
+      - The rule itself is final since 2026-12-21 (T.D. 10064). `estimate_refund` follows it since 2026-12-23: a point that counted the refunded credits of a filer who does not qualify was a wrong value, so KG8 allows the fix.
+      - Still drafts on 2026-12-23: Schedule 3-A, and its instructions (pages 122-124 of the draft i1040gi), whose status chart leaves its explanations "(Reserved)" and does not name T status (8 U.S.C. 1641(c)(4)).
+      - Once the Federal Register has published the rule (404 on 2026-12-23), replace "scheduled for publication" by its citation: the 2026 pack's federal_public_benefit (comment, citation, `applicability`, which the estimate prints), P-023, sources.yaml and the CHANGELOG entry.
+    - Author tax.qbi_deduction for 2026 from the final Form 8995, with the new $400 minimum of IRC 199A(i). `estimate_refund` takes the deduction wherever the pack has the block (2025); until then its 2026 answer names it as not estimated.
     - Author filing_thresholds and the no-payment addresses from i1040gi / Pub 501 (2026). (Still open 2026-12-21: both finals unposted. The with-payment column is final from Form 1040-V (2026), including its dual-status row, which `file_and_pay` uses.)
   - **Flip.** Remove the provisional marker; JT0a's invariant enforces that no draft pack remains. A Wave B pack without a final moves to a draft branch instead of holding the flip.
   - **Next year.** Author knowledge/federal/2027.yaml, provisional, from the 2027 inflation Rev. Proc. Scenarios t–t4 flip to final mode.

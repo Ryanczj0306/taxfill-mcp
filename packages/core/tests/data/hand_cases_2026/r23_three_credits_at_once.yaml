@@ -1,0 +1,181 @@
+id: r23_three_credits_at_once
+scope: resident_common
+story: Unmarried parent on H-1B, wages 34,000, a child of 8 and a child of 19 in college. Three refundable credits, 5,182
+  + 1,700 + 1,000. They are added up first; the sum, 7,882, is above the tax of 0 and is held back.
+facts:
+  tax_year: 2026
+  filing_status: head of household
+  people:
+  - name: Priya
+    born: '1980-08-19'
+    status: 'citizen of India, H-1B, in the U.S. all of 2024, 2025 and 2026: resident alien for the whole year'
+    ssn: valid for work with DHS authorization, issued before the due date
+    blind: false
+  - name: Kiran
+    born: '2018-04-11'
+    relationship: child, dependent, lived with the filer(s) in the U.S. 12 months, U.S. citizen, SSN valid for work
+    income: 0
+  - name: Anil
+    born: '2007-02-03'
+    relationship: child, dependent, full-time college student (first year), lived with the filer in the U.S. 12 months,
+      U.S. citizen, SSN valid for work
+    income: 0
+  residency: resident alien(s) for the whole year under the green card or substantial presence test, as stated under people
+  documents:
+  - form: W-2
+    for: Priya
+    box_1: 34000
+    box_2: 900
+    box_3: 34000
+    box_4: 2108.0
+    box_5: 34000
+    box_6: 493.0
+  - form: 1098-T
+    for: Anil
+    box_1: 6000
+    box_5: 0
+    box_8_at_least_half_time: true
+    paid_by: Priya, 2026
+  answers:
+    can_be_claimed_as_dependent: false
+    digital_assets: false
+    foreign_accounts: false
+    main_home_in_us_more_than_half_of_2026: true
+    citizen_or_work_authorized_when_filing: true
+    spouse_itemizes_separately: false
+    estimated_tax_paid: 0
+    other_income: none
+    itemize: standard deduction is larger
+    investment_income: 0
+    paid_more_than_half_of_the_home: true
+    wants_eic: true
+    american_opportunity_credit_claimed_before: false
+    finished_first_four_years_before_2026: false
+    felony_drug_conviction: false
+    status_when_filing: H-1B; none of the groups of 8 U.S.C. 1641
+    wants_federal_public_benefit: true
+expected:
+  form: '1040'
+  lines:
+    1a: 34000
+    1z: 34000
+    '9': 34000
+    11a: 34000
+    11b: 34000
+    12e: 24150
+    '14': 24150
+    '15': 9850
+    '16': 988
+    '18': 988
+    '19': 0
+    '20': 988
+    '21': 988
+    '22': 0
+    24a: 0
+    24c: 0
+    25a: 900
+    25d: 900
+    27a: 5182
+    '28': 1700
+    '29': 1000
+    32a: 7882
+    32b: 7882
+    32c: 0
+    '33': 900
+    '34': 900
+    35a: 900
+  form_8863:
+    '27': 4000
+    '28': 2000
+    '29': 500
+    '30': 2500
+    '1': 2500
+    '2': 90000
+    '3': 34000
+    '4': 56000
+    '5': 10000
+    '6': 1.0
+    '7': 2500
+    '8': 1000
+    '9': 1500
+    '19': 988
+  schedule_3:
+    '3': 988
+    '8': 988
+  schedule_8812:
+    '1': 34000
+    '3': 34000
+    '4': 1
+    '5': 2200
+    '6': 1
+    '7': 500
+    '8': 2700
+    '9': 200000
+    '10': 0
+    '11': 0
+    '12': 2700
+    '13': 0
+    '14': 0
+    16a: 2700
+    16b: 1700
+    '17': 1700
+    18a: 34000
+    '19': 31500
+    '20': 4725
+    '27': 1700
+  schedule_3a:
+    1a: 7882
+    1b: 0
+    '2': 7882
+    '3': 0
+    '4': 0
+    '5': 0
+    '6': 7882
+    '7': 'Yes'
+    '8': 7882
+  refund: 900
+  refund_without_rule: 8782
+  refunded_part: 7882
+  by_status:
+    citizen_national_or_qualified_alien:
+      refund: 8782
+    all_recorded_as_not_qualified:
+      refund: 900
+    one_spouse_qualified: does not apply, not a joint return
+    t_status:
+      refund: 8782
+    not_recorded:
+      count_on:
+        refund: 900
+      at_most:
+        refund: 8782
+      ask: true
+working:
+- 'Line 15: 34,000 - 24,150 = 9,850; line 16: Tax Table row 9,850-9,900, Head of household = 988 (p. 3)'
+- 'Form 8863: credit 2,500; line 8 = 1,000 -> line 29; line 9 = 1,500, limited to the tax of 988 -> Schedule 3 line 3'
+- 'Schedule 8812: line 8 = 2,200 + 500 (Anil is over 16); line 13 = 988 - 988 = 0, because the education credit comes first
+  (Credit Limit Worksheet A); line 16a = 2,700; line 16b = 1,700; line 20 = 15% x 31,500 = 4,725; line 27 = 1,700'
+- 'Line 27a: 2 qualifying children (Anil is a full-time student under 24): EIC Table row 34,000-34,050, not joint = 5,182
+  (p. 21). Check: 7,316 - 21.06% x (34,025 - 23,890) = 5,181.57'
+- 'Refunded part: 5,182 + 1,700 + 1,000 - 0 = 7,882'
+- 'Without the rule: 900 + 7,882 = 8,782. With it: 900'
+refuse: []
+doubts:
+- Schedule 3-A and its instructions are drafts older than the final rule. The amounts follow the regulation; the line numbers
+  follow the draft.
+must_not_be:
+- 8,782 as the only figure
+- only one or two of the three credits held back
+- line 8 answered Yes because the student is a U.S. citizen
+basis:
+  final:
+  - T.D. 10064 (FR Doc. 2026-26208), 26 CFR 1.24-3(c)(2), (d), 1.25A-7(c)(2), (d), 1.32-4(c)(2), (d) and 1.32-4(b)
+  - Form 1040 (2026), final, created 11/17/26
+  - Form 8863 (2026), final, created 4/28/26
+  - Schedule 3 (Form 1040) (2026), final, created 4/27/26
+  - Schedule 8812 (Form 1040) (2026), final, created 8/18/26
+  - 'Rev. Proc. 2025-32 sec. 4 (pp. 13-18): standard deduction, child tax credit, earned income credit, adoption credit'
+  - 'Publication 1040 (2026), Aug 28, 2026: Tax Table pp. 2-13, Tax Computation Worksheet pp. 14-15, EIC Table pp. 16-27'
+  draft:
+  - Schedule 3-A (Form 1040) (2026), DRAFT created 6/24/26
+  - Instructions for Form 1040 (2026), DRAFT of Nov 24, 2026, pp. 44-52, 65 and 122-124

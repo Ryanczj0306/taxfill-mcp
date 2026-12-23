@@ -1569,7 +1569,8 @@ _ESTIMATE_REFUND_GUIDE = (
     "  residency starting date of a dual-status year, from the account statements - never prorated;\n"
     "  only that part is excluded on a dual-status payee's return, Treas. Reg. 1.871-13(a)(1), and the\n"
     "  rest is taxed), dividends (1099-DIV 1a), qualified_dividends (1b subset), capital_gain_long (signed),\n"
-    "  capital_gain_short (signed), self_employment_net (signed), retirement_income_taxable (the\n"
+    "  capital_gain_short (signed), self_employment_net (signed; the IRC 199A deduction is taken where the\n"
+    "  year's pack has Form 8995, else named in missing_blocks), retirement_income_taxable (the\n"
     "  TAXABLE amount, not simply 1099-R box 2a: a traditional-IRA distribution or Roth conversion shows\n"
     "  the GROSS amount in 2a with 2b checked, so a filer with basis runs calc op ira_pro_rata and\n"
     "  enters its taxable figure; box 7 codes N/R and H are $0, code G is $0 except a Roth-bound\n"
@@ -1626,12 +1627,21 @@ _ESTIMATE_REFUND_GUIDE = (
     "the state return(s) the state footprint requires; every dollar figure is the federal return only.\n"
     "\n"
     "Schedule 3-A (JT1c, 2026 onward, P-023): the refunded portion of the EIC, the ACTC and the refundable\n"
-    "AOTC — the part over the subtitle A tax — is a PRWORA \"Federal public benefit\" under the PROPOSED rule\n"
-    "REG-119882-25. When no one on the return is recorded as a U.S. citizen, U.S. national or qualified\n"
-    "alien (8 U.S.C. 1641 — not tax residency: an H-1B or F-1 resident alien is not one), the LOW end of\n"
-    "the range holds it back and the point keeps it while the rule is proposed. Record\n"
-    "profile identity.qualified_alien_status (and household.spouse's): a joint return needs one spouse\n"
-    "who qualifies, and the answer is the one on the date the return is filed.\n"
+    "AOTC — the part over the subtitle A tax — is a PRWORA \"Federal public benefit\" under the FINAL rule\n"
+    "T.D. 10064 (Treas. Reg. 1.32-4). It is paid only to a U.S. citizen, a U.S. national or a qualified alien\n"
+    "(8 U.S.C. 1641 — not tax residency: an H-1B or F-1 resident alien is not one). Recorded as none of these,\n"
+    "or with a visa that is not on that list: the point, the range and every status leave it out, on the ledger\n"
+    "line public_benefit_held_back. In doubt, with a recorded fact against it (a status that has ended or not\n"
+    "begun, words that fit no list, an H-1B filer whose spouse is not recorded): only the HIGH end counts it.\n"
+    "Nothing recorded, or a battered alien (the IRS decides): only the LOW end leaves it out, and the assumptions\n"
+    "name the figure to count on. Record profile identity.qualified_alien_status (and household.spouse's): a joint\n"
+    "return needs one spouse who qualifies, and the answer is the one on the day the return that first claims the\n"
+    "credit is filed. Asylum or a green card applied for is not granted yet.\n"
+    "\n"
+    "Who may take the EIC and the child credits: the tax_id and dob of identity and household.spouse decide. An\n"
+    "ITIN (it starts with 9) ends the EIC, on a joint return either spouse's, and from 2025 the child tax credit\n"
+    "when no filer has an SSN ($500 per child instead). Without a qualifying child the EIC needs a filer aged 25\n"
+    "to 64. Not recorded: the credit is counted and the assumptions say so.\n"
     "\n"
     "Residency (P-018): record the §6013(g)/(h) election as profile residency_facts.section_6013_election\n"
     "(true = elected or still in effect) — it makes both spouses residents for the whole year, so the\n"
@@ -2212,9 +2222,9 @@ def estimate_refund(profile: dict, year: int, income: dict) -> dict:
     result's residency_caveat and its FIRST assumption carry the election and any contradiction — quote them.
     JR1: federal_return 'undetermined' or 'dual_status' means do not file from it (dual-status: calc op
     dual_status_return if in bounds).
-    Schedule 3-A (2026 onward): record identity.qualified_alien_status (and household.spouse's); without a
-    U.S. citizen, national or qualified alien on the return the LOW end holds back the refunded EIC, ACTC and
-    AOTC.
+    Schedule 3-A (from 2026): record identity.qualified_alien_status (and household.spouse's). Refunded
+    EIC/ACTC/AOTC need a U.S. citizen, national or qualified alien on the return, else no figure has them;
+    in doubt only HIGH does; unrecorded LOW does not.
 
     The result's `composition` is a ledger whose effects sum EXACTLY to `point`; with >=2 statuses,
     comparison.delta_lines itemizes the difference. `missing_blocks` lists items a planning year's pack does

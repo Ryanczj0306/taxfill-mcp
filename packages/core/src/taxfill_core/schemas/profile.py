@@ -123,11 +123,13 @@ QualifiedAlienStatus = Literal[
 ]
 _QUALIFIED_ALIEN_DOC = (
     "JT1c (P-023): the answer to Schedule 3-A (2026) — 'Are you or your spouse a U.S. citizen, U.S. national, or "
-    "qualified alien?' — as of the DATE THE RETURN IS FILED (proposed Treas. Reg. 1.32-4(e)). A qualified alien is "
-    "on 8 U.S.C. 1641's list: lpr, asylee, refugee, parolee_1yr (paroled for at least 1 year), "
-    "deportation_withheld, conditional_entrant, cuban_haitian_entrant and cofa_resident are 1641(b)(1)-(8); "
-    "battered_alien and t_nonimmigrant are 1641(c). Tax residency is NOT the test: an H-1B or F-1 resident alien "
-    "is none_of_these. None = not asked (us_person True answers it: a citizen or green-card holder)."
+    "qualified alien?' — as of the DATE THE RETURN IS FILED (Treas. Reg. 1.32-4(e), T.D. 10064). A qualified alien is "
+    "on 8 U.S.C. 1641's list: lpr (green-card holder), asylee (asylum GRANTED, not applied for), refugee, "
+    "parolee_1yr (paroled for at least 1 year), deportation_withheld, conditional_entrant, cuban_haitian_entrant "
+    "and cofa_resident are 1641(b)(1)-(8); battered_alien (the IRS decides the case) and t_nonimmigrant (T status "
+    "or a pending application for it) are 1641(c). A green card or asylum applied for is not enough. Tax residency "
+    "is NOT the test: an H-1B or F-1 resident alien is none_of_these. None = not asked (us_person True answers it: "
+    "a citizen or green-card holder)."
 )
 
 

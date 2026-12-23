@@ -1,0 +1,88 @@
+id: r22_which_tax_counts
+scope: rule_only
+story: 'One return, one extra tax of 500 at a time: earned income credit 3,000, income tax after nonrefundable credits 200,
+  withholding 1,000. The place of the extra tax on Schedule 2 decides whether the refunded part is 2,300 or 2,800.'
+facts:
+  tax_year: 2026
+  line_27a: 3000
+  line_22_without_the_extra_tax: 200
+  line_25d: 1000
+  extra_tax: 500
+expected:
+  no_extra_tax:
+    schedule_3a:
+      '2': 3000
+      '3': 200
+      '4': 0
+      '5': 200
+      '6': 2800
+    refunded_part: 2800
+    refund_if_qualified: 3800
+    refund_if_not_qualified: 1000
+  counts:
+    schedule_3a:
+      '2': 3000
+      '3': 700
+      '4': 0
+      '5': 700
+      '6': 2300
+    refunded_part: 2300
+    refund_if_qualified: 3300
+    refund_if_not_qualified: 1000
+    schedule_2_lines:
+    - 1a repayment of excess advance premium tax credit (through line 22)
+    - 2 alternative minimum tax (through line 22)
+    - 4 self-employment tax
+    - 5 tax on early distributions
+    - 6 net investment income tax
+    - 7 and 8 interest on installment sales
+    - 9 and 10 recaptures
+    - 11 Additional Medicare Tax on self-employment income
+    - 13a to 13z (HSA tax, recaptures and others)
+  does_not_count:
+    schedule_3a:
+      '2': 3000
+      '3': 700
+      '4': 500
+      '5': 200
+      '6': 2800
+    refunded_part: 2800
+    refund_if_qualified: 3300
+    refund_if_not_qualified: 500
+    schedule_2_lines:
+    - 16a social security and Medicare tax on unreported tips
+    - 16b uncollected social security and Medicare tax on wages
+    - 17a household employment taxes
+    - 17b Additional Medicare Tax on wages
+    - 17c uncollected tax from Form W-2 box 12
+    - 18 excise tax on excess contributions and missed distributions
+    - 19a and 19b interest on section 1291 funds
+  one_of_each:
+    schedule_3a:
+      '2': 3000
+      '3': 1200
+      '4': 500
+      '5': 700
+      '6': 2300
+    refunded_part: 2300
+    refund_if_qualified: 2800
+    refund_if_not_qualified: 500
+working:
+- 'Counts: 3,000 - 700 = 2,300; qualified 1,000 + 3,000 - 700 = 3,300; not qualified 3,300 - 2,300 = 1,000'
+- 'Does not count: 3,000 - (700 - 500) = 2,800; qualified 3,300; not qualified 500, because the 500 comes out of the withholding'
+- 'One of each: line 24a = 1,200, line 20 = 500: 3,000 - 700 = 2,300; qualified 2,800; not qualified 500'
+refuse: []
+doubts:
+- Lines 13k (IRC 4999) and 13m (IRC 4985) stand in Section A although those sections are in subtitle D, and line 19c stands
+  in Section B. The form is followed.
+- 'Line 12 (section 965 installment) is on neither list: the form shows it but does not add it on line 15.'
+must_not_be:
+- line 24a taken as a whole (2,300 for every line)
+- only income tax taken (2,800 for every line)
+basis:
+  final:
+  - T.D. 10064 (FR Doc. 2026-26208), 26 CFR 1.32-4(c) and 1.32-4(b)
+  - Schedule 2 (Form 1040) (2026), final, created 4/27/26
+  - IRC 36B(f)(2), 55, 72(t), 1401, 1411 (subtitle A); 3101 (subtitle C); 4973, 4974 (subtitle D)
+  draft:
+  - Schedule 3-A (Form 1040) (2026), DRAFT created 6/24/26

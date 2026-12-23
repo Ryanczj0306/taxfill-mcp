@@ -1,0 +1,154 @@
+id: r14b_premium_credit_repaid
+scope: resident_common
+story: 'The man of r14a with a larger advance, 5,100. He repays 57. The repayment is income tax (section 36B(f)(2)), so
+  it counts in the measure: 192 less 148 leaves 44, and that is held back.'
+facts:
+  tax_year: 2026
+  filing_status: single
+  people:
+  - name: Bilal
+    born: '1995-10-10'
+    status: 'citizen of Syria, Temporary Protected Status and asylum application pending, work permit, lawfully present,
+      in the U.S. all of 2024, 2025 and 2026: resident alien for the whole year'
+    ssn: valid for work with DHS authorization, issued before the due date
+    blind: false
+  residency: resident alien(s) for the whole year under the green card or substantial presence test, as stated under people
+  documents:
+  - form: W-2
+    for: Bilal
+    box_1: 17000
+    box_2: 300
+    box_3: 17000
+    box_4: 1054.0
+    box_5: 17000
+    box_6: 246.5
+  - form: 1095-A
+    for: Bilal
+    months: 12
+    monthly_premium: 435
+    monthly_slcsp: 450
+    monthly_advance: 425
+    annual_premium: 5220
+    annual_slcsp: 5400
+    annual_advance: 5100
+  answers:
+    can_be_claimed_as_dependent: false
+    digital_assets: false
+    foreign_accounts: false
+    main_home_in_us_more_than_half_of_2026: true
+    citizen_or_work_authorized_when_filing: true
+    spouse_itemizes_separately: false
+    estimated_tax_paid: 0
+    other_income: none
+    itemize: standard deduction is larger
+    investment_income: 0
+    wants_eic: true
+    tax_household_size: 1
+    state: one of the 48 states or D.C.
+    can_be_a_qualifying_child_of_someone_else: false
+    status_when_filing: TPS, asylum pending; none of the groups of 8 U.S.C. 1641
+    wants_federal_public_benefit: true
+expected:
+  form: '1040'
+  lines:
+    1a: 17000
+    1z: 17000
+    '9': 17000
+    11a: 17000
+    11b: 17000
+    12e: 16100
+    '14': 16100
+    '15': 900
+    '16': 91
+    '17': 57
+    '18': 148
+    '22': 148
+    24a: 148
+    24c: 148
+    25a: 300
+    25d: 300
+    27a: 192
+    32a: 192
+    32b: 44
+    32c: 148
+    '33': 448
+    '34': 300
+    35a: 300
+  form_8962:
+    '1': 1
+    2a: 17000
+    '3': 17000
+    '4': 15650
+    '5': 108
+    '7': 0.021
+    8a: 357
+    8b: 30
+    11a: 5220
+    11b: 5400
+    11c: 357
+    11d: 5043
+    11e: 5043
+    11f: 5100
+    '24': 5043
+    '25': 5100
+    '27': 57
+  schedule_2:
+    1a: 57
+    1z: 57
+    '3': 57
+  schedule_3a:
+    1a: 192
+    1b: 0
+    '2': 192
+    '3': 148
+    '4': 0
+    '5': 148
+    '6': 44
+    '7': 'Yes'
+    '8': 44
+  refund: 300
+  refund_without_rule: 344
+  refunded_part: 44
+  by_status:
+    citizen_national_or_qualified_alien:
+      refund: 344
+    all_recorded_as_not_qualified:
+      refund: 300
+    one_spouse_qualified: does not apply, not a joint return
+    t_status:
+      refund: 344
+    not_recorded:
+      count_on:
+        refund: 300
+      at_most:
+        refund: 344
+      ask: true
+working:
+- 'Form 8962: credit 5,043 as in r14a; advance 5,100; line 27 = 57 -> Schedule 2 line 1a -> line 3 -> Form 1040 line 17.
+  There is no cap on the repayment from 2026 on'
+- Line 18 = 91 + 57 = 148; line 22 = line 24a = 148
+- 'Refunded part: 192 - 148 = 44'
+- 'Without the rule: 300 + 192 - 148 = 344. With it: 300'
+refuse: []
+doubts:
+- Schedule 3-A and its instructions are drafts older than the final rule. The amounts follow the regulation; the line numbers
+  follow the draft.
+- The instructions for Form 8962 (2026) are a draft.
+must_not_be:
+- 243 (repayment left out of the measure, 101 held back)
+- 344 as the only figure
+basis:
+  final:
+  - T.D. 10064 (FR Doc. 2026-26208), 26 CFR 1.32-4(c), (d) and 1.32-4(b)
+  - T.D. 10064 preamble p. 6 ("excess advance payments of the PTC")
+  - IRC 36B(f)(2)
+  - Form 1040 (2026), final, created 11/17/26
+  - Form 8962 (2026), final, created 4/21/26
+  - Schedule 2 (Form 1040) (2026), final, created 4/27/26
+  - Rev. Proc. 2025-25
+  - 'Rev. Proc. 2025-32 sec. 4 (pp. 13-18): standard deduction, child tax credit, earned income credit, adoption credit'
+  - 'Publication 1040 (2026), Aug 28, 2026: Tax Table pp. 2-13, Tax Computation Worksheet pp. 14-15, EIC Table pp. 16-27'
+  draft:
+  - Schedule 3-A (Form 1040) (2026), DRAFT created 6/24/26
+  - Instructions for Form 1040 (2026), DRAFT of Nov 24, 2026, pp. 44-52, 65 and 122-124
+  - Instructions for Form 8962 (2026), DRAFT of Nov 5, 2026, pp. 9-11

@@ -225,6 +225,40 @@ person checks, signs and files.
   - Not final yet: Forms 1040-X, 2210, 4868, 8949 and 8995, Schedules 3-A, A and A (Form 1040-NR), the 2026
     Instructions for Form 1040 and 1040-NR (posted as drafts; no address or filing threshold is taken from a draft)
     and Pub 501.
+- **Corrected for TY2026: who is paid the refunded part of the EIC, the ACTC and the AOTC.** The rule behind the draft
+  Schedule 3-A is final (T.D. 10064, Treas. Reg. 1.32-4, filed December 21, 2026, scheduled for publication on December
+  23, 2026) and covers calendar year 2026. That part, the credits over the tax, is paid only with a U.S. citizen, a U.S.
+  national or a qualified alien (8 U.S.C. 1641) on the return on the day it is filed. An H-1B or F-1 holder is none of
+  these, also when they are a resident for tax.
+  - `estimate_refund` used to count that money in its point and to leave it out of the low end only. When the filer, on a
+    joint return both spouses, is recorded as not qualified, every figure now leaves it out (point, range, each filing
+    status and `compare_scenarios`), on a ledger line of its own, `public_benefit_held_back`. The credits keep their full
+    lines, also as inputs of the estimated tax safe harbor (IRC 6654(f)(4)). Two separate returns take the deduction
+    method that is better with the money that is paid.
+  - The status that counts is the one in force on the day the return can be filed: a visa that has ended or has not
+    begun settles nothing, and "green card pending" is no green card. What the profile leaves in doubt is not counted on:
+    only the high end has the money. With nothing recorded, or a battered alien whose case the IRS has to decide, only
+    the low end leaves it out. Either way the result names the refunded part, the figure to count on and the fact to
+    record, and `compare_scenarios` prints each scenario's other figure and says when the best one depends on it.
+  - T status counts as qualified: the final definition cites all of 8 U.S.C. 1641, the proposed one cited 1641(b) only.
+  - The 6% excise on excess IRA contributions no longer counts as tax that the credits pay: the 2026 Schedule 2 lists
+    it in Section B, which Schedule 3-A leaves out.
+  - The rule changes no year before 2026.
+- **Corrected for every year: who gets the EIC and the child tax credit in `estimate_refund`.** The estimate counted both
+  for any filer, so a parent with an ITIN could be shown thousands of dollars too much.
+  - A recorded tax ID that is an ITIN, the filer's or on a joint return the spouse's, now ends the EIC (IRC 32(c)(1)(E)
+    and 32(m)). From 2025, when no filer has a Social Security number, a child counts for the $500 credit for other
+    dependents instead of the child tax credit (IRC 24(h)(7)).
+  - Without a qualifying child the EIC needs a filer, or a spouse on a joint return, of 25 to 64 at the end of the year
+    (IRC 32(c)(1)(A)(ii)(II); for 2021 from 19, a student from 24, with no upper age). A recorded age outside ends it.
+  - What the profile does not say is said in the answer, with the amount: no tax ID or date of birth recorded, a child of
+    19 to 23 in school (a larger credit), a separated spouse. These sentences hung on a label that no year has printed
+    since the packs carry the IRS's EIC Table, so nobody saw them.
+- **Corrected: the qualified business income deduction in `estimate_refund`.** For 2025 the estimate now takes it as Form
+  8995 does, up to the income threshold; above it, and for the years whose pack has no Form 8995 figures (2019 to 2024 and
+  2026), the answer names the deduction as missing. It was left out without a word.
+- **Corrected: `compare_scenarios` with `income_overrides` on the first scenario.** The attribution walked from the income
+  without them, which gave steps for changes that were none, or an error instead of an answer.
 - **The finals watch reads the knowledge pack.** `scripts/check_finals.py` stops re-alerting a publication whose
   final the year's knowledge already records (Pub 1040 (2026) was re-alerted on every run). It watches the finals of
   the irs-dft drafts the knowledge cites by URL and files them in their own `ty<year>-finals: re-verify knowledge`
