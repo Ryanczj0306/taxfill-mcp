@@ -4597,9 +4597,9 @@ def _price(
 
     Pipeline: income (capital-loss limit, taxable Social Security) -> above-the-line
     adjustments (½ SE tax, student-loan interest) -> deduction -> tax (preferential
-    rates when qualified dividends / net capital gain are present) -> nonrefundable
-    credits (education, CTC/ODC) -> other taxes (SE, 8959, 8960, excess-APTC
-    repayment) -> payments and refundable credits (withholding, excess-SS, ACTC,
+    rates when qualified dividends / net capital gain are present) and excess-APTC
+    repayment -> nonrefundable credits (education, CTC/ODC) -> other taxes (SE,
+    8959, 8960) -> payments and refundable credits (withholding, excess-SS, ACTC,
     EITC, refundable AOTC, net PTC).
 
     ``nonresident`` skips NIIT (Form 8960 does not apply to nonresident aliens),
@@ -5091,8 +5091,49 @@ def _price(
         citations.append(tax_res.citation)
         comp.append(_line("income_tax", label="Income tax", amount=income_tax))
 
-    # ── Nonrefundable credits (limited by the income tax, floor 0) ──────────
-    remaining_tax = income_tax
+    if any(d.housemate for d in deps):
+        open_facts.add("household_member")
+        if "household_member" in other_way:
+            deps = [d for d in deps if not d.housemate]
+
+    # Premium tax credit reconciliation (Form 8962, annual method). Household income
+    # is approximated as AGI + the NONTAXABLE part of Social Security (the 8962 MAGI
+    # add-back); household size counts the filer, the spouse on a joint return, and
+    # every dependent. The contiguous-48 table is used ('other') — AK/HI differ. An excess advance payment is part of
+    # the tax that the credits below pay: Schedule 2 Part I -> Form 1040 line 18 "Add lines 16 and 17" (2019: line 12b).
+    net_ptc = 0
+    ptc_repayment = 0
+    if (income.aca_slcsp > 0 or income.aca_aptc > 0) and pack_tax.ptc is not None:
+        household_income = max(0, agi + (income.social_security_benefits - taxable_ss))
+        household_size = 1 + (1 if status == _MFJ else 0) + len(deps)
+        ptc_res = ptc_annual(
+            household_income,
+            household_size,
+            income.aca_premiums,
+            income.aca_slcsp,
+            income.aca_aptc,
+            filing_status=sep_status,
+            year=year,
+            state="other",
+            knowledge_dir=knowledge_dir,
+        )
+        if married_7703 and notes is not None:
+            notes.add("m7703_ptc")
+        citations.append(ptc_res.citation)
+        net_ptc, ptc_repayment = ptc_res.net_ptc, ptc_res.repayment
+        if notes is not None and ptc_res.fpl_pct < 100:
+            # Below-100%-FPL applicable-taxpayer floor — surfaced as an assumption upstream.
+            notes.add("ptc_below_100_fpl_with_aptc" if income.aca_aptc > 0 else "ptc_below_100_fpl_no_aptc")
+        if ptc_repayment:
+            comp.append(
+                _line("aptc_repayment", 
+                    label="Plus: excess advance premium tax credit repayment (Form 8962)",
+                    amount=ptc_repayment,
+                )
+            )
+
+    # ── Nonrefundable credits (limited by the income tax and the repayment, floor 0) ──
+    remaining_tax = income_tax + ptc_repayment
     earned = max(0, sum(own_earned) + care.taxed)
 
     # Education credits first — the Schedule 8812 credit-limit worksheet subtracts
@@ -5212,10 +5253,6 @@ def _price(
     # that allows it, DOB known, age at year end under the year's limit (17; 18 in 2021),
     # and a work-eligible SSN; every other dependent gets the $500 ODC. Somebody who may be
     # a child but has no DOB is excluded entirely (surfaced as an assumption upstream).
-    if any(d.housemate for d in deps):
-        open_facts.add("household_member")
-        if "household_member" in other_way:
-            deps = [d for d in deps if not d.housemate]
     known_deps = [d for d in deps if (0 <= d.age if d.age is not None else not d.child)]
     children = [d for d in known_deps if d.child]
     ctc_cfg = getattr(credits_block, "child_tax_credit", None) if credits_block is not None else None
@@ -5338,41 +5375,6 @@ def _price(
                 )
             )
 
-    # Premium tax credit reconciliation (Form 8962, annual method). Household income
-    # is approximated as AGI + the NONTAXABLE part of Social Security (the 8962 MAGI
-    # add-back); household size counts the filer, the spouse on a joint return, and
-    # every dependent. The contiguous-48 table is used ('other') — AK/HI differ.
-    net_ptc = 0
-    ptc_repayment = 0
-    if (income.aca_slcsp > 0 or income.aca_aptc > 0) and pack_tax.ptc is not None:
-        household_income = max(0, agi + (income.social_security_benefits - taxable_ss))
-        household_size = 1 + (1 if status == _MFJ else 0) + len(deps)
-        ptc_res = ptc_annual(
-            household_income,
-            household_size,
-            income.aca_premiums,
-            income.aca_slcsp,
-            income.aca_aptc,
-            filing_status=sep_status,
-            year=year,
-            state="other",
-            knowledge_dir=knowledge_dir,
-        )
-        if married_7703 and notes is not None:
-            notes.add("m7703_ptc")
-        citations.append(ptc_res.citation)
-        net_ptc, ptc_repayment = ptc_res.net_ptc, ptc_res.repayment
-        if notes is not None and ptc_res.fpl_pct < 100:
-            # Below-100%-FPL applicable-taxpayer floor — surfaced as an assumption upstream.
-            notes.add("ptc_below_100_fpl_with_aptc" if income.aca_aptc > 0 else "ptc_below_100_fpl_no_aptc")
-        if ptc_repayment:
-            comp.append(
-                _line("aptc_repayment", 
-                    label="Plus: excess advance premium tax credit repayment (Form 8962)",
-                    amount=ptc_repayment,
-                )
-            )
-
     # JR3c: Form 5329 -> Schedule 2 — the 72(t) additional tax and the 4973 excise.
     early_tax, early_keys = _early_distribution_tax(income.retirement_distributions)
     if notes is not None:
@@ -5396,8 +5398,7 @@ def _price(
                 (income.traditional_ira_excess and income.traditional_ira_dec31_value is None)
                 or (income.roth_ira_excess and income.roth_ira_dec31_value is None)):
             notes.add("excise_uncapped")
-    total_tax = (income_tax_after_credits + se_amount + addmed_amount + niit_amount + ptc_repayment
-                 + early_tax + excise)
+    total_tax = (income_tax_after_credits + se_amount + addmed_amount + niit_amount + early_tax + excise)
     comp.append(_line("total_tax", label="Total tax", amount=total_tax))
 
     # ── Payments and refundable credits ─────────────────────────────────────

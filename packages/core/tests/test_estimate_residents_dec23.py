@@ -638,3 +638,42 @@ def test_the_limit_on_itemized_deductions_of_a_nonresident():
         household=Household(marital_status=_ans("unmarried"), filing_status=_ans("single")))
     est = estimate_refund(student, 2026, IncomeSnapshot(wages=700_000, medicare_wages=0, itemized_deductions=100_000))
     assert est.federal_return == "1040-NR" and (est.low, est.point, est.high) == (-179_892,) * 3
+
+
+# ── the repayment of advance premium credit comes before the credits: Schedule 2 Part I, Form 1040 lines 17 and 18 ──
+
+
+@pytest.mark.parametrize("year,wages,refund", [
+    # Schedule 2 (2025) line 1a "Excess advance premium tax credit repayment", line 3 to Form 1040 line 17; line 18 "Add lines 16
+    # and 17"; line 22 "Subtract line 21 from line 18". Head of household with a parent, 1,000 withheld, credit of 500. Benchmark
+    # 6,000, advance 7,500, income under 150% of the poverty line: nothing to pay oneself, 1,500 too much, at most 750 back (Form
+    # 8962 Table 5). 2025: 27,000 - 23,625 = 3,375, tax 338; 338 + 750 - 500 = 588. Was a refund of 250.
+    (2025, 27_000, 1_000 - 588),
+    # 2024: 25,000 - 21,900 = 3,100, tax 313; 313 + 750 - 500 = 563. Was 250.
+    (2024, 25_000, 1_000 - 563),
+])
+def test_the_credits_also_pay_the_repayment_of_advance_premium_credit(year, wages, refund):
+    income = IncomeSnapshot(wages=wages, federal_withholding=1_000, aca_premiums=6_000, aca_slcsp=6_000, aca_aptc=7_500)
+    est = estimate_refund(_filer(HOH, _relative("mother")), year, income)
+    assert (_amount(est, "aptc_repayment"), _amount(est, "ctc_odc_nonrefundable")) == (750, -500)
+    assert (est.low, est.point, est.high) == (refund,) * 3
+
+
+def test_a_repayment_leaves_less_of_the_child_tax_credit_to_the_refundable_part():
+    # 2026, two children, 30,000 of pay: 5,850, tax 588. 30,000 is 112.6% of 26,650: 2.10% of it, 630, is one's own; the credit is
+    # 10,000 - 630 = 9,370 and 12,370 was paid in advance: 3,000 back, no cap from 2026. Schedule 8812, Credit Limit Worksheet A,
+    # line 1 "the amount from line 18": 3,588 of the 4,400 pay it all, 812 are refunded. EIC: 7,316 - 21.06% x (30,025 - 23,890) =
+    # 6,024. Was 7,424.
+    income = IncomeSnapshot(wages=30_000, federal_withholding=1_000, aca_premiums=14_000, aca_slcsp=10_000, aca_aptc=12_370)
+    est = estimate_refund(_filer(HOH, CHILD, SECOND), 2026, income)
+    assert (_amount(est, "aptc_repayment"), _amount(est, "ctc_odc_nonrefundable"), _amount(est, "actc_refundable")) == (
+        3_000, -3_588, -812)
+    assert est.point == 1_000 + 812 + 6_024 == 7_836
+
+
+def test_a_roommate_counts_in_the_premium_credit_as_for_the_credit_of_500():
+    # 2025, single, 40,000 of pay: 24,250, tax 2,675. With the roommate as a dependent a household of two: 195% of 20,440, 1.80%, 720
+    # one's own, premium credit 5,280. Alone: 265% of 15,060, 4.60%, 1,840, premium credit 4,160, and no 500.
+    income = IncomeSnapshot(wages=40_000, federal_withholding=3_000, aca_premiums=6_000, aca_slcsp=6_000)
+    est = estimate_refund(_filer("single", _relative("roommate")), 2025, income)
+    assert (est.low, est.point, est.high) == (3_000 - 2_675 + 4_160, *(3_000 - 2_175 + 5_280,) * 2) == (4_485, 6_105, 6_105)
