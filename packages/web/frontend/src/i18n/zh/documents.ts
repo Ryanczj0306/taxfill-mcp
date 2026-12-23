@@ -150,7 +150,7 @@ export const documents: Record<keyof typeof english, string> = {
   "box.1099-DIV.1b.hint": "是 1a 格的一部分。",
   "box.1099-B.applicable_8949_checkbox.hint": "一个字母。X 表示券商没有把成本报给 IRS，也不知道你持有了多久。",
   "box.1099-B.1a.hint": "比如：100 shares of XYZ。",
-  "box.1099-B.1e.hint": "你当初花的钱。纸上是空的就留空。",
+  "box.1099-B.1e.hint": "你当初花的钱。纸上是空的，就按自己的记录填；还查不到时先留空。",
   "box.SSA-1099.6.hint": "只抄 Form SSA-1099 上的。发给非居民的 Form SSA-1042S 上，第 6 格是税率，不要填在这里。",
   "box.1095-A.void.hint": "如果勾选了，说明这张表是误寄的。它和同一份保单之前的那张表，都不要用。",
   "box.1095-A.corrected.hint": "如果勾选了，请用这张表，不要再用同一份保单的第一张。",

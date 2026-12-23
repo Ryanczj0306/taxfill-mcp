@@ -64,7 +64,12 @@ export function makeWords(t: T, locale: string, { id, year, documents, interview
   };
   /** Who sent it, for a sentence about them. */
   const payer = (doc: unknown): string | undefined => documents.find((d) => d.id === doc)?.payer || undefined;
-  const box = (key: unknown) => /^\d+[a-z]?(?=_|$)/.exec(String(key))?.[0] ?? String(key).replaceAll("_", " ");
+  /** A box by its number on the paper: "2_long_term" is box 2. Of the forms that a return is worked out from, only the W-2
+   *  has a box with another number in an older year: 14a was 14 before 2026. */
+  const box = (key: unknown) => {
+    const number = /^\d+[a-z]?(?=_|$)/.exec(String(key))?.[0] ?? String(key).replaceAll("_", " ");
+    return number === "14a" && year < 2026 ? "14" : number;
+  };
   const paperBox = (ref: Ref) => t("results.box", { document: paper(ref.document_id), box: box(ref.box) });
   const split = (key: unknown, who = "taxpayer") => {
     const [, owner = who, name = String(key)] = /^([^.]+)\.(.+)$/.exec(String(key)) ?? [];
@@ -266,7 +271,10 @@ export function makeWords(t: T, locale: string, { id, year, documents, interview
   /** The sentence for a code of an area, or one that carries the code when this version has none. */
   const say = (area: string, note: Note, beside: Record<string, unknown> = {}): string => {
     const other = keyOr(`${area}.other`, "code.other");
-    const key = keyOr(`${area}.${note.code}`, area === "problem" ? keyOr(`code.${note.code}`, other) : other);
+    const general = keyOr(`${area}.${note.code}`, area === "problem" ? keyOr(`code.${note.code}`, other) : other);
+    // Some boxes of a form have their own sentence.
+    const kind = documents.find((d) => d.id === note.params.document_id)?.kind;
+    const key = keyOr(`${area}.${note.code}.${kind}.${String(note.params.box)}`, general);
     return key === other ? t(other, { code: note.code }) : fill(key, { ...beside, ...note.params });
   };
   /** Why the line `at` differs. `alone`: there is no other reason beside it. */

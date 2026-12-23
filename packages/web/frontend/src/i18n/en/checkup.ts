@@ -50,8 +50,21 @@ export const checkup = {
     "Form {document_kind} for {owner} is on your list, but its figures are not here yet. Type them in.",
   "problem.document_box_missing":
     "Box {box} of {document_id} is empty here. Look at the paper and fill it in. If it is blank there too, enter 0.",
+  // The boxes where a 0 would be wrong: a broker may leave them blank (Instructions for Form 1099-B, box 5).
+  "problem.document_box_missing.1099-B.1b":
+    "Box 1b of {document_id} is empty here. If it is blank on the paper too, enter the day you bought it, from your own records. Write VARIOUS if you bought on several days, or INHERITED if you inherited it.",
+  "problem.document_box_missing.1099-B.1e":
+    "Box 1e of {document_id} is empty here. If it is blank on the paper too, the broker does not know the cost. Enter what you paid, from your own records. Do not enter 0 for a cost you do not know: the whole price would then count as gain.",
+  "problem.document_box_missing.1099-B.2_long_term":
+    "On {document_id}, neither short-term nor long-term is checked in box 2. If neither is checked on the paper, check long-term if you held it for more than one year, and short-term if not.",
+  "problem.document_box_missing.1099-B.12":
+    "Box 12 of {document_id} is not checked here. Check it if it is checked on the paper. If it is not, the broker did not report the cost to the IRS: enter the letter for Form 8949, B if you held it for one year or less, E if longer.",
+  "problem.document_box_missing.1042-S.10":
+    "Box 10 of {document_id} is empty here. It is the tax that counts as already paid for you. Copy it from the paper. If it is blank there, add boxes 7a and 8 and take off box 9.",
   "problem.box_not_readable":
     "What is entered in box {box} of {document_id} cannot be used. Compare it with the paper and enter it again.",
+  "problem.box_not_readable.1099-B.applicable_8949_checkbox":
+    "The letter for Form 8949 on {document_id} cannot be used. It is A, B, D or E, or X when the broker does not know how long you held it. Compare it with the paper and enter it again.",
 
   // Why there is no figure: TaxFill does not cover it
   "problem.document_kind_not_covered":

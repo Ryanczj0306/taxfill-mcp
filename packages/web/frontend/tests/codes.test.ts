@@ -91,6 +91,18 @@ test("the country code of Form 1042-S is not asked for: no figure needs it", () 
   expect(asked(["13b"])).toContain("13b"); // typed before: shown, so that saving keeps it
 });
 
+test("Form 1042-S asks for box 10, the credit of the return, after box 7a", () => {
+  const slip = kindForYear(kinds.find((k) => k.kind === "1042-S")!, 2025, new Set());
+  expect(slip.boxes.filter((b) => b.required).map((b) => b.key)).toEqual(["1", "2", "10"]);
+  expect(layout("1042-S", slip.boxes).map((row) => row.map((b) => b.key))).toEqual([["1", "2"], ["3a", "3b"], ["4a", "7a"], ["10"]]);
+});
+
+test("the sentence for one box names a form and a box of the list", () => {
+  const own = Object.keys(en).filter((key) => key.startsWith("problem.")).map((key) => key.split(".").slice(2)).filter((rest) => rest.length === 2);
+  expect(own).toHaveLength(6);
+  for (const [kind, box] of own) expect(kinds.find((k) => k.kind === kind)?.boxes.map((b) => b.key), `${kind} ${box}`).toContain(box);
+});
+
 test("a label is its place on the paper and its name", () => {
   expect(splitLabel("Box 1 — Wages, tips")).toEqual({ place: "Box 1", name: "Wages, tips" });
   expect(splitLabel("Gross pay — this period")).toEqual({ name: "Gross pay — this period" });

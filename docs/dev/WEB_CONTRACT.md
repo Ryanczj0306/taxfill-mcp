@@ -1312,7 +1312,7 @@ the stored file cannot be read; it can still be deleted.
 
   | Key | What |
   |---|---|
-  | `problem.<code>`, `note.<code>`, `op.<step>` | the calculator; a problem without a text there is one of the documents: `code.<code>` |
+  | `problem.<code>`, `note.<code>`, `op.<step>` | the calculator; a problem without a text there is one of the documents: `code.<code>`. `problem.<code>.<kind>.<box>`: the sentence of one box, as of a cost that the broker left blank, where the general "enter 0" would be wrong |
   | `q.<id>.<part>`, `.option.<code>`, `.option.<code>.hint` | as in the questionnaire; `.prompt.spouse` and `.prompt.dependent` where the words differ, `.hint.resident` for a choice that a tax resident makes on another line, `.sent` for the other wording of `first_year_choice` |
   | `items.group.<group>`; `treaty_when.<country>.<who>` | the groups of `other_items`; when a treaty usually applies |
   | `formcheck.`, `formcheck.condition.`, `formcheck.choice_closed.`, `doccheck.`, `doccheck.name.<check>`, `dochint.`, `diff.`, `fica.`, `fica.condition.`, `fica.not_checked.`, `fica.route.`, `total.`, `total.note.`, `total.connection.`, `not_compared.`, `next.`, `unable.` | `CheckupView`; `results.next.*` has the words of a step that has to name something, and its button; a hint among the reasons is `dochint.<code>`, `follows` with `checked: false` is `diff.follows.unchecked` |

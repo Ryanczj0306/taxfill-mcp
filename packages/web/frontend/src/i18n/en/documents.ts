@@ -153,7 +153,7 @@ export const documents = {
   "box.1099-B.applicable_8949_checkbox.hint":
     "One letter. X means that the broker did not report the cost to the IRS and does not know how long you held it.",
   "box.1099-B.1a.hint": "For example: 100 shares of XYZ.",
-  "box.1099-B.1e.hint": "What you paid. If it is empty on the paper, leave it empty.",
+  "box.1099-B.1e.hint": "What you paid. If it is empty on the paper, take it from your own records, or leave it empty until you know it.",
   "box.SSA-1099.6.hint":
     "Only from Form SSA-1099. On Form SSA-1042S, which nonresidents get, box 6 is a tax rate. Do not enter it here.",
   "box.1095-A.void.hint":
