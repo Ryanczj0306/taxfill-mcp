@@ -154,6 +154,12 @@ export const documents = {
     "One letter. X means that the broker did not report the cost to the IRS and does not know how long you held it.",
   "box.1099-B.1a.hint": "For example: 100 shares of XYZ.",
   "box.1099-B.1e.hint": "What you paid. If it is empty on the paper, take it from your own records, or leave it empty until you know it.",
+  "box.1099-NEC.1b.hint": "Part of box 1a.",
+  "box.1099-NEC.1d.hint": "Part of box 1a.",
+  "box.1099-MISC.13a.hint": "Part of box 3.",
+  "box.1099-MISC.14.hint": "Part of box 3.",
+  "box.1099-K.1c.hint": "Part of box 1a.",
+  "box.K-1.14.hint": "Only the amount beside the letter A, without the letter. Leave out the amounts beside B and C.",
   "box.SSA-1099.6.hint":
     "Only from Form SSA-1099. On Form SSA-1042S, which nonresidents get, box 6 is a tax rate. Do not enter it here.",
   "box.1095-A.void.hint":

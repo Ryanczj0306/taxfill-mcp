@@ -447,6 +447,10 @@ test("a paper with more boxes than this page says so, and a void one is not to b
   go("/returns/r_1/documents/new/SSA-1099");
   await heading("New SSA-1099");
   expect(screen.getByRole("textbox", { name: /^Box 6 / })).toHaveAccessibleDescription(en["box.SSA-1099.6.hint"]);
+  // The boxes around it ask for the code and the amount, this one for the amount only.
+  go("/returns/r_1/documents/new/K-1");
+  await heading("New K-1");
+  expect(screen.getByRole("textbox", { name: /^Box 14 / })).toHaveAccessibleDescription(en["box.K-1.14.hint"]);
 });
 
 test("what is typed while a document is being saved stays, and is not called saved", async () => {
