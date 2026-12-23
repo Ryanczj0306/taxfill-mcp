@@ -1,0 +1,255 @@
+# PAPER KEY. The amounts are in the hand case; the cells here are everything else that is printed.
+# Social security numbers are printed as 9 digits. Boxes without a comb (every schedule) also take 999-88-0107.
+id: pk_split_choice
+case: ds03_first_year_choice
+goal: file
+people:
+  taxpayer: {first: Karl, last: Paradigma, ssn: '999-88-0107', occupation: Research chemist}
+contact: {street: 700 Paradigma Road, apt: '2', city: Durham, state: NC, zip: '27701', phone: 919-555-0107, email: karl@example.com}
+bank: {routing: '000000000', account: '000456789', type: checking}
+paper_facts:
+  citizen of in 2025: Brazil
+  country where he claimed residence for tax purposes in 2025, before he came: Brazil
+  ever applied for a green card (Form I-485, DS-230 or DS-260): 'no'
+  ever a U.S. citizen: 'no'
+  ever a green card holder: 'no'
+  visa on December 31, 2025: H-1B
+  ever changed visa type or status: 'no'
+  first day in the United States: '2025-10-01; he had never been here before'
+  trips out of the United States since October 1, 2025: none, neither in 2025 nor in 2026
+  days in the United States in 2023, 2024 and 2025: 0, 0 and 92
+  days in the United States in 2026 up to the day of mailing, June 10, 2026: 161
+  resident of the United States for tax purposes in 2024: 'no'
+  main home in the United States for more than half of 2025: 'no, only from October 1'
+  U.S. income between January 1 and September 30, 2025: none
+  pay between January 1 and September 30, 2025: 45,000 from an employer in Brazil for work done in Brazil, all paid before October 1
+  accounts or property outside the United States after October 1, 2025: none
+  asked for more time to file: 'yes, Form 4868 mailed on April 10, 2026'
+  last U.S. income tax return before this one: none
+  total pay from everywhere was 250,000 or more: 'no'
+  someone can claim him as a dependent: 'no'
+  wants 3 dollars to go to the Presidential Election Campaign Fund: 'no'
+  IRS sent an identity protection PIN: 'no'
+  wants another person to talk to the IRS about the return: 'no'
+  digital assets: 'no'
+packet:
+- form: f1040
+  sequence: ''
+  why: >-
+    With the choice he is a resident from October 1 to the last day of the year, so the return is Form 1040 (Pub. 519
+    (2025) p. 48). The choice is made on this return: "You must attach a statement to Form 1040 or 1040-SR" (p. 11).
+  cells:
+    special_processing.other: true
+    special_processing.other_text: Dual Status Return
+    name.first: Karl
+    name.last: Paradigma
+    identifying_number: '999880107'
+    mailing_address.street: 700 Paradigma Road
+    mailing_address.apt: '2'
+    mailing_address.city: Durham
+    mailing_address.state: NC
+    mailing_address.zip: '27701'
+    filing_status.single: true
+    digital_assets.no: true
+    12c: true
+    35b: '000000000'
+    35c.checking: true
+    35d: '000456789'
+    third_party_designee.no: true
+    occupation: Research chemist
+    phone: 919-555-0107
+    email: karl@example.com
+  left_blank_on_purpose:
+    fiscal_year.beginning: calendar year 2025; the return is not split into two tax years
+    special_processing.other_text_2: the words fit in the first space; no form asks for the words "First-Year Choice" on top
+    main_home_in_us: 'his main home was here for 92 days, less than half of 2025, so the box stays empty (i1040gi 2025 p. 13, the paragraph 2025 Residency)'
+    spouse.first_name: single
+    presidential_campaign.you: his choice, and it changes neither the tax nor the refund
+    dependent_1.first_name: no dependents
+    1h: 'the 45,000 from Brazil is on no amount line: pay from outside the United States received as a nonresident is not taxable (Pub. 519 (2025) p. 45)'
+    12a.you_dependent: nobody can claim him
+    27c: 'no box is needed. The earned income credit is not open to him, and with 30,150 of income he stops at the first question of the credit (i1040gi 2025 p. 40)'
+    35a.form_8888: the refund goes to one account
+    '36': he takes the whole refund
+    '37': he owes nothing
+    third_party_designee.name: the answer above is No
+    identity_protection_pin: only a person who got a 6-digit number from the IRS fills it (i1040gi 2025 p. 66)
+- form: sched_a
+  sequence: '07'
+  why: No standard deduction in a dual-status year, but allowable deductions can be itemized (Pub. 519 (2025) p. 46). Line 12e takes the state income tax from here.
+  cells:
+    name: Karl Paradigma
+    identifying_number: '999880107'
+  left_blank_on_purpose:
+    5a.general_sales_tax: he takes state income tax, not sales tax
+    6.type: no other taxes
+    '18': 'the box is for people who "elect to itemize deductions even though they are less than your standard deduction" (Schedule A (Form 1040) (2025), line 18); his standard deduction is zero (i1040gi 2025 p. 34, Line 12c)'
+- form: f1040nr
+  sequence: ''
+  why: The statement for the nonresident part, January 1 to September 30 (Pub. 519 (2025) p. 48). Statements go behind the schedules (i1040gi 2025 p. 67).
+  cells:
+    special_processing.other: true
+    special_processing.other_text: Dual Status Stmt
+    name.first: Karl
+    name.last: Paradigma
+    identifying_number: '999880107'
+    mailing_address.street: 700 Paradigma Road
+    mailing_address.apt: '2'
+    mailing_address.city: Durham
+    mailing_address.state: NC
+    mailing_address.zip: '27701'
+    filing_status.single: true
+    digital_assets.no: true
+  left_blank_on_purpose:
+    other_tax_year.beginning: the tax year is the calendar year
+    1a: 'he had no U.S. income from January 1 to September 30, so no income line has an amount. A 0 on lines 1z and 9 says the same and is as good'
+    '24': the tax for the whole year is figured once, on Form 1040
+    25a: all withholding stands on line 25a of Form 1040
+    35b: the refund is asked for on Form 1040 only
+    third_party_designee.no: the question is answered on Form 1040
+    occupation: 'the signature part stays empty: "Don''t sign the Form 1040-NR" (i1040nr 2025 p. 13)'
+    phone: the same
+    email: the same
+- form: sched_oi
+  sequence: 7C
+  required: false
+  why: >-
+    Belongs to every Form 1040-NR (i1040nr 2025 p. 2). For a Form 1040-NR that is only a statement no text says so either
+    way; it is put in because it shows the day of arrival, the visa and the days (see doubts). It lies behind the Form 1040-NR.
+  cells:
+    name: Karl Paradigma
+    identifying_number: '999880107'
+    a: Brazil
+    b: Brazil
+    c.no: true
+    d1.no: true
+    d2.no: true
+    e: H-1B Person in Specialty Occupation
+    f.no: true
+    g.visit_1.entered: 10/01/25
+    h.2023: '-0-'
+    h.2024: '-0-'
+    h.2025: '92'
+    i.no: true
+    j.no: true
+    k.no: true
+  left_blank_on_purpose:
+    f.details: the answer to F is No
+    g.canada: only for people who live in Canada or Mexico and commute to work in the United States
+    g.visit_1.departed: he was in the United States on December 31 (i1040nr 2025 p. 45, Item G)
+    i.details: the answer to I is No
+    j.grantor.no: the second question of J is only for a trust
+    k.alt_method.no: the second question of K is only for people who checked Yes above it
+    treaty_1.country: no treaty exemption is claimed
+    m1: no rental income from U.S. real property
+statements:
+- what: Statement of the First-Year Choice for 2025 (one page of text, the last sheet of the packet)
+  required: true
+  must_say:
+  - 'Name and address (Pub. 519 (2025) p. 11; Reg. section 301.7701(b)-4(c)(3)(v)(C)), and the social security number, because "Any statement must have your name, address, and TIN on it" (Pub. 519 (2025) p. 48).'
+  - 'That he is making the first-year choice for 2025, as a signed declaration.'
+  - That he was not a resident in 2024.
+  - That he is a resident under the substantial presence test in 2026.
+  - 'The number of days of presence in the United States during 2026: 161 days from January 1 through June 10, 2026, the day of signing.'
+  - 'The dates of the 31-day period of presence: October 1 through October 31, 2025. The period of continuous presence: October 1 through December 31, 2025 (92 of 92 days, so more than 75 percent).'
+  - 'The dates of absence in 2025 that he treats as days of presence: none.'
+  signed_by: >-
+    Karl, by hand, with the date. The regulation asks for "a signed declaration that the election is being made"
+    (Reg. section 301.7701(b)-4(c)(3)(v)(C)). This is the one page besides Form 1040 that is signed.
+  source: 'Pub. 519 (2025) pp. 10-11, "Statement required to make the first-year choice for 2025"; Reg. section 301.7701(b)-4(c)(3)(v)(A) and (C); IRC section 7701(b)(4)(E).'
+  model: |
+    Statement of the First-Year Choice for 2025, attached to Form 1040 (2025)
+    Karl Paradigma, SSN 999-88-0107, 700 Paradigma Road, Apt. 2, Durham, NC 27701
+
+    I declare that I am making the first-year choice under section 7701(b)(4) of the Internal Revenue Code to be treated
+    as a resident of the United States for part of 2025.
+
+    1. I was not a resident of the United States in 2024.
+    2. I am a resident of the United States under the substantial presence test in 2026.
+    3. During 2026 I have been present in the United States on 161 days, from January 1 through June 10, 2026, the date of
+       this statement. I met the test on June 2, 2026.
+    4. My 31-day period of presence in 2025 was October 1 through October 31, 2025. My period of continuous presence in
+       2025 was October 1 through December 31, 2025, 92 days.
+    5. I had no days of absence in 2025 after October 1, so I treat no day of absence as a day of presence.
+
+    My residency starting date is October 1, 2025.
+
+    Signature: ______________________    Date: June 10, 2026
+- what: Short explanation of the nonresident part (behind the Form 1040-NR). Useful, not required
+  required: false
+  must_say:
+  - Name, address and social security number.
+  - Nonresident from January 1 to September 30, 2025; resident from October 1, 2025 by the first-year choice.
+  - No income from U.S. sources from January 1 to September 30, 2025; pay of 45,000 for work done in Brazil, received before October 1, is not taxable in the United States.
+  signed_by: Nobody (Pub. 519 (2025) p. 48).
+  source: Pub. 519 (2025) pp. 45 and 48. The sheet marked "Dual Status Stmt" already is the statement the rules ask for.
+earlier_mailing:
+  what: Form 4868 (2025), request for more time to file, because he had not met the test for 2026 on April 15, 2026
+  why: '"If you have not met the test for 2026 as of April 15, 2026, you can request an extension of time ... use Form 4868 ... You should pay with this extension the amount of tax you expect to owe for 2025 figured as if you were a nonresident alien the entire year" (Pub. 519 (2025) p. 11).'
+  form: f4868
+  cells:
+    name: Karl Paradigma
+    mailing_address.street: 700 Paradigma Road, Apt. 2
+    mailing_address.city: Durham
+    mailing_address.state: NC
+    mailing_address.zip: '27701'
+    identifying_number: '999880107'
+    '4': 3209
+    '5': 3900
+    '6': 0
+    '7': 0
+  left_blank_on_purpose:
+    '8': he is in the United States
+    '9': 'the box is for filers of Form 1040-NR without wages subject to U.S. withholding; he had such wages'
+  how_line_4_was_figured: 'as a nonresident for all of 2025: wages 30,000 less state income tax 1,300 = 28,700; Tax Table, single, row 28,700 to 28,750 = 3,209. The bank interest of 150 is not taxed in that computation, because a nonresident pays no tax on bank interest not connected with a business (section 871(i)).'
+  sign: nobody; Form 4868 has no place for a signature
+  due: 2026-04-15
+  mail: [Department of the Treasury, Internal Revenue Service Center, 'Austin, TX 73301-0215', USA]
+  mail_with_payment: [Internal Revenue Service, P.O. Box 1303, 'Charlotte, NC 28201-1303', USA]
+  mail_source: Form 4868 (2025) p. 4, line for dual-status aliens and Form 1040-NR filers; no money is enclosed because the withholding covers the tax
+by_hand:
+- Sign Form 1040 at "Your signature" on page 2 in ink and write the date.
+- Sign and date the statement of the First-Year Choice. Count the days of 2026 again on the day of signing and correct the number.
+- Do not sign the Form 1040-NR.
+papers_to_attach:
+- One copy of Form W-2 (Copy B) to the front of Form 1040, at the left of page 1 ("Attach Form(s) W-2 here", Form 1040 2025; i1040gi 2025 p. 67).
+- Form 1099-INT is not attached; no tax was withheld on it.
+- 'A copy of Form 4868 is not attached: "Don''t attach a copy of Form 4868 to your return" (Form 4868 (2025) p. 2).'
+sign:
+- Karl signs and dates Form 1040 and the statement of the First-Year Choice.
+- '"Don''t sign the Form 1040-NR" (i1040nr 2025 p. 13).'
+pay:
+- Nothing to pay. The refund of 673 goes to the account on lines 35b to 35d of Form 1040, which must be in his own name (i1040gi 2025 p. 62).
+mail:
+  no_payment: [Department of the Treasury, Internal Revenue Service, 'Austin, TX 73301-0215', USA]
+  with_payment: [Internal Revenue Service, P.O. Box 1303, 'Charlotte, NC 28201-1303', USA]
+  use: no_payment. Not the address for people in North Carolina; a dual-status return has its own line in the table (i1040gi 2025 p. 126; i1040nr 2025 p. 13)
+not_before: 2026-06-02
+due: 2026-10-15
+due_rule: >-
+  Not before June 2, 2026: "You cannot file Form 1040 or 1040-SR or the statement until you meet the substantial presence
+  test for 2026" (Pub. 519 (2025) p. 11). With Form 4868 sent in by April 15, 2026 the last day is October 15, 2026.
+  Without Form 4868 the return was due on April 15, 2026.
+keep:
+- A copy of the signed return with all sheets, the signed statement, the W-2, the 1099-INT, and the proof of mailing. There is no electronic receipt for a paper return.
+- A copy of Form 4868 with its proof of mailing.
+- 'Keep them 3 years from the due date or the filing date, or 2 years from the payment, whichever is later (i1040gi 2025 p. 82).'
+- The I-94 record or the stamp of October 1, 2025, and the travel history of 2026 that shows 161 days.
+working:
+- 'Order of sheets: Form 1040, Schedule A (07), Form 1040-NR marked "Dual Status Stmt" with Schedule OI (7C), then the statement of the choice. Schedules by number, statements last (i1040gi 2025 p. 67).'
+- 'Conditions of the choice (Pub. 519 (2025) p. 10): not a resident in 2024 and not in 2025 by the test (92 days are fewer than 183); at least 31 days in a row in 2025 (October 1 to 31); at least 75 percent of the days from October 1 to December 31 (92 of 92); the test of 2026 is met.'
+- 'Day on which the 2026 test is met: 2026 days + 92/3 + 0 must reach 183. June 1 is day 152: 152 + 30.67 = 182.67, not enough. June 2 is day 153: 183.67, enough. January 31 + February 28 + March 31 + April 30 + May 31 + 2 = 153.'
+- 'Days up to June 10, 2026: 151 to the end of May + 10 = 161.'
+- 'Words on top: "Dual Status Return" and "Dual Status Stmt" on the Other line (Pub. 519 (2025) p. 48).'
+- 'Line 12c is checked: the year of the choice is a dual-status year (i1040gi 2025 p. 33).'
+- 'The choice cannot be taken back without the approval of the IRS (Pub. 519 (2025) p. 11).'
+- 'If the statement is missing, he is treated as a nonresident for all of 2025 (Pub. 519 (2025) p. 11; Reg. section 301.7701(b)-4(c)(3)(vi)).'
+- 'Form 4868 line 6: 3,209 less 3,900 is below zero, so -0- (Form 4868 (2025) p. 3, Line 6).'
+doubts:
+- 'Signature on the statement: the regulation wants a signed declaration, Pub. 519 (2025) p. 11 lists the points without a word about signing, and p. 48 says a statement with the return needs none. The stricter rule is followed.'
+- 'Days of 2026: the rules ask for "the number of days of presence ... during 2026" although the year is not over. The days up to the day of signing are given, with the dates.'
+- '"Until a reasonable period after you have met that test" has no number of days. Form 4868 gives until October 15, 2026; a week or a month after June 2 is safe.'
+- 'Words on top: the publication and the instructions differ ("Dual Status Return" on the Other line, or "Dual-Status Return" across the top). See pk_split_arrival.'
+- 'Schedule OI behind a Form 1040-NR that is only a statement, and empty income lines or 0: no official text answers it.'
+- 'The hand case notes that he would pay slightly less without the choice. With Form 1040-NR for the whole year: 3,209 instead of 3,227, a refund of 691 instead of 673. The person should be told before he signs.'
+- 'The routing number 000000000 is fake on purpose. A real one starts with 01 to 12 or 21 to 32 (i1040gi 2025 p. 63).'

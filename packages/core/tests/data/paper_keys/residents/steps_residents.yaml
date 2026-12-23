@@ -1,0 +1,541 @@
+# General rules for the paper packet of a resident, tax year 2025: signing, putting together, attaching, paying, mailing,
+# keeping, last days. Worked by hand from the official texts. No program was used.
+# Every rule: when (condition in words), do, source.
+# i1040 = Instructions for Form 1040 (2025), printed page numbers; i1040x = Instructions for Form 1040-X (Rev. December
+# 2025); f1040v = Form 1040-V (2025). IRS.gov pages were read on December 22, 2026.
+
+signing:
+- id: sign_yourself
+  when: every paper Form 1040 and every paper Form 1040-X
+  do: >-
+    The person signs by hand in the box "Sign Here" on page 2 and writes the date and the occupation. Without the signature
+    the return is not valid. A typed, digital or copied signature does not count on paper.
+  source: i1040 p. 65 ("isn't considered a valid return unless you sign it") and p. 66 ("You must handwrite your signature"); i1040x p. 11
+- id: sign_joint
+  when: joint return
+  do: Both spouses sign, each on the own line, with the date and the occupation of each, also a spouse without income.
+  source: i1040 p. 65; Form 1040 p. 2 ("If a joint return, both must sign"); 26 CFR 1.6013-1(a)(2)
+- id: sign_spouse_cannot
+  when: joint return and one spouse cannot sign (illness, combat zone, abroad)
+  do: Do not sign for the spouse without looking at the special rules; often a power of attorney (Form 2848) goes along.
+  source: i1040 p. 65 ("If your spouse can't sign the return, see Pub. 501")
+- id: sign_child
+  when: the return of a minor child who cannot sign
+  do: A parent writes the name of the child on the signature line and then "By (own signature), parent for minor child".
+  source: i1040 p. 66; i1040x p. 5
+- id: sign_representative
+  when: somebody signs with a power of attorney
+  do: Attach Form 2848 or another power of attorney that names this return.
+  source: i1040 p. 65-66; i1040x p. 11
+- id: sign_guardian
+  when: a court named a guardian or conservator for the person
+  do: The guardian signs the own name for the person and files Form 56.
+  source: i1040 p. 66
+- id: sign_deceased
+  when: one spouse died in 2025, or in 2026 before filing, and the return is joint
+  do: >-
+    Check "Deceased" at the top and enter the date of death. The surviving spouse signs and writes "Filing as surviving
+    spouse" in the signature area; a personal representative signs too, if there is one. Form 1310 is not needed for this
+    joint refund. On Form 1040-X write "Deceased", the name and the date across the top.
+  source: i1040 p. 12 and 62; i1040x p. 5
+- id: sign_ip_pin
+  when: the IRS gave the person an Identity Protection PIN for this calendar year
+  do: Enter all six digits next to the occupation, the spouse's next to the spouse's occupation. Without one the boxes stay empty. The newest PIN is right also for an older year.
+  source: i1040 p. 66; i1040x p. 11
+- id: sign_paid_preparer
+  when: somebody was paid to prepare the return
+  do: The preparer fills in the block at the bottom of page 2, signs, enters the PTIN and gives a copy. Somebody who helps without pay does not sign, and the block stays empty.
+  source: i1040 p. 67; i1040x p. 11
+- id: sign_designee
+  when: another person may talk with the IRS about the return
+  do: Check Yes and enter name, phone number and any five digits that this person chooses. It ends on April 15, 2027. Otherwise check No.
+  source: i1040 p. 65; Form 1040 p. 2
+- id: sign_do_not_touch_the_text
+  when: always
+  do: Do not strike out or change the printed words above the signature (5,000 dollar penalty for a frivolous return).
+  source: i1040 p. 86; i1040x p. 2
+
+putting_together:
+- id: order_form_1040
+  when: every paper Form 1040
+  do: >-
+    Form 1040 on top, both pages. Behind it the schedules and forms in the order of the "Attachment Sequence No." in the
+    upper right corner. Statements (own pages of text) last, in the order of the forms they belong to.
+  source: i1040 p. 67, "Assemble Your Return"
+- id: order_numbers
+  when: to sort the sheets
+  do: >-
+    Schedule 1 = 01, Schedule 1-A = 1A, Schedule 2 = 02, Schedule 3 = 03, Schedule A = 07, Schedule B = 08, Schedule C = 09,
+    Schedule D = 12, Form 8949 = 12A, Schedule SE = 17, Form 2441 = 21, Form 4137 = 24, Form 5329 = 29, Form 8853 = 39,
+    Schedule EIC = 43, Schedule H = 44, Schedule 8812 = 47, Form 8606 = 48, Form 8863 = 50, Form 8889 = 52, Form 8888 = 56,
+    Form 8919 = 61, Form 8959 = 71, Form 8960 = 72. Any other form shows its own number.
+  source: printed on each 2025 form
+- id: order_form_1040x
+  when: Form 1040-X on paper
+  do: >-
+    Form 1040-X on top, then the complete corrected Form 1040 (or 1040-SR, 1040-NR) of the same year, then only the new or
+    changed schedules and forms in the order of their sequence numbers, then statements.
+  source: i1040x p. 1 ("New attachment requirement") and p. 11 ("Assembling Your Return"); Form 1040-X p. 1, top
+- id: several_forms_8949
+  when: more than one box (A to L) applies, or there are more sales than rows
+  do: A separate Form 8949, page 1 or page 2, for each box. A form with code Z (qualified opportunity fund) goes first.
+  source: Form 8949 p. 1; i8949 p. 3-4
+- id: several_pages_8863
+  when: education credits for more than one student
+  do: One page 2 of Form 8863 for each student behind one page 1, each with the name and number of the filer.
+  source: Form 8863 p. 2, caution under the name line; i8863 p. 8
+- id: paper
+  when: always
+  do: Standard size paper, not cut. One original only; a second copy delays the refund.
+  source: i1040 p. 67 and 81; i1040x p. 3
+- id: blank_schedules_stay_out
+  when: a schedule has no entry and no rule asks for it
+  do: Leave it out. "Don't attach correspondence or other items unless required to do so."
+  source: i1040 p. 67
+- id: worksheets_stay_home
+  when: a worksheet of the instructions was used
+  do: Keep it. It is not mailed, except where an instruction asks for a statement with the computation.
+  source: i1040 p. 82 ("Keep a copy of your tax return, worksheets you used"); i1040x p. 8; "Keep for Your Records" on the worksheets
+
+attaching:
+- id: w2
+  when: the person or spouse has a Form W-2
+  do: Copy B of each Form W-2 goes to the front of page 1 of Form 1040. With a Form W-2c attach the original Form W-2 and the Form W-2c.
+  source: Form 1040 p. 1, left margin ("Attach Form(s) W-2 here"); i1040 p. 39 and 67; Form W-2 Copy B
+- id: r1099_w2g
+  when: a Form 1099-R or W-2G shows federal income tax withheld
+  do: Copy B goes to the front of Form 1040. Without withholding it stays at home.
+  source: i1040 p. 39 and 67; Form 1040 p. 1, left margin ("if tax was withheld")
+- id: other_withholding
+  when: withholding stands on Form 1042-S, 8805 or 8288-A
+  do: Attach the form to the return.
+  source: i1040 p. 39, line 25c
+- id: f2439
+  when: a fund sent Form 2439 (tax paid on undistributed gains)
+  do: Attach it to Form 1040.
+  source: i1040 p. 67
+- id: forms_1099_stay_home
+  when: Forms 1099-INT, 1099-DIV, 1099-B, 1099-DA, 1099-G, 1099-NEC, 1098, 1098-T, 1095-A
+  do: Do not attach, also not when a Form 1099-INT or 1099-DIV shows withholding (line 25b counts it; only Form 1099-R is named for attaching). Keep them.
+  source: i1040 p. 39, line 25b, and p. 67 (lists only Forms W-2, W-2c, W-2G, 1099-R and 2439)
+- id: schedule_eic
+  when: earned income credit with at least one qualifying child
+  do: Fill in Schedule EIC (sequence 43) by hand and put it between the other forms. Without a child it is not needed.
+  source: i1040 p. 40 and 46; Schedule EIC
+- id: form_8862
+  when: the earned income credit, the child tax credit, the credit for other dependents or the American opportunity credit was refused in an earlier year for a reason other than a math error
+  do: Attach Form 8862.
+  source: i1040 p. 43 ("Form 8862, who must file"); Instructions for Schedule 8812 (2025) p. 2; i8863 p. 1 and 3
+- id: form_8332
+  when: the noncustodial parent claims the child
+  do: Attach Form 8332 signed by the custodial parent, or a similar statement.
+  source: i1040 p. 20
+- id: more_than_the_form_holds
+  when: more than four dependents, more payers on Schedule B, more than three care providers or persons on Form 2441, more than two cars on Schedule 1-A
+  do: Check the box "more than" where there is one and attach a statement with the same columns; name and social security number at the top of every statement.
+  source: i1040 p. 17 and 110; i1040sb p. 1; i2441 p. 2-3
+- id: foreign_account_report
+  when: all foreign accounts together were over 10,000 dollars at some time in 2025
+  do: File FinCEN Form 114 on the Internet at the BSA E-Filing system, never with the tax return. Due April 15, 2026, automatic extension to October 15.
+  source: Schedule B p. 1, line 7a; i1040sb p. 3; IRS.gov, Report of Foreign Bank and Financial Accounts (FBAR), read on December 22, 2026
+- id: state_return
+  when: always
+  do: The state return is mailed separately to the state, not with the federal return or Form 1040-X.
+  source: IRS.gov, File an amended return ("Don't attach your state tax return"); the federal instructions name no state return among the attachments
+
+goes_with_form_1040x:
+- id: must_go
+  when: Form 1040-X on paper
+  do: >-
+    The complete corrected Form 1040, always; new or changed schedules and forms; copies of Forms W-2, W-2c, 2439, W-2G and
+    1099-R (the last two only with withholding), 1042-S, SSA-1042S, RRB-1042S and 8288-A that support a change, on the front
+    of Form 1040-X; Form 8805 on the back.
+  source: i1040x p. 1, 11 and 12
+- id: must_not_go
+  when: Form 1040-X on paper
+  do: No copy of the first return, no unchanged schedules, no worksheets, no letters, no state return, no Form 4547.
+  source: i1040x p. 1, 8 and 11; IRS.gov, File an amended return
+- id: explain
+  when: always
+  do: Part II says which line changes, from which amount to which, why, and which paper proves it.
+  source: Form 1040-X p. 2 ("You must complete Part II"); 26 CFR 301.6402-2(b)(1)
+- id: only_payments_change
+  when: only withholding, estimated tax or refundable credits change
+  do: Lines 11 to 23 are enough; lines 1 to 10 may be filled in with the unchanged amounts.
+  source: i1040x p. 7, chart
+- id: no_direct_deposit
+  when: refund on a paper Form 1040-X
+  do: Leave Form 1040 lines 35b to 35d empty. The refund comes as a paper check to the address on the form. Direct deposit exists only for an electronically filed Form 1040-X.
+  source: i1040x p. 10 and 11
+- id: paper_or_electronic
+  when: the return to correct was filed on paper earlier in the same calendar year, or is older than the current and the two earlier tax years
+  do: Form 1040-X must be on paper. Otherwise it can be filed electronically, up to three times for one year.
+  source: IRS.gov, File an amended return, and Amended return frequently asked questions
+- id: before_the_due_date
+  when: the mistake is found before April 15 and more tax is owed
+  do: File Form 1040-X and pay before April 15; it then replaces the first return, without penalty and interest. Never send a second Form 1040 alone.
+  source: IRS.gov, File an amended return; i1040x p. 3
+- id: wait_for_the_first_refund
+  when: a refund from the first return is still open
+  do: Do not send the first return a second time. The additional refund comes separately from the first one.
+  source: i1040x p. 3 and 10
+
+refund:
+- id: direct_deposit
+  when: refund on Form 1040 and an account in the own name in the United States
+  do: >-
+    Line 35b routing number (nine digits, the first two 01 to 12 or 21 to 32), 35c exactly one box, 35d account number (up
+    to 17 characters, hyphens stay, no spaces, left to right). Nothing crossed out. At most three refunds a year into one
+    account.
+  source: i1040 p. 62-63
+- id: no_bank_account
+  when: refund and no bank account
+  do: >-
+    Line 35a shows the full refund, lines 35b to 35d stay empty. Paper checks have generally stopped since October 2025.
+    The return is processed; the IRS sends notice CP53E by mail and asks for an account or a reason within 30 days, to be
+    answered in the IRS Online Account. Without an answer a paper check comes after six weeks. Better: open an account
+    first (IRS.gov/DirectDeposit, FDIC GetBanked), or use a prepaid card or payment app with a routing and account number.
+  source: i1040 p. 62 and 85; IRS.gov, Questions and answers about Executive Order 14247, Topic A, Q2 and Q5 (January 27, 2026)
+- id: small_refund
+  when: line 34 is under 1 dollar
+  do: The IRS sends it only if the person asks for it in writing.
+  source: i1040 p. 61, line 34
+- id: apply_to_next_year
+  when: the person wants part or all of the refund to count toward the 2026 tax
+  do: Enter that part on line 36 and only the rest on line 35a. It cannot be changed later. A statement is needed if it is meant for the spouse's own 2026 account.
+  source: i1040 p. 63, line 36
+- id: split
+  when: the refund goes to two or three accounts
+  do: Check the box on line 35a, attach Form 8888, leave 35b to 35d empty.
+  source: i1040 p. 62-63
+- id: joint_refund
+  when: joint refund and an account of only one spouse
+  do: Ask the bank first; a bank may refuse it.
+  source: i1040 p. 63
+- id: early_season
+  when: the earned income credit or the additional child tax credit is claimed
+  do: The whole refund cannot come before the middle of February 2026.
+  source: i1040 p. 40, 61 and 87
+- id: tracking
+  when: after mailing
+  do: Form 1040 on IRS.gov/Refunds 4 weeks after mailing on paper; Form 1040-X on IRS.gov/WMAR or 866-464-2050 after 3 weeks, done in 8 to 12, sometimes 16 weeks.
+  source: i1040 p. 62 and 87; i1040x p. 5-6; IRS.gov, Amended return frequently asked questions (phone number)
+
+paying:
+- id: when_to_pay
+  when: Form 1040 line 37 is 1 dollar or more
+  do: Pay in full by April 15, 2026, also with an extension to file. Under 1 dollar nothing has to be paid.
+  source: i1040 p. 63 and 8
+- id: pay_online
+  when: the person has a bank account or card
+  do: >-
+    IRS Direct Pay or the IRS Online Account (free), or card or digital wallet (fee). Then no check and no Form 1040-V, and
+    the return goes to the address "not enclosing a check". New persons can no longer sign up for EFTPS.
+  source: i1040 p. 64; f1040v p. 1, line 3; IRS.gov, Questions and answers about Executive Order 14247, Topic B, Q3 and Q4
+- id: pay_by_check
+  when: the person pays by mail
+  do: >-
+    Check or money order to "United States Treasury". On it: name and address, daytime phone number, the social security
+    number shown first on the return, "2025 Form 1040"; the amount as $ XXX.XX without dashes or lines. No cash.
+  source: f1040v p. 1, "How To Prepare Your Payment"
+- id: voucher
+  when: check or money order for Form 1040
+  do: >-
+    Fill in Form 1040-V by hand (TaxFill has no pack for it): line 1 the number shown first, line 2 the number of the
+    spouse on a joint return, line 3 the amount, line 4 name and address as on the return. Voucher and check lie loose in
+    the envelope, not stapled to each other or to the return.
+  source: f1040v p. 1. The words "attach Form 1040-V" in i1040 p. 64 mean only that it goes along
+- id: pay_amended
+  when: Form 1040-X line 20 shows an amount owed
+  do: >-
+    Pay online, or enclose a check without attaching it, "2025 Form 1040-X" being the sensible note on it; Form 1040-V may go
+    along. Do not add interest or penalties, the IRS sends a bill.
+  source: i1040x p. 10 and 12; IRS.gov, File an amended return
+- id: cannot_pay
+  when: the person cannot pay everything
+  do: File on time anyway and pay as much as possible. Payment plan on IRS.gov/OPA or with Form 9465; with real hardship Form 1127 by April 15, 2026.
+  source: i1040 p. 64
+- id: estimated_tax_penalty
+  when: line 37 is 1,000 dollars or more and more than 10% of the tax, or an estimated payment was late
+  do: Line 38 may stay blank; the IRS figures the penalty and sends a bill. No penalty if 2024 was a full tax year and either there was no tax and the person was a U.S. citizen or resident for all of 2024, or the 2025 withholding and payments on time reach 100% of the 2024 tax (110% if the 2024 AGI was over 150,000, or 75,000 married filing separately).
+  source: i1040 p. 65
+- id: late
+  when: the return or the payment is late
+  do: "Late filing: 5% of the unpaid tax for each month, up to 25%, after 60 days at least 525 dollars or the whole tax if smaller. Late payment: 0.5% a month, up to 25%. Interest on top."
+  source: i1040 p. 86
+
+mailing:
+  rules:
+  - id: right_address
+    when: Form 1040 is mailed in 2026
+    do: Address by the state where the person lives, and by whether a check is in the envelope. Returns mailed after 2026 may need another address (IRS.gov/Form1040).
+    source: i1040 p. 8 and 126
+  - id: right_address_amended
+    when: Form 1040-X on paper
+    do: Address by the state where the person lives now; the same with or without a check. An answer to an IRS notice goes to the address in the notice.
+    source: i1040x p. 12
+  - id: envelope
+    when: always
+    do: Complete return address and enough postage; more than five pages or more than 1/4 inch usually needs more than one stamp.
+    source: i1040 p. 126
+  - id: proof
+    when: a deadline is close or money is claimed back
+    do: Certified or registered mail, or a listed private delivery service, and keep the receipt. The postmark counts as the day of filing if address and postage are right.
+    source: Internal Revenue Code section 7502; 26 CFR 301.7502-1; i1040 p. 9
+  - id: private_delivery_no_po_box
+    when: a check goes to a P.O. box
+    do: Only the U.S. Postal Service can deliver there; a private delivery service cannot be used for it.
+    source: i1040 p. 9 and 126
+  form_1040:
+  - live_in: [AL, FL, GA, LA, MS, NC, SC, TN, TX]
+    no_payment: [Department of the Treasury, Internal Revenue Service, 'Austin, TX 73301-0002']
+    with_payment: [Internal Revenue Service, P.O. Box 1214, 'Charlotte, NC 28201-1214']
+  - live_in: [AK, CA, CO, HI, ID, KS, MI, MT, NE, NV, ND, OH, OR, SD, UT, WA, WY]
+    no_payment: [Department of the Treasury, Internal Revenue Service, 'Ogden, UT 84201-0002']
+    with_payment: [Internal Revenue Service, P.O. Box 931000, 'Louisville, KY 40293-1000']
+  - live_in: [AZ, AR, NM, OK]
+    no_payment: [Department of the Treasury, Internal Revenue Service, 'Austin, TX 73301-0002']
+    with_payment: [Internal Revenue Service, P.O. Box 931000, 'Louisville, KY 40293-1000']
+  - live_in: [CT, DE, DC, IL, IN, IA, KY, ME, MD, MA, MN, MO, NH, NJ, NY, PA, RI, VT, VA, WV, WI]
+    no_payment: [Department of the Treasury, Internal Revenue Service, 'Kansas City, MO 64999-0002']
+    with_payment: [Internal Revenue Service, P.O. Box 931000, 'Louisville, KY 40293-1000']
+  - live_in: a foreign country, a U.S. territory, an APO or FPO address; or the return has Form 2555 or 4563; or the person is a dual-status alien
+    no_payment: [Department of the Treasury, Internal Revenue Service, 'Austin, TX 73301-0215']
+    with_payment: [Internal Revenue Service, P.O. Box 1303, 'Charlotte, NC 28201-1303']
+    note: American Samoa, Puerto Rico, Guam, U.S. Virgin Islands and Northern Mariana Islands, see Publication 570
+  form_1040_source: i1040 p. 126, "Where Do You File?"; the P.O. boxes also on f1040v p. 2; all of them compared with IRS.gov, Where to file
+  form_1040x:
+  - live_in: [AL, AR, FL, GA, LA, MS, OK, TX]
+    any: [Department of the Treasury, Internal Revenue Service, 'Austin, TX 73301-0052']
+  - live_in: [AK, AZ, CA, CO, HI, ID, IA, KS, MI, MT, NE, NV, NM, ND, OH, OR, SD, UT, WA, WY]
+    any: [Department of the Treasury, Internal Revenue Service, 'Ogden, UT 84201-0052']
+  - live_in: [CT, DE, DC, IL, IN, KY, ME, MD, MA, MN, MO, NH, NJ, NY, NC, PA, RI, SC, TN, VT, VA, WV, WI]
+    any: [Department of the Treasury, Internal Revenue Service, 'Kansas City, MO 64999-0052']
+  - live_in: a foreign country, a U.S. territory, an APO or FPO address; or the return has Form 2555 or 4563; or the person is a dual-status alien; or Form 1040-NR is corrected
+    any: [Department of the Treasury, Internal Revenue Service, 'Austin, TX 73301-0215']
+  form_1040x_source: i1040x p. 12, "Where To File"
+  private_delivery:
+    services:
+    - DHL Express 9:00, 10:30, 12:00, Worldwide, Envelope; DHL Import Express 10:30, 12:00, Worldwide
+    - FedEx First Overnight, Priority Overnight, Standard Overnight, 2 Day, International Next Flight Out, International Priority, International First, International Economy
+    - UPS Next Day Air Early A.M., Next Day Air, Next Day Air Saver, 2nd Day Air, 2nd Day Air A.M., Worldwide Express Plus, Worldwide Express
+    addresses:
+      instead of Austin: [Internal Revenue Submission Processing Center, 3651 S IH35, 'Austin, TX 78741']
+      instead of Kansas City: [Internal Revenue Submission Processing Center, 333 W. Pershing, 'Kansas City, MO 64108']
+      instead of Ogden: [Internal Revenue Submission Processing Center, 1973 Rulon White Blvd., 'Ogden, UT 84201']
+    source: i1040 p. 9; IRS.gov/PDS; IRS.gov/PDSStreetAddresses
+
+last_days:
+- id: form_1040
+  when: calendar year 2025
+  do: April 15, 2026 (a Wednesday).
+  source: i1040 p. 8; Internal Revenue Code section 6072(a)
+- id: extension
+  when: the person needs more time to file
+  do: Form 4868 by April 15, 2026 gives until October 15, 2026. It gives no more time to pay.
+  source: i1040 p. 8
+- id: abroad
+  when: on April 15 the person lives and works outside the United States and Puerto Rico, or serves there in the military
+  do: Two more months without a form, until June 15, 2026, with a statement on the return; interest runs from April 15. Four more months with Form 4868 by June 15.
+  source: i1040 p. 8
+- id: combat_zone
+  when: service in, or in support of, the U.S. Armed Forces in a combat zone or contingency operation
+  do: Later dates, see Publication 3.
+  source: i1040 p. 8; Publication 3 (2025)
+- id: weekend_or_holiday
+  when: the last day is a Saturday, a Sunday or a legal holiday, also one of the District of Columbia
+  do: The next working day.
+  source: Internal Revenue Code section 7503; 26 CFR 301.7503-1; Rev. Rul. 2015-13
+- id: refund_on_a_first_return
+  when: no return for 2025 was filed yet and a refund is due
+  do: File within three years from the due date; for 2025 plan with April 15, 2029 at the latest.
+  source: i1040 p. 87 ("within 3 years from the date the return was due"); Internal Revenue Code section 6511
+- id: claim_on_form_1040x
+  when: a filed 2025 return has to be corrected to get money back
+  do: >-
+    Three years from the filing (a return filed early counts as filed on April 15, 2026) or two years from the payment,
+    whichever is later. For a return filed on time and without an extension the three years end on April 15, 2029, a Sunday;
+    April 16 is Emancipation Day in the District of Columbia, so the last day is April 17, 2029. Advice to the person:
+    before April 15, 2029.
+  source: Internal Revenue Code sections 6511(a) and (b), 6513(a) and (b), 7503; Rev. Rul. 2003-41; Rev. Rul. 2015-13; i1040x p. 3
+- id: claim_after_an_extension
+  when: the return was filed between April 15 and October 15, 2026 with an extension
+  do: Three years from the day of the filing. Withheld tax counts as paid on April 15, 2026 and stays inside the look-back period, which is three years plus the extension.
+  source: Internal Revenue Code sections 6511(a), 6511(b)(2)(A) and 6513(b); i1040x p. 3, "Filing limits due to lookback period"
+- id: claim_special
+  when: bad debt or worthless security, foreign tax credit, net operating loss, disaster area, combat zone
+  do: Longer periods (7 years, 10 years and others). Look them up before saying that it is too late.
+  source: i1040x p. 3-4; Internal Revenue Code section 6511(d)
+- id: presidential_fund_later
+  when: 3 dollars were not given on the first return and shall be given now
+  do: Within 20 1/2 months after the original due date. A yes cannot be taken back.
+  source: i1040x p. 6
+- id: joint_to_separate
+  when: a joint return was filed and the spouses want separate returns
+  do: Only until the due date, April 15, 2026.
+  source: Form 1040-X p. 1, caution; i1040x p. 6
+
+keeping:
+- id: copy
+  when: always
+  do: A copy of the signed return with everything attached, all Forms W-2 and 1099, worksheets and receipts, and the proof of mailing and of payment.
+  source: i1040 p. 82
+- id: how_long
+  when: always
+  do: Three years after the return was due or filed, or two years after the tax was paid, whichever is later.
+  source: i1040 p. 82
+- id: property
+  when: home, shares, other property
+  do: Purchase papers until the property is sold, plus the three years of that return.
+  source: i1040 p. 82
+- id: w2_copy_c
+  when: Form W-2
+  do: Copy C at least three years after the return was due, best until social security benefits begin.
+  source: Form W-2 (2025), note on the back of Copy C
+- id: proofs_that_are_not_mailed
+  when: overtime or car loan deduction, blindness, children living at home, care provider data
+  do: "Keep: overtime statements of the employer, loan statement with VIN, statement of the eye doctor, school or medical records with the address of the child, Form W-10."
+  source: i1040 p. 33, 107-110; i2441 p. 2-3
+
+names_and_numbers:
+- id: names_on_a_joint_return
+  when: joint return
+  do: Same order as on last year's joint return. The same order and the first person's number on every schedule and on the check.
+  source: i1040 p. 12 (tip) and 81; f1040v p. 1
+- id: only_one_spouse_named
+  when: joint return, and a form belongs to one person and not to the couple
+  do: >-
+    Only the name and number of that spouse, and one form for each spouse who needs it: Schedule C (proprietor), Schedule SE
+    (person with self-employment income), Schedule H (employer), Form 4137 (person who got the tips), Form 5329 (person
+    subject to the tax), Form 8606 (person who owns the IRA), Form 8919 (person who must file it). Form 8889 and Form 8853 are
+    mixed: the names of both as on the return, but the number of the person who owns the account, and one form for each
+    spouse with an account of the own. Schedules 1, 1-A, 2, 3, A, B, D, 8812, EIC and Forms 2441, 8863, 8959, 8960 always carry
+    both names and the number of the person who stands first on Form 1040. Form 8949 may be one for both or one for each
+    spouse.
+  source: >-
+    name lines of the 2025 forms; Instructions for Form 8606 (2025) and Instructions for Form 8889 (2025), "Name and social
+    security number (SSN)"; Instructions for Form 5329 (2025), "Joint returns"; i8949 p. 1; i8959 p. 3
+- id: name_longer_than_the_cell
+  when: a name does not fit into its cell
+  do: >-
+    No official text sets a rule for a paper Form 1040. Closest official patterns: shorten first and middle names to initials
+    and keep the last name complete; no titles; keep the hyphen in a double name. On a joint name line shorten the second
+    names first (first the spouse's), then the first names. Never leave out the last name, never write over the edge of the cell.
+  source: General Instructions for Forms W-2 and W-3 (2025) p. 16, box e; Publication 4164 (Rev. December 2025) p. 237 (name line of an electronic return, 35 characters)
+- id: name_and_number_match
+  when: always
+  do: Name and number exactly as on the social security card, also for dependents and students. After a marriage or divorce tell the Social Security Administration first.
+  source: i1040 p. 12 and 81
+- id: number_in_the_cells
+  when: always
+  do: >-
+    Form 1040 and Form 1040-X have nine small boxes for each number: nine digits without hyphens. The other forms of this
+    table have one open cell of eleven characters: 999-88-1001 with hyphens, as on the card. Form 8863 has three cells
+    (3, 2 and 4 digits).
+  source: the cells of the printed 2025 forms; no text says that hyphens are needed or wrong
+- id: itin
+  when: a person has an ITIN and got a social security number later
+  do: Use only the social security number.
+  source: i1040 p. 13
+- id: address
+  when: always
+  do: Where mail arrives now. A P.O. box only if the post office does not deliver to the home. After a move Form 8822 tells the IRS the new address.
+  source: i1040 p. 12
+- id: rounding
+  when: amounts with cents
+  do: All amounts in whole dollars or none; 50 cents and more up. Add first with cents, round the total.
+  source: i1040 p. 23
+
+cells_that_are_easily_missed:
+- id: digital_assets
+  when: every Form 1040
+  do: >-
+    One of the two boxes, always. Yes: received for work or as a reward (mining, staking, a hard fork), sold, exchanged for
+    something, used to pay, given away. No: nothing at all, only held, only moved between own wallets, only bought with
+    dollars.
+  source: i1040 p. 15-16
+- id: main_home_box
+  when: the main home of the person, and of the spouse on a joint return, was in the 50 states or the District of Columbia for more than half of 2025
+  do: Check the box next to the address. It helps to decide about the earned income credit. Visa status plays no role. Long active duty abroad counts as home in the United States.
+  source: Form 1040 p. 1; i1040 p. 6, 13, 41 and 44-45
+- id: presidential_campaign
+  when: the person (each spouse for himself or herself) wants 3 dollars to go to the fund
+  do: Check the own box. Tax and refund do not change. An empty box is a complete answer.
+  source: Form 1040 p. 1; i1040 p. 13
+- id: dependents_rows
+  when: every dependent
+  do: >-
+    Rows (1) to (4) always. Row (5)(a) lived with the filer more than half of the year, (5)(b) and in the United States; both
+    are needed for the earned income credit. Row (6) full-time student or permanently and totally disabled, if true. Row (7)
+    one credit at most: child tax credit under 17 with a number valid for work, otherwise credit for other dependents.
+  source: Form 1040 p. 1; i1040 p. 17-22 and 41
+- id: filer_claimed_by_someone
+  when: somebody else can claim the filer as a dependent
+  do: >-
+    Check "Someone can claim you as a dependent" on line 12a, use the worksheet for dependents for the standard deduction,
+    claim no dependents of the own. No earned income credit without a child, no education credit, no deduction of student loan
+    interest once somebody claims him or her. For the questions about dependents and the earned income credit the answer
+    is "No" if the other person need not file and does not file, or files only to get withheld tax back; for line 12a the
+    Instructions do not print this exception (they only name the couple that files a joint return just for a refund: each of
+    them can still be claimed).
+  source: i1040 p. 18-19 and 42 (exception), 33 (line 12a), 35 (worksheet), 98 and 115; i8863 p. 2
+- id: standard_deduction_boxes
+  when: born before January 2, 1961, or blind
+  do: Check the box on line 12d for each person and each reason, otherwise the higher standard deduction is not accepted.
+  source: Form 1040 p. 2; i1040 p. 33-35
+- id: foreign_accounts
+  when: Schedule B with more than 1,500 dollars of interest or dividends, or a foreign account or trust
+  do: Answer line 7a and line 8. Yes on 7a with any balance; the second question asks about 10,000 dollars; countries on 7b only if that report is due.
+  source: Schedule B p. 1; i1040sb p. 1-3
+- id: dates_of_a_sale
+  when: Form 8949
+  do: Trade dates, month, day, year. Bought in several steps and sold as one block "VARIOUS" in column (b); inherited "INHERITED" in column (b) on page 2. Short-term and long-term parts are separated. The day of sale is always a date.
+  source: i8949 p. 6
+- id: school_ein
+  when: Form 8863 with the American opportunity credit, or a Form 1098-T for 2025 or for 2024 with box 7
+  do: The EIN of the school on line 22(4), from Form 1098-T or from the school. For the lifetime learning credit without such a form it may stay empty.
+  source: Form 8863 p. 2, line 22(4); i8863 p. 1, 4 and 8
+- id: vin
+  when: deduction of car loan interest
+  do: The 17-character VIN on Schedule 1-A, line 22. Without it there is no deduction.
+  source: Schedule 1-A, Part IV; i1040 p. 109
+
+new_in_2025:
+- form: f1040
+  what:
+  - "Page 1 top: a row of boxes for section 301.9100-2, combat zone, deceased with date, other."
+  - "Page 1: box for the main home in the United States for more than half of the year."
+  - "Page 1: the dependents stand in four columns with rows (1) to (7); new rows (5)(a) and (b) for living together and (6) for student or disabled; new box for spouses living apart. On the 2024 forms only Schedule EIC asked for them; the box for separated spouses has moved from there to Form 1040, the rest is now asked in both places."
+  - "Page 1: married filing separately has its own space for the full name of the spouse and asks for the spouse's number above."
+  - "Line 1h asks for type and amount; lines 3c, 4c and 5c have check boxes; new box 6d; line 7 is now 7a and 7b."
+  - "Line 11 is now 11a (page 1) and 11b (page 2), line 12 is 12a to 12e on page 2 with the boxes for dependent, itemizing spouse, dual status, age and blindness; new line 13b for Schedule 1-A."
+  - "Line 26 has a space for the number of a former spouse; line 27 is 27a, with 27b (clergy) and 27c (no earned income credit wanted); line 28 has a box for not claiming the additional child tax credit; line 30 is the refundable adoption credit."
+  - "Standard deduction 15,750 single, 31,500 joint, 23,625 head of household."
+- form: sched_1a
+  what: ["Entirely new: tips, overtime, car loan interest with the VIN, and the deduction for people born before January 2, 1961."]
+- form: sched_1
+  what: ["Line 4 with boxes for Forms 4797 and 4684; line 7 with box and amount for unemployment paid back; new boxes on lines 14 and 20."]
+- form: sched_2
+  what: ["Line 4 with boxes and a space for exemptions from self-employment tax; new words on lines 1e and 1f; line 10 (repayment of the first-time homebuyer credit) is gone."]
+- form: sched_a
+  what: ["State and local taxes up to 40,000 (20,000 married filing separately), less with income over 500,000 (250,000), never under 10,000 (5,000)."]
+- form: sched_d and f8949
+  what: ["Boxes G to L for digital assets and the new Form 1099-DA; Schedule D goes to Form 1040 line 7a."]
+- form: sched_8812
+  what: ["2,200 for each child, at most 1,700 of it refundable; the box for not claiming the additional credit moved from line 15 to Form 1040 line 28. The filer, or one spouse on a joint return, also needs a number valid for work."]
+- form: f1040x
+  what: ["Revision December 2025: the complete corrected Form 1040 has to be behind it on paper; line 4b for Schedule 1-A; new rows for dependents; Part II must be filled in."]
+- form: sched_3, sched_b, f8863, f2441, f8959 and f8960
+  what: ["No new cells. Only the years changed, and the line of Form 1040 that is copied: 11b on Form 8863 lines 3 and 14, 11a on Form 2441 line 7."]
+- form: refunds
+  what: ["The IRS has generally stopped sending paper checks since October 2025, so the account number matters more than before. A paper Form 1040-X still ends in a check."]
+new_in_2025_source: >-
+  Own comparison of the printed 2024 and 2025 forms; i1040 p. 6-7 and 62; i1040x p. 1
+
+doubts:
+- "Form 1040-V: i1040 p. 64 says 'attach', the voucher itself says loose in the envelope. The rules above follow the voucher."
+- "The note '2025 Form 1040-X' on a check for an amended return is not prescribed anywhere; Form 1040-V knows only the names of the original returns."
+- "Head of household and never married: EIC Step 3, question 6 (i1040 p. 41) reads as if every person who is not filing jointly had to look at the box for separated spouses. The words of the box itself fit only a married or separated person, so it stays empty."
+- "Row (6) student: the instructions tell to check the box when the child is a full-time student under 24. For younger children it changes no result, and nothing says that an empty box is an error."
+- "April 17, 2029 as the last day depends on the holiday rule of the District of Columbia not changing."
+- "Whether 'No' has to be checked for the designee is not said."

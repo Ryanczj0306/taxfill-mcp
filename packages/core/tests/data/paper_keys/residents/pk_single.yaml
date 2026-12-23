@@ -1,0 +1,175 @@
+# Paper key, worked by hand from the official 2025 forms and instructions. No program was used.
+# Everybody and every number in this file is invented.
+# "Instructions" without another name means the Instructions for Form 1040 (2025).
+id: pk_single
+case: rw01_single_68000
+goal: file
+
+people:
+  taxpayer: {first: Ana, last: Quillmere, ssn: '999-88-1001', occupation: Engineer}
+
+contact:
+  street: 1214 Nonesuch Lane
+  apt: 3B
+  city: Columbus
+  state: OH
+  zip: '43215'
+  phone: 614-555-0101
+  email: ana.quillmere@example.com
+
+bank: {routing: '000000000', account: '000123456789', type: checking}   # not a real bank, see doubts
+
+paper_facts:
+  marital status on December 31, 2025: never married
+  name and number are the ones printed on the social security card: yes
+  main home in the United States for more than half of 2025: yes
+  mail is delivered to the home address: yes
+  wants 3 dollars to go to the Presidential Election Campaign Fund: yes
+  received digital assets as a reward, award or payment, or sold, exchanged or gave any away in 2025: no
+  somebody else can claim Ana as a dependent: no
+  wants the IRS to talk with another person about this return: no
+  received an Identity Protection PIN from the IRS: no
+  tax year is the calendar year: yes
+  combat zone, late election under section 301.9100-2, somebody on the return died: no
+  the bank account is in Ana's own name: yes
+  part of the refund to be put toward 2026 estimated tax: no
+  paid somebody to prepare the return: no
+
+packet:
+- form: f1040
+  sequence: ''
+  why: >-
+    The return itself. One Form W-2, nothing else, standard deduction and no dependents, so no schedule
+    is needed. Form 1040 and not 1040-SR, because 1040-SR is only for people born before January 2, 1961
+    (Instructions p. 12).
+  cells:
+    name.first: Ana
+    name.last: Quillmere
+    identifying_number: '999881001'
+    mailing_address.street: 1214 Nonesuch Lane
+    mailing_address.apt: 3B
+    mailing_address.city: Columbus
+    mailing_address.state: OH
+    mailing_address.zip: '43215'
+    main_home_in_us: true
+    presidential_campaign.you: true
+    filing_status.single: true
+    digital_assets.no: true
+    '35b': '000000000'
+    35c.checking: true
+    '35d': '000123456789'
+    third_party_designee.no: true
+    occupation: Engineer
+    phone: 614-555-0101
+    email: ana.quillmere@example.com
+  left_blank_on_purpose:
+    fiscal_year.beginning: calendar year 2025 is already printed; only fiscal-year filers write here (p. 12)
+    fiscal_year.ending: same
+    fiscal_year.ending_year: same
+    special_processing.section_301_9100_2: no late election is being filed
+    special_processing.combat_zone: no service in a combat zone
+    special_processing.deceased: nobody on the return has died
+    special_processing.other: nothing to tell the IRS here
+    spouse.first_name: not married
+    spouse.last_name: not married
+    spouse.identifying_number: not married
+    mailing_address.foreign_country: U.S. address
+    mailing_address.foreign_province: U.S. address
+    mailing_address.foreign_postal_code: U.S. address
+    presidential_campaign.spouse: no spouse
+    filing_status.mfs_spouse_name: only for the status married filing separately
+    filing_status.hoh_qss_child_name: only for head of household or qualifying surviving spouse
+    filing_status.nra_spouse_election: no spouse
+    digital_assets.yes: the answer is No; one of the two boxes must be checked, never neither (p. 16)
+    dependent_1.first_name: no dependents
+    mfs_hoh_lived_apart: only for a married person with the status MFS or HOH
+    7b.schedule_d_not_required: only when line 7a has capital gain distributions and no Schedule D
+    12a.you_dependent: nobody can claim Ana
+    '12b': not married
+    '12c': not a dual-status alien
+    12d.you_born_before_jan_2_1961: born April 12, 1990
+    12d.you_blind: not blind
+    16.form_8814: tax comes from the Tax Table only
+    16.form_4972: tax comes from the Tax Table only
+    16.form_other: tax comes from the Tax Table only
+    26.former_spouse_ssn: no estimated tax payments with a former spouse
+    27b: not a member of the clergy
+    '27c': >-
+      wages of 68,000 are over the limit for the earned income credit, and that step of the chart (Step 1,
+      question 1, p. 40) ends without telling her to check the box
+    28.do_not_claim_actc: no child
+    35a.form_8888: the whole refund goes to one account
+    35c.savings: exactly one of the two boxes (p. 63)
+    '36': nothing goes to 2026 estimated tax
+    '37': refund, nothing owed
+    '38': no estimated tax penalty
+    third_party_designee.name: designee question answered No
+    third_party_designee.phone: designee question answered No
+    third_party_designee.pin: designee question answered No
+    identity_protection_pin: "no IP PIN received: 'leave these spaces blank' (p. 66)"
+
+order_in_hand: ["Form 1040, both pages, with the Form W-2 attached to the front of page 1"]
+
+statements: []
+
+by_hand:
+- "Signature on page 2, 'Your signature'. It must be handwritten; digital, electronic and typed signatures are not valid on paper (p. 66)."
+- Date next to the signature, the day she signs (p. 65).
+- The paid preparer block at the bottom of page 2 stays empty; it is only for somebody who is paid (p. 67).
+
+papers_to_attach:
+- >-
+  Copy B of the Form W-2, attached to the front of page 1 of Form 1040, at the left margin where the form
+  says "Attach Form(s) W-2 here."
+
+sign:
+- Ana Quillmere signs and dates page 2 of Form 1040. Nobody else signs.
+
+pay:
+- Nothing to pay. No check and no Form 1040-V.
+
+mail:
+  no_payment: [Department of the Treasury, Internal Revenue Service, 'Ogden, UT 84201-0002']
+  with_payment: [Internal Revenue Service, P.O. Box 931000, 'Louisville, KY 40293-1000']
+mail_notes:
+- Ohio is in the second row of the table; a return that asks for a refund uses the first address column (p. 126).
+- Enough postage and the full return address on the envelope; envelopes without enough postage come back (p. 126).
+- >-
+  With a private delivery service (only the ones on the IRS list, p. 9) the street address is Internal Revenue
+  Submission Processing Center, 1973 Rulon White Blvd., Ogden, UT 84201 (IRS.gov/PDSStreetAddresses).
+
+due: 2026-04-15
+due_rule: >-
+  File by April 15, 2026 (p. 8), a Wednesday. The postmark counts (Internal Revenue Code section 7502(a)). Form
+  4868 sent by that day gives six more months to file, until October 15, 2026.
+
+keep:
+- A copy of the signed return and the worksheets.
+- Copy C of the Form W-2.
+- The receipt from the post office or the delivery service.
+- >-
+  At least 3 years from the due date or the filing date, or 2 years from the day the tax was paid, whichever
+  is later (p. 82). Copy C of the Form W-2 longer, until social security benefits begin (note on Copy C).
+
+working:
+- "Form 1040, not 1040-SR: born 1990. Instructions p. 12: 'Form 1040-SR is available to you if you were born before January 2, 1961.'"
+- "Name and SSN exactly as on the social security card. Instructions p. 12, Social Security Number."
+- "Street, apartment, city, state and ZIP in their own cells; a P.O. box only if the post office does not deliver to the home. Instructions p. 12."
+- "Box to the right of the address checked: main home in the U.S. for more than half of 2025. It is asked of everybody, also without the earned income credit. Form 1040 p. 1; Instructions p. 13, 2025 Residency."
+- "Presidential box checked because she wants it; tax and refund do not change. Instructions p. 13."
+- "Filing status Single, one box only. Form 1040 p. 1; Instructions p. 13."
+- "Digital assets No: buying, holding or moving between her own wallets would also be No; the question may not stay open. Instructions p. 15-16."
+- "Lines 1a to 35a: amounts from the hand case."
+- "Line 35b nine digits, 35c one box, 35d left to right with unused boxes blank. Instructions p. 63."
+- "Third party designee: No, because she wants nobody else to talk with the IRS. Instructions p. 65."
+- "Occupation is asked with the signature. Instructions p. 65 'enter your occupation(s)'. Phone and e-mail are optional, p. 66."
+- "Form W-2 goes to the front of Form 1040. Form 1040 p. 1 margin; Instructions p. 67."
+- "The hand case was compared with the printed Tax Table row 52,250-52,300, column Single: 6,415 (p. 74)."
+
+doubts:
+- >-
+  The routing number 000000000 is fake on purpose. The Instructions (p. 63) want the first two digits to be 01
+  through 12 or 21 through 32, so a real return with it would be refused. The key only shows where the number goes.
+- >-
+  "No" at the third party designee: the Instructions (p. 65) explain only the "Yes" box. They do not say that an
+  unanswered question is wrong. The key checks "No" because the form asks a question with two boxes.

@@ -1,0 +1,376 @@
+# Paper key, worked by hand from the official forms and instructions. No program was used.
+# Everybody and every number in this file is invented.
+# "Instructions" without another name means the Instructions for Form 1040-X (Rev. December 2025).
+id: pk_amended_withholding
+case: null
+goal: amend
+
+facts:
+  tax_year: 2025
+  filing_status: single
+  story: >-
+    Single engineer with an H-1B visa, one job. On the first return he copied the withheld tax wrong, 6,200 instead of
+    6,800, and paid 215 that he did not owe.
+  people:
+  - name: Quillon Zyzzyva
+    born: '1994-02-17'
+    status: citizen of another country, H-1B since October 1, 2021, not a permanent resident
+    ssn: valid for work, issued in 2021
+    blind: false
+  residency: >-
+    resident alien for all of 2025 by the substantial presence test: in the United States on at least 330 days of each of
+    2023, 2024 and 2025, none of them exempt days
+  documents:
+  - form: W-2
+    for: Quillon
+    box_1: 68000
+    box_2: 6800
+    box_3: 68000
+    box_4: 4216.00
+    box_5: 68000
+    box_6: 986.00
+  answers:
+    can_be_claimed_as_dependent: false
+    digital_assets: false
+    foreign_accounts: false
+    main_home_in_us_more_than_half_of_2025: true
+    spouse_itemizes_separately: false
+    estimated_tax_paid: 0
+    other_income: none
+    itemize: standard deduction is larger
+  original_return:
+    form: '1040'
+    filed_on: '2026-04-10'
+    how: on paper, by mail
+    line_11a: 68000
+    line_12e: 15750
+    line_15: 52250
+    line_24_total_tax: 6415
+    line_25a_withheld: 6200
+    line_33: 6200
+    line_37_owed: 215
+    paid_with_the_return: 215
+    paid_on: '2026-04-10'
+    interest_or_penalty_paid: 0
+    notice_from_the_irs_since_then: none
+
+people:
+  taxpayer: {first: Quillon, last: Zyzzyva, ssn: '999-88-9001', occupation: Software engineer}
+
+contact:
+  street: 260 Nonesuch Circle
+  apt: 4D
+  city: Raleigh
+  state: NC
+  zip: '27601'
+  phone: 919-555-0109
+  email: quillon.zyzzyva@example.com
+
+bank: {routing: '000000000', account: '000999000999', type: checking}   # he has an account, but a paper amended return cannot use it
+
+paper_facts:
+  marital status on December 31, 2025: never married
+  still lives at the address of the first return: yes
+  is this the first amended return for 2025: yes
+  why 6,200 was on the first return: he misread box 2 of his Form W-2
+  another or a corrected Form W-2 arrived later: no, the one Form W-2 was right from the beginning
+  wanted 3 dollars for the Presidential Election Campaign Fund on the first return: no
+  wants it now: no
+  wants the 600 paid out or put toward the next year's tax: paid out
+  wants the IRS to talk with another person about this return: no
+  received an Identity Protection PIN from the IRS: no
+  had a foreign bank account in 2025, or a foreign trust: no
+  paid somebody to prepare the amended return: no
+
+packet:
+- form: f1040x
+  sequence: ''
+  why: >-
+    "Use Form 1040-X to correct a previously filed Form 1040" (Instructions p. 2). It goes on top, revision December
+    2025.
+  cells:
+    amended_year: '2025'
+    name.first: Quillon
+    name.last: Zyzzyva
+    identifying_number: '999889001'
+    mailing_address.street: 260 Nonesuch Circle
+    mailing_address.apt: 4D
+    mailing_address.city: Raleigh
+    mailing_address.state: NC
+    mailing_address.zip: '27601'
+    filing_status.single: true
+    '1.original': 68000
+    '1': 68000
+    '2.original': 15750
+    '2': 15750
+    '3.original': 52250
+    '3': 52250
+    '5.original': 52250
+    '5': 52250
+    6.method: Table
+    '6.original': 6415
+    '6': 6415
+    '8.original': 6415
+    '8': 6415
+    '11.original': 6415
+    '11': 6415
+    '12.original': 6200
+    '12.net_change': 600
+    '12': 6800
+    '16': 215
+    '17': 7015
+    '19': 7015
+    '21': 600
+    '22': 600
+    explanation: >-
+      I am filing this amended return to correct the federal income tax withheld (line 12). My original 2025 Form 1040,
+      filed on April 10, 2026, showed $6,200 on line 25a. My Form W-2, the only one I received for 2025, shows $6,800 in
+      box 2. I copied the amount wrong and left out $600. Line 12 therefore goes up by $600, from $6,200 to $6,800. My
+      income, my deduction and my tax do not change. The original return showed $215 owed, and I paid that amount with the
+      return. My payments are $7,015 ($6,800 withheld plus $215 paid) and my tax is $6,415. I ask for a refund of the $600
+      that I paid too much. A copy of the Form W-2 and the corrected Form 1040 are attached.
+    occupation: Software engineer
+    phone: 919-555-0109
+    email: quillon.zyzzyva@example.com
+  left_blank_on_purpose:
+    fiscal_year_ended: calendar year; one of the two cells only
+    spouse.first_name: not married
+    presidential_campaign.you: >-
+      "Check here if you ... didn't previously want $3 to go to this fund, but now do" (Form 1040-X p. 1); he still does
+      not want it
+    filing_status.spouse_or_qualifying_person_name: only for MFS, or for HOH and QSS with a child who is not a dependent
+    1.nol_carryback: no loss carried back
+    '1.net_change': the line does not change. "Enter the net increase or decrease for each line that you are changing" (p. 7)
+    '2.net_change': the line does not change
+    '3.net_change': the line does not change
+    '4a': no qualified business income deduction, neither before nor now
+    '4b': no Schedule 1-A, neither before nor now
+    '5.net_change': the line does not change
+    '6.net_change': the line does not change
+    '7': no credits
+    7.gbc_carryback: no credit carried back
+    '8.net_change': the line does not change
+    '10': no other taxes
+    '11.net_change': the line does not change
+    '13': no estimated tax payments
+    '14': no earned income credit
+    '15': no refundable credits
+    15.schedule_8812: no refundable credits
+    15.other: no refundable credits
+    '18': "no overpayment on the original return: 'Enter the overpayment from your original return' (p. 10); it showed 215 owed"
+    '20': line 11 column C is not more than line 19
+    '23': the whole 600 is refunded, nothing goes to estimated tax
+    23.estimated_tax_year: nothing goes to estimated tax
+    '25': "Part I is only 'to change any information relating to your dependents'; there are none and there were none"
+    '27': same
+    dependent_1.first_name: no dependents
+    dependents.more_than_four: no dependents
+    mfs_hoh_lived_apart: single
+    identity_protection_pin: "no IP PIN received: 'leave these spaces blank' (p. 11)"
+    preparer.name: nobody was paid to prepare it; "Someone who prepares your amended return but doesn't charge you shouldn't sign" (p. 11)
+    preparer.ptin: same
+    preparer.self_employed: same
+    preparer.firm_name: same
+    preparer.firm_phone: same
+    preparer.firm_address: same
+    preparer.firm_ein: same
+
+- form: f1040
+  sequence: ''
+  why: >-
+    "You must place behind your completed paper-filed Form 1040-X a completed and updated Form 1040 ... with the changes
+    you are submitting" (Instructions p. 11; new with this revision, p. 1; also on the face of Form 1040-X). It is the
+    2025 Form 1040 with the right numbers, not a copy of the first one.
+  cells:
+    name.first: Quillon
+    name.last: Zyzzyva
+    identifying_number: '999889001'
+    mailing_address.street: 260 Nonesuch Circle
+    mailing_address.apt: 4D
+    mailing_address.city: Raleigh
+    mailing_address.state: NC
+    mailing_address.zip: '27601'
+    main_home_in_us: true
+    filing_status.single: true
+    digital_assets.no: true
+    1a: 68000
+    1z: 68000
+    '9': 68000
+    11a: 68000
+    11b: 68000
+    12e: 15750
+    '14': 15750
+    '15': 52250
+    '16': 6415
+    '18': 6415
+    '22': 6415
+    '24': 6415
+    25a: 6800
+    25d: 6800
+    '33': 6800
+    '34': 385
+    35a: 385
+    third_party_designee.no: true
+    occupation: Software engineer
+    phone: 919-555-0109
+    email: quillon.zyzzyva@example.com
+  left_blank_on_purpose:
+    presidential_campaign.you: he does not want it
+    filing_status.nra_spouse_election: no spouse
+    12a.you_dependent: nobody can claim him
+    '12c': he was a resident alien for the whole year, not a dual-status alien
+    '27c': income is over the limit; that step of the chart does not ask for the box (Instructions for Form 1040, p. 40)
+    '35b': >-
+      "Do not complete lines 35b through 35d on Form 1040" (p. 11), although he has an account. "A refund on a paper-filed
+      amended return can't be deposited directly to your bank account" (p. 10)
+    35c.checking: same
+    35c.savings: same
+    '35d': same
+    35a.form_8888: same; splitting a refund is possible only with an electronically filed amended return
+    '36': no part goes to 2026 estimated tax
+    '37': on the corrected return nothing is owed any more; the 215 already paid stands on Form 1040-X line 16
+    identity_protection_pin: no IP PIN received
+
+columns_1_to_23:      # the same amounts as a table; null means the cell stays empty
+  '1':  {A: 68000, B: null, C: 68000}
+  '2':  {A: 15750, B: null, C: 15750}
+  '3':  {A: 52250, B: null, C: 52250}
+  '4a': {A: null, B: null, C: null}
+  '4b': {A: null, B: null, C: null}
+  '5':  {A: 52250, B: null, C: 52250}
+  '6':  {A: 6415, B: null, C: 6415, method: Table}
+  '7':  {A: null, B: null, C: null}
+  '8':  {A: 6415, B: null, C: 6415}
+  '9':  {A: null, B: null, C: null, note: reserved for future use}
+  '10': {A: null, B: null, C: null}
+  '11': {A: 6415, B: null, C: 6415}
+  '12': {A: 6200, B: 600, C: 6800}
+  '13': {A: null, B: null, C: null}
+  '14': {A: null, B: null, C: null}
+  '15': {A: null, B: null, C: null}
+  '16': 215
+  '17': 7015
+  '18': null
+  '19': 7015
+  '20': null
+  '21': 600
+  '22': 600
+  '23': null
+
+order_in_hand:
+- Form 1040-X, both pages, with a copy of the Form W-2 attached to its front
+- the corrected Form 1040 for 2025, both pages
+
+goes_along_and_does_not:
+  goes along:
+  - the corrected Form 1040, 1040-SR or 1040-NR, always on paper (p. 1 and 11)
+  - every new or changed schedule and form, behind the corrected Form 1040, in the order of the Attachment Sequence No. (p. 11); here there is none
+  - a statement only if Part II is too small; statements come last (p. 7 and 11)
+  - copies of Forms W-2, W-2c or 2439 that support the change, attached to the front (p. 11); here the one Form W-2
+  - copies of Forms W-2G and 1099-R that support the change, attached to the front, only if tax was withheld (p. 12)
+  - copies of Forms 1042-S, SSA-1042S, RRB-1042S or 8288-A that support the change, attached to the front (p. 12)
+  - Form 8805 that supports the change, attached to the back (p. 12)
+  - if tax is owed, the check in the envelope, enclosed and not attached (p. 12)
+  does not go along:
+  - a copy of the original return (p. 11)
+  - letters or other papers that nobody asks for (p. 11)
+  - schedules and forms of the first return that do not change (p. 11 asks only for "new or changed" ones)
+  - worksheets (p. 8)
+  - the state return (IRS.gov, File an amended return)
+  - Form 4547 (p. 1)
+  - Form 1040-V, because nothing is owed
+
+statements: []
+
+by_hand:
+- "Signature on page 2 of Form 1040-X, handwritten; 'Digital, electronic, or typed-font signatures are not valid signatures for Forms 1040-X filed on paper' (p. 11)."
+- Date next to the signature (p. 11).
+
+papers_to_attach:
+- >-
+  A copy of the Form W-2 to the front of Form 1040-X: "A copy of any Form W-2 ... that supports changes made on this
+  return" (p. 11). It is needed although this Form W-2 is neither new nor corrected, because box 2 is the proof.
+
+sign:
+- Quillon Zyzzyva signs and dates page 2 of Form 1040-X. Without the signature it is not a valid return (p. 11).
+
+pay:
+- >-
+  Nothing to pay. He gets 600 back: 6,800 withheld + 215 paid - 6,415 tax. The IRS adds interest by itself (p. 10,
+  Line 22).
+- "The refund comes as a paper check to the address on the form (p. 10; IRS.gov, File an amended return), so the address must be right."
+
+mail:
+  no_payment: [Department of the Treasury, Internal Revenue Service, 'Kansas City, MO 64999-0052']
+  with_payment: [Department of the Treasury, Internal Revenue Service, 'Kansas City, MO 64999-0052']
+mail_notes:
+- North Carolina is in the third row of the table for Form 1040-X; one address, with or without a payment (p. 12).
+- Not the address of his first return. For Form 1040 North Carolina belongs to Austin, for Form 1040-X to Kansas City.
+- If the return answers a notice of the IRS, the address in the notice is right instead (p. 12).
+- >-
+  With a private delivery service from the IRS list the street address is Internal Revenue Submission Processing Center,
+  333 W. Pershing, Kansas City, MO 64108 (IRS.gov/PDSStreetAddresses).
+- >-
+  On paper, not electronically: a return for the past year that was first filed on paper in the same calendar year has to
+  be amended on paper (IRS.gov, File an amended return; Amended return frequently asked questions).
+- >-
+  After about 3 weeks IRS.gov/WMAR or 866-464-2050 shows that it arrived; 8 to 12 weeks, sometimes 16, until it is done
+  (p. 5-6).
+
+due: 2029-04-17
+due_rule: >-
+  Last day to claim the 600. Three years from the filing of the return (Internal Revenue Code section 6511(a)). The return
+  was filed early, on April 10, 2026; an early return counts as filed on the due date, April 15, 2026 (section 6513(a);
+  Instructions p. 3). Three years later is April 15, 2029, a Sunday; Monday, April 16, 2029 is Emancipation Day, a legal
+  holiday in the District of Columbia; so the last day is Tuesday, April 17, 2029 (section 7503; 26 CFR 301.7503-1). The
+  other limit, two years from the payment, ends earlier (April 15, 2028) and does not matter. The withheld tax and the 215
+  count as paid on April 15, 2026 (section 6513(a) and (b)(1)), inside the three years, and a claim on the next working day
+  does not lose them (Rev. Rul. 2003-41). The postmark counts (section 7502; 26 CFR 301.7502-1). Safe advice is to
+  mail it now and in any case before April 15, 2029.
+
+keep:
+- "A copy of the signed Form 1040-X with everything attached ('Remember to keep a copy of this form for your records', Form 1040-X p. 2)."
+- The first Form 1040, the original Form W-2 and the proof that the 215 were paid.
+- The receipt of the post office or the delivery service with the date.
+- >-
+  Until three years after the first return was due or two years after the last payment, whichever is later, and at least
+  until the refund has come (Instructions for Form 1040, p. 82).
+
+working:
+- "Form 1040 is the right form to correct: H-1B, resident alien for all of 2025. The visa is nowhere on the form. Instructions for Form 1040, p. 8 and 13-14; Publication 519."
+- "Only payments change, so lines 11 to 23 would be enough: chart on p. 7, 'payments and refundable credits: lines 11-23'. The key fills in lines 1 to 8 too, because they are the numbers of the first return and make the form complete."
+- "Column A: amounts of the first return, 'reported or as previously adjusted'. No notice, no earlier amended return, so the first return counts. p. 7."
+- "Column B: only line 12 has a change, 600. p. 7: 'Enter the net increase or decrease for each line that you are changing.'"
+- "Column C: 'For any item you don't change, enter the amount from column A in column C.' p. 7. Line 12: 6,200 + 600 = 6,800."
+- "Line 6: tax from the Tax Table, so the word 'Table' goes into the space. p. 8, chart. 52,250 to 52,300, Single: 6,415 (Instructions for Form 1040, p. 74)."
+- "Line 16: 215, the tax paid with the original return, without interest or penalty (there was none). p. 9."
+- "Line 17: 6,800 + 0 + 0 + 0 (lines 12 to 15, column C) + 215 = 7,015. Form 1040-X p. 1."
+- "Line 19: 7,015 less nothing = 7,015. Line 21: 7,015 - 6,415 = 600. Line 22: all of it refunded. Form 1040-X p. 1."
+- "Cross-check: corrected Form 1040 line 34 is 385; 385 + 215 already paid = 600."
+- "Filing status Single is checked although it does not change: 'You must check one box even if you are not changing your filing status.' Form 1040-X p. 1."
+- "Part II is mandatory: 'You must complete Part II.' It must give the ground and the facts in detail. Form 1040-X p. 2; 26 CFR 301.6402-2(b)(1)."
+- "Part III (direct deposit) exists only for electronic filing. p. 10."
+- "Social security and Medicare tax from boxes 4 and 6 are right (6.2% and 1.45% of 68,000) and appear nowhere on either form."
+- "State tax: a change in the withheld federal tax usually changes nothing in the state return, but he has to ask the state. p. 2; IRS.gov, File an amended return."
+
+doubts:
+- >-
+  Column B on lines that do not change: empty or 0. The Instructions ask only for the lines that change (p. 7). The key
+  leaves them empty; zeros would be no error.
+- >-
+  Line 18: empty or 0. The original return had no overpayment. Same for lines 4a, 4b, 7, 10, 13, 14 and 15.
+- >-
+  Corrected Form 1040, lines 34 and 35a: 385 follows from the form itself, but he asks for 600 on Form 1040-X line 22,
+  because the 215 paid with the first return has no line on Form 1040. No official text says how these lines should look on
+  the attached Form 1040. The amount claimed is the one on Form 1040-X.
+- >-
+  Signature on the corrected Form 1040: the Instructions ask for a signature on Form 1040-X only (p. 7 and 11). They call
+  the Form 1040 behind it "completed". Signing it too does no harm.
+- >-
+  The word "Amended" on the corrected Form 1040: no text asks a resident for it. (It is asked only of people who change
+  from or to Form 1040-NR, p. 2.) The key leaves it away.
+- >-
+  The Form W-2 copy goes to the front of Form 1040-X. Whether a second copy belongs on the corrected Form 1040 is not said.
+- >-
+  The last day assumes that April 16 is still a legal holiday in the District of Columbia in 2029 (Rev. Rul. 2015-13 treats
+  it so). Nobody should plan with it.

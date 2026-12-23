@@ -1,0 +1,253 @@
+# Paper key, worked by hand from the official 2025 forms and instructions. No program was used.
+# Everybody and every number in this file is invented.
+# "Instructions" without another name means the Instructions for Form 1040 (2025).
+id: pk_children
+case: rc06_two_children_refundable
+goal: file
+
+people:
+  taxpayer: {first: Val, last: Ormsworthy, ssn: '999-88-3001', occupation: Warehouse worker}
+  spouse: {first: Wes, last: Ormsworthy, ssn: '999-88-3002', occupation: Homemaker}
+  dependents:
+  - {first: Xan, last: Ormsworthy, ssn: '999-88-3003', relationship: Son}
+  - {first: Yui, last: Ormsworthy, ssn: '999-88-3004', relationship: Daughter}
+
+contact:
+  street: 512 Nonesuch Road
+  apt: '7'
+  city: Atlanta
+  state: GA
+  zip: '30303'
+  phone: 404-555-0103
+  email: val.ormsworthy@example.com
+
+bank: {routing: '000000000', account: '000555000555', type: checking}   # not a real bank, see doubts
+
+paper_facts:
+  married on December 31, 2025, living together: yes
+  last year's joint return showed Val first and Wes second: yes
+  main home of both in the United States for more than half of 2025: yes
+  Xan was enrolled full time at an elementary school in at least 5 different months of 2025: yes
+  Yui was enrolled at a school in 2025: no, she is 4 years old and at home
+  one of the children is permanently and totally disabled: no
+  both children lived with Val and Wes in the United States for all of 2025: yes
+  somebody else could claim the children: no
+  earned income credit, child tax credit or additional child tax credit refused by the IRS in an earlier year: no
+  wants 3 dollars to go to the Presidential Election Campaign Fund, Val: no
+  wants 3 dollars to go to the Presidential Election Campaign Fund, Wes: yes
+  wants the IRS to talk with another person about this return: no
+  received an Identity Protection PIN from the IRS: no
+  the checking account is in both names: yes
+  part of the refund to be put toward 2026 estimated tax: no
+  paid somebody to prepare the return: no
+
+packet:
+- form: f1040
+  sequence: ''
+  why: The return itself, one for both spouses.
+  cells:
+    name.first: Val
+    name.last: Ormsworthy
+    identifying_number: '999883001'
+    spouse.first_name: Wes
+    spouse.last_name: Ormsworthy
+    spouse.identifying_number: '999883002'
+    mailing_address.street: 512 Nonesuch Road
+    mailing_address.apt: '7'
+    mailing_address.city: Atlanta
+    mailing_address.state: GA
+    mailing_address.zip: '30303'
+    main_home_in_us: true
+    presidential_campaign.spouse: true
+    filing_status.mfj: true
+    digital_assets.no: true
+    dependent_1.first_name: Xan
+    dependent_1.last_name: Ormsworthy
+    dependent_1.ssn: '999883003'
+    dependent_1.relationship: Son
+    dependent_1.lived_with_you: true
+    dependent_1.lived_with_you_in_us: true
+    dependent_1.full_time_student: true
+    dependent_1.child_tax_credit: true
+    dependent_2.first_name: Yui
+    dependent_2.last_name: Ormsworthy
+    dependent_2.ssn: '999883004'
+    dependent_2.relationship: Daughter
+    dependent_2.lived_with_you: true
+    dependent_2.lived_with_you_in_us: true
+    dependent_2.child_tax_credit: true
+    '35b': '000000000'
+    35c.checking: true
+    '35d': '000555000555'
+    third_party_designee.no: true
+    occupation: Warehouse worker
+    spouse.occupation: Homemaker
+    phone: 404-555-0103
+    email: val.ormsworthy@example.com
+  left_blank_on_purpose:
+    presidential_campaign.you: each spouse decides alone; only Wes wants it (p. 13)
+    filing_status.mfs_spouse_name: they file jointly; the spouse stands in the name lines above
+    filing_status.nra_spouse_election: both are U.S. citizens
+    dependents.more_than_four: two dependents
+    dependent_1.credit_for_other_dependents: never both boxes of row (7)
+    dependent_2.credit_for_other_dependents: never both boxes of row (7)
+    dependent_2.full_time_student: not enrolled at a school
+    dependent_1.permanently_disabled: not disabled
+    dependent_2.permanently_disabled: not disabled
+    mfs_hoh_lived_apart: only for the filing status MFS or HOH
+    12a.you_dependent: nobody can claim Val
+    12a.spouse_dependent: nobody can claim Wes
+    '12b': joint return
+    12d.you_born_before_jan_2_1961: born 1992
+    12d.spouse_born_before_jan_2_1961: born 1990
+    27b: not a member of the clergy
+    '27c': they want the earned income credit; this box means "I do not want it" (p. 43)
+    28.do_not_claim_actc: they want the additional child tax credit; this box means "I do not want it" (p. 61)
+    35a.form_8888: the whole refund goes to one account
+    35c.savings: exactly one of the two boxes (p. 63)
+    '36': nothing goes to 2026 estimated tax
+    identity_protection_pin: no IP PIN received (p. 66)
+    spouse.identity_protection_pin: no IP PIN received (p. 66)
+
+- form: sched_8812
+  sequence: '47'
+  why: >-
+    Child tax credit on line 19 and additional child tax credit on line 28. "If you are claiming the additional
+    child tax credit, complete Schedule 8812 and attach it" (Instructions p. 61); the schedule itself says
+    "Attach to Form 1040".
+  cells:
+    name: Val Ormsworthy & Wes Ormsworthy
+    identifying_number: 999-88-3001
+    12.yes: true
+    16b.num_children: 2
+    19.yes: true
+    20.next.no: true
+  left_blank_on_purpose:
+    '6': no other dependents
+    '15': reserved for future use
+    18b: no combat pay
+    12.no: line 8 is more than line 11
+    19.no: earned income is more than 2,500
+    20.next.yes: line 16b is 3,400, less than 5,100
+    '21': Part II-B is only for three or more children or residents of Puerto Rico
+    '26': Part II-B is skipped
+
+order_in_hand:
+- Form 1040, both pages, with the Form W-2 attached to the front of page 1
+- Schedule EIC (sequence no. 43), filled in by hand, see schedule_eic_by_hand
+- Schedule 8812 (sequence no. 47)
+
+schedule_eic_by_hand:      # TaxFill has no pack for this form; it must be in the envelope
+  why: >-
+    Line 27a of Form 1040 claims the earned income credit with qualifying children. "If you have at least one child
+    who meets the conditions to be your qualifying child for purposes of claiming the EIC, complete and attach
+    Schedule EIC" (Instructions p. 40).
+  sequence: '43'
+  names shown on return: Val Ormsworthy & Wes Ormsworthy
+  your social security number: 999-88-3001
+  child 1:
+    line 1 first name: Xan
+    line 1 last name: Ormsworthy
+    line 2 social security number: 999-88-3003
+    line 3 year of birth: 2018
+    line 4a and 4b: skip, born after 2006 and younger than the parents
+    line 5 relationship: Son
+    line 6 months: 12
+  child 2:
+    line 1 first name: Yui
+    line 1 last name: Ormsworthy
+    line 2 social security number: 999-88-3004
+    line 3 year of birth: 2021
+    line 4a and 4b: skip, born after 2006 and younger than the parents
+    line 5 relationship: Daughter
+    line 6 months: 12
+  child 3: blank
+
+statements: []
+
+by_hand:
+- >-
+  Schedule EIC (Form 1040) 2025: download it from IRS.gov/ScheduleEIC, fill it in as shown under
+  schedule_eic_by_hand and put it between Form 1040 and Schedule 8812. "It will take us longer to process your return
+  and issue your refund if you do not fill in all lines that apply for each qualifying child" (Schedule EIC, caution).
+- "Both signatures on page 2 of Form 1040, handwritten; digital, electronic and typed signatures are not valid on paper (p. 66)."
+- A date next to each signature (p. 65).
+
+papers_to_attach:
+- >-
+  Copy B of Val's Form W-2, attached to the front of page 1 of Form 1040, at the left margin ("Attach Form(s) W-2
+  here"). Wes has none.
+- >-
+  Nothing else. Birth certificates, school letters and lease papers are not sent with the return; they are kept in
+  case the IRS asks.
+
+sign:
+- Val Ormsworthy signs and dates on the line "Your signature".
+- >-
+  Wes Ormsworthy signs and dates on the line "Spouse's signature", although he had no income. "If a joint return, both
+  must sign" (Form 1040 p. 2; Instructions p. 65).
+
+pay:
+- Nothing to pay. No check and no Form 1040-V.
+
+mail:
+  no_payment: [Department of the Treasury, Internal Revenue Service, 'Austin, TX 73301-0002']
+  with_payment: [Internal Revenue Service, P.O. Box 1214, 'Charlotte, NC 28201-1214']
+mail_notes:
+- Georgia is in the first row of the table; a refund return uses the first address column (p. 126).
+- Enough postage and the full return address on the envelope (p. 126).
+- >-
+  With a private delivery service from the IRS list (p. 9) the street address is Internal Revenue Submission
+  Processing Center, 3651 S IH35, Austin, TX 78741 (IRS.gov/PDSStreetAddresses).
+- >-
+  The whole refund waits until mid-February 2026 when the earned income credit or the additional child tax credit is
+  on the return (p. 40 and 61). This matters only for a return sent in January or early February.
+
+due: 2026-04-15
+due_rule: >-
+  File by April 15, 2026 (p. 8). The postmark counts (Internal Revenue Code section 7502(a)). Form 4868 sent by
+  that day gives six more months to file.
+
+keep:
+- A copy of the signed return with Schedule EIC and Schedule 8812.
+- Copy C of the Form W-2.
+- >-
+  The worksheets: Earned Income Credit Worksheet A and Credit Limit Worksheet A for Schedule 8812. Worksheets are
+  not mailed.
+- >-
+  Papers that show where the children lived: school records, child care records, other records with the child's
+  address (Instructions p. 41, caution).
+- >-
+  At least 3 years from the due date or the filing date, or 2 years from the day the tax was paid, whichever is
+  later (p. 82).
+
+working:
+- "Names and numbers in the same order as on last year's joint return. Instructions p. 12, tip."
+- "The box to the right of the address is for both homes on a joint return; for the earned income credit it must be checked. Form 1040 p. 1; Instructions p. 13 and p. 41."
+- "Dependents: rows (1) to (4) for each child; row (5) both boxes, because the earned income credit asks for a home in the United States: 'check both boxes (box (a) and box (b))'. Instructions p. 41."
+- "Row (6): Xan, 7 years old, at an elementary school all year, is a full-time student by the definition on p. 21 (Publication 501 (2025) p. 13: a school can be an elementary school). Yui is not."
+- "Row (7): both under 17 at the end of 2025 with SSNs valid for work, so 'Child tax credit'. Instructions p. 18, Step 3, questions 3 and 4."
+- "Schedule 8812 line 12 Yes, line 16b 2 children, line 19 Yes (38,000 is more than 2,500), after line 20 No (3,400 is less than 5,100), then line 27. Schedule 8812 p. 1-2."
+- "Schedule EIC line 3 and the words under it let them skip 4a and 4b. Schedule EIC (Form 1040) 2025."
+- "Schedule EIC line 6: 12 months, 'Do not enter more than 12 months.' Schedule EIC (Form 1040) 2025."
+- "Order: 43 before 47. Instructions p. 67, Assemble Your Return."
+- "Names on the schedules: both spouses, number: the one shown first on Form 1040. Schedule 8812 and Schedule EIC, 'Name(s) shown on return' and 'Your social security number'."
+- "Joint refund to an account in both names; a bank may refuse a joint refund for an account of one spouse only. Instructions p. 63."
+- "The hand case was compared with the printed tables: Tax Table 6,500-6,550 joint 653 (p. 69); EIC Table 38,000-38,050 joint, two children, 5,561 (p. 55)."
+
+doubts:
+- >-
+  Routing number 000000000 is fake on purpose; the Instructions (p. 63) want 01 through 12 or 21 through 32 as the
+  first two digits.
+- >-
+  Full-time student box for a child of 7: the chart (p. 17) speaks of the box for children aged 19 to 23, but row (6)
+  on the form asks it of every dependent and the definition (p. 21) fits a school child. The key follows the form.
+  An empty box would change nothing in the result and should not count as an error.
+- >-
+  The hand case only says "child"; Son and Daughter are invented here.
+- >-
+  No official text says how two names go into one "Name(s) shown on return" cell. The key writes both full names with
+  "&" and with the first number on the return. "Val and Wes Ormsworthy" says the same.
+- >-
+  Social security number: Form 1040 has nine separate boxes, so nine digits; the schedules have one open cell for
+  eleven characters, so hyphens. Compare by digits.

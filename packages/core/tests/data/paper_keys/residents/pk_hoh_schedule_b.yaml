@@ -1,0 +1,214 @@
+# Paper key, worked by hand from the official 2025 forms and instructions. No program was used.
+# Everybody and every number in this file is invented.
+# "Instructions" without another name means the Instructions for Form 1040 (2025).
+id: pk_hoh_schedule_b
+case: rc02_hoh_interest_above_threshold
+goal: file
+
+people:
+  taxpayer: {first: Oda, last: Brackenwhistle, ssn: '999-88-2001', occupation: Office manager}
+  dependents:
+  - {first: Pia, last: Brackenwhistle, ssn: '999-88-2002', relationship: Daughter}
+
+contact:
+  street: 88 Nonesuch Terrace
+  city: Erie
+  state: PA
+  zip: '16501'
+  phone: 814-555-0102
+  email: oda.brackenwhistle@example.com
+
+bank: {routing: '000000000', account: '0045-6677889', type: savings}   # not a real bank, see doubts
+
+paper_facts:
+  marital status on December 31, 2025: never married
+  Pia was enrolled as a full-time student at a high school in at least 5 different months of 2025: yes
+  Pia is permanently and totally disabled: no
+  Pia lived with Oda in the United States for more than half of 2025: yes
+  who paid the interest: Example Savings Bank, one Form 1099-INT, box 1 only, no tax withheld
+  interest that belongs to somebody else, accrued interest on bonds, savings bonds used for college: no
+  signature authority over, or a financial interest in, an account in a foreign country at any time in 2025: no
+  distribution from a foreign trust, or grantor of or transferor to one: no
+  wants 3 dollars to go to the Presidential Election Campaign Fund: no
+  wants the IRS to talk with another person about this return: no
+  received an Identity Protection PIN from the IRS: no
+  the savings account is in Oda's own name: yes
+  part of the refund to be put toward 2026 estimated tax: no
+
+packet:
+- form: f1040
+  sequence: ''
+  why: The return itself.
+  cells:
+    name.first: Oda
+    name.last: Brackenwhistle
+    identifying_number: '999882001'
+    mailing_address.street: 88 Nonesuch Terrace
+    mailing_address.city: Erie
+    mailing_address.state: PA
+    mailing_address.zip: '16501'
+    main_home_in_us: true
+    filing_status.hoh: true
+    digital_assets.no: true
+    dependent_1.first_name: Pia
+    dependent_1.last_name: Brackenwhistle
+    dependent_1.ssn: '999882002'
+    dependent_1.relationship: Daughter
+    dependent_1.lived_with_you: true
+    dependent_1.lived_with_you_in_us: true
+    dependent_1.full_time_student: true
+    dependent_1.credit_for_other_dependents: true
+    '35b': '000000000'
+    35c.savings: true
+    '35d': '0045-6677889'
+    third_party_designee.no: true
+    occupation: Office manager
+    phone: 814-555-0102
+    email: oda.brackenwhistle@example.com
+  left_blank_on_purpose:
+    mailing_address.apt: a house, no apartment number
+    presidential_campaign.you: she does not want it; the box is a free choice (p. 13)
+    filing_status.hoh_qss_child_name: >-
+      Pia is the qualifying person and also the dependent. The form asks for the name only "if the qualifying
+      person is a child but not your dependent" (Form 1040 p. 1; p. 14-15)
+    dependents.more_than_four: one dependent
+    dependent_1.permanently_disabled: not disabled
+    dependent_1.child_tax_credit: >-
+      Pia turned 17 on March 15, 2025. The child tax credit needs a child under 17 at the end of 2025
+      (Step 3, question 3, p. 18). Never both boxes of row (7)
+    mfs_hoh_lived_apart: >-
+      the sentence is about people who are married and live apart or are legally separated; Oda was never married
+    7b.schedule_d_not_required: no line 7a amount
+    12a.you_dependent: nobody can claim Oda
+    12d.you_born_before_jan_2_1961: born December 1, 1979
+    '27c': >-
+      income of 73,900 is over the limit of 50,434 for one child; that step (Step 1, question 1, p. 40) does not
+      tell her to check the box
+    28.do_not_claim_actc: no child under 17, the box is not needed
+    35a.form_8888: the whole refund goes to one account
+    35c.checking: exactly one of the two boxes (p. 63)
+    '36': nothing goes to 2026 estimated tax
+    identity_protection_pin: no IP PIN received (p. 66)
+
+- form: sched_b
+  sequence: '08'
+  why: >-
+    Taxable interest of 1,900 is over 1,500. "You must fill in and attach Schedule B if the total is over
+    $1,500" (Instructions p. 25; Instructions for Schedule B, p. 1).
+  cells:
+    name: Oda Brackenwhistle
+    identifying_number: 999-88-2001
+    interest_1.payer: Example Savings Bank
+    interest_1.amount: 1900
+    7a.no: true
+    8.no: true
+  left_blank_on_purpose:
+    interest_2.payer: one payer only
+    '3': no savings bonds used for college costs (Form 8815)
+    dividend_1.payer: no dividends, so Part II stays empty
+    '6': no dividends
+    7a.fincen.yes: the second question of line 7a is only for a person who answered Yes to the first
+    7a.fincen.no: the second question of line 7a is only for a person who answered Yes to the first
+    7b: countries are named only when FinCEN Form 114 is required
+
+- form: sched_8812
+  sequence: '47'
+  why: >-
+    Line 19 of Form 1040 is the credit "from Schedule 8812", and the schedule says "Attach to Form 1040". It is
+    needed for the 500 credit for other dependents too, not only for the child tax credit.
+  cells:
+    name: Oda Brackenwhistle
+    identifying_number: 999-88-2001
+    12.yes: true
+  left_blank_on_purpose:
+    '4': no child under 17
+    '5': no child under 17
+    '15': reserved for future use
+    16a: >-
+      Part II-A is only for a filer whose line 12 is more than line 14; here both are 500 (text under line 14)
+    16b.num_children: Part II-A is not filled in
+    19.yes: Part II-A is not filled in
+    19.no: Part II-A is not filled in
+    20.next.yes: Part II-A is not filled in
+    20.next.no: Part II-A is not filled in
+    '27': no additional child tax credit
+
+order_in_hand:
+- Form 1040, both pages, with the Form W-2 attached to the front of page 1
+- Schedule B (sequence no. 08)
+- Schedule 8812 (sequence no. 47)
+
+statements: []
+
+by_hand:
+- "Signature on page 2 of Form 1040, handwritten; digital, electronic and typed signatures are not valid on paper (p. 66)."
+- Date next to the signature (p. 65).
+
+papers_to_attach:
+- >-
+  Copy B of the Form W-2, attached to the front of page 1 of Form 1040, at the left margin ("Attach Form(s) W-2
+  here").
+- The Form 1099-INT is not attached. No tax was withheld on it; it stays with her records.
+
+sign:
+- Oda Brackenwhistle signs and dates page 2 of Form 1040. Pia does not sign.
+
+pay:
+- Nothing to pay. No check and no Form 1040-V.
+
+mail:
+  no_payment: [Department of the Treasury, Internal Revenue Service, 'Kansas City, MO 64999-0002']
+  with_payment: [Internal Revenue Service, P.O. Box 931000, 'Louisville, KY 40293-1000']
+mail_notes:
+- Pennsylvania is in the fourth row of the table; a refund return uses the first address column (p. 126).
+- >-
+  Six printed pages or more can need extra postage; "Envelopes without enough postage will be returned to you"
+  (p. 126). Full return address on the envelope.
+- >-
+  With a private delivery service from the IRS list (p. 9) the street address is Internal Revenue Submission
+  Processing Center, 333 W. Pershing, Kansas City, MO 64108 (IRS.gov/PDSStreetAddresses).
+
+due: 2026-04-15
+due_rule: >-
+  File by April 15, 2026 (p. 8). The postmark counts (Internal Revenue Code section 7502(a)). Form 4868 sent by
+  that day gives six more months to file.
+
+keep:
+- A copy of the signed return with all schedules.
+- Copy C of the Form W-2 and the Form 1099-INT.
+- >-
+  Papers that show she paid more than half of the cost of the home and that Pia lived there (rent, utilities,
+  school records).
+- Credit Limit Worksheet A for Schedule 8812; worksheets are kept, not mailed.
+- >-
+  At least 3 years from the due date or the filing date, or 2 years from the day the tax was paid, whichever is
+  later (p. 82).
+
+working:
+- "Head of household: unmarried on December 31, 2025, paid more than half of the cost of the home, Pia lived there. Instructions p. 14."
+- "Name line of the status stays empty because Pia is a dependent. Form 1040 p. 1, words under the HOH and QSS boxes; Instructions p. 14-15."
+- "Dependents rows (1) to (4) from Pia's social security card. Instructions p. 18 (Step 2, question 4: 'Complete rows (1) through (4), (5)(a), and (6)') and p. 22 (Social security number)."
+- "Row (5)(a): lived with her more than half of 2025; row (5)(b): and in the U.S. The form asks both of everybody; box (b) matters for the earned income credit. Form 1040 p. 1; Instructions p. 17 and 41."
+- "Row (6) Full-time student: during any part of 5 calendar months enrolled full time at a school; a high school counts. Instructions p. 21; Publication 501 (2025) p. 13 'School defined'."
+- "Row (7) Credit for other dependents: 17 at the end of 2025, U.S. citizen, SSN issued before the due date. Instructions p. 18, Step 3, questions 1 to 3."
+- "Schedule B Part I: name of the payer and the amount, then lines 2 and 4. Line 4 goes to Form 1040 line 2b. Schedule B p. 1."
+- "Schedule B Part III has to be answered because interest is over 1,500: line 7a No, line 8 No. Schedule B p. 1, text at the start of Part III; Instructions for Schedule B, p. 2-3."
+- "Schedule 8812: line 6 is 1, line 12 Yes, line 14 is 500 and goes to Form 1040 line 19. Schedule 8812 p. 1."
+- "Order by Attachment Sequence No.: 08 before 47. Instructions p. 67, Assemble Your Return."
+- "Account number with its hyphen: 'Include hyphens but omit spaces and special symbols.' Instructions p. 63, Line 35d."
+- "Savings account that has no checks: ask the bank for the routing number for direct deposit. Instructions p. 63, Line 35b."
+- "The hand case was compared with the printed Tax Table row 50,250-50,300, column Head of household: 5,693 (p. 74)."
+
+doubts:
+- >-
+  Routing number 000000000 is fake on purpose; the Instructions (p. 63) want 01 through 12 or 21 through 32 as the
+  first two digits.
+- >-
+  Social security number: Form 1040 has nine separate boxes, so nine digits. The schedules have one open cell for
+  eleven characters, so the key writes the number with its hyphens. No official text rules on hyphens there;
+  compare by digits.
+- >-
+  Full-time student box: the chart (p. 17) speaks of it for children who are 19 to 23, but row (6) on the form asks
+  it of every dependent and the definition (p. 21) fits a high school pupil. The key follows the form. For a child
+  under 19 the box changes no amount, so an empty box would be no error in the result.
+- Schedule 8812 lines 4 and 5 could also show 0; the form does not say.

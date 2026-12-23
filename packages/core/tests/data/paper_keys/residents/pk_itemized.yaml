@@ -1,0 +1,275 @@
+# Paper key, worked by hand from the official 2025 forms and instructions. No program was used.
+# Everybody and every number in this file is invented.
+# "Instructions" without another name means the Instructions for Form 1040 (2025).
+id: pk_itemized
+case: rc13_salt_cap_floor
+goal: file
+
+people:
+  taxpayer: {first: Ida, last: Corvalane, ssn: '999-88-8001', occupation: Physician}
+  spouse: {first: Jan, last: Corvalane, ssn: '999-88-8002', occupation: Attorney}
+
+contact:
+  street: 76 Nonesuch Parkway
+  city: Albany
+  state: NY
+  zip: '12207'
+  phone: 518-555-0108
+  email: ida.corvalane@example.com
+
+bank: null      # nothing is refunded; they pay with a paper check
+
+paper_facts:
+  married on December 31, 2025, living together: yes
+  last year's joint return showed Ida first and Jan second: yes
+  main home of both in the United States for more than half of 2025: yes
+  state income tax or sales tax on Schedule A: state income tax, from box 17 of the two Forms W-2
+  the whole mortgage loan was used to buy the home they live in: yes
+  mortgage interest paid to somebody who sent no Form 1098: no
+  gifts: >-
+    6,010 by check to charities in the United States, some of them 250 or more; they had a written thank-you letter with
+    the amount for each of those before the return was filed; nothing was received in return
+  gifts of clothes, shares or other things: none
+  loss from a federally declared disaster: no
+  interest, dividends, rent, gains or other investment income in 2025: none
+  tip income that the employer does not know of, self-employment, railroad work: none
+  wants 3 dollars to go to the Presidential Election Campaign Fund, Ida: no
+  wants 3 dollars to go to the Presidential Election Campaign Fund, Jan: no
+  wants the IRS to talk with another person about this return: no
+  received an Identity Protection PIN from the IRS: no, neither
+  how they pay the 5,541: one paper check from their joint account, mailed together with the return
+
+packet:
+- form: f1040
+  sequence: ''
+  why: The return itself, one for both spouses.
+  cells:
+    name.first: Ida
+    name.last: Corvalane
+    identifying_number: '999888001'
+    spouse.first_name: Jan
+    spouse.last_name: Corvalane
+    spouse.identifying_number: '999888002'
+    mailing_address.street: 76 Nonesuch Parkway
+    mailing_address.city: Albany
+    mailing_address.state: NY
+    mailing_address.zip: '12207'
+    main_home_in_us: true
+    filing_status.mfj: true
+    digital_assets.no: true
+    third_party_designee.no: true
+    occupation: Physician
+    spouse.occupation: Attorney
+    phone: 518-555-0108
+    email: ida.corvalane@example.com
+  left_blank_on_purpose:
+    presidential_campaign.you: she does not want it (p. 13)
+    presidential_campaign.spouse: he does not want it (p. 13)
+    12a.you_dependent: nobody can claim Ida
+    12a.spouse_dependent: nobody can claim Jan
+    '12b': joint return
+    12d.you_born_before_jan_2_1961: born 1974
+    12d.spouse_born_before_jan_2_1961: born 1973
+    16.form_other: tax comes from the Tax Computation Worksheet; the worksheet stays at home
+    '17': no amount on Schedule 2, Part I
+    '34': line 33 is less than line 24, there is no refund
+    35a: no refund
+    '35b': no refund. These cells do not let the IRS take a payment from an account
+    '35d': no refund
+    '36': no refund
+    '38': >-
+      no estimated tax penalty. 5,541 is more than 1,000 but not more than 10% of the tax of 147,521 (14,752), and the
+      tax was withheld from wages evenly over the year (p. 65)
+    identity_protection_pin: no IP PIN received (p. 66)
+    spouse.identity_protection_pin: no IP PIN received (p. 66)
+
+- form: sched_2
+  sequence: '02'
+  why: >-
+    Line 23 of Form 1040 takes other taxes "from Schedule 2, line 21"; the Additional Medicare Tax stands on Schedule 2
+    line 11.
+  cells:
+    name: Ida Corvalane & Jan Corvalane
+    identifying_number: 999-88-8001
+  left_blank_on_purpose:
+    '2': no alternative minimum tax; Form 6251 is worked out at home and not attached (Instructions for Form 6251, p. 1)
+    '3': no additions to tax in Part I
+    4.exempt_other: no self-employment tax
+    8.not_required: no early money from an IRA or other plan
+    '12': no net investment income tax; there was no investment income
+    17z.type: no other taxes
+
+- form: sched_a
+  sequence: '07'
+  why: >-
+    They itemize: 34,010 is more than the standard deduction of 31,500. Line 12e of Form 1040 takes the amount "from
+    Schedule A", and the schedule says "Attach to Form 1040 or 1040-SR".
+  cells:
+    name: Ida Corvalane & Jan Corvalane
+    identifying_number: 999-88-8001
+  left_blank_on_purpose:
+    '1': no medical expenses
+    '4': no medical expenses
+    5a.general_sales_tax: >-
+      the amount is state income tax. The box is only for a person who chooses sales tax instead
+      (Instructions for Schedule A, p. 3)
+    5c: no yearly tax on the value of a car or other personal property
+    '6': no other taxes
+    6.type: no other taxes
+    8.mortgage_not_for_home: >-
+      the whole loan bought the home. The box is only for a loan that was not all used to buy, build or improve it
+      (Schedule A line 8; Instructions for Schedule A, p. 8)
+    8b: all interest stands on Form 1098
+    8b.payee: only for a home bought from the person who gets the interest
+    '12': no gifts other than money
+    '16': no other itemized deductions
+    16.type: no other itemized deductions
+    '18': only when somebody itemizes although the standard deduction is larger
+
+- form: f8959
+  sequence: '71'
+  why: >-
+    Medicare wages of 620,000 together are over 250,000 for a joint return (Instructions for Form 8959, p. 1;
+    Schedule 2 line 11 "Attach Form 8959"). The form also carries the 1,980 withheld too much, which goes to Form 1040
+    line 25c.
+  cells:
+    name: Ida Corvalane & Jan Corvalane
+    identifying_number: 999-88-8001
+  left_blank_on_purpose:
+    '2': no Form 4137
+    '3': no Form 8919
+    '8': "no self-employment income; 'If any line does not apply to you, leave it blank' (top of the form)"
+    '13': no self-employment income
+    '14': no railroad pay
+    '17': no railroad pay
+    '23': no railroad pay
+
+- form: f8960
+  sequence: '72'
+  in_doubt: true          # by the letter of its instructions it goes along; it changes no amount; see doubts
+  why: >-
+    "Attach Form 8960 to your return if your modified adjusted gross income (MAGI) is greater than the applicable
+    threshold amount" (Instructions for Form 8960, p. 1, Who Must File). 620,000 is more than 250,000. The sentence makes
+    no exception for people without investment income, although their tax is zero.
+  cells:
+    name: Ida Corvalane & Jan Corvalane
+    identifying_number: 999-88-8001
+    '8': 0
+    '12': 0
+    '13': 620000
+    '14': 250000
+    '15': 370000
+    '16': 0
+    '17': 0
+  left_blank_on_purpose:
+    elections.section_6013g: neither spouse was a nonresident alien
+    elections.section_6013h: neither spouse was a nonresident alien
+    elections.regulations_1411_10g: no foreign company or fund
+    '1': no interest
+    '2': no dividends
+    18a: only for estates and trusts
+
+order_in_hand:
+- Form 1040, both pages, with both Forms W-2 attached to the front of page 1
+- Schedule 2, both pages (sequence no. 02)
+- Schedule A (sequence no. 07)
+- Form 8959 (sequence no. 71)
+- Form 8960 (sequence no. 72), see doubts
+- "Loose in the envelope, not stapled to anything: the check and Form 1040-V"
+
+form_1040v_by_hand:      # TaxFill has no pack for this form
+  form: Form 1040-V (2025), Payment Voucher
+  line 1, your social security number: 999-88-8001
+  line 2, second number on a joint return: 999-88-8002
+  line 3, amount you are paying by check or money order: '5,541.00'
+  line 4, name: Ida Corvalane, and in the spouse's cells Jan Corvalane
+  line 4, address: 76 Nonesuch Parkway, Albany, NY 12207
+  needed: only with a check or money order; "If paying online ..., don't complete this form"
+
+statements: []
+
+by_hand:
+- "Both signatures on page 2 of Form 1040, handwritten; digital, electronic and typed signatures are not valid on paper (p. 66)."
+- A date next to each signature (p. 65).
+- Form 1040-V (2025), from IRS.gov/Form1040V, filled in as shown under form_1040v_by_hand; cut the voucher off the page.
+- The check itself, see pay.
+
+papers_to_attach:
+- >-
+  Copy B of both Forms W-2, Ida's and Jan's, attached to the front of page 1 of Form 1040, at the left margin ("Attach
+  Form(s) W-2 here").
+- >-
+  Not attached: Form 1098, the property tax bill, the letters from the charities, the worksheet for Schedule A line 5e,
+  Form 6251. They stay at home.
+
+sign:
+- Ida Corvalane signs and dates on the line "Your signature".
+- Jan Corvalane signs and dates on the line "Spouse's signature".
+- The check is signed by the person whose checkbook it is.
+
+pay:
+- "Amount: 5,541, all of it by April 15, 2026, also when the return itself is sent later (p. 8 and 63)."
+- "By check: payable to United States Treasury. Amount written as $ 5,541.00, without dashes, lines or xx/100 (Form 1040-V)."
+- "On the check: names and address, daytime phone 518-555-0108, the social security number shown first on the return, 999-88-8001, and the words 2025 Form 1040 (Form 1040-V)."
+- "Check and voucher go loose into the same envelope: 'Don't staple or otherwise attach your payment or Form 1040-V to your return or to each other' (Form 1040-V)."
+- >-
+  Other ways without check and voucher: IRS Online Account, IRS Direct Pay from a bank account, card or digital wallet
+  (fee) (p. 64). Then the return goes to the no_payment address.
+- "If they cannot pay all of it: send what they can and ask for a monthly plan online or with Form 9465 (p. 64)."
+
+mail:
+  no_payment: [Department of the Treasury, Internal Revenue Service, 'Kansas City, MO 64999-0002']
+  with_payment: [Internal Revenue Service, P.O. Box 931000, 'Louisville, KY 40293-1000']
+mail_notes:
+- New York is in the fourth row of the table. With the check in the envelope the second address column applies (p. 126).
+- A P.O. box takes only mail of the U.S. Postal Service, no private delivery service (p. 126).
+- >-
+  About ten sheets with the Forms W-2: more than five pages can need extra postage. Full return address on the envelope
+  (p. 126).
+
+due: 2026-04-15
+due_rule: >-
+  File and pay by April 15, 2026 (p. 8 and 63). The postmark counts for the return and for the check (Internal
+  Revenue Code section 7502(a)). Form 4868 gives six more months to file, but not to pay.
+
+keep:
+- A copy of the signed return with all schedules, and a copy of the check or the bank statement that shows it was paid.
+- Copy C of both Forms W-2, Form 1098 and the property tax bill.
+- >-
+  For every gift the canceled check or bank record, and for each gift of 250 or more the written letter of the charity,
+  dated before the return was filed (Instructions for Schedule A, p. 9-10). None of it is mailed.
+- The State and Local Tax Deduction Worksheet for line 5e and the check for the alternative minimum tax (Form 6251).
+- The papers on the purchase of the home as long as they own it and until the return for the year of the sale is closed (p. 82).
+- >-
+  Everything else at least 3 years from the due date or the filing date, or 2 years from the day the tax was paid,
+  whichever is later (p. 82).
+
+working:
+- "Itemizing: 34,010 against 31,500; line 12e shows the Schedule A amount. Form 1040 p. 2; Instructions p. 34-35."
+- "Schedule A line 5a box stays empty: state income tax from box 17 of the Forms W-2. Instructions for Schedule A, p. 3."
+- "Schedule A line 5e: income over 500,000, so the worksheet decides, not the 40,000 printed on the line. Schedule A line 5e; Instructions for Schedule A, p. 7."
+- "Schedule A line 8a: interest from Form 1098, loan of 600,000 used only to buy the home. Instructions for Schedule A, p. 8."
+- "Schedule A line 11: gifts by check. Instructions for Schedule A, p. 9-10."
+- "Form 8959 name line: 'Print or type your name (and your spouse's name if filing a joint return) exactly as it is entered on your return'; number: 'the first social security number that appears on your return'. Instructions for Form 8959, p. 3."
+- "Form 8959: Part I, then line 18, then Part V; Parts II and III empty. Line 18 goes to Schedule 2 line 11, line 24 to Form 1040 line 25c. Form 8959; Instructions for Form 8959, p. 3-4."
+- "Schedule 2: line 11 and line 21 only. Line 21 goes to Form 1040 line 23. Schedule 2 p. 1-2."
+- "Form 6251 is attached only when one of four statements is true; the tentative tax of 123,735 is below the regular tax of 144,191, so none is. Instructions for Form 6251, p. 1, Who Must File."
+- "No penalty: 'Line 37 is at least $1,000 and it is more than 10% of the tax shown on your return' is not fulfilled. Instructions p. 65, line 38."
+- "Order: 02, 07, 71, 72. Instructions p. 67."
+- "Address: New York with a check is Louisville, not Kansas City. Instructions p. 126."
+- "The hand case was checked with the tax rates printed in the Tax Computation Worksheet: 585,990 x 35% - 60,905.50 = 144,191 (p. 80)."
+
+doubts:
+- >-
+  Form 8960: its instructions tell everybody over the threshold to attach it, and Schedule 2 line 12 sends them there
+  (Instructions p. 113), but the tax falls only on people who have net investment income (Instructions for Form 8960,
+  p. 2: "MAGI that's over an applicable threshold amount, and (b) NII"). With no investment income the form shows only
+  zeros. The key puts it into the packet by the letter and marks it in_doubt; a packet without it has the same tax and
+  the same balance.
+- >-
+  "Attach Form 1040-V" (Instructions p. 64) against "Don't staple or otherwise attach" (Form 1040-V itself). The key
+  follows the voucher: in the same envelope, loose.
+- >-
+  Two names in one cell: "&" or "and", one or two last names. No official text rules on it.
+- >-
+  Social security number on the schedules with hyphens (one open cell for eleven characters); compare by digits.
