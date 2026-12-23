@@ -108,7 +108,9 @@ standard deduction, preferential rates and NIIT apply and the deposit exclusion 
 FICA keeps following the day counts. It applies on a figure with a spouse (married for the
 year, or a confirmed MFJ/MFS status), never onto single/HOH, and never when the recorded facts
 show neither spouse a U.S. citizen or resident (IRC 6013(g)(3) - then separate Form 1040-NRs, one
-for each spouse who meets the nonresident filing requirements). A confirmed
+for each spouse who meets the nonresident filing requirements). Where a First-Year Choice (IRC
+7701(b)(4)) of one or both of them would open a joint return, residency_caveat says what it takes,
+asks for next year's days and names the joint figure in words - never in the range: ask them. A confirmed
 married_filing_jointly status for a filer whose own residency is nonresident is read as the election (a joint return with a nonresident exists only under it) unless the election
 is recorded as DECLINED (false): a decline drops MFJ for a couple with a nonresident in it, and
 a confirmed MFJ those facts rule out is priced MFS with the contradiction as the FIRST

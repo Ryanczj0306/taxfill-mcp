@@ -1446,7 +1446,7 @@ def _election_not_applied_reason(profile: Profile, year: int | None, *, unavaila
                 "neither spouse is a U.S. citizen or resident at any time in the year on the recorded facts, so the "
                 "election does not apply (IRC 6013(g)(3) — the residency caveat quotes it)"
             )
-        return residency.SECTION_6013_SUSPENDED.rstrip(".")
+        return residency_profile.two_nonresidents(profile, year)[1].rstrip(".")
     if status == "head_of_household":
         return (
             "the confirmed status is head of household, which exists only WITHOUT the election (Pub 501, Considered "
@@ -1705,12 +1705,13 @@ def _section_6013_candidate_caveat(
             "resident at the end of the year (Pub 519 ch. 1: \"If, at the end of your tax year, you are married and one "
             "spouse is a U.S. citizen or a resident alien and the other spouse is a nonresident alien, you can choose "
             "to treat the nonresident spouse as a U.S. resident.\"), and your spouse's residency is not on file — "
-            f"{record_spouse}. If your spouse is a nonresident alien all year too, the election is not available at "
-            "all (IRC 6013(g)(3))."
+            f"{record_spouse}. If your spouse is a nonresident alien all year too, the election is available only if "
+            "one of you makes the First-Year Choice (IRC 6013(g)(3), 7701(b)(4))."
         )
     elif spouse_class == "nonresident" and not dual:
         condition = (
-            "On the recorded facts your spouse classifies nonresident too, which would rule the election out — IRC "
+            "On the recorded facts your spouse classifies nonresident too, which would rule the election out unless one of "
+            "you makes the First-Year Choice (IRC 7701(b)(4)) — IRC "
             "6013(g)(3): it \"shall not apply for any taxable year if neither spouse is a citizen or resident of the "
             "United States at any time during such year\" — but one of the nonresident answers is not settled (it "
             "rests on a lookback year missing from the day counts, or on the prior-year return), so the candidate is "
@@ -2656,7 +2657,7 @@ def _section_6013_caveat_in_effect(
 
 def _section_6013_no_joint_caveat(
     *, joint_blocked: bool, precondition_unmet: bool, recorded: bool, spouse_unknown: bool = False,
-    unavailable: bool = False,
+    unavailable: bool = False, two_nonresidents: tuple[bool, str] = (False, ""),
 ) -> str:
     """The caveat when the facts rule out a joint return (P-018): a recorded DECLINE with a
     nonresident in the couple, or an election that cannot apply because neither spouse is
@@ -2664,7 +2665,16 @@ def _section_6013_no_joint_caveat(
     status those facts rule out — named FIRST, priced married-filing-separately, and the
     user asked to correct one of the two facts. ``unavailable``: the IRC 6013(g)(3) facts
     hold, so a DECLINE is never answered with "record the election as true" — on those
-    facts the election is not available at all."""
+    facts the election is not available at all. ``two_nonresidents``: residency_profile.two_nonresidents, for that couple."""
+    choice_open, why = two_nonresidents
+    if choice_open:
+        return " ".join([
+            "The confirmed filing status is married filing jointly, but a joint return is not open yet."
+            if joint_blocked else
+            "The choice of a joint return is recorded as declined (residency_facts.section_6013_election)." if unavailable
+            and not precondition_unmet else
+            "The choice of a joint return is recorded (residency_facts.section_6013_election), but it is not open yet.",
+            why, "This is your choice to make: the estimate counts on separate returns."])
     if precondition_unmet or unavailable:
         if precondition_unmet:
             source = (
@@ -2678,7 +2688,7 @@ def _section_6013_no_joint_caveat(
                 "residency_facts.section_6013_election is recorded as FALSE (declined) — and on these facts the "
                 "election is not available in any case."
             )
-        body = f"{source} {residency.SECTION_6013_SUSPENDED}"
+        body = f"{source} {why}"
         if joint_blocked:
             return (
                 "CONTRADICTION — the confirmed status married-filing-jointly is not a filing option on these facts: "
@@ -5879,6 +5889,17 @@ def estimate_refund(
             benefit_kind=benefit_answer(status, benefit_tp, benefit_sp), dobs=born if status == _MFJ else born[:1],
         )
 
+    def _joint_after_first_year_choice() -> str:
+        """The joint return two nonresidents may file after a First-Year Choice, in words. A profit from after it bears
+        self-employment tax (IRC 1402(b)), and without a second choice each spouse's own investment income bears the net
+        investment income tax (Treas. Reg. 1.1411-2(a)(2)(iv))."""
+        apart = sum(line.amount for snap in (income.model_copy(update={"spouse": None}), income.spouse) if snap is not None
+                    for line in _bottom_line(snap, _MFS, year, knowledge_dir).lines if line.slot == "niit")
+        priced = [_outcome(_MFJ, self_nra=False, self_dual=False, record=False, self_reading=reading, niit_override=niit)
+                  for reading in (None, Reading()) for niit in (None, _NiitOverride(apart))]
+        low, high = min(r.low for r in priced), max(r.high for r in priced)
+        return _phrase(low) if low == high else f"between {_phrase(low)} and {_phrase(high)}"
+
     # The ELECTION posture: every figure under the election, or the joint candidate of a
     # couple whose spouse's own facts classify nonresident (that joint return, too,
     # exists only under the election) — or whose TAXPAYER's do (JF5b part 3b).
@@ -7424,6 +7445,11 @@ def estimate_refund(
         spouse_needs_itin=_spouse_nra_direction(profile, year) is not None and not _spouse_has_tin(profile),
         continuing_from=year - 1 if _prior_year_form(profile, year) == "1040_with_6013_election" else None,
     ) if election_candidate else None
+    two_nonresidents = (False, "")
+    if state.unavailable:
+        two_nonresidents = residency_profile.two_nonresidents(profile, year)
+        if two_nonresidents[0]:
+            two_nonresidents = residency_profile.two_nonresidents(profile, year, joint=_joint_after_first_year_choice())
     residency_caveat: str | None = None
     if election:
         # P-018: the figures ran UNDER the election — say so, with the worldwide-income,
@@ -7448,6 +7474,7 @@ def estimate_refund(
             spouse_unknown=spouse_direction == "conditional" and own_classification not in (
                 "nonresident", "dual_status_candidate"),
             unavailable=state.unavailable,
+            two_nonresidents=two_nonresidents,
         )
         if dual_caveat is not None:
             residency_caveat += " " + dual_caveat
@@ -7462,7 +7489,8 @@ def estimate_refund(
         # MFJ was dropped for a confirmed married NRA — explain the §6013 election, or, when
         # the spouse's own facts classify nonresident too, that it is not available (P-018).
         residency_caveat = (
-            "As a nonresident alien (Form 1040-NR) you cannot file jointly (MFJ). " + residency.SECTION_6013_SUSPENDED
+            two_nonresidents[1] if two_nonresidents[0] else
+            "As a nonresident alien (Form 1040-NR) you cannot file jointly (MFJ). " + two_nonresidents[1]
             if state.unavailable
             else _SECTION_6013_CAVEAT.replace(
                 "Showing married-filing-separately instead. ",

@@ -8,7 +8,9 @@ import pytest
 
 from taxfill_core.estimate import IncomeSnapshot, estimate_refund
 from taxfill_core.estimate_nra import GAIN_DAYS, STATUTORY_RATE
+from taxfill_core.intake import intake_checklist
 from taxfill_core.knowledge import load_knowledge
+from taxfill_core.scenarios import compare_scenarios
 from taxfill_core.schemas.profile import Profile
 
 US = {"kind": "user_stated"}
@@ -833,3 +835,97 @@ def test_the_work_of_an_f2_or_j2_spouse_bears_social_security_tax(married):
     assert silent(est, "FICA-EXEMPT")
     est = estimate_refund(arrival(F1, F1_DAYS, married=married), 2025, income)
     assert "FICA-EXEMPT" in note(est, "$1,240 of Social Security tax (W-2 box 4)")
+
+
+# ── B9: two nonresidents and the First-Year Choice ───────────────────────────
+# IRC 7701(b)(4)(B), (C): who elects is "a resident of the United States for the portion of the election year which begins on the
+# 1st day of the earliest testing period", with 31 days in a row, 75% of the days from then on, and the substantial presence test
+# of the year after ((A)(iii), (iv)). Both spouses: Treas. Reg. 1.6013-7(a)(1), "Two married individuals who are nonresident
+# aliens at the beginning of a taxable year and who are U.S. citizens or residents on the last day of that taxable year qualify".
+# One alone: IRC 6013(g)(2), a nonresident "at the close of the taxable year ... married to a citizen or resident".
+def two(year, status=None, elect=None, spouse_changes=True, i_change=True, **days):
+    """Students since August three years before ``year``; whoever changes has a work status from October 1 of ``year``."""
+    def facts(changes, before, after):
+        rows = [(before, f"{year - 3}-08-12", f"{year}-09-30"), (after, f"{year}-10-01", None)] if changes else [
+            (before, f"{year - 3}-08-12", None)]
+        here = {f"y{y}": 365 for y in range(year - 2, year + 1)} | {f"y{year - 3}": 142}
+        return {"us_person": a(False), "immigration": periods(*rows), "residency_facts": in_us(**here)}
+    me, spouse = facts(i_change, "F-1", "H-1B"), facts(spouse_changes, "F-2", "H-4")
+    for person, name in ((me, "mine"), (spouse, "theirs")):
+        if name in days:
+            person["residency_facts"]["days_in_us"][str(year + 1)] = a(days[name])
+    if elect is not None:
+        me["residency_facts"]["section_6013_election"] = a(elect)
+    household = {"marital_status": a("married"), "spouse": spouse}
+    if status is not None:
+        household["filing_status"] = a(status)
+    return Profile.model_validate({"identity": {"us_person": me.pop("us_person")}, "household": household, **me})
+
+
+# jc02 and jc22 of the hand cases. 2025, joint: 96,000 + 240 of interest - 31,500 = 64,740, tax 2,385 + 12% of 40,875 = 7,290:
+# 15,300 - 7,290 = 8,010 back. Separate, without the interest: 96,000 - 4,300 = 91,700, tax 1,192.50 + 4,386 + 22% of 43,250 =
+# 15,093.50, so 15,094: 206 back.
+JC02 = IncomeSnapshot(wages=96_000, federal_withholding=15_300, interest=240, bank_deposit_interest=240,
+                      itemized_deductions=4_300, spouse=IncomeSnapshot())
+CLOSED = "the election is NOT available"
+
+
+@pytest.mark.parametrize("more,words", [
+    ({}, ["unless one or both of you make the First-Year Choice", "(IRC 6013(h)), for 2025 only", "by IRC 6013(g) instead",
+          "Record your and your spouse's days in the U.S. in 2026"]),
+    ({"mine": 365, "theirs": 365}, ["Your and your spouse's days recorded for 2026 meet that test."]),
+    ({"mine": 365, "theirs": 100}, ["Your days recorded for 2026 meet that test. Your spouse's days recorded for 2026 do not"]),
+    ({"spouse_changes": False}, ["unless you make the First-Year Choice", "(IRC 6013(g))", "Record your days in the U.S. in 2026"]),
+    ({"i_change": False}, ["unless your spouse makes the First-Year Choice", "Record your spouse's days in the U.S. in 2026"]),
+])
+@pytest.mark.parametrize("status,elect,lead", [
+    (None, None, "On the facts recorded both of you"),
+    ("married_filing_jointly", None, "The confirmed filing status is married filing jointly, but a joint return is not open yet."),
+    ("married_filing_separately", True, "The choice of a joint return is recorded (residency_facts.section_6013_election), but"),
+    ("married_filing_separately", False, "The choice of a joint return is recorded as declined"),
+])
+def test_two_nonresidents_read_what_opens_a_joint_return(more, words, status, elect, lead):
+    est = estimate_refund(two(2025, status, elect, **more), 2025, JC02)
+    assert ends(est) == (206, 206, 206)   # the choice is never made for them
+    text = est.residency_caveat
+    assert text.startswith(lead) and all(part in text for part in words)
+    assert "that return gives a refund of about $8,010." in text
+    assert silent(est, CLOSED) and silent(est, "not a filing option")
+
+
+def test_two_students_all_year_have_no_such_choice():
+    est = estimate_refund(two(2025, "married_filing_jointly", spouse_changes=False, i_change=False), 2025, JC02)
+    assert ends(est) == (206, 206, 206) and CLOSED in est.residency_caveat and silent(est, "$8,010")
+
+
+# Wages 60,000, 8,000 withheld. 2019, joint: 60,000 - 24,400 = 35,600, tax 1,940 + 12% of 16,225 = 3,887: 4,113 back. Separate:
+# 970 + 3,573 + 22% of 20,550 = 9,064: 1,064 owed. 2026, joint: 60,000 - 32,200 = 27,800, tax 2,480 + 12% of 3,025 = 2,843:
+# 5,157 back. Separate: 1,240 + 4,560 + 22% of 9,625 = 7,917.50, so 7,918: 82 back.
+@pytest.mark.parametrize("year,apart,joint", [(2019, -1_064, "$4,113"), (2026, 82, "$5,157")])
+def test_the_first_year_choice_in_other_years(year, apart, joint):
+    est = estimate_refund(two(year), year, IncomeSnapshot(wages=60_000, federal_withholding=8_000))
+    assert ends(est) == (apart,) * 3
+    assert f"a refund of about {joint}" in est.residency_caveat and f"the substantial presence test for {year + 1}" in (
+        est.residency_caveat)
+
+
+# A profit of 10,000 besides wages of 60,000 (5,000 withheld), the joint return of B8: 1,094 back without self-employment tax,
+# 247 owed with it on the whole profit. After a First-Year Choice only the profit from then on bears it (IRC 1402(b)).
+def test_the_joint_figure_of_a_business_has_both_ends():
+    income = IncomeSnapshot(wages=60_000, federal_withholding=5_000, self_employment_net=10_000)
+    est = estimate_refund(two(2025), 2025, income)
+    assert "that return gives between owing about $247 and a refund of about $1,094." in est.residency_caveat
+
+
+def test_the_intake_and_the_scenarios_say_the_same():
+    couple = two(2025, "married_filing_jointly", True)
+    notes = " ".join(intake_checklist(couple, tax_year=2025).notes)
+    assert "unless one or both of you make the First-Year Choice" in notes and CLOSED not in notes
+    specs = [{"name": "apart", "filing_status": "married_filing_separately", "us_resident_election": False},
+             {"name": "together", "filing_status": "married_filing_jointly", "us_resident_election": True},
+             {"name": "declined", "filing_status": "married_filing_jointly", "us_resident_election": False}]
+    said = " ".join(compare_scenarios(couple, 2025, JC02, specs).assumptions)
+    assert "and what the First-Year Choice can change" in said
+    assert "unless one of you makes the First-Year Choice" in said
+    said = " ".join(compare_scenarios(two(2025, spouse_changes=False, i_change=False), 2025, JC02, specs).assumptions)
+    assert "First-Year Choice" not in said and "so no joint return exists for this couple." in said

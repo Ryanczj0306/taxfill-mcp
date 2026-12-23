@@ -4469,7 +4469,7 @@ def test_p018_the_candidate_names_what_to_record_when_the_spouse_residency_is_no
     assert "Whether you can make it is NOT settled on these facts" in caveat
     assert "household.spouse.us_person" in caveat and "household.spouse.immigration.visa_timeline" in caveat
     assert "household.spouse.residency_facts.days_in_us" in caveat
-    assert "the election is not available at all (IRC 6013(g)(3))" in caveat
+    assert "only if one of you makes the First-Year Choice (IRC 6013(g)(3), 7701(b)(4))" in caveat
     # A dual-status taxpayer can choose either way; which choice turns on the spouse's year end.
     dual = estimate_refund(_h1b_arrival_2025(), 2025, income)
     assert [c.status for c in dual.comparison.candidates] == [_MFS_, _MFJ_]

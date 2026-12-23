@@ -32,6 +32,7 @@ __all__ = [
     "classify_person",
     "days_by_year",
     "documented_years",
+    "first_year_choice",
     "gate_applies",
     "green_card_after_year",
     "green_card_in_year",
@@ -41,6 +42,7 @@ __all__ = [
     "prior_year_form",
     "prior_year_resident",
     "settled_nonresident",
+    "two_nonresidents",
     "us_person_for_year",
 ]
 
@@ -251,3 +253,70 @@ def settled_nonresident(imm: Any, rf: Any, year: int, *, person: Any = None) -> 
     choice_open = own.first_year_choice is not None and own.first_year_choice.available
     settled = own.classification == "nonresident" and own.definitive and not own.open_questions and not choice_open
     return settled, list(own.open_questions)
+
+
+def first_year_choice(
+    imm: Any, rf: Any, year: int, *, person: Any = None, prior_year_resident: bool | None = None,
+) -> tuple[bool, bool | None]:
+    """(whether the recorded facts leave this person the First-Year Choice for ``year``, given enough days in the year after;
+    whether the days recorded for the year after meet its substantial presence test, None where none are recorded)."""
+    def available(following: int | None) -> bool:
+        own = classify_person(
+            imm, rf, year, person=person, prior_year_resident=prior_year_resident, following_year_days=following)
+        return own is not None and own.first_year_choice is not None and own.first_year_choice.available
+
+    return available(date(year + 1, 12, 31).timetuple().tm_yday), (
+        available(None) if year + 1 in days_by_year(rf) else None)
+
+
+def two_nonresidents(profile: Any, year: int, *, joint: str | None = None) -> tuple[bool, str]:
+    """(whether a First-Year Choice can open a joint return to this couple of two nonresidents, the rule in words).
+
+    IRC 6013(h)(1) needs a spouse who is a resident at the close of the year and was none at its beginning, married to a
+    citizen or resident; Treas. Reg. 1.6013-7(a)(1): "Two married individuals who are nonresident aliens at the beginning of
+    a taxable year and who are U.S. citizens or residents on the last day of that taxable year qualify for the election."
+    IRC 6013(g)(2) needs one who is a nonresident then, married to a citizen or resident. The election of IRC 7701(b)(4)
+    makes an alien "a resident of the United States for the portion of the election year which begins on the 1st day of the
+    earliest testing period": both opens the first, one alone the second. ``joint``: the joint return's figure in words."""
+    spouse = profile.household.spouse
+    choices = {
+        "you": first_year_choice(profile.immigration, profile.residency_facts, year, person=profile.identity,
+                                 prior_year_resident=prior_year_resident(profile, year)),
+        "your spouse": first_year_choice(spouse.immigration, spouse.residency_facts, year, person=spouse)}
+    able = {who: met for who, (possible, met) in choices.items() if possible}
+    if not able:
+        return False, residency.SECTION_6013_SUSPENDED
+    both, after = len(able) == 2, year + 1
+    who = "one or both of you make" if both else "you make" if "you" in able else "your spouse makes"
+    text = [
+        f"On the facts recorded both of you are nonresident aliens for all of {year}. Then there is no joint return (IRC "
+        f"6013(g)(3)), unless {who} the First-Year Choice (IRC 7701(b)(4)): to be a U.S. resident from a day in {year} on."]
+    if both:
+        text.append(
+            f"If both of you make it, you can then choose together to be taxed as residents for the whole year and file one "
+            f"joint Form 1040 (IRC 6013(h)), for {year} only. If only one of you makes it, the joint return is open by IRC "
+            f"6013(g) instead, and that choice stays in force for later years until it is ended (Pub. 519, chapter 1).")
+    else:
+        text.append(
+            "One of you is then a resident on December 31, and you can choose together to be taxed as residents for the whole "
+            "year and file one joint Form 1040 (IRC 6013(g)). That choice stays in force for later years until it is ended "
+            "(Pub. 519, chapter 1).")
+    text.append(
+        f"Whoever makes the First-Year Choice was no U.S. resident in {year - 1}, was here in {year} for at least 31 days in a "
+        f"row and on at least 75% of the days from the first of them to December 31 (exempt days in F, J, M or Q status do not "
+        f"count), and meets the substantial presence test for {after}.")
+    whose = {"you": "your", "your spouse": "your spouse's"}
+    for met, says in ((True, "meet that test"), (False, "do not meet that test")):
+        if people := [whose[name] for name in able if able[name] is met]:
+            text.append(f"{' and '.join(people).capitalize()} days recorded for {after} {says}.")
+    if unknown := [name for name in able if able[name] is None]:
+        fields = [("" if name == "you" else "household.spouse.") + "residency_facts.days_in_us" for name in unknown]
+        text.append(f"Record {' and '.join(whose[name] for name in unknown)} days in the U.S. in {after} "
+                    f"({' and '.join(fields)}) to settle that.")
+    text.append(
+        "The joint return cannot be sent before the test is met; Form 4868 gives more time, with the tax of the separate "
+        "returns paid by the regular due date.")
+    text.append(
+        "On the joint return all income of both of you from all countries is taxed"
+        + (f". If all of it is recorded here, that return gives {joint}." if joint else "."))
+    return True, " ".join(text)

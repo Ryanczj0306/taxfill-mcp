@@ -630,11 +630,13 @@ def _household_questions(
     married_for_reason = _married_for_year(profile, tax_year) or (
         _marital(profile) is None and _confirmed_status(profile) in _MARRIED_STATUSES)
     unavailable_reason = married_for_reason and _election_unavailable(profile, tax_year)
+    choice_open, two_nonresidents = (
+        residency_profile.two_nonresidents(profile, tax_year) if unavailable or unavailable_reason else (False, ""))
     rf = profile.residency_facts
     declined = rf is not None and _has(rf.section_6013_election) and rf.section_6013_election.value is False
     if _election_recorded(profile) and not election:
         if unavailable or unavailable_reason:
-            why = residency.SECTION_6013_SUSPENDED
+            why = two_nonresidents
         elif _confirmed_status(profile) == "head_of_household":
             why = ("head of household exists only WITHOUT the election (Pub 501, Considered Unmarried: \"You are "
                    "considered unmarried for head of household purposes if your spouse was a nonresident alien at any "
@@ -656,7 +658,7 @@ def _household_questions(
         )
     elif unavailable:
         # Two nonresidents on the recorded facts: the election is not on offer (P-018).
-        notes.append("The §6013(g)/(h) election is not asked about. " + residency.SECTION_6013_SUSPENDED)
+        notes.append("The §6013(g)/(h) election is not asked about. " + two_nonresidents)
     if election:
         notes.append(_election_in_effect_note(profile, tax_year))
     # A recorded DECLINE with a nonresident in the couple leaves no joint return (P-018).
@@ -674,7 +676,7 @@ def _household_questions(
             if unavailable:
                 # Neither spouse a citizen or resident: nothing to decline and no citizen side —
                 # the suspended text, never the decline text (P-018).
-                note = residency.SECTION_6013_NO_JOINT + " " + residency.SECTION_6013_SUSPENDED
+                note = residency.SECTION_6013_NO_JOINT + " " + two_nonresidents
             else:
                 note = (residency.SECTION_6013_DECLINE + " " + residency.SECTION_6013_NO_JOINT
                         + (" To reopen a joint return, record residency_facts.section_6013_election as true (you are "
@@ -686,8 +688,8 @@ def _household_questions(
             # The estimate names this CONTRADICTION first; intake says it too (P-018).
             notes.append(
                 "CONTRADICTION — the confirmed status is married-filing-jointly, but on these facts there is no joint "
-                "return: " + residency.SECTION_6013_NO_JOINT + " "
-                + (residency.SECTION_6013_SUSPENDED if unavailable else
+                "return" + (" yet" if choice_open else "") + ": " + residency.SECTION_6013_NO_JOINT + " "
+                + (two_nonresidents if unavailable else
                    "residency_facts.section_6013_election is recorded as FALSE (declined). Correct one of the two "
                    "facts — record the election as true (you are making it, or one made earlier remains in effect), "
                    "or change the filing status to married-filing-separately.")
