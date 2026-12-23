@@ -4769,7 +4769,8 @@ def _roll_7503(d: date) -> date:
     return d
 
 
-def _return_due_date(year: int, knowledge_dir: str | Path | None = None, override: date | str | None = None):
+def _return_due_date(year: int, knowledge_dir: str | Path | None = None, override: date | str | None = None,
+                     june: bool = False):
     """(due date, extended due date, source, assumed) for a calendar-year individual's return (JR2a).
 
     The pack's deadlines block when it has one; otherwise April 15 of year + 1 — IRC 6072(a): "returns made on
@@ -4780,12 +4781,18 @@ def _return_due_date(year: int, knowledge_dir: str | Path | None = None, overrid
     return"), so October 15, rolled the same way. ``override`` replaces the due date (a postponement, a disaster
     relief notice). A postponement leaves the extended date where it is, unless it reaches past it: Treas. Reg.
     301.7508A-1(b)(4), "the postponement period will not change the due date of the return"; Notice 2020-23 of the
-    postponement to July 15, 2020, "that extension will only be to October 15, 2020"; Pub 590-A (2020) p. 30,
+    postponement to July 15, 2020, "that extension will only be to October 15, 2020"; Pub 590-A (2020) p. 29,
     "For returns due April 15, 2021, this period ends on October 15, 2021" (postponed to May 17).
+
+    ``june``: a nonresident alien without wages subject to withholding. June 15 is the day the law names for that return
+    (IRC 6072(c)), no postponement, and its six months end on December 15: Pub 519 (2025) ch. 7, Extensions of time to file.
     """
     if override is not None:
         due = date.fromisoformat(override) if isinstance(override, str) else override
         source, assumed = "the caller's override", False
+    elif june:
+        due, source, assumed = _roll_7503(date(year + 1, 6, 15)), (
+            "IRC 6072(c): June 15 for a nonresident alien without wages subject to withholding"), False
     else:
         pack = _load_federal(year, knowledge_dir) if _pack_exists(year, knowledge_dir) else None
         deadlines = pack.deadlines if pack is not None else None
@@ -4796,7 +4803,7 @@ def _return_due_date(year: int, knowledge_dir: str | Path | None = None, overrid
             source = ("ASSUMED: the " + str(year) + " pack has no deadlines block, so the date is IRC 6072(a)'s April 15 "
                       "rolled by IRC 7503 — confirm against the year's Form 1040 instructions")
             assumed = True
-    return due, max(due, _roll_7503(date(year + 1, 10, 15))), source, assumed
+    return due, max(due, _roll_7503(date(year + 1, 12 if june else 10, 15))), source, assumed
 
 
 def _pack_exists(year: int, knowledge_dir: str | Path | None) -> bool:
@@ -4976,6 +4983,7 @@ def ira_recharacterization(
     extension_filed: bool | None = None,
     return_filed_date: date | str | None = None,
     due_date_override: date | str | None = None,
+    nonresident_without_wages: bool = False,
     magi: int | float | Decimal | str | None = None,
     filing_status: str = "single",
     age_50_plus: bool = False,
@@ -5001,6 +5009,9 @@ def ira_recharacterization(
     ``contribution_date``. It refuses what cannot be recharacterized: a conversion or plan rollover to a Roth
     IRA (408A(d)(6)(B)(iii)), a tax-free transfer or rollover (A-4), SEP/SIMPLE employer money (A-5) and a
     deducted amount (408A(d)(6)(B)(ii)).
+
+    ``due_date_override`` is a due date that a notice postponed. ``nonresident_without_wages`` is for a Form 1040-NR
+    without wages subject to withholding, which the law itself makes due on June 15, with six months to December 15.
 
     It returns the net income (the NIA inputs, via ira_net_income_attributable), the deadline status for
     ``transfer_date`` against the contribution year's due date, the 1099-R code (N when the transfer is in the
@@ -5045,9 +5056,11 @@ def ira_recharacterization(
         raise ValueError("contribution_date is needed: the day the contribution reached the first IRA")
     t_date = _rechar_date(transfer_date, "transfer_date")
     filed = _rechar_date(return_filed_date, "return_filed_date")
-    due, extended, due_source, due_assumed = _return_due_date(contribution_year, knowledge_dir, due_date_override)
-    unextended = due if due_date_override is None else _roll_7503(date(contribution_year + 1, 4, 15))
-    postponed = due > _roll_7503(date(contribution_year + 1, 4, 15))
+    due, extended, due_source, due_assumed = _return_due_date(
+        contribution_year, knowledge_dir, due_date_override, nonresident_without_wages)
+    lawful = _roll_7503(date(contribution_year + 1, 6 if nonresident_without_wages else 4, 15))
+    unextended = due if due_date_override is None else lawful
+    postponed = due > lawful
     if not date(contribution_year, 1, 1) <= c_date <= max(due, unextended):
         raise ValueError(
             f"a contribution for {contribution_year} is made between January 1, {contribution_year} and the due date "
@@ -5106,7 +5119,9 @@ def ira_recharacterization(
         choices.append(
             f"the postponement of the due date to {_rechar_day(due)} does not move the 6 months of an extension or of "
             f"301.9100-2, which end on {_rechar_day(extended)}: Treas. Reg. 301.7508A-1(b)(4), \"the postponement period "
-            "will not change the due date of the return\"")
+            "will not change the due date of the return\""
+            + ("" if nonresident_without_wages else ". Is it no postponement, but the due date of a Form 1040-NR without wages "
+               "subject to withholding (June 15)? Pass nonresident_without_wages: its 6 months end on December 15"))
     if status == "too_late":
         work.append("TOO LATE: the recharacterization — and a 408(d)(4) return — needed the transfer by the due date "
                     "(including an extension actually filed) or, after a timely return, within 6 months of it. What is "

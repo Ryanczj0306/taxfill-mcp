@@ -152,7 +152,25 @@ def test_refund_window_ending_on_a_weekend_or_holiday_rolls_under_irc_7503():
 
 def test_postponed_due_date_still_moves_the_original_refund_window():
     r = _ret(form="1040", tax_year=2020, bottom_line=500, state="Texas", direct_deposit=True)
-    assert any("2024-05-17" in d for d in r.deadlines), r.deadlines
+    # Notice 2023-21: a claim by then reaches the tax withheld. A return that was filed by April 15 has its own window.
+    assert any("2024-05-17" in d and "its own window ended on 2024-04-15" in d for d in r.deadlines), r.deadlines
+    assert not any("a postponed due date does" in d for d in r.deadlines)
+
+
+def test_the_window_of_a_nonresident_without_wages():
+    """Due, and counted as filed, on June 15 (IRC 6072(c), 6513(a)): 2029-06-15 is a Friday, two months after the other day."""
+    from taxfill_core.filing_summary import filing_summary
+
+    r = _ret(form="1040-NR", tax_year=2025, bottom_line=400, state="Texas", direct_deposit=True)
+    assert any("2029-04-17" in d and "2029-06-15" in d for d in r.deadlines), r.deadlines
+    assert not any("2029-06-15" in d for d in _ret(form="1040", tax_year=2025, bottom_line=400, state="Texas").deadlines)
+    nr = FilingManifestItem(form="1040-NR", tax_year=2025, bottom_line=400, direct_deposit=True)
+    x = FilingManifestItem(form="1040-X", tax_year=2025, bottom_line=400, attached_forms=["1040-NR"])
+    said = {(item.form, day.month): filing_summary([item], today=day).items[0].deadline_status
+            for item in (nr, x) for day in (date(2029, 4, 1), date(2029, 5, 1), date(2029, 7, 1))}
+    assert all("2029-06-15" in text for text in said.values()), said
+    assert "CLOSED" in said["1040-NR", 7] and "CLOSED" not in said["1040-NR", 5] + said["1040-NR", 4]
+    assert "closed" in said["1040-X", 7] and "closed" not in said["1040-X", 5] + said["1040-X", 4]
 
 
 def test_ty2025_1040x_refund_is_paper_check_and_window_open():
