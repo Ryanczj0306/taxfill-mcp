@@ -814,10 +814,14 @@ def _edges(box: LineBox) -> list[Rect]:
 
 
 @lru_cache(maxsize=64)
+def _boxes_on_disk(form_key: str, year: int) -> dict[str, LineBox]:
+    return line_boxes(form_key, year, download=False)
+
+
 def _official_boxes(form_key: str, year: int) -> dict[str, LineBox] | None:
-    """The blank's boxes when the pinned blank is cached; never a download."""
+    """The blank's boxes when the pinned blank is cached; never a download. That a blank is missing is not remembered."""
     try:
-        return line_boxes(form_key, year, download=False)
+        return _boxes_on_disk(form_key, year)
     except LineBoxError:
         return None
 
@@ -1097,15 +1101,17 @@ def _string(chars: Sequence[_Char], words: bool = False) -> str | None:
     return out
 
 
-@lru_cache(maxsize=8)
 def _blank_page(form_key: str, year: int, number: int) -> tuple[_Page, list[tuple[str, Rect]], _Ink] | None:
-    """One page of the cached official blank: its characters, words and ink."""
-    import pypdfium2 as pdfium
-
+    """One page of the cached official blank: its characters, words and ink. None, and not remembered, without the blank."""
     pack = federal_pack(form_key, year)
     path = cached_blank_path(pack.source_url, pack.pdf_sha256)
-    if path is None:
-        return None
+    return None if path is None else _page_on_disk(path, number)
+
+
+@lru_cache(maxsize=8)
+def _page_on_disk(path: Path, number: int) -> tuple[_Page, list[tuple[str, Rect]], _Ink]:
+    import pypdfium2 as pdfium
+
     document = pdfium.PdfDocument(str(path))
     try:
         page = document[number - 1]
