@@ -3495,6 +3495,16 @@ _OPEN_FACTS = {
         "The dependent care figures take it that BOTH spouses have earned income of at least the cost of the care, because the "
         "lower of the two limits the credit and the untaxed benefits (Form 2441). If one spouse earned nothing, the result is "
         "{by}. Give each spouse's own amounts (income.spouse).",
+    "age_65":
+        "No date of birth is recorded for {whom}, so this estimate takes the amounts for people under 65. If {born} before "
+        "January 2, {birth_year}, the result is {by}.",
+    "spouse_died":
+        "Your spouse died in the year of the 65th birthday. A person counts as 65 from the day before that birthday on. This "
+        "estimate takes it that your spouse died earlier; if not, the result is {by}.",
+    "spouse_box":
+        "On a separate return your spouse's age raises your standard deduction only if your spouse had no income, files no "
+        "return and nobody can claim your spouse as a dependent. This estimate does not count it; if all three are true, the "
+        "result is {by}. Give your spouse's own amounts (income.spouse), also when there are none.",
 }
 
 
@@ -4443,18 +4453,39 @@ def _tips_and_overtime(people: tuple[IncomeSnapshot, ...], status: str, take_out
     return tips, overtime, said
 
 
-def _senior(dob_answer, tax_id_answer, year: int) -> bool | None:
-    """Schedule 1-A Part V for one person: 65 or older at the end of ``year`` (born before January 2 of year - 64,
-    IRC 151(d)(5)(C)(ii)'s "attained age 65 before the close of the taxable year" — the knowledge pack's
-    senior_deduction.born_before, test-pinned to this rule) with a valid SSN. None when the date of birth
-    is unknown."""
-    dob = getattr(dob_answer, "value", None)
-    if dob is None:
-        return None
-    if dob >= date(year - 64, 1, 2):
-        return False
+def _aged(profile: Profile, year: int, income: IncomeSnapshot) -> tuple[bool | str, bool | str]:
+    """Whether you and your spouse were 65 or older at the end of ``year``: born before January 2 of year - 64 (Form 1040 line
+    12d; IRC 63(f)(1); the pack's senior_deduction.born_before is test-pinned to it), or what the caller said (senior_taxpayer,
+    senior_spouse). Where nothing says it, the key of the open fact. A spouse who died in the year counts only if 65 was reached,
+    "on the day before the person's 65th birthday", and the profile has no day of death."""
+    household = profile.household
+    spouse = household.spouse if household is not None else None
+    died = getattr(getattr(household, "spouse_death_year", None), "value", None)
+
+    def aged(person, said: bool | None) -> bool | str:
+        dob = getattr(getattr(person, "dob", None), "value", None)
+        if dob is None:
+            return "age_65" if said is None else said
+        if person is spouse and died == year and date(year - 65, 1, 2) < dob < date(year - 64, 1, 2):
+            return "spouse_died"
+        return dob < date(year - 64, 1, 2)
+
+    return aged(profile.identity, income.senior_taxpayer), aged(
+        spouse, income.senior_spouse if income.spouse is None else income.spouse.senior_taxpayer)
+
+
+def _idle(snap: IncomeSnapshot) -> bool:
+    """No income and nothing to file for. The age of that spouse counts on the other one's separate return (Form 1040 line 12d:
+    "if your spouse had no income, isn't filing a return, and can't be claimed as a dependent"; IRC 63(f)(1)(B))."""
+    return not any((snap.total_income(), snap.capital_gain_long, snap.capital_gain_short, snap.social_security_benefits,
+                    snap.federal_withholding, snap.estimated_payments))
+
+
+def _senior(aged: bool | str, tax_id_answer) -> bool | None:
+    """Schedule 1-A Part V for one person: 65 or older (_aged) with a valid SSN. None when the age is open."""
     tax_id = str(getattr(tax_id_answer, "value", "") or "").replace("-", "").strip()
-    return bool(tax_id) and len(tax_id) == 9 and tax_id.isdigit() and not tax_id.startswith("9")   # an ITIN starts with 9
+    ssn = len(tax_id) == 9 and tax_id.isdigit() and not tax_id.startswith("9")   # an ITIN starts with 9
+    return False if not ssn else None if isinstance(aged, str) else aged
 
 
 def _valid_ssn(tax_id_answer) -> bool | None:
@@ -4510,19 +4541,18 @@ def _with_education_ssn(profile: Profile, income: IncomeSnapshot) -> IncomeSnaps
     return income.model_copy(update=update)
 
 
-def _with_senior_flags(profile: Profile, year: int, income: IncomeSnapshot) -> IncomeSnapshot:
-    """JF7: fill each snapshot's Schedule 1-A senior flags from the profile when the caller left them None."""
-    ident = profile.identity
-    spouse = profile.household.spouse if profile.household is not None else None
-    tp = _senior(getattr(ident, "dob", None), getattr(ident, "tax_id", None), year) if ident is not None else None
-    sp = _senior(getattr(spouse, "dob", None), getattr(spouse, "tax_id", None), year) if spouse is not None else None
+def _with_senior_flags(profile: Profile, aged: tuple[bool | str, bool | str], income: IncomeSnapshot) -> IncomeSnapshot:
+    """JF7: fill each snapshot's Schedule 1-A senior flags from the profile when the caller left them None. They stay None
+    where the age is open."""
+    tp = _senior(aged[0], getattr(profile.identity, "tax_id", None))
+    sp = _senior(aged[1], getattr(profile.household.spouse if profile.household is not None else None, "tax_id", None))
     update: dict[str, Any] = {}
     if income.senior_taxpayer is None:
-        update["senior_taxpayer"] = bool(tp)
+        update["senior_taxpayer"] = tp
     if income.senior_spouse is None:
-        update["senior_spouse"] = bool(sp)
+        update["senior_spouse"] = sp
     if income.spouse is not None and income.spouse.senior_taxpayer is None:
-        update["spouse"] = income.spouse.model_copy(update={"senior_taxpayer": bool(sp), "senior_spouse": bool(tp)})
+        update["spouse"] = income.spouse.model_copy(update={"senior_taxpayer": sp, "senior_spouse": tp})
     return income.model_copy(update=update) if update else income
 
 
@@ -4566,6 +4596,7 @@ def _price(
     spouses_apart_all_year: bool = False,
     benefit_kind: str = "unknown",
     dobs: tuple[date | None, ...] = (None,),
+    aged: tuple[bool | str, bool | str] = (False, False),
     other: IncomeSnapshot | None = None,
     other_way: frozenset[str] = frozenset(),
 ) -> BottomLineResult:
@@ -4678,7 +4709,8 @@ def _price(
     never promises the money.
 
     ``dobs``: the dates of birth of the filers of THIS return, for the age test of the earned income credit without a
-    qualifying child (_childless_age).
+    qualifying child (_childless_age). ``aged``: whether the filer and the spouse count as 65 or older on THIS return, for the
+    higher standard deduction and the senior deduction; the key of an open fact where that is not recorded (_aged).
 
     ``other``: on one of two separate returns, the other spouse's own snapshot (Form 2441 line 19 asks for that spouse's
     earned income).
@@ -4697,6 +4729,9 @@ def _price(
     # head of household still married under IRC 7703 (the nonresident-spouse route).
     separate = mfs or married_7703
     sep_status = _MFS if married_7703 else status  # the status each married-separately rule keys on
+    open_facts.update(a for a in aged if isinstance(a, str))
+    is_65 = [a in other_way if isinstance(a, str) else a for a in aged]
+    dobs = tuple(date(year - 65, 1, 1) if dob is None and old else dob for dob, old in zip(dobs, is_65))
 
     # ── Income ──────────────────────────────────────────────────────────────
     base = income.total_income()
@@ -4935,8 +4970,10 @@ def _price(
             deduction = income.itemized_deductions or 0
             label = "Less: itemized deductions (dual-status year — no standard deduction: Pub 519 ch. 6)"
     else:
-        sd = standard_deduction(status, year, knowledge_dir=knowledge_dir)
+        sd = standard_deduction(status, year, age_65_plus=sum(is_65), knowledge_dir=knowledge_dir)
         citations.append(sd.citation)
+        if notes is not None and any(is_65):
+            notes.add("age_65_counted")
         # JF9: IRC 170(p) rides with the standard deduction, so the method comparison is itemized vs
         # standard + the capped non-itemizer amount.
         cc = pack.charitable_contributions
@@ -4974,7 +5011,8 @@ def _price(
     # JF7: the Schedule 1-A deductions, below AGI and after the deduction (P.L. 119-21). MAGI is AGI: the
     # estimator models none of Schedule 1-A Part I's add-backs (Puerto Rico, Form 2555, Form 4563).
     sched1a_total = 0
-    seniors = int(bool(income.senior_taxpayer)) + int(bool(income.senior_spouse) and status == "married_filing_jointly")
+    seniors = int(is_65[0] if income.senior_taxpayer is None else income.senior_taxpayer) + int(
+        status == _MFJ and (is_65[1] if income.senior_spouse is None else income.senior_spouse))
     if _schedule_1a_engaged(income, seniors) and pack_tax.obbba_schedule_1a is not None:
         tips, overtime, said = income.qualified_tips, income.qualified_overtime_premium, set()
         if not separate:  # a married person's separate return forfeits them, with a number or without
@@ -5729,7 +5767,8 @@ def estimate_refund(
         # the facts refuse — it is priced married-filing-separately, named FIRST below.
         statuses = [_MFS]
     deps = _dependent_infos(profile, year)
-    income = _with_senior_flags(profile, year, income)   # JF7: Schedule 1-A Part V, from DOB and tax ID
+    aged = _aged(profile, year, income)
+    income = _with_senior_flags(profile, aged, income)   # JF7: Schedule 1-A Part V, from DOB and tax ID
     income = _with_education_ssn(profile, income)        # JT1e: the 2026 education-credit SSN rule
     # JR3b: each person's 2b-checked IRA items priced through Form 8606 Part I with THEIR OWN pool, before any
     # joint view can concatenate them.
@@ -5855,13 +5894,13 @@ def estimate_refund(
                 deduction_mode=self_mode, married_for_eitc=married_for_eitc, dual_status=self_dual,
                 niit_override=_NIIT_ZERO if 0 in niit_zero else None, married_7703=married_7703,
                 married_separate=True, spouses_apart_all_year=apart_all_year, benefit_kind=benefit_tp.kind,
-                dobs=born[:1], other=income.spouse,
+                dobs=born[:1], aged=(aged[0], self_status == _MFS and _idle(income.spouse) and aged[1]), other=income.spouse,
             )
             rp = _bottom_line(
                 income.spouse, _MFS, year, knowledge_dir, nonresident=spouse_nra, deps=[], notes=local,
                 deduction_mode=spouse_mode, nonresident_period_deposit=spouse_period, dual_status=spouse_dual,
                 niit_override=_NIIT_ZERO if 1 in niit_zero else None, spouses_apart_all_year=apart_all_year,
-                benefit_kind=benefit_sp.kind, other=self_income,
+                benefit_kind=benefit_sp.kind, aged=(aged[1], _idle(self_income) and aged[0]), other=self_income,
             )
             return rs, rp, local
 
@@ -5958,7 +5997,7 @@ def estimate_refund(
             return _bottom_line(
                 income.combined_with_spouse(), status, year, knowledge_dir, nonresident=self_nra, deps=deps,
                 dual_status=self_dual, niit_override=niit_override, people=(income, income.spouse),
-                notes=sink, benefit_kind=benefit_answer(status, benefit_tp, benefit_sp), dobs=born,
+                notes=sink, benefit_kind=benefit_answer(status, benefit_tp, benefit_sp), dobs=born, aged=aged,
             )
         # A married head of household with no spouse snapshot: the same EITC rule (above).
         married_hoh = status == "head_of_household" and married and not election
@@ -5968,6 +6007,7 @@ def estimate_refund(
             married_7703=married_hoh and hoh_spouse_nra, married_separate=married_hoh,
             spouses_apart_all_year=married and apart_all_year,
             benefit_kind=benefit_answer(status, benefit_tp, benefit_sp), dobs=born if status == _MFJ else born[:1],
+            aged=aged if status == _MFJ else (aged[0], statuses == [_MFS] and aged[1] is True and "spouse_box"),
         )
 
     # The ELECTION posture: every figure under the election, or the joint candidate of a
@@ -6094,7 +6134,7 @@ def estimate_refund(
                 income, "head_of_household", year, knowledge_dir, nonresident=nonresident, deps=deps,
                 married_for_eitc=alt_nra or lived_apart_no_eitc, married_7703=alt_nra, married_separate=True,
                 spouses_apart_all_year=apart_all_year, benefit_kind=benefit_tp.kind,
-                dobs=born[:1],
+                dobs=born[:1], aged=(aged[0], False),
             ))
     # JF5b (items 1 and 6): a nonresident answer that is not settled — one that rests on a
     # missing lookback year real presence could flip (classify's nonresident_may_flip, its
@@ -6211,7 +6251,7 @@ def estimate_refund(
                 income = kept
 
         pair_primary = spouse_split and primary in (_MFS, "head_of_household")
-        standard = standard_deduction(primary, year, knowledge_dir=knowledge_dir).amount
+        standard = next(-ln.amount for ln in outcomes[primary].lines if ln.slot == "deduction")
         box17 = _whole(w.box17 for w in income.w2s)
         own_paid = _state_local_tax_paid(income)
         if spouse_split and not pair_primary:
@@ -6335,7 +6375,8 @@ def estimate_refund(
         assumptions.append(f"Filing status: {primary}.")
     if income.itemized_deductions is None and not nonresident and not dual:
         # A dual-status point takes none (Pub 519 ch. 6 — the dual-status caveat says so).
-        assumptions.append("Standard deduction assumed (no itemizing, and no age-65+/blind adjustment).")
+        older = "with the additional amount for age 65 or older, " if "age_65_counted" in notes else ""
+        assumptions.append(f"Standard deduction assumed (no itemizing, {older}no additional amount for blindness).")
     if salt_comparison is not None:
         assumptions.append(salt_comparison.message)   # JW2a: never a silent standard deduction beside known state tax
         if salt_comparison.verdict == "not_estimated":
@@ -6776,12 +6817,19 @@ def estimate_refund(
     assumptions.extend(_overwithheld_notes(
         [("your", income), *([("your spouse's", income.spouse)] if spouse_split else [])], year, knowledge_dir,
         couple_in_one=married and not spouse_split))
+    joint_shown = _MFJ in statuses
     # The headline's amount for each open fact, or another status's where only that one has it.
     open_facts: dict[str, int] = {}
     for r in outcomes.values():
         open_facts = {**r.open_facts, **open_facts}
+    no_dob = [i for i in range(2 if joint_shown or spouse_split else 1) if aged[i] == "age_65"]
+    whom, born_words = {
+        (0,): ("you (identity.dob)", "you were born"), (1,): ("your spouse (household.spouse.dob)", "your spouse was born"),
+        (0, 1): ("you and your spouse (identity.dob, household.spouse.dob)", "both of you were born"),
+    }.get(tuple(no_dob), ("", ""))
     open_notes = [
-        _OPEN_FACTS[f].format(by=f"${abs(by):,} {'lower' if by < 0 else 'higher'}") for f, by in open_facts.items()]
+        _OPEN_FACTS[f].format(by=f"${abs(by):,} {'lower' if by < 0 else 'higher'}", whom=whom, born=born_words,
+                              birth_year=year - 64) for f, by in open_facts.items()]
     assumptions.extend(open_notes)
     if income.spouse is not None and not spouse_split:
         # Never infer 'married' from income data: the spouse snapshot is IGNORED until
@@ -6847,7 +6895,6 @@ def estimate_refund(
             "table uses $50 income bands, so the filed amount can differ by a few dollars."
         )
     # Who may take the two family credits (IRC 32(c), 24(h)(7)), said with the credit and never with the way it is worked.
-    joint_shown = _MFJ in statuses
     filers = {"identity.tax_id": income.education_ssn_taxpayer}
     if joint_shown:
         filers["household.spouse.tax_id"] = income.education_ssn_spouse

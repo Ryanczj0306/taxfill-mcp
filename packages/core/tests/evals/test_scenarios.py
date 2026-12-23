@@ -94,7 +94,8 @@ def test_eval_j_estimate_brackets_and_tightens():
 
     # Confirmed single: the range tightens to one number that equals the calc refund.
     confirmed = estimate_refund(
-        Profile(household=Household(marital_status=_ans("unmarried"), filing_status=_ans("single"))), 2023, income
+        Profile(identity=Identity(dob=_ans(date(1990, 6, 1))),
+                household=Household(marital_status=_ans("unmarried"), filing_status=_ans("single"))), 2023, income
     )
     assert confirmed.low == confirmed.high == confirmed.point == final
     # Tightening: the confirmed band is no wider than the early one.

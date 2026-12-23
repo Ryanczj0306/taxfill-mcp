@@ -13,13 +13,13 @@ from taxfill_core.datadir import knowledge_dir
 from taxfill_core.estimate import IncomeSnapshot, W2Facts, estimate_refund
 from taxfill_core.schemas.profile import Dependent, Immigration, Provenance, ResidencyFacts, Spouse, VisaPeriod
 
-HOH, JOINT = "head_of_household", "married_filing_jointly"
+HOH, JOINT, SEPARATE = "head_of_household", "married_filing_jointly", "married_filing_separately"
 SSN, ITIN = "123-45-6789", "999-88-1234"
 CHILD, SECOND = _child("2016-05-05"), _child("2018-01-01")
 
 
 def _spouse(**facts) -> Spouse:
-    return Spouse(us_person=_ans(True), **facts)
+    return Spouse(**{"us_person": _ans(True), "dob": _ans(date(1990, 6, 1)), **facts})
 
 
 # ── earned income: IRC 32(c)(2)(A), EIC Worksheet B, the Earned Income Worksheet of Schedule 8812, Form 2441 line 4 ──
@@ -457,3 +457,104 @@ def test_medicare_tax_withheld_is_added_up_with_its_cents():
                             IncomeSnapshot(w2s=[first], spouse=IncomeSnapshot(w2s=[second])))
     assert (single.point, joint.point) == (5_000 - 3_881, 5_000 - 1_858)
     assert not _amount(single, "additional_medicare_withholding") and not _amount(joint, "additional_medicare_withholding")
+
+
+# ── 65 or older: Form 1040 line 12d and the Standard Deduction Chart, IRC 63(f), Schedule 1-A Part V ────────────────
+
+
+@pytest.mark.parametrize("year,born,point", [
+    # Instructions for Form 1040 (2025), line 12d: "If you or your spouse (if you are married and filing a joint return) were
+    # born before January 2, 1961 ... check the appropriate box(es)". Single, 60,000 and 6,000 withheld. Chart, one box: 17,750;
+    # senior deduction 6,000 (SSN recorded). 36,250, tax 4,115. Born one day later: 60,000 - 15,750 = 44,250, tax 5,075.
+    (2025, "1955-03-01", 1_885), (2025, "1961-01-01", 1_885), (2025, "1961-01-02", 925),
+    # 2026: 16,100 + 2,050 + 6,000 leaves 35,850, tax 4,057; 43,900, tax 5,023.
+    (2026, "1962-01-01", 1_943), (2026, "1962-01-02", 977),
+    # Before 2025 there is no senior deduction. 2024: 14,600 + 1,950, 43,450, tax 4,985; 45,400, tax 5,219.
+    (2024, "1960-01-01", 1_015), (2024, "1960-01-02", 781),
+    # 2019 (1,000 more withheld): 12,200 + 1,650, 46,150, tax 6,017; 47,800, tax 6,380.
+    (2019, "1955-01-01", 983), (2019, "1955-01-02", 620),
+])
+def test_the_standard_deduction_is_higher_from_65_on(year, born, point):
+    income = IncomeSnapshot(wages=60_000, federal_withholding=7_000 if year == 2019 else 6_000)
+    est = estimate_refund(_filer(born=born, tax_id=SSN), year, income)
+    assert (est.low, est.point, est.high) == (point,) * 3
+    assert _says(est, "with the additional amount for age 65 or older") == (point not in (925, 977, 781, 620))
+    # The age counts for the comparison too. 2025: 16,500 itemized beats 15,750 (43,500, tax 4,985), never 17,750.
+    if year == 2025:
+        itemized = estimate_refund(_filer(born=born, tax_id=SSN), year, income.model_copy(update={"itemized_deductions": 16_500}))
+        assert itemized.point == (1_015 if point == 925 else 1_885)
+
+
+@pytest.mark.parametrize("year,you,spouse,point", [
+    # Joint, 60,000 and 6,000 withheld. 2025: 31,500 + 1,600 and 6,000 for each spouse of 65. One: 20,900, tax 2,093. Both: 13,300,
+    # tax 1,333. None: 28,500, tax 2,946. 2023: 27,700 + 1,500, 30,800, tax 3,259; both 29,300, tax 3,079.
+    (2025, "1990-06-01", "1958-01-01", 3_907), (2025, "1955-03-01", "1958-01-01", 4_667), (2025, "1990-06-01", "1991-01-01", 3_054),
+    (2023, "1990-06-01", "1958-01-01", 2_741), (2023, "1955-03-01", "1958-01-01", 2_921),
+])
+def test_each_spouse_of_65_counts_on_a_joint_return(year, you, spouse, point):
+    couple = _filer(JOINT, born=you, tax_id=SSN, spouse=_spouse(dob=_ans(date.fromisoformat(spouse)), tax_id=_ans("123-45-6780")))
+    est = estimate_refund(couple, year, IncomeSnapshot(wages=60_000, federal_withholding=6_000))
+    assert (est.low, est.point, est.high) == (point,) * 3
+
+
+def test_the_spouse_s_age_on_a_separate_return_and_for_a_head_of_household():
+    # Line 12d: "If you are married filing separately, you can check the appropriate box(es) on line 12d if your spouse had no
+    # income, isn't filing a return, and can't be claimed as a dependent on another person's return"; "Don't check any boxes for
+    # your spouse if your filing status is head of household." No senior deduction on a separate return (Schedule 1-A Part V).
+    income = IncomeSnapshot(wages=60_000, federal_withholding=6_000)
+
+    def figures(status, own, *children, **amounts):
+        couple = _filer(status, *children, born=own, tax_id=SSN, spouse=_spouse(dob=_ans(date(1955, 3, 1)), tax_id=_ans("123-45-6780")))
+        est = estimate_refund(couple, 2025, income.model_copy(update=amounts))
+        return est, (est.low, est.point, est.high)
+
+    # Own box 15,750 + 1,600: 42,650, tax 4,883. With the box of a spouse without income: 41,050, tax 4,691.
+    assert figures(SEPARATE, "1955-03-01", spouse=IncomeSnapshot(wages=1))[1] == (1_117,) * 3
+    assert figures(SEPARATE, "1955-03-01", spouse=IncomeSnapshot())[1] == (1_309,) * 3
+    # The spouse's amounts are not told: 44,250, tax 5,075, and one box at the high end.
+    est, range_ = figures(SEPARATE, "1990-06-01")
+    assert range_ == (925, 925, 1_117) and any("$192 higher" in line and "income.spouse" in line for line in est.what_would_change_it)
+    # Head of household, one child: 60,000 - 23,625 = 36,375, tax 4,025 less 2,200, whatever the spouse's age.
+    assert figures(HOH, "1990-06-01", CHILD)[1] == (4_175,) * 3
+    # The filer's own: 23,625 + 2,000 + 6,000 leaves 28,375, tax 3,065 less 2,200.
+    assert figures(HOH, "1955-03-01", CHILD)[1] == (5_135,) * 3
+
+
+@pytest.mark.parametrize("born,low,high", [
+    # Line 12d, Death of spouse: "If your spouse was born before January 2, 1961, but died in 2025 before reaching age 65, don't check
+    # the box"; "A person is considered to reach age 65 on the day before the person's 65th birthday." The day of death is not
+    # recorded. The filer is 70: 20,900 without the spouse's box and 13,300 with it (above).
+    ("1960-07-01", 3_907, 4_667), ("1961-01-01", 3_907, 4_667), ("1960-01-01", 4_667, 4_667), ("1961-01-02", 3_907, 3_907),
+])
+def test_a_spouse_who_died_in_the_year_of_the_65th_birthday(born, low, high):
+    widow = _filer(JOINT, born="1955-03-01", tax_id=SSN, spouse=_spouse(dob=_ans(date.fromisoformat(born)), tax_id=_ans("123-45-6780")))
+    widow.household.marital_status, widow.household.spouse_death_year = _ans("widowed"), _ans(2025)
+    est = estimate_refund(widow, 2025, IncomeSnapshot(wages=60_000, federal_withholding=6_000))
+    assert (est.low, est.point, est.high) == (low, low, high)
+    assert _says(est, "Your spouse died in the year of the 65th birthday") == (low != high)
+
+
+def test_a_date_of_birth_that_is_not_recorded_leaves_both_figures_open():
+    income = IncomeSnapshot(wages=60_000, federal_withholding=6_000)
+    est = estimate_refund(_filer(born=None, tax_id=SSN), 2025, income)
+    assert (est.low, est.point, est.high) == (925, 925, 1_885)
+    assert any("(identity.dob)" in line and "before January 2, 1961, the result is $960 higher" in line
+               for line in est.what_would_change_it)
+    # A couple: only the spouse's date is missing. One box and one senior deduction, 3,907 against 3,054.
+    couple = estimate_refund(_filer(JOINT, tax_id=SSN, spouse=_spouse(dob=None, tax_id=_ans("123-45-6780"))), 2025, income)
+    assert (couple.low, couple.point, couple.high) == (3_054, 3_054, 3_907)
+    assert _says(couple, "for your spouse (household.spouse.dob)")
+    # The other way: from 65 on there is no EIC without a child (IRC 32(c)(1)(A)(ii)(II)). 9,000 of pay: 649 (EIC Table).
+    est = estimate_refund(_filer(born=None, tax_id=SSN), 2025, IncomeSnapshot(wages=9_000, federal_withholding=100))
+    assert (est.low, est.point, est.high) == (100, 749, 749) and _says(est, "the result is $649 lower")
+    # What the caller said about the age stands where no date does.
+    assert estimate_refund(_filer(born=None, tax_id=SSN), 2025, income.model_copy(update={"senior_taxpayer": True})).high == 1_885
+
+
+def test_the_state_tax_comparison_quotes_the_standard_deduction_of_the_return():
+    # 2026, single, 250,000, state tax 17,000. At 67: 16,100 + 2,050 = 18,150, more than the state tax (the senior deduction is
+    # phased out at 175,000). 231,850: 41,024 + 32% x 30,075 = 50,648. Under 65: 233,900, tax 51,304; itemized 17,000: 51,016.
+    income = IncomeSnapshot(w2s=[W2Facts(box1=250_000, box2=50_000, box17=17_000)])
+    old, young = (estimate_refund(_filer(born=born, tax_id=SSN), 2026, income) for born in ("1959-03-01", "1990-06-01"))
+    assert (old.low, old.point, old.high) == (-648,) * 3 and old.itemizing_comparison.standard_deduction == 18_150
+    assert (young.point, young.high) == (-1_304, -1_016) and young.itemizing_comparison.standard_deduction == 16_100

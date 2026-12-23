@@ -31,6 +31,7 @@ from taxfill_core.schemas.profile import (
     Provenance,
     ResidencePeriod,
     ResidencyFacts,
+    Spouse,
     StateFootprintYear,
     VisaPeriod,
     WorkPeriod,
@@ -295,8 +296,9 @@ def test_1c_a_candidate_status_whose_standard_deduction_the_tax_beats_is_priced_
 
 
 def test_1c_each_spouses_separate_return_is_weighed_on_its_own_state_tax():
-    profile = Profile(household=Household(
-        marital_status=_ans("married"), filing_status=_ans("married_filing_separately")))
+    born = _ans(date(1990, 6, 1))
+    profile = Profile(identity=Identity(dob=born), household=Household(
+        marital_status=_ans("married"), filing_status=_ans("married_filing_separately"), spouse=Spouse(dob=born)))
     mine = {"box1": 120_000, "box2": 20_000, "box17": 17_000}
     theirs = {"box1": 90_000, "box2": 13_000, "box17": 16_500}
     est = estimate_refund(profile, YEAR, IncomeSnapshot(w2s=[mine], spouse=IncomeSnapshot(w2s=[theirs])))

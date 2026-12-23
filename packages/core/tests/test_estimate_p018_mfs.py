@@ -63,7 +63,7 @@ def _f1_timeline() -> Immigration:
 
 
 def _citizen_spouse() -> Spouse:
-    return Spouse(us_person=_ans(True))
+    return Spouse(us_person=_ans(True), dob=_ans(date(1990, 6, 1)))
 
 
 def _h1b_resident_spouse() -> Spouse:
@@ -87,7 +87,7 @@ def _nra_taxpayer(status: str | None, *, election: bool | None, spouse: Spouse |
         household=Household(
             marital_status=_ans("married"), filing_status=_ans(status) if status else None, spouse=spouse,
         ),
-        identity=Identity(us_person=_ans(False)),
+        identity=Identity(us_person=_ans(False), dob=_ans(date(1990, 6, 1))),
         immigration=_f1_timeline(),
         residency_facts=_f1_student_facts(**extra),
     )
