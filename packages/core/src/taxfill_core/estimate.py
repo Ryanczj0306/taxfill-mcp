@@ -4213,16 +4213,15 @@ def _phaseout_reduction(magi: int, threshold: int) -> int:
     return 50 * -(-excess // 1000)
 
 
-def _earned_income_proxy(income: IncomeSnapshot) -> Decimal:
-    """Earned income for EITC/ACTC, approximated as W-2 wages + 92.35% of positive
-    self-employment profit (Schedule SE net earnings). The formal worksheet also
-    subtracts the ½-SE-tax deduction and handles more categories — disclosed as
-    an assumption wherever this proxy feeds a credit."""
-    se_earnings = max(Decimal(0), Decimal("0.9235") * Decimal(max(0, income.self_employment_net)))
-    return Decimal(income.wages) + se_earnings
+def _earned_income(person: IncomeSnapshot, half_se: int) -> int:
+    """One person's earned income for the EITC, the additional child tax credit and Form 2441: the pay that is in gross
+    income, so without its treaty-exempt part (IRC 32(c)(2)(A)(i)), plus the business profit or less the loss (Treas. Reg.
+    1.32-2(c)(2)), less the deductible half of the self-employment tax (EIC Worksheet B, line 1d). Below zero when the
+    loss is larger: a joint return adds up both spouses first (Worksheet B), Form 2441 looks at each of them."""
+    return person.wages - min(person.treaty_exempt_income, person.wages) + person.self_employment_net - half_se
 
 
-def _eitc_amount(cfg: dict, status: str, agi: int, earned: Decimal, n_qc: int) -> int:
+def _eitc_amount(cfg: dict, status: str, agi: int, earned: int, n_qc: int) -> int:
     """EITC: the EIC Table's figure (calc.eic_table_credit) when the pack carries its eic_table; otherwise the
     ratio approximation — phase-in at max_credit/earned_income_amount, phase-out (on the GREATER of AGI or earned
     income) at max_credit/(complete-begin)."""
@@ -4339,8 +4338,7 @@ def _bottom_line(
     *,
     nonresident: bool = False,
     deps: list[_DepInfo] | tuple[_DepInfo, ...] = (),
-    ss_withheld_groups: list[list[int]] | None = None,
-    se_persons: list[tuple[int, int]] | None = None,
+    people: tuple[IncomeSnapshot, ...] = (),
     notes: set[str] | None = None,
     deduction_mode: str | None = None,
     married_for_eitc: bool = False,
@@ -4350,8 +4348,6 @@ def _bottom_line(
     married_7703: bool = False,
     married_separate: bool = False,
     spouses_apart_all_year: bool = False,
-    se_ss_wages: list[int | None] | None = None,
-    medicare_withheld_groups: list[tuple[list[int], int]] | None = None,
     benefit_kind: str = "unknown",
     dobs: tuple[date | None, ...] = (None,),
 ):
@@ -4382,13 +4378,11 @@ def _bottom_line(
     is the dependents' (age at year end, has_ssn) list — the profile itself is
     never needed here.
 
-    Per-person taxes/credits on a COMBINED (joint) snapshot: both the excess-SS
-    credit and Schedule SE are per person, so the MFJ spouse-split path passes
-    ``ss_withheld_groups`` (one box-4 list per spouse — each computed
-    independently with its own 2+-employer gate) and ``se_persons`` (one
-    ``(se_net, own_wages)`` tuple per spouse — each spouse's own W-2 wages
-    consume only their own SS wage base). When None, the snapshot is treated
-    as one person's amounts (the single/no-split behavior).
+    ``people``: each filer's OWN snapshot when ``income`` is a couple's combined (joint)
+    one. Schedule SE (own W-2 wages consume only the own SS wage base), earned income, the
+    excess-SS credit (its own 2+-employer gate) and Form 8959's withholding are worked per
+    person. Empty: ``income`` is treated as one person's amounts (the single/no-split
+    behavior).
 
     ``notes`` is an optional accumulator of disclosure keys the caller turns
     into assumptions (e.g. the below-100%-FPL PTC eligibility caveat, read off
@@ -4453,11 +4447,10 @@ def _bottom_line(
     amount is the $25,000 of IRC 86(c)(1)(A), not the $0 of 86(c)(1)(C).
 
     JF3 (pitfall P-019): Form 8959 prices ``income.medicare_wages`` (W-2 box 5; box 1 stands in when
-    None); Schedule SE subtracts each person's ``ss_wages`` (boxes 3 + 7) from the wage base —
-    ``se_ss_wages`` aligns with ``se_persons`` (None entries fall back to that person's box 1); and
-    ``medicare_withheld_groups`` — one (box 6 list, box 5) per person who gave box 6, default this
-    snapshot's own — prices the Additional Medicare Tax withholding credit (box 6 less 1.45% of box 5,
-    the rate from the pack's employee_social_security block).
+    None); Schedule SE subtracts each person's ``ss_wages`` (boxes 3 + 7; box 1 when None) from the
+    wage base; and boxes 6 and 5 of each person who gave box 6 price the Additional Medicare Tax
+    withholding credit (box 6 less 1.45% of box 5, the rate from the pack's employee_social_security
+    block).
 
     ``benefit_kind`` (P-023): Schedule 3-A's answer for THIS return, a ``BenefitStatus.kind``. 'not_listed' and 'doubtful' take
     the refunded part of the credits out of the bottom line, and 'doubtful' reports it as ``public_benefit_possible``,
@@ -4521,22 +4514,25 @@ def _bottom_line(
 
     half_se = 0
     se_amount = 0
-    # Schedule SE is PER PERSON: the MFJ spouse-split path passes each spouse's own
-    # (se_net, own_wages) so one spouse's W-2 wages never absorb the other spouse's
+    # Schedule SE is PER PERSON: one spouse's W-2 wages never absorb the other spouse's
     # SE wage base; without a split the snapshot is one person's amounts.
     se_citation = None
-    persons = se_persons if se_persons is not None else [(income.self_employment_net, income.wages)]
-    ss_boxes = se_ss_wages if se_ss_wages is not None else [income.ss_wages]
-    for (se_net, own_wages), own_ss in zip(persons, [*ss_boxes, *[None] * (len(persons) - len(ss_boxes))]):
-        if se_net >= 400:
+    people = people or (income,)
+    own_earned: list[int] = []  # each person's earned income, a loss included
+    for person in people:
+        own_half = 0
+        if person.self_employment_net >= 400:
             # Schedule SE: the W-2 social security wages (boxes 3 + 7) consume the wage base first;
             # box 1 stands in only when the box is not given — disclosed (JF3, P-019).
-            if own_ss is None and own_wages and notes is not None:
+            if person.ss_wages is None and person.wages and notes is not None:
                 notes.add("se_box1_standin")
-            se = se_tax(se_net, year, knowledge_dir, w2_ss_wages=own_wages if own_ss is None else own_ss)
+            se = se_tax(person.self_employment_net, year, knowledge_dir,
+                        w2_ss_wages=person.wages if person.ss_wages is None else person.ss_wages)
+            own_half = se.deduction_half
             se_amount += se.se_tax
-            half_se += se.deduction_half
+            half_se += own_half
             se_citation = se.citation
+        own_earned.append(_earned_income(person, own_half))
     if se_citation is not None:
         citations.append(se_citation)
 
@@ -4787,7 +4783,7 @@ def _bottom_line(
 
     # ── Nonrefundable credits (limited by the income tax, floor 0) ──────────
     remaining_tax = income_tax
-    earned = _earned_income_proxy(income)
+    earned = max(0, sum(own_earned))
 
     # Education credits first — the Schedule 8812 credit-limit worksheet subtracts
     # Schedule 3 credits before the CTC gets what is left. A nonresident alien
@@ -4839,7 +4835,7 @@ def _bottom_line(
 
     # Child and dependent care credit (Form 2441 -> Schedule 3 line 2), when the
     # expenses and qualifying-person count are supplied. Per-spouse earned income
-    # comes from the spouse split (se_persons) when available; a combined MFJ
+    # comes from the spouse split (people) when available; a combined MFJ
     # snapshot assumes both spouses earn at least the allowed expenses — disclosed
     # upstream. MFS gets $0 by rule inside the op (also disclosed). 2021 (ARPA):
     # refundable per the pack flag — it joins the payments, not this bucket.
@@ -4854,12 +4850,8 @@ def _bottom_line(
                 notes.add("m7703_dependent_care" if married_7703 else "dependent_care_mfs")
         else:
             if status == _MFJ:
-                if se_persons is not None and len(se_persons) >= 2:
-                    per_spouse_earned = [
-                        Decimal(w) + max(Decimal(0), Decimal("0.9235") * Decimal(max(0, se)))
-                        for se, w in se_persons
-                    ]
-                    dc_earned, dc_spouse_earned = per_spouse_earned[0], per_spouse_earned[1]
+                if len(own_earned) > 1:
+                    dc_earned, dc_spouse_earned = (max(0, e) for e in own_earned)
                 else:
                     # Combined amounts cannot split earned income per spouse: assume
                     # both spouses clear the limitation (disclosed as an assumption).
@@ -5108,11 +5100,8 @@ def _bottom_line(
     # JF3: Additional Medicare Tax withholding — box 6 less "your regular Medicare tax withholding on
     # Medicare wages" (1.45% of box 5); "If zero or less, enter -0-" (Form 8959, 2025). It goes with
     # federal income tax withholding on the 1040. Only the people who gave box 6 are in it.
-    groups = medicare_withheld_groups if medicare_withheld_groups is not None else (
-        [(list(income.medicare_tax_withheld), income.medicare_wages)]
-        if income.medicare_tax_withheld and income.medicare_wages is not None else []
-    )
-    if groups:
+    gave_box6 = [p for p in people if p.medicare_tax_withheld and p.medicare_wages is not None]
+    if gave_box6:
         ess = pack_tax.employee_social_security
         rate = ess.medicare_rate if ess is not None else None
         if rate is None and pack_tax.additional_medicare_tax is not None:
@@ -5123,8 +5112,8 @@ def _bottom_line(
             if notes is not None:
                 notes.add("addmed_withholding_not_priced")
         else:
-            box6 = sum(sum(g[0]) for g in groups)
-            box5 = sum(g[1] for g in groups)
+            box6 = sum(sum(p.medicare_tax_withheld) for p in gave_box6)
+            box5 = sum(p.medicare_wages for p in gave_box6)
             # Form 8959 Part V line by line, as calc op form_8959 fills it: line 19 (box 6) and line 20 (box 5) are
             # whole dollars, line 21 is the rate times line 20 rounded, line 22 the difference, never below zero.
             regular = irs_round(Decimal(irs_round(Decimal(box5))) * rate)
@@ -5149,9 +5138,9 @@ def _bottom_line(
     if pack_tax.employee_social_security is not None:
         xss_credit = 0
         xss_citation = None
-        for group in (ss_withheld_groups if ss_withheld_groups is not None else [list(income.ss_withheld_by_employer)]):
-            if len(group) >= 2:
-                xss = excess_ss(list(group), year, knowledge_dir)
+        for person in people:
+            if len(person.ss_withheld_by_employer) >= 2:
+                xss = excess_ss(person.ss_withheld_by_employer, year, knowledge_dir)
                 if xss.credit:
                     xss_credit += xss.credit
                     xss_citation = xss.citation
@@ -5675,25 +5664,12 @@ def estimate_refund(
                     notes.update(local)
                     mfs_method["hoh_method"] = method
                 return result
-            # Combined (joint) return: income is summed, but the per-PERSON pieces —
-            # the excess-SS credit and Schedule SE — are computed per spouse. (A dual-status
-            # year has no joint return without the election, so self_dual is False here.)
+            # Combined (joint) return: income is summed, but the per-PERSON pieces are worked on
+            # each spouse's own snapshot. (A dual-status year has no joint return without the
+            # election, so self_dual is False here.)
             return _bottom_line(
                 income.combined_with_spouse(), status, year, knowledge_dir, nonresident=self_nra, deps=deps,
-                dual_status=self_dual, niit_override=niit_override,
-                ss_withheld_groups=[
-                    list(income.ss_withheld_by_employer),
-                    list(income.spouse.ss_withheld_by_employer),
-                ],
-                se_persons=[
-                    (income.self_employment_net, income.wages),
-                    (income.spouse.self_employment_net, income.spouse.wages),
-                ],
-                se_ss_wages=[income.ss_wages, income.spouse.ss_wages],
-                medicare_withheld_groups=[
-                    (list(p.medicare_tax_withheld), p.medicare_wages)
-                    for p in (income, income.spouse) if p.medicare_tax_withheld and p.medicare_wages is not None
-                ],
+                dual_status=self_dual, niit_override=niit_override, people=(income, income.spouse),
                 notes=sink, benefit_kind=benefit_answer(status, benefit_tp, benefit_sp), dobs=born,
             )
         # A married head of household with no spouse snapshot: the same EITC rule (above).
@@ -6561,12 +6537,6 @@ def estimate_refund(
             "phase-out, fully refundable) — this assumes a U.S. principal place of abode for more than "
             "half of 2021, and advance CTC payments already received (Letter 6419) are NOT reconciled "
             "here; they would reduce the credit left to claim."
-        )
-    if "additional child tax credit" in labels or "earned income tax credit" in labels:
-        assumptions.append(
-            "Earned income for the EITC / additional CTC is approximated as W-2 wages + 92.35% of "
-            "self-employment profit; the official worksheets subtract the ½-SE-tax deduction and "
-            "handle more categories."
         )
     if "earned income tax credit (refundable, formula approximation)" in labels:
         assumptions.append(
