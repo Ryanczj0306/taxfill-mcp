@@ -305,6 +305,23 @@ class Identity(BaseModel):
         ),
     )
     qualified_alien_status: Answer[QualifiedAlienStatus] | None = Field(default=None, description=_QUALIFIED_ALIEN_DOC)
+    claimed_as_dependent: Answer[bool] | None = Field(
+        default=None,
+        description=(
+            "True when another person, a parent for example, CAN claim you as a dependent for the tax year, whether "
+            "they do or not (Form 1040: 'Someone can claim you as a dependent'). The standard deduction is then "
+            "limited (IRC 63(c)(5)), and there is no earned income credit without a child and no credit for "
+            "dependents of your own. None = not recorded."
+        ),
+    )
+    blind: Answer[bool] | None = Field(
+        default=None,
+        description=(
+            "True when you were blind at the end of the tax year (Form 1040, line 12d): totally, or with an eye doctor's "
+            "statement that you cannot see better than 20/200 in the better eye with glasses or that your field of vision "
+            "is 20 degrees or less. It raises the standard deduction (IRC 63(f)(2)). None = not recorded."
+        ),
+    )
     mailing_address: Answer[str] | None = Field(
         default=None,
         description=(
@@ -352,6 +369,32 @@ class Dependent(BaseModel):
             "asked (counted as before)."
         ),
     )
+    lived_with_you: bool | None = Field(
+        default=None,
+        description=(
+            "True when this person lived with you for more than half of the tax year (Form 1040, Dependents, row 5). Time "
+            "away at school, in hospital, on holiday or in military service counts as time at home; for a child born in "
+            "the year, more than half of the time since the birth is enough. A child who did not brings no earned income "
+            "credit (IRC 32(c)(3)) and no head of household status, and the child tax credit only with the other "
+            "parent's Form 8332 (IRC 152(e)). A cousin, friend or partner who did not is no dependent. None = not recorded."
+        ),
+    )
+    full_time_student: bool | None = Field(
+        default=None,
+        description=(
+            "True when this person was enrolled full time at a school in any part of five calendar months of the tax year "
+            "(Form 1040, Dependents, row 6). A child of 19 to 23 counts for the earned income credit only then (IRC "
+            "152(c)(3)(A)(ii)). None = not recorded."
+        ),
+    )
+    permanently_disabled: bool | None = Field(
+        default=None,
+        description=(
+            "True when this person is permanently and totally disabled: unable to do any substantial gainful activity, and a "
+            "doctor has found that it lasts at least a year or can lead to death (Form 1040, Dependents, row 6). A child then "
+            "counts for the earned income credit at any age (IRC 152(c)(3)(B)). None = not recorded."
+        ),
+    )
     provenance: Provenance
 
 
@@ -396,6 +439,18 @@ class Spouse(BaseModel):
     )
     qualified_alien_status: Answer[QualifiedAlienStatus] | None = Field(
         default=None, description="The spouse's own answer; mirrors Identity.qualified_alien_status. " + _QUALIFIED_ALIEN_DOC
+    )
+    claimed_as_dependent: Answer[bool] | None = Field(
+        default=None,
+        description=(
+            "The spouse's own answer; mirrors Identity.claimed_as_dependent. It limits the spouse's separate return. "
+            "Nobody can claim a person who files a joint return, unless that return is filed only to get withheld or "
+            "estimated tax back (Instructions for Form 1040, line 12a)."
+        ),
+    )
+    blind: Answer[bool] | None = Field(
+        default=None,
+        description="The spouse's own answer; mirrors Identity.blind. It counts on a joint return and on the spouse's own.",
     )
     residency_facts: ResidencyFacts | None = None
 
@@ -479,7 +534,9 @@ class Household(BaseModel):
             "Separate-return FACT (IRC 86(c)(1)(C)(ii), JF2.5): True when you and your spouse lived apart "
             "at ALL times during the tax year. A married individual who does not file a joint return and "
             "did NOT live apart at all times has a $0 base amount for taxable Social Security; one who did "
-            "uses the $25,000 of IRC 86(c)(1)(A). Unanswered, a separate figure assumes you did not."
+            "uses the $25,000 of IRC 86(c)(1)(A). True, with a child who lived with you, also gives the earned income "
+            "credit without a joint return, from 2021 (IRC 32(d)(2)(B)). Unanswered, a separate figure assumes you did "
+            "not."
         ),
     )
     other_taxpayers: list[OtherTaxpayer] = Field(

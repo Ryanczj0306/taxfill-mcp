@@ -751,7 +751,10 @@ def test_the_earned_income_credit_comes_off_the_payroll_tax():
 ])
 def test_the_refunded_education_credit_of_a_filer_under_24_is_open(year, born, wages, low, point, words):
     income = IncomeSnapshot(wages=wages, federal_withholding=1_000, aotc_qualified_expenses=[4_000], aotc_students_ssn_ok=[True])
-    est = estimate_refund(_filer(born=born, tax_id=SSN), year, income)
+    # Nobody can claim this person: on the return of one who is claimed there is no education credit (IRC 25A(g)(3)).
+    person = _filer(born=born, tax_id=SSN)
+    person.identity.claimed_as_dependent = _ans(False)
+    est = estimate_refund(person, year, income)
     assert (est.low, est.point, est.high) == (low, point, point)
     assert _says(est, "Form 8863, line 7") == (words is not None) and (words is None or _says(est, words))
     assert not words or _says(est, "the result is $1,000 lower")

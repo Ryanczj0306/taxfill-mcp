@@ -48,8 +48,11 @@ rejected):
 - Schedule 1-A (JF7, P.L. 119-21, TY2025-2028 — BELOW AGI, after the deduction; never pre_agi_adjustments
   or itemized_deductions): qualified_tips, qualified_overtime_premium (the FLSA premium half only),
   car_loan_interest; the senior deduction is derived from the profile's date of birth; a recorded
-  tax_id that is no SSN ends it (senior_taxpayer / senior_spouse override it). MFS forfeits tips, overtime and the senior deduction,
-  not car-loan interest; a year whose pack lacks the block reports it in missing_blocks
+  tax_id that is no SSN ends it, and the deduction for the tips and overtime of that person (senior_taxpayer /
+  senior_spouse override the first). MFS forfeits tips, overtime and the senior deduction,
+  not car-loan interest; a year whose pack lacks the block reports it in missing_blocks. Tips on a W-2 (box 12
+  code TP; box 7 for 2025) are not deducted by themselves: ask whether they qualify and give qualified_tips, 0
+  if none does. Until then the high end holds the deduction and the assumptions name the conditions
 - w2s (JT4a): each Form W-2 as printed, cents allowed {employer?, box1..box7, box10, box12: [{code,
   amount}], box14b?, box17? (state income tax)} — the
   aggregates (wages, ss_wages, medicare_wages, the box 4 / box 6 lists, dependent_care_benefits from box 10,
@@ -91,7 +94,28 @@ credit is filed. Asylum or a green card applied for is not granted yet.
 Who may take the EIC and the child credits: the tax_id and dob of identity and household.spouse decide. An
 ITIN (it starts with 9) ends the EIC, on a joint return either spouse's, and from 2025 the child tax credit
 when no filer has an SSN ($500 per child instead). Without a qualifying child the EIC needs a filer aged 25
-to 64. Not recorded: the credit is counted and the assumptions say so.
+to 64. Not recorded: the credit is counted and the assumptions say so; while the age is open the low end
+leaves the credit out. household.dependents[].has_ssn not recorded: $500 and no EIC for this child at the
+point, the credits with a number in the high end.
+
+Facts about the people that no document shows (all optional, None = not recorded):
+- identity.claimed_as_dependent: CAN somebody else, a parent for example, claim the filer, whether they do or
+  not? Ask every filer under 24. True: the smaller standard deduction for dependents, no EIC without a child,
+  nothing for dependents of the filer's own, no premium tax credit; the range also holds the return of a filer
+  who IS claimed (no education credit, no student loan interest). Not recorded, for a filer under 24 without
+  spouse and children: the low end is that figure. Form 8615 (income beyond pay taxed at the parents' rate) is
+  in the low end for every filer under 24 over the year's amount. household.spouse.claimed_as_dependent does
+  the same for the spouse's separate return; nobody can claim a person who files a joint return.
+- household.dependents[].lived_with_you: did this person live with the filer for more than half of the year?
+  False for a child under 19: no EIC and no head of household through this child, and the child tax credit only
+  with the other parent's Form 8332 (the low end leaves it out). Not recorded: the child is counted and the EIC
+  sentence names the condition. A cousin, friend or partner who did not (False) is no dependent.
+- household.dependents[].full_time_student (five months of the year) and .permanently_disabled: a child of 19 to
+  23 who is a student, or of any age who is disabled, counts for the EIC. Neither recorded at 19 to 23: not in
+  the point, but in the high end.
+- household.spouses_lived_apart_all_year true and a child with lived_with_you true: the EIC on a separate
+  return too, from 2021 (IRC 32(d)(2)(B)). Not recorded: the assumptions name that figure.
+- identity.blind and household.spouse.blind (at the end of the year): the higher standard deduction.
 
 Age 65: the same dates of birth decide the higher standard deduction, in every year. One that is not
 recorded: the point is the figure of a person under 65, and the range holds the other one too.
