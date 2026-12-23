@@ -11,9 +11,10 @@ from test_dec23_estimate_fixes import _amount, _ans, _child, _filer, _says
 
 from taxfill_core.datadir import knowledge_dir
 from taxfill_core.estimate import IncomeSnapshot, W2Facts, estimate_refund
-from taxfill_core.schemas.profile import Dependent, Provenance, Spouse
+from taxfill_core.schemas.profile import Dependent, Immigration, Provenance, ResidencyFacts, Spouse, VisaPeriod
 
 HOH, JOINT = "head_of_household", "married_filing_jointly"
+SSN, ITIN = "123-45-6789", "999-88-1234"
 CHILD, SECOND = _child("2016-05-05"), _child("2018-01-01")
 
 
@@ -329,3 +330,80 @@ def test_who_keeps_head_of_household_in_the_range(dependent, open_status):
     est = estimate_refund(profile, 2025, IncomeSnapshot(wages=60_000, federal_withholding=6_000))
     assert est.filing_status_used == "single"
     assert (est.high > est.point) is open_status is _says(est, "head_of_household")
+
+
+# ── tips and overtime need the Social Security number of whoever earned them: IRC 224(e), 225(d) ─────────────────────
+
+
+@pytest.mark.parametrize("year,extra_pay,with_number,without", [
+    # Schedule 1-A (2025), Parts II and III: "You and/or your spouse who received qualified tips must have a valid social security
+    # number to claim the deduction." Single, pay 60,000, 6,000 withheld. 2025: 44,250, tax 5,075, refund 925; less 5,000:
+    # 39,250, Tax Table 1,192.50 + 12% x 27,350 = 4,475, refund 1,525. 2026: 43,900, 5,023, 977; 38,900, 1,240 + 12% x 26,525 =
+    # 4,423, 1,577.
+    (2025, {"qualified_overtime_premium": 5_000}, 1_525, 925), (2025, {"qualified_tips": 5_000}, 1_525, 925),
+    (2026, {"qualified_overtime_premium": 5_000}, 1_577, 977),
+    # Interest on a car loan asks for no number (IRC 163(h)(4)): 44,250 - 2,000 = 42,250, 1,192.50 + 12% x 30,350 = 4,835.
+    (2025, {"car_loan_interest": 2_000}, 1_165, 1_165),
+    # Before 2025 there is no such deduction: 60,000 - 14,600 = 45,400, 1,160 + 12% x 33,825 = 5,219.
+    (2024, {"qualified_overtime_premium": 5_000}, 781, 781),
+])
+def test_tips_and_overtime_need_a_social_security_number(year, extra_pay, with_number, without):
+    income = IncomeSnapshot(wages=60_000, federal_withholding=6_000, **extra_pay)
+    own = estimate_refund(_filer("single", tax_id=SSN), year, income)
+    itin = estimate_refund(_filer("single", tax_id=ITIN), year, income)
+    assert (own.low, own.point, own.high) == (with_number,) * 3
+    assert (itin.low, itin.point, itin.high) == (without,) * 3
+    assert _says(itin, "No deduction for your tips or overtime") is (with_number != without)
+    assert not _says(own, "tips or overtime") and not _says(own, "No tax ID is recorded")
+    # Without a recorded number the deduction counts, like the credits, and the answer names it.
+    asked = estimate_refund(_filer("single"), year, income)
+    assert asked.point == with_number
+    assert _says(asked, "needed for the deduction for tips and overtime") is (with_number != without)
+
+
+def test_each_spouse_needs_the_number_for_the_own_tips_and_overtime():
+    # 2025, joint, 100,000 of pay, 8,000 withheld; tips of 10,000 earned with a number, overtime of 4,000 with an ITIN. 68,500 -
+    # 10,000 = 58,500: 2,385 + 12% x 34,675 = 6,546, refund 1,454. Both counted (54,500, 6,066): 1,934, the figure before.
+    # Neither (68,500, 7,746): 254.
+    filer, spouse = _spouse(tax_id=_ans(SSN)), _spouse(tax_id=_ans(ITIN))
+    tips = IncomeSnapshot(wages=60_000, federal_withholding=5_000, qualified_tips=10_000)
+    overtime = IncomeSnapshot(wages=40_000, federal_withholding=3_000, qualified_overtime_premium=4_000)
+
+    def joint(own, own_id, theirs, their_id):
+        return estimate_refund(_filer(JOINT, tax_id=own_id, spouse=their_id), 2025,
+                               own.model_copy(update={"spouse": theirs}))
+
+    est = joint(tips, SSN, overtime, spouse)
+    assert (est.low, est.point, est.high) == (1_454,) * 3
+    assert _says(est, "No deduction for your spouse's tips or overtime")
+    turned = joint(overtime, ITIN, tips, filer)
+    assert turned.point == 1_454 and _says(turned, "No deduction for your tips or overtime")
+    both = joint(overtime, ITIN, tips, spouse)
+    assert both.point == 254 and _says(both, "No deduction for your and your spouse's tips or overtime")
+    # The spouse whose number is not recorded has no tips and no overtime: nothing to say.
+    assert not _says(joint(tips, SSN, IncomeSnapshot(wages=40_000), _spouse()), "tips and overtime")
+
+
+def test_a_couple_in_one_amount_with_one_itin_has_both_figures():
+    # The household above without who earned what: 1,934 if the spouse with the number earned all of it, 254 if the other did.
+    income = IncomeSnapshot(wages=100_000, federal_withholding=8_000, qualified_tips=10_000, qualified_overtime_premium=4_000)
+    est = estimate_refund(_filer(JOINT, tax_id=SSN, spouse=_spouse(tax_id=_ans(ITIN))), 2025, income)
+    assert (est.low, est.point, est.high) == (254, 1_934, 1_934)
+    assert any("up to $1,680 lower" in line and "income.spouse" in line for line in est.what_would_change_it)
+    neither = estimate_refund(_filer(JOINT, tax_id=ITIN, spouse=_spouse(tax_id=_ans(ITIN))), 2025, income)
+    assert (neither.low, neither.point, neither.high) == (254,) * 3
+
+
+def test_a_head_of_household_still_married_has_no_deduction_for_overtime():
+    # IRC 225(e): "If the taxpayer is a married individual (within the meaning of section 7703), this section shall apply only if
+    # the taxpayer and the taxpayer's spouse file a joint return"; a nonresident spouse makes the filer unmarried for the
+    # filing status only (IRC 2(b)(2)(B)). 2025, one child, pay 60,000, 4,000 withheld: 36,375, 1,700 + 12% x 19,375 = 4,025, less
+    # 2,200 = 1,825, refund 2,175. Unmarried, 31,375: 3,425 less 2,200, refund 2,775, the figure of both before.
+    income = IncomeSnapshot(wages=60_000, federal_withholding=4_000, qualified_overtime_premium=5_000)
+    child = _relative("child", "2016-05-05", True)
+    student = VisaPeriod(status="F-1", start=date(2023, 8, 20), end=None, provenance=Provenance.user_stated())
+    nonresident = Spouse(us_person=_ans(False), immigration=Immigration(visa_timeline=[student]), residency_facts=ResidencyFacts(
+        days_in_us={y: _ans(days) for y, days in {2023: 134, 2024: 330, 2025: 330}.items()}))
+    est = estimate_refund(_filer(HOH, child, tax_id=SSN, spouse=nonresident), 2025, income)
+    assert est.point == 2_175 and _says(est, "IRC 224(f)")
+    assert estimate_refund(_filer(HOH, child, tax_id=SSN), 2025, income).point == 2_775

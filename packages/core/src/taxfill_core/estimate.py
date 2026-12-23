@@ -660,7 +660,8 @@ class IncomeSnapshot(BaseModel):
         default=None,
         description="JT1e: this snapshot's filer holds a valid SSN issued before the due date. None = derived by "
                     "estimate_refund from the profile's tax ID (an ITIN starts with 9); still None = not known. The "
-                    "earned income credit and, from 2025, the child tax credit ask for the same number: False = none.",
+                    "earned income credit and, from 2025, the child tax credit and the deductions for tips and overtime "
+                    "ask for the same number: False = none.",
     )
     education_ssn_spouse: bool | None = Field(
         default=None, description="The same for the spouse, counted on a joint return only. None = derived.",
@@ -3295,8 +3296,8 @@ def _niit_separate_priced_text(priced: _NiitPriced, *, joint: bool) -> str:
 # JF1b.10 (P-018): the rules a head of household on the nonresident-spouse route still meets as a
 # MARRIED individual — IRC 2(b)(2)(B) makes the filer unmarried only "For purposes of this
 # subsection" (26 U.S.C. 21, 25A, 36B, 86, 221, 1211, 3101, Treas. Reg. 1.1211-1, 1.1411-2 and the
-# 2025 Form 8863 and 8962 instructions, read 2026-09-27). Keyed by the _bottom_line(married_7703=True)
-# note that fired.
+# 2025 Form 8863 and 8962 instructions, read 2026-09-27; 224, 225 and 151(d)(5)(C), read 2026-12-23). Keyed by the
+# _bottom_line(married_7703=True) note that fired.
 _MARRIED_7703_RULES = {
     "m7703_education": (
         "no education credit — IRC 25A(g)(6): \"If the taxpayer is a married individual (within the meaning of "
@@ -3315,6 +3316,11 @@ _MARRIED_7703_RULES = {
         "taxable year, the deduction shall be allowed under subsection (a) only if the taxpayer and the taxpayer's "
         "spouse file a joint return for the taxable year.\" ((e)(3): \"Marital status shall be determined in "
         "accordance with section 7703.\")"
+    ),
+    "m7703_schedule_1a": (
+        "no deduction for tips, overtime or people of 65 and older (Schedule 1-A) — IRC 224(f): \"If the taxpayer is a "
+        "married individual (within the meaning of section 7703), this section shall apply only if the taxpayer and the "
+        "taxpayer's spouse file a joint return for the taxable year.\" (225(e) and 151(d)(5)(C)(v) have the same rule)"
     ),
     "m7703_capital_loss": (
         "the capital-loss deduction is limited to $1,500 — IRC 1211(b)(1): \"$3,000 ($1,500 in the case of a "
@@ -3473,6 +3479,10 @@ _OPEN_FACTS = {
         "A cousin, friend, partner or roommate is your dependent only if the person lived with you all year as a member of your "
         "household (IRC 152(d)(2)(H)). This estimate takes it that yours did. If not, the result is {by}: take the person out "
         "of the dependents.",
+    "tips_overtime_earner":
+        "Tips and overtime are deducted only for the spouse who earned them, and only if that spouse has a Social Security "
+        "number valid for work (IRC 224(e) and 225(d)). One of you has none. This estimate takes it that the other one earned "
+        "them all; if not, the result is up to {by}. Give each spouse's own amounts (income.spouse).",
     "care_costs":
         "What your employers paid for dependent care (W-2 box 10) stays untaxed only up to what the care cost, and no cost is "
         "recorded. This estimate takes it that the care cost at least as much; if there was no such cost, the result is {by}. "
@@ -4410,6 +4420,29 @@ def _schedule_1a_engaged(income: IncomeSnapshot, seniors: int) -> bool:
     return bool(income.qualified_tips or income.qualified_overtime_premium or income.car_loan_interest or seniors)
 
 
+def _tips_and_overtime(people: tuple[IncomeSnapshot, ...], status: str, take_out: bool) -> tuple[int, int, set[str]]:
+    """The tips and the overtime that count on this return, and what has to be said about them. IRC 224(e), 225(d): no
+    deduction without a Social Security number, and "the spouse who received" them is the one who needs it (Instructions for
+    Schedule 1-A). ``take_out``: the reading in which the spouse without a number earned what a couple gave as one amount."""
+    tips = overtime = 0
+    said: set[str] = set()
+    for i, person in enumerate(people):
+        if not (person.qualified_tips or person.qualified_overtime_premium):
+            continue
+        ssn = {person.education_ssn_taxpayer}
+        if status == _MFJ and len(people) == 1:
+            ssn.add(person.education_ssn_spouse)
+        if False in ssn:
+            said.add(f"tips_overtime_no_ssn_{i}" if ssn == {False} else "tips_overtime_earner")
+            if ssn == {False} or take_out:
+                continue
+        elif None in ssn:
+            said.add("tips_overtime_ssn_open")
+        tips += person.qualified_tips
+        overtime += person.qualified_overtime_premium
+    return tips, overtime, said
+
+
 def _senior(dob_answer, tax_id_answer, year: int) -> bool | None:
     """Schedule 1-A Part V for one person: 65 or older at the end of ``year`` (born before January 2 of year - 64,
     IRC 151(d)(5)(C)(ii)'s "attained age 65 before the close of the taxable year" — the knowledge pack's
@@ -4610,7 +4643,8 @@ def _price(
     taxable year his spouse is a nonresident alien". The head-of-household rates and standard
     deduction stay; every provision that asks whether a married individual files a joint or a
     separate return reads this one as filing separately: no education credit (IRC 25A(g)(6)),
-    no dependent care credit (21(e)(2)), no student loan interest deduction (221(e)(2)-(3)),
+    no dependent care credit (21(e)(2)), no student loan interest deduction (221(e)(2)-(3)), no deduction
+    for tips, overtime or seniors (224(f), 225(e), 151(d)(5)(C)(v)),
     the $1,500 capital-loss limit (1211(b)(1); Treas. Reg. 1.1211-1(b)(7)(i)), no premium tax
     credit (36B(c)(1)(C)), the married-filing-separately NIIT threshold (Treas. Reg.
     1.1411-2(a)(2)(iii)(A) with (d)(1)(ii)) and Additional Medicare Tax threshold (IRC
@@ -4936,17 +4970,22 @@ def _price(
     sched1a_total = 0
     seniors = int(bool(income.senior_taxpayer)) + int(bool(income.senior_spouse) and status == "married_filing_jointly")
     if _schedule_1a_engaged(income, seniors) and pack_tax.obbba_schedule_1a is not None:
+        tips, overtime, said = income.qualified_tips, income.qualified_overtime_premium, set()
+        if not separate:  # a married person's separate return forfeits them, with a number or without
+            tips, overtime, said = _tips_and_overtime(people, status, "tips_overtime_earner" in other_way)
+        open_facts.update(said & _OPEN_FACTS.keys())
         s1a = schedule_1a_deductions(
-            magi=agi, filing_status=status, year=year, qualified_tips=income.qualified_tips,
-            qualified_overtime=income.qualified_overtime_premium, car_loan_interest=income.car_loan_interest,
-            seniors_qualifying=seniors, knowledge_dir=knowledge_dir,
+            magi=agi, filing_status=sep_status, year=year, qualified_tips=tips, qualified_overtime=overtime,
+            car_loan_interest=income.car_loan_interest, seniors_qualifying=seniors, knowledge_dir=knowledge_dir,
         )
         sched1a_total = s1a.total_deduction
         citations.append(s1a.citation)
         if notes is not None:
-            notes.add("schedule_1a")
+            notes.update(said)
+            if s1a.parts:
+                notes.add("schedule_1a")
             if any(p.forfeited_reason for p in s1a.parts):
-                notes.add("schedule_1a_forfeit")
+                notes.add("m7703_schedule_1a" if married_7703 else "schedule_1a_forfeit")
         if sched1a_total:
             where = (f"Form 1040-NR line {form_line(year, 'f1040nr.sched_1a', base_dir=knowledge_dir)}" if nonresident
                      else f"Form 1040 line {form_line(year, 'f1040.sched_1a', base_dir=knowledge_dir)}")
@@ -6826,6 +6865,8 @@ def estimate_refund(
          "earned income tax credit" in labels),
         ("the child tax credit (on a joint return of one spouse; IRC 24(h)(7), from tax year 2025)",
          child_credit and True not in filers.values()),
+        ("the deduction for tips and overtime (of the person who earned them; IRC 224(e) and 225(d))",
+         "tips_overtime_ssn_open" in notes),
     ) if on]
     if assumed and None in filers.values():
         assumptions.append(
@@ -7016,18 +7057,25 @@ def estimate_refund(
                 "nonresident or dual-status return awaits the 2026 instructions (IRC 873, a nonresident's "
                 "deductions, not read) — this estimate may OVERSTATE the tax by up to its value."
             )
+    if no_ssn := [whose for i, whose in enumerate(("your", "your spouse's")) if f"tips_overtime_no_ssn_{i}" in notes]:
+        assumptions.append(
+            f"No deduction for {' and '.join(no_ssn)} tips or overtime: the person who earned them needs a Social Security "
+            f"number valid for work, issued by the due date of the return (IRC 224(e) and 225(d)). The recorded tax ID is not "
+            f"one; an ITIN never is."
+        )
     s1a_view = income.combined_with_spouse()
     if _schedule_1a_engaged(s1a_view, int(bool(s1a_view.senior_taxpayer)) + int(bool(s1a_view.senior_spouse))):
         s1a_pack = load_knowledge("federal", year, base_dir=knowledge_dir)
         if s1a_pack.tax.obbba_schedule_1a is not None:
-            assumptions.append(
-                "Schedule 1-A deductions (P.L. 119-21) were priced below AGI, after the deduction, with calc op "
-                "schedule_1a_deductions: MAGI is taken as AGI (the Puerto Rico / Form 2555 / Form 4563 add-backs "
-                "are not modeled), and each part's eligibility — a tipped occupation, the FLSA overtime premium, a "
-                "new US-assembled vehicle with its VIN, 65 by year end with a valid SSN — is the caller's judgment."
-                + (" On married filing separately tips, overtime and the senior deduction are FORFEITED; car-loan "
-                   "interest is not." if "schedule_1a_forfeit" in notes else "")
-            )
+            if "schedule_1a" in notes:
+                assumptions.append(
+                    "Schedule 1-A deductions (P.L. 119-21) were priced below AGI, after the deduction, with calc op "
+                    "schedule_1a_deductions: MAGI is taken as AGI (the Puerto Rico / Form 2555 / Form 4563 add-backs "
+                    "are not modeled), and each part's eligibility — a tipped occupation, the FLSA overtime premium, a "
+                    "new US-assembled vehicle with its VIN, 65 by year end with a valid SSN — is the caller's judgment."
+                    + (" On married filing separately tips, overtime and the senior deduction are FORFEITED; car-loan "
+                       "interest is not." if "schedule_1a_forfeit" in notes else "")
+                )
         elif 2025 <= year <= 2028:
             missing_blocks.append(MissingBlock(
                 block="tax.obbba_schedule_1a",
