@@ -1,24 +1,27 @@
 import { CircleAlert, Plus } from "lucide-react";
-import { useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
 import { useApp } from "@/app-context";
 import { Disclosure } from "@/components/checkup/parts";
 import type { LineRef } from "@/components/checkup/types";
 import { makeWords, type Words } from "@/components/checkup/words";
-import { BulletList, ErrorNote, NextPart, PageHeader } from "@/components/common";
+import { BulletList, ErrorNote, PageHeader, useAfterDraw, useWay } from "@/components/common";
 import { problemsOf } from "@/components/documents/document-form";
 import { Checkbox, Choices, MoneyInput, Problem } from "@/components/fields";
-import { CLEAR, SaveBar } from "@/components/filed/save-bar";
+import { ticksText } from "@/components/filed/entered";
+import { SaveBar } from "@/components/save-bar";
 import { Alert } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { keyOr, useI18n } from "@/i18n";
 import { formKey } from "@/i18n/lines";
 import { api, type FiledRecord, type MainForm } from "@/lib/api";
 import {
   baseOf, DRAFT, draftFrom, EMPTY_LINE, filedDrafts, inOrder, isBad, isEmpty, isMain, isRead, isUnread, keyLinesOf, lineNumber,
-  MAIN_FORMS, needsLook, otherLines, sameReturn, saveHalf, statusWaits, toInput, waiting, waits, type FiledDraft, type LineDraft,
+  MAIN_FORMS, needsLook, otherLines, sameReturn, saveHalf, ticksOf, toInput, waits, type FiledDraft, type LineDraft,
 } from "@/lib/filed";
-import { printMoney, readMoney } from "@/lib/money";
-import { filedPath } from "@/lib/router";
+import { isZero } from "@/lib/format";
+import { readMoney } from "@/lib/money";
+import { filedPath, type Back } from "@/lib/router";
 import { cn } from "@/lib/utils";
 
 export type HalfProps = {
@@ -27,13 +30,21 @@ export type HalfProps = {
   record: FiledRecord;
   onRecord: (record: FiledRecord) => void;
   reload: () => Promise<FiledRecord>;
+  /** The page that sent the person here for one thing. */
+  back?: Back;
 };
 const lineId = ({ form, line }: LineRef) => `line-${form}-${line}`;
 /** More differences than this are counted, not listed. */
 const LISTED = 12;
 
-/** The key lines of the filed return, typed or read from a PDF. Saved with a button: half a return is not one. */
-export function LinesForm({ id, year, record, onRecord, reload }: HalfProps) {
+/** Line 12 of Form 1040-NR is the total of its own Schedule A: only students from India take the standard deduction. */
+const ITEMIZED = { form: "f1040nr", line: "12", schedule: "sched_a_nr" };
+/** Too much paid, or too little: what the whole page is about, near its end. */
+const TOTALS = ["34", "37"];
+
+/** The key lines of the filed return, typed or read from a PDF. Saved with a button: half a return is not one.
+ *  `lines`: the person is here for these alone, and nothing else is shown until they ask for it. */
+export function LinesForm({ id, year, record, onRecord, reload, lines: asked, back }: HalfProps & { lines?: LineRef[] }) {
   const { t, locale } = useI18n();
   const { announce } = useApp();
   const base = baseOf(record);
@@ -46,8 +57,19 @@ export function LinesForm({ id, year, record, onRecord, reload }: HalfProps) {
   const [tried, setTried] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>();
-  const [done, setDone] = useState(false);
+  const [turn, setTurn] = useState(0);
+  const main = draft.form ? formKey(draft.form) : undefined;
+  const wanted = (asked ?? [])
+    .flatMap(({ form: key, line }) => {
+      const form = formKey(key);
+      return line ? [{ form, line }] : keyLinesOf(record, form).map((k) => ({ form, line: k.line }));
+    })
+    .filter(({ form }) => form === main || (!isMain(form) && form in record.key_lines));
+  const [only, setOnly] = useState(main !== undefined && wanted.length > 0);
   const top = useRef<HTMLDivElement>(null);
+  const area = useRef<HTMLFormElement>(null);
+  const after = useAfterDraw();
+  const way = useWay(id, back);
   const words = useMemo(() => makeWords(t, locale, { id, year, documents: [], counts: record.count_lines }), [locale, id, year, record]);
 
   const changed = !sameReturn(draft, saved);
@@ -61,7 +83,6 @@ export function LinesForm({ id, year, record, onRecord, reload }: HalfProps) {
   const refused = problemsOf(error);
   const edit = (next: FiledDraft) => {
     setDraft(next);
-    setDone(false);
     if (refused.length > 0) setError(undefined);
   };
   const setLine = (at: LineRef, line: LineDraft) =>
@@ -71,11 +92,15 @@ export function LinesForm({ id, year, record, onRecord, reload }: HalfProps) {
     edit({ ...draft, lines: { ...draft.lines, [form]: { ...rows, ...Object.fromEntries(names.map((name) => [name, change(rows[name] ?? EMPTY_LINE)])) } } });
   };
 
-  const main = draft.form ? formKey(draft.form) : undefined;
   const schedules = Object.keys(record.key_lines).filter((form) => !(MAIN_FORMS as string[]).includes(form));
-  const shown = [...(main ? [main] : []), ...schedules.filter((form) => form in draft.lines),
+  const isWanted = (form: string) => wanted.some((at) => at.form === form);
+  const itemized = readMoney(draft.lines[ITEMIZED.form]?.[ITEMIZED.line]?.text ?? "");
+  /** The schedule then stands under the line that it is the total of. */
+  const under = main === ITEMIZED.form && !only && itemized && !isZero(itemized) && ITEMIZED.schedule in record.key_lines ? ITEMIZED.schedule : undefined;
+  const shown = [...(main ? [main] : []), ...schedules.filter((form) => form in draft.lines || isWanted(form)),
     // A schedule from a PDF that TaxFill does not ask for when it is typed.
-    ...Object.keys(draft.lines).filter((form) => !isMain(form) && !schedules.includes(form))];
+    ...Object.keys(draft.lines).filter((form) => !isMain(form) && !schedules.includes(form))]
+    .filter((form) => form !== under && (!only || isWanted(form)));
   const place = ({ form, line }: LineRef) => t("line.place", { form: words.form(form), line: lineNumber(line) || (words.name({ form, line }) ?? line) });
   const problemOf = (at: LineRef): string | undefined => {
     const number = { line: lineNumber(at.line) || (words.name(at) ?? at.line) };
@@ -91,32 +116,37 @@ export function LinesForm({ id, year, record, onRecord, reload }: HalfProps) {
     ...(refused.some((p) => p.code === "unknown_filing_status") ? [{ key: "status", text: t("code.unknown_filing_status"), target: "filed-status" }] : []),
   ];
   const general = refused.filter((p) => p.params.line === undefined && p.code !== "unknown_filing_status");
-  const open = waiting(draft).length + (statusWaits(draft) ? 1 : 0);
+  const ticks = ticksOf(draft);
+  const left = wanted.filter(({ form, line }) => isEmpty(draft.lines[form]?.[line] ?? EMPTY_LINE)).length;
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     if (busy) return;
     setTried(true);
-    const show = () => setTimeout(() => top.current?.focus());
-    if (bad.length > 0 || draft.form === "") return void show();
+    /** What stands in the way is said at the top, with the way to each line. */
+    const show = (all = true) => {
+      if (all) setOnly(false);
+      after(() => top.current?.focus());
+    };
+    if (bad.length > 0 || draft.form === "") return void show(bad.some((at) => !wanted.some((line) => lineId(line) === lineId(at))));
     setBusy(true);
     setError(undefined);
     try {
       const next = await saveHalf(record, baseOf, base, (revision) => api.saveFiled(id, revision, input), reload);
       if (next) {
         onRecord(next);
-        setDraft(draftFrom(next.filed, baseOf(next)));
-        filedDrafts.drop(id, DRAFT);
+        const fresh = draftFrom(next.filed, baseOf(next));
+        // What was typed while the answer was on its way stays, and is not saved yet.
+        setDraft((now) => (now === draft ? fresh : { ...now, base: fresh.base }));
         setRestored(false);
         setTried(false);
-        setDone(true);
-        announce(t("filed.saved"));
-      }
+        setTurn(turn + 1);
+      } else show();
     } catch (caught) {
       setError(caught);
+      show();
     } finally {
       setBusy(false);
-      show();
     }
   };
   const discard = () => {
@@ -126,28 +156,43 @@ export function LinesForm({ id, year, record, onRecord, reload }: HalfProps) {
     setError(undefined);
     setTried(false);
     announce(t("doc.discarded"));
-    setTimeout(() => document.querySelector<HTMLElement>("main h1")?.focus());
+    after(() => document.querySelector<HTMLElement>("main h1")?.focus());
+  };
+  const toFirstTick = () => {
+    setOnly(false);
+    after(() => {
+      const tick = area.current?.querySelector<HTMLElement>("[data-tick]:not(:checked)");
+      tick?.scrollIntoView({ block: "center" });
+      tick?.focus({ preventScroll: true });
+    });
   };
 
+  const toTotals = () => {
+    setOnly(false);
+    after(() => main && document.getElementById(lineId({ form: main, line: TOTALS[0]! }))?.focus());
+  };
+  const noTotals = !changed && !only && main !== undefined && TOTALS.every((line) => isEmpty(draft.lines[main]?.[line] ?? EMPTY_LINE));
+
+  const remove = (form: string) => {
+    const { [form]: _, ...lines } = draft.lines;
+    const { [form]: __, ...boxes } = draft.boxes;
+    edit({ ...draft, lines, boxes, copies: draft.copies.filter((copy) => copy !== form) });
+    after(() => document.getElementById("add-schedule")?.focus());
+  };
+
+  const rows = { draft, record, words, problemOf, setLine, setLines, wanted, only };
   const statuses = record.filing_statuses[draft.form] ?? [];
   const read = isRead(draft);
   // Amounts from the fields of a filled form are what the PDF says. Those read by their place on the page need a tick each.
-  const ticks = Object.values(draft.lines).some((rows) => Object.values(rows).some(needsLook));
+  const look = Object.values(draft.lines).some((rows) => Object.values(rows).some(needsLook));
   return (
     <>
       <PageHeader
-        title={t(read ? "filed.lines.title" : "filed.typed.title")}
-        intro={t(!read ? "filed.typed.how" : ticks ? "filed.lines.intro" : "filed.lines.intro_fields")}
+        title={t(only ? "filed.asked.title" : read ? "filed.lines.title" : "filed.typed.title")}
+        intro={t(only ? "filed.asked.intro" : !read ? "filed.typed.how" : look ? "filed.lines.intro" : "filed.lines.intro_fields")}
       />
-      <form onSubmit={submit} onKeyDown={onEnter} noValidate className="-mt-3 space-y-6">
+      <form ref={area} onSubmit={submit} onKeyDown={onEnter} noValidate className="-mt-3 space-y-6">
         <div ref={top} tabIndex={-1} className="space-y-4 outline-none empty:hidden">
-          {done && !changed && (
-            <Alert>
-              <p className="font-semibold">{t("filed.saved")}</p>
-              {open > 0 && <p>{t(open === 1 ? "filed.lines.open_one" : "filed.lines.open", { count: open })}</p>}
-              <NextPart to={filedPath(id, "history")} part="history.title" />
-            </Alert>
-          )}
           {restored && changed && !conflict && (
             <Alert>
               <p className="font-semibold">{t("doc.unsaved")}</p>
@@ -190,31 +235,33 @@ export function LinesForm({ id, year, record, onRecord, reload }: HalfProps) {
           )}
         </div>
 
-        {draft.notices.length > 0 && (
+        {!only && draft.notices.length > 0 && (
           <Alert>
             <p className="mb-2 font-semibold">{t("filed.notices")}</p>
             <BulletList items={draft.notices.map((note) => words.say("read", note))} />
           </Alert>
         )}
 
-        <section id="filed-form" tabIndex={-1} className={cn("space-y-3 outline-none", CLEAR)}>
-          <h2 id="filed-form-title" className="text-heading font-semibold">
-            {t("filed.form")}
-          </h2>
-          <p className="text-small text-muted">{t("filed.form_help")}</p>
-          <Choices
-            labelledBy="filed-form-title"
-            value={draft.form || null}
-            onPick={(form) =>
-              edit({ ...draft, form: form as MainForm, status: record.filing_statuses[form]?.includes(draft.status) ? draft.status : "" })
-            }
-            options={MAIN_FORMS.map((form) => ({ value: form, text: t(keyOr(`form.${formKey(form)}`, "form.other")) }))}
-          />
-        </section>
+        {!only && (
+          <section id="filed-form" tabIndex={-1} className="space-y-3 outline-none">
+            <h2 id="filed-form-title" className="text-heading font-semibold">
+              {t("filed.form")}
+            </h2>
+            <p className="text-small text-muted">{t("filed.form_help")}</p>
+            <Choices
+              labelledBy="filed-form-title"
+              value={draft.form || null}
+              onPick={(form) =>
+                edit({ ...draft, form: form as MainForm, status: record.filing_statuses[form]?.includes(draft.status) ? draft.status : "" })
+              }
+              options={MAIN_FORMS.map((form) => ({ value: form, text: t(keyOr(`form.${formKey(form)}`, "form.other")) }))}
+            />
+          </section>
+        )}
 
-        {main && (
+        {main && !only && (
           <>
-            <section id="filed-status" tabIndex={-1} className={cn("space-y-3 outline-none", CLEAR)}>
+            <section id="filed-status" tabIndex={-1} className="space-y-3 outline-none">
               <h2 id="filed-status-title" className="text-heading font-semibold">
                 {t("filed.status")}
               </h2>
@@ -228,6 +275,7 @@ export function LinesForm({ id, year, record, onRecord, reload }: HalfProps) {
               />
               {draft.statusBox?.status === draft.status && (
                 <Checkbox
+                  data-tick
                   label={t("filed.lines.confirm")}
                   aria-label={t("filed.status.confirm_label")}
                   checked={draft.statusSame}
@@ -247,31 +295,40 @@ export function LinesForm({ id, year, record, onRecord, reload }: HalfProps) {
           <FormLines
             key={form}
             form={form}
-            draft={draft}
-            record={record}
-            words={words}
-            problemOf={problemOf}
-            setLine={setLine}
-            setLines={setLines}
-            onRemove={
-              isMain(form)
-                ? undefined
-                : () => {
-                    const { [form]: _, ...lines } = draft.lines;
-                    const { [form]: __, ...boxes } = draft.boxes;
-                    edit({ ...draft, lines, boxes, copies: draft.copies.filter((copy) => copy !== form) });
-                    setTimeout(() => document.getElementById("add-schedule")?.focus());
-                  }
-            }
+            {...rows}
+            onRemove={isMain(form) || only ? undefined : () => remove(form)}
+            below={under && form === ITEMIZED.form ? { line: ITEMIZED.line, content: <FormLines form={under} {...rows} nested /> } : undefined}
           />
         ))}
-        {main && <AddSchedule words={words} forms={schedules.filter((form) => !(form in draft.lines))} onAdd={(form) => {
+        {main && !only && <AddSchedule words={words} forms={schedules.filter((form) => !(form in draft.lines) && form !== under)} onAdd={(form) => {
           edit({ ...draft, lines: { ...draft.lines, [form]: {} } });
-          setTimeout(() => document.getElementById(`form-${form}`)?.focus());
+          after(() => document.getElementById(`form-${form}`)?.focus());
         }} />}
+        {only && (
+          <Button variant="outline" onClick={() => setOnly(false)}>
+            {t("filed.asked.all")}
+          </Button>
+        )}
 
-        <SaveBar busy={busy} unsaved={changed} save={t("filed.save")} onDiscard={discard}>
-          {open > 0 && <p className="text-muted">{t(open === 1 ? "filed.lines.open_one" : "filed.lines.open", { count: open })}</p>}
+        <SaveBar
+          busy={busy}
+          unsaved={changed}
+          save={t("filed.save")}
+          onDiscard={discard}
+          turn={turn}
+          saved={record.filed ? { text: t("filed.saved"), way: way(filedPath(id, "history"), "history.title") } : undefined}
+          // Nothing of the PDF counts yet: the first tick comes before anything else.
+          first={
+            ticks.count > 0 && !ticks.begun
+              ? { text: t("filed.ticks.go"), onClick: toFirstTick }
+              : noTotals
+                ? { text: t("filed.totals.go"), onClick: toTotals, beside: true }
+                : undefined
+          }
+        >
+          {noTotals && <p>{t("filed.totals.missing")}</p>}
+          {left > 0 && <p>{t(left === 1 ? "filed.asked.left_one" : "filed.asked.left", { count: left })}</p>}
+          {ticks.count > 0 && <p>{ticksText(t, ticks)}</p>}
         </SaveBar>
       </form>
     </>
@@ -359,7 +416,11 @@ function FormLines({
   problemOf,
   setLine,
   setLines,
+  wanted,
+  only,
   onRemove,
+  below,
+  nested = false,
 }: {
   form: string;
   draft: FiledDraft;
@@ -368,30 +429,42 @@ function FormLines({
   problemOf: (at: LineRef) => string | undefined;
   setLine: (at: LineRef, line: LineDraft) => void;
   setLines: (form: string, names: string[], change: (line: LineDraft) => LineDraft) => void;
+  /** The lines the person was sent here for, and whether nothing else is shown. */
+  wanted: LineRef[];
+  only: boolean;
   onRemove?: () => void;
+  /** What belongs right under one of the lines. */
+  below?: { line: string; content: ReactNode };
+  /** Schedule A of Form 1040-NR, under line 12. */
+  nested?: boolean;
 }) {
   const { t } = useI18n();
-  const { announce } = useApp();
+  const after = useAfterDraw();
+  const [marked, setMarked] = useState(0);
+  const said = useRef<HTMLParagraphElement>(null);
   const [all, setAll] = useState(false);
   const [blanks, setBlanks] = useState(false);
   const keys = keyLinesOf(record, form);
   const labels = new Map(keys.map((key) => [key.line, key.label]));
   const rows = draft.lines[form] ?? {};
   const line = (name: string) => rows[name] ?? EMPTY_LINE;
-  const names = inOrder([...new Set([...keys.map((key) => key.line), ...Object.keys(rows)])]);
+  const asked = wanted.flatMap((at) => (at.form === form ? [at.line] : []));
+  const names = inOrder([...new Set([...keys.map((key) => key.line), ...Object.keys(rows), ...asked])]);
   // By what was read, not by what is typed: a line must not move while someone is typing in it.
-  const readBlank = names.filter((name) => rows[name]?.read?.confirm && rows[name].read.state === "blank");
+  const readBlank = only ? [] : names.filter((name) => rows[name]?.read?.confirm && rows[name].read.state === "blank");
   const others = names.filter((name) => !readBlank.includes(name));
-  const visible = others.filter((name) => all || name in rows || keys.some((key) => key.line === name && key.first));
+  const visible = others.filter((name) =>
+    only ? asked.includes(name) : all || name in rows || asked.includes(name) || keys.some((key) => key.line === name && key.first),
+  );
   const hidden = others.length - visible.length;
   const empty = visible.filter((name) => isEmpty(line(name)));
   const open = readBlank.filter((name) => waits(line(name)));
   const blanksOpen = blanks || readBlank.some((name) => problemOf({ form, line: name }) !== undefined);
   const row = (name: string) => (
     <LineRow
-      key={name}
       at={{ form, line: name }}
       line={line(name)}
+      wanted={asked.includes(name)}
       name={words.name({ form, line: name }) ?? labels.get(name) ?? t("line.unnamed", { line: name, form: words.form(form) })}
       printed={labels.get(name)}
       count={record.count_lines[form]?.includes(name)}
@@ -399,32 +472,54 @@ function FormLines({
       onChange={(next) => setLine({ form, line: name }, next)}
     />
   );
+  const Heading = nested ? "h3" : "h2";
   return (
-    <section aria-labelledby={`form-${form}`} className="space-y-3">
+    <section aria-labelledby={`form-${form}`} className={cn("space-y-3", nested && "border-l-4 border-accent bg-accent-soft px-3 py-4 sm:px-4")}>
       <div className="flex flex-wrap items-center justify-between gap-x-4">
-        <h2 id={`form-${form}`} tabIndex={-1} className={cn("text-heading font-semibold outline-none", CLEAR)}>
+        <Heading id={`form-${form}`} tabIndex={-1} className={cn("font-semibold outline-none", !nested && "text-heading")}>
           {words.formTitle(form)}
-        </h2>
+        </Heading>
         {onRemove && (
           <Button variant="danger-ghost" className="-mx-3 px-3" aria-label={t("row.remove_label", { title: words.form(form) })} onClick={onRemove}>
             {t("row.remove")}
           </Button>
         )}
       </div>
-      <div className="divide-y divide-line rounded-2xl border border-line bg-surface">{visible.map(row)}</div>
+      {nested && (
+        <div className="space-y-1 text-small">
+          {empty.length > 0 && <p>{t(empty.length === 1 ? "filed.itemized_one" : "filed.itemized", { count: empty.length })}</p>}
+          <p className="text-muted">{t("filed.itemized_none")}</p>
+        </div>
+      )}
+      <div className="divide-y divide-line rounded-2xl border border-line bg-surface">
+        {visible.map((name) => (
+          <Fragment key={name}>
+            {row(name)}
+            {below?.line === name && below.content}
+          </Fragment>
+        ))}
+      </div>
       <div className="flex flex-wrap gap-2">
-        {empty.length > 0 && (
+        {empty.length > 0 ? (
           <Button
             variant="outline"
             onClick={() => {
               setLines(form, empty, (before) => ({ ...before, text: "", blank: true }));
-              announce(t("filed.lines.marked_blank", { count: empty.length }));
+              setMarked(empty.length);
+              // The button is gone then, and the focus with it.
+              after(() => said.current?.focus());
             }}
           >
             {t("filed.lines.rest_blank")}
           </Button>
+        ) : (
+          marked > 0 && (
+            <p ref={said} tabIndex={-1} className="flex min-h-11 items-center text-small outline-none">
+              {t("filed.lines.marked_blank", { count: marked })}
+            </p>
+          )
         )}
-        {(hidden > 0 || all) && keys.some((key) => !key.first) && (
+        {!only && (hidden > 0 || all) && keys.some((key) => !key.first) && (
           <Button variant="ghost" aria-expanded={all} onClick={() => setAll(!all)}>
             {all ? t("filed.lines.fewer") : t("filed.lines.more", { count: hidden })}
           </Button>
@@ -440,9 +535,14 @@ function FormLines({
             open={blanksOpen}
             onToggle={() => setBlanks(!blanksOpen)}
           >
-            <div className="-mx-4 divide-y divide-line border-y border-line sm:-mx-5">{readBlank.map(row)}</div>
+            <div className="-mx-4 divide-y divide-line border-y border-line sm:-mx-5">
+              {readBlank.map((name) => (
+                <Fragment key={name}>{row(name)}</Fragment>
+              ))}
+            </div>
           </Disclosure>
           <Checkbox
+            data-tick
             label={t("filed.lines.all_blank")}
             checked={open.length === 0}
             onChange={(event) => setLines(form, readBlank.filter((name) => needsLook(line(name))), (before) => ({ ...before, same: event.target.checked }))}
@@ -459,12 +559,15 @@ function LineRow({
   name,
   printed,
   count,
+  wanted,
   problem,
   onChange,
 }: {
   at: LineRef;
   line: LineDraft;
   name: string;
+  /** The person was sent here for it. */
+  wanted: boolean;
   /** What the form itself says, in English. */
   printed?: string;
   /** A number of children, not dollars. */
@@ -494,6 +597,7 @@ function LineRow({
               {printed}
             </span>
           )}
+          {wanted && isEmpty(line) && <Badge className="mt-1">{t("filed.asked.mark")}</Badge>}
         </span>
       </label>
       <div>
@@ -505,19 +609,15 @@ function LineRow({
           placeholder={t(line.blank ? "results.lines.blank" : unread ? "filed.lines.unread_short" : "filed.lines.not_checked_short")}
           onValue={(text) => onChange({ ...line, text, blank: text.trim() === "" && line.blank })}
           onFocus={() => setLeft(false)}
-          onBlur={() => {
-            setLeft(true);
-            const amount = readMoney(line.text);
-            if (amount && printMoney(amount) !== line.text) onChange({ ...line, text: printMoney(amount) });
-          }}
+          onBlur={() => setLeft(true)}
           aria-invalid={wrong ? true : undefined}
           aria-describedby={[wrong && `${id}-problem`, unread && `${id}-unread`].filter(Boolean).join(" ") || undefined}
-          className={CLEAR}
         />
       </div>
       {look ? (
         <Checkbox
           data-col="check"
+          data-tick
           label={t("filed.lines.confirm")}
           aria-label={t("filed.lines.confirm_label", said)}
           checked={line.same}

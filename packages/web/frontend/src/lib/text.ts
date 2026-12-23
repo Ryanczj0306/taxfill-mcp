@@ -15,6 +15,9 @@ export function returnTitle(t: T, row: Pick<ReturnRow, "kind" | "year" | "return
   return name === "1" ? title : t("kind.numbered", { title, name });
 }
 
+/** One after the other. A Chinese sentence ends without a space. */
+export const sentences = (all: string[]) => all.reduce((said, next) => said + (/[。：？]$/.test(said) ? "" : " ") + next);
+
 export const stageText = (t: T, stage: string) => t(keyOr(`stage.${stage}`, "stage.unknown"));
 
 export const ERROR_CODES: Record<string, MessageKey> = {

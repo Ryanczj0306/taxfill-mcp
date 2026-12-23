@@ -133,6 +133,8 @@ def _earned(w: Work, care: Care, names: tuple[str, str], needed: int, extra: dic
         amount = care.wages[p] + extra.get(p, 0)
         s.put(form, name, amount, "document", "sum_boxes",
               [line("f1040", "1z")] if extra and not w.joint else _wage_boxes(w, p), [w.cite("dependent_care")])
+        if p == "taxpayer" and amount - w.exempt < min(amount, needed):
+            w.refuse("treaty_exempt_pay_not_settled", about="care_credit")  # compute/resident_treaty.py
         # A spouse who studied full time or could not look after themselves counts as earning $250 or $500 a month.
         if w.joint and amount < needed:
             for question in ("full_time_student", "unable_to_care_for_self"):
@@ -433,7 +435,11 @@ def additional_child_credit(w: Work, w2s: list[Any]) -> None:
     s.copy(form, "16b.num_children", form, "4")
     s.put(form, "16b", children * each, "calculation", "multiply", [line(form, "16b.num_children")], [w.cite("child_credit")])
     s.derive(form, "17")
-    s.copy(form, "18a", "f1040", "1z")
+    if w.exempt:
+        s.put(form, "18a", s.amount("f1040", "1z") - w.exempt, "calculation", "wages_less_treaty_exemption",
+              [line("f1040", "1z"), line("sched_1", "8z")], [w.cite("child_credit")])
+    else:
+        s.copy(form, "18a", "f1040", "1z")
     if s.amount(form, "18a") > rule["additional_ctc_earned_income_over"]:
         s.tick(form, "19.yes")
         s.derive(form, "19")
@@ -480,10 +486,11 @@ def earned_income_credit(w: Work, members: list[Member], married: bool) -> dict[
     s, f = w.s, "f1040"
     in_us: dict[str, bool] = {}
     earned, agi = s.amount(f, "1z"), s.amount(f, "11b")
+    readings = {earned, earned - w.exempt}  # with and without the pay a treaty exempts: compute/resident_treaty.py
     invested = s.amount(f, "2a") + s.amount(f, "2b") + s.amount(f, "3b") + max(0, s.amount(f, "7a"))
 
     def within(children: int) -> bool:
-        return eic_in_reach(w.year, earned, agi, children, joint=w.joint, invested=invested)
+        return any(eic_in_reach(w.year, x, agi, children, joint=w.joint, invested=invested) for x in readings)
 
     def none(*questions: str) -> dict[str, bool]:
         """No credit: the income decides it, and the answers named."""
@@ -532,7 +539,10 @@ def earned_income_credit(w: Work, members: list[Member], married: bool) -> dict[
     if w.need("eic_disallowed_before"):
         w.refuse("eic_after_disallowance_not_covered")  # Form 8862, p. 43
     # A separate return of spouses who live apart uses the column of every return that is not joint.
-    done = calc.eitc(earned, agi, count, "single" if w.status == SEPARATE else w.status, w.year, invested)
+    done, *other = (calc.eitc(x, agi, count, "single" if w.status == SEPARATE else w.status, w.year, invested)
+                    for x in sorted(readings, reverse=True))
+    if any(x.eitc != done.eitc for x in other):
+        w.refuse("treaty_exempt_pay_not_settled", about="earned_income_credit")
     if not done.eitc:
         return in_us
     asked = [answer(f"{p}.{q}") for p in w.people for q in ("birth_date", "ssn_valid_for_work")]

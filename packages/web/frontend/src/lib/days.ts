@@ -1,6 +1,10 @@
 // Calendar days as ISO strings. UTC inside, so no time zone moves a date.
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
 
+/** What a date field holds while only a part of the date is typed. The browser calls such a field empty, and empty would
+ *  be an answer taken back. It is no day, so whatever asks for one takes it for an unfinished one. */
+export const HALF_TYPED = "half";
+
 /** A real day in a year someone could mean. A date input reports year 0002 while "2024" is being typed. */
 export function isDay(text: string): boolean {
   if (!ISO.test(text) || text < "1900-01-01" || text > "2100-12-31") return false;

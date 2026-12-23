@@ -3,27 +3,33 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, test, vi } from "vitest";
 import { App } from "../src/app";
 import { en } from "../src/i18n/en";
+import { EXCEPTIONS } from "../src/components/interview/presence-editor";
 import { zh } from "../src/i18n/zh";
-import type { ReturnRow } from "../src/lib/api";
+import type { DocumentList, ReturnRow } from "../src/lib/api";
+import { checklist } from "../src/lib/paper";
 import { openSession } from "../src/lib/session";
 import backend from "./backend.fixture.json";
+import { ROUTES } from "./fake-filed";
 import { FakeReturn, studentReturn } from "./fake-return";
 
 let fake: FakeReturn;
 let rows: ReturnRow[];
 let language: "en" | "zh";
+/** Whether a filed return of 2025 can be compared. */
+let checkup: boolean;
 let sent: { method: string; path: string; body: { state?: string; value?: unknown } }[];
 
 beforeEach(() => {
   fake = new FakeReturn();
   rows = [{ id: "r_1", year: 2025, return_id: "checkup-1", kind: "checkup", stage: "empty", documents: 0, updated: null }];
   language = "en";
+  checkup = false;
   sent = [];
   vi.stubGlobal("fetch", async (path: string, init: RequestInit) => {
     const body = init.body ? JSON.parse(init.body as string) : undefined;
     if (init.method !== "GET") sent.push({ method: init.method!, path, body });
     const plain: Record<string, unknown> = {
-      "/api/app": { version: "0.1.0", workspace: "~/w", years: [{ year: 2025, status: "filing" }] },
+      "/api/app": { version: "0.1.0", workspace: "~/w", years: [{ year: 2025, status: "filing", checkup }] },
       "/api/settings": { language },
       "/api/returns": rows,
       "/api/document-kinds": backend.document_kinds,
@@ -155,6 +161,53 @@ test("the days per year come from the server, with a place for one's own count",
   await waitFor(() => expect(days).toHaveTextContent("340 days"));
   expect(within(days).getByRole("link", { name: /I-94/ })).toHaveAttribute("href", "https://i94.cbp.dhs.gov/home");
   expect(days).not.toHaveTextContent(/[{}]|exception/);
+});
+
+test("days the count does not know about are named from the start, all that there are", async () => {
+  expect([...EXCEPTIONS].sort()).toEqual([...backend.presence_exceptions].sort());
+  fake = studentReturn();
+  await open("/returns/r_1/identity/presence");
+  const days = await card(en["q.presence.prompt"]);
+  await userEvent.click(within(days).getByText(en["presence.not_counted"]));
+  for (const name of EXCEPTIONS) expect(within(days).getByText(en[`code.exception.${name}`])).toBeVisible();
+});
+
+test.each(["en", "zh"] as const)("someone who was here all year does not read “0 days”, in %s", async (lang) => {
+  language = lang;
+  const words = lang === "en" ? en : zh;
+  const say = (key: "none" | "part" | "third" | "sixth", params: Record<string, string | number>) =>
+    words[`conclusion.count.${key}`].replace(/\{(\w+)\}/g, (_, name: string) => String(params[name]));
+  fake = studentReturn();
+  // F-1 all through 2025; in 2024 the student's time began on September 28, after 271 days as a visitor; nothing before.
+  // 271 / 3 = 90 1/3.
+  fake.conclusion = { facts: { year: 2025, counted: 0, days: 365, counted_last: 271, days_last: 366, counted_before_last: 0, days_before_last: 0, weighted_days: "90 1/3" } };
+  await open("/returns/r_1/identity/result");
+  const [first, second, third] = within((await screen.findByText(words["conclusion.count.title"])).parentElement!).getAllByRole("listitem");
+  expect(first).toHaveTextContent(say("none", { year: 2025, days: 365 }));
+  expect(second).toHaveTextContent(say("part", { row: say("third", { year: 2024, days: 271 }), days: 366 }));
+  expect(third).toHaveTextContent(say("sixth", { year: 2023, days: 0 }));
+});
+
+test("once married is said, the way to the spouse's visa stands right there", async () => {
+  fake = studentReturn();
+  await open("/returns/r_1/identity/household");
+  const next = { name: en["q.marital_status.spouse_next"] };
+  await userEvent.click(within(await card(en["q.marital_status.prompt"].replace("{year}", "2025"))).getByRole("radio", { name: /^Not married/ }));
+  await waitFor(() => expect(sent.at(-1)?.body.value).toBe("unmarried"));
+  expect(screen.queryByRole("link", next)).toBeNull();
+  await userEvent.click(within(await card(en["q.marital_status.prompt"].replace("{year}", "2025"))).getByRole("radio", { name: /^Married/ }));
+  expect(await screen.findByRole("link", next)).toHaveAttribute("href", "#/returns/r_1/identity/status/spouse.us_status");
+});
+
+test("the W-2 is the first paper to look for, whoever it is", () => {
+  const list = (required: DocumentList["required"], kinds: string[] = []) =>
+    checklist({ documents: kinds.map((kind) => ({ ...studentReturn().documents[0]!, kind })), required }).map((r) => `${r.kind} ${r.status}`);
+  const student = (["passport_id_page", "I-94", "W-2", "1098-T"] as const).map((kind) => ({ kind, status: "missing" as const }));
+  expect(list(student)).toEqual(["W-2 missing", "passport_id_page missing", "I-94 missing", "1098-T missing"]);
+  expect(list([])).toEqual(["W-2 missing"]);
+  // A school reports a scholarship, and pay that a treaty exempts, on a form of its own.
+  expect(checklist({ documents: [], required: student }, true).map((r) => r.kind)).toEqual(["W-2", "1042-S", "passport_id_page", "I-94", "1098-T"]);
+  expect(list([{ kind: "1095-A", status: "not_applicable" }], ["W-2"])).toEqual(["W-2 have"]);
 });
 
 const dual = {
@@ -290,6 +343,41 @@ test("the First-Year Choice leads to the next year's days, which can be entered"
   await waitFor(() => expect(sent.at(-1)?.body.value).toMatchObject({ day_counts: { 2026: 365 } }));
 });
 
+test("a checkup whose Form 1040-NR was sent does not offer the First-Year Choice any more", async () => {
+  fake = studentReturn();
+  fake.later = 355;
+  fake.conclusion = dual;
+  checkup = true;
+  const main = () => screen.getByRole("main");
+  const closed = en["choice.first_year_choice.closed"].replace(/\{year\}/g, "2025");
+  // The choice is made on Form 1040: that return can have made it.
+  const sent = (form: "1040" | "1040-NR") => fake.checkup.change({ filed: { ...structuredClone(ROUTES.filed.filed!), form } });
+  sent("1040");
+  await open("/returns/r_1/identity/result");
+  expect(await screen.findByText(en["choice.first_year_choice.title"])).toBeVisible();
+  expect(main()).not.toHaveTextContent(closed);
+  sent("1040-NR");
+  go("/returns");
+  await heading(en["returns.title"]);
+  go("/returns/r_1/identity/result");
+  expect(await screen.findByText(closed)).toBeVisible();
+  expect(screen.queryByText(en["choice.first_year_choice.title"])).toBeNull();
+  expect(screen.queryByRole("link", { name: "See or enter the days in 2026" })).toBeNull();
+  // What the two could choose together is another matter.
+  expect(main()).toHaveTextContent(en["choice.section_6013.title"]);
+});
+
+test("a page done for oneself is left for what it asks about the spouse, further down", async () => {
+  fake = studentReturn();
+  fake.write("spouse.us_status", "neither");
+  await open("/returns/r_1/identity/status");
+  // One's own days are in, the spouse's are not.
+  await userEvent.click(await screen.findByRole("button", { name: /^Next: Days in the US/ }));
+  await heading(en["step.presence"]);
+  expect(window.location.hash).toBe("#/returns/r_1/identity/presence/spouse.first_entry");
+  await waitFor(() => expect(document.activeElement).toHaveAttribute("id", expect.stringContaining("spouse")));
+});
+
 test("a document that is not saved says so on its form and in the list, until it is saved or discarded", async () => {
   fake = studentReturn();
   const id = fake.documents[0]!.id;
@@ -299,7 +387,7 @@ test("a document that is not saved says so on its form and in the list, until it
   await userEvent.clear(await box());
   await userEvent.type(await box(), "99999");
   expect(screen.getByText(en["doc.unsaved"])).toBeVisible();
-  await userEvent.click(screen.getByRole("button", { name: en["doc.back_to_list"] }));
+  await userEvent.click(screen.getByRole("link", { name: en["doc.back_to_list"] }));
   expect(await screen.findByText(en["doc.changes_unsaved"])).toBeVisible();
   go(`/returns/r_1/documents/${id}`);
   expect(await screen.findByText(en["doc.restored"])).toBeVisible();
@@ -329,6 +417,116 @@ test("a document that is not saved says so on its form and in the list, until it
   go("/returns/r_1/documents/new/1099-INT");
   await heading("New 1099-INT");
   expect(await box()).toHaveValue("");
+});
+
+test("what is typed while a document is being saved stays, and is not called saved", async () => {
+  fake = studentReturn();
+  const answer = globalThis.fetch;
+  let go_on: () => void;
+  let wait: Promise<void>;
+  const slowly = () => void (wait = new Promise((done) => (go_on = done)));
+  vi.stubGlobal("fetch", async (path: string, init: RequestInit) => {
+    if (init.method !== "GET") await wait;
+    return answer(path, init);
+  });
+  const box = (n: number) => screen.findByRole("textbox", { name: new RegExp(`^Box ${n} `) });
+  const save = () => userEvent.click(screen.getByRole("button", { name: en["doc.save"] }));
+  const bar = () => document.querySelector("[data-save-bar]")!;
+  const saves = () => sent.map(({ method, path, body }) => [method, path.split("/").at(-1), (body as unknown as { boxes: object }).boxes]);
+
+  // A new one moves to its own address meanwhile. The field stays the same one, with the focus in it.
+  await open("/returns/r_1/documents/new/1099-INT");
+  await userEvent.type(await box(1), "12");
+  await userEvent.click(screen.getByRole("radio", { name: en["doc.owner.taxpayer"] }));
+  slowly();
+  await save();
+  const field = await box(4);
+  await userEvent.type(field, "3");
+  go_on!();
+  await heading("Edit 1099-INT");
+  await waitFor(() => expect(window.location.hash).toBe(`#/returns/r_1/documents/${fake.documents.at(-1)!.id}`));
+  await userEvent.type(field, "4");
+  expect(await box(4)).toBe(field);
+  expect(field).toHaveFocus();
+  expect(field).toHaveValue("34");
+  expect(bar()).toHaveTextContent(en["doc.unsaved"]);
+  expect(bar()).not.toHaveTextContent(en["doc.saved"]);
+  slowly();
+  await save();
+  await userEvent.type(await box(3), "5");
+  go_on!();
+  await waitFor(() => expect(fake.documents.at(-1)!.boxes).toEqual({ "1": "12.00", "4": "34.00" }));
+  await waitFor(() => expect(screen.getByRole("button", { name: en["doc.save"] })).toBeEnabled());
+  expect(await box(3)).toHaveValue("5");
+  expect(screen.queryByRole("alert")).toBeNull();
+  await save();
+  await screen.findByText(en["doc.saved"]);
+  const { id } = fake.documents.at(-1)!;
+  expect(saves()).toEqual([
+    ["POST", "documents", { "1": "12.00" }], ["PUT", id, { "1": "12.00", "4": "34.00" }], ["PUT", id, { "1": "12.00", "3": "5.00", "4": "34.00" }],
+  ]);
+  // The next new one begins empty.
+  go("/returns/r_1/documents/new/1099-INT");
+  await heading("New 1099-INT");
+  expect(await box(1)).toHaveValue("");
+});
+
+test("whoever goes on once a document is saved or deleted is not called back when the list has been read", async () => {
+  fake = studentReturn();
+  const answer = globalThis.fetch;
+  let read: () => void = () => undefined;
+  // After a change the list is read again, and that answer takes its time.
+  vi.stubGlobal("fetch", async (path: string, init: RequestInit) => {
+    const reply = await answer(path, init);
+    if (sent.length > 0 && init.method === "GET" && path.endsWith("/documents")) await new Promise<void>((done) => (read = done));
+    return reply;
+  });
+  const isRead = () => act(async () => {
+    read();
+    await new Promise((done) => setTimeout(done, 20));
+  });
+
+  await open("/returns/r_1/documents/new/1099-INT");
+  await userEvent.type(await screen.findByRole("textbox", { name: /^Box 1 / }), "12");
+  await userEvent.click(screen.getByRole("radio", { name: en["doc.owner.taxpayer"] }));
+  await userEvent.click(screen.getByRole("button", { name: en["doc.save"] }));
+  await userEvent.click(await screen.findByRole("link", { name: en["doc.add_another"] }));
+  await heading(en["doc.pick.title"]);
+  await isRead();
+  expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(en["doc.pick.title"]);
+
+  go(`/returns/r_1/documents/${fake.documents.at(-1)!.id}`);
+  await heading("Edit 1099-INT");
+  await userEvent.click(screen.getByRole("button", { name: en["returns.delete"] }));
+  await userEvent.click(screen.getByRole("button", { name: en["doc.delete.confirm"] }));
+  await heading(en["nav.documents"]);
+  await userEvent.click(screen.getByRole("link", { name: en["doc.add"] }));
+  await heading(en["doc.pick.title"]);
+  await isRead();
+  expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(en["doc.pick.title"]);
+  go("/returns/r_1/documents");
+  await heading(en["nav.documents"]);
+  expect(screen.queryByText("1099-INT")).toBeNull();
+});
+
+test("whose document it is stands in nobody's way once it is not asked any more", async () => {
+  fake = studentReturn();
+  fake.write("taxpayer.marital_status", "married");
+  await open("/returns/r_1/documents/new/W-2");
+  await userEvent.type(await screen.findByRole("textbox", { name: /^Box 1 / }), "68000");
+  const save = () => userEvent.click(screen.getByRole("button", { name: en["doc.save"] }));
+  await save();
+  expect(await screen.findByText(en["doc.owner_missing"])).toBeVisible();
+  expect(sent).toEqual([]);
+  fake.write("taxpayer.marital_status", "unmarried");
+  go("/returns/r_1");
+  await heading("2025 checkup");
+  go("/returns/r_1/documents/new/W-2");
+  await screen.findByText(en["doc.restored"]);
+  expect(screen.queryByText(en["doc.owner"])).toBeNull();
+  await save();
+  await heading("Edit W-2");
+  expect(sent).toMatchObject([{ method: "POST", body: { owner: "taxpayer", boxes: { "1": "68000.00" } } }]);
 });
 
 test("the W-2 says that a second state line does not go into a second W-2", async () => {

@@ -72,12 +72,16 @@ expected:
     '28': 9
     '29': 1800
     '30': 600
-    '37': 0
+    '31': blank
+    '35': blank
+    '37': blank
     '38': 7600
   amount_owed: 153
 working:
 - 'Schedule 1-A Part III: 7,000, under 12,500; MAGI 108,500 is under 150,000 -> 7,000'
 - 'Part IV: 108,500 - 100,000 = 8,500; / 1,000 = 8.5, raised to 9; x 200 = 1,800; 2,400 - 1,800 = 600'
+- 'Part V stays blank: "Fill out Schedule 1-A, Part V, only if: You (and/or your spouse if filing a joint return) were
+  born before January 2, 1961" (i1040gi 2025 p. 110). Moe was born in 1987'
 - Line 38 = 7,000 + 600 = 7,600
 - 'Line 1a/1z: wages, W-2 box 1 = 108,500'
 - 'Line 9: total income = 108,500'
@@ -91,7 +95,9 @@ working:
 - 'Line 25d: withholding = 13,500 (W-2 box 2)'
 - 'Line 33 = 13,500; line 37: 13,653 - 13,500 = 153 owed'
 refuse: []
-doubts:
-- Line 37 would be blank rather than 0 for someone who does not fill in Part V.
+doubts: []
+corrections:  # 2026-12-22
+- 'schedule_1a line 37 was 0 and is now blank, and lines 31 and 35 are named as blank too. The reason is the sentence of
+  the instructions quoted under working. The key had a doubt about it. No amount changed.'
 must_not_be:
 - line 28 = 8 (rounded down)

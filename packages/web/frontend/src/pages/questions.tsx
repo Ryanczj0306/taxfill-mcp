@@ -4,32 +4,39 @@ import { useApp } from "@/app-context";
 import { SaidList } from "@/components/checkup/parts";
 import type { Problem } from "@/components/checkup/types";
 import { makeWords, problemList, type Said, type Words } from "@/components/checkup/words";
-import { ArrowText, ErrorNote, LoadingText, PageHeader } from "@/components/common";
+import { ArrowText, ErrorNote, LoadingText, PageHeader, useAfterDraw, useGoTo } from "@/components/common";
 import { questionAnchor } from "@/components/interview/question-card";
 import { ReturnQuestionCard, sayQuestion } from "@/components/return-questions/card";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useI18n } from "@/i18n";
-import { api, type Elsewhere, type Interview, type ReturnQuestions, type TaxDocument } from "@/lib/api";
+import { keyOr, useI18n } from "@/i18n";
+import { api, type Elsewhere, type Interview, type ReturnQuestion, type ReturnQuestions, type TaxDocument } from "@/lib/api";
 import { keyOf, useStore, type SheetState } from "@/lib/interview-store";
-import { openQuestions, returnQuestionStore, unknownAnswers } from "@/lib/return-questions";
-import { checkupPath, documentsPath, identityPath, navigate, questionsPath } from "@/lib/router";
+import { aboutHowMany, heldBack, openQuestions, returnQuestionStore, saveLists, unknownAnswers } from "@/lib/return-questions";
+import { checkupPath, documentsPath, identityPath, navigate, questionsPath, withBack } from "@/lib/router";
+import type { T } from "@/lib/text";
 import { BackToReturn, SaveState } from "@/pages/interview";
 
-/** What the calculator still asks, round after round. An answer is saved at once and can bring new questions. */
-export function QuestionsPage({ id }: { id: string }) {
+/** What the page knows of the person beside the questions. */
+type About = { interview?: Interview; documents?: TaxDocument[]; filingStatus?: string };
+
+/** What the calculator still asks, round after round. An answer is saved at once and can bring new questions.
+ *  `question` is "taxpayer.treaty_exemption": the one a link leads to. */
+export function QuestionsPage({ id, question }: { id: string; question?: string }) {
   const { t, locale } = useI18n();
   const { returns } = useApp();
   const store = returnQuestionStore(id);
   const state = useStore(store);
-  const [about, setAbout] = useState<{ interview?: Interview; documents?: TaxDocument[] }>();
+  const [about, setAbout] = useState<About>();
   useEffect(() => {
     let current = true;
-    // For the names of people and papers in the questions: the page works without them.
-    void Promise.all([api.interview(id).catch(() => undefined), api.documents(id).catch(() => undefined)]).then(
-      ([interview, list]) => current && setAbout({ interview, documents: list?.documents }),
+    const orNothing = () => undefined;
+    // For the names of people and papers in the questions, and for what is on the return: the page works without them.
+    void Promise.all([api.interview(id).catch(orNothing), api.documents(id).catch(orNothing), api.filed(id).catch(orNothing)]).then(
+      ([interview, list, record]) =>
+        current && setAbout({ interview, documents: list?.documents, filingStatus: record?.filed?.filing_status ?? undefined }),
     );
     return () => {
       current = false;
@@ -43,8 +50,8 @@ export function QuestionsPage({ id }: { id: string }) {
   return (
     <>
       <BackToReturn id={id} />
-      {state.sheet && words ? (
-        <Round id={id} sheet={state.sheet} state={state} words={words} />
+      {state.sheet && about && words ? (
+        <Round id={id} asked={question} sheet={state.sheet} state={state} words={words} about={about} />
       ) : (
         <>
           <PageHeader title={t("checkup.part.questions")} />
@@ -63,37 +70,70 @@ export function QuestionsPage({ id }: { id: string }) {
   );
 }
 
-function Round({ id, sheet, state, words }: { id: string; sheet: ReturnQuestions; state: SheetState<ReturnQuestions>; words: Words }) {
+function Round({
+  id,
+  asked: target,
+  sheet,
+  state,
+  words,
+  about,
+}: {
+  id: string;
+  asked?: string;
+  sheet: ReturnQuestions;
+  state: SheetState<ReturnQuestions>;
+  words: Words;
+  about: About;
+}) {
   const { t } = useI18n();
   const { announce } = useApp();
   const store = returnQuestionStore(id);
   const [stopped, setStopped] = useState(false);
+  /** The answers given before. */
+  const [opened, setOpened] = useState(false);
   const summary = useRef<HTMLDivElement>(null);
+  const after = useAfterDraw();
+  useGoTo(target && questionAnchor(target), sheet.questions.some((q) => keyOf(q) === target), sheet);
 
   // The server puts what is answered last. A question that was open here keeps its place, so nothing moves under the
-  // person's hands; new ones come after it.
+  // person's hands; new ones come after it, and one they are typing in only once they leave it.
   const [order, setOrder] = useState<string[]>([]);
+  /** Those that came while the person changed an answer given before: that list stands under the open questions. */
+  const [later, setLater] = useState<string[]>([]);
+  const placed = [...order, ...later];
   const asked = sheet.questions.filter((q) => q.state !== "answered" || q.problem !== undefined).map(keyOf);
-  const fresh = asked.filter((key) => !order.includes(key));
-  if (fresh.length > 0) setOrder([...order, ...fresh]);
+  const fresh = asked.filter((key) => !placed.includes(key) && !store.isTyping(key));
+  if (fresh.length > 0) opened ? setLater([...later, ...fresh]) : setOrder([...order, ...fresh]);
   const seen = useRef(false);
   useEffect(() => {
-    if (order.length === 0) return;
+    if (placed.length === 0) return;
     if (seen.current) announce(t("questions.new"));
     seen.current = true;
-  }, [order.length]);
-  const shown = order.flatMap((key) => sheet.questions.find((q) => keyOf(q) === key) ?? []);
-  const before = sheet.questions.filter((q) => !order.includes(keyOf(q)) && !fresh.includes(keyOf(q)));
+  }, [placed.length]);
+  const byKey = (keys: string[]) => keys.flatMap((key) => sheet.questions.find((q) => keyOf(q) === key) ?? []);
+  const shown = byKey(order);
+  const below = byKey(later);
+  const before = sheet.questions.filter((q) => !placed.includes(keyOf(q)) && !fresh.includes(keyOf(q)));
 
-  const stuck = store.stuck();
+  const stuck = heldBack(store);
   const open = openQuestions(sheet).length;
   const unknown = unknownAnswers(sheet).length > 0;
+  const optional = [...shown, ...below].filter((q) => q.optional && q.state === "open").length;
   const outside = sheet.problems.filter((p) => p.kind === "out_of_scope");
   const elsewhere = elsewhereList(words, id, sheet);
   // A link to the page itself would lead nowhere.
   const listed = (problems: Problem[]) =>
-    problemList(words, problems).map(({ text, go }) => (go?.to === questionsPath(id) ? { text } : { text, go }));
+    problemList(words, problems).map(({ text, go }) => (go?.to.startsWith(questionsPath(id)) ? { text } : { text, go }));
   const rest = listed(sheet.problems.filter((p) => p.kind !== "out_of_scope" && !isAsked(p, sheet) && !sheet.elsewhere.some((e) => isFrom(e, p))));
+  // What came up through an answer on this page stands under it, so that the answer stays in view.
+  const [onTop] = useState(elsewhere.length > 0 || rest.length > 0);
+  const others = (elsewhere.length > 0 || rest.length > 0) && (
+    <Card className="space-y-3">
+      <h2 className="text-heading font-semibold">{t("questions.elsewhere")}</h2>
+      <p className="text-small text-muted">{t("questions.elsewhere_help")}</p>
+      <SaidList items={[...elsewhere, ...rest]} />
+    </Card>
+  );
   const card = (q: (typeof shown)[number]) => (
     <ReturnQuestionCard
       key={keyOf(q)}
@@ -103,6 +143,9 @@ function Round({ id, sheet, state, words }: { id: string; sheet: ReturnQuestions
       problem={state.entries[keyOf(q)]?.problem}
       conflict={state.entries[keyOf(q)]?.conflict}
       showProblems={stopped}
+      filed={q.id === "filing_status" ? about.filingStatus : undefined}
+      treaty={treatyTexts(t, q, about.interview)}
+      resident={about.interview?.conclusion.status === "resident"}
     />
   );
   const here = useRef(true);
@@ -111,22 +154,28 @@ function Round({ id, sheet, state, words }: { id: string; sheet: ReturnQuestions
     return () => void (here.current = false);
   }, []);
   const goOn = async () => {
+    const known = sheet.questions.map(keyOf);
+    saveLists(store);
     store.flush();
     // The last answer can still be refused.
     await store.settled();
     if (!here.current) return;
-    if (store.stuck().length > 0 && !stopped) {
+    if (heldBack(store).length > 0 && !stopped) {
       setStopped(true);
-      setTimeout(() => summary.current?.focus());
-    } else navigate(checkupPath(id));
+      return after(() => summary.current?.focus());
+    }
+    // What was saved just now can have brought new questions: the results would only send the person back for them.
+    const added = openQuestions(store.get().sheet ?? sheet).find((q) => !known.includes(keyOf(q)));
+    if (added) after(() => document.getElementById(questionAnchor(keyOf(added)))?.focus());
+    else navigate(checkupPath(id));
   };
 
   return (
     <>
       <PageHeader
         title={t("checkup.part.questions")}
-        intro={t("questions.intro")}
-        aside={<SaveState state={state} waiting={stuck.length > 0} onRetry={store.retry} />}
+        intro={words.sentences([...(open > 0 ? [t("questions.size", { count: aboutHowMany(about.interview) })] : []), t("questions.intro")])}
+        aside={<SaveState state={state} waiting={store.stuck().length > 0} onRetry={store.retry} />}
       />
       <div className="space-y-6">
         {state.loadError !== undefined && <ErrorNote error={state.loadError} title={t("interview.load_failed")} />}
@@ -156,21 +205,32 @@ function Round({ id, sheet, state, words }: { id: string; sheet: ReturnQuestions
             </ul>
           </div>
         )}
-        {(elsewhere.length > 0 || rest.length > 0) && (
-          <Card className="space-y-3">
-            <h2 className="text-heading font-semibold">{t("questions.elsewhere")}</h2>
-            <p className="text-small text-muted">{t("questions.elsewhere_help")}</p>
-            <SaidList items={[...elsewhere, ...rest]} />
-          </Card>
-        )}
+        {onTop && others}
         {shown.length > 0 && (
           <div className="space-y-4">
-            <h2 className="text-heading font-semibold">
-              {t(open === 1 ? "questions.open_one" : open > 0 ? "questions.open" : unknown ? "questions.with_unknown" : "questions.all_answered", { count: open })}
-            </h2>
+            <div>
+              <h2 className="text-heading font-semibold">
+                {t(
+                  open === 1
+                    ? "questions.open_one"
+                    : open > 0
+                      ? "questions.open"
+                      : unknown
+                        ? "questions.with_unknown"
+                        : optional > 0
+                          ? "questions.optional_left"
+                          : "questions.all_answered",
+                  { count: open },
+                )}
+              </h2>
+              {open > 0 && optional > 0 && (
+                <p className="text-small text-muted">{t(optional === 1 ? "questions.optional_more_one" : "questions.optional_more", { count: optional })}</p>
+              )}
+            </div>
             {shown.map(card)}
           </div>
         )}
+        {!onTop && others}
         {open === 0 && stuck.length === 0 && elsewhere.length === 0 && rest.length === 0 && outside.length === 0 && (
           <Card>
             <p className="font-medium">{t("questions.none")}</p>
@@ -178,14 +238,15 @@ function Round({ id, sheet, state, words }: { id: string; sheet: ReturnQuestions
           </Card>
         )}
         {before.length > 0 && (
-          <details className="group" open={before.some((q) => stuck.some((s) => keyOf(s) === keyOf(q))) || undefined}>
+          <details className="group/before" open={opened || before.some((q) => keyOf(q) === target || store.isEditing(q))} onToggle={(event) => setOpened(event.currentTarget.open)}>
             <summary className="inline-flex min-h-11 list-none items-center gap-1.5 text-accent underline-offset-4 hover:underline [&::-webkit-details-marker]:hidden">
-              <ChevronDown aria-hidden="true" className="size-4 transition-transform group-open:rotate-180" />
+              <ChevronDown aria-hidden="true" className="size-4 transition-transform group-open/before:rotate-180" />
               <h2>{t(before.length === 1 ? "questions.before_one" : "questions.before", { count: before.length })}</h2>
             </summary>
             <div className="space-y-4 pt-3">{before.map(card)}</div>
           </details>
         )}
+        {below.length > 0 && <div className="space-y-4">{below.map(card)}</div>}
         <div className="flex border-t border-line pt-6">
           <Button className="ml-auto" onClick={() => void goOn()}>
             <ArrowText>
@@ -196,6 +257,18 @@ function Round({ id, sheet, state, words }: { id: string; sheet: ReturnQuestions
       </div>
     </>
   );
+}
+
+/** When the treaty with this country usually applies. An exchange visitor (J-1, Q-1) can be a student or a teacher, and
+ *  the treaties tell them apart: both are said. */
+function treatyTexts(t: T, { id, treaty }: ReturnQuestion, interview?: Interview): string[] {
+  if (id !== "treaty_exemption" || !treaty) return [];
+  const visas = interview?.questions.find((q) => keyOf(q) === "taxpayer.visa_periods")?.value;
+  const exchange = Array.isArray(visas) && visas.some(({ status }) => /^[JQ]-1/.test(String(status)));
+  return ["student", "pay", ...(exchange ? ["teacher"] : [])].flatMap((who) => {
+    const key = keyOr(`treaty_when.${treaty.country}.${who}`, "q.other.prompt");
+    return key === "q.other.prompt" ? [] : [t(key)];
+  });
 }
 
 const askedIn = ({ params }: Problem): string[] =>
@@ -224,14 +297,18 @@ function elsewhereList(words: Words, id: string, sheet: ReturnQuestions): Said[]
     const sentence = () => (problem && problemList(words, [problem])[0]?.text) ?? words.say("problem", { code: e.code, params: {} });
     if (e.place === "documents") {
       const text = sentence();
-      found.set(text, { text, years: [], go: { to: documentsPath(id, e.document_id), text: t(e.document_id ? "questions.place.document" : "questions.place.documents") } });
+      found.set(text, {
+        text,
+        years: [],
+        go: { to: withBack(documentsPath(id, e.document_id), "questions"), text: t(e.document_id ? "questions.place.document" : "questions.place.documents") },
+      });
       continue;
     }
     const at = `${e.person}.${e.question}`;
     // An open question goes by its name. Anything else about an answer needs its sentence, which can be about two.
     const open = e.code === "question_open";
     const text = open ? words.question(at) : sentence();
-    const go = { to: identityPath(id, e.step, at), text: open ? t("questions.place.questionnaire") : t("questions.place.named", { question: words.question(at) }) };
+    const go = { to: withBack(identityPath(id, e.step, at), "questions"), text: open ? t("questions.place.questionnaire") : t("questions.place.named", { question: words.question(at) }) };
     const row = found.get(at + text) ?? { text, years: [], go };
     if (open && e.year !== undefined && !row.years.includes(e.year)) row.years.push(e.year);
     found.set(at + text, row);

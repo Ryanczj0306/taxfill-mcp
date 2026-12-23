@@ -20,6 +20,65 @@ export function Section({ id, title, children }: { id: string; title: string; ch
   );
 }
 
+/** A part of the details: folded, its result beside its name. Without anything in it, the result is all there is. */
+export function Fold({ id, title, result, open, onToggle, children }: {
+  id: string;
+  title: string;
+  result: string;
+  open: boolean;
+  onToggle: () => void;
+  children?: ReactNode;
+}) {
+  return (
+    <section aria-labelledby={id} className="py-1">
+      <h2 id={id} tabIndex={-1} className={cn("outline-none", !children && "pt-2.5 font-semibold")}>
+        {children ? (
+          <button
+            type="button"
+            aria-expanded={open}
+            aria-describedby={`${id}-result`}
+            onClick={onToggle}
+            className="flex min-h-11 w-full items-center justify-between gap-3 pt-2.5 text-left font-semibold underline-offset-4 hover:underline"
+          >
+            {title}
+            <ChevronDown aria-hidden="true" className={cn("size-5 shrink-0 text-accent transition-transform", open && "rotate-180")} />
+          </button>
+        ) : (
+          title
+        )}
+      </h2>
+      <p id={`${id}-result`} className="pb-2.5 text-small text-muted">
+        {result}
+      </p>
+      {open && children && <div className="space-y-4 pb-5 pt-1">{children}</div>}
+    </section>
+  );
+}
+
+/** Steps with their numbers, as in the practice run. */
+export function Steps({ items }: { items: { key: string; text: ReactNode; action?: ReactNode }[] }) {
+  return (
+    <ol className="space-y-4">
+      {items.map(({ key, text, action }, i) => (
+        <li key={key} className="flex gap-3 sm:gap-4">
+          {items.length > 1 && (
+            <span
+              aria-hidden="true"
+              className="flex size-8 shrink-0 items-center justify-center rounded-full border border-accent text-small font-semibold text-accent"
+            >
+              {i + 1}
+            </span>
+          )}
+          <div className="min-w-0 max-w-[42rem] space-y-2 pt-0.5">
+            <p>{text}</p>
+            {action}
+          </div>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
 /** Bring a part of the page into view and the focus with it, once the page has been drawn. */
 export function goTo(id: string) {
   requestAnimationFrame(() => {

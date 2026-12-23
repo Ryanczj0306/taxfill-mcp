@@ -61,26 +61,23 @@ test("whoever typed the main lines gets to a finished draft", async ({ page, app
   const menu = (name: string) => page.getByRole("navigation").getByRole("link", { name, exact: true });
   const askForDraft = async () => {
     await menu(t("checkup.part.results")).click();
-    await page.getByRole("link", { name: t("results.amend.action") }).click();
+    await page.getByRole("link", { name: t("results.next.draft") }).click();
     await expect(page.locator("#amendment-draft")).toHaveCount(0); // never by itself
     await page.getByRole("button", { name: t("amendment.action") }).click();
     await expect(page.locator("#amendment-draft")).toBeFocused();
   };
   await askForDraft();
-  const missing = page.getByRole("region", { name: t("amendment.missing") });
-  await expect(missing).toContainText("These lines of Form 1040 are needed: 13a, 13b, 17, 18, 21, 22, 23, 26, 27a, 28, 29, 30, 31, 32, 35a, 36, 38.");
+  const missing = page.locator("[aria-labelledby=amendment-draft]");
+  // Only what the printed sums leave open: 6,415 on line 16 and on line 24, with 17, 21 and 23 between them. Line 14 is
+  // 68,000 - 52,250 = 15,750, all of it line 12e; lines 26 to 32 add nothing to the 6,200; line 34 is blank, and 215 is
+  // 6,415 - 6,200 without a penalty.
+  const open = ["17", "21", "23"];
+  await expect(page.locator("#amendment-draft")).toHaveText("3 lines are not settled yet");
+  await expect(missing).toContainText(new RegExp(`${en["amendment.open.ask"].split(" {")[0]!.replace("?", "\\?")}.*${open.map((line) => `line ${line}`).join(".*")}`));
 
-  // The way there has a box for each of them.
-  await missing.getByRole("link").click();
-  await expect(h1(page)).toHaveText(t("filed.typed.title"));
-  await page.getByRole("button", { name: /^Show more lines/ }).click();
-  for (const line of ["18", "22"]) await page.locator(`[id="line-f1040-${line}"]`).fill("6415");
-  await page.getByRole("button", { name: t("filed.lines.rest_blank") }).click();
-  await page.getByRole("button", { name: t("filed.save") }).click();
-  await expect(page.locator("main p.font-semibold", { hasText: t("filed.saved") })).toBeVisible();
-
-  await askForDraft();
-  await expect(page.getByRole("heading", { name: "A further refund of $600 would be claimed" })).toBeVisible();
+  // They are blank on this return, and one click says so.
+  await missing.getByRole("button", { name: t("amendment.open.blank") }).click();
+  await expect(page.getByRole("heading", { name: "A refund of $600 would be claimed" })).toBeVisible();
   const columns = page.getByRole("table", { name: t("amendment.columns") });
   await expect(columns.locator("tbody", { hasText: /^12: / })).toContainText("$6,200+$600$6,800");
   await expect(page.getByRole("region", { name: t("amendment.lines") })).toContainText(/22: [^$]*\$600/);

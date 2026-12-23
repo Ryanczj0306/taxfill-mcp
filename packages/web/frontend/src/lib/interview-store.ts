@@ -20,6 +20,9 @@ type Op = { state: "answered" | "clear" | "unknown"; value?: unknown };
 type Entry = {
   /** What is in the control, when it differs from what the server has. */
   draft?: unknown;
+  /** The server has it. It stays as it was typed until the person leaves the field: "15" must not turn into "15.00" while
+   *  "15000" is on its way. */
+  saved?: boolean;
   /** The saved answer this draft started from: someone else changed it when a reload brings another one. */
   base?: string;
   problem?: ApiError;
@@ -55,6 +58,8 @@ export class AnswerStore<Q extends Asked, S extends { revision: string; question
   private timers = new Map<string, ReturnType<typeof setTimeout>>();
   private running: Promise<void> | undefined;
   private stale = 0;
+  /** The question in whose field the person is typing. */
+  private typing: string | undefined;
 
   constructor(
     private readonly id: string,
@@ -92,40 +97,62 @@ export class AnswerStore<Q extends Asked, S extends { revision: string; question
     return entry && "draft" in entry ? entry.draft : this.source.toDraft(question);
   }
 
+  /** Something in the control is not saved. */
   isEditing(question: Q): boolean {
-    return "draft" in (this.state.entries[keyOf(question)] ?? {});
+    const entry = this.state.entries[keyOf(question)];
+    return entry !== undefined && "draft" in entry && !entry.saved;
   }
+  isTyping = (key: string) => this.typing === key;
 
   /** Typed, but not yet something that can be saved. */
   isUnfinished(question: Q): boolean {
-    return this.isEditing(question) && this.source.toValue(question, this.draftOf(question)) === undefined;
+    return this.isEditing(question) && (this.source.toValue(question, this.draftOf(question)) === undefined || this.isEmptied(question));
+  }
+  /** An answered field that is empty now, with the person still in it: as a rule the new answer comes next, so the old one
+   *  is not taken back before they leave. */
+  private isEmptied(question: Q): boolean {
+    const key = keyOf(question);
+    const draft = this.state.entries[key]?.draft;
+    return this.isTyping(key) && question.state === "answered" && typeof draft === "string" && this.source.toValue(question, draft) === null;
   }
 
   /** `now` for a pick; typing waits for a pause. */
   edit(question: Q, draft: unknown, now = false) {
     const key = keyOf(question);
+    if (!this.isTyping(key)) this.leave();
+    this.typing = now ? undefined : key;
     const entry = this.state.entries[key];
-    clearTimeout(this.timers.get(key));
-    this.timers.delete(key);
-    this.waiting.delete(key);
-    this.setEntry(key, { draft, base: entry?.base ?? answerOf(question), problem: undefined });
+    this.unqueue(key);
+    this.setEntry(key, { draft, saved: false, base: entry?.base ?? answerOf(question), problem: undefined });
     const value = this.source.toValue(question, draft);
-    if (value === undefined || entry?.conflict) return;
+    if (value === undefined || entry?.conflict || this.isEmptied(question)) return;
     const op: Op = value === null ? { state: "clear" } : { state: "answered", value };
     if (now) this.send(key, op);
-    else {
-      this.waiting.set(key, op);
-      this.timers.set(key, setTimeout(() => this.flush(), TYPING_PAUSE));
-      this.set({});
-    }
+    // Typed back to what is saved, or that written out ("15" as "15.00").
+    else if (!this.running && question.state === "answered" && JSON.stringify(value) === JSON.stringify(question.value))
+      this.setEntry(key, { saved: true });
+    else this.wait(key, op);
   }
+
+  /** The person left the field they were typing in. What is saved now shows as the server has it, and an emptied field
+   *  takes its answer back: after a pause, so that nothing moves under the click that left it. */
+  leave = () => {
+    const key = this.typing;
+    if (key === undefined) return;
+    const question = this.question(key);
+    const emptied = question !== undefined && !this.state.entries[key]?.conflict && this.isEmptied(question);
+    this.typing = undefined;
+    if (this.state.entries[key]?.saved) this.setEntry(key, undefined);
+    else if (emptied) this.wait(key, { state: "clear" });
+    else this.set({});
+  };
 
   /** Questions whose typed answer is not saved and will not be by itself: unfinished, refused, in conflict, or kept back
    *  by a failed save. Until one is settled, the server's conclusion does not speak about what is on the page. */
   stuck(): Q[] {
     return (this.state.sheet?.questions ?? []).filter((q) => {
       const entry = this.state.entries[keyOf(q)];
-      if (!entry) return false;
+      if (!entry || entry.saved) return false;
       return entry.conflict || entry.problem !== undefined || this.state.saveError !== undefined || this.isUnfinished(q);
     });
   }
@@ -133,8 +160,8 @@ export class AnswerStore<Q extends Asked, S extends { revision: string; question
   /** "I don't know", or back to not answered. */
   mark(question: Q, state: "unknown" | "clear") {
     const key = keyOf(question);
-    clearTimeout(this.timers.get(key));
-    this.timers.delete(key);
+    this.leave();
+    this.unqueue(key);
     this.setEntry(key, undefined);
     this.send(key, { state });
   }
@@ -164,9 +191,19 @@ export class AnswerStore<Q extends Asked, S extends { revision: string; question
 
   /** Questions whose typed answer is not saved: unfinished, refused or in conflict. */
   unsaved(): string[] {
-    return Object.keys(this.state.entries).filter((key) => this.question(key) !== undefined);
+    return Object.keys(this.state.entries).filter((key) => !this.state.entries[key]!.saved && this.question(key) !== undefined);
   }
 
+  private unqueue(key: string) {
+    clearTimeout(this.timers.get(key));
+    this.timers.delete(key);
+    this.waiting.delete(key);
+  }
+  private wait(key: string, op: Op) {
+    this.waiting.set(key, op);
+    this.timers.set(key, setTimeout(() => this.flush(), TYPING_PAUSE));
+    this.set({});
+  }
   private send(key: string, op: Op) {
     this.waiting.set(key, op);
     this.run();
@@ -199,8 +236,9 @@ export class AnswerStore<Q extends Asked, S extends { revision: string; question
         this.stale = 0;
         this.set({ sheet, saved: true });
         const entry = this.state.entries[key];
-        if (entry?.draft === sent) this.setEntry(key, undefined);
-        else if (entry) this.setEntry(key, { base: answerOf(this.question(key)) });
+        const same = entry?.draft === sent;
+        if (entry && (!same || this.isTyping(key))) this.setEntry(key, { saved: same, base: answerOf(this.question(key)) });
+        else this.setEntry(key, undefined);
       } catch (error) {
         if (!(await this.recover(key, op, error))) return;
       }
@@ -266,6 +304,7 @@ export function useStore<Q extends Asked, S extends { revision: string; question
     window.addEventListener("beforeunload", warn);
     return () => {
       window.removeEventListener("beforeunload", warn);
+      store.leave();
       store.flush();
     };
   }, [store]);

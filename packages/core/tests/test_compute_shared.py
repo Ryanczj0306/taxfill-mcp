@@ -70,6 +70,9 @@ def pair_codes(scope, documents, said):
 def test_no_scope_adds_one_document_twice(scope, kind):
     if kind in NO_FIGURES:
         return
+    if kind == "1098-T" and scope != "resident_common":  # no education credit is open there, so it brings no figure
+        assert pairs(scope, twice(kind)) == []
+        return
     assert kind in SAME_DOCUMENT, f"{kind}: say in shared.py what makes two of them the same"
     assert pairs(scope, twice(kind)) == [["a", "b"]]
     # The person can say that they are two, that they are one, or that they do not know.

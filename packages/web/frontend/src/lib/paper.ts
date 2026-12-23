@@ -1,4 +1,4 @@
-import type { BoxSpec, DocumentKind } from "@/lib/api";
+import type { BoxSpec, DocumentKind, DocumentList } from "@/lib/api";
 
 /** Boxes that hold the payer's own name. The page asks for the payer once and fills this box with it. */
 const PAYER_BOXES = new Set([
@@ -18,11 +18,16 @@ export function boxNumber(place: string | undefined): string | undefined {
   return place && /^Box (\w+)(?: \(.*\))?$/.exec(place)?.[1];
 }
 
+/** On Form 1042-S (2025) box 13l is the recipient's date of birth. The engine's list has the country there. No figure
+ *  needs it, so nobody is asked to copy it. */
+const MISNAMED: Record<string, string[]> = { "1042-S": ["13l"] };
+
 /** The boxes as one year's paper prints them. The engine keeps one label for all years, "Box 14a (before 2026: box 14)",
  *  and marks a box that came later, "Box 14b (2026 onward)". One of those that is already `used` stays. */
 export const kindForYear = (kind: DocumentKind, year: number, used: ReadonlySet<string>): DocumentKind => ({
   ...kind,
   boxes: kind.boxes.flatMap((box) => {
+    if (MISNAMED[kind.kind]?.includes(box.key) && !used.has(box.key)) return [];
     const from = /^Box \w+ \((\d{4}) onward\)/.exec(box.label)?.[1];
     if (from !== undefined && year < Number(from) && !used.has(box.key)) return [];
     const label = box.label.replace(/^Box (\w+) \((?:before (\d{4}): box (\w+)|\d{4} onward)\)/, (_, now, before, old) =>
@@ -48,7 +53,7 @@ const LAYOUTS: Record<string, string[][]> = {
     ["15_state", "16", "17"],
     ["18", "19", "20"],
   ],
-  "1042-S": [["1", "2"], ["3a", "3b"], ["4a", "7a"], ["13l"]],
+  "1042-S": [["1", "2"], ["3a", "3b"], ["4a", "7a"]],
   "1099-INT": [["1", "2"], ["3", "4"], ["8"]],
   "1099-DIV": [["1a", "1b"], ["2a", "3"], ["4", "5"], ["7", "12"]],
   "1099-B": [
@@ -86,6 +91,17 @@ export function layout(kind: string, boxes: BoxSpec[]): BoxSpec[][] {
   }
   if (row.length > 0) rows.push(row);
   return rows;
+}
+
+/** The papers to look for. The answers do not say who had a job, so a W-2 comes first for everyone, and for a `student`
+ *  Form 1042-S after it. */
+export function checklist({ documents, required }: DocumentList, student = false): DocumentList["required"] {
+  const first = (student ? ["W-2", "1042-S"] : ["W-2"]).map((kind) => ({
+    kind,
+    status: documents.some((d) => d.kind === kind) ? ("have" as const) : ("missing" as const),
+  }));
+  const rows = [...first, ...required.filter((r) => !first.some(({ kind }) => kind === r.kind) && r.status !== "not_applicable")];
+  return [...new Map(rows.map((r) => [r.kind + r.status, r])).values()];
 }
 
 /** W-2 box 12 is one text for the engine, "D 5000.00", and two spaces on the paper. */

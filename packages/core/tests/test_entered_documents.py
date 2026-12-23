@@ -119,6 +119,12 @@ def test_other_numbers_are_kept_as_typed(typed):
     assert read_boxes("W-2", {"14a": typed})["14a"] == " ".join(typed.split())
 
 
+@pytest.mark.parametrize("typed", ["999884586", "999884586.00", "$999,884,586", "-999884586", "９９９８８４５８６"])
+def test_a_tax_id_is_no_amount_either(typed):
+    assert problems(read_boxes, "W-2", {"1": typed}) == [("looks_like_tax_id", {"box": "1"})]
+    assert read_boxes("W-2", {"1": "99,999,999.99"}) == {"1": "99999999.99"}
+
+
 def test_a_cusip_belongs_in_the_description_of_a_sale():
     # The check digit of 037833100: 0 3 7 8 3 3 1 0 with every second digit doubled is 0+6+7+(1+6)+3+6+1+0 = 30, so 0.
     sold = "100 sh APPLE INC CUSIP 037833100"

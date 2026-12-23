@@ -82,6 +82,16 @@ test("each paper form shows every box once, the payer's name apart", () => {
   }
 });
 
+test("a box of Form 1042-S that the engine names wrongly is not asked for", () => {
+  // Form 1042-S (2025): 13l is the recipient's date of birth, not the country.
+  const slip = kinds.find((k) => k.kind === "1042-S")!;
+  const asked = (used: string[] = []) => kindForYear(slip, 2025, new Set(used)).boxes.map((b) => b.key);
+  expect(slip.boxes.map((b) => b.key)).toContain("13l");
+  // A tax number is never typed here, so box 13b, which the engine takes for one, is not in the list at all.
+  for (const key of ["13b", "13l"]) expect(asked()).not.toContain(key);
+  expect(asked(["13l"])).toContain("13l"); // typed before: shown, so that saving keeps it
+});
+
 test("a label is its place on the paper and its name", () => {
   expect(splitLabel("Box 1 — Wages, tips")).toEqual({ place: "Box 1", name: "Wages, tips" });
   expect(splitLabel("Gross pay — this period")).toEqual({ name: "Gross pay — this period" });

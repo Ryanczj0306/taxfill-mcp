@@ -44,13 +44,39 @@ export type ReturnTotals = {
   penalty: string;
   outcome: Outcome;
 };
+export type Totals = {
+  federal_only: boolean;
+  as_filed: ReturnTotals | null;
+  assumed_blank: string[];
+  irs_adjusted: ReturnTotals | null;
+  recomputed: ReturnTotals | null;
+  /** Tax alone; `interest` was paid beside it. */
+  paid: string | null;
+  interest: string | null;
+  refund_received: string | null;
+  refund_offset: string | null;
+  /** Positive: in the person's favour. */
+  difference: string | null;
+  code: string | null;
+  /** Positive: money for the person. Negative: tax still to pay. Null: not known, which is not zero. */
+  still_open: string | null;
+  direction: Direction;
+  /** What went back and forth, then what the new figures make of it: a sentence each. */
+  connection: Note[];
+  notes: Note[];
+  citations: Citation[];
+};
 export type FicaFinding = Note & {
   document_id: string;
   exempt: { start: string; end: string | null; status: string }[];
+  /** The days these taxes were due; `status` is why. */
+  due: { start: string; end: string | null; status: string }[];
   social_security: string | null;
   medicare: string | null;
   additional_medicare: string | null;
+  withheld: string | null;
   repaid: string;
+  /** What is still open of it. */
   amount: string | null;
   at_most: string | null;
   conditions: string[];
@@ -60,10 +86,13 @@ export type CheckedPart = { code: string; checks?: string[]; count?: number };
 export type CheckupView = {
   year: number;
   summary: {
-    /** already_changed: the return as first sent differs, and its totals after a later change do not. */
-    income_tax: "differences_found" | "already_changed" | "none_found" | "not_finished";
+    /** already_changed: the return as first sent differs, and its totals after a later change do not.
+     *  balance_unpaid: nothing is left to change, and tax is still to be paid. */
+    income_tax: "differences_found" | "already_changed" | "balance_unpaid" | "none_found" | "not_finished";
     fica: "found" | "possible" | "none_found" | "not_checked";
   };
+  /** What the person can do now, in this order. */
+  next: Note[];
   checked: CheckedPart[];
   filed: { form: string | null; filing_status: string | null } | null;
   to_confirm: LineRef[];
@@ -82,30 +111,33 @@ export type CheckupView = {
     statement: boolean;
     /** The day the next year's day test was met, beside `first_year_choice_too_early`. */
     test_met_on: string | null;
+    /** Which test of the First-Year Choice the days fail, beside a Form 1040 that a nonresident sent. */
+    choice_closed: Note | null;
+    /** Until when a couple can still choose to be taxed as residents, beside `joint_return_without_statement`. */
+    joint_choice_until: string | null;
+    education_credit: string | null;
     problems: Problem[];
     citations: Citation[];
   };
   document_checks: DocumentCheckView[];
-  totals: {
-    federal_only: boolean;
-    as_filed: ReturnTotals | null;
-    assumed_blank: string[];
-    irs_adjusted: ReturnTotals | null;
-    recomputed: ReturnTotals | null;
-    paid: string | null;
-    refund_received: string | null;
-    /** Positive: in the person's favour. */
-    difference: string | null;
+  totals: Totals;
+  /** The amounts with a treaty claim that nobody has decided on, where it would change them. */
+  with_treaty: { questions: string[]; recomputed: ReturnTotals; difference: string | null; code: string | null; still_open: string | null } | null;
+  line_diffs: LineDiff[];
+  /** Lines nobody can work out here, taken over from the filed return. */
+  not_compared: (LineRef & { code: string })[];
+  arithmetic: (LineRef & { as_filed: string; expected: string; relation: string; confirm: boolean })[];
+  fica: {
+    /** Why there was nothing to look at. */
     code: string | null;
-    /** Positive: a further refund. Negative: tax still to pay. */
-    still_open: string | null;
-    direction: Direction;
-    notes: Note[];
+    params: Note["params"];
+    findings: FicaFinding[];
+    withheld: string | null;
+    repaid: string | null;
+    amount: string | null;
+    route: string[];
     citations: Citation[];
   };
-  line_diffs: LineDiff[];
-  arithmetic: (LineRef & { as_filed: string; expected: string; relation: string; confirm: boolean })[];
-  fica: { findings: FicaFinding[]; amount: string | null; route: string[]; citations: Citation[] };
   deadlines: Deadline[];
   unable: Note[];
   problems: Problem[];
@@ -138,9 +170,28 @@ export type AmendmentView = {
   form: "1040" | "1040-NR" | null;
   /** Another main form was filed. */
   switch: boolean;
+  filed_status: string | null;
+  expected_status: string | null;
+  /** A refund was paid or is on its way, so another one is a further one. */
+  further: boolean;
   missing: Note[];
+  /** The lines the draft waits for. */
+  open_lines: (LineRef & { state: "not_given" | "unread" | "to_confirm" })[];
+  /** The return still adds up if all those nobody looked at are blank. */
+  blank_fits: boolean;
+  totals: Totals;
+  /** While tax is unpaid. */
+  interest_from: { date: string; passed: boolean } | null;
   direction: Direction;
   /** What the figures of the draft do not know: the time limit, and a refund that has not come. */
   notes: Note[];
+  /** Answers that are still missing and could make this draft void. */
+  open: Note[];
+  /** The schedules and forms that go with it, with their amounts, and the kinds of documents. */
+  attach: { form: string; lines: { line: string; amount: string }[] }[];
+  papers: string[];
+  /** The states with an income tax where the person lived or worked. Null: not known. */
+  states: string[] | null;
+  count_lines: Record<string, string[]>;
   result: Draft1040X | Draft1040NR | null;
 };

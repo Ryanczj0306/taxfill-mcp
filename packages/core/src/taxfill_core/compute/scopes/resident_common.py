@@ -3,7 +3,8 @@
 Beside what ``resident_w2`` works: a spouse, dependents, Schedule B, Form 8949 and Schedule D with a loss carried in,
 qualified dividends and long-term gains at their own rates, student loan interest, Schedule A when it is larger,
 Schedule 1-A, foreign tax that needs no Form 1116, the child tax credit and Schedule 8812, Form 2441, Form 8863, the
-earned income credit with children, and Form 8960. Anything else refuses by code.
+earned income credit with children, Form 8960, and the pay a treaty exempts for someone who came to study
+(:mod:`taxfill_core.compute.resident_treaty`). Anything else refuses by code.
 
 The return is worked once, in the order of the forms, by the parts in ``compute/``. A part asks for a fact when a line
 depends on it, so the reasons come from the same pass that gives the figures. With any reason there is no figure.
@@ -14,7 +15,7 @@ from __future__ import annotations
 from decimal import Decimal
 from typing import Any
 
-from taxfill_core.compute import credits, deductions, household, investments, shared, w2
+from taxfill_core.compute import credits, deductions, household, investments, resident_treaty, shared, w2
 from taxfill_core.compute.common import ANSWERS, QUESTIONS, Work
 from taxfill_core.compute.shared import boxes
 from taxfill_core.compute.engine import ANY_BOX, Check, Scope, money
@@ -56,7 +57,7 @@ def _start(w: Work, w2s: list[Any]) -> dict[str, Decimal]:
             w.refuse("item_not_covered", item=item)
     shared.check_payments(check)
     shared.check_box14_told(check, w2s)
-    base.check_treaty(check)
+    resident_treaty.check_treaty(check, worked=True)
     return shared.check_words(check, "itemizable_items", "itemized_amounts") or {}
 
 
@@ -84,6 +85,7 @@ def _work(facts: ReturnFacts) -> Work:
     s.tick(f, "digital_assets.no")
 
     # income
+    w.exempt = resident_treaty.exempt_pay(w)
     care = credits.care_benefits(w, members, w2s)
     w.add(f, "1a", boxes(w2s, "1"), citations=[w.cite("wages")])
     s.derive(f, "1z")
@@ -169,39 +171,38 @@ def _finish(w: Work) -> ComputedReturn:
     s.finish()
     if outcome.kind == "owed" and outcome.amount >= w.law.tax.estimated_tax_safe_harbor.underpayment_de_minimis:
         w.note("underpayment_penalty_not_figured")
-    if told := base.TREATY_NOTES.get(base.treaty_state(w.facts) or ""):
+    if told := resident_treaty.treaty_note(w.facts):
         w.note(told)
     return ComputedReturn(
-        year=w.year, form="1040", filing_status=w.status, scope_id=SCOPE.id, forms=s.forms, boxes=s.boxes, not_due=s.not_due,
-        notes=w.notes, outcome=outcome)
+        year=w.year, form="1040", filing_status=w.status, scope_id=SCOPE.id, forms=s.forms, boxes=s.boxes, entries=w.entries,
+        not_due=s.not_due, notes=w.notes, outcome=outcome)
 
 
 # ── the scope ────────────────────────────────────────────────────────────────
-_last: list[tuple[ReturnFacts, str, tuple[Problem, ...], ComputedReturn | None]] = []
+_last: list[tuple[ReturnFacts, str, Check, ComputedReturn | None]] = []
 
 
-def _run(facts: ReturnFacts) -> tuple[tuple[Problem, ...], ComputedReturn | None]:
+def _run(facts: ReturnFacts) -> tuple[Check, ComputedReturn | None]:
     """Checking and computing are one pass, so a return that was just checked is not worked again."""
     rules = str(knowledge_dir())
     kept = _last[0] if _last else None
     if kept is not None and kept[:2] == (facts, rules):
         return kept[2:]
     w = _work(facts)
-    problems = tuple(w.check.problems)
-    done = None if problems else _finish(w)
-    _last[:] = [(facts.model_copy(deep=True), rules, problems, done)]
-    return problems, done
+    done = None if w.check.problems else _finish(w)
+    _last[:] = [(facts.model_copy(deep=True), rules, w.check, done)]
+    return w.check, done
 
 
 def _check(check: Check) -> None:
-    for problem in _run(check.facts)[0]:
-        check.add(problem.kind, problem.code, **problem.params)
+    found = _run(check.facts)[0]
+    check.take(found.problems, found.offered)
 
 
 def _compute(facts: ReturnFacts) -> ComputedReturn:
-    problems, done = _run(facts)
+    found, done = _run(facts)
     if done is None:
-        raise OutOfScope(list(problems))
+        raise OutOfScope(list(found.problems))
     return done.model_copy(deep=True)
 
 

@@ -1,8 +1,10 @@
-"""The calculator against returns worked by hand by someone who had not seen it (ADR-0003, verification rule).
+"""The calculator against returns worked by hand by someone who had not seen it (ADR-0003, verification rule). Four of them,
+rt01 to rt04, are by the one who wrote that part (hand_cases.py).
 
-Every line of every form is compared, both ways: a line only the calculator fills must be zero. A case outside the
-calculator's scopes must refuse with the codes its file names, never give a figure. A key was changed only where an
-official source proves it wrong; its file says what was changed and quotes the source (``corrections``)."""
+Every line of every form is compared, both ways: a line only the calculator fills must be zero, and one that is "blank" in
+the key must not be there. A case outside the calculator's scopes must refuse with the codes its file names, never give a
+figure. A key was changed only where an official source proves it wrong; its file says what was changed and quotes the source
+(``corrections``)."""
 import copy
 import re
 
@@ -87,6 +89,8 @@ def _compare(done, expected):
                 found = sum(a for n, a in got.items() if n.startswith("16.") and n.endswith(name[3]))
             elif amount in ("Yes", "No"):
                 found = amount if f"{name}.{amount.lower()}" in ticked else "not ticked"
+            elif amount == "blank":  # not even a zero
+                found = got.get(_line(form, name), "blank")
             elif name == "box":
                 found = amount if f"short_term.box.{amount.lower()}" in ticked else sorted(ticked)
             elif not isinstance(amount, int):
@@ -177,7 +181,7 @@ def test_a_refusal_has_fitting_codes_and_no_figure(id_, tmp_path):
 
 
 def test_no_case_is_left_out():
-    assert len(CASES) == 81
+    assert len(CASES) == 85
     assert {i for i in REFUSED if CASES[i]["expected"] is not None} == OUTSIDE
     assert all(CASES[i]["expected"] for i in COMPUTED)
     assert {CASES[i]["scope"] for i in COMPUTED} == {s.id for s in scopes()}

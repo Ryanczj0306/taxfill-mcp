@@ -30,8 +30,8 @@ _ANY = (True, False)
 _NOTHING = (Decimal("0.00"),)
 
 
-def _q(id_: str, neutral: tuple[Any, ...] = _ANY) -> Question:
-    return Question(id_, "yes_no", neutral)
+def _q(id_: str, neutral: tuple[Any, ...] = _ANY, **more: str) -> Question:
+    return Question(id_, "yes_no", neutral, **more)
 
 
 # Asked only where a line depends on it. ``person`` is taxpayer, spouse, or dependent_1, dependent_2, ... in the order of
@@ -59,7 +59,7 @@ QUESTIONS: tuple[Question, ...] = (
     _q("nondividend_over_basis", (False,)),     # 1099-DIV box 3 came to more than the shares cost
     _q("sales_adjustments", (False,)),          # a basis to correct, gifts, collectibles, employer stock, QOF, small business
     _q("foreign_account_income", (False,)),     # income of a foreign account that is on no entered document
-    _q("foreign_accounts_over_10000", (True, False)),
+    _q("foreign_accounts_over_10000", without="fbar_not_decided"),
     _q("foreign_trust", (False,)),
     # foreign tax on Forms 1099-DIV and 1099-INT: the credit without Form 1116, and what has to be true of it
     Question("foreign_tax_credit", "choice", ("claim", "do_not_claim"), ("claim", "do_not_claim")),
@@ -98,6 +98,8 @@ class Work:
         self.check = Check(facts)
         self.s = Sheet(facts.year)
         self.notes: list[Note] = []
+        self.entries: dict[str, dict[str, str]] = {}
+        self.exempt = 0  # of the taxpayer's pay, by treaty: on line 1z and off again on line 8
         self.year = facts.year
         self.status = facts.filing_status
         self.joint = facts.filing_status == JOINT

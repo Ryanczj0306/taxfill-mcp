@@ -428,3 +428,21 @@ def test_the_page_gets_the_statuses_and_adjusted_lines_the_store_takes():
                             "lines": {lines[form]: {"1a": {"state": "amount", "amount": "1"}}}}, 2025)
                 taken.append(status)
         assert sorted(statuses) == sorted(taken)
+
+
+def test_the_lines_asked_for_first_follow_the_facts(root):
+    """A child is entered, so line 19 comes first. The page asks for these lines before the others."""
+    story = Checkup(root)
+    story.say("us_status", "citizen")
+    story.household()
+
+    def first(form="1040"):
+        return {k["line"] for k in story.get("filed")["key_lines"][form] if k["first"]}
+
+    before = first()
+    assert "19" not in before and {"1a", "24", "33"} <= before
+    story.say("dependents", [{"name": "Maya", "relationship": "child", "born": "2016-04-02", "has_ssn": True}])
+    assert first() == before | {"19", "28"} and "19" in first("1040-NR")
+    # The answer to a saved return and to a saved history has them too.
+    saved = story.file(GATE)
+    assert saved["key_lines"] == story.get("filed")["key_lines"] == story.history(filed_on="2026-04-10")["key_lines"]

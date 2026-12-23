@@ -3,6 +3,7 @@ import { en } from "../src/i18n/en";
 import { checkup as checkupEn } from "../src/i18n/en/checkup";
 import { lines as linesEn } from "../src/i18n/en/lines";
 import { returnCheck as returnCheckEn } from "../src/i18n/en/return-check";
+import { results as resultsEn } from "../src/i18n/en/results";
 import { returnQuestions as returnQuestionsEn } from "../src/i18n/en/return-questions";
 import { formKey, lineName } from "../src/i18n/lines";
 import { zh } from "../src/i18n/zh";
@@ -17,8 +18,8 @@ const codes = fixture.codes as Record<string, Record<string, string[]>>;
 
 /** What the page has besides a code's params: the fields of the finding the code is on. */
 const BESIDE: Record<string, string[]> = {
-  formcheck: ["filed", "expected"],
-  "formcheck.condition": ["filed_status", "expected_status", "test_met_on"],
+  formcheck: ["filed", "expected", "last_day"],
+  "formcheck.condition": ["filed_status", "expected_status", "test_met_on", "education_credit"],
   doccheck: ["difference"],
   fica: ["document_id"],
   deadline: ["amount_limit"],
@@ -27,7 +28,7 @@ const BESIDE: Record<string, string[]> = {
 /** Texts of an area that stand beside its codes and belong to none. */
 const EXTRA: Record<string, RegExp> = {
   deadline: /\.(passed|ahead)$/,
-  diff: /^(other|follows\.unchecked|age_or_blindness\.hint)$/,
+  diff: /^(other|follows\.(unchecked|too)|age_or_blindness\.hint|child_credit_used|state_tax_limit_reduced\.half|seems)$/,
 };
 
 test.each(Object.keys(codes))("every code of %s has a text that uses only what is sent with it", (area) => {
@@ -196,7 +197,7 @@ test("the words put into a sentence exist", () => {
 });
 
 test("no verdict on the checkup's texts (ADR-0003)", () => {
-  for (const key of mine) {
+  for (const key of [...mine, ...Object.keys(resultsEn)]) {
     expect(texts[key], key).not.toMatch(/\b(correct|correctly|right|ready to file)\b|guarantee/i);
     expect(chinese[key], key).not.toMatch(/正确|可以提交|可以(直接)?报税了|保证|没有问题/);
   }

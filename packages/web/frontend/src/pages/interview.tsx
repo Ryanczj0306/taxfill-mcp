@@ -1,7 +1,9 @@
-import { ArrowLeft, Check } from "lucide-react";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { ArrowLeft, Check, ChevronDown } from "lucide-react";
+import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
 import { useApp, useReturns } from "@/app-context";
-import { ArrowText, ErrorNote, LoadingText, PageHeader } from "@/components/common";
+import {
+  ArrowText, ErrorNote, LoadingText, PageHeader, UpLink, useAfterDraw, useGoTo, useWay, WayText,
+} from "@/components/common";
 import { ConclusionBody, OutcomeTitle } from "@/components/interview/conclusion-panel";
 import { questionAnchor, QuestionCard } from "@/components/interview/question-card";
 import { useIsCheckup } from "@/components/only-checkup";
@@ -13,40 +15,37 @@ import { keyOr, useI18n } from "@/i18n";
 import type { Interview, Question, StepId } from "@/lib/api";
 import { openStep, outcomeNow, RESULT, stepsNow } from "@/lib/interview";
 import { keyOf, useInterview, type InterviewState, type InterviewStore } from "@/lib/interview-store";
-import { documentsPath, identityPath, Link, navigate, returnPath } from "@/lib/router";
+import { documentsPath, identityPath, Link, navigate, returnPath, withBack, type Back } from "@/lib/router";
 import { questionText, returnTitle } from "@/lib/text";
 import { cn } from "@/lib/utils";
 
-export function BackToReturn({ id }: { id: string }) {
+export function BackToReturn({ id, back }: { id: string; back?: Back }) {
   const { t } = useI18n();
   const { rows } = useReturns();
   const row = rows?.find((r) => r.id === id);
   return (
-    <Link
-      to={returnPath(id)}
-      className="mb-4 inline-flex items-center gap-1.5 py-1 text-small text-accent underline-offset-4 hover:underline"
-    >
-      <ArrowLeft aria-hidden="true" className="size-4" />
+    <UpLink id={id} back={back} to={returnPath(id)}>
       {row ? returnTitle(t, row) : t("return.back_one")}
-    </Link>
+    </UpLink>
   );
 }
 
-export function InterviewPage({ id, step, question }: { id: string; step?: string; question?: string }) {
+export function InterviewPage({ id, step, question, back }: { id: string; step?: string; question?: string; back?: Back }) {
   const { t } = useI18n();
   const { store, ...state } = useInterview(id);
   const { interview, loadError } = state;
 
   useEffect(() => {
-    if (interview && step === undefined) navigate(identityPath(id, openStep(interview, store.stuck()) ?? RESULT), { replace: true });
-  }, [interview, step, id, store]);
+    if (interview && step === undefined)
+      navigate(withBack(identityPath(id, openStep(interview, store.stuck()) ?? RESULT), back), { replace: true });
+  }, [interview, step, id, store, back]);
 
   const known = step === RESULT || interview?.steps.some((s) => s.id === step);
   return (
     <>
-      <BackToReturn id={id} />
+      <BackToReturn id={id} back={back} />
       {interview && step !== undefined && known ? (
-        <Step id={id} step={step} asked={question} interview={interview} state={state} store={store} />
+        <Step id={id} step={step} asked={question} back={back} interview={interview} state={state} store={store} />
       ) : interview && step !== undefined ? (
         <PageHeader title={t("missing.title")} intro={t("missing.body")} />
       ) : (
@@ -71,6 +70,7 @@ function Step({
   id,
   step,
   asked,
+  back,
   interview,
   state,
   store,
@@ -78,6 +78,7 @@ function Step({
   id: string;
   step: string;
   asked?: string;
+  back?: Back;
   interview: Interview;
   state: InterviewState;
   store: InterviewStore;
@@ -86,6 +87,7 @@ function Step({
   const { announce } = useApp();
   const [stopped, setStopped] = useState(false);
   const summary = useRef<HTMLDivElement>(null);
+  const after = useAfterDraw();
   const names = [...interview.steps.map((s) => s.id), RESULT];
   const at = names.indexOf(step);
   const title = t(keyOr(`step.${step}`, "step.other"));
@@ -98,16 +100,7 @@ function Step({
   const unsaved = questions.filter((q) => stuck.some((s) => keyOf(s) === keyOf(q)));
 
   useEffect(() => setStopped(false), [step]);
-  // After the page's own focus on its heading: a link to one question ends at that question.
-  useEffect(() => {
-    if (asked === undefined) return;
-    const timer = setTimeout(() => {
-      const card = document.getElementById(questionAnchor(asked));
-      card?.scrollIntoView({ block: "start" });
-      card?.focus({ preventScroll: true });
-    }, 50);
-    return () => clearTimeout(timer);
-  }, [asked, step]);
+  useGoTo(asked && questionAnchor(asked), questions.some((q) => keyOf(q) === asked), interview);
 
   const outcome = outcomeNow(interview, stuck);
   const before = useRef(outcome);
@@ -117,19 +110,28 @@ function Step({
     announce(t("conclusion.changed", { title: t(`conclusion.${outcome}.title`, { year: interview.year }) }));
   }, [outcome, announce, t, interview.year]);
 
-  const next = names[at + 1];
+  const next = names[at + 1] ?? RESULT;
+  const coming = interview.questions.filter((q) => q.step === next && q.needed && q.state === "open");
+  // A page already done for the person themselves: straight to what it asks about the spouse, further down.
+  const target = coming.every((q) => q.person === "spouse") ? coming[0] : undefined;
+  const way = useWay(id, back)(identityPath(id, next, target && keyOf(target)), keyOr(`step.${next}`, "step.other"));
   const goOn = () => {
     store.flush();
     if (unsaved.length > 0 && !stopped) {
       setStopped(true);
-      setTimeout(() => summary.current?.focus());
-    } else if (next !== undefined) navigate(identityPath(id, next));
+      after(() => summary.current?.focus());
+    } else navigate(way.to);
   };
   const people = (["taxpayer", "spouse"] as const).filter((person) => questions.some((q) => q.person === person));
+  const lowest = questions.filter((q) => q.person === people.at(-1)).at(-1);
+  // "Married" puts questions about the spouse into steps that are already behind the person.
+  const spouseNext = interview.questions.find(
+    (q) => q.person === "spouse" && q.needed && q.state === "open" && names.indexOf(q.step) < at,
+  );
 
   return (
     <>
-      <Path id={id} step={step} steps={stepsNow(interview, stuck)} />
+      <Path id={id} step={step} steps={stepsNow(interview, stuck)} back={back} />
       <PageHeader
         title={title}
         intro={t(keyOr(`step.${step}.intro`, "step.other.intro"), { year: interview.year })}
@@ -170,15 +172,29 @@ function Step({
                 {questions
                   .filter((q) => q.person === person)
                   .map((q) => (
-                    <QuestionCard
-                      key={keyOf(q)}
-                      question={q}
-                      store={store}
-                      year={interview.year}
-                      problem={state.entries[keyOf(q)]?.problem}
-                      conflict={state.entries[keyOf(q)]?.conflict}
-                      showProblems={stopped}
-                    />
+                    <Fragment key={keyOf(q)}>
+                      <QuestionCard
+                        question={q}
+                        store={store}
+                        year={interview.year}
+                        problem={state.entries[keyOf(q)]?.problem}
+                        conflict={state.entries[keyOf(q)]?.conflict}
+                        showProblems={stopped}
+                      />
+                      {/* The person came for this question alone: the way back is right under it, as it is under the last one. */}
+                      {back && keyOf(q) === asked && q !== lowest && (
+                        <Button variant="outline" onClick={goOn}>
+                          <WayText way={way} />
+                        </Button>
+                      )}
+                      {q.id === "marital_status" && spouseNext && (
+                        <Button asChild variant="outline">
+                          <Link to={withBack(identityPath(id, spouseNext.step, keyOf(spouseNext)), back)}>
+                            <ArrowText>{t("q.marital_status.spouse_next")}</ArrowText>
+                          </Link>
+                        </Button>
+                      )}
+                    </Fragment>
                   ))}
               </div>
             ))}
@@ -193,7 +209,7 @@ function Step({
               </Button>
             )}
             <div className="flex flex-wrap items-center gap-3 border-t border-line pt-6">
-              {at > 0 && (
+              {at > 0 && !back && (
                 <Button asChild variant="outline">
                   <Link to={identityPath(id, names[at - 1])}>
                     <ArrowLeft aria-hidden="true" />
@@ -202,11 +218,7 @@ function Step({
                 </Button>
               )}
               <Button className="ml-auto" onClick={goOn}>
-                <ArrowText>
-                  {stopped && unsaved.length > 0
-                    ? t("interview.go_anyway")
-                    : t("interview.next", { title: t(keyOr(`step.${next}`, "step.other")) })}
-                </ArrowText>
+                {stopped && unsaved.length > 0 ? <ArrowText>{t("interview.go_anyway")}</ArrowText> : <WayText way={way} />}
               </Button>
             </div>
           </div>
@@ -225,13 +237,13 @@ function Step({
   );
 }
 
-function Path({ id, step, steps: asked }: { id: string; step: string; steps: Interview["steps"] }) {
+function Path({ id, step, steps: asked, back }: { id: string; step: string; steps: Interview["steps"]; back?: Back }) {
   const { t } = useI18n();
   const steps: { id: StepId | typeof RESULT; state?: string }[] = [...asked, { id: RESULT }];
   const at = steps.findIndex((s) => s.id === step);
   const name = (s: string) => t(keyOr(`step.${s}`, "step.other"));
   const link = (s: (typeof steps)[number], n: number, className: string): ReactNode => (
-    <Link to={identityPath(id, s.id)} aria-current={n === at ? "step" : undefined} className={className}>
+    <Link to={withBack(identityPath(id, s.id), back)} aria-current={n === at ? "step" : undefined} className={className}>
       <span className="flex items-center gap-1">
         {name(s.id)}
         {s.state === "done" && <Check aria-hidden="true" className="size-3.5 shrink-0 text-accent" />}
@@ -256,9 +268,10 @@ function Path({ id, step, steps: asked }: { id: string; step: string; steps: Int
           </li>
         ))}
       </ol>
-      <details className="rounded-xl border border-line bg-surface sm:hidden">
-        <summary className="px-4 py-3 text-small">
+      <details className="group/steps rounded-xl border border-line bg-surface sm:hidden">
+        <summary className="flex list-none items-center justify-between gap-3 px-4 py-3 text-small [&::-webkit-details-marker]:hidden">
           {t("interview.step_of", { step: at + 1, total: steps.length, title: name(step) })}
+          <ChevronDown aria-hidden="true" className="size-4 shrink-0 text-accent transition-transform group-open/steps:rotate-180" />
         </summary>
         <ol className="border-t border-line py-1">
           {steps.map((s, n) => (

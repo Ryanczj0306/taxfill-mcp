@@ -27,5 +27,14 @@ export const PATHS = {
   f1_stem_h1b: () => last([row("F-1", "student"), row("F-1", "opt"), row("F-1", "stem_opt"), row("H-1B")]),
   j1: () => last([row("J-1")]),
   h1b: () => last([row("H-1B")]),
+  h4: () => last([row("H-4")]),
+  f2: () => last([row("F-2")]),
+  j2: () => last([row("J-2")]),
 };
 export type PathId = keyof typeof PATHS;
+/** The visas of a family are offered for a spouse, and first there. */
+const FAMILY: PathId[] = ["h4", "f2", "j2"];
+export const pathsFor = (person: string): PathId[] => {
+  const others = (Object.keys(PATHS) as PathId[]).filter((id) => !FAMILY.includes(id));
+  return person === "spouse" ? [...FAMILY, ...others] : others;
+};

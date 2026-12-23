@@ -1,0 +1,71 @@
+id: rt04_china_past_studying
+scope: resident_w2
+story: From China, finished studying in 2023 and works on H-1B. The student article has ended with the studies, so all of the
+  pay is taxed. The figures are those of rt01 without the exemption.
+facts:
+  tax_year: 2025
+  filing_status: single
+  people:
+  - name: Hao
+    born: '1995-12-05'
+    citizen_and_resident_of: China
+    visa_timeline:
+    - F-1 from 2017-08-15 through 2023-09-30
+    - H-1B from 2023-10-01 on
+    days_in_us:
+      '2025': 365
+      '2024': 366
+      '2023': 365
+    blind: false
+  documents:
+  - form: W-2
+    for: Hao
+    box_1: 31000
+    box_2: 1900
+    box_3: 31000
+    box_4: 1922.0
+    box_5: 31000
+    box_6: 449.5
+  answers:
+    can_be_claimed_as_dependent: false
+    digital_assets: false
+    foreign_accounts: false
+    estimated_tax_paid: 0
+    green_card: false
+    took_steps_for_green_card: false
+    other_income: none
+    itemize: standard deduction is larger
+expected:
+  form: '1040'
+  lines:
+    1a: 31000
+    1z: 31000
+    '9': 31000
+    11a: 31000
+    11b: 31000
+    12e: 15750
+    '14': 15750
+    '15': 15250
+    '16': 1595
+    '18': 1595
+    '22': 1595
+    '24': 1595
+    25a: 1900
+    25d: 1900
+    '33': 1900
+    '34': 305
+    35a: 305
+  refund: 305
+working:
+- 'Resident by days: H-1B days count, 365 in 2025 alone (Pub. 519 (2025) ch. 1)'
+- 'Article 20 is for a person present "solely for the purpose of his education, training or obtaining special technical
+  experience" and "only for such period of time as is reasonably necessary to complete the education or training": on H-1B
+  the studies are over'
+- 'Line 15 = 31,000 - 15,750 = 15,250'
+- 'Line 16: Tax Table, row at least 15,250 but less than 15,300, column Single = 1,595 (i1040gi 2025, Tax Table)'
+- 'Line 34 = 1,900 - 1,595 = 305'
+refuse: []
+doubts:
+- 'Second person: the reviewer of this version has the same tax, 1,595, and refund, 305, for this pay without the exemption.'
+must_not_be:
+- line 8 = -5,000

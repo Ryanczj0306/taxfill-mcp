@@ -23,7 +23,9 @@ test("both languages use the same placeholders", () => {
 test("no text is empty or left in the other language", () => {
   const same = new Set(["app.name", "lang.en", "start.command", "kind.numbered", "money.sign", "list.separator", "answer.pair", "answer.separator", "line.with_column", "visa.activity.opt",
     // Only brackets: the sentences around it are written without spaces.
-    "results.paper"]);
+    "results.paper", "results.line",
+    // A name and an amount, both filled in.
+    "head.not_deducted.item"]);
   for (const key of keys) {
     expect(en[key].trim(), key).not.toBe("");
     // A form's short name is its official English one in both languages.
@@ -71,12 +73,44 @@ test("an official name has one Chinese name everywhere", () => {
   }
 });
 
+test("one thing has one word: what an employer sends to the IRS, and the pages", () => {
+  for (const key of keys) {
+    expect(en[key], key).not.toMatch(/held back|two totals|identity (page|step)/i);
+    // A scholarship is taken off what the studies cost, which is something else.
+    expect(zh[key], key).not.toMatch(/代扣|(?<!预)扣(了|掉(?!奖学金))|两个总数/);
+  }
+  // Said once where it first matters: on the line, the paper and the practice run.
+  for (const key of ["line.f1040.25a", "line.f1040nr.25a", "p2.intro"] as const) {
+    expect(en[key], key).toMatch(/withheld.*\bIRS\b/);
+    expect(zh[key], key).toMatch(/预扣.*国税局/);
+  }
+  // The menu, the list of parts and the page itself.
+  for (const words of [en, zh])
+    for (const part of ["identity", "documents"] as const) expect(words[`checkup.part.${part}`]).toBe(words[`nav.${part}`]);
+});
+
 test("a question's name says what it is about, because it also stands alone in a list", () => {
   for (const key of keys.filter((k) => /^q\..+\.name/.test(k))) expect(zh[key], key).not.toMatch(/那天|那时|当时/);
 });
 
 test("a placeholder with no value stays visible instead of vanishing", () => {
   expect(translate("en", "kind.new", {})).toBe("{year} return");
+});
+
+test("an English apostrophe is the curly one, everywhere", () => {
+  for (const key of keys) expect(en[key], key).not.toMatch(/\p{L}'|'\p{L}/u);
+});
+
+test("in Chinese a space stands between the characters and a name or number, and none between two sentences", () => {
+  // "把Maya Iyer报成" and "几分钟。 有些情况" were on the page.
+  for (const key of keys) {
+    const text = zh[key];
+    expect(text, key).not.toMatch(/[。；：，！？] /);
+    const filled = translate("zh", key, Object.fromEntries(placeholders(text).map((name) => [name!, "Maya 2"])));
+    expect(filled, key).not.toMatch(/\p{Script=Han}(?=Maya 2)|(?<=Maya 2)\p{Script=Han}/u);
+    expect(filled, key).not.toMatch(/ {2}/);
+  }
+  expect(translate("en", "kind.new", { year: 2025 })).toBe("2025 return");
 });
 
 test("every line and answer of the practice run has its own text", () => {

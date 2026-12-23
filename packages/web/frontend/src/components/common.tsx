@@ -1,11 +1,11 @@
-import { ArrowRight, ExternalLink } from "lucide-react";
-import { useEffect, useRef, type ReactNode } from "react";
+import { ArrowLeft, ArrowRight, ExternalLink } from "lucide-react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { useI18n, type MessageKey } from "@/i18n";
 import type { Citation } from "@/lib/api";
 import { safeUrl } from "@/lib/format";
-import { Link } from "@/lib/router";
+import { backPath, hasStayed, Link, type Back } from "@/lib/router";
 import { errorText } from "@/lib/text";
 
 export function PageHeader({ title, intro, aside }: { title: string; intro?: string; aside?: ReactNode }) {
@@ -115,17 +115,79 @@ export function ArrowText({ children }: { children: ReactNode }) {
   );
 }
 
-/** "Next: Results", from one part of a return to the one after it. */
-export function NextPart({ to, part }: { to: string; part: MessageKey }) {
+const BACK_NAME: Record<Back, MessageKey> = {
+  questions: "checkup.part.questions",
+  results: "checkup.part.results",
+  draft: "amendment.title",
+};
+/** The link above a page's heading. With `back` it leads to the page that sent the person here for one thing. */
+export function UpLink({ id, back, to, children }: { id: string; back?: Back; to: string; children: ReactNode }) {
   const { t } = useI18n();
   return (
     <Link
-      to={to}
-      className="inline-flex min-h-11 items-center gap-1.5 text-accent underline underline-offset-4 hover:text-accent-hover [&_svg]:size-4"
+      to={back ? backPath(id, back) : to}
+      className="mb-4 inline-flex items-center gap-1.5 py-1 text-small text-accent underline-offset-4 hover:underline"
     >
-      <ArrowText>{t("interview.next", { title: t(part) })}</ArrowText>
+      <ArrowLeft aria-hidden="true" className="size-4" />
+      {back ? t("way.back", { place: t(BACK_NAME[back]) }) : children}
     </Link>
   );
+}
+
+/** Where a page leads on to: the part after it, or with `back` the page that sent the person here for one thing. */
+export type Way = { to: string; text: string; back?: true };
+export function useWay(id: string, back: Back | undefined) {
+  const { t } = useI18n();
+  return (to: string, part: MessageKey): Way =>
+    back
+      ? { to: backPath(id, back), text: t("way.back", { place: t(BACK_NAME[back]) }), back: true }
+      : { to, text: t("interview.next", { title: t(part) }) };
+}
+export function WayText({ way }: { way: Way }) {
+  if (!way.back) return <ArrowText>{way.text}</ArrowText>;
+  return (
+    <>
+      <ArrowLeft aria-hidden="true" />
+      {way.text}
+    </>
+  );
+}
+export function WayLink({ way }: { way: Way }) {
+  return (
+    <Link
+      to={way.to}
+      className="inline-flex min-h-11 items-center gap-1.5 text-accent underline underline-offset-4 hover:text-accent-hover [&_svg]:size-4"
+    >
+      <WayText way={way} />
+    </Link>
+  );
+}
+
+/** Runs something, such as moving the focus, once the change made together with it has been drawn. A fixed wait is
+ *  sometimes too short: then the target is not there yet, and the browser drops the focus. */
+export function useAfterDraw(): (then: () => void) => void {
+  const [next, setNext] = useState<{ then: () => void }>();
+  useEffect(() => next?.then(), [next]);
+  return useCallback((then) => setNext({ then }), []);
+}
+
+/** Goes to a part of the page that a link names, as soon as it is there: it can come with an answer of the server.
+ *  `sheet` is what the page is drawn from: a newer one can put more above the part before the person has done anything. */
+export function useGoTo(target: string | undefined, there: boolean, sheet: unknown): void {
+  const show = (id: string) => {
+    const part = document.getElementById(id);
+    part?.scrollIntoView({ block: "start" });
+    part?.focus({ preventScroll: true });
+  };
+  useEffect(() => {
+    if (target === undefined || !there) return;
+    // After the focus on the heading of a new page.
+    const frame = requestAnimationFrame(() => show(target));
+    return () => cancelAnimationFrame(frame);
+  }, [target, there]);
+  useEffect(() => {
+    if (target !== undefined && document.activeElement?.id === target) show(target);
+  }, [sheet]);
 }
 
 let moved = false;
@@ -136,6 +198,7 @@ export function useFocusHeading(place: string): void {
   useEffect(() => {
     if (last.current === place) return;
     last.current = place;
+    if (hasStayed()) return;
     moved = true;
     window.scrollTo(0, 0);
     document.querySelector<HTMLElement>("main h1")?.focus({ preventScroll: true });

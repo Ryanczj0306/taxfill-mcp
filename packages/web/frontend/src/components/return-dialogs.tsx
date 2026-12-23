@@ -1,6 +1,7 @@
-import { useEffect, useId, useState, type FormEvent } from "react";
+import { useEffect, useId, useState, type ComponentProps, type FormEvent, type ReactNode } from "react";
 import { useApp } from "@/app-context";
 import { BulletList, ErrorNote } from "@/components/common";
+import { Field, Select } from "@/components/fields";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { useI18n } from "@/i18n";
@@ -8,7 +9,7 @@ import { api, ApiError, type ReturnKind, type ReturnRow, type YearInfo } from "@
 import { forgetDrafts } from "@/lib/drafts";
 import { forgetInterviews } from "@/lib/interview-store";
 import { forgetReturnQuestions } from "@/lib/return-questions";
-import { navigate, returnPath } from "@/lib/router";
+import { Link, navigate, returnPath } from "@/lib/router";
 import { returnTitle } from "@/lib/text";
 
 const KINDS = ["new", "checkup", "amend"] as const;
@@ -40,6 +41,44 @@ export function useCreateReturn() {
   return { create, busy, error, clearError: () => setError(undefined) };
 }
 
+/** Leads to a return of this kind: the one already started, or a new one. My returns can still make another. The page
+ *  around it reads the list (`useReturns`). */
+export function ReturnButton({
+  year,
+  kind,
+  creating: { create, busy },
+  label,
+  children,
+  ...look
+}: {
+  year: number;
+  kind: ReturnKind;
+  /** One for all the buttons of a page. */
+  creating: ReturnType<typeof useCreateReturn>;
+  /** `there`: whether the return exists already. */
+  label?: (there: boolean) => string;
+  children: (there: boolean) => ReactNode;
+} & Pick<ComponentProps<typeof Button>, "variant" | "className">) {
+  const { rows, error } = useApp().returns;
+  const existing = rows?.find((row) => row.year === year && row.kind === kind);
+  return existing ? (
+    <Button asChild {...look}>
+      <Link to={returnPath(existing.id)} aria-label={label?.(true)}>
+        {children(true)}
+      </Link>
+    </Button>
+  ) : (
+    <Button
+      {...look}
+      disabled={busy || (rows === undefined && error === undefined)}
+      aria-label={label?.(false)}
+      onClick={() => void create(year, kind)}
+    >
+      {children(false)}
+    </Button>
+  );
+}
+
 export function CreateReturnDialog({
   open,
   onClose,
@@ -59,17 +98,24 @@ export function CreateReturnDialog({
 
 function CreateForm({ initialKind, onClose }: { initialKind: ReturnKind; onClose: () => void }) {
   const { t } = useI18n();
-  const { app } = useApp();
+  const { app, returns } = useApp();
   const id = useId();
   const [kind, setKind] = useState<ReturnKind>(initialKind);
   const [picked, setPicked] = useState<number>();
   const { create, busy, error } = useCreateReturn();
   const years = yearsFor(kind, app.years);
   const year = years.some((y) => y.year === picked) ? picked : years[0]?.year;
+  const checkable = years.find((y) => y.year === year)?.checkup === true;
+  // The draft of Form 1040-X comes out of the checkup, so such a year is amended there.
+  const instead = kind === "amend" && checkable;
+  const named = { year: year ?? "" };
+  const started = returns.rows?.find((row) => row.year === year && row.kind === "checkup");
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    if (year !== undefined && !busy) void create(year, kind);
+    if (year === undefined || busy) return;
+    if (instead && started) navigate(returnPath(started.id));
+    else void create(year, instead ? "checkup" : kind);
   };
   return (
     <form onSubmit={submit} className="space-y-5">
@@ -97,38 +143,30 @@ function CreateForm({ initialKind, onClose }: { initialKind: ReturnKind; onClose
             </label>
           ))}
         </div>
-        {!(kind === "checkup" && years.find((y) => y.year === year)?.checkup) && (
-          <p className="mt-2 text-fine text-muted">{t("home.not_built")}</p>
+        {instead ? (
+          <p className="mt-2 text-small">{t("home.amend.use_checkup", named)}</p>
+        ) : (
+          !(kind === "checkup" && checkable) && <p className="mt-2 text-fine text-muted">{t("home.not_built")}</p>
         )}
       </fieldset>
-      <div>
-        <label htmlFor={`${id}-year`} className="mb-1 block text-small font-medium">
-          {t("create.year")}
-        </label>
-        <select
-          id={`${id}-year`}
-          value={year}
-          onChange={(event) => setPicked(Number(event.target.value))}
-          aria-describedby={`${id}-hint`}
-          className="min-h-11 w-full rounded-lg border border-field bg-surface px-3 text-body"
-        >
-          {years.map((y) => (
-            <option key={y.year} value={y.year}>
-              {y.status === "planning_only" ? t("create.year_estimate", { year: y.year }) : y.year}
-            </option>
-          ))}
-        </select>
-        <p id={`${id}-hint`} className="mt-1 text-fine text-muted">
-          {t("create.year_hint")}
-        </p>
-      </div>
+      <Field label={t("create.year")} hint={t("create.year_hint")}>
+        {(ids) => (
+          <Select value={year} onChange={(event) => setPicked(Number(event.target.value))} {...ids}>
+            {years.map((y) => (
+              <option key={y.year} value={y.year}>
+                {y.status === "planning_only" ? t("create.year_estimate", { year: y.year }) : y.year}
+              </option>
+            ))}
+          </Select>
+        )}
+      </Field>
       {error !== undefined && <ErrorNote error={error} />}
       <div className="flex flex-wrap justify-end gap-3">
         <Button variant="outline" onClick={onClose}>
           {t("common.cancel")}
         </Button>
         <Button type="submit" disabled={busy || year === undefined}>
-          {busy ? t("create.busy") : t("create.submit")}
+          {t(busy ? "create.busy" : instead ? "create.open_checkup" : "create.submit", named)}
         </Button>
       </div>
     </form>

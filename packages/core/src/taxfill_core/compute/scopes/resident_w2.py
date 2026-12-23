@@ -5,7 +5,7 @@ deduction for people 65 or older, the tax,
 Additional Medicare Tax (Form 8959), uncollected Social Security and Medicare tax (W-2 codes A, B, M, N), the credit for
 too much Social Security tax from two or more employers, the earned income credit without a child, and payments beside
 withholding. Whatever else could change the return refuses: a credit that may be due, itemized deductions that may be
-larger, a treaty exemption the person wants.
+larger, a treaty exemption the person claims (``resident_common`` works a student's).
 
 Alternative minimum tax is not figured because it cannot apply here: the income is wages and the standard deduction is
 the one add-back. For single, Form 6251 (2025) takes 26% (28% over $239,100) of wages over $88,100, an exemption that
@@ -19,13 +19,13 @@ from decimal import Decimal
 from typing import Any
 
 from taxfill_core import calc
-from taxfill_core.compute import shared, w2
+from taxfill_core.compute import resident_treaty, shared, w2
 from taxfill_core.compute.engine import ANY_BOX, Check, Scope, law, money, source
 from taxfill_core.compute.models import ComputedReturn, FactDocument, Note, Problem, ReturnFacts
 from taxfill_core.compute.sheet import Sheet, answer, line
-from taxfill_core.knowledge import Citation, list_treaty_countries, load_treaty, normalize_treaty_country
+from taxfill_core.knowledge import Citation
 
-__all__ = ["SCOPE", "TREATY_NOTES", "check_treaty", "treaty_state"]
+__all__ = ["SCOPE"]
 
 ME = "taxpayer"
 STATUS = "single"
@@ -84,14 +84,15 @@ def _check(check: Check) -> None:
     shared.check_paystubs(check)
     w2.check_w2s(check, documents, born)
     check.need("claimed_as_dependent")
-    for question in ("marketplace_insurance", "foreign_accounts"):
-        if check.need(question):
+    for question, said in (("marketplace_insurance", check.need("marketplace_insurance")),
+                           ("foreign_accounts", shared.foreign_accounts(check))):
+        if said:
             check.refuse("answer_not_covered", question=question, person=ME)
     for item in check.need("other_items") or ():
         check.refuse("item_not_covered", item=item)
     shared.check_payments(check)
     shared.check_box14_told(check, documents)
-    check_treaty(check)
+    resident_treaty.check_treaty(check, worked=False)
     items = shared.check_words(check, "itemizable_items", "itemized_amounts")
     if born is None or blind is None or any(money(d, "1") is None for d in documents) or not documents:
         return  # nothing below can be judged without these
@@ -127,45 +128,6 @@ def _check_credits(check: Check, documents: list[FactDocument], born: date) -> N
         shared.check_savers_credit(check, documents, ME, wages)
 
 
-def check_treaty(check: Check) -> None:
-    """A treaty can exempt wages of someone who is a U.S. resident by now. The choice is the person's."""
-    if treaty_state(check.facts) == "ask":
-        if check.need("treaty_exemption") == "claim":
-            check.refuse("treaty_claim_not_covered")
-    elif treaty_state(check.facts) == "country":
-        check.need("citizenship")
-
-
-# What a resident reads about a treaty that the figures do not use, by ``treaty_state``.
-TREATY_NOTES = {"ask": "treaty_exemption_not_claimed", "unread": "treaty_not_checked",
-                "teacher": "treaty_teacher_not_checked"}
-
-
-def treaty_state(facts: ReturnFacts) -> str | None:
-    """'ask' when a shipped treaty exempts wages of a student (F, J, M, Q) or a teacher or researcher (J, Q) and excepts
-    the article from its saving clause; 'country' when the citizenship is missing; 'unread' for a country without a
-    treaty file here; 'teacher' when such an article for teachers and researchers exists and the visa (H-1B, O-1) does
-    not say whether the person is one."""
-    held = [s.strip().upper() for s in facts.residency.statuses_in_year]
-    if facts.residency.citizen or not held:
-        return None
-    exchange = any(s.startswith(shared.EXCHANGE) for s in held)
-    if facts.residency.country is None:
-        return "country" if exchange else None
-    if normalize_treaty_country(facts.residency.country) not in list_treaty_countries():
-        return "unread" if exchange else None
-    treaty = load_treaty(facts.residency.country)
-    student, teacher = treaty.student, treaty.teacher_researcher
-    if exchange and student is not None and student.saving_clause_exception and student.compensation_limit and (
-            shared.student_time(facts) != "past"):
-        return "ask"
-    if teacher is not None and teacher.saving_clause_exception:
-        if any(s.startswith(("J-1", "Q-1")) and "STUDENT" not in s for s in held):
-            return "ask"
-        return "teacher" if any(s.startswith(("H-1B", "O-1")) for s in held) else None
-    return None
-
-
 # ── the forms ────────────────────────────────────────────────────────────────
 def _compute(facts: ReturnFacts) -> ComputedReturn:
     s, documents, notes = Sheet(facts.year), _w2s(facts), []
@@ -178,6 +140,7 @@ def _compute(facts: ReturnFacts) -> ComputedReturn:
     # income
     s.add_boxes(f, "1a", shared.boxes(documents, "1"))
     s.forms[f]["1a"].source.citations.append(source(facts.year, "wages"))
+    resident_treaty.not_claimed(s, facts)
     for name in ("1z", "9", "11a", "11b"):
         s.derive(f, name)
 
@@ -222,7 +185,7 @@ def _compute(facts: ReturnFacts) -> ComputedReturn:
 
     if outcome.kind == "owed" and outcome.amount >= law(facts.year).tax.estimated_tax_safe_harbor.underpayment_de_minimis:
         notes.append(Note(code="underpayment_penalty_not_figured"))  # line 38
-    if told := TREATY_NOTES.get(treaty_state(facts) or ""):
+    if told := resident_treaty.treaty_note(facts):
         notes.append(Note(code=told))
     return ComputedReturn(
         year=facts.year, form="1040", filing_status=STATUS, scope_id=SCOPE.id, forms=s.forms, boxes=s.boxes,
@@ -282,6 +245,7 @@ SCOPE = Scope(
         "any_w2", "birth_date", "blind", "claimed_as_dependent", "claimed_on_another_return", "claimant_has_to_file", "other_items",
         "marketplace_insurance", "foreign_accounts",
         "itemizable_items", "itemized_amounts", *shared.PAYMENTS, *shared.PAYMENTS.values(), "w2_box14", "ssn_valid_for_work",
-        "main_home_in_us", "eic_child_of_another", "eic_disallowed_before", "full_time_student", "treaty_exemption",
+        "main_home_in_us", "eic_child_of_another", "eic_disallowed_before", "full_time_student", *resident_treaty.ANSWERS,
     }),
+    questions=resident_treaty.QUESTIONS,
 )

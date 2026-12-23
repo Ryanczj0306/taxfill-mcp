@@ -1,8 +1,8 @@
-import { ArrowLeft, CircleAlert, CircleCheck, CircleDashed, ExternalLink, FileText, Plus } from "lucide-react";
+import { CircleAlert, CircleCheck, CircleDashed, ExternalLink, FileText, Plus } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useApp } from "@/app-context";
-import { ErrorNote, LoadingText, NextPart, PageHeader } from "@/components/common";
-import { DocumentForm, draftFrom, FORM_ID, isChanged, OtherVersion } from "@/components/documents/document-form";
+import { ErrorNote, LoadingText, PageHeader, UpLink, useAfterDraw, useWay, WayLink } from "@/components/common";
+import { DocumentForm, draftFrom, isChanged, OtherVersion } from "@/components/documents/document-form";
 import { More } from "@/components/fields";
 import { useIsCheckup } from "@/components/only-checkup";
 import { Alert } from "@/components/ui/alert";
@@ -13,11 +13,13 @@ import { Dialog } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { keyOr, useI18n } from "@/i18n";
 import { api, ApiError, type DocumentInput, type DocumentKind, type DocumentList, type TaxDocument } from "@/lib/api";
+import { today } from "@/lib/days";
 import { draftOf, draftsIn, dropDraft, keepDraft, newDraft, type FormDraft } from "@/lib/document-drafts";
 import { formatMoney, safeUrl } from "@/lib/format";
-import { isMarried } from "@/lib/interview";
-import { kindForYear } from "@/lib/paper";
-import { documentsPath, filedPath, Link, navigate } from "@/lib/router";
+import { hasStudent, isMarried } from "@/lib/interview";
+import { checklist, kindForYear } from "@/lib/paper";
+import { documentsPath, filedPath, Link, navigate, withBack, type Back } from "@/lib/router";
+import { sentences } from "@/lib/text";
 import { BackToReturn } from "@/pages/interview";
 
 /** The five kinds most people get; the server lists them first. */
@@ -28,10 +30,16 @@ type T = ReturnType<typeof useI18n>["t"];
 const kindName = (t: T, kind: string) => t(keyOr(`kindname.${kind}`, "kindname.other"));
 /** A form goes by its number, a pay stub by its name. */
 const formName = (t: T, kind: string) => (/\d/.test(kind) ? kind : kindName(t, kind));
+/** When the W-2 comes: for a past year the person already has it. */
+const w2Text = (t: T, year: number) =>
+  t(today() < `${year + 1}-02-01` ? "doc.need.w2_coming" : "doc.need.w2", { year, next: year + 1 });
 const titleOf = (t: T, { kind, payer }: Pick<TaxDocument, "kind" | "payer">) =>
   payer ? t("doc.title", { kind: formName(t, kind), payer }) : formName(t, kind);
 
-type Loaded = { list?: DocumentList; kinds?: DocumentKind[]; married: boolean; error?: unknown };
+/** The pages of the documents, each with the way back to where the person came from. */
+const useTo = (id: string, back?: Back) => (doc?: string, kind?: string) => withBack(documentsPath(id, doc, kind), back);
+
+type Loaded = { list?: DocumentList; kinds?: DocumentKind[]; married: boolean; student?: boolean; year?: number; error?: unknown };
 
 function useDocuments(id: string) {
   const [state, setState] = useState<Loaded>({ married: false });
@@ -49,20 +57,28 @@ function useDocuments(id: string) {
         list,
         kinds: interview ? kinds.map((k) => kindForYear(k, interview.year, used(k.kind))) : kinds,
         married: interview !== undefined && isMarried(interview),
+        student: interview !== undefined && hasStudent(interview),
+        year: interview?.year,
       });
     } catch (error) {
       setState((before) => ({ ...before, error }));
     }
   }, [id]);
   useEffect(() => void load(), [load]);
-  return { ...state, load };
+  const add = (document: TaxDocument) =>
+    setState((before) => before.list ? { ...before, list: { ...before.list, documents: [...before.list.documents, document] } } : before);
+  return { ...state, load, add };
 }
 
-export function DocumentsPage({ id, doc, kind }: { id: string; doc?: string; kind?: string }) {
+export function DocumentsPage({ id, doc, kind, back }: { id: string; doc?: string; kind?: string; back?: Back }) {
   const { t } = useI18n();
-  const { list, kinds, married, error, load } = useDocuments(id);
-  // Said once, on the page a save or a deletion leads to.
-  const [saved, setSaved] = useState<string>();
+  const { list, kinds, married, student, year, error, load, add } = useDocuments(id);
+  const to = useTo(id, back);
+  // Every address has a form of its own. Only a new document keeps the one it has when the first save moves it to its own
+  // address: somebody may be typing in it.
+  const [made, setMade] = useState<string>();
+  const [form, setForm] = useState({ doc, count: 0 });
+  if (form.doc !== doc) setForm({ doc, count: form.count + (form.doc === "new" && doc === made ? 0 : 1) });
 
   let page;
   if (error !== undefined) {
@@ -85,31 +101,30 @@ export function DocumentsPage({ id, doc, kind }: { id: string; doc?: string; kin
         <Skeleton className="h-48 rounded-2xl" />
       </>
     );
-  else if (doc === undefined) page = <DocumentsList id={id} list={list} kinds={kinds} onDeleted={load} />;
-  else if (doc === "new" && kind === undefined) page = <Picker id={id} kinds={kinds} />;
+  else if (doc === undefined) page = <DocumentsList id={id} list={list} kinds={kinds} student={student} year={year} onDeleted={load} back={back} />;
+  else if (doc === "new" && kind === undefined) page = <Picker to={to} kinds={kinds} />;
   else {
     const document = list.documents.find((d) => d.id === doc);
     const wanted = kinds.find((k) => k.kind === (document ? document.kind : doc === "new" ? kind : undefined));
     page = wanted ? (
       <Editor
-        key={doc + wanted.kind}
+        key={form.count + wanted.kind}
         id={id}
         kind={wanted}
-        document={document}
+        loaded={document}
         married={married}
-        justSaved={saved !== undefined && saved === document?.id}
-        onSaved={async (next) => {
-          setSaved(next.id);
-          await load();
+        onMade={(document) => {
+          add(document);
+          setMade(document.id);
         }}
-        onEdit={() => setSaved(undefined)}
         reload={load}
+        back={back}
       />
     ) : (
       <>
         <PageHeader title={t("doc.gone.title")} intro={t("doc.gone.body")} />
         <Button asChild variant="outline">
-          <Link to={documentsPath(id)}>{t("doc.back_to_list")}</Link>
+          <Link to={to()}>{t("doc.back_to_list")}</Link>
         </Button>
       </>
     );
@@ -117,15 +132,11 @@ export function DocumentsPage({ id, doc, kind }: { id: string; doc?: string; kin
   return (
     <>
       {doc === undefined ? (
-        <BackToReturn id={id} />
+        <BackToReturn id={id} back={back} />
       ) : (
-        <Link
-          to={documentsPath(id)}
-          className="mb-4 inline-flex items-center gap-1.5 py-1 text-small text-accent underline-offset-4 hover:underline"
-        >
-          <ArrowLeft aria-hidden="true" className="size-4" />
+        <UpLink id={id} back={back} to={documentsPath(id)}>
           {t("doc.back_to_list")}
-        </Link>
+        </UpLink>
       )}
       {page}
     </>
@@ -142,18 +153,26 @@ function DocumentsList({
   id,
   list,
   kinds,
+  student,
+  year,
   onDeleted,
+  back,
 }: {
   id: string;
   list: DocumentList;
   kinds: DocumentKind[];
+  student?: boolean;
+  year?: number;
   onDeleted: () => Promise<void>;
+  back?: Back;
 }) {
   const { t } = useI18n();
+  const to = useTo(id, back);
+  const way = useWay(id, back);
   const [target, setTarget] = useState<TaxDocument>();
   const [, redraw] = useState(0);
   const checkup = useIsCheckup(id);
-  const { documents, required } = list;
+  const { documents } = list;
   const drafts = draftsIn(id);
   const begun = kinds.filter(({ kind }) => drafts.includes(newDraft(kind)));
   const title = (doc: TaxDocument) => titleOf(t, doc);
@@ -165,7 +184,7 @@ function DocumentsList({
         aside={
           documents.length > 0 && (
             <Button asChild>
-              <Link to={documentsPath(id, "new")}>
+              <Link to={to("new")}>
                 <Plus aria-hidden="true" />
                 {t("doc.add")}
               </Link>
@@ -185,7 +204,7 @@ function DocumentsList({
                     <p className="min-w-0 flex-1 basis-60 font-medium">{t("doc.begun_one", { kind: name })}</p>
                     <div className="-mx-3 flex sm:mx-0">
                       <Button asChild variant="ghost" className="px-3">
-                        <Link to={documentsPath(id, "new", kind)} aria-label={t("doc.begun_open_label", { kind: name })}>
+                        <Link to={to("new", kind)} aria-label={t("doc.begun_open_label", { kind: name })}>
                           {t("doc.begun_open")}
                         </Link>
                       </Button>
@@ -212,9 +231,11 @@ function DocumentsList({
           <Card className="px-6 py-10 text-center">
             <FileText aria-hidden="true" className="mx-auto mb-3 size-8 text-accent" />
             <CardTitle>{t("doc.empty.title")}</CardTitle>
-            <p className="mx-auto mt-2 max-w-[30rem] text-small text-muted">{t("doc.empty.body")}</p>
+            <p className="mx-auto mt-2 max-w-[30rem] text-small text-muted">
+              {sentences([t("doc.empty.body"), ...(year !== undefined ? [w2Text(t, year)] : [])])}
+            </p>
             <Button asChild className="mt-5">
-              <Link to={documentsPath(id, "new")}>
+              <Link to={to("new")}>
                 <Plus aria-hidden="true" />
                 {t("doc.add")}
               </Link>
@@ -229,7 +250,7 @@ function DocumentsList({
                   <div className="min-w-0 flex-1 basis-60">
                     <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
                       <Link
-                        to={documentsPath(id, doc.id)}
+                        to={to(doc.id)}
                         className="font-medium break-words underline-offset-4 hover:text-accent hover:underline"
                       >
                         {title(doc)}
@@ -255,7 +276,7 @@ function DocumentsList({
                   </div>
                   <div className="-mx-3 flex sm:mx-0">
                     <Button asChild variant="ghost" className="px-3">
-                      <Link to={documentsPath(id, doc.id)} aria-label={t("doc.edit_label", { title: title(doc) })}>
+                      <Link to={to(doc.id)} aria-label={t("doc.edit_label", { title: title(doc) })}>
                         {t("doc.edit")}
                       </Link>
                     </Button>
@@ -274,10 +295,10 @@ function DocumentsList({
             </ul>
           </section>
         )}
-        <Checklist id={id} required={required} kinds={kinds} />
-        {checkup && documents.length > 0 && (
+        <Checklist to={to} list={list} kinds={kinds} student={student} year={year} />
+        {(checkup || back) && documents.length > 0 && (
           <p>
-            <NextPart to={filedPath(id)} part="checkup.part.filed" />
+            <WayLink way={way(filedPath(id), "checkup.part.filed")} />
           </p>
         )}
       </div>
@@ -292,53 +313,62 @@ function DocumentsList({
 }
 
 /** What the engine still wants, from the answers so far. Identity papers are only to have at hand. */
-function Checklist({ id, required, kinds }: { id: string; required: DocumentList["required"]; kinds: DocumentKind[] }) {
+function Checklist({
+  to,
+  list,
+  kinds,
+  student,
+  year,
+}: {
+  to: ReturnType<typeof useTo>;
+  list: DocumentList;
+  kinds: DocumentKind[];
+  student?: boolean;
+  year?: number;
+}) {
   const { t } = useI18n();
-  const wanted = [...new Map(required.map((r) => [r.kind + r.status, r])).values()].filter((r) => r.status !== "not_applicable");
+  const when = (kind: string, can: boolean) =>
+    kind === "W-2" && year !== undefined ? w2Text(t, year) : t(kind === "1042-S" ? "doc.need.1042s" : can ? "doc.need.enter" : "doc.need.at_hand");
   return (
     <section>
       <h2 className="text-heading font-semibold">{t("doc.checklist")}</h2>
       <p className="mt-1 mb-3 max-w-[42rem] text-small text-muted">{t("doc.checklist.intro")}</p>
-      {wanted.length === 0 ? (
-        <p className="rounded-2xl border border-dashed border-field px-5 py-5 text-small text-muted">{t("doc.checklist.empty")}</p>
-      ) : (
-        <ul className="divide-y divide-line rounded-2xl border border-line bg-surface">
-          {wanted.map(({ kind, status }) => {
-            const can = kinds.some((k) => k.kind === kind);
-            const have = status === "have";
-            const Icon = have ? CircleCheck : CircleDashed;
-            const about = keyOr(`need.${kind}`, "need.other");
-            return (
-              <li key={kind + status} className="flex items-start gap-3 px-4 py-3.5 sm:px-5">
-                <Icon aria-hidden="true" className={have ? "mt-0.5 size-5 shrink-0 text-accent" : "mt-0.5 size-5 shrink-0 text-muted"} />
-                <div className="min-w-0 flex-1">
-                  <p className="font-medium">{can ? [...new Set([formName(t, kind), kindName(t, kind)])].join(" · ") : about === "need.other" ? kind : t(about)}</p>
-                  <p className="text-fine text-muted">
-                    {t(have ? "doc.need.have" : can ? "doc.need.enter" : "doc.need.at_hand")}
-                  </p>
-                </div>
-                {!have && can && (
-                  <Button asChild variant="outline" className="shrink-0">
-                    <Link to={documentsPath(id, "new", kind)} aria-label={t("doc.enter_label", { kind: formName(t, kind) })}>
-                      {t("doc.enter")}
-                    </Link>
-                  </Button>
-                )}
-              </li>
-            );
-          })}
-        </ul>
-      )}
+      <ul className="divide-y divide-line rounded-2xl border border-line bg-surface">
+        {checklist(list, student).map(({ kind, status }) => {
+          const can = kinds.some((k) => k.kind === kind);
+          const have = status === "have";
+          const Icon = have ? CircleCheck : CircleDashed;
+          const about = keyOr(`need.${kind}`, "need.other");
+          return (
+            <li key={kind + status} className="flex items-start gap-3 px-4 py-3.5 sm:px-5">
+              <Icon aria-hidden="true" className={have ? "mt-0.5 size-5 shrink-0 text-accent" : "mt-0.5 size-5 shrink-0 text-muted"} />
+              <div className="min-w-0 flex-1">
+                <p className="font-medium">{can ? [...new Set([formName(t, kind), kindName(t, kind)])].join(" · ") : about === "need.other" ? kind : t(about)}</p>
+                <p className="text-fine text-muted">
+                  {have ? t("doc.need.have") : when(kind, can)}
+                </p>
+              </div>
+              {!have && can && (
+                <Button asChild variant="outline" className="shrink-0">
+                  <Link to={to("new", kind)} aria-label={t("doc.enter_label", { kind: formName(t, kind) })}>
+                    {t("doc.enter")}
+                  </Link>
+                </Button>
+              )}
+            </li>
+          );
+        })}
+      </ul>
     </section>
   );
 }
 
-function Picker({ id, kinds }: { id: string; kinds: DocumentKind[] }) {
+function Picker({ to, kinds }: { to: ReturnType<typeof useTo>; kinds: DocumentKind[] }) {
   const { t } = useI18n();
   const item = (kind: DocumentKind, big: boolean) => (
     <li key={kind.kind}>
       <Link
-        to={documentsPath(id, "new", kind.kind)}
+        to={to("new", kind.kind)}
         className={
           big
             ? "block h-full rounded-2xl border border-line bg-surface p-5 hover:border-accent hover:bg-accent-soft"
@@ -371,43 +401,46 @@ const focusHeading = () => setTimeout(() => window.document.querySelector<HTMLEl
 function Editor({
   id,
   kind,
-  document,
+  loaded,
   married,
-  justSaved,
-  onSaved,
-  onEdit,
+  onMade,
   reload,
+  back,
 }: {
   id: string;
   kind: DocumentKind;
-  document?: TaxDocument;
+  /** As the list has it; undefined for a new one. */
+  loaded?: TaxDocument;
   married: boolean;
-  justSaved: boolean;
-  onSaved: (document: TaxDocument) => Promise<void>;
-  onEdit: () => void;
+  /** The list has it from then on, and its own address shows it. */
+  onMade: (document: TaxDocument) => void;
   reload: () => Promise<void>;
+  back?: Back;
 }) {
   const { t } = useI18n();
   const { announce } = useApp();
   const checkup = useIsCheckup(id);
+  const to = useTo(id, back);
+  const way = useWay(id, back);
+  const after = useAfterDraw();
+  // What was saved here last, until the list has it too.
+  const [mine, setMine] = useState<TaxDocument>();
+  useEffect(() => setMine(undefined), [loaded]);
+  const document = mine ?? loaded;
+  const [turn, setTurn] = useState(0);
   const slot = document?.id ?? newDraft(kind.kind);
   const canAskOwner = married && kind.owners.length > 1;
   const [draft, setDraft] = useState<FormDraft>(() => draftOf(id, slot) ?? draftFrom(kind, document, canAskOwner));
   const [restored, setRestored] = useState(() => draftOf(id, slot) !== undefined);
   const [conflict, setConflict] = useState(false);
   const [deleting, setDeleting] = useState(false);
-  const note = useRef<HTMLDivElement>(null);
-  // A new document that has just been saved stays here until its own page opens. It is no draft any more.
-  const [added, setAdded] = useState(false);
-  const changed = !added && isChanged(kind, draft, draftFrom(kind, document, canAskOwner));
+  const other = useRef<HTMLDivElement>(null);
+  const changed = isChanged(kind, draft, draftFrom(kind, document, canAskOwner));
 
   useEffect(() => {
     if (changed) keepDraft(id, slot, draft);
     else dropDraft(id, slot);
   }, [changed, draft, id, slot]);
-  useEffect(() => {
-    if (justSaved) note.current?.focus();
-  }, [justSaved]);
 
   const save = async (input: DocumentInput) => {
     let saved: TaxDocument;
@@ -420,16 +453,22 @@ function Editor({
       // Their version is read again, so the next save names it; what is typed here stays.
       await reload();
       setConflict(true);
-      return;
+      return after(() => other.current?.focus());
     }
     dropDraft(id, slot);
     setConflict(false);
     setRestored(false);
-    setDraft(draftFrom(kind, saved));
-    if (!document) setAdded(true);
-    announce(t("doc.saved"));
-    await onSaved(saved);
-    if (!document) navigate(documentsPath(id, saved.id), { replace: true });
+    setMine(saved);
+    const fresh = draftFrom(kind, saved);
+    // What was typed while the answer was on its way stays, and is not saved yet.
+    setDraft((now) => (now === draft ? fresh : now));
+    setTurn(turn + 1);
+    // Together with "saved", not after the list is read again: that would call back whoever has gone on by then.
+    if (!document) {
+      onMade(saved);
+      navigate(to(saved.id), { replace: true, stay: true });
+    }
+    await reload();
   };
   const discard = () => {
     dropDraft(id, slot);
@@ -437,7 +476,7 @@ function Editor({
     setRestored(false);
     setDraft(draftFrom(kind, document, canAskOwner));
     announce(t("doc.discarded"));
-    focusHeading();
+    after(() => window.document.querySelector<HTMLElement>("main h1")?.focus());
   };
   const odd = document ? document.checks.length + document.missing.length : 0;
   const source = safeUrl(kind.source_url);
@@ -455,46 +494,23 @@ function Editor({
         }
       />
       <div className="-mt-3 space-y-5">
-        {justSaved && !changed && (
-          <div ref={note} tabIndex={-1} className="outline-none">
-            <Alert>
-              <p className="font-semibold">{t("doc.saved")}</p>
-              <p>{t(odd === 0 ? "doc.saved.none" : "doc.saved.look")}</p>
-              <p className="flex flex-wrap gap-x-6">
-                <Link
-                  to={documentsPath(id, "new")}
-                  className="inline-flex min-h-11 items-center text-accent underline underline-offset-4 hover:text-accent-hover"
-                >
-                  {t("doc.add_another")}
-                </Link>
-                {checkup && <NextPart to={filedPath(id)} part="checkup.part.filed" />}
-              </p>
-            </Alert>
-          </div>
-        )}
         {restored && changed && !conflict && (
           <Alert>
             <p className="font-semibold">{t("doc.unsaved")}</p>
             <p>{t("doc.restored")}</p>
-            <div className="mt-3 flex flex-wrap gap-2">
-              <Button type="submit" form={FORM_ID}>
-                {t("doc.save")}
-              </Button>
-              <Button variant="outline" onClick={discard}>
-                {t("doc.discard")}
-              </Button>
-            </div>
           </Alert>
         )}
         {conflict && (
-          <Alert tone="error" role="alert">
-            <p className="font-semibold">{t("doc.conflict.title")}</p>
-            <p>{t("doc.conflict.body")}</p>
-            <OtherVersion kind={kind} draft={draft} other={draftFrom(kind, document)} />
-            <Button variant="outline" className="mt-3" onClick={discard}>
-              {t("interview.conflict.theirs")}
-            </Button>
-          </Alert>
+          <div ref={other} tabIndex={-1} className="outline-none">
+            <Alert tone="error" role="alert">
+              <p className="font-semibold">{t("doc.conflict.title")}</p>
+              <p>{t("doc.conflict.body")}</p>
+              <OtherVersion kind={kind} draft={draft} other={draftFrom(kind, document)} />
+              <Button variant="outline" className="mt-3" onClick={discard}>
+                {t("interview.conflict.theirs")}
+              </Button>
+            </Alert>
+          </div>
         )}
         <div className="flex flex-wrap items-center gap-x-6">
           <More summary={t("doc.copy_help")}>
@@ -518,15 +534,25 @@ function Editor({
           document={document}
           married={married}
           draft={draft}
-          onDraft={(next) => {
-            onEdit();
-            setDraft(next);
-          }}
+          onDraft={setDraft}
           unsaved={changed}
           onSave={save}
           onDiscard={discard}
-          onLeave={() => navigate(documentsPath(id))}
-        />
+          turn={turn}
+          saved={
+            document && {
+              text: t("doc.saved"),
+              way: checkup || back ? way(filedPath(id), "checkup.part.filed") : { to: documentsPath(id), text: t("doc.back_to_list") },
+              more: (
+                <Button asChild variant="outline">
+                  <Link to={to("new")}>{t("doc.add_another")}</Link>
+                </Button>
+              ),
+            }
+          }
+        >
+          {turn > 0 && !changed && <p>{t(odd === 0 ? "doc.saved.none" : "doc.saved.look")}</p>}
+        </DocumentForm>
       </div>
       <DeleteDocumentDialog
         id={id}
@@ -534,8 +560,8 @@ function Editor({
         onClose={() => setDeleting(false)}
         onDeleted={async () => {
           dropDraft(id, slot);
+          navigate(to(), { replace: true });
           await reload();
-          navigate(documentsPath(id), { replace: true });
         }}
       />
     </>

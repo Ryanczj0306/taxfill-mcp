@@ -8,19 +8,19 @@ from __future__ import annotations
 import functools
 import importlib
 import pkgutil
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, field
 from decimal import Decimal
 from typing import Any
 
-from taxfill_core.compute.models import ComputedReturn, FactDocument, OutOfScope, Problem, ReturnFacts
+from taxfill_core.compute.models import ComputedReturn, FactDocument, Note, OutOfScope, Problem, ReturnFacts
 from taxfill_core.compute.questions import QUESTIONS, SAME_PAPER, Question, is_none
 from taxfill_core.compute.years import RETURN_YEARS as YEARS
 from taxfill_core.datadir import knowledge_dir
 from taxfill_core.knowledge import Citation, KnowledgePack, load_knowledge
 
-__all__ = ["YEARS", "ANY_BOX", "Check", "Scope", "all_questions", "check_facts", "compute_return", "law", "money",
-           "scopes", "source"]
+__all__ = ["YEARS", "ANY_BOX", "Check", "Scope", "all_questions", "checked", "compute_return", "law", "money", "scopes",
+           "source"]
 
 ANY_BOX: frozenset[str] | None = None  # every box of the kind may be filled
 
@@ -41,11 +41,13 @@ class Scope:
 
 
 class Check:
-    """Collects a scope's problems. ``need`` and ``refuse`` never stop at the first."""
+    """Collects a scope's problems. ``need`` and ``refuse`` never stop at the first. ``offered``: the keys of the questions
+    the return is computed without."""
 
     def __init__(self, facts: ReturnFacts):
         self.facts = facts
         self.problems: list[Problem] = []
+        self.offered: list[str] = []
 
     def add(self, kind: str, code: str, **params: Any) -> None:
         found = Problem(code=code, params=params, kind=kind)
@@ -65,6 +67,19 @@ class Check:
         if value is None:
             self.add("missing", "question_open", question=question, person=person)
         return value
+
+    def offer(self, question: str, person: str = "taxpayer") -> Any:
+        """The answer, or None: then the return is worked without it, and ``Question.without`` is the note that says so."""
+        key = f"{person}.{question}"
+        if key not in self.offered:
+            self.offered.append(key)
+        return self.facts.answers.get(key)
+
+    def take(self, problems: Iterable[Problem], offered: Iterable[str]) -> None:
+        """What another check of the same facts found."""
+        for p in problems:
+            self.add(p.kind, p.code, **p.params)
+        self.offered += [key for key in offered if key not in self.offered]
 
     def need_box(self, document: FactDocument, box: str) -> None:
         self.add("missing", "document_box_missing", document_id=document.id, box=box)
@@ -145,41 +160,51 @@ def _coverage(scope: Scope, check: Check) -> None:
             check.add("unknown", "question_unknown", question=id_, person=person)
 
 
-def check_facts(facts: ReturnFacts) -> tuple[Scope, list[Problem]]:
-    """The scope that computes these facts and no problems, or the nearest scope and all of its problems."""
+def checked(facts: ReturnFacts) -> tuple[Scope, Check]:
+    """The scope that computes these facts and a check without problems, or the nearest scope and all of its problems."""
     if facts.year not in YEARS:
-        return scopes()[0], [Problem(code="year_not_covered", params={"year": facts.year}, kind="out_of_scope")]
-    tried: list[tuple[Scope, list[Problem], bool, int]] = []
+        check = Check(facts)
+        check.refuse("year_not_covered", year=facts.year)
+        return scopes()[0], check
+    tried: list[tuple[Scope, Check, bool, int]] = []
     for scope in scopes():
-        problems = scope.matches(facts)
-        inside, unplanned = not problems, 0
+        check = Check(facts)
+        check.take(scope.matches(facts), ())
+        inside, unplanned = not check.problems, 0
         if inside:
-            check = Check(facts)
             _coverage(scope, check)
             unplanned = sum(p.kind == "out_of_scope" for p in check.problems)
             scope.check(check)
-            problems = check.problems
-            if not problems:
-                return scope, []
-        tried.append((scope, problems, inside, unplanned))
+            if not check.problems:
+                return scope, check
+        tried.append((scope, check, inside, unplanned))
     # A scope that matched comes before one that did not. A person who only has questions to answer is asked those of the
     # simplest scope that will do. When none will, the widest says why, the one with the fewest documents, boxes and
     # answers it has no use for: "this document is not covered" would be wrong from a scope next to one that takes it.
-    def nearest(entry: tuple[Scope, list[Problem], bool, int]) -> tuple[bool, bool, int, int]:
-        scope, problems, inside, unplanned = entry
-        outside = inside and any(p.kind == "out_of_scope" for p in problems)
+    def nearest(entry: tuple[Scope, Check, bool, int]) -> tuple[bool, bool, int, int]:
+        scope, check, inside, unplanned = entry
+        outside = inside and any(p.kind == "out_of_scope" for p in check.problems)
         return not inside, outside, unplanned, -scope.order if outside else scope.order
 
-    scope, problems, *_ = min(tried, key=nearest)
-    return scope, problems
+    scope, check, *_ = min(tried, key=nearest)
+    return scope, check
+
+
+def _worked_without(check: Check) -> list[Note]:
+    """What the figures leave out because an offered question has no answer, one note for the questions that share it."""
+    open_: dict[str, list[str]] = {}
+    for key in check.offered:
+        if check.facts.answers.get(key) is None:
+            open_.setdefault(all_questions()[key.partition(".")[2]].without, []).append(key)
+    return [Note(code=code, params={"questions": keys}) for code, keys in open_.items() if code]
 
 
 def compute_return(facts: ReturnFacts) -> ComputedReturn:
     """The whole return, or :class:`OutOfScope` with every reason and no figure.
 
     The result is one computation. It may not serve as its own ``independent`` values in ``verify_form``."""
-    scope, problems = check_facts(facts)
-    if problems:
-        raise OutOfScope(problems)
+    scope, check = checked(facts)
+    if check.problems:
+        raise OutOfScope(check.problems)
     done = scope.compute(facts)
-    return done.model_copy(update={"notes": [*facts.notes, *done.notes]})
+    return done.model_copy(update={"notes": [*facts.notes, *_worked_without(check), *done.notes]})

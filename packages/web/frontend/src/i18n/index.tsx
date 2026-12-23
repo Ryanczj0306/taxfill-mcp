@@ -7,10 +7,16 @@ export type { MessageKey } from "./en";
 export type Params = Record<string, string | number>;
 const catalogs: Record<Language, Messages> = { en, zh };
 
+/** Between Chinese characters and a name in Latin letters, or a number, stands a space. */
+const gap = (...sides: (string | undefined)[]) =>
+  sides.some((one) => /\p{Script=Han}/u.test(one ?? "")) && sides.some((one) => /[A-Za-z0-9]/.test(one ?? "")) ? " " : "";
 export function translate(language: Language, key: MessageKey, params: Params = {}): string {
-  return catalogs[language][key].replace(/\{(\w+)\}/g, (whole, name: string) =>
-    name in params ? String(params[name]) : whole,
-  );
+  const text = catalogs[language][key];
+  return text.replace(/\{(\w+)\}/g, (whole, name: string, at: number) => {
+    if (!(name in params)) return whole;
+    const value = String(params[name]);
+    return gap(text[at - 1], value[0]) + value + gap(value.at(-1), text[at + whole.length]);
+  });
 }
 
 export function browserLanguage(): Language {
