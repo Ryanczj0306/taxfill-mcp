@@ -776,6 +776,7 @@ fields:
     type: text
 
 # Relations (on-face arithmetic, unconditional; every operand is a mapped money line,
+# except on line 43b, whose count of ticked boxes was added 2026-12-23, P-047;
 # both columns of the two-column table). The ALLOCATION lines are declared as
 # printed: 30a / 30b (Column B / Column A "Subtract Line 29 from Line 28"), 37
 # ("Enter amount from Line 30b here") and the two proration boxes of line 42
@@ -783,7 +784,8 @@ fields:
 # fails verify. NOT declared:
 #   * 42 (= proration decimal x schedule amount) and 43a / 43b (= amount x
 #     "( x ___ )" decimal). The decimal is text (a 4-place ratio a whole-dollar
-#     money line cannot hold), and the 2023 PIT-NON instructions (Line 42) round it
+#     money line cannot hold), which verify could not read when this pack was made
+#     (it can since P-047), and the 2023 PIT-NON instructions (Line 42) round it
 #     ("Carry out the computation to four decimal places, rounding off the fourth
 #     position"; "may not exceed 1.0000 or be less than zero"), so a relation over
 #     the exact quotient 42.box_a / 42.box_b would FAIL a correctly rounded return
@@ -792,7 +794,8 @@ fields:
 #     (floored at 0), 54 / 55 and 67 / 68 (balance-due vs overpayment), 59 / 60
 #     and 71 / 72 (net lines whose operands depend on that branch), and 61 ("From
 #     Line 53"), which is blank on every original return while 53 is not.
-#   * 43a / 43b "x $110 =" (the count is a text cell).
+#   * 43a / 43b "x $110 =" (the count is a text cell, which verify could not read
+#     when this pack was made; it can since P-047).
 # The face, not the form's script, is transcribed: ln66ColB's calculate script
 # computes 63 - (64 - 65) while the face prints "Subtract Line 64 and Line 65
 # from Line 63"; since the re-issue ln28ColA / ln28ColB's scripts write 0 when line
@@ -820,6 +823,7 @@ relations:
   - "41 == 37 - 40"                                                                             # 41 "TAXABLE INCOME - Subtract Line 40 from Line 37"
   - "42.box_a == 30a"                                                                           # 42 "A. Line 30a" (30a "Enter on Page 2, Line 42, Box A") -- the proration numerator
   - "42.box_b == 30b"                                                                           # 42 "B. Line 30b" (30b "Enter on Page 2, Line 37 and Line 42, Box B") -- the proration denominator
+  - "43b.boxes_checked == 43b.spouse_over_60 + 43b.self_over_60"                                # 43b "Enter number of boxes checked on Line 43b"
   - "46 == 43a + 43b + 44 + 45"                                                                 # 46 "TOTAL NON-REFUNDABLE CREDITS - Add Line 43a through Line 45"
   - "53 == 48 + 49 + 50 + 51 + 52"                                                              # 53 "TOTAL REFUNDABLE CREDITS - Add Line 48 through Line 52"
   - "63 == 61 + 62"                                                                             # 63 "SUBTOTAL - Add Lines 61 and 62" (amended only; blank reads 0 == 0)

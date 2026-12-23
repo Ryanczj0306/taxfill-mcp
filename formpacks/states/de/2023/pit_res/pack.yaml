@@ -99,6 +99,9 @@
 #   16 "SUBTOTAL - Add Line 13 through Line 15"   -> 16b == 13b + 14b + 15b
 #   21 "TOTAL DEDUCTIONS - Add Line 19 and 20"    -> 21b == 19b + 20b
 #   25 "TOTAL TAX - Add Line 23 and Line 24"      -> 25b == 23b + 24b
+#   26b "Enter number of boxes checked on Line 26b" (added 2026-12-23, P-047)
+#                          -> 26b.boxes_checked == 26b.spouse_over_60 + 26b.self_over_60
+#      A ticked box is 1. The blank ships this count holding "0": fill it with the boxes.
 # Line 9 ("Add Lines 5 through 8b") is not declared: relations did not accept its dotted
 # operands 8a.b / 8b.b when this pack was made (they do since Phase J JP5c).
 #
@@ -780,6 +783,7 @@ relations:
   - "16b == 13b + 14b + 15b"             # 16 "SUBTOTAL - Add Line 13 through Line 15"
   - "21b == 19b + 20b"                   # 21 "TOTAL DEDUCTIONS - Add Line 19 and Line 20"
   - "25b == 23b + 24b"                   # 25 "TOTAL TAX - Add Line 23 and Line 24"
+  - "26b.boxes_checked == 26b.spouse_over_60 + 26b.self_over_60"  # 26b "Enter number of boxes checked on Line 26b"
 cross_form:
   # SECTION A line 1 "FEDERAL AGI AMOUNT FROM FEDERAL FORM 1040" == federal AGI 1040 line 11.
   - "1b == f1040.11"
