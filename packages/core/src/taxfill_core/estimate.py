@@ -1202,7 +1202,7 @@ class Roadmap(BaseModel):
         default_factory=list,
         description=(
             "The federal return (best-effort from residency / us_person), then — JW2a — each schedule or form an "
-            "input that is present implies for a Form 1040 filer, marked 'Likely:' (a 'Compare:' entry when the "
+            "input that is present or a line of the figure implies, marked 'Likely:' (a 'Compare:' entry when the "
             "deduction method is open), then one 'State return' entry per state the profile's state footprint "
             "requires (taxfill_core.statescope; state tax is never estimated). Not exhaustive: see `note`."
         ),
@@ -4011,10 +4011,6 @@ def _likely_forms(
             ("a traditional IRA amount was converted to a Roth IRA", converted),
             ("nondeductible IRA contributions or basis were given", basis)) if on)
         out.append(f"Likely: Form 8606 — {why} (one form per person).")
-    if any(slots.get(k) is not None and slots[k].amount for k in (
-            "additional_medicare_tax", "additional_medicare_withholding")):
-        out.append("Likely: Form 8959 — Medicare wages or self-employment income are over the Additional Medicare "
-                   "Tax threshold for this filing status, or Medicare tax was withheld above the regular rate.")
     foreign_tax = _foreign_tax_paid(income)
     if foreign_tax:
         out.append(f"Likely: Schedule 3 (Form 1040), the foreign tax credit — ${foreign_tax:,} of foreign tax was "
@@ -4027,6 +4023,49 @@ def _likely_forms(
         if "qbi_deduction" in slots:
             out.append("Likely: Form 8995 (the qualified business income deduction in this estimate).")
     return out
+
+
+# What the lines of the figure need, read 2026-12-23. Instructions for Form 1040 (2025): the EIC worksheets, "If you have a
+# qualifying child, complete and attach Schedule EIC" (every year since 2019); line 28, "complete Schedule 8812 and attach
+# it", which since the 2021 edition figures the other child credits too (before, a worksheet in the instructions did);
+# Schedule 2 line 8, Form 5329 and its exception for code 1; Schedule 2 lines 11 and 12, Forms 8959 and 8960; "you must
+# attach Form 8962 to your return to reconcile", except for 2020 (IRS, IR-2021-84); line 1e, Form 2441 for box 10 of a W-2.
+# Draft Instructions for Form 1040 (2026), Schedule 3-A: complete it "only if you have" amounts of the EIC, the additional
+# child tax credit or the refundable American opportunity credit (or the adoption credit, not in this estimate).
+def _forms_of_the_figure(
+    income: IncomeSnapshot, year: int, lines: list[CompositionLine], eic_children: int,
+) -> list[str]:
+    """The forms behind the credits and the additional taxes of a Form 1040 or 1040-NR figure."""
+    on = {ln.slot for ln in lines if ln.amount}
+    people = [income, *([income.spouse] if income.spouse is not None else [])]
+    child_credits = {"actc_refundable", "ctc_refundable_2021"} | (
+        {"ctc_odc_nonrefundable", "odc_nonrefundable"} if year >= 2021 else set())
+    entries = (
+        ("eitc" in on and eic_children, "Schedule EIC (Form 1040) — the earned income credit here counts a child."),
+        (on & child_credits, "Schedule 8812 (Form 1040) — the credit for children or other dependents is in this estimate."),
+        (year >= 2026 and on & {"eitc", "actc_refundable", "aotc_refundable"},
+         "Schedule 3-A (Form 1040) — new for 2026, for the earned income credit, the additional child tax credit and the "
+         "refundable American opportunity credit."),
+        (on & {"education_credits_nonrefundable", "aotc_refundable"},
+         "Form 8863 — an education credit is in this estimate."),
+        (on & {"dependent_care_credit_nonrefundable", "dependent_care_credit_refundable_2021"}
+         or any(p.dependent_care_benefits for p in people),
+         "Form 2441 — for the child and dependent care credit, or for dependent care benefits in box 10 of a W-2."),
+        ("schedule_1a_deductions" in on,
+         "Schedule 1-A (Form 1040) — deductions for tips, overtime, car loan interest or an age of 65 are in this estimate."),
+        (on & {"net_ptc", "aptc_repayment"} or year != 2020 and any(p.aca_aptc for p in people),
+         "Form 8962 — it settles the premium tax credit with the advance payments on Form 1095-A."),
+        (on & {"additional_medicare_tax", "additional_medicare_withholding"},
+         "Form 8959 — Medicare wages or self-employment income are over the Additional Medicare Tax threshold for this "
+         "filing status, or Medicare tax was withheld above the regular rate."),
+        ("niit" in on, "Form 8960 — net investment income tax is in this estimate."),
+        (on & {"early_distribution_additional_tax", "ira_excess_contribution_excise"}
+         or any(item.early_exception_amount for p in people for item in p.retirement_distributions),
+         "Form 5329 — for the additional tax on an early distribution or on an excess IRA contribution, and to claim an "
+         "exception. Not needed when all of it is an early distribution, code 1 in box 7 of every Form 1099-R is right and "
+         "no exception applies."),
+    )
+    return [f"Likely: {text}" for needed, text in entries if needed]
 
 
 def _state_return_entries(profile: Profile, year: int, knowledge_dir) -> list[str]:
@@ -4082,7 +4121,7 @@ def _form_8843_entry(profile: Profile, year: int, result) -> list[str]:
 
 def _build_roadmap(
     profile: Profile, year: int, result=None, *, kind: str = "either", income: IncomeSnapshot | None = None,
-    lines: list[CompositionLine] | None = None, itemizing: "ItemizingComparison | None" = None,
+    lines: list[CompositionLine] | None = None, itemizing: "ItemizingComparison | None" = None, eic_children: int = 0,
     knowledge_dir=None,
 ) -> Roadmap:
     """Returns/forms (from residency when computable, else us_person), missing docs, time.
@@ -4199,6 +4238,8 @@ def _build_roadmap(
                      *_form_8843_entry(profile, year, None)]
     if form_1040 and income is not None:
         forms = [*forms, *_likely_forms(income, year, lines or [], itemizing)]
+    if income is not None and (form_1040 or forms[:1] == ["Form 1040-NR"]):
+        forms = [*forms, *_forms_of_the_figure(income, year, lines or [], eic_children)]
     forms = [*forms, *_state_return_entries(profile, year, knowledge_dir)]
 
     # JW2a (P1-07): only 'missing' is a gap — 'not_applicable' records a NO (intake's 1095-A and
@@ -6097,7 +6138,8 @@ def estimate_refund(
     roadmap = _build_roadmap(
         profile, year, residency_result, kind=state.kind,
         income=income if spouse_split else income.model_copy(update={"spouse": None}),
-        lines=outcomes[primary].lines, itemizing=salt_comparison, knowledge_dir=knowledge_dir,
+        lines=outcomes[primary].lines, itemizing=salt_comparison, eic_children=view.facts(primary).eic_children,
+        knowledge_dir=knowledge_dir,
     )
 
     # De-duplicate citations by (source, url).
@@ -6923,12 +6965,14 @@ def estimate_refund(
             missing_blocks.append(MissingBlock(
                 block="tax.ptc",
                 item="premium tax credit reconciliation (Form 8962)",
-                direction="either",
+                direction="understates_refund" if year == 2020 else "either",
             ))
             assumptions.append(
                 f"Form 1095-A amounts were provided but the premium tax credit is NOT computed for "
                 f"{year} (the {year} knowledge pack has no Form 8962 figures) — reconcile it separately; "
-                f"it could change the bottom line in either direction."
+                + ("for 2020 alone, advance payments above the credit are not paid back and need no Form 8962 (IRS, "
+                   "IR-2021-84), so it can only raise the refund."
+                   if year == 2020 else "it could change the bottom line in either direction.")
             )
         elif _MFS in statuses:
             assumptions.append(

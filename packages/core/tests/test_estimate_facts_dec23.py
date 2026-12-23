@@ -55,8 +55,8 @@ def _nonresident_spouse():
 def _filer(status, *children, born="1990-06-01", spouse=None, me=(), **household):
     """A U.S. citizen with an SSN; ``me`` is what the profile says about the filer, ``household`` about the household."""
     return Profile(
-        identity=Identity(name=_ans("Dec Test"), dob=_ans(date.fromisoformat(born)), us_person=_ans(True),
-                          **_given({"tax_id": "123-45-6789"} | dict(me))),
+        identity=Identity(name=_ans("Dec Test"), dob=_ans(date.fromisoformat(born)),
+                          **_given({"us_person": True, "tax_id": "123-45-6789"} | dict(me))),
         household=Household(filing_status=_ans(status) if status else None, dependents=list(children), spouse=spouse,
                             **_given({"marital_status": "married" if spouse else "unmarried"} | household)))
 
@@ -543,3 +543,61 @@ def test_a_projection_says_which_documents_of_its_year_are_drafts():
         assert "instructions exist only as drafts" in text and "the Tax Table booklet (Pub 1040) are final." in text
         assert "not published" not in text and "Table published" not in text
     assert not _says(_estimate(_filer("single"), 2025, wages=40_000), "does not prepare")
+
+
+# ── C9: the forms that the figure needs ──────────────────────────────────────
+def _forms(est):
+    """The names of the forms on the list, without their reasons."""
+    return [f.removeprefix("Likely: ").split(" — ")[0].removesuffix(" (Form 1040)") for f in est.roadmap.returns_and_forms]
+
+
+@pytest.mark.parametrize("year, wages, forms", [
+    # A parent with a child at home. The EIC and the refunded child tax credit: Schedule EIC, Schedule 8812 (i1040gi 2025, the
+    # EIC worksheets and line 28), and from 2026 Schedule 3-A (draft i1040gi 2026, p. 122).
+    (2025, 25_000, ["Schedule EIC", "Schedule 8812"]),
+    (2026, 25_000, ["Schedule EIC", "Schedule 8812", "Schedule 3-A"]),
+    (2020, 25_000, ["Schedule EIC", "Schedule 8812"]),
+    # The credit against the tax alone: a worksheet in the instructions until 2020, Schedule 8812 since 2021.
+    (2020, 90_000, []),
+    (2022, 90_000, ["Schedule 8812"]),
+    (2026, 90_000, ["Schedule 8812"]),
+])
+def test_the_list_names_the_forms_of_the_childrens_credits(year, wages, forms):
+    est = _estimate(_filer("head_of_household", _child("2015-06-15", lived_with_you=True)), year, wages=wages)
+    assert _forms(est) == ["Form 1040", *forms]
+
+
+@pytest.mark.parametrize("year, income, forms", [
+    # No child: the EIC is worked out in the instructions; Schedule 3-A from 2026.
+    (2025, dict(wages=8_000), []),
+    (2026, dict(wages=8_000), ["Schedule 3-A"]),
+    (2025, dict(wages=40_000, aotc_qualified_expenses=[4_000]), ["Form 8863"]),
+    (2026, dict(wages=40_000, aotc_qualified_expenses=[4_000], aotc_students_ssn_ok=[True]), ["Schedule 3-A", "Form 8863"]),
+    (2025, dict(wages=60_000, dependent_care_expenses=3_000, dependent_care_persons=1), ["Form 2441"]),
+    (2025, dict(wages=60_000, qualified_tips=5_000), ["Schedule 1-A"]),
+    (2025, dict(wages=40_000, **INSURED), ["Form 8962"]),
+    (2022, dict(wages=40_000, **INSURED), ["Form 8962"]),
+    (2020, dict(wages=40_000, **INSURED), []),
+    (2025, dict(wages=250_000), ["Form 8959"]),
+    (2025, dict(wages=150_000, interest=80_000), ["Schedule B", "Form 8960"]),
+    (2025, dict(wages=60_000, retirement_distributions=[dict(gross=5_000, taxable_amount=5_000, codes="1")]), ["Form 5329"]),
+    (2025, dict(wages=60_000, roth_ira_excess=1_000), ["Form 5329"]),
+    (2025, dict(wages=60_000), []),
+])
+def test_the_list_names_the_form_behind_each_credit_and_additional_tax(year, income, forms):
+    assert _forms(_estimate(_filer("single"), year, **income)) == ["Form 1040", *forms]
+
+
+def test_a_nonresident_return_names_them_too():
+    """A first H-1B year from October on: 92 days, a nonresident. Form 8959 is attached to Form 1040-NR as well."""
+    profile = _filer("single", me={"us_person": False}).model_copy(update={
+        "immigration": Immigration(visa_timeline=[VisaPeriod(status="H-1B", start=date(2025, 10, 1), provenance=US)]),
+        "residency_facts": ResidencyFacts(days_in_us={2023: _ans(0), 2024: _ans(0), 2025: _ans(92)})})
+    assert _forms(_estimate(profile, 2025, wages=250_000)) == ["Form 1040-NR", "Form 8959"]
+
+
+def test_advance_payments_of_2020_are_not_paid_back():
+    # IRS, IR-2021-84: "taxpayers with excess APTC for 2020 are not required to file Form 8962 ... or report" it.
+    est = _estimate(_filer("single"), 2020, wages=40_000, **INSURED)
+    assert _says(est, "NOT computed for 2020", "it can only raise the refund")
+    assert [(m.block, m.direction) for m in est.missing_blocks] == [("tax.ptc", "understates_refund")]
