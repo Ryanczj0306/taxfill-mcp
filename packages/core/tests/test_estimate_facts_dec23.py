@@ -18,6 +18,7 @@ from taxfill_core.schemas.profile import (
     Household,
     Identity,
     Immigration,
+    IncomeDocument,
     Profile,
     Provenance,
     ResidencyFacts,
@@ -601,3 +602,77 @@ def test_advance_payments_of_2020_are_not_paid_back():
     est = _estimate(_filer("single"), 2020, wages=40_000, **INSURED)
     assert _says(est, "NOT computed for 2020", "it can only raise the refund")
     assert [(m.block, m.direction) for m in est.missing_blocks] == [("tax.ptc", "understates_refund")]
+
+
+# ── C10: what would change it, only while that is true for this person ───────
+def _changes(est, *words):
+    return [c for c in est.what_would_change_it if all(w in c for w in words)]
+
+
+@pytest.mark.parametrize("born, income, asked", [
+    # The credit without a child: 9,000 of wages give 649 of it in 2025 whatever the age, so an open date is asked for.
+    (None, dict(wages=9_000), True),
+    # A recorded date settles it; so does an income above the limit of the credit (19,104 for a single filer in 2025).
+    ("1990-06-01", dict(wages=9_000), False),
+    (None, dict(wages=60_000), False),
+])
+def test_a_date_of_birth_is_asked_for_only_while_it_can_change_the_credit(born, income, asked):
+    profile = _filer("single", born=born or "1990-06-01")
+    if born is None:
+        profile.identity.dob = None
+    assert bool(_changes(_estimate(profile, 2025, **income), "date of birth")) is asked
+
+
+@pytest.mark.parametrize("status, me, income, asked", [
+    ("single", {}, dict(wages=60_000), True),
+    # IRC 25A(d): no education credit from a modified AGI of 90,000 on (180,000 on a joint return).
+    ("single", {}, dict(wages=90_000), False),
+    ("married_filing_jointly", {}, dict(wages=170_000), True),
+    # IRC 25A(g)(6) and (g)(3): none on a separate return, none for a student who is claimed.
+    ("married_filing_separately", {}, dict(wages=60_000), False),
+    ("single", {}, dict(wages=60_000, aotc_qualified_expenses=[4_000]), False),
+])
+def test_tuition_is_asked_for_only_where_a_credit_is_possible(status, me, income, asked):
+    spouse = _spouse() if status.startswith("married") else None
+    assert bool(_changes(_estimate(_filer(status, spouse=spouse, me=me), 2025, **income), "1098-T")) is asked
+
+
+def test_a_nonresident_is_not_asked_for_tuition():
+    """IRC 25A(g)(7): no education credit for a nonresident alien without an election. A student on an F-1 visa since 2023."""
+    profile = _filer("single", me={"us_person": False}).model_copy(update={
+        "immigration": Immigration(visa_timeline=[VisaPeriod(status="F-1", start=date(2023, 8, 1), provenance=US)]),
+        "residency_facts": ResidencyFacts(days_in_us={2023: _ans(150), 2024: _ans(340), 2025: _ans(340)})})
+    est = _estimate(profile, 2025, wages=20_000)
+    assert est.federal_return == "1040-NR" and not _changes(est, "1098-T")
+
+
+def test_nothing_is_asked_for_when_everything_is_answered():
+    profile = _filer("single").model_copy(update={"income_documents": [
+        IncomeDocument(kind=kind, status="not_applicable", provenance=US) for kind in ("1095-A", "1098-T")]})
+    assert _estimate(profile, 2025, wages=60_000).what_would_change_it == []
+
+
+def test_an_open_filing_status_is_a_range_only_with_two_candidates():
+    # Unmarried and without dependents: single is the only status, and the range is one number already.
+    alone = _estimate(_filer(None), 2025, wages=60_000)
+    assert alone.low == alone.high and _says(alone, "single, not confirmed, the only one that fits")
+    assert not _says(alone, "range") and _changes(alone, "your dependents, if you have any")
+    # No marital status at all: the figure is that of an unmarried person, and the answer says so.
+    profile = _filer(None)
+    profile.household.marital_status = None
+    unknown = _estimate(profile, 2025, wages=60_000)
+    assert unknown.point == alone.point and _changes(unknown, "No marital status is recorded", "household.marital_status")
+    assert not _says(unknown, "the only one that fits")
+    # A child at home: single or head of household. 60,000 less 15,750 is 44,250, tax 5,075, less 2,200: 2,875 owed; less
+    # 23,625 it is 36,375, tax 4,025 (1,700 + 12% of 19,375), less 2,200: 1,825 owed.
+    parent = _estimate(_filer(None, _child("2015-01-01", lived_with_you=True)), 2025, wages=60_000)
+    assert _figures(parent) == (-2_875, -2_875, -1_825)
+    assert _changes(parent, "Confirming your filing status narrows the range to one number.")
+    assert not _changes(parent, "your dependents, if you have any")
+
+
+def test_estimated_payments_are_asked_for_with_self_employment_tax_and_not_twice():
+    business = dict(self_employment_net=40_000)
+    assert _changes(_estimate(_filer("single"), 2025, **business), "estimated payments")
+    assert not _changes(_estimate(_filer("single"), 2025, estimated_payments=5_000, **business), "estimated payments")
+    assert not _changes(_estimate(_filer("single"), 2025, wages=40_000), "estimated payments")

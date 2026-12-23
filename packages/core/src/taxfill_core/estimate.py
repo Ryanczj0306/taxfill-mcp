@@ -5421,6 +5421,12 @@ def _benefit_notes(
     )]
 
 
+def _ruled_out(profile: Profile, form: str) -> bool:
+    """JW2a: a document that the profile records only as not_applicable (no Marketplace coverage, say) is not missing."""
+    return {d.status for d in profile.income_documents
+            if form in re.sub(r"[^0-9A-Z]", "", d.kind.upper())} == {"not_applicable"}
+
+
 def _benefit_changes(
     status: str, headline: BottomLineResult, figures: list[BottomLineResult], tp: BenefitStatus, sp: BenefitStatus,
     *, joint: bool,
@@ -6163,19 +6169,26 @@ def estimate_refund(
         spouse_resident_alternative, other_reading))
     # JF5b part 3a: so does a reading of the §6013 NIIT default (its own note names it).
     niit_bracketed = any(v != outcomes[s].bottom for s, v in niit_alternatives)
-    if status_assumed:
-        kept = " and ".join(part for part, on in (
-            ("the residency reading named in these notes", residency_bracketed),
-            ("the NIIT default under the §6013 election (its note)", niit_bracketed),
-            ("the Schedule 3-A federal public benefit (its note)", public_benefit_bracketed),
-            ("the itemizing comparison (its note)", bool(salt_alternatives)),
-            ("what these notes leave open about you and your dependents", facts_bracketed),
-        ) if on)
+    kept = " and ".join(part for part, on in (
+        ("the residency reading named in these notes", residency_bracketed),
+        ("the NIIT default under the §6013 election (its note)", niit_bracketed),
+        ("the Schedule 3-A federal public benefit (its note)", public_benefit_bracketed),
+        ("the itemizing comparison (its note)", bool(salt_alternatives)),
+        ("what these notes leave open about you and your dependents", facts_bracketed),
+    ) if on)
+    unmarried_note = (
+        "No marital status is recorded (household.marital_status): this is the result of an unmarried person."
+        if status_assumed and _marital(profile) is None and income.spouse is None else None)
+    if status_assumed and len(statuses) > 1:
         assumptions.append(
             f"Filing status not confirmed — showing the range across {', '.join(statuses)}. "
             + (f"Confirming your status narrows it; {kept} may keep a range of its own."
                if kept else "Confirm your status to get a single number.")
         )
+    elif status_assumed:
+        assumptions.append(f"Filing status: {primary}, not confirmed"
+                           + ("" if unmarried_note else ", the only one that fits what is recorded")
+                           + (f"; {kept} may keep a range of its own." if kept else "."))
     elif state.joint_blocked:
         assumptions.append(
             f"Filing status: {primary} — priced in place of the confirmed married_filing_jointly, which these "
@@ -6183,6 +6196,8 @@ def estimate_refund(
         )
     else:
         assumptions.append(f"Filing status: {primary}.")
+    if unmarried_note is not None:
+        assumptions.append(unmarried_note)
     if income.itemized_deductions is None and not nonresident and not dual:
         # A dual-status point takes none (Pub 519 ch. 6 — the dual-status caveat says so).
         blind = view.facts(primary).blind
@@ -6733,9 +6748,9 @@ def estimate_refund(
         f"(IRC 32(c)(1)(A)(ii)(II))")
     if "eitc_age" in notes:
         assumptions.append(f"No earned income credit: {age_rule}. No recorded date of birth is within those ages.")
+    blank = [k for k, d in zip(("identity.dob", "household.spouse.dob"), born[:2 if joint_shown else 1]) if d is None]
     if "eitc_age_open" in notes:
         counted = next((-ln.amount for ln in outcomes[primary].lines if ln.slot == "eitc"), 0)
-        blank = [k for k, d in zip(("identity.dob", "household.spouse.dob"), born[:2 if joint_shown else 1]) if d is None]
         assumptions.append(
             f"The earned income credit{f' (${counted:,} here)' if counted else ''} is counted, but {age_rule}. "
             + (f"Record {' and '.join(blank)} before you count on it." if blank else
@@ -7516,39 +7531,34 @@ def estimate_refund(
     pending = [d for d in profile.income_documents if d.status == "missing"]   # never 'not_applicable' (JW2a)
     if pending:
         kinds = ", ".join(sorted({d.kind for d in pending}))
-        changes.append(f"You have unconfirmed or missing documents ({kinds}); confirming them changes income and tightens this estimate.")
-    # JW2a: a 1095-A the profile records as not_applicable (no Marketplace coverage) is not a missing input.
-    no_marketplace = any(
-        "1095A" in re.sub(r"[^0-9A-Z]", "", d.kind.upper()) for d in profile.income_documents
-    ) and all(
-        d.status == "not_applicable" for d in profile.income_documents
-        if "1095A" in re.sub(r"[^0-9A-Z]", "", d.kind.upper())
-    )
-    changes.append(
-        "Child Tax Credit, EITC, education credits, and the premium tax credit are estimated when "
-        "their inputs are present; missing inputs (dependent dates of birth and SSNs, Form 1098-T "
-        "expenses, " + ("" if no_marketplace else "Form 1095-A amounts, ")
-        + "your own age for the childless EITC) keep those parts "
-        "directional — providing them changes the number."
-    )
-    if income.self_employment_net >= 400:
-        changes.append(
-            "Self-employment tax is included; quarterly estimated payments you already made (pass them as "
-            "estimated_payments) would reduce what you owe." if not income.estimated_payments else
-            "Self-employment tax is included."
-        )
-    if status_assumed:
-        changes.append(
-            "Confirming your filing status narrows the range (the residency reading keeps a range of its own)."
-            if residency_bracketed else
-            "Confirming your filing status narrows the range (the Schedule 3-A reading keeps a range of its own)."
-            if public_benefit_bracketed else
-            "Confirming your filing status narrows the range (the itemizing comparison keeps a range of its own)."
-            if salt_alternatives else
-            "Confirming your filing status narrows the range (what the notes leave open about you and your dependents keeps a "
-            "range of its own)."
-            if facts_bracketed else "Confirming your filing status collapses the range to one number."
-        )
+        changes.append(f"You have unconfirmed or missing documents ({kinds}); what they show can change this estimate.")
+    if unmarried_note is not None:
+        changes.append(unmarried_note)
+    figure = {s: {ln.slot: ln.amount for ln in outcomes[s].lines} for s in priced}
+    own_claim = view.facts(primary).claim
+    education = load_knowledge("federal", year, base_dir=knowledge_dir).tax.education_credits
+    may_study = education is not None and not nonresident and not dual and own_claim < CLAIMED and any(
+        s != _MFS and figure[s]["agi"] < getattr(education.aotc.phaseout, _MFJ if s == _MFJ else "other").end for s in priced)
+    snapshots = [p for p in (income, income.spouse) if p is not None]
+    # An empty list of dependents means none once the status is confirmed (intake asks for both in this order).
+    open_inputs = [text for is_open, text in (
+        (status_assumed and not deps and own_claim < CLAIMABLE,
+         "your dependents, if you have any, with their dates of birth and SSNs"),
+        (n_no_dob, "the date of birth of every dependent"),
+        (may_study and not _ruled_out(profile, "1098T") and not any(p.aotc_qualified_expenses for p in snapshots),
+         "Form 1098-T expenses, if somebody on the return studied"),
+        (not _ruled_out(profile, "1095A") and not any(p.aca_slcsp or p.aca_aptc for p in snapshots),
+         "Form 1095-A amounts, if you had health insurance from the Marketplace"),
+        ("eitc_age_open" in notes and blank, f"a date of birth for the earned income credit ({' and '.join(blank)})"),
+    ) if is_open]
+    if open_inputs:
+        changes.append(f"Your credits can change with these missing inputs: {'; '.join(open_inputs)}.")
+    if figure[primary].get("se_tax") and not figure[primary].get("estimated_payments"):
+        changes.append("Quarterly estimated payments you already made are not in this estimate: pass them as estimated_payments, "
+                       "they count in full.")
+    if status_assumed and len({outcomes[s].bottom for s in priced}) > 1:
+        changes.append("Confirming your filing status narrows the range"
+                       + (f" ({kept} may keep a range of its own)." if kept else " to one number."))
     changes.extend(_benefit_changes(
         primary, outcomes[primary], figures, benefit_tp, benefit_sp, joint=_MFJ in priced))
 
