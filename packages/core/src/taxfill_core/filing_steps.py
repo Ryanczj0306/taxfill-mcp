@@ -1,0 +1,585 @@
+"""What a person does with a printed packet: sign, put together, pay, mail, keep, and the last days. Codes, no sentences.
+
+    filing_steps(packet, stamp=reviewed.stamp, outcome=computed.outcome, state="NY", foreign=False, paid_online=False,
+                 deposit=True, today=today)
+
+:mod:`taxfill_core.file_and_pay` tells AI clients the same in English. Its addresses and dates, and those in ``knowledge/``,
+are used here; the days of an amended return are those of the checkup. Every other rule is the official text its step
+cites. Where a text leaves something open, the step says what to look up. TaxFill never files, and a packet that is no
+return to file (``compare``, ``estimate``) has the one step that says so. One that is still stamped has what to finish first
+and the last days: nobody should sign or mail a draft.
+
+Read 2026-12-22, for returns of 2025: Instructions for Form 1040 pp. 7-9, 39, 62-67, 82-83, 86 and 126; for Form 1040-NR
+pp. 4, 12-14, 22-23; for Form 1040-X (Rev. December 2025) pp. 2-5 and 10-12; Form 1040-V; Pub. 17 p. 11; Pub. 54 p. 6; Pub.
+519 pp. 48-51; Pub. 1167 (Rev. 10-2026) pp. 18-19 and 28; and the irs.gov pages named below. Three things differ from what
+file_and_pay prints:
+
+* EFTPS is not named: "As of Nov. 12, 2026, EFTPS is no longer available for individuals" (irs.gov/payments/eftps...).
+* An address goes by the year of mailing, not by the tax year (Instructions for Form 1040, pp. 8 and 83).
+* "Do not staple" is official for the payment, its voucher and the top right corner of Forms 1040 and 1040-NR only.
+"""
+from __future__ import annotations
+
+import re
+from collections.abc import Iterator, Sequence
+from dataclasses import dataclass
+from datetime import date
+from itertools import chain
+from typing import Any
+
+from pydantic import BaseModel, ConfigDict, Field
+
+from taxfill_core.calc import _roll_7503
+from taxfill_core.checkup import (
+    _I1040,
+    _I1040NR,
+    _P519,
+    Deadline,
+    FicaCheck,
+    FilingHistory,
+    TaxPayment,
+    _deadlines,
+    _pack,
+    _Unables,
+)
+from taxfill_core.compute.engine import law
+from taxfill_core.compute.models import Outcome
+from taxfill_core.dual_status import RETURN_LABEL, STATEMENT_LABEL
+from taxfill_core.file_and_pay import (
+    _AMENDED_FAQ_CITATION,
+    _F1040X_AUSTIN_INTERNATIONAL,
+    _F1040X_BY_STATE,
+    _F1040X_INSTRUCTIONS_URL,
+    _FS_2026_02_CITATION,
+    _IRS_STATE_SITES_CITATION,
+    _PAY_BY_CHECK_CITATION,
+    _deadline_citation,
+    _dual_status_row,
+    _expand_state,
+    _pack_address_entry,
+    _refund_window_expiry,
+)
+from taxfill_core.knowledge import Citation
+from taxfill_core.packet_models import STAMP_REASONS, Packet, Sheet, StampReason
+
+__all__ = ["STEP_CODES", "STEP_VALUES", "FilingSteps", "Step", "filing_steps"]
+
+# Each code with its parameters, all of them always there. Dates are ISO strings, amounts whole dollars.
+STEP_CODES: dict[str, tuple[str, ...]] = {
+    # sign
+    "print_one_side": (),                           # each page on its own sheet, US Letter, at the size it has
+    "sign_by_hand": ("form", "page", "people"),     # in ink, with the date and the occupation; it covers all that is behind
+    "cannot_sign": ("who",),                        # how the other spouse, or a parent, signs instead
+    "leave_unsigned": ("forms",),                   # forms with a signature line that stays empty inside a return
+    "updated_return_signature": ("form",),          # the return behind Form 1040-X: nothing asks for a second signature
+    "sign_statement": ("statement", "people"),      # a statement of the packet that needs a signature of its own
+    "ip_pin": ("year",),                            # the number the IRS gave for the calendar year of filing, if it did
+    # put together
+    "mark_top": ("form", "words"),                  # tick "Other" at the top and write the words; only when not printed
+    "stack": ("sheets", "by_hand", "statements"),   # the order; by_hand: forms to add by sequence number, [{code, params}]
+    "attach_income_forms": ("form", "front", "if_withheld", "only_changes"),    # to the front of form: [{form, copy}]
+    "enclose_payment": (),                          # check and voucher loose in the envelope
+    "no_staples_in_corner": ("forms",),             # top right: "Do not write or staple in this space"
+    "leave_out": ("what",),
+    # pay
+    "pay_online": ("amount", "ways", "url"),        # needed when the balance is paid online, else the other way to pay
+    "pay_by_check": ("amount", "payee", "note"),    # note: what to write on it beside name, address, phone and tax ID
+    "voucher": ("year", "url"),                     # Form 1040-V
+    "no_us_bank": ("url",),                         # a check has to be drawn on a U.S. bank; a wire from abroad
+    "cannot_pay_all": ("url",),                     # file anyway, and ask for a payment plan
+    # Interest, late filing and late payment, in percent a month: the IRS works them out and sends a bill.
+    "late_charges": ("since", "filing_percent", "payment_percent", "most_percent", "minimum", "minimum_after_days"),
+    "amended_charges": ("since", "payment_percent", "most_percent", "days"),    # interest; a penalty only days after a bill
+    "refund_deposit": (),                           # the numbers of an own account in the U.S.
+    "refund_no_account": ("days", "weeks"),         # a letter asks for an account; without an answer a check, weeks later
+    "refund_by_check": (),                          # a paper Form 1040-X cannot ask for a deposit
+    "nothing_to_pay": (),
+    # mail
+    "wait_for_first_refund": (),                    # until the first return is processed
+    "mail_to": ("address", "with_payment", "post_only", "mailed_in"),   # mailed_in: the year it holds for; None: not said
+    "look_up_address": ("why", "url"),              # territory: beside mail_to; the others: instead of it
+    "notice_address": (),                           # an answer to an IRS notice goes to the address in the notice
+    "with_form_w7": ("address",),                   # an ITIN application goes along: another address for all of it
+    "envelope": ("amended",),                       # postage and sender; amended: one envelope for each year
+    "proof_of_mailing": ("foreign",),
+    "private_delivery": ("center", "url"),          # the listed services, to the center's street address; not with a check
+    "state_return": ("amended", "url"),             # separate, to the state
+    "efile_possible": ("form",),                    # with other software; TaxFill never files
+    "paper_only": ("why",),
+    "not_for_filing": ("goal",),                    # alone, for a comparison or an estimate
+    "finish_first": ("reasons",),                   # with nothing but the days, while the pages are stamped
+    # keep
+    "keep_copy": ("what", "years", "years_from_payment"),
+    "follow_refund": ("weeks", "most_months", "url"),           # most_months: with tax withheld on Form 1042-S; else None
+    "follow_amendment": ("weeks", "usual_weeks", "most_weeks", "url"),
+    # the last days; the names are those of checkup.DEADLINE_CODES where the day is the same
+    "return_due": ("date", "passed", "no_wages"),               # no_wages: June, no wages that tax is withheld from
+    "extended_due": ("date", "passed", "ask_by"),
+    # Two months more to file and pay, with a statement that says why. later: with Form 4868, asked for by then.
+    "abroad_extension": ("date", "passed", "later"),
+    "refund_claim": ("date", "passed", "counted_from", "if_on_time"),   # if_on_time: the first return's day is not known
+    # Tax withheld or paid ahead comes back until then only. unless_extended: nobody said whether an extension was in effect.
+    "refund_claim_prepaid": ("date", "passed", "unless_extended"),
+    "refund_claim_payment": ("date", "passed", "counted_from", "amount"),
+    # Form 1040-NR after this day, or after an IRS letter that none was filed: no deductions, no credit but the tax withheld.
+    "deductions_last_day": ("date", "passed"),
+}
+# Parameters whose values are codes that need words too, by name or by "<code>.<name>". Forms and sheets go by the key of
+# their pack, a statement by its own code; ``words`` is English, to be written on the paper as it stands.
+STEP_VALUES: dict[str, tuple[str, ...]] = {
+    "people": ("taxpayer", "spouse"),
+    "who": ("spouse", "child"),
+    "leave_out.what": ("correspondence", "first_return", "state_return"),
+    "keep_copy.what": ("return", "documents", "mailing_receipt", "payment_proof"),
+    "ways": ("irs_account", "direct_pay", "card_or_wallet", "cash"),
+    "look_up_address.why": ("state", "later_year", "territory"),
+    "paper_only.why": ("dual_status", "too_old"),
+    "goal": ("compare", "estimate"),
+    "reasons": STAMP_REASONS[2:],  # the first two are the goals above
+}
+
+
+class Step(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    code: str = Field(description="One of STEP_CODES.")
+    params: dict[str, Any] = Field(default_factory=dict)
+    citations: list[Citation] = Field(default_factory=list)
+    needed: bool = Field(default=True, description="False: only in the case it names, or good to know.")
+
+
+class FilingSteps(BaseModel):
+    """In the order in which they are done. A section can be empty."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    sign: list[Step] = Field(default_factory=list)
+    assemble: list[Step] = Field(default_factory=list)
+    pay: list[Step] = Field(default_factory=list)
+    mail: list[Step] = Field(default_factory=list)
+    keep: list[Step] = Field(default_factory=list)
+    dates: list[Step] = Field(default_factory=list)
+
+
+def _step(code: str, *citations: Citation, needed: bool = True, **params: Any) -> Step:
+    assert set(params) == set(STEP_CODES[code]), (code, sorted(params))
+    return Step(code=code, params=params, citations=list(citations), needed=needed)
+
+
+# ── the sources ──────────────────────────────────────────────────────────────
+def _i1040(where: str) -> Citation:
+    return Citation(source=f"Instructions for Form 1040 (2025), {where}", url=_I1040)
+
+
+def _i1040nr(where: str) -> Citation:
+    return Citation(source=f"Instructions for Form 1040-NR (2025), {where}", url=_I1040NR)
+
+
+def _i1040x(where: str) -> Citation:
+    return Citation(source=f"Instructions for Form 1040-X (Rev. December 2025), {where}", url=_F1040X_INSTRUCTIONS_URL)
+
+
+def _p519(where: str) -> Citation:
+    return Citation(source=f"IRS Pub. 519 (2025), {where}", url=_P519)
+
+
+def _irs(source: str, page: str) -> Citation:
+    return Citation(source=source, url=f"https://www.irs.gov/{page}")
+
+
+_CITE_PRINT = _irs(
+    'IRS Pub. 1167 (Rev. 10-2026), 6.2.6, p. 28: "Both sides of the paper may be used for multi-page forms, but it is '
+    'unacceptable to intermingle forms"; 3.3.8, p. 19, on the back of a form of one page; 3.2.4 and 3.3.5, pp. 18-19: 8.5 '
+    'by 11 inches, as large as the official form', "pub/irs-pdf/p1167.pdf")
+_CITE_ANY_SIGNATURE = _irs(
+    'Internal Revenue Manual 21.5.3.4.4 (10-01-2025): "If Form 1040-X isn\'t signed, however a Form 1040 matching the '
+    'correct amount column of Form 1040-X is attached and signed, accept the signature"', "irm/part21/irm_21-005-003r")
+_CITE_301 = _irs("IRS Topic no. 301, When, how and where to file (read 2026-12-22): both spouses sign, or one for the "
+                 "other; W-2, and any income document with federal income tax withheld, to the front", "taxtopics/tc301")
+_CITE_W2 = _irs('Form W-2 (2025), Copy B: "To Be Filed With Employee\'s FEDERAL Tax Return"', "pub/irs-prior/fw2--2025.pdf")
+_CITE_1042S = _irs('Form 1042-S (2025), Copy C: "Attach to any Federal tax return you file"',
+                   "pub/irs-prior/f1042s--2025.pdf")
+_CITE_CORNER = _irs('Form 1040 (2025), p. 1, top right: "Do not write or staple in this space"',
+                    "pub/irs-prior/f1040--2025.pdf")
+_CITE_1040V = _irs(
+    'Form 1040-V (2025), p. 1: payable to "United States Treasury"; name, address, daytime phone number, SSN or ITIN (the '
+    'first one of a joint return), year and form; "Don\'t staple or otherwise attach your payment or Form 1040-V to your '
+    'return or to each other"', "pub/irs-prior/f1040v--2025.pdf")
+_CITE_AMEND = _irs(
+    'IRS, File an amended return (updated 2026-11-02): "Mail a check or money order payable to United States Treasury with '
+    'Form 1040-V"; "Don\'t attach your state tax return to your amended return"', "filing/file-an-amended-return")
+_CITE_PAYMENTS = _irs("IRS, Payments (updated 2026-10-13); EFTPS is closed to individuals (its page, updated 2026-12-18)",
+                      "payments")
+_CITE_WIRE = _irs("IRS, Foreign electronic payments (updated 2026-05-22): a wire from a foreign bank",
+                  "individuals/international-taxpayers/foreign-electronic-payments-tax-type-codes")
+_CITE_LATE = _irs("IRS, Failure to file penalty (read 2026-12-22): 5% a month of the tax not paid on time, at most 25%; "
+                  "more than 60 days late at least $525, or all of that tax if it is less (returns due after 2025)",
+                  "payments/failure-to-file-penalty")
+_P17 = "pub/irs-prior/p17--2025.pdf"
+_CITE_ON_TIME = _irs(
+    'IRS Pub. 17 (2025), ch. 1, Filing paper returns on time, p. 11: "mailed in an envelope that is properly addressed, has '
+    'enough postage, and is postmarked by the due date"; registered and certified mail as evidence of delivery', _P17)
+_CITE_NEVER_FILED = _irs(
+    'IRS Pub. 17 (2025), ch. 1, p. 11: "you must generally file within 3 years from the date the return was due (including '
+    'extensions) to get that refund"', _P17)
+_CITE_NEXT_DAY = _irs(
+    "Rev. Rul. 2003-41, I.R.B. 2003-17, pp. 814-816, and IR-2022-66: a claim whose own last day is a Saturday, Sunday or "
+    "legal holiday is in time on the next business day; a due date that a weekend moved adds no days",
+    "pub/irs-irbs/irb03-17.pdf")
+_CITE_ABROAD = _irs(
+    "IRS Pub. 54 (Rev. December 2025), ch. 1, Automatic 2-month extension, p. 6: U.S. citizens and resident aliens who live "
+    "and work outside the United States and Puerto Rico on the regular due date; a statement goes with the return; interest "
+    "runs on", "pub/irs-pdf/p54.pdf")
+_CITE_EFILE = _irs('IRS Pub. 1345, ch. 2, p. 6: e-file "is limited to tax returns with prescribed due dates in the current '
+                   'year and two previous years", with a short pause at the end of the year', "pub/irs-pdf/p1345.pdf")
+_CITE_FOREIGN_POSTMARK = _irs("Rev. Rul. 2002-23, I.R.B. 2002-18, p. 811: postmarked abroad by the last day is on time",
+                              "pub/irs-irbs/irb02-18.pdf")
+_CITE_WAIT = _irs('IRS Tax Tip 2023-47: "Taxpayers expecting a refund should not file an amended return before their '
+                  'original return has processed"', "newsroom/mistakes-happen-heres-when-to-file-an-amended-return")
+_CITE_SEPARATE = _irs('IRS Tax Tip 2018-118: "They should mail each tax year\'s Form 1040-X in separate envelopes"',
+                      "newsroom/what-taxpayers-should-know-about-amending-a-tax-return")
+_CITE_CENTERS = _irs("IRS, Submission processing center street addresses for private delivery service (updated 2026-10-29)",
+                     "filing/submission-processing-center-street-addresses-for-private-delivery-service-pds")
+_CITE_570 = _irs("IRS Pub. 570 (2025), Tax Guide for Individuals With Income From U.S. Territories, ch. 3, Where to file",
+                 "pub/irs-pdf/p570.pdf")
+
+_MILITARY = {"AA", "AE", "AP"}
+_TERRITORIES = {"AS", "GU", "MP", "PR", "VI"}
+_COPIES = {"W-2": "B", "W-2c": "B", "1042-S": "C", "1099": "B"}  # the letters printed on the recipient's copies
+
+
+# ── the packet ───────────────────────────────────────────────────────────────
+@dataclass(frozen=True)
+class _Case:
+    packet: Packet
+    lead: Sheet  # what is signed and lies on top: Form 1040-X, or the return itself
+    main: Sheet
+    statement: Sheet | None  # the second main form of a dual-status year
+    outcome: Outcome
+    state: str
+    foreign: bool
+    paid_online: bool
+    deposit: bool
+    extended: bool | None
+    today: date
+    due: Deadline
+    extended_due: Deadline
+    claims: list[Deadline]  # refund_claim and the like, when the day of the first return is known
+
+    @property
+    def amended(self) -> bool:
+        return self.lead is not self.main
+
+    @property
+    def nonresident(self) -> bool:
+        return self.main.pack == "f1040nr"
+
+    @property
+    def by_check(self) -> bool:
+        return self.outcome.kind == "owed" and not self.paid_online
+
+
+class _Lines:
+    """The packet's own sheets for ``checkup._deadlines``, which reads lines 1a and 25a: wages, and tax withheld from them.
+    A dual-status year can have them on either of its two forms."""
+
+    def __init__(self, *sheets: Sheet | None):
+        self.sheets = [sheet for sheet in sheets if sheet is not None]
+
+    def get(self, form: str, line: str) -> int:
+        return sum(int(sheet.cells[line].value) for sheet in self.sheets if line in sheet.cells)
+
+
+def filing_steps(packet: Packet, *, stamp: Sequence[StampReason], outcome: Outcome, state: str | None, foreign: bool,
+                 paid_online: bool, deposit: bool, filed_on: date | None = None, extended: bool | None = None,
+                 payments: Sequence[TaxPayment] | None = None, today: date) -> FilingSteps:
+    """``stamp``: ``Reviewed.stamp``, why the pages are stamped; empty when they are not.
+    ``outcome``: what this packet brings or costs, so for an amended return the draft's ``bottom_line`` and not the
+    outcome of the return behind it. ``state``: two letters or the name; ``foreign``: the person lives abroad.
+    ``paid_online``: the balance is, or will be. For an amended return ``filed_on`` is the day the first one went out and
+    ``payments`` the tax paid beside withholding. ``extended``: an extension of time to file was in effect. None is "not
+    known" for all three.
+
+    A packet without a return is a ValueError."""
+    if packet.goal in ("compare", "estimate"):
+        return FilingSteps(mail=[_step("not_for_filing", goal=packet.goal)])
+    by_role = {sheet.role: sheet for sheet in packet.sheets}
+    if "return" not in by_role:
+        raise ValueError("a packet without a return")
+    main, statement = by_role["return"], by_role.get("statement")
+    history = FilingHistory(filed_on=filed_on, extended=bool(extended), payments=payments)
+    form = "1040-NR" if main.pack == "f1040nr" else "1040"
+    due, extended_due, *claims = _deadlines(_Lines(main, statement), form, history, FicaCheck(), packet.year, today,
+                                            _Unables())
+    case = _Case(packet=packet, lead=by_role.get("amended_return", main), main=main, statement=statement, outcome=outcome,
+                 state=(state or "").strip(), foreign=foreign, paid_online=paid_online, deposit=deposit, extended=extended,
+                 today=today, due=due, extended_due=extended_due, claims=claims)
+    if stamp:
+        return FilingSteps(mail=[_step("finish_first", reasons=list(stamp))], dates=list(_dates(case)))
+    return FilingSteps(sign=list(_sign(case)), assemble=list(_assemble(case)), pay=list(_pay(case)), mail=list(_mail(case)),
+                       keep=list(_keep(case)), dates=list(_dates(case)))
+
+
+# ── sign ─────────────────────────────────────────────────────────────────────
+def _sign(c: _Case) -> Iterator[Step]:
+    quote, year = '"You must handwrite your signature on your return if you file it on paper"', c.packet.year
+    rule = _i1040x(f"Sign Your Return, p. 11: {quote}") if c.amended else _i1040(f"Sign Your Return, pp. 65-66: {quote}")
+    yield _step("print_one_side", _CITE_PRINT)
+    yield _step("sign_by_hand", rule, *([_i1040nr("Sign Your Return, p. 23")] if c.lead.pack == "f1040nr" else []),
+                form=c.lead.pack, page=_pack(c.lead.pack, year).signature.page, people=c.packet.signers)
+    if len(c.packet.signers) == 2:
+        yield _step("cannot_sign", _CITE_301, needed=False, who="spouse")
+    else:
+        child = _i1040x("Signing your minor child's return, p. 5") if c.amended else _i1040("Child's Return, p. 66")
+        yield _step("cannot_sign", child, needed=False, who="child")
+    if c.amended:
+        yield _step("updated_return_signature", rule, _CITE_ANY_SIGNATURE, needed=False, form=c.main.pack)
+    unsigned = {}
+    if c.statement is not None:
+        unsigned[c.statement.pack] = [_i1040nr("What and Where To File for a Dual-Status Year, p. 13"),
+                                      _p519("ch. 6, Statement, p. 48")]
+    for key in (s.pack for s in c.packet.sheets):
+        pack = _pack(key, year)
+        if pack.signature and pack.signature.standalone_only:
+            printed = f'p. {pack.signature.page}: "Sign here only if you are filing this form by itself"'
+            unsigned[key] = [Citation(source=f"Form {pack.form} ({year}), {printed}", url=pack.source_url)]
+    if unsigned:
+        yield _step("leave_unsigned", *chain.from_iterable(unsigned.values()), forms=list(unsigned))
+    for paper in c.packet.statements:
+        if paper.signed:
+            yield _step("sign_statement", *paper.citations, statement=paper.code, people=c.packet.signers)
+    yield _step("ip_pin", rule if c.amended else _i1040("Identity Protection PIN, p. 66"), needed=False, year=c.today.year)
+
+
+# ── put together ─────────────────────────────────────────────────────────────
+def _assemble(c: _Case) -> Iterator[Step]:
+    for sheet, words, cite in _marks(c):
+        texts = [str(cell.value).casefold() for cell in sheet.cells.values() if cell.kind == "text"]
+        if not any(words.casefold() in text for text in texts):
+            yield _step("mark_top", cite, form=sheet.pack, words=words)
+    order = _i1040x("Assembling Your Return, pp. 11-12") if c.amended else _i1040("Assemble Your Return, p. 67")
+    yield _step("stack", order, sheets=[s.key for s in c.packet.sheets], statements=[s.code for s in c.packet.statements],
+                by_hand=[entry.model_dump(include={"code", "params"}) for entry in c.packet.by_hand if not entry.at])
+    yield _income_forms(c, order)
+    if c.by_check:
+        yield _step("enclose_payment", _CITE_1040V, *([order] if c.amended else []))
+    yield _step("no_staples_in_corner", _CITE_CORNER, forms=[s.pack for s in (c.main, c.statement) if s is not None])
+    yield _step("leave_out", order, *([_CITE_AMEND] if c.amended else []),
+                what=["first_return", "state_return", "correspondence"] if c.amended else ["correspondence"])
+
+
+def _marks(c: _Case) -> Iterator[tuple[Sheet, str, Citation]]:
+    if c.statement is not None:
+        cite = _p519('ch. 6, Forms To File, p. 48: "Check the “Other” checkbox on top of the return and write “Dual Status '
+                     'Return” on the entry line", and on the statement “Dual Status Stmt”')
+        yield c.main, RETURN_LABEL, cite
+        yield c.statement, STATEMENT_LABEL, cite
+    # No amount on Form 1040-X: the paper procedure for a Form 1040-NR, or for the right form in place of the wrong one.
+    if c.amended and not any(cell.kind == "amount" for cell in c.lead.cells.values()):
+        yield c.main, "Amended", _p519(
+            'ch. 7, Amended Returns and Claims for Refund, p. 51: "check the “Other” checkbox on top of the corrected '
+            'return and write “Amended” on the entry line"; Instructions for Form 1040-X, p. 2')
+
+
+def _income_forms(c: _Case, order: Citation) -> Step:
+    # A resident attaches a Form 1042-S for its tax only (p. 39), a nonresident every one (p. 22); behind Form 1040-X goes
+    # what supports a change.
+    every = c.amended or c.nonresident or c.statement is not None
+    front = ["W-2", "W-2c", *(["1042-S"] if every else [])]
+    if c.amended:
+        cites = [order]
+    elif every:
+        cites = [_i1040nr("Lines 25e through 25g, p. 22, and Assemble Your Return, p. 23"), _CITE_301]
+    else:
+        cites = [_i1040("Lines 25a through 25c, p. 39, and Assemble Your Return, p. 67"), _CITE_301]
+    has = every or any(c.main.cells[line].value for line in ("1a", "25a", "25b", "25c") if line in c.main.cells)
+    return _step("attach_income_forms", *cites, _CITE_W2, _CITE_1042S, needed=has and not c.amended, form=c.lead.pack,
+                 front=[{"form": name, "copy": _COPIES[name]} for name in front],
+                 if_withheld=[{"form": name, "copy": _COPIES[name]} for name in ("1042-S", "1099") if name not in front],
+                 only_changes=c.amended)
+
+
+# ── pay ──────────────────────────────────────────────────────────────────────
+def _pay(c: _Case) -> Iterator[Step]:
+    if c.outcome.kind == "owed":
+        yield from _balance(c)
+    elif c.outcome.kind == "even":
+        line = _i1040x("Lines 20 and 22, p. 10") if c.amended else _i1040("Line 37, p. 63")
+        yield _step("nothing_to_pay", line, needed=False)
+    elif c.amended:
+        line = _i1040x('Line 22, p. 10: "A refund on a paper-filed amended return can\'t be deposited directly to your '
+                       'bank account"')
+        yield _step("refund_by_check", line, _CITE_AMEND, needed=False)
+    elif c.deposit:
+        yield _step("refund_deposit", _i1040("Lines 35a through 35d, pp. 62-63"))
+    else:
+        yield _step("refund_no_account", _FS_2026_02_CITATION, _i1040("Lines 35a through 35d, p. 62"), days=30, weeks=6)
+
+
+def _balance(c: _Case) -> Iterator[Step]:
+    amount, year, late = c.outcome.amount, c.packet.year, {"payment_percent": 0.5, "most_percent": 25}
+    yield _step("pay_online", _CITE_PAYMENTS, _i1040x("Line 20, p. 10") if c.amended else _i1040("Pay Online, p. 64"),
+                needed=c.paid_online, amount=amount, ways=list(STEP_VALUES["ways"]), url=_CITE_PAYMENTS.url)
+    if c.by_check:
+        # For Form 1040-X the IRS names the payee both ways: "U.S. Treasury" on its page about checks, the full name here.
+        cites = [_CITE_AMEND, _PAY_BY_CHECK_CITATION] if c.amended else [_CITE_1040V]
+        yield _step("pay_by_check", *cites, amount=amount, payee=law(year).payment_options.check.payee,
+                    note=f"{year} Form {_pack(c.lead.pack, year).form}")
+        yield _step("voucher", cites[0], year=year, url=f"https://www.irs.gov/pub/irs-prior/f1040v--{year}.pdf")
+    yield _step("cannot_pay_all", _i1040("What if You Can't Pay?, p. 64"), needed=False, url="https://www.irs.gov/opa")
+    if c.foreign or c.nonresident:
+        yield _step("no_us_bank", _i1040nr("Line 37, p. 23"), _CITE_WIRE, needed=False, url=_CITE_WIRE.url)
+    since = c.due.date.isoformat()
+    if c.amended:
+        yield _step("amended_charges", _i1040x("Interest and Penalties, p. 3"), needed=False, since=since, days=21, **late)
+    else:
+        yield _step("late_charges", _i1040("Interest and Penalties, p. 86"), _CITE_LATE, needed=False, since=since,
+                    filing_percent=5, minimum=525, minimum_after_days=60, **late)
+
+
+# ── mail ─────────────────────────────────────────────────────────────────────
+def _mail(c: _Case) -> Iterator[Step]:
+    year, amend = c.packet.year, [_CITE_AMEND] if c.amended else []
+    if c.amended and c.outcome.kind == "refund":
+        yield _step("wait_for_first_refund", _CITE_WAIT, needed=False)
+    yield from _address(c)
+    if c.amended or c.due.passed:
+        notice = _i1040x("Where To File, p. 12") if c.amended else _i1040("Past Due Returns, p. 83")
+        yield _step("notice_address", notice, needed=False)
+    itin, cite = _pack_address_entry(law(year), "itin_w7_with_return")
+    if itin and cite:
+        yield _step("with_form_w7", cite, needed=False, address=_lines(itin))
+    alone = [_CITE_SEPARATE] if c.amended else []
+    yield _step("envelope", _i1040("Where Do You File?, p. 126"), *alone, amended=c.amended)
+    postmark = [_CITE_FOREIGN_POSTMARK] if c.foreign else []
+    yield _step("proof_of_mailing", _CITE_ON_TIME, *postmark, needed=False, foreign=c.foreign)
+    sites = _IRS_STATE_SITES_CITATION
+    yield _step("state_return", *amend, sites, needed=False, amended=c.amended, url=sites.url)
+    electronic = _AMENDED_FAQ_CITATION if c.amended else _CITE_EFILE
+    if c.statement is not None:
+        yield _step("paper_only", _p519("ch. 6, Forms To File, p. 48"), needed=False, why="dual_status")
+    elif year < c.today.year - 3:  # "the current or two prior tax periods"; in 2028 the oldest is 2025
+        yield _step("paper_only", electronic, needed=False, why="too_old")
+    else:
+        yield _step("efile_possible", electronic, needed=False, form=c.lead.pack)
+
+
+def _address(c: _Case) -> Iterator[Step]:
+    address, cites, mailed_in = _where(c)
+    if address is None:
+        later = mailed_in is None and not c.amended
+        yield _step("look_up_address", *cites, why="later_year" if later else "state", url=(
+            f"https://www.irs.gov/{'Form1040NR' if c.nonresident else 'Form1040'}" if later else
+            "https://www.irs.gov/filing/where-to-file-paper-tax-returns-with-or-without-a-payment"))
+    else:
+        yield _step("mail_to", *cites, address=_lines(address), with_payment=c.by_check, post_only="P.O. Box" in address,
+                    mailed_in=mailed_in)
+        if not c.by_check:  # no such service can deliver to a P.O. box, and it "may delay payment processing"
+            services = _i1040x("Where To File, p. 12") if c.amended else _i1040("Private Delivery Services, p. 9")
+            yield _step("private_delivery", services, _CITE_CENTERS, needed=False, url=_CITE_CENTERS.url,
+                        center=re.search(r"([^,]+), [A-Z]{2} \d{5}", address)[1].strip())
+    if c.state.upper() in _TERRITORIES:
+        yield _step("look_up_address", _CITE_570, needed=False, why="territory", url=_CITE_570.url)
+
+
+def _where(c: _Case) -> tuple[str | None, list[Citation], int | None]:
+    """The address by form, place, and payment or none; its source; the year of mailing it holds for. No address: the tables
+    in hand do not say it."""
+    place, name = c.state.upper(), _expand_state(c.state).casefold()
+    own = c.nonresident or c.statement is not None  # one address, wherever the person lives
+    # One row of either table is for all of these, and for Form 4563, which has no pack.
+    abroad = c.foreign or place in _MILITARY | _TERRITORIES or any(s.pack == "f2555" for s in c.packet.sheets)
+    if c.amended:
+        rows = {state.casefold(): row for state, row in _F1040X_BY_STATE.items()}
+        address = _F1040X_AUSTIN_INTERNATIONAL if own or abroad else rows.get(name)
+        return address, [_i1040x("Where To File, p. 12")], None
+    # Not the tax year's own table: "if you are filing a 2022 return in 2026 use the address at the end of these
+    # instructions" (Instructions for Form 1040, p. 83).
+    try:
+        table = law(max(c.today.year - 1, c.packet.year))
+    except FileNotFoundError:
+        table = None
+    if table is None or table.provisional or not table.mailing_addresses or not table.deadlines:
+        return None, [_i1040nr("Where To File, p. 12") if c.nonresident else _i1040("Past Due Returns, p. 83")], None
+    where = table.mailing_addresses
+    cites = [*([_deadline_citation(table.deadlines, True)] if own else []), where.citation]
+    try:
+        row = where.f1040nr if own else _dual_status_row(where) if abroad else where.f1040_for_state(name)
+    except KeyError:
+        return None, cites, table.tax_year + 1
+    return row.with_payment if c.by_check else row.no_payment, cites, table.tax_year + 1
+
+
+def _lines(address: str) -> list[str]:
+    return re.split(r", (?![A-Z]{2} \d{5})", address)
+
+
+# ── keep ─────────────────────────────────────────────────────────────────────
+def _keep(c: _Case) -> Iterator[Step]:
+    limit = law(c.packet.year).deadlines.refund_statute_of_limitations
+    yield _step("keep_copy", _i1040("How Long Should Records Be Kept?, pp. 82-83"),
+                what=["return", "documents", "mailing_receipt", *(["payment_proof"] if c.outcome.kind == "owed" else [])],
+                years=limit.years_from_filing, years_from_payment=limit.years_from_payment)
+    if c.amended:
+        yield _step("follow_amendment", _i1040x("Tracking Your Amended Return, p. 5"), needed=False, weeks=3,
+                    usual_weeks=[8, 12], most_weeks=16, url="https://www.irs.gov/filing/wheres-my-amended-return")
+    elif c.outcome.kind == "refund":
+        held = any(c.main.cells[line].value for line in ("25e", "25f", "25g") if line in c.main.cells)
+        slow = [_i1040nr("Lines 35a Through 35e, p. 23")] if held else []
+        yield _step("follow_refund", _i1040("Refund, p. 62"), *slow, needed=False, weeks=4, most_months=6 if held else None,
+                    url="https://www.irs.gov/refunds")
+
+
+# ── the last days ────────────────────────────────────────────────────────────
+def _dates(c: _Case) -> Iterator[Step]:
+    if c.amended:
+        if c.outcome.kind == "refund":
+            yield from _claims(c)
+        return
+    due, asked, year = c.due.date, _roll_7503(_fifteenth(c.extended_due)), c.packet.year
+    no_wages = due != date.fromisoformat(law(year).deadlines.filing_due_date)
+    yield _day(c, "return_due", due, *c.due.citations, no_wages=no_wages)
+    if c.extended is not False:
+        yield _day(c, "extended_due", asked, _p519("ch. 7, Extensions of time to file, p. 50") if c.nonresident else
+                   _i1040("What if You Can't File on Time?, p. 8"), needed=bool(c.extended), ask_by=due.isoformat())
+    if c.foreign and not c.nonresident:
+        two_months = _roll_7503(date(year + 1, 6, 15))
+        yield _day(c, "abroad_extension", two_months, _CITE_ABROAD, needed=False, later=asked.isoformat())
+    if c.nonresident:
+        # Sixteen months to the calendar day, a Sunday or not: no official text moves this one to a Monday.
+        yield _day(c, "deductions_last_day", date(year + 2, due.month + 4, 15),
+                   _p519("ch. 7, When to file for deductions and credits, p. 50"))
+    if c.outcome.kind == "refund":
+        # A return brings back what was paid within three years, and the extension, before it (IRC 6511(b)(2)(A)); tax
+        # withheld counts as paid on the due date (6513(b)).
+        since = _fifteenth(c.extended_due if c.extended else c.due)
+        yield _day(c, "refund_claim", _three_years(c, since), _CITE_NEVER_FILED, _CITE_NEXT_DAY,
+                   counted_from=since.isoformat(), if_on_time=False)
+
+
+def _claims(c: _Case) -> Iterator[Step]:
+    """As the checkup dates them. When the day of the first return is not known: the last day if that one was on time."""
+    more = {"refund_claim": {"if_on_time": False}, "refund_claim_prepaid": {"unless_extended": c.extended is None}}
+    for d in c.claims:
+        extra = more.get(d.code) or {"amount": d.amount_limit}
+        yield _day(c, d.code, d.date, *d.citations, needed=d.code != "refund_claim_payment", **d.params, **extra)
+    if not c.claims:
+        since = _fifteenth(c.due)
+        yield _day(c, "refund_claim", _three_years(c, since), _i1040x("When To File, p. 3"), _CITE_NEXT_DAY,
+                   counted_from=since.isoformat(), if_on_time=True)
+
+
+def _fifteenth(day: Deadline) -> date:
+    """A due date as the law has it, without the days a weekend adds, because other days count from the 15th: a return due
+    on June 16, 2025 is extended to December 15 (Pub. 519 (2024), p. 52), and the three years for a refund of tax withheld
+    end on June 15 (Rev. Rul. 2003-41)."""
+    return day.date.replace(day=15)
+
+
+def _three_years(c: _Case, since: date) -> date:
+    limit = law(c.packet.year).deadlines.refund_statute_of_limitations
+    return date.fromisoformat(_refund_window_expiry(c.packet.year, since.isoformat(), limit.years_from_filing))
+
+
+def _day(c: _Case, code: str, when: date, *citations: Citation, needed: bool = True, **params: Any) -> Step:
+    return _step(code, *citations, needed=needed, date=when.isoformat(), passed=c.today > when, **params)

@@ -957,7 +957,8 @@ one) and `amend` for `checkup` and `amend`, which open with the one of their own
 sheet, checked once.
 
 Words used here: a **packet** is every sheet that goes together, in order; a **sheet** is one form of it; a **cell** is
-one filled place on a sheet: an amount, a count, a checkbox or words. An **item** is a cell the person has to look at.
+one filled place on a sheet: an amount, a count, a checkbox or words. A **statement** is a page of our own, added because
+the instructions ask for one. An **item** is what the person has to look at: a cell, or a whole statement.
 
 ### Core modules (no web imports)
 
@@ -965,96 +966,160 @@ The shapes are in `packet_models.py`; it is binding, and every module below impo
 
 ```python
 # packet.py: which sheets, and what stands in each cell
-build_packet(goal, facts: ReturnFacts, computed: ComputedReturn, *, paper: PaperAnswers, amendment: AmendmentDraft | None = None,
-             filed: FiledReturn | None = None, explanation: str | None = None) -> Packet
+build_packet(goal, facts: ReturnFacts, computed: ComputedReturn | None, *, paper: PaperAnswers, amendment: AmendmentDraft | None = None,
+             filed: FiledReturn | None = None, explanation: str | None = None,
+             profile: Profile | None = None) -> Packet      # profile: a death, the return of the year before, a later green card
 CELL_RULES, SEQUENCE, BY_HAND_CODES, STATEMENT_CODES, SCOPE_FACTS, PACKET_NOTES
 
 # paper_questions.py: facts that change no amount and that only the paper asks for. Kept in interview.json as `paper_answers`, apart
 # from `return_answers`, because the calculator refuses an answer that no scope declares; "by hand" goes into `paper_by_hand`.
-PAPER_QUESTIONS {id: PaperQuestion}, paper_questions(facts, computed, paper) -> [PaperQuestion], read_paper_answer(question, value)
-load_paper(ws) -> PaperAnswers, save_paper_answer(ws, *, question, person, state "answered"|"by_hand"|"clear", value, revision, now)
+PAPER_QUESTIONS {id: PaperQuestion}, read_paper_answer(question, value), load_paper(ws) -> PaperAnswers
+paper_questions(facts, computed, paper, **packet) -> [PaperQuestion]      # packet: goal and the rest of build_packet's
+save_paper_answer(ws, *, question, person, state "answered"|"by_hand"|"clear", value, revision, now) -> PaperAnswers
 
 # packet_pdf.py: from cells to paper and back
 typeset(packet, personal: Personal | None = None, *, folder: Path, download=False) -> Typeset   # fills, verifies the set
 Typeset:  packet, sheets {key: FilledSheet(pdf bytes, pages, boxes {line: LineBox})}, checks [PaperCheck], not_checked [PaperCheck]
-page_png(typeset, key, page, *, width) -> bytes
+          # go on with Typeset.packet: words that did not fit after all are left for the pen there
+page_png(typeset, key, page, *, width) -> bytes   # of a sheet; a statement has no picture, the page shows its words
 bind(typeset, *, stamp: str | None) -> bytes      # one flat PDF, in packet order, statements last, read back before it is returned
+clear_work(folder)                                # what a killed call left there, overwritten and removed
+DRAFT_STAMP, COMPARISON_STAMP, LOCK, unprintable(text) -> [letters]
 
 # return_review.py: review.json beside filed.json, and the state of each cell
 load_review(ws) -> Review; mark(ws, packet, checks, items, *, checked, revision, now) -> Review
-save_explanation(ws, text | None, *, revision, now), note_export(ws, entry, *, now)
+acknowledge(ws, packet, codes, *, revision, now), save_explanation(ws, text | None, *, revision, now) -> Review
+note_export(ws, entry, *, now), forget_deleted(ws, *documents, filed=False, now), delete_review(ws, *, now)   # these three take no revision
 review(packet, checks, stored: Review, *, acknowledged=()) -> Reviewed   # states {sheet: {line: CellState}}, progress, stamp [reason]
+forms_revision(ws, *, today) -> (revision, figures)
 
 # filing_steps.py: what to do with the paper, as codes
-filing_steps(packet, *, outcome, state, foreign, paid_online, deposit, filed_on=None, today) -> FilingSteps      # STEP_CODES
+filing_steps(packet, *, stamp: Reviewed.stamp, outcome, state, foreign, paid_online, deposit, filed_on=None, extended=None,
+             payments=None, today) -> FilingSteps      # STEP_CODES, STEP_VALUES
 ```
 
 Rules
 
 - **Amounts come from `ComputedReturn` unchanged.** `packet.py` adds words and boxes, never an amount. For an amended
   return the cells of Form 1040-X are the calc op's own `lines`; nothing is worked out again.
-- **Every sheet of the calculator is typeset.** `test_packet.py` puts each hand case through it. What the paper must show
-  besides the amounts comes from keys written from the official forms by someone who had not read this code
-  (`tests/data/paper_keys/`), compared cell by cell in both directions.
+- `build_packet` raises `PacketError`: `year_not_covered` for a year whose cells have no rules yet (2025 is the only one
+  with them), `amendment_incomplete {missing}` while the draft of an amended return still needs something, also where
+  nothing could be recomputed and `computed` is None.
+- **Every sheet of the calculator is typeset.** `test_packet_path.py` takes each hand case that computes, and amended
+  returns of both kinds, the whole way: facts, packet, paper questions, paper, every item checked, a file without a stamp,
+  read back, filing steps; and once more with nothing checked. What the paper must show besides the amounts comes from
+  keys written from the official forms by someone who had not read this code (`tests/data/paper_keys/`), compared cell by
+  cell in both directions.
 - **An empty cell is explained.** A cell the instructions want and nobody has settled is a paper question, a `by_hand`
   entry or, for a personal detail, a place in `Personal`. `CELL_RULES` in `packet.py` names for every text cell and
   checkbox of every pack used where its value comes from, and a test fails on one that is in no list. "No" is written
   only when a person said it or the scope makes it true (`source.kind` "scope", for example "not a trust").
+- **Digital assets** are asked in every packet, for both spouses of a joint return: "Do not leave the question unanswered"
+  (i1040 p. 16), and nothing that was entered proves a "No". A "Yes" brings the note `digital_assets_in_figures`: what was
+  received or sold has to be in the figures too, and those come from the documents alone.
+- What the form or its checks want and the instructions leave empty in this packet is in `Sheet.not_asked`: no failed check
+  and no entry anywhere. A page with nothing else on it does not go along, so a further copy of Form 8863 or 8949 is the
+  one page that is used.
+- A country in an answer is a foreign one. A treaty claim beside a residence in another country is the note
+  `treaty_residence_differs {treaty, residence}`.
 - **Never on a sheet**: a paid preparer, a third-party designee, an electronic signature. The signature and its date are
-  always by hand.
+  always by hand; `Packet.signers` says whose: a spouse who died does not sign.
 - **Order** is by Attachment Sequence No.; `SEQUENCE` has them, and a test reads each number off its official blank. An
-  amended return leads, the return behind it follows, then its attachments, then statements.
+  amended return leads, the return behind it follows, then its attachments, then statements. The second main form of a
+  dual-status year comes after everything that belongs to the first, and its Schedule OI goes with it (i1040nr p. 2).
+- **Part II of Form 1040-X** begins with the reason, which only the person knows (`change_reason`, with sentences to pick
+  from where what changed suggests one); the draft of the op, with the figures, follows it. While the reason is open the
+  draft is in `Packet.explanation` alone. `save_explanation` replaces both.
+- **Pages of our own** that a dual-status year brings say which part of the year they are about: a treaty applies to the
+  part as a nonresident (Pub. 519 p. 45), and `deductions_by_period` tells why line 12e is more than Schedule A. The days
+  "so far" of the first-year choice go on with the calendar; `Statement.running` has what of the count stays the same.
 - **Typesetting** goes through `filler.fill_form` and `line_boxes`; no other code writes a form. A value that does not
-  fit its cell is never cut: it goes by the form's own rule for long entries, or it is a `by_hand` entry.
+  fit its cell is never cut: it goes by the form's own rule for long entries, or it is a `by_hand` entry. `packet.py`
+  counts the lines as pdfium breaks them; where the page still says otherwise, `typeset` leaves the words for the pen
+  (`not_printed`) and goes on. A bank's numbers are printed as they were typed, on Form 1040-NR too.
 - **Checks** are `verify_filing` over the whole packet (relations, cross-form, clipping, checkboxes, identity). The
   calculator's own figures are never given as `independent`. Each result becomes `PaperCheck {part, form, lines,
-  relation?, status}`: codes, no English of the engine. What could not be checked is in `not_checked` and is shown. A
-  relation with a form that is not in the packet, because it is not needed, is neither.
+  relation?, status}`: codes, no English of the engine; `form` is the key of the sheet. What could not be checked is in
+  `Typeset.not_checked` and is shown (the reason `not_checked` of a stamp is another thing: items are left). A relation
+  with a form that is not in the packet, because it is not needed, is neither. One with a schedule that stays out of an
+  amended return, because it has not changed, is in `not_checked`, and its line is an item.
 - An empty name, tax ID or address is no failed check: it is a place in `blanks`. What is typed must be the same on
-  every sheet.
+  every sheet. Letters that the forms' font lacks are refused before anything is filled, `not_printable {field}`.
 - **Read back.** `bind` reads its own flat PDF by the place of each cell and compares it with the packet: amounts and
-  words as text, a box by its ink (a ticked one has about a tenth of its inside covered at 300 dpi, an empty one
-  nothing), and every money cell and box that should be empty. One difference and there is no file:
-  `PacketError("read_back_failed", form, line)`. Where `read_return` knows the form, a test reads the same file with it
-  too.
+  words as text and by the ink of each letter, a box by its ink (a ticked one has about a tenth of its inside covered at
+  300 dpi). Then every page is compared pixel by pixel: in the lines of an entry and in ticked boxes it must look like the
+  form that the filler wrote, everywhere else like the official blank with the stamp. The file may hold pages and nothing
+  else: no note, field, script or layer. One difference and there is no file: `PacketError("read_back_failed", form,
+  line)`. The one that is allowed: pdfium cuts a letter in the last point before the border of its cell, or does not.
+  Where `read_return` knows the form, a test reads the same file with it too.
 - **The stamp** stands on every page and says in English why, because the paper is English: `DRAFT - NOT CHECKED - DO NOT
   FILE`; `COMPARISON - NOT FOR FILING` for the goal `compare`; for a planning-only year the engine's rehearsal stamp.
-  `stamp_check` must pass on every stamped page.
+  `stamp_check` must pass on every stamped page. `bind` puts the last two whatever it is given; the first is the
+  caller's: `DRAFT_STAMP` whenever `Reviewed.stamp` has a reason, else None.
 - **pdfium is not thread-safe.** All work with it in the server's own process holds one lock (`packet_pdf.LOCK`).
 - **Files.** `fill_form` needs a path, so the sheets pass through `<return>/.work/`, mode 0700, for as long as one call
-  takes. It is emptied at the end, at the next call, at the start of the app and by `purge_return`. Nothing typeset is
+  takes. At its end they are overwritten and the folder is gone. What a killed call left goes with the next one, with
+  `purge_return`, and at the start of the app, which calls `clear_work` for every return. A return that is deleted while
+  its forms are typeset does not come back: `WorkspaceMissingError`, for the server 404 `not_found`. Nothing typeset is
   kept.
 - **Personal details** (tax IDs, address, bank account, occupation, phone, e-mail) arrive with the request for the file,
   go into the PDF and nowhere else: not into a log, an error, `review.json` or SQLite. Names come from the profile as a
-  suggestion; the person writes them as on the Social Security card.
+  suggestion; the person writes them as on the Social Security card. `Blank.field` names one, `Statement.details` the one
+  that a page of our own prints in place of its line for the pen; the names are listed at `Personal`. One that is needed
+  stands in one of the two, so the page can ask for those alone. `Personal` refuses only a key in `people` that is no
+  person of a return: the server checks the rest. Its `ValidationError` shows no value, in `errors()` and `json()` neither;
+  the `body` of FastAPI's `RequestValidationError` does, so nobody may log that. A detail that is longer than its cell, or
+  that the form does not take, stops the file: `does_not_fit {form, line}`, `fill_refused {form, lines}`. An account number
+  may have letters and hyphens; any other sign in it is `not_printable {field: "bank.account"}`, because only the person
+  knows which to leave out (i1040 p. 63). Left empty, a detail is written by hand.
+- **Steps**: `outcome` is what this packet brings or costs: `computed.outcome`, and of an amended return the draft's
+  `bottom_line`, which can differ from the refund that the corrected return prints. `filed_on`, `extended` and `payments`
+  are those of the filing history. `STEP_CODES` has the parameters of each step, `STEP_VALUES` the values that need words.
 
 ### What the person has checked
 
 `review.json`, with the rules of `filed.json` (owner-only, schema, lock, atomic, revision, links refused, purged). It
 holds amounts, so it lies with the answers and not in SQLite (ADR-0003, amended).
 
-- `checked`: `{sheet: {line: {value, inputs: [[ref, value]], at}}}`: what was confirmed, and what it rested on then.
+- `checked`: `{sheet: {line: {value, inputs: [[ref, value]], at}}}`: what was confirmed, and all that it rested on then,
+  down to the boxes of the documents and the answers. A dependent stands there as a digest only, so a change shows no
+  `before` and no `now`.
+- `worked`: the lines that each line was last worked from, to notice a sum that has lost one.
+- `by_hand`: the entries the person said they will do, as they were read; one that asks for something else is open again.
 - `explanation`: the person's text for Part II of Form 1040-X; without one, the draft of the op.
-- `exports`: `[{at, goal, sheets, stamp, reasons}]`, for the history. No amount and no personal detail.
+- `exports`: `[{at, goal, sheets, stamp, reasons}]`, for the history. No amount and no personal detail: only keys of sheets
+  and statements of the year, our own stamps and the reasons' codes are taken, else `invalid {fields}`.
 
 State of a cell, worked out at each read:
 
 | State | When |
 |---|---|
 | `open` | from a document, an answer, a table or a worksheet: the person has to look at it |
-| `checked` | confirmed, and neither the value nor what it rests on has changed since |
-| `changed` | confirmed before, but the value or one of its inputs is another now; shows both |
+| `checked` | confirmed, and neither the value nor anything behind it has changed since |
+| `changed` | confirmed before, but the value or something behind it, however far back, is another now, or a sum has lost a line; shows both |
 | `follows` | plain arithmetic printed on the form, worked again by the checks, and everything it comes from is `checked` or `follows` |
 | `waits` | plain arithmetic with something before it still to be checked |
 | `failed` | a check found that it does not fit; it cannot be confirmed |
 
 `ARITHMETIC` in `return_review.py` lists the steps that count as plain arithmetic. Any other step (a worksheet, a table, a
-limit) is an item, because no printed calculation proves it.
+limit) is an item, because no printed calculation proves it, and so is a line whose relation could not be checked.
 
-`stamp` is null only when no cell is `open`, `changed`, `waits` or `failed`, no paper question is open, every needed
-`by_hand` entry is acknowledged, no check failed and the goal is `file` or `amend`. Else its reasons are `estimate`,
-`comparison`, `check_failed`, `not_checked`, `question_open`, `by_hand_open`, all that apply. A stamped export is always
-open to the person.
+All statements of one code are one item, `{sheet: <code>, line: "text"}`: the person reads them whole. The file keeps a
+digest of their words, so a changed one shows no `before`. Days that only go on with the calendar change nothing in it.
+
+`stamp` is empty only when no cell is `open`, `changed`, `waits` or `failed`, no paper question is open (one that may stay
+empty is no reason), every needed `by_hand` entry is acknowledged, no check failed and the goal is `file` or `amend`. Else
+its reasons are `STAMP_REASONS`: `estimate`, `comparison`, `check_failed`, `not_checked`, `question_open`, `by_hand_open`,
+all that apply. A stamped export is always open to the person.
+
+**Which revision goes where.** The page holds one, `FormsView.revision`, which is `forms_revision(ws, today).revision`. The
+server compares it under the year's lock and hands on the one that the module wants: `load_review(ws).revision` to `mark`,
+`acknowledge` and `save_explanation`, `return_answers.questions_revision(ws)` to `save_paper_answer`. An export changes
+neither id of the page.
+
+Deleting a document or the filed return also deletes what was confirmed because of it (`forget_deleted`, called by the core
+itself, before the file goes: a kill in between leaves something to delete again and never a stray amount). Entries for the
+pen with an amount go too. A `review.json` that cannot be read or opened is `review_damaged`; it can still be deleted.
 
 ### Routes
 
@@ -1064,10 +1129,11 @@ open to the person.
 | `GET /api/returns/{id}/forms?goal=` | `FormsView`; without `goal`, that of the kind |
 | `GET /api/returns/{id}/forms/{sheet}/{page}?goal=&revision=&width=` | `image/png` of the filled page, without personal details |
 | `PUT /api/returns/{id}/forms/checked` `{goal, items: [{sheet, line}], checked, revision}` | as GET `/forms` |
+| `DELETE /api/returns/{id}/forms/checked` | 204; the whole `review.json` is gone, also a damaged one |
 | `PUT /api/returns/{id}/forms/explanation` `{text, revision}` | as GET `/forms`; `text` null brings the op's draft back |
 | `GET /api/returns/{id}/paper-questions`, `PUT /api/returns/{id}/paper-answers` | as `/return-questions` and `/return-answers`, for the paper's own questions |
-| `POST /api/returns/{id}/export` `{goal, personal, acknowledged, revision}` | `application/pdf`; the header `X-TaxFill-Stamp` is `none` or the reasons |
-| `POST /api/returns/{id}/filing-steps` `{goal, state?, foreign, paid_online, deposit}` | `FilingSteps` |
+| `POST /api/returns/{id}/export` `{goal, personal, acknowledged, revision}` | `application/pdf`; the header `X-TaxFill-Stamp` is `none` or the reasons. `acknowledged` is stored first, so that the steps know it |
+| `POST /api/returns/{id}/filing-steps` `{goal, state?, foreign, paid_online, deposit}` | `FilingSteps`, with the stamp worked out from what is stored |
 | `GET /api/history` | `[{return row, events: [{at, code, params}], amounts}]`, newest first |
 
 - `/return-questions` and `/return-answers` now serve `new` and `amend` too; `/filed`, `/checkup` and
@@ -1078,12 +1144,14 @@ open to the person.
   why}]}, questions_open, by_hand, statements, checks, not_checked, progress: {items, checked, changed, failed}, stamp:
   [reason], explanation?, problems, elsewhere, notes}`. Without figures `sheets` is empty and `problems` and `elsewhere`
   say why, as in the checkup. `filed` is `{as_filed, difference}` in a checkup. `blanks` are places that stay empty
-  until the export or for good: `personal`, `question`, `by_hand`.
-- `revision` covers the answers, the documents, the filed return and `review.json`. An image or an export asked for with
-  an older one is 409 `changed_elsewhere`: what is printed is what was on the screen.
-- `figures`, a second id in the view, covers all of that but the checked items. Typeset sheets and their pictures are
-  kept in memory only, under it (at most four packets), so checking an item prints nothing again and the page does not
-  fetch its picture again.
+  until the export or for good: `personal`, `question`, `by_hand`. `rects` and `pages` count the pages that go along, from
+  1; a statement comes with its words and its state.
+- `revision` covers the answers, the documents, the filed return, what was confirmed and the day; the log of exports it
+  leaves out. An image or an export asked for with an older one is 409 `changed_elsewhere`: what is printed is what was
+  on the screen.
+- `figures`, a second id in the view, covers all of that but the checked items and what was acknowledged. Typeset sheets
+  and their pictures are kept in memory only, under it and the goal (at most four packets), so checking an item prints
+  nothing again and the page does not fetch its picture again. One typeset with personal details is never kept.
 - Typesetting runs through `LongWork`: one at a time, 503 `too_busy` when more than three wait. The year's lock is held
   only while the files are read.
 - A picture is fetched with the key like every other answer and drawn on a canvas; the CSP stays as it is. It says
@@ -1091,7 +1159,8 @@ open to the person.
 - `personal` is checked before anything is printed: a tax ID by its form (never by asking anyone), a routing number by
   its check digit, a ZIP code, a state, letters the form's font has. 422 `invalid_request` names the fields, never a
   value.
-- Errors added: `nothing_to_export` (422, with the problems), `read_back_failed` (500), `sheet_not_found` (404).
+- Errors added: `nothing_to_export` (422, with the problems), `read_back_failed` (500), `sheet_not_found` (404),
+  `review_damaged` (409). Codes and parameters of the core: `PACKET_CODES`, `REVIEW_CODES`.
 
 ### Pages
 
@@ -1112,8 +1181,10 @@ open to the person.
   "Export a draft marked as not checked". The file name has the year and the form, no name.
 - **Report** is a page for printing or saving as PDF from the browser: what was compared, each difference with its
   reason and source, totals, what could not be checked. No tax ID, no address.
-- **Steps** gives one list for this packet, with the address and the last day, each step with its official source. A
-  packet that is stamped has no mailing steps: it says what to finish first.
+- **Steps** gives one list for this packet, with the address and the last day, each step with its official source. The
+  first is `print_one_side`: every page on a sheet of its own, US Letter, at its own size, because the IRS does not accept
+  two forms on one sheet (Pub. 1167, 6.2.6); the file asks the print dialog for the same. A packet that is stamped has the
+  step `finish_first {reasons}` and the last days, and no other.
 - **History** shows per return when it was made, changed, checked and exported, and for a checkup the filed, adjusted,
   paid and refunded amounts apart.
 - The page never says "correct", "right", "complete" or "ready to file". With everything checked it says: "You have

@@ -2822,23 +2822,22 @@ def provisional_marker(
     FEDERAL year's marker (JS7a, 2026-12-22). A TY2026 state pack is read off the state's own final documents and is
     still not ready to file while the federal 2026 pack is planning-only.
     """
-    if jurisdiction != "federal":
-        base = Path(base_dir) if base_dir is not None else _repo_knowledge_dir()
-        try:
-            stat = (base / "federal" / f"{year}.yaml").stat()
-        except OSError:
-            return None
-        return _federal_marker(str(base), year, stat.st_mtime_ns, stat.st_size)
+    base = Path(base_dir) if base_dir is not None else _repo_knowledge_dir()
     try:
-        return load_knowledge(jurisdiction, year, base_dir=base_dir).provisional
-    except (FileNotFoundError, ValueError):
+        stat = (base / "federal" / f"{year}.yaml").stat()
+    except OSError:
         return None
+    return _federal_marker(str(base), year, stat.st_mtime_ns, stat.st_size)
 
 
 @lru_cache(maxsize=32)
 def _federal_marker(base: str, year: int, mtime_ns: int, size: int) -> Provisional | None:
-    """The federal year's marker, cached per file version: state_tax asks for it on every call."""
-    return provisional_marker("federal", year, base_dir=base)
+    """The federal year's marker, cached per file version: state_tax asks for it on every call, and to fill and verify a
+    form asks three times."""
+    try:
+        return load_knowledge("federal", year, base_dir=base).provisional
+    except (FileNotFoundError, ValueError):
+        return None
 
 
 def state_planning_note(year: int, base_dir: str | Path | None = None) -> str | None:

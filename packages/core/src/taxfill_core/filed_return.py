@@ -37,6 +37,7 @@ from taxfill_core.read_return import (
     ReadProblem,
     filed_from_entries,
 )
+from taxfill_core.return_review import forget_deleted
 from taxfill_core.verify import parse_money
 from taxfill_core.workspace import Workspace, WorkspaceVersionError
 
@@ -407,13 +408,13 @@ def load_filed_return(ws: Workspace) -> FiledRecord:
                                history=read_history(data.get("history") or {}))
         except WorkspaceVersionError:
             raise
-        except (ValueError, AttributeError, TypeError, RecursionError):
+        except (OSError, ValueError, AttributeError, TypeError, RecursionError):  # an OSError's text has the path
             raise FiledReturnError(("filed_damaged", {})) from None
 
 
-def _of_documents(ws: Workspace, history: History) -> History:
+def _of_documents(ws: Workspace, history: History, *gone: str) -> History:
     """The history without the amounts typed about documents that are gone."""
-    there = set(ws.entered_ids())
+    there = {*ws.entered_ids()} - {*gone}
     return history.model_copy(update={
         name: {k: v for k, v in getattr(history, name).items() if k in there} for name in ("fica_parts", "fica_repaid")})
 
@@ -439,18 +440,20 @@ def save_history(ws: Workspace, raw: Any, *, revision: str, now: str = "", today
         return _store(ws, load_filed_return(ws).filed, history, revision, now)
 
 
-def forget_documents(ws: Workspace, *, now: str = "") -> None:
-    """After a document is deleted: what was typed about it goes too. A file that cannot be read is left as it is; its page
-    offers to delete it."""
+def forget_documents(ws: Workspace, *gone: str, now: str = "") -> None:
+    """Before these documents are deleted: what was typed about them goes first. A file that cannot be read is left as it is;
+    its page offers to delete it."""
     with ws._writing():
         try:
             record = load_filed_return(ws)
         except (FiledReturnError, WorkspaceVersionError):
             return
-        if record.revision and _of_documents(ws, record.history) != record.history:
-            _store(ws, record.filed, record.history, record.revision, now)
+        if record.revision and (left := _of_documents(ws, record.history, *gone)) != record.history:
+            _store(ws, record.filed, left, record.revision, now)
 
 
 def delete_filed_return(ws: Workspace, *, now: str = "") -> bool:
-    """Remove the lines and the history, which is about them. A damaged file goes too."""
-    return ws.delete_filed(now=now)
+    """Remove what was checked against the lines, then them and the history, which is about them. A damaged file goes too."""
+    with ws._writing():
+        forget_deleted(ws, filed=True, now=now)
+        return ws.delete_filed(now=now)

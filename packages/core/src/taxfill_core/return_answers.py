@@ -100,15 +100,18 @@ def questions_revision(ws: Workspace) -> str:
 
 def without_dependents(interview: Mapping[str, Any]) -> dict[str, Any]:
     """The questionnaire file without the answers about ``dependent_1``, ``dependent_2``, ...: the number is a place in the
-    list, so after a change of the list they would be about somebody else."""
+    list, so after a change of the list they would be about somebody else. Those that only the paper asks
+    (:mod:`taxfill_core.paper_questions`) go too, and whether the list is that of the filed return."""
     def stays(key: str) -> bool:
-        return not key.startswith("dependent_")
+        return not key.startswith("dependent_") and key != "taxpayer.dependents_changed"
 
     out = dict(interview)
-    if out.get("return_answers"):
-        out["return_answers"] = {k: v for k, v in out["return_answers"].items() if stays(k)}
-    if out.get("unknown"):
-        out["unknown"] = [k for k in out["unknown"] if stays(k)]
+    for name in ("return_answers", "paper_answers"):
+        if out.get(name):
+            out[name] = {k: v for k, v in out[name].items() if stays(k)}
+    for name in ("unknown", "paper_by_hand"):
+        if out.get(name):
+            out[name] = [k for k in out[name] if stays(k)]
     return out
 
 

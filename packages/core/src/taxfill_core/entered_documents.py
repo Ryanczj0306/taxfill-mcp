@@ -463,7 +463,7 @@ def _load(ws: Workspace, doc_id: str) -> dict[str, Any] | None:
                 "order": order if isinstance(order, int) else 0}
     except WorkspaceVersionError:
         raise
-    except (ValueError, AttributeError, TypeError, RecursionError):
+    except (OSError, ValueError, AttributeError, TypeError, RecursionError):  # an OSError's text has the path
         raise _problem("document_damaged", id=doc_id) from None
 
 
@@ -611,16 +611,18 @@ def update_document(
 
 
 def delete_document(ws: Workspace, doc_id: str, *, now: str = "") -> None:
-    """Remove the profile row, then the file, then the amounts of the filing history that are about it. A kill in between
-    leaves the document listed, to be deleted again."""
+    """Remove what was checked on the forms because of it, the amounts of the filing history that are about it, the profile
+    row, and last the file. A kill in between leaves the document listed, to be deleted again."""
     from taxfill_core.filed_return import forget_documents  # it reads amounts with this module
+    from taxfill_core.return_review import forget_deleted
 
     with ws._writing():
         _known(ws, doc_id)
         others = _load_all(ws)
         others.pop(doc_id, None)
         profile = _planned_profile(ws, others)
+        forget_deleted(ws, doc_id, now=now)
+        forget_documents(ws, doc_id, now=now)
         if profile is not None:
             ws.save_profile(profile, now=now)
         ws.delete_entered(doc_id, now=now)
-        forget_documents(ws, now=now)

@@ -297,6 +297,11 @@ def test_a_damaged_document_is_named_and_can_be_deleted(ws):
     for broken in ("{", "[]", "[" * 100_000, '{"schema": 1, "kind": "W-2", "owner": "taxpayer", "boxes": {"employee_ssn": "x"}}'):
         ws.entered_path(bad.id).write_text(broken, encoding="utf-8")
         assert problems(list_documents, ws) == [("document_damaged", {"id": bad.id})]
+    ws.entered_path(bad.id).unlink()
+    ws.entered_path(bad.id).mkdir()  # there, and not to be opened
+    assert problems(list_documents, ws) == [("document_damaged", {"id": bad.id})]
+    ws.entered_path(bad.id).rmdir()
+    ws.entered_path(bad.id).write_text("{", encoding="utf-8")
     update_document(ws, good.id, revision=good.revision, boxes={})
     assert len(rows(ws)) == 2  # its row stays until it is deleted
     delete_document(ws, bad.id)

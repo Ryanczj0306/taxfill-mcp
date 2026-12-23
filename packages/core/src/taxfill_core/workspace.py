@@ -7,6 +7,8 @@ without any account or cloud. Everything lives under one directory the user owns
       profile.json          the intake Profile (answers + provenance)
       positions.json        every decided position with its authority (the audit data)
       interview.json        the questionnaire's answers the profile has no field for (trips, "I don't know")
+      filed.json            the return as it was filed, and what happened to it afterwards (filed_return.py)
+      review.json           what the person has checked on the finished forms (return_review.py)
       documents/            source docs the user provided (W-2s, 1099s, …)
       documents/entered/    box values the user typed in, one JSON file per document (entered_documents.py)
       drafts/               filled PDFs produced for review
@@ -66,6 +68,7 @@ __all__ = [
     "WorkspaceMissingError",
     "WorkspaceVersionError",
     "default_workspace_root",
+    "scrub_file",
 ]
 
 
@@ -75,11 +78,12 @@ SCHEMA_VERSION = 1
 INTERVIEW_SCHEMA = 1  # interview.json and documents/entered/*.json carry their own "schema"
 ENTERED_SCHEMA = 1
 FILED_SCHEMA = 1  # filed.json
+REVIEW_SCHEMA = 1  # review.json
 DEFAULT_RETURN = "default"
 _RETURN_ID = re.compile(r"[a-z0-9][a-z0-9_-]{0,63}")
 _ENTERED_ID = re.compile(r"d_[0-9a-f]{16}")
 # _write_text's temporary names, for the files written under the year's lock.
-_LEFTOVER = re.compile(r"\.(?:meta|profile|positions|interview|scenarios|filed|d_[0-9a-f]{16})\.json\.[^.]+\.tmp")
+_LEFTOVER = re.compile(r"\.(?:meta|profile|positions|interview|scenarios|filed|review|d_[0-9a-f]{16})\.json\.[^.]+\.tmp")
 _LOCK_NAME = ".lock"
 _LOCK_TIMEOUT_S = 10.0
 WEB_STATE_NAME = "web.sqlite3"  # the web app's interface state for the whole year; SQLite adds suffixes to the name
@@ -104,6 +108,20 @@ class WorkspaceVersionError(ValueError):
 
 
 # ── file primitives ──────────────────────────────────────────────────────────
+def scrub_file(path: Path) -> None:
+    """Overwrite a file, then remove it: best effort, see :meth:`Workspace.purge`. Of a link only the link goes."""
+    try:
+        size = path.stat().st_size if path.is_file() and not path.is_symlink() else 0
+        if size:
+            with open(path, "r+b", buffering=0) as fh:
+                fh.write(os.urandom(size))
+                fh.flush()
+                os.fsync(fh.fileno())
+    except OSError:
+        pass
+    path.unlink(missing_ok=True)
+
+
 def _read_text(path: Path) -> str:
     """UTF-8 text. A file an earlier release wrote in the platform's own encoding (it named
     none, so a Windows code page) is still read; the next save rewrites it as UTF-8."""
@@ -447,6 +465,8 @@ class Workspace:
     @property
     def filed_path(self) -> Path: return self.root / "filed.json"
     @property
+    def review_path(self) -> Path: return self.root / "review.json"
+    @property
     def drafts_dir(self) -> Path: return self.root / "drafts"
     @property
     def reconciliation_path(self) -> Path: return self.root / "RECONCILIATION.md"
@@ -458,8 +478,8 @@ class Workspace:
     def links(self) -> list[Path]:
         """The files of a person's answers, and the folders they are in, that are links. A purge removes a link and not
         what it leads to, so a program that promises to delete what it wrote uses none of them."""
-        own = [self.meta_path, self.profile_path, self.interview_path, self.filed_path, self.documents_dir, self.entered_dir,
-               self.drafts_dir]
+        own = [self.meta_path, self.profile_path, self.interview_path, self.filed_path, self.review_path, self.documents_dir,
+               self.entered_dir, self.drafts_dir]
         return [p for p in (*own, *(self.entered_path(i) for i in self.entered_ids())) if p.is_symlink()]
 
     # ── profile ──────────────────────────────────────────────────────────────
@@ -512,15 +532,39 @@ class Workspace:
             self._touch(now)
             return self.answers_revision()
 
-    # ── the return as filed (filed.json; the rules are in filed_return.py) ───
-    def _refuse_filed_link(self) -> None:
+    # ── files that are replaced as a whole by who names their revision ───────
+    def _refuse_link(self, path: Path) -> None:
         """A purge does not follow a link, so the file is neither read nor written through one."""
-        if self.filed_path.is_symlink():
-            raise ValueError("filed.json is a link; nothing was changed")
+        if path.is_symlink():
+            raise ValueError(f"{path.name} is a link; nothing was changed")
 
+    def _load_whole(self, path: Path, schema: int) -> dict | None:
+        self._refuse_link(path)
+        return self._read_own(path, schema)
+
+    def _save_whole(self, path: Path, schema: int, data: dict, what: str, expected_revision: str, now: str) -> str:
+        with self._writing():
+            self._refuse_link(path)
+            if self._revision(path) != expected_revision:
+                raise WorkspaceConflictError(f"{what} changed since it was read; reload it and apply the edit again")
+            self._refuse_newer(path, schema)
+            self._write_json(path, {**data, "schema": schema})
+            self._touch(now)
+            return self._revision(path)
+
+    def _delete_whole(self, path: Path, now: str) -> bool:
+        with self._writing():
+            if not path.exists() and not path.is_symlink():
+                return False
+            self._scrub([path])
+            if path.is_dir():  # as damaged as a file can be: nothing else is to have this name
+                shutil.rmtree(path)
+            self._touch(now)
+            return True
+
+    # the return as filed (filed.json; the rules are in filed_return.py)
     def load_filed(self) -> dict | None:
-        self._refuse_filed_link()
-        return self._read_own(self.filed_path, FILED_SCHEMA)
+        return self._load_whole(self.filed_path, FILED_SCHEMA)
 
     def filed_revision(self) -> str:
         """An opaque id of ``filed.json`` as it is now; "" when there is none."""
@@ -528,23 +572,26 @@ class Workspace:
 
     def save_filed(self, data: dict, *, expected_revision: str, now: str = "") -> str:
         """Replace the file and return its new :meth:`filed_revision`. A stale ``expected_revision`` changes nothing."""
-        with self._writing():
-            self._refuse_filed_link()
-            if self.filed_revision() != expected_revision:
-                raise WorkspaceConflictError("the filed return changed since it was read; reload it and apply the edit again")
-            self._refuse_newer(self.filed_path, FILED_SCHEMA)
-            self._write_json(self.filed_path, {**data, "schema": FILED_SCHEMA})
-            self._touch(now)
-            return self.filed_revision()
+        return self._save_whole(self.filed_path, FILED_SCHEMA, data, "the filed return", expected_revision, now)
 
     def delete_filed(self, *, now: str = "") -> bool:
         """Scrub and remove the file, a damaged one too; False when it is not there."""
-        with self._writing():
-            if not self.filed_path.exists() and not self.filed_path.is_symlink():
-                return False
-            self._scrub([self.filed_path])
-            self._touch(now)
-            return True
+        return self._delete_whole(self.filed_path, now)
+
+    # what the person has checked (review.json; the rules are in return_review.py)
+    def load_review(self) -> dict | None:
+        return self._load_whole(self.review_path, REVIEW_SCHEMA)
+
+    def review_revision(self) -> str:
+        """An opaque id of ``review.json`` as it is now; "" when there is none."""
+        return self._revision(self.review_path)
+
+    def save_review(self, data: dict, *, expected_revision: str, now: str = "") -> str:
+        """As :meth:`save_filed`."""
+        return self._save_whole(self.review_path, REVIEW_SCHEMA, data, "the review", expected_revision, now)
+
+    def delete_review(self, *, now: str = "") -> bool:
+        return self._delete_whole(self.review_path, now)
 
     # ── typed-in documents (documents/entered/; the rules are in entered_documents.py) ──
     def entered_path(self, doc_id: str) -> Path:
@@ -806,16 +853,7 @@ class Workspace:
         # meta.json last: a purge that is cut short leaves a return that is still listed and can be purged again.
         for path in sorted(paths, key=lambda p: (p != self.meta_path, len(p.parts)), reverse=True):
             if path.is_file() or path.is_symlink():
-                try:
-                    size = path.stat().st_size if path.is_file() and not path.is_symlink() else 0
-                    if size:
-                        with open(path, "r+b", buffering=0) as fh:
-                            fh.write(os.urandom(size))
-                            fh.flush()
-                            os.fsync(fh.fileno())
-                except OSError:
-                    pass
-                path.unlink(missing_ok=True)
+                scrub_file(path)
                 scrubbed += 1
         return scrubbed
 
@@ -854,6 +892,8 @@ class Workspace:
             return hashlib.sha256(path.read_bytes()).hexdigest()
         except FileNotFoundError:
             return ""
+        except OSError:  # it is there and cannot be opened; what reads it says so, and it can still be deleted
+            return "?"
 
     def _check_readable(self) -> None:
         """:meth:`_check_version`, but a damaged meta.json does not hide the other files."""

@@ -248,6 +248,17 @@ def test_a_damaged_file_is_said_and_can_be_deleted(ws, text):
     assert delete_filed_return(ws) and load_filed_return(ws).filed is None
 
 
+def test_a_file_that_cannot_be_opened_is_a_damaged_one(ws):
+    ws.filed_path.mkdir()
+    with pytest.raises(FiledReturnError) as caught:
+        load_filed_return(ws)
+    assert caught.value.problems == [{"code": "filed_damaged", "params": {}}]
+    with pytest.raises(WorkspaceConflictError):  # it is there, so whoever saw no file does not write over it
+        ws.save_filed({}, expected_revision="")
+    delete_document(ws, create_document(ws, kind="W-2", boxes={"1": "68000"}).id)  # it stands in nobody's way
+    assert delete_filed_return(ws) and load_filed_return(ws).filed is None
+
+
 def test_a_file_of_a_newer_program_is_not_touched(ws):
     ws.filed_path.write_text('{"schema": 99}', encoding="utf-8")
     for call in (lambda: load_filed_return(ws), lambda: save_filed_return(ws, typed(), revision=ws.filed_revision())):

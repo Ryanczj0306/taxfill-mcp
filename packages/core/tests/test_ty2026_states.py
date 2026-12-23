@@ -80,6 +80,12 @@ def test_the_marker_follows_the_federal_pack_of_the_knowledge_dir(tmp_path):
     (tmp_path / "federal" / "2026.yaml").write_text(text, encoding="utf-8")
     federal = provisional_marker("federal", 2026, base_dir=tmp_path)
     assert (provisional_marker("states/va", 2026, base_dir=tmp_path) is None) == (federal is None)
+    # Kept by the version of the file, and read again when it changes: a server runs on while a year becomes final.
+    law = {key: value for key, value in yaml.safe_load(text).items() if key != "provisional"}
+    for marked in (law | {"provisional": {"status": "planning_only", "authored": "2026-12-23"}}, law):
+        (tmp_path / "federal" / "2026.yaml").write_text(yaml.safe_dump(marked), encoding="utf-8")
+        for jurisdiction in ("federal", "states/va"):
+            assert (provisional_marker(jurisdiction, 2026, base_dir=tmp_path) is None) == (marked is law)
 
 
 # ── get_sources: the year asked for, never last year's documents ──────────────────────────────────────────────
