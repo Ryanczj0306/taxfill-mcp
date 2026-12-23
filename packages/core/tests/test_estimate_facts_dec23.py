@@ -266,3 +266,60 @@ def test_a_child_who_lived_elsewhere_opens_no_head_of_household():
                              (_child("1955-06-15", **ELSEWHERE), True)):
         est = _estimate(_filer(None, dependent), 2025, **income)
         assert _says(est, "head_of_household") == names, dependent
+
+
+# ── C3: students and disabled children in the earned income credit ───────────
+STUDENT = dict(lived_with_you=True, full_time_student=True)
+DISABLED = dict(lived_with_you=True, permanently_disabled=True)
+OLDER_CHILDREN = "this estimate counts children under 19 only"
+
+
+@pytest.mark.parametrize("year, born, child, income, point, eic", [
+    # A student of 20 (i1040gi 2025 p. 41, Step 3; Pub. 596 (2025) p. 11). Head of household, wages 25,000, 500 withheld:
+    # taxable 1,375, tax 139, paid by the credit for other dependents; EIC with one child 4,328 - 15.98% x (25,025 - 23,350)
+    # = 4,060. 4,560.
+    (2025, "1980-06-01", _child("2005-03-01", **STUDENT), 25_000, 4_560, 4_060),
+    # 2026, wages 30,000, 1,000 withheld: taxable 5,850, tax 588 less 500; EIC 4,427 - 15.98% x (30,025 - 23,890) = 3,447.
+    (2026, "1980-06-01", _child("2006-02-02", **STUDENT), 30_000, 4_359, 3_447),
+    # 2019: taxable 6,650, tax 668 less 500; EIC 3,526 - 15.98% x (25,025 - 19,030) = 2,568. 500 - 168 + 2,568 = 2,900.
+    (2019, "1980-06-01", _child("1999-03-01", **STUDENT), 25_000, 2_900, 2_568),
+    # Permanently and totally disabled: any age, here 40.
+    (2025, "1965-06-01", _child("1985-03-01", **DISABLED), 25_000, 4_560, 4_060),
+    # 24 at the end of the year is too old for a student.
+    (2025, "1980-06-01", _child("2001-03-01", **STUDENT, permanently_disabled=False), 25_000, 500, 0),
+    # Neither a student nor disabled.
+    (2025, "1980-06-01", _child("2005-03-01", lived_with_you=True, full_time_student=False, permanently_disabled=False),
+     25_000, 500, 0),
+])
+def test_a_student_under_24_and_a_disabled_child_count_for_the_earned_income_credit(year, born, child, income, point, eic):
+    est = _estimate(_filer("head_of_household", child, born=born), year, wages=income,
+                    federal_withholding=1_000 if year == 2026 else 500)
+    assert _figures(est) == (point,) * 3 and _amount(est, "eitc") == -eic
+    assert not _says(est, OLDER_CHILDREN)
+
+
+def test_the_range_holds_the_credit_for_a_child_of_19_to_23_of_whom_nothing_is_recorded():
+    """The first household above without the answers: 500, and 4,560 if the child was a student. Two of them: EIC with two
+    children 7,152 - 21.06% x 1,675 = 6,799, together 7,299. Beside a child of 10, who brings 1,700 of refunded child tax
+    credit and the EIC of 4,060: 6,260, and 8,999 with two in the EIC."""
+    home = dict(lived_with_you=True)
+    income = dict(wages=25_000, federal_withholding=500)
+    for children, point, high in (([_child("2005-03-01", **home)], 500, 4_560),
+                                  ([_child("2004-03-01", **home), _child("2005-03-01", **home)], 500, 7_299),
+                                  ([_child("2015-03-01", **home), _child("2005-03-01", **home)], 6_260, 8_999)):
+        est = _estimate(_filer("head_of_household", *children, born="1980-06-01"), 2025, **income)
+        assert _figures(est) == (point, point, high)
+        assert _says(est, OLDER_CHILDREN, "of 19 to 23", "full_time_student or permanently_disabled",
+                     f"a refund of about ${high:,}")
+    # From 24 on only a disabled child counts, and most dependents of that age are parents: words, no figure.
+    est = _estimate(_filer("head_of_household", _child("1985-03-01", **home), born="1960-06-01"), 2025, **income)
+    assert _figures(est) == (500, 500, 500) and _says(est, OLDER_CHILDREN, "the credit is larger than here")
+
+
+def test_the_child_has_to_be_younger_than_a_filer():
+    """Pub. 596 (2025), p. 12, Examples 2 and 3: a sibling of 23, a student. Both spouses 21: no qualifying child. One spouse
+    25: a qualifying child, though the filer is 21. Wages 25,000 on a joint return: no tax, EIC with one child 4,328."""
+    sibling, income = _child("2002-03-01", **STUDENT), dict(wages=25_000, federal_withholding=500)
+    for spouse, refund in (("2004-02-05", 500), ("2000-01-05", 4_828)):
+        est = _estimate(_filer("married_filing_jointly", sibling, born="2004-01-05", spouse=_spouse(spouse)), 2025, **income)
+        assert est.point == est.high == refund

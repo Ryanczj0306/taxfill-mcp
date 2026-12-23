@@ -5239,13 +5239,8 @@ def _bottom_line(
             # IRC 32(c)(1)(E) and 32(m): the filer's SSN and, on a joint return, the spouse's too.
             no_ssn = _ssn_missing(income, status)[0]
             of_age = True if n_qc_eitc else _childless_age(eitc_cfg, year, dobs)
-            if notes is not None:
-                older = sum(1 for a, s in known_deps if a >= 19 and s is not False)
-                if not no_ssn and older and _eitc_amount(eitc_cfg, status, agi, earned, n_qc_eitc + older) > (
-                        eitc if of_age is not False else 0):
-                    notes.add("eitc_older_child")
-                if eitc and (no_ssn or not of_age):
-                    notes.add("eitc_no_ssn" if no_ssn else "eitc_age_open" if of_age is None else "eitc_age")
+            if notes is not None and eitc and (no_ssn or not of_age):
+                notes.add("eitc_no_ssn" if no_ssn else "eitc_age_open" if of_age is None else "eitc_age")
             if no_ssn or of_age is False:
                 eitc = 0
             if eitc:
@@ -6681,13 +6676,6 @@ def estimate_refund(
             f"The earned income credit{f' (${counted:,} here)' if counted else ''} is counted, but {age_rule}. "
             + (f"Record {' and '.join(blank)} before you count on it." if blank else
                "At 19 to 23 do not count on it if you were a student.")
-        )
-    if "eitc_older_child" in notes:
-        assumptions.append(
-            "For the earned income credit this estimate counts children under 19 only. A dependent child, stepchild, "
-            "foster child, brother, sister or a descendant of one counts too when a full-time student in five months of "
-            "the year and under 24, or permanently and totally disabled at any age (IRC 32(c)(3), 152(c)(3)). If one of "
-            "your dependents is, the credit is larger than here."
         )
     if "earned income tax credit" in labels and _MFS in statuses:
         assumptions.append(

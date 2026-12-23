@@ -360,6 +360,22 @@ class Dependent(BaseModel):
             "parent's Form 8332 (IRC 152(e)). None = not recorded."
         ),
     )
+    full_time_student: bool | None = Field(
+        default=None,
+        description=(
+            "True when this person was enrolled full time at a school in any part of five calendar months of the tax year "
+            "(Form 1040, Dependents, row 6). A child of 19 to 23 counts for the earned income credit only then (IRC "
+            "152(c)(3)(A)(ii)). None = not recorded."
+        ),
+    )
+    permanently_disabled: bool | None = Field(
+        default=None,
+        description=(
+            "True when this person is permanently and totally disabled: unable to do any substantial gainful activity, and a "
+            "doctor has found that it lasts at least a year or can lead to death (Form 1040, Dependents, row 6). A child then "
+            "counts for the earned income credit at any age (IRC 152(c)(3)(B)). None = not recorded."
+        ),
+    )
     provenance: Provenance
 
 
