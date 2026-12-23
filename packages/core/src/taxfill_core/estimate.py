@@ -7532,19 +7532,20 @@ def estimate_refund(
     else:
         headline = f"Estimate ranges from {_phrase(low)} to {_phrase(high)} (estimate — see assumptions)."
 
-    # A planning-only year (a pack authored before that year's forms published) must
+    # A planning-only year (a pack that still rests on a draft or lacks a block) must
     # never hand back a bottom line shaped exactly like a filing-grade one. calc got
     # this treatment when the guard landed; estimate_refund is the surface an agent
     # actually leads with, so it needs it more, not less.
     marker = provisional_marker("federal", year, base_dir=knowledge_dir)
     provisional = None
     if marker is not None:
+        # The first sentence of the pack's own record: which of the year's documents are final and which are drafts.
+        sources = marker.reason.partition(". ")[0].rstrip(".") + "."
         provisional = {
             "status": marker.status,
             "authored": marker.authored,
             "meaning": (
-                f"PROJECTION-GRADE ONLY. The federal {year} knowledge pack was authored before that "
-                f"year's forms, instructions and Tax Table published, and some blocks are deliberately "
+                f"PROJECTION-GRADE ONLY. {sources} Some blocks of the federal {year} knowledge pack are deliberately "
                 f"ABSENT — any 'NOT ESTIMATED' entries in the assumptions name real items this bottom "
                 f"line omits, so read them before comparing it against a filing-grade year. Present "
                 f"this as a PROJECTION, never as an estimate of a return you can file — fill_form, "
@@ -7553,8 +7554,7 @@ def estimate_refund(
             "still_assumed": marker.still_assumed,
         }
         assumptions = [
-            f"PROJECTION, not an estimate of a filed return: the {year} federal knowledge pack is "
-            f"marked '{marker.status}' because that year's forms and Tax Table are not published yet.",
+            f"PROJECTION, not an estimate of a filed return: this tool does not prepare the {year} return yet. {sources}",
             *assumptions,
         ]
         headline = f"PROJECTION (not filing-grade) — {headline}"

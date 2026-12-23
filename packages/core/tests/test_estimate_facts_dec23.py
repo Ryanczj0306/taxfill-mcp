@@ -530,3 +530,16 @@ def test_an_income_below_the_poverty_line_names_the_exceptions_of_its_year():
 def test_a_year_without_the_figures_of_form_8962_says_so_of_itself_only():
     est = _estimate(_filer("single"), 2022, wages=25_000, **INSURED)
     assert _says(est, "NOT computed for 2022", "the 2022 knowledge pack has no Form 8962 figures")
+
+
+# ── C8: a year whose documents are not all final ─────────────────────────────
+def test_a_projection_says_which_documents_of_its_year_are_drafts():
+    """The final Pub. 1040 (2026) with the Tax Table was posted on December 2, 2026, Form 1040 on December 1; the instructions
+    for Form 1040 are a draft. The words come from the pack's own record."""
+    est = _estimate(_filer("single"), 2026, wages=40_000)
+    first, meaning = est.assumptions[0], est.provisional["meaning"]
+    assert first.startswith("PROJECTION, not an estimate of a filed return: this tool does not prepare the 2026 return yet. ")
+    for text in (first, meaning):
+        assert "instructions exist only as drafts" in text and "the Tax Table booklet (Pub 1040) are final." in text
+        assert "not published" not in text and "Table published" not in text
+    assert not _says(_estimate(_filer("single"), 2025, wages=40_000), "does not prepare")
