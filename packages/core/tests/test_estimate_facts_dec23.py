@@ -492,3 +492,41 @@ def test_a_scenario_keeps_the_question_about_tips_open():
     income = IncomeSnapshot(w2s=[_w2(40_000, 3_000, tp=8_000)])
     assert _apply_overrides(income, {"interest": 100}).unjudged_tips(2026) == 8_000
     assert _apply_overrides(income, {"qualified_tips": 0}).unjudged_tips(2026) == 0
+
+
+# ── C7: what the answer says of the premium tax credit ───────────────────────
+INSURED = dict(aca_premiums=6_000, aca_slcsp=6_000, aca_aptc=6_000)
+IN_FULL, TABLE_5 = "from tax year 2026 on no limit protects you", "up to the Table 5 cap"
+
+
+@pytest.mark.parametrize("year, status, wages, repaid, point, said, not_said", [
+    # Single, wages 40,000, 4,000 withheld. 2025: 265% of 15,060, 4.6% x 40,000 = 1,840 of one's own, credit 4,160, excess
+    # 1,840, of which Table 5 takes 975 (200 to 300%). Tax on 24,250: 2,675. 4,000 - 2,675 - 975.
+    (2025, "single", 40_000, 975, 350, [], [IN_FULL]),
+    # 2026: 255% of 15,650, 8.59% (8.44 + 5/50 x 1.52) x 40,000 = 3,436, credit 2,564, and all 3,436 above it go back
+    # (P.L. 119-21, sec. 71305; Form 8962 (2026), line 27). Tax on 23,900: 2,623. 4,000 - 2,623 - 3,436.
+    (2026, "single", 40_000, 3_436, -2_059, [IN_FULL], ["above 400%"]),
+    # 2026, above 4 x 15,650 = 62,600: no credit. Tax on 53,900: 6,576.
+    (2026, "single", 70_000, 6_000, -8_576, [IN_FULL, "above 400%"], []),
+    # A separate return has no credit. 2025: 1,950 (Table 5, 265%). 2026 (H3 of the sweep, with 6,000): everything.
+    (2025, "married_filing_separately", 40_000, 1_950, -625, [TABLE_5], [IN_FULL]),
+    (2026, "married_filing_separately", 40_000, 6_000, -4_623, [IN_FULL], [TABLE_5]),
+])
+def test_advance_payments_are_repaid_as_the_year_has_it(year, status, wages, repaid, point, said, not_said):
+    spouse = _spouse() if status != "single" else None
+    est = _estimate(_filer(status, spouse=spouse), year, wages=wages, federal_withholding=4_000, **INSURED)
+    assert _amount(est, "aptc_repayment") == repaid and _figures(est) == (point,) * 3
+    assert all(_says(est, words) for words in said) and not any(_says(est, words) for words in not_said)
+
+
+def test_an_income_below_the_poverty_line_names_the_exceptions_of_its_year():
+    # Instructions for Form 8962: until 2025 an exception for lawfully present aliens, ended by P.L. 119-21, sec. 71302(b).
+    for year, words in ((2025, "no exception (safe harbor / lawfully-present immigrant)"), (2026, "ended with 2025")):
+        assert _says(_estimate(_filer("single"), year, wages=12_000, **INSURED), "below 100%", words)
+        est = _estimate(_filer("single"), year, wages=12_000, **INSURED | {"aca_aptc": 0})
+        assert _says(est, "below 100%", "is $0") and _says(est, "lawfully-present") == (year == 2025)
+
+
+def test_a_year_without_the_figures_of_form_8962_says_so_of_itself_only():
+    est = _estimate(_filer("single"), 2022, wages=25_000, **INSURED)
+    assert _says(est, "NOT computed for 2022", "the 2022 knowledge pack has no Form 8962 figures")

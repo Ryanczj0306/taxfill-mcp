@@ -3238,7 +3238,7 @@ _MARRIED_7703_RULES = {
         "or a wife who files a separate return\""
     ),
     "m7703_ptc": (
-        "no premium tax credit, so the advance payments are repaid up to the repayment limitation — IRC "
+        "no premium tax credit, so the advance payments are repaid, from 2026 in full and before up to the limit — IRC "
         "36B(c)(1)(C): \"If the taxpayer is married (within the meaning of section 7703) at the close of the taxable "
         "year, the taxpayer shall be treated as an applicable taxpayer only if the taxpayer and the taxpayer's "
         "spouse file a joint return for the taxable year.\" The 2025 Form 8962 instructions' Exception 1 reaches "
@@ -5109,6 +5109,8 @@ def _bottom_line(
         if notes is not None and ptc_res.fpl_pct < 100:
             # Below-100%-FPL applicable-taxpayer floor — surfaced as an assumption upstream.
             notes.add("ptc_below_100_fpl_with_aptc" if income.aca_aptc > 0 else "ptc_below_100_fpl_no_aptc")
+        if notes is not None and ptc_repayment and not pack_tax.ptc.repayment_limitation:
+            notes.add("aptc_repaid_in_full" if ptc_res.contribution is not None else "ptc_above_400_fpl")
         if ptc_repayment:
             comp.append(
                 _line("aptc_repayment", 
@@ -6925,15 +6927,23 @@ def estimate_refund(
             ))
             assumptions.append(
                 f"Form 1095-A amounts were provided but the premium tax credit is NOT computed for "
-                f"{year} (Form 8962 parameters ship for 2023-2024 only) — reconcile it separately; "
+                f"{year} (the {year} knowledge pack has no Form 8962 figures) — reconcile it separately; "
                 f"it could change the bottom line in either direction."
             )
         elif _MFS in statuses:
             assumptions.append(
                 "MFS filers are generally not eligible for the premium tax credit (IRC 36B(c)(1)(C)); "
-                "the estimate assumes no relief exception (domestic abuse / spousal abandonment) — "
-                "APTC is repaid up to the Table 5 cap."
+                "the estimate assumes no relief exception (domestic abuse / spousal abandonment)"
+                + (" — APTC is repaid up to the Table 5 cap, and in full from 400% of the federal poverty line on."
+                   if pack.tax.ptc.repayment_limitation else ".")
             )
+    if notes & {"aptc_repaid_in_full", "ptc_above_400_fpl"}:
+        assumptions.append(
+            "Advance payments for Marketplace insurance (Form 1095-A, column C) above the premium tax credit are repaid in "
+            "full: from tax year 2026 on no limit protects you (P.L. 119-21, sec. 71305)."
+            + (" With a household income above 400% of the federal poverty line there is no credit at all (IRC "
+               "36B(c)(1)(A)), so everything is repaid." if "ptc_above_400_fpl" in notes else "")
+        )
     # ── Engaged-but-absent blocks: name every input that ENGAGED a block this
     # year's pack does not carry, with the direction of the error. The 2026
     # planning pack declares whole blocks deliberately absent, and before this
@@ -7080,15 +7090,17 @@ def estimate_refund(
     if "ptc_below_100_fpl_no_aptc" in notes:
         assumptions.append(
             "Household income is below 100% of the federal poverty line and no advance PTC was paid, "
-            "so the estimated-income safe harbor cannot apply — the premium tax credit is $0 (the "
-            "lawfully-present-immigrant exception is not modeled)."
+            "so the estimated-income safe harbor cannot apply — the premium tax credit is $0"
+            + (" (the lawfully-present-immigrant exception is not modeled)." if year < 2026 else ".")
         )
     if "ptc_below_100_fpl_with_aptc" in notes:
         assumptions.append(
             "Household income is below 100% of the federal poverty line: the premium tax credit was "
             "still computed assuming the estimated-income safe harbor applies (APTC was paid based on "
-            "a projected income of 100-400% FPL); if no exception (safe harbor / lawfully-present "
-            "immigrant) applies, the PTC is $0 and the APTC repayment could grow."
+            "a projected income of at least 100% FPL); if "
+            + ("no exception (safe harbor / lawfully-present immigrant) applies" if year < 2026 else
+               "it does not apply (the exception for lawfully present immigrants ended with 2025, P.L. 119-21, sec. 71302)")
+            + ", the PTC is $0 and the APTC repayment could grow."
         )
     if nonresident and (
         income.aotc_qualified_expenses
