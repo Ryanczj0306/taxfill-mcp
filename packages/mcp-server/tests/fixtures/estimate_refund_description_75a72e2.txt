@@ -30,7 +30,7 @@ rejected):
   S 25%, early_exception_amount off the base, code 8 corrective earnings exempt) and the 4973 excise from
   traditional_ira_excess / roth_ira_excess (Form 5329 lines 16/24) capped at traditional_ira_dec31_value /
   roth_ira_dec31_value,
-  social_security_benefits (SSA-1099 box 5), other_income
+  social_security_benefits (SSA-1099 box 5; SSA-1042S box 5 of a nonresident), other_income
 - adjustments: student_loan_interest_paid (1098-E), pre_agi_adjustments (confirmed-eligible
   above-the-line), treaty_exempt_income (1042-S box 2 — agent-confirmed treaty amount; the
   assumption names where it is reported for the profile's residency: Schedule OI for a
@@ -84,9 +84,12 @@ credit is filed. Asylum or a green card applied for is not granted yet.
 Who may take the EIC and the child credits: the tax_id and dob of identity and household.spouse decide. An
 ITIN (it starts with 9) ends the EIC, on a joint return either spouse's, and from 2025 the child tax credit
 when no filer has an SSN ($500 per child instead). Without a qualifying child the EIC needs a filer aged 25
-to 64. Not recorded: the credit is counted and the assumptions say so. On Form 1040-NR the child credits are
-counted only for a U.S. national and for citizens of Canada and Mexico (identity.citizenship_country stands for
-the country of residence); for South Korea, India and no recorded country they are in the high end only.
+to 64. Not recorded: the credit is counted and the assumptions say so.
+
+Form 1040-NR, a nonresident without the election: record identity.citizenship_country, which stands for the
+country of residence. The child credits are counted only for a U.S. national and for citizens of Canada and
+Mexico; for South Korea, India and no recorded country they are in the high end only. Social security benefits
+leave the worksheet: a flat 30% of 85% of them, nothing or 15% where Pub. 915 names a treaty.
 
 Residency (P-018): record the §6013(g)/(h) election as profile residency_facts.section_6013_election
 (true = elected or still in effect) — it makes both spouses residents for the whole year, so the

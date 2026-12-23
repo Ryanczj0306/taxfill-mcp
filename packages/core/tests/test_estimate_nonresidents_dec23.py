@@ -17,6 +17,11 @@ def a(value):
     return {"value": value, "provenance": US}
 
 
+# A spouse in F-2 status since August 2023: a nonresident in 2025.
+F2 = {"us_person": a(False), "immigration": {"visa_timeline": [{"start": "2023-08-14", "status": "F-2", "provenance": US}]},
+      "residency_facts": {"days_in_us": {"2023": a(140), "2024": a(366), "2025": a(365)}}}
+
+
 def nonresident(country=None, *, year=2025, visa="F-1", days=365, spouse=None, status=None, children=(), qualified="none_of_these",
                 **more):
     """In F-1 status since August of two years before ``year``, so a nonresident all year; in another status since
@@ -162,9 +167,7 @@ def test_the_child_goes_on_the_separate_return_of_a_spouse_who_files_form_1040(y
 
 def test_a_spouse_without_a_form_1040_brings_no_credit_and_one_without_amounts_is_named():
     income = IncomeSnapshot(wages=30_000, federal_withholding=3_000)
-    f2 = {"us_person": a(False), "immigration": {"visa_timeline": [{"start": "2023-08-14", "status": "F-2", "provenance": US}]},
-          "residency_facts": {"days_in_us": {"2023": a(140), "2024": a(366), "2025": a(365)}}}
-    both = estimate_refund(nonresident("China", spouse=f2, children=[CHILD]), 2025,
+    both = estimate_refund(nonresident("China", spouse=F2, children=[CHILD]), 2025,
                            income.model_copy(update={"spouse": IncomeSnapshot()}))
     assert ends(both) == (-365, -365, -365) and silent(both, "separate Form 1040")
     citizen = estimate_refund(nonresident("China", spouse={"us_person": a(True)}, children=[CHILD]), 2025, income)
@@ -193,3 +196,57 @@ def test_a_residency_that_is_not_settled_has_the_credits_only_as_a_resident():
     est = estimate_refund(profile, 2025, IncomeSnapshot(wages=30_000, federal_withholding=3_000))
     assert est.federal_return == "undetermined" and est.low == -365 and amount(est, "actc_refundable") == -725
     assert "are not counted on Form 1040-NR" in note(est, CREDITS)
+
+
+# ── B2: U.S. social security of a nonresident ────────────────────────────────
+# IRC 871(a)(3): "85 percent of any social security benefit ... shall be included in gross income" at the 30% of 871(a)(1),
+# and "section 86 shall not apply". Schedule NEC (Form 1040-NR), line 8. Pub. 915, Nonresident aliens: residents of nine
+# countries are exempt; "If you are a resident of Switzerland, your total benefit amount will be taxed at a 15% rate."
+BENEFITS = "social security benefits of $"
+
+
+@pytest.mark.parametrize("country,withheld,right,words", [
+    # Benefits of 12,000 (SSA-1042S box 5) and nothing else: 85% = 10,200, 30% of it 3,060. Switzerland 15% of 12,000 = 1,800.
+    ("Philippines", 3_060, (0, 0, 0), "Your recorded citizenship, Philippines, is taken as"),
+    ("Philippines", 0, (-3_060, -3_060, -3_060), "taxed at a flat 30% of 85% of them"),
+    ("Chile", 3_060, (0, 0, 0), "taxed at a flat 30% of 85% of them"),   # taxed by the country that pays: Article 18(3)
+    ("Germany", 3_060, (3_060, 3_060, 3_060), "For a resident of none of these countries the tax is $3,060."),
+    ("GB", 3_060, (3_060, 3_060, 3_060), "are not taxed: tax treaties exempt residents of Canada, Egypt,"),
+    ("Switzerland", 1_800, (0, 0, 0), "taxed at 15% of the full amount"),
+    ("India", 3_060, (0, 0, 3_060), "only benefits for work for a government body in the United States are exempt"),
+    (None, 3_060, (0, 0, 3_060), "The high end leaves the tax out: record identity.citizenship_country."),
+])
+def test_benefits_are_taxed_at_a_flat_rate_or_by_treaty(country, withheld, right, words):
+    est = estimate_refund(nonresident(country, visa="B-2", days=60), 2025,
+                          IncomeSnapshot(social_security_benefits=12_000, federal_withholding=withheld))
+    assert est.federal_return == "1040-NR" and ends(est) == right
+    assert words in note(est, BENEFITS) and silent(est, "benefits worksheet")
+    assert amount(est, "nonresident_social_security_tax") == withheld - est.point
+
+
+@pytest.mark.parametrize("year,tax", [
+    # Wages 20,000 by the Tax Table: 2019 970 + 12% of 10,325 = 2,209; 2025 1,192.50 + 12% of 8,100 = 2,165; 2026 1,240 +
+    # 12% of 7,625 = 2,155. Benefits 9,000: 85% = 7,650, 30% of it 2,295 in every year, and nothing in the brackets.
+    (2019, 2_209), (2025, 2_165), (2026, 2_155)])
+def test_benefits_stay_out_of_the_brackets_and_the_adjusted_gross_income(year, tax):
+    est = estimate_refund(nonresident("Vietnam", year=year), year, IncomeSnapshot(wages=20_000, social_security_benefits=9_000))
+    assert ends(est) == (-tax - 2_295,) * 3
+    assert (amount(est, "agi"), amount(est, "income_tax"), amount(est, "nonresident_social_security_tax")) == (
+        20_000, tax, 2_295)
+
+
+def test_a_nonresident_spouses_benefits_are_open_because_no_country_is_recorded():
+    # You, a U.S. citizen, file separately: 40,000 less 15,750 = 24,250, tax 2,675, withheld 3,000: 325 back. The spouse's
+    # Form 1040-NR: 12,000 of benefits, tax 3,060 or, by a treaty, none.
+    profile = Profile.model_validate({
+        "identity": {"us_person": a(True)}, "household": {
+            "marital_status": a("married"), "filing_status": a("married_filing_separately"), "spouse": F2}})
+    income = IncomeSnapshot(wages=40_000, federal_withholding=3_000, spouse=IncomeSnapshot(social_security_benefits=12_000))
+    est = estimate_refund(profile, 2025, income)
+    assert ends(est) == (325 - 3_060, 325 - 3_060, 325)
+    text = note(est, BENEFITS)
+    assert text.startswith("On your spouse's Form 1040-NR") and text.endswith("has no place for your spouse's country.")
+    # The other way round: a resident's benefits keep the worksheet, and the sentence is not about them.
+    own = estimate_refund(profile, 2025, income.model_copy(update={
+        "social_security_benefits": 12_000, "spouse": IncomeSnapshot()}))
+    assert amount(own, "taxable_social_security") == 10_200 and silent(own, BENEFITS) and not silent(own, "benefits worksheet")

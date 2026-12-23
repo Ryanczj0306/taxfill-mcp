@@ -86,7 +86,17 @@ from taxfill_core.calc import (
     taxable_social_security,
     treaty_benefit,
 )
-from taxfill_core.estimate_nra import Reading, country_key, country_name, dependents_note, dependents_rule
+from taxfill_core.estimate_nra import (
+    FLAT_TAX_SOURCE,
+    Reading,
+    benefits_note,
+    country_key,
+    country_name,
+    dependents_note,
+    dependents_rule,
+    flat_rate_part,
+    nonresident_readings,
+)
 from taxfill_core.knowledge import (
     Citation,
     form_line,
@@ -464,7 +474,9 @@ class IncomeSnapshot(BaseModel):
     )
     social_security_benefits: int = Field(
         default=0, ge=0,
-        description="SSA-1099 box 5 net benefits; the TAXABLE portion is computed by the engine (0-85%).",
+        description="SSA-1099 box 5 net benefits; the TAXABLE portion is computed by the engine (0-85%). A nonresident gets "
+                    "Form SSA-1042S (box 5 too): 85% of the benefits is taxed apart from other income at a flat 30%, unless a "
+                    "tax treaty ends or lowers that (IRC 871(a)(3), Pub. 915).",
     )
     other_income: int = Field(default=0, ge=0, description="Other taxable income not in the fields above.")
     treaty_exempt_income: int = Field(
@@ -1015,6 +1027,7 @@ _LEDGER_SLOTS: dict[str, str] = {
     "aptc_repayment": _OPERAND,
     "early_distribution_additional_tax": _OPERAND,
     "ira_excess_contribution_excise": _OPERAND,
+    "nonresident_social_security_tax": _OPERAND,   # IRC 871(a)(3), Schedule NEC: outside the brackets and the credits
     "withholding": _OPERAND,
     "estimated_payments": _OPERAND,
     "additional_medicare_withholding": _OPERAND,
@@ -4471,6 +4484,12 @@ def _bottom_line(
         deps = ()
     citations: list[Citation] = []
     comp: list[CompositionLine] = []
+    benefits_tax = 0
+    if nonresident and status != _MFJ:   # a nonresident is on a joint return only through the election (below)
+        rest, benefits_tax = flat_rate_part(income, reading)
+        if rest != income:
+            citations.append(FLAT_TAX_SOURCE)
+        income = rest
     pack = load_knowledge("federal", year, base_dir=knowledge_dir)
     pack_tax = pack.tax
     credits_block = pack.credits
@@ -4573,6 +4592,8 @@ def _bottom_line(
     # EXCLUDING the student-loan-interest deduction (IRC 86(b)(2) figures modified
     # AGI without section 221); tax-exempt interest is not tracked (assumed $0).
     taxable_ss = 0
+    if income.social_security_benefits > 0 and notes is not None:
+        notes.add("ss_worksheet" if pack_tax.taxable_social_security is not None else "ss_worksheet_absent")
     if income.social_security_benefits > 0 and pack_tax.taxable_social_security is not None:
         ss_other_income = base + capital - half_se - income.pre_agi_adjustments
         ss_res = taxable_social_security(
@@ -5088,8 +5109,11 @@ def _bottom_line(
                 (income.traditional_ira_excess and income.traditional_ira_dec31_value is None)
                 or (income.roth_ira_excess and income.roth_ira_dec31_value is None)):
             notes.add("excise_uncapped")
+    if benefits_tax:
+        comp.append(_line("nonresident_social_security_tax", amount=benefits_tax,
+                          label="Plus: flat tax on social security benefits (Form 1040-NR, Schedule NEC)"))
     total_tax = (income_tax_after_credits + se_amount + addmed_amount + niit_amount + ptc_repayment
-                 + early_tax + excise)
+                 + early_tax + excise + benefits_tax)
     comp.append(_line("total_tax", label="Total tax", amount=total_tax))
 
     # ── Payments and refundable credits ─────────────────────────────────────
@@ -5537,13 +5561,13 @@ def estimate_refund(
     nra_dependents = dependents_rule(profile, year)   # whether the dependents count on your Form 1040-NR
 
     def _price(
-        snap: IncomeSnapshot, status: str, *, nonresident: bool, reading: Reading | None = None,
+        snap: IncomeSnapshot, status: str, *, nonresident: bool, person: int = 0, reading: Reading | None = None,
         notes: set[str] | None = None, **rules: Any,
     ) -> BottomLineResult:
-        """One return at its point, with the low and the high end of what the profile leaves open on it. ``reading``
-        prices that one reading alone."""
+        """One return at its point, with the low and the high end of what the profile leaves open on it. ``person`` 1 is
+        your spouse's own return. ``reading`` prices that one reading alone."""
         readings = [reading] if reading is not None else (
-            [Reading(dependents=counted) for counted in nra_dependents.readings] if nonresident else [Reading()])
+            nonresident_readings(profile, year, person, snap) if nonresident else [Reading()])
         runs = [
             _bottom_line(snap, status, year, knowledge_dir, nonresident=nonresident, reading=r,
                          notes=notes if i == 0 else None, **rules)
@@ -5615,7 +5639,7 @@ def estimate_refund(
                 dobs=born[:1],
             )
             rp = _price(
-                income.spouse, _MFS, nonresident=spouse_nra, deps=spouse_deps, notes=local,
+                income.spouse, _MFS, nonresident=spouse_nra, person=1, deps=spouse_deps, notes=local,
                 deduction_mode=spouse_mode, nonresident_period_deposit=spouse_period, dual_status=spouse_dual,
                 niit_override=_NIIT_ZERO if 1 in niit_zero else None, spouses_apart_all_year=apart_all_year,
                 benefit_kind=benefit_sp.kind,
@@ -6078,7 +6102,9 @@ def estimate_refund(
     dependents_other_way: BottomLineResult | None = None   # this estimate with the open credits, or without the counted
     if nra_with_dependents and nonresident and not spouse_claims and nra_dependents.answer != "no":
         opened = nra_dependents.answer == "open"
-        dependents_other_way = _point_outcome(primary, record=opened, self_reading=Reading(dependents=opened))
+        dependents_other_way = _point_outcome(
+            primary, record=opened,
+            self_reading=nonresident_readings(profile, year, 0, income)[0]._replace(dependents=opened))
 
     # Everything the candidates' compositions mention, for conditional disclosures
     # (the MFS low end can trigger a line the headline status does not).
@@ -6262,6 +6288,9 @@ def estimate_refund(
         spouse_split and "head_of_household" in statuses and hoh_spouse_nra and not election and not spouse_dual_point)
     spouse_nra_return = (spouse_nonresident and spouse_mfs_return) or spouse_hoh_nra_return
     nra_snapshots = ([income] if nonresident else []) + ([income.spouse] if spouse_nra_return else [])
+    # Every Form 1040-NR in the range, as the other reading of a residency that is not settled too: (person, amounts).
+    nra_people = ([(0, income)] if nra_figure else []) + (
+        [(1, income.spouse)] if spouse_nra_return or (spouse_nra_alternative is not None and not spouse_dual_point) else [])
     nra_investment_income = any(
         (snap.interest - snap.bank_deposit_interest) or snap.dividends
         or snap.capital_gain_long or snap.capital_gain_short
@@ -6477,10 +6506,9 @@ def estimate_refund(
             "cannot see, that a LOW taxable income consumes less of the loss than it deducts and so "
             "leaves a LARGER carryover than 'loss minus $3,000'."
         )
-    ss_benefits_present = income.social_security_benefits > 0 or (
-        income.spouse is not None and income.spouse.social_security_benefits > 0
-    )
-    if ss_benefits_present:
+    assumptions.extend(benefits_note(profile, person, snap.social_security_benefits)
+                       for person, snap in nra_people if snap.social_security_benefits)
+    if "ss_worksheet" in notes:
         assumptions.append(
             "Taxable Social Security is computed with the benefits worksheet using this snapshot's "
             "other income (tax-exempt interest is not tracked — assumed $0; the student-loan-interest "
@@ -6491,6 +6519,9 @@ def estimate_refund(
                "A married-filing-separately candidate assumes the spouses did NOT live apart at all times "
                "during the year (IRC 86(c)(1)(C): both thresholds $0) — record "
                "household.spouses_lived_apart_all_year if you lived apart all year.")
+            + (" Benefits paid while you were a nonresident are taxed apart from this, at a flat 30% of 85% of them unless a "
+               "tax treaty says otherwise (Pub. 519, chapter 6). They are not separated here."
+               if dual and income.social_security_benefits else "")
         )
     # Disclose a surtax whenever ANY candidate status includes it (the MFS low end can
     # trigger Form 8959 while the MFJ headline does not).
@@ -6951,7 +6982,7 @@ def estimate_refund(
             f"so this bottom line likely UNDERSTATES your refund. Resolve them separately before "
             f"relying on a year-over-year comparison."
         )
-    if income.social_security_benefits > 0 and pack_for_gaps.tax.taxable_social_security is None:
+    if "ss_worksheet_absent" in notes:
         missing_blocks.append(MissingBlock(
             block="tax.taxable_social_security",
             item="taxable Social Security worksheet",
