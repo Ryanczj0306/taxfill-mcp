@@ -305,8 +305,9 @@ _SPECS: list[DocSpec] = [
             _b("4a", "Box 4a — Exemption code (chapter 4)", "code"),
             _b("7a", "Box 7a — Federal tax withheld", "money"),
             _b("12a", "Box 12a — Withholding agent's EIN", "ein"),
-            _b("13b", "Box 13b — Recipient's U.S. TIN", "tin"),
-            _b("13l", "Box 13l — Recipient's country code", "text"),
+            _b("13b", "Box 13b — Recipient's country code", "text"),
+            # No alias "13i": on the forms through 2025 that box is the foreign tax identification number.
+            _b("13e", "Box 13e (2026: 13i) — Recipient's U.S. TIN", "tin"),
         ],
     ),
     DocSpec(

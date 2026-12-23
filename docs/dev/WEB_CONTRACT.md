@@ -1030,8 +1030,8 @@ Two addresses are for a page that needs one thing from another (`lib/router.tsx`
 - **Amending a year that can be checked** goes through its checkup, because the draft comes out of the comparison: the card, the
   dialog and the page of such a record say so and lead there. No new record of kind `amend` is made for it.
 - After a Form 1040-NR was sent, the page of Tax residency does not offer the First-Year Choice; it says that it is normally closed.
-- Somebody here to study, or as an exchange visitor, finds Form 1042-S on the list of papers. Its boxes 13b and 13l are not
-  asked: the engine's list has the wrong names for them, and no figure needs either.
+- Somebody here to study, or as an exchange visitor, finds Form 1042-S on the list of papers. Its box 13b, the
+  country code, is not asked: no figure needs it.
 - `treaty_exemption` says in plain words when the treaty of that country usually applies (`treaty_when.<country>.<who>`,
   from Pub. 901): students and trainees, pay, and teachers for someone on J-1 or Q-1.
 - `elsewhere` is listed once per question or document with a link to it. Every other problem of the calculator that no

@@ -72,7 +72,7 @@ _LINES = {"dividends": "1a.", "interest": "2c.", "royalties_industrial": "3", "r
           "royalties_copyright": "5", "capital_gains": "9"}
 _COLUMNS = {Decimal("0.10"): "a", Decimal("0.15"): "b", Decimal("0.30"): "c"}
 
-_SLIP = frozenset({"1", "2", "3a", "3b", "4a", "7a", "13l"})
+_SLIP = frozenset({"1", "2", "3a", "3b", "4a", "7a", "13b"})
 WAGE_DOCUMENTS: dict[str, frozenset[str] | None] = {
     "W-2": w2.BOXES, "1042-S": _SLIP, "1098-E": frozenset({"lender_name", "1"}), "1095-B": ANY_BOX, "1095-C": ANY_BOX,
     "paystub": ANY_BOX, "1098-T": ANY_BOX,

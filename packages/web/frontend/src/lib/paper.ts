@@ -18,16 +18,15 @@ export function boxNumber(place: string | undefined): string | undefined {
   return place && /^Box (\w+)(?: \(.*\))?$/.exec(place)?.[1];
 }
 
-/** On Form 1042-S (2025) box 13l is the recipient's date of birth. The engine's list has the country there. No figure
- *  needs it, so nobody is asked to copy it. */
-const MISNAMED: Record<string, string[]> = { "1042-S": ["13l"] };
+/** Boxes that no figure needs. Nobody is asked to copy them: the country of a Form 1042-S is known from the interview. */
+const NOT_ASKED: Record<string, string[]> = { "1042-S": ["13b"] };
 
 /** The boxes as one year's paper prints them. The engine keeps one label for all years, "Box 14a (before 2026: box 14)",
  *  and marks a box that came later, "Box 14b (2026 onward)". One of those that is already `used` stays. */
 export const kindForYear = (kind: DocumentKind, year: number, used: ReadonlySet<string>): DocumentKind => ({
   ...kind,
   boxes: kind.boxes.flatMap((box) => {
-    if (MISNAMED[kind.kind]?.includes(box.key) && !used.has(box.key)) return [];
+    if (NOT_ASKED[kind.kind]?.includes(box.key) && !used.has(box.key)) return [];
     const from = /^Box \w+ \((\d{4}) onward\)/.exec(box.label)?.[1];
     if (from !== undefined && year < Number(from) && !used.has(box.key)) return [];
     const label = box.label.replace(/^Box (\w+) \((?:before (\d{4}): box (\w+)|\d{4} onward)\)/, (_, now, before, old) =>
