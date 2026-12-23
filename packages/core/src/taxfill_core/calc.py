@@ -7174,7 +7174,10 @@ _I8889_CITATION = Citation(
         "most individuals). You are then subject to a \"testing period\".' Testing period: "
         "'begins with the last month of your tax year and ends on the last day of the 12th "
         "month following that month (for example, December 1, 2025 - December 31, 2026)'. "
-        "Line 2: 'Do not include employer contributions (see line 9) ... Payroll contributions "
+        "Line 2: 'Include on line 2 only those amounts you, or others on your behalf, contributed "
+        "to your HSA for 2025. Also, include amounts contributed for 2025 made in 2026 by the "
+        "unextended deadline for filing your 2025 federal income tax return, April 15, 2026 ... "
+        "Do not include employer contributions (see line 9) ... Payroll contributions "
         "through a salary reduction agreement elected by an employee (a cafeteria plan) are "
         "treated as employer contributions and are not included on line 2.' Line 3 rules "
         "1-6 and the LINE 3 LIMITATION CHART AND WORKSHEET (per month: -0- for a Medicare "
@@ -7187,7 +7190,9 @@ _I8889_CITATION = Citation(
         "married filer who 'had family coverage at any time during the year' figures the "
         "additional amount on line 7 and NOT on line 3. Line 9: 'Employer contributions "
         "(including employee payroll contributions through a cafeteria plan) ... should be "
-        "shown on Form W-2, box 12, code W.' Line 13: 'Generally, enter the smaller of line 2 "
+        "shown on Form W-2, box 12, code W', and the Employer Contribution Worksheet: code W, "
+        "less 'employer contributions made in 2025 for tax year 2024', plus 'employer "
+        "contributions made in 2026 for tax year 2025'. Line 13: 'Generally, enter the smaller of line 2 "
         "or line 12 on line 13 and on Schedule 1' (its HSA-deduction line). Excess "
         "Contributions You Make / Excess Employer Contributions (the excess is over the line 8 "
         "limitation, reduced first by any line 10 funding distribution) and the withdrawal "
@@ -7308,7 +7313,9 @@ class HsaDeductionResult(BaseModel):
     )
     employer_contributions_excluded: int = Field(
         description="Form 8889's employer contributions (f8889.employer_contributions) — W-2 box 12 code W, "
-                    "employer money AND cafeteria-plan payroll deferrals. Already out of box 1: NOT deductible again."
+                    "employer money AND cafeteria-plan payroll deferrals. Already out of box 1: NOT deductible again. "
+                    "When the employer paid across a year end the Employer Contribution Worksheet moves the figure: "
+                    "less what was paid this year for last year, plus what is paid next year for this one."
     )
     excess_personal_contributions: int = Field(description="Line 2 - line 13: your own excess (Form 5329 Part VII).")
     excess_employer_contributions: int = Field(description="Line 9 over the line 8 limitation (reduced first by line 10).")
@@ -7393,7 +7400,11 @@ def hsa_deduction(
        it SUBTRACTS from the room on line 12 — only DIRECT contributions (line 2)
        reach Schedule 1. Deducting box 12 code W again is the most common HSA
        filing error, and it is why ``personal_contributions`` and
-       ``employer_contributions`` are separate arguments.
+       ``employer_contributions`` are separate arguments. Both are the money FOR
+       the year, whenever it was paid: Form 5498-SA box 2 and code W count by the
+       day of payment, so what was paid this year for last year comes off and what
+       is paid next year for this one goes on (i8889 Line 2 and the Employer
+       Contribution Worksheet).
     4. **A general-purpose health FSA — including a SPOUSE's — is
        disqualifying coverage.** Rev. Rul. 2004-45 holds a health FSA or HRA that
        reimburses section 213(d) expenses is "other coverage" under
@@ -7929,9 +7940,19 @@ def hsa_deduction(
         "cafeteria plan) are treated as employer contributions and are not included on line 2'. That "
         "whole amount is already excluded from box 1 wages under section 106(d) — 223(b)(4)(B) reduces "
         "the limit by it '(and such amount shall not be allowed as a deduction under subsection (a))'. "
-        "So box 12 code W belongs on line 9, where it SUBTRACTS room; only DIRECT contributions (line 2, "
-        "from 5498-SA box 2 less the code-W amount) reach Schedule 1. Deducting code W as well is the "
-        "most common HSA filing error and it overstates the deduction by the whole payroll amount."
+        "So box 12 code W belongs on line 9, where it SUBTRACTS room; only DIRECT contributions (line 2) "
+        "reach Schedule 1. Deducting code W as well is the most common HSA filing error and it overstates "
+        "the deduction by the whole payroll amount."
+    )
+    work_lines.append(
+        "LINE 2 IS NOT FORM 5498-SA BOX 2: the box counts what was paid in during the calendar year ('Include "
+        "any contribution made in 2025 for 2024'), the line what was paid FOR the year ('include amounts "
+        "contributed for 2025 made in 2026 by the unextended deadline'). So line 2 = box 2, less the part of box 2 "
+        "paid this year for last year (by anyone; the form does not show it apart, so ask: it is box 3 of last "
+        "year's Form 5498-SA), plus box 3, less the employer's part for this year (line 9), less any qualified HSA "
+        "funding distribution (line 10). Rollovers (box 4) are in neither box. Line 9 is code W, unless the "
+        "employer paid across a year end: then the Employer Contribution Worksheet takes off what the employer "
+        "paid this year for last year and adds what it pays next year for this one."
     )
     if dependent_note:
         work_lines.append(dependent_note)

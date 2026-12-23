@@ -320,9 +320,13 @@ return: fill_form and verify_form refuse that year outright.
   before anyone contributes the bigger number. (3) EMPLOYER MONEY IS NOT A SECOND DEDUCTION: W-2
   box 12 code W is the employer's contributions AND the employee's own cafeteria-plan payroll
   deferrals, all already excluded from box 1 — it goes in employer_contributions (line 9), where
-  it SUBTRACTS room; only DIRECT contributions (line 2 = 5498-SA box 2 minus code W minus any
-  funding distribution) reach Schedule 1's HSA-deduction line. Deducting code W as well is the most
-  common HSA filing error. (4) A GENERAL-PURPOSE HEALTH FSA — INCLUDING ONE FROM THE SPOUSE'S
+  it SUBTRACTS room; only DIRECT contributions (line 2) reach Schedule 1's HSA-deduction line.
+  Deducting code W as well is the most common HSA filing error. Both lines count the money FOR the
+  year: line 2 = 5498-SA box 2, minus the part of box 2 paid this year for last year (the form does
+  not show it apart: ask, or read box 3 of last year's form), plus box 3 (paid next year for this
+  one), minus the employer's part (line 9), minus any funding distribution; line 9 = code W, moved
+  the same way when the employer paid across a year end (Employer Contribution Worksheet, i8889).
+  (4) A GENERAL-PURPOSE HEALTH FSA — INCLUDING ONE FROM THE SPOUSE'S
   EMPLOYER (Rev. Rul. 2004-45) — is disqualifying coverage; health_fsa='general_purpose' is
   REFUSED with the fix, while 'limited_purpose' (dental/vision) and 'post_deductible' are fine.
   Also: 223(b)(7) zeroes every month from the first month of Medicare entitlement onward

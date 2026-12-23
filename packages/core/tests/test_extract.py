@@ -236,9 +236,17 @@ def test_5498_sa_box_numbers_are_not_what_they_look_like():
     note = DOC_SPECS["5498-SA"].status_note
     # Box 1 is Archer-only; the HSA figure is box 2 and it is NOT Form 8889 line 2.
     assert "Box 1 is ARCHER" in note and "the HSA figure is BOX 2" in note
-    assert "MINUS the W-2 box 12 code W amount" in note
-    # Box 3 runs forward (Jan 1 - Apr 15 of the NEXT year), not back.
+    # Box 2 counts by the day of payment ("Include any contribution made in 2025 for 2024", Instructions for Forms
+    # 1099-SA and 5498-SA (2025)), line 2 by the year the money is for ("include amounts contributed for 2025 made in
+    # 2026", Instructions for Form 8889 (2025)). The note used to leave out both ends.
+    for step in ("Line 2 = box 2,", "MINUS the part of box 2 paid for the year before", "PLUS box 3,",
+                 "MINUS the employer's part for this year", "MINUS any qualified HSA funding distribution"):
+        assert step in note, step
+    assert "box 3 of the Form 5498-SA for the year before" in note      # where that part can be read
+    assert "W-2 box 12 code W" in note and "Employer Contribution Worksheet" in note
+    # Box 3 runs forward (Jan 1 - Apr 15 of the NEXT year), not back, and it counts for this form's year.
     assert "Box 3 runs FORWARD" in note
+    assert "cannot show a prior year's late contribution" not in note   # box 2 holds it
     # Box 5 is what the IRC 4973(a) cap is measured against.
     assert "4973(a) cap" in note
 
