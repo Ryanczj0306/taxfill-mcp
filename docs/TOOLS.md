@@ -27,7 +27,7 @@ files in [`skills/`](../skills/) teach this flow, with copy-paste recipes per sc
 | `compare_scenarios` | Two or more what-if scenarios diffed against the first, with an exact per-slot ledger and a sequential input walk that telescopes to the headline delta |
 | `get_sources` | Ranked official .gov sources per topic (freshness protocol) |
 | `filing_summary` | Plain-language bottom line per jurisdiction before printing |
-| `file_and_pay` | Personalized pay/print/sign/assemble/mail checklist |
+| `file_and_pay` | Personalized pay/print/sign/assemble/mail checklist for a return, Form 843, 8843, 4868 (extension) or 1040-ES (estimated tax voucher); a form name it does not know gets no address and a sentence that says why |
 | `hand_fill_worksheet` | A line→value worksheet for the print-only state forms (CT, HI, NM, SC; WV for TY2025) and FinCEN Form 114, which have no fillable AcroForm |
 | `workspace_save` / `workspace_load` | Persist and resume the intake profile in the local workspace (`~/taxfill-workspace/<year>/`) |
 | `workspace_record_position` / `workspace_reconcile` | Record each decided position with its authority, then generate RECONCILIATION.md and CHECKLIST.md |

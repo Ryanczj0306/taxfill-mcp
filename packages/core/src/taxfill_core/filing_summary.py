@@ -24,6 +24,8 @@ from taxfill_core.file_and_pay import (
     FilingManifestItem,
     _as_list,
     _deadline_citation,
+    _form_1040es_checklist,
+    _form_4868_checklist,
     _is_1040x,
     _is_amended,
     _is_individual_return,
@@ -34,6 +36,7 @@ from taxfill_core.file_and_pay import (
     _refund_window_expiry,
     _STATE_REVENUE_SITES,
 )
+from taxfill_core.form_names import federal_form, state_form
 from taxfill_core.knowledge import Citation, load_knowledge, load_state_knowledge, state_planning_note
 
 __all__ = ["FilingSummaryItem", "FilingSummary", "filing_summary"]
@@ -83,7 +86,45 @@ def _money(n: int) -> str:
     return f"${abs(n):,}"
 
 
+def _payment_form_item(item: FilingManifestItem, known: str | None, today: date, knowledge_dir) -> FilingSummaryItem:
+    """Form 4868, a Form 1040-ES voucher, or a federal form name on no list: no return, so no refund, no "withholding
+    did not cover your tax" and no late-filing line. Dates and citations are those of the ``file_and_pay`` checklist."""
+    owed = -item.bottom_line if item.bottom_line < 0 else 0
+    if known is None:
+        return FilingSummaryItem(
+            form=item.form, jurisdiction="federal", tax_year=item.tax_year,
+            headline=f"Federal {item.tax_year}: '{item.form}' is not a form this summary knows",
+            plain_explanation="This summary covers returns; it cannot say what this form pays, claims or changes.",
+            deadline_status="Not known: read the due date in the form's own instructions "
+                            "(https://www.irs.gov/forms-instructions).",
+            notes=[f"The manifest gives it a bottom line of {_signed(item.bottom_line)}."] if item.bottom_line else [],
+        )
+    if known == "4868":
+        checklist = _form_4868_checklist(item, knowledge_dir)
+        headline = f"Federal {item.tax_year}: Form 4868, more time to file" + (
+            f", with a payment of {_money(owed)}" if owed else ", no payment")
+        when = [*checklist.deadlines[:1], *checklist.deadlines[1:][-1:]]
+        plain = "It moves the date to file the return, not the date to pay the tax."
+    else:
+        checklist = _form_1040es_checklist(item, known, today)
+        headline = f"Federal {item.tax_year}: Form {known}, estimated tax payment" + (
+            f" of {_money(owed)}" if owed else "")
+        when = [d for d in checklist.deadlines if d.startswith(("With", "All ", "The next"))]
+        plain = f"A payment toward your {item.tax_year} tax before the return is due; the return counts it as paid."
+    conflicts = [n for n in checklist.notes if n.startswith(("The form name", "taxfill has not read"))]
+    paid = ["Already paid online — keep the confirmation number."] if owed and item.paid_online else []
+    return FilingSummaryItem(
+        form=item.form, jurisdiction="federal", tax_year=item.tax_year, headline=headline, owed=owed,
+        plain_explanation=plain,
+        deadline_status=" ".join(when) or "Not known: read the due dates on the form of that year.",
+        citations=checklist.citations, notes=[*conflicts, *paid],
+    )
+
+
 def _federal_item(item: FilingManifestItem, today: date, knowledge_dir) -> FilingSummaryItem:
+    known = federal_form(item.form)
+    if known in (None, "4868", "1040-ES", "1040-ES (NR)"):
+        return _payment_form_item(item, known, today, knowledge_dir)
     try:
         pack = load_knowledge("federal", item.tax_year, knowledge_dir)
     except FileNotFoundError:
@@ -402,13 +443,23 @@ def _state_item(item: FilingManifestItem, knowledge_dir) -> FilingSummaryItem:
             for raw in [am.get("citation"), *(am.get("citations") or [])]:
                 if isinstance(raw, dict):
                     citations.append(Citation(**raw))
+        kind, other = ("resident", None) if amended else state_form(state, item.form, getattr(sk, "forms", None))
+        if kind == "unknown":
+            head = f"{state} {item.tax_year}, {item.form}: " + (
+                f"a payment of {_money(owed)}" if owed else f"{_signed(item.bottom_line)} in the manifest")
+            notes.append(f"'{item.form}' is not a {state} income tax return this summary knows; see file_and_pay.")
+        if other is not None and other.refund_only:
+            dl = {}
+            deadline_status = f"{state} {other.label} prints no due date: confirm the refund-claim limit at the state DOR."
         if dl.get("filing_due_date"):
-            deadline_status = f"Due {dl['filing_due_date']}."
+            deadline_status = (f"Due {dl['filing_due_date']}." if kind != "unknown" else
+                               f"The {state} income tax return is due {dl['filing_due_date']}; this form prints its own "
+                               f"date.")
             if dl.get("verification"):
                 notes.append(f"Deadline: {dl['verification']}")
             if dl.get("citation"):
                 citations.append(Citation(**dl["citation"]))
-        if not sk.conforms_to_federal_treaties:
+        if kind != "unknown" and not sk.conforms_to_federal_treaties:
             notes.append(f"If any income was exempt from federal tax under a treaty: {state} does not conform to "
                          f"federal tax treaties — that income is still taxable to {state}.")
     except FileNotFoundError:
