@@ -1248,6 +1248,10 @@ def test_the_foreign_boxes_of_a_2019_or_2020_k1():
         assert [(f.key, f.value) for f in new.fields if f.value] == [(number, True)] and new.findings == []
         note = DOC_SPECS[kind].status_note
         assert "From 2021 a checked box" in note and "P foreign taxes paid, Q accrued" in note
+    # Box 21 of those two years is "More than one activity for at-risk purposes": the paper has a box 21, but not this one.
+    r = extract_document("d.pdf", "K-1", {"21": "X"}, tax_year=2020)
+    assert r.unexpected == ["21"] and [f.boxes for f in r.findings if f.rule_id == "V32"] == [["21"]]
+    assert "the paper of that year has no box for it" in r.findings[0].message
 
 
 # Part I and II of Schedule K-1 (Form 1120-S), as printed: 2019 "D Shareholder's identifying number", "E Shareholder's

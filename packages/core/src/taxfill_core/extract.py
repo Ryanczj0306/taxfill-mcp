@@ -2251,7 +2251,7 @@ def _by_box(
                 there = printed_number(ours[0].label, year)
                 add("warning", [name, there] if there else [name], (
                     f"box {name} of the {year} {spec.kind} is not {said(ours[0])}: "
-                    + (f"that is box {there} there" if there else "that paper has no such box")
+                    + (f"that is box {there} there" if there else "the paper of that year has no box for it")
                     + ". The reading was not used; it is in `unexpected`. Pass each value under the number printed beside "
                       "it."))
             elif names.get(name) != key:
