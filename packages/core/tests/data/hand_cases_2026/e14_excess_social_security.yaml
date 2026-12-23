@@ -1,0 +1,108 @@
+id: e14_excess_social_security
+scope: resident_common
+story: Single, changed jobs in the summer. Two employers together withheld social security tax on 197,000, more than
+  the 2026 wage base of 184,500. The difference comes back on Schedule 3.
+facts:
+  tax_year: 2026
+  filing_status: single
+  people:
+  - name: Yusuf
+    born: '1985-10-27'
+    status: U.S. citizen, in the U.S. all of 2026
+    ssn: valid for work, issued before the due date
+    blind: false
+  residency: U.S. citizen(s) or full-year resident(s) as stated under people
+  documents:
+  - form: W-2
+    for: Yusuf
+    employer: first employer, January to July
+    box_1: 105000
+    box_2: 19000
+    box_3: 105000
+    box_4: 6510.0
+    box_5: 105000
+    box_6: 1522.5
+  - form: W-2
+    for: Yusuf
+    employer: second employer, August to December
+    box_1: 92000
+    box_2: 15500
+    box_3: 92000
+    box_4: 5704.0
+    box_5: 92000
+    box_6: 1334.0
+  answers:
+    can_be_claimed_as_dependent: false
+    digital_assets: false
+    foreign_accounts: false
+    main_home_in_us_more_than_half_of_2026: true
+    citizen_or_work_authorized_when_filing: true
+    spouse_itemizes_separately: false
+    estimated_tax_paid: 0
+    other_income: none
+    itemize: standard deduction is larger
+expected:
+  form: '1040'
+  lines:
+    1a: 197000
+    1z: 197000
+    '9': 197000
+    11a: 197000
+    11b: 197000
+    12e: 16100
+    '14': 16100
+    '15': 180900
+    '16': 36014
+    '18': 36014
+    '22': 36014
+    24a: 36014
+    24c: 36014
+    25a: 34500
+    25d: 34500
+    '31': 775
+    32a: 775
+    32c: 775
+    '33': 35275
+    '37': 739
+  schedule_3:
+    '11': 775
+    '15': 775
+  amount_owed: 739
+  cells_by_pack_key:
+    f1040:
+      main_home_in_us: true
+      filing_status.single: true
+      digital_assets.no: true
+      citizen_or_work_authorized.you.yes: true
+working:
+- 'Line 1a/1z/9/11a/11b: 105,000 + 92,000 = 197,000; line 15: 197,000 - 16,100 = 180,900'
+- 'Line 16: Tax Computation Worksheet, Section A, over 105,700 but not over 201,775: 180,900 x 24% = 43,416.00 less
+  7,402.00 = 36,014.00 (Publication 1040 (2026) p. 14)'
+- 'Schedule 3 line 11: withheld 6,510.00 + 5,704.00 = 12,214.00; the most for one person in 2026 is 184,500 x 6.2%
+  = 11,439.00; excess 775.00 (draft Instructions for Form 1040 (2026) p. 120; Instructions for Forms W-2 and W-3 (2026)
+  pp. 9 and 19; IRC 6413(c))'
+- Neither employer alone withheld more than 11,439, so the credit on the return is allowed (else Form 843)
+- 'Schedule 3 line 15 = 775 -> Form 1040 line 31; line 32a = 775; line 32b stays blank: Schedule 3-A is only for amounts
+  on lines 27a, 28, 29 or 30 (draft Schedule 3-A, Caution); line 32c = 775'
+- 'Line 33: 34,500 + 775 = 35,275; line 37: 36,014 - 35,275 = 739 owed'
+- 'No Additional Medicare Tax: Medicare wages 197,000 are not more than 200,000 (Form 8959 (2026) line 5)'
+refuse: []
+doubts:
+- 'Line 32b with no Schedule 3-A: the form says only "Amount from Schedule 3-A", so blank and 0 mean the same here.'
+must_not_be:
+- Schedule 3 line 11 = 1,295.80 or 1,296 (the 2025 base 176,100, limit 10,918.20)
+- a Schedule 3-A
+- the 775 on line 25
+basis:
+  final:
+  - Form 1040 (2026), final, created 11/17/26 (irs-prior/f1040--2026.pdf)
+  - Schedule 3 (Form 1040) (2026), final, created 4/27/26
+  - Rev. Proc. 2025-32 (irs-drop/rp-25-32.pdf) sec. 4.01 and 4.14
+  - 'Publication 1040 (2026), Aug 28, 2026: Tax Table pp. 2-13, Tax Computation Worksheet pp. 14-15, EIC Table pp.
+    16-27 (irs-prior/p1040--2026.pdf)'
+  - Instructions for Forms W-2 and W-3 (2026), Jan 29, 2026 (irs-prior/iw2w3--2026.pdf) pp. 9, 18-19
+  - Publication 505 (2026), final, Mar 31, 2026 (irs-prior/p505--2026.pdf) p. 3 (184,500)
+  - IRC 6413(c) (uscode.house.gov)
+  draft:
+  - Instructions for Form 1040 (2026), DRAFT of Nov 24, 2026 (irs-dft/i1040gi--dft.pdf) p. 120
+  - Schedule 3-A (Form 1040) (2026), DRAFT created 6/24/26 (irs-dft/f1040s3a--dft.pdf) (Caution)

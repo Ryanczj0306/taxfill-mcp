@@ -1,0 +1,99 @@
+id: e13_dependent_student
+scope: resident_common
+story: Student of 19 whose parents can claim her. Summer wages 6,200 and bank interest 700. Her standard deduction
+  is her earned income plus 450.
+facts:
+  tax_year: 2026
+  filing_status: single
+  people:
+  - name: Wilma
+    born: '2007-06-10'
+    status: U.S. citizen, in the U.S. all of 2026
+    ssn: valid for work, issued before the due date
+    blind: false
+  residency: U.S. citizen(s) or full-year resident(s) as stated under people
+  documents:
+  - form: W-2
+    for: Wilma
+    box_1: 6200
+    box_2: 180
+    box_3: 6200
+    box_4: 384.4
+    box_5: 6200
+    box_6: 89.9
+  - form: 1099-INT
+    for: Wilma
+    box_1: 700
+  answers:
+    can_be_claimed_as_dependent: true
+    digital_assets: false
+    foreign_accounts: false
+    main_home_in_us_more_than_half_of_2026: true
+    citizen_or_work_authorized_when_filing: true
+    spouse_itemizes_separately: false
+    estimated_tax_paid: 0
+    other_income: none
+    itemize: standard deduction is larger
+expected:
+  form: '1040'
+  lines:
+    1a: 6200
+    1z: 6200
+    2b: 700
+    '9': 6900
+    11a: 6900
+    11b: 6900
+    12e: 6650
+    '14': 6650
+    '15': 250
+    '16': 26
+    '18': 26
+    '22': 26
+    24a: 26
+    24c: 26
+    25a: 180
+    25d: 180
+    '33': 180
+    '34': 154
+    35a: 154
+  standard_deduction_worksheet_for_dependents:
+    '2': 6650
+    '3': 16100
+    4a: 6650
+  refund: 154
+  cells_by_pack_key:
+    f1040:
+      main_home_in_us: true
+      filing_status.single: true
+      digital_assets.no: true
+      citizen_or_work_authorized.you.yes: true
+      12a.you_dependent: true
+working:
+- 'Line 1a/1z: 6,200; line 2b: 700 (not over 1,500, so no Schedule B); line 9 = lines 11a/11b = 6,900'
+- 'Line 12a: "Someone can claim You as a dependent" is checked, even if the parents do not claim her'
+- 'Line 12e: Standard Deduction Worksheet for Dependents (draft Instructions for Form 1040 (2026) p. 38): earned income
+  6,200 is more than 900, so 6,200 + 450 = 6,650; not more than 16,100 (Rev. Proc. 2025-32 sec. 4.14(2), p. 18; IRC
+  63(c)(5))'
+- 'Line 15: 6,900 - 6,650 = 250'
+- 'Line 16: Tax Table, row at least 250 but less than 275, column Single = 26 (Publication 1040 (2026) p. 2)'
+- 'No Form 8615: unearned income 700 is not more than 2,700 (Rev. Proc. 2025-32 sec. 4.02, p. 12)'
+- 'No earned income credit: she is a qualifying child of her parents and under 25'
+- 'Line 24a = line 24c = 26; line 33 = 180; line 34/35a: 154 refund'
+- 'She has to file: her gross income 6,900 is more than her standard deduction 6,650'
+refuse: []
+doubts: []
+must_not_be:
+- line 12e = 16,100 (tax 0)
+- line 12e = 1,350
+- an earned income credit
+basis:
+  final:
+  - Form 1040 (2026), final, created 11/17/26 (irs-prior/f1040--2026.pdf)
+  - Rev. Proc. 2025-32 (irs-drop/rp-25-32.pdf) sec. 4.01, 4.02 and 4.14(2)
+  - 'Publication 1040 (2026), Aug 28, 2026: Tax Table pp. 2-13, Tax Computation Worksheet pp. 14-15, EIC Table pp.
+    16-27 (irs-prior/p1040--2026.pdf)'
+  - IRC 63(c)(5) (uscode.house.gov)
+  - Form 1040-ES (2026), Feb 12, 2026 (irs-prior/f1040es--2026.pdf) p. 2
+  draft:
+  - Instructions for Form 1040 (2026), DRAFT of Nov 24, 2026 (irs-dft/i1040gi--dft.pdf) p. 38 (worksheet; the amounts
+    are in the final Rev. Proc.)

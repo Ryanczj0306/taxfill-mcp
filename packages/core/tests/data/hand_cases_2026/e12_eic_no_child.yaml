@@ -1,0 +1,120 @@
+id: e12_eic_no_child
+scope: resident_common
+story: Single, 28, no children, wages 17,000. Gets the small earned income credit for people without a child. The
+  credit is more than the tax, so the new Schedule 3-A is needed.
+facts:
+  tax_year: 2026
+  filing_status: single
+  people:
+  - name: Vera
+    born: '1998-04-30'
+    status: U.S. citizen, in the U.S. all of 2026
+    ssn: valid for work, issued before the due date
+    blind: false
+  residency: U.S. citizen(s) or full-year resident(s) as stated under people
+  documents:
+  - form: W-2
+    for: Vera
+    box_1: 17000
+    box_2: 300
+    box_3: 17000
+    box_4: 1054.0
+    box_5: 17000
+    box_6: 246.5
+  answers:
+    can_be_claimed_as_dependent: false
+    digital_assets: false
+    foreign_accounts: false
+    main_home_in_us_more_than_half_of_2026: true
+    citizen_or_work_authorized_when_filing: true
+    spouse_itemizes_separately: false
+    estimated_tax_paid: 0
+    other_income: none
+    itemize: standard deduction is larger
+    investment_income: 0
+    wants_eic: true
+    can_be_a_qualifying_child_of_someone_else: false
+    status_when_filing: U.S. citizen
+    wants_federal_public_benefit: true
+expected:
+  form: '1040'
+  lines:
+    1a: 17000
+    1z: 17000
+    '9': 17000
+    11a: 17000
+    11b: 17000
+    12e: 16100
+    '14': 16100
+    '15': 900
+    '16': 91
+    '18': 91
+    '22': 91
+    24a: 91
+    24c: 91
+    25a: 300
+    25d: 300
+    27a: 192
+    32a: 192
+    32b: 0
+    32c: 192
+    '33': 492
+    '34': 401
+    35a: 401
+  schedule_3a:
+    1a: 192
+    1b: 0
+    '2': 192
+    '3': 91
+    '4': 0
+    '5': 91
+    '6': 101
+    '7': 'Yes'
+    '8': 0
+  refund: 401
+  cells_by_pack_key:
+    f1040:
+      main_home_in_us: true
+      filing_status.single: true
+      digital_assets.no: true
+      citizen_or_work_authorized.you.yes: true
+    sched_3a:
+      6.yes: true
+      7.yes: true
+      8.yes: true
+working:
+- 'Line 1a/1z/9/11a/11b: 17,000; line 12e: 16,100; line 15: 900'
+- 'Line 16: Tax Table, row at least 900 but less than 925, column Single = 91 (Publication 1040 (2026) p. 2)'
+- 'EIC without a child: born after December 31, 1961, and before January 2, 2002 (Publication 596 (2026) p. 17, Rule
+  11); AGI and earned income under 19,540 (Rev. Proc. 2025-32 sec. 4.06, p. 15)'
+- 'Line 27a: Worksheet A (draft Instructions p. 50): EIC Table row 17,000-17,050, not joint, no child = 192 (Publication
+  1040 (2026) p. 18); AGI is the same amount. Check: 664 - 7.65% x (17,025 - 10,860) = 192.38'
+- Line 32a = 192
+- 'Schedule 3-A is needed with every earned income credit: "If you claim the EIC, you must file Schedule 3-A" (Publication
+  596 (2026) p. 3)'
+- 'Schedule 3-A: line 1a = 192; 1b = 0; 2 = 192; 3 = line 24a = 91; 4 = 0; 5 = 91; 6 = 192 - 91 = 101 (the part that
+  is paid out); 7 = Yes; 8 = Yes: -0- -> Form 1040 line 32b'
+- 'Line 32c = 192; line 33: 300 + 192 = 492; line 34/35a: 492 - 91 = 401 refund'
+refuse: []
+doubts:
+- Schedule 3-A and its instructions are drafts; the rule behind them is final since Dec 21, 2026 (IR-2026-153). The
+  text of the final regulations was not on govinfo.gov or irs.gov on 2026-12-22, so only the IRS news release was
+  read.
+- For a filer who is not a citizen, national or qualified alien the same numbers give line 32b = 101, line 32c = 91,
+  line 33 = 391 and a refund of 300 (see e04c).
+must_not_be:
+- credit 159 (the 2025 table)
+- tax 126 on 1,250 (2025)
+- a return without Schedule 3-A
+basis:
+  final:
+  - Form 1040 (2026), final, created 11/17/26 (irs-prior/f1040--2026.pdf)
+  - Rev. Proc. 2025-32 (irs-drop/rp-25-32.pdf) sec. 4.01, 4.06 and 4.14
+  - 'Publication 1040 (2026), Aug 28, 2026: Tax Table pp. 2-13, Tax Computation Worksheet pp. 14-15, EIC Table pp.
+    16-27 (irs-prior/p1040--2026.pdf)'
+  - Publication 596 (2026), final, Nov 13, 2026 (irs-prior/p596--2026.pdf) pp. 3 and 17
+  - 'IR-2026-153 (Dec 21, 2026): final regulations on the refunded part of the EIC, ACTC, AOTC and adoption credit,
+    "applies starting in tax year 2026"'
+  draft:
+  - Schedule 3-A (Form 1040) (2026), DRAFT created 6/24/26 (irs-dft/f1040s3a--dft.pdf)
+  - Instructions for Form 1040 (2026), DRAFT of Nov 24, 2026 (irs-dft/i1040gi--dft.pdf) pp. 44-50 and 122-124

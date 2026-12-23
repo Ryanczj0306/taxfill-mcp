@@ -1,0 +1,148 @@
+id: e18_f1_dividends_nec
+scope: nonresident_income
+story: F-1 student from Brazil (no treaty) with a campus job in Texas (no state income tax) and 1,200 of U.S. dividends
+  on Form 1042-S, taxed at a flat 30% on Schedule NEC.
+facts:
+  tax_year: 2026
+  filing_status: single
+  people:
+  - name: Bruna
+    born: '2001-11-05'
+    citizen_and_resident_of: Brazil
+    visa_timeline:
+    - F-1 from 2024-08-15 through 2026-12-31 (full-time doctoral student); first time in the U.S.
+    days_in_us:
+      '2026': 365
+      '2025': 365
+      '2024': 139
+    blind: false
+    exempt_days_2026: 365
+    days_counted_2026: 0
+    days_counted_2025: 0
+    days_counted_2024: 0
+  documents:
+  - form: W-2
+    for: Bruna
+    box_1: 24000
+    box_2: 2500
+  - form: 1042-S
+    for: Bruna
+    box_1_income_code: '06'
+    box_2: 1200
+    box_3b: '30.00'
+    box_7a: 360
+    box_10: 360
+  answers:
+    digital_assets: false
+    citizen_or_work_authorized_when_filing: true
+    estimated_tax_paid: 0
+    green_card: false
+    took_steps_for_green_card: false
+    other_income: none
+    filed_us_tax_return_before: false
+    entered_or_left_the_us_in_2026: 'no'
+    can_be_claimed_as_dependent: false
+expected:
+  form: 1040-NR
+  lines:
+    1a: 24000
+    1z: 24000
+    '9': 24000
+    11a: 24000
+    11b: 24000
+    '15': 24000
+    '16': 2635
+    '18': 2635
+    '22': 2635
+    23a: 360
+    23d: 360
+    24a: 2995
+    24c: 2995
+    25a: 2500
+    25d: 2500
+    25g: 360
+    '33': 2860
+    '37': 135
+  schedule_nec:
+    1a(c): 1200
+    13(c): 1200
+    14(c): 360
+    '15': 360
+  amount_owed: 135
+  cells_by_pack_key:
+    f1040nr:
+      filing_status.single: true
+      digital_assets.no: true
+      citizen_or_work_authorized.yes: true
+    sched_nec:
+      1a.c: 1200
+      13c: 1200
+      14c: 360
+      '15': 360
+    sched_oi:
+      a: Brazil
+      b: Brazil
+      c.no: true
+      d1.no: true
+      d2.no: true
+      e: F-1
+      f.no: true
+      h.2024: 139
+      h.2025: 365
+      h.2026: 365
+      i.no: true
+      j.no: true
+      k.no: true
+    f8843:
+      1a: F-1, August 15, 2024
+      1b: F-1
+      '2': Brazil
+      3a: Brazil
+      4a.2026: 365
+      4a.2025: 365
+      4a.2024: 139
+      4b: 365
+      '11.2024': F
+      '11.2025': F
+      12.no: true
+      13.no: true
+working:
+- 'F-1 since August 2024: 2024, 2025 and 2026 are calendar years 1 to 3 as a student, not more than 5, so no day counts
+  for the substantial presence test and the filer is a nonresident for all of 2026 (IRC 7701(b)(5)(A)(iii) and (E)(ii);
+  draft Instructions for Form 1040-NR (2026) pp. 12-13; Publication 519 (2025) p. 7)'
+- 'Line 1a/1z/9/11a/11b: 24,000; no state tax and no treaty, so nothing on lines 12a to 13c; line 15 = 24,000'
+- 'W-2 boxes 3 to 6 are blank: an F-1 student who is a nonresident pays no social security or Medicare tax on work
+  allowed by the visa (IRC 3121(b)(19))'
+- 'Line 16: Tax Table, row at least 24,000 but less than 24,050, column Single = 2,635 (Publication 1040 (2026) p.
+  5)'
+- 'The dividends are not effectively connected: Schedule NEC line 1a, column (c) 30% = 1,200; line 13(c) = 1,200;
+  line 14(c) = 360; line 15 = 360 -> Form 1040-NR line 23a (IRC 871(a)(1)(A))'
+- 'Line 23d = 360; line 24a: 2,635 + 360 = 2,995 = line 24c'
+- 'Line 25d = 2,500 (W-2); line 25g = 360 (Form 1042-S box 10); line 33 = 2,860; line 37: 2,995 - 2,860 = 135 owed'
+- 'Form 8843 goes with the return: 365 days of 2026 are excluded (line 4b); lines 9 and 10 need the school and the
+  program director from the filer'
+- Due April 15, 2027, because there were wages with withholding (draft Instructions for Form 1040-NR (2026) p. 13)
+refuse: []
+doubts:
+- '"Citizen or work authorized" is answered as of the day of filing. The draft Instructions for Form 1040 (2026) p.
+  19 say Yes for a person who has a Social Security number valid for employment; an F-1 student with a campus job
+  has one. The final instructions should be checked.'
+- Publication 519 for 2026 is not out yet; the residence rules are taken from the Code and the 2025 edition.
+must_not_be:
+- the dividends on lines 3a and 3b at graduated or 0% and 15% rates
+- the 360 on line 25a or 25b
+- line 12a = 16,100
+basis:
+  final:
+  - Form 1040-NR (2026), final, created 12/1/26 (irs-prior/f1040nr--2026.pdf)
+  - Schedule NEC (Form 1040-NR) (2026), final, created 6/9/26
+  - Schedule OI (Form 1040-NR) (2026), final, created 6/9/26
+  - Form 8843 (2026), final, created 5/11/26
+  - 'Publication 1040 (2026), Aug 28, 2026: Tax Table pp. 2-13, Tax Computation Worksheet pp. 14-15, EIC Table pp.
+    16-27 (irs-prior/p1040--2026.pdf)'
+  - Form 1042-S (2026)
+  - IRC 871(a)(1)(A), 7701(b) (uscode.house.gov)
+  - Publication 519 (2025), the latest edition on irs.gov on 2026-12-22 (no 2026 edition yet)
+  - Publication 901 (Rev. Sept. 2024)
+  draft:
+  - Instructions for Form 1040-NR (2026), DRAFT of Dec 10, 2026 (irs-dft/i1040nr--dft.pdf) pp. 12-13

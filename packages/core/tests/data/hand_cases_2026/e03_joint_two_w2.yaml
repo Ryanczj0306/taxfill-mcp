@@ -1,0 +1,94 @@
+id: e03_joint_two_w2
+scope: resident_w2
+story: Married couple, no children, both work, one Form W-2 each.
+facts:
+  tax_year: 2026
+  filing_status: married filing jointly
+  people:
+  - name: Carla
+    born: '1991-02-17'
+    status: U.S. citizen, in the U.S. all of 2026
+    ssn: valid for work, issued before the due date
+    blind: false
+  - name: Dev
+    born: '1989-11-30'
+    status: U.S. citizen, in the U.S. all of 2026
+    ssn: valid for work, issued before the due date
+    blind: false
+  residency: U.S. citizen(s) or full-year resident(s) as stated under people
+  documents:
+  - form: W-2
+    for: Carla
+    box_1: 58000
+    box_2: 5100
+    box_3: 58000
+    box_4: 3596.0
+    box_5: 58000
+    box_6: 841.0
+  - form: W-2
+    for: Dev
+    box_1: 47000
+    box_2: 3900
+    box_3: 47000
+    box_4: 2914.0
+    box_5: 47000
+    box_6: 681.5
+  answers:
+    can_be_claimed_as_dependent: false
+    digital_assets: false
+    foreign_accounts: false
+    main_home_in_us_more_than_half_of_2026: true
+    citizen_or_work_authorized_when_filing: true
+    spouse_itemizes_separately: false
+    estimated_tax_paid: 0
+    other_income: none
+    itemize: standard deduction is larger
+expected:
+  form: '1040'
+  lines:
+    1a: 105000
+    1z: 105000
+    '9': 105000
+    11a: 105000
+    11b: 105000
+    12e: 32200
+    '14': 32200
+    '15': 72800
+    '16': 8243
+    '18': 8243
+    '22': 8243
+    24a: 8243
+    24c: 8243
+    25a: 9000
+    25d: 9000
+    '33': 9000
+    '34': 757
+    35a: 757
+  refund: 757
+  cells_by_pack_key:
+    f1040:
+      main_home_in_us: true
+      filing_status.mfj: true
+      digital_assets.no: true
+      citizen_or_work_authorized.you.yes: true
+      citizen_or_work_authorized.spouse.yes: true
+working:
+- 'Line 1a/1z: 58,000 + 47,000 = 105,000; line 9 = lines 11a/11b = 105,000'
+- 'Line 12e: standard deduction for married filing jointly printed on Form 1040 (2026) p. 2 = 32,200'
+- 'Line 15: 105,000 - 32,200 = 72,800'
+- 'Line 16: Tax Table, row at least 72,800 but less than 72,850, column Married filing jointly = 8,243 (Publication
+  1040 (2026) p. 10). Check: 2,480 + 12% x (72,825 - 24,800) = 8,243.00'
+- Line 22 = line 24a = line 24c = 8,243
+- 'Line 25a/25d: 5,100 + 3,900 = 9,000; line 34/35a: 9,000 - 8,243 = 757 refund'
+- 'Social security tax: each person is far below 184,500, so nothing on Schedule 3 line 11'
+refuse: []
+doubts: []
+must_not_be:
+- line 12e = 31,500 (2025)
+basis:
+  final:
+  - Form 1040 (2026), final, created 11/17/26 (irs-prior/f1040--2026.pdf)
+  - Rev. Proc. 2025-32 (irs-drop/rp-25-32.pdf) sec. 4.01 and 4.14
+  - 'Publication 1040 (2026), Aug 28, 2026: Tax Table pp. 2-13, Tax Computation Worksheet pp. 14-15, EIC Table pp.
+    16-27 (irs-prior/p1040--2026.pdf)'
+  draft: []

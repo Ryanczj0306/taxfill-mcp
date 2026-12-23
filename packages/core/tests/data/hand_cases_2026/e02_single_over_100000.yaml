@@ -1,0 +1,83 @@
+id: e02_single_over_100000
+scope: resident_w2
+story: Single, one job, wages 130,000. Taxable income is over 100,000, so the tax comes from the Tax Computation Worksheet
+  and not from the table.
+facts:
+  tax_year: 2026
+  filing_status: single
+  people:
+  - name: Ben
+    born: '1986-09-03'
+    status: U.S. citizen, in the U.S. all of 2026
+    ssn: valid for work, issued before the due date
+    blind: false
+  residency: U.S. citizen(s) or full-year resident(s) as stated under people
+  documents:
+  - form: W-2
+    for: Ben
+    box_1: 130000
+    box_2: 19500
+    box_3: 130000
+    box_4: 8060.0
+    box_5: 130000
+    box_6: 1885.0
+  answers:
+    can_be_claimed_as_dependent: false
+    digital_assets: false
+    foreign_accounts: false
+    main_home_in_us_more_than_half_of_2026: true
+    citizen_or_work_authorized_when_filing: true
+    spouse_itemizes_separately: false
+    estimated_tax_paid: 0
+    other_income: none
+    itemize: standard deduction is larger
+expected:
+  form: '1040'
+  lines:
+    1a: 130000
+    1z: 130000
+    '9': 130000
+    11a: 130000
+    11b: 130000
+    12e: 16100
+    '14': 16100
+    '15': 113900
+    '16': 19934
+    '18': 19934
+    '22': 19934
+    24a: 19934
+    24c: 19934
+    25a: 19500
+    25d: 19500
+    '33': 19500
+    '37': 434
+  amount_owed: 434
+  cells_by_pack_key:
+    f1040:
+      main_home_in_us: true
+      filing_status.single: true
+      digital_assets.no: true
+      citizen_or_work_authorized.you.yes: true
+working:
+- 'Line 1a/1z/9/11a/11b: 130,000'
+- 'Line 12e: standard deduction for single = 16,100 (Form 1040 (2026) p. 2); line 15: 130,000 - 16,100 = 113,900'
+- 'Line 16: line 15 is 100,000 or more, so the Tax Computation Worksheet, Section A (Single), row over 105,700 but
+  not over 201,775: 113,900 x 24% = 27,336.00; less 7,402.00 = 19,934.00 (Publication 1040 (2026) p. 14). Check with
+  the rate schedule: 17,966 + 24% x (113,900 - 105,700) = 17,966 + 1,968 = 19,934 (Rev. Proc. 2025-32 sec. 4.01, p.
+  11)'
+- Line 22 = line 24a = line 24c = 19,934
+- 'Line 25d: 19,500; line 33 = 19,500; line 37: 19,934 - 19,500 = 434 owed'
+- 'Line 38: no penalty for underpaid tax, because less than 1,000 is owed after withholding (IRC 6654(e)(1))'
+refuse: []
+doubts: []
+must_not_be:
+- tax 20,267 on 114,250 (the 2025 deduction and brackets)
+- the Tax Table (it ends below 100,000)
+basis:
+  final:
+  - Form 1040 (2026), final, created 11/17/26 (irs-prior/f1040--2026.pdf)
+  - Rev. Proc. 2025-32 (irs-drop/rp-25-32.pdf) sec. 4.01 and 4.14
+  - 'Publication 1040 (2026), Aug 28, 2026: Tax Table pp. 2-13, Tax Computation Worksheet pp. 14-15, EIC Table pp.
+    16-27 (irs-prior/p1040--2026.pdf)'
+  - IRC 6654(e)(1) (uscode.house.gov)
+  draft: []

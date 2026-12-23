@@ -1,0 +1,123 @@
+id: e20_pay_stub_semimonthly
+scope: pay_stub_estimate
+story: Estimate on December 22, 2026 from a pay stub. Paid on the 15th and on the last day of the month; the latest
+  stub is dated December 15, so one check (December 31) is still to come in 2026. Single, no other income.
+facts:
+  tax_year: 2026
+  as_of: '2026-12-22'
+  filing_status: single
+  people:
+  - name: Zoe
+    born: '1992-07-07'
+    status: U.S. citizen, in the U.S. all of 2026
+    ssn: valid for work, issued before the due date
+    blind: false
+  residency: U.S. citizen(s) or full-year resident(s) as stated under people
+  documents:
+  - form: pay stub
+    for: Zoe
+    pay_date: '2026-12-15'
+    pay_frequency: semimonthly, on the 15th and on the last day of the month
+    same_employer_all_year: true
+    this_period:
+      gross: 4000
+      federal_income_tax: 550
+      pretax_401k: 200
+      section_125_premiums: 80
+    year_to_date:
+      gross: 92000
+      federal_income_tax: 12650
+      pretax_401k: 4600
+      section_125_premiums: 1840
+  answers:
+    can_be_claimed_as_dependent: false
+    digital_assets: false
+    foreign_accounts: false
+    main_home_in_us_more_than_half_of_2026: true
+    citizen_or_work_authorized_when_filing: true
+    spouse_itemizes_separately: false
+    estimated_tax_paid: 0
+    other_income: none
+    itemize: standard deduction is larger
+    state_income_tax: not given
+expected:
+  form: '1040'
+  pay_dates_left_in_2026:
+  - '2026-12-31'
+  projected_w2:
+    box_1: 89280
+    box_2: 13200
+    box_3: 94080
+    box_4: 5832.96
+    box_5: 94080
+    box_6: 1364.16
+    box_12:
+    - code: D
+      amount: 4800
+  lines:
+    1a: 89280
+    1z: 89280
+    '9': 89280
+    11a: 89280
+    11b: 89280
+    12e: 16100
+    '14': 16100
+    '15': 73180
+    '16': 10811
+    '18': 10811
+    '22': 10811
+    24a: 10811
+    24c: 10811
+    25a: 13200
+    25d: 13200
+    '33': 13200
+    '34': 2389
+    35a: 2389
+  refund: 2389
+  cells_by_pack_key:
+    f1040:
+      main_home_in_us: true
+      filing_status.single: true
+      digital_assets.no: true
+      citizen_or_work_authorized.you.yes: true
+working:
+- 'Checks so far: 92,000 / 4,000 = 23 (12,650 / 550 = 23; 4,600 / 200 = 23; 1,840 / 80 = 23): January 15 to December
+  15, 2026, no raise during the year'
+- 'Checks still to come in 2026: one, on Thursday, December 31, 2026. The next one, January 15, 2027, is 2027 pay'
+- 'Wages count in the year they are paid, not the year they are earned: "Calendar year basis" (Instructions for Forms
+  W-2 and W-3 (2026) p. 16; the example there: work from December 13 to 26, 2026, paid on January 1, 2027, belongs
+  to the 2027 Form W-2)'
+- 'Full year: gross 92,000 + 4,000 = 96,000; federal tax 12,650 + 550 = 13,200; 401(k) 4,600 + 200 = 4,800; section
+  125 premiums 1,840 + 80 = 1,920'
+- 'Box 1 = gross pay less the 401(k) deferral and less the section 125 premiums (Instructions for Forms W-2 and W-3
+  (2026) pp. 17-18: elective deferrals are not in box 1; Publication 15-B (2026) pp. 4-5: cafeteria plan benefits):
+  96,000 - 4,800 - 1,920 = 89,280'
+- 'Boxes 3 and 5 = gross pay less only the section 125 premiums: the 401(k) deferral stays in social security and
+  Medicare wages (Instructions for Forms W-2 and W-3 (2026) pp. 18-19; Publication 15 (2026) p. 51): 96,000 - 1,920
+  = 94,080, under the social security limit of 184,500'
+- 'Box 4: 94,080 x 6.2% = 5,832.96; box 6: 94,080 x 1.45% = 1,364.16; box 2 = 13,200'
+- 'Line 15: 89,280 - 16,100 = 73,180'
+- 'Line 16: Tax Table, row at least 73,150 but less than 73,200, column Single = 10,811 (Publication 1040 (2026) p.
+  10). Check: 5,800 + 22% x (73,175 - 50,400) = 10,810.50'
+- 'Line 24a = line 24c = 10,811; line 33 = 13,200; line 34/35a: 2,389 refund'
+refuse: []
+doubts:
+- 'An estimate: the remaining check is taken to be the same as the last one. A bonus, unpaid leave, a new Form W-4
+  or a year-end correction changes it. Only the Form W-2 (due February 1, 2027) is final.'
+- Box 1 can be higher than this if the employer adds taxable benefits at year-end that the stub does not show (for
+  example group-term life insurance over 50,000).
+must_not_be:
+- box 1 = 92,000, 96,000 (gross) or 94,080 (401(k) not taken off)
+- boxes 3 and 5 = 89,280 (401(k) taken off) or 96,000 (premiums not taken off)
+- two more checks, or 26 checks in the year
+- the year-to-date figures used as the full year (box 1 = 85,560, box 2 = 12,650)
+basis:
+  final:
+  - Instructions for Forms W-2 and W-3 (2026), Jan 29, 2026 (irs-prior/iw2w3--2026.pdf) pp. 16-19 and 21
+  - Publication 15 (2026) p. 51; Publication 15-B (2026) pp. 4-5
+  - Form 1040 (2026), final, created 11/17/26 (irs-prior/f1040--2026.pdf)
+  - Rev. Proc. 2025-32 (irs-drop/rp-25-32.pdf) sec. 4.01 and 4.14
+  - 'Publication 1040 (2026), Aug 28, 2026: Tax Table pp. 2-13, Tax Computation Worksheet pp. 14-15, EIC Table pp.
+    16-27 (irs-prior/p1040--2026.pdf)'
+  - Form 1040-ES (2026), Feb 12, 2026 (irs-prior/f1040es--2026.pdf) p. 2 (184,500)
+  draft: []
