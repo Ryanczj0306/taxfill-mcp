@@ -1259,7 +1259,7 @@
     },
     {
      "key": "12",
-     "label": "Box 12 — Exempt-interest dividends",
+     "label": "Box 12 (before 2022: box 11) — Exempt-interest dividends",
      "type": "money",
      "required": false
     }
@@ -1415,7 +1415,7 @@
     },
     {
      "key": "1",
-     "label": "Box 1 — Nonemployee compensation",
+     "label": "Box 1a (before 2026: box 1) — Nonemployee compensation",
      "type": "money",
      "required": true
     },
@@ -1481,7 +1481,7 @@
     },
     {
      "key": "11",
-     "label": "Box 11 — State income tax withheld",
+     "label": "Box 12 (before 2026: box 11) — State income tax withheld",
      "type": "money",
      "required": false
     }
@@ -1791,37 +1791,37 @@
     },
     {
      "key": "7",
-     "label": "Box 7 (2026: 7a) — Distribution code(s)",
+     "label": "Box 7a (before 2026: box 7) — Distribution code(s)",
      "type": "code",
      "required": true
     },
     {
      "key": "7_ira_sep_simple",
-     "label": "Box 7 (2026: 7b) — IRA/SEP/SIMPLE",
+     "label": "Box 7b (before 2026: box 7) — IRA/SEP/SIMPLE",
      "type": "checkbox",
      "required": false
     },
     {
      "key": "7c",
-     "label": "Box 7c (2026) — Trump account",
+     "label": "Box 7c (2026 onward) — Trump account",
      "type": "checkbox",
      "required": false
     },
     {
      "key": "7d",
-     "label": "Box 7d (2026) — Earnings on excess contrib.",
+     "label": "Box 7d (2026 onward) — Earnings on excess contrib.",
      "type": "money",
      "required": false
     },
     {
      "key": "8",
-     "label": "Box 8 (2026: 8a) — Other",
+     "label": "Box 8a (before 2026: box 8) — Other",
      "type": "money",
      "required": false
     },
     {
      "key": "8b",
-     "label": "Box 8b (2026) — Percentage of annuity contract",
+     "label": "Box 8b (before 2026: box 8) — Percentage of annuity contract",
      "type": "text",
      "required": false
     },
@@ -1851,49 +1851,49 @@
     },
     {
      "key": "12",
-     "label": "Box 12 — FATCA filing requirement",
+     "label": "Box 12 (before 2020: no number) — FATCA filing requirement",
      "type": "checkbox",
      "required": false
     },
     {
      "key": "13",
-     "label": "Box 13 — Date of payment",
+     "label": "Box 13 (before 2020: no number) — Date of payment",
      "type": "text",
      "required": false
     },
     {
      "key": "14",
-     "label": "Box 14 — State tax withheld",
+     "label": "Box 14 (before 2020: box 12) — State tax withheld",
      "type": "money",
      "required": false
     },
     {
      "key": "15",
-     "label": "Box 15 — State/Payer's state no.",
+     "label": "Box 15 (before 2020: box 13) — State/Payer's state no.",
      "type": "text",
      "required": false
     },
     {
      "key": "16",
-     "label": "Box 16 — State distribution",
+     "label": "Box 16 (before 2020: box 14) — State distribution",
      "type": "money",
      "required": false
     },
     {
      "key": "17",
-     "label": "Box 17 — Local tax withheld",
+     "label": "Box 17 (before 2020: box 15) — Local tax withheld",
      "type": "money",
      "required": false
     },
     {
      "key": "18",
-     "label": "Box 18 — Name of locality",
+     "label": "Box 18 (before 2020: box 16) — Name of locality",
      "type": "text",
      "required": false
     },
     {
      "key": "19",
-     "label": "Box 19 — Local distribution",
+     "label": "Box 19 (before 2020: box 17) — Local distribution",
      "type": "money",
      "required": false
     }
@@ -2687,19 +2687,19 @@
     },
     {
      "key": "1c",
-     "label": "Box 1c — Cash tips",
+     "label": "Box 1c (2026 onward) — Cash tips",
      "type": "money",
      "required": false
     },
     {
      "key": "1d_ttoc_1",
-     "label": "Box 1d — TTOC (Treasury Tipped Occupation Code) 1",
+     "label": "Box 1d (2026 onward) — TTOC (Treasury Tipped Occupation Code) 1",
      "type": "code",
      "required": false
     },
     {
      "key": "1d_ttoc_2",
-     "label": "Box 1d — TTOC (Treasury Tipped Occupation Code) 2",
+     "label": "Box 1d (2026 onward) — TTOC (Treasury Tipped Occupation Code) 2",
      "type": "code",
      "required": false
     },
@@ -2795,7 +2795,7 @@
     },
     {
      "key": "6",
-     "label": "Box 6 — State income tax withheld (first of two state lines)",
+     "label": "Box 6 (before 2026: box 8) — State income tax withheld (first of two state lines)",
      "type": "money",
      "required": false
     },
@@ -2807,7 +2807,7 @@
     },
     {
      "key": "8",
-     "label": "Box 8 — State (first of two state lines)",
+     "label": "Box 8 (before 2026: box 6) — State (first of two state lines)",
      "type": "state",
      "required": false
     }
@@ -2861,31 +2861,31 @@
     },
     {
      "key": "4a",
-     "label": "Box 4a — Type of transfer: Trustee-to-trustee",
+     "label": "Box 4a (before 2025: box 4) — Type of transfer: Trustee-to-trustee",
      "type": "checkbox",
      "required": false
     },
     {
      "key": "4b",
-     "label": "Box 4b — Type of transfer: QTP to Roth IRA",
+     "label": "Box 4b (2025 onward) — Type of transfer: QTP to Roth IRA",
      "type": "checkbox",
      "required": false
     },
     {
      "key": "5a",
-     "label": "Box 5a — Distribution is from: Private QTP",
+     "label": "Box 5a (before 2025: box 5) — Distribution is from: Private QTP",
      "type": "checkbox",
      "required": false
     },
     {
      "key": "5b",
-     "label": "Box 5b — Distribution is from: State QTP",
+     "label": "Box 5b (before 2025: box 5) — Distribution is from: State QTP",
      "type": "checkbox",
      "required": false
     },
     {
      "key": "5c",
-     "label": "Box 5c — Distribution is from: Coverdell ESA",
+     "label": "Box 5c (before 2025: box 5) — Distribution is from: Coverdell ESA",
      "type": "checkbox",
      "required": false
     },
@@ -2897,7 +2897,7 @@
     },
     {
      "key": "7",
-     "label": "Box 7 — If the fair market value (FMV) is shown below, see Pub. 970, Tax Benefits for Education, for how to figure earnings (the trustee may also report a distribution code 1-6 in this box)",
+     "label": "Box 7 (before 2025: no number) — If the fair market value (FMV) is shown below, see Pub. 970, Tax Benefits for Education, for how to figure earnings (the trustee may also report a distribution code 1-6 in this box)",
      "type": "text",
      "required": false
     }

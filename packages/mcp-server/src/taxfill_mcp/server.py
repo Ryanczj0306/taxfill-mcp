@@ -2102,7 +2102,9 @@ def extract_document(
     surfaces unreadable values as `invalid`, and returns a confirm-table. Never invent a box: any
     box you omit stays null. The result's `fields` lists the boxes you passed plus the required boxes you
     did not read (`echo_all=True`: every layout box, unread ones null). `kind` is e.g. "W-2", "1099-INT", "1042-S". Pass `tax_year` (the year the form
-    reports): a Form 1099-R's box 7 codes are then read against THAT year's distribution-code table (Y is new
+    reports): a box number is then read as THAT year's paper prints it (box 11 of a 2021 Form 1099-DIV is box 12 of
+    today's; without the year a number that changed boxes is taken as on the current form, with a finding that asks
+    for it), a Form 1099-R's box 7 codes are read against that year's distribution-code table (Y is new
     in 2025, S pairs with J from 2025, N/R/P name years relative to the form's own), and `findings` lists the
     semantic checks — an error keeps the box 'ok' (a payer error is a real reading) and says to request a
     CORRECTED form; `interpretation` says what each code means.

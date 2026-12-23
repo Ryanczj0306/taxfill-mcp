@@ -53,7 +53,7 @@ a missing dependency), run `taxfill doctor` and relay its `[FAIL]` lines and fix
 
 ## Flow
 
-intake_checklist → extract_document & confirm (box keys: list_document_kinds(kind="W-2"))
+intake_checklist → extract_document & confirm (box keys: list_document_kinds(kind="W-2"); always pass tax_year: box numbers change)
 → estimate_refund → residency &
 state_scope → positions (workspace_record_position) → fill_form →
 verify_form/verify_filing (↺) → render_form → filing_summary (approve) →

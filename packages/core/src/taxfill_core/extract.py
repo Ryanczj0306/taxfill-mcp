@@ -35,8 +35,10 @@ __all__ = [
     "DOC_SPECS",
     "ExtractedField",
     "ExtractedDocument",
-    "list_document_kinds",
+    "check_boxes",
     "extract_document",
+    "list_document_kinds",
+    "printed_number",
 ]
 
 FieldType = Literal["money", "int", "text", "code", "ein", "ssn", "tin", "state", "checkbox"]
@@ -48,7 +50,7 @@ class BoxSpec(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     key: str = Field(description="Stable box identifier, e.g. '1' or '12a' or 'employee_ssn'.")
-    label: str = Field(description="Human label as printed on the form.")
+    label: str = Field(description="Human label as printed on the form; its numbers by year are read by printed_number.")
     type: FieldType = "text"
     required: bool = Field(default=False, description="True for the boxes a return almost always needs from this doc.")
     aliases: list[str] = Field(
@@ -82,6 +84,32 @@ def _b(
     key: str, label: str, type_: FieldType = "text", required: bool = False, aliases: tuple[str, ...] = (),
 ) -> BoxSpec:
     return BoxSpec(key=key, label=label, type=type_, required=required, aliases=list(aliases))
+
+
+# ── Box numbers by year ──────────────────────────────────────────────────────
+# Forms renumber their boxes. A label says so once, in one of these wordings, and everything that needs the number of a
+# year reads it from there: this function, and kindForYear in packages/web/frontend/src/lib/paper.ts.
+#   "Box 12 (before 2022: box 11) — ..."     another number on the older paper
+#   "Box 7 (before 2025: no number) — ..."   on the older paper too, without a number
+#   "Box 1b (2026 onward) — ..."             a new box
+#   "Box 16 (through 2020) — ..."            a box that is gone
+_NUMBERED = re.compile(
+    r"Box (?P<now>\w+)(?: \((?:before (?P<before>\d{4}): (?:box (?P<old>\w+)|no number)"
+    r"|(?P<first>\d{4}) onward|through (?P<last>\d{4}))\))?(?!\w)"
+)
+
+
+def printed_number(label: str, year: int) -> str | None:
+    """The number that the paper of ``year`` prints for the box with this label: "" for a box printed without a number,
+    None when that paper has no such box."""
+    rule = _NUMBERED.match(label)
+    if rule is None:
+        return ""
+    if rule["before"] and year < int(rule["before"]):
+        return rule["old"] or ""
+    if rule["first"] and year < int(rule["first"]) or rule["last"] and year > int(rule["last"]):
+        return None
+    return rule["now"]
 
 
 # ── Supported documents (box layout cited to the official irs.gov form page) ──
@@ -132,7 +160,7 @@ _SPECS: list[DocSpec] = [
             _b("payer_tin", "Payer's TIN", "tin"),
             _b("recipient_tin", "Recipient's TIN", "tin", required=True),
             _b("payer_name", "Payer's name/address", "text"),
-            _b("1", "Box 1 — Nonemployee compensation", "money", required=True),
+            _b("1", "Box 1a (before 2026: box 1) — Nonemployee compensation", "money", required=True, aliases=("1a",)),
             _b("4", "Box 4 — Federal income tax withheld", "money"),
             _b("5", "Box 5 — State tax withheld", "money"),
             _b("6", "Box 6 — State/Payer's state no.", "text"),
@@ -194,7 +222,10 @@ _SPECS: list[DocSpec] = [
             "related dividend in written statements furnished to its shareholders\" (871(k)(1)(C)(i)): "
             "whether a fund reports one is the fund's own statement, a caller fact no box here carries. "
             "Box 5 (section 199A dividends) is part of box 1a; box 12 \"Shows exempt-interest dividends from "
-            "a mutual fund or other RIC\" — tax-exempt interest, not in box 1a."
+            "a mutual fund or other RIC\" — tax-exempt interest, not in box 1a. On the forms for 2019 to 2021 that is "
+            "box 11, and their box 12 is \"Specified private activity bond interest dividends\", a part of box 11 "
+            "(\"This amount is included in box 11\"; from 2022 it is box 13). Pass tax_year and use the numbers on "
+            "the paper."
         ),
         boxes=[
             _b("payer_name", "Payer's name", "text"),
@@ -206,7 +237,8 @@ _SPECS: list[DocSpec] = [
             _b("4", "Box 4 — Federal income tax withheld", "money"),
             _b("5", "Box 5 — Section 199A dividends", "money"),
             _b("7", "Box 7 — Foreign tax paid", "money"),
-            _b("12", "Box 12 — Exempt-interest dividends", "money"),
+            # No alias "11": from 2022 box 11 is "FATCA filing requirement".
+            _b("12", "Box 12 (before 2022: box 11) — Exempt-interest dividends", "money"),
         ],
     ),
     DocSpec(
@@ -218,7 +250,7 @@ _SPECS: list[DocSpec] = [
             _b("1", "Box 1 — Unemployment compensation", "money"),
             _b("2", "Box 2 — State or local income tax refunds/credits/offsets", "money"),
             _b("4", "Box 4 — Federal income tax withheld", "money"),
-            _b("11", "Box 11 — State income tax withheld", "money"),
+            _b("11", "Box 12 (before 2026: box 11) — State income tax withheld", "money", aliases=("12",)),
         ],
     ),
     DocSpec(
@@ -307,7 +339,7 @@ _SPECS: list[DocSpec] = [
             _b("12a", "Box 12a — Withholding agent's EIN", "ein"),
             _b("13b", "Box 13b — Recipient's country code", "text"),
             # No alias "13i": on the forms through 2025 that box is the foreign tax identification number.
-            _b("13e", "Box 13e (2026: 13i) — Recipient's U.S. TIN", "tin"),
+            _b("13e", "Box 13i (before 2026: box 13e) — Recipient's U.S. TIN", "tin"),
         ],
     ),
     DocSpec(
@@ -348,7 +380,9 @@ _SPECS: list[DocSpec] = [
             "The 2026 form relabels box 7 as 7a (Dist. code(s)) and its checkbox as 7b (IRA/SEP/SIMPLE), "
             "adds 7c (Trump account) and 7d (Earnings on excess contrib.), and splits box 8 into 8a (Other) "
             "and 8b (Percentage of annuity contract): a reading under 7a, 7b or 8a fills box 7, "
-            "7_ira_sep_simple or 8. Box 2b, first box (Form 1099-R, Instructions for Recipient): \"If the "
+            "7_ira_sep_simple or 8. The 2019 form prints 12 to 17 where later ones print 14 to 19 (State tax "
+            "withheld to Local distribution) and gives FATCA filing requirement and Date of payment no number: with "
+            "tax_year 2019 its own numbers are read. Box 2b, first box (Form 1099-R, Instructions for Recipient): \"If the "
             "first box is checked, the payer was unable to determine the taxable amount and box 2a should "
             "be blank, except for a traditional IRA or traditional SIMPLE IRA. It's your responsibility to "
             "determine the taxable amount.\""
@@ -366,24 +400,24 @@ _SPECS: list[DocSpec] = [
             _b("4", "Box 4 — Federal income tax withheld", "money"),
             _b("5", "Box 5 — Employee contrib./desig. Roth contrib. or insurance premiums", "money"),
             _b("6", "Box 6 — NUA in employer's securities", "money"),
-            _b("7", "Box 7 (2026: 7a) — Distribution code(s)", "code", required=True, aliases=("7a",)),
-            _b("7_ira_sep_simple", "Box 7 (2026: 7b) — IRA/SEP/SIMPLE", "checkbox", aliases=("7b",)),
-            _b("7c", "Box 7c (2026) — Trump account", "checkbox"),
-            _b("7d", "Box 7d (2026) — Earnings on excess contrib.", "money"),
-            _b("8", "Box 8 (2026: 8a) — Other", "money", aliases=("8a",)),
-            _b("8b", "Box 8b (2026) — Percentage of annuity contract", "text"),
+            _b("7", "Box 7a (before 2026: box 7) — Distribution code(s)", "code", required=True, aliases=("7a",)),
+            _b("7_ira_sep_simple", "Box 7b (before 2026: box 7) — IRA/SEP/SIMPLE", "checkbox", aliases=("7b",)),
+            _b("7c", "Box 7c (2026 onward) — Trump account", "checkbox"),
+            _b("7d", "Box 7d (2026 onward) — Earnings on excess contrib.", "money"),
+            _b("8", "Box 8a (before 2026: box 8) — Other", "money", aliases=("8a",)),
+            _b("8b", "Box 8b (before 2026: box 8) — Percentage of annuity contract", "text"),
             _b("9a", "Box 9a — Percentage of total distribution", "text"),
             _b("9b", "Box 9b — Total employee contributions", "money"),
             _b("10", "Box 10 — Amount allocable to IRR within 5 years", "money"),
             _b("11", "Box 11 — 1st year of desig. Roth contrib.", "int"),
-            _b("12", "Box 12 — FATCA filing requirement", "checkbox"),
-            _b("13", "Box 13 — Date of payment", "text"),
-            _b("14", "Box 14 — State tax withheld", "money"),
-            _b("15", "Box 15 — State/Payer's state no.", "text"),
-            _b("16", "Box 16 — State distribution", "money"),
-            _b("17", "Box 17 — Local tax withheld", "money"),
-            _b("18", "Box 18 — Name of locality", "text"),
-            _b("19", "Box 19 — Local distribution", "money"),
+            _b("12", "Box 12 (before 2020: no number) — FATCA filing requirement", "checkbox"),
+            _b("13", "Box 13 (before 2020: no number) — Date of payment", "text"),
+            _b("14", "Box 14 (before 2020: box 12) — State tax withheld", "money"),
+            _b("15", "Box 15 (before 2020: box 13) — State/Payer's state no.", "text"),
+            _b("16", "Box 16 (before 2020: box 14) — State distribution", "money"),
+            _b("17", "Box 17 (before 2020: box 15) — Local tax withheld", "money"),
+            _b("18", "Box 18 (before 2020: box 16) — Name of locality", "text"),
+            _b("19", "Box 19 (before 2020: box 17) — Local distribution", "money"),
         ],
     ),
     DocSpec(
@@ -674,10 +708,10 @@ _SPECS: list[DocSpec] = [
             "does not fall back to a 1099-NEC or 1099-MISC either. Watch for DOUBLE COUNTING — the "
             "same gig receipts can appear on both a 1099-K and a 1099-NEC when more than one payer "
             "is involved; reconcile to the books, never add the forms. BOXES 6 AND 8 SWAPPED "
-            "BETWEEN REVISIONS: on Rev. December 2026 box 6 is 'State income tax withheld' and box 8 "
-            "is 'State', while on Rev. March 2024 (the printing a 2023-2025 filer holds) box 6 is "
-            "'State' and box 8 is 'State income tax withheld' — this spec carries the CURRENT "
-            "numbering, so on an older form read the captions and swap. BOXES 1c AND 1d ARE NEW for "
+            "BETWEEN REVISIONS: on Rev. December 2026 (calendar year 2026) box 6 is 'State income tax "
+            "withheld' and box 8 is 'State', while on every printing from 2019 to Rev. March 2024 (the "
+            "years through 2025) box 6 is 'State' and box 8 is 'State income tax withheld'. Pass tax_year "
+            "and the numbers on the paper: they are then read as that year prints them. BOXES 1c AND 1d ARE NEW for "
             "calendar year 2026 (P.L. 119-21, section 70201) and are absent from every earlier "
             "printing: box 1c cash tips is a SUBSET of box 1a, not an addition to it, and feeds the "
             "qualified-tips deduction in Part II of Schedule 1-A (Form 1040) — but only if box 1d "
@@ -701,12 +735,12 @@ _SPECS: list[DocSpec] = [
             _b("txn_third_party_network", "Check to indicate transactions reported are — Third party network", "checkbox"),
             _b("1a", "Box 1a — Gross amount of payment card/third party network transactions", "money", required=True),
             _b("1b", "Box 1b — Card Not Present transactions", "money"),
-            _b("1c", "Box 1c — Cash tips", "money"),
+            _b("1c", "Box 1c (2026 onward) — Cash tips", "money"),
             # "code", not "int": box 1d holds up to two Treasury Tipped Occupation
             # Codes and the code 000 is MEANINGFUL (it disqualifies box 1c from the
             # Schedule 1-A tips deduction). int coercion would turn "000" into 0.
-            _b("1d_ttoc_1", "Box 1d — TTOC (Treasury Tipped Occupation Code) 1", "code"),
-            _b("1d_ttoc_2", "Box 1d — TTOC (Treasury Tipped Occupation Code) 2", "code"),
+            _b("1d_ttoc_1", "Box 1d (2026 onward) — TTOC (Treasury Tipped Occupation Code) 1", "code"),
+            _b("1d_ttoc_2", "Box 1d (2026 onward) — TTOC (Treasury Tipped Occupation Code) 2", "code"),
             # Merchant category code: a 4-digit code, leading zeros load-bearing.
             _b("2", "Box 2 — Merchant category code", "code"),
             # "int": a count of transactions, so a fractional reading is a misread.
@@ -719,14 +753,12 @@ _SPECS: list[DocSpec] = [
                      "August", "September", "October", "November", "December")
                 )
             ],
-            # Boxes 6-8 hold up to two states (two printed lines each); the first
-            # line is modelled, as on the W-2. The TYPES are the guardrail against
-            # the Rev. 3-2024 numbering: dollars read into box 8 fail the "state"
-            # check and a two-letter state read into box 6 fails "money", so a
-            # wrong-revision reading surfaces as `invalid` instead of a silent swap.
-            _b("6", "Box 6 — State income tax withheld (first of two state lines)", "money"),
+            # Boxes 6-8 hold up to two states (two printed lines each); the first line is modelled, as on the W-2.
+            # Without tax_year the types are the guardrail: dollars read into State, or a state read into the tax,
+            # come back `invalid`.
+            _b("6", "Box 6 (before 2026: box 8) — State income tax withheld (first of two state lines)", "money"),
             _b("7", "Box 7 — State identification no. (first of two state lines)", "text"),
-            _b("8", "Box 8 — State (first of two state lines)", "state"),
+            _b("8", "Box 8 (before 2026: box 6) — State (first of two state lines)", "state"),
         ],
     ),
     DocSpec(
@@ -762,7 +794,10 @@ _SPECS: list[DocSpec] = [
             "(b) a change in the designated beneficiary and the new designated beneficiary is not a "
             "family member'; under a CESA if the beneficiary changed to a non-family-member or one "
             "over age 30 (special-needs beneficiaries excepted). An additional 10% tax may apply — "
-            "Form 5329. Box 4a (trustee-to-trustee: QTP to QTP, QTP to an ABLE account, CESA to CESA, "
+            "Form 5329. THE NUMBERS ARE THOSE OF REV. APRIL 2025 (tax year 2025 on). Rev. November 2019, the "
+            "paper for 2019 to 2024, prints one box 4 (Trustee-to-trustee transfer), one box 5 with three "
+            "check boxes, and the account value in a space without a number (pass it as 7). "
+            "Box 4a (trustee-to-trustee: QTP to QTP, QTP to an ABLE account, CESA to CESA, "
             "CESA to QTP) and box 4b (QTP to a Roth IRA, new on this revision) "
             "mark moves that are generally NOT income, and 'in certain transfers from a CESA the box "
             "will be blank' — so an unchecked box 4a does not prove a distribution was spent. Boxes "
@@ -783,16 +818,17 @@ _SPECS: list[DocSpec] = [
             # boxes 2 and 3 blank and report the FMV in box 7 instead.
             _b("2", "Box 2 — Earnings", "money"),
             _b("3", "Box 3 — Basis", "money"),
-            _b("4a", "Box 4a — Type of transfer: Trustee-to-trustee", "checkbox"),
-            _b("4b", "Box 4b — Type of transfer: QTP to Roth IRA", "checkbox"),
-            _b("5a", "Box 5a — Distribution is from: Private QTP", "checkbox"),
-            _b("5b", "Box 5b — Distribution is from: State QTP", "checkbox"),
-            _b("5c", "Box 5c — Distribution is from: Coverdell ESA", "checkbox"),
+            _b("4a", "Box 4a (before 2025: box 4) — Type of transfer: Trustee-to-trustee", "checkbox", aliases=("4",)),
+            _b("4b", "Box 4b (2025 onward) — Type of transfer: QTP to Roth IRA", "checkbox"),
+            # No alias "5": the older paper has three check boxes under it.
+            _b("5a", "Box 5a (before 2025: box 5) — Distribution is from: Private QTP", "checkbox"),
+            _b("5b", "Box 5b (before 2025: box 5) — Distribution is from: State QTP", "checkbox"),
+            _b("5c", "Box 5c (before 2025: box 5) — Distribution is from: Coverdell ESA", "checkbox"),
             _b("6", "Box 6 — Check if the recipient is not the designated beneficiary", "checkbox"),
             # "text", not "money": box 7 legitimately holds the year-end FMV
             # labelled "FMV" and/or an abbreviated distribution code, so a money
             # box would flag the trustee's own prescribed reading as invalid.
-            _b("7", "Box 7 — If the fair market value (FMV) is shown below, see Pub. 970, Tax Benefits for Education, for how to figure earnings (the trustee may also report a distribution code 1-6 in this box)", "text"),
+            _b("7", "Box 7 (before 2025: no number) — If the fair market value (FMV) is shown below, see Pub. 970, Tax Benefits for Education, for how to figure earnings (the trustee may also report a distribution code 1-6 in this box)", "text"),
         ],
     ),
     DocSpec(
@@ -2010,6 +2046,122 @@ def dec31_total_value_from_statements(documents: list[ExtractedDocument], tax_ye
     return Dec31Value(tax_year=tax_year, dec31_total_value=total, accounts=accounts, excluded=excluded, note=note)
 
 
+def _blank(value: Any) -> bool:
+    return value is None or (isinstance(value, str) and value.strip() == "")
+
+
+def _numbers(label: str) -> set[str]:
+    """Every number a label gives its box, on any year's paper."""
+    rule = _NUMBERED.match(label)
+    return {rule["now"], rule["old"]} - {None} if rule else set()
+
+
+def _shared_numbers(spec: DocSpec) -> set[str]:
+    """The numbers that stand on one box in some years and on another, or on none, in others: 11 and 12 of Form 1099-DIV.
+    A letter added to the same number (7, from 2026 7a) never stood on anything else."""
+    shared = set()
+    for rule in (_NUMBERED.match(b.label) for b in spec.boxes):
+        if rule and rule["old"] and rule["old"] != rule["now"].rstrip("abcdefghijklm"):
+            shared |= {rule["old"], rule["now"]}
+        elif rule and (rule["first"] or rule["last"]) and rule["now"].isdigit():
+            shared.add(rule["now"])
+    return shared
+
+
+def _by_box(
+    spec: DocSpec, fields: dict[str, Any], year: int | None,
+) -> tuple[dict[str, dict[str, Any]], list[str], list[Finding]]:
+    """The reading under the keys of the list, each with the names it was passed under; the names that are no box of the
+    list; and what to say about numbers that depend on the year. With the year, a number that changed boxes is read as
+    that year's paper prints it."""
+    boxes = {b.key: b for b in spec.boxes}
+    names = {name: b.key for b in spec.boxes for name in (b.key, *b.aliases)}
+    shared = _shared_numbers(spec)
+    readings: dict[str, dict[str, Any]] = {}
+    unexpected: list[str] = []
+    undated: list[str] = []
+    renumbered: dict[str, str] = {}
+    found: list[Finding] = []
+
+    def add(severity: str, where: list[str], message: str) -> None:
+        found.append(Finding(severity=severity, rule_id="V32", boxes=where, message=message, citation=(
+            f"{spec.title}: the printed form of each tax year (www.irs.gov/prior-year-forms-and-instructions)")))
+
+    def said(box: BoxSpec) -> str:
+        place, caption = box.label.split(" — ", 1)
+        return f"\"{caption}\" ({place})"
+
+    for name, value in fields.items():
+        key = names.get(name)
+        ours = [b for b in spec.boxes if name in _numbers(b.label)]
+        if _blank(value):
+            pass
+        elif name in shared and year is None:
+            undated.append(name)
+        elif name in shared:
+            key = next((b.key for b in ours if printed_number(b.label, year) == name), None)
+            if key is None:
+                there = printed_number(ours[0].label, year)
+                add("warning", [name, there] if there else [name], (
+                    f"box {name} of the {year} {spec.kind} is not {said(ours[0])}: "
+                    + (f"that is box {there} there" if there else "that paper has no such box")
+                    + ". The reading was not used; it is in `unexpected`. Pass each value under the number printed beside "
+                      "it."))
+            elif names.get(name) != key:
+                renumbered[name] = key
+        elif key is None and ours:
+            add("warning", [name], f"box {name} has {len(ours)} fields here, so the reading was not used; pass each under "
+                f"its key: " + "; ".join(f"{b.key} = {said(b)}" for b in ours) + ".")
+        elif key is not None and year is not None and printed_number(boxes[key].label, year) is None and key != "14b":
+            # Box 14b of the W-2 has its own rule, V23.
+            add("warning", [name], f"the {year} {spec.kind} has no box for {said(boxes[key])}: check the year and the "
+                f"number printed beside the value.")
+        if key is None:
+            unexpected.append(name)
+        else:
+            readings.setdefault(key, {})[name] = value
+    if undated:
+        moved = "; ".join(b.label for b in spec.boxes if _numbers(b.label) & {*undated})
+        add("warning", sorted(undated, key=lambda n: (len(n), n)), (
+            f"pass tax_year, the year this {spec.kind} is for: these numbers stand on other boxes in other years "
+            f"({moved}). Without the year the reading was taken as on the current form."))
+    if renumbered:
+        add("info", list(renumbered), f"read by the numbers of the {year} form: " + "; ".join(
+            f"box {name} is {said(boxes[key])}, key {key} here" for name, key in renumbered.items()) + ".")
+    return readings, sorted(unexpected), found
+
+
+def _typed(spec: DocSpec, readings: dict[str, dict[str, Any]], provenance: Provenance) -> list[ExtractedField]:
+    out = []
+    for box in spec.boxes:
+        # A box read under its own key or under another year's label (BoxSpec.aliases, JF2.2).
+        given = readings.get(box.key, {})
+        read = {name: value for name, value in given.items() if not _blank(value)}
+        conflict = len({str(v).strip() for v in read.values()}) > 1
+        raw = read if conflict else next(iter(read.values()), given.get(box.key))
+        coerced, ok = (raw, False) if conflict else _coerce(raw, box.type)
+        if coerced is None and _blank(raw):
+            status = "missing"
+        elif not ok:
+            status = "invalid"  # includes two different readings of one box under two labels
+        else:
+            status = "ok"
+        out.append(
+            ExtractedField(key=box.key, label=box.label, type=box.type, value=coerced, raw=raw, status=status, provenance=provenance)
+        )
+    return out
+
+
+def check_boxes(kind: str, boxes: dict[str, Any], tax_year: int) -> list[Finding]:
+    """The checks of a paper whose values are filed under the keys of the list, not under the numbers of its year: the
+    web app's typed-in papers, whose page prints each year's numbers itself."""
+    validator = _VALIDATORS.get(kind)
+    if validator is None:
+        return []
+    read = _typed(DOC_SPECS[kind], {k: {k: v} for k, v in boxes.items()}, Provenance.document(file="entered"))
+    return validator({f.key: f for f in read}, tax_year)[0]
+
+
 def extract_document(
     path: str,
     kind: str,
@@ -2032,7 +2184,10 @@ def extract_document(
         unexpected keys. Nothing is inferred — unread boxes are ``None``.
 
     ``tax_year`` (JR1) is the year the form reports: Form 1099-R box 7 codes are read against that
-    year's revision of the distribution-code table, and the semantic checks become ``findings``.
+    year's revision of the distribution-code table, and the semantic checks become ``findings``. A box number is read
+    as that year's paper prints it: "11" on a 2021 Form 1099-DIV is exempt-interest dividends, which the list keeps under
+    "12", and "12" there is another box and comes back in ``unexpected`` with a finding (V32). Without the year, a number
+    that changed boxes is taken as on the current form, and a finding asks for the year.
 
     ``echo_all=False`` (Phase K JK32, the MCP tool's default) keeps in ``fields`` only the boxes the caller
     passed (under the box's key or an alias, blank included) and the required boxes in ``gaps``; the
@@ -2049,34 +2204,9 @@ def extract_document(
         )
     if page is not None and page < 1:
         raise ValueError("page must be a 1-based page number (>= 1), or None when unknown")
-    fields = fields or {}
-    prov = Provenance.document(file=path, page=page)
-    out_fields: list[ExtractedField] = []
-    gaps: list[str] = []
-    known_keys = {k for b in spec.boxes for k in (b.key, *b.aliases)}
-
-    def _blank(value: Any) -> bool:
-        return value is None or (isinstance(value, str) and value.strip() == "")
-
-    for box in spec.boxes:
-        # A box read under its own key or under another year's label (BoxSpec.aliases, JF2.2).
-        read = {k: fields[k] for k in (box.key, *box.aliases) if k in fields and not _blank(fields[k])}
-        conflict = len({str(v).strip() for v in read.values()}) > 1
-        raw = read if conflict else next(iter(read.values()), fields.get(box.key))
-        coerced, ok = (raw, False) if conflict else _coerce(raw, box.type)
-        if coerced is None and _blank(raw):
-            status = "missing"
-        elif not ok:
-            status = "invalid"  # includes two different readings of one box under two labels
-        else:
-            status = "ok"
-        out_fields.append(
-            ExtractedField(key=box.key, label=box.label, type=box.type, value=coerced, raw=raw, status=status, provenance=prov)
-        )
-        if box.required and status != "ok":
-            gaps.append(box.key)
-
-    unexpected = sorted(k for k in fields if k not in known_keys)
+    readings, unexpected, findings = _by_box(spec, fields or {}, tax_year)
+    out_fields = _typed(spec, readings, Provenance.document(file=path, page=page))
+    gaps = [f.key for f, box in zip(out_fields, spec.boxes, strict=True) if box.required and f.status != "ok"]
     caveat = (
         "Extraction structures what was read from the document — confirm every value against the "
         "paper form before it is used. Boxes not read are blank (None), never inferred; a value shown "
@@ -2085,17 +2215,16 @@ def extract_document(
     )
     if spec.status_note:
         caveat = f"{caveat} {spec.status_note}"
-    findings: list[Finding] = []
     interpretation = None
     validator = _VALIDATORS.get(spec.kind)
     if validator is not None:
-        findings, interpretation = validator({f.key: f for f in out_fields}, tax_year)
-        if findings:
-            errors = sum(1 for x in findings if x.severity == "error")
-            caveat = f"{caveat} {len(findings)} findings ({errors} errors): see findings."
+        checked, interpretation = validator({f.key: f for f in out_fields}, tax_year)
+        findings += checked
+    if findings:
+        errors = sum(1 for x in findings if x.severity == "error")
+        caveat = f"{caveat} {len(findings)} findings ({errors} errors): see findings."
     if not echo_all:
-        passed = {b.key for b in spec.boxes if any(k in fields for k in (b.key, *b.aliases))}
-        out_fields = [f for f in out_fields if f.key in passed or f.key in gaps]
+        out_fields = [f for f in out_fields if f.key in readings or f.key in gaps]
     return ExtractedDocument(
         kind=spec.kind,
         file=path,

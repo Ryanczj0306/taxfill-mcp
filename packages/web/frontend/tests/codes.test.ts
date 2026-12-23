@@ -105,6 +105,59 @@ test("a label is its place on the paper and its name", () => {
   expect(printedName("Something new")).toBeUndefined();
 });
 
+// The number each year's paper prints for a box, 2019 to 2026, read off the forms on irs.gov (2026-12-23) and never off our
+// labels: "." the box is there without a number, "-" that paper has no such box.
+const PRINTED: Record<string, Record<string, string>> = {
+  "W-2": { "14a": "14 14 14 14 14 14 14 14a", "14b": "- - - - - - - 14b" },
+  "1099-NEC": { "1": "1 1 1 1 1 1 1 1a" }, // the form exists from 2020
+  "1099-DIV": { "12": "11 11 11 12 12 12 12 12" },
+  "1099-G": { "11": "11 11 11 11 11 11 11 12" },
+  "1099-R": {
+    "7": "7 7 7 7 7 7 7 7a", "7_ira_sep_simple": "7 7 7 7 7 7 7 7b", "7c": "- - - - - - - 7c", "7d": "- - - - - - - 7d",
+    "8": "8 8 8 8 8 8 8 8a", "8b": "8 8 8 8 8 8 8 8b",
+    "12": ". 12 12 12 12 12 12 12", "13": ". 13 13 13 13 13 13 13", "14": "12 14 14 14 14 14 14 14",
+    "15": "13 15 15 15 15 15 15 15", "16": "14 16 16 16 16 16 16 16", "17": "15 17 17 17 17 17 17 17",
+    "18": "16 18 18 18 18 18 18 18", "19": "17 19 19 19 19 19 19 19",
+  },
+  "1099-K": {
+    "1c": "- - - - - - - 1c", "1d_ttoc_1": "- - - - - - - 1d", "1d_ttoc_2": "- - - - - - - 1d",
+    "6": "8 8 8 8 8 8 8 6", "8": "6 6 6 6 6 6 6 8",
+  },
+  "1099-Q": {
+    "4a": "4 4 4 4 4 4 4a 4a", "4b": "- - - - - - 4b 4b", "5a": "5 5 5 5 5 5 5a 5a", "5b": "5 5 5 5 5 5 5b 5b",
+    "5c": "5 5 5 5 5 5 5c 5c", "7": ". . . . . . 7 7",
+  },
+};
+
+test("the page prints the number that stands on that year's paper, and hides a box the paper does not have", () => {
+  for (const kind of kinds) {
+    for (let year = 2019; year <= 2026; year++) {
+      const shown = new Map(kindForYear(kind, year, new Set()).boxes.map((b) => [b.key, splitLabel(b.label)]));
+      for (const box of kind.boxes) {
+        const printed = PRINTED[kind.kind]?.[box.key]?.split(" ")[year - 2019];
+        const place = shown.get(box.key)?.place;
+        const where = `${kind.kind} ${year}: ${box.label}`;
+        if (printed === "-") expect(shown.has(box.key), where).toBe(false);
+        else if (printed === ".") expect(shown.get(box.key), where).toEqual({ name: splitLabel(box.label).name });
+        else if (printed !== undefined) expect(place, where).toBe(`Box ${printed}`);
+        // No other label carries a year.
+        else expect(shown.get(box.key) ?? box.key, where).not.toMatchObject({ place: expect.stringMatching(/20\d\d/) as string });
+      }
+    }
+  }
+});
+
+test("a box typed before stays, and boxes that swapped numbers stand in that year's order", () => {
+  const paper = (name: string, year: number, used: string[] = []) =>
+    kindForYear(kinds.find((k) => k.kind === name)!, year, new Set(used)).boxes.map((b) => splitLabel(b.label).place ?? "");
+  expect(paper("1099-R", 2025)).not.toContain("Box 7c");
+  expect(paper("1099-R", 2025, ["7c"])).toContain("Box 7c");
+  expect(paper("1099-K", 2024).slice(-3)).toEqual(["Box 6", "Box 7", "Box 8"]);
+  expect(paper("1099-K", 2026).slice(-3)).toEqual(["Box 6", "Box 7", "Box 8"]);
+  const state = kindForYear(kinds.find((k) => k.kind === "1099-K")!, 2024, new Set()).boxes.at(-3)!;
+  expect([state.key, state.type]).toEqual(["8", "state"]); // on that paper box 6 is the state
+});
+
 test("the W-2 has the boxes of its year's paper", () => {
   const w2 = kinds.find((k) => k.kind === "W-2")!;
   const places = (year: number, used: string[] = []) =>

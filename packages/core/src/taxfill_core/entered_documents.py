@@ -24,7 +24,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from taxfill_core.extract import DOC_SPECS, BoxSpec, _coerce, extract_document
+from taxfill_core.extract import DOC_SPECS, BoxSpec, _coerce, check_boxes
 from taxfill_core.knowledge import load_knowledge
 from taxfill_core.schemas.profile import IncomeDocument, Provenance
 from taxfill_core.w2_codes import code_entry, parse_box12
@@ -397,10 +397,10 @@ _BY_RULE = {
 def _engine_findings(
     kind: str, boxes: Mapping[str, str | bool], year: int, add: Callable[..., None],
 ) -> None:
-    """extract_document's own warnings and errors as codes. Its "info" findings say where a box goes on the return,
-    which is not something to look at again."""
+    """The warnings and errors of the checks behind extract_document as codes. Their "info" findings say where a box goes
+    on the return, which is not something to look at again."""
     keys = [b.key for b in _offered(kind)]
-    for found in extract_document("entered", kind, dict(boxes), tax_year=year).findings:
+    for found in check_boxes(kind, dict(boxes), year):
         if found.severity == "info":
             continue
         # A finding may name a printed box that DOC_SPECS splits ("2" is 2_short_term and 2_long_term, "12" is 12a-12d).

@@ -436,6 +436,14 @@ def test_other_kinds(kind, boxes, expected):
     assert found(kind, boxes) == expected
 
 
+def test_a_typed_paper_is_filed_under_the_lists_keys_whatever_number_its_year_prints():
+    # Box 11 of a 2021 Form 1099-DIV is typed under the key "12": the page prints that year's number beside it. Read as a
+    # printed number it would be the private activity bond box of that year.
+    for year in range(2019, 2027):
+        assert check_document("1099-DIV", {"1a": "10.00", "12": "900.00"}, year) == [], year
+        assert check_document("1099-K", {"1a": "10.00", "6": "1.00", "8": "OH"}, year) == [], year
+
+
 def test_every_kind_can_be_entered_empty(ws):
     for kind in DOC_SPECS:
         doc = create_document(ws, kind=kind)
