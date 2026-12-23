@@ -607,7 +607,7 @@ class IncomeSnapshot(BaseModel):
     senior_taxpayer: bool | None = Field(
         default=None,
         description="Schedule 1-A Part V: this snapshot's filer is 65 or older at year end with a valid SSN. None = "
-                    "derived by estimate_refund from the profile's date of birth and tax ID.",
+                    "derived by estimate_refund from the profile's date of birth; a recorded tax ID that is no SSN ends it.",
     )
     senior_spouse: bool | None = Field(
         default=None,
@@ -3497,7 +3497,7 @@ _OPEN_FACTS = {
         "{by}. Give each spouse's own amounts (income.spouse).",
     "age_65":
         "No date of birth is recorded for {whom}, so this estimate takes the amounts for people under 65. If {born} before "
-        "January 2, {birth_year}, the result is {by}.",
+        "January 2, {birth_year}{number}, the result is {by}.",
     "spouse_died":
         "Your spouse died in the year of the 65th birthday. A person counts as 65 from the day before that birthday on. This "
         "estimate takes it that your spouse died earlier; if not, the result is {by}.",
@@ -4481,13 +4481,6 @@ def _idle(snap: IncomeSnapshot) -> bool:
                     snap.federal_withholding, snap.estimated_payments))
 
 
-def _senior(aged: bool | str, tax_id_answer) -> bool | None:
-    """Schedule 1-A Part V for one person: 65 or older (_aged) with a valid SSN. None when the age is open."""
-    tax_id = str(getattr(tax_id_answer, "value", "") or "").replace("-", "").strip()
-    ssn = len(tax_id) == 9 and tax_id.isdigit() and not tax_id.startswith("9")   # an ITIN starts with 9
-    return False if not ssn else None if isinstance(aged, str) else aged
-
-
 def _valid_ssn(tax_id_answer) -> bool | None:
     """A recorded tax ID read as the SSN the credits need (education from 2026, the earned income credit, the child tax
     credit from 2025): True for an SSN, False for an ITIN (it starts with 9) or words such as 'NRA', None when none is
@@ -4539,21 +4532,6 @@ def _with_education_ssn(profile: Profile, income: IncomeSnapshot) -> IncomeSnaps
     if income.spouse is not None and income.spouse.education_ssn_taxpayer is None:   # the joint view reads it from there
         update["spouse"] = income.spouse.model_copy(update={"education_ssn_taxpayer": sp, "education_ssn_spouse": tp})
     return income.model_copy(update=update)
-
-
-def _with_senior_flags(profile: Profile, aged: tuple[bool | str, bool | str], income: IncomeSnapshot) -> IncomeSnapshot:
-    """JF7: fill each snapshot's Schedule 1-A senior flags from the profile when the caller left them None. They stay None
-    where the age is open."""
-    tp = _senior(aged[0], getattr(profile.identity, "tax_id", None))
-    sp = _senior(aged[1], getattr(profile.household.spouse if profile.household is not None else None, "tax_id", None))
-    update: dict[str, Any] = {}
-    if income.senior_taxpayer is None:
-        update["senior_taxpayer"] = tp
-    if income.senior_spouse is None:
-        update["senior_spouse"] = sp
-    if income.spouse is not None and income.spouse.senior_taxpayer is None:
-        update["spouse"] = income.spouse.model_copy(update={"senior_taxpayer": sp, "senior_spouse": tp})
-    return income.model_copy(update=update) if update else income
 
 
 def _bottom_line(income: IncomeSnapshot, status: str, year: int, knowledge_dir, **how) -> BottomLineResult:
@@ -5011,8 +4989,12 @@ def _price(
     # JF7: the Schedule 1-A deductions, below AGI and after the deduction (P.L. 119-21). MAGI is AGI: the
     # estimator models none of Schedule 1-A Part I's add-backs (Puerto Rico, Form 2555, Form 4563).
     sched1a_total = 0
-    seniors = int(is_65[0] if income.senior_taxpayer is None else income.senior_taxpayer) + int(
-        status == _MFJ and (is_65[1] if income.senior_spouse is None else income.senior_spouse))
+    # Part V, for each filer of the return: 65 or older, and no recorded tax ID that is no Social Security number (IRC
+    # 151(d)(5)(C)(ii) and (iv)). A number that is not recorded is assumed, and said.
+    numbers = (income.education_ssn_taxpayer, income.education_ssn_spouse)
+    senior = [old and ssn is not False if said is None else said
+              for old, ssn, said in zip(is_65, numbers, (income.senior_taxpayer, income.senior_spouse))]
+    seniors = sum(senior if status == _MFJ else senior[:1])
     if _schedule_1a_engaged(income, seniors) and pack_tax.obbba_schedule_1a is not None:
         tips, overtime, said = income.qualified_tips, income.qualified_overtime_premium, set()
         if not separate:  # a married person's separate return forfeits them, with a number or without
@@ -5030,6 +5012,8 @@ def _price(
                 notes.add("schedule_1a")
             if any(p.forfeited_reason for p in s1a.parts):
                 notes.add("m7703_schedule_1a" if married_7703 else "schedule_1a_forfeit")
+            if any(p.part == "V" and p.deduction for p in s1a.parts) and None in numbers[:2 if status == _MFJ else 1]:
+                notes.add("senior_ssn_open")
         if sched1a_total:
             where = (f"Form 1040-NR line {form_line(year, 'f1040nr.sched_1a', base_dir=knowledge_dir)}" if nonresident
                      else f"Form 1040 line {form_line(year, 'f1040.sched_1a', base_dir=knowledge_dir)}")
@@ -5768,7 +5752,6 @@ def estimate_refund(
         statuses = [_MFS]
     deps = _dependent_infos(profile, year)
     aged = _aged(profile, year, income)
-    income = _with_senior_flags(profile, aged, income)   # JF7: Schedule 1-A Part V, from DOB and tax ID
     income = _with_education_ssn(profile, income)        # JT1e: the 2026 education-credit SSN rule
     # JR3b: each person's 2b-checked IRA items priced through Form 8606 Part I with THEIR OWN pool, before any
     # joint view can concatenate them.
@@ -6823,13 +6806,18 @@ def estimate_refund(
     for r in outcomes.values():
         open_facts = {**r.open_facts, **open_facts}
     no_dob = [i for i in range(2 if joint_shown or spouse_split else 1) if aged[i] == "age_65"]
-    whom, born_words = {
-        (0,): ("you (identity.dob)", "you were born"), (1,): ("your spouse (household.spouse.dob)", "your spouse was born"),
-        (0, 1): ("you and your spouse (identity.dob, household.spouse.dob)", "both of you were born"),
-    }.get(tuple(no_dob), ("", ""))
+    whom, born_words, have = {
+        (0,): ("you (identity.dob)", "you were born", "have"),
+        (1,): ("your spouse (household.spouse.dob)", "your spouse was born", "has"),
+        (0, 1): ("you and your spouse (identity.dob, household.spouse.dob)", "both of you were born", "have"),
+    }.get(tuple(no_dob), ("", "", ""))
+    senior_years = 2025 <= year <= 2028   # IRC 151(d)(5)(C)(i), P.L. 119-21
+    numbers = (income.education_ssn_taxpayer, income.education_ssn_spouse)
+    number = (f" and {have} a Social Security number valid for work"
+              if senior_years and statuses != [_MFS] and any(numbers[i] is None for i in no_dob) else "")
     open_notes = [
         _OPEN_FACTS[f].format(by=f"${abs(by):,} {'lower' if by < 0 else 'higher'}", whom=whom, born=born_words,
-                              birth_year=year - 64) for f, by in open_facts.items()]
+                              birth_year=year - 64, number=number) for f, by in open_facts.items()]
     assumptions.extend(open_notes)
     if income.spouse is not None and not spouse_split:
         # Never infer 'married' from income data: the spouse snapshot is IGNORED until
@@ -6922,6 +6910,7 @@ def estimate_refund(
          child_credit and True not in filers.values()),
         ("the deduction for tips and overtime (of the person who earned them; IRC 224(e) and 225(d))",
          "tips_overtime_ssn_open" in notes),
+        ("the deduction for people of 65 or older (of that person; IRC 151(d)(5)(C)(iv))", "senior_ssn_open" in notes),
     ) if on]
     if assumed and None in filers.values():
         assumptions.append(
@@ -7119,19 +7108,20 @@ def estimate_refund(
             f"one; an ITIN never is."
         )
     s1a_view = income.combined_with_spouse()
-    if _schedule_1a_engaged(s1a_view, int(bool(s1a_view.senior_taxpayer)) + int(bool(s1a_view.senior_spouse))):
+    if _schedule_1a_engaged(s1a_view, bool(s1a_view.senior_taxpayer or s1a_view.senior_spouse or senior_years and True in aged)):
         s1a_pack = load_knowledge("federal", year, base_dir=knowledge_dir)
         if s1a_pack.tax.obbba_schedule_1a is not None:
             if "schedule_1a" in notes:
                 assumptions.append(
                     "Schedule 1-A deductions (P.L. 119-21) were priced below AGI, after the deduction, with calc op "
                     "schedule_1a_deductions: MAGI is taken as AGI (the Puerto Rico / Form 2555 / Form 4563 add-backs "
-                    "are not modeled), and each part's eligibility — a tipped occupation, the FLSA overtime premium, a "
-                    "new US-assembled vehicle with its VIN, 65 by year end with a valid SSN — is the caller's judgment."
+                    "are not modeled)"
+                    + (", and each part's eligibility — a tipped occupation, the FLSA overtime premium, a new US-assembled "
+                       "vehicle with its VIN — is the caller's judgment." if _schedule_1a_engaged(s1a_view, 0) else ".")
                     + (" On married filing separately tips, overtime and the senior deduction are FORFEITED; car-loan "
                        "interest is not." if "schedule_1a_forfeit" in notes else "")
                 )
-        elif 2025 <= year <= 2028:
+        elif senior_years:
             missing_blocks.append(MissingBlock(
                 block="tax.obbba_schedule_1a",
                 item="Schedule 1-A deductions (tips, overtime, car-loan interest, senior)",

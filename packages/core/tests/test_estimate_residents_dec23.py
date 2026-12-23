@@ -558,3 +558,31 @@ def test_the_state_tax_comparison_quotes_the_standard_deduction_of_the_return():
     old, young = (estimate_refund(_filer(born=born, tax_id=SSN), 2026, income) for born in ("1959-03-01", "1990-06-01"))
     assert (old.low, old.point, old.high) == (-648,) * 3 and old.itemizing_comparison.standard_deduction == 18_150
     assert (young.point, young.high) == (-1_304, -1_016) and young.itemizing_comparison.standard_deduction == 16_100
+
+
+@pytest.mark.parametrize("year,without_number,with_itin", [
+    # Schedule 1-A (2025) line 36a: "If you have a valid social security number (see instructions) and were born before January 2,
+    # 1961"; IRC 151(d)(5)(C)(iv). Single, born 1955, 60,000 and 6,000 withheld. 2025: with the 6,000 as above 1,885; without it
+    # 60,000 - 17,750 = 42,250, tax 4,835. 2026: 1,943 as above; 41,850, tax 4,777. 2024 has no senior deduction: 1,015.
+    (2025, 1_885, 1_165), (2026, 1_943, 1_223), (2024, 1_015, 1_015),
+])
+def test_the_senior_deduction_counts_until_the_number_is_known_to_be_missing(year, without_number, with_itin):
+    income = IncomeSnapshot(wages=60_000, federal_withholding=6_000)
+    unrecorded, itin = (estimate_refund(_filer(born="1955-03-01", tax_id=number), year, income) for number in (None, ITIN))
+    assert (unrecorded.low, unrecorded.point, unrecorded.high) == (without_number,) * 3
+    assert (itin.low, itin.point, itin.high) == (with_itin,) * 3
+    # Was 1,165 without a word where no number is recorded.
+    words = "They are needed for the deduction for people of 65 or older"
+    assert _says(unrecorded, words) == (year != 2024) and not _says(itin, words)
+
+
+def test_each_spouse_needs_the_number_for_the_senior_deduction():
+    # Joint, both 65 or older, one ITIN, the other number not recorded: 31,500 + 3,200 + 6,000 leaves 19,300, tax 1,933.
+    couple = _filer(JOINT, born="1955-03-01", spouse=_spouse(dob=_ans(date(1958, 1, 1)), tax_id=_ans(ITIN)))
+    est = estimate_refund(couple, 2025, IncomeSnapshot(wages=60_000, federal_withholding=6_000))
+    assert (est.low, est.point, est.high) == (4_067,) * 3
+    assert _says(est, "No tax ID is recorded (identity.tax_id)") and _says(est, "the deduction for people of 65 or older")
+    # Neither the date nor the number is recorded: the sentence on the age names both conditions.
+    est = estimate_refund(_filer(born=None), 2025, IncomeSnapshot(wages=60_000, federal_withholding=6_000))
+    assert (est.low, est.point, est.high) == (925, 925, 1_885)
+    assert _says(est, "before January 2, 1961 and have a Social Security number valid for work, the result is $960 higher")
