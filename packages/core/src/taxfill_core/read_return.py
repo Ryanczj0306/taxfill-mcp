@@ -1557,6 +1557,13 @@ def read_return_bytes(data: bytes, year: int = 2025) -> FiledReturn:
 
 
 def _peak_mb() -> float:
+    """The most memory this program has held. On Linux ``ru_maxrss`` does not say that: it is kept over execve, so a
+    child begins at the peak of the program that started it (getrusage(2), NOTES). VmHWM belongs to the child alone."""
+    try:
+        with open("/proc/self/status", "rb") as status:
+            return next(int(line.split()[1]) for line in status if line.startswith(b"VmHWM:")) / 2**10
+    except (OSError, StopIteration, ValueError):
+        pass  # no /proc: macOS
     import resource
 
     peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
@@ -1573,19 +1580,24 @@ def _limit_self(seconds: float, memory_mb: int) -> None:
     wanted = [(resource.RLIMIT_CORE, 0), (resource.RLIMIT_FSIZE, 0), (resource.RLIMIT_CPU, int(seconds) + 2)]
     if sys.platform != "darwin":
         wanted.append((resource.RLIMIT_AS, 2 * hard))
+
+    def check() -> None:
+        if _peak_mb() > memory_mb:
+            os._exit(_OUT_OF_MEMORY)
+
+    def watch() -> None:
+        while True:
+            check()
+            time.sleep(0.02)
+
+    # The watch before the caps: under a small RLIMIT_AS there is no room left for a thread's stack.
+    check()
+    threading.Thread(target=watch, daemon=True).start()
     for what, limit in wanted:
         try:
             resource.setrlimit(what, (limit, limit))
         except (ValueError, OSError):
             pass
-
-    def watch() -> None:
-        while True:
-            if _peak_mb() > memory_mb:
-                os._exit(_OUT_OF_MEMORY)
-            time.sleep(0.02)
-
-    threading.Thread(target=watch, daemon=True).start()
 
 
 def _worker(year: int, seconds: float, memory_mb: int) -> None:
