@@ -307,7 +307,7 @@ def _apply_overrides(base_income: IncomeSnapshot, overrides: dict[str, Any]) -> 
     # Re-VALIDATE rather than model_copy(update=...): update= assigns raw values
     # without coercion, so a {'spouse': {...}} override would smuggle a bare dict
     # where the engine expects an IncomeSnapshot.
-    return IncomeSnapshot.model_validate({**base_income.model_dump(), **overrides})
+    return IncomeSnapshot.model_validate({**base_income.model_dump(exclude_unset=True), **overrides})
 
 
 def _override_steps(overrides: list[str]) -> list[list[str]]:

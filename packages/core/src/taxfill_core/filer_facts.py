@@ -49,6 +49,7 @@ class FilerFacts(NamedTuple):
     left_out: tuple[int, ...] = ()  # the places of the dependents whom this reading does not claim
     separated: bool = False  # apart from the spouse, with a child at home: the earned income credit without a joint return
     blind: int = 0  # the filers of the return who are blind: boxes on line 12d, a higher standard deduction
+    tips: int = 0  # cash tips on the W-2s, all taken as qualified tips: a deduction on Schedule 1-A
 
 
 # ── the figures ──────────────────────────────────────────────────────────────
@@ -180,6 +181,15 @@ class FilerView:
         return facts._replace(eic_children=counted.count(True), separated=apart and any(
             on and d.lived_with_you for d, on in zip(self.dependents, counted)))
 
+    def _tips(self, status: str) -> int:
+        """The cash tips on the W-2s of your return of ``status`` that may be deductible, and of which nobody has said so:
+        a person who is known to have no Social Security number cannot (IRC 224(e))."""
+        own, spouse = self.income, self.income.spouse
+        if status == _JOINT and spouse is None:  # one snapshot for the couple
+            return 0 if own.education_ssn_taxpayer is own.education_ssn_spouse is False else own.unjudged_tips(self.year)
+        filers = (own, spouse) if status == _JOINT else (own,)
+        return sum(p.unjudged_tips(self.year) for p in filers if p.education_ssn_taxpayer is not False)
+
     @property
     def claim_open(self) -> bool:
         """Not recorded, for a filer young enough to be a parent's qualifying child: under 24 at the end of the year (IRC
@@ -207,7 +217,7 @@ class FilerView:
         answered the worse way, and all of it the better way. (Spouses who lived apart are left to separated_note.)"""
         facts = self.facts(status)
         worse = facts._replace(left_out=self.away)
-        better = facts._replace(eic_children=facts.eic_children + self._eic(status).count(None))
+        better = facts._replace(eic_children=facts.eic_children + self._eic(status).count(None), tips=self._tips(status))
         if status == _JOINT:  # nobody can claim a person on a joint return, but for one filed to get withheld tax back
             if any(_value(p, "claimed_as_dependent") for p in self.people):
                 worse = worse._replace(claim=LIMITED)
@@ -280,6 +290,27 @@ class FilerView:
             f"decree or written agreement and did not live together at the end of {year}. If that goes for you "
             "(household.spouses_lived_apart_all_year and the child's lived_with_you), the estimate comes to "
             + " and to ".join(figure + f" ({status})" * several for status, figure in apart.items()) + "."] * bool(apart)
+
+    def tips_note(
+        self, priced: Mapping[str, Any], price: Callable[[str, FilerFacts], Any], say: Callable[[int], str],
+    ) -> list[str]:
+        """The cash tips on the W-2s that the estimate does not deduct, because the form does not say whether they qualify."""
+        tips = {status: self._tips(status) for status in priced}
+        bottoms = {status: price(status, self.facts(status)._replace(tips=n)).bottom for status, n in tips.items() if n}
+        moved = {status: say(bottom) for status, bottom in bottoms.items() if bottom != priced[status].bottom}
+        if not moved and not (bottoms and self.married and _JOINT not in priced):
+            return []
+        shown, coded = max(tips.values()), self.year > 2025
+        return [
+            f"Your W-2 shows ${shown:,} of cash tips ({'box 12, code TP' if coded else 'box 7'}). This estimate deducts none "
+            "of them, because the form does not say whether they qualify (Schedule 1-A, IRC 224, 2025 to 2028). Tips do when "
+            "customers gave them freely, not as an automatic service charge, in an occupation on the IRS list "
+            f"(IRS.gov/TippedOccupations{'; box 14b shows its code, and 000 one that is not on the list' * coded}), and the "
+            "person who got them has a Social Security number valid for work; a married couple has to file a joint return. "
+            "Enter what qualifies as income.qualified_tips, 0 if nothing does."
+            + (" If all of it does, the estimate comes to " + " and to ".join(
+                figure + f" ({status.replace('_', '-')})" * (len(priced) > 1) for status, figure in moved.items())
+               + f". {_HELD}") * bool(moved)]
 
     def _about_you(self, status: str, point: Any, price: Callable, say: Callable[[int], str]) -> list[str]:
         facts, year = self.facts(status), self.year

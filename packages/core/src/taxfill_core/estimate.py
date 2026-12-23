@@ -508,7 +508,9 @@ class IncomeSnapshot(BaseModel):
     # schedule_1a_deductions prices them; eligibility stays the caller's judgment, quoted in its work.
     qualified_tips: int = Field(
         default=0, ge=0,
-        description="Qualified tips (Schedule 1-A Part II): voluntary cash tips in an occupation on the IRS tipped list.",
+        description="Qualified tips (Schedule 1-A Part II): voluntary cash tips in an occupation on the IRS tipped list. "
+                    "Left out while a W-2 shows tips: none is deducted, and the estimate says what they could bring. 0: "
+                    "none qualifies.",
     )
     qualified_overtime_premium: int = Field(
         default=0, ge=0,
@@ -718,6 +720,15 @@ class IncomeSnapshot(BaseModel):
                 "would be counted twice"
             )
         return self
+
+    def unjudged_tips(self, year: int) -> int:
+        """The cash tips on the W-2s that can be qualified tips (IRC 224, 2025 to 2028), while qualified_tips is not given:
+        box 12 code TP, and in 2025, when the form had no such code, box 7 (Instructions for Form 1040 (2025), p. 103).
+        000 alone in box 14b is an occupation that is not on the IRS list (Instructions for Forms W-2 and W-3 (2026))."""
+        if not 2025 <= year <= 2028 or "qualified_tips" in self.model_fields_set:
+            return 0
+        w2s = [w for w in self.w2s if {code.strip() for code in w.box14b} != {"000"}]
+        return _coded_total(w2s, "TP") or (_whole(w.box7 for w in w2s) if year == 2025 else 0)
 
     def total_income(self) -> int:
         """Ordinary-income components only — capital gains/losses and the taxable part of
@@ -3216,6 +3227,11 @@ _MARRIED_7703_RULES = {
         "spouse file a joint return for the taxable year.\" ((e)(3): \"Marital status shall be determined in "
         "accordance with section 7703.\")"
     ),
+    "m7703_schedule_1a": (
+        "no deduction for tips, overtime or an age of 65 on Schedule 1-A — IRC 224(f), 225(e) and 151(d)(5)(C)(v): \"If "
+        "the taxpayer is a married individual (within the meaning of section 7703), this section shall apply only if the "
+        "taxpayer and the taxpayer's spouse file a joint return for the taxable year.\""
+    ),
     "m7703_capital_loss": (
         "the capital-loss deduction is limited to $1,500 — IRC 1211(b)(1): \"$3,000 ($1,500 in the case of a "
         "married individual filing a separate return)\"; Treas. Reg. 1.1211-1(b)(7)(i): \"In the case of a husband "
@@ -4745,9 +4761,9 @@ def _bottom_line(
     # estimator models none of Schedule 1-A Part I's add-backs (Puerto Rico, Form 2555, Form 4563).
     sched1a_total = 0
     seniors = int(bool(income.senior_taxpayer)) + int(bool(income.senior_spouse) and status == "married_filing_jointly")
-    if _schedule_1a_engaged(income, seniors) and pack_tax.obbba_schedule_1a is not None:
+    if (_schedule_1a_engaged(income, seniors) or facts.tips) and pack_tax.obbba_schedule_1a is not None:
         s1a = schedule_1a_deductions(
-            magi=agi, filing_status=status, year=year, qualified_tips=income.qualified_tips,
+            magi=agi, filing_status=sep_status, year=year, qualified_tips=income.qualified_tips + facts.tips,
             qualified_overtime=income.qualified_overtime_premium, car_loan_interest=income.car_loan_interest,
             seniors_qualifying=seniors, knowledge_dir=knowledge_dir,
         )
@@ -4756,7 +4772,7 @@ def _bottom_line(
         if notes is not None:
             notes.add("schedule_1a")
             if any(p.forfeited_reason for p in s1a.parts):
-                notes.add("schedule_1a_forfeit")
+                notes.add("m7703_schedule_1a" if married_7703 else "schedule_1a_forfeit")
         if sched1a_total:
             where = (f"Form 1040-NR line {form_line(year, 'f1040nr.sched_1a', base_dir=knowledge_dir)}" if nonresident
                      else f"Form 1040 line {form_line(year, 'f1040.sched_1a', base_dir=knowledge_dir)}")
@@ -6682,6 +6698,7 @@ def estimate_refund(
                "At 19 to 23 do not count on it if you were a student.")
         )
     assumptions.extend(view.separated_note(priced, _with_facts, _phrase))
+    assumptions.extend(view.tips_note(priced, _with_facts, _phrase))
     if "American opportunity credit" in labels:
         assumptions.append(
             "American opportunity credit: 40% treated as refundable — the Form 8863 line 7 "

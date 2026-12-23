@@ -43,7 +43,9 @@ rejected):
   or itemized_deductions): qualified_tips, qualified_overtime_premium (the FLSA premium half only),
   car_loan_interest; the senior deduction is derived from the profile's date of birth and SSN
   (senior_taxpayer / senior_spouse override it). MFS forfeits tips, overtime and the senior deduction,
-  not car-loan interest; a year whose pack lacks the block reports it in missing_blocks
+  not car-loan interest; a year whose pack lacks the block reports it in missing_blocks. Tips on a W-2 (box 12
+  code TP; box 7 for 2025) are not deducted by themselves: ask whether they qualify and give qualified_tips, 0
+  if none does. Until then the high end holds the deduction and the assumptions name the conditions
 - w2s (JT4a): each Form W-2 as printed, cents allowed {employer?, box1..box7, box10, box12: [{code,
   amount}], box14b?, box17? (state income tax)} — the
   aggregates (wages, ss_wages, medicare_wages, the box 4 / box 6 lists, dependent_care_benefits from box 10,

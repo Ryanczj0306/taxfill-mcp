@@ -11,15 +11,18 @@ import pytest
 
 from taxfill_core.estimate import IncomeSnapshot, estimate_refund
 from taxfill_core.knowledge import load_knowledge
+from taxfill_core.scenarios import _apply_overrides
 from taxfill_core.schemas.profile import (
     Answer,
     Dependent,
     Household,
     Identity,
+    Immigration,
     Profile,
     Provenance,
     ResidencyFacts,
     Spouse,
+    VisaPeriod,
 )
 
 US = Provenance.user_stated()
@@ -42,11 +45,18 @@ def _spouse(born="1990-06-01", **more):
                   tax_id=_ans("123-45-6780"), **_given(more))
 
 
+def _nonresident_spouse():
+    """On an F-2 visa since August 2024: those days do not count toward U.S. residency."""
+    return Spouse(name=_ans("Sam Test"), us_person=_ans(False), immigration=Immigration(visa_timeline=[
+        VisaPeriod(status="F-2", start=date(2024, 8, 1), provenance=US)]),
+        residency_facts=ResidencyFacts(days_in_us={2023: _ans(0), 2024: _ans(140), 2025: _ans(330)}))
+
+
 def _filer(status, *children, born="1990-06-01", spouse=None, me=(), **household):
     """A U.S. citizen with an SSN; ``me`` is what the profile says about the filer, ``household`` about the household."""
     return Profile(
         identity=Identity(name=_ans("Dec Test"), dob=_ans(date.fromisoformat(born)), us_person=_ans(True),
-                          tax_id=_ans("123-45-6789"), **_given(dict(me))),
+                          **_given({"tax_id": "123-45-6789"} | dict(me))),
         household=Household(filing_status=_ans(status) if status else None, dependents=list(children), spouse=spouse,
                             **_given({"marital_status": "married" if spouse else "unmarried"} | household)))
 
@@ -384,12 +394,12 @@ def test_a_head_of_household_with_a_nonresident_spouse_has_the_credit_as_a_separ
     """Pub. 519 (2025), ch. 5: unmarried for the status, still married for the EIC, but for the separated-spouse rule. Head of
     household, wages 25,000: taxable 1,375, tax 139; child tax credit 139 + 1,700; EIC 4,060. 500 + 1,700 + 4,060 = 6,260,
     without the EIC 2,200."""
-    abroad = Spouse(name=_ans("Sam Test"), us_person=_ans(False), residency_facts=ResidencyFacts(
-        days_in_us={year: _ans(0) for year in (2023, 2024, 2025)}))
     child, income = _child("2015-06-15", lived_with_you=True), dict(wages=25_000, federal_withholding=500)
-    est = _estimate(_filer("head_of_household", child, spouse=abroad, **APART), 2025, **income)
+    est = _estimate(_filer("head_of_household", child, spouse=_nonresident_spouse(), **APART), 2025, **income)
     assert _figures(est) == (6_260,) * 3
-    both = _estimate(_filer(None, child, spouse=abroad), 2025, **income)
+    est = _estimate(_filer("head_of_household", child, spouse=_nonresident_spouse()), 2025, **income)
+    assert est.point == 2_200 and _says(est, "not counted on the head-of-household return here", "about $6,260")
+    both = _estimate(_filer(None, child, spouse=_nonresident_spouse()), 2025, **income)
     assert _says(both, "on the married-filing-separately and head-of-household returns here", "$5,832 (married-filing-separately)",
                  "$6,260 (head-of-household)")
 
@@ -416,3 +426,69 @@ def test_blindness_raises_the_standard_deduction(year, status, me, spouse, incom
     est = _estimate(_filer(status, born=born, me=me, spouse=None if spouse is None else _spouse(**spouse)), year, **income)
     assert _amount(est, "deduction") == -deduction and _figures(est) == (refund,) * 3
     assert _says(est, "no age-65+/blind adjustment") == (deduction == 15_750)
+
+
+# ── C6: the cash tips on a W-2 ───────────────────────────────────────────────
+TIPS = "of cash tips"
+
+
+def _w2(box1: int, box2: int, *, tp: int = 0, box7: int = 0, codes=()) -> dict:
+    return dict(box1=box1, box2=box2, box3=box1 - box7, box5=box1, box7=box7, box14b=list(codes),
+                box12=[dict(code="TP", amount=tp)] * bool(tp))
+
+
+@pytest.mark.parametrize("year, w2, amount, point, high", [
+    # V1 of the sweep, 2026: taxable 40,000 - 16,100 = 23,900, tax 1,240 + 12% x 11,525 = 2,623: 377 back. All tips qualify:
+    # 15,900, tax 1,240 + 12% x 3,525 = 1,663: 1,337 back.
+    (2026, _w2(40_000, 3_000, tp=8_000, codes=["102"]), "$8,000", 377, 1_337),
+    # 2025, before code TP. Example 1 of the instructions (p. 103): a server uses the $18,000 of box 7. Taxable 32,250, tax
+    # 3,635: 365 back. With the deduction 14,250, tax 1,475: 2,525 back.
+    (2025, _w2(48_000, 4_000, box7=18_000), "$18,000", 365, 2_525),
+])
+def test_tips_on_a_w2_are_named_and_not_deducted_unasked(year, w2, amount, point, high):
+    est = _estimate(_filer("single"), year, w2s=[w2])
+    assert _figures(est) == (point, point, high) and _amount(est, "schedule_1a_deductions") == 0
+    assert _says(est, amount, TIPS, "IRS.gov/TippedOccupations", f"a refund of about ${high:,}")
+    # Answered: all of them, or none.
+    for given, figure in ((int(amount[1:].replace(",", "")), high), (0, point)):
+        est = _estimate(_filer("single"), year, w2s=[w2], qualified_tips=given)
+        assert _figures(est) == (figure,) * 3 and not _says(est, TIPS)
+
+
+@pytest.mark.parametrize("year, tax_id, w2", [
+    (2024, "123-45-6789", _w2(48_000, 4_000, box7=18_000)),  # no such deduction before 2025
+    (2026, "912-70-1234", _w2(40_000, 3_000, tp=8_000)),  # an ITIN: IRC 224(e)
+    (2026, "123-45-6789", _w2(40_000, 3_000, tp=8_000, codes=["000"])),  # box 14b: an occupation that is not on the list
+    (2026, "123-45-6789", _w2(12_000, 300, tp=3_000)),  # no tax to save
+])
+def test_nothing_is_said_of_tips_that_cannot_change_the_figure(year, tax_id, w2):
+    est = _estimate(_filer("single", me={"tax_id": tax_id}), year, w2s=[w2])
+    assert est.low == est.high and not _says(est, TIPS)
+
+
+def test_the_tips_of_married_people_need_a_joint_return():
+    """2026, wages 40,000 and the spouse's 30,000 with 8,000 of tips, 5,000 withheld. Joint: taxable 37,800, tax 2,480 + 12% x
+    13,025 = 4,043: 957 back; with the tips 29,800, tax 2,480 + 12% x 5,025 = 3,083: 1,917. IRC 224(f): none separately."""
+    own, theirs = _w2(40_000, 3_000), _w2(30_000, 2_000, tp=8_000)
+    for income in (dict(w2s=[own, theirs]), dict(w2s=[own], spouse=IncomeSnapshot(w2s=[theirs]))):
+        est = _estimate(_filer("married_filing_jointly", spouse=_spouse()), 2026, **income)
+        assert _figures(est) == (957, 957, 1_917) and _says(est, "$8,000", TIPS, "a refund of about $1,917")
+    est = _estimate(_filer("married_filing_separately", spouse=_spouse()), 2026, w2s=[_w2(40_000, 3_000, tp=8_000)])
+    assert _figures(est) == (377,) * 3 and _says(est, TIPS, "a married couple has to file a joint return")
+    assert not _says(est, TIPS, "the estimate comes to")
+
+
+def test_a_head_of_household_with_a_nonresident_spouse_has_no_schedule_1a_deduction():
+    """IRC 224(f) asks for a joint return of whoever is married "within the meaning of section 7703"; IRC 2(b)(2)(B) makes this
+    filer unmarried for the status only. 2025: taxable 60,000 - 23,625 = 36,375, tax 1,700 + 12% x 19,375 = 4,025, less 500
+    for the grown dependent: 3,525."""
+    est = _estimate(_filer("head_of_household", _child("1999-06-15"), spouse=_nonresident_spouse()), 2025, wages=60_000,
+                    federal_withholding=5_000, qualified_tips=8_000)
+    assert _amount(est, "schedule_1a_deductions") == 0 and est.point == 5_000 - 3_525
+    assert _says(est, "no deduction for tips, overtime or an age of 65", "IRC 224(f)")
+
+
+def test_a_scenario_keeps_the_question_about_tips_open():
+    income = IncomeSnapshot(w2s=[_w2(40_000, 3_000, tp=8_000)])
+    assert _apply_overrides(income, {"interest": 100}).unjudged_tips(2026) == 8_000
+    assert _apply_overrides(income, {"qualified_tips": 0}).unjudged_tips(2026) == 0
