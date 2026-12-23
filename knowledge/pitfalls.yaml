@@ -963,7 +963,7 @@ pitfalls:
       the text branch's test (`str(provided).strip() != ""`, then
       `shown = "X" if ln.type == "checkbox"`), so every non-empty answer
       rendered a ticked "X" with source 'entered' — including "no", False
-      (whose str is "False") and "0". Reproduced on the clean HEAD a233031 by
+      (whose str is "False") and "0". Reproduced on the clean HEAD 32a3cd2 by
       the Phase J review (PJ-05): hand_fill_worksheet(ct1040 2023,
       {"filing_status.single": "no", "filing_status.mfj": False,
       "filing_status.hoh": "yes"}) returned 'X' on all three, and on the

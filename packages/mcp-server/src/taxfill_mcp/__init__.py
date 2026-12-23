@@ -24,8 +24,8 @@ Release status: TY2025 is the newest filing-grade tax year, and stays so until
 a later release re-pins the 2026 packs on the IRS's final 2026 forms. The 2026
 packs are provisional: ``fill_form`` refuses them (the 2026 Form 1040-ES, paid
 during 2026, fills normally); ``estimate_refund`` and ``compare_scenarios``
-project 2026. A form with no pack is refused today; a later release adds an unmapped draft for such a form, which is
-never filing-grade.
+project 2026. A form with no pack gets at most an unmapped draft: unverified,
+stamped on every page, never filing-grade.
 """
 
 __version__ = "0.1.0"

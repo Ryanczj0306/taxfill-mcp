@@ -5,9 +5,8 @@ Source, design spec and docs: https://github.com/Ryanczj0306/taxfill-mcp
 Release status: TY2025 is the newest filing-grade tax year, and stays so until
 a later release re-pins the 2026 packs on the IRS's final 2026 forms. The 2026
 packs are provisional: they fill only in rehearsal mode, never for filing (the
-2026 Form 1040-ES, paid during 2026, fills normally). A form with no pack is
-refused today; a later release adds an unmapped draft for such a form, which is
-never filing-grade.
+2026 Form 1040-ES, paid during 2026, fills normally). A form with no pack gets
+at most an unmapped draft: unverified, stamped on every page, never filing-grade.
 
 The engine exported here:
 

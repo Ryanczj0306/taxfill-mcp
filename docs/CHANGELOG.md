@@ -20,7 +20,7 @@ Nothing yet. Until v0.1.0 is tagged, new changes go into the 0.1.0 section below
 ## [0.1.0] - Unreleased
 
 The first release. TaxFill is a local MCP server that helps an AI agent prepare a paper U.S. federal and state
-income-tax return for the person's review: it fills the official PDFs from confirmed inputs, verifies every figure,
+income-tax return for the person's review: it fills the official PDFs from confirmed inputs, checks the math,
 and gives a sign-and-mail checklist. Not tax advice, not a tax preparer: every output is a review draft that the
 person checks, signs and files.
 
@@ -42,8 +42,8 @@ person checks, signs and files.
   (`uvx taxfill-mcp`) plus the `taxfill` CLI. `taxfill.mcpb` is a bundle for Claude Desktop that installs the
   published server on first launch; it uses the experimental uv runtime of the MCPB format (manifest 0.4), which
   is untested in Claude Desktop so far (see "Not in this release").
-- **TY2025 is the newest filing-grade tax year.** The TY2026 packs are provisional: most are mapped from the IRS
-  early-release drafts, and `fill_form` refuses them: 2026 is not yet a filing year. Projections for 2026
+- **TY2025 is the newest filing-grade tax year.** The TY2026 packs are provisional and `fill_form` refuses them: the
+  IRS has not published all 2026 forms and instructions yet. Projections for 2026
   come from `estimate_refund` and `compare_scenarios`; a rehearsal fill of a 2026 draft form is available only
   through the `taxfill-core` Python API, not through the MCP server or the `taxfill` CLI. The exception is the
   2026 Form 1040-ES, whose vouchers are paid during 2026 and fill normally.
@@ -65,6 +65,9 @@ person checks, signs and files.
   the original return's address and due date.
 - **Print-only state forms**: `hand_fill_worksheet` lists every line to hand-write, and `fill_form` stamps the
   values onto the official blank.
+- **An unmapped draft for a form with no pack.** With `form="unmapped"`, `fetch_blank`, `get_form_map`, `fill_form` and
+  `verify_form` turn an agency's official blank into an unverified draft to copy by hand. Every page is stamped
+  "UNMAPPED DRAFT — NOT FILING-GRADE", and it never becomes filing-grade.
 - **A resumable local workspace** (`workspace_save`, `workspace_load`): each position taken is recorded with its
   authority (`workspace_record_position`) and written out as `RECONCILIATION.md` with a `CHECKLIST.md`
   (`workspace_reconcile`); `taxfill purge <year>` overwrites and deletes a year's workspace.
@@ -76,7 +79,7 @@ person checks, signs and files.
 - **Page headers are filled and checked.** Where a form repeats the filer's name and SSN at the top of later pages,
   the pack declares how each header is built from the page-1 lines. `fill_form` fills the headers you leave out
   (listed in `mirrored`), shortening a name that does not fit as the pack allows or leaving it to hand-write with a
-  warning, and `verify_form` checks every header against page 1. 56 packs declare them, among them California's
+  warning, and `verify_form` checks every header against page 1. One of these packs is California's
   Form 540, whose Sides 2-6 headers had printed blank.
 - **State exemption credits are computed.** `calc` `state_tax` takes the credit counts and federal AGI and returns
   each exemption credit as its own field, with the AGI rules applied: California for 2023-2025, and Arkansas,
@@ -318,8 +321,8 @@ person checks, signs and files.
 - **`taxfill-mcp` started by hand in a terminal** prints one line on stderr: an MCP client starts it, how to run
   `taxfill doctor` for this install, and that Ctrl+C (or Ctrl+D) quits; Ctrl+C exits at once with code 130. stdout
   carries only the protocol, and an MCP client's pipe gets neither the hint nor the handler.
-- **`taxfill demo`, synthetic examples through the real tools, offline.** Six fictitious taxpayers (`w2-single`,
-  `f1-opt`, `opt-to-h1b`, `investor`, `married`, `amendment`) run through the same tool registry as the server, each
+- **`taxfill demo`, synthetic examples through the real tools, offline.** Fictitious taxpayers (`--list` names
+  them) run through the same tool registry as the server, each
   checked against the results docs/EXAMPLES.md writes down for it. The workspace is a temporary folder (deleted
   unless `--keep`), never the person's own, and nothing is downloaded: a fill step runs only when its blank is
   already cached. `--list`, `--scenario ID`, `--json`, and `--steps`, which prints each step as a ready `taxfill
@@ -359,11 +362,16 @@ person checks, signs and files.
   sources, or the fact that is missing; and typed-in W-2, 1042-S, 1099 and other boxes with arithmetic checks. In core:
   `presence` (trips to days in the U.S.), `entered_documents`, and `Workspace.save_answers`. The CLI and the MCP tools
   read a year's own return as the app saved it, and the reverse.
+- **The web app checks a 2025 federal return that was already filed.** The person types in its main lines, or the app
+  reads the PDF a tax program saved, in memory and without keeping it. It compares them with the documents, works out the
+  tax again where its rules cover the facts and otherwise says why there is no figure, gives reasons and IRS sources, and
+  drafts what Form 1040-X would say. Federal tax only.
 
 ### Not in this release
 
-- **The web app does not prepare a return yet.** It does not read a PDF or photo or compute a real person's figures; the
-  pages for those say so.
+- **The web app does not prepare a return yet.** It works out figures for the 2025 checkup only, and it makes no form to
+  send.
+- **No company returns.** Forms 1065, 1120, 1120-S and 5472 are not supported.
 - **No dual-status return beyond the TY2025 wage-only case.** `calc` `dual_status_return` prepares one kind: TY2025,
   U.S.-source W-2 wages only, single or married filing separately, itemized deductions, no credits or dependents. Any
   other dual-status year (other income, a treaty claim, a joint return, another tax year, an amendment of a
@@ -373,13 +381,12 @@ person checks, signs and files.
   519 (2025) p. 48: "Dual-status taxpayers cannot e-file their U.S. income tax return for tax year 2025."
 - **No e-file.** Returns are printed, signed and mailed. The FBAR worksheet's values are keyed into FinCEN's own
   system by the person.
-- **A form with no pack is refused** (`list_forms` shows which forms have one, except the print-only state forms
-  that `hand_fill_worksheet` serves). A later release adds an unmapped draft for such a form, which is never
-  filing-grade.
+- **No filing-grade form without a pack** (`list_forms` shows which forms have one, except the print-only state forms
+  that `hand_fill_worksheet` serves). Any other form gets at most the unmapped draft above.
 - **State amended returns are pointers.** No state amended form has a pack, and only Georgia's knowledge carries
   its amended-return rules; for every other state the checklist names the revenue department's site.
-- **No TY2026 final forms.** The 2026 packs stay unfilable for filing until a later release re-pins them on the
-  IRS's final 2026 forms.
+- **No TY2026 returns.** The 2026 packs stay unfilable for filing until the IRS has published all 2026 forms and
+  instructions and a later release opens the year.
 - **No proven one-click install yet.** `taxfill.mcpb` uses the MCPB format's experimental uv runtime (manifest
   0.4). On a Claude Desktop build without that runtime, install uv first
   (https://docs.astral.sh/uv/getting-started/installation/); a build that only knows an older manifest version

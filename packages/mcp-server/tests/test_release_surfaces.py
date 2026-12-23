@@ -214,12 +214,13 @@ def test_the_gov_only_pattern_catches_the_wordings_that_shipped_before():
                                    "taxfill-mcp long description (packages/mcp-server/README.md)",
                                    "taxfill_core.__doc__", "taxfill_mcp.__doc__"])
 def test_each_long_surface_states_the_release_status(label):
-    """The three release facts: the filing-grade year, the provisional 2026 packs, and the refusal of a form with
-    no pack (a later release adds an unmapped draft that is never filing-grade)."""
+    """The three release facts: the filing-grade year, the provisional 2026 packs, and what a form with no pack gets
+    (an unmapped draft that is never filing-grade)."""
     text = " ".join(_wheel_surfaces()[label].replace(">", " ").split())
     assert "TY2025 is the newest filing-grade tax year" in text, label
     assert "The 2026 packs are provisional" in text, label
-    assert "A form with no pack is refused today" in text and "never filing-grade" in text, label
+    assert "A form with no pack" in text and "gets at most an unmapped draft" in text, label
+    assert "never filing-grade" in text and "refused today" not in text, label
 
 
 @pytest.mark.parametrize("label", ["taxfill-mcp long description (packages/mcp-server/README.md)", "taxfill_mcp.__doc__"])

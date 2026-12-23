@@ -6,8 +6,8 @@ description: >-
   approval, and a print-and-mail checklist. Use when a user wants to prepare,
   back-file, or estimate a federal return or a state return (every income-tax
   state + DC has a TY2023 resident return pack, later years vary; `state_scope`
-  says which returns are required). Paper
-  filing only — no e-file. Every output is a review draft the user signs.
+  says which returns are required). Individual returns only, no company
+  returns. Paper filing only — no e-file. Every output is a review draft the user signs.
 ---
 
 # TaxFill — preparing a return with the taxfill MCP server
@@ -50,6 +50,9 @@ compute. **You never do tax arithmetic yourself, and you never invent a value.**
    "done", "complete", "ready", "finished", "final" or "all set" before
    `verify_form(form="unmapped")` returned `ok` for that output's
    `output_sha256`. It is never ready to file.
+8. **No company returns.** Forms 1065, 1120, 1120-S and 5472 are out of
+   scope, also as an unmapped draft: say so and point to a tax professional.
+   A business the user runs in their own name goes on Schedule C.
 
 ## The flow
 

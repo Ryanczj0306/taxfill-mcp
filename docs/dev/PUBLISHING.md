@@ -390,6 +390,6 @@ path the README references.
       the next `## [<next>] - Unreleased` section with the GENERATED markers
       (step 1).
 - [ ] The GitHub release for the tag exists, its notes are the CHANGELOG
-      section, and it carries `taxfill.mcpb` and the four distributions.
+      section, and it carries `taxfill.mcpb` and the six distributions.
 - [ ] A non-developer reaches a filled sample form in <20 min from the README
       and the user guide it links (the §13 acceptance test — see [`ACCEPTANCE.md`](ACCEPTANCE.md)).

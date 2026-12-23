@@ -172,6 +172,9 @@ exists: call `list_forms` with the jurisdiction and year and read what comes bac
 
 ## A form with no pack (`form="unmapped"`)
 
+Company returns (Forms 1065, 1120, 1120-S and 5472) are out of scope, also as an unmapped draft: say so and point to a
+tax professional.
+
 `list_forms` has no pack for the form → say so up front: what you can make is an
 UNMAPPED DRAFT — NOT FILING-GRADE (SKILL.md Recipe U). Every step passes `year`,
 `jurisdiction` and the same `source_url` and `blank_sha256` (fetch_blank's `sha256`).

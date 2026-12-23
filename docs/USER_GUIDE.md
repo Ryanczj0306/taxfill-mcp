@@ -5,7 +5,7 @@
 
 **Contents:** [What it is](#what-it-is-and-is-not) · [Install and connect](#install-and-connect) ·
 [Check your setup](#check-your-setup-taxfill-doctor) · [Try it offline](#try-it-offline-taxfill-demo) ·
-[How a session works](#how-a-session-works) · [What to prepare](#what-to-prepare) ·
+[The web app](#the-web-app-taxfill-web) · [How a session works](#how-a-session-works) · [What to prepare](#what-to-prepare) ·
 [Your first return](#your-first-return-in-15-minutes) · [Privacy](#privacy-in-plain-words) ·
 [Troubleshooting](#troubleshooting) · [FAQ](#faq)
 
@@ -22,6 +22,7 @@
 
 - A tax preparer or a tax-advice engine. The agent and the user decide positions; the server validates mechanics.
 - An e-filing service. Output is a paper return you print, sign, and mail — by design.
+- A tool for company returns. It prepares individual returns only; Forms 1065, 1120, 1120-S and 5472 are not supported.
 - A guarantee of correctness. Every output is a draft for **your** review.
 
 **Who it's for.** Tax prep with an LLM agent works well today only when an expert checks every step. taxfill-mcp turns that expertise into infrastructure: structured intake, deterministic filling, automated verification, and filing logistics that **any** MCP-capable agent can use, for anyone who has tax documents and an AI assistant.
@@ -57,8 +58,8 @@ contains your home-folder path, so copy it into your client's config, not into a
 - **Claude Desktop / Cowork** — open the config with Settings → Developer → Edit Config (the file is
   `~/Library/Application Support/Claude/claude_desktop_config.json` on macOS, `%APPDATA%\Claude\claude_desktop_config.json`
   on Windows), add the server, and fully quit and restart the app. Desktop apps often do not see your shell's `PATH`: if the server
-  fails with `spawn uv ENOENT`, replace `"uv"` with the full path printed by `which uv`. Then add the skill: zip the
-  `skills/claude` folder and upload it as a custom skill ([how](https://support.claude.com/en/articles/12512180-use-skills-in-claude); code execution must be enabled).
+  fails with `spawn uv ENOENT`, replace `"uv"` with the full path printed by `which uv`. Then add the skill: copy the
+  `skills/claude` folder as `taxfill` (the folder must carry the skill's name), zip that folder and upload the ZIP as a custom skill ([how](https://support.claude.com/en/articles/12512180-use-skills-in-claude); code execution must be enabled).
 
   ```json
   { "mcpServers": { "taxfill": {
@@ -110,7 +111,7 @@ Then ask your agent something like *"Help me prepare my 2025 federal return."* �
 
 **Coming with v0.1 (once published to PyPI):**
 
-- **Claude Desktop / Cowork** — one-click MCPB bundle (`taxfill.mcpb`): download, double-click, done. The primary path for non-technical users.
+- **Claude Desktop / Cowork** — an MCPB bundle (`taxfill.mcpb`), meant to install with a double-click for non-technical users. It is untested in Claude Desktop so far.
 - **Claude Code:** `claude mcp add --scope user taxfill -- uvx taxfill-mcp` (`uvx` bootstraps Python; no checkout needed).
 
 A 60-second demo GIF lands with v0.1.
@@ -169,8 +170,8 @@ scenario.
 A local app in your browser, in Chinese and English, for people with no AI assistant. It is in development and not
 released: it runs from a source checkout only. So far it has:
 
-- a start page with four cards: a 2026 return (estimate only), a 2025 checkup, amending an earlier return, and a
-  practice run;
+- a start page with four cards: a 2026 return and amending an earlier return (questions and documents only, no figures
+  yet), a 2025 checkup, and a practice run;
 - creating and deleting returns, in the same workspace the CLI and your agent use;
 - questions about your status, visa history, days in the U.S., household, states and earlier returns. Answers save as you
   go, "I don't know" is an answer, and you can stop at any time and go on later;
@@ -179,10 +180,15 @@ released: it runs from a source checkout only. So far it has:
   makes one for you;
 - typing in the boxes of your W-2, 1042-S, 1099s and other tax papers, with a note when boxes do not fit together. It
   asks for no SSN and refuses text that looks like one;
+- the 2025 checkup of a federal return you have already filed. You type in its main lines, or the app reads the PDF your
+  tax program saved (not a scan or a photo). It compares them with your papers, works out the tax again where its rules
+  cover your facts and otherwise says why there is no figure, gives reasons and IRS sources, and drafts what an amended
+  return (Form 1040-X) would say;
 - the practice run: a made-up person whose filed return is compared, line by line, with their W-2, each line opening to
   its source. It saves nothing.
 
-It does **not** read a PDF or photo, or compute your return yet; the pages for that say so.
+It does **not** prepare a return or make a form to send yet, and it leaves out state tax. Every result is a draft for you
+to check.
 
 Your agent and the CLI see the answers and the list of documents of a year's own return ("Prepare a return"), and the
 app shows what they saved. A checkup or an amendment is seen by the app only. The box figures you type stay in files
@@ -197,7 +203,8 @@ uv run taxfill web                 # --no-browser only prints the address
 
 The command opens an address that works once; run it again for a new one, and press Ctrl+C to stop. `--root` chooses
 another workspace, as for the other commands. The app answers only on 127.0.0.1, with no option to change that, and
-sends nothing anywhere. Deleting a return overwrites and removes only that return's files; `taxfill purge <year>`
+sends nothing about you anywhere. Its only download is an official blank from irs.gov, which it needs to read a printed
+PDF and asks you about first. Deleting a return overwrites and removes only that return's files; `taxfill purge <year>`
 removes the year, the app's own notes about it included. What protects it: [SECURITY.md](../.github/SECURITY.md).
 
 ## How a session works
@@ -210,7 +217,7 @@ INTAKE → EXTRACT & CONFIRM → ESTIMATE & ROADMAP ↺ → RESIDENCY & SCOPE �
 
 1. **Intake** — a guided interview. The server tells the agent exactly what to ask and which documents to collect; you answer in chat and snap photos of your tax docs.
 2. **Extract & confirm** — the agent reads each document (its vision does the reading; `extract_document` structures and validates the reading) into a table of values, each with a record of where it came from. You confirm the table before anything gets filled. Hard rule: **unknown values stay blank** — nothing is ever invented.
-3. **Estimate & roadmap** — as soon as your first W-2/1099 is confirmed, you get a preliminary refund/owed **range** with its assumptions stated, plus a personalized roadmap (which forms, which documents are still missing). It is refreshed after every later step — with "what changed" — until it converges to the exact summary number. Always labeled ESTIMATE, never fake precision.
+3. **Estimate & roadmap** — as soon as your first W-2/1099 is confirmed, you get a preliminary refund/owed **range** for the federal return (no state tax in it) with its assumptions stated, plus a personalized roadmap (which forms, which documents are still missing). It is refreshed after every later step — with "what changed" — until it converges to the exact summary number. Always labeled ESTIMATE, never fake precision.
 4. **Residency & scope** — computes your federal residency status (resident / nonresident / dual-status) and which states you owe a return to, producing the exact list of forms you need.
 5. **Positions** — you and the agent decide elections, treaty articles, filing status (including married-filing-jointly vs separately), and credits. The agent records every decision and its legal authority in a `RECONCILIATION.md` — your audit trail.
 6. **Fill** — deterministic, field-map-driven PDF filling. No hand-rolled scripts.
@@ -227,7 +234,7 @@ LLMs can already do high-quality tax reasoning. What they lack — and what taxf
 3. **Verification discipline** — math checks, cross-form consistency, and render reviews get re-invented (or skipped) each time.
 4. **Persistent form knowledge** — field names, comb-cell limits, checkbox quirks, and mailing addresses should be versioned data, not rediscovered facts.
 5. **Filing logistics** — payment, signatures, envelope assembly, and mailing are where users fail at the last mile.
-6. **Trustworthy arithmetic** — nobody should trust LLM mental math on a tax return, and they shouldn't have to: every number comes from a deterministic calc engine over cited per-year data and is independently recomputed at verification time. Precision is the product.
+6. **Trustworthy arithmetic** — nobody should trust LLM mental math on a tax return, and they shouldn't have to: the tax figures come from a deterministic calc engine over cited per-year data, and the verify gate compares the PDF with the engine's results the agent hands it. Precision is the product.
 
 ## What to prepare
 
@@ -326,15 +333,17 @@ Free. Open source, MIT licensed, runs on your own machine.
 
 **What isn't supported yet?**
 taxfill is pre-release: it is not on PyPI yet, so the one-line `uvx` install, the one-click `.mcpb` bundle and the
-demo GIF are still to come. A state return fills for all 42 income-tax jurisdictions in TY2023 and TY2025 and 41 in
+demo GIF are still to come. Company returns are not supported: no Form 1065, 1120, 1120-S or 5472. A business you run in
+your own name goes on Schedule C of Form 1040, from the income and expenses you give.
+A state return fills for all 42 income-tax jurisdictions in TY2023 and TY2025 and 41 in
 TY2024 — check your state in [COVERAGE.md](COVERAGE.md). For TY2024 and TY2025, separate nonresident / part-year
 returns are mapped only for California (Form 540NR) and New York (IT-203) (TY2023 adds Alabama, Arkansas, Arizona
 and Delaware); where one return serves every filer (PA-40, for example), the residency boxes are mapped but most
-nonresident apportionment schedules are not yet. State amended returns get a checklist pointer, not a filled form. TY2026 remains in rehearsal mode for returns even where a final IRS PDF is available.
+nonresident apportionment schedules are not yet. State amended returns get a checklist pointer, not a filled form.
+TY2026 is for planning only until the IRS has published all 2026 forms and instructions: `fill_form` fills the 1040-ES
+vouchers and refuses every other 2026 form. As of December 17, 2026, eight packs still use drafts, including Form 8949.
 A dual-status year is prepared for TY2025 only, and only with U.S. W-2 wages alone (single or married filing
 separately, itemized deductions, no credits or dependents: `calc` op `dual_status_return`, a paper return). Any other
 dual-status year is handed off to a paid preparer. The First-Year Choice is worked by `calc` op `first_year_choice`
-and is made only when you decide to make it.
-As of December 17, 2026, eight packs still use drafts, including Form 8949. Only the 1040-ES vouchers
-are enabled outside rehearsal. Check [form coverage](COVERAGE.md) before use. Maintainers
+and is made only when you decide to make it. Maintainers
 track the remaining work in [dev/ROADMAP.md](dev/ROADMAP.md).

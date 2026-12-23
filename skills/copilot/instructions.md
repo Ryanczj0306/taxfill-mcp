@@ -117,6 +117,9 @@ assume and never compute a state tax line yourself. State KNOWLEDGE spans
 TY2024 for **41** (AL, AR, AZ, CA, CO, CT, DC, DE, GA, HI, IA, ID, IL, IN, KS, KY, LA, MD, ME, MI, MN, MO, MS, MT, NC, ND, NE, NJ, NM, NY, OH, OK, OR, PA, RI, SC, UT, VA, VT, WI, WV) and TY2025 for **42** (AL, AR, AZ, CA, CO, CT, DC, DE, GA, HI, IA, ID, IL, IN, KS, KY, LA, MA, MD, ME, MI, MN, MO, MS, MT, NC, ND, NE, NJ, NM, NY, OH, OK, OR, PA, RI, SC, UT, VA, VT, WI, WV), so for any other jurisdiction-year a return computes but cannot be
 filled from a pack — check `list_forms` for the jurisdiction and year instead of assuming.
 
+**Company returns** (Forms 1065, 1120, 1120-S and 5472) are out of scope, also as an unmapped draft: say so and point to
+a tax professional.
+
 **No pack for a form:** say so up front; what you can make is an UNMAPPED DRAFT — NOT
 FILING-GRADE (SKILL.md Recipe U). Every step passes the same `source_url` and `blank_sha256`
 (fetch_blank's `sha256`). `fetch_blank(form="unmapped", source_url=<the agency's
