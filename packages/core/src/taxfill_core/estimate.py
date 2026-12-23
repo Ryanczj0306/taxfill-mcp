@@ -5067,7 +5067,8 @@ def _price(
                 notes.add("schedule_1a")
             if any(p.forfeited_reason for p in s1a.parts):
                 notes.add("m7703_schedule_1a" if married_7703 else "schedule_1a_forfeit")
-            if any(p.part == "V" and p.deduction for p in s1a.parts) and None in numbers[:2 if status == _MFJ else 1]:
+            if (agi > deduction + nonitemizer and None in numbers[:2 if status == _MFJ else 1]
+                    and any(p.part == "V" and p.deduction for p in s1a.parts)):
                 notes.add("senior_ssn_open")
         if sched1a_total:
             where = (f"Form 1040-NR line {form_line(year, 'f1040nr.sched_1a', base_dir=knowledge_dir)}" if nonresident

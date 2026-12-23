@@ -579,6 +579,12 @@ def test_the_senior_deduction_counts_until_the_number_is_known_to_be_missing(yea
     assert _says(unrecorded, words) == (year != 2024) and not _says(itin, words)
 
 
+def test_no_word_on_the_number_where_the_senior_deduction_lowers_nothing():
+    # 12,000 of pay is less than the 17,750 standard deduction, so nothing is left for the 6,000.
+    est = estimate_refund(_filer(born="1955-03-01"), 2025, IncomeSnapshot(wages=12_000, federal_withholding=100))
+    assert est.point == 100 and not _says(est, "the deduction for people of 65 or older")
+
+
 def test_each_spouse_needs_the_number_for_the_senior_deduction():
     # Joint, both 65 or older, one ITIN, the other number not recorded: 31,500 + 3,200 + 6,000 leaves 19,300, tax 1,933.
     couple = _filer(JOINT, born="1955-03-01", spouse=_spouse(dob=_ans(date(1958, 1, 1)), tax_id=_ans(ITIN)))
