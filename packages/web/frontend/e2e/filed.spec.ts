@@ -142,13 +142,13 @@ test("by keyboard alone: type the lines, save them, and go on to the history", a
   await expect(page.getByRole("link", { name: "Next: What happened afterwards" })).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(h1(page)).toHaveText(en["history.title"]);
-  // Fields, choices and buttons alike, down to the bar itself.
+  // Fields, choices and buttons alike, down to the bar itself. A date field is three places, on Linux in WebKit only one.
   await page.getByRole("radiogroup", { name: en["history.irs_changed"] }).getByRole("radio", { name: en["yes"] }).check();
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.getByLabel(en["history.filed_on"]).focus();
   let places = 0;
   for (; places < 80 && (await clearOfBar()); places++) await page.keyboard.press(TAB);
-  expect(places).toBeGreaterThan(12);
+  expect(places).toBeGreaterThan(9);
   await expect(page.getByRole("button", { name: en["history.save"] })).toBeFocused();
   expect(problems).toEqual([]);
   await mock.stop();
@@ -291,7 +291,8 @@ test("typing goes on through a pause, in a new answer and in an emptied one", as
   await mock.stop();
 });
 
-test("a date typed halfway is no date, and can be thrown away", async ({ page }) => {
+test("a date typed halfway is no date, and can be thrown away", async ({ page, browserName }) => {
+  test.skip(browserName === "webkit" && process.platform === "linux", "its date field is picked, not typed: there is no half");
   const { filed, mock, problems, open } = await start(page);
   await open("/returns/r_a/filed/history", en["history.title"]);
   const day = page.getByLabel(en["history.filed_on"]);
