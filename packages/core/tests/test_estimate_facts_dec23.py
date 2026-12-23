@@ -56,7 +56,7 @@ def _nonresident_spouse():
 def _filer(status, *children, born="1990-06-01", spouse=None, me=(), **household):
     """A U.S. citizen with an SSN; ``me`` is what the profile says about the filer, ``household`` about the household."""
     return Profile(
-        identity=Identity(name=_ans("Dec Test"), dob=_ans(date.fromisoformat(born)),
+        identity=Identity(name=_ans("Dec Test"), dob=_ans(date.fromisoformat(born)) if born else None,
                           **_given({"us_person": True, "tax_id": "123-45-6789"} | dict(me))),
         household=Household(filing_status=_ans(status) if status else None, dependents=list(children), spouse=spouse,
                             **_given({"marital_status": "married" if spouse else "unmarried"} | household)))
@@ -617,10 +617,21 @@ def _changes(est, *words):
     (None, dict(wages=60_000), False),
 ])
 def test_a_date_of_birth_is_asked_for_only_while_it_can_change_the_credit(born, income, asked):
-    profile = _filer("single", born=born or "1990-06-01")
-    if born is None:
-        profile.identity.dob = None
-    assert bool(_changes(_estimate(profile, 2025, **income), "date of birth")) is asked
+    assert bool(_changes(_estimate(_filer("single", born=born), 2025, **income), "date of birth")) is asked
+
+
+def test_the_low_end_leaves_the_credit_without_a_child_out_while_the_age_is_open():
+    def figures(year, **who):
+        est = _estimate(_filer("single", **who), year, wages=9_000, federal_withholding=100)
+        assert _says(est, "The range also holds the result without it.") == (est.low < est.point)
+        return _figures(est)
+    # 2025: no tax on 9,000. 100 back, and with the credit of 649 for ages 25 to 64: 749.
+    assert figures(2025, born=None) == (100, 749, 749)
+    assert figures(2025) == (749, 749, 749)
+    # 2021: 15.3% of 9,025 = 1,381 from age 19 on, for a student from 24 on (IRC 32(n)). Whether this person of 20, claimed by
+    # nobody, studied is not recorded.
+    assert figures(2021, born="2001-06-01", me={"claimed_as_dependent": False}) == (100, 1_481, 1_481)
+    assert figures(2021, born="1990-06-01") == (1_481, 1_481, 1_481)
 
 
 @pytest.mark.parametrize("status, me, income, asked", [

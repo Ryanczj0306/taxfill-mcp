@@ -5304,7 +5304,7 @@ def _bottom_line(
             of_age = True if n_qc_eitc else _childless_age(eitc_cfg, year, dobs)
             if notes is not None and eitc and (no_ssn or not of_age):
                 notes.add("eitc_no_ssn" if no_ssn else "eitc_age_open" if of_age is None else "eitc_age")
-            if no_ssn or of_age is False:
+            if no_ssn or of_age is False or (of_age is None and facts.wrong_age):
                 eitc = 0
             if eitc:
                 payments += eitc
@@ -6762,7 +6762,7 @@ def estimate_refund(
         assumptions.append(
             f"The earned income credit{f' (${counted:,} here)' if counted else ''} is counted, but {age_rule}. "
             + (f"Record {' and '.join(blank)} before you count on it." if blank else
-               "At 19 to 23 do not count on it if you were a student.")
+               "At 19 to 23 do not count on it if you were a student.") + " The range also holds the result without it."
         )
     assumptions.extend(view.separated_note(priced, _with_facts, _phrase))
     assumptions.extend(view.tips_note(priced, _with_facts, _phrase))

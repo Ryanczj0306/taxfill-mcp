@@ -46,6 +46,7 @@ class FilerFacts(NamedTuple):
     parents_rate: bool = False  # Form 8615 with parents in the highest bracket
     scholarship: bool = False  # the other income is a taxable scholarship: earned, for the deduction of a dependent
     eic_children: int = 0  # the children who count for the earned income credit
+    wrong_age: bool = False  # an age that is not settled is taken as outside the limits of that credit without a child
     left_out: tuple[int, ...] = ()  # the places of the dependents whom this reading does not claim
     separated: bool = False  # apart from the spouse, with a child at home: the earned income credit without a joint return
     blind: int = 0  # the filers of the return who are blind: boxes on line 12d, a higher standard deduction
@@ -220,7 +221,8 @@ class FilerView:
         """The other readings of your return of ``status``, whose result is ``point``: all that the profile leaves open
         answered the worse way, and all of it the better way. (Spouses who lived apart are left to separated_note.)"""
         facts = self.facts(status)
-        worse = facts._replace(left_out=self.away)
+        worse = facts._replace(left_out=self.away, wrong_age="eitc" in _amounts(point) and not facts.eic_children and (
+            self.year == 2021 or any(_value(p, "dob") is None for p in self.people[:2 if status == _JOINT else 1])))
         better = self.facts(status, ssns=True)
         better = better._replace(eic_children=better.eic_children + self._eic(status, ssns=True).count(None),
                                  tips=self._tips(status))
