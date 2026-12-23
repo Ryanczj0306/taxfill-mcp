@@ -10013,7 +10013,8 @@ def foreign_tax_credit_election(
        individual" (a term 904(j)(3)(C) takes from section 6724(d)(2)). The
        Instructions name the qualifying statements: "Form 1099-DIV, Form 1099-INT,
        Schedule K-1 (Form 1041), Schedule K-3 (Form 1065), Schedule K-3 (Form
-       1120-S), or similar substitute statements". Foreign tax on a foreign bank
+       1120-S), or similar substitute statements" (for 2019 and 2020, before
+       Schedule K-3, Schedules K-1 of all three). Foreign tax on a foreign bank
        account with no US information return is exactly what this condition
        excludes.
     3. ``elect`` — 904(j)(2)(C) makes the election the taxpayer's own act
@@ -10083,6 +10084,9 @@ def foreign_tax_credit_election(
             ``filing_status``/``entity``, a negative amount, or a year whose pack
             has no de-minimis block — every message says what to do next.
     """
+    # What a partner or a shareholder gets: "Schedule K-1 (Form 1065), Schedule K-1 (Form 1120-S)" in the Instructions for
+    # Form 1116 of 2019 and 2020, Schedule K-3 of both forms from 2021 on.
+    schedule = "K-1" if year in (2019, 2020) else "K-3"
     if all_foreign_income_passive is None:
         raise ValueError(
             "all_foreign_income_passive is required — IRC 904(j)(2)(A) needs 'the ENTIRE amount "
@@ -10101,8 +10105,8 @@ def foreign_tax_credit_election(
             "all_reported_on_payee_statement is required — IRC 904(j)(3)(A) and (B) both require "
             "the income AND the foreign tax to be 'shown on a payee statement furnished to the "
             "individual' (section 6724(d)(2)). The Instructions for Form 1116 name the qualifying "
-            "statements: Form 1099-DIV, Form 1099-INT, Schedule K-1 (Form 1041), Schedule K-3 "
-            "(Form 1065), Schedule K-3 (Form 1120-S), or similar substitute statements. Foreign "
+            f"statements: Form 1099-DIV, Form 1099-INT, Schedule K-1 (Form 1041), Schedule {schedule} "
+            f"(Form 1065), Schedule {schedule} (Form 1120-S), or similar substitute statements. Foreign "
             "tax withheld on a foreign brokerage or bank account that sends no US information "
             "return is exactly what this condition excludes, so pass False for it — the "
             "$300/$600 test is then irrelevant and Form 1116 is required."
@@ -10183,7 +10187,7 @@ def foreign_tax_credit_election(
             met=bool(all_reported_on_payee_statement),
             detail=(
                 "caller confirmed a qualified payee statement (1099-DIV / 1099-INT / K-1 (1041) / "
-                "K-3 (1065) / K-3 (1120-S) or substitute) covers all of it"
+                f"{schedule} (1065) / {schedule} (1120-S) or substitute) covers all of it"
                 if all_reported_on_payee_statement
                 else "caller reported foreign income or tax NOT shown on a payee statement — "
                 "904(j)(3)(A)/(B) exclude it from qualified passive income and creditable taxes"

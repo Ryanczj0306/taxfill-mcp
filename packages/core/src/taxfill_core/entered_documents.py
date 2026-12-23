@@ -94,6 +94,7 @@ CHECK_CODES = (
     "basis_reported_without_term",
     "loss_not_allowed",
     "form_8949_box_disagrees",
+    "form_is_void",                  # Form 1095-A: none of its figures count, and none of the earlier form's
     "engine_finding",                # {rule, severity}: a finding of another document kind
 )
 
@@ -157,7 +158,7 @@ def document_kinds() -> list[dict[str, Any]]:
     return [
         {
             "kind": k, "title": DOC_SPECS[k].title, "source_url": DOC_SPECS[k].source_url,
-            "owners": list(_owners(k)),
+            "owners": list(_owners(k)), "more_boxes": DOC_SPECS[k].more_boxes,
             "boxes": [{"key": b.key, "label": b.label, "type": b.type, "required": b.required} for b in _offered(k)],
         }
         for k in order
@@ -395,6 +396,7 @@ _BY_RULE = {
     ("V27", ("12", "2")): "basis_reported_without_term",
     ("V27", ("7",)): "loss_not_allowed",
     ("V27", ("applicable_8949_checkbox",)): "form_8949_box_disagrees",
+    ("V34", ("void",)): "form_is_void",
 }
 
 

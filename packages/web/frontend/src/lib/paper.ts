@@ -23,24 +23,26 @@ const NOT_ASKED: Record<string, string[]> = { "1042-S": ["13b"] };
 
 /** What a label says of the years, in the engine's wordings (printed_number in taxfill_core/extract.py):
  *  "Box 12 (before 2022: box 11)", "Box 7 (before 2025: no number)", "Box 1b (2026 onward)", "Box 16 (through 2020)", and
- *  for the lettered items of a Schedule K-1 "Part II item H (2021 onward; 2020: item G)". */
-const PLACE = /^(Box|Part \w+ item) (\w+) \(([^)]+)\) — /;
+ *  for the lettered items of a Schedule K-1 "Part II item H (2021 onward; 2020: item G)". Words that are no rule stay:
+ *  "Part II line 17 (ZIP Code; 2020 onward)". */
+const PLACE = /^(Box|Part \w+ (?:item|line)|Part) (\w+) \(([^)]+)\) — /;
 const RULE = /^(?:(?:before (\d{4})|(\d{4})(?:-(\d{4}))?): (?:(?:box|item) (\w+)|no number)|(\d{4}) onward|through (\d{4}))$/;
 
 /** The label as one year's paper prints it, and whether that paper has the box at all. `number`: the box had this one then. */
 function labelFor(label: string, year: number): { label: string; there: boolean; number?: number } {
   const [words, place, now, said] = PLACE.exec(label) ?? [];
-  const parts = (said ?? "").split("; ").map((rule) => RULE.exec(rule));
-  if (!words || parts.includes(null)) return { label, there: true };
-  const name = label.slice(words.length);
-  const then = parts.find((rule) => {
-    const [, before, from, to] = rule!;
-    return before ? year < Number(before) : from ? year >= Number(from) && year <= Number(to ?? from) : false;
-  });
-  if (then?.[4]) return { label: `${place} ${then[4]} — ${name}`, there: true, number: Number.parseInt(then[4], 10) };
-  if (then) return { label: name, there: true };
-  const there = !parts.some((rule) => year < Number(rule![5] ?? 0) || year > Number(rule![6] ?? 9999));
-  return { label: `${place} ${now} — ${name}`, there };
+  const parts = (said ?? "").split("; ");
+  const rules = parts.map((part) => RULE.exec(part)).filter((rule) => rule !== null);
+  if (!words || rules.length === 0) return { label, there: true };
+  const kept = parts.filter((part) => !RULE.test(part)).join("; ");
+  const rest = `${kept && ` (${kept})`} — ${label.slice(words.length)}`;
+  const then = rules.find(([, before, from, to]) =>
+    before ? year < Number(before) : from ? year >= Number(from) && year <= Number(to ?? from) : false,
+  );
+  if (then?.[4]) return { label: `${place} ${then[4]}${rest}`, there: true, number: Number.parseInt(then[4], 10) };
+  if (then) return { label: label.slice(words.length), there: true };
+  const there = !rules.some((rule) => year < Number(rule[5] ?? 0) || year > Number(rule[6] ?? 9999));
+  return { label: `${place} ${now}${rest}`, there };
 }
 
 /** The boxes as one year's paper prints them: each with that year's number, and without the boxes that paper does not

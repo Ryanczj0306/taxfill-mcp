@@ -903,6 +903,7 @@
   "basis_reported_without_term",
   "loss_not_allowed",
   "form_8949_box_disagrees",
+  "form_is_void",
   "engine_finding"
  ],
  "required": [
@@ -926,6 +927,7 @@
     "taxpayer",
     "spouse"
    ],
+   "more_boxes": false,
    "boxes": [
     {
      "key": "employer_name",
@@ -1100,6 +1102,7 @@
     "spouse",
     "joint"
    ],
+   "more_boxes": true,
    "boxes": [
     {
      "key": "1",
@@ -1154,6 +1157,7 @@
     "spouse",
     "joint"
    ],
+   "more_boxes": true,
    "boxes": [
     {
      "key": "payer_name",
@@ -1208,6 +1212,7 @@
     "spouse",
     "joint"
    ],
+   "more_boxes": true,
    "boxes": [
     {
      "key": "payer_name",
@@ -1274,10 +1279,11 @@
     "spouse",
     "joint"
    ],
+   "more_boxes": true,
    "boxes": [
     {
      "key": "applicable_8949_checkbox",
-     "label": "Applicable checkbox on Form 8949 (A, B, D or E)",
+     "label": "Applicable checkbox on Form 8949 (A, B, D, E, or X if the holding period is unknown)",
      "type": "text",
      "required": false
     },
@@ -1406,6 +1412,7 @@
     "spouse",
     "joint"
    ],
+   "more_boxes": true,
    "boxes": [
     {
      "key": "payer_name",
@@ -1472,6 +1479,7 @@
     "spouse",
     "joint"
    ],
+   "more_boxes": true,
    "boxes": [
     {
      "key": "payer_name",
@@ -1520,6 +1528,7 @@
     "spouse",
     "joint"
    ],
+   "more_boxes": true,
    "boxes": [
     {
      "key": "payer_name",
@@ -1580,6 +1589,7 @@
     "spouse",
     "joint"
    ],
+   "more_boxes": true,
    "boxes": [
     {
      "key": "filer_name",
@@ -1622,6 +1632,7 @@
     "spouse",
     "joint"
    ],
+   "more_boxes": false,
    "boxes": [
     {
      "key": "lender_name",
@@ -1646,6 +1657,7 @@
     "spouse",
     "joint"
    ],
+   "more_boxes": false,
    "boxes": [
     {
      "key": "lender_name",
@@ -1735,6 +1747,7 @@
     "taxpayer",
     "spouse"
    ],
+   "more_boxes": false,
    "boxes": [
     {
      "key": "3",
@@ -1770,6 +1783,7 @@
     "taxpayer",
     "spouse"
    ],
+   "more_boxes": true,
    "boxes": [
     {
      "key": "payer_name",
@@ -1905,37 +1919,37 @@
     },
     {
      "key": "14",
-     "label": "Box 14 (before 2020: box 12) — State tax withheld",
+     "label": "Box 14 (before 2020: box 12) — State tax withheld (first of two lines)",
      "type": "money",
      "required": false
     },
     {
      "key": "15",
-     "label": "Box 15 (before 2020: box 13) — State/Payer's state no.",
+     "label": "Box 15 (before 2020: box 13) — State/Payer's state no. (first of two lines)",
      "type": "text",
      "required": false
     },
     {
      "key": "16",
-     "label": "Box 16 (before 2020: box 14) — State distribution",
+     "label": "Box 16 (before 2020: box 14) — State distribution (first of two lines)",
      "type": "money",
      "required": false
     },
     {
      "key": "17",
-     "label": "Box 17 (before 2020: box 15) — Local tax withheld",
+     "label": "Box 17 (before 2020: box 15) — Local tax withheld (first of two lines)",
      "type": "money",
      "required": false
     },
     {
      "key": "18",
-     "label": "Box 18 (before 2020: box 16) — Name of locality",
+     "label": "Box 18 (before 2020: box 16) — Name of locality (first of two lines)",
      "type": "text",
      "required": false
     },
     {
      "key": "19",
-     "label": "Box 19 (before 2020: box 17) — Local distribution",
+     "label": "Box 19 (before 2020: box 17) — Local distribution (first of two lines)",
      "type": "money",
      "required": false
     }
@@ -1949,6 +1963,7 @@
     "taxpayer",
     "spouse"
    ],
+   "more_boxes": false,
    "boxes": [
     {
      "key": "payer_name",
@@ -2008,6 +2023,7 @@
     "taxpayer",
     "spouse"
    ],
+   "more_boxes": false,
    "boxes": [
     {
      "key": "trustee_name",
@@ -2073,6 +2089,7 @@
     "taxpayer",
     "spouse"
    ],
+   "more_boxes": false,
    "boxes": [
     {
      "key": "corporation_name",
@@ -2150,6 +2167,7 @@
     "taxpayer",
     "spouse"
    ],
+   "more_boxes": false,
    "boxes": [
     {
      "key": "transferor_name",
@@ -2216,11 +2234,24 @@
     "spouse",
     "joint"
    ],
+   "more_boxes": false,
    "boxes": [
     {
+     "key": "void",
+     "label": "Header — VOID",
+     "type": "checkbox",
+     "required": false
+    },
+    {
+     "key": "corrected",
+     "label": "Header — CORRECTED",
+     "type": "checkbox",
+     "required": false
+    },
+    {
      "key": "marketplace_state",
-     "label": "Part I line 1 — Marketplace state",
-     "type": "state",
+     "label": "Part I line 1 — Marketplace identifier (state name or abbreviation)",
+     "type": "text",
      "required": false
     },
     {
@@ -2474,6 +2505,7 @@
     "spouse",
     "joint"
    ],
+   "more_boxes": true,
    "boxes": [
     {
      "key": "partnership_name",
@@ -2672,6 +2704,7 @@
     "spouse",
     "joint"
    ],
+   "more_boxes": true,
    "boxes": [
     {
      "key": "filer_name",
@@ -2870,6 +2903,7 @@
     "spouse",
     "joint"
    ],
+   "more_boxes": false,
    "boxes": [
     {
      "key": "payer_name",
@@ -2960,6 +2994,7 @@
     "spouse",
     "joint"
    ],
+   "more_boxes": false,
    "boxes": [
     {
      "key": "payer_name",
@@ -3086,6 +3121,7 @@
     "spouse",
     "joint"
    ],
+   "more_boxes": false,
    "boxes": [
     {
      "key": "1",
@@ -3697,6 +3733,7 @@
     "taxpayer",
     "spouse"
    ],
+   "more_boxes": false,
    "boxes": [
     {
      "key": "1",
@@ -3742,7 +3779,7 @@
     },
     {
      "key": "employee_age_jan_1",
-     "label": "Part II — Employee's Age on January 1",
+     "label": "Part II (2020 onward) — Employee's Age on January 1",
      "type": "int",
      "required": false
     },
@@ -3988,79 +4025,79 @@
     },
     {
      "key": "17_all_12_months",
-     "label": "Part II line 17 (ZIP Code) — All 12 Months",
+     "label": "Part II line 17 (ZIP Code; 2020 onward) — All 12 Months",
      "type": "text",
      "required": false
     },
     {
      "key": "17_jan",
-     "label": "Part II line 17 (ZIP Code) — Jan",
+     "label": "Part II line 17 (ZIP Code; 2020 onward) — Jan",
      "type": "text",
      "required": false
     },
     {
      "key": "17_feb",
-     "label": "Part II line 17 (ZIP Code) — Feb",
+     "label": "Part II line 17 (ZIP Code; 2020 onward) — Feb",
      "type": "text",
      "required": false
     },
     {
      "key": "17_mar",
-     "label": "Part II line 17 (ZIP Code) — Mar",
+     "label": "Part II line 17 (ZIP Code; 2020 onward) — Mar",
      "type": "text",
      "required": false
     },
     {
      "key": "17_apr",
-     "label": "Part II line 17 (ZIP Code) — Apr",
+     "label": "Part II line 17 (ZIP Code; 2020 onward) — Apr",
      "type": "text",
      "required": false
     },
     {
      "key": "17_may",
-     "label": "Part II line 17 (ZIP Code) — May",
+     "label": "Part II line 17 (ZIP Code; 2020 onward) — May",
      "type": "text",
      "required": false
     },
     {
      "key": "17_june",
-     "label": "Part II line 17 (ZIP Code) — June",
+     "label": "Part II line 17 (ZIP Code; 2020 onward) — June",
      "type": "text",
      "required": false
     },
     {
      "key": "17_july",
-     "label": "Part II line 17 (ZIP Code) — July",
+     "label": "Part II line 17 (ZIP Code; 2020 onward) — July",
      "type": "text",
      "required": false
     },
     {
      "key": "17_aug",
-     "label": "Part II line 17 (ZIP Code) — Aug",
+     "label": "Part II line 17 (ZIP Code; 2020 onward) — Aug",
      "type": "text",
      "required": false
     },
     {
      "key": "17_sept",
-     "label": "Part II line 17 (ZIP Code) — Sept",
+     "label": "Part II line 17 (ZIP Code; 2020 onward) — Sept",
      "type": "text",
      "required": false
     },
     {
      "key": "17_oct",
-     "label": "Part II line 17 (ZIP Code) — Oct",
+     "label": "Part II line 17 (ZIP Code; 2020 onward) — Oct",
      "type": "text",
      "required": false
     },
     {
      "key": "17_nov",
-     "label": "Part II line 17 (ZIP Code) — Nov",
+     "label": "Part II line 17 (ZIP Code; 2020 onward) — Nov",
      "type": "text",
      "required": false
     },
     {
      "key": "17_dec",
-     "label": "Part II line 17 (ZIP Code) — Dec",
+     "label": "Part II line 17 (ZIP Code; 2020 onward) — Dec",
      "type": "text",
      "required": false
     },
@@ -5250,6 +5287,7 @@
     "taxpayer",
     "spouse"
    ],
+   "more_boxes": false,
    "boxes": [
     {
      "key": "trustee_name",
@@ -5417,6 +5455,7 @@
     "taxpayer",
     "spouse"
    ],
+   "more_boxes": false,
    "boxes": [
     {
      "key": "employer_name",
@@ -5509,6 +5548,18 @@
      "required": false
     },
     {
+     "key": "pretax_403b_ytd",
+     "label": "403(b) pre-tax — year to date",
+     "type": "money",
+     "required": false
+    },
+    {
+     "key": "roth_403b_ytd",
+     "label": "403(b) Roth — year to date",
+     "type": "money",
+     "required": false
+    },
+    {
      "key": "section_125_ytd",
      "label": "Cafeteria-plan (section 125) premiums — year to date",
      "type": "money",
@@ -5516,7 +5567,7 @@
     },
     {
      "key": "hsa_ytd",
-     "label": "HSA (through payroll) — year to date",
+     "label": "HSA through the cafeteria plan (pre-tax) — year to date",
      "type": "money",
      "required": false
     },
@@ -5554,6 +5605,7 @@
     "taxpayer",
     "spouse"
    ],
+   "more_boxes": false,
    "boxes": [
     {
      "key": "statement_type",
@@ -5569,7 +5621,7 @@
     },
     {
      "key": "account_type",
-     "label": "Account type: traditional | roth | sep | simple",
+     "label": "Account type: traditional | roth (also a Roth SEP or Roth SIMPLE IRA) | sep | simple",
      "type": "code",
      "required": true
     },
@@ -5638,6 +5690,7 @@
     "spouse",
     "joint"
    ],
+   "more_boxes": false,
    "boxes": [
     {
      "key": "final_k1",
@@ -5872,6 +5925,7 @@
     "spouse",
     "joint"
    ],
+   "more_boxes": false,
    "boxes": [
     {
      "key": "final_k1",

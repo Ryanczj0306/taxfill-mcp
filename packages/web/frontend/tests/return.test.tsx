@@ -430,6 +430,25 @@ test("a document that is not saved says so on its form and in the list, until it
   expect(await box()).toHaveValue("");
 });
 
+test("a paper with more boxes than this page says so, and a void one is not to be used", async () => {
+  fake = studentReturn();
+  // What the engine says of the kind decides, not a list of names on the page.
+  const more = backend.document_kinds.filter((kind) => kind.more_boxes).map((kind) => kind.kind);
+  expect(more).toEqual(expect.arrayContaining(["1099-B", "1099-DIV", "1099-G", "1099-INT", "1099-MISC"]));
+  await open("/returns/r_1/documents/new/1099-B");
+  await heading("New 1099-B");
+  expect(screen.getByText(en["doc.more_boxes"])).toBeVisible();
+  go("/returns/r_1/documents/new/1095-A");
+  await heading("New 1095-A");
+  expect(screen.queryByText(en["doc.more_boxes"])).toBeNull();
+  expect(screen.getByRole("checkbox", { name: /VOID/ })).toHaveAccessibleDescription(en["box.1095-A.void.hint"]);
+  expect(screen.getByRole("checkbox", { name: /CORRECTED/ })).toHaveAccessibleDescription(en["box.1095-A.corrected.hint"]);
+  // A nonresident's form has the same title and another box 6.
+  go("/returns/r_1/documents/new/SSA-1099");
+  await heading("New SSA-1099");
+  expect(screen.getByRole("textbox", { name: /^Box 6 / })).toHaveAccessibleDescription(en["box.SSA-1099.6.hint"]);
+});
+
 test("what is typed while a document is being saved stays, and is not called saved", async () => {
   fake = studentReturn();
   const answer = globalThis.fetch;

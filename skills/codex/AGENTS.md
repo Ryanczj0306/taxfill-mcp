@@ -138,15 +138,16 @@ arrives in Form 1099-DIV box 7 (interest: 1099-INT box 6) — and IRC 904(j) let
 as ONE line on Schedule 3 (Form 1040), Part I, line 1, with no Form 1116, whenever creditable foreign
 taxes stay at or under $300 ($600 in the case of a JOINT RETURN; statutory, never indexed), every
 dollar of foreign-source gross income is qualified passive income, and all of it is shown on a payee
-statement (1099-DIV, 1099-INT, K-1 (1041), K-3 (1065), K-3 (1120-S) or a substitute). The op REFUSES
-to guess the two judgment facts and refuses to infer the election itself, because each one silently
-decides the answer, and estates and trusts are excluded outright by 904(j)(3)(D). ALWAYS say what the
-election costs: 904(j)(1)(B) and (C) forfeit the 904(c) one-year-back / ten-year-forward carryover in
-BOTH directions for that year, so pass `regular_tax` (Form 1116 line 20) and read
-`credit_lost_to_regular_tax_cap` — foreign tax above regular tax is lost permanently. Only married
-filing jointly is "a joint return": a qualifying surviving spouse gets $300, not $600. When the
-election is unavailable, file `formpacks/federal/<year>/f1116` — one form PER CATEGORY OF INCOME, with
-exactly one of boxes a-g ticked above Part I (box c, passive, is the 1099-DIV box 7 basket).
+statement (1099-DIV, 1099-INT, K-1 (1041), K-3 (1065 or 1120-S; for 2019 and 2020 their K-1) or a
+substitute). The op REFUSES to guess the two judgment facts and refuses to infer the election itself,
+because each one silently decides the answer, and estates and trusts are excluded outright by
+904(j)(3)(D). ALWAYS say what the election costs: 904(j)(1)(B) and (C) forfeit the 904(c)
+one-year-back / ten-year-forward carryover in BOTH directions for that year, so pass `regular_tax`
+(Form 1116 line 20) and read `credit_lost_to_regular_tax_cap` — foreign tax above regular tax is lost
+permanently. Only married filing jointly is "a joint return": a qualifying surviving spouse gets
+$300, not $600. When the election is unavailable, file `formpacks/federal/<year>/f1116` — one form
+PER CATEGORY OF INCOME, with exactly one of boxes a-g ticked above Part I (box c, passive, is the
+1099-DIV box 7 basket).
 
 State returns run through the SAME pipeline with `jurisdiction="states/<xx>"`.
 All 42 income-tax jurisdictions (41 states + DC) ship a TY2023 resident return pack —

@@ -328,9 +328,9 @@ export const returnQuestions = {
   "q.sales_adjustments.name": "Special cases of sales",
   "q.sales_adjustments.prompt": "Is there anything special about the investments you sold?",
   "q.sales_adjustments.help":
-    "Answer yes if the cost on Form 1099-B is wrong or missing, or if you sold employer stock (ESPP, RSU or options), something you were given or inherited, or collectibles. For ordinary shares and funds you bought yourself, the answer is no.",
+    "Answer yes if the cost on Form 1099-B is wrong or missing, or if you sold employer stock (ESPP, RSU or options), something you were given or inherited, or collectibles. Answer yes too if you traded futures, options on an index or foreign currency contracts (boxes 8 to 11 of Form 1099-B). For ordinary shares and funds you bought yourself, the answer is no.",
   "q.sales_adjustments.why":
-    "In these cases the gain on the form is often too high, and it has to be worked out by hand.",
+    "In these cases the gain on the form is often too high or is taxed by other rules, and it has to be worked out by hand.",
   "q.capital_loss_carryover_short.name": "Short-term loss from earlier years",
   "q.capital_loss_carryover_short.prompt":
     "How much short-term loss from selling investments did you carry from last year to {year}?",

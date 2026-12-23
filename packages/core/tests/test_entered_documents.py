@@ -68,6 +68,7 @@ def test_the_kinds_never_offer_a_tax_id():
     kinds = document_kinds()
     assert [k["kind"] for k in kinds[:5]] == list(FIRST_KINDS) and {k["kind"] for k in kinds} == set(DOC_SPECS)
     assert not {b["type"] for k in kinds for b in k["boxes"]} & {"ssn", "tin", "ein"}
+    assert {k["kind"]: k["more_boxes"] for k in kinds} == {kind: spec.more_boxes for kind, spec in DOC_SPECS.items()}
 
 
 @pytest.mark.parametrize("typed,stored", [
@@ -434,6 +435,12 @@ def test_the_2026_tip_boxes():
     ("1099-B", {"1d": "100", "12": True}, [("basis_reported_without_term", ["12"])]),
     ("1099-B", {"1d": "100", "12": True, "2_short_term": True, "applicable_8949_checkbox": "B"},
      [("form_8949_box_disagrees", ["applicable_8949_checkbox"])]),
+    ("1099-B", {"1d": "100", "applicable_8949_checkbox": "X"}, []),
+    ("1099-B", {"1d": "100", "2_long_term": True, "applicable_8949_checkbox": "X"}, []),
+    ("1099-B", {"1d": "100", "12": True, "2_long_term": True, "applicable_8949_checkbox": "X"},
+     [("form_8949_box_disagrees", ["applicable_8949_checkbox"])]),
+    ("1095-A", {"void": True, "33a": "100"}, [("form_is_void", ["void"])]),
+    ("1095-A", {"corrected": True, "33a": "100"}, []),
     ("paystub", {"gross_current": "100", "gross_ytd": "50"}, [("engine_finding", ["gross_current", "gross_ytd"])]),
 ])
 def test_other_kinds(kind, boxes, expected):

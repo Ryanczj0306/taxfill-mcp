@@ -79,6 +79,10 @@ class DocSpec(BaseModel):
             "extraction's caveat, because the box values alone cannot carry it."
         ),
     )
+    more_boxes: bool = Field(
+        default=False,
+        description="The paper has boxes with amounts that the list leaves out. The web page says so; no tool answer has it.",
+    )
 
 
 def _b(
@@ -155,6 +159,7 @@ _SPECS: list[DocSpec] = [
     ),
     DocSpec(
         kind="1099-NEC",
+        more_boxes=True,
         title="Nonemployee Compensation",
         source_url="https://www.irs.gov/forms-pubs/about-form-1099-nec",
         status_note=(
@@ -180,6 +185,7 @@ _SPECS: list[DocSpec] = [
     ),
     DocSpec(
         kind="1099-INT",
+        more_boxes=True,
         title="Interest Income",
         source_url="https://www.irs.gov/forms-pubs/about-form-1099-int",
         # N-8: the bank sends this form regardless of the payee's status, but
@@ -216,6 +222,7 @@ _SPECS: list[DocSpec] = [
     ),
     DocSpec(
         kind="1099-DIV",
+        more_boxes=True,
         title="Dividends and Distributions",
         source_url="https://www.irs.gov/forms-pubs/about-form-1099-div",
         # JF2.3 (LD-15; Pub 550 (2025), the Instructions for Form 1099-DIV, the 1099-DIV
@@ -254,6 +261,7 @@ _SPECS: list[DocSpec] = [
     ),
     DocSpec(
         kind="1099-G",
+        more_boxes=True,
         title="Certain Government Payments",
         source_url="https://www.irs.gov/forms-pubs/about-form-1099-g",
         status_note=(
@@ -273,6 +281,7 @@ _SPECS: list[DocSpec] = [
     ),
     DocSpec(
         kind="1099-MISC",
+        more_boxes=True,
         title="Miscellaneous Information",
         source_url="https://www.irs.gov/forms-pubs/about-form-1099-misc",
         status_note=(
@@ -296,6 +305,7 @@ _SPECS: list[DocSpec] = [
     ),
     DocSpec(
         kind="1098-T",
+        more_boxes=True,
         title="Tuition Statement",
         source_url="https://www.irs.gov/forms-pubs/about-form-1098-t",
         boxes=[
@@ -355,6 +365,7 @@ _SPECS: list[DocSpec] = [
     DocSpec(
         # NRA-critical: how treaty-exempt income and its withholding are reported.
         kind="1042-S",
+        more_boxes=True,
         title="Foreign Person's U.S. Source Income Subject to Withholding",
         source_url="https://www.irs.gov/forms-pubs/about-form-1042-s",
         boxes=[
@@ -374,6 +385,12 @@ _SPECS: list[DocSpec] = [
         kind="SSA-1099",
         title="Social Security Benefit Statement",
         source_url="https://www.ssa.gov/manage-benefits/get-tax-form-10991042s",
+        status_note=(
+            "Look at the form's number: a nonresident gets Form SSA-1042S, whose title is the same, \"Social Security "
+            "Benefit Statement\". Boxes 3 to 5 agree, but there box 6 is the rate of tax, box 7 the amount of tax "
+            "withheld, box 8 the amount of tax refunded and box 9 the net tax withheld (Pub. 915). This kind is not for "
+            "it: its box 6 read here would file a percentage as tax withheld."
+        ),
         boxes=[
             _b("2", "Box 2 — Beneficiary's Social Security number", "ssn", required=True),
             _b("3", "Box 3 — Benefits paid in the year", "money"),
@@ -384,6 +401,7 @@ _SPECS: list[DocSpec] = [
     ),
     DocSpec(
         kind="1099-R",
+        more_boxes=True,
         title="Distributions From Pensions, Annuities, Retirement or Profit-Sharing Plans, IRAs, etc.",
         source_url="https://www.irs.gov/forms-pubs/about-form-1099-r",
         # Read 2026-09-25 in the Instructions for Forms 1099-R and 5498 (2026):
@@ -440,22 +458,32 @@ _SPECS: list[DocSpec] = [
             _b("11", "Box 11 — 1st year of desig. Roth contrib.", "int"),
             _b("12", "Box 12 (before 2020: no number) — FATCA filing requirement", "checkbox"),
             _b("13", "Box 13 (before 2020: no number) — Date of payment", "text"),
-            _b("14", "Box 14 (before 2020: box 12) — State tax withheld", "money"),
-            _b("15", "Box 15 (before 2020: box 13) — State/Payer's state no.", "text"),
-            _b("16", "Box 16 (before 2020: box 14) — State distribution", "money"),
-            _b("17", "Box 17 (before 2020: box 15) — Local tax withheld", "money"),
-            _b("18", "Box 18 (before 2020: box 16) — Name of locality", "text"),
-            _b("19", "Box 19 (before 2020: box 17) — Local distribution", "money"),
+            _b("14", "Box 14 (before 2020: box 12) — State tax withheld (first of two lines)", "money"),
+            _b("15", "Box 15 (before 2020: box 13) — State/Payer's state no. (first of two lines)", "text"),
+            _b("16", "Box 16 (before 2020: box 14) — State distribution (first of two lines)", "money"),
+            _b("17", "Box 17 (before 2020: box 15) — Local tax withheld (first of two lines)", "money"),
+            _b("18", "Box 18 (before 2020: box 16) — Name of locality (first of two lines)", "text"),
+            _b("19", "Box 19 (before 2020: box 17) — Local distribution (first of two lines)", "money"),
         ],
     ),
     DocSpec(
         kind="1099-B",
+        more_boxes=True,
         title="Proceeds From Broker and Barter Exchange Transactions",
         source_url="https://www.irs.gov/forms-pubs/about-form-1099-b",
+        status_note=(
+            "Boxes 8 to 11 are not in this list, but they belong on the return: the profit or loss on regulated futures, "
+            "foreign currency and Section 1256 option contracts. Box 11 is the total: \"Include this amount on your ... "
+            "Form 6781\" (Instructions for Recipient). No calc op computes Form 6781: say so when the paper has these "
+            "boxes. Boxes 14 to 16, not in the list either: \"Show state(s)/local income tax information.\" State tax "
+            "withheld is a payment on the state return. The code above box 1a is the broker's answer for Form 8949: A or "
+            "D when the basis was reported to the IRS, B or E when it was not, X when it was not and the broker does not "
+            "know how long the property was held."
+        ),
         boxes=[
             _b("payer_tin", "Payer's TIN", "tin"),
             _b("recipient_tin", "Recipient's TIN", "tin", required=True),
-            _b("applicable_8949_checkbox", "Applicable checkbox on Form 8949 (A, B, D or E)", "text"),
+            _b("applicable_8949_checkbox", "Applicable checkbox on Form 8949 (A, B, D, E, or X if the holding period is unknown)", "text"),
             _b("1a", "Box 1a — Description of property", "text"),
             _b("1b", "Box 1b — Date acquired", "text"),
             _b("1c", "Box 1c — Date sold or disposed", "text"),
@@ -631,8 +659,20 @@ _SPECS: list[DocSpec] = [
         kind="1095-A",
         title="Health Insurance Marketplace Statement",
         source_url="https://www.irs.gov/forms-pubs/about-form-1095-a",
+        status_note=(
+            "Look at the two boxes at the top first. VOID checked: \"That Form 1095-A was sent in error\" — use neither "
+            "this form nor the earlier one for that policy \"to figure your premium tax credit on Form 8962\". CORRECTED "
+            "checked: use this form, not \"the original Form 1095-A you received for this policy\". Empty columns can be "
+            "right. B (SLCSP): where no financial help was asked for and the Marketplace has a tool for the figure, it "
+            "is told to \"leave column B blank\"; the figure then comes from that tool (Instructions for Form 8962), and "
+            "a blank is never entered as 0. C (advance payments): it is empty when none were made. So 33B or 33C among "
+            "the gaps may be the paper's own blank."
+        ),
         boxes=[
-            _b("marketplace_state", "Part I line 1 — Marketplace state", "state"),
+            _b("void", "Header — VOID", "checkbox"),
+            _b("corrected", "Header — CORRECTED", "checkbox"),
+            # "text": "Enter the Marketplace state name or abbreviation" (Instructions for Form 1095-A, line 1).
+            _b("marketplace_state", "Part I line 1 — Marketplace identifier (state name or abbreviation)", "text"),
             _b("policy_number", "Part I line 2 — Marketplace-assigned policy number", "text"),
             # Part III monthly rows (lines 21-32), columns A (premium) / B (SLCSP) / C (APTC).
             *[
@@ -658,6 +698,7 @@ _SPECS: list[DocSpec] = [
         # Phase B note). Part III layout transcribed from the 2025 Schedule K-1
         # (Form 1065), read page-by-page 2026-08-10.
         kind="K-1",
+        more_boxes=True,
         title="Schedule K-1 (Form 1065) — Partner's Share of Income, Deductions, Credits, etc.",
         source_url="https://www.irs.gov/forms-pubs/about-schedule-k-1-form-1065",
         status_note=(
@@ -722,6 +763,7 @@ _SPECS: list[DocSpec] = [
         # f1099k.pdf (Rev. December 2026) + i1099k.pdf (Rev. 12-2026), read
         # 2026-08-27, cross-checked against f1099k--2024.pdf (Rev. March 2024).
         kind="1099-K",
+        more_boxes=True,
         title="Payment Card and Third Party Network Transactions",
         source_url="https://www.irs.gov/forms-pubs/about-form-1099-k",
         status_note=(
@@ -1038,8 +1080,9 @@ _SPECS: list[DocSpec] = [
             "providing minimum value, 1G not a full-time employee for any month but enrolled in "
             "self-insured coverage, 1H NO OFFER OF COVERAGE, 1J/1K conditional spouse offers, and "
             "1L-1U the individual coverage HRA codes (1L/1M/1N/1T priced off the employee's RESIDENCE "
-            "ZIP, 1O/1P/1Q/1U off the PRIMARY EMPLOYMENT SITE ZIP). 1I and 1V-1Z are 'Reserved for "
-            "future use'. Code 1G is entered in the All 12 Months box or in all twelve monthly boxes, "
+            "ZIP, 1O/1P/1Q/1U off the PRIMARY EMPLOYMENT SITE ZIP; 1R an individual coverage HRA \"that is NOT "
+            "affordable\"; 1S one \"offered to an individual who was not a full-time employee\"). 1I and 1V-1Z are "
+            "'Reserved for future use'. Code 1G is entered in the All 12 Months box or in all twelve monthly boxes, "
             "never in some of them. LINE 16, CODE SERIES 2, 'only one code from Code Series 2 per "
             "calendar month': 2A employee not employed during the month, 2B not a full-time employee, "
             "2C ENROLLED in the coverage offered, 2D in a section 4980H(b) Limited Non-Assessment "
@@ -1067,7 +1110,10 @@ _SPECS: list[DocSpec] = [
             "months — a job change produces two 1095-Cs and both must be read. Part III prints "
             "THIRTEEN rows (lines 18-30) and 'if there are more than 13 covered individuals, "
             "additional copies of page 3 ... may be used', so a larger household needs a second "
-            "extract_document call for the extra page."
+            "extract_document call for the extra page. THE FORM FOR 2019 HAS OTHER LINES. On the form for 2019 line 17 "
+            "is the first covered individual, not a ZIP code: Part II ends with line 16 and asks for no age, and Part "
+            "III has lines 17 to 22 on page 1 and 23 to 34 on its continuation sheet. Enter the person of line 17, and "
+            "of lines 31 to 34, in a free row, and say so."
         ),
         boxes=[
             _b("1", "Line 1 — Name of employee", "text"),
@@ -1080,7 +1126,7 @@ _SPECS: list[DocSpec] = [
             _b("8", "Line 8 — Employer identification number (EIN)", "ein", required=True),
             _b("10", "Line 10 — Contact telephone number", "text"),
             # "int": an age in whole years.
-            _b("employee_age_jan_1", "Part II — Employee's Age on January 1", "int"),
+            _b("employee_age_jan_1", "Part II (2020 onward) — Employee's Age on January 1", "int"),
             # "code", not "int": the form says "enter 2-digit number", so "01" must
             # survive as printed rather than being coerced to 1.
             _b("plan_start_month", "Part II — Plan Start Month (enter 2-digit number)", "code"),
@@ -1093,7 +1139,7 @@ _SPECS: list[DocSpec] = [
                     ("14", "Offer of Coverage — enter required code", "code"),
                     ("15", "Employee Required Contribution", "money"),
                     ("16", "Section 4980H Safe Harbor and Other Relief — enter code, if applicable", "code"),
-                    ("17", "ZIP Code", "text"),
+                    ("17", "ZIP Code; 2020 onward", "text"),
                 )
                 for col_key, col_label in (
                     ("all_12_months", "All 12 Months"),
@@ -1224,7 +1270,11 @@ _SPECS: list[DocSpec] = [
             "wages for late December \"paid on January 1, 2027\" belong on \"the 2027 Form W-2\" (Instructions "
             "for Forms W-2 and W-3 (2026), Calendar year basis). YTD gross is NOT box 1: box 1 must \"not include "
             "elective deferrals (such as employee contributions to a section 401(k) or 403(b) plan)\", and the "
-            "cafeteria-plan, HSA, FSA and commuter reductions come out of boxes 1, 3 and 5. Record the per-period "
+            "cafeteria-plan, HSA, FSA and commuter reductions come out of boxes 1, 3 and 5. For the HSA that is so only "
+            "THROUGH THE CAFETERIA PLAN: other employee contributions to an HSA \"are includible in income as wages and "
+            "are subject to federal income tax withholding and social security and Medicare taxes\", so an after-tax "
+            "HSA deduction does not go in hsa_ytd. A 403(b) has fields of its own: its pre-tax part is code E in box 12 "
+            "and its Roth part code BB, not the 401(k)'s D and AA. Record the per-period "
             "deductions on Profile.employment; project the rest of the year by PAY date, never by annualizing a "
             "job that has ended."
         ),
@@ -1244,8 +1294,10 @@ _SPECS: list[DocSpec] = [
             _b("state_withholding_ytd", "State income tax — year to date", "money"),
             _b("pretax_401k_ytd", "401(k) pre-tax — year to date", "money"),
             _b("roth_401k_ytd", "401(k) Roth — year to date", "money"),
+            _b("pretax_403b_ytd", "403(b) pre-tax — year to date", "money"),
+            _b("roth_403b_ytd", "403(b) Roth — year to date", "money"),
             _b("section_125_ytd", "Cafeteria-plan (section 125) premiums — year to date", "money"),
-            _b("hsa_ytd", "HSA (through payroll) — year to date", "money"),
+            _b("hsa_ytd", "HSA through the cafeteria plan (pre-tax) — year to date", "money"),
             _b("health_fsa_ytd", "Health FSA — year to date", "money"),
             _b("dependent_care_fsa_ytd", "Dependent care FSA — year to date", "money"),
             _b("commuter_ytd", "Commuter (section 132(f)) — year to date", "money"),
@@ -1274,7 +1326,7 @@ _SPECS: list[DocSpec] = [
             _b("statement_type", "Statement type: trade_confirmation | transfer_confirmation | year_end_fmv", "code",
                required=True),
             _b("custodian", "Custodian (trustee) name", "text"),
-            _b("account_type", "Account type: traditional | roth | sep | simple", "code", required=True),
+            _b("account_type", "Account type: traditional | roth (also a Roth SEP or Roth SIMPLE IRA) | sep | simple", "code", required=True),
             _b("account_number", "Account number (last digits)", "text"),
             _b("transaction_date", "Trade or transfer date (YYYY-MM-DD)", "text"),
             _b("transaction_type",
@@ -1818,7 +1870,9 @@ def _validate_custodian_statement(fields: dict[str, ExtractedField], tax_year: i
     if kind and kind not in _CUSTODIAN_TYPES:
         add("error", "V16", ["statement_type"], f"statement_type {kind!r} is not one of {list(_CUSTODIAN_TYPES)}.")
     if acct and acct not in _CUSTODIAN_ACCOUNTS:
-        add("error", "V16", ["account_type"], f"account_type {acct!r} is not one of {list(_CUSTODIAN_ACCOUNTS)}.")
+        add("error", "V16", ["account_type"], f"account_type {acct!r} is not one of {list(_CUSTODIAN_ACCOUNTS)}. A Roth SEP "
+            "or Roth SIMPLE IRA is \"roth\": \"The term 'Roth IRA' includes Roth SEP IRAs and Roth SIMPLE IRAs\" "
+            "(Instructions for Form 8606 (2025)), and Form 8606 line 6 asks for the value of traditional IRAs only.")
     if kind == "year_end_fmv":
         as_of = _iso_or_none(fields, "fmv_date")
         if _money_of(fields, "fmv") is None or as_of is None:
@@ -1960,7 +2014,7 @@ _W2_ROUTE_NOTES = {
 def _validate_1099b(fields: dict[str, ExtractedField], tax_year: int | None):
     """Form 1099-B routing (JT4b): box 12 and box 2 decide the Form 8949 box — A/D when basis was reported to the
     IRS, B/E when it was not — or the Schedule D direct entry of Exception 1 (V26, an info finding); V27 flags
-    readings the form's own text rules out."""
+    readings the form's own text rules out. Code X is box B or E, by a holding period the broker does not know."""
     found: list[Finding] = []
     cite = ("Form 1099-B (2026) Instructions for Recipient, Box 12; Instructions for Form 8949 (2025), Box A, Box B, "
             "Box D, Box E and Exception 1")
@@ -1992,7 +2046,18 @@ def _validate_1099b(fields: dict[str, ExtractedField], tax_year: int | None):
         add("warning", "V27", ["7"], "box 7 is checked: \"you cannot take a loss on your tax return based on gross "
             "proceeds from a reportable change in control or capital structure reported in box 1d\" — use the broker's "
             "separate statement.")
+    printed = fields.get("applicable_8949_checkbox")
+    letter = str(printed.value).strip().upper() if printed is not None and printed.value not in (None, "") else ""
     if not (short or long_):
+        if letter == "X" and reported:
+            add("warning", "V27", ["applicable_8949_checkbox"], "code X stands for box B or box E of Form 8949, basis "
+                "NOT reported to the IRS, but box 12 says that it was — confirm the reading or ask the broker.")
+        elif letter == "X":
+            add("info", "V26", ["applicable_8949_checkbox"], "code X: the basis was NOT reported to the IRS, and the "
+                "broker \"cannot determine whether the recipient should check box B or box E on Form 8949 because the "
+                "holding period is unknown\" (Instructions for Form 1099-B, Applicable Checkbox on Form 8949). The dates "
+                "in the owner's own records decide: held one year or less, Form 8949 Part I with box B checked; held "
+                "more than one year, Part II with box E.")
         return found, None
     term, part = ("short-term", "Part I") if short else ("long-term", "Part II")
     box = ("A" if short else "D") if reported else ("B" if short else "E")
@@ -2010,11 +2075,30 @@ def _validate_1099b(fields: dict[str, ExtractedField], tax_year: int | None):
                else "basis NOT reported to the IRS (box 12 unchecked)")
         add("info", "V26", ["12", "2"], f"{term}: Form 8949 {part} with box {box} checked — {why} rules out the "
             f"Schedule D direct entry.")
-    printed = fields.get("applicable_8949_checkbox")
-    if printed is not None and printed.value not in (None, "") and str(printed.value).strip().upper() != box:
+    # Code X only says that the holding period was unknown to the broker: with the term known, it is box B or E.
+    if letter and letter != box and not (letter == "X" and not reported):
         add("warning", "V27", ["applicable_8949_checkbox"], f"the broker's applicable Form 8949 checkbox reads "
-            f"{printed.value!r} but boxes 2 and 12 point to box {box} — confirm the reading or ask the broker.")
+            f"{letter!r} but boxes 2 and 12 point to box {box} — confirm the reading or ask the broker.")
     return found, None
+
+
+def _validate_1095a(fields: dict[str, ExtractedField], tax_year: int | None):
+    """Form 1095-A, the two boxes at its top (V34): a VOID form is not used at all, a CORRECTED one replaces the first."""
+    def on(key):
+        return fields[key].value is True
+
+    def found(severity, key, message):
+        return [Finding(severity=severity, rule_id="V34", boxes=[key], message=message,
+                        citation="Form 1095-A, Instructions for Recipient, VOID box and CORRECTED box")], None
+
+    if on("void"):
+        return found("error", "void", "the VOID box is checked: the Form 1095-A for this policy \"was sent in error\". "
+                     "\"Don't use the information on this or the previously received Form 1095-A to figure your premium "
+                     "tax credit on Form 8962.\"")
+    if on("corrected"):
+        return found("info", "corrected", "the CORRECTED box is checked: use the figures of this form. \"Don't use the "
+                     "information on the original Form 1095-A you received for this policy.\"")
+    return [], None
 
 
 def _validate_paystub(fields: dict[str, ExtractedField], tax_year: int | None):
@@ -2049,7 +2133,7 @@ def _validate_paystub(fields: dict[str, ExtractedField], tax_year: int | None):
 
 
 _VALIDATORS = {"W-2": _validate_w2, "paystub": _validate_paystub, "1099-B": _validate_1099b, "1099-R": _validate_1099r, "5498": _validate_5498,
-               "1099-DIV": _validate_1099div,
+               "1099-DIV": _validate_1099div, "1095-A": _validate_1095a,
                "IRA custodian statement": _validate_custodian_statement, "1098-VLI": _validate_1098vli}
 
 
@@ -2185,6 +2269,48 @@ def _by_box(
     return readings, sorted(unexpected), found
 
 
+# Whose number may never be cut: the filer's own, on any form (26 CFR 301.6109-4(b)(2)(iv)), and the winner's on Form W-2G
+# ("The payee's TIN may not be truncated on Form W2-G", Pub. 1099 (2026)).
+_NEVER_CUT = frozenset({
+    ("W-2", "employer_ein"), ("W-2G", "payer_tin"), ("W-2G", "9"), ("1042-S", "12a"), ("1095-B", "17"), ("1095-C", "8"),
+    ("1098-VLI", "lender_tin"), ("1099-B", "payer_tin"), ("1099-K", "filer_tin"), ("1099-NEC", "payer_tin"),
+    ("1099-Q", "payer_tin"), ("1099-R", "payer_tin"), ("1099-SA", "payer_tin"), ("3921", "transferor_tin"),
+    ("3922", "corporation_ein"), ("5498", "trustee_tin"), ("5498-SA", "trustee_tin"), ("K-1", "partnership_ein"),
+    ("K-1 (1041)", "estate_trust_ein"), ("K-1 (1120-S)", "corporation_ein"),
+})
+_CUT_ID = re.compile(r"[Xx*]{5}([0-9]{4})")
+
+
+def _cut_id(kind: str, box: BoxSpec, raw: Any) -> str | None:
+    """"XXX-XX-1234" or "XX-XXX1234" for a tax ID that the paper shows with its last four digits only, where the law
+    allows that; None for every other reading."""
+    if box.type not in ("ssn", "tin", "ein") or (kind, box.key) in _NEVER_CUT or not isinstance(raw, str):
+        return None
+    cut = _CUT_ID.fullmatch(re.sub(r"[\s-]", "", raw))
+    if cut is None:
+        return None
+    as_ein = box.type == "ein" or box.type == "tin" and re.match(r"\s*[Xx*]{2}[\s-]", raw)
+    return f"XX-XXX{cut[1]}" if as_ein else f"XXX-XX-{cut[1]}"
+
+
+def _cut_ids(spec: DocSpec, fields: list[ExtractedField]) -> list[Finding]:
+    """What to say about such numbers: they were read rightly, and the whole number is found elsewhere (V33)."""
+    cut = [f.key for f, box in zip(fields, spec.boxes, strict=True) if f.status == "ok" and _cut_id(spec.kind, box, f.raw)]
+    if not cut:
+        return []
+    since = " (on Form W-2 from the 2020 form on)" if spec.kind == "W-2" else ""
+    return [Finding(
+        severity="info", rule_id="V33", boxes=cut,
+        citation="26 CFR 301.6109-4; Pub. 1099 (2026), General Instructions, part J, Truncating payee's TIN on payee statements",
+        message=(
+            f"only the last four digits are on this copy: a right reading, not a misread, and no reason to ask for another "
+            f"form. On a copy for the person it names, the first five digits may be \"replaced with Xs or asterisks\"{since}; "
+            "what the payer files has all nine. A return needs all nine too: take them from the person's Social Security "
+            "card, the IRS letter that gave the ITIN or EIN, or an earlier return, never by guessing."
+        ),
+    )]
+
+
 def _typed(spec: DocSpec, readings: dict[str, dict[str, Any]], provenance: Provenance) -> list[ExtractedField]:
     out = []
     for box in spec.boxes:
@@ -2193,7 +2319,8 @@ def _typed(spec: DocSpec, readings: dict[str, dict[str, Any]], provenance: Prove
         read = {name: value for name, value in given.items() if not _blank(value)}
         conflict = len({str(v).strip() for v in read.values()}) > 1
         raw = read if conflict else next(iter(read.values()), given.get(box.key))
-        coerced, ok = (raw, False) if conflict else _coerce(raw, box.type)
+        cut = None if conflict else _cut_id(spec.kind, box, raw)
+        coerced, ok = (cut, True) if cut else (raw, False) if conflict else _coerce(raw, box.type)
         if coerced is None and _blank(raw):
             status = "missing"
         elif not ok:
@@ -2260,6 +2387,7 @@ def extract_document(
         raise ValueError("page must be a 1-based page number (>= 1), or None when unknown")
     readings, unexpected, findings = _by_box(spec, fields or {}, tax_year)
     out_fields = _typed(spec, readings, Provenance.document(file=path, page=page))
+    findings += _cut_ids(spec, out_fields)
     gaps = [f.key for f, box in zip(out_fields, spec.boxes, strict=True) if box.required and f.status != "ok"]
     caveat = (
         "Extraction structures what was read from the document — confirm every value against the "

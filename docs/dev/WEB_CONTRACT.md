@@ -332,7 +332,7 @@ a checkup, where no form is filled.
 
 | Route | Result |
 |---|---|
-| `GET /api/document-kinds` | `[{"kind": "W-2", "title", "source_url", "owners": [...], "boxes": [{"key", "label", "type", "required"}]}]` from `DOC_SPECS`, without SSN, TIN and EIN boxes |
+| `GET /api/document-kinds` | `[{"kind": "W-2", "title", "source_url", "owners": [...], "more_boxes": false, "boxes": [{"key", "label", "type", "required"}]}]` from `DOC_SPECS`, without SSN, TIN and EIN boxes. `more_boxes`: the paper has boxes with amounts that the list leaves out, and the page says so |
 | `GET /api/returns/{id}/documents` | `{"documents": [Document], "required": [{"kind": "W-2", "status": "have" or "missing" or "not_applicable"}]}`: what is entered, and what the engine still wants |
 | `POST /api/returns/{id}/documents` `{kind, owner, payer, boxes}` | 201 `Document` |
 | `PUT`, `DELETE /api/returns/{id}/documents/{doc_id}` | `Document` (body has `revision`), 204 |
@@ -356,10 +356,10 @@ A refused document answers 422 with the first problem as `code` and `params`, an
 (`[{"code", "params"}]`), so the page can mark each box.
 
 The engine has one label for every year: "Box 14a (before 2026: box 14)", "Box 7 (before 2025: no number)" for a box the
-older paper prints without one, "Box 14b (2026 onward)", "Box 16 (through 2020)", and for the lettered items of a
-Schedule K-1 "Part II item H (2021 onward; 2020: item G)". The page (`kindForYear`) shows the number of the return's year
-and leaves out a box that year's paper does not have, unless it already holds something. The boxes are sent and stored
-under the keys of the list, never under a year's number.
+older paper prints without one, "Box 14b (2026 onward)", "Box 16 (through 2020)", for the lettered items of a Schedule
+K-1 "Part II item H (2021 onward; 2020: item G)", and for Form 1095-C "Part II line 17 (ZIP Code; 2020 onward)". The page
+(`kindForYear`) shows the number of the return's year and leaves out a box that year's paper does not have, unless it
+already holds something. The boxes are sent and stored under the keys of the list, never under a year's number.
 
 A box's `type`: `money`, `number` (a price per share or a count of shares: any decimals, stored as typed without commas,
 shown without a dollar sign), `int`, `code`, `state`, `checkbox`, `text`.

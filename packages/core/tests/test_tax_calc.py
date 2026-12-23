@@ -4470,6 +4470,22 @@ def test_the_two_judgment_facts_are_refused_rather_than_guessed():
         assert "6724(d)(2)" in str(exc) and "1099-DIV" in str(exc)
 
 
+def test_the_payee_statements_are_those_of_the_year():
+    """Instructions for Form 1116, page 1. 2019 and 2020: "Form 1099-DIV, Form 1099-INT, Schedule K-1 (Form 1041), Schedule K-1
+    (Form 1065), Schedule K-1 (Form 1120-S), or similar substitute statements"; from 2021: "... Schedule K-3 (Form 1065),
+    Schedule K-3 (Form 1120-S), ..."."""
+    for year in range(2019, 2027):
+        schedule = "K-1" if year < 2021 else "K-3"
+        other = "K-3" if year < 2021 else "K-1"
+        named = f"Schedule K-1 (Form 1041), Schedule {schedule} (Form 1065), Schedule {schedule} (Form 1120-S)"
+        with pytest.raises(ValueError) as refused:
+            foreign_tax_credit_election(100, all_foreign_income_passive=True, year=year)
+        assert named in str(refused.value) and f"{other} (Form 1065)" not in str(refused.value), year
+        done = foreign_tax_credit_election(100, all_foreign_income_passive=True, all_reported_on_payee_statement=True, year=year)
+        (said,) = [c.detail for c in done.conditions if "payee statement" in c.condition]
+        assert f"{schedule} (1065) / {schedule} (1120-S)" in said, year
+
+
 def test_a_year_without_the_ftc_block_says_what_to_add(planning_year, synthetic_provisional_pack):
     # JT0b: the block stripped from a scratch copy, whatever the planning pack ships (2026 gained it in JT1d).
     with pytest.raises(ValueError, match=r"credits\.foreign_tax_credit\.de_minimis_election"):

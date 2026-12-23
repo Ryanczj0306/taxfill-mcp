@@ -149,8 +149,15 @@ export const documents = {
     "Only one state line fits here. If the paper has two, copy the first and keep the second for later. Do not add another W-2 for it: the wages would count twice.",
   "box.1042-S.1.hint": "Two digits, for example 16 for a scholarship.",
   "box.1099-DIV.1b.hint": "Part of box 1a.",
+  "box.1099-B.applicable_8949_checkbox.hint":
+    "One letter. X means that the broker did not report the cost to the IRS and does not know how long you held it.",
   "box.1099-B.1a.hint": "For example: 100 shares of XYZ.",
   "box.1099-B.1e.hint": "What you paid. If it is empty on the paper, leave it empty.",
+  "box.SSA-1099.6.hint":
+    "Only from Form SSA-1099. On Form SSA-1042S, which nonresidents get, box 6 is a tax rate. Do not enter it here.",
+  "box.1095-A.void.hint":
+    "If it is checked, this form was sent by mistake. Use neither this form nor the earlier one for the same policy.",
+  "box.1095-A.corrected.hint": "If it is checked, use this form and not the first one for the same policy.",
 
   "check.other": "Box contents that do not seem to fit together. Code: {code}",
   "check.ss_tax_off_rate":
@@ -176,6 +183,8 @@ export const documents = {
   "check.basis_reported_without_term": "When box 12 is checked, box 2 normally says short-term or long-term.",
   "check.loss_not_allowed": "Box 7 says that a loss on this sale is not allowed. Keep the broker’s notes for it.",
   "check.form_8949_box_disagrees": "The letter for Form 8949 does not fit boxes 2 and 12.",
+  "check.form_is_void":
+    "The VOID box is checked: this form was sent by mistake. Use neither its figures nor those of the earlier form for the same policy.",
   "check.engine_finding": "TaxFill’s check found that these boxes do not fit together. Compare them with the paper.",
   "money.sign": "$",
 } as const;

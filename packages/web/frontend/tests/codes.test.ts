@@ -160,6 +160,23 @@ test("the page prints the number that stands on that year's paper, and hides a b
   }
 });
 
+test("Form 1095-C asks for an age and for ZIP codes from 2020 on", () => {
+  // f1095c--2019: Part II has no age and ends with line 16, and line 17 is the first covered individual.
+  const slip = kinds.find((k) => k.kind === "1095-C")!;
+  const asked = slip.boxes.map((b) => b.key).filter((key) => key === "employee_age_jan_1" || key.startsWith("17_"));
+  expect(asked).toHaveLength(14);
+  const paper = (year: number, used: string[] = []) =>
+    new Map(kindForYear(slip, year, new Set(used)).boxes.map((b) => [b.key, splitLabel(b.label)]));
+  expect(asked.filter((key) => paper(2019).has(key))).toEqual([]);
+  expect(paper(2019, ["17_dec"]).get("17_dec")).toEqual({ place: "Part II line 17 (ZIP Code)", name: "Dec" });
+  for (const year of [2020, 2025, 2026]) {
+    expect(paper(year).get("employee_age_jan_1")).toEqual({ place: "Part II", name: "Employee's Age on January 1" });
+    expect(paper(year).get("17_jan")).toEqual({ place: "Part II line 17 (ZIP Code)", name: "Jan" });
+  }
+  // Words in brackets that are no rule stay as they are.
+  expect(paper(2019).get("14_jan")?.place).toBe("Part II line 14 (Offer of Coverage — enter required code)");
+});
+
 test("a box typed before stays, and boxes that swapped numbers stand in that year's order", () => {
   const paper = (name: string, year: number, used: string[] = []) =>
     kindForYear(kinds.find((k) => k.kind === name)!, year, new Set(used)).boxes.map((b) => splitLabel(b.label).place ?? "");
