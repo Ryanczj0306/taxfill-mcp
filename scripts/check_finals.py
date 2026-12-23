@@ -74,7 +74,7 @@ import yaml
 REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO / "packages" / "core" / "src"))
 
-from taxfill_core.fetch import _USER_AGENT  # noqa: E402
+from taxfill_core.fetch import _USER_AGENT, ensure_certificates  # noqa: E402
 from taxfill_core.knowledge import provisional_marker  # noqa: E402
 from taxfill_core.schemas.formpack import load_pack  # noqa: E402
 
@@ -272,6 +272,7 @@ def head_status(url: str, sleep: Callable[[float], None] = time.sleep) -> int:
     as the status and a connection failure is raised, so run_watch reports either as an ERROR. A 200 that is clearly
     not a PDF (not_a_pdf) raises NotAPdf at once, unretried: a web page served with 200 is blind, not posted.
     """
+    ensure_certificates()
     for attempt in range(1, RETRY_ATTEMPTS + 1):
         req = urllib.request.Request(url, method="HEAD", headers={"User-Agent": _USER_AGENT})
         try:
