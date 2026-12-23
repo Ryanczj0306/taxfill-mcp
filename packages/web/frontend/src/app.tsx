@@ -102,20 +102,20 @@ function Page({ route }: { route: Route }) {
     case "settings":
       return <SettingsPage />;
     case "interview":
-      return <InterviewPage key={route.id} id={route.id} step={route.step} question={route.question} />;
+      return <InterviewPage key={route.id} {...route} />;
     case "papers":
-      return <DocumentsPage key={route.id} id={route.id} doc={route.doc} kind={route.kind} />;
+      return <DocumentsPage key={route.id} {...route} />;
     case "filed":
       return (
         <OnlyCheckup id={route.id} title={t("checkup.part.filed")}>
           {/* Each part reads the return again: another window may have changed it. */}
-          <FiledPage key={`${route.id}/${route.part}`} id={route.id} part={route.part} />
+          <FiledPage key={JSON.stringify(route)} {...route} />
         </OnlyCheckup>
       );
     case "questions":
       return (
         <OnlyCheckup id={route.id} title={t("checkup.part.questions")}>
-          <QuestionsPage key={route.id} id={route.id} />
+          <QuestionsPage key={route.id} {...route} />
         </OnlyCheckup>
       );
     case "checkup":

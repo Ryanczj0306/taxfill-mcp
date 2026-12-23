@@ -6,6 +6,7 @@ requires-python = ">=3.11"
 license = "MIT"
 readme = "README.md"
 dependencies = [
+    "certifi>=2023.7.22",  # the certificates of the official sites, where Python or macOS lacks them (fetch.py)
     "pydantic>=2",
     "pyyaml>=6",
     "pypdf>=6",  # textfit and overlay read the Core-14 AFM widths (Helvetica-Bold too) from pypdf 6

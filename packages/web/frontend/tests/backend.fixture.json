@@ -1138,8 +1138,8 @@
      "required": false
     },
     {
-     "key": "13l",
-     "label": "Box 13l — Recipient's country code",
+     "key": "13b",
+     "label": "Box 13b — Recipient's country code",
      "type": "text",
      "required": false
     }

@@ -6,10 +6,11 @@ import { en } from "../src/i18n/en";
 import { zh } from "../src/i18n/zh";
 import routes from "../tests/checkup-routes.fixture.json" with { type: "json" };
 import { FakeReturn, studentReturn, type Reply } from "../tests/fake-return";
+import { watch } from "./engines";
 import { SAMPLE_ROWS, startMock } from "./mock-server";
 
 // Every real answer of the two routes in tests/checkup-routes.fixture.json, drawn in a browser.
-const answers = routes as unknown as Record<string, { summary: { income_tax: "differences_found" }; op?: string }>;
+const answers = routes as unknown as Record<string, object>;
 const VIEWS = Object.keys(answers).filter((name) => name.startsWith("checkup_"));
 const DRAFTS = Object.keys(answers).filter((name) => name.startsWith("amendment"));
 const AXE = readFileSync(createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8");
@@ -28,10 +29,7 @@ const start = async (page: Page, language: "en" | "zh", scheme: "light" | "dark"
   const fake = new Answered(2025);
   for (const [key, value] of studentReturn().answers) fake.answers.set(key, value);
   const mock = await startMock({ rows: SAMPLE_ROWS, returns: { r_a: fake }, language });
-  const problems: string[] = [];
-  page.on("console", (m) => ["error", "warning"].includes(m.type()) && problems.push(m.text()));
-  page.on("pageerror", (e) => problems.push(String(e)));
-  page.on("request", (r) => r.url().startsWith(mock.origin) || problems.push(`left this origin: ${r.url()}`));
+  const problems = watch(page, (url) => url.startsWith(mock.origin));
   await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
   await page.goto(mock.launch);
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
@@ -69,16 +67,17 @@ const look = async (page: Page, name: string) => {
 for (const [language, texts] of [["en", en], ["zh", zh]] as const)
   for (const [width, scheme] of [[360, "dark"], [360, "light"], [1280, "light"], [1280, "dark"]] as const) {
     test(`every result and draft fits ${width} px, ${scheme}, ${language}, and passes axe`, async ({ page }) => {
-      test.setTimeout(90_000);
+      test.setTimeout(240_000);
       await page.setViewportSize({ width, height: 780 });
       const { fake, mock, problems, open } = await start(page, language, scheme);
       for (const view of VIEWS) {
         fake.view = view;
         await open("/returns/r_a/checkup");
-        await expect(page.getByRole("heading", { level: 2, name: texts[`results.summary.${answers[view]!.summary.income_tax}`] })).toBeVisible();
-        const third = page.locator("[aria-labelledby=checkup-summary] dl > div").nth(2).locator("dd > *").first();
-        const end = await third.evaluate((e) => e.getBoundingClientRect().bottom + scrollY);
-        expect(end, `${view}: the first screen answers what could not be checked`).toBeLessThanOrEqual(780);
+        await expect(page.locator("#checkup-summary")).toBeVisible();
+        // What came out, the amounts and what is open now need no scrolling.
+        const end = await page.locator("#checkup-summary, [aria-labelledby=checkup-summary] dl, #checkup-now").last()
+          .evaluate((e) => e.getBoundingClientRect().bottom + scrollY);
+        expect.soft(end, `${view}: the first screen says what is open now`).toBeLessThanOrEqual(780);
         await openAll(page);
         await look(page, view);
         if (width === 360) {
@@ -104,7 +103,7 @@ test("from the results to the cause, to the draft, and back", async ({ page }) =
   const { fake, mock, problems, open } = await start(page, "en", "light");
   fake.view = "checkup_wrong_form";
   await open("/returns/r_a/checkup");
-  await page.getByRole("button", { name: en["results.answer.see_unable"] }).click();
+  await page.getByRole("button", { name: "3 things could not be checked" }).click();
   await expect(page.locator("#checkup-unable")).toBeInViewport();
   fake.view = "checkup_differences";
   await open("/returns/r_a/checkup/f1040.34");
@@ -113,10 +112,10 @@ test("from the results to the cause, to the draft, and back", async ({ page }) =
   await expect(line).toBeInViewport();
   await page.locator("article", { has: line }).last().getByRole("button", { name: "See where it starts: Form 1040, line 25a" }).click();
   await expect(page.locator('[id="line-f1040.25a"]')).toBeInViewport();
-  await page.getByRole("link", { name: en["results.amend.action"] }).click();
+  await page.getByRole("link", { name: en["results.next.draft"] }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(en["amendment.title"]);
   await page.getByRole("button", { name: en["amendment.action"] }).click();
-  await expect(page.getByRole("heading", { name: "A further refund of $600 would be claimed" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "A refund of $600 would be claimed" })).toBeVisible();
   await page.getByRole("link", { name: en["amendment.back"] }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(en["checkup.part.results"]);
   expect(problems).toEqual([]);

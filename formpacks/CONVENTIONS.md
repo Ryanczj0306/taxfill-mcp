@@ -717,6 +717,20 @@ LINE reference whenever the pack maps that key. A relation must hold on every
 filing path, including a legitimately BLANK part (a schedule the filer does not
 use reads as zeros), or it is not declared.
 
+An operand is usually a money line. It may also be a CHECKBOX line (1 when it is
+ticked on the filled PDF, 0 when not) or a TEXT line (the number typed there; blank
+is 0, a word FAILs). Both are read from the PDF, as money lines are (P-047,
+2026-12-23), so a printed count can be held to what it counts:
+
+```yaml
+relations:
+  - "26b.boxes_checked == 26b.spouse_over_60 + 26b.self_over_60"  # DE PIT-RES 2023, "Enter number of boxes checked on Line 26b"
+  - "11 == 11.count * 1000"                                       # OK Form 511 2024, "total number of exemptions ... X $1,000"
+```
+
+Packs mapped before that date leave such relations out, some with the note that
+verify reads only money lines from the filled PDF. That was true until P-047.
+
 **The one exception: a path the face marks with a box** (Phase K JK28,
 2026-10-16). Some faces print a checkbox that tells the reader a line is
 computed another way. IA 1040's Step 5 box reads "Check if using alternate
@@ -998,6 +1012,14 @@ run time; taxfill never runs it (P-007 class 4), so the filler does the viewer's
   `group` whose members are separate fields, `fill_form` writes `/Off` to every other member the caller
   did not name, so a blank that ships one option pre-checked (GA 500's voucher "Paper Return") cannot
   leave two ticks on a one-answer question. An unanswered group is left as the blank had it.
+- **A written box states its own text alignment (P-048).** Some blanks set `/Q` (1 centred, 2 right-aligned) on
+  the field and leave it off the box, a kid widget below the field: DE PIT-NON 2023 lines 61-72, OR-40 2024 and
+  2025 lines 7-19. macOS Preview reads `/Q` on the box only and drew those amounts from the left, on
+  a comb in other cells. `fill_form` copies the inherited alignment onto each box it writes
+  (`filler.state_alignment`); there is nothing to map. One thing it cannot change: Preview sets the digits of a
+  centred or right-aligned comb too far left, also where the box states `/Q` itself (measured 2026-12-23: about half
+  a cell for an amount on LA, MA, OR and VA, a quarter for MO's SSN), so check such a form in a viewer that follows
+  the cells (pdfium, as `render_form`).
 
 ## Comb boxes and their printed separators (P-033)
 

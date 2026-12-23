@@ -58,8 +58,7 @@ def test_the_stored_form_expands_to_the_live_output():
     # compress() is lossless: the committed file expands to exactly what the tools return now.
     g = _harness()
     stored = json.loads((GOLDENS / "oh_2025.json").read_text(encoding="utf-8"))
-    with g._memoized_yaml():
-        live = g._jsonable(g.snapshot_jurisdiction_year("oh", 2025), "<unused>")
+    live = g._jsonable(g.snapshot_jurisdiction_year("oh", 2025), "<unused>")
     assert g.expand(stored) == live
     # ... and the tail split really is in use (the OH notes are stored once, not per call).
     assert "$2,394.32" in stored["state_tax"]["work_common_tail"]

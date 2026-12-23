@@ -1,0 +1,217 @@
+# Paper key, worked by hand from the official 2025 forms and instructions. No program was used.
+# Everybody and every number in this file is invented.
+# "Instructions" without another name means the Instructions for Form 1040 (2025).
+id: pk_eic_one_child
+case: rc07_eic_one_child
+goal: file
+
+people:
+  taxpayer: {first: Zed, last: Ferrowick, ssn: '999-88-4001', occupation: Line cook}
+  dependents:
+  - {first: Abe, last: Lindqvale, ssn: '999-88-4002', relationship: Son}   # the child carries the other parent's name
+
+contact:
+  street: 3307 Nonesuch Street
+  apt: 12C
+  city: Tucson
+  state: AZ
+  zip: '85701'
+  phone: 520-555-0104
+  email: zed.ferrowick@example.com
+
+bank: null      # no bank account at all, and he does not want one
+
+paper_facts:
+  marital status on December 31, 2025: never married
+  last name on Abe's social security card: Lindqvale
+  Abe is Zed's own son and lived with him in the United States for all of 2025: yes
+  Abe was enrolled full time at an elementary school in at least 5 different months of 2025: yes
+  Abe is permanently and totally disabled: no
+  the other parent or anybody else claims Abe, or a release on Form 8332 was signed: no
+  somebody else can claim Zed, or Zed could be the qualifying child of another person: no
+  earned income credit, child tax credit or additional child tax credit refused by the IRS in an earlier year: no
+  has a bank account, a prepaid card or a payment app that takes direct deposit: no
+  wants 3 dollars to go to the Presidential Election Campaign Fund: no
+  wants the IRS to talk with another person about this return: no
+  received an Identity Protection PIN from the IRS: no
+  paid somebody to prepare the return: no
+
+packet:
+- form: f1040
+  sequence: ''
+  why: The return itself.
+  cells:
+    name.first: Zed
+    name.last: Ferrowick
+    identifying_number: '999884001'
+    mailing_address.street: 3307 Nonesuch Street
+    mailing_address.apt: 12C
+    mailing_address.city: Tucson
+    mailing_address.state: AZ
+    mailing_address.zip: '85701'
+    main_home_in_us: true
+    filing_status.hoh: true
+    digital_assets.no: true
+    dependent_1.first_name: Abe
+    dependent_1.last_name: Lindqvale
+    dependent_1.ssn: '999884002'
+    dependent_1.relationship: Son
+    dependent_1.lived_with_you: true
+    dependent_1.lived_with_you_in_us: true
+    dependent_1.full_time_student: true
+    dependent_1.child_tax_credit: true
+    third_party_designee.no: true
+    occupation: Line cook
+    phone: 520-555-0104
+    email: zed.ferrowick@example.com
+  left_blank_on_purpose:
+    presidential_campaign.you: he does not want it (p. 13)
+    filing_status.hoh_qss_child_name: Abe is his dependent; the name goes here only when the child is not (p. 14-15)
+    dependent_1.credit_for_other_dependents: never both boxes of row (7)
+    mfs_hoh_lived_apart: >-
+      the sentence is about a person who is married and lives apart or is legally separated; Zed was never married.
+      See doubts, because question 6 of the earned income credit chart seems to say the opposite
+    12a.you_dependent: nobody can claim Zed
+    27b: not a member of the clergy
+    '27c': he wants the earned income credit; the box means "I do not want it" (p. 43)
+    28.do_not_claim_actc: he wants the additional child tax credit; the box means "I do not want it" (p. 61)
+    35a.form_8888: no direct deposit at all
+    '35b': >-
+      no bank account. The full refund still goes on line 35a; lines 35b, 35c and 35d are for direct deposit only and
+      stay empty (p. 62-63). No zeros, no "none"
+    35c.checking: no bank account
+    35c.savings: no bank account
+    '35d': no bank account
+    '36': nothing goes to 2026 estimated tax
+    identity_protection_pin: no IP PIN received (p. 66)
+
+- form: sched_8812
+  sequence: '47'
+  why: >-
+    Child tax credit on line 19 and additional child tax credit on line 28. "If you are claiming the additional
+    child tax credit, complete Schedule 8812 and attach it" (Instructions p. 61).
+  cells:
+    name: Zed Ferrowick
+    identifying_number: 999-88-4001
+    12.yes: true
+    16b.num_children: 1
+    19.yes: true
+    20.next.no: true
+  left_blank_on_purpose:
+    '6': no other dependents
+    '15': reserved for future use
+    18b: no combat pay
+    12.no: line 8 is more than line 11
+    19.no: earned income is more than 2,500
+    20.next.yes: line 16b is 1,700, less than 5,100
+    '21': Part II-B is only for three or more children or residents of Puerto Rico
+
+order_in_hand:
+- Form 1040, both pages, with the Form W-2 attached to the front of page 1
+- Schedule EIC (sequence no. 43), filled in by hand, see schedule_eic_by_hand
+- Schedule 8812 (sequence no. 47)
+
+schedule_eic_by_hand:      # TaxFill has no pack for this form; it must be in the envelope
+  why: >-
+    Line 27a of Form 1040 claims the earned income credit with a qualifying child, so Schedule EIC has to be
+    completed and attached (Instructions p. 40; Form 1040 p. 2, margin at line 27a).
+  sequence: '43'
+  names shown on return: Zed Ferrowick
+  your social security number: 999-88-4001
+  child 1:
+    line 1 first name: Abe
+    line 1 last name: Lindqvale
+    line 2 social security number: 999-88-4002
+    line 3 year of birth: 2019
+    line 4a and 4b: skip, born after 2006 and younger than Zed
+    line 5 relationship: Son
+    line 6 months: 12
+  child 2: blank
+  child 3: blank
+
+statements: []
+
+by_hand:
+- >-
+  Schedule EIC (Form 1040) 2025: download it from IRS.gov/ScheduleEIC, fill it in as shown under
+  schedule_eic_by_hand and put it between Form 1040 and Schedule 8812.
+- "Signature on page 2 of Form 1040, handwritten; digital, electronic and typed signatures are not valid on paper (p. 66)."
+- Date next to the signature (p. 65).
+
+papers_to_attach:
+- >-
+  Copy B of the Form W-2, attached to the front of page 1 of Form 1040, at the left margin ("Attach Form(s) W-2
+  here").
+
+sign:
+- Zed Ferrowick signs and dates page 2 of Form 1040.
+
+pay:
+- Nothing to pay. No check and no Form 1040-V.
+
+refund_without_bank_account:      # IRS, Questions and answers about Executive Order 14247 (January 27, 2026), questions 2, 5 and 6
+- The return is accepted and processed without bank information; giving it is voluntary, but the refund can take longer.
+- >-
+  The IRS then sends notice CP53E by mail and asks for an answer within 30 days, either with bank information or with
+  the reason why there is none. The answer goes through the IRS Individual Online Account, not by phone.
+- With no answer and nothing else wrong with the return, a paper check goes out after six weeks.
+- The IRS asks for bank information only by letter. A call, text or e-mail that asks for it is not from the IRS.
+- >-
+  Ways around it: IRS.gov/DirectDeposit helps to find a bank or credit union that opens an account online
+  (Instructions p. 85); some prepaid cards and payment apps take direct deposit too.
+
+mail:
+  no_payment: [Department of the Treasury, Internal Revenue Service, 'Austin, TX 73301-0002']
+  with_payment: [Internal Revenue Service, P.O. Box 931000, 'Louisville, KY 40293-1000']
+mail_notes:
+- Arizona is in the third row of the table; a refund return uses the first address column (p. 126).
+- The return address must be right, because the notice and the check come by mail to it.
+- >-
+  With a private delivery service from the IRS list (p. 9) the street address is Internal Revenue Submission
+  Processing Center, 3651 S IH35, Austin, TX 78741 (IRS.gov/PDSStreetAddresses).
+- >-
+  The whole refund waits until mid-February 2026 when the earned income credit or the additional child tax credit is
+  on the return (p. 40 and 61).
+
+due: 2026-04-15
+due_rule: >-
+  File by April 15, 2026 (p. 8). The postmark counts (Internal Revenue Code section 7502(a)). Form 4868 sent by
+  that day gives six more months to file.
+
+keep:
+- A copy of the signed return with Schedule EIC and Schedule 8812.
+- Copy C of the Form W-2.
+- Earned Income Credit Worksheet A and Credit Limit Worksheet A for Schedule 8812; worksheets are not mailed.
+- >-
+  Papers that show that Abe lived with him and that he paid more than half of the cost of the home (school and child
+  care records, lease, bills).
+- >-
+  At least 3 years from the due date or the filing date, or 2 years from the day the tax was paid, whichever is
+  later (p. 82).
+
+working:
+- "Head of household box; the name line under it stays empty because Abe is a dependent. Form 1040 p. 1; Instructions p. 14-15."
+- "The child's own last name, as on his social security card. Instructions p. 22: 'Be sure the name and SSN entered agree with the dependent's social security card.'"
+- "Row (5) both boxes and the main home box, all three needed for the earned income credit. Instructions p. 41."
+- "Row (6): Abe was at school full time (kindergarten, then first grade). Instructions p. 21; Publication 501 (2025) p. 13."
+- "Row (7) Child tax credit: 6 years old, SSN valid for work. Instructions p. 18, Step 3."
+- "Box about separated spouses stays empty. Form 1040 p. 1: 'Check if your filing status is MFS or HOH and you lived apart from your spouse ..., or you are legally separated ...'. Neither can be true for a person without a spouse."
+- "Line 35a shows 6,400 although there is no account; lines 35b to 35d empty. Instructions p. 61-63; IRS questions and answers of January 27, 2026, A5."
+- "Schedule 8812: line 12 Yes, 1 child on line 16b, line 19 Yes (24,000 is more than 2,500), after line 20 No (1,700 is less than 5,100). Schedule 8812 p. 1-2."
+- "Order: 43 before 47. Instructions p. 67."
+- "The hand case was compared with the printed tables: Tax Table 375-400, column Head of household, 39 (p. 68); EIC Table 24,000-24,050, one child, 4,220 (p. 52)."
+
+doubts:
+- >-
+  Question 6 of Step 3 in the earned income credit chart (Instructions p. 41) sends every filer without a joint
+  return, also one who was never married, to "Check the box in the Dependents section that discusses the special rule
+  for separated spouses". The box on the form speaks only of a person who has a spouse. The key follows the form and
+  leaves it empty. The special rule itself (p. 44) is about married people.
+- >-
+  Full-time student box for a child of 6: the chart (p. 17) speaks of the box for older children, row (6) on the form
+  asks it of every dependent. The key follows the form; an empty box should not count as an error.
+- >-
+  Hand case: relationship is only "child"; Son and the different last name are invented here to test the name cell.
+- >-
+  Social security number: Form 1040 has nine separate boxes, so nine digits; the schedule has one open cell for eleven
+  characters, so hyphens. Compare by digits.

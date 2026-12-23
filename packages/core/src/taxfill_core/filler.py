@@ -660,6 +660,18 @@ def _inherited_attr(annot: object, key: str) -> object | None:
     return None
 
 
+def state_alignment(annot: DictionaryObject) -> None:
+    """P-048 (2026-12-23): a written box states the text alignment (/Q) it inherits, when it states none itself.
+
+    /Q may sit on the field alone, with the box on the page a kid widget below it. pdfium looks it up there; macOS
+    PDFKit (Preview) draws a filled box itself and reads /Q on the box only, so a right-aligned amount was drawn from
+    the left: beside the "$" instead of the ".00" on DE PIT-NON 2023 lines 61-72, and in other cells on a right-aligned
+    comb (an OR-40 amount of 123 stood in the three cells of the millions). The alignment is the form's own, copied to
+    where both read it; left (0) is the default and stays unstated."""
+    if annot.get("/Q") is None and (alignment := _alignment(_inherited_attr(annot, "/Q"))):
+        annot[NameObject("/Q")] = NumberObject(alignment)
+
+
 def visible_box(page: object) -> tuple[float, float, float, float]:
     """The part of a page a viewer shows and a printer prints: its CropBox (pypdf answers the MediaBox when the
     page sets none), as (left, bottom, right, top)."""
@@ -1636,6 +1648,11 @@ def fill_form(
     # the separators printed in its box (the IRS SSN boxes) to the grid those separators imply.
     combs_aligned = _align_comb_cells(writer, blank_pdf, text_updates) if text_updates else []
     if text_updates:
+        for page in writer.pages:
+            for ref in page.get("/Annots") or []:
+                annot = ref.get_object()
+                if annot.get("/Subtype") == "/Widget" and _qualified_name(annot) in text_updates:
+                    state_alignment(annot)  # P-048
         # auto_regenerate=False: do not let pypdf toggle NeedAppearances per
         # call; we set the flag once, explicitly, below (dev plan section 10).
         writer.update_page_form_field_values(None, text_updates, auto_regenerate=False)

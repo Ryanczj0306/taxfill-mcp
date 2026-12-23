@@ -79,6 +79,20 @@ def test_1042s_nra_required_boxes():
     assert doc.gaps == []
 
 
+def test_1042s_names_the_recipient_boxes_as_the_form_prints_them():
+    # Forms 1042-S for 2023, 2024 and 2025, Copy A: "13b Recipient's country code", "13e Recipient's U.S. TIN, if any",
+    # "13i Recipient's foreign tax identification number", "13l Recipient's date of birth". Form 1042-S for 2026: "13b
+    # Recipient's country code", "13e City or town", "13i Recipient's U.S. TIN, if any", "13l Recipient's GIIN".
+    boxes = {b.key: b for b in DOC_SPECS["1042-S"].boxes}
+    assert (boxes["13b"].label, boxes["13b"].type) == ("Box 13b — Recipient's country code", "text")
+    assert (boxes["13e"].label, boxes["13e"].type) == ("Box 13e (2026: 13i) — Recipient's U.S. TIN", "tin")
+    # 13i is another number on another year's form, so it never fills the U.S. TIN; 13l is not the country in any year.
+    assert boxes["13e"].aliases == [] and "13l" not in boxes
+    doc = extract_document("documents/1042s.png", "1042-S", {"1": "20", "2": "15000", "13b": "CH", "13e": "999-88-7777", "13i": "F123"})
+    by = {f.key: f for f in doc.fields}
+    assert by["13b"].value == "CH" and by["13e"].status == "ok" and doc.unexpected == ["13i"]
+
+
 def test_punctuation_only_money_is_invalid_not_blank():
     # A non-blank reading that is only currency punctuation is a misread — it must
     # NOT masquerade as a confirmed-blank "ok" field and slip past the gap check.

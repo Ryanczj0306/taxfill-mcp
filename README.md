@@ -2,17 +2,17 @@
 
 English · [简体中文](README.zh-CN.md)
 
-**Your AI assistant prepares a paper U.S. tax return: taxfill fills the official PDFs, verifies every number, and tells you exactly how to sign and mail it.**
+**Your AI assistant prepares a paper U.S. tax return: taxfill fills the official PDFs, checks the math, and tells you exactly how to sign and mail it.**
 
 ![Status: pre-release](https://img.shields.io/badge/status-pre--release-orange)
 ![CI](https://github.com/Ryanczj0306/taxfill-mcp/actions/workflows/ci.yml/badge.svg)
-![Tests: 20,003 passing](https://img.shields.io/badge/tests-20%2C003%20passing-brightgreen)
+![Tests: 20,491 passing](https://img.shields.io/badge/tests-20%2C491%20passing-brightgreen)
 ![License: MIT](https://img.shields.io/badge/license-MIT-green)
 
 > [!WARNING]
 > taxfill-mcp is **not tax advice** and **not a tax preparer**. Everything it produces is a **review draft**: you check
 > every number, sign every form, and file the return yourself. It does **not** e-file (paper print-and-mail, by design).
-> MIT licensed, provided as-is **with no warranty**.
+> It covers **individual** returns only, no company returns. MIT licensed, provided as-is **with no warranty**.
 
 ## What it does
 
@@ -20,8 +20,10 @@ The AI interviews and reasons with you; taxfill does the arithmetic, PDF field m
 
 - **Guided interview to filled forms.** Your MCP agent (Claude Code, Claude Desktop/Cowork, Copilot, Codex CLI) asks
   the right questions, reads your W-2s and 1099s, and fills the official IRS and state PDFs. Unknown values stay blank; nothing is invented.
-- **Math you don't have to trust an LLM for.** Every number comes from a deterministic calc engine over cited, per-year
-  tax data and is recomputed independently at verify time. The mandatory verify gate checks math, cross-form consistency, clipped text, and every rendered page.
+- **Math you don't have to trust an LLM for.** Tax figures come from a deterministic calc engine over cited, per-year tax
+  data. The mandatory verify gate checks each form's own sums, cross-form consistency and clipped text, and compares the
+  PDF with the engine's results your agent hands it; then the agent looks at every rendered page. Some forms have
+  [no sums to check](docs/COVERAGE.md).
 - **The last mile, done.** A plain-language bottom line, then a personal pay / print / sign / mail checklist.
 - **Private and free.** taxfill runs on your computer and sends nothing about you anywhere: no cloud, no accounts, no
   telemetry. Its only download is blank forms from the tax agencies' own sites (or an exact Internet Archive copy when a state
@@ -63,8 +65,9 @@ home-folder path, so keep it out of public issues).
   ```
 
 - **Claude Desktop / Cowork** — merge this into the `mcpServers` object of `claude_desktop_config.json` (Settings →
-  Developer → Edit Config) and restart the app; then, with code execution enabled, upload a ZIP of the `skills/claude`
-  folder as a skill ([how](https://support.claude.com/en/articles/12512180-use-skills-in-claude)):
+  Developer → Edit Config) and restart the app; then, with code execution enabled, copy the `skills/claude` folder as
+  `taxfill` (the folder must carry the skill's name), zip that folder and upload the ZIP as a skill
+  ([how](https://support.claude.com/en/articles/12512180-use-skills-in-claude)):
   ```json
   { "mcpServers": { "taxfill": {
       "command": "uv",
@@ -108,8 +111,11 @@ by `which uv`. More: [troubleshooting](docs/USER_GUIDE.md#troubleshooting).
 
 `taxfill web` is a local app in Chinese and English, in this checkout only and not released. So far it
 asks about your visa, days in the U.S. and household in plain questions, says which federal form that points to and why
-(or which fact is missing), and keeps the figures you copy from a W-2, 1099 and other tax papers. There is also a
-practice run on a made-up person. It does not read files or work out your return yet. It answers only on your own computer (127.0.0.1). How to build and start it:
+(or which fact is missing), and keeps the figures you copy from a W-2, 1099 and other tax papers. It also checks a 2025
+federal return you have already filed. You type in its main lines, or the app reads the PDF your tax program saved; it
+compares them with your papers, works out the tax again where its rules cover your facts, gives reasons and sources, and
+drafts an amendment for you to read. There is also a practice run on a made-up person. It does not prepare a return or
+make a form to send yet, and it leaves out state tax. It answers only on your own computer (127.0.0.1). How to build and start it:
 [user guide](docs/USER_GUIDE.md#the-web-app-taxfill-web).
 
 ## How a session works
@@ -133,10 +139,10 @@ recorded with its authority in `RECONCILIATION.md`, your audit trail. Progress i
 | **FBAR** | A FinCEN Form 114 worksheet, for keying into FinCEN's BSA E-Filing System (the FBAR is e-filed, never mailed with the return) |
 | **State tax law** | All 50 states + DC, 2023–2025 (2026: 3 jurisdictions so far) |
 | **Documents read** | 29 tax-document kinds (W-2, 1099s, 1098s, 1042-S, …) |
+| **Not covered** | Company returns: Forms 1065, 1120, 1120-S and 5472. A business you run in your own name goes on Schedule C of Form 1040, from the income and expenses you give |
 
-TY2026 remains in rehearsal mode for returns even where a final IRS PDF is available.
-As of December 17, 2026, eight packs still use drafts, including Form 8949. Only the 1040-ES vouchers
-are enabled outside rehearsal. Check [form coverage](docs/COVERAGE.md) before use.
+TY2026 is for planning only until the IRS has published all 2026 forms and instructions: `fill_form` fills the 1040-ES
+vouchers and refuses every other 2026 form. As of December 23, 2026, seven packs still use drafts, including Form 8949.
 Full form-by-year matrix: [docs/COVERAGE.md](docs/COVERAGE.md).
 
 ## Read more

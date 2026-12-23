@@ -10,9 +10,8 @@ import re
 from functools import lru_cache
 from pathlib import Path
 
-import yaml
 
-from taxfill_core.datadir import knowledge_dir
+from taxfill_core.datadir import knowledge_dir, read_yaml
 
 __all__ = ["code_entry", "codes_for", "parse_box12", "table"]
 
@@ -26,7 +25,7 @@ def _table_path(base_dir: str | Path | None) -> Path:
 
 @lru_cache(maxsize=4)
 def _load(path: str) -> dict:
-    return yaml.safe_load(Path(path).read_text(encoding="utf-8"))
+    return read_yaml(Path(path))
 
 
 def table(base_dir: str | Path | None = None) -> dict:

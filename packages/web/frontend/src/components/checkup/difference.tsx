@@ -20,6 +20,10 @@ const linesOf = (view: CheckupView): Computed =>
       lines.map(({ line, amount, source }) => [`${form}.${line}`, { amount, source }] as const),
     ),
   );
+/** The step of a line that is 0 only because nobody has said yet whether the treaty is claimed. */
+const WAITING = "waiting";
+const stepOf = (source: Source, { reasons }: LineDiff): Source =>
+  source.op === "not_due" && reasons.some((r) => r.params.answered === false) ? { ...source, op: WAITING } : source;
 
 /** Where differences start, each with the lines that differ only because of it. `others` follow from several of them. */
 export function byCause(diffs: LineDiff[]): { roots: { diff: LineDiff; followers: LineDiff[] }[]; others: LineDiff[] } {
@@ -115,7 +119,7 @@ function Reasons({ diff, words, show }: Shared & { diff: LineDiff }) {
     <div className="space-y-1.5">
       {diff.reasons.map((reason) => (
         <div key={reason.code + JSON.stringify(reason.params)}>
-          <p>{words.reason(reason, diff)}</p>
+          <p>{words.reason(reason, diff, diff.reasons.length === 1)}</p>
           {reason.caused_by.map((cause) => (
             <button key={keyOf(cause)} type="button" className={LINK} onClick={() => show(keyOf(cause))}>
               {t("results.lines.see", { line: words.place(cause) })}
@@ -152,7 +156,7 @@ function Details({ diff, small, ...shared }: Shared & { diff: LineDiff; small: b
         ) : (
           <>
             <p className="font-medium tabular-nums">{t("results.steps.result", { amount: words.amount(diff, diff.recomputed) })}</p>
-            <Step words={words} computed={computed} source={diff.source} depth={0} />
+            <Step words={words} computed={computed} source={stepOf(diff.source, diff)} depth={0} />
           </>
         )}
       </div>
@@ -173,7 +177,7 @@ function Step({ words, computed, source, depth }: Walk & { source: Source }) {
   const leaves = source.inputs.filter((ref) => !ref.line);
   return (
     <div className="space-y-1">
-      <p>{words.t(words.step(source.op))}</p>
+      <p>{words.t(source.op === WAITING ? "results.lines.not_used_yet" : words.step(source.op))}</p>
       {/* At the top they stand in a list of their own. */}
       {depth > 0 && leaves.length > 0 && <Leaves words={words} refs={leaves} />}
       {lines.length > 0 && (

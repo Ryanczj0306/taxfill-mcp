@@ -6,6 +6,7 @@ import pytest
 
 from taxfill_core import calc
 from taxfill_core.compute import engine, residence
+from taxfill_core.compute.facts import allowed_statuses
 from taxfill_core.compute_return import Residency, all_questions, compute_return, facts_from_workspace, scopes
 from taxfill_core.entered_documents import create_document
 from taxfill_core.schemas.profile import Profile
@@ -107,10 +108,22 @@ def test_everything_open_is_listed_at_once(save):
         ("missing", "document_missing", {"document_kind": "1099-INT", "owner": "taxpayer"}),
         ("missing", "document_not_entered", {"document_kind": "1099-DIV", "owner": "taxpayer"}),
         ("unknown", "question_unknown", {"question": "birth_date", "person": "taxpayer"}),
-        ("unknown", "question_unknown", {"question": "foreign_accounts", "person": "taxpayer"}),
         ("missing", "question_open", {"question": "extension", "person": "taxpayer"}),
         ("out_of_scope", "item_not_covered", {"item": "gambling_or_prizes"}),
-    ], key=str)
+    ], key=str)  # not among them: the accounts abroad. No tax depends on them.
+
+
+def test_accounts_abroad_that_nobody_is_sure_of_do_not_stop_the_figures(save):
+    profile, interview = plain()
+    del profile["income_documents"][1]
+    result = save(profile, interview, W2)
+    assert open_questions(result) == {"foreign_accounts"}  # never asked yet is something else than "I don't know"
+    interview["unknown"] = ["taxpayer.foreign_accounts"]
+    result = save(profile, interview)
+    assert result.problems == [] and result.offered == ["taxpayer.foreign_accounts"]
+    done = compute_return(result.facts)
+    assert done.outcome.amount == 385  # as in test_a_whole_return_from_a_workspace
+    assert [(n.code, n.params) for n in done.notes] == [("fbar_not_decided", {"questions": ["taxpayer.foreign_accounts"]})]
 
 
 def test_answers_that_change_the_return_are_noticed(save, tmp_path):
@@ -201,6 +214,34 @@ def test_filing_status(save, household, status, open_, only_resident_w2):
         assert open_questions(result) == {open_}
     else:
         assert [p.code for p in result.problems] == ["facts_contradict"]
+
+
+@pytest.mark.parametrize("household, joint, resident, abroad", [
+    # Pub. 519 (2025) p. 37: "You cannot file as head of household if you are a nonresident alien at any time during the tax year."
+    ({"marital_status": a("unmarried")}, None, "home_for_relative", ("single",)),
+    ({"marital_status": a("unmarried"), "hoh_qualifying_person": a(True)}, None, ("head_of_household",), ("single",)),
+    ({"marital_status": a("married")}, "not_open", ("married_filing_separately", "head_of_household"), ("married_filing_separately",)),
+    ({"marital_status": a("married")}, "needs_choice", ("married_filing_jointly", "married_filing_separately", "head_of_household"),
+     ("married_filing_jointly", "married_filing_separately")),
+    # Form 1040-NR has a box for a qualifying surviving spouse.
+    ({"marital_status": a("widowed"), "spouse_death_year": a(2023), "maintained_home_for_dependent_child": a(True)}, None,
+     ("qualifying_surviving_spouse",), ("qualifying_surviving_spouse",)),
+    ({"marital_status": a("widowed"), "spouse_death_year": a(2021)}, None, ("single",), ("single",)),
+])
+def test_nobody_who_was_a_nonresident_is_head_of_household(household, joint, resident, abroad):
+    profile = Profile.model_validate({**plain()[0], "household": household})
+    assert allowed_statuses(profile, 2025, joint) == resident and allowed_statuses(profile, 2025, joint, True) == abroad
+
+
+def test_a_nonresidents_status_needs_no_answer_about_a_home(save):
+    profile, interview = plain()
+    alien(profile, interview, [("F-1", "student", "2022-08-15", None)], entry="2022-08-15")
+    for household in ({"marital_status": a("unmarried")}, {
+            "marital_status": a("unmarried"), "hoh_qualifying_person": a(True), "filing_status": a("head_of_household")}):
+        profile["household"] = household
+        result = save(profile, interview, W2)
+        assert not {"home_for_relative", "filing_status"} & open_questions(result)
+        assert "facts_contradict" not in {p.code for p in result.problems}
 
 
 # ── a couple, when one of them is no resident of the U.S. ────────────────────
@@ -351,11 +392,14 @@ def test_an_f1_student_who_has_become_a_resident(save):
 def test_an_f1_student_in_the_exempt_years_is_a_nonresident(save):
     profile, interview = plain()
     alien(profile, interview, [("F-1", "student", "2022-08-15", None)])
+    # Here on every day of 2025, so no part of the pay can be for work abroad, and nobody is asked.
     result = save(profile, interview, W2)
-    assert open_questions(result) == {"worked_outside_us"} and result.scope_id == "nonresident_wages"
-    interview["return_answers"]["taxpayer.worked_outside_us"] = False
-    result = save(profile, interview)
-    assert (result.facts.residency.status, result.facts.form) == ("nonresident", "1040-NR")
+    assert (result.facts.residency.status, result.facts.form) == ("nonresident", "1040-NR") and result.scope_id == "nonresident_wages"
+    interview["return_answers"]["taxpayer.worked_outside_us"] = True  # said all the same: then it stands
+    assert "answer_not_covered" in {p.code for p in save(profile, interview).problems}
+    del interview["return_answers"]["taxpayer.worked_outside_us"]
+    alien(profile, interview, [("F-1", "student", "2022-08-15", None)], trips=[("2025-06-01", "2025-07-10")])
+    assert open_questions(save(profile, interview)) == {"worked_outside_us"}
 
 
 def test_an_october_change_is_a_dual_status_year_or_not_by_the_days(save):

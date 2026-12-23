@@ -1,0 +1,2056 @@
+# What every text cell and every checkbox of the forms of a resident asks for, worked by hand from the 2025 forms and
+# instructions. No program was used; the packs were read only for the names of the line keys.
+# Amount cells are not in this table.
+# Pattern keys: dependent_N = dependent_1 to dependent_4; interest_N = 1 to 14; dividend_N = 1 to 15; rowNN = row01 to
+# row11; care_provider_N and qualifying_person_N = 1 to 3; 22a.ein.N and 22b.ein.N = digits 1 to 9.
+# i1040 = Instructions for Form 1040 (2025); i1040sca, i1040sb, i1040sd, i8949, i8863, i2441, i8959, i8960, i1040x (Rev.
+# 12-2025) = instructions of Schedules A, B, D and of the forms with these numbers. Pages are the printed page numbers.
+# ask_en and ask_zh stand only where no document and no usual questionnaire answer settles the cell.
+# "Usual questionnaire answers" are: names, numbers, birth dates, address, filing status, dependents and the months at
+# home, can be claimed as a dependent, digital assets, foreign accounts, main home in the United States, spouse itemizes,
+# estimated tax paid, kinds of income.
+f1040:
+  fiscal_year.beginning:
+    means: Month (and day) in which a tax year begins that is not the calendar year.
+    source: Form 1040 p. 1, top line ("or other tax year beginning"); i1040 p. 12, "Fiscal-year filers" ("enter the beginning
+      and ending months of your fiscal year")
+    settled_by: the tax year on the books of the person; a W-2 worker always has the calendar year
+    blank_ok: when the tax year is January 1 to December 31, 2025
+    ask_en: Do you use a tax year that does not run from January to December (a fiscal year)? Almost nobody does.
+    ask_zh: 您的纳税年度是不是不按 1 月到 12 月计算(也就是采用财政年度)?几乎所有人都是按日历年度。
+  fiscal_year.ending:
+    means: Month (and day) in which that tax year ends.
+    source: Form 1040 p. 1, top line ("ending"); i1040 p. 12, "Fiscal-year filers"
+    settled_by: same answer as fiscal_year.beginning
+    blank_ok: when the tax year is January 1 to December 31, 2025
+  fiscal_year.ending_year:
+    means: Last two digits of the year in which that fiscal year ends ("20" is printed).
+    source: Form 1040 p. 1, top line; i1040 p. 12, "Fiscal-year filers"
+    settled_by: same answer as fiscal_year.beginning
+    blank_ok: when the tax year is January 1 to December 31, 2025
+  special_processing.section_301_9100_2:
+    means: 'Box "Filed pursuant to section 301.9100-2": this return makes a tax election that was forgotten on a return
+      filed on time.'
+    source: Form 1040 p. 1, second line; 26 CFR 301.9100-2(b) and (d) (within 6 months after the due date without extensions;
+      the words must stand at the top of the document)
+    settled_by: a return for the same year was filed on time without the election, and this one makes up for it
+    blank_ok: when no forgotten election is made with this return
+    ask_en: Are you sending this return to make a tax election that you left out on a return you had already filed on
+      time?
+    ask_zh: 您寄这份报税表,是不是为了补做一项税务选择(election),而这项选择在您已经按时提交的报税表上漏掉了?
+  special_processing.combat_zone:
+    means: 'Box "Combat zone": the person or spouse served in, or in support of, the U.S. Armed Forces in a combat zone
+      or contingency operation and may file later.'
+    source: Form 1040 p. 1, second line; i1040 p. 8 (When and Where Should You File?); Publication 3 (2025)
+    settled_by: service in such a zone; the return itself does not explain the box further
+    blank_ok: when nobody on the return served there
+    ask_en: Did you or your spouse serve in, or in support of, the U.S. Armed Forces in a combat zone or contingency operation?
+    ask_zh: 您或配偶是否在战区或应急行动地区为美军服役,或在当地为美军提供支持?
+  special_processing.combat_zone_entry:
+    means: 'Space behind the box "Combat zone" (no printed label): which zone or operation.'
+    source: Form 1040 p. 1, second line. No official text found that says what exactly to write; Publication 3 (2025)
+      names zones and operations by name
+    settled_by: name of the combat zone or operation, best with the dates of the service
+    blank_ok: when the box special_processing.combat_zone is empty
+    ask_en: Which combat zone or operation was it, and from which day to which day?
+    ask_zh: 是哪个战区或哪次行动?从哪一天到哪一天?
+  special_processing.deceased:
+    means: 'Box "Deceased": the person or the spouse on this return has died.'
+    source: Form 1040 p. 1, second line; i1040 p. 12, "Death of a Taxpayer"
+    settled_by: a death in 2025, or in 2026 before the return is filed
+    blank_ok: when everybody on the return is alive on the day of filing
+    ask_en: Has anybody named on this return died, in 2025 or since then?
+    ask_zh: 这份报税表上的本人或配偶是否已经去世(2025 年内,或之后到现在)?
+  special_processing.deceased_month:
+    means: 'Date of death of the person who stands first on the return: month, two digits (MM).'
+    source: Form 1040 p. 1, second line ("Deceased MM / DD / YYYY"); i1040 p. 12, "Death of a Taxpayer"
+    settled_by: death certificate
+    blank_ok: when the person who stands first is alive
+    ask_en: On what date did the person named first on the return die?
+    ask_zh: 报税表上排在第一位的人是哪一天去世的?
+  special_processing.deceased_day:
+    means: 'Date of death of the person who stands first on the return: day, two digits (DD).'
+    source: Form 1040 p. 1, second line ("Deceased MM / DD / YYYY"); i1040 p. 12, "Death of a Taxpayer"
+    settled_by: death certificate
+    blank_ok: when the person who stands first is alive
+  special_processing.deceased_year:
+    means: 'Date of death of the person who stands first on the return: year, four digits (YYYY).'
+    source: Form 1040 p. 1, second line ("Deceased MM / DD / YYYY"); i1040 p. 12, "Death of a Taxpayer"
+    settled_by: death certificate
+    blank_ok: when the person who stands first is alive
+  special_processing.spouse_deceased_month:
+    means: 'Date of death of the spouse: month, two digits (MM).'
+    source: Form 1040 p. 1, second line ("Spouse MM / DD / YYYY"); i1040 p. 12, "Death of a Taxpayer"
+    settled_by: death certificate
+    blank_ok: when the spouse is alive or there is no spouse on the return
+    ask_en: On what date did your spouse die?
+    ask_zh: 您的配偶是哪一天去世的?
+  special_processing.spouse_deceased_day:
+    means: 'Date of death of the spouse: day, two digits (DD).'
+    source: Form 1040 p. 1, second line ("Spouse MM / DD / YYYY"); i1040 p. 12, "Death of a Taxpayer"
+    settled_by: death certificate
+    blank_ok: when the spouse is alive or there is no spouse on the return
+  special_processing.spouse_deceased_year:
+    means: 'Date of death of the spouse: year, four digits (YYYY).'
+    source: Form 1040 p. 1, second line ("Spouse MM / DD / YYYY"); i1040 p. 12, "Death of a Taxpayer"
+    settled_by: death certificate
+    blank_ok: when the spouse is alive or there is no spouse on the return
+  special_processing.other:
+    means: 'Box "Other": another official text tells the person to write certain words at the top of page 1.'
+    source: 'Form 1040 p. 1, second line; example: Publication 3 (2025) p. 25 ("Enduring Freedom—KIA" and similar words
+      "on the top of page 1")'
+    settled_by: a publication, form instruction or IRS notice that asks for words at the top of the return
+    blank_ok: when no official text asks for it
+    ask_en: Did an IRS letter or an official instruction tell you to write certain words at the top of your return? If
+      yes, which words?
+    ask_zh: 国税局的信件或官方说明是否要求您在报税表顶端写上特定字样?如果有,是哪些字?
+  special_processing.other_text:
+    means: The words that go with the box "Other", first of three spaces.
+    source: Form 1040 p. 1, second line
+    settled_by: the exact words of the official text that asks for them
+    blank_ok: when the box special_processing.other is empty
+  special_processing.other_text_2:
+    means: The words that go with the box "Other", second of three spaces.
+    source: Form 1040 p. 1, second line
+    settled_by: the exact words of the official text that asks for them
+    blank_ok: when the box special_processing.other is empty or the words fit into the spaces before
+  special_processing.other_text_3:
+    means: The words that go with the box "Other", third of three spaces.
+    source: Form 1040 p. 1, second line
+    settled_by: the exact words of the official text that asks for them
+    blank_ok: when the box special_processing.other is empty or the words fit into the spaces before
+  name.first:
+    means: First name and middle initial of the person who stands first.
+    source: Form 1040 p. 1; i1040 p. 12, "Name and Address" and "Social Security Number (SSN)"
+    settled_by: social security card; on a joint return the same person stands first as on last year's joint return (i1040
+      p. 12, tip)
+    blank_ok: 'no'
+  name.last:
+    means: Last name of the person who stands first; a person in prison writes the inmate number near it.
+    source: Form 1040 p. 1; i1040 p. 12, "Name and Address"
+    settled_by: social security card; after a change of name the new name only once the Social Security Administration
+      knows it (i1040 p. 12, "Name Change")
+    blank_ok: 'no'
+  identifying_number:
+    means: Social security number (or ITIN) of the person who stands first, nine digits in nine boxes.
+    source: Form 1040 p. 1; i1040 p. 12-13
+    settled_by: social security card, or the IRS letter with the ITIN; never an ITIN when there is a social security number
+    blank_ok: 'no'
+  spouse.first_name:
+    means: First name and middle initial of the spouse on a joint return.
+    source: Form 1040 p. 1 ("If joint return"); i1040 p. 12
+    settled_by: social security card of the spouse
+    blank_ok: when the return is not a joint return; with married filing separately the name goes to filing_status.mfs_spouse_name
+      instead
+  spouse.last_name:
+    means: Last name of the spouse on a joint return.
+    source: Form 1040 p. 1 ("If joint return"); i1040 p. 12
+    settled_by: social security card of the spouse
+    blank_ok: when the return is not a joint return
+  spouse.identifying_number:
+    means: Social security number or ITIN of the spouse, nine digits in nine boxes; also needed with married filing separately
+      ("Enter spouse's SSN above").
+    source: Form 1040 p. 1; i1040 p. 12-14
+    settled_by: social security card or ITIN letter of the spouse
+    blank_ok: when the person is single, head of household or qualifying surviving spouse; with married filing separately
+      only when the spouse has no number and needs none (then "NRA" goes into filing_status.mfs_spouse_name)
+  mailing_address.street:
+    means: House number and street of the home. A P.O. box only if the post office does not deliver mail to the home.
+    source: Form 1040 p. 1; i1040 p. 12, "P.O. Box"
+    settled_by: the address where mail from the IRS reaches the person now, not on December 31
+    blank_ok: 'no'
+  mailing_address.apt:
+    means: Apartment number.
+    source: Form 1040 p. 1 ("Apt. no.")
+    settled_by: the address
+    blank_ok: when the home has no apartment number
+  mailing_address.city:
+    means: City, town or post office. With a foreign address only the name of the city.
+    source: Form 1040 p. 1; i1040 p. 12, "Foreign Address"
+    settled_by: the address
+    blank_ok: 'no'
+  mailing_address.state:
+    means: State, two letters.
+    source: Form 1040 p. 1
+    settled_by: the address
+    blank_ok: when the address is in a foreign country
+  mailing_address.zip:
+    means: ZIP code, five or nine digits.
+    source: Form 1040 p. 1
+    settled_by: the address
+    blank_ok: when the address is in a foreign country
+  mailing_address.foreign_country:
+    means: Name of the foreign country, not abbreviated.
+    source: Form 1040 p. 1; i1040 p. 12, "Foreign Address"
+    settled_by: the address
+    blank_ok: when the address is in the United States
+  mailing_address.foreign_province:
+    means: Province, state or county in the foreign country.
+    source: Form 1040 p. 1; i1040 p. 12, "Foreign Address"
+    settled_by: the address
+    blank_ok: when the address is in the United States or the country has none
+  mailing_address.foreign_postal_code:
+    means: Postal code of the foreign address.
+    source: Form 1040 p. 1; i1040 p. 12, "Foreign Address"
+    settled_by: the address
+    blank_ok: when the address is in the United States or the country has none
+  main_home_in_us:
+    means: 'Box: the main home was in the United States (50 states and District of Columbia) for more than half of 2025.
+      On a joint return it must be true for both spouses.'
+    source: Form 1040 p. 1, right of the address; i1040 p. 6, p. 13 ("2025 Residency"), p. 44-45 (main home, United States,
+      members of the military)
+    settled_by: usual questionnaire answer about the main home, for both spouses; long military duty abroad counts as
+      home in the United States
+    blank_ok: when the main home of the person, or of the spouse on a joint return, was not in the United States for more
+      than half of 2025. Never blank with the earned income credit (p. 41-42)
+  presidential_campaign.you:
+    means: 'Box: 3 dollars go to the Presidential Election Campaign Fund.'
+    source: Form 1040 p. 1, right of the address; i1040 p. 13
+    settled_by: free choice of the person who stands first; tax and refund do not change
+    blank_ok: 'yes'
+    ask_en: Do you want 3 dollars to go to the Presidential Election Campaign Fund? Your tax and your refund stay the
+      same either way.
+    ask_zh: 您是否愿意让 3 美元进入总统竞选基金?选或不选,您的税额和退税都不会变。
+  presidential_campaign.spouse:
+    means: The same box for the spouse on a joint return.
+    source: Form 1040 p. 1, right of the address; i1040 p. 13
+    settled_by: free choice of the spouse, asked separately
+    blank_ok: 'yes'
+    ask_en: Does your spouse want 3 dollars to go to the Presidential Election Campaign Fund? It changes nothing in your
+      tax or refund.
+    ask_zh: 您的配偶是否愿意让 3 美元进入总统竞选基金?这不会改变你们的税额或退税。
+  filing_status.single:
+    means: Filing status "Single"; exactly one of the five boxes.
+    source: Form 1040 p. 1 ("Check only one box"); i1040 p. 13-15
+    settled_by: not married on December 31, 2025, and no better status fits
+    blank_ok: when another of the five boxes is checked; one of them always must be
+  filing_status.mfj:
+    means: Filing status "Married filing jointly"; exactly one of the five boxes.
+    source: Form 1040 p. 1 ("Check only one box"); i1040 p. 13-15
+    settled_by: married on December 31, 2025 (or the spouse died in 2025 or in 2026 before filing) and both want one return
+    blank_ok: when another of the five boxes is checked; one of them always must be
+  filing_status.mfs:
+    means: Filing status "Married filing separately"; exactly one of the five boxes.
+    source: Form 1040 p. 1 ("Check only one box"); i1040 p. 13-15
+    settled_by: married on December 31, 2025 and filing a return of his or her own
+    blank_ok: when another of the five boxes is checked; one of them always must be
+  filing_status.hoh:
+    means: Filing status "Head of household"; exactly one of the five boxes.
+    source: Form 1040 p. 1 ("Check only one box"); i1040 p. 13-15
+    settled_by: not married, or considered unmarried, and paid more than half of the cost of a home for a qualifying person
+    blank_ok: when another of the five boxes is checked; one of them always must be
+  filing_status.qss:
+    means: Filing status "Qualifying surviving spouse"; exactly one of the five boxes.
+    source: Form 1040 p. 1 ("Check only one box"); i1040 p. 13-15
+    settled_by: spouse died in 2023 or 2024, not remarried, a child at home
+    blank_ok: when another of the five boxes is checked; one of them always must be
+  filing_status.mfs_spouse_name:
+    means: Full name of the spouse when the status is married filing separately; with "NRA" in the same space when the
+      spouse has no social security number or ITIN and needs none.
+    source: Form 1040 p. 1; i1040 p. 12 and 14
+    settled_by: social security card of the spouse
+    blank_ok: when the status is not married filing separately
+  filing_status.hoh_qss_child_name:
+    means: Name of the child who makes the person head of household or qualifying surviving spouse, only when that child
+      is not claimed as a dependent.
+    source: Form 1040 p. 1; i1040 p. 14-15 ("If you don't enter the name, it will take us longer to process your return")
+    settled_by: the qualifying person is a child and is not in the Dependents section
+    blank_ok: when the child is a dependent, the qualifying person is not a child, or the status is another one
+    ask_en: If the child who lived with you is not listed as your dependent on this return, what is the child's full name?
+    ask_zh: 如果和您同住的孩子没有在这份报税表上列为您的受抚养人,孩子的全名是什么?
+  filing_status.nra_spouse_election:
+    means: 'Box: a spouse who was a nonresident alien or had a dual status is treated as a U.S. resident for the whole
+      year.'
+    source: Form 1040 p. 1; i1040 p. 13-14 ("Nonresident aliens and dual-status aliens"); Publication 519
+    settled_by: the choice under section 6013(g) or (h); joint return and a statement signed by both spouses; also checked
+      in later years while the choice still holds
+    blank_ok: when both spouses were U.S. citizens or residents all year, or no such choice is made
+    ask_en: Was one of you not a U.S. tax resident for all or part of 2025, and do you both choose to be taxed as residents
+      for the whole year?
+    ask_zh: 你们当中是否有一位在 2025 年全年或部分时间不是美国税务居民,而你们两人都选择全年按美国居民纳税?
+  filing_status.nra_spouse_name:
+    means: Name of that spouse (or of both, if both had a dual status).
+    source: Form 1040 p. 1; i1040 p. 14
+    settled_by: social security card or passport
+    blank_ok: when the box filing_status.nra_spouse_election is empty
+  digital_assets.yes:
+    means: Question on digital assets, answer Yes.
+    source: Form 1040 p. 1; i1040 p. 15-16
+    settled_by: 'usual questionnaire answer. Yes: received as reward, award or payment (work, mining, staking, hard fork),
+      sold, exchanged for goods or other digital assets, given away or otherwise disposed of in 2025'
+    blank_ok: when the answer is No
+  digital_assets.no:
+    means: Question on digital assets, answer No.
+    source: Form 1040 p. 1; i1040 p. 15-16
+    settled_by: usual questionnaire answer. No also for somebody who only held them, moved them between own wallets, or
+      bought them with dollars. "Do not leave the question unanswered."
+    blank_ok: when the answer is Yes; both boxes empty is never right
+  dependents.more_than_four:
+    means: 'Box: more than four dependents.'
+    source: Form 1040 p. 1, left margin of the Dependents section; i1040 p. 17
+    settled_by: number of dependents; the others go on a statement with the same information (rows 1 to 7)
+    blank_ok: when there are four dependents or fewer
+  dependent_N.first_name:
+    means: 'Row (1): first name of the dependent.'
+    source: Form 1040 p. 1; i1040 p. 18-19 and 22
+    settled_by: social security card (or ITIN or ATIN letter) of the dependent
+    blank_ok: when there is no Nth dependent
+  dependent_N.last_name:
+    means: 'Row (2): last name of the dependent, also when it differs from the parents''.'
+    source: Form 1040 p. 1; i1040 p. 22
+    settled_by: social security card (or ITIN or ATIN letter) of the dependent
+    blank_ok: when there is no Nth dependent
+  dependent_N.ssn:
+    means: 'Row (3): social security number, ITIN or ATIN, nine digits; "Died" for a child who was born and died in 2025
+      without a number (with a copy of the birth or death certificate).'
+    source: Form 1040 p. 1; i1040 p. 22
+    settled_by: social security card (or ITIN or ATIN letter) of the dependent
+    blank_ok: when there is no Nth dependent
+  dependent_N.relationship:
+    means: 'Row (4): relationship to the person who files, for example son, daughter, parent, none.'
+    source: Form 1040 p. 1; i1040 p. 17-19
+    settled_by: usual questionnaire answer
+    blank_ok: when there is no Nth dependent
+  dependent_N.lived_with_you:
+    means: 'Row (5)(a): the dependent lived with the filer for more than half of 2025.'
+    source: 'Form 1040 p. 1; i1040 p. 17-18 and 21 (school, vacation, hospital, military service count as time at home;
+      born or died in 2025: more than half of the time alive)'
+    settled_by: usual questionnaire answer about the months
+    blank_ok: when the dependent did not live with the filer for more than half of the year, for example a parent in the
+      own home
+  dependent_N.lived_with_you_in_us:
+    means: 'Row (5)(b): and that home was in the United States.'
+    source: Form 1040 p. 1; i1040 p. 41 ("check both boxes (box (a) and box (b))" for the earned income credit)
+    settled_by: usual questionnaire answer about the months, together with the country of the home
+    blank_ok: when (a) is empty or the home was abroad
+    ask_en: Was the home where this dependent lived with you in the United States for more than half of 2025?
+    ask_zh: 这位受抚养人 2025 年和您同住的家,是不是有超过半年的时间在美国境内?
+  dependent_N.full_time_student:
+    means: 'Row (6): full-time student, that is enrolled full time at a school during some part of 5 different months
+      of 2025; a school only on the Internet does not count.'
+    source: Form 1040 p. 1; i1040 p. 17-19 and 21; Publication 501 (2025) p. 13 (elementary and high school count)
+    settled_by: enrollment of the dependent; it decides the dependent test for ages 19 to 23
+    blank_ok: when the dependent was not a full-time student. For a child under 19 an empty box changes nothing in the
+      result
+    ask_en: Was this dependent enrolled full time at a school (not only online) in at least 5 different months of 2025?
+    ask_zh: 这位受抚养人在 2025 年是否至少有 5 个月是学校的全日制学生(仅上网课的学校不算)?
+  dependent_N.permanently_disabled:
+    means: 'Row (6): permanently and totally disabled at some time in 2025.'
+    source: Form 1040 p. 1; i1040 p. 17 and 21
+    settled_by: no substantial work possible because of a physical or mental condition, and a doctor says it lasts at
+      least a year or can lead to death
+    blank_ok: when that is not the case
+    ask_en: Was this dependent unable to do any substantial work in 2025 because of a condition that, according to a doctor,
+      lasts at least a year or can lead to death?
+    ask_zh: 这位受抚养人在 2025 年是否因身体或精神疾病而无法从事任何实质性工作,并且医生认定病情会持续至少一年或可能导致死亡?
+  dependent_N.child_tax_credit:
+    means: 'Row (7): child tax credit for this child.'
+    source: Form 1040 p. 1; i1040 p. 18 (Step 3) and 22
+    settled_by: under 17 at the end of 2025, qualifying child, social security numbers valid for work issued before the
+      due date (child and at least one parent)
+    blank_ok: when the dependent is 17 or older, is no qualifying child or has no such number; never together with the
+      other box of row (7)
+  dependent_N.credit_for_other_dependents:
+    means: 'Row (7): credit for other dependents.'
+    source: Form 1040 p. 1; i1040 p. 18-20 (Steps 3 to 5)
+    settled_by: dependent who is a U.S. citizen, national or resident alien with a number, but does not fit the child
+      tax credit
+    blank_ok: when the child tax credit box is checked or no credit is possible (for example a dependent who lives in
+      Canada or Mexico and is no U.S. resident)
+  mfs_hoh_lived_apart:
+    means: 'Box under the dependents: status married filing separately or head of household, and the person lived apart
+      from the spouse for the last 6 months of 2025, or was legally separated and did not live with the spouse at the
+      end of the year.'
+    source: Form 1040 p. 1; i1040 p. 41 and 44 ("Special rule for separated spouses"); on the 2024 forms this box stood
+      on Schedule EIC
+    settled_by: marriage on December 31, 2025 and the date since when the spouses live apart
+    blank_ok: when the person was never married, is divorced, files jointly, or lived with the spouse
+    ask_en: Were you still married at the end of 2025, but lived apart from your spouse during the whole second half of
+      the year (July to December), or were you legally separated?
+    ask_zh: 2025 年底时您是否仍处于婚姻状态,但从 7 月到 12 月一直与配偶分居,或者已依法分居?
+  1h.type:
+    means: Type of the other earned income on line 1h, for example strike benefits, excess elective deferrals, disability
+      pension before retirement age.
+    source: Form 1040 p. 1 ("Enter type and amount"); i1040 p. 24-25
+    settled_by: the kind of income; union statement, Form W-2 box 12, Form 1099-R with code 3
+    blank_ok: when line 1h is empty
+  3c.line_3a:
+    means: 'Box: line 3a includes qualified dividends of the child (Form 8814).'
+    source: Form 1040 p. 1; i1040 p. 25
+    settled_by: Form 8814 is filed and the child had qualified dividends
+    blank_ok: when no Form 8814 is filed
+  3c.line_3b:
+    means: 'Box: line 3b includes ordinary dividends of the child (Form 8814).'
+    source: Form 1040 p. 1; i1040 p. 25-26
+    settled_by: Form 8814 is filed and the child had dividends
+    blank_ok: when no Form 8814 is filed
+  4c.rollover:
+    means: 'Box 1: all or part of an IRA distribution was rolled over.'
+    source: Form 1040 p. 1; i1040 p. 27-28 (Exception 1)
+    settled_by: 'Form 1099-R and the statement of the new account; into a qualified plan or in 2026: add a statement'
+    blank_ok: when nothing was rolled over
+    ask_en: Did you move all or part of the money you took out of an IRA into another IRA or retirement plan within 60
+      days?
+    ask_zh: 您从 IRA 取出的钱,是否在 60 天内全部或部分转存到另一个 IRA 或退休计划?
+  4c.qcd:
+    means: 'Box 2: qualified charitable distribution, sent directly by the IRA trustee to a charity, by a person at least
+      70 1/2 years old.'
+    source: Form 1040 p. 1; i1040 p. 27-28 (Exception 3)
+    settled_by: Form 1099-R box 7 code Y (new for 2025, i1099r 2025 p. 1 and 16) or the letter of the charity and the
+      statement of the IRA trustee
+    blank_ok: when no money went directly from an IRA to a charity
+    ask_en: Did your IRA custodian send money directly from your IRA to a charity in 2025?
+    ask_zh: 2025 年,您的 IRA 托管机构有没有把钱从您的 IRA 直接转给慈善机构?
+  4c.other:
+    means: 'Box 3: another special case of an IRA distribution.'
+    source: Form 1040 p. 1; i1040 p. 27-28
+    settled_by: money moved once from an IRA to a health savings account (then "HFD"), or another official text that gives
+      a word or code
+    blank_ok: when none of these applies
+    ask_en: Did your IRA custodian move money directly from your IRA to your health savings account (HSA) in 2025?
+    ask_zh: 2025 年,您的 IRA 托管机构有没有把钱直接转入您的健康储蓄账户(HSA)?
+  4c.other_text:
+    means: Word or code for box 3 of line 4c, for example HFD.
+    source: Form 1040 p. 1; i1040 p. 28
+    settled_by: the official text behind box 3; with more than one exception also a statement with the amounts
+    blank_ok: when box 3 of line 4c is empty
+  5c.rollover:
+    means: 'Box 1: a pension or plan distribution was rolled over, also directly.'
+    source: Form 1040 p. 1; i1040 p. 30-31
+    settled_by: Form 1099-R box 7 code G or H, or proof of a rollover within 60 days
+    blank_ok: when nothing was rolled over
+  5c.pso:
+    means: 'Box 2: a retired public safety officer excludes health or long-term care insurance premiums that were paid
+      out of the pension, by the plan or by the person.'
+    source: Form 1040 p. 1; i1040 p. 28 and 31
+    settled_by: former police officer, firefighter, chaplain or rescue worker who chooses the exclusion
+    blank_ok: when this does not apply
+    ask_en: Did you retire as a public safety officer (police, fire, rescue, chaplain), and was a part of that pension
+      used for health or long-term care insurance premiums?
+    ask_zh: 您是不是退休的公共安全人员(警察、消防、急救、随队牧师),并且这份退休金中有一部分用来支付健康保险或长期护理保险的保费?
+  5c.other:
+    means: 'Box 3: another official text asks for a word or code next to line 5b.'
+    source: Form 1040 p. 1; i1040 p. 31
+    settled_by: that text
+    blank_ok: when no official text asks for it
+  5c.other_text:
+    means: The word or code for box 3 of line 5c.
+    source: Form 1040 p. 1; i1040 p. 31
+    settled_by: that text
+    blank_ok: when box 3 of line 5c is empty
+  6c:
+    means: 'Box: lump-sum election for social security benefits that were paid in 2025 for an earlier year.'
+    source: Form 1040 p. 1; i1040 p. 31; Publication 915 (2025)
+    settled_by: Form SSA-1099 shows benefits for an earlier year and the election gives a smaller taxable amount
+    blank_ok: when there is no such payment or the election is not made
+  6d:
+    means: 'Box: married filing separately and lived apart from the spouse for all of 2025; matters for the tax on social
+      security benefits.'
+    source: Form 1040 p. 1; i1040 p. 31 ("If you don't check the box on line 6d, you may get a math error notice")
+    settled_by: status married filing separately and living apart from January 1 to December 31
+    blank_ok: when the status is another one, or the spouses lived together for a time in 2025
+    ask_en: Did you live apart from your spouse during all of 2025, from January 1 to December 31?
+    ask_zh: 2025 年 1 月 1 日到 12 月 31 日,您是否全年都与配偶分开居住?
+  7b.schedule_d_not_required:
+    means: 'Box: line 7a holds only capital gain distributions and no Schedule D is filed.'
+    source: Form 1040 p. 1; i1040 p. 31 and 33 (Exception 1)
+    settled_by: the only gains are box 2a of Forms 1099-DIV, with nothing in boxes 2b, 2c and 2d, and no losses
+    blank_ok: when Schedule D is attached or line 7a is empty
+  7b.includes_childs_capital_gain:
+    means: 'Box: line 7a includes capital gain of the child (Form 8814 line 10), with the amount next to it.'
+    source: Form 1040 p. 1; i1040 p. 33
+    settled_by: Form 8814 is filed and the child had capital gain distributions
+    blank_ok: when no Form 8814 is filed
+  12a.you_dependent:
+    means: 'Box: somebody else can claim the filer as a dependent. It limits the standard deduction. It counts whether
+      they can, not whether they do.'
+    source: Form 1040 p. 2; i1040 p. 33-34
+    settled_by: usual questionnaire answer
+    blank_ok: when nobody can claim the filer
+  12a.spouse_dependent:
+    means: 'Box: somebody else can claim the spouse as a dependent.'
+    source: Form 1040 p. 2; i1040 p. 33 (only possible on a joint return that is filed just to get withheld or estimated
+      tax back)
+    settled_by: usual questionnaire answer
+    blank_ok: when nobody can claim the spouse or there is no joint return
+  12b:
+    means: 'Box: married filing separately and the spouse itemizes on the own return; the standard deduction is then zero.'
+    source: Form 1040 p. 2; i1040 p. 33-34
+    settled_by: usual questionnaire answer
+    blank_ok: when the status is not married filing separately or the spouse does not itemize
+  12c:
+    means: 'Box: dual-status alien; the standard deduction is then zero. Not checked when the spouses choose to be taxed
+      as residents for the whole year.'
+    source: Form 1040 p. 2; i1040 p. 33-34; Publication 519
+    settled_by: dates of the residency
+    blank_ok: when the person was a U.S. citizen or resident for all of 2025
+  12d.you_born_before_jan_2_1961:
+    means: 'Box: the filer was born before January 2, 1961.'
+    source: Form 1040 p. 2; i1040 p. 33-35
+    settled_by: date of birth; for a person who died in 2025, 65 must have been reached (the day before the 65th birthday)
+    blank_ok: when born on January 2, 1961 or later
+  12d.you_blind:
+    means: 'Box: the filer was blind at the end of 2025.'
+    source: 'Form 1040 p. 2; i1040 p. 33 ("Blindness": 20/200 or worse with glasses, or a field of vision of 20 degrees
+      or less)'
+    settled_by: totally blind, or a statement of the eye doctor, which is kept and not mailed
+    blank_ok: when not blind
+    ask_en: Were you blind at the end of 2025, or does an eye doctor certify that you see no better than 20/200 with glasses,
+      or that your field of vision is 20 degrees or less?
+    ask_zh: 2025 年底时您是否失明,或有眼科医生证明:戴眼镜后视力不超过 20/200,或视野不超过 20 度?
+  12d.spouse_born_before_jan_2_1961:
+    means: 'Box: the spouse was born before January 2, 1961.'
+    source: Form 1040 p. 2; i1040 p. 33-35
+    settled_by: date of birth; joint return, or married filing separately when the spouse had no income, files no return
+      and is nobody's dependent
+    blank_ok: when born on January 2, 1961 or later, or the status is head of household or another one without a spouse
+  12d.spouse_blind:
+    means: 'Box: the spouse was blind at the end of 2025.'
+    source: Form 1040 p. 2; i1040 p. 33
+    settled_by: same rules as for the filer; same limits as for the age box
+    blank_ok: when not blind or the box may not be used
+    ask_en: Was your spouse blind at the end of 2025, or does an eye doctor certify vision no better than 20/200 with
+      glasses or a field of vision of 20 degrees or less?
+    ask_zh: 2025 年底时您的配偶是否失明,或有眼科医生证明:戴眼镜后视力不超过 20/200,或视野不超过 20 度?
+  16.form_8814:
+    means: 'Box 1: the tax includes tax from Form 8814 (child''s interest and dividends on the parent''s return).'
+    source: Form 1040 p. 2; i1040 p. 34
+    settled_by: Form 8814 is filed
+    blank_ok: when no Form 8814 is filed
+  16.form_4972:
+    means: 'Box 2: the tax includes tax on a lump-sum distribution from Form 4972 (plan participant born before January
+      2, 1936).'
+    source: Form 1040 p. 2; i1040 p. 34
+    settled_by: Form 4972 is filed
+    blank_ok: when no Form 4972 is filed
+  16.form_other:
+    means: 'Box 3: the tax includes another special tax.'
+    source: Form 1040 p. 2; i1040 p. 34 and 36
+    settled_by: section 962 election, recapture of an education credit, tax from Form 8621 line 16e, Form 8978, or section
+      965 installments
+    blank_ok: when none of these taxes applies
+  16.form_other_number:
+    means: 'Code (and amount) for box 3: 962, ECR, 1291TAX, Form 8978 or 965INC.'
+    source: Form 1040 p. 2; i1040 p. 34 and 36
+    settled_by: the kind of tax
+    blank_ok: when box 3 of line 16 is empty
+  26.former_spouse_ssn:
+    means: Social security number of the former spouse with whom estimated tax was paid for 2025.
+    source: Form 1040 p. 2; i1040 p. 39, "Divorced taxpayers"
+    settled_by: divorce in 2025 and joint estimated tax payments with that spouse
+    blank_ok: when there were no joint estimated tax payments with a former spouse
+    ask_en: Did you get divorced in 2025 after making estimated tax payments together with that spouse? If yes, what is
+      the former spouse's social security number?
+    ask_zh: 您是否在 2025 年离婚,而当年曾与前配偶共同缴过预估税?如果是,前配偶的社会安全号码是多少?
+  27b:
+    means: 'Box: a member of the clergy (or a religious order, or Christian Science practitioner) who files Schedule SE
+      for income that also stands on line 1z; matters for the earned income credit.'
+    source: Form 1040 p. 2; i1040 p. 43
+    settled_by: kind of work and Schedule SE line 2
+    blank_ok: when this does not apply
+  27c:
+    means: 'Box: the person does not want the earned income credit, or the steps of the instructions tell to check it
+      (no number valid for work, could be a qualifying child of somebody else, main home not in the U.S., nonresident
+      for part of the year).'
+    source: Form 1040 p. 2; i1040 p. 40-43
+    settled_by: wish of the person, or the step of the chart that ends with "Check the box on line 27c"
+    blank_ok: when the credit is claimed, or the chart ends without this sentence, for example because income is too high
+      (p. 40, Step 1, question 1)
+    ask_en: You seem to qualify for the earned income credit. Do you want to claim it?
+    ask_zh: 您看起来符合劳动所得税抵免(EIC)的条件。您要申请这项抵免吗?
+  28.do_not_claim_actc:
+    means: 'Box: the person does not want the additional child tax credit.'
+    source: Form 1040 p. 2; i1040 p. 61
+    settled_by: wish of the person
+    blank_ok: when the credit is claimed or no child qualifies
+    ask_en: Part of your child tax credit can be paid out to you as a refund. Do you want to claim it?
+    ask_zh: 您的子女税抵免中有一部分可以退还给您。您要申请这部分退税吗?
+  35a.form_8888:
+    means: 'Box: Form 8888 is attached to split the refund between two or three accounts.'
+    source: Form 1040 p. 2; i1040 p. 61-63
+    settled_by: wish to split the refund
+    blank_ok: when the refund goes to one account or by check
+    ask_en: Do you want your refund split between two or three accounts?
+    ask_zh: 您想把退税分别存入两个或三个账户吗?
+  35b:
+    means: 'Routing number for the direct deposit: nine digits, the first two 01 to 12 or 21 to 32.'
+    source: Form 1040 p. 2; i1040 p. 63
+    settled_by: check or the bank; a deposit slip can show another number, a savings account without checks needs a question
+      to the bank
+    blank_ok: when there is no refund, no account, or Form 8888 is used. Then 35a still shows the full refund
+    ask_en: 'Into which account in your own name should the refund go? We need the nine-digit routing number, the account
+      number and whether it is checking or savings. No account: leave it out, the IRS will write to you.'
+    ask_zh: 退税要存入您名下的哪个账户?需要九位银行路由号码、账号,以及是支票账户还是储蓄账户。没有账户可以不填,国税局会寄信与您联系。
+  35c.checking:
+    means: 'Type of the account: checking. Exactly one of the two boxes.'
+    source: Form 1040 p. 2; i1040 p. 63
+    settled_by: the bank; for an IRA, HSA or brokerage account ask which box
+    blank_ok: when it is a savings account or lines 35b and 35d are empty
+  35c.savings:
+    means: 'Type of the account: savings.'
+    source: Form 1040 p. 2; i1040 p. 63
+    settled_by: the bank; for an IRA, HSA or brokerage account ask which box
+    blank_ok: when it is a checking account or lines 35b and 35d are empty
+  35d:
+    means: Account number, up to 17 characters, from left to right; hyphens stay, spaces and special symbols go; not the
+      check number; nothing crossed out.
+    source: Form 1040 p. 2; i1040 p. 63
+    settled_by: check or bank statement
+    blank_ok: when 35b is empty
+  third_party_designee.yes:
+    means: Another person may talk with the IRS about this return, answer Yes.
+    source: Form 1040 p. 2; i1040 p. 65
+    settled_by: wish of the person
+    blank_ok: when the answer is No
+    ask_en: Do you want to allow another person, for example a relative or friend, to talk with the IRS about this return?
+      If yes, we need the name, a phone number and any five digits that this person chooses.
+    ask_zh: 您是否允许另一个人(例如亲友)就这份报税表与国税局沟通?如果允许,请提供此人的姓名、电话,以及由此人自选的五位数字。
+  third_party_designee.no:
+    means: The same question, answer No.
+    source: Form 1040 p. 2; i1040 p. 65 (explains only the Yes box)
+    settled_by: wish of the person
+    blank_ok: when the answer is Yes. No text says that an unanswered question is an error, but the form asks a question
+  third_party_designee.name:
+    means: Name of that person.
+    source: Form 1040 p. 2; i1040 p. 65
+    settled_by: answer of the filer
+    blank_ok: when the answer is No
+  third_party_designee.phone:
+    means: Phone number of that person.
+    source: Form 1040 p. 2; i1040 p. 65
+    settled_by: answer of the filer
+    blank_ok: when the answer is No
+  third_party_designee.pin:
+    means: Any five digits that person chooses; the permission ends on April 15, 2027.
+    source: Form 1040 p. 2; i1040 p. 65
+    settled_by: answer of the filer
+    blank_ok: when the answer is No
+  occupation:
+    means: Occupation of the person who stands first.
+    source: Form 1040 p. 2; i1040 p. 65 ("enter your occupation(s)")
+    settled_by: answer of the person, in one or two words; also retired, student, homemaker, unemployed
+    blank_ok: 'no'
+    ask_en: What is your occupation? One or two words are enough, for example engineer, student or retired.
+    ask_zh: 您的职业是什么?一两个词就够,例如:工程师、学生、退休。
+  identity_protection_pin:
+    means: Six-digit Identity Protection PIN from the IRS for 2026.
+    source: Form 1040 p. 2; i1040 p. 66
+    settled_by: IRS notice of January 2026 or the IRS online account; a new number every year
+    blank_ok: when the IRS gave none ("leave these spaces blank")
+    ask_en: Did the IRS send you a six-digit Identity Protection PIN (IP PIN) this January? If so, what is it?
+    ask_zh: 今年 1 月国税局有没有给您六位数的身份保护 PIN(IP PIN)?如果有,号码是多少?
+  spouse.occupation:
+    means: Occupation of the spouse on a joint return, also without income.
+    source: Form 1040 p. 2; i1040 p. 65
+    settled_by: answer of the spouse
+    blank_ok: when the return is not a joint return
+    ask_en: What is your spouse's occupation? One or two words are enough.
+    ask_zh: 您配偶的职业是什么?一两个词就够。
+  spouse.identity_protection_pin:
+    means: Six-digit Identity Protection PIN of the spouse.
+    source: Form 1040 p. 2; i1040 p. 66
+    settled_by: IRS notice of January 2026 or the IRS online account of the spouse
+    blank_ok: when the IRS gave none or there is no joint return
+    ask_en: Did the IRS send your spouse a six-digit Identity Protection PIN (IP PIN) this January? If so, what is it?
+    ask_zh: 今年 1 月国税局有没有给您的配偶六位数的身份保护 PIN(IP PIN)?如果有,号码是多少?
+  phone:
+    means: Phone number of the filer.
+    source: Form 1040 p. 2; i1040 p. 66 ("There will be no effect on the processing of your return if you choose not to
+      enter this information")
+    settled_by: answer of the person
+    blank_ok: 'yes'
+    ask_en: Do you want to put your phone number on the return? This is optional.
+    ask_zh: 您愿意在报税表上写电话号码吗?可填可不填。
+  email:
+    means: E-mail address of the filer.
+    source: Form 1040 p. 2; i1040 p. 66
+    settled_by: answer of the person
+    blank_ok: 'yes'
+    ask_en: Do you want to put your e-mail address on the return? This is optional.
+    ask_zh: 您愿意在报税表上写电子邮箱吗?可填可不填。
+sched_1:
+  name:
+    means: 'Name line: name(s) as at the top of Form 1040; on a joint return both, in the same order.'
+    source: Schedule 1 (Form 1040) 2025 p. 1 ("Name(s) shown on Form 1040, 1040-SR, or 1040-NR")
+    settled_by: Form 1040
+    blank_ok: 'no'
+  identifying_number:
+    means: 'Number next to the name: social security number of the person who stands first on Form 1040.'
+    source: Schedule 1 (Form 1040) 2025 p. 1 ("Your social security number")
+    settled_by: Form 1040
+    blank_ok: 'no'
+  2b:
+    means: 'Month and year of the original divorce or separation agreement behind the alimony on line 2a; several agreements:
+      the one with the largest amount, the others on a statement.'
+    source: Schedule 1 (Form 1040) 2025 p. 1, line 2b; i1040 p. 89
+    settled_by: divorce or separation agreement signed on or before December 31, 2018; later ones make no income
+    blank_ok: when line 2a is empty
+    ask_en: In which month and year was the agreement about the alimony you receive signed, and was it changed after 2018?
+    ask_zh: 您据以收取赡养费的离婚或分居协议是哪年哪月签订的,2018 年以后有没有修改过?
+  4.form_4797:
+    means: 'Box: line 4 comes from Form 4797 (sale of business property).'
+    source: Schedule 1 (Form 1040) 2025 p. 1, line 4; i1040 p. 89
+    settled_by: Form 4797 is filed and its line 18b has an amount
+    blank_ok: when no amount comes from Form 4797
+  4.form_4684:
+    means: 'Box: line 4 comes from Form 4684 line 31 (casualty or theft) and no Form 4797 is needed.'
+    source: Schedule 1 (Form 1040) 2025 p. 1, line 4; i1040 p. 89
+    settled_by: Form 4684 is filed
+    blank_ok: when no amount comes from Form 4684
+  7.repaid:
+    means: 'Box: a part of the 2025 unemployment compensation was paid back in 2025; the amount paid back stands in the
+      entry space.'
+    source: Schedule 1 (Form 1040) 2025 p. 1, line 7; i1040 p. 89
+    settled_by: letters of the state agency and Form 1099-G
+    blank_ok: when nothing was paid back in 2025, or the payment belongs to an earlier year (Publication 525)
+    ask_en: Did you have to pay back unemployment benefits of 2025 during 2025? If yes, how much?
+    ask_zh: 您在 2025 年是否退还过当年领取的失业救济金?如果有,退了多少?
+  8z.type:
+    means: Kind and amount of other income that has no line of its own; 79 characters fit, more goes on a statement.
+    source: Schedule 1 (Form 1040) 2025 p. 1, line 8z; i1040 p. 92 ("List the type and amount of income")
+    settled_by: the document behind the income, for example a refund of an expense deducted earlier
+    blank_ok: when line 8z is empty
+  14.storage_fees_only:
+    means: 'Box: only storage fees are claimed as moving expenses of a member of the Armed Forces who was abroad.'
+    source: Schedule 1 (Form 1040) 2025 p. 2, line 14; i1040 p. 93; Instructions for Form 3903
+    settled_by: active duty and a military order; kind of the cost
+    blank_ok: when line 14 is empty or other moving costs are claimed too
+    ask_en: Were storage fees while you served outside the United States the only moving cost you paid?
+    ask_zh: 您在美国境外服役期间,支付的搬家费用是否只有物品仓储费?
+  19b:
+    means: Social security number of the person who received the alimony on line 19a, nine digits in nine boxes.
+    source: Schedule 1 (Form 1040) 2025 p. 2, line 19b ("Recipient's SSN")
+    settled_by: the recipient, or the divorce papers
+    blank_ok: when line 19a is empty
+    ask_en: What is the social security number of the former spouse to whom you paid alimony?
+    ask_zh: 您支付赡养费的前配偶,其社会安全号码是多少?
+  19c:
+    means: Month and year of the original divorce or separation agreement behind the alimony paid.
+    source: Schedule 1 (Form 1040) 2025 p. 2, line 19c; i1040 p. 95
+    settled_by: agreement signed on or before December 31, 2018 and not changed later to exclude the income
+    blank_ok: when line 19a is empty
+    ask_en: In which month and year was the agreement about the alimony you pay signed, and was it changed after 2018?
+    ask_zh: 您据以支付赡养费的离婚或分居协议是哪年哪月签订的,2018 年以后有没有修改过?
+  20.mfs_lived_apart:
+    means: 'Box: married filing separately, lived apart from the spouse for all of 2025, and an IRA deduction is claimed.'
+    source: Schedule 1 (Form 1040) 2025 p. 2, line 20; i1040 p. 96-97 ("If you don't check the box on line 20, you may
+      get a math error notice")
+    settled_by: status and living apart from January 1 to December 31
+    blank_ok: when line 20 is empty, the status is another one, or the spouses lived together for a time in 2025
+    ask_en: Did you live apart from your spouse during all of 2025, from January 1 to December 31?
+    ask_zh: 2025 年 1 月 1 日到 12 月 31 日,您是否全年都与配偶分开居住?
+  24z.type:
+    means: Kind and amount of other adjustments.
+    source: Schedule 1 (Form 1040) 2025 p. 2, line 24z; i1040 p. 100 ("Leave line 24z blank")
+    settled_by: no entry exists for 2025
+    blank_ok: 'yes'
+sched_1a:
+  name:
+    means: 'Name line: name(s) as at the top of Form 1040; on a joint return both, in the same order.'
+    source: Schedule 1-A (Form 1040) 2025 p. 1 ("Name(s) shown on Form 1040, 1040-SR, or 1040-NR")
+    settled_by: Form 1040
+    blank_ok: 'no'
+  identifying_number:
+    means: 'Number next to the name: social security number of the person who stands first on Form 1040.'
+    source: Schedule 1-A (Form 1040) 2025 p. 1 ("Your social security number")
+    settled_by: Form 1040
+    blank_ok: 'no'
+  22a.i:
+    means: Vehicle identification number (VIN) of the first car, 17 characters in 17 boxes. Without it there is no deduction
+      for the loan interest.
+    source: Schedule 1-A (Form 1040) 2025 p. 2, line 22a, column (i); i1040 p. 109
+    settled_by: loan statement, registration, insurance card, or the plate at the lower left of the windshield; new car,
+      final assembly in the United States, loan taken out after December 31, 2024
+    blank_ok: when Part IV (car loan interest) is not used
+    ask_en: What is the 17-character vehicle identification number (VIN) of the car you bought with the loan? You find
+      it on the registration, the insurance card or at the lower left of the windshield.
+    ask_zh: 用贷款购买的那辆车,17 位车辆识别码(VIN)是多少?可在行驶登记证、保险卡或前挡风玻璃左下角找到。
+  22b.i:
+    means: 'Vehicle identification number of a second car. More than two cars: a statement with the VIN and the interest
+      of each.'
+    source: Schedule 1-A (Form 1040) 2025 p. 2, line 22b, column (i); i1040 p. 110
+    settled_by: same documents for the second car
+    blank_ok: when there is only one car
+sched_2:
+  name:
+    means: 'Name line: name(s) as at the top of Form 1040; on a joint return both, in the same order.'
+    source: Schedule 2 (Form 1040) 2025 p. 1 ("Name(s) shown on Form 1040, 1040-SR, or 1040-NR")
+    settled_by: Form 1040
+    blank_ok: 'no'
+  identifying_number:
+    means: 'Number next to the name: social security number of the person who stands first on Form 1040.'
+    source: Schedule 2 (Form 1040) 2025 p. 1 ("Your social security number")
+    settled_by: Form 1040
+    blank_ok: 'no'
+  1e.i:
+    means: 'Box (i): line 1e holds an amount of Form 4255 line 1a, column (n)(1), excessive payment (energy credits paid
+      out in cash). Several boxes may be checked.'
+    source: Schedule 2 (Form 1040) 2025 p. 1, line 1e; i1040 p. 111
+    settled_by: Form 4255 is filed and has an amount there
+    blank_ok: when there is no Form 4255 or no amount in that place; so for practically every individual
+  1e.ii:
+    means: 'Box (ii): line 1e holds an amount of Form 4255 line 1c, column (n)(1), excessive payment (energy credits paid
+      out in cash). Several boxes may be checked.'
+    source: Schedule 2 (Form 1040) 2025 p. 1, line 1e; i1040 p. 111
+    settled_by: Form 4255 is filed and has an amount there
+    blank_ok: when there is no Form 4255 or no amount in that place; so for practically every individual
+  1e.iii:
+    means: 'Box (iii): line 1e holds an amount of Form 4255 line 1d, column (n)(1), excessive payment (energy credits
+      paid out in cash). Several boxes may be checked.'
+    source: Schedule 2 (Form 1040) 2025 p. 1, line 1e; i1040 p. 111
+    settled_by: Form 4255 is filed and has an amount there
+    blank_ok: when there is no Form 4255 or no amount in that place; so for practically every individual
+  1e.iv:
+    means: 'Box (iv): line 1e holds an amount of Form 4255 line 2a, column (n)(1), excessive payment (energy credits paid
+      out in cash). Several boxes may be checked.'
+    source: Schedule 2 (Form 1040) 2025 p. 1, line 1e; i1040 p. 111
+    settled_by: Form 4255 is filed and has an amount there
+    blank_ok: when there is no Form 4255 or no amount in that place; so for practically every individual
+  1f.i:
+    means: 'Box (i): line 1f holds an amount of Form 4255 line 1a, column (n)(3), 20% of the excessive payment (energy
+      credits paid out in cash). Several boxes may be checked.'
+    source: Schedule 2 (Form 1040) 2025 p. 1, line 1f; i1040 p. 111
+    settled_by: Form 4255 is filed and has an amount there
+    blank_ok: when there is no Form 4255 or no amount in that place; so for practically every individual
+  1f.ii:
+    means: 'Box (ii): line 1f holds an amount of Form 4255 line 1c, column (n)(3), 20% of the excessive payment (energy
+      credits paid out in cash). Several boxes may be checked.'
+    source: Schedule 2 (Form 1040) 2025 p. 1, line 1f; i1040 p. 111
+    settled_by: Form 4255 is filed and has an amount there
+    blank_ok: when there is no Form 4255 or no amount in that place; so for practically every individual
+  1f.iii:
+    means: 'Box (iii): line 1f holds an amount of Form 4255 line 1d, column (n)(3), 20% of the excessive payment (energy
+      credits paid out in cash). Several boxes may be checked.'
+    source: Schedule 2 (Form 1040) 2025 p. 1, line 1f; i1040 p. 111
+    settled_by: Form 4255 is filed and has an amount there
+    blank_ok: when there is no Form 4255 or no amount in that place; so for practically every individual
+  1f.iv:
+    means: 'Box (iv): line 1f holds an amount of Form 4255 line 2a, column (n)(3), 20% of the excessive payment (energy
+      credits paid out in cash). Several boxes may be checked.'
+    source: Schedule 2 (Form 1040) 2025 p. 1, line 1f; i1040 p. 111
+    settled_by: Form 4255 is filed and has an amount there
+    blank_ok: when there is no Form 4255 or no amount in that place; so for practically every individual
+  1y.type:
+    means: 'Code of another addition to tax: ARPCR, EPE8933, NEPE8933, EPGEPE or 6418(g)(2).'
+    source: Schedule 2 (Form 1040) 2025 p. 1, line 1y; i1040 p. 111
+    settled_by: Form 8911 or Form 4255
+    blank_ok: when line 1y is empty
+  4.exempt_4361:
+    means: 'Box 1: exempt from self-employment tax by an approved Form 4361 (ministers, members of religious orders) and
+      no other self-employment income.'
+    source: Schedule 2 (Form 1040) 2025 p. 1, line 4; i1040 p. 112; Publication 517
+    settled_by: the approved copy of Form 4361
+    blank_ok: when there is no such approval
+    ask_en: Has the IRS approved an application of yours (Form 4361 or Form 4029) that frees you from self-employment
+      tax for religious reasons?
+    ask_zh: 国税局是否批准过您因宗教原因免缴自雇税的申请(4361 表或 4029 表)?
+  4.exempt_4029:
+    means: 'Box 2: exempt by an approved Form 4029 (members of recognized religious groups).'
+    source: Schedule 2 (Form 1040) 2025 p. 1, line 4; i1040 p. 112; Publication 517
+    settled_by: the approved copy of Form 4029
+    blank_ok: when there is no such approval; same question as for box 1
+  4.exempt_other:
+    means: 'Box 3: exempt for another reason: social security paid in another country, community income of the other spouse,
+      or fees of a notary public.'
+    source: Schedule 2 (Form 1040) 2025 p. 1, line 4; i1040 p. 112
+    settled_by: certificate of coverage of the foreign agency (a copy goes along), community property state, or notary
+      fees
+    blank_ok: when none of these applies
+    ask_en: Is your self-employment income covered by the social security system of another country, and do you have a
+      certificate for it?
+    ask_zh: 您的自雇收入是否已纳入其他国家的社会保障体系,并且您持有相关证明?
+  4.exempt_other_type:
+    means: 'Code for box 3: EAS, ECI or EN (EN with the net profit as a notary if there is other self-employment income
+      of 400 dollars or more).'
+    source: Schedule 2 (Form 1040) 2025 p. 1, line 4; i1040 p. 112
+    settled_by: the reason behind box 3
+    blank_ok: when box 3 of line 4 is empty
+  8.not_required:
+    means: 'Box: the 10% tax on an early distribution stands on line 8 without Form 5329, because every Form 1099-R shows
+      code 1 in box 7 and nothing else applies.'
+    source: Schedule 2 (Form 1040) 2025 p. 1, line 8; i1040 p. 112
+    settled_by: Form 1099-R box 7 and no exception, no excess contributions, no missed minimum distribution
+    blank_ok: when line 8 is empty or Form 5329 is attached
+  17a.type:
+    means: 'Kind, form number and amount of a recaptured credit: 3468, NEPE3468, NMCR, ECCFR or 6418(g)(3).'
+    source: Schedule 2 (Form 1040) 2025 p. 2, line 17a; i1040 p. 113
+    settled_by: Form 4255, 8874 or 8882
+    blank_ok: when line 17a is empty
+  17z.type:
+    means: 'Kind and amount of any other tax: PWA7210, PWA8933, NPWA, Form 8978 ADJ, or a tax with no line of its own.'
+    source: Schedule 2 (Form 1040) 2025 p. 2, line 17z; i1040 p. 114
+    settled_by: the form behind the tax
+    blank_ok: when line 17z is empty
+sched_3:
+  name:
+    means: 'Name line: name(s) as at the top of Form 1040; on a joint return both, in the same order.'
+    source: Schedule 3 (Form 1040) 2025 p. 1 ("Name(s) shown on Form 1040, 1040-SR, or 1040-NR")
+    settled_by: Form 1040
+    blank_ok: 'no'
+  identifying_number:
+    means: 'Number next to the name: social security number of the person who stands first on Form 1040.'
+    source: Schedule 3 (Form 1040) 2025 p. 1 ("Your social security number")
+    settled_by: Form 1040
+    blank_ok: 'no'
+  6z.type:
+    means: Kind and amount of other nonrefundable credits.
+    source: Schedule 3 (Form 1040) 2025 p. 1, line 6z; i1040 p. 116 ("Leave line 6z blank")
+    settled_by: no entry exists for 2025
+    blank_ok: 'yes'
+  13z.type:
+    means: 'Kind and amount of other payments or refundable credits: "960(c)", "Form 8689" or "1062NL".'
+    source: Schedule 3 (Form 1040) 2025 p. 1, line 13z; i1040 p. 117
+    settled_by: Form 8689 (U.S. Virgin Islands), section 962 election, or Form 1062
+    blank_ok: when line 13z is empty
+sched_a:
+  name:
+    means: 'Name line: name(s) as at the top of Form 1040; on a joint return both, in the same order.'
+    source: Schedule A (Form 1040) 2025 p. 1 ("Name(s) shown on Form 1040 or 1040-SR")
+    settled_by: Form 1040
+    blank_ok: 'no'
+  identifying_number:
+    means: 'Number next to the name: social security number of the person who stands first on Form 1040.'
+    source: Schedule A (Form 1040) 2025 p. 1 ("Your social security number")
+    settled_by: Form 1040
+    blank_ok: 'no'
+  5a.general_sales_tax:
+    means: 'Box: line 5a holds general sales tax instead of state and local income tax; one or the other, not both.'
+    source: Schedule A (Form 1040) 2025 line 5a; i1040sca p. 3
+    settled_by: receipts or the IRS sales tax tables compared with the income tax withheld and paid
+    blank_ok: when income taxes stand on line 5a, or the line is empty
+  6.type:
+    means: Kind and amount of other taxes, for example foreign income tax without the credit, or generation-skipping tax
+      on certain income distributions.
+    source: Schedule A (Form 1040) 2025 line 6; i1040sca p. 7
+    settled_by: tax bill
+    blank_ok: when line 6 is empty
+  8.mortgage_not_for_home:
+    means: 'Box: not all of the mortgage loan was used to buy, build or improve the home; the interest is then limited.'
+    source: Schedule A (Form 1040) 2025 line 8; i1040sca p. 8
+    settled_by: what the loan, also a refinancing or an equity loan, was used for
+    blank_ok: when every dollar of the loans went into the home, or line 8 is empty
+    ask_en: Did you use all of the mortgage money, also from a refinancing or home equity loan, to buy, build or improve
+      this home?
+    ask_zh: 您的房屋贷款(包括再融资或房屋净值贷款)是否全部用于购买、建造或改善这套住房?
+  8b.payee:
+    means: 'Mortgage interest paid to a private person without Form 1098: name, social security number or EIN, and address
+      of the person who got the interest.'
+    source: Schedule A (Form 1040) 2025 line 8b; i1040sca p. 9 (50 dollar penalty if the information is missing)
+    settled_by: loan contract and Form W-9 of the seller
+    blank_ok: when all interest stands on Forms 1098
+    ask_en: Do you pay mortgage interest directly to the person from whom you bought the home? If yes, what are the name,
+      address and social security number or EIN of that person?
+    ask_zh: 您的房贷利息是不是直接付给卖房给您的人?如果是,请提供对方的姓名、地址,以及社会安全号码或雇主识别号(EIN)。
+  16.type:
+    means: Kind and amount of other itemized deductions, for example gambling losses up to the winnings, or "Net Qualified
+      Disaster Loss".
+    source: Schedule A (Form 1040) 2025 line 16; i1040sca p. 11
+    settled_by: the record behind the deduction
+    blank_ok: when line 16 is empty
+  '18':
+    means: 'Box: the person itemizes although the standard deduction would be larger.'
+    source: Schedule A (Form 1040) 2025 line 18; i1040sca p. 12
+    settled_by: a wish, for example because of the state return
+    blank_ok: when the itemized deductions are larger than the standard deduction
+    ask_en: Your itemized deductions are smaller than the standard deduction. Do you still want to itemize, for example
+      because it helps on your state return?
+    ask_zh: 您的逐项扣除额低于标准扣除额。您仍然要逐项扣除吗(例如因为这样对州税更有利)?
+sched_b:
+  name:
+    means: 'Name line: name(s) as at the top of Form 1040; on a joint return both, in the same order.'
+    source: Schedule B (Form 1040) 2025 p. 1 ("Name(s) shown on return")
+    settled_by: Form 1040
+    blank_ok: 'no'
+  identifying_number:
+    means: 'Number next to the name: social security number of the person who stands first on Form 1040.'
+    source: Schedule B (Form 1040) 2025 p. 1 ("Your social security number")
+    settled_by: Form 1040
+    blank_ok: 'no'
+  interest_N.payer:
+    means: 'Line 1: name of one payer of taxable interest, as on Form 1099-INT or 1099-OID; for a brokerage account the
+      name of the firm. Interest from the buyer of the own former home under a private mortgage stands first, with the
+      name, address and social security number of the buyer.'
+    source: Schedule B (Form 1040) 2025 p. 1, line 1; i1040sb p. 1-2
+    settled_by: Forms 1099-INT and 1099-OID, bank statements; also interest without a form
+    blank_ok: 'when there are fewer than N payers, or no interest. More payers than lines: a statement in the same form
+      with name and social security number (i1040sb p. 1)'
+  dividend_N.payer:
+    means: 'Line 5: name of one payer of ordinary dividends, as on Form 1099-DIV; for a brokerage account the name of
+      the firm.'
+    source: Schedule B (Form 1040) 2025 p. 1, line 5; i1040sb p. 2
+    settled_by: Forms 1099-DIV and brokerage statements
+    blank_ok: when there are fewer than N payers, or no dividends
+  7a.yes:
+    means: 'Line 7a, first question, Yes: at any time in 2025 a financial interest in or signature authority over a financial
+      account in a foreign country, whatever the balance.'
+    source: Schedule B (Form 1040) 2025 p. 1, line 7a; i1040sb p. 2-3
+    settled_by: usual questionnaire answer about foreign accounts of everybody on the return; also joint accounts and
+      accounts of others that the person may sign for
+    blank_ok: when the answer is No, or Part III need not be filled in (interest and dividends each 1,500 or less, no
+      foreign account, no foreign trust)
+  7a.no:
+    means: Line 7a, first question, No.
+    source: Schedule B (Form 1040) 2025 p. 1, line 7a; i1040sb p. 2-3
+    settled_by: usual questionnaire answer about foreign accounts
+    blank_ok: when the answer is Yes, or Part III need not be filled in
+  7a.fincen.yes:
+    means: 'Line 7a, second question, Yes: FinCEN Form 114 (FBAR) has to be filed.'
+    source: Schedule B (Form 1040) 2025 p. 1, line 7a; i1040sb p. 2-3
+    settled_by: all foreign accounts together were over 10,000 dollars at some time in 2025
+    blank_ok: when the first question is No or empty, or the answer is No
+    ask_en: Counting all your foreign accounts together, were they ever worth more than 10,000 dollars on any day of 2025?
+    ask_zh: 您所有的境外账户加在一起,2025 年内有没有任何一天超过 1 万美元?
+  7a.fincen.no:
+    means: Line 7a, second question, No.
+    source: Schedule B (Form 1040) 2025 p. 1, line 7a; i1040sb p. 2-3
+    settled_by: all foreign accounts together were never over 10,000 dollars in 2025
+    blank_ok: when the first question is No or empty, or the answer is Yes; same question as for the box Yes
+  7b:
+    means: Names of the countries where the accounts are.
+    source: Schedule B (Form 1040) 2025 p. 1, line 7b; i1040sb p. 3
+    settled_by: bank statements; only when FinCEN Form 114 has to be filed
+    blank_ok: when the second question of line 7a is not Yes
+    ask_en: In which countries are your foreign accounts?
+    ask_zh: 您的境外账户分别在哪些国家或地区?
+  7b.continued:
+    means: Second line for the countries.
+    source: Schedule B (Form 1040) 2025 p. 1, line 7b
+    settled_by: the same
+    blank_ok: when all countries fit on the first line
+  8.yes:
+    means: 'Line 8, Yes: in 2025 a distribution from a foreign trust, or grantor of or transferor to one. Form 3520 may
+      be needed, sent separately.'
+    source: Schedule B (Form 1040) 2025 p. 1, line 8; i1040sb p. 3
+    settled_by: trust papers
+    blank_ok: when the answer is No, or Part III need not be filled in
+    ask_en: Did you receive money from a foreign trust in 2025, set one up, or transfer property to one?
+    ask_zh: 2025 年您是否从外国信托收到过款项,或设立过外国信托,或向外国信托转移过财产?
+  8.no:
+    means: Line 8, No.
+    source: Schedule B (Form 1040) 2025 p. 1, line 8; i1040sb p. 3
+    settled_by: same question as for the box Yes
+    blank_ok: when the answer is Yes, or Part III need not be filled in
+sched_d:
+  name:
+    means: 'Name line: name(s) as at the top of Form 1040; on a joint return both, in the same order.'
+    source: Schedule D (Form 1040) 2025 p. 1 ("Name(s) shown on return")
+    settled_by: Form 1040
+    blank_ok: 'no'
+  identifying_number:
+    means: 'Number next to the name: social security number of the person who stands first on Form 1040.'
+    source: Schedule D (Form 1040) 2025 p. 1 ("Your social security number")
+    settled_by: Form 1040
+    blank_ok: 'no'
+  qof.yes:
+    means: 'Question at the top, Yes: an investment in a qualified opportunity fund was sold or given up in 2025. Then
+      Form 8949 has extra rules.'
+    source: Schedule D (Form 1040) 2025 p. 1, top; i1040sd p. 10 ("Disposal of QOF Investment"); Form 8997 Part III also
+      has to be filled in
+    settled_by: statement of the fund
+    blank_ok: when the answer is No
+    ask_en: Did you sell or give up an investment in a qualified opportunity fund in 2025? (These are special funds for
+      investments in poor areas; almost nobody has them.)
+    ask_zh: 2025 年您是否出售或处置过"合格机会基金"(qualified opportunity fund)的投资?(这是投资于特定低收入地区的专门基金,绝大多数人没有。)
+  qof.no:
+    means: Question at the top, No.
+    source: Schedule D (Form 1040) 2025 p. 1, top
+    settled_by: same question as for the box Yes
+    blank_ok: when the answer is Yes; one of the two boxes belongs on every Schedule D
+  17.yes:
+    means: 'Line 17, Yes: lines 15 and 16 are both gains.'
+    source: Schedule D (Form 1040) 2025 p. 2, line 17
+    settled_by: the amounts on lines 15 and 16
+    blank_ok: when line 16 is a loss or zero (then line 17 is skipped), or the answer is No
+  17.no:
+    means: 'Line 17, No: line 16 is a gain but line 15 is not.'
+    source: Schedule D (Form 1040) 2025 p. 2, line 17
+    settled_by: the amounts on lines 15 and 16
+    blank_ok: when line 16 is a loss or zero, or the answer is Yes
+  20.yes:
+    means: 'Line 20, Yes: lines 18 and 19 are both zero or blank and Form 4952 is not filed.'
+    source: Schedule D (Form 1040) 2025 p. 2, line 20
+    settled_by: the amounts on lines 18 and 19
+    blank_ok: when lines 18 to 21 are skipped, or the answer is No
+  20.no:
+    means: 'Line 20, No: there is a 28% gain, unrecaptured section 1250 gain, or Form 4952; the Schedule D Tax Worksheet
+      is used.'
+    source: Schedule D (Form 1040) 2025 p. 2, line 20
+    settled_by: the amounts on lines 18 and 19
+    blank_ok: when lines 18 to 21 are skipped, or the answer is Yes
+  22.yes:
+    means: 'Line 22, Yes: Form 1040 line 3a has qualified dividends.'
+    source: Schedule D (Form 1040) 2025 p. 2, line 22
+    settled_by: Form 1040 line 3a
+    blank_ok: when line 22 is skipped because line 17 or line 20 sent the reader elsewhere, or the answer is No
+  22.no:
+    means: 'Line 22, No: no qualified dividends.'
+    source: Schedule D (Form 1040) 2025 p. 2, line 22
+    settled_by: Form 1040 line 3a
+    blank_ok: when line 22 is skipped, or the answer is Yes
+f8949:
+  name:
+    means: 'Name line of page 1: name(s) as at the top of Form 1040. A couple may use one form for both or one form for
+      each spouse; a separate form carries only that spouse''s name.'
+    source: Form 8949 (2025) p. 1 ("Name(s) shown on return"); i8949 p. 1
+    settled_by: Form 1040
+    blank_ok: when page 1 is not used and page 2 carries name and number
+  identifying_number:
+    means: 'Number next to the name: social security number of the person who stands first on Form 1040; on a separate
+      form the number of the spouse named there.'
+    source: Form 8949 (2025) p. 1; i8949 p. 1
+    settled_by: Form 1040
+    blank_ok: when page 1 is not used and page 2 carries name and number
+  short_term.box.a:
+    means: 'Box for a sale of something held one year or less, (A): on Form 1099-B, basis reported to the IRS. Exactly
+      one box on each page 1.'
+    source: Form 8949 (2025) p. 1 ("Check only one box. If more than one box applies ... complete a separate Form 8949,
+      page 1, for each applicable box"); i8949 p. 3
+    settled_by: Form 1099-B with box 12 checked; the broker statement may name the box
+    blank_ok: when another box of this page is checked, or page 1 is not used
+  short_term.box.b:
+    means: 'Box for a sale of something held one year or less, (B): on Form 1099-B, basis not reported to the IRS. Exactly
+      one box on each page 1.'
+    source: Form 8949 (2025) p. 1 ("Check only one box. If more than one box applies ... complete a separate Form 8949,
+      page 1, for each applicable box"); i8949 p. 3
+    settled_by: Form 1099-B with box 12 empty
+    blank_ok: when another box of this page is checked, or page 1 is not used
+  short_term.box.c:
+    means: 'Box for a sale of something held one year or less, (C): no Form 1099-B or 1099-DA, no digital asset. Exactly
+      one box on each page 1.'
+    source: Form 8949 (2025) p. 1 ("Check only one box. If more than one box applies ... complete a separate Form 8949,
+      page 1, for each applicable box"); i8949 p. 3
+    settled_by: no such form was received, for example a private sale
+    blank_ok: when another box of this page is checked, or page 1 is not used
+  short_term.box.g:
+    means: 'Box for a sale of something held one year or less, (G): digital asset on Form 1099-DA, basis reported to the
+      IRS. Exactly one box on each page 1.'
+    source: Form 8949 (2025) p. 1 ("Check only one box. If more than one box applies ... complete a separate Form 8949,
+      page 1, for each applicable box"); i8949 p. 3
+    settled_by: Form 1099-DA with box 2 checked
+    blank_ok: when another box of this page is checked, or page 1 is not used
+  short_term.box.h:
+    means: 'Box for a sale of something held one year or less, (H): digital asset on Form 1099-DA, basis not reported
+      to the IRS. Exactly one box on each page 1.'
+    source: Form 8949 (2025) p. 1 ("Check only one box. If more than one box applies ... complete a separate Form 8949,
+      page 1, for each applicable box"); i8949 p. 3
+    settled_by: Form 1099-DA with box 2 empty; for 2025 a broker may leave out the basis (i1040 p. 6)
+    blank_ok: when another box of this page is checked, or page 1 is not used
+  short_term.box.i:
+    means: 'Box for a sale of something held one year or less, (I): digital asset without Form 1099-DA or 1099-B. Exactly
+      one box on each page 1.'
+    source: Form 8949 (2025) p. 1 ("Check only one box. If more than one box applies ... complete a separate Form 8949,
+      page 1, for each applicable box"); i8949 p. 3
+    settled_by: own wallet or a broker that sent no form
+    blank_ok: when another box of this page is checked, or page 1 is not used
+  short_term.1.rowNN.a:
+    means: 'Column (a): what was sold, with the number of shares, for example "100 sh. XYZ Co."; a ticker symbol is allowed;
+      a digital asset with name and exact units.'
+    source: Form 8949 (2025) Part I, line 1; i8949 p. 6
+    settled_by: Form 1099-B box 1a, Form 1099-DA, or the broker statement
+    blank_ok: when the row is not used
+    ask_en: What did you sell, and how many shares or units?
+    ask_zh: 您卖出的是什么?多少股或多少个单位?
+  short_term.1.rowNN.b:
+    means: 'Column (b): day of the purchase (trade date), month, day, year; "VARIOUS" for one block bought in several
+      steps; "INHERITED" for inherited property (always page 2).'
+    source: Form 8949 (2025) Part I, line 1; i8949 p. 6
+    settled_by: Form 1099-B box 1b, Form 1099-DA box 1d, or the own purchase records
+    blank_ok: when the row is not used, or the row is a total with an attached statement ("See attached statement" with
+      code M; then (b) and (c) stay blank, i8949 p. 4)
+    ask_en: On what day did you buy it? If you bought it in several steps, say "various"; if you inherited it, say so.
+    ask_zh: 您是哪一天买入的?如果分多次买入,请说明"多次";如果是继承来的,也请说明。
+  short_term.1.rowNN.c:
+    means: 'Column (c): day of the sale (trade date, not the day of payment), month, day, year.'
+    source: Form 8949 (2025) Part I, line 1; i8949 p. 6. "VARIOUS" is mentioned only for column (b)
+    settled_by: Form 1099-B box 1c or Form 1099-DA box 1e
+    blank_ok: when the row is not used, or the row is a total with an attached statement
+    ask_en: On what day did you sell it (the trade date on the broker statement)?
+    ask_zh: 您是哪一天卖出的(以券商对账单上的成交日为准)?
+  short_term.1.rowNN.f:
+    means: 'Column (f): letter code for the adjustment in column (g): W wash sale, B wrong basis, T wrong type of gain,
+      E selling expenses, H home, L loss not allowed, M total with statement, and others; several codes in alphabetical
+      order without space or comma ("BOQ"). Of several Forms 8949, the one with code Z goes first into the packet.'
+    source: Form 8949 (2025) Part I, line 1; i8949 p. 3-4 (code Z), p. 7-11 (chart "How To Complete Form 8949, Columns
+      (f) and (g)")
+    settled_by: the reason of the adjustment; W with the amount of Form 1099-B box 1g
+    blank_ok: when column (g) is empty and no code is asked for
+  page2_name:
+    means: Name line of page 2.
+    source: Form 8949 (2025) p. 2 ("Name and SSN or taxpayer identification no. not required if shown on other side")
+    settled_by: Form 1040
+    blank_ok: when page 1 on the other side of the same sheet shows name and number, or page 2 is not used
+  page2_identifying_number:
+    means: Number next to the name on page 2.
+    source: Form 8949 (2025) p. 2 (same words)
+    settled_by: Form 1040
+    blank_ok: when page 1 on the other side of the same sheet shows name and number, or page 2 is not used
+  long_term.box.d:
+    means: 'Box for a sale of something held more than one year, (D): on Form 1099-B, basis reported to the IRS. Exactly
+      one box on each page 2.'
+    source: Form 8949 (2025) p. 2 ("Check only one box"); i8949 p. 3
+    settled_by: Form 1099-B with box 12 checked; the broker statement may name the box
+    blank_ok: when another box of this page is checked, or page 2 is not used
+  long_term.box.e:
+    means: 'Box for a sale of something held more than one year, (E): on Form 1099-B, basis not reported to the IRS. Exactly
+      one box on each page 2.'
+    source: Form 8949 (2025) p. 2 ("Check only one box"); i8949 p. 3
+    settled_by: Form 1099-B with box 12 empty
+    blank_ok: when another box of this page is checked, or page 2 is not used
+  long_term.box.f:
+    means: 'Box for a sale of something held more than one year, (F): no Form 1099-B or 1099-DA, no digital asset. Exactly
+      one box on each page 2.'
+    source: Form 8949 (2025) p. 2 ("Check only one box"); i8949 p. 3
+    settled_by: no such form was received, for example the sale of a home or an inherited thing
+    blank_ok: when another box of this page is checked, or page 2 is not used
+  long_term.box.j:
+    means: 'Box for a sale of something held more than one year, (J): digital asset on Form 1099-DA, basis reported to
+      the IRS. Exactly one box on each page 2.'
+    source: Form 8949 (2025) p. 2 ("Check only one box"); i8949 p. 3
+    settled_by: Form 1099-DA with box 2 checked
+    blank_ok: when another box of this page is checked, or page 2 is not used
+  long_term.box.k:
+    means: 'Box for a sale of something held more than one year, (K): digital asset on Form 1099-DA, basis not reported
+      to the IRS. Exactly one box on each page 2.'
+    source: Form 8949 (2025) p. 2 ("Check only one box"); i8949 p. 3
+    settled_by: Form 1099-DA with box 2 empty; for 2025 a broker may leave out the basis (i1040 p. 6)
+    blank_ok: when another box of this page is checked, or page 2 is not used
+  long_term.box.l:
+    means: 'Box for a sale of something held more than one year, (L): digital asset without Form 1099-DA or 1099-B. Exactly
+      one box on each page 2.'
+    source: Form 8949 (2025) p. 2 ("Check only one box"); i8949 p. 3
+    settled_by: own wallet or a broker that sent no form
+    blank_ok: when another box of this page is checked, or page 2 is not used
+  long_term.1.rowNN.a:
+    means: 'Column (a): what was sold, with the number of shares, for example "100 sh. XYZ Co."; a ticker symbol is allowed;
+      a digital asset with name and exact units.'
+    source: Form 8949 (2025) Part II, line 1; i8949 p. 6
+    settled_by: Form 1099-B box 1a, Form 1099-DA, or the broker statement
+    blank_ok: when the row is not used
+    ask_en: What did you sell, and how many shares or units?
+    ask_zh: 您卖出的是什么?多少股或多少个单位?
+  long_term.1.rowNN.b:
+    means: 'Column (b): day of the purchase (trade date), month, day, year; "VARIOUS" for one block bought in several
+      steps; "INHERITED" for inherited property (always page 2).'
+    source: Form 8949 (2025) Part II, line 1; i8949 p. 6
+    settled_by: Form 1099-B box 1b, Form 1099-DA box 1d, or the own purchase records
+    blank_ok: when the row is not used, or the row is a total with an attached statement ("See attached statement" with
+      code M; then (b) and (c) stay blank, i8949 p. 4)
+    ask_en: On what day did you buy it? If you bought it in several steps, say "various"; if you inherited it, say so.
+    ask_zh: 您是哪一天买入的?如果分多次买入,请说明"多次";如果是继承来的,也请说明。
+  long_term.1.rowNN.c:
+    means: 'Column (c): day of the sale (trade date, not the day of payment), month, day, year.'
+    source: Form 8949 (2025) Part II, line 1; i8949 p. 6. "VARIOUS" is mentioned only for column (b)
+    settled_by: Form 1099-B box 1c or Form 1099-DA box 1e
+    blank_ok: when the row is not used, or the row is a total with an attached statement
+    ask_en: On what day did you sell it (the trade date on the broker statement)?
+    ask_zh: 您是哪一天卖出的(以券商对账单上的成交日为准)?
+  long_term.1.rowNN.f:
+    means: 'Column (f): letter code for the adjustment in column (g): W wash sale, B wrong basis, T wrong type of gain,
+      E selling expenses, H home, L loss not allowed, M total with statement, and others; several codes in alphabetical
+      order without space or comma ("BOQ"). Of several Forms 8949, the one with code Z goes first into the packet.'
+    source: Form 8949 (2025) Part II, line 1; i8949 p. 3-4 (code Z), p. 7-11 (chart "How To Complete Form 8949, Columns
+      (f) and (g)")
+    settled_by: the reason of the adjustment; W with the amount of Form 1099-B box 1g
+    blank_ok: when column (g) is empty and no code is asked for
+sched_8812:
+  name:
+    means: 'Name line: name(s) as at the top of Form 1040; on a joint return both, in the same order.'
+    source: Schedule 8812 (Form 1040) 2025 p. 1 ("Name(s) shown on return")
+    settled_by: Form 1040
+    blank_ok: 'no'
+  identifying_number:
+    means: 'Number next to the name: social security number of the person who stands first on Form 1040.'
+    source: Schedule 8812 (Form 1040) 2025 p. 1 ("Your social security number")
+    settled_by: Form 1040
+    blank_ok: 'no'
+  12.no:
+    means: 'Line 12, No: line 8 is not more than line 11, so there is no child tax credit, no credit for other dependents
+      and no additional child tax credit; the rest stays empty.'
+    source: Schedule 8812 (Form 1040) 2025 p. 1, line 12
+    settled_by: the amounts on lines 8 and 11
+    blank_ok: when the answer is Yes
+  12.yes:
+    means: 'Line 12, Yes: line 8 is more than line 11, go on.'
+    source: Schedule 8812 (Form 1040) 2025 p. 1, line 12
+    settled_by: the amounts on lines 8 and 11
+    blank_ok: when the answer is No
+  19.no:
+    means: 'Line 19, No: earned income on line 18a is not more than 2,500; line 19 stays blank and line 20 gets -0-.'
+    source: Schedule 8812 (Form 1040) 2025 p. 2, line 19
+    settled_by: line 18a
+    blank_ok: when Part II-A is not filled in (line 12 is not more than line 14, or line 16b is zero, or the additional
+      credit is not wanted), or the answer is Yes
+  19.yes:
+    means: 'Line 19, Yes: earned income on line 18a is more than 2,500.'
+    source: Schedule 8812 (Form 1040) 2025 p. 2, line 19
+    settled_by: line 18a
+    blank_ok: when Part II-A is not filled in, or the answer is No
+  20.next.no:
+    means: Question after line 20 ("On line 16b, is the amount $5,100 or more?"), No.
+    source: Schedule 8812 (Form 1040) 2025 p. 2, after line 20
+    settled_by: line 16b, that is three or more children
+    blank_ok: when Part II-A stops before, or the answer is Yes
+  20.next.yes:
+    means: 'Question after line 20, Yes: Part II-B may give more.'
+    source: Schedule 8812 (Form 1040) 2025 p. 2, after line 20
+    settled_by: line 16b, that is three or more children
+    blank_ok: when Part II-A stops before, or the answer is No
+f8863:
+  name:
+    means: 'Name line of page 1: name(s) as at the top of Form 1040.'
+    source: Form 8863 (2025) p. 1 ("Name(s) shown on return")
+    settled_by: Form 1040
+    blank_ok: 'no'
+  ssn_area:
+    means: Number next to the name, first three digits of the social security number of the person who stands first on
+      Form 1040.
+    source: Form 8863 (2025) p. 1
+    settled_by: Form 1040
+    blank_ok: 'no'
+  ssn_group:
+    means: Number next to the name, middle two digits of the social security number of the person who stands first on
+      Form 1040.
+    source: Form 8863 (2025) p. 1
+    settled_by: Form 1040
+    blank_ok: 'no'
+  ssn_serial:
+    means: Number next to the name, last four digits of the social security number of the person who stands first on Form
+      1040.
+    source: Form 8863 (2025) p. 1
+    settled_by: Form 1040
+    blank_ok: 'no'
+  6.units:
+    means: 'Line 6, digit before the decimal point: 1 when line 4 is at least line 5, otherwise 0.'
+    source: Form 8863 (2025) p. 1, line 6
+    settled_by: lines 4 and 5
+    blank_ok: when Part I is not used or line 4 is zero or less
+  6.decimal:
+    means: Line 6, digits after the decimal point, at least three places ("1.000", ".625").
+    source: Form 8863 (2025) p. 1, line 6 ("rounded to at least three places")
+    settled_by: lines 4 and 5
+    blank_ok: when Part I is not used or line 4 is zero or less
+  7.box:
+    means: 'Box: the filer cannot get the refundable part, because of being under 24 with earned income below half of
+      the own support (and under 18, or 18, or a full-time student), a living parent, and no joint return. Then line 8
+      is skipped.'
+    source: Form 8863 (2025) p. 1, line 7; i8863 p. 6-7
+    settled_by: date of birth, student status, own earned income against own support, parents alive on December 31, 2025,
+      filing status
+    blank_ok: when the filer was 24 or older, files jointly, or the conditions do not fit
+    ask_en: Were you under 24 at the end of 2025, with at least one parent alive, and did your own work pay for less than
+      half of what you lived on?
+    ask_zh: 2025 年底您是否不满 24 岁,父母至少一方在世,而且您自己的劳动收入不到您生活开支的一半?
+  17.units:
+    means: 'Line 17, digit before the decimal point: 1 when line 15 is at least line 16, otherwise 0.'
+    source: Form 8863 (2025) p. 1, line 17
+    settled_by: lines 15 and 16
+    blank_ok: when line 10 is zero or line 15 is zero or less
+  17.decimal:
+    means: Line 17, digits after the decimal point, at least three places.
+    source: Form 8863 (2025) p. 1, line 17
+    settled_by: lines 15 and 16
+    blank_ok: when line 10 is zero or line 15 is zero or less
+  name_p2:
+    means: 'Name line of page 2: name(s) of the filer again, not of the student.'
+    source: Form 8863 (2025) p. 2 ("Name(s) shown on return")
+    settled_by: Form 1040
+    blank_ok: 'no'
+  ssn_p2_area:
+    means: Number next to the name on page 2, first three digits of the social security number of the person who stands
+      first on Form 1040.
+    source: Form 8863 (2025) p. 2
+    settled_by: Form 1040
+    blank_ok: 'no'
+  ssn_p2_group:
+    means: Number next to the name on page 2, middle two digits of the social security number of the person who stands
+      first on Form 1040.
+    source: Form 8863 (2025) p. 2
+    settled_by: Form 1040
+    blank_ok: 'no'
+  ssn_p2_serial:
+    means: Number next to the name on page 2, last four digits of the social security number of the person who stands
+      first on Form 1040.
+    source: Form 8863 (2025) p. 2
+    settled_by: Form 1040
+    blank_ok: 'no'
+  '20':
+    means: Name of the student as on page 1 of Form 1040; one page 2 for each student.
+    source: Form 8863 (2025) p. 2, line 20; i8863 p. 8
+    settled_by: the student can be the filer, the spouse or a dependent on the return
+    blank_ok: when Part III is not used
+  21.ssn_area:
+    means: Social security number (or other number) of the student as on page 1 of Form 1040, first three digits.
+    source: Form 8863 (2025) p. 2, line 21; i8863 p. 8
+    settled_by: Form 1040
+    blank_ok: when Part III is not used
+  21.ssn_group:
+    means: Social security number (or other number) of the student as on page 1 of Form 1040, middle two digits.
+    source: Form 8863 (2025) p. 2, line 21; i8863 p. 8
+    settled_by: Form 1040
+    blank_ok: when Part III is not used
+  21.ssn_serial:
+    means: Social security number (or other number) of the student as on page 1 of Form 1040, last four digits.
+    source: Form 8863 (2025) p. 2, line 21; i8863 p. 8
+    settled_by: Form 1040
+    blank_ok: when Part III is not used
+  22a.name:
+    means: Name of the first school.
+    source: Form 8863 (2025) p. 2, line 22; i8863 p. 8
+    settled_by: Form 1098-T
+    blank_ok: when Part III is not used
+  22a.address:
+    means: 'Address of the first school: street or P.O. box, city, state, ZIP code; a foreign country not abbreviated.'
+    source: Form 8863 (2025) p. 2, line 22(1); i8863 p. 8
+    settled_by: Form 1098-T
+    blank_ok: when Part III is not used
+  22a.q2.yes:
+    means: 'Line 22(2), Yes: the student got Form 1098-T for 2025 from this school.'
+    source: Form 8863 (2025) p. 2, line 22(2); i8863 p. 1 and 8
+    settled_by: the form itself, or the school account on the Internet
+    blank_ok: when the answer is No
+    ask_en: Did you (the student) get a Form 1098-T from this school for 2025?
+    ask_zh: 学生是否收到了这所学校 2025 年的 1098-T 表?
+  22a.q2.no:
+    means: Line 22(2), No.
+    source: Form 8863 (2025) p. 2, line 22(2)
+    settled_by: same question as for the box Yes
+    blank_ok: when the answer is Yes
+  22a.q3.yes:
+    means: 'Line 22(3), Yes: Form 1098-T for 2024 from this school had box 7 checked.'
+    source: Form 8863 (2025) p. 2, line 22(3)
+    settled_by: Form 1098-T of 2024
+    blank_ok: when the answer is No
+    ask_en: Did the student get a Form 1098-T from this school for 2024, and was box 7 checked on it (payment for a term
+      that began in January to March 2025)?
+    ask_zh: 学生是否收到了这所学校 2024 年的 1098-T 表,而且表上第 7 格打了勾(表示付款包含 2025 年 1 月至 3 月开学的学期)?
+  22a.q3.no:
+    means: Line 22(3), No.
+    source: Form 8863 (2025) p. 2, line 22(3)
+    settled_by: same question as for the box Yes
+    blank_ok: when the answer is Yes
+  22a.ein.N:
+    means: Line 22(4), digit N of the nine digits of the school's EIN (two boxes, a dash, seven boxes).
+    source: Form 8863 (2025) p. 2, line 22(4); i8863 p. 1, 4 and 8
+    settled_by: Form 1098-T, box with the filer's number, or the school. The number is a condition of the American opportunity
+      credit
+    blank_ok: when only the lifetime learning credit is claimed and both (2) and (3) are No
+    ask_en: What is the employer identification number (EIN) of the school? It is on Form 1098-T; without the form, please
+      ask the school.
+    ask_zh: 学校的雇主识别号(EIN)是多少?1098-T 表上有;没有这张表时,请向学校询问。
+  22b.name:
+    means: Name of the second school.
+    source: Form 8863 (2025) p. 2, line 22; i8863 p. 8
+    settled_by: Form 1098-T
+    blank_ok: 'when the student went to one school only; more than two schools: another page 2 filled in through line
+      22'
+  22b.address:
+    means: 'Address of the second school: street or P.O. box, city, state, ZIP code; a foreign country not abbreviated.'
+    source: Form 8863 (2025) p. 2, line 22(1); i8863 p. 8
+    settled_by: Form 1098-T
+    blank_ok: 'when the student went to one school only; more than two schools: another page 2 filled in through line
+      22'
+  22b.q2.yes:
+    means: 'Line 22(2), Yes: the student got Form 1098-T for 2025 from this school.'
+    source: Form 8863 (2025) p. 2, line 22(2); i8863 p. 1 and 8
+    settled_by: the form itself, or the school account on the Internet
+    blank_ok: when the answer is No or there is no second school
+  22b.q2.no:
+    means: Line 22(2), No.
+    source: Form 8863 (2025) p. 2, line 22(2)
+    settled_by: same question as for the box Yes
+    blank_ok: when the answer is Yes or there is no second school
+  22b.q3.yes:
+    means: 'Line 22(3), Yes: Form 1098-T for 2024 from this school had box 7 checked.'
+    source: Form 8863 (2025) p. 2, line 22(3)
+    settled_by: Form 1098-T of 2024
+    blank_ok: when the answer is No or there is no second school
+  22b.q3.no:
+    means: Line 22(3), No.
+    source: Form 8863 (2025) p. 2, line 22(3)
+    settled_by: same question as for the box Yes
+    blank_ok: when the answer is Yes or there is no second school
+  22b.ein.N:
+    means: Line 22(4), digit N of the nine digits of the school's EIN (two boxes, a dash, seven boxes).
+    source: Form 8863 (2025) p. 2, line 22(4); i8863 p. 1, 4 and 8
+    settled_by: Form 1098-T, box with the filer's number, or the school. The number is a condition of the American opportunity
+      credit
+    blank_ok: when only the lifetime learning credit is claimed and both (2) and (3) are No, or there is no second school
+  23.yes:
+    means: 'Line 23, Yes: the American opportunity credit was already claimed for this student for 4 earlier years; only
+      the lifetime learning credit is left.'
+    source: Form 8863 (2025) p. 2, line 23; i8863 p. 8
+    settled_by: earlier tax returns, also those of the parents
+    blank_ok: when the answer is No
+    ask_en: For how many earlier years has the American opportunity credit been claimed for this student, by anybody (also
+      by the parents)?
+    ask_zh: 以前总共有几年为这名学生申请过"美国机会税抵免"(American opportunity credit)(包括父母申请的)?
+  23.no:
+    means: 'Line 23, No: claimed for 3 earlier years or fewer.'
+    source: Form 8863 (2025) p. 2, line 23; i8863 p. 8
+    settled_by: same question as for the box Yes
+    blank_ok: when the answer is Yes
+  24.yes:
+    means: 'Line 24, Yes: enrolled at least half-time for at least one term that began in 2025 (or in January to March
+      2026 and paid in 2025), working toward a degree or certificate.'
+    source: Form 8863 (2025) p. 2, line 24; i8863 p. 8
+    settled_by: Form 1098-T box 8 and the enrollment
+    blank_ok: when the answer is No, or line 23 is Yes
+    ask_en: Was the student enrolled at least half-time in a degree or certificate program for at least one term that
+      began in 2025?
+    ask_zh: 学生在 2025 年开学的学期中,是否至少有一个学期以半读或以上的学习量就读于学位或证书课程?
+  24.no:
+    means: Line 24, No.
+    source: Form 8863 (2025) p. 2, line 24; i8863 p. 8
+    settled_by: same question as for the box Yes
+    blank_ok: when the answer is Yes, or line 23 is Yes
+  25.yes:
+    means: 'Line 25, Yes: the first four years of college were finished before 2025, that is the school had given four
+      years of credit; so a graduate student.'
+    source: Form 8863 (2025) p. 2, line 25; i8863 p. 8
+    settled_by: transcript, degree, Form 1098-T box 9
+    blank_ok: when the answer is No, or an earlier answer already sent the reader to line 31
+    ask_en: Had the student already finished four years of college (a bachelor's degree) before January 1, 2025, here
+      or in another country?
+    ask_zh: 学生在 2025 年 1 月 1 日以前是否已经读完四年大学(本科毕业),包括在其他国家?
+  25.no:
+    means: Line 25, No.
+    source: Form 8863 (2025) p. 2, line 25; i8863 p. 8
+    settled_by: same question as for the box Yes
+    blank_ok: when the answer is Yes, or an earlier answer already sent the reader to line 31
+  26.yes:
+    means: 'Line 26, Yes: convicted before the end of 2025 of a felony for possession or distribution of a controlled
+      substance.'
+    source: Form 8863 (2025) p. 2, line 26; i8863 p. 8
+    settled_by: court record
+    blank_ok: when the answer is No, or an earlier answer already sent the reader to line 31
+    ask_en: Was the student convicted, before the end of 2025, of a felony for having or selling drugs?
+    ask_zh: 学生在 2025 年底以前是否曾因持有或贩卖毒品被判重罪?
+  26.no:
+    means: Line 26, No.
+    source: Form 8863 (2025) p. 2, line 26; i8863 p. 8
+    settled_by: same question as for the box Yes
+    blank_ok: when the answer is Yes, or an earlier answer already sent the reader to line 31
+f2441:
+  name:
+    means: 'Name line: name(s) as at the top of Form 1040.'
+    source: Form 2441 (2025) p. 1 ("Name(s) shown on return")
+    settled_by: Form 1040
+    blank_ok: 'no'
+  identifying_number:
+    means: 'Number next to the name: social security number of the person who stands first on Form 1040.'
+    source: Form 2441 (2025) p. 1
+    settled_by: Form 1040
+    blank_ok: 'no'
+  mfs_exception:
+    means: 'Box A: married filing separately, but the person meets the requirements for the credit: lived apart from the
+      spouse during the last 6 months, own home with the qualifying person for more than half of the year, paid more than
+      half of its cost.'
+    source: Form 2441 (2025) p. 1, line A; i2441 p. 1-2
+    settled_by: status, living apart, cost of the home
+    blank_ok: when the status is not married filing separately, or the requirements are not met (then there is no credit)
+    ask_en: Did you live apart from your spouse from July to December 2025, with the child in your home, and did you pay
+      more than half of the cost of that home?
+    ask_zh: 2025 年 7 月到 12 月您是否与配偶分开居住、孩子住在您家,并且您支付了这个家一半以上的费用?
+  student_or_disabled:
+    means: 'Box B: one spouse was a full-time student or disabled, and earned income of 250 or 500 dollars a month is
+      counted for that spouse.'
+    source: Form 2441 (2025) p. 1, line B; i2441 p. 2 and 4
+    settled_by: months as a full-time student (5 months or more) or of disability
+    blank_ok: when no such income is counted on line 4, 5, 18 or 19
+    ask_en: Was one of you a full-time student for at least 5 months of 2025, or unable to care for himself or herself?
+    ask_zh: 2025 年你们当中是否有一人至少 5 个月是全日制学生,或生活不能自理?
+  care_providers.more_than_three:
+    means: 'Box: more than three care providers. The three with the highest pay stand on the form, the others on a statement
+      with name and social security number.'
+    source: Form 2441 (2025) p. 1, Part I; i2441 p. 2-3
+    settled_by: receipts
+    blank_ok: when there are three providers or fewer
+  care_provider_N.name:
+    means: 'Line 1(a): name of the person or organization that gave the care; the employer, if the care was in the employer''s
+      plan and place; "none", if the form only reports taxable benefits.'
+    source: Form 2441 (2025) p. 1, line 1; i2441 p. 2-3
+    settled_by: receipt, contract, or Form W-10 filled in by the provider
+    blank_ok: when there is no Nth provider
+    ask_en: Who looked after the child (name of the person or the daycare center)?
+    ask_zh: 由谁照看孩子(个人姓名或托儿机构名称)?
+  care_provider_N.address:
+    means: 'Line 1(b): address of the provider; "See W-2" for care of the employer.'
+    source: Form 2441 (2025) p. 1, line 1; i2441 p. 3
+    settled_by: receipt, contract, or Form W-10
+    blank_ok: when there is no Nth provider
+    ask_en: What is the full address of the person or daycare center?
+    ask_zh: 照看者或托儿机构的完整地址是什么?
+  care_provider_N.tin:
+    means: 'Line 1(c): social security number, ITIN or EIN of the provider; "Tax-Exempt" for a tax-exempt organization;
+      "LAFCP" for a foreign provider of a family living abroad; "See Attached Statement" if the provider refuses.'
+    source: Form 2441 (2025) p. 1, line 1; i2441 p. 2-3; Form W-10
+    settled_by: receipt or Form W-10
+    blank_ok: when there is no Nth provider, or it is care of the employer ("See W-2")
+    ask_en: 'What is the social security number of the person, or the EIN of the daycare center? A church or other tax-exempt
+      organization: tell us that instead.'
+    ask_zh: 照看者的社会安全号码或托儿机构的 EIN 是多少?如果是教会等免税机构,请直接说明。
+  care_provider_N.household_employee.yes:
+    means: 'Line 1(d), Yes: the provider was the household employee of the family, for example a nanny; Schedule H may
+      be needed.'
+    source: Form 2441 (2025) p. 1, line 1; i2441 p. 3 ("You must check either the "Yes" or "No" box")
+    settled_by: who decides how the work is done and where it is done
+    blank_ok: when the answer is No or there is no Nth provider
+    ask_en: Did this person work in your home, and did you decide what was done and how (like a nanny)?
+    ask_zh: 此人是否在您家中工作,并由您决定做什么、怎么做(例如保姆)?
+  care_provider_N.household_employee.no:
+    means: Line 1(d), No, for example a daycare center.
+    source: Form 2441 (2025) p. 1, line 1; i2441 p. 3
+    settled_by: same question as for the box Yes
+    blank_ok: when the answer is Yes or there is no Nth provider
+  qualifying_persons.more_than_three:
+    means: 'Box: more than three qualifying persons. The three with the highest costs stand on the form, the others on
+      a statement.'
+    source: Form 2441 (2025) p. 1, line 2; i2441 p. 3
+    settled_by: number of children or other persons cared for
+    blank_ok: when there are three persons or fewer
+  qualifying_person_N.first_name:
+    means: 'Line 2(a): first name of the child or other person cared for.'
+    source: Form 2441 (2025) p. 1, line 2; i2441 p. 3
+    settled_by: social security card; usually a dependent of Form 1040
+    blank_ok: when there is no Nth person
+  qualifying_person_N.last_name:
+    means: 'Line 2(a): last name.'
+    source: Form 2441 (2025) p. 1, line 2; i2441 p. 3
+    settled_by: social security card
+    blank_ok: when there is no Nth person
+  qualifying_person_N.ssn:
+    means: 'Line 2(b): social security number (ITIN or ATIN); "Died" for a child who was born and died in 2025 without
+      a number, with a copy of the certificate.'
+    source: Form 2441 (2025) p. 1, line 2; i2441 p. 3
+    settled_by: social security card
+    blank_ok: when there is no Nth person
+  qualifying_person_N.disabled:
+    means: 'Line 2(c), box: the person was over 12 when cared for and could not care for himself or herself.'
+    source: Form 2441 (2025) p. 1, line 2; i2441 p. 3
+    settled_by: age and condition of the person
+    blank_ok: when the person was 12 or younger, or there is no Nth person
+    ask_en: Was this person older than 12 and not able to care for himself or herself because of a physical or mental
+      condition?
+    ask_zh: 此人是否超过 12 岁,并且因身体或精神原因生活不能自理?
+  '8':
+    means: 'Line 8: the two digits after the printed point, from the table for the amount on line 7 (for example 20 for
+      .20).'
+    source: Form 2441 (2025) p. 1, line 8
+    settled_by: line 7 (Form 1040 line 11a)
+    blank_ok: when Part II is not filled in
+  22.no:
+    means: 'Line 22, No: no dependent care benefits from the own business or partnership; -0- on line 22.'
+    source: Form 2441 (2025) p. 2, line 22
+    settled_by: source of the benefits on lines 12 and 13
+    blank_ok: when Part III is not filled in, or the answer is Yes
+  22.yes:
+    means: 'Line 22, Yes: benefits came from the own business or partnership.'
+    source: Form 2441 (2025) p. 2, line 22
+    settled_by: source of the benefits on lines 12 and 13
+    blank_ok: when Part III is not filled in, or the answer is No
+f8959:
+  name:
+    means: 'Name line: name(s) as at the top of Form 1040; on a joint return both, in the same order. One form for the
+      couple, with the wages of both.'
+    source: Form 8959 (2025) p. 1 ("Name(s) shown on return")
+    settled_by: Form 1040
+    blank_ok: 'no'
+  identifying_number:
+    means: 'Number next to the name: social security number of the person who stands first on Form 1040.'
+    source: Form 8959 (2025) p. 1 ("Your social security number")
+    settled_by: Form 1040
+    blank_ok: 'no'
+f8960:
+  name:
+    means: 'Name line: name(s) as at the top of Form 1040; on a joint return both, in the same order.'
+    source: Form 8960 (2025) ("Name(s) shown on your tax return")
+    settled_by: Form 1040
+    blank_ok: 'no'
+  identifying_number:
+    means: 'Number next to the name: social security number of the person who stands first on Form 1040.'
+    source: Form 8960 (2025) ("Your social security number or EIN")
+    settled_by: Form 1040
+    blank_ok: 'no'
+  elections.section_6013g:
+    means: 'Box: the spouses chose under section 6013(g) to treat a nonresident spouse as a resident, also for this tax.'
+    source: Form 8960 (2025), Part I, top; i8960 p. 2-3 and 7
+    settled_by: the choice, made for the net investment income tax; it holds until it ends or is revoked
+    blank_ok: when there is no such choice; so for nearly everybody
+    ask_en: Is your spouse a nonresident whom you both chose to treat as a U.S. resident for tax purposes, and does that
+      choice also cover the net investment income tax?
+    ask_zh: 您的配偶是否为非居民,而你们两人已选择在税务上按美国居民处理?这项选择是否也适用于净投资所得税?
+  elections.section_6013h:
+    means: 'Box: the choice under section 6013(h) for the year in which a spouse became a resident, also for this tax.'
+    source: Form 8960 (2025), Part I, top; i8960 p. 2-3 and 7
+    settled_by: the choice, made for the net investment income tax
+    blank_ok: when there is no such choice; same question as for section 6013(g)
+  elections.regulations_1411_10g:
+    means: 'Box: election under Regulations section 1.1411-10(g) for shares in certain foreign corporations (CFC or QEF),
+      with a statement.'
+    source: Form 8960 (2025), Part I, top; i8960 p. 6-7; 26 CFR 1.1411-10(g)
+    settled_by: statement of the foreign fund or corporation; checked again in every year after the election
+    blank_ok: when there is no such share; so for nearly everybody
+    ask_en: Do you own shares in a foreign corporation or a foreign mutual fund?
+    ask_zh: 您是否持有外国公司或外国共同基金的股份?
+f1040x:
+  amended_year:
+    means: Calendar year of the return that is being corrected, four digits; one Form 1040-X for each year.
+    source: Form 1040-X (Rev. 12-2025) p. 1; i1040x (Rev. 12-2025) p. 2 and 6
+    settled_by: the year of the return that was filed, not the year of the correction
+    blank_ok: when fiscal_year_ended is filled in; one of the two always is
+  fiscal_year_ended:
+    means: Month and year in which the fiscal year of the corrected return ended.
+    source: Form 1040-X (Rev. 12-2025) p. 1; i1040x (Rev. 12-2025) p. 6
+    settled_by: the tax year at the top of the original return
+    blank_ok: when the original return was for a calendar year
+  name.first:
+    means: First name and middle initial of the person who stands first; same order as on the original return.
+    source: Form 1040-X (Rev. 12-2025) p. 1; i1040x (Rev. 12-2025) p. 6
+    settled_by: the original return
+    blank_ok: 'no'
+  name.last:
+    means: Last name of the person who stands first.
+    source: Form 1040-X (Rev. 12-2025) p. 1; i1040x (Rev. 12-2025) p. 6
+    settled_by: the original return, or the new name after a change
+    blank_ok: 'no'
+  identifying_number:
+    means: Social security number or ITIN of the person who stands first, nine digits in nine boxes.
+    source: Form 1040-X (Rev. 12-2025) p. 1; i1040x (Rev. 12-2025) p. 6
+    settled_by: the original return, checked against the social security card
+    blank_ok: 'no'
+  spouse.first_name:
+    means: First name and middle initial of the spouse on a joint return.
+    source: Form 1040-X (Rev. 12-2025) p. 1; i1040x (Rev. 12-2025) p. 6
+    settled_by: the original return; also when separate returns become one joint return
+    blank_ok: when the amended return is not a joint return
+  spouse.last_name:
+    means: Last name of the spouse on a joint return.
+    source: Form 1040-X (Rev. 12-2025) p. 1; i1040x (Rev. 12-2025) p. 6
+    settled_by: the original return
+    blank_ok: when the amended return is not a joint return
+  spouse.identifying_number:
+    means: Social security number or ITIN of the spouse, nine digits in nine boxes.
+    source: Form 1040-X (Rev. 12-2025) p. 1; i1040x (Rev. 12-2025) p. 6
+    settled_by: the original return, checked against the social security card
+    blank_ok: when there is no joint return. For married filing separately the instructions ask only for the name of the
+      spouse; the number stands on the attached Form 1040
+  mailing_address.street:
+    means: Home address of today, not the one of the original return. The refund check goes there. A P.O. box only if
+      the post office does not deliver to the home.
+    source: Form 1040-X (Rev. 12-2025) p. 1; i1040x (Rev. 12-2025) p. 6 ("Change of address", "P.O. box")
+    settled_by: the present address
+    blank_ok: 'no'
+    ask_en: What is your home address today? A refund comes as a paper check to this address, so a new address matters.
+    ask_zh: 您现在的住址是什么?退税会以支票寄到这个地址,搬过家请务必写新地址。
+  mailing_address.apt:
+    means: Apartment number.
+    source: Form 1040-X (Rev. 12-2025) p. 1
+    settled_by: the present address
+    blank_ok: when the home has no apartment number
+  mailing_address.city:
+    means: City, town or post office; with a foreign address only the city.
+    source: Form 1040-X (Rev. 12-2025) p. 1; i1040x (Rev. 12-2025) p. 6 ("Foreign address")
+    settled_by: the present address
+    blank_ok: 'no'
+  mailing_address.state:
+    means: State, two letters.
+    source: Form 1040-X (Rev. 12-2025) p. 1
+    settled_by: the present address
+    blank_ok: when the address is in a foreign country
+  mailing_address.zip:
+    means: ZIP code.
+    source: Form 1040-X (Rev. 12-2025) p. 1
+    settled_by: the present address
+    blank_ok: when the address is in a foreign country
+  mailing_address.foreign_country:
+    means: Name of the foreign country, not abbreviated.
+    source: Form 1040-X (Rev. 12-2025) p. 1; i1040x (Rev. 12-2025) p. 6
+    settled_by: the present address
+    blank_ok: when the address is in the United States
+  mailing_address.foreign_province:
+    means: Province, state or county in the foreign country.
+    source: Form 1040-X (Rev. 12-2025) p. 1; i1040x (Rev. 12-2025) p. 6
+    settled_by: the present address
+    blank_ok: when the address is in the United States or the country has none
+  mailing_address.foreign_postal_code:
+    means: Postal code of the foreign address.
+    source: Form 1040-X (Rev. 12-2025) p. 1; i1040x (Rev. 12-2025) p. 6
+    settled_by: the present address
+    blank_ok: when the address is in the United States or the country has none
+  presidential_campaign.you:
+    means: 'Box: did not want 3 dollars to go to the Presidential Election Campaign Fund before, but does now. A yes on
+      the original return cannot be taken back.'
+    source: Form 1040-X (Rev. 12-2025) p. 1; i1040x (Rev. 12-2025) p. 6 (within 20 1/2 months after the original due date)
+    settled_by: the box on the original return and the wish of the person now
+    blank_ok: 'yes'
+    ask_en: On your first return you did not send 3 dollars to the Presidential Election Campaign Fund. Do you want that
+      now? It does not change your tax or refund.
+    ask_zh: 在原报税表上,您没有选择让 3 美元进入总统竞选基金。现在想选吗?这不会改变税额或退税。
+  presidential_campaign.spouse:
+    means: The same box for the spouse on a joint return.
+    source: Form 1040-X (Rev. 12-2025) p. 1; i1040x (Rev. 12-2025) p. 6
+    settled_by: the box on the original return and the wish of the spouse now
+    blank_ok: 'yes'
+    ask_en: On the first return your spouse did not send 3 dollars to the Presidential Election Campaign Fund. Does your
+      spouse want that now?
+    ask_zh: 在原报税表上,您的配偶没有选择让 3 美元进入总统竞选基金。现在想选吗?
+  filing_status.single:
+    means: 'Filing status of the corrected return: "Single". One box, also when the status does not change.'
+    source: Form 1040-X (Rev. 12-2025) p. 1 ("You must check one box even if you are not changing your filing status");
+      i1040x (Rev. 12-2025) p. 6
+    settled_by: the status that is right for the year; from joint to separate is not possible after the due date
+    blank_ok: when another of the five boxes is checked; one of them always must be
+  filing_status.mfj:
+    means: 'Filing status of the corrected return: "Married filing jointly". One box, also when the status does not change.'
+    source: Form 1040-X (Rev. 12-2025) p. 1 ("You must check one box even if you are not changing your filing status");
+      i1040x (Rev. 12-2025) p. 6
+    settled_by: the status that is right for the year; from joint to separate is not possible after the due date
+    blank_ok: when another of the five boxes is checked; one of them always must be
+  filing_status.mfs:
+    means: 'Filing status of the corrected return: "Married filing separately". One box, also when the status does not
+      change.'
+    source: Form 1040-X (Rev. 12-2025) p. 1 ("You must check one box even if you are not changing your filing status");
+      i1040x (Rev. 12-2025) p. 6
+    settled_by: the status that is right for the year; from joint to separate is not possible after the due date
+    blank_ok: when another of the five boxes is checked; one of them always must be
+  filing_status.hoh:
+    means: 'Filing status of the corrected return: "Head of household". One box, also when the status does not change.'
+    source: Form 1040-X (Rev. 12-2025) p. 1 ("You must check one box even if you are not changing your filing status");
+      i1040x (Rev. 12-2025) p. 6
+    settled_by: the status that is right for the year; from joint to separate is not possible after the due date
+    blank_ok: when another of the five boxes is checked; one of them always must be
+  filing_status.qss:
+    means: 'Filing status of the corrected return: "Qualifying surviving spouse". One box, also when the status does not
+      change.'
+    source: Form 1040-X (Rev. 12-2025) p. 1 ("You must check one box even if you are not changing your filing status");
+      i1040x (Rev. 12-2025) p. 6
+    settled_by: the status that is right for the year; from joint to separate is not possible after the due date
+    blank_ok: when another of the five boxes is checked; one of them always must be
+  filing_status.spouse_or_qualifying_person_name:
+    means: 'Married filing separately: name of the spouse ("NRA" next to it if the spouse has and needs no number). Head
+      of household or qualifying surviving spouse: name of the child, if the child is not a dependent.'
+    source: Form 1040-X (Rev. 12-2025) p. 1; i1040x (Rev. 12-2025) p. 6
+    settled_by: the status, and whether the qualifying child is claimed
+    blank_ok: when the status is single or joint, or the qualifying person is a dependent or no child
+  1.nol_carryback:
+    means: 'Box: line 1 contains a net operating loss carried back from a later year.'
+    source: Form 1040-X (Rev. 12-2025) p. 1, line 1; i1040x (Rev. 12-2025) p. 5 and 7
+    settled_by: a loss that may be carried back (farming, some insurance companies)
+    blank_ok: when no loss is carried back
+  6.method:
+    means: 'How the tax was figured, in the words of the instructions: "Table", "TCW", "Sch D", "Sch J", "QDCGTW", "FEITW",
+      "F8615".'
+    source: Form 1040-X (Rev. 12-2025) p. 1, line 6; i1040x (Rev. 12-2025) p. 8, chart
+    settled_by: the method used for the corrected Form 1040 line 16; more than one method if needed
+    blank_ok: when line 6 is empty because only information changes or only payments change
+  7.gbc_carryback:
+    means: 'Box: line 7 contains a general business credit carried back from a later year.'
+    source: Form 1040-X (Rev. 12-2025) p. 1, line 7
+    settled_by: Form 3800 of the later year
+    blank_ok: when no credit is carried back
+  15.schedule_8812:
+    means: 'Box: line 15 contains a refundable credit from Schedule 8812 (additional child tax credit).'
+    source: Form 1040-X (Rev. 12-2025) p. 1, line 15; i1040x (Rev. 12-2025) p. 9
+    settled_by: the refundable credits on the original and on the corrected return
+    blank_ok: when this credit is on neither return
+  15.form_2439:
+    means: 'Box: line 15 contains a refundable credit from Form 2439 (tax paid by a fund on undistributed gains).'
+    source: Form 1040-X (Rev. 12-2025) p. 1, line 15; i1040x (Rev. 12-2025) p. 9
+    settled_by: the refundable credits on the original and on the corrected return
+    blank_ok: when this credit is on neither return
+  15.form_4136:
+    means: 'Box: line 15 contains a refundable credit from Form 4136 (fuel tax credit).'
+    source: Form 1040-X (Rev. 12-2025) p. 1, line 15; i1040x (Rev. 12-2025) p. 9
+    settled_by: the refundable credits on the original and on the corrected return
+    blank_ok: when this credit is on neither return
+  15.form_8863:
+    means: 'Box: line 15 contains a refundable credit from Form 8863 (refundable American opportunity credit).'
+    source: Form 1040-X (Rev. 12-2025) p. 1, line 15; i1040x (Rev. 12-2025) p. 9
+    settled_by: the refundable credits on the original and on the corrected return
+    blank_ok: when this credit is on neither return
+  15.form_8885:
+    means: 'Box: line 15 contains a refundable credit from Form 8885 (health coverage tax credit, only years before 2022).'
+    source: Form 1040-X (Rev. 12-2025) p. 1, line 15; i1040x (Rev. 12-2025) p. 9
+    settled_by: the refundable credits on the original and on the corrected return
+    blank_ok: when this credit is on neither return
+  15.form_8962:
+    means: 'Box: line 15 contains a refundable credit from Form 8962 (premium tax credit).'
+    source: Form 1040-X (Rev. 12-2025) p. 1, line 15; i1040x (Rev. 12-2025) p. 9
+    settled_by: the refundable credits on the original and on the corrected return
+    blank_ok: when this credit is on neither return
+  15.other:
+    means: 'Box: line 15 contains a refundable credit that has no box of its own.'
+    source: Form 1040-X (Rev. 12-2025) p. 1, line 15; i1040x (Rev. 12-2025) p. 9
+    settled_by: the refundable credits on both returns
+    blank_ok: when there is no such credit
+  15.other_specify:
+    means: Name of these credits, with the form number if there is one.
+    source: Form 1040-X (Rev. 12-2025) p. 1, line 15; i1040x (Rev. 12-2025) p. 9 ("list all of your refundable credits
+      for which there is not a checkbox")
+    settled_by: the refundable credits on both returns
+    blank_ok: when the box 15.other is empty
+  23.estimated_tax_year:
+    means: Year to whose estimated tax a part of the overpayment goes.
+    source: Form 1040-X (Rev. 12-2025) p. 1, line 23; i1040x (Rev. 12-2025) p. 10
+    settled_by: wish of the person; it cannot be taken back
+    blank_ok: when line 23 is empty
+    ask_en: Do you want the money paid out, or should all or part of it count toward your tax for the next year? The second
+      choice cannot be undone.
+    ask_zh: 这笔钱您想要退回来,还是全部或部分抵作下一年的税款?选择抵税后不能反悔。
+  dependents.more_than_four:
+    means: 'Box: more than four dependents.'
+    source: Form 1040-X (Rev. 12-2025) p. 2, line 30; i1040x (Rev. 12-2025) p. 10
+    settled_by: number of dependents on the amended return; the others go on a statement
+    blank_ok: when there are four dependents or fewer
+  dependent_N.first_name:
+    means: 'Row (1): first name of the dependent. Part I is filled in only "to change any information relating to your
+      dependents"; then ALL dependents of the amended return are listed.'
+    source: Form 1040-X (Rev. 12-2025) p. 2, line 30; i1040x (Rev. 12-2025) p. 10; rules of the row as on Form 1040
+    settled_by: social security card (or ITIN or ATIN letter) of the dependent
+    blank_ok: when nothing about the dependents changes, or there is no Nth dependent
+  dependent_N.last_name:
+    means: 'Row (2): last name of the dependent.'
+    source: Form 1040-X (Rev. 12-2025) p. 2, line 30; i1040x (Rev. 12-2025) p. 10; rules of the row as on Form 1040
+    settled_by: social security card (or ITIN or ATIN letter) of the dependent
+    blank_ok: when nothing about the dependents changes, or there is no Nth dependent
+  dependent_N.ssn:
+    means: 'Row (3): social security number, ITIN or ATIN, nine digits; issued before the due date of the original return.'
+    source: Form 1040-X (Rev. 12-2025) p. 2, line 30; i1040x (Rev. 12-2025) p. 10; rules of the row as on Form 1040; i1040x
+      (Rev. 12-2025) p. 9
+    settled_by: social security card (or ITIN or ATIN letter) of the dependent
+    blank_ok: when nothing about the dependents changes, or there is no Nth dependent
+  dependent_N.relationship:
+    means: 'Row (4): relationship to the person who files.'
+    source: Form 1040-X (Rev. 12-2025) p. 2, line 30; i1040x (Rev. 12-2025) p. 10; rules of the row as on Form 1040
+    settled_by: usual questionnaire answer
+    blank_ok: when nothing about the dependents changes, or there is no Nth dependent
+  dependent_N.lived_with_you:
+    means: 'Row (5)(a): lived with the filer for more than half of the return year.'
+    source: Form 1040-X (Rev. 12-2025) p. 2, line 30; i1040x (Rev. 12-2025) p. 10; rules of the row as on Form 1040
+    settled_by: usual questionnaire answer about the months
+    blank_ok: when nothing about the dependents changes, or there is no Nth dependent, or the dependent did not live with
+      the filer that long
+  dependent_N.lived_with_you_in_us:
+    means: 'Row (5)(b): and that home was in the United States.'
+    source: Form 1040-X (Rev. 12-2025) p. 2, line 30; i1040x (Rev. 12-2025) p. 10; rules of the row as on Form 1040
+    settled_by: usual questionnaire answer about the months, with the country of the home
+    blank_ok: when nothing about the dependents changes, or there is no Nth dependent, or the home was abroad
+  dependent_N.full_time_student:
+    means: 'Row (6): full-time student in some part of 5 months of the return year.'
+    source: Form 1040-X (Rev. 12-2025) p. 2, line 30; i1040x (Rev. 12-2025) p. 10; rules of the row as on Form 1040
+    settled_by: enrollment of the dependent, same question as on Form 1040
+    blank_ok: when nothing about the dependents changes, or there is no Nth dependent, or not a full-time student
+  dependent_N.permanently_disabled:
+    means: 'Row (6): permanently and totally disabled in the return year.'
+    source: Form 1040-X (Rev. 12-2025) p. 2, line 30; i1040x (Rev. 12-2025) p. 10; rules of the row as on Form 1040
+    settled_by: medical condition, same question as on Form 1040
+    blank_ok: when nothing about the dependents changes, or there is no Nth dependent, or not disabled
+  dependent_N.child_tax_credit:
+    means: 'Row (7): child tax credit.'
+    source: Form 1040-X (Rev. 12-2025) p. 2, line 30; i1040x (Rev. 12-2025) p. 10; rules of the row as on Form 1040; i1040x
+      (Rev. 12-2025) p. 9
+    settled_by: age under 17 at the end of the return year and a number valid for work issued before the due date
+    blank_ok: when nothing about the dependents changes, or there is no Nth dependent, or the other box of row (7) fits
+  dependent_N.credit_for_other_dependents:
+    means: 'Row (7): credit for other dependents.'
+    source: Form 1040-X (Rev. 12-2025) p. 2, line 30; i1040x (Rev. 12-2025) p. 10; rules of the row as on Form 1040; i1040x
+      (Rev. 12-2025) p. 9
+    settled_by: dependent who does not fit the child tax credit
+    blank_ok: when nothing about the dependents changes, or there is no Nth dependent, or the other box of row (7) fits
+  mfs_hoh_lived_apart:
+    means: 'Box under the dependents: status married filing separately or head of household and lived apart from the spouse
+      for the last 6 months of the return year, or legally separated and not living together at its end.'
+    source: Form 1040-X (Rev. 12-2025) p. 2, line 30; i1040 p. 41 and 44
+    settled_by: same fact as on Form 1040
+    blank_ok: when Part I is not used, or the person was not married, files jointly, or lived with the spouse
+  explanation:
+    means: 'Part II: why the return is corrected. What changes on which line, from which amount to which, which document
+      proves it, and what the person asks for.'
+    source: Form 1040-X (Rev. 12-2025) p. 2 ("You must complete Part II"); i1040x (Rev. 12-2025) p. 10; 26 CFR 301.6402-2(b)(1)
+      (each ground in detail and facts sufficient to apprise the Commissioner of the exact basis)
+    settled_by: the difference between the filed and the corrected return and the reason that the person gives. With a
+      change of the filing status the words "Changing the filing status"
+    blank_ok: 'no'
+    ask_en: What was wrong on your first return, and how did you find out? One or two sentences in your own words are
+      enough.
+    ask_zh: 原报税表哪里错了?您是怎么发现的?用自己的话写一两句即可。
+  occupation:
+    means: Occupation of the person who stands first.
+    source: Form 1040-X (Rev. 12-2025) p. 2; i1040x (Rev. 12-2025) p. 11 ("enter your occupation(s)")
+    settled_by: answer of the person, today
+    blank_ok: 'no'
+    ask_en: What is your occupation now? One or two words are enough.
+    ask_zh: 您现在的职业是什么?一两个词就够。
+  identity_protection_pin:
+    means: Six-digit Identity Protection PIN; always the newest one, also for an older year.
+    source: Form 1040-X (Rev. 12-2025) p. 2; i1040x (Rev. 12-2025) p. 11
+    settled_by: IRS notice of this January or the IRS online account
+    blank_ok: when the IRS gave none ("leave these spaces blank")
+    ask_en: Did the IRS send you a six-digit Identity Protection PIN (IP PIN) this January? If so, what is it?
+    ask_zh: 今年 1 月国税局有没有给您六位数的身份保护 PIN(IP PIN)?如果有,号码是多少?
+  spouse_occupation:
+    means: Occupation of the spouse on a joint return.
+    source: Form 1040-X (Rev. 12-2025) p. 2; i1040x (Rev. 12-2025) p. 11
+    settled_by: answer of the spouse
+    blank_ok: when the amended return is not a joint return
+    ask_en: What is your spouse's occupation now? One or two words are enough.
+    ask_zh: 您配偶现在的职业是什么?一两个词就够。
+  spouse_identity_protection_pin:
+    means: Six-digit Identity Protection PIN of the spouse.
+    source: Form 1040-X (Rev. 12-2025) p. 2; i1040x (Rev. 12-2025) p. 11
+    settled_by: IRS notice of this January or the IRS online account of the spouse
+    blank_ok: when the IRS gave none or there is no joint return
+    ask_en: Did the IRS send your spouse a six-digit Identity Protection PIN (IP PIN) this January? If so, what is it?
+    ask_zh: 今年 1 月国税局有没有给您的配偶六位数的身份保护 PIN(IP PIN)?如果有,号码是多少?
+  phone:
+    means: Phone number of the person.
+    source: Form 1040-X (Rev. 12-2025) p. 2
+    settled_by: answer of the person; the instructions say nothing about it, on Form 1040 it is optional (i1040 p. 66)
+    blank_ok: 'yes'
+  email:
+    means: E-mail address of the person.
+    source: Form 1040-X (Rev. 12-2025) p. 2
+    settled_by: answer of the person; optional on Form 1040 (i1040 p. 66)
+    blank_ok: 'yes'
+  preparer.name:
+    means: Name of the paid preparer.
+    source: Form 1040-X (Rev. 12-2025) p. 2, "Paid Preparer Use Only"; i1040x (Rev. 12-2025) p. 11
+    settled_by: only a person who was paid to prepare the amended return fills in this block and signs; i1040x (Rev. 12-2025)
+      p. 11
+    blank_ok: when nobody was paid for it; somebody who helps without pay "shouldn't sign"
+  preparer.ptin:
+    means: PTIN of the paid preparer.
+    source: Form 1040-X (Rev. 12-2025) p. 2, "Paid Preparer Use Only"; i1040x (Rev. 12-2025) p. 11
+    settled_by: only a person who was paid to prepare the amended return fills in this block and signs; i1040x (Rev. 12-2025)
+      p. 11
+    blank_ok: when nobody was paid for it; somebody who helps without pay "shouldn't sign"
+  preparer.self_employed:
+    means: 'Box: the paid preparer is self-employed.'
+    source: Form 1040-X (Rev. 12-2025) p. 2, "Paid Preparer Use Only"; i1040x (Rev. 12-2025) p. 11
+    settled_by: only a person who was paid to prepare the amended return fills in this block and signs; i1040x (Rev. 12-2025)
+      p. 11
+    blank_ok: when nobody was paid for it; somebody who helps without pay "shouldn't sign"
+  preparer.firm_name:
+    means: Name of the firm of the paid preparer.
+    source: Form 1040-X (Rev. 12-2025) p. 2, "Paid Preparer Use Only"; i1040x (Rev. 12-2025) p. 11
+    settled_by: only a person who was paid to prepare the amended return fills in this block and signs; i1040x (Rev. 12-2025)
+      p. 11
+    blank_ok: when nobody was paid for it; somebody who helps without pay "shouldn't sign"
+  preparer.firm_phone:
+    means: Phone number of the firm.
+    source: Form 1040-X (Rev. 12-2025) p. 2, "Paid Preparer Use Only"; i1040x (Rev. 12-2025) p. 11
+    settled_by: only a person who was paid to prepare the amended return fills in this block and signs; i1040x (Rev. 12-2025)
+      p. 11
+    blank_ok: when nobody was paid for it; somebody who helps without pay "shouldn't sign"
+  preparer.firm_address:
+    means: Address of the firm.
+    source: Form 1040-X (Rev. 12-2025) p. 2, "Paid Preparer Use Only"; i1040x (Rev. 12-2025) p. 11
+    settled_by: only a person who was paid to prepare the amended return fills in this block and signs; i1040x (Rev. 12-2025)
+      p. 11
+    blank_ok: when nobody was paid for it; somebody who helps without pay "shouldn't sign"
+  preparer.firm_ein:
+    means: EIN of the firm.
+    source: Form 1040-X (Rev. 12-2025) p. 2, "Paid Preparer Use Only"; i1040x (Rev. 12-2025) p. 11
+    settled_by: only a person who was paid to prepare the amended return fills in this block and signs; i1040x (Rev. 12-2025)
+      p. 11
+    blank_ok: when nobody was paid for it; somebody who helps without pay "shouldn't sign"

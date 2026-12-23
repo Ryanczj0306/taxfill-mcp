@@ -1,7 +1,7 @@
 # P1-09b — Schedule B, Schedule D and Form 8949: interface and acceptance cases
 
 Status: interface frozen 2026-12-17 for independent acceptance and brought in line with the implementation the same
-day (commits 98f31ae..0944114 on branch `feat/investment-forms`), then with the fixes from the adversarial review,
+day, then with the fixes from the adversarial review,
 the blind cross-checks and the end-to-end run (items 13-39). Every change is listed with its IRS text in
 [Changes after build](#changes-after-build-2026-12-17). Accept against this version.
 Scope: walkthrough finding P1-09's remaining figures ("the Schedule B and D totals" were the agent's own

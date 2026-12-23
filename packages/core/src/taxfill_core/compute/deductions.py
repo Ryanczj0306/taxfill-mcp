@@ -16,7 +16,7 @@ from taxfill_core.compute.household import can_be_claimed, claimed_elsewhere, co
 from taxfill_core.compute.investments import Sales
 from taxfill_core.compute.shared import born_65, boxes, senior_deduction, standard_deduction
 from taxfill_core.compute.sheet import Sheet, answer, line
-from taxfill_core.schedule_a import schedule_a_deductions
+from taxfill_core.schedule_a import salt_limit, schedule_a_deductions
 
 __all__ = ["adjustments", "alternative_minimum_tax", "child_rule", "deduction", "income_tax", "schedule_1a",
            "tentative_minimum_tax"]
@@ -50,7 +50,7 @@ def adjustments(w: Work) -> None:
                       [*found.inputs, line("f1040", "9")], found.citations)
         elif w.status == SEPARATE:
             w.note("student_loan_interest_not_on_separate_return")
-    if one in s.forms:
+    if s.amount(one, "18") or s.amount(one, "21"):
         s.derive(one, "26")
         s.copy("f1040", "10", one, "26")
 
@@ -142,6 +142,8 @@ def _itemize(w: Work, items: dict[str, Decimal], w2s: list[Any], standard: int, 
         done = schedule_a_deductions(agi, w.status, w.year, standard_deduction_amount=standard, **given)
     if done.itemized_total <= standard:
         return False
+    if w.exempt and local:
+        w.refuse("treaty_exempt_pay_not_settled", about="state_tax_deduction")  # compute/resident_treaty.py
     told = answer("taxpayer.itemized_amounts")
     entered = {"1": [told], "5b": [told], "5c": [told], "8a": [told], "11": [told, answer("taxpayer.charity_not_cash")],
                "12": [answer("taxpayer.charity_not_cash")]}
@@ -154,7 +156,9 @@ def _itemize(w: Work, items: dict[str, Decimal], w2s: list[Any], standard: int, 
         elif name == "2":
             s.copy(form, "2", f, "11b")
         elif name == "5e":  # the year's limit decides, whether or not it cuts anything off
-            s.put(form, name, amount, "law", "smaller_of", [line(form, "5d"), line(f, "11b")], done.citations)
+            lowered = salt_limit(w.law.tax.salt_cap, agi, w.status)[1]
+            s.put(form, name, amount, "law", "state_tax_limit_reduced" if lowered else "smaller_of",
+                  [line(form, "5d"), line(f, "11b")], done.citations)
         elif name in entered:
             s.put(form, name, amount, "answer", "entered", entered[name], [done.citation])
         else:

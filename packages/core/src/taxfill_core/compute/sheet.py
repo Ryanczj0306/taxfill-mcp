@@ -22,6 +22,7 @@ OPS = (
     "copy", "add", "subtract", "subtract_not_below_zero", "multiply", "calculate",  # the form's own arithmetic
     "sum_boxes",                    # document boxes added with their cents, then rounded
     "entered",                      # an amount the person gave
+    "as_filed",                     # checkup.py: taken over from the return that was sent
     "tax_table", "tax_schedule",
     "standard_deduction",
     "additional_medicare_tax",
@@ -36,6 +37,7 @@ OPS = (
     # resident_common
     "count",                        # people, or a whole number of steps of $1,000
     "smaller_of", "larger_of",
+    "state_tax_limit_reduced",      # Schedule A line 5e in the worksheet that lowers the year's limit for a high income
     "capital_gain_worksheet",       # tax with qualified dividends or a net capital gain at their own rates
     "capital_loss_limit",
     "itemized_deductions",          # Form 1040 line 12e from Schedule A

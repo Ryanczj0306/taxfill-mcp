@@ -6,6 +6,7 @@ import { en } from "../src/i18n/en";
 import { zh } from "../src/i18n/zh";
 import { refuse, ROUTES } from "../tests/fake-filed";
 import { studentReturn } from "../tests/fake-return";
+import { tabKey, watch } from "./engines";
 import { SAMPLE_ROWS, startMock } from "./mock-server";
 
 const AXE = readFileSync(createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8");
@@ -16,10 +17,7 @@ const start = async (page: Page, language: "en" | "zh" = "en", scheme: "light" |
   const fake = studentReturn();
   for (const q of fake.interview().questions) if (q.state === "open") fake.answers.set(`${q.person}.${q.id}`, { state: "unknown", value: null });
   const mock = await startMock({ rows: SAMPLE_ROWS, returns: { r_a: fake }, language });
-  const problems: string[] = [];
-  page.on("console", (m) => ["error", "warning"].includes(m.type()) && problems.push(m.text()));
-  page.on("pageerror", (e) => problems.push(String(e)));
-  page.on("request", (r) => r.url().startsWith(mock.origin) || problems.push(`left this origin: ${r.url()}`));
+  const problems = watch(page, (url) => url.startsWith(mock.origin));
   await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
   await page.goto(mock.launch);
   await expect(h1(page)).toBeVisible();
@@ -49,7 +47,7 @@ for (const [language, texts] of [["en", en], ["zh", zh]] as const)
       await page.setViewportSize({ width, height: 780 });
       const { filed, mock, problems, open } = await start(page, language, scheme);
       const at = (name: string) => look(page, `${name}-${language}-${width}`);
-      await open("/returns/r_a", texts["checkup.title"].replace("{year}", "2025"));
+      await open("/returns/r_a", texts["kind.checkup"].replace("{year}", "2025"));
       await at("overview");
       await open("/returns/r_a/filed", texts["checkup.part.filed"]);
       await at("filed-empty");
@@ -73,7 +71,7 @@ for (const [language, texts] of [["en", en], ["zh", zh]] as const)
       await page.getByRole("button", { name: texts["history.adjusted.columns"] }).click();
       await page.getByRole("textbox", { name: texts["history.refund"] }).fill("12");
       await at("history");
-      for (const story of ["questions_round", "questions_elsewhere", "questions_first_year_choice", "questions_answered", "questions_two_nonresidents",
+      for (const story of ["questions_round", "questions_elsewhere", "questions_first_year_choice", "questions_answered", "questions_filing_status",
         "questions_without_w2"] as const) {
         filed.sheet = structuredClone(ROUTES[story]);
         await open("/settings", texts["settings.title"]);
@@ -89,14 +87,28 @@ for (const [language, texts] of [["en", en], ["zh", zh]] as const)
       await mock.stop();
     });
 
-test("by keyboard alone: type the lines, save them, and go on to the history", async ({ page }) => {
+test("by keyboard alone: type the lines, save them, and go on to the history", async ({ page, browserName }) => {
+  const TAB = tabKey(browserName);
   await page.setViewportSize({ width: 1280, height: 700 });
   const { filed, mock, problems, open } = await start(page);
   await open("/returns/r_a/filed/lines", en["filed.typed.title"]);
   const focused = page.locator(":focus");
-  const tabTo = async (name: string, role: "radio" | "textbox" | "link") => {
+  /** What has the focus is never under the bar with the Save button. False once it is in the bar. */
+  const clearOfBar = async () => {
+    // Not by ":focus": Chromium does not say it of a date field while its calendar button has the focus.
+    const at = await page.evaluate(() => {
+      const [here, bar] = [document.activeElement!, document.querySelector("[data-save-bar]")!];
+      const { top, bottom } = here.getBoundingClientRect();
+      return { inside: bar.contains(here), top, bottom, bar: bar.getBoundingClientRect().top, what: here.outerHTML.slice(0, 200) };
+    });
+    if (at.inside) return false;
+    expect(at.bottom, at.what).toBeLessThanOrEqual(at.bar);
+    expect(at.top, at.what).toBeGreaterThanOrEqual(0);
+    return true;
+  };
+  const tabTo = async (name: string, role: "radio" | "textbox") => {
     const target = page.getByRole(role, { name }).first();
-    for (let i = 0; i < 60 && !(await target.evaluate((el) => el === document.activeElement)); i++) await page.keyboard.press("Tab");
+    for (let i = 0; i < 60 && !(await target.evaluate((el) => el === document.activeElement)); i++) await page.keyboard.press(TAB);
     await expect(target).toBeFocused();
   };
   await tabTo(en["form.f1040"], "radio");
@@ -107,17 +119,14 @@ test("by keyboard alone: type the lines, save them, and go on to the history", a
   const amounts = page.locator("[data-col=amount]");
   for (let i = 0; i < (await amounts.count()); i++) {
     await expect(amounts.nth(i)).toBeFocused();
-    // The field in use is never under the bar with the Save button.
-    const [field, bar] = await Promise.all([focused.boundingBox(), page.locator("[data-save]").boundingBox()]);
-    expect(field!.y + field!.height).toBeLessThanOrEqual(bar!.y);
-    expect(field!.y).toBeGreaterThanOrEqual(0);
+    expect(await clearOfBar()).toBe(true);
     if (i === 1) {
       // Beside it is the box for a line that is blank on the return.
-      await page.keyboard.press("Tab");
+      await page.keyboard.press(TAB);
       await page.keyboard.press("Space");
       await expect(focused).toBeChecked();
       await page.keyboard.press("Enter");
-      await page.keyboard.press("Shift+Tab");
+      await page.keyboard.press(`Shift+${TAB}`);
     } else {
       await page.keyboard.type(String(100 + i));
       await page.keyboard.press("Enter");
@@ -129,9 +138,18 @@ test("by keyboard alone: type the lines, save them, and go on to the history", a
   const lines = Object.values(filed.filed!.lines.f1040!);
   expect(lines).toHaveLength(await amounts.count());
   expect(lines.filter((line) => line.state === "blank")).toHaveLength(1);
-  await tabTo("Next: What happened afterwards", "link");
+  // The way on has the focus already.
+  await expect(page.getByRole("link", { name: "Next: What happened afterwards" })).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(h1(page)).toHaveText(en["history.title"]);
+  // Fields, choices and buttons alike, down to the bar itself.
+  await page.getByRole("radiogroup", { name: en["history.irs_changed"] }).getByRole("radio", { name: en["yes"] }).check();
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.getByLabel(en["history.filed_on"]).focus();
+  let places = 0;
+  for (; places < 80 && (await clearOfBar()); places++) await page.keyboard.press(TAB);
+  expect(places).toBeGreaterThan(12);
+  await expect(page.getByRole("button", { name: en["history.save"] })).toBeFocused();
   expect(problems).toEqual([]);
   await mock.stop();
 });
@@ -186,7 +204,121 @@ test("a request the browser could not send does not end the page while the progr
   await mock.stop();
 });
 
-test("reading can be cancelled, and the focus never falls out of the page", async ({ page }) => {
+test("what comes of a save is in the window, with the focus on it, however long the form is", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 640 });
+  const { filed, mock, open } = await start(page);
+  const said = async (text: string) => {
+    const message = page.locator(":focus").getByRole("alert");
+    await expect(message).toContainText(text);
+    await expect(message).toBeInViewport();
+  };
+  const saved = async (text: string, next: string) => {
+    const way = page.getByRole("link", { name: next });
+    await expect(way).toBeFocused();
+    await expect(way).toBeInViewport();
+    await expect(page.locator("[data-save-bar]").getByText(text)).toBeInViewport();
+  };
+  await open("/returns/r_a/filed/lines", en["filed.typed.title"]);
+  await page.getByRole("radio", { name: en["form.f1040"] }).check();
+  await page.getByRole("radio", { name: en["q.filing_status.option.single"] }).check();
+  const [last, saveLines] = [page.locator("[data-col=amount]").last(), page.getByRole("button", { name: en["filed.save"] })];
+  await last.fill("some");
+  await saveLines.click();
+  await said(en["doc.fix.title"]);
+  await last.fill("5");
+  filed.next = refuse(503, "workspace_busy");
+  await saveLines.click();
+  await said(en["filed.save_failed"]);
+  await last.focus();
+  await saveLines.click();
+  await saved(en["filed.saved"], "Next: What happened afterwards");
+
+  await open("/returns/r_a/filed/history", en["history.title"]);
+  await page.getByRole("radiogroup", { name: en["history.amended_before"] }).getByRole("radio", { name: en["no"], exact: true }).check();
+  filed.next = refuse(503, "workspace_busy");
+  await page.getByRole("button", { name: en["history.save"] }).click();
+  await said(en["history.save_failed"]);
+  await page.getByRole("button", { name: en["history.save"] }).click();
+  await saved(en["history.saved"], "Next: ");
+
+  await open("/returns/r_a/documents/new/W-2", "New W-2");
+  await page.getByRole("radio", { name: en["doc.owner.taxpayer"] }).check();
+  await page.getByRole("textbox", { name: /^Box 20 / }).fill("999-88-4586");
+  await page.getByRole("button", { name: en["doc.save"] }).click();
+  await said(en["doc.fix.title"]);
+
+  await open("/returns/r_a/filed", en["checkup.part.filed"]);
+  filed.imports = [refuse(422, "pdf_encrypted", { reason: "encrypted" })];
+  await page.getByTestId("pdf").setInputFiles(PDF);
+  await said(en["filed.import.failed"]);
+  await mock.stop();
+});
+
+test("typing goes on through a pause, in a new answer and in an emptied one", async ({ page }) => {
+  const { filed, mock, problems, open } = await start(page);
+  const wages = {
+    id: "nonresident_period_wages", person: "taxpayer", control: "money", options: [], state: "open", value: null, needed: true, optional: false, documents: [],
+  } as const;
+  filed.sheet = { revision: "", elsewhere: [], problems: [], questions: [{ ...wages, options: [], documents: [] }] };
+  await open("/returns/r_a/questions", en["checkup.part.questions"]);
+  const field = page.getByRole("region", { name: en["q.nonresident_period_wages.prompt"].replace("{year}", "2025") }).getByRole("textbox");
+  const value = () => filed.sheet.questions[0]!.value;
+  await field.click();
+  await page.keyboard.type("15");
+  await expect.poll(value).toBe("15.00");
+  await expect(page.getByText(en["interview.save.saved"])).toBeVisible();
+  await page.keyboard.type("000");
+  await expect.poll(value).toBe("15000.00");
+  await expect(field).toBeFocused();
+  await expect(field).toHaveValue("15000");
+  await field.blur();
+  await expect(field).toHaveValue("15,000.00");
+
+  // Opened again another day: the earlier answer is folded, and somebody corrects it with a look at the paper.
+  await open("/settings", en["settings.title"]);
+  await open("/returns/r_a/questions", en["checkup.part.questions"]);
+  await page.getByText(en["questions.before_one"]).click();
+  await field.click();
+  await field.selectText();
+  await page.keyboard.press("Backspace");
+  await page.waitForTimeout(1200); // longer than the page waits before it saves
+  await expect(field).toBeFocused();
+  expect(value()).toBe("15000.00");
+  await page.keyboard.type("30000");
+  await expect.poll(value).toBe("30000.00");
+  await expect(field).toHaveValue("30000");
+  expect(problems).toEqual([]);
+  await mock.stop();
+});
+
+test("a date typed halfway is no date, and can be thrown away", async ({ page }) => {
+  const { filed, mock, problems, open } = await start(page);
+  await open("/returns/r_a/filed/history", en["history.title"]);
+  const day = page.getByLabel(en["history.filed_on"]);
+  const half = () => day.evaluate((field: HTMLInputElement) => field.validity.badInput);
+  const [save, bar] = [page.getByRole("button", { name: en["history.save"] }), page.locator("[data-save-bar]")];
+  await day.focus();
+  await page.keyboard.type("04");
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.type("10");
+  await expect(bar).toContainText(en["doc.unsaved"]);
+  await save.click();
+  await expect(page.getByText(en["history.problem.date"])).toBeVisible();
+  await expect(day).toBeFocused();
+  expect(filed.history.filed_on).toBeNull();
+  // Chromium marks its parts, WebKit the whole: either way nothing of it is left on the page.
+  await page.getByRole("button", { name: en["doc.discard"] }).click();
+  await expect(bar).not.toContainText(en["doc.unsaved"]);
+  expect(await half()).toBe(false);
+  await day.fill("2026-04-10");
+  await save.click();
+  await expect(bar).toContainText(en["history.saved"]);
+  expect(filed.history.filed_on).toBe("2026-04-10");
+  expect(problems).toEqual([]);
+  await mock.stop();
+});
+
+test("reading can be cancelled, and the focus never falls out of the page", async ({ page, browserName }) => {
   await page.setViewportSize({ width: 360, height: 780 });
   const { filed, mock, problems, open } = await start(page);
   const focused = page.locator(":focus");
@@ -218,9 +350,9 @@ test("reading can be cancelled, and the focus never falls out of the page", asyn
   await card("worked_outside_us").getByRole("button", { name: en["interview.answer_now"] }).press("Enter");
   await expect(card("worked_outside_us")).toBeFocused();
   await expect(card("worked_outside_us").getByRole("radio").first()).toBeVisible();
-  await page.keyboard.press("Tab");
+  await page.keyboard.press(tabKey(browserName));
   await expect(card("worked_outside_us").locator(":focus")).toHaveCount(1);
-  await card("other_items").getByRole("checkbox").last().check();
+  await card("other_items").getByRole("checkbox", { name: en["q.other_items.none"] }).check();
   await card("other_items").getByRole("button", { name: en["questions.save_list"] }).press("Enter");
   await expect(card("other_items")).toBeFocused();
   expect(problems).toEqual([]);

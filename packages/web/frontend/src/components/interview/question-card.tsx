@@ -1,6 +1,6 @@
 import { CircleHelp } from "lucide-react";
 import { useId, type ReactNode } from "react";
-import { Checkbox, Choices, Input, More, Problem, Select } from "@/components/fields";
+import { Checkbox, Choices, DateInput, Input, More, Problem, Select } from "@/components/fields";
 import { DependentsEditor, FormsEditor, StatesEditor } from "@/components/interview/list-editors";
 import { PresenceEditor } from "@/components/interview/presence-editor";
 import { VisaEditor } from "@/components/interview/visa-editor";
@@ -44,7 +44,7 @@ export function QuestionCard({
     problem && !saidInPlace(problem) && (problem.code === "invalid_request" ? t("code.invalid_answer") : noteText(t, problem, locale));
   const recorded = question.value === "citizen_or_green_card" ? "citizen_or_green_card" : undefined;
   const typed = !LISTS.has(question.control) && !["yes_no", "choice", "filed_forms"].includes(question.control);
-  const card = useCardFocus(questionAnchor(keyOf(question)));
+  const card = useCardFocus(questionAnchor(keyOf(question)), store.leave);
 
   return (
     <section
@@ -211,15 +211,7 @@ function ControlFor(props: {
       );
     case "date":
       return (
-        <Input
-          type="date"
-          value={draft as string}
-          min={question.min}
-          max={question.max}
-          onChange={(event) => onChange(event.target.value)}
-          className="max-w-56"
-          {...input}
-        />
+        <DateInput value={draft as string} min={question.min} max={question.max} onValue={onChange} className="max-w-56" {...input} />
       );
     case "integer":
       return (

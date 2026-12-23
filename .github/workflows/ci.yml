@@ -33,6 +33,16 @@ jobs:
         # page of a pack-less draft and a rehearsal fill and runs the tesseract CLI on it; it FAILS when CI is set and
         # tesseract is missing. Ubuntu's package, no Python dependency: taxfill-core never imports or calls it.
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-eng
+      - name: Restore the blank-PDF cache
+        # About 900 offline tests need an official blank and skip without one: every test of the PDF reader against a
+        # real form among them. freshness.yml's network-tests job fills this cache every week; nothing is downloaded here.
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with:
+          path: .cache/blanks
+          key: blanks-v1-${{ hashFiles('formpacks/**/pack.yaml') }}-${{ github.run_id }}
+          restore-keys: |
+            blanks-v1-${{ hashFiles('formpacks/**/pack.yaml') }}-
+            blanks-v1-
       - name: Run tests (offline — live-.gov round-trips run in the network-tests job)
         # pytest-xdist (Phase J JD2): the offline suite in parallel; the property tests seed their own
         # random.Random, so a worker split cannot change what they draw.
@@ -48,7 +58,7 @@ jobs:
           version: "0.13.0"
           python-version: "3.11"
       - name: Ruff lint (config in pyproject.toml [tool.ruff])
-        run: uvx ruff check .
+        run: uvx ruff@0.17.8 check .  # a fixed version: a new one must not turn CI red by itself
 
   test-count:
     # The headline test count is quoted in the README badge (alt text AND the
@@ -74,8 +84,8 @@ jobs:
         run: uv run python scripts/sync_doc_counts.py --check
 
   web:
-    # The local web app (packages/web): the page builds from its lockfile, and works in Chromium against both the mock
-    # server and the real `taxfill web`. The Python side runs in the `test` job, which needs no Node.
+    # The local web app (packages/web): the page builds from its lockfile, and works in Chromium and WebKit (Safari)
+    # against both the mock server and the real `taxfill web`. The Python side runs in the `test` job, which needs no Node.
     if: github.event_name != 'schedule'
     runs-on: ubuntu-24.04
     steps:
@@ -90,6 +100,20 @@ jobs:
           node-version: "22.24.0"
       - name: Sync workspace
         run: uv sync
+      - name: Restore the blank-PDF cache
+        # freshness.yml's network-tests job fills it every week (its comment there says why it is no trust boundary).
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with:
+          path: .cache/blanks
+          key: blanks-v1-${{ hashFiles('formpacks/**/pack.yaml') }}-${{ github.run_id }}
+          restore-keys: |
+            blanks-v1-${{ hashFiles('formpacks/**/pack.yaml') }}-
+            blanks-v1-
+      - name: The official 2025 Form 1040, from that cache or from irs.gov
+        # Three browser tests fill this form and read it back. A blank that is not there fails here; nothing is skipped.
+        run: >-
+          uv run python -c "from taxfill_core.fetch import fetch_pack_blank as get;
+          from taxfill_core.line_boxes import federal_pack; print(get(federal_pack('f1040', 2025)))"
       - name: Type check and build the page
         # npm ci installs exactly package-lock.json; .npmrc turns install scripts off.
         run: npm ci && npm run build
@@ -98,8 +122,10 @@ jobs:
         run: npm test
         working-directory: packages/web/frontend
       - name: Browser tests
-        run: npx playwright install --with-deps chromium && npm run e2e
+        run: npx playwright install --with-deps chromium webkit && npm run e2e
         working-directory: packages/web/frontend
+        env:
+          TAXFILL_BLANKS_CACHE: ${{ github.workspace }}/.cache/blanks
 
   packaging:
     # Guards the v0.1 ship invariant: the published wheel must be self-contained —
@@ -128,7 +154,7 @@ jobs:
           uv build --package taxfill-web
           uv build --package taxfill-mcp
       - name: twine check (PyPI metadata)
-        run: uvx twine check dist/*
+        run: uvx twine@7.0.0 check dist/*
       - name: Install into a clean venv outside the repo and smoke-test
         # scripts/release_smoke.py derives every expectation from this checkout (Phase J JA1): list_forms() per
         # jurisdiction-year against formpacks/, every staged data file byte for byte, 42 state knowledge packs per

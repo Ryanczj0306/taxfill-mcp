@@ -1,0 +1,179 @@
+# PAPER KEY. The amounts are in the hand case; the cells here are everything else that is printed.
+# Social security numbers are printed as 9 digits. Boxes without a comb (every schedule) also take 999-88-0101.
+id: pk_nr_opt
+case: nw01_state_tax_itemized
+goal: file
+people:
+  taxpayer: {first: Ravi, last: Exemplo, ssn: '999-88-0101', occupation: Data analyst}
+contact: {street: 100 Sample Street, apt: 4B, city: Atlanta, state: GA, zip: '30303', phone: 404-555-0101, email: ravi@example.com}
+bank: null
+paper_facts:
+  citizen of in 2025: Brazil
+  country where he claimed residence for tax purposes in 2025: Brazil
+  ever applied for a green card (Form I-485, DS-230 or DS-260): 'no'
+  took any other step toward a green card in 2025: 'no'
+  ever a U.S. citizen: 'no'
+  ever a green card holder: 'no'
+  visa on December 31, 2025: F-1
+  ever changed visa type or status: 'no'
+  first day in the United States: '2022-08-10'
+  trips out of the United States in 2025: none; in the United States on January 1 and on December 31
+  days in the United States in 2023: 365
+  days in the United States in 2024: 366
+  days in the United States in 2025: 365
+  visa held in each earlier year: F-1 in 2022, 2023 and 2024; not in the United States in 2019, 2020 and 2021
+  exempt as a student, teacher or trainee in how many calendar years: 4 (2022, 2023, 2024, 2025)
+  last U.S. income tax return before this one: 2024, Form 1040-NR
+  return is for a trust: 'no'
+  total pay from everywhere was 250,000 or more: 'no'
+  school attended in 2025: Example State University, 1 Campus Way, Atlanta, GA 30302, 404-555-0110 (degree finished May 16, 2025)
+  director of the program: Dr. Alex Sample, Director, M.S. in Analytics, 1 Campus Way, Atlanta, GA 30302, 404-555-0111
+  work permission: OPT from June 2, 2025
+  claims a treaty benefit: 'no (the United States has no income tax treaty with Brazil)'
+  IRS sent an identity protection PIN: 'no'
+  wants another person to talk to the IRS about the return: 'no'
+  digital assets: 'no'
+packet:
+- form: f1040nr
+  sequence: ''
+  why: >-
+    Nonresident all year with U.S. wages, so engaged in a U.S. trade or business: "You must file Form 1040-NR if ...
+    You were a nonresident alien engaged in a trade or business in the United States during 2025" (i1040nr 2025 p. 8,
+    Table A, 1). The front sheet; the schedules go behind it.
+  cells:
+    name.first: Ravi
+    name.last: Exemplo
+    identifying_number: '999880101'
+    mailing_address.street: 100 Sample Street
+    mailing_address.apt: 4B
+    mailing_address.city: Atlanta
+    mailing_address.state: GA
+    mailing_address.zip: '30303'
+    filing_status.single: true
+    digital_assets.no: true
+    third_party_designee.no: true
+    occupation: Data analyst
+    phone: 404-555-0101
+    email: ravi@example.com
+  left_blank_on_purpose:
+    other_tax_year.beginning: calendar year 2025, so the line "or other tax year beginning" stays empty
+    special_processing.other: none of the four boxes in the top row applies (not a dual-status year, not amended, nobody died, no combat zone)
+    mailing_address.foreign_country: the address is in the United States
+    dependent_1.first_name: no dependents
+    1k: no treaty exemption is claimed
+    28.do_not_claim_actc: no child
+    '34': nothing was overpaid; line 24 (5,057) is more than line 33 (4,700)
+    35b: no refund, so no bank numbers (35b, 35c, 35d) and no foreign mailing address for a check (35e)
+    '36': only for an overpayment that is moved to 2026
+    '38': no penalty for paying too little during the year, because line 37 (357) is less than 1,000 (i1040gi 2025 p. 65, Line 38)
+    third_party_designee.name: the answer above is No
+    identity_protection_pin: only a person who got a 6-digit number from the IRS fills it (i1040gi 2025 p. 66)
+- form: sched_a_nr
+  sequence: 7A
+  why: The state income tax on the wages is his only deduction; line 12 of Form 1040-NR takes it from line 8 of this schedule (Schedule A (Form 1040-NR) 2025, line 8).
+  cells:
+    name: Ravi Exemplo
+    identifying_number: '999880101'
+  left_blank_on_purpose:
+    '2': no gifts to U.S. charities
+    7.type: no other deduction
+- form: sched_oi
+  sequence: 7C
+  why: >-
+    Every filer of Form 1040-NR completes it: "You will need to complete the applicable items on Schedule OI ... and
+    include that schedule with your Form 1040-NR" (i1040nr 2025 p. 2); "Answer all questions" (face of the schedule).
+  cells:
+    name: Ravi Exemplo
+    identifying_number: '999880101'
+    a: Brazil
+    b: Brazil
+    c.no: true
+    d1.no: true
+    d2.no: true
+    e: F-1 Academic Student
+    f.no: true
+    g.visit_1.entered: 01/01/25
+    h.2023: '365'
+    h.2024: '366'
+    h.2025: '365'
+    i.yes: true
+    i.details: 2024, Form 1040-NR
+    j.no: true
+    k.no: true
+  left_blank_on_purpose:
+    f.details: the answer to F is No
+    g.canada: only for people who live in Canada or Mexico and commute to work in the United States
+    g.visit_1.departed: 'he was in the United States on December 31: "don''t enter any date departed" (i1040nr 2025 p. 45, Item G)'
+    j.grantor.no: the second question of J is only for a trust
+    k.alt_method.no: the second question of K is only for people who checked Yes above it
+    treaty_1.country: no treaty exemption is claimed, so the table, line (e) and questions 2 and 3 of item L stay empty (item L starts "If you are claiming exemption ...")
+    m1: no rental income from U.S. real property and no election under section 871(d)
+- form: f8843
+  sequence: '102'
+  why: >-
+    He leaves out his 365 days as an exempt individual (student), so he must file it (Form 8843 (2025) p. 3, Who Must
+    File; Pub. 519 (2025) p. 8). He files a return, so it is attached to Form 1040-NR.
+  cells:
+    name.first: Ravi
+    name.last: Exemplo
+    identifying_number: '999880101'
+    1a: Information provided on Form 1040-NR
+    4b: '365'
+    '9': Example State University, 1 Campus Way, Atlanta, GA 30302, 404-555-0110
+    '10': Dr. Alex Sample, Director, M.S. in Analytics, 1 Campus Way, Atlanta, GA 30302, 404-555-0111
+    '11.2022': F
+    '11.2023': F
+    '11.2024': F
+    12.no: true
+    13.no: true
+  left_blank_on_purpose:
+    tax_period.beginning: calendar year 2025
+    home_country_address: '"Fill in your addresses only if you are filing this form by itself and not with your U.S. tax return" (face of the form)'
+    mailing_address: the same words
+    1b: 'lines 1b to 4a stay empty, because line 1a says that Form 1040-NR has the information (Form 8843 (2025) p. 3, Part I)'
+    3b: 'the same rule; Schedule OI does not ask for the passport number (see doubts)'
+    '5': Part II is for teachers and trainees on J or Q visas
+    '11.2021': he was not in the United States yet
+    '14': the answer to line 13 is No
+    '15': Parts IV and V are for athletes and for people kept here by an illness; the signature on page 2 belongs only to a form that is filed by itself
+statements: []
+by_hand:
+- Sign Form 1040-NR at "Your signature" on page 2 in ink and write the date. A typed or drawn-on-screen signature does not count on paper (i1040gi 2025 p. 66).
+- 'Only when paying by check: fill in the voucher Form 1040-V (2025); there is no pack for it. Line 1 SSN 999-88-0101, line 3 357.00, line 4 name and address as on the return.'
+papers_to_attach:
+- One copy of Form W-2 ("Copy B, To Be Filed With Employee's FEDERAL Tax Return") to the front of Form 1040-NR (i1040nr 2025 p. 23, Assemble Your Return).
+- Not attached are the I-20, the passport, the visa and the OPT card. Nothing asks for them; "Don't attach correspondence or other items unless required to do so" (i1040gi 2025 p. 67).
+sign:
+- Ravi signs and dates Form 1040-NR.
+- Form 8843 is not signed when it goes with the return (page 2 of the form says to sign only when filing it by itself).
+pay:
+- Amount 357, due April 15, 2026, whether or not the return is mailed by then.
+- 'Online (what the IRS recommends): IRS Direct Pay or the IRS online account, reason "Balance due", form 1040, year 2025. Then no voucher, and the return goes to the no_payment address.'
+- 'By check or money order of a U.S. bank: payable to "United States Treasury", amount written as $ 357.00, and on it name, address, daytime phone, SSN and "2025 Form 1040-NR" (Form 1040-V (2025) p. 1; i1040nr 2025 p. 23).'
+- Check and Form 1040-V go loose in the envelope, not stapled to the return or to each other (Form 1040-V (2025) p. 1). Then the packet goes to the with_payment address.
+mail:
+  no_payment: [Department of the Treasury, Internal Revenue Service, 'Austin, TX 73301-0215', USA]
+  with_payment: [Internal Revenue Service, P.O. Box 1303, 'Charlotte, NC 28201-1303', USA]
+  use: with_payment when a check is in the envelope; no_payment when the 357 was paid online
+due: 2026-04-15
+due_rule: 'He had wages with U.S. income tax withholding: "by the 15th day of the 4th month after your tax year ends ... due by April 15, 2026" (i1040nr 2025 p. 12). Without such wages it would be June 15, 2026.'
+keep:
+- A copy of the signed return with all sheets, the W-2, and the proof of mailing (certified mail receipt).
+- 'Keep them 3 years from the due date or the filing date, or 2 years from the payment, whichever is later (i1040gi 2025 p. 82).'
+- I-20s, I-94 record, passport stamps and OPT card as proof of the days left out on Form 8843.
+working:
+- 'Order of sheets: Form 1040-NR, then by Attachment Sequence No. 7A, 7C, 102 (i1040gi 2025 p. 67, used by i1040nr 2025 p. 23).'
+- 'Item A: "List all countries of which you were a citizen or national during the tax year" (i1040nr 2025 p. 45). Brazil.'
+- 'Item B: "the foreign country in which you claimed residence for federal tax purposes during the tax year" (p. 45). Brazil.'
+- 'Item C: "applied" means a Form I-485, DS-230 or DS-260 was sent in (p. 45). None, so No.'
+- 'Item E: "If you had a visa on the last day of the tax year, enter your visa type", with the example "F-1 Academic Student" (p. 45). OPT is still F-1.'
+- 'Item G: 01/01/25 as the first date entered because he was here on January 1; no date departed because he was here on December 31 (p. 45).'
+- 'Item H: every day with any presence counts, exempt days too, because the item asks for actual days (p. 45). 2023 365, 2024 366 (leap year), 2025 365.'
+- 'Item I: "the latest year for which you filed a return and the form number" (p. 45). 2024, Form 1040-NR.'
+- 'Form 8843 line 4b: all 365 days of 2025, a student in the 4th calendar year (Pub. 519 (2025) p. 7: exempt unless "for any part of more than 5 calendar years").'
+- 'Form 8843 line 11 asks for the letter of the visa type "(F, J, M, or Q)" in 2019 to 2024; one letter fits.'
+- 'Form 8843 lines 9 and 10: he was enrolled until May 16, 2025, so the university and the director of his program are named.'
+doubts:
+- 'Form 8843 line 1a allows skipping lines 1a to 4a when Form 1040-NR has the information, but Schedule OI has neither the passport country and number (3a, 3b) nor the date of the last entry. The words of the instructions are followed; filling these cells as well would not be wrong.'
+- 'Third party designee: the form wants Yes or No. "No" is checked here; the instructions only explain what Yes means, so an empty pair is common too.'
+- 'i1040nr (2025) p. 23 says to "attach Form 1040-V", Form 1040-V itself says not to staple or attach it. The voucher is newer and more exact, so it lies loose in the envelope.'

@@ -9,6 +9,7 @@ import sqlite3
 import stat
 import subprocess
 import sys
+import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 from pathlib import Path
@@ -254,8 +255,41 @@ def test_a_state_file_of_a_newer_version_is_kept(client, root):
     db.execute("PRAGMA user_version = 2")
     db.close()
     before = (root / "2025" / "web.sqlite3").read_bytes()
-    response = client.post("/api/returns", json={"year": 2025, "kind": "new"}, headers=WRITE)
-    assert code(response) == "storage_unavailable" and (root / "2025" / "web.sqlite3").read_bytes() == before
+    assert create(client, kind="checkup")["kind"] == "checkup"  # meta.json has it
+    assert rows(client)[2025, "checkup-1"]["kind"] == "checkup" and (root / "2025" / "web.sqlite3").read_bytes() == before
+
+
+@pytest.mark.parametrize("how", ["held", pytest.param("read-only", marks=posix_only), pytest.param("no permission", marks=posix_only),
+                                 "a folder", pytest.param("a link", marks=posix_only), pytest.param("a dangling link", marks=posix_only)])
+def test_a_state_file_that_cannot_be_written_stops_nothing(client, root, tmp_path, how):
+    """It is a copy: the kind of a return is in its meta.json."""
+    create(client)
+    path, outside = root / "2025" / "web.sqlite3", tmp_path / "outside"
+    holder = None
+    if how == "held":
+        holder = sqlite3.connect(path, isolation_level=None)
+        holder.execute("BEGIN EXCLUSIVE")
+    elif how in ("read-only", "no permission"):
+        path.chmod(0o400 if how == "read-only" else 0)
+    else:
+        path.rename(outside)
+        if how == "a folder":
+            path.mkdir()
+        elif how == "a link":
+            path.symlink_to(outside)
+        else:
+            path.symlink_to(tmp_path / "nothing")
+    kept = outside.read_bytes() if how == "a link" else None
+    started = time.monotonic()
+    row = create(client, kind="checkup")
+    assert row["kind"] == rows(client)[2025, "checkup-1"]["kind"] == "checkup"
+    assert client.delete(f"/api/returns/{row['id']}", headers=WRITE).status_code == 204
+    assert set(rows(client)) == {(2025, "default")}
+    assert time.monotonic() - started < 9  # each request waits a second at most for whoever holds it
+    if holder is not None:
+        holder.close()
+    # Nothing is written behind a link.
+    assert not (tmp_path / "nothing").exists() and (kept is None or outside.read_bytes() == kept)
 
 
 def test_listing_never_creates_or_writes_the_state_file(client, root, monkeypatch):

@@ -68,8 +68,10 @@ def lines_refused(root: Path) -> dict:
 
 
 def questions_round(root: Path) -> dict:
-    """The first round of a student from China: a treaty question, nothing chosen."""
-    return _student(root).get("return-questions")
+    """The first round of a student from China who was at home in the summer: a treaty question, nothing chosen."""
+    story = _student(root)
+    story.say("presence", {"trips": [{"left": "2025-06-10", "returned": "2025-08-10"}], "no_trips": False, "day_counts": {}})
+    return story.get("return-questions")
 
 
 def questions_elsewhere(root: Path) -> dict:
@@ -136,18 +138,21 @@ def checkup_fica_found(root: Path) -> dict:
 
 
 def checkup_first_year_choice(root: Path) -> dict:
+    """The return was sent after the test of 2026 was met, and made the choice."""
     story = _arrived(root)
-    story.answer("first_year_choice", "make")
+    story.answer("first_year_choice", True)
     # No standard deduction in a dual-status year. Tax on 60,025: 5,578.50 + 22% x 11,550 = 8,119.50.
     story.file({**dict.fromkeys(("1a", "1z", "9", "11a", "11b", "15"), "60,000"), **dict.fromkeys(("16", "18", "22", "24"), "8,120"),
                 **dict.fromkeys(("25a", "25d", "33"), "6,000"), "37": "2,120"})
     story.settle()
+    story.history(**{**SENT, "filed_on": "2026-10-10", "extended": True, "payments": [
+        {"kind": "with_return", "amount": "2120", "paid_on": "2026-10-10"}]})
     return story.get("checkup")
 
 
-def questions_two_nonresidents(root: Path) -> dict:
-    """A couple on F-1 and F-2: no joint return among the options, and a word on why."""
-    return begin(root, TWO_NONRESIDENTS).get("return-questions")
+def questions_filing_status(root: Path) -> dict:
+    """A resident and a spouse who was never here: a joint return takes a choice by both, and the question says so."""
+    return begin(root, ABROAD).get("return-questions")
 
 
 def questions_without_w2(root: Path) -> dict:
@@ -266,6 +271,85 @@ def checkup_fica_repaid(root: Path) -> dict:
     return story.get("checkup")
 
 
+def checkup_nothing_entered(root: Path) -> dict:
+    return Checkup(root).get("checkup")
+
+
+def checkup_unpaid(root: Path) -> dict:
+    """The letter of ``checkup_changed_by_irs``, before anything was paid."""
+    return _left_out(root, irs_changed=True, **BILL).get("checkup")
+
+
+def checkup_interest_untold(root: Path) -> dict:
+    """The same bill, and 4,113 paid. Nobody has said that 63 of it was interest."""
+    return _left_out(root, irs_changed=True, payments=[{**BILL_PAID, "amount": "4113"}], **BILL).get("checkup")
+
+
+def checkup_kept_for_next_year(root: Path) -> dict:
+    """385 overpaid: 285 refunded and 100 kept for 2026, which is the person's choice."""
+    story = gate(root)
+    story.file({**AGREES, "35a": "285", "36": "100"})
+    story.history(**SENT, refund_received="285")
+    return story.get("checkup")
+
+
+def checkup_extension_added(root: Path) -> dict:
+    """6,200 on line 25a and 500 paid with Form 4868: 285 back. The letter puts the 6,800 of the Form W-2 there, and 600
+    more came. Typed for total payments: 6,800, without the 500."""
+    story = Checkup(root)
+    story.say("us_status", "citizen")
+    story.household(extension="500 with Form 4868")
+    story.document(W2)
+    main = {**{k: v for k, v in GATE.items() if k != "37"}, "31": "500", "33": "6,700", "34": "285", "35a": "285"}
+    story.ok("PUT", "filed", {"form": "1040", "filing_status": "single", "revision": story.get("filed")["revision"],
+                              "lines": {**typed(main), **typed({"10": "500", "15": "500"}, "sched_3")}})
+    story.settle(extension_paid="500")
+    story.history(**{**SENT, "extended": True, "irs_changed": True}, refund_received="885",
+                  irs_adjusted={"total_tax": "6415", "total_payments": "6800", "overpaid": "885"})
+    return story.get("checkup")
+
+
+def checkup_treaty_undecided(root: Path) -> dict:
+    return _treaty_undecided(root).get("checkup")
+
+
+def amendment_treaty_undecided(root: Path) -> dict:
+    return _treaty_undecided(root).ok("POST", "checkup/amendment")
+
+
+def checkup_refund_too_large(root: Path) -> dict:
+    return _refund_too_large(root).get("checkup")
+
+
+def amendment_refund_too_large(root: Path) -> dict:
+    return _refund_too_large(root).ok("POST", "checkup/amendment")
+
+
+def checkup_other_status(root: Path) -> dict:
+    return _married_and_filed_single(root).get("checkup")
+
+
+def amendment_other_status(root: Path) -> dict:
+    return _married_and_filed_single(root).ok("POST", "checkup/amendment")
+
+
+def checkup_spouse_sent_one_too(root: Path) -> dict:
+    return _spouse_sent_one_too(root).get("checkup")
+
+
+def amendment_spouse_sent_one_too(root: Path) -> dict:
+    return _spouse_sent_one_too(root).ok("POST", "checkup/amendment")
+
+
+def amendment_open_lines(root: Path) -> dict:
+    """Without lines 18 and 22, credits of equal size could stand on lines 17, 21 and 23. Everything else is proved."""
+    story = gate(root)
+    few = {name: line for name, line in typed(GATE)["f1040"].items() if name in GATE and name not in ("14", "18", "22")}
+    story.ok("PUT", "filed", {"form": "1040", "filing_status": "single", "lines": {"f1040": few}, "revision": story.get("filed")["revision"]})
+    story.history(**FILED_LATE)
+    return story.ok("POST", "checkup/amendment")
+
+
 def amendment(root: Path) -> dict:
     story = gate(root)
     story.history(**FILED_LATE)
@@ -320,6 +404,48 @@ def _left_out(root: Path, **said) -> Checkup:
     return story
 
 
+def _treaty_undecided(root: Path) -> Checkup:
+    """5,000 of a student's pay taken out by the treaty with China, and here "I don't know". 63,000 at 63,025: 5,578.50 + 22% x
+    14,550 = 8,779.50, so 1,980 was owed and paid. Without the treaty it is 68,000: 9,879.50."""
+    story = _student(root)
+    story.file({**dict.fromkeys(("1a", "1z", "9", "11a", "11b", "15"), "63,000"), "1k": "5,000",
+                **dict.fromkeys(("16", "18", "22", "24"), "8,780"), **dict.fromkeys(("25a", "25d", "33"), "6,800"), "37": "1,980"},
+               form="1040-NR")
+    story.settle()
+    story.answer("treaty_exemption", state="unknown")
+    story.history(**{**SENT, "payments": [{"kind": "with_return", "amount": "1980", "paid_on": "2026-04-10"}]})
+    return story
+
+
+def _refund_too_large(root: Path) -> Checkup:
+    """7,000 withheld on the return and 6,800 on the Form W-2: 585 came back, and 385 was due."""
+    story = gate(root)
+    story.file({**AGREES, **dict.fromkeys(("25a", "25d", "33"), "7,000"), **dict.fromkeys(("34", "35a"), "585")})
+    story.history(**SENT, refund_received="585")
+    return story
+
+
+def _married_and_filed_single(root: Path) -> Checkup:
+    """Married to a citizen, each with a return of their own. The deduction and the tax are the same as for "Single"."""
+    story = begin(root, {"us_status": "citizen", "marital_status": "married", "spouse.us_status": "citizen"})
+    story.file(AGREES)
+    story.finish(filing_status="married_filing_separately", married_at_year_end=True, spouse_itemizes=False,
+                 spouse_no_income_not_filing=False)
+    story.history(**SENT, refund_received="385", spouse_filed=True)
+    return story
+
+
+def _spouse_sent_one_too(root: Path) -> Checkup:
+    """Two citizens. He sent a return of his own and got 385, she sent hers, and the new figures are for both: 88,000 - 31,500 =
+    56,500, 6,306 of tax and 7,800 withheld. What she got back is not known here."""
+    story = begin(root, {"us_status": "citizen", "marital_status": "married", "spouse.us_status": "citizen"})
+    story.document({"1": "20000", "2": "1000"}, payer="Second Example", owner="spouse")
+    story.file(AGREES, status="married_filing_separately")
+    story.finish(filing_status="married_filing_jointly")
+    story.history(**SENT, refund_received="385", spouse_filed=True)
+    return story
+
+
 def _in_june_2029(root: Path) -> Checkup:
     """The gate story, after the last day to claim the 600."""
     story = gate(root)
@@ -340,9 +466,12 @@ STORIES = (
     filed_empty, filed, import_preview, lines_refused, questions_round, questions_elsewhere, questions_first_year_choice,
     questions_answered, checkup_differences, checkup_none, checkup_residency_open, checkup_to_confirm, checkup_wrong_form,
     checkup_fica_found, checkup_first_year_choice, amendment, amendment_missing, amendment_other_form, amendment_back_to_1040,
-    questions_two_nonresidents, questions_without_w2, checkup_statement_unknown, checkup_two_nonresidents,
+    questions_filing_status, questions_without_w2, checkup_statement_unknown, checkup_two_nonresidents,
     amendment_two_nonresidents, checkup_owed, amendment_owed, checkup_changed_by_irs, amendment_already_changed, checkup_claim_over,
-    amendment_claim_over, checkup_split_year, checkup_nonresident_investments, checkup_children, checkup_fica_repaid)
+    amendment_claim_over, checkup_split_year, checkup_nonresident_investments, checkup_children, checkup_fica_repaid,
+    checkup_nothing_entered, checkup_unpaid, checkup_interest_untold, checkup_kept_for_next_year, checkup_extension_added,
+    checkup_treaty_undecided, amendment_treaty_undecided, checkup_refund_too_large, amendment_refund_too_large,
+    checkup_other_status, amendment_other_status, amendment_open_lines, checkup_spouse_sent_one_too, amendment_spouse_sent_one_too)
 
 
 def answer(story, folder: Path) -> dict:
@@ -355,6 +484,37 @@ def answer(story, folder: Path) -> dict:
 
     text = json.dumps(story(folder / "ws"), ensure_ascii=False)
     return json.loads(re.sub(r"\b(d_|)([0-9a-f]{64}|(?<=d_)[0-9a-f]{16})\b", number, text))
+
+
+# What each person can do now, by hand from what the story has and lacks.
+STEPS = {
+    "differences": "check_entries read_draft",
+    "none": "keep_papers",
+    "residency_open": "answer_questions add_history check_entries",
+    "to_confirm": "confirm_lines add_history check_entries",
+    # China: a treaty claim is still open, and the visa and the days alone decide the form.
+    "wrong_form": "settle_treaty check_residency add_history check_entries",
+    "fica_found": "settle_treaty check_residency add_history check_entries",    # the employer comes after these four
+    "two_nonresidents": "settle_treaty check_residency check_entries ask_professional",
+    "first_year_choice": "enter_trips",                                         # 183 days in 2026, and nobody knows which
+    "statement_unknown": "answer_questions add_history",
+    "owed": "check_entries read_draft pay_balance",
+    "changed_by_irs": "keep_papers",
+    "claim_over": "check_entries ask_professional",
+    "split_year": "add_history check_entries pay_balance ask_professional",     # the share of Social Security tax until March
+    "nonresident_investments": "settle_treaty add_history check_entries",       # line 23a is blank, so there was no Schedule NEC
+    "children": "add_history check_entries",                                    # nor a Schedule 1, by line 10
+    "fica_repaid": "settle_treaty check_residency check_entries pay_balance",   # with the claim there is something to pay too
+    "nothing_entered": "enter_return answer_questions",
+    "unpaid": "pay_balance",
+    "interest_untold": "add_history",
+    "kept_for_next_year": "keep_papers",
+    "extension_added": "keep_papers",
+    "treaty_undecided": "settle_treaty",                                        # nobody is told to pay the 1,100
+    "refund_too_large": "check_entries read_draft pay_balance",
+    "other_status": "check_entries read_draft",
+    "spouse_sent_one_too": "check_entries ask_professional",                    # nobody is told that 1,109 comes to them
+}
 
 
 @pytest.mark.parametrize("story", STORIES, ids=lambda s: s.__name__)
@@ -383,9 +543,12 @@ def test_the_fixtures_show_what_their_names_say():
     assert [(d["op"], d["form"], d["switch"], d["result"]["corrected"]["form"]) for d in (there, back)] == [
         ("amend_1040nr", "1040-NR", True, "1040-NR"), ("amend_1040nr", "1040", True, "1040")]
     assert back["result"]["bottom_line"] == "3025.00"
+    # An open treaty claim could make a draft void. With a new Form 1040-NR go two forms that have no amount of their own.
+    assert [n["code"] for n in there["open"]] == ["treaty_not_claimed"] and saved["amendment"]["open"] == back["open"] == []
+    assert [(a["form"], a["lines"]) for a in there["attach"]] == [("sched_oi", []), ("f8843", [])] and there["papers"] == ["W-2"]
     reasons = {name: {d["line"]: [r["code"] for r in d["reasons"]] for d in view["line_diffs"]}
                for name, view in saved.items() if name.startswith("checkup_")}
-    assert {q["id"]: q["note"] for q in saved["questions_two_nonresidents"]["questions"]}["filing_status"] == "joint_return_not_open"
+    assert {q["id"]: q["note"] for q in saved["questions_filing_status"]["questions"]}["filing_status"] == "joint_return_needs_choice"
     assert "any_w2" in {q["id"] for q in saved["questions_without_w2"]["questions"]}
     assert saved["checkup_statement_unknown"]["form_check"]["code"] == "joint_statement_unknown"
     assert "joint_return_of_two_nonresidents" in saved["checkup_two_nonresidents"]["form_check"]["conditions"]
@@ -400,9 +563,38 @@ def test_the_fixtures_show_what_their_names_say():
     # What the calculator does not compare does not keep the checkup of a split year open for good.
     assert saved["checkup_first_year_choice"]["summary"]["income_tax"] == "none_found"
     found = reasons["checkup_nonresident_investments"]
+    # The Tax Table gives 9,880 for 68,000, and the treaty rate that the story claims 10% of 500: 9,930 against 10,028.
+    assert saved["checkup_nonresident_investments"]["totals"]["difference"] == "98.00"
     assert (found["2b"], found["3b"], found["16"][0]) == (["not_taxed_here"], ["belongs_on_form"], "tax_from_rate_schedule")
     assert reasons["checkup_children"]["4"] == ["person_not_counted"]
     assert saved["checkup_fica_repaid"]["fica"]["route"] == ["keep_the_letter"]
+    assert {name[8:]: " ".join(s["code"] for s in view["next"]) for name, view in saved.items() if name.startswith("checkup_")} == STEPS
+    totals = {name: view["totals"] for name, view in saved.items() if "totals" in view}
+    assert saved["checkup_unpaid"]["summary"]["income_tax"] == "balance_unpaid" and totals["checkup_unpaid"]["still_open"] == "-4050.00"
+    assert [n["params"] for n in totals["checkup_interest_untold"]["notes"] if n["code"] == "payment_may_hold_interest"] == [{"amount": "63.00"}]
+    assert (saved["checkup_kept_for_next_year"]["summary"]["income_tax"], saved["checkup_kept_for_next_year"]["not_compared"][0]["line"]) == (
+        "none_found", "36")
+    extension = totals["checkup_extension_added"]
+    assert (extension["difference"], extension["still_open"], extension["irs_adjusted"]["total_payments"]) == ("0.00", "0.00", "7300.00")
+    assert {"code": "extension_payment_added", "params": {"amount": "500.00"}} in extension["notes"]
+    treaty = totals["checkup_treaty_undecided"]
+    assert (treaty["difference"], treaty["still_open"], treaty["direction"]) == ("-1100.00", None, None)
+    assert [n["code"] for n in treaty["notes"]] == [m["code"] for m in saved["amendment_treaty_undecided"]["missing"]] == ["treaty_claim_left_out"]
+    # 585 came, the new figures give 385, so 200 goes back. The draft says so with the same codes as the results.
+    assert totals["amendment_refund_too_large"] == totals["checkup_refund_too_large"]
+    assert [(c["code"], *c["params"].values()) for c in totals["amendment_refund_too_large"]["connection"]] == [
+        ("received", "585.00"), ("refund_less", "385.00", "200.00")]
+    other = saved["amendment_other_status"]
+    assert (other["filed_status"], other["expected_status"], other["result"]["bottom_line"]) == ("single", "married_filing_separately", "0.00")
+    assert "from Single to Married filing separately" in other["result"]["explanation"][0]
+    both = totals["checkup_spouse_sent_one_too"]
+    assert [both[name]["outcome"]["amount"] for name in ("as_filed", "recomputed")] == ["385.00", "1494.00"]
+    assert (both["difference"], both["still_open"], both["connection"], both["direction"]) == (None, None, [], None)
+    assert [n["code"] for n in both["notes"]] == [
+        m["code"] for m in saved["amendment_spouse_sent_one_too"]["missing"]] == ["spouse_return_left_out"]
+    lines = saved["amendment_open_lines"]
+    assert ([x["line"] for x in lines["open_lines"]], {x["state"] for x in lines["open_lines"]}, lines["blank_fits"]) == (
+        ["17", "21", "23"], {"not_given"}, True)
     assert WRITE["Origin"] not in FIXTURE.read_text(encoding="utf-8")
 
 

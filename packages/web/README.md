@@ -4,19 +4,22 @@ The TaxFill app in your browser, in Chinese and English, for people with no AI c
 no account, no cloud, no telemetry, no e-file. Everything it produces is a review draft; you review, sign and file.
 
 TaxFill's only outbound traffic is downloading blank forms from the tax agencies' own sites (or an exact, digest-checked
-Internet Archive copy when a state site blocks scripts). This version of the app does not download any.
+Internet Archive copy when a state site blocks scripts). The app needs one only to read a printed PDF, and asks you first.
 
 > **What this version does.** Creating and deleting returns, questions about your status and days in the U.S. with the
-> residency answer, its reasons and sources, typing in the boxes of your tax papers, and a practice run on a made-up
-> person. It does not read files or work out your return yet; its Calculation and History pages say so.
+> residency answer, its reasons and sources, typing in the boxes of your tax papers, a checkup of a 2025 federal return
+> you have already filed (typed in, or read from its PDF) with a draft of the amendment, and a practice run on a made-up
+> person. It does not prepare a return or make a form to send, and it leaves out state tax.
 
 ## Run it
+
+From PyPI (the [project README](https://github.com/Ryanczj0306/taxfill-mcp#quickstart) says whether a release is out):
 
 ```bash
 uvx --from 'taxfill-mcp[web]' taxfill web   # --no-browser only prints the address
 ```
 
-From a source checkout, build the page once (Node 22 or newer), then start it:
+From a source checkout, build the page once (Node 22.12 or newer), then start it:
 
 ```bash
 uv sync
@@ -47,6 +50,7 @@ MCP server.
 | `<year>/`, `<year>/returns/<id>/` | the returns, in the layout of `taxfill_core.workspace` |
 | `profile.json` in a return | your answers: name, birth date, visa history, days, household. The CLI and the MCP server read the year's own return |
 | `interview.json` in a return | what the profile has no field for: trips, "I don't know" |
+| `filed.json` in a return | the amounts and ticked boxes of the return you filed, and what happened since: payments, refund, IRS letters. The PDF itself is not kept |
 | `documents/entered/` in a return | the box figures you typed. No SSN, TIN or EIN |
 | `<year>/web.sqlite3` | interface state: which kind each return is. No name, SSN, bank number or amount |
 | `.web-settings.json` | the language |

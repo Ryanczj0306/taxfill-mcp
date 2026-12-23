@@ -47,23 +47,25 @@ Control = Literal["yes_no", "date", "words", "money", "choice", "items", "amount
 @dataclass(frozen=True)
 class Question:
     """``neutral``: the answers that change nothing on any return. ``stored``: kept in ``return_answers``; the others are
-    read from the profile and interview.json and are answered in the questionnaire."""
+    read from the profile and interview.json and are answered in the questionnaire. ``without``: the note of a return that
+    was worked without the answer, for a question that may stay open (``Check.offer``)."""
 
     id: str
     control: Control
     neutral: tuple[Any, ...] = (False,)
     options: tuple[str, ...] = ()
     stored: bool = True
+    without: str = ""
 
 
-def _known(id_: str, control: Control, neutral: tuple[Any, ...] = (False,)) -> Question:
-    return Question(id_, control, neutral, stored=False)
+def _known(id_: str, control: Control, neutral: tuple[Any, ...] = (False,), **more: str) -> Question:
+    return Question(id_, control, neutral, stored=False, **more)
 
 
 QUESTIONS: tuple[Question, ...] = (
     _known("birth_date", "date"),
     _known("marketplace_insurance", "yes_no"),
-    _known("foreign_accounts", "yes_no"),
+    _known("foreign_accounts", "yes_no", without="fbar_not_decided"),
     _known("child_care", "yes_no"),
     # In words. "none" is the neutral answer (is_none).
     *(_known(name, "words") for name in (
@@ -89,14 +91,15 @@ QUESTIONS: tuple[Question, ...] = (
     Question("eic_child_of_another", "yes_no", (True, False)),
     Question("eic_disallowed_before", "yes_no", (True, False)),
     Question("full_time_student", "yes_no", (True, False)),
-    Question("treaty_exemption", "choice", ("do_not_claim",), ("claim", "do_not_claim")),
+    Question("treaty_exemption", "choice", ("do_not_claim",), ("claim", "do_not_claim"), without="treaty_not_claimed"),
     Question(SAME_PAPER, "choice", ("different", "same"), ("different", "same")),
     Question("student_arrival_in_time", "yes_no", (True, False)),  # here for this stay since the year in the problem or later
 )
 
 _NONE = frozenset({"none", "no", "0", "n/a", "nothing"})
-# Commas only where they group thousands: "6800,00" read without its comma would be a hundred times too much.
-_MONEY = re.compile(r"\$?(?:[0-9]{1,3}(?:,[0-9]{3}){1,2}|[0-9]{1,9})(?:\.[0-9]{1,2})?")
+# Commas only where they group thousands: "6800,00" read without its comma would be a hundred times too much. Eight digits
+# at most: nine are a tax ID typed into the wrong field, and none is kept.
+_MONEY = re.compile(r"\$?(?:[0-9]{1,3},[0-9]{3}|[0-9]{1,2}(?:,[0-9]{3}){2}|[0-9]{1,8})(?:\.[0-9]{1,2})?")
 
 
 def is_none(words: Any) -> bool:

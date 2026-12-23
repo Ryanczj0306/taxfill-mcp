@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, test, vi } from "vitest";
 import { App } from "../src/app";
@@ -167,6 +167,92 @@ test("a card with a return already started goes back to it", async () => {
   await open();
   const link = await screen.findByRole("link", { name: "Continue: 2025 checkup" });
   expect(link).toHaveAttribute("href", "#/returns/r_1");
+});
+
+/** 2025 can be checked here, as on the real server. */
+const canCheck = () => {
+  routes["GET /api/app"] = () => ({
+    body: {
+      version: "0.1.0",
+      workspace: "~/w",
+      years: [
+        { year: 2026, status: "planning_only", checkup: false },
+        { year: 2025, status: "filing", checkup: true },
+        { year: 2024, status: "filing", checkup: false },
+      ],
+    },
+  });
+};
+test("the checkup card says what to have ready, once a checkup is built", async () => {
+  await open();
+  await screen.findAllByText(en["home.not_built"]);
+  expect(screen.queryByText(en["home.checkup.ready"])).toBeNull();
+  canCheck();
+  await act(async () => go("#/settings"));
+  cleanup();
+  await open();
+  expect(await screen.findByText(en["home.checkup.ready"])).toBeVisible();
+  // The card of the 2026 return alone: 2025 is amended through the checkup, and its card says so.
+  expect(screen.getAllByText(en["home.not_built"])).toHaveLength(1);
+  expect(screen.getByText(USE_CHECKUP)).toBeVisible();
+});
+
+const USE_CHECKUP = "To amend 2025, use the 2025 checkup. It makes a draft of Form 1040-X.";
+test("amending a year that can be checked leads to its checkup, a new one or the one there is", async () => {
+  canCheck();
+  const amend = async () => {
+    await userEvent.click(await screen.findByRole("button", { name: en["home.choose_year"] }));
+    return within(screen.getByRole("dialog"));
+  };
+  await open();
+  const dialog = await amend();
+  expect(dialog.getByText(USE_CHECKUP)).toBeVisible();
+  // A year without a checkup is still gathered as an amendment.
+  await userEvent.selectOptions(dialog.getByRole("combobox"), "2024");
+  expect(dialog.queryByText(USE_CHECKUP)).toBeNull();
+  expect(dialog.getByRole("button", { name: en["create.submit"] })).toBeEnabled();
+  await userEvent.selectOptions(dialog.getByRole("combobox"), "2025");
+  await userEvent.click(dialog.getByRole("button", { name: "Go to the 2025 checkup" }));
+  await heading("2025 checkup");
+  const made = () => calls.filter((c) => c.route === "POST /api/returns").map((c) => c.body);
+  expect(made()).toEqual([{ year: 2025, kind: "checkup" }]);
+  // Now there is one: the same way leads to it.
+  await act(async () => go("#/"));
+  await userEvent.click((await amend()).getByRole("button", { name: "Go to the 2025 checkup" }));
+  await heading("2025 checkup");
+  expect(window.location.hash).toBe("#/returns/r_new");
+  expect(made()).toHaveLength(1);
+});
+
+test("an amendment of such a year that was started before leads to the checkup too", async () => {
+  canCheck();
+  rows = [row({ id: "r_5", kind: "amend", return_id: "amend-1" }), row({ id: "r_4", year: 2024, kind: "amend", return_id: "amend-1" })];
+  await open("#/returns/r_5");
+  expect(await screen.findByText(USE_CHECKUP)).toBeVisible();
+  expect(screen.getByRole("button", { name: "2025 checkup" })).toBeEnabled();
+  expect(screen.queryByText(en["return.later.amend"])).toBeNull();
+  await act(async () => go("#/returns/r_4"));
+  expect(await screen.findByText(en["return.later.amend"])).toBeVisible();
+  expect(screen.queryByText(USE_CHECKUP)).toBeNull();
+});
+
+test("the practice run and a 2026 return lead on to one's own checkup, a new one or the one there is", async () => {
+  await open("#/practice/4");
+  // Not built: the last step leads home.
+  expect(await screen.findByRole("link", { name: en["common.back_home"] })).toHaveAttribute("href", "#/");
+  cleanup();
+  canCheck();
+  rows = [row({ id: "r_9", year: 2026, kind: "new", return_id: "default" })];
+  await open("#/returns/r_9");
+  expect(await screen.findByText("Already filed for 2025 and want it checked?")).toBeVisible();
+  await userEvent.click(await screen.findByRole("button", { name: "2025 checkup" }));
+  await heading("2025 checkup");
+  expect(calls.find((c) => c.route === "POST /api/returns")?.body).toEqual({ year: 2025, kind: "checkup" });
+  expect(screen.queryByText(/^Already filed for/)).toBeNull();
+  await act(async () => go("#/practice/4"));
+  expect(await screen.findByRole("link", { name: "Check my own 2025 return" })).toHaveAttribute("href", "#/returns/r_new");
+  await act(async () => go("#/returns/r_9"));
+  expect(await screen.findByRole("link", { name: "2025 checkup" })).toHaveAttribute("href", "#/returns/r_new");
 });
 
 test("the amendment card asks for a year and offers only years that were filed", async () => {

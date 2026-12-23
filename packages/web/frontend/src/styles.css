@@ -74,6 +74,10 @@
     line-height: 1.65;
     -webkit-font-smoothing: antialiased;
   }
+  /* Whatever has the focus in a form stays clear of the bar with its Save button (components/save-bar.tsx). */
+  form:has([data-save-bar]) *:not([data-save-bar], [data-save-bar] *) {
+    scroll-margin-block: 1.5rem 10rem;
+  }
   h1,
   h2,
   h3 {

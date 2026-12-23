@@ -34,7 +34,7 @@ export const checkup: Record<keyof typeof english, string> = {
 
   // Why there is no figure: something is open
   "problem.other": "这里有个地方需要再看一下。代码：{code}",
-  "problem.question_open": "“{question}”还没有回答。缺少它就算不出数字。",
+  "problem.question_open": "“{question}”还没有回答。",
   "problem.question_unknown":
     "“{question}”的回答是“我不知道”。这里需要一个答案才能算出数字。查清楚以后可以回来填。",
   "problem.answer_not_readable": "“{question}”保存的回答读不出来，请重新回答。",
@@ -108,7 +108,7 @@ export const checkup: Record<keyof typeof english, string> = {
   "problem.excess_deferral_possible":
     "W-2 上存进 401(k) 等计划的钱，似乎超过了每年的上限。请对照原件看第 12 格。如果数字和原件一样，请尽快问计划的管理方怎样取出多存的部分。",
   "problem.excess_social_security_not_covered":
-    "几个雇主扣的社会安全税加起来超过了全年上限。对分成两段的年度，TaxFill 不计算怎样拿回多扣的部分。",
+    "几个雇主预扣的社会安全税加起来超过了全年上限。对分成两段的年度，TaxFill 不计算怎样拿回多出的部分。",
   "problem.savers_credit_may_be_due":
     "你往退休计划里存了钱，按你的收入可能可以用退休储蓄抵免（Saver’s credit，Form 8880）。TaxFill 不计算这项抵免，所以不显示数字，以免漏掉它。",
   "problem.eic_after_disallowance_not_covered":
@@ -155,8 +155,7 @@ export const checkup: Record<keyof typeof english, string> = {
     "在照护抵免上，全日制上学或生活不能自理的配偶可以当作有一定的收入（关于：{person}）。TaxFill 不计算这种情况。",
 
   // Why there is no figure: nonresidents and split years
-  "problem.treaty_claim_not_covered":
-    "你选择的税收协定待遇，TaxFill 不能计算。它只支持在非税务居民的报税表上，为已收录国家的学生计算工资和奖学金的免税。其他情况可以请专业报税人士计算。",
+  "problem.treaty_claim_not_covered": "你选择的税收协定待遇，TaxFill 不能计算。它只支持已收录国家的学生的工资和奖学金。其他情况可以请专业报税人士计算。",
   "problem.treaty_status_changed": "你的签证身份在这一年里变过。TaxFill 不计算只适用于一部分时间的这项协定待遇。",
   "problem.treaty_amount_over_limit":
     "1042-S 上的免税工资，超过了协定一年允许的金额。请联系雇主或学校核对，这张表可能需要更正。",
@@ -175,23 +174,25 @@ export const checkup: Record<keyof typeof english, string> = {
   "problem.no_investment_income": "这个计算适用于有投资收入的非税务居民，而你没有输入这类收入。",
   "problem.first_year_choice_made":
     "你作了“首年选择”（First-Year Choice），这一年分成了两段，所以不适用全年非税务居民的计算。",
-  "problem.first_year_choice_not_available":
-    "按你填的日期，还不符合“首年选择”（First-Year Choice）的条件。请核对今年和下一年在美国的天数，或者不作这个选择。",
+  "problem.first_year_choice_not_available": "按你的在美天数，这份报税表不能作“首年选择”（First-Year Choice）。请再看一下填写的天数，以及关于这个选择的回答。",
   "problem.dual_status_not_covered":
     "按这些金额，TaxFill 算不出这个分成两段的年度，比如需要交额外的投资收入税。可以请专业报税人士帮忙。",
   "problem.internal_check_failed":
     "TaxFill 对 {form} 的自我检查没有通过，所以不显示任何数字。这是 TaxFill 的问题，不是你填错了。你可以报告这个问题，不需要附上自己的资料。",
+  "problem.treaty_exempt_pay_not_settled": "你选择按税收协定让一部分工资免税。国税局的说明里没有讲清楚，这部分工资在这一项上怎么算：{about}。所以 TaxFill 不显示数字。",
 
   // Notes beside the figures
   "note.other": "关于这些数字还有一条说明。代码：{code}",
   "note.underpayment_penalty_not_figured":
     "你需要补交 1000 美元或以上，可能还有平时交税太少的罚款（第 38 行，Form 2210）。TaxFill 不计算它。国税局可以自己算出来，再寄账单给你。",
   "note.one_employer_withheld_too_much_social_security":
-    "有一个雇主扣的社会安全税超过了全年上限（{document_id}）。这笔钱不能通过报税表拿回来，请向雇主要。",
+    "有一个雇主预扣的社会安全税超过了全年上限（{document_id}）。这笔钱不能通过报税表拿回来，请向雇主要。",
   "note.treaty_exemption_not_claimed":
     "你的国家和美国有税收协定，可能适用于你的部分收入。这里的数字没有用到它。要不要申请，由你决定。",
   "note.treaty_not_checked":
     "TaxFill 没有收录你的国家的税收协定，所以没有检查。国税局第 901 号出版物（Publication 901）列出了各国的协定。",
+  "note.treaty_green_card_not_checked":
+    "有些税收协定在学生成了税务居民以后，仍然可以让一部分工资免税，拿了绿卡也一样，比如中美协定。TaxFill 不知道你的国籍，所以没有检查这一点。国税局第 519 号出版物（Publication 519）里有说明。",
   "note.treaty_teacher_not_checked":
     "按你的国家和美国的税收协定，老师和研究人员的工资可以在一段时间内免税。从 H-1B 或 O-1 签证看不出你是不是这种情况，所以 TaxFill 没有检查。如果你在大学或类似的机构教书或做研究，请看国税局第 901 号出版物（Publication 901）。",
   "note.closer_connection_not_considered":
@@ -244,6 +245,10 @@ export const checkup: Record<keyof typeof english, string> = {
     "你的国家的税收协定，对其中一些收入可能有更低的税率。因为没有申请协定税率，这里按 30% 计算。要不要申请，由你决定。",
   "note.payer_treated_as_us_person":
     "银行或券商寄给你的是 1099 表，这是给美国税务居民的。非税务居民应该收到 Form 1042-S。请向他们提交 Form W-8BEN 来更新。",
+  "note.payer_form_fits_now":
+    "银行或券商寄给你的是 1099 表，这是给美国税务居民的。你还是非税务居民的那段时间，本来应该是 Form 1042-S。按你的回答，你现在已经是税务居民，以后收到 1099 表就对得上了。如果他们问起，就填 Form W-9。",
+  "note.payer_form_depends_on_status":
+    "银行或券商寄给你的是 1099 表，这是给美国税务居民的，非税务居民应该收到 Form 1042-S。要给他们填哪种表，看你现在的税务身份：还是非税务居民就填 Form W-8BEN，已经是税务居民就填 Form W-9。",
   "note.interest_not_taxed": "有些利息是特意没有算进去的，非税务居民不用为它在美国交税。",
   "note.gains_not_taxed_under_183_days":
     "卖出投资的收益是特意没有算进去的。你这一年在美国不到 183 天，这种情况下非税务居民不用为它在美国交税。",
@@ -255,7 +260,7 @@ export const checkup: Record<keyof typeof english, string> = {
   "note.dependents_not_allowed_for_nonresident":
     "你列出的受抚养人对这份报税表没有影响。大多数非税务居民不能申报受抚养人。",
   "note.social_security_withheld_while_exempt":
-    "你的工资被扣了社会安全税和医疗保险税，而持学生类签证的非税务居民一般不用交。这笔钱不会通过这份报税表退回来，请先找雇主。“社会安全税和医疗保险税”那一栏有更多说明。",
+    "你的工资被预扣了社会安全税和医疗保险税，而持学生类签证的非税务居民一般不用交。这笔钱不会通过这份报税表退回来，请先找雇主。“社会安全税和医疗保险税”那一栏有更多说明。",
   "note.first_year_choice_available":
     "你可能可以作“首年选择”（First-Year Choice），把这一年的最后一段时间按税务居民处理。这里的数字没有用这个选择，由你决定。",
   "note.first_year_choice_statement_needed":
@@ -264,6 +269,13 @@ export const checkup: Record<keyof typeof english, string> = {
     "分成两段的年度只能寄纸质报税表：Form 1040 顶部写上“Dual-Status Return”，后面附上写有“Dual-Status Statement”的 Form 1040-NR。",
   "note.dual_status_statement_withholding":
     "请在 Form 1040 第 25d 行旁边写上“Stmt”和 {amount}。这是非税务居民那段时间预扣的税，数字来自后附的 Form 1040-NR。",
+  "note.education_credit_not_open": "非税务居民不能用学费抵免，所以学费不影响这份报税表。",
+  "note.fbar_not_decided": "你在美国以外的账户加起来有没有超过 $10,000，还没有确定。这不影响税额，只决定要不要另外申报海外账户（FBAR，FinCEN Form 114）。",
+  "note.first_year_choice_closed":
+    "因为报税表提交的方式或时间，这一年一般不能再作“首年选择”（First-Year Choice）。只有很少的例外：能拿出清楚、有说服力的证据，证明自己当时采取了合理的步骤来遵守规定。如果你可能符合，请咨询专业报税人士。",
+  "note.scholarship_above_tuition":
+    "{document_id}上的奖学金（第 5 格）多于学费（第 1 格），多出的部分可能要交税。非税务居民的这笔钱一般写在 Form 1042-S 上，请看看你有没有这张表。",
+  "note.treaty_not_claimed": "这里按“不申请税收协定”计算。如果符合条件并申请，税通常更少。",
 
   // How a figure was made
   "op.copy": "从另一行抄过来",
@@ -301,4 +313,6 @@ export const checkup: Record<keyof typeof english, string> = {
   "op.not_due": "不适用于你，所以是 0",
   "op.not_taxed": "非税务居民的报税表上，这一行不写这种收入",
   "op.other": "其他步骤",
+  "op.as_filed": "照抄你提交的报税表",
+  "op.state_tax_limit_reduced": "州税和地方税的扣除上限，因为收入高而降低",
 };

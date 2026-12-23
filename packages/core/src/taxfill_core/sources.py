@@ -19,10 +19,9 @@ import re
 from functools import lru_cache
 from pathlib import Path
 
-import yaml
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from taxfill_core.datadir import DATA_DIR_ENV, display_path, knowledge_dir
+from taxfill_core.datadir import DATA_DIR_ENV, display_path, knowledge_dir, read_yaml
 from taxfill_core.knowledge import validate_gov_url
 from taxfill_core.state_sources import ANSWERS_SEPARATOR, registry_year, state_block
 
@@ -105,7 +104,7 @@ def _load_registry(base_dir: str | Path | None) -> dict:
             f"knowledge/ and formpacks/) — pass base_dir=<repo knowledge/ dir> "
             f"(the default only works from a source checkout)"
         )
-    raw = yaml.safe_load(path.read_text(encoding="utf-8"))
+    raw = read_yaml(path)
     if not isinstance(raw, dict):
         raise ValueError(f"{display_path(path, base)}: sources.yaml must be a YAML mapping, got {type(raw).__name__}")
     # The per-state registry is GENERATED from the state packs' own verified
@@ -115,7 +114,7 @@ def _load_registry(base_dir: str | Path | None) -> dict:
     generated = base / "sources_states.yaml"
     hand = dict(raw.get("states") or {})
     if generated.is_file():
-        gen_raw = yaml.safe_load(generated.read_text(encoding="utf-8")) or {}
+        gen_raw = read_yaml(generated) or {}
         merged = dict(gen_raw.get("states") or {})
         merged.update(hand)
         raw["states"] = merged
@@ -126,7 +125,7 @@ def _load_registry(base_dir: str | Path | None) -> dict:
 @lru_cache(maxsize=256)
 def _state_pack_raw(path: str, mtime_ns: int, size: int) -> dict:
     """One state pack's raw mapping (cached per file version; only read, never mutated)."""
-    return yaml.safe_load(Path(path).read_text(encoding="utf-8")) or {}
+    return read_yaml(Path(path)) or {}
 
 
 def _jurisdiction_block(registry: dict, jurisdiction: str, year: int, base: Path) -> tuple[dict, str | None]:

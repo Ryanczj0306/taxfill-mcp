@@ -541,7 +541,7 @@ On 2026-10-15 (Phase K JK1) JS2c (done), JS5 and JS6 (closed: deferred, on deman
     
     J1(a) as written is a regression, and J2's verifier false-passes. No file needs rewriting.
   - **J0.1 Snapshot** [G21, PJ-14].
-    - Commit the whole tree as one commit on `wip/phase-j-partial`, then switch `main` back to `a233031`.
+    - Commit the whole tree as one commit on `wip/phase-j-partial`, then switch `main` back to `32a3cd2`.
     - Where a file belongs to one deliverable, check it out whole from the snapshot.
     - `handfill.py` is the one mixed file: it holds the FBAR checkbox fix and J2's `worksheet_money_values`. Hand-apply it; there is no interactive staging here.
     - Apply the P-013 edit to `pitfalls.yaml` after commit A's P-007 edit.
@@ -2134,7 +2134,7 @@ Moved verbatim from docs/dev/ROADMAP.md on 2026-10-15 (Phase K JK1), when C2 and
       (which had shipped in `knowledge.py` all along) gained `modeled`/`affects`,
       `state_scope` surfaces every UNMODELED change as a warning with its citation,
       and **RI 2025's Schedule HR1 OBBBA add-backs are the first data instance** —
-      moved out of pack prose (commit 3a78087 promoted 150 already-verified deltas on 2026-08-11; the remaining
+      moved out of pack prose (commit 995b2a8 promoted 150 already-verified deltas on 2026-08-11; the remaining
       2024/2025 gaps → Phase J **JS2**; instances for other packs as their
       years' law moves; the schema and surface now exist); (d) the per-state source
       registry: `knowledge/sources_states.yaml` (GENERATED from each state's newest

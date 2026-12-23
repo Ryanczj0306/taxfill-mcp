@@ -80,6 +80,12 @@ values only SUPPLEMENT lines absent from the dump (e.g. another form's
 carry-over amounts). A self-consistent ``values`` dict can therefore never
 green-light a PDF whose disk state was never checked.
 
+A relation may also read a checkbox or a text line (P-047): a ticked box is
+1 and an unticked one 0, a text line is the number typed there (blank 0; a
+word FAILs). DE PIT-RES 2023's "Enter number of boxes checked on Line 26b" is
+``26b.boxes_checked == 26b.spouse_over_60 + 26b.self_over_60``. Here too the
+dump wins over ``values``; no other check reads these lines as numbers.
+
 Cross-form grammar (``pack.cross_form``): ``<ref> == <ref>`` where each ref
 is either a local line id or ``<form_key>.<line>`` (split at the FIRST dot).
 ``form_key`` is the caller-assigned key of another :class:`FilingItem`
@@ -987,9 +993,9 @@ def hand_written_amounts(pack: FormPack, expected: Mapping[str, object] | None) 
     return amounts
 
 
-def _unfillable_operands(equation: str, unfillable: Mapping[str, object]) -> list[str]:
-    """The unfillable lines a relation's equation reads, members of a ``sum(a..b)`` range included."""
-    if not unfillable:
+def _lines_read(equation: str, among: Collection[str]) -> list[str]:
+    """The lines of ``among`` a relation's equation reads, members of a ``sum(a..b)`` range included."""
+    if not among:
         return []
     tokens = _tokenize(equation)
     read: set[str] = set()
@@ -1001,7 +1007,7 @@ def _unfillable_operands(equation: str, unfillable: Mapping[str, object]) -> lis
             start, end = _LETTER_RANGE_ENDPOINT_RE.fullmatch(text), _LETTER_RANGE_ENDPOINT_RE.fullmatch(tokens[i + 2][1])
             if start and end and start.group(1) == end.group(1):
                 read.update(f"{start.group(1)}{chr(c)}" for c in range(ord(start.group(2)), ord(end.group(2)) + 1))
-    return [line for line in unfillable if line in read]
+    return [line for line in among if line in read]
 
 
 def hand_written_check(pack: FormPack, line: str, want: object) -> AssertionCheck:
@@ -1011,7 +1017,7 @@ def hand_written_check(pack: FormPack, line: str, want: object) -> AssertionChec
     the declaration did — counted by the relations that read the line, or by none (then nothing checked it).
     """
     amount = hand_written_amounts(pack, {line: want}).get(line)
-    readers = [r for r in pack.relations if line in _unfillable_operands(split_relation_guard(r)[0], {line: None})]
+    readers = [r for r in pack.relations if line in _lines_read(split_relation_guard(r)[0], [line])]
     if amount is None:
         effect = "It is not a plain amount, so no relation counted it"
     elif readers:
@@ -1421,12 +1427,35 @@ def evaluate_expression(
     return result
 
 
+def _operands_on_disk(pack: FormPack, relation: str, fields: Mapping[str, str]) -> dict[str, object]:
+    """P-047: the operands of a relation that are no money line, as the PDF holds them.
+
+    A checkbox line is 1 when it is ticked (of options sharing one field, only the chosen one) and 0 when it is not,
+    so a printed "Enter number of boxes checked" can be checked against its boxes. A text line is its number, None when
+    it is blank, and its own words when they are no number, which fails the relation. A line the dump lacks is left
+    out.
+    """
+    by_line = {f.line: f for f in pack.fields if f.type != "money"}
+    read: dict[str, object] = {}
+    for line in _lines_read(split_relation_guard(relation)[0], by_line):
+        raw = _lookup_raw(pack, by_line[line], fields)
+        if raw is None:
+            continue
+        if by_line[line].type == "checkbox":
+            read[line] = int(_checkbox_member_selected(pack, by_line[line], fields))
+        else:
+            number = parse_money(raw)
+            read[line] = number if number is not None else raw.strip() or None
+    return read
+
+
 def _check_relation(
     relation: str,
     values: Mapping[str, float | int | Decimal],
     line_names: frozenset[str],
     box_checked=None,
     unfillable: Mapping[str, object] | None = None,
+    on_disk: Mapping[str, object] | None = None,
 ) -> RelationCheck:
     """One relation, reported under its full pack string (guard clause included).
 
@@ -1436,7 +1465,11 @@ def _check_relation(
     ``unfillable`` is the pack's ``unfillable_lines`` (P-036). Such a line is hand-written, so it reaches the math
     only as a declared amount in ``values``; undeclared it counts as 0 like any blank, and a failure says that a
     hand-written amount there must be declared.
+
+    ``on_disk`` is :func:`_operands_on_disk`'s reading of this relation's boxes and text lines (P-047); it wins over
+    ``values``, and the detail names what was read.
     """
+    values = {**values, **(on_disk or {})}
     equation, guard = split_relation_guard(relation)
     checked = box_checked(guard) if guard is not None and box_checked is not None else None
     if checked:
@@ -1502,12 +1535,14 @@ def _check_relation(
             ),
         )
     blank_note = f"; blank-as-zero: {', '.join(blanks)}" if blanks else ""
-    named = _unfillable_operands(equation, unfillable or {})      # sum(a..b) members included
+    named = _lines_read(equation, unfillable or {})      # sum(a..b) members included
     declared = [k for k in named if k not in blanks]
     undeclared = [k for k in named if k in blanks]
     if declared:
         blank_note += ("; counted as declared (hand-written, not on the PDF): "
                        + ", ".join(f"{k} = {irs_round(values[k])}" for k in declared))
+    if counted := [f"{k} = {v}" for k, v in (on_disk or {}).items() if v is not None]:
+        blank_note += f"; read from the PDF (a ticked box is 1): {', '.join(counted)}"
     if lhs_dollars == rhs_dollars:
         return RelationCheck(
             relation=relation,
@@ -1578,6 +1613,8 @@ def relations(
     each ``unless <box>`` guard (Phase K JK28): a relation whose box is checked
     there is SKIPPED. Without it every guard reads as unchecked and the
     relation is evaluated. Each check's ``relation`` is the full pack string.
+    The checkbox and text lines a relation reads come from that dump too
+    (P-047): a ticked box is 1, an unticked one 0, a text line its number.
 
     Note: :func:`verify_form` / :func:`verify_filing` derive the values for
     on-disk money lines from the PDF dump itself — call them rather than
@@ -1598,7 +1635,8 @@ def relations(
         return _checkbox_member_selected(pack, pack_field, fields)
 
     reader = box_checked if fields is not None else None
-    return [_check_relation(relation, values, line_names, reader, pack.unfillable_lines)
+    return [_check_relation(relation, values, line_names, reader, pack.unfillable_lines,
+                            _operands_on_disk(pack, relation, fields) if fields is not None else None)
             for relation in pack.relations]
 
 

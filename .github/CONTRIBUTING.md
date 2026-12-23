@@ -62,6 +62,8 @@ A path from a fresh clone to a pull request, with synthetic data only:
    uv run python -m pytest -m "not network" -n auto
    uvx ruff check .
    ```
+   For a change to the web app's page, also `(cd packages/web/frontend && npm ci && npm run build && npm test)`; CI adds
+   its [browser tests](../packages/web/frontend/README.md).
 9. **Open the pull request** and work through the [template](PULL_REQUEST_TEMPLATE.md)'s checklist. A bug fix
    also needs its pitfall entry and regression test (below).
 

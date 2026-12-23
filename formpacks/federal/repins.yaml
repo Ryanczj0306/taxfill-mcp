@@ -496,3 +496,23 @@ repins:
   exceptions_cleared: 0
   verdict: needs_remap
   repinned: "2026-12-17"
+- pack: federal/2026/f4868
+  stem: f4868
+  draft_url: https://www.irs.gov/pub/irs-dft/f4868--dft.pdf
+  draft_sha256: e8a27f8384db51a1e45f009e32fe8f0c9d3b59ad557ee75b46dd552bd317646c
+  draft_created: "12/1/26"
+  draft_pages: 5
+  final_url: https://www.irs.gov/pub/irs-prior/f4868--2026.pdf
+  final_sha256: e04fba59dd856bb8d430567053836f5c1d290749f7bc68d3e9e8848d660568b5
+  final_posted: "2026-12-23"
+  final_created: "12/18/26"
+  pages: 4
+  widgets: 18
+  unmapped: 1
+  cover_sheet_dropped: true
+  rects_moved: 0
+  largest_rect_delta: 0.0
+  words_changed: 2
+  exceptions_cleared: 0
+  verdict: needs_remap
+  repinned: "2026-12-23"

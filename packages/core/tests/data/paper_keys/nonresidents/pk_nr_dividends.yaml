@@ -1,0 +1,169 @@
+# PAPER KEY. The amounts are in the hand case; the cells here are everything else that is printed.
+# Social security numbers are printed as 9 digits. Boxes without a comb (every schedule) also take 999-88-0104.
+id: pk_nr_dividends
+case: ni01_dividends_30_percent
+goal: file
+people:
+  taxpayer: {first: Ade, last: Modelo, ssn: '999-88-0104', occupation: Student}
+contact: {street: 400 Modelo Drive, apt: '7', city: College Station, state: TX, zip: '77840', phone: 979-555-0104, email: ade@example.com}
+bank: {routing: '000000000', account: '000345678', type: checking}
+paper_facts:
+  citizen of in 2025: Brazil
+  country where Ade claimed residence for tax purposes in 2025: Brazil
+  ever applied for a green card (Form I-485, DS-230 or DS-260): 'no'
+  took any other step toward a green card in 2025: 'no'
+  ever a U.S. citizen: 'no'
+  ever a green card holder: 'no'
+  visa on December 31, 2025: F-1
+  ever changed visa type or status: 'no'
+  first day in the United States: '2023-08-15'
+  trips out of the United States in 2025: none; in the United States on January 1 and on December 31
+  days in the United States in 2023: 139 (August 15 to December 31)
+  days in the United States in 2024: 366
+  days in the United States in 2025: 365
+  visa held in each earlier year: F-1 in 2023 and 2024; not in the United States from 2019 to 2022
+  exempt as a student, teacher or trainee in how many calendar years: 3 (2023, 2024, 2025)
+  last U.S. income tax return before this one: 2024, Form 1040-NR
+  return is for a trust: 'no'
+  total pay from everywhere was 250,000 or more: 'no'
+  school attended in 2025: Example State University, 1 Campus Way, College Station, TX 77843, 979-555-0110
+  director of the program: Dr. Alex Sample, Director, B.S. in Biology, 1 Campus Way, College Station, TX 77843, 979-555-0111
+  what the dividends come from: shares of a U.S. company in a private account at Example Brokerage; nothing to do with the campus job
+  claims a treaty benefit: 'no (the United States has no income tax treaty with Brazil)'
+  IRS sent an identity protection PIN: 'no'
+  wants another person to talk to the IRS about the return: 'no'
+  digital assets: 'no'
+packet:
+- form: f1040nr
+  sequence: ''
+  why: Nonresident all year with U.S. wages (i1040nr 2025 p. 8, Table A, 1). The front sheet; the schedules go behind it.
+  cells:
+    name.first: Ade
+    name.last: Modelo
+    identifying_number: '999880104'
+    mailing_address.street: 400 Modelo Drive
+    mailing_address.apt: '7'
+    mailing_address.city: College Station
+    mailing_address.state: TX
+    mailing_address.zip: '77840'
+    filing_status.single: true
+    digital_assets.no: true
+    35b: '000000000'
+    35c.checking: true
+    35d: '000345678'
+    third_party_designee.no: true
+    occupation: Student
+    phone: 979-555-0104
+    email: ade@example.com
+  left_blank_on_purpose:
+    special_processing.other: none of the four boxes in the top row applies
+    mailing_address.foreign_country: the address is in the United States
+    dependent_1.first_name: no dependents
+    1k: no treaty exemption is claimed
+    3b: the dividends are not connected with a U.S. business; they stand only on Schedule NEC and reach this form on line 23a
+    '12': no itemized deduction (Texas has no income tax on wages, no gifts) and no standard deduction for a nonresident, so lines 12 and 14 stay empty
+    35a.form_8888: the refund goes to one account
+    35e: only for a refund check that has to go to an address outside the United States
+    '36': the whole refund is paid out
+    '37': nothing is owed
+    third_party_designee.name: the answer above is No
+    identity_protection_pin: only a person who got a 6-digit number from the IRS fills it (i1040gi 2025 p. 66)
+- form: sched_nec
+  sequence: 7B
+  why: >-
+    U.S. dividends that are not connected with a U.S. business are taxed on this schedule, not on line 3b (Schedule NEC
+    (Form 1040-NR) 2025, "Tax on Income Not Effectively Connected With a U.S. Trade or Business", line 1a).
+  cells:
+    name: Ade Modelo
+    identifying_number: '999880104'
+  left_blank_on_purpose:
+    d.rate: 'column (d) "Other (specify)" is for a rate that is not 10, 15 or 30 percent; without a treaty the rate is 30 percent, column (c)'
+    e.rate: the second free column, for one more other rate
+    12.type: no other income
+    16.row1.a: nothing was sold
+- form: sched_oi
+  sequence: 7C
+  why: Every filer of Form 1040-NR completes it (i1040nr 2025 p. 2; "Answer all questions", face of the schedule).
+  cells:
+    name: Ade Modelo
+    identifying_number: '999880104'
+    a: Brazil
+    b: Brazil
+    c.no: true
+    d1.no: true
+    d2.no: true
+    e: F-1 Academic Student
+    f.no: true
+    g.visit_1.entered: 01/01/25
+    h.2023: '139'
+    h.2024: '366'
+    h.2025: '365'
+    i.yes: true
+    i.details: 2024, Form 1040-NR
+    j.no: true
+    k.no: true
+  left_blank_on_purpose:
+    f.details: the answer to F is No
+    g.canada: only for people who live in Canada or Mexico and commute to work in the United States
+    g.visit_1.departed: Ade was in the United States on December 31 (i1040nr 2025 p. 45, Item G)
+    j.grantor.no: the second question of J is only for a trust
+    k.alt_method.no: the second question of K is only for people who checked Yes above it
+    treaty_1.country: no treaty exemption is claimed, so all of item L stays empty
+    m1: no rental income from U.S. real property
+- form: f8843
+  sequence: '102'
+  why: Ade leaves out 365 student days (Form 8843 (2025) p. 3, Who Must File; Pub. 519 (2025) p. 8). A return is filed, so the form is attached to it.
+  cells:
+    name.first: Ade
+    name.last: Modelo
+    identifying_number: '999880104'
+    1a: Information provided on Form 1040-NR
+    4b: '365'
+    '9': Example State University, 1 Campus Way, College Station, TX 77843, 979-555-0110
+    '10': Dr. Alex Sample, Director, B.S. in Biology, 1 Campus Way, College Station, TX 77843, 979-555-0111
+    '11.2023': F
+    '11.2024': F
+    12.no: true
+    13.no: true
+  left_blank_on_purpose:
+    tax_period.beginning: calendar year 2025
+    home_country_address: filled only when the form is filed by itself (face of the form)
+    mailing_address: the same rule
+    1b: lines 1b to 4a stay empty, because line 1a says that Form 1040-NR has the information
+    '5': Part II is for teachers and trainees on J or Q visas
+    '11.2022': Ade was not in the United States yet
+    '14': the answer to line 13 is No
+    '15': Parts IV and V do not apply; the signature on page 2 belongs only to a form that is filed by itself
+statements: []
+by_hand:
+- Sign Form 1040-NR at "Your signature" on page 2 in ink and write the date (i1040gi 2025 p. 66).
+papers_to_attach:
+- One copy of Form W-2 (Copy B) to the front of Form 1040-NR.
+- 'One copy of Form 1042-S (Copy C, "Attach to any Federal tax return you file") to the front of Form 1040-NR as well: "Attach a copy of Forms W-2, 1042-S ... to the front of Form 1040-NR" (i1040nr 2025 p. 23). Without it the 300 on line 25g has no proof.'
+- 'Both go to the place printed at the left of page 1, "Attach Form(s) W-2, 1042-S, SSA-1042-S, RRB-1042-S, and 8288-A here" (Form 1040-NR 2025 p. 1).'
+- No Schedule B; it does not exist for this income, and dividends of 1,000 would not need it either.
+sign:
+- Ade signs and dates Form 1040-NR. Form 8843 is not signed when it goes with the return.
+pay:
+- Nothing to pay. The refund of 35 goes to the account on lines 35b to 35d, which must be in Ade's own name (i1040gi 2025 p. 62).
+- 'The refund can be slow because part of the tax was withheld on Form 1042-S: "Allow up to 6 months for these refunds to be issued" (i1040nr 2025 p. 23; Pub. 519 (2025) p. 60).'
+mail:
+  no_payment: [Department of the Treasury, Internal Revenue Service, 'Austin, TX 73301-0215', USA]
+  with_payment: [Internal Revenue Service, P.O. Box 1303, 'Charlotte, NC 28201-1303', USA]
+  use: no_payment
+due: 2026-04-15
+due_rule: 'Wages with U.S. income tax withholding: April 15, 2026 (i1040nr 2025 p. 12). With only the dividends and no such wages it would be June 15, 2026.'
+keep:
+- A copy of the signed return with all sheets, the W-2, the 1042-S (Copy B), the year-end statement of the broker, and the proof of mailing.
+- 'Keep them 3 years from the due date or the filing date, or 2 years from the payment, whichever is later (i1040gi 2025 p. 82).'
+- I-20s, I-94 record and passport stamps as proof of the days left out on Form 8843.
+working:
+- 'Order of sheets: Form 1040-NR, 7B, 7C, 102 (i1040gi 2025 p. 67).'
+- 'No Schedule A (Form 1040-NR): there is nothing to itemize, and an empty schedule is not sent.'
+- 'Item H, 2023: August 15 to 31 is 17, September 30, October 31, November 30, December 31, together 139 days.'
+- 'Items A to K are answered as in any other nonresident return; the dividends change nothing in them.'
+- 'Form 8843 line 4b: 365. Line 12: 3 calendar years, so No.'
+- 'Column (c), 30 percent, is printed on the form; no rate has to be written.'
+doubts:
+- 'Form 1042-S has a Copy B and a Copy C for the recipient. Only Copy C says "Attach to any Federal tax return you file"; a photocopy of it is as good when the broker gives an electronic one.'
+- 'The routing number 000000000 is fake on purpose. A real one starts with 01 to 12 or 21 to 32 (i1040gi 2025 p. 63).'

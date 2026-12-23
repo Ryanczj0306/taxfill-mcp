@@ -19,11 +19,14 @@ December 2025) p. 3, When To File; IRC 6511(a) and (b)(2), 6513(a) to (c); Pub. 
 Form 1040 (2025) pp. 23-26 and 39; Instructions for Form 1040-NR (2025) pp. 17, 19 and 22; Form 1042-S (2025)."""
 from __future__ import annotations
 
+import copy
 import functools
+import itertools
 import re
 from collections.abc import Callable, Iterable, Mapping
 from datetime import date, timedelta
 from decimal import Decimal
+from fractions import Fraction
 from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -32,7 +35,7 @@ from taxfill_core import calc
 from taxfill_core.calc import fica_principal_status, irs_round
 from taxfill_core.compute import nonresident, residence
 from taxfill_core.compute.engine import YEARS, compute_return, law, money
-from taxfill_core.compute.facts import facts_from_workspace
+from taxfill_core.compute.facts import CHOICE, facts_from_workspace, without_choice
 from taxfill_core.compute.models import (
     STATUS_OF_BOX,
     ComputedReturn,
@@ -47,6 +50,8 @@ from taxfill_core.compute.models import (
     ReturnFacts,
     Source,
 )
+from taxfill_core.compute.shared import state_tax_boxes
+from taxfill_core.compute.sheet import Sheet
 from taxfill_core.compute.w2 import same_name
 from taxfill_core.discovery import load_form_pack
 from taxfill_core.entered_documents import EnteredDocumentError, list_documents
@@ -55,20 +60,24 @@ from taxfill_core.extract import DOC_SPECS
 from taxfill_core.file_and_pay import _plus_years, _refund_window_expiry
 from taxfill_core.form_1040x import form_1040x
 from taxfill_core.form_1040x_nr import amend_1040nr
+from taxfill_core.intake import _married_for_year  # private in core: who counts as married for the year
 from taxfill_core.knowledge import Citation
-from taxfill_core.read_return import PARENTHESES_LINES, FiledForm, FiledReturn
+from taxfill_core.read_return import COUNT_LINES, KEY_LINES, PARENTHESES_LINES, FiledForm, FiledReturn
+from taxfill_core.residency_profile import answered
 from taxfill_core.schemas.formpack import split_relation_guard
 from taxfill_core.schedule_a import salt_limit
+from taxfill_core.schedule_b import _OVER as SCHEDULE_B_OVER
 from taxfill_core.schemas.profile import Profile
 from taxfill_core.verify import evaluate_expression
 from taxfill_core.workspace import Workspace
 
 __all__ = [
-    "AMENDMENT_CODES", "CHECKUP_PROBLEMS", "DEADLINE_CODES", "DOCUMENT_CHECKS", "DOCUMENT_CODES", "DOCUMENT_HINTS", "FICA_CODES", "FICA_CONDITIONS",
-    "FICA_REPAID", "FICA_ROUTE", "FORM_CODES", "FORM_CONDITIONS", "REASON_CODES", "TOTAL_CODES", "TOTAL_NOTES", "UNABLE_CODES",
+    "AMENDMENT_CODES", "CHECKUP_PROBLEMS", "CHOICE_CLOSED", "CONNECTION_CODES", "DEADLINE_CODES", "DOCUMENT_CHECKS", "DOCUMENT_CODES", "DOCUMENT_HINTS", "FICA_CODES", "FICA_CONDITIONS",
+    "FICA_NOT_CHECKED", "FICA_REPAID", "FICA_ROUTE", "FORM_CODES", "FORM_CONDITIONS", "NOT_COMPARED_CODES", "REASON_CODES", "TOTAL_CODES", "TOTAL_NOTES", "UNABLE_CODES",
     "AmendmentDraft", "ArithmeticCheck", "Checkup", "CheckupFacts", "Deadline", "DocumentCheck", "FicaCheck", "FicaFinding", "FicaPart",
-    "FilingHistory", "FormCheck", "IrsAdjusted", "LineDiff", "Reason", "ReturnTotals", "TaxPayment", "Totals", "Unable",
-    "amendment_draft", "checkup", "checkup_facts",
+    "FilingHistory", "FormCheck", "IrsAdjusted", "LineDiff", "NotCompared", "Reason", "ReturnTotals", "TaxPayment", "Totals", "Unable",
+    "WithTreaty",
+    "amendment_draft", "checkup", "checkup_facts", "claims_on",
 ]
 
 # ── codes ────────────────────────────────────────────────────────────────────
@@ -82,16 +91,30 @@ FORM_CODES = frozenset({
     "dual_status_statement",    # Form 1040 is right and a Form 1040-NR goes with it as a statement
     "filed_form_unknown",
     "residency_not_settled",    # FormCheck.problems says what is open
+    "left_before_year_end",     # problems: last_day. A year that residency ends in is not worked here: no form is expected
     "joint_statement_unknown",  # as in CHECKUP_PROBLEMS: no form is expected before that is known
     "joint_choice_not_covered",  # the section 6013 choice makes both residents; such a return is not judged here
 })
 FORM_CONDITIONS = frozenset({
     "joint_return_without_statement",   # a spouse was no resident all year, and the return had no section 6013 statement
     "joint_return_of_two_nonresidents",  # neither spouse was a citizen or resident: no choice opens a joint return
-    "first_year_choice_not_recorded",   # the choice would make a nonresident year a dual-status one
+    # Form 1040 fits a nonresident only with the First-Year Choice, made on it (residence.choice_sent)
+    "first_year_choice_not_recorded",   # nobody has said that this return made it
+    "first_year_choice_not_made",       # it was open, and the person says that this return did not make it
     "first_year_choice_too_early",      # sent before the day of FormCheck.test_met_on, which the choice has to wait for
+    "first_year_choice_not_open",       # made, and the days do not allow it, or not to this day
+    "first_year_choice_day_unknown",    # made: it counts if the return was sent on test_met_on (None: not known) or later
     "no_standard_deduction_nonresident",  # Form 1040 for a nonresident year, and nothing shows that it itemized
+    "education_credit_not_open",        # Form 1040 for a nonresident year, with FormCheck.education_credit
+    "married_filed_single",             # "Single" is for people who were not married on December 31
+    "head_of_household_nonresident",    # not for somebody who was a nonresident at any time of the year
     "other_filing_status",              # than the facts lead to, even where no amount changes
+})
+# FormCheck.choice_closed: the days that keep the First-Year Choice from somebody who sent Form 1040.
+CHOICE_CLOSED = frozenset({
+    "days_in_a_row",            # params: days, needed: the longest stay without a break
+    "days_to_year_end",         # params: days, needed, window: from the first of 31 days in a row to December 31
+    "next_year_test_not_met",
 })
 DOCUMENT_CHECKS = ("wages", "tax_exempt_interest", "interest", "qualified_dividends", "dividends", "withheld_w2",
                    "withheld_1099", "withheld_other")
@@ -118,7 +141,10 @@ REASON_CODES = frozenset({
     "not_taxed_here",           # params: documents, boxes; entered income that this form does not tax
     "belongs_on_form",          # params: documents, boxes, form, lines; entered income that goes there instead
     "person_not_counted",       # params: questions; for each dependent who does not count, the answer that decided it
-    "state_tax_limit",          # params: limit; Schedule A line 5e is the smaller of line 5d and that
+    "state_tax_limit",          # params: limit; Schedule A line 5e (Form 1040-NR: 1b) is the smaller of the line before and that
+    "state_tax_limit_old",      # params: limit, old; the return has the limit of the years up to 2024
+    "state_tax_limit_reduced",  # params: limit = full - percent of (income - threshold), not below lowest, and with half
+                                # (a separate return) half of that; also over = income - threshold and cut = percent of it
     "no_standard_deduction_split_year",
     "no_standard_deduction_nonresident",
     "arithmetic",               # params: expected, relation; the return's own lines do not add up to it
@@ -132,20 +158,58 @@ REASON_CODES = frozenset({
     "tax_lookup_differs",       # params: expected
     "age_or_blindness",         # the standard deduction with another number of those boxes; params: expected
     "itemized_on_return",
+    "standard_deduction_larger",    # params: itemized, expected; the return itemizes less than the standard deduction
+    "itemized_deduction_larger",    # params: standard, expected; the other way round
     "standard_deduction_differs",
+    # Line 12 of Form 1040-NR, for a student from India: Article 21(2) of that treaty gives the standard deduction.
+    "treaty_standard_deduction_not_claimed",  # params: answered; the return has it, and nobody claims it here
+    "treaty_standard_deduction_not_used",   # params: itemized, expected; the other way round
     "credit_not_claimed",
-    "penalty_not_figured",      # line 38, which the calculator leaves out
-    "persons_choice",           # line 36
+    "preferential_rates_not_used",  # params: expected, kinds; qualified_dividends or long_term_gain taxed like wages
+    # With ``seems`` true in the params, the line itself was not given: another amount is off by just this much.
+    "line_left_out",            # params: form, line, amount, and what the amount comes from, as schedule_not_on_return
+    "senior_deduction_not_used",    # params: amount, each, people, questions (the birth dates)
+    "net_investment_income_tax_missing",  # params: amount, threshold
+    # Line 19, or Schedule 8812 line 5. Params: on_return, expected = children x child_amount + others x other_amount - cut
+    # (for a high income), at most limit (the tax that is left; None when it does not decide), persons, and used: what the
+    # return seems to take for a child instead of child_amount, or None. Higher: with nobody entered here, children is 0.
+    "child_credit_lower",
+    "child_credit_higher",
+    "additional_child_credit_differs",  # line 28, what is paid out of it. Params: on_return, expected, children, used, persons
+    "education_credit_not_open",    # params: amount; a year with a nonresident part has none
+    # Pay that a treaty exempts, on the lines for it and on line 1a of Form 1040-NR.
+    "treaty_amount_not_claimed",    # params: amount, answered; the return has it, and the answer here does not claim it
+    "treaty_amount_not_covered",    # params: amount, why (a problem code); no claim for this person is worked here
+    "treaty_exemption_not_on_return",  # params: amount; claimed here, and the return does not have it
+    "treaty_amount_differs",    # params: expected; both have an amount
+    # Schedule NEC. Params: percent (None: another rate), usual, which the new figures use, and kind: dividends, interest,
+    # royalties, capital_gains or None.
+    "treaty_rate_not_claimed",  # answered too, as above
+    "treaty_rate_not_covered",  # nothing is known here about the treaty with that country
+    "state_tax_on_exempt_wages",    # params: state_tax, expected, and wages, state_wages: expected = state_tax x wages /
+                                # state_wages, or None. The return deducts all of the state tax, the new figures not the part
+                                # on wages that a treaty exempts. The instructions give no way to divide it: a reading
     "amount_differs",           # params: op
+})
+# Lines nobody can work out here. They are carried over from the filed return, so they never differ and cause nothing.
+NOT_COMPARED_CODES = frozenset({
+    "persons_choice",           # line 36, kept for the next year
+    "penalty_not_figured",      # line 38, which the calculator leaves out
 })
 FICA_CODES = frozenset({
     "withheld_while_exempt",
     "nothing_withheld",         # boxes 4 and 6 are empty or 0, as they should be for the exempt time
+    "nothing_withheld_while_exempt",    # by the part the person gave: what boxes 4 and 6 show belongs to the other time
+    "nothing_withheld_while_due",       # empty boxes for work these taxes are due on: a question for the employer
+    # The same of somebody in student status all that time: pay from the own school is exempt for a resident too, IRC
+    # 3121(b)(10). Whether the employer is that school is not known, or Form 1098-T shows it.
+    "nothing_withheld_student", "nothing_withheld_at_school",
     "split_needed",             # params: periods; exempt for part of the work: pay statements show the tax of that part
     "split_over_boxes",         # the part given is more than boxes 4 and 6
     "resident_not_exempt",
     "family_not_exempt",        # an F-2, J-2, M-2 or Q-3 family member's own pay is not exempt
     "status_not_exempt",        # no F, J, M or Q period of the person's own in the time worked
+    # These three are also the ``because`` of the days in FicaFinding.due.
     "document_box_missing",     # params: box
 })
 FICA_CONDITIONS = frozenset({
@@ -153,27 +217,62 @@ FICA_CONDITIONS = frozenset({
     "other_exemptions_not_checked",     # school employment, totalization agreements, H-2A
     "additional_medicare_on_return",    # that part of box 6 comes back on Form 8959, never on Form 843
     "excess_social_security_on_return",  # the return may already take part of box 4 as a credit
+    "repaid_more_than_withheld",        # by the person's own entries, so one of them is to be looked at again
+})
+FICA_NOT_CHECKED = frozenset({  # FicaCheck.code: why there is nothing to look at
+    "work_visa",                # params: statuses, all the year's. These taxes are due on such work
+    "no_such_visa",             # a citizen, a green card, or another status: the exemption is only for F, J, M and Q
+    "no_form_w2",               # none of the person's own is entered
+    "residency_not_settled",    # and on F, J, M or Q it decides
 })
 FICA_ROUTE = ("ask_employer_first", "form_843_with_form_8316")
 FICA_REPAID = ("keep_the_letter",)  # instead of the route: all of it came back already
 DEADLINE_CODES = frozenset({
-    "return_due", "extended_due",
-    "refund_claim",             # three years from filing
+    "return_due",
+    "extended_due",             # only with an extension
+    "filed_on_time",            # params: filed_on; instead of these two, with the last day that was open
+    "refund_claim",             # three years from filing. This and the next two only while something can be claimed
     "refund_claim_prepaid",     # a late return: withholding and estimated tax drop out of reach earlier
     "refund_claim_payment",     # two years from a payment, when that is later; amount_limit
     "fica_claim",
-    "interest_from",            # tax still to pay: interest runs from the due date
+    "interest_from",            # only while tax is open: interest runs from the due date
 })
 TOTAL_CODES = frozenset({"no_difference", "in_your_favour", "in_the_irs_favour"})
 TOTAL_NOTES = frozenset({
     "refund_not_arrived",       # params: amount, which the return as filed or as changed still brings
     "bill_includes_refund",     # params: refund; why the amount due on that paper is not total tax less total payments
-    "bill_includes_payments",   # params: paid; the same, for tax paid with the return
-    "bill_not_explained",       # neither of the two
+    "bill_includes_payments",   # params: paid; the same, for what was paid before
+    "bill_includes_interest",   # params: amount; a letter of the IRS asks for that much more than the tax
+    "bill_not_explained",       # nothing that was paid or refunded explains it
+    "payment_may_hold_interest",  # params: amount, paid beyond the tax, and nobody said how much of it was interest
+    "interest_not_answered",    # params: amount, paid later and counted as tax: more is open if part of it was interest
+    "extension_payment_added",  # params: amount, paid with Form 4868 and missing from the typed total payments
+    "extension_payment_counted_once",  # params: amount, paid with Form 4868 and entered once more among the payments
+    "irs_sent_too_much",        # params: amount: of what goes back, the IRS sent that much more than the return asked for
     "already_changed_by_irs",   # the IRS has made the change: its total tax and total payments are the recomputed ones
     "already_amended",          # the same, by the person's own Form 1040-X
     "claim_time_passed",        # the difference is in the person's favour, and no claim can bring it back any more
-    "claim_limited",            # params: limit, the most a claim can still bring back, and less than the difference
+    "claim_limited",            # params: limit, the most a claim can still bring back, and less than there is
+    "treaty_claim_left_out",    # the return uses a tax treaty, the new figures do not, and nobody has decided about it
+    "only_a_reading",           # all of the difference comes from state_tax_on_exempt_wages: nobody owes it for sure
+    # The new figures and the return are not of the same people. That is a comparison, and nobody owes or gets the rest of it.
+    "separate_beside_joint",    # one person's, and the return was a couple's
+    "spouse_return_left_out",   # a couple's, and the other spouse sent a return too, whose amounts are not here
+})
+# Totals.connection: a sentence for each thing that went back and forth, then one for what the new figures make of it.
+CONNECTION_CODES = frozenset({
+    "received", "used_for_debt", "on_its_way",  # params: amount, of the refund
+    "paid",                     # params: amount, without interest and penalties
+    "refund_less",              # params: refund by the new figures, amount that goes back
+    "refund_more",              # params: refund by the new figures, amount that comes to the person
+    "owed_less",                # params: owed by the new figures, amount that comes back
+    "owed_more",                # params: owed by the new figures, amount still to be paid
+    "nothing_moves",            # what was paid and refunded is what the new figures ask for
+    "irs_bill_not_owed",        # params: bill, which the IRS asks for and nobody has paid; amount, of that not owed by the
+                                # new figures. It asks until it is answered. Last, beside another one if money moves too
+    # nothing was paid or refunded yet:
+    "new_refund",               # params: refund
+    "lowers_what_is_owed", "raises_what_is_owed",  # params: before, after
 })
 UNABLE_CODES = frozenset({
     "filed_return_not_read",            # params: codes
@@ -181,12 +280,15 @@ UNABLE_CODES = frozenset({
     "year_differs",
     "not_recomputed",                   # Checkup.problems says why
     "other_form_not_compared",          # line by line: the recomputation is on the other form
-    "form_not_given",                   # params: form; computed, and not among the filed forms
+    "form_not_given",                   # params: form; not entered, and the return has an amount from it or can have one
     "statement_not_compared",           # the Form 1040-NR of a split year, a statement, was not among them
     "form_not_recomputed",              # params: form; filed, and not in the recomputation
     "several_copies",                   # params: form
     "documents_incomplete",             # a document is missing, not entered or damaged
-    "document_kind_not_compared",       # params: document_id, document_kind
+    "document_kind_not_compared",       # params: document_id, document_kind; and no recomputation that used it
+    "document_line_not_read",           # params: check, lines; documents were entered for them, and nobody typed the lines
+    "scholarship_above_tuition",        # params: document_id, amount: box 5 of Form 1098-T is so much more than box 1. What
+                                        # paid for living costs is income, and the return shows none
     "income_code_not_compared",         # params: document_id, income_code
     "statutory_wages_not_compared",     # params: document_id
     "nonresident_interest_not_compared",  # params: document_id
@@ -197,17 +299,18 @@ UNABLE_CODES = frozenset({
     "fica_spouse_not_checked",          # params: document_id
     "filed_date_unknown", "filed_date_impossible", "extension_unknown", "due_date_depends_on_wages",
     "filed_just_after_due",             # params: filed_on, due; the day it was sent counts, not the day it was accepted
-    "special_claim_periods_not_considered",
+    "first_year_choice_late",           # params: filed_on, due; the choice was made on a return sent after its last day
     "totals_not_read",                  # params: lines
     "payment_with_return_unknown", "refund_received_unknown", "refund_difference_unexplained",
     "refund_offset_unclear",            # part went to another debt, and the refund was changed too: of which amount?
     "payment_date_impossible",          # params: paid_on
     "adjusted_figures_missing",         # total tax and total payments after the change
     "later_changes_unknown",            # whether the IRS or an amendment changed the return since
+    "spouse_return_unknown",            # the new figures are a couple's: whether the other spouse sent a return too
 })
 AMENDMENT_CODES = frozenset({
-    "filed_return_not_read", "not_recomputed", "nothing_to_correct", "dual_status_not_covered",
-    "residency_result_missing", "filing_status_unknown",
+    "filed_return_not_read", "not_recomputed", "nothing_to_correct", "dual_status_not_covered", "filing_status_unknown",
+    "return_not_covered",               # not_recomputed for good: the calculator does not work out this return
     "line_not_given",                   # params: form, line
     "line_not_confirmed",               # params: form, line
     "original_arithmetic",              # params: form, line
@@ -217,7 +320,13 @@ AMENDMENT_CODES = frozenset({
     "joint_return_not_open",            # the joint return as filed was not open to the couple (FormCheck.conditions)
     "spouse_return_unknown", "payment_with_return_unknown", "refund_received_unknown", "refund_difference_unexplained",
     "refund_offset_unclear",
+    "payment_interest_unknown",         # params: amount, as in those two TOTAL_NOTES: line 16 takes tax alone
     "applied_overpayment_over",         # the amount applied to next year is more than the corrected overpayment
+    "extension_payment_differs",        # params: on_return, expected; line 16 of Form 1040-X takes what was paid with Form
+                                        # 4868, and whether the IRS has counted it is on the person's account there
+    "treaty_claim_left_out",            # as in TOTAL_NOTES: a draft would give the claim up
+    "only_a_reading",                   # as in TOTAL_NOTES
+    "spouse_return_left_out",           # as in TOTAL_NOTES: column B of Form 1040-X takes the amounts of both returns
     "engine_refused",                   # detail holds the op's own words
 })
 
@@ -247,18 +356,37 @@ _CITE_JOINT = Citation(
            'IRS Pub. 519 (2025), ch. 1, Nonresident Spouse Treated as a Resident and Choosing Resident Alien Status; IRC '
            '6013(g) and (h)', url=_I1040)
 _CITE_FICA = Citation(
-    source="IRS Pub. 519 (2025), ch. 8, Students and Exchange Visitors and Refund of Taxes Withheld in Error, pp. 61-62; "
-           "IRC 3121(b)(19)", url=_P519)
+    source="IRS Pub. 519 (2025), ch. 8, Social Security and Medicare Taxes, Students and Exchange Visitors and Refund of Taxes "
+           "Withheld in Error, pp. 60-62; "
+           "IRC 3121(b)(10) and (19)", url=_P519)
 _CITE_STANDARD = Citation(
     source='IRS Pub. 519 (2025), ch. 6, Restrictions for Dual-Status Taxpayers: "You cannot use the standard deduction allowed '
            'on Form 1040 or 1040-SR", and ch. 5, Standard Deduction', url=_P519)
 _CITE_CHOICE = Citation(
     source='IRS Pub. 519 (2025), ch. 1, First-Year Choice: "You cannot file Form 1040 or 1040-SR or the statement until you '
            'meet the substantial presence test for 2026"', url=_P519)
+_CITE_JOINT_LATER = Citation(
+    source='IRS Pub. 519 (2025), ch. 1, Amended return, pp. 12 and 13: "You must generally file the amended joint return within 3 years '
+           'from the date you filed your original U.S. income tax return or 2 years from the date you paid your income tax for '
+           'that year, whichever is later"', url=_P519)
+_CITE_EDUCATION = Citation(
+    source='Instructions for Form 1040-NR (2025), Schedule 3, Line 3, p. 37: "Persons filing Form 1040-NR cannot claim education '
+           'credits"', url=_I1040NR)
+_CITE_SINGLE = Citation(
+    source='Instructions for Form 1040 (2025), Filing Status, Single, p. 13: what has to be true "on December 31, 2025"; IRS Pub. '
+           '501 (2025), Marital Status', url=_I1040)
+_CITE_HOUSEHOLD = Citation(
+    source='IRS Pub. 519 (2025), ch. 5, Head of household, p. 37: "You cannot file as head of household if you are a nonresident '
+           'alien at any time during the tax year"', url=_P519)
 _CITE_INTEREST = Citation(
     source='IRS Pub. 17 (2025), ch. 1, p. 16: "Interest is charged on tax you don\'t pay by the due date of your return. '
            'Interest is charged even if you get an extension of time for filing."',
     url="https://www.irs.gov/pub/irs-prior/p17--2025.pdf")
+_CITE_SENT_TOO_MUCH = Citation(
+    source='IRC 6404(e)(2): "The Secretary shall abate the assessment of all interest on any erroneous refund under section 6602 '
+           'until the date demand for repayment is made", unless the taxpayer caused it or it is more than $50,000; IRM 20.2.7.7',
+    url="https://www.irs.gov/irm/part20/irm_20-002-007r")
+_SENT_TOO_MUCH_LIMIT = 50_000
 _CITE_CORRECT = Citation(
     source='IRS Pub. 17 (2025), Amended Returns and Claims for Refund, p. 18: "You should correct your return if, after '
            'you have filed it, you find that: 1. You didn\'t report some income, 2. You claimed deductions or credits '
@@ -283,6 +411,7 @@ class Period(_Model):
     start: date
     end: date | None = None
     name: str = Field(description="A visa status, or the employer.")
+    student: bool = Field(default=False, description="A student's own status, and no practical training.")
 
 
 class CheckupFacts(_Model):
@@ -302,15 +431,26 @@ class CheckupFacts(_Model):
     choice_continues: bool = Field(
         default=False, description="An earlier year's choice to treat both spouses as residents matters in this year.")
     first_year_choice: Literal["make", "do_not_make"] | None = Field(
-        default=None, description="As recorded, also while a question keeps ``facts`` empty.")
+        default=None, description="As recorded, as far as the return that was sent leaves it open; also while a question "
+                                  "keeps ``facts`` empty.")
+    married: bool | None = Field(default=None, description="On December 31, or widowed in the year. None: not answered.")
+    choice_sent: residence.FirstYearChoice | None = Field(
+        default=None, description="What the return that was sent did about it; None: not known, or no such choice.")
+    offered: list[str] = Field(default_factory=list, description="As in FactsResult.")
 
 
 class TaxPayment(_Model):
-    """Tax paid for the year beside withholding and what the return already counts, without penalty or interest."""
+    """Money paid to the IRS for the year beside withholding and what the return already counts."""
 
     kind: Literal["with_return", "after_filing"]
     amount: int = Field(gt=0)
     paid_on: date
+    interest: int | None = Field(default=None, ge=0, description="Of that, interest and penalties. The penalty on line 38 "
+                                                                 "is known from the return. None: not answered.")
+
+    @property
+    def tax(self) -> int:
+        return self.amount - (self.interest or 0)
 
 
 class IrsAdjusted(_Model):
@@ -319,8 +459,9 @@ class IrsAdjusted(_Model):
     before, so it is no balance of the return: it is kept to explain that (:func:`_bill`)."""
 
     total_tax: int | None = None
-    total_payments: int | None = Field(default=None, description="Line 33 after the change, without tax paid with the "
-                                                                 "return or later.")
+    total_payments: int | None = Field(
+        default=None, description="Line 33 after the change, without tax paid with the return or later. The payment made "
+                                  "with an extension belongs to it; one that is missing is added (:func:`_changed`).")
     overpaid: int | None = Field(default=None, ge=0, description="As that paper says.")
     owed: int | None = Field(default=None, ge=0, description="As that paper says.")
     columns: dict[str, int] | None = Field(
@@ -360,6 +501,11 @@ class Unable(_Model):
     params: dict[str, Any] = Field(default_factory=dict)
 
 
+class Hint(_Model):
+    code: str
+    params: dict[str, Any] = Field(default_factory=dict)
+
+
 class FormCheck(_Model):
     code: str
     filed: Literal["1040", "1040-NR"] | None
@@ -371,12 +517,14 @@ class FormCheck(_Model):
     problems: list[Problem] = Field(default_factory=list)
     statement: bool = Field(default=False, description="Whether the section 6013 statement was with the return decides here.")
     test_met_on: date | None = Field(default=None, description="No return with the First-Year Choice before this day.")
+    choice_closed: Hint | None = Field(default=None, description="One of CHOICE_CLOSED. Only beside a Form 1040 that a "
+                                                                 "nonresident sent.")
+    joint_choice_until: date | None = Field(
+        default=None, description="With joint_return_without_statement: until then the couple can, in general, still make the "
+                                  "choice on an amended joint return. None: the day the return was sent is not known.")
+    education_credit: int | None = Field(default=None, description="With education_credit_not_open: line 29 of the filed "
+                                                                   "Form 1040 and line 3 of its Schedule 3 together.")
     citations: list[Citation] = Field(default_factory=lambda: [_CITE_FORM])
-
-
-class Hint(_Model):
-    code: str
-    params: dict[str, Any] = Field(default_factory=dict)
 
 
 class DocumentCheck(_Model):
@@ -422,16 +570,26 @@ class LineDiff(_Model):
     confirm: bool = False
 
 
+class NotCompared(_Model):
+    form: str
+    line: str
+    code: str = Field(description="One of NOT_COMPARED_CODES.")
+
+
 class FicaFinding(_Model):
     document_id: str
     code: str
     params: dict[str, Any] = Field(default_factory=dict)
-    exempt: list[Period] = Field(default_factory=list, description="The exempt part of the time worked.")
+    exempt: list[Period] = Field(default_factory=list, description="The exempt part of the time worked, by status.")
+    due: list[Period] = Field(default_factory=list, description="The rest of it, by status: the taxes are due. Why: "
+                                                                "``params.because``.")
     social_security: Decimal | None = None
     medicare: Decimal | None = None
-    additional_medicare: Decimal | None = Field(default=None, description="Left out of ``amount``.")
-    repaid: Decimal = Decimal(0)
-    amount: Decimal | None = Field(default=None, description="To ask back; None unless code is withheld_while_exempt.")
+    additional_medicare: Decimal | None = Field(default=None, description="Left out of ``withheld`` and ``amount``.")
+    withheld: Decimal | None = Field(default=None, description="In the exempt time, both taxes. None unless code is "
+                                                               "withheld_while_exempt.")
+    repaid: Decimal = Field(default=Decimal(0), description="By the employer, so far.")
+    amount: Decimal | None = Field(default=None, description="Still open: ``withheld`` less ``repaid``.")
     at_most: Decimal | None = Field(default=None, description="Boxes 4 and 6 together, when the part is not known.")
     conditions: list[str] = Field(default_factory=list)
 
@@ -439,8 +597,12 @@ class FicaFinding(_Model):
 class FicaCheck(_Model):
     """Its own money, outside the income tax difference."""
 
+    code: str | None = Field(default=None, description="Why there is nothing to look at (FICA_NOT_CHECKED).")
+    params: dict[str, Any] = Field(default_factory=dict)
     findings: list[FicaFinding] = Field(default_factory=list)
-    amount: Decimal | None = Field(default=None, description="None while a finding is open.")
+    withheld: Decimal | None = Field(default=None, description="In the exempt time, by all employers. None while a finding is open.")
+    repaid: Decimal | None = Field(default=None, description="By the employers, so far. None while a finding is open.")
+    amount: Decimal | None = Field(default=None, description="Still open. None while a finding is open.")
     route: list[str] = Field(default_factory=list)
     citations: list[Citation] = Field(default_factory=lambda: [_CITE_FICA])
 
@@ -455,34 +617,59 @@ class Deadline(_Model):
 
 
 class ReturnTotals(_Model):
+    """Lines 24 and 33 to 38. ``applied`` and ``penalty`` are those of the filed return in each of the three."""
+
     total_tax: int | None = None
     total_payments: int | None = None
     overpaid: int = 0
     applied: int = Field(default=0, description="Of the overpayment, applied to next year.")
     owed: int = 0
     penalty: int = Field(default=0, description="Estimated tax penalty: inside ``owed``, or taken out of the refund.")
-    outcome: Outcome
+    outcome: Outcome = Field(description="What the person gets or has to pay: line 35a or 37. More applied to next year than "
+                                         "is left over is owed too.")
 
 
 class Totals(_Model):
-    """Four separate amounts (ADR-0003). Federal income tax only; no penalty or interest for later."""
+    """Four separate amounts (ADR-0003). Federal income tax only; no penalty or interest for later.
+
+    ``still_open`` is the outcome of ``recomputed``, plus ``paid``, less ``interest``, ``refund_received`` and
+    ``refund_offset``."""
 
     federal_only: Literal[True] = True
     as_filed: ReturnTotals | None = None
     assumed_blank: list[str] = Field(default_factory=list, description="Lines not given and taken as blank here.")
     irs_adjusted: ReturnTotals | None = None
     recomputed: ReturnTotals | None = None
-    paid: int | None = Field(default=None, description="Tax paid with the return and since.")
+    paid: int | None = Field(default=None, description="Paid with the return and since.")
+    interest: int | None = Field(default=None, description="Of ``paid``, interest and penalties as far as they are known, "
+                                                           "without the penalty that is in ``owed``.")
     refund_received: int | None = None
+    refund_offset: int = Field(default=0, description="Of the refund, used for another debt.")
     difference: int | None = Field(default=None, description="Recomputed less as filed (or as adjusted); + to you.")
     code: str | None = Field(default=None, description="One of TOTAL_CODES.")
     still_open: int | None = Field(default=None, description="+ further refund, - tax still to pay, after the payments made "
                                                              "and the refund that was sent. One that has not come is in it.")
     direction: Literal["pay", "claim"] | None = Field(
-        default=None, description="What the difference leaves to do: pay tax that interest runs on, or claim money back in "
-                                  "time. None: neither.")
+        default=None, description="Which way an amendment would go, by ``difference``: more tax, or money to claim in time. "
+                                  "None: neither, or it only lowers tax that was never paid. What is open to pay is "
+                                  "``still_open`` alone.")
+    connection: list[Hint] = Field(default_factory=list, description="Codes of CONNECTION_CODES, in order: how the amounts "
+                                                                     "hang together. Only with a difference.")
     notes: list[Hint] = Field(default_factory=list, description="Codes of TOTAL_NOTES.")
     citations: list[Citation] = Field(default_factory=list)
+
+
+class WithTreaty(_Model):
+    """The same checkup with a claim as the answer to every treaty question that is open (``questions``; "I don't know" is
+    open too). Whether the person can claim is theirs to find out."""
+
+    questions: list[str]
+    recomputed: ReturnTotals
+    difference: int | None = None
+    code: str | None = Field(default=None, description="One of TOTAL_CODES.")
+    still_open: int | None = None
+    fits: bool = Field(default=False, description="Then no line of the return differs: it made this claim, and nothing else is "
+                                                  "in question.")
 
 
 class Checkup(_Model):
@@ -492,10 +679,12 @@ class Checkup(_Model):
     arithmetic: list[ArithmeticCheck] = Field(default_factory=list)
     arithmetic_checked: int = Field(default=0, description="Printed calculations whose every line was given.")
     line_diffs: list[LineDiff] = Field(default_factory=list)
+    not_compared: list[NotCompared] = Field(default_factory=list, description="Lines with an amount that nobody can judge here.")
     fica: FicaCheck
     deadlines: list[Deadline] = Field(default_factory=list)
     totals: Totals
-    computed: ComputedReturn | None = None
+    with_treaty: WithTreaty | None = Field(default=None, description="None too while a claim takes answers nobody has given.")
+    computed: ComputedReturn | None = Field(default=None, description="With lines 36 and 38 as filed.")
     problems: list[Problem] = Field(default_factory=list, description="Why there is no recomputation.")
     unable: list[Unable] = Field(default_factory=list)
     residency: Residency | None = None
@@ -508,8 +697,14 @@ class AmendmentDraft(_Model):
     op: Literal["form_1040x", "amend_1040nr"] | None = None
     form: Literal["1040", "1040-NR"] | None = Field(default=None, description="The main form of the new figures.")
     switch: bool = Field(default=False, description="Another main form was filed. Both ways go through amend_1040nr.")
+    filed_status: FilingStatus | None = None
+    expected_status: FilingStatus | None = None
     result: Any = None
+    explanation: list[str] = Field(default_factory=list, description="For Part II, in English like the form: why the return "
+                                                                     "changes, then the op's explanation_points.")
+    further: bool = Field(default=False, description="A refund was paid before, or is on its way: another one is a further one.")
     missing: list[Unable] = Field(default_factory=list)
+    blank_fits: bool = Field(default=False, description="The filed return adds up when every line_not_given is blank.")
     detail: str | None = Field(default=None, description="With engine_refused: the op's words, for a log.")
 
 
@@ -525,8 +720,9 @@ def checkup_facts(ws: Workspace, *, today: date | None = None) -> CheckupFacts:
     """:func:`facts_from_workspace`, and beside it everything a check can use when the return cannot be computed."""
     today = today or date.today()
     with ws.locked():
-        result = facts_from_workspace(ws, today=today)
-        out = CheckupFacts(year=ws.year, facts=result.facts, problems=result.problems)
+        result = facts_from_workspace(ws, today=today, sent=_sent(ws))
+        out = CheckupFacts(year=ws.year, facts=result.facts, problems=result.problems, offered=result.offered,
+                           choice_sent=result.first_year_choice)
         if ws.year not in YEARS or today <= date(ws.year, 12, 31):
             return out
         profile = Profile.model_validate(ws.load_profile() or {})
@@ -534,18 +730,39 @@ def checkup_facts(ws: Workspace, *, today: date | None = None) -> CheckupFacts:
         out.residency, out.residency_problems, _ = residence.settle(profile, interview, ws.year, today)
         out.spouse = residence.spouse_residency(profile, interview, ws.year)
         out.choice_continues = residence.choice_continues(profile, interview, ws.year, out.residency)
-        choice = (interview.get("return_answers") or {}).get("taxpayer.first_year_choice")
-        out.first_year_choice = choice if choice in ("make", "do_not_make") else None
+        marital = profile.household.marital_status if profile.household is not None else None
+        out.married = _married_for_year(profile, ws.year) if answered(marital) else None
+        said = (interview.get("return_answers") or {}).get(CHOICE)
+        out.first_year_choice = residence.choice_left(said if said in ("make", "do_not_make") else None, out.choice_sent)
         try:
             out.documents = [FactDocument(id=d.id, kind=d.kind, owner=d.owner, payer=d.payer, boxes=d.boxes)
                              for d in list_documents(ws)]
         except EnteredDocumentError:
             out.documents_damaged = True
     if profile.immigration is not None:
-        out.statuses = [Period(start=p.start, end=p.end, name=p.status) for p in profile.immigration.visa_timeline]
+        out.statuses = [Period(start=p.start, end=p.end, name=p.status, student=nonresident.as_student(p.status.strip().upper())
+                               and p.sub_status in (None, "student")) for p in profile.immigration.visa_timeline]
     first = date(ws.year, 1, 1)
     out.jobs = [Period(start=j.start or first, end=j.end, name=j.employer) for j in profile.employment.get(ws.year, ())]
     return out
+
+
+def _sent(ws: Workspace) -> tuple[str, date | None] | None:
+    """The main form of the stored return, and the day it was sent. A file that cannot be read says nothing here."""
+    try:
+        data = ws.load_filed() or {}
+        form, day = data["filed"]["form"], (data.get("history") or {}).get("filed_on")
+        return (form, date.fromisoformat(day) if day else None) if form in _MAIN else None
+    except (ValueError, KeyError, TypeError, AttributeError, RecursionError):  # a newer version's file too
+        return None
+
+
+def _as_sent(given: CheckupFacts, filed: FiledReturn, history: FilingHistory) -> CheckupFacts:
+    """With the First-Year Choice only where the return that was sent made it, and could."""
+    said = given.first_year_choice or (given.facts.answers.get(CHOICE) if given.facts is not None else None)
+    sent = given.choice_sent or residence.choice_sent(given.residency, said, filed.form if filed.ok else None, history.filed_on)
+    facts = given.facts if given.facts is None or sent in (None, "made") else without_choice(given.facts, sent)
+    return given.model_copy(update={"facts": facts, "choice_sent": sent, "first_year_choice": residence.choice_left(said, sent)})
 
 
 def _given(facts: ReturnFacts | CheckupFacts) -> CheckupFacts:
@@ -556,11 +773,13 @@ def _given(facts: ReturnFacts | CheckupFacts) -> CheckupFacts:
     return CheckupFacts(
         year=facts.year, facts=facts, residency=facts.residency, documents=facts.documents,
         statuses=[Period(start=p["start"], end=p.get("end"), name=p["status"]) for p in periods],
-        first_year_choice=facts.answers.get("taxpayer.first_year_choice"))
+        married=facts.answers.get("taxpayer.married_at_year_end", facts.filing_status.startswith("married") or None),
+        first_year_choice=facts.answers.get(CHOICE))
 
 
 # ── the filed lines ──────────────────────────────────────────────────────────
 _MAIN = {"1040": "f1040", "1040-NR": "f1040nr"}
+_JOINT = "married_filing_jointly"
 _NEGATIVE_INSIDE = frozenset({"sched_1"})  # the pack adds these lines with their sign; the others subtract the size
 
 
@@ -690,7 +909,15 @@ class _Rule(BaseModel):
 
 # What a schedule is for, where its name does not say so: the line that brings the amount on.
 _ABOUT = {("sched_1", "21"): "student_loan_interest", ("sched_3", "11"): "excess_social_security",
-          ("f8959", "7"): "additional_medicare_tax", ("f8960", "17"): "net_investment_income_tax"}
+          ("f8959", "7"): "additional_medicare_tax", ("f8960", "17"): "net_investment_income_tax",
+          ("sched_8812", "27"): "additional_child_tax_credit", ("sched_3", "3"): "education_credit",
+          ("f8863", "8"): "refundable_education_credit"}
+_STATE_TAX = {("sched_a", "5e"): "5d", ("sched_a_nr", "1b"): "1a"}  # after the year's limit, and before it
+_TREATY, _RATES, _INDIA = "taxpayer.treaty_exemption", "taxpayer.treaty_investment_rates", "taxpayer.treaty_standard_deduction"
+_NEC_CELL = re.compile(r"([123459])[abc]?\.?([a-e])")  # a row of income on Schedule NEC, and the column of its rate
+_NEC_KINDS = {"1": "dividends", "2": "interest", "3": "royalties", "4": "royalties", "5": "royalties", "9": "capital_gains"}
+_NEC_PERCENT = {"a": 10, "b": 15}
+_EDUCATION = frozenset({("f1040", "29"), ("sched_3", "3")})
 
 
 class _Trace:
@@ -706,6 +933,7 @@ class _Trace:
         self._rules: dict[_Node, _Rule | None] = {}
         self._amounts: dict[_Node, int] = {}
         self._own: dict[_Node, list[Reason]] = {}
+        self._claim: tuple[str, int, str] | None = None
 
     # the two amounts
     def line(self, node: _Node) -> Line | None:
@@ -744,14 +972,14 @@ class _Trace:
     def _find_rule(self, node: _Node) -> _Rule | None:
         form, name = node
         year = self.computed.year
+        if node in _STATE_TAX:
+            return _Rule(kind="limit", inputs=[(form, _STATE_TAX[node]), (self.main, "11b")],
+                         work=lambda v: min(max(0, v[0]), self._state_tax_limit(v[1])))
         printed = _relation(form, year, name)
-        if printed is not None and name not in printed[2]:  # "5e == min(5e, 5d, 40000)" is a limit, not a calculation
+        if printed is not None and name not in printed[2]:  # a line in its own relation has a limit, not a calculation
             relation, expr, reads = printed
             return _Rule(kind="relation", inputs=[(form, r) for r in reads], text=relation,
                          work=lambda v: _evaluate(form, year, expr, dict(zip(reads, v))))
-        if node == ("sched_a", "5e"):
-            return _Rule(kind="limit", inputs=[(form, "5d"), ("f1040", "11b")],
-                         work=lambda v: min(max(0, v[0]), self._state_tax_limit(v[1])))
         found = self.line(node)
         if found is None:
             if form == self.main:  # "8 == sched_1.10"
@@ -768,17 +996,30 @@ class _Trace:
             return None
         if source.op == "copy" and len(inputs) == 1:
             return _Rule(kind="carry", inputs=inputs, work=lambda v: v[0])
-        if source.op in ("tax_table", "tax_schedule") and len(inputs) == 1:
-            return _Rule(kind="tax", inputs=inputs, work=lambda v: self._tax(v[0], self.computed.filing_status))
+        if source.op in ("tax_table", "tax_schedule", "capital_gain_worksheet"):
+            return _Rule(kind="tax", inputs=inputs, work=lambda v: self._tax(dict(zip(inputs, v)), self.computed.filing_status))
         if source.op == "subtract" and len(inputs) == 2:
             return _Rule(kind="step", inputs=inputs, work=lambda v: v[0] - v[1])
+        if source.op in ("smaller_of", "larger_of") and len(inputs) == len(source.inputs) > 1:
+            return _Rule(kind="opaque", inputs=inputs, work=min if source.op == "smaller_of" else max)
+        if source.op == "credit_limit":  # the tax, less the credits that come first; and no more than the form gives
+            def left(v: list[int]) -> int:
+                tax = sum(a if f == self.main else -a for (f, _), a in zip(inputs, v) if f != form)
+                return max(0, min([tax, *([sum(own)] if (own := [a for (f, _), a in zip(inputs, v) if f == form]) else [])]))
+            return _Rule(kind="opaque", inputs=inputs, work=left)
         return _Rule(kind="opaque", inputs=inputs)
 
     def _state_tax_limit(self, income: int) -> int:
         return salt_limit(law(self.computed.year).tax.salt_cap, income, self.computed.filing_status)[0]
 
-    def _tax(self, income: int, status: str) -> int:
-        return calc.tax_from_taxable_income(max(0, income), status, self.computed.year).tax
+    def _tax(self, on: Mapping[_Node, int], status: str, *, ordinary: bool = False) -> int:
+        """Line 16. ``ordinary``: without the lower rates for qualified dividends and long-term gains."""
+        year, income = self.computed.year, max(0, on[self.main, "15"])
+        if ordinary or len(on) == 1:
+            return calc.tax_from_taxable_income(income, status, year).tax
+        gain = on.get(("sched_d", "15"), on.get(("f1040", "7a"), 0))  # without Schedule D: a fund's distributions
+        short = on.get(("sched_d", "16"), gain) - gain
+        return calc.tax_with_preferential_rates(income, max(0, on.get(("f1040", "3a"), 0)), gain, short, status, year).tax
 
     def worked(self, node: _Node) -> int | None:
         """The line as its own inputs make it, with the filed amounts."""
@@ -815,9 +1056,12 @@ class _Trace:
 
     def _find_own(self, node: _Node) -> list[Reason]:
         form, name = node
-        rule, amount = self.rule(node), self.amount(node)
-        if form == self.main and name in ("36", "38"):
-            return [Reason(code="persons_choice" if name == "36" else "penalty_not_figured")]
+        rule, amount, expected = self.rule(node), self.amount(node), self.worked(node)
+        if (named := self._education_cause(node) or self._rate_cause(node) or self._state_tax_cause(node)) is not None:
+            return [named]
+        explained = amount == expected or rule is not None and rule.work is None and any(self.differs(i) for i in rule.inputs)
+        if not explained and (named := self._treaty_cause(node) or self._child_cause(node)) is not None:
+            return [named]
         if (node == ("f1040", "12e") and self.split or node == ("f1040nr", "12")) and (
                 amount in _standard_amounts(self.computed.year)):
             line = self.line(node)
@@ -834,63 +1078,356 @@ class _Trace:
             if blank is not None:
                 away = next((f for f, _ in rule.inputs if f != form and f not in self.filed.forms), None)
                 return [Reason(code="schedule_not_given", params={"form": away})] if away else self._leaf(node)
-            if self.line(node).source.op == "standard_deduction":  # a dependent's, from line 1z
+            if self.line(node).source.op in ("standard_deduction", "itemized_deductions"):  # a dependent's, from line 1z
                 return [self._deduction(node)]
             return [Reason(code="amount_differs", params={"op": self.line(node).source.op})]
-        expected = self.worked(node)
         if abs(amount - expected) <= (_slack(self.filed, form, len(rule.inputs)) if rule.kind == "relation" else 0):
             return []
         assumed = [i for i in rule.inputs if not self.known(i)]
         if rule.kind == "carry" and assumed:
             other = rule.inputs[0][0]
             if other in self.filed.forms:
-                return [Reason(code="lines_not_given", params={"lines": [_name(i) for i in assumed]})]
+                return [self._left_out(node) or Reason(code="lines_not_given", params={"lines": [_name(i) for i in assumed]})]
             if amount == 0:
-                return [Reason(code="schedule_not_on_return", params={
-                    "form": other, "line": rule.inputs[0][1], **self._origin(rule.inputs[0])})]
+                return self._not_on_return(rule.inputs[0])
+            if not self._points_to(node, other):
+                return self._of_documents(node, self._behind_a_schedule(rule.inputs[0]))
             return [Reason(code="schedule_not_given", params={"form": other})]
-        if rule.kind == "tax" and self.status not in (None, self.computed.filing_status):
-            if self._tax(self.amount(rule.inputs[0]), self.status) == amount:
-                return [self._status_reason()]
+        if rule.kind == "tax" and (told := self._tax_cause(rule, amount)):
+            return told
         if assumed:
-            return [Reason(code="lines_not_given", params={"lines": [_name(i) for i in assumed]})]
+            return [self._left_out(node) or Reason(code="lines_not_given", params={"lines": [_name(i) for i in assumed]})]
         if rule.kind == "carry":
+            if amount == 0 and node in (("sched_1a", "36a"), ("sched_1a", "36b")):  # nobody 65 on it, though the line above is filled in
+                return [self._missing(("sched_1a", "37"))]
             return [Reason(code="not_carried", params={"expected": expected, "form": rule.inputs[0][0],
                                                        "line": rule.inputs[0][1]})]
         if rule.kind == "limit":
-            return [Reason(code="state_tax_limit", params={"limit": self._state_tax_limit(self.amount(rule.inputs[1]))})]
+            return [self._limit_cause(amount, self.amount(rule.inputs[0]), self.amount(rule.inputs[1]))]
         if rule.kind == "tax":
             return [Reason(code="tax_from_rate_schedule" if self._by_schedule(node, rule) else "tax_lookup_differs",
                            params={"expected": expected})]
+        if rule.kind == "opaque":
+            return [Reason(code="amount_differs", params={"op": self.line(node).source.op})]
         return [Reason(code="arithmetic", params={"expected": expected, "relation": rule.text})]
 
     def _status_reason(self) -> Reason:
         return Reason(code="filing_status_differs", params={"filed": self.status, "expected": self.computed.filing_status})
 
+    def _tax_cause(self, rule: _Rule, amount: int) -> list[Reason]:
+        """Line 16 as another filing status, or the ordinary rates, would make it."""
+        on, mine = {i: self.amount(i) for i in rule.inputs}, self.computed.filing_status
+        for status in dict.fromkeys(s for s in (mine, self.status) if s is not None):
+            other = [] if status == mine else [self._status_reason()]
+            if other and self._tax(on, status) == amount:
+                return other
+            if len(on) > 1 and self._tax(on, status, ordinary=True) == amount:
+                kinds = [k for k, there in (("qualified_dividends", on.get(("f1040", "3a"))), ("long_term_gain", max(
+                    on.get(("sched_d", "15"), 0), on.get(("f1040", "7a"), 0)) > 0)) if there]
+                return [Reason(code="preferential_rates_not_used", params={"expected": self._tax(on, mine), "kinds": kinds}), *other]
+        return []
+
+    def _limit_cause(self, amount: int, paid: int, income: int) -> Reason:
+        """State tax on Schedule A against the smaller of what was paid and the limit: IRC 164(b)(6) and (7)."""
+        block, mine = law(self.computed.year).tax.salt_cap, self.computed.filing_status
+        half = mine == "married_filing_separately"
+        limit, lowered, _ = salt_limit(block, income, mine)
+        old = law(self.computed.year - 1).tax.salt_cap["cap_mfs" if half else "cap"]
+        if self.status not in (None, mine) and amount == min(paid, salt_limit(block, income, self.status)[0]):
+            return self._status_reason()
+        if amount == min(paid, old):
+            return Reason(code="state_tax_limit_old", params={"limit": limit, "old": old})
+        if not lowered:
+            return Reason(code="state_tax_limit", params={"limit": limit})
+        phase = block["phase_down"]
+        rate, threshold = Decimal(str(phase["reduction_rate"])), phase["magi_threshold_mfs" if half else "magi_threshold"]
+        return Reason(code="state_tax_limit_reduced", params={
+            "limit": limit, "full": block["cap"], "income": income, "threshold": threshold, "over": income - threshold,
+            "percent": int(rate * 100), "cut": irs_round(rate * (income - threshold)), "lowest": phase["floor"], "half": half})
+
     def _by_schedule(self, node: _Node, rule: _Rule) -> bool:
+        if len(rule.inputs) > 1:
+            return False
         year, income = self.computed.year, max(0, self.amount(rule.inputs[0]))
         tax = law(year).tax
         if income >= tax.tax_table.applies_below:
             return False
         status = self.computed.filing_status  # a surviving spouse uses the joint brackets
-        status = "married_filing_jointly" if status == "qualifying_surviving_spouse" else status
+        status = _JOINT if status == "qualifying_surviving_spouse" else status
         rates = calc._schedule_tax(Decimal(income), tax.rate_schedules.schedules[status])
         return irs_round(rates[0]) == self.amount(node)
 
-    def _origin(self, node: _Node) -> dict[str, Any]:
-        """What the amount of a computed schedule comes from: the documents and answers behind it, and what it is about.
-        The main form is left out: a credit is held against the whole tax, which would name every document."""
-        todo, seen, read, about = [node], set(), [], None
+    # an amount that the return leaves out
+    def _missing(self, node: _Node, **more: Any) -> Reason | None:
+        """The whole amount of this line is not on the return, in words of its own where it has some."""
+        amount = abs(self.right(node))
+        if not amount:
+            return None
+        if self._only_for_this_status(node):
+            return self._status_reason()
+        if node == ("sched_1a", "37"):
+            people = {who: self.right(("sched_1a", name)) for who, name in (("taxpayer", "36a"), ("spouse", "36b"))}
+            return Reason(code="senior_deduction_not_used", params={
+                "amount": amount, "each": self.right(("sched_1a", "35")), "people": sum(map(bool, people.values())),
+                "questions": [f"{who}.birth_date" for who, there in people.items() if there], **more})
+        if node in (("f8960", "17"), ("sched_2", "12")):
+            return Reason(code="net_investment_income_tax_missing", params={
+                "amount": amount, "threshold": self.right(("f8960", "14")), **more})
+        if node == ("f1040", "19"):
+            return self._children(node, 0, **more)
+        if node == ("sched_1", "8z") and self.line(node).source.op == "treaty_exemption":
+            return Reason(code="treaty_exemption_not_on_return", params={"amount": amount, **more})
+        return None
+
+    def _children(self, node: _Node, amount: int, **more: Any) -> Reason:
+        """``amount`` on line 19, line 28 or Schedule 8812 line 5 against what the entered children and others give."""
+        expected, five, whole = self.right(node), ("sched_8812", "5"), node == ("f1040", "19")
+        rule, each, other = law(self.computed.year).credits.child_tax_credit, *self._for_a_child()
+        children, others = (self.right(("sched_8812", n)) for n in ("4", "6"))
+        used = next((a for a in (each, other) if children and amount and amount == (
+            children * a if node == five else self._as_if(node, {five: children * a}))), None)
+        read = [r.question for n in ("4", "6") if (found := self.line(("sched_8812", n))) for r in found.source.inputs if r.question]
+        params = {"on_return": amount, "expected": expected, "children": children, "used": used, "persons": list(dict.fromkeys(
+            q.partition(".")[0] for q in read if q.endswith(".can_be_claimed"))), **more}
+        if node == ("f1040", "28"):
+            return Reason(code="additional_child_credit_differs", params=params)
+        limit = self.right(("sched_8812", "13")) if whole else 0
+        return Reason(code="child_credit_lower" if amount < expected else "child_credit_higher", params={
+            **params, "child_amount": rule["per_qualifying_child"], "others": others if whole else 0, "other_amount": other,
+            "cut": self.right(("sched_8812", "11")) if whole else 0, "limit": limit if limit and expected == limit else None})
+
+    def _for_a_child(self) -> tuple[int, int]:
+        """What is often taken by mistake for a child under 17: last year's amount, and that for another dependent."""
+        return (law(self.computed.year - 1).credits.child_tax_credit["per_qualifying_child"],
+                law(self.computed.year).credits.child_tax_credit["credit_for_other_dependents"])
+
+    def _not_on_return(self, node: _Node) -> list[Reason]:
+        """The schedule of this line was not with the return: by name what it brings, as far as it has one."""
+        if self._only_for_this_status(node):
+            return [self._status_reason()]
+        found = {n: reason for n in self._made_of(node) if (reason := self._missing(n)) is not None}
+        named = {reason.code: reason for reason in found.values()}
+        if named and sum(r.params.get("amount", r.params.get("expected")) for r in named.values()) == abs(self.right(node)):
+            return list(named.values())
+        whole = Reason(code="schedule_not_on_return", params={"form": node[0], "line": node[1], **self._origin(node, found)})
+        return [whole, *named.values()]
+
+    def _only_for_this_status(self, node: _Node) -> bool:
+        """All of the amount is a tax above an income that hangs on the filing status, and by the wages and the income of the
+        return none of it is due with the status it was sent with."""
+        if self.status in (None, self.computed.filing_status):
+            return False
+        tax, made, due = law(self.computed.year).tax, self._made_of(node), 0
+        for line, base, over in ((("f8959", "18"), "1a", tax.additional_medicare_tax.thresholds),
+                                 (("f8960", "17"), "11a", tax.niit.thresholds)):
+            if line in made and self.amount((self.main, base)) <= over[self.status]:
+                due += self.right(line)
+        return due == abs(self.right(node)) != 0
+
+    def _made_of(self, node: _Node) -> list[_Node]:
+        """The computed lines behind this one, itself first. The main form is left out: a credit is held against the whole
+        tax, which would name every document."""
+        todo, out = [node], []
         while todo:
             here = todo.pop(0)
             found = self.line(here)
-            if here in seen or found is None or not found.amount or here[0] == self.main:
+            if here in out or found is None or not found.amount or here[0] == self.main:
                 continue
-            seen.add(here)
-            about = about or _ABOUT.get(here)
-            read += found.source.inputs
+            out.append(here)
             todo += [(r.form, r.line) for r in found.source.inputs if r.form and r.line]
+        return out
+
+    def _left_out(self, node: _Node) -> Reason | None:
+        """The lines behind this one were not all given. The one amount that alone makes up the difference, if there is just
+        one: whole lines that seem to be missing, and what is often taken for the child tax credit or a treaty."""
+        fits: list[tuple[_Node, int]] = []  # (line, amount), from the nearest line on
+        seen: set[_Node] = set()
+
+        def look(at: _Node, inside: bool) -> int:
+            """How many separate amounts fit from here on; ``inside``: a line above fits already."""
+            if at in seen or self.known(at):
+                return 0
+            seen.add(at)
+            tries = [0] if self.right(at) else []
+            if at == ("sched_8812", "5") and self.right(at):
+                tries.append(self.right(("sched_8812", "4")) * self._for_a_child()[0])
+            if at == ("sched_1", "8z") and not self.right(at) and self._treaty()[0] == "open":
+                tries = [-self._treaty()[1]]
+            found = next((amount for amount in tries if self._as_if(node, {at: amount}) == self.amount(node)), None)
+            if found is not None:
+                fits.append((at, found))
+            rule = self.rule(at)
+            inner = sum(look(i, inside or found is not None) for i in (rule.inputs if rule is not None else ()))
+            return int(found is not None and not inside) + inner
+
+        if sum(look(i, False) for i in self.rule(node).inputs) != 1:
+            return None
+        for at, amount in fits:
+            if at == ("sched_8812", "5") and amount:
+                line = next(n for n in (("f1040", "19"), ("f1040", "28")) if self._as_if(n, {at: amount}) != self.right(n))
+                return self._children(line, self._as_if(line, {at: amount}), seems=True)
+            if at == ("sched_1", "8z") and amount:
+                return self._not_claimed(-amount, seems=True)
+            if (named := self._missing(at, seems=True)) is not None:
+                return named
+        at = fits[0][0]
+        if at[0] == "sched_nec" and (rate := self._lower_rate()) is not None:
+            return rate
+        return Reason(code="line_left_out", params={**_name(at), "amount": self.right(at), **self._origin(at), "seems": True})
+
+    def _as_if(self, node: _Node, amounts: dict[_Node, int]) -> int | None:
+        """The line as its inputs make it, with these amounts on lines that were not given."""
+        other = copy.copy(self)
+        other._amounts = dict(amounts)
+        return other.worked(node)
+
+    # a treaty, and the credits that a nonresident has not
+    def _treaty(self) -> tuple[str, int, str]:
+        """What the calculator gives once the person claims exempt pay: "open" and the amount; "asked" while that takes another
+        answer; "closed" and why, where it works no such claim for this person."""
+        if self._claim is None:
+            answers = {**self.facts.answers, _TREATY: "claim"}
+            try:
+                done = compute_return(self.facts.model_copy(update={"answers": answers}))
+            except OutOfScope as exc:
+                why = next((p.code for p in exc.problems if p.code in ("treaty_time_limit_over", "treaty_claim_not_covered")), "")
+                self._claim = ("closed" if why else "asked", 0, why)
+            else:
+                line = done.forms.get(*(("f1040nr", {}) if done.form == "1040-NR" else ("sched_1", {}))).get(
+                    "1a" if done.form == "1040-NR" else "8z")
+                left = line.amount if line is not None else 0
+                amount = self._pay() - left if done.form == "1040-NR" else -left
+                self._claim = ("open", amount, "") if amount > 0 else ("closed", 0, "treaty_claim_not_covered")
+        return self._claim
+
+    def _pay(self) -> int:
+        """Box 1 of the taxpayer's own Forms W-2."""
+        return irs_round(sum((money(d, "1") or Decimal(0) for d in self.facts.documents
+                              if d.kind == "W-2" and d.owner == "taxpayer"), Decimal(0)))
+
+    def _treaty_cause(self, node: _Node) -> Reason | None:
+        """Pay that a treaty exempts, where it stands: Pub. 519 (2025) p. 68 for a resident, i1040nr (2025) pp. 17-19."""
+        if node == ("sched_1", "8z") and self.amount(node) <= 0 and not self.facts.residency.citizen:
+            there, here = -self.amount(node), -self.right(node)
+        elif node == ("f1040", "8") and "sched_1" not in self.filed.forms and self.amount(node) < 0 == self.right(node):
+            there, here = -self.amount(node), 0
+            if self._treaty()[:2] != ("open", there):
+                return None
+        elif node in (("f1040nr", "1a"), ("f1040nr", "1k"), ("sched_oi", "1e")) or (
+                node[0] == "sched_oi" and node[1].endswith(".exempt_amount")):
+            taxed, whole = ("f1040nr", "1a"), ("f1040nr", "1k")
+            here = self._pay() - self.right(taxed)
+            others = self.right(whole) - here  # grants and interest have articles of their own
+            left = None if self.filed.get(*taxed) is None else self._pay() - self.amount(taxed)
+            shown = None if self.filed.get(*whole) is None else self.amount(whole) - others
+            if node == taxed:
+                there, again = left, shown
+            elif node[1] in ("1k", "1e"):
+                there, again = self.amount(node) - others, left
+            else:
+                there, again = self.amount(node) if self.right(node) in (0, here) else None, left
+            if there is None or there not in (0, again, self._treaty()[1]):
+                return None  # something else is off on this line
+        else:
+            return None
+        if there == here:
+            return None
+        if here:
+            return Reason(code="treaty_amount_differs", params={"expected": here}) if there else (
+                Reason(code="treaty_exemption_not_on_return", params={"amount": here}))
+        return self._not_claimed(there)
+
+    def _not_claimed(self, amount: int, **more: Any) -> Reason | None:
+        state, _, why = self._treaty()
+        if state == "closed":
+            if nonresident.offer(self.facts) == "unread" or self.facts.residency.country is None:
+                return None  # nothing is known here about that treaty
+            return Reason(code="treaty_amount_not_covered", params={"amount": amount, "why": why, **more})
+        return Reason(code="treaty_amount_not_claimed", params={
+            "amount": amount, "answered": self.facts.answers.get(_TREATY) == "do_not_claim", **more})
+
+    def _rate_cause(self, node: _Node) -> Reason | None:
+        """The same income in two columns of Schedule NEC, or line 23a with less than the full rate gives."""
+        if node[0] == "sched_nec" and (cell := _NEC_CELL.fullmatch(node[1])):
+            less = self.amount(node) < self.right(node)
+            return self._lower_rate(_NEC_KINDS[cell[1]]) if less == (cell[2] == "c") else None
+        if node != ("f1040nr", "23a") or "sched_nec" in self.filed.forms or self.facts.answers.get(_RATES) == "claim":
+            return None
+        there, whole = self.amount(node), self.right(node)
+        percent = next((p for p in _NEC_PERCENT.values() if abs(whole * p / 30 - there) <= 1), None)
+        kinds = {_NEC_KINDS[cell[1]] for name in self.computed.forms.get("sched_nec", {}) if (cell := _NEC_CELL.fullmatch(name))}
+        return self._rate(percent, kinds.pop() if len(kinds) == 1 else None) if percent and whole else None
+
+    def _lower_rate(self, kind: str | None = None) -> Reason | None:
+        """Income in a column of a treaty's rate that the new figures tax in column (c), because nobody claimed the rate."""
+        if self.facts.answers.get(_RATES) == "claim":
+            return None
+        rows = {n: cell for n in self.filed.money_lines("sched_nec") if (cell := _NEC_CELL.fullmatch(n))}
+        for name, cell in rows.items():
+            mine = _NEC_KINDS[cell[1]]
+            if cell[2] == "c" or kind not in (None, mine) or (self.filed.get("sched_nec", name) or 0) <= self.right(("sched_nec", name)):
+                continue
+            if any(self.right(("sched_nec", n)) for n, other in rows.items() if other[2] == "c" and _NEC_KINDS[other[1]] == mine):
+                return self._rate(_NEC_PERCENT.get(cell[2]), mine)
+        return None
+
+    def _rate(self, percent: int | None, kind: str | None) -> Reason:
+        if nonresident.offer(self.facts) == "unread":
+            return Reason(code="treaty_rate_not_covered", params={"percent": percent, "usual": 30, "kind": kind})
+        return Reason(code="treaty_rate_not_claimed", params={
+            "percent": percent, "usual": 30, "kind": kind, "answered": self.facts.answers.get(_RATES) == "do_not_claim"})
+
+    def _state_tax_cause(self, node: _Node) -> Reason | None:
+        """All of box 17 deducted, where the new figures leave out what belongs to wages that a treaty exempts."""
+        first, main = ("sched_a_nr", "1a"), ("f1040nr", "12")
+        found, forms = self.line(first), [d for d in self.facts.documents if d.kind == "W-2" and state_tax_boxes([d])]
+        if found is None or found.source.op != "state_tax_on_taxed_wages":
+            return None
+        paid = sum(map(sum, (state_tax_boxes([d]).values() for d in forms)), Decimal(0))
+        whole = irs_round(paid)
+        if node == main and first[0] not in self.filed.forms and self.differs(node):
+            if self._as_if(node, {first: whole}) != self.amount(node):
+                return None
+        elif node != first or self.amount(node) != whole:
+            return None
+        wages = state = None
+        if len(forms) == 1 and (state := money(forms[0], "16")):
+            left = nonresident.state_tax_left_out(self.facts) / Fraction(paid)
+            wages = irs_round(state - state * left.numerator / left.denominator)
+        return Reason(code="state_tax_on_exempt_wages", params={
+            "state_tax": whole, "expected": found.amount, "wages": wages, "state_wages": None if wages is None else irs_round(state)})
+
+    def _education_cause(self, node: _Node) -> Reason | None:
+        """Pub. 519 (2025) p. 42: no education credit for somebody who was a nonresident at any time of the year. Beside what
+        the lines of Form 8863 say about each other."""
+        if not (self.split or self.main == "f1040nr") or node not in _EDUCATION and node[0] != "f8863" or self.right(node):
+            return None
+        credit = self.amount(node) if node in _EDUCATION else sum(self.filed.get(*n) or 0 for n in _EDUCATION)
+        return Reason(code="education_credit_not_open", params={"amount": credit})
+
+    def _child_cause(self, node: _Node) -> Reason | None:
+        """Another amount for the children than the entered ones give, where the return shows no more than the amount."""
+        amount, four = self.amount(node), ("sched_8812", "4")
+        if node == ("sched_8812", "5"):
+            return self._children(node, amount) if self.right(node) and not self.differs(four) else None
+        if node not in (("f1040", "19"), ("f1040", "28")) or "sched_8812" in self.filed.forms:
+            return None
+        if amount > self.right(node) and (source := self.line(four).source if self.line(four) else self.not_due(four)):
+            told = self._counted(source, True)
+            if told.code == "person_not_counted":
+                return told
+        return self._children(node, amount)
+
+    def _origin(self, node: _Node, named: Iterable[_Node] = ()) -> dict[str, Any]:
+        """What the amount of a computed schedule comes from: the documents and answers behind it, and what it is about,
+        besides the lines ``named`` by a reason of their own."""
+        made = self._made_of(node)
+        about = next((_ABOUT[n] for n in made if n in _ABOUT and n not in named), None)
+        read = self._behind_a_schedule(node)
         return {**_papers(read), "questions": list(dict.fromkeys(r.question for r in read if r.question)), "about": about}
+
+    def _behind_a_schedule(self, node: _Node) -> list[Ref]:
+        return [r for n in self._made_of(node) or [node] if (found := self.line(n)) is not None for r in found.source.inputs]
 
     def _leaf(self, node: _Node) -> list[Reason]:
         found, amount = self.line(node), self.amount(node)
@@ -908,14 +1445,21 @@ class _Trace:
         if source.kind == "answer":
             return [Reason(code="answers_differ", params={"questions": [r.question for r in source.inputs if r.question]})]
         if source.op == "sum_boxes":
-            read, check = [r for r in source.inputs if r.document_id], self.checks.get(node)
-            if check is not None and check.code == "matches":
-                return [Reason(code="rounding")]
-            hints = check.hints if check is not None else []
-            return [Reason(code="documents_differ", params=_papers(read)), *(Reason(code=h.code, params=h.params) for h in hints)]
+            return self._of_documents(node, source.inputs)
         if amount == 0 and source.op in ("excess_social_security", "eic_table"):
             return [Reason(code="credit_not_claimed")]
         return [Reason(code="amount_differs", params={"op": source.op})]
+
+    def _of_documents(self, node: _Node, read: Iterable[Ref]) -> list[Reason]:
+        """A spouse's papers have no place on a return that was sent alone: what they bring to the line is the filing status."""
+        check, read = self.checks.get(node), list(read)
+        alone = {} if self.status in (None, _JOINT) else {d.id for d in self.facts.documents if d.owner != "taxpayer"}
+        mine = [r for r in read if r.document_id not in alone]
+        status = [self._status_reason()] if len(mine) < len(read) else []
+        if check is not None and check.code == "matches" or status and not _papers(mine)["documents"]:
+            return status or [Reason(code="rounding")]
+        hints = check.hints if check is not None else []
+        return [Reason(code="documents_differ", params=_papers(mine)), *(Reason(code=h.code, params=h.params) for h in hints), *status]
 
     def _not_due(self, source: Source) -> Reason:
         """Claimed, though every line it rests on is right: the answers or the documents leave nothing to claim."""
@@ -952,15 +1496,23 @@ class _Trace:
         if self.split:
             return Reason(code="no_standard_deduction_split_year")
         if nonresident.offer(self.facts) == "standard":  # a student from India, who can claim it by the treaty
-            return Reason(code="answers_differ", params={"questions": ["taxpayer.treaty_standard_deduction"]})
+            return Reason(code="treaty_standard_deduction_not_claimed", params={
+                "answered": self.facts.answers.get(_INDIA) == "do_not_claim"})
         return Reason(code="no_standard_deduction_nonresident")
 
     def _deduction(self, node: _Node) -> Reason:
         year, amount = self.computed.year, self.amount(node)
-        attached = self.filed.get("sched_a", "17")
-        if attached and attached == amount:
-            return Reason(code="itemized_on_return")
+        attached, expected = self.filed.get("sched_a", "17"), self.right(node)
         mine = self.computed.filing_status
+        if self.line(node).source.op == "itemized_deductions":
+            if amount in _deductions(self.status or mine, year):
+                return Reason(code="itemized_deduction_larger", params={"standard": amount, "expected": expected})
+            return Reason(code="amount_differs", params={"op": "itemized_deductions"})
+        if node == ("f1040nr", "12") and amount not in _standard_amounts(year):
+            return Reason(code="treaty_standard_deduction_not_used", params={"itemized": amount, "expected": expected})
+        if attached and attached == amount:
+            return Reason(code="standard_deduction_larger", params={"itemized": amount, "expected": expected}) if (
+                amount < expected) else Reason(code="itemized_on_return")
         if self.status not in (None, mine) and amount in _deductions(self.status, year):
             return self._status_reason()
         claimed = {"12a.you_dependent", "12a.spouse_dependent"} & set(self.computed.boxes.get("f1040", ()))
@@ -968,9 +1520,37 @@ class _Trace:
             return Reason(code="age_or_blindness", params={"expected": self.right(node)})
         return Reason(code="standard_deduction_differs", params={"expected": self.right(node)})
 
+    def undecided(self, diffs: list[LineDiff]) -> str | None:
+        """Why nobody can say that the difference is owed, as one of TOTAL_NOTES."""
+        if self.claim_left_out(diffs):
+            return "treaty_claim_left_out"
+        causes = {r.code for d in diffs for r in d.reasons} - {"follows", "rounding"}
+        return "only_a_reading" if causes == {"state_tax_on_exempt_wages"} else None
+
+    def claim_left_out(self, diffs: list[LineDiff]) -> bool:
+        """The return uses a tax treaty and the new figures do not, while nobody has decided about it: the person has not
+        answered, or TaxFill does not work that claim. The whole difference can be this benefit alone."""
+        noted = {n.code: n.params for n in self.computed.notes}
+        asked, unread = noted.get("treaty_not_claimed", {}).get("questions", []), "treaty_not_checked" in noted
+        reasons = [r for d in diffs for r in d.reasons]
+        if any(r.code == "treaty_standard_deduction_not_claimed" and not r.params["answered"] for r in reasons):
+            return True
+        if unread or _RATES in asked:  # Schedule NEC: every column but (c) is a lower rate than 30%
+            lower = [("sched_nec", n) for n in self.filed.money_lines("sched_nec") if (cell := _NEC_CELL.fullmatch(n)) and cell[2] != "c"]
+            taxed = ("f1040nr", "23a")
+            if any((self.filed.get(*node) or 0) > self.right(node) for node in lower) or "sched_nec" not in self.filed.forms and (
+                    0 < (self.filed.get(*taxed) or 0) < self.right(taxed)):
+                return True
+        if self.facts.answers.get(_TREATY) in ("claim", "do_not_claim") or self.facts.residency.citizen:
+            return False
+        exempt, whole = ("sched_1", "8z"), ("f1040nr", "1k")
+        there = max(-(self.filed.get(*exempt) or 0), self.filed.get(*whole) or 0) > max(-self.right(exempt), self.right(whole)) or any(
+            r.code in ("treaty_amount_not_claimed", "treaty_amount_not_covered") for r in reasons)
+        return there and self._treaty()[2] != "treaty_time_limit_over"
+
     # the list
     def diffs(self, unable: _Unables) -> list[LineDiff]:
-        reached = self._reached()
+        reached, there = self._reached(), self._with_the_return()
         out = []
         for form in dict.fromkeys([self.main, *self.computed.forms, *self.filed.forms]):
             copy = _COPY.fullmatch(form)
@@ -980,7 +1560,7 @@ class _Trace:
             if form not in self.filed.forms:
                 if form == "f1040nr" and self.main == "f1040":  # a statement: no figure of the return comes from it
                     unable.say("statement_not_compared")
-                else:
+                elif form in there:
                     unable.say("form_not_given", form=form)
                 continue
             if form not in self.computed.forms and form not in reached:
@@ -1005,6 +1585,23 @@ class _Trace:
                     source=found.source if found else self.not_due(node),
                     reasons=reasons, confirm=self.filed.confirm(form, name)))
         return out
+
+    def _with_the_return(self) -> set[str]:
+        """The forms given, and those that the return's own lines point to. Where a line that takes its amount from another
+        form is blank, that form was not there: nothing is left to enter, and what it would bring is a difference on the line."""
+        takes = {(form, name): other for form, lines in self.computed.forms.items() for name, line in lines.items()
+                 if len(read := {r.form for r in line.source.inputs}) == 1 and (other := next(iter(read))) not in (None, form)}
+        there = {*self.filed.forms, *(self.computed.forms.keys() - takes.values())}
+        for _ in self.computed.forms:  # a schedule can take from one that takes from a third
+            there |= {other for node, other in takes.items() if node[0] in there and self._points_to(node, other)}
+        return there
+
+    def _points_to(self, node: _Node, other: str) -> bool:
+        amount = self.filed.get(*node)  # None: nobody looked at the line, or its form is not entered either
+        if other == "sched_b":  # needed only over that amount, or for an account abroad
+            return amount is None or amount > SCHEDULE_B_OVER or "7a.yes" in self.computed.boxes.get(other, ())
+        standard = node in (("f1040", "12e"), ("f1040nr", "12")) and amount in _standard_amounts(self.computed.year)
+        return amount != 0 and not standard
 
     def _reached(self) -> set[str]:
         """The forms whose amounts flow into the main form."""
@@ -1039,13 +1636,27 @@ def _standard_amounts(year: int) -> frozenset[int]:
     return frozenset().union(*(_deductions(status, year) for status in STATUS_OF_BOX.values()))
 
 
+def claims_on(filed: FiledReturn) -> frozenset[str]:
+    """The treaty questions that this return answers itself with a claim: a standard deduction on Form 1040-NR, pay taken out
+    as exempt, and income in a column of Schedule NEC below 30%."""
+    if not filed.ok or filed.year not in YEARS:
+        return frozenset()
+    lines = _Filed(filed, filed.year)
+    found = {
+        _INDIA: lines.get("f1040nr", "12") in _standard_amounts(filed.year),
+        _TREATY: (lines.get("f1040nr", "1k") or 0) > 0 or (lines.get("sched_1", "8z") or 0) < 0,
+        _RATES: any((lines.get("sched_nec", n) or 0) > 0 for n in lines.money_lines("sched_nec")
+                    if (cell := _NEC_CELL.fullmatch(n)) and cell[2] != "c")}
+    return frozenset(key for key, there in found.items() if there)
+
+
 # ── the form ─────────────────────────────────────────────────────────────────
 def _status(facts: CheckupFacts) -> str | None:
     """The residency status the return is made under. A nonresident who makes the First-Year Choice has a dual-status
     year, Form 1040 with a statement (Pub. 519 (2025) pp. 10-11), also while a question of the return is still open, but
     not once the calculator has found that the choice cannot be made."""
     status = facts.residency.status if facts.residency is not None else None
-    said = facts.first_year_choice or (facts.facts.answers.get("taxpayer.first_year_choice") if facts.facts else None)
+    said = facts.first_year_choice or (facts.facts.answers.get(CHOICE) if facts.facts else None)
     if status == "nonresident" and said == "make" and not any(
             p.code == "first_year_choice_not_available" for p in facts.problems):
         return "dual_status"
@@ -1054,7 +1665,7 @@ def _status(facts: CheckupFacts) -> str | None:
 
 def _joint(filed: FiledReturn, facts: CheckupFacts) -> residence.JointReturn | None:
     """On what terms a joint Form 1040 was open to this couple. None: another return, or not known."""
-    if not filed.ok or filed.form != "1040" or STATUS_OF_BOX.get(filed.filing_status or "") != "married_filing_jointly":
+    if not filed.ok or filed.form != "1040" or STATUS_OF_BOX.get(filed.filing_status or "") != _JOINT:
         return None
     return residence.joint_return(facts.residency, facts.spouse, facts.first_year_choice)
 
@@ -1076,6 +1687,10 @@ def _not_judged(filed: FiledReturn, facts: CheckupFacts, history: FilingHistory)
     return None
 
 
+_CHOICE = {"not_recorded": "first_year_choice_not_recorded", "not_made": "first_year_choice_not_made", "too_early": "first_year_choice_too_early",
+           "not_open": "first_year_choice_not_open"}
+
+
 def _india_standard(computed: ComputedReturn | None) -> bool:
     """The new Form 1040-NR has the standard deduction, which only the treaty with India gives to a nonresident."""
     line = computed.forms["f1040nr"].get("12") if computed is not None and computed.form == "1040-NR" else None
@@ -1083,7 +1698,8 @@ def _india_standard(computed: ComputedReturn | None) -> bool:
 
 
 def _form_check(filed: FiledReturn, lines: _Filed, facts: CheckupFacts, history: FilingHistory,
-                computed: ComputedReturn | None) -> FormCheck:
+                computed: ComputedReturn | None, claim_until: date | None = None) -> FormCheck:
+    """``claim_until``: the last day for a claim, which an amended joint return with the statement has too."""
     residency, form = facts.residency, filed.form if filed.ok else None
     was = STATUS_OF_BOX.get(filed.filing_status or "") if filed.ok else None
     is_ = facts.facts.filing_status if facts.facts is not None else None
@@ -1094,40 +1710,55 @@ def _form_check(filed: FiledReturn, lines: _Filed, facts: CheckupFacts, history:
                          filed_status=was, statement=joint == "needs_choice" and not facts.choice_continues,
                          citations=[_CITE_JOINT])
     if residency is None:
-        return FormCheck(code="residency_not_settled", filed=form, expected=None, filed_status=was, expected_status=is_,
-                         problems=facts.residency_problems or facts.problems)
+        open_ = facts.residency_problems or facts.problems
+        left = bool(open_) and all(p.code == "left_before_year_end" for p in open_)
+        return FormCheck(code="left_before_year_end" if left else "residency_not_settled", filed=form, expected=None,
+                         filed_status=was, expected_status=is_, problems=open_)
     status, met_on = _status(facts), residency.next_year_test_met_on
     expected = "1040-NR" if status == "nonresident" else "1040"
     conditions: list[str] = []  # the weightiest first
     cites = [_CITE_FORM]
     if joint in ("needs_choice", "not_open"):
         conditions.append("joint_return_without_statement" if joint == "needs_choice" else "joint_return_of_two_nonresidents")
-        cites.append(_CITE_JOINT)
-    # With the First-Year Choice, Form 1040 would be the form: made, or open and neither made nor turned down.
-    open_ = ((residency.result or {}).get("first_year_choice") or {}).get("available") and facts.first_year_choice is None
-    if form == "1040" and residency.status == "nonresident" and (status == "dual_status" or open_):
-        early = met_on is not None and history.filed_on is not None and history.filed_on < met_on
-        if early or open_:
-            conditions.append("first_year_choice_too_early" if early else "first_year_choice_not_recorded")
-            cites.append(_CITE_CHOICE)
+        cites += [_CITE_JOINT, _CITE_JOINT_LATER] if joint == "needs_choice" else [_CITE_JOINT]
+    choice = _CHOICE.get(facts.choice_sent or "")
+    if facts.choice_sent == "made" and None in (met_on, history.filed_on):
+        choice = "first_year_choice_day_unknown"
+    if choice is not None:
+        conditions.append(choice)
+        cites.append(_CITE_CHOICE)
     deduction = lines.get("f1040", "12e")
     if form == "1040" and expected == "1040-NR" and not _india_standard(computed) and (
             deduction is None or deduction not in (0, lines.get("sched_a", "17"))):
         conditions.append("no_standard_deduction_nonresident")
         cites.append(_CITE_STANDARD)
+    credit = (lines.get("f1040", "29") or 0) + (lines.get("sched_3", "3") or 0) if form == "1040" != expected else 0
+    if credit:
+        conditions.append("education_credit_not_open")
+        cites.append(_CITE_EDUCATION)
+    if was == "single" and facts.married:
+        conditions.append("married_filed_single")
+        cites.append(_CITE_SINGLE)
+    if was == "head_of_household" and status in ("nonresident", "dual_status"):
+        conditions.append("head_of_household_nonresident")
+        cites.append(_CITE_HOUSEHOLD)
     if None not in (was, is_) and was != is_:
         conditions.append("other_filing_status")
+    closed = residence.choice_closed_by(residency) if form == "1040" != expected else None
     code = ("filed_form_unknown" if form is None else "other_form" if form != expected else
             "dual_status_statement" if status == "dual_status" else "same_form")
     return FormCheck(code=code, filed=form, expected=expected, residency=status, filed_status=was, expected_status=is_,
-                     conditions=conditions, statement=joint == "needs_choice", citations=cites,
-                     test_met_on=met_on if "first_year_choice_too_early" in conditions else None)
+                     conditions=conditions, statement=joint == "needs_choice", citations=cites, education_credit=credit or None,
+                     joint_choice_until=claim_until if joint == "needs_choice" else None,
+                     choice_closed=Hint(code=closed[0], params=closed[1]) if closed is not None else None,
+                     test_met_on=met_on if choice in ("first_year_choice_too_early", "first_year_choice_day_unknown") else None)
 
 
 # ── the documents ────────────────────────────────────────────────────────────
 # Form 1042-S (2025), box 1: the income codes with one place on the return whoever received them.
 _DIVIDEND_CODES = frozenset({"06", "07", "08", "34", "40", "52", "53", "56"})
 _INTEREST_CODES = frozenset({"01", "02", "04", "05", "30", "31", "33", "51", "54"})
+_SCHOLARSHIP_CODE = "16"
 _EXEMPT_BY_TREATY = "04"            # box 3a
 _NOT_EXEMPT = frozenset({"", "00"})
 # Kinds with no line of their own here and nothing a return would leave out.
@@ -1165,44 +1796,65 @@ def _code(document: FactDocument, box: str) -> str:
     return text.zfill(2) if text.isdigit() else text
 
 
+def _scholarship(d: FactDocument, filed: _Filed, facts: CheckupFacts, unable: _Unables) -> None:
+    """Pub. 970 (2025) pp. 5-7: a scholarship is free of tax as far as it pays for tuition, fees, books and equipment, "room and
+    board" is not among them, and the taxable part goes on Schedule 1, line 8r, of either form. How it was spent is on no
+    form. With a Form 1042-S for a scholarship the school has judged it."""
+    paid, granted = (money(d, box) or Decimal(0) for box in ("1", "5"))
+    over = irs_round(granted - paid)
+    if over > 0 and not filed.get("sched_1", "8r") and not any(
+            other.kind == "1042-S" and _code(other, "1") == _SCHOLARSHIP_CODE for other in facts.documents):
+        unable.say("scholarship_above_tuition", document_id=d.id, amount=over)
+
+
 def _document_checks(filed: _Filed, form: str, status: FilingStatus | None, facts: CheckupFacts, split: bool,
-                     unable: _Unables) -> list[DocumentCheck]:
-    main, nonresident = _MAIN[form], form == "1040-NR"
+                     unable: _Unables, used: bool) -> list[DocumentCheck]:
+    """``used``: there is a recomputation. It took every kind of document that was entered, or it would have refused."""
+    main, abroad = _MAIN[form], form == "1040-NR"
     nec = [("sched_nec", f"{row}.{column}") for row in ("1a", "1b", "1c") for column in "abcde"]
     nec_interest = [("sched_nec", f"{row}.{column}") for row in ("2a", "2b", "2c") for column in "abcde"]
     rows = {
-        "wages": _Row("wages", [(main, "1a"), (main, "1k")] if nonresident else [(main, "1a")]),
+        "wages": _Row("wages", [(main, "1a"), (main, "1k")] if abroad else [(main, "1a")]),
         "tax_exempt_interest": _Row("tax_exempt_interest", [(main, "2a")]),
-        "interest": _Row("interest", [(main, "2b"), *(nec_interest if nonresident else ())]),
+        "interest": _Row("interest", [(main, "2b"), *(nec_interest if abroad else ())]),
         "qualified_dividends": _Row("qualified_dividends", [(main, "3a")]),
-        "dividends": _Row("dividends", [(main, "3b"), *(nec if nonresident else ())]),
+        "dividends": _Row("dividends", [(main, "3b"), *(nec if abroad else ())]),
         "withheld_w2": _Row("withheld_w2", [(main, "25a")]),
         "withheld_1099": _Row("withheld_1099", [(main, "25b")]),
-        "withheld_other": _Row("withheld_other", [(main, "25g")]) if nonresident else
+        "withheld_other": _Row("withheld_other", [(main, "25g")]) if abroad else
         _Row("withheld_other", [(main, "25c")], less=[("f8959", "24")]),
     }
-    skip: set[str] = {"tax_exempt_interest", "qualified_dividends"} if nonresident else set()
+    skip: set[str] = {"tax_exempt_interest", "qualified_dividends"} if abroad else set()
     if split:  # income of the nonresident part is taxed by its own rules, so a year's total is no measure
         skip |= {"tax_exempt_interest", "interest", "qualified_dividends", "dividends"}
         if any(d.kind in ("1099-INT", "1099-DIV", "1042-S") for d in facts.documents):
             unable.say("dual_status_amounts_not_compared")
-    joint = status == "married_filing_jointly"
+    joint = status == _JOINT
+    no_credit = facts.residency is not None and facts.residency.status != "resident"  # then tuition is on no line at all
     for d in facts.documents:
         if d.kind in _SILENT_KINDS:
             continue
         if d.owner != "taxpayer" and not joint:
             unable.say("document_owner_not_compared", document_id=d.id)
             continue
-        _place(d, rows, skip, nonresident, unable)
+        if d.kind == nonresident.SCHOOL_FORM:
+            _scholarship(d, filed, facts, unable)
+            if no_credit:
+                continue
+        _place(d, rows, skip, abroad, unable, used)
     if facts.documents_damaged or any(
             p.code in ("document_missing", "document_not_entered", "document_damaged") for p in facts.problems):
         unable.say("documents_incomplete")
-    cite = _CITE_NR if nonresident else _CITE_1040
-    out = [_compare(rows[name], filed, facts.documents, cite[name]) for name in DOCUMENT_CHECKS if name not in skip]
-    return [c for c in out if c is not None]
+    cite = _CITE_NR if abroad else _CITE_1040
+    out = [c for name in DOCUMENT_CHECKS if name not in skip and (
+        c := _compare(rows[name], filed, facts.documents, cite[name])) is not None]
+    for c in out:
+        if c.code == "line_not_read" and c.boxes:
+            unable.say("document_line_not_read", check=c.check, lines=c.params["lines"])
+    return out
 
 
-def _place(d: FactDocument, rows: dict[str, _Row], skip: set[str], nonresident: bool, unable: _Unables) -> None:
+def _place(d: FactDocument, rows: dict[str, _Row], skip: set[str], abroad: bool, unable: _Unables, used: bool) -> None:
     if d.kind == "W-2":
         if d.boxes.get("13_statutory"):  # Schedule C, not line 1a
             unable.say("statutory_wages_not_compared", document_id=d.id)
@@ -1211,7 +1863,7 @@ def _place(d: FactDocument, rows: dict[str, _Row], skip: set[str], nonresident: 
         rows["withheld_w2"].add(d, "2")
     elif d.kind == "1099-INT":
         rows["withheld_1099"].add(d, "4")
-        if nonresident:  # bank interest is not taxed and not reported unless connected with a business
+        if abroad:  # bank interest is not taxed and not reported unless connected with a business
             unable.say("nonresident_interest_not_compared", document_id=d.id)
             skip.add("interest")
         else:
@@ -1226,7 +1878,7 @@ def _place(d: FactDocument, rows: dict[str, _Row], skip: set[str], nonresident: 
     elif d.kind == "1042-S":
         rows["withheld_other"].add(d, "7a")
         code, exempt = _code(d, "1"), _code(d, "3a")
-        if exempt == _EXEMPT_BY_TREATY and nonresident:
+        if exempt == _EXEMPT_BY_TREATY and abroad:
             rows["wages"].add(d, "2")  # line 1k holds every treaty-exempt amount, wages of a Form W-2 included
         elif exempt in _NOT_EXEMPT and code in _DIVIDEND_CODES:
             rows["dividends"].add(d, "2")
@@ -1236,12 +1888,13 @@ def _place(d: FactDocument, rows: dict[str, _Row], skip: set[str], nonresident: 
             unable.say("income_code_not_compared", document_id=d.id, income_code=code)
     else:
         if d.kind == "W-2G":
-            rows["withheld_1099" if nonresident else "withheld_other"].add(d, "4")
+            rows["withheld_1099" if abroad else "withheld_other"].add(d, "4")
         elif "1099" in d.kind:
             box = _WITHHELD_1099.get(d.kind, "4")
             if any(b.key == box for b in DOC_SPECS[d.kind].boxes):
                 rows["withheld_1099"].add(d, box)
-        unable.say("document_kind_not_compared", document_id=d.id, document_kind=d.kind)
+        if not used:
+            unable.say("document_kind_not_compared", document_id=d.id, document_kind=d.kind)
 
 
 def _compare(row: _Row, filed: _Filed, documents: list[FactDocument], cite: Citation) -> DocumentCheck | None:
@@ -1320,40 +1973,53 @@ def _spans(days: set[int], name: str) -> list[Period]:
     return out
 
 
+# Work on these visas is work like anybody's: "you must pay social security and Medicare taxes in most cases" (Pub. 519 (2025)
+# p. 60). The pay of a diplomat (A) or of an international organization's staff (G) can be exempt, so these are not listed.
+_WORK_VISA_RE = re.compile(r"^(?:H\s*-?\s*(?:1B1?|4)|L\s*-?\s*[12]|O\s*-?\s*[13]|TN|TD|E\s*-?\s*[123])(?![0-9A-Z])")
+
+
 def _fica(facts: CheckupFacts, history: FilingHistory, on_return: bool, unable: _Unables) -> FicaCheck:
     """Boxes 4 and 6 against the visa timeline. The exemption is a nonresident's, for the own F, J, M or Q status. Empty
-    boxes show no tax held back, which is how the Form W-2 of someone who owes none looks."""
+    boxes show no tax held back, which is how the Form W-2 of someone who owes none looks. Whom it does not concern is known
+    before the residency is."""
     out = FicaCheck()
-    w2s = [d for d in facts.documents if d.kind == "W-2"]
     residency, year = facts.residency, facts.year
-    if not w2s or residency is not None and residency.citizen:
-        return out
-    if residency is None or (residency.result is not None and residency.result.get("definitive") is False) or (
-            residency.status == "dual_status" and residency.starting_date is None):
-        if any(money(d, b) for d in w2s for b in ("4", "6")):
-            unable.say("fica_not_settled")
-        return out
     whole = _days(date(year, 1, 1), None, year)
-    nonresident = {"nonresident": whole, "resident": set()}.get(residency.status)
-    if nonresident is None:
-        nonresident = {d for d in whole if d < residency.starting_date.toordinal()}
-    held: dict[str, set[int]] = {}
-    own, family, visit = set(), set(), set()
+    names: list[str] = []
+    own, family, visit, enrolled = set(), set(), set(), set()
     for p in facts.statuses:
         days = _days(p.start, p.end, year)
+        if days and p.name not in names:
+            names.append(p.name)
+        if p.student:
+            enrolled |= days
         if fica_principal_status(p.name):
-            held.setdefault(p.name, set()).update(days & nonresident)
             own |= days
         elif calc.FICA_DEPENDANT_STATUS_RE.match(p.name.strip().upper()):
             family |= days
         elif calc._visitor_status(p.name):
             visit |= days
-    if not own and not family:  # never a student or exchange visitor this year, nor in the family of one
+    if not own and not family and (names or residency is not None):
+        work = bool(names) and all(_WORK_VISA_RE.match(n.strip().upper()) for n in names)
+        out.code, out.params = ("work_visa", {"statuses": names}) if work else ("no_such_visa", {})
         return out
+    w2s = [d for d in facts.documents if d.kind == "W-2"]
+    schools = {same_name(d.payer) for d in facts.documents if d.kind == nonresident.SCHOOL_FORM and d.owner == "taxpayer"} - {""}
+    if not any(d.owner == "taxpayer" for d in w2s):
+        out.code = "no_form_w2"
+    if residency is None or (residency.result is not None and residency.result.get("definitive") is False) or (
+            residency.status == "dual_status" and residency.starting_date is None):
+        out.code = out.code or "residency_not_settled"
+        if any(money(d, b) for d in w2s for b in ("4", "6")):
+            unable.say("fica_not_settled")
+        return out
+    abroad = {"nonresident": whole, "resident": set()}.get(residency.status)
+    if abroad is None:
+        abroad = {d for d in whole if d < residency.starting_date.toordinal()}
     began = min(p.start for p in facts.statuses).toordinal()
-    exempt = own & nonresident
+    exempt = own & abroad
     # A visit is no time worked, and neither is the time before the first status. Any other day counts against it.
-    idle = (visit & nonresident) | {d for d in whole if d < began}
+    idle = (visit & abroad) | {d for d in whole if d < began}
     for d in w2s:
         taxed = money(d, "4") or money(d, "6")
         if d.owner != "taxpayer":
@@ -1362,28 +2028,44 @@ def _fica(facts: CheckupFacts, history: FilingHistory, on_return: bool, unable: 
             continue
         jobs = [_days(j.start, j.end, year) for j in facts.jobs if d.payer and same_name(j.name) == same_name(d.payer)]
         worked = (set().union(*jobs) if jobs else whole) - idle
+        rest = worked - exempt
+        # With the status in that time, it is residency that ends the exemption.
+        because = "resident_not_exempt" if rest & own else "family_not_exempt" if rest & family else "status_not_exempt"
+        base: dict[str, Any] = {"document_id": d.id, "exempt": _held(facts, worked & exempt), "due": _held(facts, rest)}
         if worked & exempt:
-            out.findings.append(_fica_finding(d, worked, exempt, held, history, on_return, year) if taxed else
-                                FicaFinding(document_id=d.id, code="nothing_withheld"))
-        elif taxed:  # with the status in that time, it is residency that ends the exemption
-            code = "resident_not_exempt" if worked & own else "family_not_exempt" if worked & family else "status_not_exempt"
-            out.findings.append(FicaFinding(document_id=d.id, code=code, conditions=["other_exemptions_not_checked"]))
+            out.findings.append(_fica_finding(d, worked, exempt, base, because, history, on_return, year) if taxed else
+                                FicaFinding(**base, code="nothing_withheld", params={"because": because} if base["due"] else {}))
+        elif taxed:
+            out.findings.append(FicaFinding(**base, code=because, conditions=["other_exemptions_not_checked"]))
+        elif base["due"] and rest <= enrolled:
+            out.findings.append(FicaFinding(**base, params={"because": because}, code=(
+                "nothing_withheld_at_school" if same_name(d.payer) in schools else "nothing_withheld_student")))
+        elif base["due"]:
+            out.findings.append(FicaFinding(**base, code="nothing_withheld_while_due", params={"because": because},
+                                            conditions=["other_exemptions_not_checked"]))
     back = [f for f in out.findings if f.code == "withheld_while_exempt"]
     if any(f.amount for f in back):
         out.route = list(FICA_ROUTE)
     elif back:
         out.route = list(FICA_REPAID)
     if out.findings and not any(f.code in ("split_needed", "split_over_boxes", "document_box_missing") for f in out.findings):
-        out.amount = sum((f.amount or Decimal(0) for f in back), Decimal(0))
+        out.withheld, out.repaid, out.amount = (
+            sum((getattr(f, name) or Decimal(0) for f in back), Decimal(0)) for name in ("withheld", "repaid", "amount"))
     return out
 
 
-def _fica_finding(d: FactDocument, worked: set[int], exempt: set[int], held: dict[str, set[int]],
+def _held(facts: CheckupFacts, days: set[int]) -> list[Period]:
+    """These days, by the status held on them. Days without a recorded one are left out."""
+    held: dict[str, set[int]] = {}
+    for p in facts.statuses:
+        held.setdefault(p.name, set()).update(_days(p.start, p.end, facts.year) & days)
+    return sorted((span for name, some in held.items() for span in _spans(some, name)), key=lambda s: s.start)
+
+
+def _fica_finding(d: FactDocument, worked: set[int], exempt: set[int], base: dict[str, Any], because: str,
                   history: FilingHistory, on_return: bool, year: int) -> FicaFinding:
     social, medicare = money(d, "4"), money(d, "6")
     mine = worked & exempt
-    spans = [span for name, days in held.items() for span in _spans(days & mine, name)]
-    base: dict[str, Any] = {"document_id": d.id, "exempt": sorted(spans, key=lambda s: s.start)}
     for box, amount in (("4", social), ("6", medicare)):
         if amount is None:
             return FicaFinding(**base, code="document_box_missing", params={"box": box})
@@ -1410,10 +2092,14 @@ def _fica_finding(d: FactDocument, worked: set[int], exempt: set[int], held: dic
         social, medicare = part.social_security, part.medicare
     else:
         medicare -= extra
-    repaid = history.fica_repaid.get(d.id, Decimal(0))
-    return FicaFinding(**base, code="withheld_while_exempt", social_security=social, medicare=medicare, repaid=repaid,
-                       additional_medicare=extra or None, conditions=conditions,
-                       amount=max(Decimal(0), social + medicare - repaid))
+    withheld, repaid = social + medicare, history.fica_repaid.get(d.id, Decimal(0))
+    if repaid > withheld:
+        conditions.append("repaid_more_than_withheld")
+    elif not withheld:  # all of it belongs to the time when these taxes are due: nothing to ask this employer for
+        return FicaFinding(**base, code="nothing_withheld_while_exempt", params={"because": because})
+    return FicaFinding(**base, code="withheld_while_exempt", social_security=social, medicare=medicare, withheld=withheld,
+                       repaid=repaid, additional_medicare=extra or None, conditions=conditions,
+                       amount=max(Decimal(0), withheld - repaid))
 
 
 # ── deadlines ────────────────────────────────────────────────────────────────
@@ -1444,11 +2130,12 @@ def _claimable(deadlines: list[Deadline], history: FilingHistory, year: int, tod
         extension = when["extended_due"].date - due if history.extended else timedelta(0)
         return today <= date.fromisoformat(_plus_years(paid, limit.years_from_filing)) + extension  # (A)
 
-    return sum(p.amount for p in history.payments or () if first_payment_day(year) <= p.paid_on <= today and counts(p.paid_on))
+    return sum(p.tax for p in history.payments or () if first_payment_day(year) <= p.paid_on <= today and counts(p.paid_on))
 
 
 def _deadlines(filed: _Filed, form: str | None, history: FilingHistory, fica: FicaCheck, year: int, today: date,
                unable: _Unables) -> list[Deadline]:
+    """Every date. :func:`_that_concern` keeps those that matter to this person."""
     known = law(year).deadlines
     limit = known.refund_statute_of_limitations
     due = date.fromisoformat(known.filing_due_date)
@@ -1469,6 +2156,7 @@ def _deadlines(filed: _Filed, form: str | None, history: FilingHistory, fica: Fi
 
     add("return_due", due, [cite])
     add("extended_due", extended, [cite])
+    add("interest_from", due, [_CITE_INTEREST])
     if any(f.code == "split_needed" or f.amount for f in fica.findings):  # nothing is left to claim once it was all repaid
         add("fica_claim", date.fromisoformat(_refund_window_expiry(year, known.filing_due_date, limit.years_from_filing)),
             [_CITE_FICA_WINDOW])
@@ -1479,8 +2167,10 @@ def _deadlines(filed: _Filed, form: str | None, history: FilingHistory, fica: Fi
     if filed_on <= date(year, 12, 31) or filed_on > today:
         unable.say("filed_date_impossible")
         return out
-    unable.say("special_claim_periods_not_considered")  # disaster, disability, bad debts, foreign tax credit
-    # An early return counts as filed on the due date; one filed under an extension, on the day it came in.
+    if filed_on <= (last := extended if history.extended else due):
+        add("filed_on_time", last, [cite], filed_on=filed_on.isoformat())
+    # Not considered: the longer times for a disaster, a disability, bad debts and the foreign tax credit. An early return
+    # counts as filed on the due date; one filed under an extension, on the day it came in.
     start = max(filed_on, due)
     claim = calc._roll_7503(date.fromisoformat(_plus_years(start.isoformat(), limit.years_from_filing)))
     if not later and start == due:
@@ -1507,14 +2197,66 @@ def _deadlines(filed: _Filed, form: str | None, history: FilingHistory, fica: Fi
     for payment in paid:
         last = calc._roll_7503(date.fromisoformat(_plus_years(payment.paid_on.isoformat(), limit.years_from_payment)))
         if last > claim and not any(d.code == "refund_claim_payment" and d.date == last for d in out):
-            within = sum(p.amount for p in paid if p.paid_on >= payment.paid_on)
+            within = sum(p.tax for p in paid if p.paid_on >= payment.paid_on)
             add("refund_claim_payment", last, [_CITE_WINDOW], limit=within, counted_from=payment.paid_on.isoformat())
     return out
+
+
+# What is not known about the last day for a claim. It is no gap while there is nothing to claim.
+_ABOUT_A_CLAIM = frozenset({"filed_date_unknown", "extension_unknown", "due_date_depends_on_wages"})
+
+
+def _that_concern(dates: list[Deadline], history: FilingHistory, claim: bool, unpaid: bool) -> list[Deadline]:
+    """No day that is over without harm, no extension nobody asked for, no last day to claim when there is nothing to claim,
+    and a day for paying only while tax is open."""
+    on_time = [d for d in dates if d.code == "filed_on_time"]
+    left_out = {"filed_on_time": True, "return_due": bool(on_time), "extended_due": bool(on_time) or not history.extended,
+                "interest_from": not unpaid}
+    return on_time + [d for d in dates if not left_out.get(d.code, d.code.startswith("refund_claim") and not claim)]
 
 
 # ── the four amounts ─────────────────────────────────────────────────────────
 def _outcome(net: int) -> Outcome:
     return Outcome(kind="refund" if net > 0 else "owed" if net < 0 else "even", amount=abs(net))
+
+
+# Instructions for Form 1040 (2025), p. 63: the choice of line 36 "can't be changed later", and p. 65: the penalty of line 38
+# is a figure of the person, or of the IRS when the line is left blank.
+_CARRIED = {"36": "persons_choice", "38": "penalty_not_figured"}
+
+
+def _carried(computed: ComputedReturn, filed: _Filed, form: str) -> tuple[ComputedReturn, list[NotCompared]]:
+    """The new figures with lines 36 and 38 as filed, and lines 35a and 37 as they follow from them."""
+    theirs, main = _MAIN[form], _MAIN[computed.form]
+    taken = {line: amount for line in _CARRIED if (amount := filed.get(theirs, line))}
+    if not taken:
+        return computed, []
+    s = Sheet(computed.year)
+    s.forms = {key: dict(rows) for key, rows in computed.forms.items()}
+    for line, amount in taken.items():
+        s.put(main, line, amount, "document", "as_filed", [Ref(form=theirs, line=line)])
+    s.derive(main, "37")
+    _, expr, reads = _relation(main, computed.year, "35a")
+    refund = _evaluate(main, computed.year, expr, {name: s.amount(main, name) for name in reads})
+    s.put(main, "35a", max(0, refund), "calculation", "subtract" if len(taken) == 1 else "calculate",
+          [Ref(form=main, line=name) for name in reads if s.amount(main, name)])
+    rows = {name: line for name, line in s.forms[main].items() if line.amount or name not in ("35a", "37")}
+    s.forms[main] = {f.line: rows[f.line] for f in _pack(main, computed.year).fields if f.line in rows}  # as printed
+    outcome = _outcome(s.amount(main, "33") - s.amount(main, "24") - sum(taken.values()))
+    return computed.model_copy(update={"forms": s.forms, "outcome": outcome}), [
+        NotCompared(form=theirs, line=line, code=_CARRIED[line]) for line in taken]
+
+
+def _net(t: ReturnTotals) -> int:
+    """Total payments less total tax. The penalty is inside line 37."""
+    return t.overpaid - max(0, t.owed - t.penalty)
+
+
+def _as_return(tax: int, payments: int, first: ReturnTotals | None) -> ReturnTotals:
+    """Other totals on the lines of the filed return, with its lines 36 and 38."""
+    net, applied, penalty = payments - tax, first.applied if first else 0, first.penalty if first else 0
+    return ReturnTotals(total_tax=tax, total_payments=payments, overpaid=max(0, net), applied=applied, penalty=penalty,
+                        owed=max(0, penalty - net), outcome=_outcome(net - applied - penalty))
 
 
 def _as_filed(filed: _Filed, main: str, unable: _Unables) -> tuple[ReturnTotals | None, list[str]]:
@@ -1527,122 +2269,395 @@ def _as_filed(filed: _Filed, main: str, unable: _Unables) -> tuple[ReturnTotals 
         unable.say("totals_not_read", lines=[n for n in ("34", "37") if got[n] is None])
         return None, []
     blank = [n for n in ("34", "36", "37", "38") if got[n] is None]
-    over, owed = got["34"] or 0, got["37"] or 0
+    over, applied, owed, penalty = (got[n] or 0 for n in ("34", "36", "37", "38"))
     return ReturnTotals(
-        total_tax=got["24"], total_payments=got["33"], overpaid=over, applied=got["36"] or 0, owed=owed,
-        penalty=got["38"] or 0, outcome=_outcome(over - owed)), blank
+        total_tax=got["24"], total_payments=got["33"], overpaid=over, applied=applied, owed=owed, penalty=penalty,
+        outcome=_outcome(-owed if owed else over - applied - penalty)), blank
 
 
-def _changed(history: FilingHistory) -> ReturnTotals | None:
-    """The return as the IRS or an amendment left it, from its total tax and total payments alone."""
+class _Books(_Model):
+    """What went back and forth with the IRS after the return was sent."""
+
+    paid: list[int] = Field(default_factory=list)  # each payment without interest and penalties, but with that of line 38
+    silent: list[int] = Field(default_factory=list)  # of each, what may hold interest that nobody named
+    kept: int = 0            # lines 36 and 38 of the filed return
+    sent: int = 0            # of the refund: received, or used for another debt
+    awaited: int = 0         # of the refund: not issued yet
+    open: str | None = None  # the code of what is not known about the refund
+
+    def balance(self, net: int) -> int:
+        """What is open, + to the person, when total payments less total tax should have been ``net``. Lines 16 to 21 of
+        Form 1040-X work it out in the same way, but for the penalty of line 38, which that form leaves out."""
+        return net + sum(self.paid) - self.kept - self.sent
+
+    def due(self, first: ReturnTotals) -> int:
+        """What line 37 of the filed return asked for."""
+        return max(0, self.kept - _net(first))
+
+    @property
+    def sums(self) -> list[int]:
+        """What was paid in all: before the first payment, and after each."""
+        return [0, *itertools.accumulate(self.paid)]
+
+
+def _paid(history: FilingHistory) -> int:
+    return sum(p.amount for p in history.payments or ())
+
+
+def _said(history: FilingHistory) -> int | None:
+    """The outcome as the paper about the change prints it, + to the person."""
     paper = history.irs_adjusted
-    if paper is None or None in (paper.total_tax, paper.total_payments) or (
-            history.irs_changed is False and history.amended_before is False):
-        return None
-    net = paper.total_payments - paper.total_tax
-    return ReturnTotals(total_tax=paper.total_tax, total_payments=paper.total_payments, overpaid=max(0, net),
-                        owed=max(0, -net), outcome=_outcome(net))
+    return None if paper is None or paper.overpaid is None and paper.owed is None else (paper.overpaid or 0) - (paper.owed or 0)
 
 
-class _Refund(_Model):
-    """What became of the refund."""
-
-    kept: int = 0           # lines 36 and 38: the overpayment the original return used itself
-    sent: int = 0           # left the IRS: received, or used for another debt
-    awaited: int = 0        # not issued yet
-    open: str | None = None  # the code of what is not known
+def _charges(history: FilingHistory, books: _Books) -> list[int]:
+    """The interest and penalties a bill can have in it, as far as they were named: none, those of one payment, or all."""
+    return [0, *(p.interest for p in history.payments or () if p.interest), _paid(history) - sum(books.paid)]
 
 
-def _paid(history: FilingHistory, *kinds: str) -> int:
-    return sum(p.amount for p in history.payments or () if p.kind in (kinds or ("with_return", "after_filing")))
+def _books(first: ReturnTotals, changed: ReturnTotals | None, history: FilingHistory) -> _Books:
+    """Line 37 asks for the penalty of line 38 too, so a payment without interest and penalties still has that one in it.
+    In a payment with the return it is what is over the tax. In a later one, whoever is asked for the penalties counts it, or
+    leaves it out because the return itself shows it: then the payments come to just what was due only without it."""
+    payments = sorted(history.payments or (), key=lambda p: (p.kind != "with_return", p.paid_on))
+    with_return = [p for p in payments if p.kind == "with_return"]
+    penalty, asked, silent = min(first.penalty, first.owed), first.owed, []
+    if all(p.interest is None for p in with_return):
+        penalty -= max(0, min(penalty, sum(p.amount for p in with_return) - (first.owed - penalty)))
+    for p in payments:
+        over = p.amount
+        if p.kind == "with_return":  # up to line 37 it is what the return itself asked for
+            over, asked = max(0, over - asked), max(0, asked - over)
+        silent.append(over if p.interest is None else 0)
+
+    def reading(inside: int) -> _Books:
+        paid = []
+        for p in payments:
+            mine = min(inside, p.interest or 0)
+            inside -= mine
+            paid.append(p.tax + mine)
+        return _refund(first, changed, history, _Books(paid=paid, silent=silent, kept=first.applied + first.penalty), len(with_return))
+
+    # What settles the return in force counts more than the outcome on the paper, and that more than what settled the return
+    # as it was filed; the first of two equals is taken.
+    return max((reading(penalty), reading(0)), key=lambda b: (
+        b.balance(_net(changed or first)) == 0, changed is not None and _explained(first, changed, b, history, [0]) is not None,
+        0 < b.due(first) in b.sums))
 
 
-def _refund(first: ReturnTotals, changed: ReturnTotals | None, history: FilingHistory) -> _Refund:
-    """The refund of the return as filed, or as changed: the IRS can change a return before the refund goes out or after,
-    and before or after more tax was paid. Any of these amounts explains itself; another one needs a reason."""
-    kept = first.applied + min(first.penalty, max(0, first.overpaid - first.applied))
-    usual = [max(0, first.overpaid - kept)]
+def _counted_once(filed: _Filed, computed: ComputedReturn | None, history: FilingHistory, year: int) -> tuple[FilingHistory, int]:
+    """The history without the payment made with the extension, and how much that was. Total payments hold it already: line 10
+    of Schedule 3 takes "any amount you paid with Form 4868" (Instructions for Form 1040 (2025), p. 117), and Form 1040-X
+    has it on line 16 once (Instructions, p. 9). So one that was sent before the return and comes to just that is the same
+    money. Interest is no part of such a payment."""
+    known = computed.forms.get("sched_3", {}).get("10") if computed is not None else None
+    amounts = {amount for amount in (filed.get("sched_3", "10"), known.amount if known is not None else 0) if amount}
+    due = date.fromisoformat(law(year).deadlines.filing_due_date)
+    before = [p for p in history.payments or () if not p.interest and (
+        p.paid_on < history.filed_on if history.filed_on is not None else p.paid_on <= due)]
+    same = [p for p in before if p.amount in amounts][:1] or (before if sum(p.amount for p in before) in amounts else [])
+    if not same:
+        return history, 0
+    left = [p for p in history.payments or () if not any(p is other for other in same)]
+    return history.model_copy(update={"payments": left}), sum(p.amount for p in same)
+
+
+def _refund(first: ReturnTotals, changed: ReturnTotals | None, history: FilingHistory, books: _Books, with_return: int) -> _Books:
+    """What became of the refund. The IRS can change a return before the refund goes out or after, and before or after more
+    tax was paid. Any of these amounts explains itself; another one needs a reason. ``with_return``: how many of the
+    payments went with it."""
+    usual, after = [max(0, first.overpaid - books.kept)], (0, with_return, len(books.paid))
     if changed is not None:
-        net = changed.total_payments - changed.total_tax - kept
-        usual += [max(0, net + paid) for paid in (0, _paid(history, "with_return"), _paid(history))]
+        usual += [max(0, _net(changed) - books.kept + books.sums[n]) for n in after]
     received, why = history.refund_received, history.refund_difference
-    if received is None:
-        return _Refund(kept=kept, open="refund_received_unknown" if any(usual) else None)
-    if why == "not_yet_issued" and received < max(usual):
-        return _Refund(kept=kept, sent=received, awaited=max(0, usual[-1] - received))
-    if why == "treasury_offset" and (larger := {a for a in usual if a > received}):
-        if len(larger) > 1:
-            return _Refund(kept=kept, open="refund_offset_unclear")
-        return _Refund(kept=kept, sent=larger.pop())
-    return _Refund(kept=kept, sent=received, open=None if received in usual else "refund_difference_unexplained")
+    if received is None:  # what may only be interest in a payment is no refund that somebody could name
+        sure = [usual[0], *(amount - sum(books.silent[:n]) for amount, n in zip(usual[1:], after))]
+        books.open = "refund_received_unknown" if any(amount > 0 for amount in sure) else None
+        return books
+    larger, two, said = {a for a in usual if a > received}, history.irs_changed and history.amended_before, _said(history)
+    books.sent = received
+
+    def on_paper(sent: int) -> bool:
+        """The outcome the paper prints counts this very refund. A refund between two changes shows up nowhere else."""
+        left = 0 if changed is None else _net(changed) - books.kept - sent
+        return bool(said) and any(left + paid - said in _charges(history, books) for paid in books.sums)
+
+    if why == "not_yet_issued" and larger:
+        books.awaited = max(0, usual[-1] - received)
+    elif why == "treasury_offset" and (larger or two):
+        # On a paper with a refund, that one is the last part of what was sent, after the refund of the return or alone.
+        borne_out = {a for a in larger if on_paper(a) or said and said > 0 and a - said in (0, usual[0])}
+        possible = borne_out or (set() if two else larger)
+        if len(possible) == 1:
+            books.sent = possible.pop()
+        else:
+            books.open = "refund_offset_unclear"
+    else:
+        fits = {max(0, _net(t) - books.kept + paid) for t in (first, changed) if t is not None for paid in books.sums}
+        # A refund that is lower by what may be interest says so with the interest: :func:`_unsaid`.
+        if received not in fits and not on_paper(received) and not (
+                0 < books.balance(_net(changed or first)) <= sum(books.silent)):
+            books.open = "refund_difference_unexplained"
+    return books
 
 
-def _bill(changed: ReturnTotals, refund: _Refund, history: FilingHistory) -> Hint | None:
+def _unsaid(first: ReturnTotals, changed: ReturnTotals | None, new: ReturnTotals | None, books: _Books,
+            history: FilingHistory) -> int:
+    """Of the payments, what may hold interest that nobody named. There is none in payments that come to just what was due,
+    by the return as filed, as changed or as it should be. Nor in those for a return that is not paid in full yet: "the
+    amount will be applied to tax, penalty, and interest, in that order" (Rev. Proc. 2002-26, sec. 3.02). But when the
+    return as filed was paid up later, the IRS can have billed the interest on that by itself. What was due between two
+    changes is not known."""
+    asked, paid = books.due(first), books.sums
+    in_time = paid[:1 + sum(p.kind == "with_return" for p in history.payments or ())]
+    due = [books.kept + books.sent - _net(t) for t in (changed or first, new) if t is not None]
+    settled = [asked] if books.awaited else [asked, *due]  # a refund that is awaited was worked out from the payments
+    known = max(n for n, total in enumerate(paid) if n == 0 or total in settled)
+    partly = paid[-1] < due[0] and (asked in in_time or paid[-1] < asked) and not (history.irs_changed and history.amended_before)
+    return 0 if partly else sum(books.silent[known:])
+
+
+def _may_be_interest(first: ReturnTotals, changed: ReturnTotals | None, new: ReturnTotals, books: _Books, unsaid: int) -> int:
+    """How much it would be: what was paid beyond the tax, by the return that comes closest."""
+    beyond = [books.balance(_net(t)) - books.awaited for t in (changed or first, new)]
+    if books.due(first):
+        beyond.append(next((paid for paid in books.sums if paid >= books.due(first)), 0) - books.due(first))
+    return min([over for over in beyond if over > 0] + [unsaid])
+
+
+def _beyond(first: ReturnTotals, changed: ReturnTotals, books: _Books, history: FilingHistory) -> dict[tuple[int, int], int]:
+    """By which refund and which payments the paper can have counted: what its outcome asks for beyond the tax. Lines 16 to
+    21 of Form 1040-X print that calculation, and a CP2000 bill works the same way: it can come before the refund or after,
+    after other payments, or count nothing but the change."""
+    said, out = _said(history), books.sent + books.awaited + books.kept
+    if said is None:
+        return {}
+    refunds = [0, _net(first), out, books.kept]
+    if history.irs_changed and history.amended_before:  # a refund of the first change can be among them, not that of the paper
+        refunds.append(books.sent + books.kept - (0 if books.awaited else max(0, said)))
+    return {(refund, paid): _net(changed) - refund + paid - said for refund in refunds for paid in books.sums}
+
+
+def _explained(first: ReturnTotals, changed: ReturnTotals, books: _Books, history: FilingHistory,
+               charges: Iterable[int]) -> tuple[int, int] | None:
+    """The refund and the payments that explain the outcome on the paper to the dollar, the fewest charges first."""
+    beyond = _beyond(first, changed, books, history)
+    return next((counted for charge in charges for counted, over in beyond.items() if over == charge), None)
+
+
+def _bill(first: ReturnTotals, changed: ReturnTotals, books: _Books, history: FilingHistory, unsaid: int = 0) -> Hint | None:
     """Why the outcome on the paper is not its total payments less its total tax: it settles what went back and forth
-    before. Form 1040-X lines 16 to 21 print that calculation, and a CP2000 bill works the same way."""
-    paper = history.irs_adjusted
-    if paper is None or (paper.overpaid is None and paper.owed is None):
+    before. ``unsaid``: what may be interest."""
+    said = _said(history)
+    if said is None:
         return None
-    net, said = changed.overpaid - changed.owed, (paper.overpaid or 0) - (paper.owed or 0)
-    back, paid = refund.sent + refund.awaited + refund.kept, _paid(history, "with_return")
-    if said == net:
+    charges = [*_charges(history, books), books.balance(_net(changed)) - books.awaited if unsaid else 0]
+    counted = _explained(first, changed, books, history, charges)
+    if counted is not None:
+        refund, paid = counted
+        if refund > first.penalty:  # that of line 38 alone was never sent to anybody
+            return Hint(code="bill_includes_refund", params={"refund": refund})
+        return Hint(code="bill_includes_payments", params={"paid": paid}) if paid else None
+    beyond, out = _beyond(first, changed, books, history), books.sent + books.awaited + books.kept
+    if any(0 < over <= unsaid for over in beyond.values()):
         return None
-    if back and said in (net - back, net - back + paid):
-        return Hint(code="bill_includes_refund", params={"refund": back})
-    if paid and said == net + paid:
-        return Hint(code="bill_includes_payments", params={"paid": paid})
+    more = min((over for (refund, _), over in beyond.items() if refund == out and over > 0), default=0)
+    if history.irs_changed and 0 < 2 * more <= -said:  # all that is open, and not more than that again
+        return Hint(code="bill_includes_interest", params={"amount": more})
     return Hint(code="bill_not_explained")
 
 
-def _totals(filed: _Filed, form: str | None, computed: ComputedReturn | None, history: FilingHistory,
-            claimable: int | None, unable: _Unables) -> Totals:
+def _changed(first: ReturnTotals | None, new: ReturnTotals | None, history: FilingHistory,
+             extension: int) -> tuple[ReturnTotals | None, int]:
+    """The return as the IRS or an amendment left it, from its total tax and total payments alone, and the payment made
+    with an extension if it had to be added. Form 1040-X has it on line 16, not on lines 12 to 15 (Instructions, p. 9), so
+    it is easily left out: the typed total is then lower by just that than the first return's, or than the new one when the
+    change brought other payments too. It stays out when the outcome on the paper fits the typed total better: the IRS can
+    also have taken that payment back. When both totals are known ones, or neither is, only that outcome can show it."""
+    paper = history.irs_adjusted
+    if paper is None or None in (paper.total_tax, paper.total_payments) or (
+            history.irs_changed is False and history.amended_before is False):
+        return None, 0
+    typed = _as_return(paper.total_tax, paper.total_payments, first)
+    if not extension or first is None:
+        return typed, 0
+    whole = _as_return(paper.total_tax, paper.total_payments + extension, first)
+    known = {t.total_payments for t in (first, new) if t is not None}
+    if typed.total_payments in known and whole.total_payments not in known:
+        return typed, 0
+    missing = whole.total_payments in known and typed.total_payments not in known
+
+    def doubt(t: ReturnTotals) -> int:
+        books = _books(first, t, history)
+        if books.open is not None:  # without the refund, no bill can be explained or found to be wrong
+            return 1
+        found = _bill(first, t, books, history, _unsaid(first, t, None, books, history))
+        return 0 if found is None else {"bill_includes_interest": 1, "bill_not_explained": 2}.get(found.code, 0)
+
+    if _said(history) is not None:
+        missing = doubt(whole) <= doubt(typed) if missing else doubt(whole) == 0 < doubt(typed)
+    return (whole, extension) if missing else (typed, 0)
+
+
+def _connection(new: ReturnTotals, before: ReturnTotals, books: _Books, received: int, still_open: int) -> list[Hint]:
+    """How the amounts hang together, a sentence each: what was refunded and paid, then what the new figures make of it. A
+    refund that is on its way comes by itself, apart from what an amendment moves (Instructions for Form 1040-X, p. 10)."""
+    def signed(t: ReturnTotals) -> int:
+        return -t.outcome.amount if t.outcome.kind == "owed" else t.outcome.amount
+
+    now, was, paid = signed(new), signed(before), sum(books.paid)
+    moves = still_open - books.awaited
+    out = []
+    if received:
+        out.append(Hint(code="received", params={"amount": received}))
+    if books.sent > received:
+        out.append(Hint(code="used_for_debt", params={"amount": books.sent - received}))
+    if books.awaited:
+        out.append(Hint(code="on_its_way", params={"amount": books.awaited}))
+    if paid:
+        out.append(Hint(code="paid", params={"amount": paid}))
+    if not out:
+        return [Hint(code="new_refund", params={"refund": now}) if now > 0 else
+                Hint(code="lowers_what_is_owed" if now > was else "raises_what_is_owed",
+                     params={"before": max(0, -was), "after": -now})]
+    if not moves:
+        return [*out, Hint(code="nothing_moves")]
+    if now > 0 or now == 0 and books.sent + books.awaited:
+        return [*out, Hint(code="refund_more" if moves > 0 else "refund_less", params={"refund": now, "amount": abs(moves)})]
+    return [*out, Hint(code="owed_less" if moves > 0 else "owed_more", params={"owed": -now, "amount": abs(moves)})]
+
+
+def _others(was: FilingStatus | None, is_: FilingStatus | None, history: FilingHistory) -> str | None:
+    """Why the new figures are not of the people who sent the return: then what was paid and refunded says nothing about them.
+    A couple of whom only one sent a return has no such trouble."""
+    if None in (was, is_) or (was == _JOINT) == (is_ == _JOINT):
+        return None
+    if was == _JOINT:
+        return "separate_beside_joint"
+    return {None: "spouse_return_unknown", True: "spouse_return_left_out"}.get(history.spouse_filed)
+
+
+def _totals(filed: _Filed, form: str | None, computed: ComputedReturn | None, history: FilingHistory, claimable: int | None,
+            unable: _Unables, undecided: str | None = None, others: str | None = None) -> tuple[Totals, int | None]:
+    """The amounts, and what a claim could bring back. None: the difference is not known. ``undecided``: the one of TOTAL_NOTES
+    that says why nobody knows whether a difference is owed (:meth:`_Trace.undecided`). ``others``: :func:`_others`."""
+    def mine(form: str, line: str) -> int:
+        found = computed.forms.get(form, {}).get(line) if computed is not None else None
+        return found.amount if found is not None else 0
+
     out = Totals(refund_received=history.refund_received, citations=[_CITE_CORRECT, _CITE_WINDOW])
     if form is not None:
         out.as_filed, out.assumed_blank = _as_filed(filed, _MAIN[form], unable)
-    if history.payments is not None:
-        out.paid = _paid(history)
-    changed = out.irs_adjusted = _changed(history)
+    first = out.as_filed
+    if computed is not None:
+        main = _MAIN[computed.form]
+        out.recomputed = _as_return(mine(main, "24"), mine(main, "33"), first)
+    changed, added = _changed(first, out.recomputed, history, filed.get("sched_3", "10") or mine("sched_3", "10"))
+    out.irs_adjusted = changed
     unknown = changed is None and bool(history.irs_changed or history.amended_before)
     if unknown:
         unable.say("adjusted_figures_missing")
-    if computed is not None:
-        lines = {n: line.amount for n, line in computed.forms[_MAIN[computed.form]].items()}
-        net = lines.get("33", 0) - lines.get("24", 0)
-        out.recomputed = ReturnTotals(
-            total_tax=lines.get("24", 0), total_payments=lines.get("33", 0), overpaid=max(0, net), owed=max(0, -net),
-            outcome=_outcome(net))
-    refund = _Refund() if out.as_filed is None else _refund(out.as_filed, changed, history)
-    if refund.awaited:
-        out.notes.append(Hint(code="refund_not_arrived", params={"amount": refund.awaited}))
-    if changed is not None and out.as_filed is not None and refund.open is None and (bill := _bill(changed, refund, history)):
+    books, unsaid = _Books(paid=[p.tax for p in history.payments or ()]), 0
+    if first is not None:
+        books = _books(first, changed, history)
+        unsaid = _unsaid(first, changed, out.recomputed, books, history)
+    received = history.refund_received or 0
+    out.refund_offset = max(0, books.sent - received)
+    if history.payments is not None:
+        out.paid = _paid(history)
+        out.interest = out.paid - sum(books.paid)
+    if added:
+        out.notes.append(Hint(code="extension_payment_added", params={"amount": added}))
+    if books.awaited:
+        out.notes.append(Hint(code="refund_not_arrived", params={"amount": books.awaited}))
+    if changed is not None and first is not None and books.open is None and (
+            bill := _bill(first, changed, books, history, unsaid)):
         out.notes.append(bill)
-    before = changed or out.as_filed
+        if bill.code == "bill_not_explained" and out.refund_offset:  # which refund went to the debt was only worked out
+            books.open, out.refund_offset = "refund_offset_unclear", 0
+    before = changed or first
     if before is None or out.recomputed is None or unknown:
-        return out
-    net = out.recomputed.overpaid - out.recomputed.owed
-    was = before.overpaid - max(0, before.owed - before.penalty)  # "Lines 35a, 36, and 38 must equal line 34"
-    out.difference = net - was
-    out.code = ("no_difference" if out.difference == 0 else
-                "in_your_favour" if out.difference > 0 else "in_the_irs_favour")
-    if changed is not None and (changed.total_tax, changed.total_payments) == (
-            out.recomputed.total_tax, out.recomputed.total_payments):
+        return out, None
+    in_force = books.balance(_net(before))
+    same = changed is not None and (changed.total_tax, changed.total_payments) == (
+        out.recomputed.total_tax, out.recomputed.total_payments)
+    if same:
         out.notes.append(Hint(code="already_changed_by_irs" if history.irs_changed else "already_amended"))
-    if out.difference > 0 and claimable is not None and claimable < out.difference:
-        out.notes.append(Hint(code="claim_limited", params={"limit": claimable}) if claimable else Hint(code="claim_time_passed"))
-    # Form 1040-X lines 16 to 21: all tax paid, less the refund sent and what the return used itself, against the tax.
-    settled = out.as_filed is not None
+        undecided = None
+    if others in TOTAL_NOTES:
+        out.notes.append(Hint(code=others))
+    elif others:
+        unable.say(others)
+    # With income or payments of the spouse on the joint return, a difference may not even have the right direction.
+    alone = others == "separate_beside_joint" and changed is None and all(
+        filed.get(_MAIN[form], n) == mine(_MAIN[computed.form], n) for n in ("9", "33"))
+    if not others or same or alone:
+        out.difference = _net(out.recomputed) - _net(before)
+        out.code = ("no_difference" if out.difference == 0 else
+                    "in_your_favour" if out.difference > 0 else "in_the_irs_favour")
+    settled = first is not None
+    if undecided:
+        out.notes.append(Hint(code=undecided))
+        settled = settled and not out.difference
     if changed is None and None in (history.irs_changed, history.amended_before):
         unable.say("later_changes_unknown")
         settled = False
-    if history.payments is None and was - refund.sent - refund.kept < 0:
+    if history.payments is None and in_force < 0:
         unable.say("payment_with_return_unknown")
         settled = False
-    if refund.open is not None:
-        unable.say(refund.open)
+    if books.open is not None:
+        unable.say(books.open)
         settled = False
-    if settled:
-        out.still_open = net + _paid(history) - refund.sent - refund.kept
-    return out
+    if others:
+        return out, None if out.difference is None else max(0, out.difference)
+    back, rest = max(0, out.difference), books.balance(_net(out.recomputed))
+    if settled and unsaid and rest > 0:
+        doubt = _may_be_interest(first, changed, out.recomputed, books, unsaid)
+        out.notes.append(Hint(code="payment_may_hold_interest", params={"amount": doubt}))
+    elif settled:
+        out.still_open = rest
+        if unsaid:
+            out.notes.append(Hint(code="interest_not_answered", params={"amount": unsaid}))
+        # What is on its way, or what the change itself brings, needs no claim any more.
+        back = max(0, out.still_open - max(0, books.awaited if changed is None else in_force))
+        if out.difference:
+            out.connection = _connection(out.recomputed, before, books, received, out.still_open)
+            spared = min(-in_force, rest - in_force) if history.irs_changed else 0
+            if spared > 0:  # the letter still stands, whatever the figures here say
+                out.connection = [h for h in out.connection if h.code != "nothing_moves"] + [
+                    Hint(code="irs_bill_not_owed", params={"bill": -in_force, "amount": spared})]
+        if history.irs_changed and not history.amended_before:
+            over = min(-rest, books.sent - max(0, first.overpaid - books.kept))
+            if 0 < over <= _SENT_TOO_MUCH_LIMIT:
+                out.notes.append(Hint(code="irs_sent_too_much", params={"amount": over}))
+                out.citations = [*out.citations, _CITE_SENT_TOO_MUCH]
+    if back and claimable is not None and claimable < back:
+        out.notes.append(Hint(code="claim_limited", params={"limit": claimable}) if claimable else Hint(code="claim_time_passed"))
+    if undecided:
+        pass
+    elif out.difference < 0:
+        out.direction = "pay"
+    elif out.difference and back and claimable != 0:
+        out.direction = "claim"
+    return out, back
+
+
+def _with_treaty(trace: _Trace, form: str, checks: list[DocumentCheck], history: FilingHistory, claimable: int | None,
+                 others: str | None) -> WithTreaty | None:
+    filed, facts = trace.filed, trace.facts
+    asked = next((n.params["questions"] for n in trace.computed.notes if n.code == "treaty_not_claimed"), [])
+    if not asked:
+        return None
+    try:
+        claimed = facts.model_copy(update={"answers": {**facts.answers, **dict.fromkeys(asked, "claim")},
+                                           "unknown": [key for key in facts.unknown if key not in asked]})
+        done, _ = _carried(compute_return(claimed), filed, form)
+    except OutOfScope:
+        return None
+    totals, _ = _totals(filed, form, done, history, claimable, _Unables(), None, others)
+    again = _Trace(filed, done, trace.status, checks, claimed, trace.split)
+    return WithTreaty(questions=asked, recomputed=totals.recomputed, difference=totals.difference, code=totals.code,
+                      still_open=totals.still_open, fits=done.form == form and not again.diffs(_Unables()))
 
 
 # ── the checkup ──────────────────────────────────────────────────────────────
@@ -1666,6 +2681,7 @@ def checkup(filed: FiledReturn, facts: ReturnFacts | CheckupFacts, history: Fili
         unable.say("several_copies", form=key)
 
     compared = filed if readable else FiledReturn(ok=False)
+    given = _as_sent(given, compared, history)
     computed, problems = None, list(given.problems)
     stopped = _not_judged(compared, given, history)
     if stopped is not None:
@@ -1677,36 +2693,54 @@ def checkup(filed: FiledReturn, facts: ReturnFacts | CheckupFacts, history: Fili
             problems = exc.problems
     if computed is None:
         unable.say("not_recomputed")
+    history, twice = _counted_once(lines, computed, history, year) if year in YEARS else (history, 0)
+    not_compared: list[NotCompared] = []
+    if computed is not None and form is not None:
+        computed, not_compared = _carried(computed, lines, form)
     if form is not None and status is None:
         unable.say("filing_status_unknown")
 
     checks: list[DocumentCheck] = []
     if form is not None:
         split = _status(given) == "dual_status" and not _both_residents(compared, given, history)
-        checks = _document_checks(lines, form, status or (given.facts.filing_status if given.facts else None), given, split, unable)
+        checks = _document_checks(lines, form, status or (given.facts.filing_status if given.facts else None), given, split, unable,
+                                  computed is not None)
     diffs: list[LineDiff] = []
+    trace = undecided = None
     if computed is not None and form is not None:
+        trace = _Trace(lines, computed, status, checks, given.facts, _status(given) == "dual_status")
         if computed.form != form:
             unable.say("other_form_not_compared")
         else:
-            diffs = _Trace(lines, computed, status, checks, given.facts, _status(given) == "dual_status").diffs(unable)
+            diffs = trace.diffs(unable)
+        undecided = trace.undecided(diffs)
     on_return = bool(lines.get("sched_3", "11"))
     arithmetic, checked = _arithmetic(lines)
     fica = _fica(given, history, on_return, unable) if year in YEARS else FicaCheck()
-    deadlines = _deadlines(lines, form, history, fica, year, today, unable) if year in YEARS else []
-    claimable = _claimable(deadlines, history, year, today) if year in YEARS else None
-    totals = _totals(lines, form, computed, history, claimable, unable)
-    rest = totals.difference if totals.still_open is None else totals.still_open
-    if rest is not None and rest < 0:
-        totals.direction = "pay"
-    elif rest and totals.code == "in_your_favour" and claimable != 0:
-        totals.direction = "claim"
-    if totals.direction == "pay" and (due := next((d for d in deadlines if d.code == "return_due"), None)) is not None:
-        deadlines.insert(deadlines.index(due) + 1, due.model_copy(update={"code": "interest_from", "citations": [_CITE_INTEREST]}))
+    undated = _Unables()
+    dates = _deadlines(lines, form, history, fica, year, today, undated) if year in YEARS else []
+    claimable = _claimable(dates, history, year, today) if year in YEARS else None
+    others = _others(status, computed.filing_status if computed is not None else None, history)
+    totals, back = _totals(lines, form, computed, history, claimable, unable, undecided, others)
+    with_treaty = None if trace is None else _with_treaty(trace, form, checks, history, claimable, others)
+    for gap in undated:
+        if back != 0 or gap.code not in _ABOUT_A_CLAIM:
+            unable.say(gap.code, **gap.params)
+    if given.choice_sent == "made" and history.extended is not None and not any(
+            gap.code.startswith("filed_") for gap in undated) and not any(d.code == "filed_on_time" for d in dates):
+        last = next(d.date for d in dates if d.code == ("extended_due" if history.extended else "return_due"))
+        unable.say("first_year_choice_late", filed_on=history.filed_on.isoformat(), due=last.isoformat())
+    if twice:
+        totals.notes.insert(0, Hint(code="extension_payment_counted_once", params={"amount": twice}))
+    # Interest on what the IRS sent by itself is not expected before it asks for the money: IRC 6404(e)(2).
+    by_itself = next((n.params["amount"] for n in totals.notes if n.code == "irs_sent_too_much"), 0)
+    unpaid = totals.direction == "pay" if totals.still_open is None else totals.still_open < -by_itself
+    deadlines = _that_concern(dates, history, claim=back != 0, unpaid=unpaid)
     return Checkup(
-        year=year, form_check=_form_check(compared, lines, given, history, computed), document_checks=checks,
-        arithmetic=arithmetic, arithmetic_checked=checked, line_diffs=diffs, fica=fica,
-        deadlines=deadlines, totals=totals, computed=computed,
+        year=year, form_check=_form_check(compared, lines, given, history, computed, max(
+            (d.date for d in dates if d.code in ("refund_claim", "refund_claim_payment")), default=None)), document_checks=checks,
+        arithmetic=arithmetic, arithmetic_checked=checked, line_diffs=diffs, not_compared=not_compared, fica=fica,
+        deadlines=deadlines, totals=totals, with_treaty=with_treaty, computed=computed,
         problems=problems if computed is None else [], unable=list(unable), residency=given.residency)
 
 
@@ -1726,70 +2760,90 @@ def amendment_draft(result: Checkup, filed: FiledReturn, history: FilingHistory 
     a difference alone never leads here."""
     history, out, missing = history or FilingHistory(), AmendmentDraft(), _Unables()
     computed = result.computed
+    if result.year in YEARS:
+        history, _ = _counted_once(_Filed(filed, result.year), computed, history, result.year)
     if not filed.ok or filed.form is None or filed.year != result.year:
         missing.say("filed_return_not_read")
     if computed is None:
-        missing.say("not_recomputed")
+        missing.say("return_not_covered" if any(p.kind == "out_of_scope" for p in result.problems) else "not_recomputed")
     if missing:
         out.missing = list(missing)
         return out
     out.op = "form_1040x" if filed.form == computed.form == "1040" else "amend_1040nr"
     out.form, out.switch = computed.form, filed.form != computed.form
-    if any(n.code.startswith("already_") for n in result.totals.notes):  # its totals are the ones worked out here
-        out.missing = [Unable(code="already_changed")]
+    first, changed, notes = result.totals.as_filed, result.totals.irs_adjusted, {n.code: n for n in result.totals.notes}
+    was, is_ = STATUS_OF_BOX.get(filed.filing_status or ""), computed.filing_status
+    out.filed_status, out.expected_status = was, is_
+    adjusted = bool(history.amended_before or history.irs_changed)
+    # What the draft would start from is the return as it stands now: a change of the IRS can be the mistake itself.
+    if any(code.startswith("already_") for code in notes):  # its totals are the ones worked out here
+        missing.say("already_changed")
+    elif (history.amended_before, history.irs_changed) == (False, False) and not (
+            out.switch or result.line_diffs or was != is_):
+        missing.say("nothing_to_correct")
+    if missing:
+        out.missing = list(missing)
         return out
-    residency = result.residency
     if result.form_check.residency == "dual_status":  # by the days or by the First-Year Choice
         missing.say("dual_status_not_covered")
-    if filed.filing_status not in STATUS_OF_BOX:
+    for code in ("treaty_claim_left_out", "only_a_reading", "spouse_return_left_out"):
+        if code in notes:
+            missing.say(code)
+    if adjusted and out.op == "amend_1040nr":
+        missing.say("adjusted_return_not_covered")
+    if was == _JOINT != is_:
+        closed = {"joint_return_without_statement", "joint_return_of_two_nonresidents"} & set(result.form_check.conditions)
+        missing.say("joint_return_not_open" if closed else "joint_to_separate_not_covered")
+    if missing:  # no answer and no line would change that, so nothing else is asked for
+        out.missing = list(missing)
+        return out
+    if was is None:
         missing.say("filing_status_unknown")
-    if not out.switch and not result.line_diffs and STATUS_OF_BOX.get(filed.filing_status or "") == computed.filing_status:
-        missing.say("nothing_to_correct")
     if history.amended_before is None:
         missing.say("amended_before_unknown")
     if history.irs_changed is None:
         missing.say("irs_change_unknown")
-    adjusted = bool(history.amended_before or history.irs_changed)
     columns = history.irs_adjusted.columns if history.irs_adjusted else None
-    if adjusted and out.op == "amend_1040nr":
-        missing.say("adjusted_return_not_covered")
-    elif adjusted and columns is None:
+    if adjusted and columns is None:
         missing.say("adjusted_columns_missing")
-    if out.switch and (residency is None or residency.result is None):
-        missing.say("residency_result_missing")
-    was, is_ = STATUS_OF_BOX.get(filed.filing_status or ""), computed.filing_status
-    if was == "married_filing_jointly" and is_ != was:
-        closed = {"joint_return_without_statement", "joint_return_of_two_nonresidents"} & set(result.form_check.conditions)
-        missing.say("joint_return_not_open" if closed else "joint_to_separate_not_covered")
-    to_joint = was is not None and was != is_ == "married_filing_jointly"
+    to_joint = was is not None and was != is_ == _JOINT
     if to_joint and history.spouse_filed is None:
         missing.say("spouse_return_unknown")
+    for unsaid in {"payment_may_hold_interest", "interest_not_answered"} & set(notes):
+        missing.say("payment_interest_unknown", **notes[unsaid].params)
 
     lines, main = _Filed(filed, result.year), _MAIN[filed.form]
-    original = _original(lines, main, _X_LINES[main], missing)
+    original, out.blank_fits = _original(lines, main, _X_LINES[main], missing)
     if out.switch and main == "f1040":  # stands beside line 14 of Form 1040-NR; nobody is asked for a printed sum
         original["14"] = sum(original.get(n, 0) for n in ("12e", "13a", "13b"))
-    third = _original(lines, "sched_3", _S3_LINES, missing) if main == "f1040" and original.get("31") else {}
+    third = {}
+    if main == "f1040" and original.get("31"):
+        third, fits = _original(lines, "sched_3", _S3_LINES, missing, {"15": original["31"]})
+        out.blank_fits = out.blank_fits and fits
+    if out.op == "form_1040x" and not adjusted:
+        there, here = (rows.get("10", 0) for rows in (third, {
+            n: line.amount for n, line in computed.forms.get("sched_3", {}).items()}))
+        if there != here and not (original.get("31") and "10" not in third):  # that one is asked for
+            missing.say("extension_payment_differs", on_return=there, expected=here)
     for check in result.arithmetic:
         if check.form in (main, "sched_3"):
             missing.say("original_arithmetic", form=check.form, line=check.line)
-    corrected = {n: line.amount for n, line in computed.forms[_MAIN[computed.form]].items()}
-    applied = original.get("36", 0)
-    if applied:  # the election stays (Instructions for Form 1040-X, Line 20, p. 10)
-        if applied > corrected.get("34", 0):
-            missing.say("applied_overpayment_over")
-        corrected |= {"36": applied, "35a": corrected.get("34", 0) - applied}
-    payments = _payments(original, history, adjusted, missing)
-    if adjusted and columns is not None and result.totals.as_filed is not None:
+    corrected = {n: line.amount for n, line in computed.forms[_MAIN[computed.form]].items()}  # with lines 36 and 38 as filed
+    if corrected.get("36", 0) > max(0, corrected.get("34", 0) - corrected.get("38", 0)):
+        missing.say("applied_overpayment_over")
+    books = _Books() if first is None else _books(first, changed, history)
+    payments = _payments(original, first, changed or first, books, history, adjusted, missing)
+    if adjusted and columns is not None and first is not None:
         # Line 18: "Enter the overpayment from your original return", with any more the change brought (p. 10). It is what
-        # left the IRS, or will still, whatever the papers say.
-        refund = _refund(result.totals.as_filed, _changed(history), history)
-        columns = {**columns, "18": refund.sent + refund.awaited + refund.kept}
-        if refund.open is not None:
-            missing.say(refund.open)
+        # left the IRS, or will still, whatever the papers say, and what the return used of it itself.
+        used = first.applied + first.penalty - min(first.penalty, first.owed)
+        columns = {**columns, "18": books.sent + books.awaited + used}
+        if books.open is not None:
+            missing.say(books.open)
     if missing:
         out.missing = list(missing)
         return out
+    out.further = bool(books.sent + books.awaited)
     dual = {"dual_status": False}
     before = {"form": filed.form, "filing_status": was, "lines": original, **dual}
     after = {"form": computed.form, "filing_status": is_, "lines": corrected, **dual}
@@ -1803,38 +2857,309 @@ def amendment_draft(result: Checkup, filed: FiledReturn, history: FilingHistory 
                 previously_amended=bool(history.amended_before), spouse_filed_original=history.spouse_filed if to_joint else None)
         else:
             out.result = amend_1040nr(
-                result.year, before, after, payments, residency=residency.result if residency else None,
+                result.year, before, after, payments, residency=_form_settled(result.residency, result.year),
                 india_treaty_standard_deduction=_india_standard(computed),
                 original_filed_date=history.filed_on.isoformat() if history.filed_on else None)
     except ValueError as exc:
         out.missing, out.detail = [Unable(code="engine_refused")], str(exc)
+        return out
+    head = 0 if out.op == "form_1040x" else 1  # which return is attached, and why
+    points = list(out.result.explanation_points)
+    if head and result.residency.citizen:  # the op calls everybody on Form 1040 a resident alien
+        points[0] = f"Form 1040 attached, in place of the original Form 1040-NR: I was a U.S. citizen or resident for all of {result.year}."
+    out.explanation = [*points[:head], *_reasons(result, was, is_, adjusted, out.switch), *points[head:]]
     return out
 
 
-def _original(lines: _Filed, form: str, wanted: tuple[str, ...], missing: _Unables) -> dict[str, int]:
-    """The lines as filed. One that is not known, or not confirmed, is asked for; a blank one is left out."""
-    out: dict[str, int] = {}
-    for name in wanted:
-        amount = lines.get(form, name)
-        if amount is None:
-            missing.say("line_not_given", form=form, line=name)
-        elif lines.confirm(form, name):
-            missing.say("line_not_confirmed", form=form, line=name)
+def _form_settled(residency: Residency | None, year: int) -> Mapping[str, Any] | None:
+    """The result of the residency tool, on which a switch of form rests. It has nothing to work out for a citizen, or for
+    a green card held all year: they file Form 1040."""
+    if residency is None or residency.result is not None or residency.status != "resident":
+        return residency.result if residency else None
+    return {"target_year": year, "return_form": "1040", "definitive": True}
+
+
+# The amounts that come from papers: what they are, and the paper.
+_ON_PAPER = {
+    "1a": ("wages", "Form W-2"), "2a": ("tax-exempt interest", "Form 1099"), "2b": ("taxable interest", "Form 1099-INT"),
+    "3a": ("qualified dividends", "Form 1099-DIV"), "3b": ("ordinary dividends", "Form 1099-DIV"),
+    "25a": ("federal income tax withheld", "Form W-2"), "25b": ("federal income tax withheld", "Form 1099"),
+    "25g": ("federal income tax withheld", "Form 1042-S"),
+}
+_CLAIMED = "I claim the exemption of {amount} of income under {treaty}."
+# Causes that have words of their own; the amounts are those of the reason. The names are those of the 2025 forms.
+_WHY = {
+    "net_investment_income_tax_missing": "Net investment income tax of {amount} was left off the original return.",
+    "senior_deduction_not_used": "The enhanced deduction for seniors of {amount} was left off the original return.",
+    "preferential_rates_not_used": "The original return did not use the lower tax rates for {kinds}.",
+    "tax_from_rate_schedule": "The tax was not taken from the Tax Table, which gives {expected}.",
+    "state_tax_limit": "The limit for state and local taxes is {limit}.",
+    "state_tax_limit_reduced": "The limit for state and local taxes is {limit}.",
+    "state_tax_limit_old": "The limit for state and local taxes is {limit}, not {old} as on the original return.",
+    "standard_deduction_larger": "The standard deduction of {expected} is larger than the itemized deductions of {itemized} on "
+                                 "the original return.",
+    "itemized_deduction_larger": "My itemized deductions of {expected} are larger than the standard deduction of {standard} on "
+                                 "the original return.",
+    "treaty_exemption_not_on_return": f"{_CLAIMED} The original return did not take it out.",
+    "treaty_amount_not_claimed": "The original return took out {amount} of income as exempt by a treaty. I do not claim that "
+                                 "exemption.",
+    "treaty_standard_deduction_not_used": "I claim the standard deduction of {expected} under Article 21(2) of the United "
+                                          "States-India income tax treaty.",
+    "treaty_standard_deduction_not_claimed": "The original return used the standard deduction under Article 21(2) of the United "
+                                             "States-India income tax treaty. I do not claim it.",
+    "treaty_rate_not_claimed": "The original return used a lower tax rate by a treaty. I do not claim that rate.",
+    "state_tax_on_exempt_wages": "Of the state income tax of {state_tax}, I deduct the {expected} on wages that are taxed. The rest "
+                                 "is on wages that are exempt by a treaty.",
+    "child_credit_lower": "The child tax credit for {year} is {child_amount} for each child. The original return used {used}.",
+    "child_credit_higher": "The child tax credit for {year} is {child_amount} for each child. The original return used {used}.",
+}
+_KINDS = {"qualified_dividends": "qualified dividends", "long_term_gain": "long-term capital gains"}
+_ABOUT_WORDS = {
+    "student_loan_interest": "The student loan interest deduction", "additional_medicare_tax": "Additional Medicare Tax",
+    "excess_social_security": "The credit for excess social security tax withheld",
+    "net_investment_income_tax": "Net investment income tax", "additional_child_tax_credit": "The additional child tax credit",
+    "education_credit": "An education credit (Form 8863)",
+    "refundable_education_credit": "The refundable part of the American opportunity credit (Form 8863)",
+}
+# Lines of Schedule A (Form 1040-NR), and lines without a printed name of their own.
+_DEDUCTED = {"1b": "state and local income taxes", "5": "gifts to U.S. charities"}
+_NAMED = {("sched_8812", "4"): "Number of qualifying children under age 17", ("sched_8812", "6"): "Number of other dependents"}
+_STATUS_WORDS = {
+    "single": "Single", "married_filing_jointly": "Married filing jointly", "head_of_household": "Head of household",
+    "married_filing_separately": "Married filing separately", "qualifying_surviving_spouse": "Qualifying surviving spouse",
+}
+
+
+def _why(d: LineDiff, causes: Mapping[str, dict[str, Any]], computed: ComputedReturn) -> list[str]:
+    """The causes of this line that have words of their own. None of them when they do not explain all of it."""
+    named = {code: params for code, params in causes.items() if code in _WHY and params.get("used", 0) is not None}
+    out = [_WHY[code].format(kinds=" and ".join(_KINDS[k] for k in params.get("kinds", ())), year=computed.year, **{
+        "treaty": _treaty_name(computed, params.get("amount")), **{k: _dollars(v) for k, v in params.items() if isinstance(v, int)},
+    }) for code, params in named.items()]
+    what = _ON_PAPER.get(d.line, ("",))[0]
+    if d.form == "f1040nr" and what and causes.keys() & {"belongs_on_form", "not_taxed_here"}:
+        there = causes.get("belongs_on_form")
+        return [f"{_capital(what)} of {_dollars(d.as_filed)} belong{'s' if what.endswith('interest') else ''} on "
+                f"{_pack(there['form'], computed.year).form}, not on line {d.line}." if there else
+                f"{_capital(what)} of {_dollars(d.as_filed)} {'is' if what.endswith('interest') else 'are'} not taxed for a "
+                f"nonresident alien."]
+    if causes.get("schedule_not_on_return", {}).get("form") == "sched_a_nr":
+        rows = computed.forms["sched_a_nr"]
+        parts = {name: rows[line].amount for line, name in _DEDUCTED.items() if line in rows and rows[line].amount}
+        if parts and sum(parts.values()) == d.difference:
+            return [f"The original return did not deduct {' and '.join(f'{name} of {_dollars(a)}' for name, a in parts.items())}."]
+    if "schedule_not_on_return" in causes:
+        about = causes["schedule_not_on_return"]["about"]
+        rest = abs(d.difference) - sum(params["amount"] for params in named.values())
+        if not any(what == about and computed.forms[form][line].amount == rest for (form, line), what in _ABOUT.items()):
+            return []
+        out.append(f"{_ABOUT_WORDS[about]} of {_dollars(rest)} was left off the original return.")
+    return out
+
+
+def _reasons(result: Checkup, was: FilingStatus, is_: FilingStatus, adjusted: bool, switch: bool = False) -> list[str]:
+    """Part II of Form 1040-X asks why: the filing status, amounts of a paper that was left out, then the other differences
+    that follow from no further one. After a change, the comparison with the return as it was sent says nothing about the
+    changed figures. After a ``switch`` of form no line is compared, and the treaty is what the new return claims by itself."""
+    out = [] if was == is_ else [_status_reason(was, is_, result.year)]
+    if adjusted:
+        return [*out, "Column A shows the return as it was changed after it was filed."]
+    if switch:
+        claimed = [line.amount for name, line in result.computed.forms.get("sched_oi", {}).items()
+                   if name.endswith(".exempt_amount") and line.amount]
+        return [*out, *(_CLAIMED.format(amount=_dollars(a), treaty=_treaty_name(result.computed, a)) for a in claimed)]
+    left_out: dict[tuple[str, ...], tuple[list[str], list[str]]] = {}
+    others = []
+    for d in result.line_diffs:
+        causes = {r.code: r.params for r in d.reasons if r.code not in ("follows", "rounding", "filing_status_differs")}
+        if not causes:
+            continue
+        what, paper = _ON_PAPER.get(d.line, ("", "")) if d.form in _MAIN.values() else ("", "")
+        papers = causes.get("documents_differ", causes.get("schedule_not_on_return", {})).get("documents", [])
+        missed = papers if d.as_filed == 0 else causes.get("one_document_left_out", {}).get("documents", [])[:1]
+        if what and papers and missed and not {"one_document_twice", "other_box_used"} & set(causes):
+            amounts, names = left_out.setdefault(tuple(missed), ([], []))
+            amounts.append(f"{what} of {_dollars(d.difference)}")
+            names.append(paper)
+        elif what and papers:
+            shown = f"{paper} shows" if len(papers) == 1 else f"{paper.replace('Form', 'Forms')} show"
+            others.append(f"{_capital(what)}: {_dollars(d.as_filed)} on the original return. My {shown} {_dollars(d.recomputed)}.")
         else:
-            out[name] = amount
+            shown = str if d.line in COUNT_LINES.get(d.form, ()) else _dollars
+            others += [t for t in _why(d, causes, result.computed) or [
+                f"{_line_words(d.form, d.line, result.year)}: {shown(d.as_filed)} on the original return. It should be "
+                f"{shown(d.recomputed)}."] if t not in others]
+    for papers, (amounts, names) in left_out.items():
+        what = " and ".join([", ".join(amounts[:-1]), amounts[-1]] if amounts[1:] else amounts)
+        paper = max(names, key=len)  # of Form 1099 and Form 1099-INT, the second
+        source = f"a {paper}" if len(papers) == 1 else paper.replace("Form", "Forms")
+        out.append(f"{_capital(what)} from {source} {'were' if amounts[1:] else 'was'} left off the original return.")
+    return [*out, *others][:4]
+
+
+def _status_reason(was: FilingStatus, is_: FilingStatus, year: int) -> str:
+    """Pub. 17 (2025), ch. 2: married or unmarried on the last day counts for the whole year, and so does a marriage that
+    ended by death during the year."""
+    married = ("married_filing_jointly", "married_filing_separately")
+    if is_ in married and was not in married:
+        why = f"I am considered married for all of {year}"
+    elif is_ == _JOINT:
+        why = "my spouse and I choose to file a joint return"
+    elif is_ == "single" and was in married:
+        why = f"I was not married on December 31, {year}"
+    else:
+        rules = f"meet the rules for {_STATUS_WORDS[was if is_ == 'single' else is_].lower()}"
+        why = f"I do not {rules}" if is_ == "single" else f"I {rules}"
+    return f"I am changing my filing status from {_STATUS_WORDS[was]} to {_STATUS_WORDS[is_]}, because {why}."
+
+
+def _treaty_name(computed: ComputedReturn, amount: int | None) -> str:
+    """"Article 20(c) of the income tax treaty with China", as the calculator wrote it on Schedule OI or on Schedule 1."""
+    told, rows = computed.entries.get("sched_oi", {}), computed.forms.get("sched_oi", {})
+    for name, line in rows.items():
+        item, _, column = name.partition(".")
+        if column == "exempt_amount" and line.amount == amount:
+            return f"Article {told[f'{item}.article']} of the income tax treaty with {told[f'{item}.country']}"
+    what = computed.entries.get("sched_1", {}).get("8z.type", "").split(", ")  # Exempt income, China, Article 20(c)
+    return f"{what[2]} of the income tax treaty with {what[1]}" if len(what) == 3 else "a treaty"
+
+
+def _capital(words: str) -> str:
+    return words[:1].upper() + words[1:]
+
+
+def _dollars(amount: int) -> str:
+    return f"{'-' if amount < 0 else ''}${abs(amount):,}"
+
+
+def _line_words(form: str, line: str, year: int) -> str:
+    """"Tax (line 16)", from the words printed on the form. A line that is only a sum has no other name."""
+    name = re.search(r"Schedule [\w-]+( \(Form 1040-NR\))?", _pack(form, year).form)
+    place = f"line {line}" if form in _MAIN.values() else f"{name[0] if name else f'Form {_pack(form, year).form}'}, line {line}"
+    label = _NAMED.get((form, line)) or next((k.label for k in KEY_LINES.get(form, ()) if k.line == line), "")
+    label = re.sub(r"^(This is|These are) (your )?|( \(see instructions\)|(?<!U\.S)\. .*)$", "", label)
+    if not label or re.match(r"(Add|Subtract|Enter|Combine|Totals|If|Amount from) ", label):
+        return _capital(place)
+    return f"{_capital(label)} ({place})"
+
+
+@functools.lru_cache(maxsize=16)
+def _sums(form: str, year: int) -> tuple[tuple[tuple[str, ...], bool, dict[str, int]], ...]:
+    """The printed sums and differences: the lines left of the equals sign, whether it stops at zero, and the lines on the
+    right with +1 or -1. A smaller-of or a rate is left out."""
+    pack, out = _pack(form, year), []
+    names = frozenset(f.line for f in pack.fields)
+    for relation in pack.relations:
+        equation, guard = split_relation_guard(relation)
+        left, _, expr = (part.strip() for part in equation.partition("=="))
+        floor = re.fullmatch(r"max\(0, ([^()]+)\)", expr)
+        inner = floor[1] if floor else expr
+        if guard is None and not re.search(r"m(in|ax)\(|[*/]", inner):
+            read = _Names()
+            evaluate_expression(inner, read, names)
+            out.append((tuple(left.split(" + ")), bool(floor), {
+                name: int(evaluate_expression(inner, {name: 1}, names)) for name in read.asked}))
+    return tuple(out)
+
+
+_BELOW_ZERO = frozenset({"7a", "8", "9", "11a", "11b"})  # the lines of a main form that can be
+
+
+def _worked_out(filed: _Filed, form: str, known: Mapping[str, int]) -> dict[str, int]:
+    """``known`` with every line that the printed calculations leave no choice about: a sum of known lines, the one part
+    that is missing from a sum, and the parts that have to be blank because the others make up the whole of it."""
+    out, before = dict(known), 0
+    while len(out) > before:
+        before = len(out)
+        for left, floor, terms in _sums(form, filed.year):
+            there = [n for n in left if n not in out]
+            here = [n for n in terms if n not in out]
+            total = sum(out.get(n, 0) for n in left)
+            value = sum(sign * out.get(n, 0) for n, sign in terms.items())
+            if there and floor and value <= 0 and all(terms[n] < 0 for n in here):
+                rest, parts = -total, dict.fromkeys(there, 1)
+            elif there and not here:
+                rest, parts = value - total, dict.fromkeys(there, 1)
+            elif here and not there and (total or not floor or value == 0 and all(terms[n] > 0 for n in here)):
+                rest, parts = total - value, {n: terms[n] for n in here}
+            else:
+                continue
+            rest = 0 if abs(rest) <= _slack(filed, form, len(terms)) else rest
+            if len(parts) == 1:
+                (name, sign), = parts.items()
+                if rest * sign >= 0 or name in _BELOW_ZERO:
+                    out[name] = rest * sign
+            elif not rest and len(set(parts.values())) == 1 and not _BELOW_ZERO & set(parts):
+                out |= dict.fromkeys(parts, 0)
     return out
 
 
-def _payments(original: dict[str, int], history: FilingHistory, adjusted: bool, missing: _Unables) -> dict[str, Any]:
+def _do_not_add_up(filed: _Filed, form: str, known: Mapping[str, int]) -> list[str]:
+    """The printed sums among these amounts that do not hold."""
+    out = []
+    for left, floor, terms in _sums(form, filed.year):
+        if all(n in known for n in (*left, *terms)):
+            value = sum(sign * known[n] for n, sign in terms.items())
+            if abs((max(0, value) if floor else value) - sum(known[n] for n in left)) > _slack(filed, form, len(terms)):
+                out.append(left[0])
+    return out
+
+
+def _original(lines: _Filed, form: str, wanted: tuple[str, ...], missing: _Unables,
+              given: Mapping[str, int] = {}) -> tuple[dict[str, int], bool]:
+    """The filed lines the draft needs, and whether all that is asked for can be blank. Nobody is asked for what the printed
+    arithmetic proves, nor for a sum whose parts are asked for: who says that all of these lines are blank would be wrong
+    about a sum."""
+    known = {n: amount for n in lines.money_lines(form)
+             if (amount := lines.get(form, n)) is not None and not lines.confirm(form, n)}
+    found = _worked_out(lines, form, {**given, **known})
+
+    def parts(name: str) -> list[str] | None:
+        """What to ask for ``name``. None: something the draft has no use for."""
+        if name in found:
+            return []
+        rule = next(((left, terms) for left, _, terms in _sums(form, lines.year) if left[0] == name), None)
+        below = [None] if rule is None else [parts(n) for n in (*rule[0][1:], *rule[1])]
+        if None in below:
+            return [name] if name in wanted else None
+        return [n for some in below for n in some]
+
+    asked = []
+    for name in wanted:
+        read = lines.get(form, name)
+        if read is not None and read != found.get(name):
+            missing.say("line_not_confirmed", form=form, line=name)
+        elif read is None:
+            asked += [n for n in parts(name) if n not in asked and lines.get(form, n) is None]
+    for name in (n for n in wanted if n in asked):
+        missing.say("line_not_given", form=form, line=name)
+    for name in _do_not_add_up(lines, form, found):
+        missing.say("original_arithmetic", form=form, line=name)
+    blank, sums = _worked_out(lines, form, {**found, **dict.fromkeys(asked, 0)}), {left[0] for left, _, _ in _sums(form, lines.year)}
+    fits = not _do_not_add_up(lines, form, blank) and not any(blank[n] for n in blank.keys() - found.keys() - sums)
+    return {n: found[n] for n in wanted if n in found}, fits
+
+
+def _payments(original: dict[str, int], first: ReturnTotals | None, in_force: ReturnTotals | None, books: _Books,
+              history: FilingHistory, adjusted: bool, missing: _Unables) -> dict[str, Any]:
+    """Lines 16 and 18 of Form 1040-X. Line 16 takes the tax alone: "don't include payments of interest or penalties"
+    (Instructions for Form 1040-X, p. 9). Of a payment that also covers line 38, the tax comes first."""
     out: dict[str, Any] = {}
-    if original.get("37", 0) > original.get("38", 0) and history.payments is None:
-        missing.say("payment_with_return_unknown")
-    for payment in history.payments or ():
-        key = {"with_return": "paid_with_original", "after_filing": "paid_after_filing"}[payment.kind]
-        out[key] = out.get(key, 0) + payment.amount
-    if original.get("37") and history.payments is not None:
-        out.setdefault("paid_with_original", 0)
-    refund = original.get("35a", 0)
+    due = max(0, original.get("37", 0) - original.get("38", 0))
+    if history.payments is None:
+        if due:
+            missing.say("payment_with_return_unknown")
+    elif first is not None:
+        penalty = min(first.penalty, first.owed)
+        needed = max(0, books.sent + books.kept - first.penalty - _net(in_force))
+        tax = sum(books.paid) - max(0, min(penalty, sum(books.paid) - needed))
+        at_once = sum(p.amount for p in history.payments if p.kind == "with_return")
+        with_return = min(due, at_once, tax)
+        if original.get("37"):
+            out["paid_with_original"] = with_return
+        if tax > with_return:
+            out["paid_after_filing"] = tax - with_return
+    refund = original.get("35a", first.outcome.amount if first is not None and first.outcome.kind == "refund" else 0)
     if refund:
         if history.refund_received is None:
             missing.say("refund_received_unknown")

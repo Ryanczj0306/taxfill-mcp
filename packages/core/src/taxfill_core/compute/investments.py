@@ -13,7 +13,7 @@ from taxfill_core import calc
 from taxfill_core.compute.common import Work
 from taxfill_core.compute.engine import money
 from taxfill_core.compute.models import FactDocument
-from taxfill_core.compute.shared import boxes, read_day, sale_day
+from taxfill_core.compute.shared import boxes, foreign_accounts, read_day, sale_day
 from taxfill_core.compute.sheet import answer, box, line
 from taxfill_core.form_8949 import _term_from_dates, form_8949  # private: one count of "more than 1 year"
 from taxfill_core.schedule_b import schedule_b
@@ -72,7 +72,7 @@ def interest_and_dividends(w: Work) -> None:
 
 
 def _schedule_b(w: Work, interest: list[FactDocument], dividends: list[FactDocument], taxable: int, ordinary: int) -> None:
-    abroad = bool(w.need("foreign_accounts"))
+    abroad = foreign_accounts(w.check)
     form = "sched_b"
 
     def rows(documents: list[FactDocument], *names: str) -> list[dict[str, Any]]:
@@ -120,12 +120,14 @@ def _schedule_b(w: Work, interest: list[FactDocument], dividends: list[FactDocum
     if w.need("foreign_trust"):
         w.refuse("foreign_trust_not_covered")
     w.s.tick(form, "8.no")
-    w.s.tick(form, "7a.yes" if abroad else "7a.no")
+    if abroad is not None:
+        w.s.tick(form, "7a.yes" if abroad else "7a.no")
     if abroad:
         if w.need("foreign_account_income"):
             w.refuse("foreign_account_income_not_covered")
-        over = w.need("foreign_accounts_over_10000")
-        w.s.tick(form, "7a.fincen.yes" if over else "7a.fincen.no")
+        over = w.check.offer("foreign_accounts_over_10000")
+        if over is not None:
+            w.s.tick(form, "7a.fincen.yes" if over else "7a.fincen.no")
         if over:
             w.note("fbar_due")  # line 7b also asks for the country
         w.note("form_8938_not_checked")

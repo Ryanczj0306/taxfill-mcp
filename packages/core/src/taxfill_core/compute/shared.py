@@ -21,7 +21,7 @@ from taxfill_core.knowledge import Citation, list_treaty_countries, load_treaty,
 
 __all__ = [
     "NO_FIGURES", "PAYMENTS", "SAME_DOCUMENT", "ask_for_w2", "born_65", "boxes", "check_box14_told", "check_documents", "check_payments",
-    "check_paystubs", "check_savers_credit", "check_words", "eic_age", "eic_in_reach", "entered", "excess_social_security",
+    "check_paystubs", "check_savers_credit", "check_words", "eic_age", "eic_in_reach", "entered", "excess_social_security", "foreign_accounts",
     "refund_or_owed", "sale_day", "senior_deduction", "standard_deduction", "state_tax_boxes", "student_time",
     "taxes_on_wages",
 ]
@@ -67,12 +67,14 @@ _ALSO_ON_A_1099 = {
 }
 
 
-def check_documents(check: Check) -> None:
+def check_documents(check: Check, unused: Iterable[str] = ()) -> None:
     """The same income typed twice is taxed twice, and so is its withholding. A payee has several copies of a Form 1042-S,
     and a payer who changes its mind about the person's status sends both a Form 1099 and a Form 1042-S. Two real documents
-    can be alike too, so each pair is asked about."""
+    can be alike too, so each pair is asked about. ``unused``: kinds that bring no figure to this return."""
     before: list[FactDocument] = []
     for d in check.facts.documents:
+        if d.kind in unused:
+            continue
         for other in before:
             if d.owner == other.owner and _one_payer(d, other) and (_same_paper(d, other) or _same_income(d, other)):
                 _ask_pair(check, other, d)
@@ -250,6 +252,14 @@ def check_payments(check: Check) -> None:
         check_words(check, words, dollars)
 
 
+def foreign_accounts(check: Check) -> bool | None:
+    """Whether there were accounts abroad. No tax depends on it, so "I don't know" leaves a report open (FinCEN Form 114,
+    Schedule B line 7a) and not the figures. None: not known."""
+    if f"{ME}.foreign_accounts" in check.facts.unknown:
+        return check.offer("foreign_accounts")
+    return check.need("foreign_accounts")
+
+
 def ask_for_w2(check: Check) -> None:
     """No Form W-2 is among the documents. Only the person knows whether one is missing or there never was one; without pay
     on a Form W-2 there is nothing here to work on."""
@@ -363,8 +373,8 @@ def senior_deduction(s: Sheet, year: int, seniors: Iterable[str], part: Any, cit
     else:
         s.put(a, "35", whole, "law", "fixed_amount", [line(a, "31"), line(a, "32")], [citation])
     for person, name in ((ME, "36a"), ("spouse", "36b")):
-        if person in seniors:
-            s.copy(a, name, a, "35")
+        if person in seniors:  # and whose birth date it hangs on
+            s.put(a, name, s.amount(a, "35"), "calculation", "copy", [line(a, "35"), answer(f"{person}.birth_date")])
     s.derive(a, "37")
 
 

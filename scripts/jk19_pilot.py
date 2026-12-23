@@ -63,7 +63,7 @@ FORMS: dict[str, dict[str, Any]] = {
     "federal": {
         "what": "Schedule H (Form 1040), Household Employment Taxes, TY2025 (irs-pdf final)",
         "jurisdiction": "federal", "year": 2025, "form_title": "SCHEDULE H",
-        "source_url": "https://www.irs.gov/pub/irs-pdf/f1040sh.pdf",
+        "source_url": "https://www.irs.gov/pub/irs-prior/f1040sh--2025.pdf",
     },
     "ct_nrpy": {
         "what": "Connecticut CT-1040NR/PY, nonresident and part-year resident return, TY2025",

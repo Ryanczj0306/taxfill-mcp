@@ -963,7 +963,7 @@ pitfalls:
       the text branch's test (`str(provided).strip() != ""`, then
       `shown = "X" if ln.type == "checkbox"`), so every non-empty answer
       rendered a ticked "X" with source 'entered' — including "no", False
-      (whose str is "False") and "0". Reproduced on the clean HEAD a233031 by
+      (whose str is "False") and "0". Reproduced on the clean HEAD 32a3cd2 by
       the Phase J review (PJ-05): hand_fill_worksheet(ct1040 2023,
       {"filing_status.single": "no", "filing_status.mfj": False,
       "filing_status.hoh": "yes"}) returned 'X' on all three, and on the
@@ -2670,3 +2670,47 @@ pitfalls:
       and intake gives a computed resident with OPT in the year the converse
       note. Tests, P-046-tagged, in
       packages/core/tests/test_residency_gating_2025.py.
+  - id: P-047
+    incident: >-
+      A printed count could contradict the boxes it counts and verify_form
+      passed (found 2026-12-23 by the check of the Delaware 2023 re-map).
+      Form PIT-RES prints two boxes on line 26b, "Spouse 60 or over" and
+      "Self 60 or over", then "Enter number of boxes checked on Line 26b",
+      and the 2023 and 2024 blanks ship that count holding "0". A fill that
+      ticked a box and left the count out said 0 boxes beside a ticked one,
+      with no warning; a wrong count passed too. The cause: relation math
+      read money lines only, so no pack could state the rule. The same cause
+      FAILed correct Oklahoma Form 511 returns for 2024, whose relations
+      "11 == 11.count * 1000" and "f538s.15 == f538s.15.count * 40.0" read
+      the typed count as a blank.
+    countermeasure: >-
+      Relation math reads every operand from the PDF: a ticked box is 1 and
+      an unticked one 0, a text line is the number typed there (a word
+      FAILs), and the failure lists what was read. The four Delaware packs
+      that print the count declare it (26b on PIT-RES 2023, 27b on 2024 and
+      2025, 43b on PIT-NON 2023). fill_form still writes only what it is
+      given. The pack-path golden was regenerated for the four relation
+      strings. Regression tests (P-047-tagged):
+      packages/core/tests/test_box_count_relations.py.
+  - id: P-048
+    incident: >-
+      A right-aligned amount was drawn from the left in macOS Preview (found
+      2026-12-23 by the check of the Delaware 2023 re-map). /Q, the text
+      alignment, may sit on the field while the box on the page is a kid
+      widget without it; pdfium looks it up on the field, macOS PDFKit reads
+      it on the box only. On DE PIT-NON 2023 lines 61-72 the amounts stood
+      beside the "$" instead of the ".00". On Oregon's OR-40, a right-aligned
+      comb, digits stood in other cells: an amount of 123 filled the three
+      cells of the millions. 1,299 mapped boxes in 70 state packs have that
+      shape.
+    countermeasure: >-
+      The fill copies an inherited centred or right alignment onto each box
+      it writes (filler.state_alignment), on a pack's form and on an unmapped
+      draft; nothing else in the file changes. All 1,299 boxes were drawn in
+      PDFKit with and without it, and none moved away from pdfium's place.
+      Not repaired: Preview sets the digits of a centred or right-aligned
+      comb up to half a cell too far left, also where the blank states /Q on
+      the box.
+      Regression tests (P-048-tagged):
+      packages/core/tests/test_inherited_alignment.py and
+      test_unmapped_fill.py.

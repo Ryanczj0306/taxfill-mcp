@@ -60,7 +60,7 @@ sys.path.insert(0, str(REPO / "scripts"))
 
 import check_finals  # noqa: E402
 import scaffold_state_year  # noqa: E402
-from taxfill_core.fetch import _USER_AGENT, UnmappedBlankRefused, inspect_unmapped_blank  # noqa: E402
+from taxfill_core.fetch import _USER_AGENT, UnmappedBlankRefused, ensure_certificates, inspect_unmapped_blank  # noqa: E402
 from taxfill_core.schemas.formpack import load_pack  # noqa: E402
 
 TIMEOUT = 60.0
@@ -83,6 +83,7 @@ def get(url: str, sleep: Callable[[float], None] = time.sleep) -> Reply:
     """GET ``url`` with check_finals' retry policy (JK2): a 5xx, a timeout or a connection failure is retried
     (RETRY_ATTEMPTS, RETRY_BACKOFF); any other status is an answer. After the retries a 5xx comes back as its
     status and a connection failure is raised, so the watch reports either as an ERROR."""
+    ensure_certificates()
     attempts, backoff = check_finals.RETRY_ATTEMPTS, check_finals.RETRY_BACKOFF
     for attempt in range(1, attempts + 1):
         req = urllib.request.Request(url, headers={"User-Agent": _USER_AGENT})

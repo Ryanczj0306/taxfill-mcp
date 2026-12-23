@@ -214,8 +214,11 @@ def _read_box(box: BoxSpec, value: Any, *, security: bool = False) -> str | bool
         raise bad
     text = _plain(value)
     if box.type == "money":
-        if not _MONEY.fullmatch(text):
+        digits = len(re.sub(r"[^0-9]", "", text.partition(".")[0]))
+        if not _MONEY.fullmatch(text) or digits > 9:
             raise bad
+        if digits == 9:  # an SSN typed or pasted into the wrong box: no amount here is that large
+            raise _problem("looks_like_tax_id", box=box.key)
         amount, ok = _coerce(text, "money")
         if not ok:
             raise bad

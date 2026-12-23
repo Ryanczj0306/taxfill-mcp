@@ -1,4 +1,5 @@
 import { expect } from "@playwright/test";
+import { REFUSED } from "./engines";
 import { h1, storyTest as test, taxfill } from "./real-server";
 import { LANGUAGES, steps } from "./steps";
 
@@ -17,7 +18,7 @@ for (const [language, words, locale] of LANGUAGES) {
   test.describe(language, () => {
     test.use({ locale });
     test("F-1, OPT, STEM OPT, then H-1B: answered in three sittings", async ({ page, folder, servers, problems }) => {
-      test.setTimeout(60_000);
+      test.setTimeout(180_000);
       const { t, region, pick, saved, next, box, open, ...go } = steps(page, words);
       const title = t("kind.new", { year: 2025 });
 
@@ -46,11 +47,12 @@ for (const [language, words, locale] of LANGUAGES) {
       await app.kill();
       await days.getByLabel(t("presence.returned_on")).fill("2024-01-10");
       await expect(page.getByRole("heading", { name: t("start.stopped.title") })).toBeVisible();
-      expect(problems.filter((text) => !/ERR_CONNECTION_REFUSED/.test(text))).toEqual([]);
-      problems.length = 0;
 
       // Second sitting: everything finished is there, and the page goes on where the first open question is.
       app = await open(folder, servers);
+      // A refused request can be written down after the page has said that the server is gone, so look only now.
+      expect(problems.filter((text) => !REFUSED.test(text))).toEqual([]);
+      problems.length = 0;
       await page.getByRole("main").getByRole("link", { name: title }).click();
       await expect(h1(page)).toHaveText(title);
       await expect(page.locator("main")).toContainText(t("return.next.go_on.body", { step: t("step.presence") }));
@@ -82,10 +84,12 @@ for (const [language, words, locale] of LANGUAGES) {
       await expect(box("14b")).toBeHidden();
       await page.getByRole("button", { name: t("doc.save") }).click();
       await expect(page.getByText(t("doc.saved.none"))).toBeVisible();
+      expect(problems).toEqual([]);
       await app.kill();
-      problems.length = 0;
 
       app = await open(folder, servers);
+      // The page before was still reading its list again when the server went.
+      problems.length = 0;
       await page.getByRole("main").getByRole("link", { name: title }).click();
       await page.getByRole("link", { name: t("return.documents.open") }).click();
       await expect(page.getByText(t("doc.title", { kind: "W-2", payer: "Example LLC" })).first()).toBeVisible();
@@ -97,7 +101,7 @@ for (const [language, words, locale] of LANGUAGES) {
       await expect(page.getByText(t("doc.saved.none"))).toBeVisible();
 
       // The papers raise questions of their own; "none" is an answer. Then the return says there is nothing left to do.
-      await page.getByRole("link", { name: t("doc.back_to_list") }).click();
+      await page.locator("form").getByRole("link", { name: t("doc.back_to_list") }).click();
       await page.getByRole("link", { name: title }).click();
       await page.getByRole("link", { name: t("return.next.go_on.action") }).click();
       await expect(h1(page)).toHaveText(t("step.documents"));

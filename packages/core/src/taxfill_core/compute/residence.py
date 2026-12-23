@@ -15,7 +15,7 @@ from datetime import date, timedelta
 from types import SimpleNamespace
 from typing import Any, Literal
 
-from taxfill_core import residency, residency_profile
+from taxfill_core import first_year_choice, residency, residency_profile
 from taxfill_core.calc import presence_days_by_year
 from taxfill_core.compute.models import Note, Problem, Residency
 # Private in core: one rule for when an election is in effect, or open to the couple, and for the spouse's own residency.
@@ -23,10 +23,12 @@ from taxfill_core.intake import _classification_from_facts, _election_in_effect,
 from taxfill_core.presence import PresenceError, count_presence, presence_years
 from taxfill_core.schemas.profile import Profile, ResidencyFacts
 
-__all__ = ["JointReturn", "choice_continues", "joint_return", "settle", "spouse_residency"]
+__all__ = ["FirstYearChoice", "JointReturn", "choice_closed_by", "choice_continues", "choice_left", "choice_sent",
+           "joint_return", "settle", "spouse_residency"]
 
 Interview = Mapping[str, Any]
 JointReturn = Literal["open", "needs_choice", "not_open"]
+FirstYearChoice = Literal["made", "closed", "too_early", "not_open", "not_recorded", "not_made"]
 # The engine's open questions, as the questionnaire names them.
 _ASKED = {
     "immigration.visa_timeline": "visa_periods",
@@ -144,10 +146,29 @@ def settle(
     start = result.residency_starting_date
     status = "dual_status" if result.classification == "dual_status_candidate" else result.classification
     found = settled(status=status, starting_date=date.fromisoformat(start) if start and status == "dual_status" else None,
-                    result=result.model_dump(mode="json"), next_year_test_met_on=met_on)
+                    result=result.model_dump(mode="json"), next_year_test_met_on=met_on,
+                    next_year={"nonresident": _next_year(result, stays, so_far), "dual_status": "resident"}.get(status))
     if status != "resident" and choice_continues(profile, interview, year, found):
         out.say("section_6013_election_not_covered")
     return found, out.problems, notes
+
+
+def _next_year(result: residency.ClassificationResult, stays: list[tuple[date, date]], so_far: int | None,
+               ) -> Literal["resident", "nonresident"] | None:
+    """What a nonresident is in the year after, by the days there until now. Days still to come cannot undo a test that is
+    met; without a count, only somebody who stays a nonresident with every day of it is known."""
+    given, year = result.inputs, result.target_year + 1
+    counted = {int(y): n for y, n in given["days_by_year"].items()}
+    known = counted.get(year, so_far)
+    try:
+        after = residency.classify(
+            given["visa_periods"], {**counted, year: (date(year, 12, 31) - date(year - 1, 12, 31)).days if known is None else known},
+            year, first_us_entry=given["first_us_entry"], stays=stays if known is not None else None)
+    except ValueError:
+        return None
+    if after.classification == "nonresident":
+        return "nonresident"
+    return "resident" if known is not None and after.definitive else None
 
 
 def _choice_open(result: residency.ClassificationResult | None) -> bool:
@@ -163,6 +184,66 @@ def _met_on(open_after: Callable[[int], bool], stays: list[tuple[date, date]], y
     jan1, dec31 = date(year, 1, 1), date(year, 12, 31)
     here = sorted({day for a, b in stays for day in range(max(a, jan1).toordinal(), min(b, dec31).toordinal() + 1)})
     return date.fromordinal(here[first - 1]) if first <= len(here) else None
+
+
+# ── a return that was sent ───────────────────────────────────────────────────
+def choice_sent(own: Residency | None, said: str | None, form: str | None, filed_on: date | None) -> FirstYearChoice | None:
+    """What the return that was sent did about the First-Year Choice. The choice is made on that return and nowhere else: a
+    signed statement on Form 1040, which cannot be sent before the next year's test is met. "If you do not follow the
+    procedures discussed here for making the first-year choice, you will be treated as a nonresident alien for all of 2025",
+    except with clear and convincing evidence of reasonable steps (Pub. 519 (2025) ch. 1, pp. 10-11).
+
+    ``said``: "make" when the person says that the return made it. "made" splits the year, also while the day it was sent
+    is not known; with the others the person is a nonresident all year. "closed": Form 1040-NR was sent. "not_open": the
+    days do not allow it, or not to this day. "not_made": it was open, and the person says that the return did not make it.
+    None: no such choice in this case, or no return is known."""
+    if own is None or own.status != "nonresident" or form is None:
+        return None
+    open_ = ((own.result or {}).get("first_year_choice") or {}).get("available")
+    if form == "1040-NR":
+        return "closed" if open_ or said == "make" else None
+    if open_ is False:
+        return "not_open" if said == "make" else None
+    met_on = own.next_year_test_met_on
+    if said == "do_not_make":
+        return "not_made" if open_ else None
+    if met_on is not None and filed_on is not None and filed_on < met_on:
+        return "too_early"
+    return "made" if said == "make" else "not_recorded" if open_ else None
+
+
+def choice_closed_by(own: Residency) -> tuple[str, dict[str, int]] | None:
+    """Which day count keeps the First-Year Choice from somebody who was here in the year as no exempt individual: Pub. 519
+    (2025) p. 10, with up to 5 days of absence counted as presence. None: it is open, something else is in the way, or the
+    stays are not known."""
+    result = own.result or {}
+    found, given, year = result.get("first_year_choice") or {}, result.get("inputs") or {}, result.get("target_year")
+    if own.status != "nonresident" or found.get("available") is not False or given.get("prior_year_resident"):
+        return None
+    if found.get("following_year_spt_met") is False:
+        return "next_year_test_not_met", {}
+    stays = [{"arrive": a, "depart": b} for a, b in given.get("stays") or ()]
+    exempt = residency.ExemptYearsResult.model_validate(result["exempt_years"]) if result.get("exempt_years") else None
+    if not stays or exempt is None:
+        return None
+    periods = residency._normalize_periods(given["visa_periods"])
+    here = first_year_choice._presence_ordinals(stays, year) - residency._exempt_ordinals(periods, year, exempt)
+    if not here:
+        return None
+    last, runs = date(year, 12, 31).toordinal(), {}
+    for day in sorted(here, reverse=True):
+        runs[day] = runs.get(day + 1, 0) + 1
+    if max(runs.values()) < 31:
+        return "days_in_a_row", {"days": max(runs.values()), "needed": 31}
+    counted = [(last - day + 1, min(last - day + 1, sum(d >= day for d in here) + 5)) for day, run in runs.items() if run >= 31]
+    window, days = max(counted, key=lambda c: c[1] / c[0])
+    needed = (3 * window + 3) // 4
+    return ("days_to_year_end", {"days": days, "needed": needed, "window": window}) if days < needed else None
+
+
+def choice_left(said: str | None, sent: FirstYearChoice | None) -> str | None:
+    """The person's answer as far as the return that was sent leaves it one; None: nobody has said."""
+    return "do_not_make" if sent in ("closed", "too_early", "not_open") else said
 
 
 # ── a couple ─────────────────────────────────────────────────────────────────

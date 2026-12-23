@@ -1,0 +1,80 @@
+id: rt03_china_green_card_still_studies
+scope: resident_common
+story: A doctoral student from China who got a green card in May 2024 and goes on studying. The university pays 28,000 for
+  teaching and covers the tuition. The exception of the Chinese treaty is for every resident, green card holders included.
+facts:
+  tax_year: 2025
+  filing_status: single
+  people:
+  - name: Yan
+    born: '1996-02-08'
+    citizen_and_resident_of: China
+    visa_timeline:
+    - F-1 from 2019-08-20 through 2024-05-01
+    days_in_us:
+      '2025': 365
+      '2024': 366
+      '2023': 365
+    blind: false
+  documents:
+  - form: W-2
+    for: Yan
+    box_1: 28000
+    box_2: 1500
+  - form: 1098-T
+    for: Yan
+    box_1: 9000
+    box_5: 9000
+  answers:
+    can_be_claimed_as_dependent: false
+    digital_assets: false
+    foreign_accounts: false
+    estimated_tax_paid: 0
+    green_card: '2024-05-02'
+    other_income: none
+    itemize: standard deduction is larger
+    tuition_paid_beyond_the_scholarship: 0
+    claims_china_article_20c: true
+    resident_of_china_just_before_coming: true
+    student_pay_2025: 28000
+expected:
+  form: '1040'
+  lines:
+    1a: 28000
+    1z: 28000
+    '8': -5000
+    '9': 23000
+    11a: 23000
+    11b: 23000
+    12e: 15750
+    '14': 15750
+    '15': 7250
+    '16': 728
+    '18': 728
+    '22': 728
+    '24': 728
+    25a: 1500
+    25d: 1500
+    '33': 1500
+    '34': 772
+    35a: 772
+  schedule_1:
+    8z: -5000
+    '9': -5000
+    '10': -5000
+  refund: 772
+working:
+- 'Resident by the green card test in all of 2025 (Pub. 519 (2025) ch. 1)'
+- '"Some exceptions to the saving clause apply to all resident aliens (for example, under the United States-People''s Republic
+  of China treaty); others apply only to resident aliens who are not lawful permanent residents" (Pub. 519 (2025) p. 66)'
+- 'Article 20(c): 5,000 of the 28,000, all of it earned while studying'
+- 'Tuition 9,000, and a scholarship of 9,000: nothing is left for an education credit'
+- 'Line 9 = 28,000 - 5,000 = 23,000; line 15 = 23,000 - 15,750 = 7,250'
+- 'Line 16: Tax Table, row at least 7,250 but less than 7,300, column Single = 728 (i1040gi 2025, Tax Table)'
+- 'Line 27a: 23,000 is above the income for the earned income credit without a child'
+- 'Line 34 = 1,500 - 728 = 772'
+refuse: []
+doubts:
+- No second person has worked this case yet.
+must_not_be:
+- line 16 = 1,235 (28,000 without the exemption)

@@ -526,6 +526,32 @@ def test_a_field_that_inherits_ft_from_an_ancestor_gets_an_appearance(tmp_path, 
     assert b"(77) Tj" in widget["/AP"]["/N"].get_object().get_data()  # the box prints the value, not only /V
 
 
+def test_a_box_states_the_alignment_it_inherits(tmp_path, table):
+    """P-048, as on a pack's form (test_inherited_alignment.py): /Q sits on the field, its box is a kid widget without
+    one, and macOS Preview reads it on the box only. The draft still verifies: verify rebuilds it with the same code."""
+    from pypdf.generic import NameObject, NumberObject
+
+    from taxfill_core.unmapped_verify import verify_unmapped
+
+    texts, fields = demo_rows([("2", "Taxable interest", "grp.right", {"hierarchical": True}),
+                               ("3", "Dividends", "grp.plain", {"hierarchical": True})])
+    pdf = make_demo_return(tmp_path / "q.pdf", texts=texts, fields=fields)
+
+    def right_align(chain):  # widget, field, "grp": /Q 2 on the field of line 2
+        if str(chain[1]["/T"]) == "right":
+            chain[1][NameObject("/Q")] = NumberObject(2)
+
+    _restructure(pdf, right_align)
+    env = Env(tmp_path, pdf, 7, "DEMO-1")
+    written = env.fill(table, {"grp.right": "77", "grp.plain": "8"})["written"]
+    boxes = {str(ref.get_object()["/Parent"]["/T"]): ref.get_object().get("/Q")
+             for ref in PdfReader(str(env.out)).pages[0]["/Annots"] if ref.get_object().get("/Subtype") == "/Widget"}
+    assert boxes == {"right": 2, "plain": None}
+    report = verify_unmapped(env.out, source_url=env.blank.source_url, blank_sha256=env.blank.sha256, tax_year=YEAR,
+                             jurisdiction=JUR, expected=written, anchor_table=table, **env.kw)
+    assert report["ok"], report["sections"]
+
+
 @pytest.mark.parametrize("value", ["日本 Demo", "Demo \U0001F600", "Δημο"])
 def test_rule_14_a_value_the_font_cannot_print_is_refused_not_corrupted(tmp_path, table, value):
     texts, fields = demo_rows([("4", "Other income", "note")])

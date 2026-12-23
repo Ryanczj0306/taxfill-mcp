@@ -268,7 +268,7 @@ test:
 - family: states/de/pit_non
   pack: states/de/2023/pit_non
   year: 2023
-  pdf_sha256: 0646ee65db626f71685e211f194725677ada60ba65fba01f5dfe1c85ced76a7f
+  pdf_sha256: ff21526d4dd7887c05df3e1322ae0ec4b0152d94f0ea4713e6341c668c1a0f99
   scorable: 99
 - family: states/de/pit_res
   pack: states/de/2025/pit_res

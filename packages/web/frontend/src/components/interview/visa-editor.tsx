@@ -9,9 +9,8 @@ import { addDays, isDay, seams, type Span } from "@/lib/days";
 import { statusName } from "@/lib/describe";
 import { formatDate } from "@/lib/format";
 import { noteText } from "@/lib/text";
-import { ACTIVITIES, PATHS, type PathId } from "@/lib/visas";
+import { ACTIVITIES, PATHS, pathsFor } from "@/lib/visas";
 
-const PATH_IDS = Object.keys(PATHS) as PathId[];
 /** Which paper has the first day, for each kind of period. */
 function startHint({ status, activity }: VisaRow): MessageKey | undefined {
   if (status === "") return undefined;
@@ -40,7 +39,7 @@ export function VisaEditor({ question, draft, onChange, showProblems, year }: Ed
       <div ref={area}>
         <p className="mb-2 text-small text-muted">{t("visa.start")}</p>
         <ul className="grid gap-2 sm:grid-cols-2">
-          {PATH_IDS.map((id) => (
+          {pathsFor(question.person).map((id) => (
             <li key={id}>
               <Button
                 variant="outline"
@@ -136,7 +135,7 @@ export function VisaEditor({ question, draft, onChange, showProblems, year }: Ed
                       onChange={(start) => set(at, { start })}
                       problem={shown === "start" ? t("row.problem.date") : undefined}
                     />
-                    {row.start === "" && follows !== undefined && (
+                    {!isDay(row.start) && follows !== undefined && (
                       <Suggestion
                         onClick={() => {
                           set(at, { start: follows }, true);
@@ -146,7 +145,7 @@ export function VisaEditor({ question, draft, onChange, showProblems, year }: Ed
                         {t("visa.use_day_after", { date: day(follows) })}
                       </Suggestion>
                     )}
-                    {row.start === "" && row.status === "H-1B" && (
+                    {!isDay(row.start) && row.status === "H-1B" && (
                       <Suggestion
                         onClick={() => {
                           set(at, { start: `${year}-10-01` }, true);

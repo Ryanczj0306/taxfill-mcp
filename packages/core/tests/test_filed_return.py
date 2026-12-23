@@ -170,6 +170,9 @@ def test_the_history_becomes_the_engines():
     ({"refund_received": "-5"}, "history.refund_received"), ({"refund_received": "6800,00"}, "history.refund_received"),
     ({SECRET: 1}, "history.*"), ({"fica_repaid": {SECRET: "1"}}, "history.fica_repaid.*.[key]"),
     ({"payments": [{"kind": "x", "amount": "1", "paid_on": "2026-01-01"}]}, "history.payments.0.kind"),
+    # No payment has more interest in it than it is.
+    ({"payments": [{"kind": "after_filing", "amount": "540.87", "paid_on": "2026-05-01", "interest": "540.88"}]},
+     "history.payments.0.interest"),
     ({"irs_adjusted": {"columns": {"18": "0"}}}, "history.irs_adjusted.columns.*"),   # worked out, never asked
     ([SECRET], "history"),
 ])
@@ -180,6 +183,35 @@ def test_a_wrong_history_names_the_field_only(raw, field):
     assert any(f.startswith(field.partition(".*")[0]) for f in fields) and SECRET not in str(caught.value.problems)
 
 
+def test_a_tax_id_is_no_amount_of_the_history_either(ws):
+    number, document = SSN.replace("-", ""), "d_0123456789abcdef"
+    for raw, field in [
+        ({"refund_received": number}, "refund_received"),
+        ({"payments": [{"kind": "after_filing", "amount": number, "paid_on": "2026-05-01", "interest": number}]}, "payments.0.amount"),
+        ({"irs_adjusted": {"total_tax": f"{number}.00"}}, "irs_adjusted.total_tax"),
+        ({"irs_adjusted": {"columns": {"1": f"-{number}"}}}, "irs_adjusted.columns.1"),
+        ({"fica_parts": {document: {"social_security": number, "medicare": "1"}}}, "fica_parts.*.social_security"),
+        ({"fica_repaid": {document: "999,884,586"}}, "fica_repaid.*"),
+    ]:
+        with pytest.raises(FiledReturnError) as caught:
+            save_history(ws, raw, revision="")
+        assert f"history.{field}" in caught.value.problems[0]["params"]["fields"] and "4586" not in str(caught.value.problems)
+    assert load_filed_return(ws).revision == ""
+    assert read_history({"refund_received": "99,999,999.99"}).refund_received == "99999999.99"
+
+
+@pytest.mark.parametrize("amount, interest, tax, rest", [
+    ("540.87", "23.87", 517, 24), ("790.50", "25.50", 765, 26), ("63.40", "63.40", 0, 63), ("600", "0", 600, 0),
+    ("600", None, 600, None),        # not answered is not 0, also once it is stored
+])
+def test_the_interest_in_a_payment(ws, amount, interest, tax, rest):
+    """The tax in it is a line of the return and rounded like one. The interest is the rest of the payment's whole dollars."""
+    raw = {"payments": [{"kind": "after_filing", "amount": amount, "paid_on": "2026-05-01", "interest": interest}]}
+    save_history(ws, raw, revision="", today=date(2026, 12, 22))
+    paid, = load_filed_return(ws).history.facts().payments
+    assert (paid.tax, paid.interest, paid.amount) == (tax, rest, tax + (rest or 0))
+
+
 @pytest.mark.parametrize("day, fits", [
     ("2026-01-01", True), ("2026-12-22", True), ("2026-12-23", False), ("2025-12-31", False), ("2062-04-10", False),
     ("9999-12-31", False),
@@ -188,7 +220,8 @@ def test_a_payment_on_a_day_that_cannot_be_is_refused(ws, day, fits):
     raw = {"payments": [{"kind": "with_return", "amount": "5", "paid_on": "2026-04-10"},
                         {"kind": "after_filing", "amount": "600", "paid_on": day}]}
     if fits:
-        return save_history(ws, raw, revision="", today=date(2026, 12, 22))
+        save_history(ws, raw, revision="", today=date(2026, 12, 22))
+        return
     with pytest.raises(FiledReturnError) as caught:
         save_history(ws, raw, revision="", today=date(2026, 12, 22))
     assert caught.value.problems == [{"code": "invalid", "params": {"fields": ["history.payments.1.paid_on"]}}]

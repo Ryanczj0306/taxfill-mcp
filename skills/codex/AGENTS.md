@@ -39,7 +39,7 @@ a missing dependency), run `taxfill doctor` and relay its `[FAIL]` lines and fix
    A line under `get_form_map`'s `unfillable_lines` is refused by `fill_form`: the user hand-writes it, every total
    that adds it still includes the amount, and `verify_form`'s `expected` carries the amount so relations count it.
 4. `estimate_refund` is a labeled RANGE with assumptions, never fake precision — ESTIMATE for a closed
-   year, PROJECTION for a planning year (TY2026 today: draft forms, rehearsal-only; see SKILL.md Recipe P;
+   year, PROJECTION for a planning year (TY2026 today: rehearsal-only, posted finals too; see SKILL.md Recipe P;
    IRA basis / backdoor Roth / recharacterization: Recipe R). Pass W-2s as printed in `income.w2s` (`box17`)
    plus `other_state_local_taxes`: `itemizing_comparison` says when to compare itemizing, and
    `roadmap.returns_and_forms` lists the likely forms and the state return(s) (figures are federal only).
@@ -171,6 +171,9 @@ return computes but no pack fills it: an unmapped draft at most (below). Never a
 exists: call `list_forms` with the jurisdiction and year and read what comes back.
 
 ## A form with no pack (`form="unmapped"`)
+
+Company returns (Forms 1065, 1120, 1120-S and 5472) are out of scope, also as an unmapped draft: say so and point to a
+tax professional.
 
 `list_forms` has no pack for the form → say so up front: what you can make is an
 UNMAPPED DRAFT — NOT FILING-GRADE (SKILL.md Recipe U). Every step passes `year`,

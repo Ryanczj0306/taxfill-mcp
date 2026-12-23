@@ -211,7 +211,7 @@ export const returnQuestions: Record<keyof typeof english, string> = {
   "q.estimated_tax_paid.name": "预缴的联邦税",
   "q.estimated_tax_paid.prompt": "你为 {year} 年一共预缴了多少联邦税（Estimated tax）？",
   "q.estimated_tax_paid.help":
-    "把为 {year} 年交给国税局（IRS）的每一笔加起来，包括 {next} 年 1 月那一笔。不包括交给州的钱，也不包括从工资里扣的税。没有就填 0。",
+    "把为 {year} 年交给国税局（IRS）的每一笔加起来，包括 {next} 年 1 月那一笔。不包括交给州的钱，也不包括从工资里预扣的税。没有就填 0。",
   "q.estimated_tax_paid.why": "这是已经交过的税，报税时会算在你这边。",
   "q.overpayment_applied.name": "留到 {year} 年的上一年退税",
   "q.overpayment_applied.prompt": "上一年的联邦退税里，你留了多少给 {year} 年用？",
@@ -219,7 +219,7 @@ export const returnQuestions: Record<keyof typeof english, string> = {
   "q.overpayment_applied.why": "这笔钱算是 {year} 年已经交的税。",
   "q.extension_paid.name": "申请延期时交的税",
   "q.extension_paid.prompt": "申请 {year} 年延期报税时，你向国税局（IRS）交了多少钱？",
-  "q.extension_paid.help": "只算联邦的，包括用 Form 4868 或在网上交的。没有交就填 0。",
+  "q.extension_paid.help": "只算联邦的，包括用 Form 4868 或在网上交的。没有交就填 0。填在这里就行，不要再当作报税时的付款填一次。",
   "q.extension_paid.why": "它算已经交过的税。",
   "q.itemized_amounts.name": "可以分项扣除的支出",
   "q.itemized_amounts.prompt": "{year} 年，下面每一项你付了多少？",
@@ -429,14 +429,27 @@ export const returnQuestions: Record<keyof typeof english, string> = {
   "q.treaty_exemption.name": "税收协定对工资或奖学金的免税",
   "q.treaty_exemption.prompt": "你想不想按你的国家和美国之间的税收协定（Tax treaty），为工资或奖学金申请免税？",
   "q.treaty_exemption.help":
-    "有些税收协定规定，学生或学者的一部分工资或奖学金不用在美国交税。比如中美税收协定规定，学生工作的收入每年有 5000 美元免税。是否符合条件要由你自己判断。毕业后 OPT 期间的工作算不算学生的工作，协定和国税局的出版物都没有明确说明。",
+    "有些税收协定规定，学生或学者的一部分工资或奖学金不用在美国交税。是否符合条件要由你自己判断。毕业后 OPT 期间的工作算不算学生的工作，协定和国税局的出版物都没有明确说明。只要你没有选择申请，数字就按不用协定来计算。",
   "q.treaty_exemption.why": "税收协定要由你在报税表上提出才会适用。TaxFill 不替你选。",
   "q.treaty_exemption.option.claim": "申请协定待遇",
   "q.treaty_exemption.option.claim.hint":
     "免税的部分不计入要交税的收入，并在和 Form 1040-NR 一起交的 Schedule OI 上写明，税会减少。这表示由你声明自己符合条件，以后可能需要拿出证明。",
+  "q.treaty_exemption.option.claim.hint.resident":
+    "工资仍然全额写在 Form 1040 第 1a 行，免税的部分在 Schedule 1 第 8z 行减去，写明“Exempt income”、国家和协定条款，税会减少。这表示由你声明自己符合条件，以后可能需要拿出证明。",
   "q.treaty_exemption.option.do_not_claim": "不申请",
   "q.treaty_exemption.option.do_not_claim.hint":
     "全部按一般规则交税，不需要证明什么。在规定的期限内，以后仍然可以通过更正申报再提出。",
+  "treaty_when.CN.student":
+    "学生或培训人员一般要同时满足：来美国前是中国的税务居民；来美国只为上学或培训；学业或培训还没有结束。每年最多 5000 美元的工作收入免税，政府、学校或其他免税机构给的奖学金也免税。",
+  "treaty_when.KR.student":
+    "学生或培训人员一般要同时满足：来美国时是韩国的税务居民；来美国主要是为了上学或培训；从入境那一年算起，今年还在前五个纳税年度内。每年最多 2000 美元的工作收入免税，政府、学校或非营利机构给的奖学金也免税。",
+  "treaty_when.CA.pay": "一般要同时满足：按协定的定义，你现在仍然是加拿大的税务居民；这一年在美国工作的全部收入不超过 1 万美元。",
+  "treaty_when.CN.teacher":
+    "教学或研究人员一般要同时满足：来美国前是中国的税务居民；来美国主要是为了在大学、学校或研究机构教书、讲课或做研究；这样的停留加起来不超过三年。主要为私人利益做的研究不算。",
+  "treaty_when.IN.teacher":
+    "教学或研究人员一般要同时满足：来美国前是印度的税务居民；来美国的时间不超过两年，目的是在大学、学院或其他受认可的学校教书或做研究；两年还没有满。如果停留超过两年，整段时间的免税都会失效。主要为私人利益做的研究不算。",
+  "treaty_when.KR.teacher":
+    "教学或研究人员一般要同时满足：来美国时是韩国的税务居民；受美国的学校、大学或政府机构邀请，时间不超过两年；来美国主要是为了教书或做研究；两年还没有满。主要为私人利益做的研究不算。",
   "q.treaty_standard_deduction.name": "美印税收协定的标准扣除",
   "q.treaty_standard_deduction.prompt": "你想不想按美印税收协定第 21 条第 2 款申请标准扣除（Standard deduction）？",
   "q.treaty_standard_deduction.help":
@@ -488,6 +501,10 @@ export const returnQuestions: Record<keyof typeof english, string> = {
   "q.first_year_choice.help":
     "如果 {next} 年成为税务居民，有时可以选择把 {year} 年的最后一段时间也按税务居民处理。条件是 {year} 年在美国连续待满 31 天，而且从那时到 12 月 31 日，至少 75% 的日子在美国。这个选择要写在 {year} 年的报税表上，而报税表要等 {next} 年的天数达到要求以后才能寄出。如果那时已经过了截止日期，就必须事先按时申请延期（Form 4868）。没有按这些步骤来，这个选择一般不算数。",
   "q.first_year_choice.why": "这由你自己决定，而且选了以后很难撤回。TaxFill 不替你选。",
+  "q.first_year_choice.prompt.sent": "你提交的那份报税表，有没有作“首年选择”（First-Year Choice），并附上签名的声明？",
+  "q.first_year_choice.help.sent":
+    "如果 {next} 年成为税务居民，有时可以选择把 {year} 年的最后一段时间也按税务居民处理。这个选择是一份签名的声明，要和 {year} 年的 Form 1040 一起提交，而且要等 {next} 年的天数达到要求以后才能提交。如果你从来没听说过，多半是“否”。只要这里没有选“是”，数字就按全年非税务居民计算。",
+  "q.first_year_choice.why.sent": "它决定 {year} 年是分成两段计算，还是全年按非税务居民计算。",
   "q.first_year_choice.option.make": "作这个选择",
   "q.first_year_choice.option.make.hint":
     "从成为税务居民的第一天起，按税务居民的规则交税：多数股息和投资收益的税率较低，能扣的项目也较多。但从那天起，全世界的收入都要算进来，而且 {year} 年不能用标准扣除（Standard deduction）。报税表要附签名的声明，只能寄纸质的。",
@@ -531,7 +548,7 @@ export const returnQuestions: Record<keyof typeof english, string> = {
   "q.nonresident_period_qualified_dividends.help":
     "合格股息（Qualified dividends，第 1b 格）是第 1a 格中的一部分，税务居民可以按较低的税率交税。没有就填 0。",
   "q.nonresident_period_qualified_dividends.why": "较低的税率只适用于税务居民的那段时间。",
-  "q.nonresident_period_other_withholding.name": "成为税务居民之前从利息和股息里扣的税",
+  "q.nonresident_period_other_withholding.name": "成为税务居民之前从利息和股息里预扣的税",
   "q.nonresident_period_other_withholding.prompt": "成为税务居民之前收到的利息和股息，预扣了多少联邦税？",
   "q.nonresident_period_other_withholding.help": "就是各份 1099 第 4 格中属于那段时间的部分。没有就填 0。",
   "q.nonresident_period_other_withholding.why": "报税表要把一年的两段分开写。",
@@ -546,4 +563,7 @@ export const returnQuestions: Record<keyof typeof english, string> = {
   "q.same_document.option.different.hint": "两份都会计算。",
   "q.same_document.option.same": "同一份，输入了两次",
   "q.same_document.option.same.hint": "接下来请删除其中一份。",
+  "q.taught_or_researched.name": "教学或研究工作",
+  "q.taught_or_researched.prompt": "{year} 年你有没有在大学或类似的学校教书或做研究？",
+  "q.taught_or_researched.why": "有些税收协定让这种工资在一段时间内免税。TaxFill 不计算它，但会在可能有关时提醒你。",
 };

@@ -20,11 +20,11 @@ from __future__ import annotations
 import os
 from collections.abc import Callable
 from pathlib import Path
-from typing import BinaryIO
+from typing import Any, BinaryIO
 
 __all__ = [
-    "DATA_DIR_ENV", "data_root", "knowledge_dir", "formpacks_dir", "display_path", "home_display", "user_path",
-    "write_output",
+    "DATA_DIR_ENV", "data_root", "knowledge_dir", "formpacks_dir", "read_yaml", "display_path", "home_display",
+    "user_path", "write_output",
 ]
 
 DATA_DIR_ENV = "TAXFILL_DATA_DIR"
@@ -66,6 +66,14 @@ def knowledge_dir() -> Path:
 
 def formpacks_dir() -> Path:
     return data_root() / "formpacks"
+
+
+def read_yaml(path: Path) -> Any:
+    """One of the shipped YAML files. libyaml's safe loader gives the data of PyYAML's own in a tenth of the time."""
+    import yaml  # noqa: PLC0415 — most callers of this module only need a path
+
+    loader = getattr(yaml, "CSafeLoader", yaml.SafeLoader)  # not in every wheel
+    return yaml.load(path.read_text(encoding="utf-8"), Loader=loader)  # noqa: S506 — both are safe loaders
 
 
 def user_path(path: str | os.PathLike[str]) -> Path:

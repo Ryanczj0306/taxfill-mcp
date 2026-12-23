@@ -20,5 +20,10 @@ export default defineConfig({
     sourcemap: false,
     chunkSizeWarningLimit: 1000, // read from this computer, so one file is fine
   },
-  test: { environment: "jsdom", include: ["tests/**/*.test.{ts,tsx}"], setupFiles: ["tests/setup.ts"] },
+  test: {
+    environment: "jsdom",
+    include: ["tests/**/*.test.{ts,tsx}"],
+    setupFiles: ["tests/setup.ts"],
+    testTimeout: 30_000, // the usual five seconds are too close on a busy computer: a test that opens every page takes four
+  },
 });

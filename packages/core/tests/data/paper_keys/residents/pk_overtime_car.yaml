@@ -1,0 +1,188 @@
+# Paper key, worked by hand from the official 2025 forms and instructions. No program was used.
+# Everybody and every number in this file is invented.
+# "Instructions" without another name means the Instructions for Form 1040 (2025).
+id: pk_overtime_car
+case: rc15_overtime_and_car_loan
+goal: file
+
+people:
+  taxpayer: {first: Moe, last: Vantongeren, ssn: '999-88-6001', occupation: Machine operator}
+
+contact:
+  street: 909 Nonesuch Avenue
+  city: Lubbock
+  state: TX
+  zip: '79401'
+  phone: 806-555-0106
+  email: moe.vantongeren@example.com
+
+bank: null      # nothing is refunded; he pays with a paper check
+
+paper_facts:
+  marital status on December 31, 2025: never married
+  overtime: >-
+    paid by one employer under the Fair Labor Standards Act; the extra half of the time-and-a-half pay is 7,000, printed
+    in box 14 of the Form W-2 as "FLSA overtime premium"
+  car, vehicle identification number (VIN): 1ZZFAKE03SZ000001
+  car, bought: March 2025, new, first owner, used only for private trips
+  car, final assembly: United States, read from the dealer's window label and the number
+  car, loan: taken out by Moe in March 2025 to buy this car, secured by a first lien on it
+  car, interest paid in 2025: 2,400, from the yearly statement of the lender
+  interest on this loan deducted as a business, rental or farm cost: no
+  tips: none
+  wants 3 dollars to go to the Presidential Election Campaign Fund: no
+  wants the IRS to talk with another person about this return: no
+  received an Identity Protection PIN from the IRS: no
+  how he pays the 153: one paper check, mailed together with the return
+  paid somebody to prepare the return: no
+
+packet:
+- form: f1040
+  sequence: ''
+  why: The return itself.
+  cells:
+    name.first: Moe
+    name.last: Vantongeren
+    identifying_number: '999886001'
+    mailing_address.street: 909 Nonesuch Avenue
+    mailing_address.city: Lubbock
+    mailing_address.state: TX
+    mailing_address.zip: '79401'
+    main_home_in_us: true
+    filing_status.single: true
+    digital_assets.no: true
+    third_party_designee.no: true
+    occupation: Machine operator
+    phone: 806-555-0106
+    email: moe.vantongeren@example.com
+  left_blank_on_purpose:
+    presidential_campaign.you: he does not want it (p. 13)
+    12a.you_dependent: nobody can claim Moe
+    12d.you_born_before_jan_2_1961: born 1987
+    '34': line 33 is less than line 24, there is no refund
+    35a: no refund
+    '35b': no refund. These cells are only for a refund; they do not let the IRS take a payment from an account
+    35c.checking: no refund
+    '35d': no refund
+    '36': no refund
+    '38': >-
+      no estimated tax penalty: line 37 is 153, less than 1,000, and all of the tax was withheld from wages except 153
+      (p. 65)
+    identity_protection_pin: no IP PIN received (p. 66)
+
+- form: sched_1a
+  sequence: 1A
+  why: >-
+    Line 13b of Form 1040 takes the amount "from Schedule 1-A, line 38"; the schedule says "Attach to Form 1040". New
+    for 2025.
+  cells:
+    name: Moe Vantongeren
+    identifying_number: 999-88-6001
+    22a.i: 1ZZFAKE03SZ000001
+  left_blank_on_purpose:
+    2a: no income from Puerto Rico
+    4a: "no tips: 'Fill out Part II only if you received qualified tips'"
+    '13': no tips
+    14b: no Form 1099-NEC or 1099-MISC
+    '19': line 18 is not more than zero, "Skip lines 19 and 20" (p. 108)
+    '20': line 18 is not more than zero, "Skip lines 19 and 20" (p. 108)
+    22a.ii: none of the interest was deducted on Schedule C, E or F
+    22b.i: one car only
+    22b.iii: one car only
+    '31': "Part V is only for people born before January 2, 1961 (p. 110); he was born in 1987"
+    '35': Part V is not for him
+    36a: Part V is not for him
+    '37': Part V is not for him; empty, see doubts
+
+order_in_hand:
+- Form 1040, both pages, with the Form W-2 attached to the front of page 1
+- Schedule 1-A, both pages (sequence no. 1A)
+- "Loose in the envelope, not stapled to anything: the check and Form 1040-V"
+
+form_1040v_by_hand:      # TaxFill has no pack for this form
+  form: Form 1040-V (2025), Payment Voucher
+  line 1, your social security number: 999-88-6001
+  line 2, second number on a joint return: blank
+  line 3, amount you are paying by check or money order: '153.00'
+  line 4, name: Moe Vantongeren
+  line 4, address: 909 Nonesuch Avenue, Lubbock, TX 79401
+  needed: only with a check or money order; "If paying online ..., don't complete this form"
+
+statements: []
+
+by_hand:
+- "Signature on page 2 of Form 1040, handwritten; digital, electronic and typed signatures are not valid on paper (p. 66)."
+- Date next to the signature (p. 65).
+- Form 1040-V (2025), from IRS.gov/Form1040V, filled in as shown under form_1040v_by_hand; cut the voucher off the page.
+- The check itself, see pay.
+
+papers_to_attach:
+- >-
+  Copy B of the Form W-2, attached to the front of page 1 of Form 1040, at the left margin ("Attach Form(s) W-2
+  here").
+- >-
+  Nothing for the overtime or the car: the lender's statement, the loan contract and the window label stay at home. The
+  car is proved on the return by its number (p. 109).
+
+sign:
+- Moe Vantongeren signs and dates page 2 of Form 1040, and signs the check.
+
+pay:
+- "Amount: 153, all of it by April 15, 2026, also when the return itself is sent later (p. 8 and 63)."
+- "By check: payable to United States Treasury. Amount written as $ 153.00, without dashes, lines or xx/100 (Form 1040-V)."
+- "On the check: his name and address, daytime phone 806-555-0106, social security number 999-88-6001 and the words 2025 Form 1040 (Form 1040-V)."
+- "Check and voucher go loose into the same envelope: 'Don't staple or otherwise attach your payment or Form 1040-V to your return or to each other' (Form 1040-V)."
+- "Never cash in the envelope."
+- >-
+  Other ways without check and voucher: IRS Online Account, IRS Direct Pay from a bank account, card or digital wallet
+  (fee), cash at a partner store (p. 64). Then the return goes to the no_payment address.
+- "If he cannot pay all of it: send what he can and ask for a monthly plan online or with Form 9465 (p. 64)."
+
+mail:
+  no_payment: [Department of the Treasury, Internal Revenue Service, 'Austin, TX 73301-0002']
+  with_payment: [Internal Revenue Service, P.O. Box 1214, 'Charlotte, NC 28201-1214']
+mail_notes:
+- Texas is in the first row of the table. With the check in the envelope the second address column applies (p. 126).
+- A P.O. box takes only mail of the U.S. Postal Service, no private delivery service (p. 126).
+- Enough postage and the full return address on the envelope (p. 126).
+
+due: 2026-04-15
+due_rule: >-
+  File and pay by April 15, 2026 (p. 8 and 63). The postmark counts for the return and for the check (Internal
+  Revenue Code section 7502(a)). Form 4868 gives six more months to file, but not to pay.
+
+keep:
+- A copy of the signed return with Schedule 1-A, and a copy of the check or the bank statement that shows it was paid.
+- "Copy C of the Form W-2 with box 14. 'Keep a copy of any document you relied on to support your calculation of qualified overtime compensation' (p. 108)."
+- The lender's statement of the interest, the loan contract, the bill of sale and the window label with the place of assembly.
+- >-
+  At least 3 years from the due date or the filing date, or 2 years from the day the tax was paid, whichever is
+  later (p. 82).
+
+working:
+- "Schedule 1-A is needed for both deductions, overtime (Part III) and car loan interest (Part IV). Form 1040 p. 2, line 13b; Instructions p. 101-110."
+- "Line 14a: 7,000 from box 14; employers may show the amount there and he may rely on it. Instructions p. 107-108."
+- "Line 22a column (i): the 17 characters of the number, letters and digits, one in each box; 'you must include the vehicle identification number (VIN)'. Instructions p. 109."
+- "Line 22a column (ii) empty, column (iii) 2,400: all of the interest is private. Instructions p. 110, Line 22."
+- "The car meets the conditions: loan made after December 31, 2024, by him, first lien, private use, new, less than 14,000 pounds, put together in the United States. Instructions p. 109."
+- "Part V stays empty. Instructions p. 110: 'Fill out Schedule 1-A, Part V, only if: You ... were born before January 2, 1961.'"
+- "Line 37 of Form 1040: 153, more than 1 dollar, so it must be paid. Instructions p. 63, tip."
+- "Address: Texas with a check is Charlotte, not Austin. Instructions p. 126."
+- "Order: only one schedule; the check and the voucher are not part of the stapled packet. Instructions p. 67; Form 1040-V."
+- "The hand case was compared with the printed Tax Table row 85,150-85,200, column Single: 13,653 (p. 78)."
+
+doubts:
+- >-
+  Schedule 1-A line 37: the hand case shows 0 and doubts it itself. By the Instructions (p. 110) Part V is filled in only
+  by people born before January 2, 1961, so the cell should be empty.
+- >-
+  Schedule 1-A line 18: the form says "If zero or less, enter the amount from line 15 on line 21" and not what to write
+  in line 18 itself. 0 (hand case), an empty cell or (41,500) all lead to the same line 21.
+- >-
+  "Attach Form 1040-V" (Instructions p. 64) against "Don't staple or otherwise attach" (Form 1040-V itself). The key
+  follows the voucher: in the same envelope, loose.
+- >-
+  The car number is invented. Its ninth character is the correct check digit (3) for the other sixteen, so a check of
+  the number passes, but no such car exists.
+- >-
+  Social security number on the schedule with hyphens (one open cell for eleven characters); compare by digits.

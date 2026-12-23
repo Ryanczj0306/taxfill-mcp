@@ -19,8 +19,8 @@
 # key_shapes.yaml; per-pack coverage is recorded in label_adjacency_coverage.yaml.
 #
 # Blanks (each the pack's pinned source_url; first 16 hex of the sha256 the pack pins and the cached file matches):
-#   states/de/2023/pit_res   448045f09af6c9b3    states/de/2024/pit_res   8c98cff70f22addb
-#   states/de/2025/pit_res   7b7ae51e2ede9141    states/de/2023/pit_non   0646ee65db626f71
+#   states/de/2023/pit_res   b7221f24f83f1969    states/de/2024/pit_res   8c98cff70f22addb
+#   states/de/2025/pit_res   7b7ae51e2ede9141    states/de/2023/pit_non   ff21526d4dd7887c
 #   federal/2023/f8962       74c8dae38348e523    federal/2024/f8962       9a422c51981856da
 #   federal/2025/f8962       dc7d2c6b566cac66    federal/2026/f8962       19388aeb13202fbf
 #   federal/2023/sched_nec   a821d10fb9b332e0    federal/2024/sched_nec   58d024881987afca

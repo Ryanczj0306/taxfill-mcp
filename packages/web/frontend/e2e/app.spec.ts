@@ -2,6 +2,7 @@ import { expect, test as base, type Page } from "@playwright/test";
 import { en } from "../src/i18n/en";
 import { zh } from "../src/i18n/zh";
 import { studentReturn } from "../tests/fake-return";
+import { tabKey, watch } from "./engines";
 import { SAMPLE_ROWS, startMock } from "./mock-server";
 
 type Mock = Awaited<ReturnType<typeof startMock>>;
@@ -17,10 +18,7 @@ const test = base.extend<Fixtures>({
   },
   problems: [
     async ({ page, mock }, use) => {
-      const problems: string[] = [];
-      page.on("console", (m) => ["error", "warning"].includes(m.type()) && problems.push(m.text()));
-      page.on("pageerror", (e) => problems.push(String(e)));
-      page.on("request", (r) => r.url().startsWith(mock.origin) || problems.push(`left this origin: ${r.url()}`));
+      const problems = watch(page, (url) => url.startsWith(mock.origin));
       await use(problems);
       expect(problems).toEqual([]);
     },
@@ -73,13 +71,13 @@ test.describe("with saved returns", () => {
   }
 });
 
-test("by keyboard alone: create a return, then delete it", async ({ page, mock }) => {
+test("by keyboard alone: create a return, then delete it", async ({ page, mock, browserName }) => {
   await page.goto(mock.launch);
   await expect(h1(page)).toBeVisible();
   const press = async (name: string | RegExp, role: "button" | "link" = "button") => {
     const target = page.getByRole(role, { name });
     for (let i = 0; i < 40 && !(await target.evaluate((el) => el === document.activeElement)); i++)
-      await page.keyboard.press("Tab");
+      await page.keyboard.press(tabKey(browserName));
     await expect(target).toBeFocused();
     await expect(target).not.toHaveCSS("outline-style", "none");
     await page.keyboard.press("Enter");

@@ -1,0 +1,1914 @@
+# Every text cell and every checkbox of the nonresident forms: what it asks, where the rule stands, which fact decides it.
+# The keys are the line keys of the 2025 packs. Patterns for repeated cells:
+#   N    = running number (dependent_1 to dependent_4, g.visit_1 to g.visit_8, treaty_1 to treaty_3, 16.row1 to 16.row5)
+#   YYYY = each year that is printed on the form at this place (4a: 2025, 2024, 2023; 7 and 11: 2019 to 2024)
+#   NN   = 01 to 24 (Form 8833, 6.cont01 to 6.cont24)
+#   3a..3l = the twelve cells 3a, 3b, ... 3l (Form 843)
+# blank_ok: yes = an empty cell is normal for a person like those of these keys, no = never empty, when ... = empty is right in that case.
+# ask_en and ask_zh stand only where no document and no usual answer (name, address, marriage, visa and its dates) settles the cell.
+# Amount cells are not listed. f1040x lists only what differs for a nonresident on paper; the lines for a paid preparer do not differ.
+f1040nr:
+  other_tax_year.beginning:
+    means: First day of a tax year that is not the calendar year
+    source: Form 1040-NR (2025) p. 1, first line; Pub. 519 (2025) p. 45, Tax Year
+    settled_by: the person files for the calendar year, as nearly everybody does. A split year (resident for one part, nonresident for the other) is still
+      one calendar year
+    blank_ok: 'yes'
+  other_tax_year.ending:
+    means: Last day of a tax year that is not the calendar year
+    source: Form 1040-NR (2025) p. 1, first line; Pub. 519 (2025) p. 45, Tax Year
+    settled_by: the person files for the calendar year, as nearly everybody does. A split year (resident for one part, nonresident for the other) is still
+      one calendar year
+    blank_ok: 'yes'
+  other_tax_year.ending_year:
+    means: Last two digits of the year in which that tax year ends
+    source: Form 1040-NR (2025) p. 1, first line; Pub. 519 (2025) p. 45, Tax Year
+    settled_by: the person files for the calendar year, as nearly everybody does. A split year (resident for one part, nonresident for the other) is still
+      one calendar year
+    blank_ok: 'yes'
+  special_processing.section_301_9100_2:
+    means: The return makes a choice late, in the extra 6 or 12 months that Regulations section 301.9100-2 gives
+    source: Form 1040-NR (2025) p. 1, second line; Reg. section 301.9100-2(b) and (d). The instructions do not explain the box
+    settled_by: a choice that belonged on a return filed on time is made only now, on this return
+    blank_ok: 'yes'
+  special_processing.combat_zone:
+    means: Served in, or in support of, the U.S. Armed Forces in a combat zone and may file later
+    source: i1040nr (2025) p. 12, When and Where Should You File; Pub. 3
+    settled_by: service in a combat zone or contingency operation
+    blank_ok: when there was no such service
+    ask_en: Did you serve in, or work in support of, the U.S. Armed Forces in a combat zone?
+    ask_zh: 你有没有在战区为美军服役，或在那里为美军提供支援？
+  special_processing.combat_zone_entry:
+    means: Name of the combat zone or operation
+    source: Form 1040-NR (2025) p. 1, second line
+    settled_by: service in a combat zone or contingency operation
+    blank_ok: when the box Combat zone is empty
+    ask_en: Which combat zone or operation was it?
+    ask_zh: 是哪个战区或哪次军事行动？
+  special_processing.deceased:
+    means: The person this return is for has died
+    source: i1040nr (2025) p. 5 and p. 16, Death of a Taxpayer
+    settled_by: the person died before the return was filed
+    blank_ok: when the person is alive
+  special_processing.deceased_month:
+    means: Month of the death (MM)
+    source: i1040nr (2025) p. 5 and p. 16, Death of a Taxpayer
+    settled_by: the death certificate
+    blank_ok: when the box Deceased is empty
+  special_processing.deceased_day:
+    means: Day of the death (DD)
+    source: i1040nr (2025) p. 5 and p. 16, Death of a Taxpayer
+    settled_by: the death certificate
+    blank_ok: when the box Deceased is empty
+  special_processing.deceased_year:
+    means: Year of the death (YYYY)
+    source: i1040nr (2025) p. 5 and p. 16, Death of a Taxpayer
+    settled_by: the death certificate
+    blank_ok: when the box Deceased is empty
+  special_processing.spouse_deceased_month:
+    means: Month in which the spouse died (MM)
+    source: Form 1040-NR (2025) p. 1, second line; i1040gi (2025) p. 12, Death of a Taxpayer
+    settled_by: the place is meant for a joint return, and a Form 1040-NR is never a joint return (i1040nr (2025) p. 2)
+    blank_ok: 'yes'
+  special_processing.spouse_deceased_day:
+    means: Day on which the spouse died (DD)
+    source: Form 1040-NR (2025) p. 1, second line; i1040gi (2025) p. 12, Death of a Taxpayer
+    settled_by: the place is meant for a joint return, and a Form 1040-NR is never a joint return (i1040nr (2025) p. 2)
+    blank_ok: 'yes'
+  special_processing.spouse_deceased_year:
+    means: Year in which the spouse died (YYYY)
+    source: Form 1040-NR (2025) p. 1, second line; i1040gi (2025) p. 12, Death of a Taxpayer
+    settled_by: the place is meant for a joint return, and a Form 1040-NR is never a joint return (i1040nr (2025) p. 2)
+    blank_ok: 'yes'
+  special_processing.other:
+    means: The reader must see at once that this is not an ordinary first return for a whole year as a nonresident
+    source: Pub. 519 (2025) p. 48, Forms To File, and p. 51, Amended Returns and Claims for Refund
+    settled_by: a split year, or a corrected return behind a Form 1040-X
+    blank_ok: when the person was a nonresident all year and this is the first return for the year
+  special_processing.other_text:
+    means: 'The words that belong to the box Other: "Dual Status Return" (nonresident on December 31 and resident before), "Dual Status Stmt" (this form
+      is only the statement behind Form 1040), "Amended" (behind Form 1040-X)'
+    source: Pub. 519 (2025) p. 48, Forms To File, and p. 51, Amended Returns and Claims for Refund
+    settled_by: the day on which residency began or ended, and whether a return for the year was filed before
+    blank_ok: when the box Other is empty
+  special_processing.other_text_2:
+    means: More room for the same words
+    source: Pub. 519 (2025) p. 48, Forms To File, and p. 51, Amended Returns and Claims for Refund
+    settled_by: the words above fit in the first space
+    blank_ok: 'yes'
+  special_processing.other_text_3:
+    means: More room for the same words
+    source: Pub. 519 (2025) p. 48, Forms To File, and p. 51, Amended Returns and Claims for Refund
+    settled_by: the words above fit in the first space
+    blank_ok: 'yes'
+  name.first:
+    means: First name and middle initial
+    source: i1040nr (2025) p. 16, Name and Address; i1040gi (2025) p. 81 ("Check that your name and SSN agree with your social security card")
+    settled_by: the social security card, or the letter with the ITIN
+    blank_ok: 'no'
+  name.last:
+    means: Last name
+    source: i1040nr (2025) p. 16, Name and Address; i1040gi (2025) p. 81 ("Check that your name and SSN agree with your social security card")
+    settled_by: the social security card, or the letter with the ITIN
+    blank_ok: 'no'
+  identifying_number:
+    means: 'Social security number or, without one, the ITIN: 9 digits without dashes'
+    source: i1040nr (2025) p. 16, Identifying Number
+    settled_by: the social security card, or the letter with the ITIN; the same number stands on every sheet
+    blank_ok: 'no'
+  mailing_address.street:
+    means: House number and street of the present home. A P.O. box only when the post office does not bring mail to the home
+    source: i1040nr (2025) p. 16, Name and Address, P.O. Box; i1040gi (2025) pp. 12-13
+    settled_by: where the person lives when the return is sent; the address on Form W-2 can be old
+    blank_ok: 'no'
+  mailing_address.apt:
+    means: Number of the apartment, up to 10 characters
+    source: i1040nr (2025) p. 16, Individuals
+    settled_by: where the person lives when the return is sent; the address on Form W-2 can be old
+    blank_ok: when the home has no apartment number
+  mailing_address.city:
+    means: City or town; for a foreign address only the name of the city
+    source: i1040nr (2025) p. 16, Foreign Address; i1040gi (2025) pp. 12-13
+    settled_by: where the person lives when the return is sent; the address on Form W-2 can be old
+    blank_ok: 'no'
+  mailing_address.state:
+    means: State
+    source: i1040nr (2025) p. 16, Foreign Address; i1040gi (2025) pp. 12-13
+    settled_by: where the person lives when the return is sent; the address on Form W-2 can be old
+    blank_ok: when the address is outside the United States
+  mailing_address.zip:
+    means: ZIP code
+    source: i1040nr (2025) p. 16, Foreign Address; i1040gi (2025) pp. 12-13
+    settled_by: where the person lives when the return is sent; the address on Form W-2 can be old
+    blank_ok: when the address is outside the United States
+  mailing_address.foreign_country:
+    means: Name of the country, written out
+    source: i1040nr (2025) p. 16, Foreign Address; i1040gi (2025) pp. 12-13
+    settled_by: the person lives outside the United States when the return is sent
+    blank_ok: when the address is in the United States
+  mailing_address.foreign_province:
+    means: Province, state or county abroad
+    source: i1040nr (2025) p. 16, Foreign Address; i1040gi (2025) pp. 12-13
+    settled_by: the person lives outside the United States when the return is sent
+    blank_ok: when the address is in the United States or has no province
+  mailing_address.foreign_postal_code:
+    means: Postal code abroad
+    source: i1040nr (2025) p. 16, Foreign Address; i1040gi (2025) pp. 12-13
+    settled_by: the person lives outside the United States when the return is sent
+    blank_ok: when the address is in the United States or has no postal code
+  filing_status.single:
+    means: 'Not married on December 31, 2025. Some married parents who live apart may check it too: residents of Canada, Mexico and South Korea, U.S. nationals,
+      and students or business apprentices from India'
+    source: i1040nr (2025) p. 17, Single and Married Filing Separately (Exception)
+    settled_by: married or not on December 31, 2025
+    blank_ok: when another of the five boxes is checked; one of them must be
+  filing_status.married_filing_separately:
+    means: Married on December 31, 2025, also when the husband or wife lives abroad; a joint return is not possible on this form
+    source: i1040nr (2025) p. 17, Married Filing Separately, and p. 2
+    settled_by: married or not on December 31, 2025
+    blank_ok: when another of the five boxes is checked; one of them must be
+  filing_status.qualifying_surviving_spouse:
+    means: The spouse died in 2023 or 2024 and a child lives in the home; only for residents of Canada, Mexico and South Korea, U.S. nationals, and students
+      or business apprentices from India, who were U.S. residents or citizens in the year of the death
+    source: i1040nr (2025) p. 17, Qualifying Surviving Spouse
+    settled_by: the date of the death, the child, the country of residence, and the status in the year of the death
+    blank_ok: when another of the five boxes is checked; one of them must be
+  filing_status.estate:
+    means: The return is for the estate of a person who died
+    source: i1040nr (2025) p. 17, Estate
+    settled_by: who files; a living person never checks it
+    blank_ok: when another of the five boxes is checked; one of them must be
+  filing_status.trust:
+    means: The return is for a foreign trust
+    source: i1040nr (2025) p. 17, Trust
+    settled_by: who files; a person never checks it
+    blank_ok: when another of the five boxes is checked; one of them must be
+  filing_status.qss_child_name:
+    means: Name of the child that gives the status of qualifying surviving spouse, when the child is not a dependent
+    source: Form 1040-NR (2025) p. 1, Filing Status
+    settled_by: the child of a qualifying surviving spouse
+    blank_ok: when the box Qualifying surviving spouse is empty or the child is listed as a dependent
+    ask_en: What is the full name of the child who lives with you?
+    ask_zh: 和你同住的孩子全名叫什么？
+  digital_assets.yes:
+    means: Received, sold, swapped or spent a digital asset (such as bitcoin, a stablecoin or an NFT) in 2025
+    source: i1040nr (2025) p. 17, Digital Assets; i1040gi (2025) pp. 15-16
+    settled_by: what the person did with digital assets in 2025; Form 1099-DA
+    blank_ok: when the box No is checked; the question must be answered
+  digital_assets.no:
+    means: Did none of this. Only holding, or buying with U.S. dollars, is No
+    source: i1040nr (2025) p. 17, Digital Assets; i1040gi (2025) pp. 15-16
+    settled_by: what the person did with digital assets in 2025; Form 1099-DA
+    blank_ok: when the box Yes is checked; the question must be answered
+  dependents.more_than_four:
+    means: There are more than four dependents; the others stand on an extra page
+    source: Form 1040-NR (2025) p. 1, Dependents
+    settled_by: the number of dependents
+    blank_ok: when there are four dependents or fewer
+  dependent_N.first_name:
+    means: First name of the dependent (N = 1 to 4)
+    source: i1040nr (2025) p. 17, Dependents; Pub. 519 (2025) pp. 38 and 42-43
+    settled_by: only U.S. nationals and residents of Canada and Mexico, and to a limited extent residents of South Korea and students or business apprentices
+      from India, may list dependents on this form
+    blank_ok: when there are no dependents, or the person is not one of those who may list them
+  dependent_N.last_name:
+    means: Last name of the dependent
+    source: i1040nr (2025) p. 17, Dependents; Pub. 519 (2025) pp. 38 and 42-43
+    settled_by: only U.S. nationals and residents of Canada and Mexico, and to a limited extent residents of South Korea and students or business apprentices
+      from India, may list dependents on this form
+    blank_ok: when there are no dependents, or the person is not one of those who may list them
+  dependent_N.ssn:
+    means: Social security number or ITIN of the dependent, 9 digits
+    source: i1040nr (2025) p. 17, Dependents; Pub. 519 (2025) pp. 38 and 42-43
+    settled_by: the social security card of the dependent, or the letter with the ITIN
+    blank_ok: when there are no dependents, or the person is not one of those who may list them
+  dependent_N.relationship:
+    means: How the dependent is related to the person, for example Daughter
+    source: i1040nr (2025) p. 17, Dependents; Pub. 519 (2025) pp. 38 and 42-43
+    settled_by: the family
+    blank_ok: when there are no dependents, or the person is not one of those who may list them
+    ask_en: How is this person related to you?
+    ask_zh: 这个人和你是什么关系？
+  dependent_N.lived_with_you:
+    means: The dependent lived with the person for more than half of 2025
+    source: Form 1040-NR (2025) p. 1, Dependents
+    settled_by: where the dependent lived in 2025
+    blank_ok: when the dependent did not, or there is none
+    ask_en: Did this child or relative live with you for more than half of 2025?
+    ask_zh: '2025年，这个孩子或亲属是不是有半年以上和你同住？'
+  dependent_N.child_tax_credit:
+    means: The child tax credit is claimed for this child under 17
+    source: i1040nr (2025) p. 17, Dependents; Pub. 519 (2025) p. 42
+    settled_by: the age, the social security number and the status of the child, and the country of residence of the person
+    blank_ok: when the credit is not claimed
+  dependent_N.credit_for_other_dependents:
+    means: The smaller credit for other dependents is claimed
+    source: i1040nr (2025) p. 17, Dependents; Pub. 519 (2025) p. 43
+    settled_by: the age, the social security number and the status of the child, and the country of residence of the person
+    blank_ok: when the credit is not claimed
+  '1h.type':
+    means: What kind of other pay for work is on line 1h, for example strike benefits
+    source: i1040nr (2025) p. 19, Line 1h; i1040gi (2025) pp. 24-25
+    settled_by: pay for work that stands on no Form W-2
+    blank_ok: when line 1h is empty
+  '3c.line_3a':
+    means: Line 3a includes a child's qualified dividends
+    source: i1040gi (2025) pp. 25-26, Line 3c
+    settled_by: Form 8814 is used for the income of a child
+    blank_ok: 'yes'
+  '3c.line_3b':
+    means: Line 3b includes a child's ordinary dividends
+    source: i1040gi (2025) pp. 25-26, Line 3c
+    settled_by: Form 8814 is used for the income of a child
+    blank_ok: 'yes'
+  '4c.rollover':
+    means: Money from an IRA was moved to another IRA or plan
+    source: i1040nr (2025) p. 19, Line 4c; i1040gi (2025) pp. 27-28
+    settled_by: Form 1099-R or 1042-S and the papers of the new account
+    blank_ok: when nothing was moved
+  '4c.qcd':
+    means: The IRA paid a charity directly (qualified charitable distribution)
+    source: i1040nr (2025) p. 19, Line 4c; i1040gi (2025) pp. 27-28
+    settled_by: the letter of the charity
+    blank_ok: when there was no such payment
+  '4c.other':
+    means: An instruction says to write a word or code next to line 4b, such as HFD for money moved to a health savings account
+    source: i1040nr (2025) p. 19, Line 4c; i1040gi (2025) pp. 27-28
+    settled_by: the kind of payment from the IRA
+    blank_ok: when no instruction gives such a word
+  '4c.other_text':
+    means: That word or code, up to 8 characters
+    source: i1040nr (2025) p. 19, Line 4c; i1040gi (2025) pp. 27-28
+    settled_by: the kind of payment from the IRA
+    blank_ok: when box 3 of line 4c is empty
+  '5c.rollover':
+    means: Money from a pension plan was moved to another plan or IRA
+    source: i1040nr (2025) p. 20, Line 5c; i1040gi (2025) pp. 30-31
+    settled_by: Form 1099-R or 1042-S and the papers of the new account
+    blank_ok: when nothing was moved
+  '5c.pso':
+    means: A retired public safety officer leaves out pension money that paid for health insurance
+    source: i1040nr (2025) p. 20, Line 5c; i1040gi (2025) pp. 28 and 31
+    settled_by: the former job and the statement of the pension plan
+    blank_ok: when this does not apply
+  '5c.other':
+    means: An instruction says to write a word or code next to line 5b
+    source: i1040nr (2025) p. 20, Line 5c; i1040gi (2025) p. 31
+    settled_by: the kind of pension payment
+    blank_ok: when no instruction gives such a word
+  '5c.other_text':
+    means: That word or code, up to 8 characters
+    source: i1040nr (2025) p. 20, Line 5c; i1040gi (2025) p. 31
+    settled_by: the kind of pension payment
+    blank_ok: when box 3 of line 5c is empty
+  '7b.schedule_d_not_required':
+    means: Line 7a holds only gains for which Schedule D is not needed
+    source: i1040nr (2025) p. 20, Line 7b; i1040gi (2025) p. 33
+    settled_by: only gains connected with a U.S. business stand on line 7a; private sales of shares go to Schedule NEC
+    blank_ok: when line 7a is empty or Schedule D is attached
+  '7b.includes_childs_capital_gain':
+    means: Line 7a includes a child's gain
+    source: i1040nr (2025) p. 20, Line 7b; i1040gi (2025) p. 33
+    settled_by: Form 8814 is used for the income of a child
+    blank_ok: 'yes'
+  '16.form_8814':
+    means: The tax includes the tax on a child's interest and dividends
+    source: Form 1040-NR (2025) p. 2, line 16; i1040gi (2025) p. 34, Line 16
+    settled_by: Form 8814 is attached
+    blank_ok: when no Form 8814 is attached
+  '16.form_4972':
+    means: The tax includes the tax on a lump sum from a pension plan
+    source: Form 1040-NR (2025) p. 2, line 16; i1040gi (2025) p. 34, Line 16
+    settled_by: Form 4972 is attached
+    blank_ok: when no Form 4972 is attached
+  '16.form_other':
+    means: The tax includes one of the special taxes in the list for line 16
+    source: Form 1040-NR (2025) p. 2, line 16; i1040gi (2025) p. 34, Line 16
+    settled_by: one of the cases of that list
+    blank_ok: when none of them applies
+  '16.form_other_number':
+    means: Code of that tax, for example ECR, up to 8 characters
+    source: Form 1040-NR (2025) p. 2, line 16; i1040gi (2025) p. 34, Line 16
+    settled_by: one of the cases of that list
+    blank_ok: when box 3 of line 16 is empty
+  '28.do_not_claim_actc':
+    means: There is a child for the child tax credit, but the person does not want the additional credit
+    source: Form 1040-NR (2025) p. 2, line 28; i1040nr (2025) p. 22, Line 28
+    settled_by: a qualifying child and the wish of the person
+    blank_ok: when there is no such child or the credit is claimed
+  '35a.form_8888':
+    means: The refund goes to two or three accounts, and Form 8888 is attached
+    source: i1040gi (2025) p. 62; i1040nr (2025) p. 23, Lines 35a Through 35e
+    settled_by: the wish of the person
+    blank_ok: when the refund goes to one account or there is none
+    ask_en: Should the refund go to one bank account, or do you want to split it?
+    ask_zh: 退税全部打到一个银行账户，还是要分到几个账户？
+  '35b':
+    means: 'Routing number of the bank: 9 digits, the first two from 01 to 12 or 21 to 32'
+    source: i1040gi (2025) p. 63, Line 35b
+    settled_by: a check of the account or the website of the bank
+    blank_ok: when there is no refund
+    ask_en: Which U.S. bank account in your own name should get the refund? What is its 9-digit routing number?
+    ask_zh: 退税打到你本人名下的哪个美国银行账户？它的9位银行路由号（routing number）是多少？
+  '35c.checking':
+    means: The account is a checking account
+    source: i1040gi (2025) p. 63, Line 35c
+    settled_by: the kind of account
+    blank_ok: when there is no refund or the account is a savings account
+    ask_en: Is it a checking account or a savings account?
+    ask_zh: 这是支票账户（checking）还是储蓄账户（savings）？
+  '35c.savings':
+    means: The account is a savings account
+    source: i1040gi (2025) p. 63, Line 35c
+    settled_by: the kind of account
+    blank_ok: when there is no refund or the account is a checking account
+    ask_en: Is it a checking account or a savings account?
+    ask_zh: 这是支票账户（checking）还是储蓄账户（savings）？
+  '35d':
+    means: Account number, up to 17 characters
+    source: i1040gi (2025) p. 63, Line 35d
+    settled_by: a check of the account or the website of the bank; not the number of the bank card
+    blank_ok: when there is no refund
+    ask_en: What is the account number? It is not the number on your bank card.
+    ask_zh: 银行账号是多少？注意不是银行卡上的卡号。
+  '35e':
+    means: 'Where a refund check goes when it is not the address on page 1: an address outside the United States, or one in the United States when page
+      1 has a foreign address'
+    source: i1040nr (2025) p. 23, Line 35e
+    settled_by: the refund comes as a check and not into an account; most checks have ended ("Starting in October 2025, the IRS will generally stop issuing
+      paper checks", i1040gi (2025) p. 62)
+    blank_ok: when the refund goes into an account, or a check may go to the address on page 1
+    ask_en: If the refund has to come as a check, which address outside the United States should it go to?
+    ask_zh: 如果退税只能寄支票，要寄到美国以外的哪个地址？
+  third_party_designee.yes:
+    means: Another person may talk with the IRS about this return, until April 15, 2027
+    source: i1040gi (2025) p. 65, Third Party Designee
+    settled_by: the wish of the person
+    blank_ok: when the box No is checked
+    ask_en: May another person, for example a friend or a tax helper, talk with the IRS about this return?
+    ask_zh: 你愿不愿意让别人（例如朋友或帮你报税的人）代你和国税局谈这份报税表？
+  third_party_designee.no:
+    means: Nobody else may
+    source: i1040gi (2025) p. 65, Third Party Designee
+    settled_by: the wish of the person
+    blank_ok: when the box Yes is checked
+    ask_en: May another person, for example a friend or a tax helper, talk with the IRS about this return?
+    ask_zh: 你愿不愿意让别人（例如朋友或帮你报税的人）代你和国税局谈这份报税表？
+  third_party_designee.name:
+    means: Name of that person
+    source: i1040gi (2025) p. 65, Third Party Designee
+    settled_by: the wish of the person
+    blank_ok: when the box No is checked
+    ask_en: What is that person's full name?
+    ask_zh: 这个人的全名是什么？
+  third_party_designee.phone:
+    means: Phone number of that person; it must be a U.S. number
+    source: i1040nr (2025) p. 23, Third Party Designee
+    settled_by: the wish of the person
+    blank_ok: when the box No is checked
+    ask_en: What is that person's U.S. phone number?
+    ask_zh: 这个人的美国电话号码是多少？
+  third_party_designee.pin:
+    means: Any five digits that person picks to prove who is calling
+    source: i1040gi (2025) p. 65, Third Party Designee
+    settled_by: the wish of the person
+    blank_ok: when the box No is checked
+    ask_en: Which five digits does that person choose as a code?
+    ask_zh: 这个人想用哪5位数字作为识别码？
+  occupation:
+    means: Job of the person
+    source: i1040gi (2025) p. 65, Sign Your Return
+    settled_by: what the person does; Form W-2 does not say it
+    blank_ok: when this Form 1040-NR is only the unsigned statement of a split year; otherwise never
+    ask_en: What is your job? If you study, write Student.
+    ask_zh: 你的职业是什么？如果还在读书，就写 Student（学生）。
+  identity_protection_pin:
+    means: '6-digit number the IRS gave the person against identity theft; a new one every year'
+    source: i1040gi (2025) p. 66, Identity Protection PIN ("If you didn't receive an IP PIN, leave these spaces blank")
+    settled_by: a letter of the IRS or the online account
+    blank_ok: when the person has none
+    ask_en: Did the IRS give you a 6-digit Identity Protection PIN for this year?
+    ask_zh: 国税局今年有没有发给你一个6位数的身份保护码（IP PIN）？
+  phone:
+    means: Phone number
+    source: i1040gi (2025) p. 66, Phone Number and Email Address ("There will be no effect on the processing of your return if you choose not to enter this
+      information")
+    settled_by: the person
+    blank_ok: 'yes'
+  email:
+    means: Email address
+    source: i1040gi (2025) p. 66, Phone Number and Email Address ("There will be no effect on the processing of your return if you choose not to enter this
+      information")
+    settled_by: the person
+    blank_ok: 'yes'
+sched_a_nr:
+  name:
+    means: Name as on Form 1040-NR
+    source: Schedule A (Form 1040-NR) (2025), top
+    settled_by: Form 1040-NR
+    blank_ok: 'no'
+  identifying_number:
+    means: The same number as on Form 1040-NR
+    source: Schedule A (Form 1040-NR) (2025), top
+    settled_by: Form 1040-NR
+    blank_ok: 'no'
+  '7.type':
+    means: Kind and amount of each other deduction of the short list, for example a repayment of over 3,000; a student from India uses the line only for
+      a disaster loss together with the standard deduction
+    source: i1040nr (2025) pp. 42-43, Line 7
+    settled_by: one of the deductions on that list exists
+    blank_ok: when line 7 is empty
+sched_nec:
+  name:
+    means: Name as on Form 1040-NR
+    source: Schedule NEC (Form 1040-NR) (2025), top
+    settled_by: Form 1040-NR
+    blank_ok: 'no'
+  identifying_number:
+    means: The same number as on Form 1040-NR
+    source: Schedule NEC (Form 1040-NR) (2025), top
+    settled_by: Form 1040-NR
+    blank_ok: 'no'
+  d.rate:
+    means: A tax rate that is not 10, 15 or 30 percent; also 0 for income taxed at 0
+    source: Schedule NEC (Form 1040-NR) (2025), column (d) "Other (specify)", first half; i1040nr (2025) p. 42 ("Use column (d) if the income is subject
+      to a 0% rate or if the rate isn't listed in column (a), (b), or (c)")
+    settled_by: the tax treaty of the home country, and the rate in box 3b of Form 1042-S
+    blank_ok: when no income has another rate
+  e.rate:
+    means: A second rate that is not 10, 15 or 30 percent
+    source: Schedule NEC (Form 1040-NR) (2025), column (d) "Other (specify)", second half; i1040nr (2025) p. 42
+    settled_by: the tax treaty of the home country, and the rate in box 3b of Form 1042-S
+    blank_ok: when there is no second such rate
+  '12.type':
+    means: What the other income on line 12 is, for example a prize
+    source: Schedule NEC (Form 1040-NR) (2025), line 12; i1040nr (2025) p. 44
+    settled_by: the income code in box 1 of Form 1042-S, or another paper of the payer
+    blank_ok: when line 12 is empty
+    ask_en: What was this money paid for?
+    ask_zh: 这笔钱是因为什么付给你的？
+  '12.type_continued':
+    means: More room for the same words
+    source: Schedule NEC (Form 1040-NR) (2025), line 12; i1040nr (2025) p. 44
+    settled_by: the income code in box 1 of Form 1042-S, or another paper of the payer
+    blank_ok: 'yes'
+  '16.rowN.a':
+    means: What was sold, for example "100 sh. Sample Motors Inc." (N = 1 to 5; more sales go on an extra page)
+    source: Schedule NEC (Form 1040-NR) (2025), line 16, column (a); i1040nr (2025) p. 44, Lines 16 Through 18
+    settled_by: Form 1099-B or the year-end statement of the broker. The line is only for a person who was in the United States at least 183 days in the
+      year, student days included
+    blank_ok: when nothing was sold, or the person was here fewer than 183 days
+  '16.rowN.b':
+    means: Day on which it was bought or received, MM/DD/YYYY
+    source: Schedule NEC (Form 1040-NR) (2025), line 16, column (b)
+    settled_by: Form 1099-B box 1b
+    blank_ok: when the row has no sale
+    ask_en: On which day did you buy or receive this?
+    ask_zh: 这是哪一天买入或得到的？
+  '16.rowN.c':
+    means: Day on which it was sold, MM/DD/YYYY
+    source: Schedule NEC (Form 1040-NR) (2025), line 16, column (c)
+    settled_by: Form 1099-B box 1c
+    blank_ok: when the row has no sale
+sched_oi:
+  name:
+    means: Name as on Form 1040-NR
+    source: Schedule OI (Form 1040-NR) (2025), top
+    settled_by: Form 1040-NR
+    blank_ok: 'no'
+  identifying_number:
+    means: The same number as on Form 1040-NR
+    source: Schedule OI (Form 1040-NR) (2025), top
+    settled_by: Form 1040-NR
+    blank_ok: 'no'
+  a:
+    means: Every country of which the person was a citizen or national in 2025
+    source: Schedule OI (Form 1040-NR) (2025), item A; i1040nr (2025) p. 45, Item A
+    settled_by: the passports held in 2025
+    blank_ok: 'no'
+    ask_en: Which countries were you a citizen of in 2025?
+    ask_zh: '2025年你是哪个国家的公民？如果不止一个，请全部写上。'
+  b:
+    means: The foreign country in which the person claimed residence for tax purposes in 2025. The answer also decides about treaty benefits, dependents
+      and some credits
+    source: Schedule OI (Form 1040-NR) (2025), item B; i1040nr (2025) pp. 16 and 45, Item B
+    settled_by: the country whose tax rules counted the person as a resident
+    blank_ok: 'no'
+    ask_en: Which country outside the United States were you a tax resident of in 2025? For most students this is the home country.
+    ask_zh: '2025年你是美国以外哪个国家的税务居民？多数留学生填的就是自己的国家。'
+  c.yes:
+    means: The person has sent in Form I-485, DS-230 or DS-260 at some time
+    source: Schedule OI (Form 1040-NR) (2025), item C; i1040nr (2025) p. 45, Item C
+    settled_by: papers the person sent to the immigration office or a consulate, in any year; a petition of an employer or relative is not meant here
+    blank_ok: when the box No is checked
+    ask_en: Have you yourself ever sent in a green card application (Form I-485, DS-230 or DS-260)?
+    ask_zh: 你本人有没有递交过绿卡申请（I-485、DS-230 或 DS-260 表）？
+  c.no:
+    means: The person has never done so
+    source: Schedule OI (Form 1040-NR) (2025), item C; i1040nr (2025) p. 45, Item C
+    settled_by: papers the person sent to the immigration office or a consulate, in any year; a petition of an employer or relative is not meant here
+    blank_ok: when the box Yes is checked
+    ask_en: Have you yourself ever sent in a green card application (Form I-485, DS-230 or DS-260)?
+    ask_zh: 你本人有没有递交过绿卡申请（I-485、DS-230 或 DS-260 表）？
+  d1.yes:
+    means: The person was a U.S. citizen at some time
+    source: Schedule OI (Form 1040-NR) (2025), item D, line 1; i1040nr (2025) p. 45, Item D
+    settled_by: the history of the person; with Yes the special rules for people who gave up citizenship can apply (i1040nr (2025) p. 16)
+    blank_ok: when the box No is checked
+    ask_en: Were you ever a U.S. citizen?
+    ask_zh: 你曾经是美国公民吗？
+  d1.no:
+    means: The person never was one
+    source: Schedule OI (Form 1040-NR) (2025), item D, line 1; i1040nr (2025) p. 45, Item D
+    settled_by: the history of the person; with Yes the special rules for people who gave up citizenship can apply (i1040nr (2025) p. 16)
+    blank_ok: when the box Yes is checked
+    ask_en: Were you ever a U.S. citizen?
+    ask_zh: 你曾经是美国公民吗？
+  d2.yes:
+    means: The person had a green card at some time
+    source: Schedule OI (Form 1040-NR) (2025), item D, line 2; i1040nr (2025) p. 45, Item D
+    settled_by: the history of the person; with Yes the special rules for people who gave up a green card can apply (i1040nr (2025) p. 16)
+    blank_ok: when the box No is checked
+    ask_en: Did you ever have a green card?
+    ask_zh: 你曾经拿过美国绿卡吗？
+  d2.no:
+    means: The person never had one
+    source: Schedule OI (Form 1040-NR) (2025), item D, line 2; i1040nr (2025) p. 45, Item D
+    settled_by: the history of the person; with Yes the special rules for people who gave up a green card can apply (i1040nr (2025) p. 16)
+    blank_ok: when the box Yes is checked
+    ask_en: Did you ever have a green card?
+    ask_zh: 你曾经拿过美国绿卡吗？
+  e:
+    means: Visa type on December 31, 2025, for example "F-1 Academic Student" or "H-1B Person in Specialty Occupation"; without a visa the immigration status;
+      without both "Present in U.S.—No U.S. immigration status." or "Not present in U.S.—No U.S. immigration status."
+    source: Schedule OI (Form 1040-NR) (2025), item E; i1040nr (2025) p. 45, Item E
+    settled_by: the status on the last day of the year (I-94 record, I-20, I-797), not the one of most of the year
+    blank_ok: 'no'
+    ask_en: What was your visa status on December 31, 2025, for example F-1, J-1 or H-1B?
+    ask_zh: '2025年12月31日那天，你在美国是什么签证身份？例如 F-1、J-1 或 H-1B。'
+  f.yes:
+    means: The visa type or immigration status has changed at some time, in any year
+    source: Schedule OI (Form 1040-NR) (2025), item F; i1040nr (2025) p. 45, Item F
+    settled_by: the approval notice (I-797) or a new visa of another type
+    blank_ok: when the box No is checked
+    ask_en: Has your visa status ever changed since you first came to the United States, for example from F-1 to H-1B?
+    ask_zh: 从第一次来美国到现在，你的签证身份有没有变过？例如从 F-1 变成 H-1B。
+  f.no:
+    means: It has never changed
+    source: Schedule OI (Form 1040-NR) (2025), item F; i1040nr (2025) p. 45, Item F
+    settled_by: the approval notice (I-797) or a new visa of another type
+    blank_ok: when the box Yes is checked
+    ask_en: Has your visa status ever changed since you first came to the United States, for example from F-1 to H-1B?
+    ask_zh: 从第一次来美国到现在，你的签证身份有没有变过？例如从 F-1 变成 H-1B。
+  f.details:
+    means: Date and nature of the change, short enough for the line, for example "Changed from F-1 to H-1B on 10/01/2025"
+    source: Schedule OI (Form 1040-NR) (2025), item F; i1040nr (2025) p. 45, Item F
+    settled_by: the first day of validity on the approval notice (I-797)
+    blank_ok: when the box No is checked
+    ask_en: On which day did your status change, and from what to what?
+    ask_zh: 你的身份是哪一天变的？从什么变成什么？
+  g.canada:
+    means: The person lives in Canada and commutes to work in the United States on more than 75% of the workdays; the table of dates then stays empty
+    source: Schedule OI (Form 1040-NR) (2025), item G; i1040nr (2025) p. 45, Item G
+    settled_by: where the person lives and works
+    blank_ok: when this does not apply
+    ask_en: Do you live in Canada or Mexico and travel to work in the United States on most workdays?
+    ask_zh: 你是不是住在加拿大或墨西哥，大多数工作日都到美国上班、当天回家？
+  g.mexico:
+    means: The same for a person who lives in Mexico
+    source: Schedule OI (Form 1040-NR) (2025), item G; i1040nr (2025) p. 45, Item G
+    settled_by: where the person lives and works
+    blank_ok: when this does not apply
+    ask_en: Do you live in Canada or Mexico and travel to work in the United States on most workdays?
+    ask_zh: 你是不是住在加拿大或墨西哥，大多数工作日都到美国上班、当天回家？
+  g.visit_N.entered:
+    means: Date of each arrival in 2025, MM/DD/YY (N = 1 to 8; more on an extra page). For a person who was here on January 1 the first line is 01/01/25
+    source: Schedule OI (Form 1040-NR) (2025), item G; i1040nr (2025) p. 45, Item G
+    settled_by: passport stamps, the I-94 travel history on the website of U.S. Customs and Border Protection, tickets
+    blank_ok: when there was no further arrival; the first line is empty only when the person was never here in 2025
+    ask_en: On which days did you come to and leave the United States in 2025? Please list every trip, also short ones.
+    ask_zh: '2025年你每次入境和离开美国分别是哪一天？短途出行也请写上。'
+  g.visit_N.departed:
+    means: Date of the departure that ends that stay, MM/DD/YY
+    source: Schedule OI (Form 1040-NR) (2025), item G; i1040nr (2025) p. 45, Item G
+    settled_by: passport stamps, the I-94 travel history on the website of U.S. Customs and Border Protection, tickets
+    blank_ok: when the person was still here on December 31 (last stay)
+    ask_en: On which days did you come to and leave the United States in 2025? Please list every trip, also short ones.
+    ask_zh: '2025年你每次入境和离开美国分别是哪一天？短途出行也请写上。'
+  h.2023:
+    means: 'Number of days of 2023 on which the person was in the United States at any time of the day: vacation, weekends, student days, days of coming
+      and leaving. -0- for none'
+    source: Schedule OI (Form 1040-NR) (2025), item H; i1040nr (2025) p. 45, Item H
+    settled_by: the same travel papers
+    blank_ok: 'no'
+    ask_en: On how many days of 2023 were you in the United States? Days on which you came or left count too.
+    ask_zh: '2023年你有多少天在美国？入境和离境当天也算。'
+  h.2024:
+    means: 'Number of days of 2024 on which the person was in the United States at any time of the day: vacation, weekends, student days, days of coming
+      and leaving; 2024 has 366 days. -0- for none'
+    source: Schedule OI (Form 1040-NR) (2025), item H; i1040nr (2025) p. 45, Item H
+    settled_by: the same travel papers
+    blank_ok: 'no'
+    ask_en: On how many days of 2024 were you in the United States? Days on which you came or left count too.
+    ask_zh: '2024年你有多少天在美国？入境和离境当天也算。'
+  h.2025:
+    means: 'Number of days of 2025 on which the person was in the United States at any time of the day: vacation, weekends, student days, days of coming
+      and leaving; it must fit the dates in item G. -0- for none'
+    source: Schedule OI (Form 1040-NR) (2025), item H; i1040nr (2025) p. 45, Item H
+    settled_by: the same travel papers
+    blank_ok: 'no'
+    ask_en: On how many days of 2025 were you in the United States? Days on which you came or left count too.
+    ask_zh: '2025年你有多少天在美国？入境和离境当天也算。'
+  i.yes:
+    means: An income tax return (Form 1040-NR or 1040) was filed for an earlier year; Form 8843 alone is no return
+    source: Schedule OI (Form 1040-NR) (2025), item I; i1040nr (2025) p. 45, Item I
+    settled_by: copies of old returns, or the online account at the IRS
+    blank_ok: when the box No is checked
+    ask_en: Did you file a U.S. income tax return for any year before 2025? Form 8843 alone does not count.
+    ask_zh: '2025年以前的年份，你在美国报过所得税吗？只交过 8843 表的不算。'
+  i.no:
+    means: None was ever filed
+    source: Schedule OI (Form 1040-NR) (2025), item I; i1040nr (2025) p. 45, Item I
+    settled_by: copies of old returns, or the online account at the IRS
+    blank_ok: when the box Yes is checked
+    ask_en: Did you file a U.S. income tax return for any year before 2025? Form 8843 alone does not count.
+    ask_zh: '2025年以前的年份，你在美国报过所得税吗？只交过 8843 表的不算。'
+  i.details:
+    means: The latest of these years and the number of the form, for example "2024, Form 1040-NR"
+    source: Schedule OI (Form 1040-NR) (2025), item I; i1040nr (2025) p. 45, Item I
+    settled_by: the copy of that return
+    blank_ok: when the box No is checked
+    ask_en: For which year was your last U.S. tax return, and was it Form 1040-NR or Form 1040?
+    ask_zh: 你最近一次报的是哪一年的税？用的是 1040-NR 表还是 1040 表？
+  j.yes:
+    means: The return is for a trust
+    source: Schedule OI (Form 1040-NR) (2025), item J; i1040nr (2025) p. 45, Item J
+    settled_by: who files; a person answers No
+    blank_ok: when the box No is checked
+  j.no:
+    means: The return is not for a trust
+    source: Schedule OI (Form 1040-NR) (2025), item J; i1040nr (2025) p. 45, Item J
+    settled_by: who files; a person answers No
+    blank_ok: when the box Yes is checked
+  j.grantor.yes:
+    means: The trust has a U.S. or foreign owner under the grantor trust rules, or had dealings with a U.S. person
+    source: Schedule OI (Form 1040-NR) (2025), item J; i1040nr (2025) p. 45, Item J
+    settled_by: the papers of the trust
+    blank_ok: when the return is not for a trust
+  j.grantor.no:
+    means: The trust has none of that
+    source: Schedule OI (Form 1040-NR) (2025), item J; i1040nr (2025) p. 45, Item J
+    settled_by: the papers of the trust
+    blank_ok: when the return is not for a trust
+  k.yes:
+    means: Total pay for work in 2025, from U.S. and foreign sources, was 250,000 or more
+    source: Schedule OI (Form 1040-NR) (2025), item K; i1040nr (2025) p. 45, Item K
+    settled_by: Forms W-2 and the pay from other countries
+    blank_ok: when the box No is checked
+    ask_en: Was all your pay for work in 2025, from every country together, 250,000 dollars or more?
+    ask_zh: '2025年你在所有国家的工作收入加起来，有没有达到25万美元？'
+  k.no:
+    means: It was less than 250,000
+    source: Schedule OI (Form 1040-NR) (2025), item K; i1040nr (2025) p. 45, Item K
+    settled_by: Forms W-2 and the pay from other countries
+    blank_ok: when the box Yes is checked
+    ask_en: Was all your pay for work in 2025, from every country together, 250,000 dollars or more?
+    ask_zh: '2025年你在所有国家的工作收入加起来，有没有达到25万美元？'
+  k.alt_method.yes:
+    means: Pay for work inside and outside the United States was divided in another way than the usual one; a statement is attached
+    source: Schedule OI (Form 1040-NR) (2025), item K; i1040nr (2025) pp. 18 and 45
+    settled_by: how the pay was divided
+    blank_ok: when the first question of item K is No
+    ask_en: Did you divide your pay between work inside and outside the United States in another way than by the number of workdays?
+    ask_zh: 在美国境内和境外工作的收入，你是不是用按工作天数以外的方法划分的？
+  k.alt_method.no:
+    means: The usual way was used
+    source: Schedule OI (Form 1040-NR) (2025), item K; i1040nr (2025) pp. 18 and 45
+    settled_by: how the pay was divided
+    blank_ok: when the first question of item K is No
+    ask_en: Did you divide your pay between work inside and outside the United States in another way than by the number of workdays?
+    ask_zh: 在美国境内和境外工作的收入，你是不是用按工作天数以外的方法划分的？
+  treaty_N.country:
+    means: The country whose treaty with the United States exempts the income (N = 1 to 3, one line for each article)
+    source: Schedule OI (Form 1040-NR) (2025), item L, line 1, column (a); i1040nr (2025) pp. 45-46, Item L
+    settled_by: the country of which the person is a tax resident, or was one just before coming to study or teach
+    blank_ok: when no income is claimed as exempt under a treaty
+    ask_en: Of which country were you a tax resident just before you came to the United States?
+    ask_zh: 来美国之前，你是哪个国家的税务居民？
+  treaty_N.article:
+    means: Number of the treaty article that exempts the income, for example 20(c) for students from China
+    source: Schedule OI (Form 1040-NR) (2025), item L, line 1, column (b); i1040nr (2025) p. 46; Pub. 901 (Rev. 9-2024)
+    settled_by: the treaty and the kind of income (pay of a student, scholarship, pay of a teacher)
+    blank_ok: when no income is claimed as exempt under a treaty
+  treaty_N.months_claimed:
+    means: Number of months in earlier years for which the person claimed the same exemption; 0 when never
+    source: 'Schedule OI (Form 1040-NR) (2025), item L, line 1, column (c); i1040nr (2025) p. 46 (example: September to December 2024 are 4 months)'
+    settled_by: item L of the earlier returns, and the months in which the exempt pay was earned
+    blank_ok: when no income is claimed as exempt under a treaty
+    ask_en: In which earlier years did you already use this treaty benefit on a U.S. tax return, and for how many months of pay in each year?
+    ask_zh: 以前哪些年份报美国税时用过这项税收协定优惠？每年各涉及几个月的收入？
+  l2.yes:
+    means: Another country taxed some of the exempt income
+    source: Schedule OI (Form 1040-NR) (2025), item L, line 2; i1040nr (2025) p. 46, Line 2
+    settled_by: tax papers of the other country
+    blank_ok: when the box No is checked, or no income is claimed as exempt
+    ask_en: Did another country tax any of the pay that is tax-free here under the treaty?
+    ask_zh: 按协定在美国免税的这部分收入，有没有被别的国家征过税？
+  l2.no:
+    means: No other country taxed it
+    source: Schedule OI (Form 1040-NR) (2025), item L, line 2; i1040nr (2025) p. 46, Line 2
+    settled_by: tax papers of the other country
+    blank_ok: when the box Yes is checked, or no income is claimed as exempt
+    ask_en: Did another country tax any of the pay that is tax-free here under the treaty?
+    ask_zh: 按协定在美国免税的这部分收入，有没有被别的国家征过税？
+  l3.yes:
+    means: The benefit rests on a decision that the tax offices of the two countries made for this person; a copy of the letter is attached
+    source: Schedule OI (Form 1040-NR) (2025), item L, line 3; i1040nr (2025) p. 46, Line 3
+    settled_by: a letter from the U.S. competent authority
+    blank_ok: when the box No is checked, or no income is claimed as exempt
+    ask_en: Do you have a letter in which the tax offices of both countries decided that you may use the treaty?
+    ask_zh: 你有没有收到过两国税务机关出具的、认定你可以享受协定优惠的决定信？
+  l3.no:
+    means: There is no such decision
+    source: Schedule OI (Form 1040-NR) (2025), item L, line 3; i1040nr (2025) p. 46, Line 3
+    settled_by: a letter from the U.S. competent authority
+    blank_ok: when the box Yes is checked, or no income is claimed as exempt
+    ask_en: Do you have a letter in which the tax offices of both countries decided that you may use the treaty?
+    ask_zh: 你有没有收到过两国税务机关出具的、认定你可以享受协定优惠的决定信？
+  m1:
+    means: '2025 is the first year in which the person chooses to be taxed on rent from U.S. real property after costs, like a business'
+    source: Schedule OI (Form 1040-NR) (2025), item M, line 1; i1040nr (2025) p. 46, Item M; Pub. 519 (2025) pp. 32-33
+    settled_by: real property in the United States that earns rent, and the choice of the person
+    blank_ok: when there is no such property or no such choice
+    ask_en: Do you own real property in the United States that earns rent, and do you want to be taxed on the rent after costs, for the first time in 2025?
+    ask_zh: 你在美国有没有出租的房产？2025年是不是第一次选择按扣除费用后的净租金交税？
+  m2:
+    means: The same choice was made in an earlier year and still holds
+    source: Schedule OI (Form 1040-NR) (2025), item M, line 2; i1040nr (2025) p. 46, Item M; Pub. 519 (2025) pp. 32-33
+    settled_by: the statement sent with the return of that earlier year
+    blank_ok: when there is no such property or no such choice
+    ask_en: Did you make this choice for your U.S. rental property in an earlier year, and never take it back?
+    ask_zh: 对你在美国的出租房产，你以前某一年是不是已经做过这个选择，而且一直没有撤回？
+f8843:
+  tax_period.beginning:
+    means: First day of a tax year that is not the calendar year
+    source: Form 8843 (2025) p. 1, top
+    settled_by: the person uses the calendar year
+    blank_ok: 'yes'
+  tax_period.ending:
+    means: Last day of a tax year that is not the calendar year
+    source: Form 8843 (2025) p. 1, top
+    settled_by: the person uses the calendar year
+    blank_ok: 'yes'
+  tax_period.ending_year:
+    means: Last two digits of the year in which that tax year ends
+    source: Form 8843 (2025) p. 1, top
+    settled_by: the person uses the calendar year
+    blank_ok: 'yes'
+  name.first:
+    means: First name and middle initial
+    source: Form 8843 (2025) p. 1
+    settled_by: the return, or the passport when no return is filed
+    blank_ok: 'no'
+  name.last:
+    means: Last name
+    source: Form 8843 (2025) p. 1
+    settled_by: the return, or the passport when no return is filed
+    blank_ok: 'no'
+  identifying_number:
+    means: Social security number or ITIN, "if any"
+    source: Form 8843 (2025) p. 1
+    settled_by: the social security card, or the letter with the ITIN
+    blank_ok: when the person has no number and sends the form by itself
+  home_country_address:
+    means: Address in the home country
+    source: Form 8843 (2025) p. 1 ("Fill in your addresses only if you are filing this form by itself and not with your U.S. tax return")
+    settled_by: whether the form is sent by itself
+    blank_ok: when the form goes with Form 1040-NR; filled in when it is sent by itself
+    ask_en: What is your address in your home country?
+    ask_zh: 你在本国的地址是什么？
+  mailing_address:
+    means: Address in the United States
+    source: Form 8843 (2025) p. 1 ("Fill in your addresses only if you are filing this form by itself and not with your U.S. tax return")
+    settled_by: whether the form is sent by itself, and the present address
+    blank_ok: when the form goes with Form 1040-NR; filled in when it is sent by itself
+  '1a':
+    means: 'With a return: the words "Information provided on Form 1040-NR"; lines 1b to 4a then stay empty. By itself: visa type and date of the last entry,
+      for example "F-1, 08/15/2024"'
+    source: Form 8843 (2025) p. 3, Part I and Line 1a
+    settled_by: whether the form is sent by itself; the I-94 record shows the last entry
+    blank_ok: 'no'
+    ask_en: When did you last enter the United States, and on which visa? The I-94 website shows both.
+    ask_zh: 你最近一次入境美国是哪一天？用的是什么签证？I-94 网站上可以查到。
+  '1b':
+    means: Status now, and after a change inside the United States also its date and the earlier status
+    source: Form 8843 (2025) p. 3, Line 1b
+    settled_by: the I-94 record and the approval notice (I-797)
+    blank_ok: when the form goes with Form 1040-NR; filled in when it is sent by itself
+    ask_en: 'What is your status now? If it changed while you were in the United States: on which day, and what was it before?'
+    ask_zh: 你现在是什么身份？如果是在美国境内变更的，是哪一天变的，之前是什么身份？
+  '2':
+    means: Every country of which the person was a citizen in 2025
+    source: Form 8843 (2025) p. 1, line 2
+    settled_by: the passports held in 2025; the same as item A of Schedule OI
+    blank_ok: when the form goes with Form 1040-NR; filled in when it is sent by itself
+  '3a':
+    means: Country or countries that issued the passport
+    source: Form 8843 (2025) p. 1, line 3a
+    settled_by: the passport
+    blank_ok: when the form goes with Form 1040-NR; filled in when it is sent by itself
+    ask_en: Which country issued your passport?
+    ask_zh: 你的护照是哪个国家签发的？
+  '3b':
+    means: Passport number or numbers
+    source: Form 8843 (2025) p. 1, line 3b
+    settled_by: the passport
+    blank_ok: when the form goes with Form 1040-NR; filled in when it is sent by itself
+    ask_en: What is your passport number?
+    ask_zh: 你的护照号码是多少？
+  '4a.YYYY':
+    means: Days on which the person was in the United States in 2025, 2024 and 2023 (three cells)
+    source: Form 8843 (2025) p. 1, line 4a
+    settled_by: passport stamps and the I-94 travel history; the same as item H of Schedule OI
+    blank_ok: when the form goes with Form 1040-NR; filled in when it is sent by itself
+  '4b':
+    means: 'Days of 2025 that are left out of the 183-day test: the days of actual presence on F, J, M or Q (or of the illness), not the days in another
+      status such as H-1B'
+    source: Form 8843 (2025) pp. 1 and 3, line 4b; Pub. 519 (2025) pp. 5-8
+    settled_by: the last day in student status, less the days abroad
+    blank_ok: 'no'
+  '5':
+    means: 'Teachers and researchers on J or Q: name, address and phone of the school where they taught in 2025'
+    source: Form 8843 (2025) p. 1, line 5
+    settled_by: the person taught or did research on a J or Q visa
+    blank_ok: when the person is not a teacher or trainee on J or Q
+    ask_en: At which school or institute did you teach or do research in 2025? Please give its name, address and phone number.
+    ask_zh: '2025年你在哪所学校或研究机构教书或做研究？请写名称、地址和电话。'
+  '6':
+    means: 'Teachers and trainees on J or Q: name, address and phone of the director of the program'
+    source: Form 8843 (2025) p. 1, line 6
+    settled_by: the person taught or did research on a J or Q visa
+    blank_ok: when the person is not a teacher or trainee on J or Q
+    ask_en: Who was the director of your exchange program in 2025? Please give name, address and phone number.
+    ask_zh: '2025年你的交流项目负责人是谁？请写姓名、地址和电话。'
+  '7.YYYY':
+    means: 'Teachers and trainees: letter of the visa (J or Q) held in each year from 2019 to 2024 (six cells). A change in these years needs a statement'
+    source: Form 8843 (2025) p. 1, line 7
+    settled_by: old visas and Forms DS-2019
+    blank_ok: when the person is not a teacher or trainee, or had no such visa in that year
+    ask_en: Which J or Q visa did you have in each of the years 2019 to 2024?
+    ask_zh: '2019到2024年，每一年你持有 J 还是 Q 签证？哪几年没有？'
+  '8.yes':
+    means: 'Teachers and trainees: exempt as a teacher, trainee or student for a part of 2 of the 6 years before 2025. The days can then not be left out,
+      unless a foreign employer paid everything'
+    source: Form 8843 (2025) p. 1, line 8, and pp. 3-4; Pub. 519 (2025) p. 7
+    settled_by: the years with an F, J, M or Q visa from 2019 to 2024
+    blank_ok: when the box No is checked, or the person is not a teacher or trainee
+    ask_en: In how many of the years 2019 to 2024 were you in the United States on an F, J, M or Q visa?
+    ask_zh: '2019到2024年中，有几年你持 F、J、M 或 Q 签证在美国？'
+  '8.no':
+    means: 'Teachers and trainees: not exempt in 2 of these 6 years'
+    source: Form 8843 (2025) p. 1, line 8, and pp. 3-4; Pub. 519 (2025) p. 7
+    settled_by: the years with an F, J, M or Q visa from 2019 to 2024
+    blank_ok: when the box Yes is checked, or the person is not a teacher or trainee
+    ask_en: In how many of the years 2019 to 2024 were you in the United States on an F, J, M or Q visa?
+    ask_zh: '2019到2024年中，有几年你持 F、J、M 或 Q 签证在美国？'
+  '9':
+    means: 'Students: name, address and phone of the school attended in 2025'
+    source: Form 8843 (2025) p. 1, line 9
+    settled_by: Form I-20 or DS-2019
+    blank_ok: when the person is not a student
+    ask_en: Which school did you attend in 2025? Please give its name, address and phone number. If you only worked on OPT, give the school on your I-20.
+    ask_zh: '2025年你在哪所学校读书？请写校名、地址和电话。如果只是在做 OPT，就写 I-20 上的学校。'
+  '10':
+    means: 'Students: name, address and phone of the director of the academic or other program'
+    source: Form 8843 (2025) p. 1, line 10
+    settled_by: the website of the department, or the person who signs Form I-20
+    blank_ok: when the person is not a student
+    ask_en: Who was in charge of your program in 2025, for example the head of the department or the person who signs your I-20? Please give name, address
+      and phone number.
+    ask_zh: '2025年谁负责你的专业或项目？例如系主任，或在 I-20 上签字的国际学生办公室老师。请写姓名、地址和电话。'
+  '11.YYYY':
+    means: 'Students: letter of the visa (F, J, M or Q) held in each year from 2019 to 2024 (six cells, one letter each). A change in these years needs
+      a statement; a change in 2025 does not'
+    source: Form 8843 (2025) p. 1, line 11
+    settled_by: old visas, Forms I-20 and DS-2019
+    blank_ok: when the person is not a student, or had no such visa in that year
+    ask_en: Which student or exchange visa (F, J, M or Q) did you have in each of the years 2019 to 2024?
+    ask_zh: '2019到2024年，每一年你持有哪种学生或交流签证（F、J、M、Q）？哪几年没有？'
+  '12.yes':
+    means: Exempt as a student, teacher or trainee for a part of more than 5 calendar years. The days then count, unless a statement shows that the person
+      does not intend to stay for good
+    source: Form 8843 (2025) p. 1, line 12; Pub. 519 (2025) p. 7
+    settled_by: the number of calendar years with at least one day on F, J, M or Q, 2025 included
+    blank_ok: when the box No is checked, or the person is not a student
+    ask_en: In how many calendar years, 2025 included, were you in the United States on an F, J, M or Q visa? One day in a year is enough.
+    ask_zh: 算上2025年，你一共有几个日历年曾持 F、J、M 或 Q 签证在美国？一年里只要有一天就算一年。
+  '12.no':
+    means: Not more than 5 calendar years
+    source: Form 8843 (2025) p. 1, line 12; Pub. 519 (2025) p. 7
+    settled_by: the number of calendar years with at least one day on F, J, M or Q, 2025 included
+    blank_ok: when the box Yes is checked, or the person is not a student
+    ask_en: In how many calendar years, 2025 included, were you in the United States on an F, J, M or Q visa? One day in a year is enough.
+    ask_zh: 算上2025年，你一共有几个日历年曾持 F、J、M 或 Q 签证在美国？一年里只要有一天就算一年。
+  '13.yes':
+    means: In 2025 the person applied for a green card, took another step toward one, or had an application open
+    source: Form 8843 (2025) p. 1, line 13; Reg. sections 301.7701(b)-3(b)(7)(iii) and 301.7701(b)-2(f) (Forms I-485, I-508, I-130, I-140, a labor certification)
+    settled_by: papers for a green card, also those that an employer or relative sent in for the person
+    blank_ok: when the box No is checked, or the person is not a student
+    ask_en: In 2025, did you, your employer or a relative take any step for your green card (such as a labor certification, Form I-140, I-130 or I-485),
+      or was such a case still open?
+    ask_zh: '2025年，你本人、雇主或亲属有没有为你的绿卡办过任何手续（例如 PERM 劳工证、I-140、I-130 或 I-485），或者还有没办完的申请？'
+  '13.no':
+    means: Nothing of the kind
+    source: Form 8843 (2025) p. 1, line 13; Reg. sections 301.7701(b)-3(b)(7)(iii) and 301.7701(b)-2(f) (Forms I-485, I-508, I-130, I-140, a labor certification)
+    settled_by: papers for a green card, also those that an employer or relative sent in for the person
+    blank_ok: when the box Yes is checked, or the person is not a student
+    ask_en: In 2025, did you, your employer or a relative take any step for your green card (such as a labor certification, Form I-140, I-130 or I-485),
+      or was such a case still open?
+    ask_zh: '2025年，你本人、雇主或亲属有没有为你的绿卡办过任何手续（例如 PERM 劳工证、I-140、I-130 或 I-485），或者还有没办完的申请？'
+  '14':
+    means: What was done for the green card, when, and how it stands
+    source: Form 8843 (2025) p. 1, line 14
+    settled_by: the notices of the immigration office
+    blank_ok: when the answer on line 13 is No
+    ask_en: What was sent in for your green card, on which day, and where does it stand now?
+    ask_zh: 为绿卡递交过什么？是哪一天递交的？现在办到哪一步了？
+  '15':
+    means: 'Athletes: name and dates of the charity sports events of 2025'
+    source: Form 8843 (2025) p. 2, Part IV
+    settled_by: the person is a professional athlete who competed for charity
+    blank_ok: when the person is not such an athlete
+  '16':
+    means: 'Athletes: name and employer identification number of the charities that got the money'
+    source: Form 8843 (2025) p. 2, Part IV
+    settled_by: the person is a professional athlete who competed for charity
+    blank_ok: when the person is not such an athlete
+  '17a':
+    means: The illness or medical problem that kept the person from leaving
+    source: Form 8843 (2025) p. 2, Part V, and p. 4
+    settled_by: the person wanted to leave and could not, because of an illness that began in the United States
+    blank_ok: when there was no such case
+    ask_en: Which illness, begun while you were in the United States, kept you from leaving as planned?
+    ask_zh: 你在美国期间得了什么病，以致不能按计划离开？
+  '17b':
+    means: Day on which the person had planned to leave
+    source: Form 8843 (2025) p. 2, Part V, and p. 4
+    settled_by: the ticket
+    blank_ok: when there was no such case
+    ask_en: On which day did you plan to leave?
+    ask_zh: 你原计划哪一天离开美国？
+  '17c':
+    means: Day on which the person left
+    source: Form 8843 (2025) p. 2, Part V, and p. 4
+    settled_by: the ticket or a stamp in the passport
+    blank_ok: when there was no such case
+    ask_en: On which day did you leave?
+    ask_zh: 你后来是哪一天离开的？
+  '18.taxpayer_name':
+    means: Name of the ill person in the statement of the doctor
+    source: Form 8843 (2025) p. 2, line 18
+    settled_by: the name at the top of the form
+    blank_ok: when there was no such case
+  '18.physician_name':
+    means: Name of the doctor or other medical official, who also signs and dates
+    source: Form 8843 (2025) p. 2, line 18
+    settled_by: the doctor
+    blank_ok: when there was no such case
+  '18.physician_address_phone':
+    means: Address and phone number of the doctor
+    source: Form 8843 (2025) p. 2, line 18
+    settled_by: the doctor
+    blank_ok: when there was no such case
+f8833:
+  name:
+    means: Name of the person
+    source: Form 8833 (Rev. 12-2022) p. 1
+    settled_by: the return
+    blank_ok: 'no'
+  identifying_number:
+    means: Social security number or ITIN
+    source: Form 8833 (Rev. 12-2022) p. 4, U.S. Taxpayer Identifying Number
+    settled_by: the return
+    blank_ok: 'no'
+  reference_id_number:
+    means: Reference number of a foreign corporation
+    source: Form 8833 (Rev. 12-2022) p. 4, Reference ID Number
+    settled_by: who files; a person has none
+    blank_ok: 'yes'
+  home_country_address:
+    means: 'Address in the country of residence: city, province or state, postal code, country, nothing shortened'
+    source: Form 8833 (Rev. 12-2022) p. 4, Address in Country of Residence
+    settled_by: the home of the person in that country
+    blank_ok: when the person has no address there any more
+    ask_en: What is your address in the country whose tax treaty you use?
+    ask_zh: 你要引用哪个国家的税收协定？你在那个国家的地址是什么？
+  mailing_address:
+    means: Address in the United States
+    source: Form 8833 (Rev. 12-2022) p. 1
+    settled_by: the present address
+    blank_ok: when the person has no address in the United States
+  disclosure.section_6114:
+    means: The form is filed because a treaty changes the tax and section 6114 asks for a report
+    source: Form 8833 (Rev. 12-2022) pp. 1 and 3; Reg. section 301.6114-1; i1040nr (2025) p. 46 (students, wages and claims of no more than 10,000 dollars
+      need no form)
+    settled_by: a treaty lowers the tax in a way that is not on the list of exceptions
+    blank_ok: when only the other box applies; one or both are checked
+  disclosure.dual_resident:
+    means: The form is filed because both countries count the person as a resident, and the person chooses the other country under the treaty
+    source: Form 8833 (Rev. 12-2022) pp. 1 and 4; Reg. section 301.7701(b)-7; i1040nr (2025) p. 12, Dual-Resident Taxpayer
+    settled_by: both countries count the person as a resident, and the treaty decides for the other one
+    blank_ok: when only the other box applies; one or both are checked
+    ask_en: Did the other country also count you as a tax resident in 2025, and is your permanent home there?
+    ask_zh: '2025年另一个国家是不是也把你算作税务居民？你的固定住所在那边吗？'
+  us_person:
+    means: The person is a U.S. citizen or resident, or the filer is a U.S. company
+    source: Form 8833 (Rev. 12-2022) p. 1
+    settled_by: whether the person files as a resident
+    blank_ok: when the person files as a nonresident
+  '1a':
+    means: Country whose treaty is used
+    source: Form 8833 (Rev. 12-2022) p. 1, line 1a
+    settled_by: the treaty that is used
+    blank_ok: 'no'
+  '1b':
+    means: Number of the article or articles
+    source: Form 8833 (Rev. 12-2022) p. 1, line 1b
+    settled_by: the text of the treaty
+    blank_ok: 'no'
+  '2':
+    means: Section of the Internal Revenue Code that the treaty changes
+    source: Form 8833 (Rev. 12-2022) p. 1, line 2
+    settled_by: the rule that would apply without the treaty, for example section 7701(b) for the residence of a person
+    blank_ok: 'no'
+  '3':
+    means: Name, number and U.S. address of the payer of the income
+    source: Form 8833 (Rev. 12-2022) pp. 1 and 4, Line 3
+    settled_by: Form 1042-S, W-2 or 1099
+    blank_ok: when the position is not about income such as interest, dividends, rent or royalties
+  '4':
+    means: The test of the limitation on benefits article that the person meets, for example "individual"
+    source: Form 8833 (Rev. 12-2022) pp. 1 and 4, Line 4
+    settled_by: the treaty
+    blank_ok: when the treaty has no such article
+  '5.yes':
+    means: The regulations name this kind of position as one that must be reported
+    source: Form 8833 (Rev. 12-2022) pp. 1 and 4, Line 5; Reg. section 301.6114-1(b)
+    settled_by: the list in the regulation; the residence of a person under a treaty is number (b)(8)
+    blank_ok: when the box No is checked
+  '5.no':
+    means: The regulations do not name it
+    source: Form 8833 (Rev. 12-2022) pp. 1 and 4, Line 5; Reg. section 301.6114-1(b)
+    settled_by: the list in the regulation; the residence of a person under a treaty is number (b)(8)
+    blank_ok: when the box Yes is checked
+  '5.subsections':
+    means: Paragraph of that list, for example (b)(8)
+    source: Form 8833 (Rev. 12-2022) pp. 1 and 4, Line 5; Reg. section 301.6114-1(b)
+    settled_by: the list in the regulation; the residence of a person under a treaty is number (b)(8)
+    blank_ok: when the box No is checked
+  '6':
+    means: The facts, the reason why the treaty applies, and kind and amount of each income
+    source: Form 8833 (Rev. 12-2022) pp. 1 and 4, Line 6
+    settled_by: the facts of the case
+    blank_ok: 'no'
+    ask_en: Where were your home, your family and your work in 2025, and for which income do you want to use the treaty?
+    ask_zh: '2025年你的家、家人和工作分别在哪里？你想对哪些收入使用税收协定？'
+  '6.contNN':
+    means: The next lines of the same explanation (NN = 01 to 24)
+    source: Form 8833 (Rev. 12-2022) pp. 1 and 4, Line 6
+    settled_by: the length of the explanation
+    blank_ok: when the explanation is short
+f843:
+  reason.ss_medicare_rrta_in_error:
+    means: An employee claims social security or Medicare tax that was withheld in error, and the employer does not pay it back. This is the box for a student
+    source: Form 843 (Rev. 12-2024) p. 1; i843 (Rev. 12-2024) p. 3 (only one box is checked); Pub. 519 (2025) pp. 61-62
+    settled_by: work on F, J, M or Q as a nonresident, tax in boxes 4 and 6 of Form W-2, and the answer of the employer
+    blank_ok: when the claim has another reason; exactly one of the 17 boxes is checked
+    ask_en: Did you ask your employer to pay back the social security and Medicare tax? What was the answer, and on which day?
+    ask_zh: 你有没有请雇主退还误扣的社会安全税和医疗保险税（Medicare）？雇主哪一天、怎么答复的？
+  reason.tax_other:
+    means: A tax other than income, estate or gift tax
+    source: Form 843 (Rev. 12-2024) p. 1; i843 (Rev. 12-2024) pp. 1-3
+    settled_by: the reason for the claim; for a student it is the box "withheld in error"
+    blank_ok: 'yes'
+  reason.tax_only_843:
+    means: A tax that no other form can claim back
+    source: Form 843 (Rev. 12-2024) p. 1; i843 (Rev. 12-2024) pp. 1-3
+    settled_by: the reason for the claim; for a student it is the box "withheld in error"
+    blank_ok: 'yes'
+  reason.excess_ss_medicare_rrta:
+    means: One employer withheld too much social security, Medicare or railroad tax and does not pay it back
+    source: Form 843 (Rev. 12-2024) p. 1; i843 (Rev. 12-2024) pp. 1-3
+    settled_by: the reason for the claim; for a student it is the box "withheld in error"
+    blank_ok: 'yes'
+  reason.excess_tier2_rrta:
+    means: Too much tier 2 railroad tax, because there were several railroad employers
+    source: Form 843 (Rev. 12-2024) p. 1; i843 (Rev. 12-2024) pp. 1-3
+    settled_by: the reason for the claim; for a student it is the box "withheld in error"
+    blank_ok: 'yes'
+  reason.tier1_rrta_employee_rep:
+    means: Tier 1 railroad tax of an employee representative
+    source: Form 843 (Rev. 12-2024) p. 1; i843 (Rev. 12-2024) pp. 1-3
+    settled_by: the reason for the claim; for a student it is the box "withheld in error"
+    blank_ok: 'yes'
+  reason.penalty_reasonable_cause:
+    means: A penalty should be taken back for a good reason
+    source: Form 843 (Rev. 12-2024) p. 1; i843 (Rev. 12-2024) pp. 1-3
+    settled_by: the reason for the claim; for a student it is the box "withheld in error"
+    blank_ok: 'yes'
+  reason.penalty_6672:
+    means: The penalty for wage taxes that a business did not pay over
+    source: Form 843 (Rev. 12-2024) p. 1; i843 (Rev. 12-2024) pp. 1-3
+    settled_by: the reason for the claim; for a student it is the box "withheld in error"
+    blank_ok: 'yes'
+  reason.penalty_6695a:
+    means: The penalty for a wrong appraisal
+    source: Form 843 (Rev. 12-2024) p. 1; i843 (Rev. 12-2024) pp. 1-3
+    settled_by: the reason for the claim; for a student it is the box "withheld in error"
+    blank_ok: 'yes'
+  reason.penalty_6715:
+    means: The penalty for misuse of dyed fuel
+    source: Form 843 (Rev. 12-2024) p. 1; i843 (Rev. 12-2024) pp. 1-3
+    settled_by: the reason for the claim; for a student it is the box "withheld in error"
+    blank_ok: 'yes'
+  reason.penalty_6404f:
+    means: A penalty that came from wrong written advice of the IRS
+    source: Form 843 (Rev. 12-2024) p. 1; i843 (Rev. 12-2024) pp. 1-3
+    settled_by: the reason for the claim; for a student it is the box "withheld in error"
+    blank_ok: 'yes'
+  reason.interest_6404e1:
+    means: Interest that came from an error or delay of the IRS
+    source: Form 843 (Rev. 12-2024) p. 1; i843 (Rev. 12-2024) pp. 1-3
+    settled_by: the reason for the claim; for a student it is the box "withheld in error"
+    blank_ok: 'yes'
+  reason.net_interest_zero:
+    means: A net interest rate of zero
+    source: Form 843 (Rev. 12-2024) p. 1; i843 (Rev. 12-2024) pp. 1-3
+    settled_by: the reason for the claim; for a student it is the box "withheld in error"
+    blank_ok: 'yes'
+  reason.print_notice:
+    means: The person could not read a notice in standard print and so did not answer in time
+    source: Form 843 (Rev. 12-2024) p. 1; i843 (Rev. 12-2024) pp. 1-3
+    settled_by: the reason for the claim; for a student it is the box "withheld in error"
+    blank_ok: 'yes'
+  reason.branded_drug_fee:
+    means: The fee on branded prescription drugs
+    source: Form 843 (Rev. 12-2024) p. 1; i843 (Rev. 12-2024) pp. 1-3
+    settled_by: the reason for the claim; for a student it is the box "withheld in error"
+    blank_ok: 'yes'
+  reason.health_insurance_fee:
+    means: The yearly fee on health insurance providers
+    source: Form 843 (Rev. 12-2024) p. 1; i843 (Rev. 12-2024) pp. 1-3
+    settled_by: the reason for the claim; for a student it is the box "withheld in error"
+    blank_ok: 'yes'
+  reason.other:
+    means: A reason that is not in the list
+    source: Form 843 (Rev. 12-2024) p. 1; i843 (Rev. 12-2024) pp. 1-3
+    settled_by: the reason for the claim; for a student it is the box "withheld in error"
+    blank_ok: 'yes'
+  reason.other_specify:
+    means: That reason in words
+    source: Form 843 (Rev. 12-2024) p. 1; i843 (Rev. 12-2024) pp. 1-3
+    settled_by: the reason for the claim; for a student it is the box "withheld in error"
+    blank_ok: 'yes'
+  name:
+    means: Name of the person who claims
+    source: i843 (Rev. 12-2024) p. 3, Name
+    settled_by: Form W-2 and the return
+    blank_ok: 'no'
+  identifying_number:
+    means: Social security number or ITIN
+    source: i843 (Rev. 12-2024) p. 3, Taxpayer Identification Number
+    settled_by: the social security card; it must agree with Form W-2
+    blank_ok: 'no'
+  spouse.name:
+    means: Name of the spouse, when the claim belongs to a joint return
+    source: i843 (Rev. 12-2024) p. 3, Name
+    settled_by: a joint return; tax on pay is the claim of one person
+    blank_ok: 'yes'
+  spouse.identifying_number:
+    means: Number of the spouse
+    source: i843 (Rev. 12-2024) p. 3, Name
+    settled_by: a joint return; tax on pay is the claim of one person
+    blank_ok: 'yes'
+  mailing_address.street:
+    means: House number and street; a P.O. box only when mail does not come to the home
+    source: Form 843 (Rev. 12-2024) p. 1
+    settled_by: the present address
+    blank_ok: 'no'
+  mailing_address.apt:
+    means: Number of the apartment
+    source: Form 843 (Rev. 12-2024) p. 1
+    settled_by: the present address
+    blank_ok: when the home has no apartment number
+  mailing_address.city:
+    means: City or town
+    source: Form 843 (Rev. 12-2024) p. 1
+    settled_by: the present address
+    blank_ok: 'no'
+  mailing_address.state:
+    means: State, two letters
+    source: Form 843 (Rev. 12-2024) p. 1
+    settled_by: the present address
+    blank_ok: when the address is outside the United States
+  mailing_address.zip:
+    means: ZIP code
+    source: Form 843 (Rev. 12-2024) p. 1
+    settled_by: the present address
+    blank_ok: when the address is outside the United States
+  mailing_address.foreign_country:
+    means: Name of the country, written out
+    source: i843 (Rev. 12-2024) p. 3, Foreign address
+    settled_by: the person has left the United States
+    blank_ok: when the address is in the United States
+  mailing_address.foreign_province:
+    means: Province, state or county abroad
+    source: i843 (Rev. 12-2024) p. 3, Foreign address
+    settled_by: the person has left the United States
+    blank_ok: when the address is in the United States or has no province
+  mailing_address.foreign_postal_code:
+    means: Postal code abroad
+    source: i843 (Rev. 12-2024) p. 3, Foreign address
+    settled_by: the person has left the United States
+    blank_ok: when the address is in the United States or has no postal code
+  ein:
+    means: Employer identification number of a business or other entity that claims. Not the number of the employer of the person
+    source: i843 (Rev. 12-2024) p. 3, Taxpayer Identification Number
+    settled_by: who files; a person has none
+    blank_ok: 'yes'
+  name_address_on_return:
+    means: Name and address on the return, when they are not the ones above
+    source: Form 843 (Rev. 12-2024) p. 1
+    settled_by: the person moved or changed the name since the return
+    blank_ok: when nothing changed
+    ask_en: Has your name or address changed since you sent in the tax return for that year? If so, what was it then?
+    ask_zh: 报完那一年的税以后，你的姓名或地址有没有变过？如果变过，原来是什么？
+  phone:
+    means: Phone number for the day
+    source: Form 843 (Rev. 12-2024) p. 1
+    settled_by: the person
+    blank_ok: 'no'
+  '1.beginning_date':
+    means: First day of the tax period, MM/DD/YYYY; for tax on pay January 1 of the year on Form W-2
+    source: Form 843 (Rev. 12-2024) p. 1, line 1; i843 (Rev. 12-2024) p. 3, Line 1
+    settled_by: the year on Form W-2; each year needs its own Form 843
+    blank_ok: 'no'
+  '1.ending_date':
+    means: Last day of the tax period, December 31 of the same year
+    source: Form 843 (Rev. 12-2024) p. 1, line 1; i843 (Rev. 12-2024) p. 3, Line 1
+    settled_by: the year on Form W-2; each year needs its own Form 843
+    blank_ok: 'no'
+  '3a..3l':
+    means: Days on which the tax was paid, MM/DD/YYYY (12 cells, 3a to 3l; more on an extra page); for tax on pay the paydays
+    source: Form 843 (Rev. 12-2024) p. 1, line 3; i843 (Rev. 12-2024) p. 3, Line 3
+    settled_by: the pay statements of the time on F, J, M or Q
+    blank_ok: when there are fewer than 12 paydays, the cells that are left over
+    ask_en: On which days were you paid in the time of your student visa? The pay statements show it.
+    ask_zh: 持学生签证期间，每次发工资是哪一天？工资单上有。
+  '4a':
+    means: 'Kind of tax: employment tax, which is social security and Medicare tax'
+    source: Form 843 (Rev. 12-2024) p. 1, line 4; i843 (Rev. 12-2024) p. 3, Line 4
+    settled_by: the kind of tax
+    blank_ok: when the claim is about another tax; exactly one box of line 4 is checked
+  '4b':
+    means: 'Kind of tax: estate tax'
+    source: Form 843 (Rev. 12-2024) p. 1, line 4; i843 (Rev. 12-2024) p. 3, Line 4
+    settled_by: the kind of tax; for social security and Medicare tax it is box a
+    blank_ok: 'yes'
+  '4c':
+    means: 'Kind of tax: gift tax'
+    source: Form 843 (Rev. 12-2024) p. 1, line 4; i843 (Rev. 12-2024) p. 3, Line 4
+    settled_by: the kind of tax; for social security and Medicare tax it is box a
+    blank_ok: 'yes'
+  '4d':
+    means: 'Kind of tax: excise tax'
+    source: Form 843 (Rev. 12-2024) p. 1, line 4; i843 (Rev. 12-2024) p. 3, Line 4
+    settled_by: the kind of tax; for social security and Medicare tax it is box a
+    blank_ok: 'yes'
+  '4e':
+    means: 'Kind of tax: income tax'
+    source: Form 843 (Rev. 12-2024) p. 1, line 4; i843 (Rev. 12-2024) p. 3, Line 4
+    settled_by: the kind of tax; for social security and Medicare tax it is box a
+    blank_ok: 'yes'
+  '4f':
+    means: 'Kind of tax: a fee'
+    source: Form 843 (Rev. 12-2024) p. 1, line 4; i843 (Rev. 12-2024) p. 3, Line 4
+    settled_by: the kind of tax; for social security and Medicare tax it is box a
+    blank_ok: 'yes'
+  '4g':
+    means: 'Kind of tax: a civil penalty'
+    source: Form 843 (Rev. 12-2024) p. 1, line 4; i843 (Rev. 12-2024) p. 3, Line 4
+    settled_by: the kind of tax; for social security and Medicare tax it is box a
+    blank_ok: 'yes'
+  '5d':
+    means: 'Return on which the tax was reported: Form 941, the quarterly return of most employers'
+    source: Form 843 (Rev. 12-2024) p. 2, line 5; i843 (Rev. 12-2024) p. 3, Line 5
+    settled_by: the kind of return the employer files for wages
+    blank_ok: when the employer files Form 943 (farm work) or Form 944 (very small employers); exactly one box of line 5 is checked
+  '5e':
+    means: 'Return on which the tax was reported: Form 943, the yearly return for farm workers'
+    source: Form 843 (Rev. 12-2024) p. 2, line 5; i843 (Rev. 12-2024) p. 3, Line 5
+    settled_by: the kind of return the employer files for wages
+    blank_ok: when the employer files Form 941 or 944
+  '5f':
+    means: 'Return on which the tax was reported: Form 944, the yearly return of very small employers'
+    source: Form 843 (Rev. 12-2024) p. 2, line 5; i843 (Rev. 12-2024) p. 3, Line 5
+    settled_by: the kind of return the employer files for wages
+    blank_ok: when the employer files Form 941 or 943
+  '5a':
+    means: 'Return or fee to which the tax belongs: Form 706'
+    source: Form 843 (Rev. 12-2024) p. 2, line 5; i843 (Rev. 12-2024) p. 3, Line 5
+    settled_by: for tax on pay it is the return of the employer, box d, e or f
+    blank_ok: 'yes'
+  '5b':
+    means: 'Return or fee to which the tax belongs: Form 709'
+    source: Form 843 (Rev. 12-2024) p. 2, line 5; i843 (Rev. 12-2024) p. 3, Line 5
+    settled_by: for tax on pay it is the return of the employer, box d, e or f
+    blank_ok: 'yes'
+  '5c':
+    means: 'Return or fee to which the tax belongs: Form 940'
+    source: Form 843 (Rev. 12-2024) p. 2, line 5; i843 (Rev. 12-2024) p. 3, Line 5
+    settled_by: for tax on pay it is the return of the employer, box d, e or f
+    blank_ok: 'yes'
+  '5g':
+    means: 'Return or fee to which the tax belongs: Form 945'
+    source: Form 843 (Rev. 12-2024) p. 2, line 5; i843 (Rev. 12-2024) p. 3, Line 5
+    settled_by: for tax on pay it is the return of the employer, box d, e or f
+    blank_ok: 'yes'
+  '5h':
+    means: 'Return or fee to which the tax belongs: Form 990-PF'
+    source: Form 843 (Rev. 12-2024) p. 2, line 5; i843 (Rev. 12-2024) p. 3, Line 5
+    settled_by: for tax on pay it is the return of the employer, box d, e or f
+    blank_ok: 'yes'
+  '5i':
+    means: 'Return or fee to which the tax belongs: Form 1040 and the other income tax returns of people, 1040-NR included'
+    source: Form 843 (Rev. 12-2024) p. 2, line 5; i843 (Rev. 12-2024) p. 3, Line 5
+    settled_by: for tax on pay it is the return of the employer, box d, e or f
+    blank_ok: 'yes'
+  '5j':
+    means: 'Return or fee to which the tax belongs: Form 1120'
+    source: Form 843 (Rev. 12-2024) p. 2, line 5; i843 (Rev. 12-2024) p. 3, Line 5
+    settled_by: for tax on pay it is the return of the employer, box d, e or f
+    blank_ok: 'yes'
+  '5k':
+    means: 'Return or fee to which the tax belongs: Form 4720'
+    source: Form 843 (Rev. 12-2024) p. 2, line 5; i843 (Rev. 12-2024) p. 3, Line 5
+    settled_by: for tax on pay it is the return of the employer, box d, e or f
+    blank_ok: 'yes'
+  '5l':
+    means: 'Return or fee to which the tax belongs: Form CT-2'
+    source: Form 843 (Rev. 12-2024) p. 2, line 5; i843 (Rev. 12-2024) p. 3, Line 5
+    settled_by: for tax on pay it is the return of the employer, box d, e or f
+    blank_ok: 'yes'
+  '5m':
+    means: 'Return or fee to which the tax belongs: the fee on branded prescription drugs'
+    source: Form 843 (Rev. 12-2024) p. 2, line 5; i843 (Rev. 12-2024) p. 3, Line 5
+    settled_by: for tax on pay it is the return of the employer, box d, e or f
+    blank_ok: 'yes'
+  '5n':
+    means: 'Return or fee to which the tax belongs: another return'
+    source: Form 843 (Rev. 12-2024) p. 2, line 5; i843 (Rev. 12-2024) p. 3, Line 5
+    settled_by: for tax on pay it is the return of the employer, box d, e or f
+    blank_ok: 'yes'
+  '5n.specify':
+    means: Name of that other return
+    source: Form 843 (Rev. 12-2024) p. 2, line 5; i843 (Rev. 12-2024) p. 3, Line 5
+    settled_by: for tax on pay it is the return of the employer, box d, e or f
+    blank_ok: 'yes'
+  '6':
+    means: Section of the Internal Revenue Code on which a penalty rests
+    source: Form 843 (Rev. 12-2024) p. 2, line 6; i843 (Rev. 12-2024) p. 3, Line 6
+    settled_by: the notice about the penalty
+    blank_ok: when the claim is not about a penalty
+  '7a':
+    means: Interest came from errors or delays of the IRS
+    source: Form 843 (Rev. 12-2024) p. 2, line 7; i843 (Rev. 12-2024) p. 4, Line 7
+    settled_by: the reason for the claim; for tax on pay it is box d
+    blank_ok: 'yes'
+  '7b':
+    means: A penalty came from wrong written advice of the IRS
+    source: Form 843 (Rev. 12-2024) p. 2, line 7; i843 (Rev. 12-2024) p. 4, Line 7
+    settled_by: the reason for the claim; for tax on pay it is box d
+    blank_ok: 'yes'
+  '7c':
+    means: There was reasonable cause or another reason allowed under the law
+    source: Form 843 (Rev. 12-2024) p. 2, line 7; i843 (Rev. 12-2024) p. 4, Line 7
+    settled_by: the reason for the claim; for tax on pay it is box d
+    blank_ok: 'yes'
+  '7d':
+    means: None of the reasons above
+    source: Form 843 (Rev. 12-2024) p. 2, line 7; i843 (Rev. 12-2024) p. 4, Line 7
+    settled_by: the reason for the claim; boxes a to c speak of interest and penalties
+    blank_ok: when box a, b or c is checked
+  '8':
+    means: 'Why the money must be paid back and how the amount on line 2 was figured: status with dates, kind of work, the law, pay and tax of the time
+      on the student visa, answer of the employer, list of the papers'
+    source: Form 843 (Rev. 12-2024) p. 2, line 8; i843 (Rev. 12-2024) p. 4, Line 8
+    settled_by: Form W-2, pay statements, I-20, I-766, I-797 and the letter of the employer
+    blank_ok: 'no'
+    ask_en: What work did you do, from which day to which day were you on the student visa, and how much were you paid in that time?
+    ask_zh: 你做的是什么工作？持学生签证的时间是从哪天到哪天？这段时间一共发了多少工资？
+  identity_protection_pin:
+    means: '6-digit number the IRS gave the person against identity theft'
+    source: Form 843 (Rev. 12-2024) p. 2
+    settled_by: a letter of the IRS or the online account
+    blank_ok: when the person has none
+    ask_en: Did the IRS give you a 6-digit Identity Protection PIN for this year?
+    ask_zh: 国税局今年有没有发给你一个6位数的身份保护码（IP PIN）？
+  spouse_identity_protection_pin:
+    means: The same number of the spouse, for a joint return
+    source: Form 843 (Rev. 12-2024) p. 2
+    settled_by: a joint return; tax on pay is the claim of one person
+    blank_ok: 'yes'
+  preparer.name:
+    means: Name of a paid preparer
+    source: Form 843 (Rev. 12-2024) p. 2; i843 (Rev. 12-2024) p. 4
+    settled_by: somebody was paid to prepare the claim
+    blank_ok: when nobody was paid
+  preparer.ptin:
+    means: Preparer number (PTIN)
+    source: Form 843 (Rev. 12-2024) p. 2; i843 (Rev. 12-2024) p. 4
+    settled_by: somebody was paid to prepare the claim
+    blank_ok: when nobody was paid
+  preparer.self_employed:
+    means: The preparer has no employer
+    source: Form 843 (Rev. 12-2024) p. 2; i843 (Rev. 12-2024) p. 4
+    settled_by: somebody was paid to prepare the claim
+    blank_ok: when nobody was paid
+  preparer.firm_name:
+    means: Name of the firm
+    source: Form 843 (Rev. 12-2024) p. 2; i843 (Rev. 12-2024) p. 4
+    settled_by: somebody was paid to prepare the claim
+    blank_ok: when nobody was paid
+  preparer.firm_ein:
+    means: Employer identification number of the firm
+    source: Form 843 (Rev. 12-2024) p. 2; i843 (Rev. 12-2024) p. 4
+    settled_by: somebody was paid to prepare the claim
+    blank_ok: when nobody was paid
+  preparer.firm_address:
+    means: Address of the firm
+    source: Form 843 (Rev. 12-2024) p. 2; i843 (Rev. 12-2024) p. 4
+    settled_by: somebody was paid to prepare the claim
+    blank_ok: when nobody was paid
+  preparer.firm_phone:
+    means: Phone number of the firm
+    source: Form 843 (Rev. 12-2024) p. 2; i843 (Rev. 12-2024) p. 4
+    settled_by: somebody was paid to prepare the claim
+    blank_ok: when nobody was paid
+f8316:
+  a.yes:
+    means: The work was directly related to the course of studies, as the immigration office allows
+    source: Form 8316 (Rev. 1-2006), items A and B
+    settled_by: Form I-20 with the work permission, and the work card (I-766)
+    blank_ok: when the box No is checked; then the tax was right and there is no claim
+    ask_en: Was this work allowed by your student visa and directly related to your studies, for example a campus job, CPT or OPT?
+    ask_zh: 这份工作是不是学生签证允许的、并且和你的学业直接相关？例如校内工作、CPT 或 OPT。
+  a.no:
+    means: The work was not
+    source: Form 8316 (Rev. 1-2006), items A and B
+    settled_by: Form I-20 with the work permission, and the work card (I-766)
+    blank_ok: when the box Yes is checked
+    ask_en: Was this work allowed by your student visa and directly related to your studies, for example a campus job, CPT or OPT?
+    ask_zh: 这份工作是不是学生签证允许的、并且和你的学业直接相关？例如校内工作、CPT 或 OPT。
+  '1.yes':
+    means: The employer has paid back a part
+    source: Form 8316 (Rev. 1-2006), item 1
+    settled_by: the letter of the employer and the pay statements
+    blank_ok: when the box No is checked
+    ask_en: Has your employer paid back any part of this tax to you?
+    ask_zh: 雇主有没有把这笔税退还给你一部分？
+  '1.no':
+    means: The employer has paid back nothing
+    source: Form 8316 (Rev. 1-2006), item 1
+    settled_by: the letter of the employer and the pay statements
+    blank_ok: when the box Yes is checked
+    ask_en: Has your employer paid back any part of this tax to you?
+    ask_zh: 雇主有没有把这笔税退还给你一部分？
+  '3.yes':
+    means: The person has allowed the employer to claim the tax
+    source: Form 8316 (Rev. 1-2006), item 3
+    settled_by: letters to and from the employer
+    blank_ok: when the box No is checked
+    ask_en: Have you allowed your employer to claim this tax back for you, for example by signing a paper?
+    ask_zh: 你有没有同意雇主替你申请退还这笔税？例如签过同意书。
+  '3.no':
+    means: The person has not
+    source: Form 8316 (Rev. 1-2006), item 3
+    settled_by: letters to and from the employer
+    blank_ok: when the box Yes is checked
+    ask_en: Have you allowed your employer to claim this tax back for you, for example by signing a paper?
+    ask_zh: 你有没有同意雇主替你申请退还这笔税？例如签过同意书。
+  '5.yes':
+    means: The employer has claimed the tax
+    source: Form 8316 (Rev. 1-2006), item 5
+    settled_by: the letter of the employer
+    blank_ok: when one of the other two boxes is checked
+    ask_en: Has your employer already claimed this tax back from the IRS? If you do not know, just say so.
+    ask_zh: 雇主有没有向国税局申请退还这笔税？不清楚的话，答“不知道”就行。
+  '5.no':
+    means: The employer has not
+    source: Form 8316 (Rev. 1-2006), item 5
+    settled_by: the letter of the employer
+    blank_ok: when one of the other two boxes is checked
+    ask_en: Has your employer already claimed this tax back from the IRS? If you do not know, just say so.
+    ask_zh: 雇主有没有向国税局申请退还这笔税？不清楚的话，答“不知道”就行。
+  '5.do_not_know':
+    means: The person does not know
+    source: Form 8316 (Rev. 1-2006), item 5
+    settled_by: the letter of the employer
+    blank_ok: when one of the other two boxes is checked
+    ask_en: Has your employer already claimed this tax back from the IRS? If you do not know, just say so.
+    ask_zh: 雇主有没有向国税局申请退还这笔税？不清楚的话，答“不知道”就行。
+  why_no_employer_statement:
+    means: Why there is no statement of the employer
+    source: Form 8316 (Rev. 1-2006), below item 6; i843 (Rev. 12-2024) p. 4; Pub. 519 (2025) p. 61
+    settled_by: the employer gave no written answer
+    blank_ok: when a letter of the employer is attached
+    ask_en: Why could you not get a letter about this tax from your employer? When and how did you ask?
+    ask_zh: 为什么拿不到雇主关于这笔税的书面说明？你是什么时候、怎么问的？
+  '7.yes':
+    means: Some of the tax was claimed on an income tax return
+    source: Form 8316 (Rev. 1-2006), item 7
+    settled_by: the return of the same year (credit for excess social security tax)
+    blank_ok: when the box No is checked
+    ask_en: Did you already use any of this tax on your income tax return?
+    ask_zh: 你在所得税报税表上有没有已经用过这笔税（例如抵过税）？
+  '7.no':
+    means: None of it was
+    source: Form 8316 (Rev. 1-2006), item 7
+    settled_by: the return of the same year (credit for excess social security tax)
+    blank_ok: when the box Yes is checked
+    ask_en: Did you already use any of this tax on your income tax return?
+    ask_zh: 你在所得税报税表上有没有已经用过这笔税（例如抵过税）？
+  '9':
+    means: Name and address of the employer
+    source: Form 8316 (Rev. 1-2006), item 9
+    settled_by: Form W-2 box c
+    blank_ok: 'no'
+  phone:
+    means: Phone number with area code
+    source: Form 8316 (Rev. 1-2006), bottom
+    settled_by: the person
+    blank_ok: 'no'
+  convenient_hours:
+    means: Hours at which the IRS may call
+    source: Form 8316 (Rev. 1-2006), bottom
+    settled_by: the person
+    blank_ok: 'yes'
+    ask_en: At what time of the day may the IRS call you?
+    ask_zh: 国税局什么时间给你打电话比较方便？
+f1040x:
+  name.first:
+    means: First name; one of the few cells that are filled in on paper
+    source: i1040x (Rev. 12-2025) p. 2, Resident and nonresident aliens (name, current address and number are entered)
+    settled_by: the return
+    blank_ok: 'no'
+  name.last:
+    means: Last name; filled in on paper too
+    source: i1040x (Rev. 12-2025) p. 2, Resident and nonresident aliens (name, current address and number are entered)
+    settled_by: the return
+    blank_ok: 'no'
+  identifying_number:
+    means: Social security number or ITIN; filled in on paper too
+    source: i1040x (Rev. 12-2025) p. 2, Resident and nonresident aliens (name, current address and number are entered)
+    settled_by: the return
+    blank_ok: 'no'
+  mailing_address.street:
+    means: House number and street of the current address
+    source: i1040x (Rev. 12-2025) p. 2, Resident and nonresident aliens (name, current address and number are entered)
+    settled_by: where the person lives now; the address on the first return can be old
+    blank_ok: 'no'
+  mailing_address.apt:
+    means: Number of the apartment
+    source: i1040x (Rev. 12-2025) p. 2, Resident and nonresident aliens (name, current address and number are entered)
+    settled_by: where the person lives now; the address on the first return can be old
+    blank_ok: when the home has no apartment number
+  mailing_address.city:
+    means: City or town
+    source: i1040x (Rev. 12-2025) p. 2, Resident and nonresident aliens (name, current address and number are entered)
+    settled_by: where the person lives now; the address on the first return can be old
+    blank_ok: 'no'
+  mailing_address.state:
+    means: State
+    source: i1040x (Rev. 12-2025) p. 2, Resident and nonresident aliens (name, current address and number are entered)
+    settled_by: where the person lives now; the address on the first return can be old
+    blank_ok: when the address is outside the United States
+  mailing_address.zip:
+    means: ZIP code
+    source: i1040x (Rev. 12-2025) p. 2, Resident and nonresident aliens (name, current address and number are entered)
+    settled_by: where the person lives now; the address on the first return can be old
+    blank_ok: when the address is outside the United States
+  mailing_address.foreign_country:
+    means: Name of the country, written out
+    source: i1040x (Rev. 12-2025) p. 2, Resident and nonresident aliens (name, current address and number are entered)
+    settled_by: where the person lives now; the address on the first return can be old
+    blank_ok: when the address is in the United States
+  mailing_address.foreign_province:
+    means: Province, state or county abroad
+    source: i1040x (Rev. 12-2025) p. 2, Resident and nonresident aliens (name, current address and number are entered)
+    settled_by: where the person lives now; the address on the first return can be old
+    blank_ok: when the address is in the United States or has no province
+  mailing_address.foreign_postal_code:
+    means: Postal code abroad
+    source: i1040x (Rev. 12-2025) p. 2, Resident and nonresident aliens (name, current address and number are entered)
+    settled_by: where the person lives now; the address on the first return can be old
+    blank_ok: when the address is in the United States or has no postal code
+  amended_year:
+    means: Calendar year of the return that is changed. The special rule for nonresidents leaves it empty on paper, the general rule wants it; writing the
+      year does no harm
+    source: i1040x (Rev. 12-2025) p. 2, Resident and nonresident aliens ("Don't enter any other information on page 1. Also don't complete Part I on page
+      2"); p. 6
+    settled_by: the year of the return
+    blank_ok: when the form goes on paper with a Form 1040-NR behind it; sent electronically it is filled in completely
+  fiscal_year_ended:
+    means: End of a tax year that is not the calendar year
+    source: i1040x (Rev. 12-2025) p. 2, Resident and nonresident aliens ("Don't enter any other information on page 1. Also don't complete Part I on page
+      2")
+    settled_by: the person uses the calendar year
+    blank_ok: 'yes'
+  presidential_campaign.you:
+    means: '3 dollars for the election campaign fund'
+    source: i1040x (Rev. 12-2025) p. 2, Resident and nonresident aliens ("Don't enter any other information on page 1. Also don't complete Part I on page
+      2")
+    settled_by: Form 1040-NR does not have this question
+    blank_ok: 'yes'
+  presidential_campaign.spouse:
+    means: The same for the spouse
+    source: i1040x (Rev. 12-2025) p. 2, Resident and nonresident aliens ("Don't enter any other information on page 1. Also don't complete Part I on page
+      2")
+    settled_by: Form 1040-NR does not have this question
+    blank_ok: 'yes'
+  filing_status.single:
+    means: Single. The special rule leaves it empty on paper, the face of the form wants one box; checking it does no harm
+    source: i1040x (Rev. 12-2025) p. 2, Resident and nonresident aliens ("Don't enter any other information on page 1. Also don't complete Part I on page
+      2"); Form 1040-X p. 1, Filing Status
+    settled_by: the corrected Form 1040-NR behind it carries this
+    blank_ok: when the form goes on paper with a Form 1040-NR behind it; sent electronically it is filled in completely
+  filing_status.mfs:
+    means: Married filing separately. The special rule leaves it empty on paper, the face of the form wants one box; checking it does no harm
+    source: i1040x (Rev. 12-2025) p. 2, Resident and nonresident aliens ("Don't enter any other information on page 1. Also don't complete Part I on page
+      2"); Form 1040-X p. 1, Filing Status
+    settled_by: the corrected Form 1040-NR behind it carries this
+    blank_ok: when the form goes on paper with a Form 1040-NR behind it; sent electronically it is filled in completely
+  filing_status.qss:
+    means: Qualifying surviving spouse. The special rule leaves it empty on paper, the face of the form wants one box; checking it does no harm
+    source: i1040x (Rev. 12-2025) p. 2, Resident and nonresident aliens ("Don't enter any other information on page 1. Also don't complete Part I on page
+      2"); Form 1040-X p. 1, Filing Status
+    settled_by: the corrected Form 1040-NR behind it carries this
+    blank_ok: when the form goes on paper with a Form 1040-NR behind it; sent electronically it is filled in completely
+  filing_status.mfj:
+    means: Married filing jointly; not possible on a Form 1040-NR
+    source: i1040nr (2025) pp. 2 and 17
+    settled_by: Form 1040-NR has no such status
+    blank_ok: 'yes'
+  filing_status.hoh:
+    means: Head of household; not possible on a Form 1040-NR
+    source: i1040nr (2025) pp. 2 and 17
+    settled_by: Form 1040-NR has no such status
+    blank_ok: 'yes'
+  filing_status.spouse_or_qualifying_person_name:
+    means: Name of the spouse or of the child
+    source: Form 1040-X p. 1, Filing Status (the words "unless you are amending a Form 1040-NR")
+    settled_by: the form itself leaves nonresidents out
+    blank_ok: 'yes'
+  spouse.first_name:
+    means: First name of the spouse on a joint return
+    source: i1040nr (2025) p. 2
+    settled_by: a nonresident has no joint return
+    blank_ok: 'yes'
+  spouse.last_name:
+    means: Last name of the spouse on a joint return
+    source: i1040nr (2025) p. 2
+    settled_by: a nonresident has no joint return
+    blank_ok: 'yes'
+  spouse.identifying_number:
+    means: Number of the spouse on a joint return
+    source: i1040nr (2025) p. 2
+    settled_by: a nonresident has no joint return
+    blank_ok: 'yes'
+  '1.nol_carryback':
+    means: A loss of another year is carried back
+    source: i1040x (Rev. 12-2025) p. 2, Resident and nonresident aliens ("Don't enter any other information on page 1. Also don't complete Part I on page
+      2")
+    settled_by: the corrected Form 1040-NR behind it carries this
+    blank_ok: when the form goes on paper with a Form 1040-NR behind it; sent electronically it is filled in completely
+  '6.method':
+    means: How the tax was figured, for example Table
+    source: i1040x (Rev. 12-2025) p. 2, Resident and nonresident aliens ("Don't enter any other information on page 1. Also don't complete Part I on page
+      2")
+    settled_by: the corrected Form 1040-NR behind it carries this
+    blank_ok: when the form goes on paper with a Form 1040-NR behind it; sent electronically it is filled in completely
+  '7.gbc_carryback':
+    means: A business credit of another year is carried back
+    source: i1040x (Rev. 12-2025) p. 2, Resident and nonresident aliens ("Don't enter any other information on page 1. Also don't complete Part I on page
+      2")
+    settled_by: the corrected Form 1040-NR behind it carries this
+    blank_ok: when the form goes on paper with a Form 1040-NR behind it; sent electronically it is filled in completely
+  '15.schedule_8812':
+    means: Refundable credit from Schedule 8812
+    source: i1040x (Rev. 12-2025) p. 2, Resident and nonresident aliens ("Don't enter any other information on page 1. Also don't complete Part I on page
+      2")
+    settled_by: the corrected Form 1040-NR behind it carries this
+    blank_ok: when the form goes on paper with a Form 1040-NR behind it; sent electronically it is filled in completely
+  '15.form_2439':
+    means: Refundable credit from Form 2439
+    source: i1040x (Rev. 12-2025) p. 2, Resident and nonresident aliens ("Don't enter any other information on page 1. Also don't complete Part I on page
+      2")
+    settled_by: the corrected Form 1040-NR behind it carries this
+    blank_ok: when the form goes on paper with a Form 1040-NR behind it; sent electronically it is filled in completely
+  '15.form_4136':
+    means: Refundable credit from Form 4136
+    source: i1040x (Rev. 12-2025) p. 2, Resident and nonresident aliens ("Don't enter any other information on page 1. Also don't complete Part I on page
+      2")
+    settled_by: the corrected Form 1040-NR behind it carries this
+    blank_ok: when the form goes on paper with a Form 1040-NR behind it; sent electronically it is filled in completely
+  '15.form_8863':
+    means: Refundable credit from Form 8863
+    source: i1040x (Rev. 12-2025) p. 2, Resident and nonresident aliens ("Don't enter any other information on page 1. Also don't complete Part I on page
+      2")
+    settled_by: the corrected Form 1040-NR behind it carries this
+    blank_ok: when the form goes on paper with a Form 1040-NR behind it; sent electronically it is filled in completely
+  '15.form_8885':
+    means: Refundable credit from Form 8885
+    source: i1040x (Rev. 12-2025) p. 2, Resident and nonresident aliens ("Don't enter any other information on page 1. Also don't complete Part I on page
+      2")
+    settled_by: the corrected Form 1040-NR behind it carries this
+    blank_ok: when the form goes on paper with a Form 1040-NR behind it; sent electronically it is filled in completely
+  '15.form_8962':
+    means: Refundable credit from Form 8962
+    source: i1040x (Rev. 12-2025) p. 2, Resident and nonresident aliens ("Don't enter any other information on page 1. Also don't complete Part I on page
+      2")
+    settled_by: the corrected Form 1040-NR behind it carries this
+    blank_ok: when the form goes on paper with a Form 1040-NR behind it; sent electronically it is filled in completely
+  '15.other':
+    means: Refundable credit from another form
+    source: i1040x (Rev. 12-2025) p. 2, Resident and nonresident aliens ("Don't enter any other information on page 1. Also don't complete Part I on page
+      2")
+    settled_by: the corrected Form 1040-NR behind it carries this
+    blank_ok: when the form goes on paper with a Form 1040-NR behind it; sent electronically it is filled in completely
+  '15.other_specify':
+    means: Name of that other form
+    source: i1040x (Rev. 12-2025) p. 2, Resident and nonresident aliens ("Don't enter any other information on page 1. Also don't complete Part I on page
+      2")
+    settled_by: the corrected Form 1040-NR behind it carries this
+    blank_ok: when the form goes on paper with a Form 1040-NR behind it; sent electronically it is filled in completely
+  '23.estimated_tax_year':
+    means: Year to which a refund is moved
+    source: i1040x (Rev. 12-2025) p. 2, Resident and nonresident aliens ("Don't enter any other information on page 1. Also don't complete Part I on page
+      2")
+    settled_by: the corrected Form 1040-NR behind it carries this
+    blank_ok: when the form goes on paper with a Form 1040-NR behind it; sent electronically it is filled in completely
+  dependents.more_than_four:
+    means: There are more than four dependents
+    source: i1040x (Rev. 12-2025) p. 2, Resident and nonresident aliens ("Don't enter any other information on page 1. Also don't complete Part I on page
+      2")
+    settled_by: the corrected Form 1040-NR behind it carries this
+    blank_ok: when the form goes on paper with a Form 1040-NR behind it; sent electronically it is filled in completely
+  dependent_N.first_name:
+    means: First name of the dependent (N = 1 to 4)
+    source: i1040x (Rev. 12-2025) p. 2, Resident and nonresident aliens ("Don't enter any other information on page 1. Also don't complete Part I on page
+      2")
+    settled_by: the corrected Form 1040-NR behind it carries this
+    blank_ok: when the form goes on paper with a Form 1040-NR behind it; sent electronically it is filled in completely
+  dependent_N.last_name:
+    means: Last name of the dependent
+    source: i1040x (Rev. 12-2025) p. 2, Resident and nonresident aliens ("Don't enter any other information on page 1. Also don't complete Part I on page
+      2")
+    settled_by: the corrected Form 1040-NR behind it carries this
+    blank_ok: when the form goes on paper with a Form 1040-NR behind it; sent electronically it is filled in completely
+  dependent_N.ssn:
+    means: Number of the dependent
+    source: i1040x (Rev. 12-2025) p. 2, Resident and nonresident aliens ("Don't enter any other information on page 1. Also don't complete Part I on page
+      2")
+    settled_by: the corrected Form 1040-NR behind it carries this
+    blank_ok: when the form goes on paper with a Form 1040-NR behind it; sent electronically it is filled in completely
+  dependent_N.relationship:
+    means: How the dependent is related to the person
+    source: i1040x (Rev. 12-2025) p. 2, Resident and nonresident aliens ("Don't enter any other information on page 1. Also don't complete Part I on page
+      2")
+    settled_by: the corrected Form 1040-NR behind it carries this
+    blank_ok: when the form goes on paper with a Form 1040-NR behind it; sent electronically it is filled in completely
+  dependent_N.lived_with_you:
+    means: The dependent lived with the person for more than half of the year
+    source: i1040x (Rev. 12-2025) p. 2, Resident and nonresident aliens ("Don't enter any other information on page 1. Also don't complete Part I on page
+      2")
+    settled_by: the corrected Form 1040-NR behind it carries this
+    blank_ok: when the form goes on paper with a Form 1040-NR behind it; sent electronically it is filled in completely
+  dependent_N.lived_with_you_in_us:
+    means: They lived together in the United States
+    source: i1040x (Rev. 12-2025) p. 2, Resident and nonresident aliens ("Don't enter any other information on page 1. Also don't complete Part I on page
+      2")
+    settled_by: the corrected Form 1040-NR behind it carries this
+    blank_ok: when the form goes on paper with a Form 1040-NR behind it; sent electronically it is filled in completely
+  dependent_N.full_time_student:
+    means: The dependent is a full-time student
+    source: i1040x (Rev. 12-2025) p. 2, Resident and nonresident aliens ("Don't enter any other information on page 1. Also don't complete Part I on page
+      2")
+    settled_by: the corrected Form 1040-NR behind it carries this
+    blank_ok: when the form goes on paper with a Form 1040-NR behind it; sent electronically it is filled in completely
+  dependent_N.permanently_disabled:
+    means: The dependent is permanently and totally disabled
+    source: i1040x (Rev. 12-2025) p. 2, Resident and nonresident aliens ("Don't enter any other information on page 1. Also don't complete Part I on page
+      2")
+    settled_by: the corrected Form 1040-NR behind it carries this
+    blank_ok: when the form goes on paper with a Form 1040-NR behind it; sent electronically it is filled in completely
+  dependent_N.child_tax_credit:
+    means: The child tax credit is claimed
+    source: i1040x (Rev. 12-2025) p. 2, Resident and nonresident aliens ("Don't enter any other information on page 1. Also don't complete Part I on page
+      2")
+    settled_by: the corrected Form 1040-NR behind it carries this
+    blank_ok: when the form goes on paper with a Form 1040-NR behind it; sent electronically it is filled in completely
+  dependent_N.credit_for_other_dependents:
+    means: The credit for other dependents is claimed
+    source: i1040x (Rev. 12-2025) p. 2, Resident and nonresident aliens ("Don't enter any other information on page 1. Also don't complete Part I on page
+      2")
+    settled_by: the corrected Form 1040-NR behind it carries this
+    blank_ok: when the form goes on paper with a Form 1040-NR behind it; sent electronically it is filled in completely
+  mfs_hoh_lived_apart:
+    means: Lived apart from the spouse for the last 6 months of the year
+    source: i1040x (Rev. 12-2025) p. 2, Resident and nonresident aliens ("Don't enter any other information on page 1. Also don't complete Part I on page
+      2")
+    settled_by: the corrected Form 1040-NR behind it carries this
+    blank_ok: when the form goes on paper with a Form 1040-NR behind it; sent electronically it is filled in completely
+  explanation:
+    means: 'Everything the reader must know, amounts included, because the lines of page 1 are empty: which form was filed and when, why the person is a
+      nonresident (or a resident), what changes, tax before and after, the refund already received, the amount owed or claimed'
+    source: i1040x (Rev. 12-2025) pp. 2 and 10-11, Part II
+    settled_by: the first return, the corrected return, and the refund that arrived
+    blank_ok: 'no'
+    ask_en: What was wrong on the return you sent in? Did a refund from it arrive, how much and on which day?
+    ask_zh: 之前提交的报税表哪里错了？那次的退税收到了吗？多少钱，哪一天到的？
+  occupation:
+    means: Job of the person
+    source: i1040x (Rev. 12-2025) p. 11, Sign Your Return
+    settled_by: what the person does
+    blank_ok: 'no'
+    ask_en: What is your job? If you study, write Student.
+    ask_zh: 你的职业是什么？如果还在读书，就写 Student（学生）。
+  identity_protection_pin:
+    means: '6-digit number of the year in which the Form 1040-X is sent, not of the year that is changed'
+    source: i1040x (Rev. 12-2025) p. 11
+    settled_by: a letter of the IRS or the online account
+    blank_ok: when the person has none
+    ask_en: Did the IRS give you a 6-digit Identity Protection PIN for this year?
+    ask_zh: 国税局今年有没有发给你一个6位数的身份保护码（IP PIN）？
+  phone:
+    means: Phone number
+    source: Form 1040-X p. 2, Sign Here
+    settled_by: the person
+    blank_ok: 'yes'
+  email:
+    means: Email address
+    source: Form 1040-X p. 2, Sign Here
+    settled_by: the person
+    blank_ok: 'yes'
+  spouse_occupation:
+    means: Job of the spouse on a joint return
+    source: Form 1040-X p. 2, Sign Here
+    settled_by: a nonresident has no joint return
+    blank_ok: 'yes'
+  spouse_identity_protection_pin:
+    means: Number of the spouse on a joint return
+    source: Form 1040-X p. 2, Sign Here
+    settled_by: a nonresident has no joint return
+    blank_ok: 'yes'

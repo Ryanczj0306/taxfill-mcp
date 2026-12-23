@@ -1,0 +1,232 @@
+# PAPER KEY. The amounts are in the hand case; the cells here are everything else that is printed.
+# Social security numbers are printed as 9 digits. Boxes without a comb (every schedule) also take 999-88-0102.
+id: pk_nr_china_h1b
+case: nw05b_f1_2021_to_h1b_china
+goal: file
+people:
+  taxpayer: {first: Wei, last: Muster, ssn: '999-88-0102', occupation: Software engineer}
+contact: {street: 200 Sample Avenue, apt: '12', city: San Jose, state: CA, zip: '95110', phone: 408-555-0102, email: wei@example.com}
+bank: {routing: '000000000', account: '000123456', type: checking}
+paper_facts:
+  citizen of in 2025: China
+  country where he claimed residence for tax purposes in 2025: China
+  resident of China just before he came to the United States to study: 'yes'
+  address in China: none any more; the treaty statement gives the U.S. address
+  Chinese tax number: none
+  passport: China, number E00000000 (invented)
+  ever applied for a green card (Form I-485, DS-230 or DS-260): 'no'
+  took any other step toward a green card in 2025: 'no'
+  ever a U.S. citizen: 'no'
+  ever a green card holder: 'no'
+  visa status on December 31, 2025: H-1B (valid through September 30, 2028)
+  change of status: from F-1 to H-1B on October 1, 2025, without leaving the United States
+  first day in the United States: '2021-08-15; this is also his last arrival before the study began'
+  trips out of the United States in 2025: none; in the United States on January 1 and on December 31
+  days in the United States in 2023: 365
+  days in the United States in 2024: 366
+  days in the United States in 2025: 365 (273 on F-1, January 1 to September 30; 92 on H-1B)
+  visa held in each earlier year: F-1 in 2021, 2022, 2023 and 2024; not in the United States in 2019 and 2020
+  exempt as a student, teacher or trainee in how many calendar years: 5 (2021, 2022, 2023, 2024, 2025)
+  last U.S. income tax return before this one: 2024, Form 1040-NR
+  treaty benefit claimed before: Article 20(c) on the return for 2023 (campus pay of September to December, 4 months) and on the return for 2024 (pay in all 12 months)
+  gave Form 8233 to the employer for 2025: 'no'
+  Form 1042-S received for 2025: none
+  China taxed any of the exempt 5,000: 'no'
+  competent authority decision about the treaty: none
+  work while on F-1 in 2025: software engineer at Example Robotics LLC, practical training in his field of study (OPT June 3, 2024 to June 2, 2025, then the cap-gap extension to September 30, 2025); 72,000 earned January 1 to September 30
+  return is for a trust: 'no'
+  total pay from everywhere was 250,000 or more: 'no'
+  school on his I-20 in 2025: Example State University, 1 Campus Way, San Jose, CA 95112, 408-555-0110 (degree finished in May 2024; no classes in 2025)
+  director of the program: Dr. Alex Sample, Director, M.S. in Software Engineering, 1 Campus Way, San Jose, CA 95112, 408-555-0111
+  IRS sent an identity protection PIN: 'no'
+  wants another person to talk to the IRS about the return: 'no'
+  digital assets: 'no'
+packet:
+- form: f1040nr
+  sequence: ''
+  why: Nonresident all year with U.S. wages (i1040nr 2025 p. 8, Table A, 1). The front sheet; the schedules go behind it.
+  cells:
+    name.first: Wei
+    name.last: Muster
+    identifying_number: '999880102'
+    mailing_address.street: 200 Sample Avenue
+    mailing_address.apt: '12'
+    mailing_address.city: San Jose
+    mailing_address.state: CA
+    mailing_address.zip: '95110'
+    filing_status.single: true
+    digital_assets.no: true
+    35b: '000000000'
+    35c.checking: true
+    35d: '000123456'
+    third_party_designee.no: true
+    occupation: Software engineer
+    phone: 408-555-0102
+    email: wei@example.com
+  left_blank_on_purpose:
+    special_processing.other: 'a nonresident for the whole of 2025 is not in a dual-status year, although the visa changed; no words on top'
+    mailing_address.foreign_country: the address is in the United States
+    dependent_1.first_name: no dependents
+    35a.form_8888: the refund goes to one account
+    35e: only for a refund check that has to go to an address outside the United States
+    '36': he takes the whole refund
+    '37': he owes nothing
+    third_party_designee.name: the answer above is No
+    identity_protection_pin: only a person who got a 6-digit number from the IRS fills it (i1040gi 2025 p. 66)
+- form: sched_a_nr
+  sequence: 7A
+  why: The state income tax on the taxable pay goes to line 12 of Form 1040-NR through line 8 of this schedule.
+  cells:
+    name: Wei Muster
+    identifying_number: '999880102'
+  left_blank_on_purpose:
+    7.type: no other deduction
+- form: sched_oi
+  sequence: 7C
+  why: >-
+    Every filer of Form 1040-NR completes it (i1040nr 2025 p. 2), and wages that a treaty exempts must be shown in item L
+    (i1040nr 2025 p. 18, Amounts Exempt Under a Treaty).
+  cells:
+    name: Wei Muster
+    identifying_number: '999880102'
+    a: China
+    b: China
+    c.no: true
+    d1.no: true
+    d2.no: true
+    e: H-1B Person in Specialty Occupation
+    f.yes: true
+    f.details: Changed from F-1 to H-1B on 10/01/2025
+    g.visit_1.entered: 01/01/25
+    h.2023: '365'
+    h.2024: '366'
+    h.2025: '365'
+    i.yes: true
+    i.details: 2024, Form 1040-NR
+    j.no: true
+    k.no: true
+    treaty_1.country: China
+    treaty_1.article: 20(c)
+    treaty_1.months_claimed: '16'
+    treaty_1.exempt_amount: 5000
+    l2.no: true
+    l3.no: true
+  left_blank_on_purpose:
+    g.canada: only for people who live in Canada or Mexico and commute to work in the United States
+    g.visit_1.departed: he was in the United States on December 31 (i1040nr 2025 p. 45, Item G)
+    j.grantor.no: the second question of J is only for a trust
+    k.alt_method.no: the second question of K is only for people who checked Yes above it
+    treaty_2.country: one treaty article is enough
+    m1: no rental income from U.S. real property
+- form: f8843
+  sequence: '102'
+  why: >-
+    He leaves out 273 student days, January 1 to September 30, so he must file the form although he was on H-1B at the end
+    of the year (Form 8843 (2025) p. 3, Who Must File; Pub. 519 (2025) p. 8). Without it the 365 days would count.
+  cells:
+    name.first: Wei
+    name.last: Muster
+    identifying_number: '999880102'
+    1a: Information provided on Form 1040-NR
+    4b: '273'
+    '9': Example State University, 1 Campus Way, San Jose, CA 95112, 408-555-0110
+    '10': Dr. Alex Sample, Director, M.S. in Software Engineering, 1 Campus Way, San Jose, CA 95112, 408-555-0111
+    '11.2021': F
+    '11.2022': F
+    '11.2023': F
+    '11.2024': F
+    12.no: true
+    13.no: true
+  left_blank_on_purpose:
+    tax_period.beginning: calendar year 2025
+    home_country_address: filled only when the form is filed by itself (face of the form)
+    mailing_address: the same rule
+    1b: 'lines 1b to 4a stay empty, because line 1a says that Form 1040-NR has the information; the change of status stands in item F of Schedule OI'
+    '5': Part II is for teachers and trainees on J or Q visas
+    '11.2020': he was not in the United States yet
+    '14': the answer to line 13 is No
+    '15': Parts IV and V do not apply; the signature on page 2 belongs only to a form that is filed by itself
+statements:
+- what: Statement for treaty-exempt wages (one page of text, the last sheet of the packet)
+  must_say:
+  - 'Name, address and social security number on the page: "Any statement you file with your return must show your name, address, and identifying number" (i1040nr 2025 p. 14).'
+  - 'The treaty and the article: United States and China, Article 20(c); country of residence for the treaty: China (Form 8233 lines 12a, 12b, 12d).'
+  - The exempt amount, 5,000, and the pay it comes from, 72,000 earned January 1 to September 30, 2025 (Form 8233 lines 11b and 12c).
+  - 'What the work was and why it belongs to the training: software engineer, practical training in the field of study during OPT and the cap-gap extension (Form 8233 line 11a and line 14).'
+  - 'He was a resident of the People''s Republic of China on the date of arrival and is not a U.S. citizen (Pub. 519 (2025) p. 80, point 1).'
+  - 'He was in the United States solely for the purpose of education or training while he earned the pay (point 2).'
+  - 'The pay is for personal services in the United States and qualifies for the exemption in an amount not over 5,000 for the tax year (point 3).'
+  - 'He arrived in the United States on August 15, 2021 and claims the exemption only for the time reasonably necessary to complete the education or training (point 4).'
+  - 'Visa when the pay was earned: F-1, student. Passport: China, E00000000. Date of entry: August 15, 2021. Status now: H-1B, valid through September 30, 2028 (Form 8233 lines 6 to 10).'
+  - 'No foreign tax number (Form 8233 line 3), and no address left in China, so the U.S. address is given (Form 8233 line 4; i8233 (Rev. 12-2025) p. 4).'
+  - 'Why it is on the return: no Form 8233 was given to the employer for 2025, so the whole pay stands in box 1 of Form W-2.'
+  - 'The bridge from the W-2 to the return: 98,000 less 5,000 is 93,000 on line 1a; 5,000 is on line 1k and in item L. No rule asks for it, but it answers the first question of a reader who compares the two papers.'
+  - 'The same for the state tax: Form W-2 shows 5,100 on all 98,000. The share of the exempt pay, 5,100 x 5,000 / 98,000 = 260, is not deducted, so Schedule A (Form 1040-NR) shows 4,840: "Do not include deductions and/or losses that relate to exempt income" (i1040nr 2025 p. 2). No rule asks for this sentence either.'
+  signed_by: >-
+    Nobody separately. The signature on Form 1040-NR covers "accompanying schedules and statements" (declaration on page 2
+    of Form 1040-NR; Pub. 519 (2025) p. 48 says the same for statements with a return).
+  source: >-
+    i1040nr (2025) p. 18: "attach a statement to your return containing all information that would have otherwise been
+    required on a Form 8233 to explain your eligibility for the exemption"; the same in Example 2 (Jean) and on p. 46.
+    Form 8233 (Rev. 9-2018) lines 1 to 14; Pub. 519 (2025) Appendix A, p. 80.
+  model: |
+    Statement attached to Form 1040-NR (2025), line 1k and Schedule OI, item L
+    Wei Muster, SSN 999-88-0102, 200 Sample Avenue, Apt. 12, San Jose, CA 95110
+
+    I claim exemption from U.S. income tax for 5,000 dollars of my 2025 wages under Article 20(c) of the income tax
+    treaty between the United States and the People's Republic of China.
+
+    1. I was a resident of the People's Republic of China on the date of my arrival in the United States. I am not a
+       U.S. citizen. I have no foreign tax number.
+    2. From January 1 to September 30, 2025 I was in the United States as an F-1 student, solely for the purpose of my
+       education or training. My passport was issued by China, number E00000000. On October 1, 2025 my status changed to
+       H-1B, valid through September 30, 2028.
+    3. In that time I worked as a software engineer for Example Robotics LLC, 300 Example Street, San Jose, CA 95110.
+       The work was practical training in my field of study (OPT and its cap-gap extension). I earned 72,000 dollars.
+       Of this, 5,000 dollars, the most the treaty allows for a tax year, is exempt.
+    4. I arrived in the United States on August 15, 2021. I claim the exemption only for the time reasonably necessary to
+       complete my education or training. I claim nothing for pay earned from October 1, 2025.
+    5. I did not give my employer a Form 8233 for 2025, so Form W-2, box 1 shows all my pay: 98,000 dollars. Less 5,000
+       dollars, line 1a of Form 1040-NR shows 93,000 dollars.
+    6. Form W-2, box 17 shows 5,100 dollars of state income tax on all 98,000 dollars. The share that belongs to the
+       exempt 5,000 dollars, 260 dollars, is not deducted. Schedule A (Form 1040-NR) shows 4,840 dollars.
+by_hand:
+- Sign Form 1040-NR at "Your signature" on page 2 in ink and write the date (i1040gi 2025 p. 66).
+- Read the treaty statement and put in the real passport number and the real end date of the status; both are not on any tax paper.
+papers_to_attach:
+- One copy of Form W-2 (Copy B) to the front of Form 1040-NR (i1040nr 2025 p. 23, Assemble Your Return).
+- No Form 1042-S, because none was issued. With one for the exempt pay, its copy goes to the front as well (i1040nr 2025 p. 46).
+- 'No Form 8833: "You don''t have to file Form 8833 for any of the following ... 2. You claim a treaty that reduces or modifies the taxation of income from dependent personal services ... students, trainees" and "5. ... total no more than $10,000" (i1040nr 2025 p. 46; Form 8833 (Rev. 12-2022) p. 3; Reg. section 301.6114-1(c)(1)(iv) and (c)(2)).'
+- Not attached are I-20, visa, I-94 and I-797. Nothing asks for them with the return.
+sign:
+- Wei signs and dates Form 1040-NR. Nothing else in the packet is signed.
+pay:
+- Nothing to pay. The refund of 687 goes to the account on lines 35b to 35d.
+- 'The account must be in his own name (i1040gi 2025 p. 62). The numbers matter: "Starting in October 2025, the IRS will generally stop issuing paper checks ... unless an exception applies" (p. 62).'
+mail:
+  no_payment: [Department of the Treasury, Internal Revenue Service, 'Austin, TX 73301-0215', USA]
+  with_payment: [Internal Revenue Service, P.O. Box 1303, 'Charlotte, NC 28201-1303', USA]
+  use: no_payment
+due: 2026-04-15
+due_rule: 'Wages with U.S. income tax withholding: April 15, 2026 (i1040nr 2025 p. 12). Form 8843 has the same day because it goes with the return.'
+keep:
+- A copy of the signed return with all sheets and the statement, the W-2, and the proof of mailing.
+- 'Keep them 3 years from the due date or the filing date, or 2 years from the payment, whichever is later (i1040gi 2025 p. 82).'
+- 'Proof for the treaty and for the days: I-20s, OPT card, H-1B approval notice (I-797), I-94 record, the job letter that shows the link to the field of study, and pay statements that show 72,000 for January to September.'
+working:
+- 'Order of sheets: Form 1040-NR, 7A, 7C, 102, then the statement: "arrange them in the same order as the schedules or forms they support and attach them last" (i1040gi 2025 p. 67).'
+- 'Item E asks for the visa on the last day of the year; example "H-1B Person in Specialty Occupation" (i1040nr 2025 p. 45).'
+- 'Item F: "If you ever changed your visa type or U.S. immigration status, check the Yes box"; date and nature of the change go on the line (p. 45). The model sentence of the instructions is longer than the printed line, so a shorter one with the same facts is used.'
+- 'Item L column (a) China, column (b) the article that exempts the income, 20(c), column (d) 5,000 (p. 46).'
+- 'Item L column (c): "the number of months in prior tax years for which you claimed an exemption"; the example counts September to December 2024 as 4 (p. 46). 4 months of 2023 and 12 months of 2024 = 16.'
+- 'Item L question 2: No, China taxed none of the 5,000. Question 3: No, there is no competent authority decision (p. 46).'
+- 'Form 8843 line 4b: only the student days are left out. January 31 + February 28 + March 31 + April 30 + May 31 + June 30 + July 31 + August 31 + September 30 = 273.'
+- 'Form 8843 line 12 asks for "any part of more than 5 calendar years". 2021 to 2025 are exactly 5, so No, and no extra statement about going home.'
+- 'Form 8843 line 11 covers 2019 to 2024. The visa changed only in 2025, so no statement about a change in those years is needed.'
+- 'The exempt 5,000 does not change the 92 days or the filing status; Form 8843 and the treaty are two separate questions.'
+doubts:
+- 'Months claimed before: no official text says how to count months when the yearly limit was used up early or the pay was earned in part of a year. Counted here are the calendar months with pay for which the article was claimed.'
+- 'Form 8843 lines 9 and 10 for a year of OPT without classes: the form asks for the institution "you attended during 2025". No official text covers OPT. The school that keeps the F-1 record and its program director are named, because leaving the lines empty invites a letter.'
+- 'Whether OPT after the degree is still "solely for the purpose of his education, training" (Article 20) is not settled by any official text. The claim is the filer''s position; the hand case has the same doubt.'
+- 'The statement should name the current status and its end date (Form 8233 lines 9a, 9b). For pay earned earlier as F-1 the form does not say which status is meant; both are given.'
+- 'The routing number 000000000 is fake on purpose. A real one starts with 01 to 12 or 21 to 32 (i1040gi 2025 p. 63), so a program that checks this must be allowed to refuse it.'

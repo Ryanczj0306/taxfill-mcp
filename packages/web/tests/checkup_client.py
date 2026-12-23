@@ -89,8 +89,8 @@ class Checkup(Answers):
         if country:
             self.say("citizenship", country)
 
-    def document(self, boxes: dict[str, Any], kind: str = "W-2", payer: str = "Example Systems") -> dict:
-        return self.ok("POST", "documents", {"kind": kind, "owner": "taxpayer", "payer": payer, "boxes": boxes})
+    def document(self, boxes: dict[str, Any], kind: str = "W-2", payer: str = "Example Systems", owner: str = "taxpayer") -> dict:
+        return self.ok("POST", "documents", {"kind": kind, "owner": owner, "payer": payer, "boxes": boxes})
 
     def file(self, lines: dict[str, str], form: str = "1040", status: str = "single", **more: Any):
         key = {"1040": "f1040", "1040-NR": "f1040nr"}[form]
@@ -106,10 +106,12 @@ class Checkup(Answers):
         return self.send("PUT", "return-answers", {**body, **({"value": value} if state == "answered" else {})})
 
     def settle(self, **said: Any) -> dict:
-        """Answer round after round. Stops when nothing that is needed is left, or on a question ``said`` leaves open."""
+        """Answer round after round. Stops when nothing that is needed is left, or on a question ``said`` leaves open. One that
+        may stay open, as a treaty claim, is answered only when ``said`` names it."""
         while True:
             page = self.get("return-questions")
-            left = [q for q in page["questions"] if q["needed"] and q["state"] == "open" and said.get(q["id"], 0) is not None]
+            left = [q for q in page["questions"] if q["state"] == "open" and (q["needed"] or q["id"] in said)
+                    and said.get(q["id"], 0) is not None]
             if not left:
                 return page
             q = left[0]

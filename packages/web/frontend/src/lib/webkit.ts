@@ -1,0 +1,18 @@
+/** What WebKit (Safari, and the web view of a Mac app) leaves out about the focus, and the other browsers do. */
+export function helpWebKit(): void {
+  // It does not focus a button that is clicked. A dialog or a menu then has nothing to give the focus back to, and a card
+  // whose buttons change does not know where the person was. In the capture phase: before anything else hears of the click.
+  document.addEventListener(
+    "click",
+    ({ target }) => {
+      const button = target instanceof Element ? target.closest("button") : null;
+      if (button && button !== document.activeElement) button.focus({ preventScroll: true });
+    },
+    true,
+  );
+  // It takes no notice of scroll-margin when the focus moves, and a field then stays under the bar with the Save button.
+  // Not while the mouse is down on it: the click would end up on something else.
+  document.addEventListener("focusin", ({ target }) => {
+    if (target instanceof Element && target.matches(":focus-visible:not(:active, [tabindex='-1'])")) target.scrollIntoView({ block: "nearest" });
+  });
+}

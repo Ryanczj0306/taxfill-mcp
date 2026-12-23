@@ -12672,7 +12672,7 @@
  "2026/f4868": {
   "acroform_root": "topmostSubform[0]",
   "cross_form": [],
-  "draft_created": "12/1/26",
+  "draft_created": null,
   "form": "4868",
   "form_key": "f4868",
   "identity_fields": ["name", "identifying_number"],
@@ -12699,8 +12699,8 @@
   "mirror_abbreviations": {},
   "mirrors": {},
   "relations": ["6 == max(0, 4 - 5)"],
-  "source_status": "draft",
-  "source_url": "https://www.irs.gov/pub/irs-dft/f4868--dft.pdf",
+  "source_status": "final",
+  "source_url": "https://www.irs.gov/pub/irs-prior/f4868--2026.pdf",
   "tax_year": 2026,
   "unfillable_lines": {}
  },

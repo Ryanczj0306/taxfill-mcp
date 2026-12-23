@@ -369,7 +369,9 @@ def _presence(f: Facts, p: Person, out: dict[str, Any], problems: list[PresenceN
     notes = [n.model_dump() for n in problems]
     if result is not None:
         mine = {str(y) for y in years} - set(recorded["days_in_us"])
-        notes += [n.model_dump() for n in result.notes if "year" not in n.params or str(n.params["year"]) in mine]
+        # An unknown first day is worth a word only where the conclusion waits for it.
+        notes += [n.model_dump() for n in result.notes if ("year" not in n.params or str(n.params["year"]) in mine)
+                  and (n.code != "first_day_unknown" or p in f.wants_first_day and n.params["year"] == f.year)]
         notes += [{"code": "recorded_elsewhere", "params": {"year": int(y)}}
                   for y in recorded["days_in_us"] if int(y) in years]
     out["notes"] = notes

@@ -5,8 +5,10 @@ facts recorded so far leave open, so an answer can bring new ones. Answers go in
 ``return_answers``, "I don't know" into its ``unknown`` list, both through the workspace's own lock and atomic write.
 The filing status is the one answer with a field in the profile, and is written there.
 
-Two things are offered without being needed, and neither is ever chosen here: what a person already answered (to be
-changed), and the First-Year Choice where the residency rules leave it open.
+Three things are offered without being needed, and none is ever chosen here: what a person already answered (to be
+changed), what the return is worked without (a treaty claim, for one), and the First-Year Choice where the residency rules
+leave it open. In a checkup that choice is behind the person, so the question is whether the return that was sent made it. A
+treaty that this return uses is no offer any more either: without the answer it would look wrong.
 """
 from __future__ import annotations
 
@@ -18,19 +20,20 @@ from typing import Any, Literal, get_args
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from taxfill_core.checkup import CheckupFacts, checkup_facts
+from taxfill_core.checkup import CheckupFacts, checkup_facts, claims_on
 from taxfill_core.compute import residence
 from taxfill_core.compute.facts import allowed_statuses
 from taxfill_core.compute.models import FilingStatus, Problem
 from taxfill_core.compute.questions import ABOUT_DOCUMENTS, SAME_PAPER, Question, read_answer
 from taxfill_core.compute_return import all_questions
+from taxfill_core.filed_return import FiledReturnError, as_filed, load_filed_return
 from taxfill_core.intake import _married_for_year  # private in core: who counts as married for the year
 from taxfill_core.knowledge import Citation, list_treaty_countries, load_treaty, normalize_treaty_country
 from taxfill_core.schemas.profile import Profile
-from taxfill_core.workspace import Workspace, WorkspaceConflictError
+from taxfill_core.workspace import Workspace, WorkspaceConflictError, WorkspaceVersionError
 
 __all__ = [
-    "ANSWER_CODES", "FILING_STATUS", "OPTIONAL", "ReturnAnswerError", "ReturnQuestion", "ReturnQuestions", "TreatyOffer",
+    "ANSWER_CODES", "FILING_STATUS", "ReturnAnswerError", "ReturnQuestion", "ReturnQuestions", "TreatyOffer",
     "questions_revision", "return_questions", "save_return_answer", "without_dependents",
 ]
 
@@ -39,8 +42,11 @@ ANSWER_CODES = frozenset({
     "answer_not_readable",     # not an answer this question takes
 })
 FILING_STATUS = Question("filing_status", "choice", get_args(FilingStatus), get_args(FilingStatus), stored=False)
-OPTIONAL = "first_year_choice"
+CHOICE = "first_year_choice"
+_CHOICE_SENT = Question(CHOICE, "yes_no")  # for a return that was sent; stored as the calculator reads it:
+_AS_CHOICE = {True: "make", False: "do_not_make"}
 _ARRIVAL = "student_arrival_in_time"
+_WITH_DEDUCTION = ("blind", "claimed_as_dependent")  # the claim takes these too: asked beside it, not a round later
 _TREATY = frozenset({"treaty_exemption", "treaty_standard_deduction", "treaty_investment_rates", _ARRIVAL})
 
 
@@ -71,11 +77,13 @@ class ReturnQuestion(_Model):
     state: Literal["open", "unknown", "answered"]
     value: Any = Field(default=None, description="JSON: money as '6800.00'.")
     needed: bool = Field(description="The return cannot be computed before it is answered.")
-    optional: bool = Field(default=False, description="A choice the law offers. Nobody has to make it.")
+    optional: bool = Field(default=False, description="The return is worked without an answer: a choice or claim the law "
+                                                      "offers, or something that changes no tax.")
     problem: Literal["facts_contradict", "answer_not_readable"] | None = Field(
         default=None, description="Why an answer that is there has to be looked at again.")
-    note: Literal["joint_return_needs_choice", "joint_return_not_open"] | None = Field(
-        default=None, description="What the couple's residency means for the options of the filing status.")
+    note: Literal["joint_return_needs_choice", "joint_return_not_open", "used_on_return"] | None = Field(
+        default=None, description="The first two: what the couple's residency means for the options of the filing status. The "
+                                  "third: the return that was sent uses this treaty claim.")
     documents: list[str] = Field(default_factory=list, description="The documents it is about.")
     year: int | None = None
     treaty: TreatyOffer | None = None
@@ -92,9 +100,9 @@ class ReturnQuestions(_Model):
 
 
 def questions_revision(ws: Workspace) -> str:
-    """An opaque id of all that decides the questions: the answers and every entered document, because an answer can be
-    about the figures of two of them. Take it under the lock."""
-    parts = [ws.answers_revision(), *(f"{i}:{ws.entered_revision(i)}" for i in ws.entered_ids())]
+    """An opaque id of all that decides the questions: the answers, the return that was sent (its form and day), and every
+    entered document, because an answer can be about the figures of two of them. Take it under the lock."""
+    parts = [ws.answers_revision(), ws.filed_revision(), *(f"{i}:{ws.entered_revision(i)}" for i in ws.entered_ids())]
     return hashlib.sha256("|".join(parts).encode()).hexdigest() if any(parts) else ""
 
 
@@ -116,6 +124,14 @@ def without_dependents(interview: Mapping[str, Any]) -> dict[str, Any]:
 
 
 # ── reading ──────────────────────────────────────────────────────────────────
+def _claims_sent(ws: Workspace) -> frozenset[str]:
+    """What the stored return claims by a treaty. A file that cannot be read says nothing here."""
+    try:
+        return claims_on(as_filed(load_filed_return(ws).filed, ws.year, unconfirmed=True))
+    except (FiledReturnError, WorkspaceVersionError):
+        return frozenset()
+
+
 def _json(value: Any) -> Any:
     if isinstance(value, Decimal):
         return f"{value:.2f}"
@@ -125,15 +141,19 @@ def _json(value: Any) -> Any:
 class _Asked:
     """One look at the questions. ``interview`` and ``profile`` are the files, ``given`` the facts read from them."""
 
-    def __init__(self, ws: Workspace, today: date):
+    def __init__(self, ws: Workspace, today: date, sent: bool):
         self.year = ws.year
+        self.known = {**{i: q for i, q in all_questions().items() if q.stored}, FILING_STATUS.id: FILING_STATUS,
+                      **({CHOICE: _CHOICE_SENT} if sent else {})}
         self.interview: dict[str, Any] = ws.load_interview() or {}
         self.profile = Profile.model_validate(ws.load_profile() or {})
         self.given: CheckupFacts = checkup_facts(ws, today=today)
         self.stored: dict[str, Any] = dict(self.interview.get("return_answers") or {})
         joint = residence.joint_return(self.given.residency, self.given.spouse, self.given.first_year_choice)
-        allowed = allowed_statuses(self.profile, self.year, joint)
+        residency = self.given.residency
+        allowed = allowed_statuses(self.profile, self.year, joint, residency is not None and residency.status != "resident")
         self.statuses = [] if isinstance(allowed, str) else list(allowed)  # what is offered as the filing status
+        self.claimed = _claims_sent(ws) if sent else frozenset()
         self.joint: Any = {"needs_choice": "joint_return_needs_choice", "not_open": "joint_return_not_open"}.get(joint or "")
         self.unknown: list[str] = list(self.interview.get("unknown") or [])
         self.documents = set(ws.entered_ids())
@@ -158,6 +178,8 @@ class _Asked:
         raw = self.stored.get(key)
         if raw is None:
             return None, True
+        if question is _CHOICE_SENT:  # the answer to the question of a return still to be made means the same
+            raw = next((said for said, stored in _AS_CHOICE.items() if stored == raw), raw)
         try:
             return _json(read_answer(question, raw)), True
         except ValueError:
@@ -174,12 +196,13 @@ class _Asked:
             options=self.statuses if question is FILING_STATUS else list(question.options),
             value=value, needed=needed and state != "unknown", treaty=self.treaty() if question.id in _TREATY else None,
             documents=person.split("+") if question.id in ABOUT_DOCUMENTS else [],
-            note=self.joint if question is FILING_STATUS and _married_for_year(self.profile, self.year) else None,
+            note=more.pop("note", None) or (
+                self.joint if question is FILING_STATUS and _married_for_year(self.profile, self.year) else None),
             year=more.pop("year", None) or (self.arrival_year() if question.id == _ARRIVAL else None),
             **{**({} if readable else {"problem": "answer_not_readable"}), **more})
 
     def _collect(self) -> None:
-        known = {**{i: q for i, q in all_questions().items() if q.stored}, FILING_STATUS.id: FILING_STATUS}
+        known, offered = self.known, set(self.given.offered)
         for p in self.given.problems:
             asked = p.params.get("question")
             if asked in known and p.code in (
@@ -195,11 +218,18 @@ class _Asked:
         residency = self.given.residency
         choice = ((residency.result or {}).get("first_year_choice") or {}) if residency is not None else {}
         if residency is not None and residency.status == "nonresident" and choice.get("available"):
-            self.add(known[OPTIONAL], "taxpayer", needed=False, optional=True)
-        for key in (*self.stored, *self.unknown):
+            offered.add(f"taxpayer.{CHOICE}")
+        # Form 1040-NR cannot make the choice, so there is nothing to ask, and an older answer has no effect.
+        closed = {f"taxpayer.{CHOICE}"} if self.given.choice_sent == "closed" else set()
+        for key in (*self.given.offered, f"taxpayer.{CHOICE}", *self.stored, *self.unknown):
             person, _, id_ = key.partition(".")
-            if id_ in known:
-                self.add(known[id_], person, needed=False, **({"optional": True} if id_ == OPTIONAL else {}))
+            if id_ in known and key not in closed and (key in offered or key in self.stored or key in self.unknown):
+                if key in self.claimed and key in offered:
+                    self.add(known[id_], person, needed=False, note="used_on_return")
+                    if id_ == "treaty_standard_deduction" and self.value(key, known[id_])[0] != "do_not_claim":
+                        for more in _WITH_DEDUCTION:
+                            self.add(known[more], person, needed=False)
+                self.add(known[id_], person, needed=False, optional=key in offered or id_ == CHOICE)
         if _married_for_year(self.profile, self.year) and self.value("taxpayer.filing_status", FILING_STATUS)[0]:
             self.add(FILING_STATUS, "taxpayer", needed=False)
 
@@ -224,16 +254,17 @@ class _Asked:
         return ReturnQuestions(revision=revision, questions=rows, problems=self.given.problems)
 
 
-def return_questions(ws: Workspace, *, today: date | None = None) -> ReturnQuestions:
-    """What is open now, and what was answered. Reads only."""
+def return_questions(ws: Workspace, *, today: date | None = None, sent: bool = True) -> ReturnQuestions:
+    """What is open now, and what was answered. Reads only. ``sent``: the return is behind the person, as in a checkup;
+    False for one that is still to be made."""
     with ws.locked():
-        return _Asked(ws, today or date.today()).show(questions_revision(ws))
+        return _Asked(ws, today or date.today(), sent).show(questions_revision(ws))
 
 
 # ── writing ──────────────────────────────────────────────────────────────────
 def save_return_answer(
     ws: Workspace, *, question: str, person: str, state: Literal["answered", "unknown", "clear"], value: Any = None,
-    revision: str, today: date | None = None, now: str = "",
+    revision: str, today: date | None = None, now: str = "", sent: bool = True,
 ) -> ReturnQuestions:
     """Store one answer and return the round after it. Raises :class:`ReturnAnswerError`, or
     :class:`~taxfill_core.workspace.WorkspaceConflictError` when ``revision`` is not that of the last read."""
@@ -241,12 +272,11 @@ def save_return_answer(
     with ws.locked():
         if questions_revision(ws) != revision:
             raise WorkspaceConflictError("the answers or documents changed since they were read; reload and answer again")
-        asked = _Asked(ws, today)
+        asked = _Asked(ws, today, sent)
         key = f"{person}.{question}"
         if key not in asked.found:
             raise ReturnAnswerError("question_not_available")
-        known = FILING_STATUS if question == FILING_STATUS.id else all_questions()[question]
-        read = None
+        known, read = asked.known[question], None
         if state == "answered":
             try:
                 read = _json(read_answer(known, value))
@@ -254,6 +284,8 @@ def save_return_answer(
                 raise ReturnAnswerError("answer_not_readable") from None
             if known is FILING_STATUS and read not in asked.statuses:
                 raise ReturnAnswerError("answer_not_readable")
+            if known is _CHOICE_SENT:
+                read = _AS_CHOICE[read]
         interview = {**asked.interview, "unknown": [k for k in asked.unknown if k != key]}
         if state == "unknown":
             interview["unknown"].append(key)
@@ -264,7 +296,7 @@ def save_return_answer(
             kept = {k: v for k, v in asked.stored.items() if k != key}
             interview["return_answers"] = {**kept, key: read} if read is not None else kept
         ws.save_answers(profile=profile, interview=interview, now=now)
-        return _Asked(ws, today).show(questions_revision(ws))
+        return _Asked(ws, today, sent).show(questions_revision(ws))
 
 
 def _with_filing_status(profile: dict[str, Any], value: str | None) -> dict[str, Any] | None:

@@ -295,7 +295,12 @@ def test_every_reason_at_once_and_no_figure(only_resident_w2):
 def test_every_question_it_rests_on_is_asked_when_it_is_open(question):
     assert asked(facts(("68000", "6800"), **{question: None})) == {question}
     given = facts(("68000", "6800"), **{question: None}, unknown=[question])
-    assert refused(given) == [("question_unknown", {"question": question, "person": "taxpayer"})]
+    if question == "foreign_accounts":  # no tax depends on it: the report abroad stays open, and not the figures
+        done = compute_return(given)
+        assert done.outcome.amount == 385
+        assert [(n.code, n.params) for n in done.notes] == [("fbar_not_decided", {"questions": ["taxpayer.foreign_accounts"]})]
+    else:
+        assert refused(given) == [("question_unknown", {"question": question, "person": "taxpayer"})]
 
 
 @pytest.mark.parametrize("item", OTHER_ITEMS)
@@ -390,20 +395,26 @@ def test_a_treaty_exemption_is_the_persons_choice():
     def student(country, *statuses):
         return Residency(status="resident", country=country, statuses_in_year=list(statuses))
 
-    given = facts(("68000", "6800"), residency=student("China", "F-1", "H-1B"))
-    assert asked(given) == {"treaty_exemption"}
-    given.answers["taxpayer.treaty_exemption"] = "claim"
-    assert codes(given) == {"treaty_claim_not_covered"}
-    given.answers["taxpayer.treaty_exemption"] = "do_not_claim"
-    assert [n.code for n in compute_return(given).notes] == ["treaty_exemption_not_claimed"]
+    def told(residency, **answers):
+        done = compute_return(facts(("68000", "6800"), residency=residency, **answers))
+        assert done.outcome.amount == 385  # the figures of test_68000_of_wages_whole_form: no treaty is in them
+        return [(n.code, n.params) for n in done.notes]
+
+    open_ = [("treaty_not_claimed", {"questions": ["taxpayer.treaty_exemption"]})]
+    assert told(student("China", "F-1", "H-1B")) == open_  # nobody decided: worked without it, and the note says so
+    assert told(student("China", "F-1", "H-1B"), treaty_exemption="do_not_claim") == [("treaty_exemption_not_claimed", {})]
     assert asked(facts(("68000", "6800"), residency=student(None, "F-1"))) == {"citizenship"}
-    assert asked(facts(("68000", "6800"), residency=student("India", "J-1 research scholar"))) == {"treaty_exemption"}
-    for residency, notes in ((student("India", "F-1"), []), (student("Brazil", "F-1"), ["treaty_not_checked"]),
-                             (student("Brazil", "H-1B"), []), (student("China", "F-2"), []),
-                             # their treaties are on file, and an H-1B or O-1 does not say who teaches
-                             (student("India", "H-1B"), ["treaty_teacher_not_checked"]),
-                             (student("China", "O-1"), ["treaty_teacher_not_checked"]), (student("Canada", "H-1B"), [])):
-        assert [n.code for n in compute_return(facts(("68000", "6800"), residency=residency)).notes] == notes
+    scholar = student("India", "J-1 research scholar")
+    assert told(scholar) == open_
+    assert codes(facts(("68000", "6800"), residency=scholar, treaty_exemption="claim")) == {"treaty_claim_not_covered"}
+    for residency, notes in ((student("India", "F-1"), []), (student("Brazil", "F-1"), [("treaty_not_checked", {})]),
+                             (student("Brazil", "H-1B"), []), (student("China", "F-2"), []), (student("Canada", "H-1B"), [])):
+        assert told(residency) == notes
+    # India's and China's treaties are on file, and an H-1B or O-1 does not say who teaches. Most of them do not: the note
+    # is for the one who says so.
+    for teacher in (student("India", "H-1B"), student("China", "O-1")):
+        assert told(teacher) == told(teacher, taught_or_researched=False) == []
+        assert told(teacher, taught_or_researched=True) == [("treaty_teacher_not_checked", {})]
 
 
 def test_who_is_outside(only_resident_w2):
@@ -460,6 +471,9 @@ def test_words_that_say_nothing():
     ("itemized_amounts", {"charity": "5"}, {"charity": Decimal("5.00")}), ("treaty_exemption", "claim", "claim"),
     ("blind", "yes", None), ("blind", 1, None), ("estimated_tax_paid", True, None), ("estimated_tax_paid", "-5", None),
     ("estimated_tax_paid", "1e5", None), ("other_items", ["lottery"], None), ("other_items", "none", None),
+    # Nine digits are a tax ID in the wrong field.
+    ("estimated_tax_paid", "99,999,999.99", Decimal("99999999.99")), ("estimated_tax_paid", "999884586", None),
+    ("extension_paid", "999,884,586.00", None), ("itemized_amounts", {"charity": "999884586"}, None),
     ("itemized_amounts", {"rent": "5"}, None), ("treaty_exemption", "maybe", None), ("birth_date", "1995-01-01", None),
 ])
 def test_reading_a_stored_answer(id_, value, stored):
@@ -469,4 +483,4 @@ def test_reading_a_stored_answer(id_, value, stored):
         return
     with pytest.raises(ValueError) as exc:
         read_answer(question, value)
-    assert not re.search(r"yes|lottery|maybe|1e5|rent", str(exc.value))
+    assert not re.search(r"yes|lottery|maybe|1e5|rent|586", str(exc.value))

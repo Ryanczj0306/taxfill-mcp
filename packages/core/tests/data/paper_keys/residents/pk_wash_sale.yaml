@@ -1,0 +1,202 @@
+# Paper key, worked by hand from the official 2025 forms and instructions. No program was used.
+# Everybody, every company and every number in this file is invented.
+# "Instructions" without another name means the Instructions for Form 1040 (2025).
+id: pk_wash_sale
+case: rc10_wash_sale
+goal: file
+
+people:
+  taxpayer: {first: Dot, last: Marrowby, ssn: '999-88-5001', occupation: Graphic designer}
+
+contact:
+  street: 2630 Nonesuch Way
+  city: Sacramento
+  state: CA
+  zip: '95814'
+  phone: 916-555-0105
+  email: dot.marrowby@example.com
+
+bank: {routing: '000000000', account: '000777000777', type: checking}   # not a real bank, see doubts
+
+paper_facts:
+  marital status on December 31, 2025: never married
+  broker statement: >-
+    Form 1099-B; for both sales box 2 is short-term, box 12 "basis reported to IRS" is checked and the line
+    "Applicable checkbox on Form 8949" says A
+  first sale, what: 120 shares of Nonesuch Widgets Inc.
+  first sale, bought: February 10, 2025, all 120 shares in one trade, for 5,200
+  first sale, sold: June 16, 2025, for 4,000
+  first sale, bought back: 50 shares of the same company on June 30, 2025, 14 days after the sale, still held
+  first sale, loss not allowed (Form 1099-B box 1g): 500, that is 50 of 120 shares of the loss of 1,200
+  second sale, what: 75 shares of Imaginary Foods Corp.
+  second sale, bought: March 4, 2025, for 2,600
+  second sale, sold: September 8, 2025, for 3,000
+  second sale, wash sale or other correction: none
+  sold or gave up an investment in a qualified opportunity fund in 2025: no
+  capital loss carried over from 2024: no
+  qualified dividends or capital gain distributions: none
+  digital assets: none
+  wants 3 dollars to go to the Presidential Election Campaign Fund: no
+  wants the IRS to talk with another person about this return: no
+  received an Identity Protection PIN from the IRS: no
+  the checking account is in Dot's own name: yes
+  part of the refund to be put toward 2026 estimated tax: no
+
+packet:
+- form: f1040
+  sequence: ''
+  why: The return itself.
+  cells:
+    name.first: Dot
+    name.last: Marrowby
+    identifying_number: '999885001'
+    mailing_address.street: 2630 Nonesuch Way
+    mailing_address.city: Sacramento
+    mailing_address.state: CA
+    mailing_address.zip: '95814'
+    main_home_in_us: true
+    filing_status.single: true
+    digital_assets.no: true
+    '35b': '000000000'
+    35c.checking: true
+    '35d': '000777000777'
+    third_party_designee.no: true
+    occupation: Graphic designer
+    phone: 916-555-0105
+    email: dot.marrowby@example.com
+  left_blank_on_purpose:
+    digital_assets.yes: shares of a company are not digital assets; the sale was reported on Form 1099-B
+    7b.schedule_d_not_required: Schedule D is filed
+    7b.includes_childs_capital_gain: no Form 8814
+    16.form_other: tax comes from the Tax Table
+    12a.you_dependent: nobody can claim Dot
+    35a.form_8888: the whole refund goes to one account
+    '36': nothing goes to 2026 estimated tax
+    identity_protection_pin: no IP PIN received (p. 66)
+
+- form: sched_d
+  sequence: '12'
+  why: >-
+    "If you sold a capital asset, such as a stock, bond, or digital asset, you must complete and attach Form 8949 and
+    Schedule D" (Instructions p. 31, line 7a).
+  cells:
+    name: Dot Marrowby
+    identifying_number: 999-88-5001
+    qof.no: true
+    22.no: true
+  left_blank_on_purpose:
+    qof.yes: no qualified opportunity fund
+    '6': no loss carried over from 2024
+    8a.d: nothing held longer than one year, so Part II stays empty
+    '15': Part II stays empty
+    17.yes: "line 16 is a loss: 'skip lines 17 through 20 below' (Schedule D, line 16)"
+    17.no: skipped, line 16 is a loss
+    '18': skipped, line 16 is a loss
+    '19': skipped, line 16 is a loss
+    20.yes: skipped, line 16 is a loss
+    20.no: skipped, line 16 is a loss
+    22.yes: no qualified dividends on Form 1040 line 3a
+
+- form: f8949
+  sequence: 12A
+  why: >-
+    The wash sale needs a correction in column (g), so it cannot go straight to Schedule D line 1a; "File with your
+    Schedule D to list your transactions for lines 1b ..." (Form 8949; Instructions for Form 8949, p. 4, Exception 1).
+  cells:
+    name: Dot Marrowby
+    identifying_number: 999-88-5001
+    short_term.box.a: true
+    short_term.1.row01.a: 120 sh. Nonesuch Widgets Inc.
+    short_term.1.row01.b: 02/10/2025
+    short_term.1.row01.c: 06/16/2025
+    short_term.1.row01.f: W
+  left_blank_on_purpose:
+    short_term.box.b: exactly one box; the statement shows that the basis went to the IRS
+    short_term.box.g: box G is for Form 1099-DA (digital assets), not for Form 1099-B
+    short_term.1.row02.a: >-
+      the second sale has no correction and its basis went to the IRS, so it is reported on Schedule D line 1a
+      (Note in Part I of Form 8949; Instructions for Form 8949, p. 4)
+    page2_name: page 2 has no sales; the form says name and number are not required there if shown on the other side
+    page2_identifying_number: same
+    long_term.box.d: no sale of something held longer than one year
+
+order_in_hand:
+- Form 1040, both pages, with the Form W-2 attached to the front of page 1
+- Schedule D, both pages (sequence no. 12)
+- Form 8949 (sequence no. 12A)
+
+statements: []
+
+by_hand:
+- "Signature on page 2 of Form 1040, handwritten; digital, electronic and typed signatures are not valid on paper (p. 66)."
+- Date next to the signature (p. 65).
+
+papers_to_attach:
+- >-
+  Copy B of the Form W-2, attached to the front of page 1 of Form 1040, at the left margin ("Attach Form(s) W-2
+  here").
+- >-
+  The Form 1099-B is not attached: no tax was withheld, and every sale stands on Form 8949 or is a sale that
+  Exception 1 lets her report on Schedule D line 1a.
+
+sign:
+- Dot Marrowby signs and dates page 2 of Form 1040.
+
+pay:
+- Nothing to pay. No check and no Form 1040-V.
+
+mail:
+  no_payment: [Department of the Treasury, Internal Revenue Service, 'Ogden, UT 84201-0002']
+  with_payment: [Internal Revenue Service, P.O. Box 931000, 'Louisville, KY 40293-1000']
+mail_notes:
+- California is in the second row of the table; a refund return uses the first address column (p. 126).
+- Enough postage and the full return address on the envelope (p. 126).
+- >-
+  With a private delivery service from the IRS list (p. 9) the street address is Internal Revenue Submission
+  Processing Center, 1973 Rulon White Blvd., Ogden, UT 84201 (IRS.gov/PDSStreetAddresses).
+
+due: 2026-04-15
+due_rule: >-
+  File by April 15, 2026 (p. 8). The postmark counts (Internal Revenue Code section 7502(a)). Form 4868 sent by
+  that day gives six more months to file.
+
+keep:
+- A copy of the signed return with Schedule D and Form 8949.
+- Copy C of the Form W-2 and the Form 1099-B with the list of sales.
+- >-
+  The purchase record of the 50 shares bought on June 30, 2025. The 500 that was not allowed is added to their cost,
+  so this paper is needed until the return for the year in which those shares are sold can no longer be changed
+  (Instructions for Schedule D, p. 5, Wash Sales; Instructions p. 82, property records).
+- >-
+  Everything else at least 3 years from the due date or the filing date, or 2 years from the day the tax was paid,
+  whichever is later (p. 82).
+
+working:
+- "Column (a): number of shares and name of the company, as on the Form 1099-B; ticker symbols and short forms are allowed too. Form 8949, example '100 sh. XYZ Co.'; Instructions for Form 8949, p. 6."
+- "Columns (b) and (c): month, day, year of the trades, not of the settlement. Form 8949, '(Mo., day, yr.)'; Instructions for Form 8949, p. 6."
+- "If the 120 shares had been bought on several days, column (b) would say VARIOUS; INHERITED is the word for inherited property. Instructions for Form 8949, p. 6."
+- "Column (f): code W, column (g): the loss that is not allowed, as a positive number, 500. Instructions for Form 8949, p. 10; Instructions for Schedule D, p. 5."
+- "Column (h): 4,000 - 5,200 + 500 = (700), a loss in parentheses. Form 8949, heading of column (h)."
+- "Box A: reported on Form 1099-B, basis reported to the IRS (box 12), held one year or less; the statement itself names the box. Form 8949, Part I; Instructions for Form 8949, p. 3."
+- "Bought back 14 days after the sale: inside the 30 days before or after. Instructions for Schedule D, p. 5, Wash Sales."
+- "The other sale goes on Schedule D line 1a without Form 8949 and without a statement. Instructions for Schedule D, p. 10, Lines 1a and 8a."
+- "The question at the top of Schedule D about a qualified opportunity fund has to be answered: No. Schedule D p. 1."
+- "Line 16 is a loss: skip lines 17 to 20, fill in line 21, 'Also be sure to complete line 22' : No. Schedule D p. 2."
+- "Line 21 has printed parentheses, so 300 goes between them; Form 1040 line 7a shows the loss as (300). Schedule D p. 2; Form 1040 p. 1, line 7a 'Capital gain or (loss)'."
+- "The loss of 300 is used up in 2025; nothing is carried to 2026. Schedule D line 21; Instructions for Schedule D, p. 14."
+- "Order: 12 before 12A. Instructions p. 67."
+- "The hand case was compared with the printed Tax Table row 47,950-48,000, column Single: 5,519 (p. 73)."
+
+doubts:
+- >-
+  The second sale may also be listed on Form 8949. Then Schedule D line 1a is empty and line 1b shows 7,000 / 7,800 /
+  500 / (300). Both ways are allowed ("if you choose to report all these transactions on Form 8949, leave this line
+  blank", Schedule D line 1a). In that case Form 8949 needs a second row: 75 sh. Imaginary Foods Corp., 03/04/2025,
+  09/08/2025, no code.
+- >-
+  Routing number 000000000 is fake on purpose; the Instructions (p. 63) want 01 through 12 or 21 through 32 as the
+  first two digits.
+- >-
+  Dates: the form asks for month, day, year and shows no pattern. 02/10/2025, 2-10-2025 and Feb. 10, 2025 say the same.
+- >-
+  Social security number on the schedules with hyphens (one open cell for eleven characters); compare by digits.

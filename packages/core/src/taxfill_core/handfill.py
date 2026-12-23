@@ -19,10 +19,9 @@ from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 from pathlib import Path
 from typing import Literal, Mapping
 
-import yaml
 from pydantic import BaseModel, ConfigDict, Field
 
-from taxfill_core.datadir import display_path, formpacks_dir
+from taxfill_core.datadir import display_path, formpacks_dir, read_yaml
 from taxfill_core.redact import redact
 from taxfill_core.schemas.handfill import HandFillLine, HandFillPack
 from taxfill_core.verify import evaluate_expression
@@ -75,7 +74,7 @@ class Worksheet(BaseModel):
 
 def load_hand_fill_pack(path: str | Path) -> HandFillPack:
     """Load and validate a print-only ``handfill.yaml`` pack from a file path."""
-    data = yaml.safe_load(Path(path).read_text(encoding="utf-8"))
+    data = read_yaml(Path(path))
     return HandFillPack.model_validate(data)
 
 

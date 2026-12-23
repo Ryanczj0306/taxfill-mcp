@@ -1,0 +1,191 @@
+# PAPER KEY. The amounts are in the hand case; the cells here are everything else that is printed.
+# Social security numbers are printed as 9 digits. Boxes without a comb (every schedule) also take 999-88-0106.
+id: pk_split_arrival
+case: ds01_arrival
+goal: file
+people:
+  taxpayer: {first: Igor, last: Amostra, ssn: '999-88-0106', occupation: Civil engineer}
+contact: {street: 600 Amostra Court, apt: '3', city: Denver, state: CO, zip: '80202', phone: 303-555-0106, email: igor@example.com}
+bank: null
+paper_facts:
+  citizen of in 2025: Brazil
+  country where he claimed residence for tax purposes in 2025, before he came: Brazil
+  ever applied for a green card (Form I-485, DS-230 or DS-260): 'no'
+  ever a U.S. citizen: 'no'
+  ever a green card holder: 'no'
+  visa on December 31, 2025: H-1B
+  ever changed visa type or status: 'no'
+  first day in the United States: '2025-05-01; he had never been here before'
+  trips out of the United States after May 1, 2025: none
+  days in the United States in 2023, 2024 and 2025: 0, 0 and 245
+  main home in the United States for more than half of 2025: 'yes, from May 1, 245 of 365 days'
+  U.S. income between January 1 and April 30, 2025: none; no U.S. bank account, shares or work here before May 1
+  pay between January 1 and April 30, 2025: 20,000 from an employer in Brazil for work done in Brazil, all paid before May 1
+  accounts or property outside the United States after May 1, 2025: none
+  last U.S. income tax return before this one: none
+  total pay from everywhere was 250,000 or more: 'no'
+  someone can claim him as a dependent: 'no'
+  wants 3 dollars to go to the Presidential Election Campaign Fund: 'no'
+  IRS sent an identity protection PIN: 'no'
+  wants another person to talk to the IRS about the return: 'no'
+  digital assets: 'no'
+packet:
+- form: f1040
+  sequence: ''
+  why: >-
+    He was a resident on the last day of the year, so the return is Form 1040 and it lies on top: "You must file Form 1040
+    or 1040-SR if you are a dual-status taxpayer who becomes a resident during the year and who is a U.S. resident on the
+    last day of the tax year" (Pub. 519 (2025) p. 48; i1040nr 2025 p. 13).
+  cells:
+    special_processing.other: true
+    special_processing.other_text: Dual Status Return
+    name.first: Igor
+    name.last: Amostra
+    identifying_number: '999880106'
+    mailing_address.street: 600 Amostra Court
+    mailing_address.apt: '3'
+    mailing_address.city: Denver
+    mailing_address.state: CO
+    mailing_address.zip: '80202'
+    main_home_in_us: true
+    filing_status.single: true
+    digital_assets.no: true
+    12c: true
+    third_party_designee.no: true
+    occupation: Civil engineer
+    phone: 303-555-0106
+    email: igor@example.com
+  left_blank_on_purpose:
+    fiscal_year.beginning: calendar year 2025; the return is not split into two tax years
+    special_processing.other_text_2: the two words fit in the first space
+    spouse.first_name: single
+    presidential_campaign.you: his choice, and it changes neither the tax nor the refund
+    dependent_1.first_name: no dependents
+    1h: 'the 20,000 from Brazil is neither here nor anywhere else on the packet''s amount lines: "Income from sources outside the United States ... is not taxable if you receive it while you are a nonresident alien" (Pub. 519 (2025) p. 45)'
+    12a.you_dependent: nobody can claim him
+    27c: 'no box is needed. The earned income credit is not open to him, and with 90,200 of income he stops at the first question of the credit (i1040gi 2025 p. 40)'
+    35b: no refund, so no bank numbers
+    '38': no penalty for paying too little during the year, because line 37 (884) is less than 1,000 (i1040gi 2025 p. 65, Line 38)
+    third_party_designee.name: the answer above is No
+    identity_protection_pin: only a person who got a 6-digit number from the IRS fills it (i1040gi 2025 p. 66)
+- form: sched_a
+  sequence: '07'
+  why: '"You cannot use the standard deduction allowed on Form 1040 ... However, you can itemize any allowable deductions" (Pub. 519 (2025) p. 46). Line 12e takes the state income tax from here.'
+  cells:
+    name: Igor Amostra
+    identifying_number: '999880106'
+  left_blank_on_purpose:
+    5a.general_sales_tax: he takes state income tax, not sales tax
+    6.type: no other taxes
+    '18': 'the box is for people who "elect to itemize deductions even though they are less than your standard deduction" (Schedule A (Form 1040) (2025), line 18); his standard deduction is zero (i1040gi 2025 p. 34, Line 12c)'
+- form: f1040nr
+  sequence: ''
+  why: >-
+    The statement for January 1 to April 30: "Attach a statement to your return to show the income for the part of the year
+    you are a nonresident. You can use Form 1040-NR as the statement" (Pub. 519 (2025) p. 48). A statement goes behind the
+    schedules (i1040gi 2025 p. 67).
+  cells:
+    special_processing.other: true
+    special_processing.other_text: Dual Status Stmt
+    name.first: Igor
+    name.last: Amostra
+    identifying_number: '999880106'
+    mailing_address.street: 600 Amostra Court
+    mailing_address.apt: '3'
+    mailing_address.city: Denver
+    mailing_address.state: CO
+    mailing_address.zip: '80202'
+    filing_status.single: true
+    digital_assets.no: true
+  left_blank_on_purpose:
+    other_tax_year.beginning: the tax year is the calendar year; the split day is shown by the entry date on Schedule OI
+    1a: 'he had no U.S. income from January 1 to April 30, so no income line has an amount. A 0 on lines 1z and 9 says the same and is as good'
+    '24': the tax for the whole year is figured once, on Form 1040
+    25a: 'all withholding stands on line 25a of Form 1040, where the tax is; none was withheld before May 1'
+    third_party_designee.no: the question is answered on Form 1040
+    occupation: 'the signature part stays empty: "Don''t sign the Form 1040-NR" (i1040nr 2025 p. 13)'
+    phone: the same
+    email: the same
+- form: sched_oi
+  sequence: 7C
+  required: false
+  why: >-
+    Belongs to every Form 1040-NR (i1040nr 2025 p. 2). For a Form 1040-NR that is only a statement no text says so either
+    way; it is put in because it shows the day of arrival, the visa and the days (see doubts). It lies behind the
+    Form 1040-NR, never behind Form 1040 alone: "Do not use Schedule OI (Form 1040-NR) with Form 1040" (i1040nr 2025 p. 44).
+  cells:
+    name: Igor Amostra
+    identifying_number: '999880106'
+    a: Brazil
+    b: Brazil
+    c.no: true
+    d1.no: true
+    d2.no: true
+    e: H-1B Person in Specialty Occupation
+    f.no: true
+    g.visit_1.entered: 05/01/25
+    h.2023: '-0-'
+    h.2024: '-0-'
+    h.2025: '245'
+    i.no: true
+    j.no: true
+    k.no: true
+  left_blank_on_purpose:
+    f.details: the answer to F is No
+    g.canada: only for people who live in Canada or Mexico and commute to work in the United States
+    g.visit_1.departed: he was in the United States on December 31 (i1040nr 2025 p. 45, Item G)
+    i.details: the answer to I is No
+    j.grantor.no: the second question of J is only for a trust
+    k.alt_method.no: the second question of K is only for people who checked Yes above it
+    treaty_1.country: no treaty exemption is claimed
+    m1: no rental income from U.S. real property
+statements:
+- what: Short explanation of the nonresident part (one page of text, behind the Form 1040-NR). Useful, not required
+  required: false
+  must_say:
+  - 'Name, address and social security number: "Any statement must have your name, address, and TIN on it" (Pub. 519 (2025) p. 48).'
+  - Nonresident from January 1 to April 30, 2025; resident from May 1, 2025, the first day in the United States (245 days in 2025, at least 183).
+  - No income from U.S. sources from January 1 to April 30, 2025.
+  - Pay of 20,000 in that time was for work done in Brazil, was received before May 1 and is not taxable in the United States.
+  signed_by: 'Nobody: "You do not need to sign a separate statement or schedule accompanying your return because your signature on the return also applies to the supporting statements and schedules" (Pub. 519 (2025) p. 48).'
+  source: Pub. 519 (2025) pp. 9, 45 and 48. The sheet marked "Dual Status Stmt" already is the statement the rules ask for.
+by_hand:
+- Sign Form 1040 at "Your signature" on page 2 in ink and write the date. Do not sign the Form 1040-NR behind it.
+- 'Only when paying by check: fill in the voucher Form 1040-V (2025); there is no pack for it. Line 1 SSN 999-88-0106, line 3 884.00, line 4 name and address as on the return.'
+papers_to_attach:
+- One copy of Form W-2 (Copy B) to the front of Form 1040, at the left of page 1 ("Attach Form(s) W-2 here", Form 1040 2025; i1040gi 2025 p. 67). Not to the Form 1040-NR behind it, because all of its pay belongs to the resident part.
+- Form 1099-INT is not attached; no tax was withheld on it (i1040gi 2025 p. 67 names W-2, 2439, and W-2G and 1099-R with withholding).
+sign:
+- 'Igor signs and dates only Form 1040. "Don''t sign the Form 1040-NR" (i1040nr 2025 p. 13).'
+pay:
+- Amount 884, due April 15, 2026.
+- 'Online: IRS Direct Pay or the IRS online account, reason "Balance due", form 1040, year 2025. The return itself still goes on paper: "Dual-status taxpayers cannot e-file their U.S. income tax return for tax year 2025" (Pub. 519 (2025) p. 48).'
+- 'By check or money order of a U.S. bank: payable to "United States Treasury", amount written as $ 884.00, and on it name, address, daytime phone, SSN and "2025 Form 1040" (Form 1040-V (2025) p. 1).'
+- Check and Form 1040-V go loose in the envelope (Form 1040-V (2025) p. 1). Then the packet goes to the with_payment address.
+mail:
+  no_payment: [Department of the Treasury, Internal Revenue Service, 'Austin, TX 73301-0215', USA]
+  with_payment: [Internal Revenue Service, P.O. Box 1303, 'Charlotte, NC 28201-1303', USA]
+  use: with_payment when a check is in the envelope; no_payment when the 884 was paid online. Not the address for people in Colorado; a dual-status return has its own line in the table (i1040gi 2025 p. 126; i1040nr 2025 p. 13)
+due: 2026-04-15
+due_rule: '"If you are a resident alien on the last day of your tax year and report your income on a calendar-year basis, you must file no later than April 15" (Pub. 519 (2025) p. 48).'
+keep:
+- A copy of the signed return with all sheets, the W-2, the 1099-INT, and the proof of mailing. There is no electronic receipt for a paper return.
+- 'Keep them 3 years from the due date or the filing date, or 2 years from the payment, whichever is later (i1040gi 2025 p. 82).'
+- The I-94 record or the stamp of May 1, 2025, the H-1B papers, and pay slips from Brazil for January to April that show where the work was done.
+working:
+- 'Order of sheets: Form 1040, Schedule A (07), then the statement: Form 1040-NR and behind it Schedule OI (7C). Statements come last (i1040gi 2025 p. 67).'
+- 'Words on top: "Check the Other checkbox on top of the return and write Dual Status Return on the entry line"; on the Form 1040-NR "Dual Status Stmt" (Pub. 519 (2025) p. 48). The box is new for 2025.'
+- 'Residency starts on May 1, 2025, his first day here, because he meets the 183-day test in 2025: 245 days (Pub. 519 (2025) p. 9).'
+- 'Line 12c: "If you were a dual-status alien, check the box on line 12c" (i1040gi 2025 p. 33); the standard deduction is then zero (p. 34).'
+- 'Box beside the address, "Check here if your main home ... was in the U.S. for more than half of 2025" (Form 1040 (2025) p. 1): 245 of 365 days, so it is checked (i1040gi 2025 p. 13, the paragraph 2025 Residency).'
+- 'Digital assets: No on both forms; the question may not be left empty (i1040gi 2025 pp. 15-16).'
+- 'Item H of Schedule OI: "If you weren''t in the United States on any day of the year, enter -0-" (i1040nr 2025 p. 45).'
+- 'Item B: Brazil is the country in which he was a resident for tax purposes in the part of the year the statement covers.'
+- 'No Form 8843: he had no exempt days. No statement about a first-year choice: he meets the test of 2025 itself.'
+- 'Schedule B is not needed: 200 of interest is not over 1,500 and he has no accounts abroad.'
+doubts:
+- 'Words on top: Pub. 519 (2025) p. 48 says check "Other" and write "Dual Status Return" / "Dual Status Stmt"; i1040nr (2025) p. 13 and irs.gov still say to write "Dual-Status Return" / "Dual-Status Statement" across the top. The publication describes the new box of the 2025 form, so its words are used. Writing the longer words across the top as well does no harm.'
+- 'Schedule OI behind a Form 1040-NR that is only a statement: no official text answers it.'
+- 'Income lines of the statement when there was no U.S. income: empty or 0, no official text says which.'
+- 'Filing status and the digital asset question on the statement: they belong to the return. They are answered on both forms so that the two agree.'
+- 'The facts of the hand case say nothing about accounts abroad; "none" was added here. A person who becomes a resident is asked about Schedule B Part III, FinCEN Form 114 and Form 8938 as well.'

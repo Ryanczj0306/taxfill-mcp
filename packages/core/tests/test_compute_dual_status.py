@@ -7,6 +7,7 @@ from test_compute_nonresident import (  # noqa: F401 - the fixture works by bein
     _read_the_law_once,
     amounts,
     codes,
+    left_open,
     noted,
     person,
     w2,
@@ -200,11 +201,20 @@ def test_interest_and_dividends_in_both_parts_of_the_year():
         "1a": 20000, "1z": 20000, "9": 20000, "11a": 20000, "11b": 20000, "12": 500, "14": 500, "15": 19500,
         "23a": 90, "23d": 90, "24": 90, "25a": 2000, "25d": 2000}
     assert (some(done, "sched_a", "5a", "17"), some(done, "sched_a_nr", "1a", "8")) == ((1500, 1500), (500, 500))
-    assert {"interest_not_taxed", "payer_treated_as_us_person", "dual_status_paper_only"} <= noted(done)
+    assert {"interest_not_taxed", "payer_form_fits_now", "dual_status_paper_only"} <= noted(done)
     for form, name, question in (("f1040", "2b", "interest"), ("f1040", "3b", "dividends"), ("sched_nec", "1a.c", "dividends"),
                                  ("f1040", "3a", "qualified_dividends")):
         found = done.forms[form][name].source
         assert found.op == "period_share" and f"taxpayer.nonresident_period_{question}" in {r.question for r in found.inputs}
+
+
+def test_school_costs_bring_no_credit_in_a_split_year():
+    # i1040nr (2025) p. 14: a dual-status taxpayer "can't take ... any education credit". The figures of test_both_forms.
+    school = FactDocument(id="t", kind="1098-T", payer="Example University", boxes={"1": "9000", "5": "12000"})
+    said = {"nonresident_period_state_tax": Decimal(500), "other_items": ["education_costs"], "education_expenses": Decimal(4000)}
+    done = compute_return(facts(PAID, school, **said))
+    assert some(done, "f1040", "16", "24", "37") == (7680, 7680, 1680) and "f8863" not in done.forms
+    assert {"education_credit_not_open", "scholarship_above_tuition"} <= noted(done)
 
 
 def test_which_part_the_income_belongs_to_is_asked():
@@ -230,7 +240,8 @@ def test_all_of_it_before_the_starting_date():
     who = arrival().model_copy(update={"country": "China"})
     docs = PAID, interest(b1="400"), dividends(b1a="1000", b1b="600", b4="240")
     said = {**ORDINARY, **part(interest=400, dividends=1000)}
-    assert codes(facts(*docs, who=who, **said)) == {"treaty_investment_rates"}
+    done = compute_return(facts(*docs, who=who, **said))  # not decided: 30%, as without the claim
+    assert some(done, "f1040", "23") == (300,) and left_open(done) == {"treaty_not_claimed": ["taxpayer.treaty_investment_rates"]}
     done = compute_return(facts(*docs, who=who, treaty_investment_rates="claim", **said))
     assert some(done, "f1040", "2b", "3a", "3b", "9", "16", "23", "24", "25b", "25d", "37") == (
         None, None, None, 60000, 7680, 100, 7780, 240, 6240, 1540)

@@ -32,7 +32,7 @@ export const checkup = {
 
   // Why there is no figure: something is open
   "problem.other": "Something here still needs a look. Code: {code}",
-  "problem.question_open": "“{question}” is not answered yet. Without it there is no figure.",
+  "problem.question_open": "“{question}” is not answered yet.",
   "problem.question_unknown":
     "You answered “I don’t know” to “{question}”. The figures need an answer here. You can come back once you have found out.",
   "problem.answer_not_readable": "The saved answer to “{question}” cannot be read. Please answer it again.",
@@ -73,7 +73,7 @@ export const checkup = {
   "problem.year_not_covered": "TaxFill does not work out returns for {year} here.",
   "problem.year_not_over": "{year} is not over yet, so its figures can still change.",
   "problem.residency_not_settled":
-    "It is not settled yet whether you were a tax resident or a nonresident. That decides the form. The Identity page shows what is still open.",
+    "It is not settled yet whether you were a tax resident or a nonresident. That decides the form. The page “Tax residency” shows what is still open.",
   "problem.residency_not_covered": "Your tax status for the year is: {residency}. This calculation does not cover it.",
   "problem.pay_without_w2_not_covered":
     "TaxFill does not work out a return for a nonresident who had no Form W-2, for example when all pay is on Form 1042-S.",
@@ -122,7 +122,7 @@ export const checkup = {
   "problem.excess_deferral_possible":
     "The W-2s show more money put into a 401(k) or similar plan than the yearly limit seems to allow. Compare box 12 with the papers. If the amounts are as printed, ask the plan soon how to take the extra out.",
   "problem.excess_social_security_not_covered":
-    "Several employers together held back more Social Security tax than the yearly limit. In a split year TaxFill does not work out how you get it back.",
+    "Several employers together withheld more Social Security tax than the yearly limit. In a split year TaxFill does not work out how you get it back.",
   "problem.savers_credit_may_be_due":
     "You put money into a retirement plan, and your income may allow the Saver’s credit (Form 8880). TaxFill does not work out this credit, so it shows no figure rather than one that leaves it out.",
   "problem.eic_after_disallowance_not_covered":
@@ -172,7 +172,7 @@ export const checkup = {
 
   // Why there is no figure: nonresidents and split years
   "problem.treaty_claim_not_covered":
-    "You chose to claim a treaty in a way TaxFill does not work out. It covers students’ pay and scholarships for the countries it has on file, on a nonresident return. A tax professional can work out other claims.",
+    "TaxFill does not work out the treaty claim you chose. It covers pay and scholarships of students, for the countries it has on file. A tax professional can work out other claims.",
   "problem.treaty_status_changed":
     "Your visa status changed during the year. TaxFill does not work out this treaty claim for only part of a year.",
   "problem.treaty_amount_over_limit":
@@ -195,22 +195,26 @@ export const checkup = {
   "problem.first_year_choice_made":
     "You made the First-Year Choice, so the year is split in two and this calculation for a full nonresident year does not fit.",
   "problem.first_year_choice_not_available":
-    "By your dates, the conditions for the First-Year Choice are not met, or not yet. Check your days in the US this year and next, or choose not to make it.",
+    "By your days in the US, this return could not make the First-Year Choice. Look at the days again, and at your answer about that choice.",
   "problem.dual_status_not_covered":
     "TaxFill cannot work out this split year with these amounts, for example because an extra tax on investment income applies. A tax professional can help.",
   "problem.internal_check_failed":
     "TaxFill’s own check of {form} failed, so it shows no figure at all. This is a fault in TaxFill, not in your answers. You can report it without sending any of your data.",
+  "problem.treaty_exempt_pay_not_settled":
+    "You claim that a treaty leaves part of your pay untaxed. The IRS texts do not settle how that pay counts here: {about}. So TaxFill shows no figure.",
 
   // Notes beside the figures
   "note.other": "There is one more note about these figures. Code: {code}",
   "note.underpayment_penalty_not_figured":
     "You owe $1,000 or more. A penalty for paying too little during the year (line 38, Form 2210) may be added. TaxFill does not work it out. The IRS can work it out and send a bill.",
   "note.one_employer_withheld_too_much_social_security":
-    "One employer held back more Social Security tax than the yearly limit ({document_id}). That does not come back through the return. Ask the employer for it.",
+    "One employer withheld more Social Security tax than the yearly limit ({document_id}). That does not come back through the return. Ask the employer for it.",
   "note.treaty_exemption_not_claimed":
     "Your country has a tax treaty that may cover some of your income. The figures do not use it. Whether to claim it is your decision.",
   "note.treaty_not_checked":
     "TaxFill has no treaty on file for your country, so it did not check one. IRS Publication 901 lists the treaties.",
+  "note.treaty_green_card_not_checked":
+    "Some tax treaties still leave part of a student’s pay untaxed after the student has become a tax resident, also with a green card. One of them is the treaty with China. TaxFill does not know your citizenship, so it did not check this. IRS Publication 519 explains it.",
   "note.treaty_teacher_not_checked":
     "Your country’s tax treaty can exempt a teacher’s or researcher’s pay for a limited time. An H-1B or O-1 visa does not show whether you are one, so TaxFill did not check this. If you taught or did research at a university or a similar institution, see IRS Publication 901.",
   "note.closer_connection_not_considered":
@@ -272,6 +276,10 @@ export const checkup = {
     "Your country’s treaty may have a lower rate for some of this income. The figures use 30%, because no treaty rate was claimed. That is your decision.",
   "note.payer_treated_as_us_person":
     "A bank or broker sent you Form 1099, as it does for US tax residents. For a nonresident it is Form 1042-S. Give them Form W-8BEN so that this changes.",
+  "note.payer_form_fits_now":
+    "A bank or broker sent you Form 1099, the form for US tax residents. For your time as a nonresident it was Form 1042-S. By your answers you count as a tax resident now, so Form 1099 fits from now on. If they ask, give them Form W-9.",
+  "note.payer_form_depends_on_status":
+    "A bank or broker sent you Form 1099, as it does for US tax residents. For a nonresident it is Form 1042-S. Which form they need from you depends on your tax status today: Form W-8BEN while you are a nonresident, Form W-9 once you are a tax resident.",
   "note.interest_not_taxed": "Some interest is left out on purpose. A nonresident pays no US tax on it.",
   "note.gains_not_taxed_under_183_days":
     "Gains from your sales are left out on purpose. You were in the US for fewer than 183 days in the year, and a nonresident then pays no US tax on them.",
@@ -285,7 +293,7 @@ export const checkup = {
   "note.dependents_not_allowed_for_nonresident":
     "The dependents you listed bring nothing on this return. Most nonresidents cannot claim dependents.",
   "note.social_security_withheld_while_exempt":
-    "Social Security and Medicare tax was held back, although students on a visa are usually free of it while nonresidents. It never comes back through this return. Ask the employer first. The box about Social Security and Medicare shows more.",
+    "Social Security and Medicare tax was withheld, although students on a visa are usually free of it while nonresidents. It never comes back through this return. Ask the employer first. The box about Social Security and Medicare shows more.",
   "note.first_year_choice_available":
     "You may be able to make the First-Year Choice, to be treated as a tax resident for the last part of the year. The figures do not use it. It is your decision.",
   "note.first_year_choice_statement_needed":
@@ -293,7 +301,16 @@ export const checkup = {
   "note.dual_status_paper_only":
     "A return for a split year goes by paper: Form 1040 with “Dual-Status Return” written across the top, and Form 1040-NR marked “Dual-Status Statement” behind it.",
   "note.dual_status_statement_withholding":
-    "Write “Stmt” and {amount} beside line 25d of Form 1040. It is the tax held back in the nonresident part, as shown on the statement.",
+    "Write “Stmt” and {amount} beside line 25d of Form 1040. It is the tax withheld in the nonresident part, as shown on the statement.",
+  "note.education_credit_not_open":
+    "A nonresident cannot take the education credits, so tuition does not change this return.",
+  "note.fbar_not_decided":
+    "It is still open whether your accounts outside the US came to more than $10,000 together. That does not change the tax. It only decides whether you also file the FBAR (FinCEN Form 114).",
+  "note.first_year_choice_closed":
+    "The First-Year Choice is generally closed for this year, because of how or when the return was sent. There is a narrow exception for someone who can show, with clear and convincing evidence, that they took reasonable steps to follow the rules. Ask a tax professional if that could be you.",
+  "note.scholarship_above_tuition":
+    "On {document_id}, the scholarship (box 5) is larger than the tuition (box 1). The rest can be taxed. For a nonresident it is usually shown on Form 1042-S, so check whether you have one.",
+  "note.treaty_not_claimed": "Worked out without the treaty. If you qualify and claim it, the tax is usually lower.",
 
   // How a figure was made
   "op.copy": "Copied from another line",
@@ -308,7 +325,7 @@ export const checkup = {
   "op.tax_schedule": "Worked out with the IRS tax rates for higher incomes",
   "op.standard_deduction": "The standard deduction for your filing status",
   "op.additional_medicare_tax": "The extra Medicare tax on higher pay",
-  "op.excess_social_security": "Social Security tax held back above the yearly limit",
+  "op.excess_social_security": "Social Security tax withheld above the yearly limit",
   "op.eic_table": "Looked up in the IRS table for the earned income credit",
   "op.fixed_amount": "An amount fixed by law",
   "op.treaty_exemption": "The part your treaty claim leaves untaxed",
@@ -330,4 +347,6 @@ export const checkup = {
   "op.not_due": "Does not apply to you, so 0",
   "op.not_taxed": "Has no place on this line of a nonresident’s return",
   "op.other": "Another step",
+  "op.as_filed": "Taken over from the return you sent",
+  "op.state_tax_limit_reduced": "The limit for state and local tax, lowered because of a high income",
 } as const;

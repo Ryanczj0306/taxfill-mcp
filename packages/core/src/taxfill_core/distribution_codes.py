@@ -15,10 +15,9 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
-import yaml
 from pydantic import BaseModel, ConfigDict, Field
 
-from taxfill_core.datadir import knowledge_dir
+from taxfill_core.datadir import knowledge_dir, read_yaml
 
 __all__ = ["Box7Interpretation", "CodeMeaning", "Finding", "codes_for", "interpret", "parse_box7", "validate"]
 
@@ -67,7 +66,7 @@ def _table_path(base_dir: str | Path | None) -> Path:
 
 @lru_cache(maxsize=4)
 def _load(path: str) -> dict:
-    data = yaml.safe_load(Path(path).read_text(encoding="utf-8"))
+    data = read_yaml(Path(path))
     table = data["codes"]
     for rev in data["revisions"]:
         pairs = {c: _used_with(entry, rev) for c, entry in table.items() if _carried(entry, rev)}

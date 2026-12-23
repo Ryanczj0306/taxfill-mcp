@@ -166,8 +166,7 @@ class Library:
             with default.locked():
                 return_id = self._free_id(default, kind)
                 created = datetime.now().astimezone().isoformat()
-                store = YearStore(default.year_root)
-                store.remember(return_id, kind, created)  # first: a row with no return is ignored
+                YearStore(default.year_root).remember(return_id, kind, created)  # first: a row with no return is ignored
                 return self._row(Workspace.open(self.root, year, now=created, return_id=return_id, kind=kind), {})
 
     @staticmethod

@@ -1,0 +1,81 @@
+id: rt01_china_student_resident_above_5000
+scope: resident_common
+story: A doctoral student from China, in the U.S. since August 2019 and a tax resident since 2024. The university pays
+  31,000 for teaching. Article 20(c) of the treaty still exempts 5,000 of it.
+facts:
+  tax_year: 2025
+  filing_status: single
+  people:
+  - name: Wen
+    born: '1997-04-11'
+    citizen_and_resident_of: China
+    visa_timeline:
+    - F-1 from 2019-08-20 on
+    days_in_us:
+      '2025': 365
+      '2024': 366
+      '2023': 365
+    blind: false
+  documents:
+  - form: W-2
+    for: Wen
+    box_1: 31000
+    box_2: 1900
+  answers:
+    can_be_claimed_as_dependent: false
+    digital_assets: false
+    foreign_accounts: false
+    estimated_tax_paid: 0
+    green_card: false
+    took_steps_for_green_card: false
+    other_income: none
+    itemize: standard deduction is larger
+    claims_china_article_20c: true
+    resident_of_china_just_before_coming: true
+expected:
+  form: '1040'
+  lines:
+    1a: 31000
+    1z: 31000
+    '8': -5000
+    '9': 26000
+    11a: 26000
+    11b: 26000
+    12e: 15750
+    '14': 15750
+    '15': 10250
+    '16': 1028
+    '18': 1028
+    '22': 1028
+    '24': 1028
+    25a: 1900
+    25d: 1900
+    '33': 1900
+    '34': 872
+    35a: 872
+  schedule_1:
+    8z: -5000
+    '9': -5000
+    '10': -5000
+  refund: 872
+working:
+- 'Residency: days on F-1 do not count for the first five calendar years, 2019 to 2023 (Pub. 519 (2025) ch. 1). 2025: 365
+  + 366/3 = 487 counted days, more than 183, so resident all year: Form 1040 with the standard deduction'
+- '"Even though the student is now a resident alien, the provisions of Article 20 still apply because of the exception to
+  the saving clause in paragraph 2 of the Protocol" (Pub. 519 (2025) p. 68)'
+- 'Article 20(c): income from personal services performed in that country "in an amount not in excess of 5,000 United States
+  dollars ... for any taxable year"'
+- 'Line 1a keeps box 1 of the Form W-2: 31,000. "Enter the amount for which treaty benefits are claimed, in parentheses, on
+  Schedule 1 (Form 1040), line 8z" (Pub. 519 (2025) p. 67): (5,000), and with it lines 9 and 10 of Schedule 1'
+- 'Line 8 = -5,000; line 9 = 31,000 - 5,000 = 26,000; lines 11a and 11b = 26,000'
+- 'Line 12e: standard deduction for single = 15,750; line 15 = 26,000 - 15,750 = 10,250'
+- 'Line 16: Tax Table, row at least 10,250 but less than 10,300, column Single = 1,028 (i1040gi 2025, Tax Table)'
+- 'Line 27a: no earned income credit without a child from 19,104 of income on'
+- 'Line 34 = 1,900 - 1,028 = 872'
+refuse: []
+doubts:
+- 'Second person: the reviewer of this version worked the same facts by hand and has the same tax, 1,028, and refund, 872.'
+- 'Whether teaching for pay is still "solely for the purpose of his education, training" is the filer''s to say.'
+must_not_be:
+- line 1a = 26,000 (the pay belongs on line 1a in full)
+- line 16 = 1,595 (without the exemption)
