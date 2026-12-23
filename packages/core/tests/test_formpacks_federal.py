@@ -1485,6 +1485,28 @@ def test_jt0a_a_draft_pack_passes_the_golden_test_in_rehearsal_mode(tmp_path: Pa
         fill_form(_harness_pack(), values, blank, tmp_path / "x.pdf", rehearsal=True)
 
 
+def test_a_rehearsal_on_a_final_form_does_not_call_the_form_a_draft(tmp_path: Path):
+    """2026-12-23: 32 of the 39 federal 2026 packs are on finals, and their rehearsal still printed "DRAFT FORM" and
+    warned of a "draft Created None". What is not ready is the year."""
+    from taxfill_core.filler import PLANNING_STAMP, REHEARSAL_STAMP  # noqa: PLC0415
+    from taxfill_core.stamp import stamp_check  # noqa: PLC0415
+    draft = _draft_pack()
+    final = draft.model_copy(update={"source_status": "final", "draft_created": None,
+                                     "source_url": "https://www.irs.gov/pub/irs-prior/ftest--2026.pdf"})
+    blank, values = _harness_blank(tmp_path), synthetic_values(final)
+    out = {}
+    for name, pack in (("final", final), ("draft", draft)):
+        result = fill_form(pack, values, blank, tmp_path / f"{name}.pdf", rehearsal=True)
+        out[name] = next(w for w in result.warnings if "NOT FOR FILING" in w)
+    assert PLANNING_STAMP == "REHEARSAL — PLANNING ONLY — NOT FOR FILING"
+    assert out["final"].startswith(PLANNING_STAMP) and "open for planning only" in out["final"]
+    assert "DRAFT" not in out["final"] and "None" not in out["final"]
+    assert out["draft"].startswith(REHEARSAL_STAMP) and f"(draft Created {draft.draft_created})" in out["draft"]
+    assert stamp_check(tmp_path / "final.pdf", PLANNING_STAMP)["ok"]
+    assert not stamp_check(tmp_path / "final.pdf", REHEARSAL_STAMP)["ok"]
+    assert stamp_check(tmp_path / "draft.pdf", REHEARSAL_STAMP)["ok"]
+
+
 def test_jt0a_mcp_fill_form_still_refuses_the_draft_year(tmp_path: Path, monkeypatch):
     from taxfill_core.knowledge import ProvisionalPackError  # noqa: PLC0415
     from taxfill_mcp import server  # noqa: PLC0415
