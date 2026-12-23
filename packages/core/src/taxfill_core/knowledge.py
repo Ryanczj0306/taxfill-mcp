@@ -29,10 +29,9 @@ from types import MappingProxyType
 from typing import Literal
 from urllib.parse import urlparse
 
-import yaml
 from pydantic import BaseModel, ConfigDict, Field, PrivateAttr, field_validator, model_validator
 
-from taxfill_core.datadir import DATA_DIR_ENV, display_path, knowledge_dir
+from taxfill_core.datadir import DATA_DIR_ENV, display_path, knowledge_dir, read_yaml
 
 
 _STATE_GOV_US_RE = re.compile(r"\.state\.[a-z]{2}\.us$")
@@ -2788,7 +2787,7 @@ def load_knowledge(
             f"knowledge/sources.yaml (irs.gov only) and cite each block — never fill a line whose authority "
             f"you cannot cite."
         )
-    raw = yaml.safe_load(path.read_text(encoding="utf-8"))
+    raw = read_yaml(path)
     if not isinstance(raw, dict):
         raise ValueError(
             f"{display_path(path, base)}: a knowledge pack must be a YAML mapping (key: value pairs), got "
@@ -3786,7 +3785,7 @@ def _read_state_pack(state: str, year: int, base_dir: str | Path | None) -> tupl
             f"(.gov) and cite it — never invent a state rule or amount."
         )
     shown = display_path(path, base)
-    raw = yaml.safe_load(path.read_text(encoding="utf-8"))
+    raw = read_yaml(path)
     if not isinstance(raw, dict):
         raise ValueError(f"{shown}: a state knowledge pack must be a YAML mapping, got {type(raw).__name__}")
     version = raw.get("schema_version", 1)
@@ -4141,7 +4140,7 @@ def load_treaty(country: str, base_dir: str | Path | None = None) -> TreatyKnowl
             f"text and Pub 901 via get_sources (irs.gov only), cite them, and decide the position with "
             f"the user — never invent a treaty amount or article."
         )
-    raw = yaml.safe_load(path.read_text(encoding="utf-8"))
+    raw = read_yaml(path)
     if not isinstance(raw, dict):
         raise ValueError(
             f"{display_path(path, base)}: a treaty knowledge pack must be a YAML mapping, got {type(raw).__name__} — "

@@ -21,10 +21,9 @@ from datetime import date, timedelta
 from pathlib import Path
 from typing import Literal
 
-import yaml
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
-from taxfill_core.datadir import knowledge_dir
+from taxfill_core.datadir import knowledge_dir, read_yaml
 from taxfill_core.knowledge import Citation, StateKnowledge, load_state_knowledge
 from taxfill_core.schemas.profile import Profile
 
@@ -71,7 +70,7 @@ def _repo_knowledge_dir() -> Path:
 def _load_no_income_tax(base_dir):
     base = Path(base_dir) if base_dir is not None else _repo_knowledge_dir()
     path = base / "states" / "no_income_tax.yaml"
-    raw = yaml.safe_load(path.read_text(encoding="utf-8")) if path.is_file() else {}
+    raw = read_yaml(path) if path.is_file() else {}
     out: dict[str, dict] = {}
     for entry in raw.get("none", []) or []:
         out[entry["state"].upper()] = {"kind": "none", **entry}
