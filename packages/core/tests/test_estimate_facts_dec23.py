@@ -11,7 +11,16 @@ import pytest
 
 from taxfill_core.estimate import IncomeSnapshot, estimate_refund
 from taxfill_core.knowledge import load_knowledge
-from taxfill_core.schemas.profile import Answer, Dependent, Household, Identity, Profile, Provenance, Spouse
+from taxfill_core.schemas.profile import (
+    Answer,
+    Dependent,
+    Household,
+    Identity,
+    Profile,
+    Provenance,
+    ResidencyFacts,
+    Spouse,
+)
 
 US = Provenance.user_stated()
 
@@ -323,3 +332,63 @@ def test_the_child_has_to_be_younger_than_a_filer():
     for spouse, refund in (("2004-02-05", 500), ("2000-01-05", 4_828)):
         est = _estimate(_filer("married_filing_jointly", sibling, born="2004-01-05", spouse=_spouse(spouse)), 2025, **income)
         assert est.point == est.high == refund
+
+
+# ── C4: the earned income credit of separated spouses ────────────────────────
+APART = dict(spouses_lived_apart_all_year=True)
+NOT_COUNTED = "The earned income credit is not counted on the married-filing-separately return here"
+
+
+@pytest.mark.parametrize("year, wages, withheld, point, eic", [
+    # Separate return, apart all year, a child of 10 at home (i1040gi 2025 p. 44, "Special rule for separated spouses").
+    # Taxable 9,250, tax 928; child tax credit 928, and 1,272 of it refunded; EIC with one child 4,060. 500 + 1,272 + 4,060.
+    (2025, 25_000, 500, 5_832, 4_060),
+    # 2026: taxable 8,900, tax 893, refunded child tax credit 1,307, EIC 4,427 - 15.98% x (25,025 - 23,890) = 4,246.
+    (2026, 25_000, 1_000, 6_553, 4_246),
+    # 2021, the first year of the rule: taxable 12,450, tax 1,298, child tax credit 3,000, all of it refundable, EIC 3,618 -
+    # 15.98% x (25,025 - 19,520) = 2,738. 500 - 1,298 + 3,000 + 2,738.
+    (2021, 25_000, 500, 4_940, 2_738),
+    # 2020: a joint return only. Taxable 12,600, tax 1,318; credit 2,000, 682 of it refunded. 1,182.
+    (2020, 25_000, 500, 1_182, 0),
+])
+def test_separated_spouses_have_the_earned_income_credit_from_2021_on(year, wages, withheld, point, eic):
+    est = _estimate(_filer("married_filing_separately", _child("2015-06-15", lived_with_you=True), spouse=_spouse(), **APART),
+                    year, wages=wages, federal_withholding=withheld)
+    assert _figures(est) == (point,) * 3 and _amount(est, "eitc") == -eic
+    assert not _says(est, NOT_COUNTED)
+
+
+@pytest.mark.parametrize("home, household", [
+    ({}, {}), (dict(lived_with_you=True), {}), ({}, APART),
+    (dict(lived_with_you=True), dict(spouses_lived_apart_all_year=False)),   # the last six months are enough
+])
+def test_a_separate_return_names_the_credit_it_would_have_after_a_separation(home, household):
+    """The first household above, and one of the two answers missing: 500 + 1,272 = 1,772. The words name the 5,832."""
+    est = _estimate(_filer("married_filing_separately", _child("2015-06-15", **home), spouse=_spouse(), **household), 2025,
+                    wages=25_000, federal_withholding=500)
+    assert _figures(est) == (1_772,) * 3 and _amount(est, "eitc") == 0
+    assert _says(est, NOT_COUNTED, "the estimate comes to a refund of about $5,832")
+
+
+def test_nobody_else_hears_of_separated_spouses():
+    income = dict(wages=25_000, federal_withholding=500)
+    for children in ([], [_child("2015-06-15", lived_with_you=False)]):
+        est = _estimate(_filer("married_filing_separately", *children, spouse=_spouse(), **APART), 2025, **income)
+        assert est.high == est.point and _amount(est, "eitc") == 0 and not _says(est, NOT_COUNTED)
+    # No credit at this income either way.
+    est = _estimate(_filer("married_filing_separately", _child("2015-06-15"), spouse=_spouse()), 2025, wages=95_000)
+    assert est.high == est.point and not _says(est, NOT_COUNTED)
+
+
+def test_a_head_of_household_with_a_nonresident_spouse_has_the_credit_as_a_separated_spouse():
+    """Pub. 519 (2025), ch. 5: unmarried for the status, still married for the EIC, but for the separated-spouse rule. Head of
+    household, wages 25,000: taxable 1,375, tax 139; child tax credit 139 + 1,700; EIC 4,060. 500 + 1,700 + 4,060 = 6,260,
+    without the EIC 2,200."""
+    abroad = Spouse(name=_ans("Sam Test"), us_person=_ans(False), residency_facts=ResidencyFacts(
+        days_in_us={year: _ans(0) for year in (2023, 2024, 2025)}))
+    child, income = _child("2015-06-15", lived_with_you=True), dict(wages=25_000, federal_withholding=500)
+    est = _estimate(_filer("head_of_household", child, spouse=abroad, **APART), 2025, **income)
+    assert _figures(est) == (6_260,) * 3
+    both = _estimate(_filer(None, child, spouse=abroad), 2025, **income)
+    assert _says(both, "on the married-filing-separately and head-of-household returns here", "$5,832 (married-filing-separately)",
+                 "$6,260 (head-of-household)")

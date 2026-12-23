@@ -1658,6 +1658,8 @@ _ESTIMATE_REFUND_GUIDE = (
     "- household.dependents[].full_time_student (five months of the year) and .permanently_disabled: a child of 19 to\n"
     "  23 who is a student, or of any age who is disabled, counts for the EIC. Neither recorded at 19 to 23: not in\n"
     "  the point, but in the high end.\n"
+    "- household.spouses_lived_apart_all_year true and a child with lived_with_you true: the EIC on a separate\n"
+    "  return too, from 2021 (IRC 32(d)(2)(B)). Not recorded: the assumptions name that figure.\n"
     "\n"
     "Residency (P-018): record the §6013(g)/(h) election as profile residency_facts.section_6013_election\n"
     "(true = elected or still in effect) — it makes both spouses residents for the whole year, so the\n"

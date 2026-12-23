@@ -14,7 +14,8 @@ Somebody else can claim the filer. Being claimable and being claimed do not do t
 
 The children. One counts for the earned income credit who lived with the filer for more than half of the year and is under
 19, or under 24 and a full-time student, or permanently and totally disabled (IRC 32(c)(3)(A), 152(c)(1)(B), (3); p. 41;
-Pub. 596 (2025), p. 11). The child tax credit and the credit for other dependents go to the parent the child did
+Pub. 596 (2025), p. 11). Married people need a joint return for that credit, but for separated spouses with a child at
+home, from 2021 (IRC 32(d)(2)(B); p. 44). The child tax credit and the credit for other dependents go to the parent the child did
 not live with only by Form 8332 (IRC 152(e)(2); pp. 20-21).
 """
 
@@ -46,6 +47,7 @@ class FilerFacts(NamedTuple):
     scholarship: bool = False  # the other income is a taxable scholarship: earned, for the deduction of a dependent
     eic_children: int = 0  # the children who count for the earned income credit
     left_out: tuple[int, ...] = ()  # the places of the dependents whom this reading does not claim
+    separated: bool = False  # apart from the spouse, with a child at home: the earned income credit without a joint return
 
 
 # ── the figures ──────────────────────────────────────────────────────────────
@@ -168,8 +170,13 @@ class FilerView:
     def facts(self, status: str, *, spouse: bool = False) -> FilerFacts:
         """The point of the estimate, for your return of ``status`` or the spouse's separate one."""
         claimable = _value(self.people[spouse], "claimed_as_dependent") is True and status != _JOINT
-        return FilerFacts(claim=CLAIMABLE if claimable else NOBODY,
-                          eic_children=0 if spouse else self._eic(status).count(True))
+        facts = FilerFacts(claim=CLAIMABLE if claimable else NOBODY)
+        if spouse or not self.dependents:   # the dependents are on your return
+            return facts
+        counted = self._eic(status)
+        apart = self.year >= 2021 and _value(self.profile.household, "spouses_lived_apart_all_year") is True
+        return facts._replace(eic_children=counted.count(True), separated=apart and any(
+            on and d.lived_with_you for d, on in zip(self.dependents, counted)))
 
     @property
     def claim_open(self) -> bool:
@@ -195,7 +202,7 @@ class FilerView:
 
     def ends(self, status: str, point: Any) -> list[FilerFacts]:
         """The other readings of your return of ``status``, whose result is ``point``: all that the profile leaves open
-        answered the worse way, and all of it the better way."""
+        answered the worse way, and all of it the better way. (Spouses who lived apart are left to separated_note.)"""
         facts = self.facts(status)
         worse = facts._replace(left_out=self.away)
         better = facts._replace(eic_children=facts.eic_children + self._eic(status).count(None))
@@ -249,6 +256,28 @@ class FilerView:
                    f"estimate comes to {say(moved)}. {_HELD}" if moved != point.bottom else
                    "one of your dependents, the credit is larger than here."))
         return notes
+
+    def separated_note(
+        self, priced: Mapping[str, Any], price: Callable[[str, FilerFacts], Any], say: Callable[[int], str],
+    ) -> list[str]:
+        """The earned income credit that the separate or head-of-household return of a married filer has only when the
+        spouses lived apart, where that is open."""
+        apart, year = {}, self.year
+        for status, point in priced.items():
+            facts, counted = self.facts(status), self._eic(status)
+            children = len(counted) - counted.count(False)
+            if year >= 2021 and self.married and status != _JOINT and children and not facts.separated:
+                bottom = price(status, facts._replace(separated=True, eic_children=children)).bottom
+                if bottom != point.bottom:
+                    apart[status.replace("_", "-")] = say(bottom)
+        several = len(apart) > 1
+        return [
+            f"The earned income credit is not counted on the {' and '.join(apart)} {'returns' if several else 'return'} here. "
+            "The exception for separated spouses with a child (IRC 32(d)(2)(B), from tax year 2021): the child lived with you "
+            f"for more than half of {year}, and you lived apart from your spouse for its last six months, or have a separation "
+            f"decree or written agreement and did not live together at the end of {year}. If that goes for you "
+            "(household.spouses_lived_apart_all_year and the child's lived_with_you), the estimate comes to "
+            + " and to ".join(figure + f" ({status})" * several for status, figure in apart.items()) + "."] * bool(apart)
 
     def _about_you(self, status: str, point: Any, price: Callable, say: Callable[[int], str]) -> list[str]:
         facts, year = self.facts(status), self.year

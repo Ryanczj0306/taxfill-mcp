@@ -3350,13 +3350,13 @@ def _married_7703_note(keys: set[str]) -> str:
 def _hoh_pair_note(
     *, spouse_nra: bool, weighed: bool, unsettled: bool, alternative: int | None, snapshot: bool = True,
     taxpayer_nonresident: bool = False, eitc_child: bool = True, spouse_dual: bool = False,
-    candidate: bool = False,
+    candidate: bool = False, separated: bool = False,
 ) -> str:
     """What a married filer's head-of-household figure is, by route (P-018; Pub 501 and Pub 519).
     ``spouse_dual`` (JF5b part 3b): the spouse's separate return inside it runs under Pub 519 ch. 6's
     dual-status restrictions on either route — the route changes only your return. ``candidate``
     (JF1b.10): the figure is a candidate with no §6013(g)/(h) election recorded, so it exists only
-    without one."""
+    without one. ``separated``: recorded as living apart with a child at home (IRC 32(d)(2)(B))."""
     if taxpayer_nonresident:
         return (
             "The head-of-household figure prices the confirmed status as given — the residency caveat explains why "
@@ -3376,7 +3376,7 @@ def _hoh_pair_note(
         "Pub 519 ch. 5: \"Even if you are considered unmarried for head of household purposes because you are "
         "married to a nonresident alien, you may still be considered married for purposes of the earned income "
         "credit (EIC). In that case, you will need to meet the special rule for separated spouses to claim the "
-        "credit.\" — that rule is not modeled."
+        "credit.\""
     )
     spouse_rules = " on Pub 519 ch. 6's dual-status rules" if spouse_dual else None
     if spouse_nra:
@@ -3385,7 +3385,9 @@ def _hoh_pair_note(
             + " — head of household here rests on your spouse being a nonresident alien (Pub 501, Considered "
             "Unmarried: \"You are considered unmarried for head of household purposes if your spouse was a "
             "nonresident alien at any time during the year and you don't choose to treat your nonresident spouse "
-            f"as a resident alien.\"). No earned income credit is computed on it — {eitc_quote}"
+            "as a resident alien.\"). "
+            + ("The earned income credit on it counts you as a separated spouse with a child at home" if separated else
+               "No earned income credit is computed on it") + f" — {eitc_quote}"
         )
         if candidate:
             text += (
@@ -3419,14 +3421,15 @@ def _hoh_pair_note(
                 "itemizes whenever you do (IRC 63(c)(6)(A))."
             )
     if unsettled and alternative is not None:
+        no_eitc = "" if separated else ", no EITC"
         if snapshot and not spouse_dual:
             other = "resident rules (head of household through living apart)" if spouse_nra else (
-                "Form 1040-NR rules (head of household through the nonresident-spouse rule, no EITC)")
+                f"Form 1040-NR rules (head of household through the nonresident-spouse rule{no_eitc})")
             priced = f"the spouse's return on {other}"
         else:
             priced = "the other route (" + (
                 "head of household through living apart" if spouse_nra
-                else "head of household through the nonresident-spouse rule, no EITC") + ")"
+                else f"head of household through the nonresident-spouse rule{no_eitc}") + ")"
         text += (
             f" Your spouse's residency is not settled, so the range also prices {priced}: "
             f"{'+' if alternative >= 0 else '-'}${abs(alternative):,}. Record the spouse's visa timeline and days "
@@ -5214,11 +5217,11 @@ def _bottom_line(
             )
         )
 
-    # EITC: never for a nonresident alien or (as modeled) married filing separately —
-    # nor for a head of household who "may still be considered married for purposes of the
-    # earned income credit (EIC)" (``married_for_eitc``, Pub 519 ch. 5: the nonresident-spouse
-    # route to head of household, or a lived-apart one with no qualifying child; the
-    # separated-spouse rule is not modeled); gated by
+    # EITC: never for a nonresident alien; for a married filer only on a joint return, but for a
+    # separated spouse with a child at home (IRC 32(d)(2)(B), ``facts.separated``) — so neither on a
+    # separate return nor for a head of household who "may still be considered married for purposes of
+    # the earned income credit (EIC)" (``married_for_eitc``, Pub 519 ch. 5: the nonresident-spouse
+    # route to head of household, or a lived-apart one with no qualifying child); gated by
     # the investment-income limit; needs positive earned income.
     # A dual-status year without the election: IRC 32(c)(1)(D) — the eligible individual "shall
     # not include any individual who is a nonresident alien individual for any portion of the
@@ -5228,8 +5231,8 @@ def _bottom_line(
     # Somebody who can be claimed has no credit without a child (IRC 32(c)(1)(A)(ii)(III)), and none with one while young
     # enough to be a parent's qualifying child (32(c)(1)(B)).
     barred = facts.claim >= CLAIMABLE and not (n_qc_eitc and dobs[0] is not None and year - dobs[0].year >= 24)
-    if (eitc_cfg and not nonresident and not dual_status and not mfs and not married_for_eitc and not barred
-            and earned > 0):
+    married_here = (mfs or married_for_eitc) and not (facts.separated and n_qc_eitc)
+    if eitc_cfg and not nonresident and not dual_status and not married_here and not barred and earned > 0:
         # Pub 596 Worksheet 1: investment income uses the NET capital gain (Form 1040
         # line 7, floored at 0) — the loss-limited `capital` figure — never the gross
         # positive short/long legs summed separately.
@@ -5535,8 +5538,8 @@ def estimate_refund(
     # A married filer's head of household (Pub 501, Considered Unmarried) comes by one of two
     # routes. The NONRESIDENT-SPOUSE route (spouse_nra_reading) — the spouse's return on Form
     # 1040-NR rules, and the filer "may still be considered married for purposes of the earned
-    # income credit (EIC)" (Pub 519 ch. 5; the separated-spouse rule is not modeled), so no
-    # EITC, with or without a spouse snapshot, and the couple's one deduction method (the
+    # income credit (EIC)" (Pub 519 ch. 5), so no EITC but under the separated-spouse rule, with
+    # or without a spouse snapshot, and the couple's one deduction method (the
     # literal IRC 63(c)(6)(A) reading). The LIVED-APART route ("Your spouse didn't live in your
     # home during the last 6 months of the tax year") — a resident spouse and a free deduction
     # method (Pub 501); for the EITC the separated-spouse rule needs a qualifying child, so a
@@ -6202,7 +6205,7 @@ def estimate_refund(
             unsettled=spouse_direction == "conditional", alternative=hoh_alternative, snapshot=spouse_split,
             taxpayer_nonresident=classification in ("nonresident", "dual_status_candidate"),
             eitc_child=not _apart_without_eitc(view.facts("head_of_household")), spouse_dual=spouse_dual_point,
-            candidate=nra_hoh_candidate,
+            candidate=nra_hoh_candidate, separated=view.facts("head_of_household").separated,
         ))
     if spouse_mfs_return and (nonresident != spouse_nonresident or spouse_dual_point):
         # P-018: the spouse's separate return ran under the spouse's OWN rules — say which (a
@@ -6677,11 +6680,7 @@ def estimate_refund(
             + (f"Record {' and '.join(blank)} before you count on it." if blank else
                "At 19 to 23 do not count on it if you were a student.")
         )
-    if "earned income tax credit" in labels and _MFS in statuses:
-        assumptions.append(
-            "The earned income credit is never counted on the married-filing-separately return here; the exception for "
-            "separated spouses with a child (IRC 32(d)(2)(B), from tax year 2021) is not modeled."
-        )
+    assumptions.extend(view.separated_note(priced, _with_facts, _phrase))
     if "American opportunity credit" in labels:
         assumptions.append(
             "American opportunity credit: 40% treated as refundable — the Form 8863 line 7 "
