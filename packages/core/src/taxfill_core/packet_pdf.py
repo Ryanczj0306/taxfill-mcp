@@ -72,7 +72,7 @@ from taxfill_core.verify import (
     _MIRROR_CHECK_LABEL,
     FilingItem,
     VerifyReport,
-    _unfillable_operands,
+    _lines_read,
     digits_only,
     expected_rendering,
     normalize_text,
@@ -540,7 +540,7 @@ def _paper_checks(report: VerifyReport, packet: Packet, packs: Mapping[str, Form
 
 def _lines_of(relation: str, pack: FormPack) -> list[str]:
     """The lines of ``pack`` that a relation of its own reads."""
-    return _unfillable_operands(split_relation_guard(relation)[0], {field.line: None for field in pack.fields})
+    return _lines_read(split_relation_guard(relation)[0], [field.line for field in pack.fields])
 
 
 def _named(relation: str, form: str, pack: FormPack) -> list[str]:

@@ -309,11 +309,12 @@ def filing_steps(packet: Packet, *, stamp: Sequence[StampReason], outcome: Outco
     main, statement = by_role["return"], by_role.get("statement")
     history = FilingHistory(filed_on=filed_on, extended=bool(extended), payments=payments)
     form = "1040-NR" if main.pack == "f1040nr" else "1040"
-    due, extended_due, *claims = _deadlines(_Lines(main, statement), form, history, FicaCheck(), packet.year, today,
+    due, extended_due, *others = _deadlines(_Lines(main, statement), form, history, FicaCheck(), packet.year, today,
                                             _Unables())
     case = _Case(packet=packet, lead=by_role.get("amended_return", main), main=main, statement=statement, outcome=outcome,
                  state=(state or "").strip(), foreign=foreign, paid_online=paid_online, deposit=deposit, extended=extended,
-                 today=today, due=due, extended_due=extended_due, claims=claims)
+                 today=today, due=due, extended_due=extended_due,
+                 claims=[d for d in others if d.code.startswith("refund_claim")])
     if stamp:
         return FilingSteps(mail=[_step("finish_first", reasons=list(stamp))], dates=list(_dates(case)))
     return FilingSteps(sign=list(_sign(case)), assemble=list(_assemble(case)), pay=list(_pay(case)), mail=list(_mail(case)),

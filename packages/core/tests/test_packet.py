@@ -23,8 +23,7 @@ import hand_cases
 from taxfill_core import calc, form_8949, form_8959, knowledge, packet_pdf, residency, schedule_a, schedule_b, schedule_d
 from taxfill_core import packet as packet_module
 from taxfill_core.checkup import FilingHistory, IrsAdjusted, TaxPayment, Unable, amendment_draft
-from taxfill_core.compute import engine, nonresident, shared
-from taxfill_core.compute.scopes import resident_w2
+from taxfill_core.compute import engine, nonresident, resident_treaty, shared
 from taxfill_core.compute_return import OPS, FactDocument, OutOfScope, Residency, compute_return
 from taxfill_core.fetch import cached_blank_path
 from taxfill_core.knowledge import list_treaty_countries, load_treaty
@@ -81,7 +80,7 @@ def _read_the_law_once(monkeypatch):
         for name in ("load_knowledge", "_load_federal"):
             if hasattr(module, name):
                 monkeypatch.setattr(module, name, lambda *a, **k: engine.law(YEAR))
-    for module in (calc, nonresident, packet_module, resident_w2, shared):
+    for module in (calc, nonresident, packet_module, resident_treaty, shared):
         monkeypatch.setattr(module, "load_treaty", TREATY)
 
 
@@ -983,7 +982,7 @@ def test_every_packet(name):
         assert {line for line, cell in sheet.cells.items() if types[line] == "money"} == set(amounts(given, sheet.key))
         assert {line for line, cell in sheet.cells.items() if cell.kind == "count"} == (
             sheet.cells.keys() & set(COUNT_LINES.get(sheet.pack, ())))
-        if sheet.key != "f1040x" and name != "applied":
+        if sheet.key != "f1040x":
             assert amounts(given, sheet.key) == {line: f.amount for line, f in done.forms.get(sheet.key, {}).items()}
         # Its ticks and words too, but for a place that needs more facts than it looks at.
         assert set(done.boxes.get(sheet.key, ())) - ticks(given, sheet.key) <= {
@@ -997,7 +996,8 @@ def test_every_packet(name):
     assert {what for entry in given.by_hand for what, value in entry.params.items() if type(value) is int} <= {
         "amount", "count", "page"}
     if name in COMPUTED:
-        assert not any(person["name"] in given.model_dump_json() for person in hand_cases.load(name)["facts"]["people"])
+        assert not any(re.search(rf"\b{person['name']}\b", given.model_dump_json())
+                       for person in hand_cases.load(name)["facts"]["people"])
 
 
 def one_thing_less(facts):
@@ -2416,8 +2416,6 @@ def test_an_overpayment_that_went_to_the_next_year_stays_there():
     assert (behind["36"].source.kind, election.form, election.line) == ("filed", "f1040", "36")
     assert (behind["35a"].source.op, [(ref.form, ref.line) for ref in behind["35a"].source.inputs]) == (
         "subtract", [("f1040", "34"), ("f1040", "36")])
-    computed_ = material("applied")[2].forms["f1040"]
-    assert "36" not in computed_ and computed_["35a"].amount == 385  # the calculator's own return is left alone
 
 
 @pytest.mark.parametrize("form, was, withheld, now", [

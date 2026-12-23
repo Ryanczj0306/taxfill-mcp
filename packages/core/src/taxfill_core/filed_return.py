@@ -37,7 +37,6 @@ from taxfill_core.read_return import (
     ReadProblem,
     filed_from_entries,
 )
-from taxfill_core.return_review import forget_deleted
 from taxfill_core.verify import parse_money
 from taxfill_core.workspace import Workspace, WorkspaceVersionError
 
@@ -467,6 +466,8 @@ def forget_documents(ws: Workspace, *gone: str, now: str = "") -> None:
 
 def delete_filed_return(ws: Workspace, *, now: str = "") -> bool:
     """Remove what was checked against the lines, then them and the history, which is about them. A damaged file goes too."""
+    from taxfill_core.return_review import forget_deleted  # it reads the filed return with this module
+
     with ws._writing():
         forget_deleted(ws, filed=True, now=now)
         return ws.delete_filed(now=now)

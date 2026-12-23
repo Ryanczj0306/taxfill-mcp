@@ -297,7 +297,8 @@ CELL_RULES: dict[int, dict[str, dict[str, Rules]]] = {2025: {
         "explanation": _facts("explanation") + _ask("change_reason"),
         "preparer.*": _never("preparer"),
     },
-    "sched_1": {**_ID, "2b 4.* 7.repaid 8z.type 14.* 19b 19c 20.* 24z.type": _never("not_covered")},
+    "sched_1": {**_ID, "2b 4.* 7.repaid 14.* 19b 19c 20.* 24z.type": _never("not_covered"),
+                "8z.type": _calc("sched_1.8z") + _never("not_covered")},  # wages that a treaty exempts for a resident
     "sched_1a": {**_ID, "22a.i": _pen("vehicle_number"), "22b.i": _never("one_entry")},
     "sched_2": {**_ID, "1e.* 1f.* 1y.type 4.* 8.not_required 17a.type 17z.type": _never("not_covered")},
     "sched_3": {**_ID, "6z.type 13z.type": _never("not_covered")},
@@ -1150,14 +1151,6 @@ class _Builder:
     # amended returns
     def amend(self, explanation: str | None) -> None:
         """Form 1040-X in front, and what of the corrected return goes behind it."""
-        lines, cells = self.draft.result.inputs["corrected"]["lines"], self.sheets[self.main].cells
-        if applied := lines.get("36"):  # the filed return's election, which "you can't reverse" (i1040x p. 10)
-            was = Ref(form=R if self.filed.form == "1040" else NR, line="36")
-            cells["36"] = Cell(kind="amount", value=applied, source=CellSource(kind="filed", op="copy", inputs=[was]))
-            del cells["35a"]
-            if lines["35a"]:
-                cells["35a"] = Cell(kind="amount", value=lines["35a"], source=CellSource(
-                    kind="calculation", op="subtract", inputs=[Ref(form=self.main, line=n) for n in ("34", "36")]))
         self.add(X)
         if self.draft.op == "form_1040x":
             self.columns()
@@ -1648,7 +1641,7 @@ class _Builder:
         held = [_visa(status) if start < self.first_day else f"{_visa(status)} since {_spelled(start)}"
                 for start, status in self.held(self.first_day, self.last_day)]
         entered, began = self.given.get("first_us_entry"), min(
-            (start for start, _, status in self.periods if nonresident._as_student(status.upper())), default=None)
+            (start for start, _, status in self.periods if nonresident.as_student(status.upper())), default=None)
         if not student:
             entered = self.entered_last()
         elif not entered or entered != began:  # an earlier visit is not the arrival that the treaty means

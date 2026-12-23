@@ -64,6 +64,8 @@ class CellSource(_Model):
 
 
 def source_of(source: Source) -> CellSource:
+    if source.op == "as_filed":  # the checkup takes lines 36 and 38 over from the return that was sent
+        return CellSource(**{**source.model_dump(), "kind": "filed", "op": "copy"})
     return CellSource(**source.model_dump())
 
 
