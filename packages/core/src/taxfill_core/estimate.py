@@ -4697,7 +4697,7 @@ def _bottom_line(
             deduction = income.itemized_deductions or 0
             label = "Less: itemized deductions (dual-status year — no standard deduction: Pub 519 ch. 6)"
     else:
-        sd = standard_deduction(status, year, knowledge_dir=knowledge_dir)
+        sd = standard_deduction(status, year, blind=facts.blind, knowledge_dir=knowledge_dir)
         citations.append(sd.citation)
         standard, standard_label = sd.amount, "Less: standard deduction"
         if facts.claim:
@@ -6125,7 +6125,8 @@ def estimate_refund(
         assumptions.append(f"Filing status: {primary}.")
     if income.itemized_deductions is None and not nonresident and not dual:
         # A dual-status point takes none (Pub 519 ch. 6 — the dual-status caveat says so).
-        assumptions.append("Standard deduction assumed (no itemizing, and no age-65+/blind adjustment).")
+        blind = view.facts(primary).blind
+        assumptions.append(f"Standard deduction assumed (no itemizing, and no age-65+{'' if blind else '/blind'} adjustment).")
     for s in dict.fromkeys([primary, *([_MFJ] if _MFJ in priced else [])]):
         assumptions.extend(view.notes(s, outcomes[s], partial(_with_facts, s), _phrase))
     if salt_comparison is not None:

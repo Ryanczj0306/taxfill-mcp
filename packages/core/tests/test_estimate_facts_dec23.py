@@ -392,3 +392,27 @@ def test_a_head_of_household_with_a_nonresident_spouse_has_the_credit_as_a_separ
     both = _estimate(_filer(None, child, spouse=abroad), 2025, **income)
     assert _says(both, "on the married-filing-separately and head-of-household returns here", "$5,832 (married-filing-separately)",
                  "$6,260 (head-of-household)")
+
+
+# ── C5: blindness ────────────────────────────────────────────────────────────
+@pytest.mark.parametrize("year, status, me, spouse, income, deduction, refund", [
+    # Hand case rw05b: single, 45, blind, wages 60,000, 5,000 withheld. Standard Deduction Chart (i1040gi 2025 p. 35), one
+    # box: 17,750. Taxable 42,250, tax 4,835 (row 42,250-42,300). 165 back.
+    (2025, "single", {"blind": True}, None, dict(wages=60_000, federal_withholding=5_000), 17_750, 165),
+    # Not blind: 15,750, taxable 44,250, tax 5,075. 75 owed.
+    (2025, "single", {"blind": False}, None, dict(wages=60_000, federal_withholding=5_000), 15_750, -75),
+    # A joint return, the spouse is blind: 31,500 + 1,600. Taxable 26,900, tax 2,385 + 12% x 3,075 = 2,754. 2,246 back.
+    (2025, "married_filing_jointly", {}, {"blind": True}, dict(wages=60_000, federal_withholding=5_000), 33_100, 2_246),
+    # On a separate return the spouse's blindness does not count (p. 33, line 12d): 15,750.
+    (2025, "married_filing_separately", {}, {"blind": True}, dict(wages=60_000, federal_withholding=5_000), 15_750, -75),
+    # 2019 (Rev. Proc. 2018-57, 3.16): 12,200 + 1,650. Taxable 16,150, tax 970 + 12% x 6,475 = 1,747. 253 back.
+    (2019, "single", {"blind": True}, None, dict(wages=30_000, federal_withholding=2_000), 13_850, 253),
+    # Pub. 501 (2025), Table 8, Example 3: 18, single, blind, the parents can claim her, interest 1,300, wages 2,900. 3,350 is
+    # the deduction of a dependent, and the 2,000 for blindness come on top.
+    (2025, "single", {"blind": True, **CLAIMABLE}, None, dict(wages=2_900, interest=1_300, federal_withholding=100), 5_350, 100),
+])
+def test_blindness_raises_the_standard_deduction(year, status, me, spouse, income, deduction, refund):
+    born = "2007-03-01" if "claimed_as_dependent" in me else "1980-07-07"
+    est = _estimate(_filer(status, born=born, me=me, spouse=None if spouse is None else _spouse(**spouse)), year, **income)
+    assert _amount(est, "deduction") == -deduction and _figures(est) == (refund,) * 3
+    assert _says(est, "no age-65+/blind adjustment") == (deduction == 15_750)

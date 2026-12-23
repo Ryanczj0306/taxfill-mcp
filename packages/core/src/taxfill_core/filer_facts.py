@@ -48,6 +48,7 @@ class FilerFacts(NamedTuple):
     eic_children: int = 0  # the children who count for the earned income credit
     left_out: tuple[int, ...] = ()  # the places of the dependents whom this reading does not claim
     separated: bool = False  # apart from the spouse, with a child at home: the earned income credit without a joint return
+    blind: int = 0  # the filers of the return who are blind: boxes on line 12d, a higher standard deduction
 
 
 # ── the figures ──────────────────────────────────────────────────────────────
@@ -169,8 +170,9 @@ class FilerView:
 
     def facts(self, status: str, *, spouse: bool = False) -> FilerFacts:
         """The point of the estimate, for your return of ``status`` or the spouse's separate one."""
+        filers = self.people if status == _JOINT else (self.people[spouse],)
         claimable = _value(self.people[spouse], "claimed_as_dependent") is True and status != _JOINT
-        facts = FilerFacts(claim=CLAIMABLE if claimable else NOBODY)
+        facts = FilerFacts(claim=CLAIMABLE if claimable else NOBODY, blind=sum(_value(p, "blind") is True for p in filers))
         if spouse or not self.dependents:   # the dependents are on your return
             return facts
         counted = self._eic(status)

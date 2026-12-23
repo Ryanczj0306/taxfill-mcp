@@ -314,6 +314,14 @@ class Identity(BaseModel):
             "dependents of your own. None = not recorded."
         ),
     )
+    blind: Answer[bool] | None = Field(
+        default=None,
+        description=(
+            "True when you were blind at the end of the tax year (Form 1040, line 12d): totally, or with an eye doctor's "
+            "statement that you cannot see better than 20/200 in the better eye with glasses or that your field of vision "
+            "is 20 degrees or less. It raises the standard deduction (IRC 63(f)(2)). None = not recorded."
+        ),
+    )
     mailing_address: Answer[str] | None = Field(
         default=None,
         description=(
@@ -428,6 +436,10 @@ class Spouse(BaseModel):
             "Nobody can claim a person who files a joint return, unless that return is filed only to get withheld or "
             "estimated tax back (Instructions for Form 1040, line 12a)."
         ),
+    )
+    blind: Answer[bool] | None = Field(
+        default=None,
+        description="The spouse's own answer; mirrors Identity.blind. It counts on a joint return and on the spouse's own.",
     )
     residency_facts: ResidencyFacts | None = None
 
