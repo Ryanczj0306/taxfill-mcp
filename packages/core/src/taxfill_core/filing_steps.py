@@ -39,6 +39,7 @@ from taxfill_core.checkup import (
     FilingHistory,
     TaxPayment,
     _deadlines,
+    _Filed,
     _pack,
     _Unables,
 )
@@ -123,6 +124,9 @@ STEP_CODES: dict[str, tuple[str, ...]] = {
     "refund_claim_payment": ("date", "passed", "counted_from", "amount"),
     # Form 1040-NR after this day, or after an IRS letter that none was filed: no deductions, no credit but the tax withheld.
     "deductions_last_day": ("date", "passed"),
+    # The same day, for a corrected Form 1040-NR in place of a Form 1040. No official text says whether it also binds somebody
+    # who had filed a Form 1040 in time: a day to be safe, not one that is over for certain.
+    "deductions_day_corrected": ("date", "passed"),
 }
 # Parameters whose values are codes that need words too, by name or by "<code>.<name>". Forms and sheets go by the key of
 # their pack, a statement by its own code; ``words`` is English, to be written on the paper as it stands.
@@ -394,10 +398,39 @@ def _income_forms(c: _Case, order: Citation) -> Step:
     else:
         cites = [_i1040("Lines 25a through 25c, p. 39, and Assemble Your Return, p. 67"), _CITE_301]
     has = every or any(c.main.cells[line].value for line in ("1a", "25a", "25b", "25c") if line in c.main.cells)
-    return _step("attach_income_forms", *cites, _CITE_W2, _CITE_1042S, needed=has and not c.amended, form=c.lead.pack,
+    return _step("attach_income_forms", *cites, _CITE_W2, _CITE_1042S, form=c.lead.pack,
+                 needed=_documents_support_a_change(c.packet) if c.amended else has,
                  front=[{"form": name, "copy": _COPIES[name]} for name in front],
                  if_withheld=[{"form": name, "copy": _COPIES[name]} for name in ("1042-S", "1099") if name not in front],
                  only_changes=c.amended)
+
+
+def _documents_support_a_change(packet: Packet) -> bool:
+    """"Attach ... a copy of any Form W-2 ... that supports changes made on this return" (Instructions for Form 1040-X, p. 11):
+    whether a changed line of the return rests on a box of a Form W-2, W-2c or 1042-S. From a changed line the way goes back
+    through what it is made of, and ends at a line that is as it was filed. False while the first return is not known."""
+    if packet.filed is None or packet.facts is None or packet.computed is None:
+        return False
+    papers = {d.id for d in packet.facts.documents if d.kind in ("W-2", "W-2c", "1042-S")}
+    was, forms = _Filed(packet.filed, packet.year), packet.computed.forms
+    main, first = ("f1040nr" if form == "1040-NR" else "f1040" for form in (packet.computed.form, packet.filed.form))
+
+    def filed(form: str, line: str) -> int | None:
+        return was.get(first if form == main else form, line)
+
+    todo = [(main, name) for name, line in forms[main].items() if filed(main, name) not in (None, line.amount)]
+    seen = set(todo)
+    while todo:
+        form, name = todo.pop()
+        for ref in forms[form][name].source.inputs:
+            if ref.document_id in papers:
+                return True
+            node = (ref.form, ref.line)
+            if ref.form in forms and ref.line in forms[ref.form] and node not in seen:
+                seen.add(node)
+                if filed(*node) != forms[ref.form][ref.line].amount:
+                    todo.append(node)
+    return False
 
 
 # ── pay ──────────────────────────────────────────────────────────────────────
@@ -536,6 +569,8 @@ def _dates(c: _Case) -> Iterator[Step]:
     if c.amended:
         if c.outcome.kind == "refund":
             yield from _claims(c)
+        if c.nonresident and c.packet.filed is not None and c.packet.filed.form == "1040":
+            yield _deductions_day(c, "deductions_day_corrected", needed=False)
         return
     due, asked, year = c.due.date, c.extended_due.date, c.packet.year
     no_wages = due != date.fromisoformat(law(year).deadlines.filing_due_date)
@@ -547,15 +582,19 @@ def _dates(c: _Case) -> Iterator[Step]:
         two_months = _roll_7503(date(year + 1, 6, 15))
         yield _day(c, "abroad_extension", two_months, _CITE_ABROAD, needed=False, later=asked.isoformat())
     if c.nonresident:
-        # Sixteen months to the calendar day, a Sunday or not: no official text moves this one to a Monday.
-        yield _day(c, "deductions_last_day", date(year + 2, due.month + 4, 15),
-                   _p519("ch. 7, When to file for deductions and credits, p. 50"))
+        yield _deductions_day(c, "deductions_last_day")
     if c.outcome.kind == "refund":
         # A return brings back what was paid within three years, and the extension, before it (IRC 6511(b)(2)(A)); tax
         # withheld counts as paid on the due date (6513(b)).
         since = _fifteenth(c.extended_due if c.extended else c.due)
         yield _day(c, "refund_claim", _three_years(c, since), _CITE_NEVER_FILED, _CITE_NEXT_DAY,
                    counted_from=since.isoformat(), if_on_time=False)
+
+
+def _deductions_day(c: _Case, code: str, *, needed: bool = True) -> Step:
+    # Sixteen months to the calendar day, a Sunday or not: no official text moves this one to a Monday.
+    return _day(c, code, date(c.packet.year + 2, c.due.date.month + 4, 15),
+                _p519("ch. 7, When to file for deductions and credits, p. 50"), needed=needed)
 
 
 def _claims(c: _Case) -> Iterator[Step]:

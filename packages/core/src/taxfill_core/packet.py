@@ -1637,7 +1637,10 @@ class _Builder:
         limit = treaty.student.compensation_limit if student else treaty.employment_de_minimis.amount
         paid = nonresident._student_wages(self.facts) if student else None
         payers = [d.payer for d in self.facts.documents if d.kind == "W-2" and (paid is None or paid.get(d.id))]
-        name, article = self.treaty_with(), _article(exempt.article)
+        # "Enter the specific article of the treaty ... (for example, 'Article 14, paragraph 2'" (Instructions for Form 8233
+        # (Rev. December 2025), p. 5, Line 12b): the paragraph with the limit. Schedule OI wants "the number" (i1040nr p. 46).
+        name, article = self.treaty_with(), _article(
+            treaty.student.compensation_limit_ref if student else treaty.employment_de_minimis.amount_text.partition(":")[0])
         held = [_visa(status) if start < self.first_day else f"{_visa(status)} since {_spelled(start)}"
                 for start, status in self.held(self.first_day, self.last_day)]
         entered, began = self.given.get("first_us_entry"), min(

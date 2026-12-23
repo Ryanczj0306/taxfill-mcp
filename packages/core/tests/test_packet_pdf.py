@@ -283,14 +283,38 @@ def test_nothing_that_was_typed_is_written_otherwise(printed):
 
 
 def test_two_names_on_one_line():
-    def head(*names, joint=True):
+    """i8959 (2025) p. 3: "Enter your name (and your spouse's name if filing a joint return) exactly as it is entered on your
+    return", where each has a first and a last name."""
+    def head(*names, joint=True, short=False):
         people = {who: PersonLine(first=first, last=last) for who, (first, last) in zip(("taxpayer", "spouse"), names)}
-        return packet_pdf._detail(Personal(people=people), "couple.full", "name", joint)
+        return packet_pdf._detail(Personal(people=people), "couple.full", "name", joint, short=short)
 
-    assert head(("Ana", "Example"), ("Luis", "Example")) == "Ana & Luis Example"
+    assert head(("Ana", "Example"), ("Luis", "Example")) == "Ana Example & Luis Example"
+    assert head(("Ana", "Example"), ("Luis", "Example"), short=True) == "Ana & Luis Example"
+    assert head(("Ana", "Example"), ("Luis", "Sample"), short=True) == "Ana Example & Luis Sample"
     assert head(("Ana", "Example"), ("Luis", "Sample")) == "Ana Example & Luis Sample"
     assert head(("Ana", "Example"), ("Luis", "Example"), joint=False) == "Ana Example"
     assert head(("Ana", "Example"), ("", "")) == ""  # one name alone would look like both
+
+
+def test_a_shared_last_name_once_where_both_names_are_too_long(printed):
+    """Only in a cell that would cut them off. Every other sheet keeps both names as on Form 1040."""
+    packet = packet_of(computed("rc01_joint_interest_below_threshold"))
+    packet.sheets += [sheet(key, {}, joint=True) for key in ("f8959", "sched_2")]
+    seen = set()
+    for last in ("Example", "Featherstonehaugh", "Featherstonehaugh-Exampleton"):
+        who = PERSONAL.model_copy(update={"people": {**PERSONAL.people, **{
+            role: PersonLine(first=first, last=last, tax_id=PERSONAL.people[role].tax_id)
+            for role, first in (("taxpayer", "Bartholomew Montgomery"), ("spouse", "Wilhelmina Marguerite"))}}})
+        given = printed(packet, who)
+        for key, filled in given.sheets.items():
+            for line, blank in packet.sheet(key).blanks.items():
+                if blank.field == "couple.full":
+                    full = f"Bartholomew Montgomery {last} & Wilhelmina Marguerite {last}"
+                    assert filled.printed[line] in (full, f"Bartholomew Montgomery & Wilhelmina Marguerite {last}")
+                    seen.add((last, filled.printed[line] == full))
+    assert ("Example", False) not in seen and ("Example", True) in seen
+    assert ("Featherstonehaugh-Exampleton", False) in seen
 
 
 def test_no_details_no_failure(printed):

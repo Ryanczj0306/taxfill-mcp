@@ -73,6 +73,7 @@ from taxfill_core.verify import (
     FilingItem,
     VerifyReport,
     _lines_read,
+    clipping_scan,
     digits_only,
     expected_rendering,
     normalize_text,
@@ -180,6 +181,19 @@ def _joined(*parts: str, by: str = " ") -> str:
     return by.join(" ".join(_plain(part).split()) for part in parts if _plain(part))
 
 
+def _details(personal: Personal, sheet: Sheet, pack: FormPack, blank: Path, joint: bool) -> dict[str, str | bool]:
+    """Every personal detail of a sheet, by its line."""
+    out = {line: _detail(personal, entry.field, line, joint) for line, entry in sheet.blanks.items() if entry.field}
+    couples = {qualified_field_name(pack, field): field.line for field in pack.fields
+               if field.line in out and sheet.blanks[field.line].field == "couple.full"} if joint else {}
+    if couples:
+        widgets = [widget.model_copy(update={"value": out[couples[widget.name]]})
+                   for widget in read_text_widgets(blank, bound_names=couples) if widget.name in couples]
+        for name in {check.name for check in clipping_scan(widgets) if check.status == "FAIL"}:
+            out[couples[name]] = _detail(personal, "couple.full", couples[name], joint, short=True)
+    return out
+
+
 def _in_one_line(address: Address) -> str:
     apt = _plain(address.apt)
     if apt and not re.match(r"[A-Za-z]{2,}\W|#", apt):
@@ -188,8 +202,9 @@ def _in_one_line(address: Address) -> str:
                    _joined(address.foreign_province, address.foreign_postal), address.foreign_country, by=", ")
 
 
-def _detail(personal: Personal, field: str, line: str, joint: bool) -> str | bool:
-    """The detail that a :class:`Blank` names, written for the cell ``line``. Empty: it is written by hand."""
+def _detail(personal: Personal, field: str, line: str, joint: bool, *, short: bool = False) -> str | bool:
+    """The detail that a :class:`Blank` names, written for the cell ``line``. Empty: it is written by hand. ``short``: a last
+    name that a couple shares only once, for a cell that is too short for both names."""
     owner, _, part = field.rpartition(".")
     if not owner:
         return _joined(getattr(personal, part))
@@ -204,8 +219,11 @@ def _detail(personal: Personal, field: str, line: str, joint: bool) -> str | boo
     if owner == "couple":
         people = [personal.people.get(person) or PersonLine() for person in ("taxpayer", "spouse")[:1 + joint]]
         names = [_joined(person.first, person.last) for person in people]
-        if joint and _joined(people[0].last) == _joined(people[1].last):
-            names[0] = _joined(people[0].first)  # "Ana & Luis Example": the cell is not long
+        # "Enter your name (and your spouse's name if filing a joint return) exactly as it is entered on your return"
+        # (Instructions for Form 8959 (2025), p. 3): Form 1040 has the first and the last name of each. The other schedules
+        # say only "Name(s) shown on return".
+        if short and joint and _joined(people[0].last) == _joined(people[1].last):
+            names[0] = _joined(people[0].first)  # "Ana & Luis Example"
         return " & ".join(names) if all(names) else ""  # half of the names would look like all of them
     person = personal.people.get(owner) or PersonLine()
     if part == "full":
@@ -388,8 +406,7 @@ def _typeset(packet: Packet, personal: Personal, folder: Path, download: bool) -
     with LOCK, _quiet(), _work(folder) as work:
         sheets: dict[str, FilledSheet] = {}
         for sheet in packet.sheets:
-            details = {line: _detail(personal, blank.field, line, joint)
-                       for line, blank in sheet.blanks.items() if blank.field}
+            details = _details(personal, sheet, packs[sheet.key], blanks[sheet.key], joint)
             values = {line: value for line, value in details.items() if value}
             values |= {line: _plain(cell.value) if isinstance(cell.value, str) else cell.value
                        for line, cell in sheet.cells.items()}
@@ -584,6 +601,8 @@ def _laid_out(statement: Statement, packet: Packet, personal: Personal, joint: b
     your name and social security number (SSN) on the statements and attach them at the end of your return" (i1040sb (2025)
     p. 1). Without personal details there are lines to write on."""
     name = _detail(personal, "couple.full", "", joint)
+    if text_width(name, 11) > _NUMBER_X - 18 - _LEFT:
+        name = _detail(personal, "couple.full", "", joint, short=True)
     tax_id = _detail(personal, "taxpayer.tax_id", "", joint)
     main = federal_pack(packet.sheets[0].pack, packet.year)
     form = main.form if main.form.startswith(("Form", "Schedule")) else f"Form {main.form}"

@@ -5,6 +5,7 @@
   "history": {
    "filed_on": null,
    "extended": null,
+   "abroad": null,
    "payments": null,
    "refund_received": null,
    "refund_difference": null,
@@ -1072,6 +1073,7 @@
   "history": {
    "filed_on": "2026-04-10",
    "extended": false,
+   "abroad": null,
    "payments": [
     {
      "kind": "with_return",
@@ -8316,7 +8318,8 @@
     "Total tax (line 24): 6,415 -> 9,880 (+3,465).",
     "Federal income tax withheld (1040 25d / 1040-NR 25d-25g): 6,200 -> 6,800 (+600).",
     "Total payments (line 33): 6,200 -> 6,800 (+600).",
-    "Amount you owe (line 37): 215 -> 3,080 (+2,865)."
+    "Amount you owe (line 37): 215 -> 3,080 (+2,865).",
+    "Counting the 215 of tax I already paid, I owe 2,865 with this amended return."
    ],
    "citations": [
     {
@@ -8607,7 +8610,8 @@
     "Tax (line 16): 9,440 -> 6,415 (-3,025).",
     "Total tax (line 24): 9,440 -> 6,415 (-3,025).",
     "Overpaid (line 34): 0 -> 385 (+385).",
-    "Amount you owe (line 37): 2,640 -> 0 (-2,640)."
+    "Amount you owe (line 37): 2,640 -> 0 (-2,640).",
+    "Counting the 2,640 of tax I already paid, I claim a refund of 3,025."
    ],
    "citations": [
     {

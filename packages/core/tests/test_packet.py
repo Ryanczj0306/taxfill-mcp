@@ -2018,13 +2018,14 @@ def lines_of(statement):
 
 
 def test_the_statement_for_wages_that_a_treaty_exempts():
-    """i1040nr p. 18: what Form 8233 would have said. The number is that of its line."""
+    """i1040nr p. 18: what Form 8233 would have said. The number is that of its line. 12b (i8233, Rev. 12-2025,
+    p. 5): "the specific article of the treaty ... (for example, 'Article 14, paragraph 2'"."""
     given = page(packet(CHINA, SAID), "treaty_wages")
     found = lines_of(given)
     assert "$5,000 of the wages" in given.text[0] and "line 1a" in given.text[0]
     assert {n: words_ for n, words_ in found.items() if not words_.startswith("___")} == {
         "6, 9a": "F-1", "7a": "China", "8": "August 20, 2023", "11a": "Research assistant", "11b": "$32,000",
-        "12a": "income tax treaty between the United States and the People's Republic of China", "12b": "20",
+        "12a": "income tax treaty between the United States and the People's Republic of China", "12b": "20(c)",
         "12c": "$5,000", "12d": "China"}
     assert {at.line for at in by_hand(packet(CHINA, SAID))["statement_details"].at} == {
         "foreign_tax_id", "status_expires", "passport_number"}
@@ -2055,7 +2056,7 @@ def test_the_statement_for_wages_that_a_treaty_exempts():
     assert lines_of(page(whole, "treaty_wages"))["6, 9a"] == "H-1B since January 1, 2025"
     # For Canada: 10,000 in all, no passport line, and no student.
     canada = page(packet("canadian", SAID | {"taxpayer.tax_residence": "Canada"}), "treaty_wages")
-    assert {"7a", "7b"}.isdisjoint(lines_of(canada)) and lines_of(canada)["12b"] == "XV"
+    assert {"7a", "7b"}.isdisjoint(lines_of(canada)) and lines_of(canada)["12b"] == "XV(2)(a)"
     assert lines_of(canada)["6, 9a"] == "H-1B since November 1, 2025" and lines_of(canada)["8"] == "November 1, 2025"
     assert "not more than $10,000" in canada.text[-1]
     assert "Employer: Example Systems" in canada.text  # and not who sent the Form 1098-E
@@ -2068,7 +2069,7 @@ def test_the_statement_for_wages_that_a_treaty_exempts():
         assert "School: Example College" in text
         assert any(line.endswith(f"before the date of my arrival: {word}") for line in text)
     assert next(q for q in korea.questions if q.id == "school").params["family"] is False  # the own one
-    assert lines_of(page(korea, "treaty_wages"))["12b"] == "21(1)"
+    assert lines_of(page(korea, "treaty_wages"))["12b"] == "21(1)(b)(iii)"
     # An earlier visit is not the arrival to study.
     before = packet("here_before", SAID)
     assert "taxpayer.arrived_to_study_on" in asked(before) and lines_of(page(before, "treaty_wages"))["8"].startswith("___")
