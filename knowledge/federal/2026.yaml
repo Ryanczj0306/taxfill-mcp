@@ -2172,7 +2172,7 @@ form_lines:
     url: https://www.irs.gov/pub/irs-prior/f1040--2026.pdf
     read: '2026-12-17'
     printed: Tax-exempt interest 2a
-    note: Tax-exempt interest (Form 1099-INT box 8, Form 1099-OID box 2, Form 1099-DIV box 12) goes here, never on Schedule B (Instructions for Schedule B, Line 1, Tax-exempt interest).
+    note: Tax-exempt interest (Form 1099-INT box 8, Form 1099-OID boxes 2 and 11, Form 1099-DIV box 12) goes here, never on Schedule B (Instructions for Schedule B, Line 1, Tax-exempt interest).
   f1040.taxable_interest:
     line: 2b
     line_source: final

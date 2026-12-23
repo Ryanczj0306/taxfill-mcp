@@ -1695,6 +1695,9 @@ def test_the_year_files_name_the_box_of_their_years_1099_div():
     for year in range(2019, 2027):
         note = load_knowledge("federal", year).form_lines["f1040.tax_exempt_interest"].note
         assert f"Form 1099-DIV box {_printed('1099-DIV', '12', year)})" in note, year
+        # The same page, 2019 to 2026: "for a tax-exempt OID bond, in box 2 of Form 1099-OID, and your tax-exempt OID should be
+        # shown in box 11 of Form 1099-OID. Enter the total on line 2a".
+        assert "Form 1099-OID boxes 2 and 11" in note, year
 
 
 def test_a_letter_added_to_a_number_was_never_another_box():
