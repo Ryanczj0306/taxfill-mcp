@@ -93,9 +93,11 @@ from taxfill_core.estimate_nra import (
     country_name,
     dependents_note,
     dependents_rule,
+    exempt_pay_notes,
     flat_rate_part,
     investment_notes,
     nonresident_readings,
+    untold_exempt_pay,
 )
 from taxfill_core.knowledge import (
     Citation,
@@ -147,6 +149,7 @@ INCOME_LINKED_FIELDS: tuple[frozenset[str], ...] = (
     frozenset({"dividends", "qualified_dividends"}),
     frozenset({"dependent_care_expenses", "dependent_care_persons"}),
     frozenset({"medicare_wages", "medicare_tax_withheld"}),  # box 6 needs box 5 (JF3)
+    frozenset({"treaty_exempt_income", "treaty_exempt_on_1042s"}),
 )
 
 
@@ -486,8 +489,10 @@ class IncomeSnapshot(BaseModel):
     treaty_exempt_income: int = Field(
         default=0, ge=0,
         description=(
-            "Income exempt under a tax treaty (1042-S box 2, or the treaty-exempt part of W-2 wages when the "
-            "employer did not honor the treaty) — excluded from income before tax. WHERE it is reported "
+            "Income exempt under a tax treaty, the whole amount: what Form 1042-S reports as exempt, and the exempt part of "
+            "W-2 wages when the employer did not honor the treaty. It is excluded from income before tax, except the part "
+            "in `treaty_exempt_on_1042s`, which is in no income field. A nonresident's dividends, interest and gains do "
+            "not belong here: the estimate applies the treaty rate to them. WHERE it is reported "
             "turns on residency (P-016): a nonresident uses Schedule OI item L and the Form 1040-NR "
             "treaty-exempt line; a RESIDENT alien claiming a saving-clause exception enters it in "
             "parentheses on Schedule 1's other-income line with 'Exempt income', the country and the "
@@ -495,6 +500,15 @@ class IncomeSnapshot(BaseModel):
             "classification. The treaty country, article, dollar cap, and saving-clause analysis are the "
             "AGENT'S confirmed judgment (trust-the-agent semantics, like itemized_deductions) — the engine "
             "does not validate treaty eligibility."
+        ),
+    )
+    treaty_exempt_on_1042s: int | None = Field(
+        default=None, ge=0,
+        description=(
+            "The part of `treaty_exempt_income` that is on Form 1042-S and in no income field here. An employer that honors "
+            "the treaty leaves it out of W-2 box 1, so it is reported and never subtracted (Instructions for Form 1040-NR: "
+            "'Do not include this exempt income on any other line'). 0 = none, all of it is inside the income entered. Not "
+            "recorded: the point subtracts the whole amount, the low end nothing."
         ),
     )
     student_loan_interest_paid: int = Field(
@@ -702,6 +716,11 @@ class IncomeSnapshot(BaseModel):
                 f"deposit interest received before the residency starting date, so the same dollars are also in "
                 f"bank_deposit_interest (and in interest)"
             )
+        if (self.treaty_exempt_on_1042s or 0) > self.treaty_exempt_income:
+            raise ValueError(
+                f"treaty_exempt_on_1042s ({self.treaty_exempt_on_1042s}) cannot exceed treaty_exempt_income "
+                f"({self.treaty_exempt_income}) — it is the part of it that Form 1042-S reports, so enter it in both fields"
+            )
         if self.medicare_tax_withheld and self.medicare_wages is None:
             raise ValueError(
                 "medicare_tax_withheld (W-2 box 6) requires medicare_wages (W-2 box 5) — the Additional Medicare "
@@ -773,6 +792,11 @@ class IncomeSnapshot(BaseModel):
             medicare_wages=_box_or_wages_sum(self, s, "medicare_wages"),
             ss_wages=_box_or_wages_sum(self, s, "ss_wages"),
             dependent_care_persons=max(self.dependent_care_persons, s.dependent_care_persons),
+            treaty_exempt_on_1042s=(
+                None
+                if self.treaty_exempt_on_1042s is None and s.treaty_exempt_on_1042s is None
+                else (self.treaty_exempt_on_1042s or 0) + (s.treaty_exempt_on_1042s or 0)
+            ),
             itemized_deductions=(
                 None
                 if self.itemized_deductions is None and s.itemized_deductions is None
@@ -4623,13 +4647,14 @@ def _bottom_line(
     total_income = base + capital + taxable_ss
     comp.append(_line("total_income", label="Total income", amount=total_income))
 
-    # Treaty-exempt income (1042-S box 2 / Schedule OI) comes off BEFORE tax. The
-    # exclusion is clamped so income can never go negative overall: it takes total
-    # income to a floor of 0, and a clamp is disclosed upstream (a treaty amount
+    # Treaty-exempt income that is inside the income entered comes off BEFORE tax. The part on Form 1042-S is in no
+    # income field, so it is not subtracted. The exclusion is clamped so income can never go negative overall: it takes
+    # total income to a floor of 0, and a clamp is disclosed upstream (a treaty amount
     # larger than the income entered is an input problem, never a negative income).
-    if income.treaty_exempt_income > 0:
-        treaty_excluded = min(income.treaty_exempt_income, max(0, total_income))
-        if treaty_excluded < income.treaty_exempt_income and notes is not None:
+    exempt = income.treaty_exempt_income - (income.treaty_exempt_on_1042s or 0) - reading.exempt_elsewhere
+    if exempt > 0:
+        treaty_excluded = min(exempt, max(0, total_income))
+        if treaty_excluded < exempt and notes is not None:
             notes.add("treaty_exclusion_clamped")
         if treaty_excluded:
             comp.append(
@@ -5566,12 +5591,14 @@ def estimate_refund(
 
     def _price(
         snap: IncomeSnapshot, status: str, *, nonresident: bool, person: int = 0, reading: Reading | None = None,
-        notes: set[str] | None = None, **rules: Any,
+        notes: set[str] | None = None, couple: tuple[IncomeSnapshot, ...] = (), **rules: Any,
     ) -> BottomLineResult:
         """One return at its point, with the low and the high end of what the profile leaves open on it. ``person`` 1 is
-        your spouse's own return. ``reading`` prices that one reading alone."""
-        readings = [reading] if reading is not None else (
-            nonresident_readings(profile, year, person, snap, knowledge_dir) if nonresident else [Reading()])
+        your spouse's own return, ``couple`` the two snapshots of a joint one. ``reading`` prices that one reading alone."""
+        point, low, high = (
+            nonresident_readings(profile, year, person, snap, knowledge_dir) if nonresident else (Reading(),) * 3)
+        low = low._replace(exempt_elsewhere=untold_exempt_pay(*(couple or (snap,))))
+        readings = [reading] if reading is not None else list(dict.fromkeys((point, low, high)))
         runs = [
             _bottom_line(snap, status, year, knowledge_dir, nonresident=nonresident, reading=r,
                          notes=notes if i == 0 else None, **rules)
@@ -5741,7 +5768,7 @@ def estimate_refund(
             # year has no joint return without the election, so self_dual is False here.)
             return _price(
                 income.combined_with_spouse(), status, nonresident=self_nra, reading=self_reading, deps=deps,
-                dual_status=self_dual, niit_override=niit_override,
+                couple=(income, income.spouse), dual_status=self_dual, niit_override=niit_override,
                 ss_withheld_groups=[
                     list(income.ss_withheld_by_employer),
                     list(income.spouse.ss_withheld_by_employer),
@@ -6437,8 +6464,9 @@ def estimate_refund(
     )
     if treaty_amount > 0:
         declared_us_person = _us_person_for_year(profile, year) is True   # JR1 review (TR-2): per year
+        assumptions.extend(exempt_pay_notes(income, *([income.spouse] if income.spouse is not None else [])))
         assumptions.append(
-            f"Treaty-exempt income (${treaty_amount:,}) was excluded exactly as supplied: this engine does NOT "
+            f"Treaty-exempt income (${treaty_amount:,}) was taken exactly as supplied: this engine does NOT "
             f"validate treaty eligibility — the treaty country, article, dollar cap, saving-clause analysis, and "
             f"time limits are the agent's confirmed judgment (trust-the-agent semantics, like "
             f"itemized_deductions); confirm the article against the treaty text via get_sources before filing. "

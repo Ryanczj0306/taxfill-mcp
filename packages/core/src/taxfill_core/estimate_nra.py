@@ -16,6 +16,9 @@
   United States on 183 days or more of the year, else not at all (871(a)(2)). No deduction, no loss against other income.
   The treaty rates are read as compute/nonresident.py reads them. That module refuses to claim a treaty's exemption of
   gains (Canada, Mexico), because each keeps some of them; here only the high end has it.
+* Pay a treaty exempts. Form W-2, box 1, does not contain the part that Form 1042-S reports: that part goes on Schedule OI
+  and line 1k and is never taken off the wages. "Do not include this exempt income on any other line of Form 1040-NR"
+  (Instructions for Form 1040-NR (2025) p. 19, line 1k; p. 18, line 1a, Example 1).
 
 The profile records the country of citizenship. It stands here for the country of residence the law asks for, and the
 sentences say so. A spouse's country is not part of the profile.
@@ -38,7 +41,7 @@ if TYPE_CHECKING:
 
 __all__ = [
     "FLAT_TAX_SOURCE", "DependentsRule", "Reading", "benefits_note", "country_key", "country_name", "dependents_note",
-    "dependents_rule", "flat_rate_part", "investment_notes", "nonresident_readings",
+    "dependents_rule", "exempt_pay_notes", "flat_rate_part", "investment_notes", "nonresident_readings", "untold_exempt_pay",
 ]
 
 # How a citizenship can be written beside the names normalize_treaty_country knows: ISO codes and the word for a citizen.
@@ -77,6 +80,7 @@ class Reading(NamedTuple):
     dividends: Decimal = STATUTORY_RATE
     interest: Decimal = STATUTORY_RATE  # interest that is not on a bank deposit
     gains: Decimal = STATUTORY_RATE
+    exempt_elsewhere: int = 0  # how much of the treaty-exempt pay no income field contains, beyond what is recorded
 
 
 def country_name(profile: Profile) -> str | None:
@@ -343,14 +347,35 @@ def investment_notes(profile: Profile, year: int, person: int, income: IncomeSna
     return notes
 
 
+# ── pay a treaty exempts ─────────────────────────────────────────────────────
+def untold_exempt_pay(*people: IncomeSnapshot) -> int:
+    """Treaty-exempt income of which nobody said how much of it is on Form 1042-S."""
+    return sum(p.treaty_exempt_income for p in people if p.treaty_exempt_on_1042s is None)
+
+
+def exempt_pay_notes(*people: IncomeSnapshot) -> list[str]:
+    """What Form 1042-S has to do with the treaty-exempt income, in words."""
+    notes = []
+    if reported := sum(p.treaty_exempt_on_1042s or 0 for p in people):
+        notes.append(f"${reported:,} of the treaty-exempt income is on Form 1042-S and in no income entered here, so it is "
+                     f"reported and not subtracted.")
+    if untold := untold_exempt_pay(*people):
+        notes.append(f"Treaty-exempt income of ${untold:,} is subtracted from the income entered. If it is on Form 1042-S, W-2 "
+                     f"box 1 does not contain it and nothing must be subtracted: the low end is that case. Record in "
+                     f"treaty_exempt_on_1042s how much of it is on Form 1042-S and in no income entered here, 0 if none.")
+    return notes
+
+
 # ── pricing ──────────────────────────────────────────────────────────────────
-def nonresident_readings(profile: Profile, year: int, person: int, income: IncomeSnapshot, knowledge_dir) -> list[Reading]:
-    """How one nonresident's return is priced: the point first, then the low and the high end where they differ."""
+def nonresident_readings(
+    profile: Profile, year: int, person: int, income: IncomeSnapshot, knowledge_dir,
+) -> tuple[Reading, ...]:
+    """How one nonresident's return is priced: the point, the low and the high end."""
     dependents = dependents_rule(profile, year).readings if person == 0 else (True,) * 3
     benefits = _benefits(profile, person) if income.social_security_benefits else (_BENEFITS_TAXED,) * 3
     rates = _rates(profile, year, person, knowledge_dir)
     invested = (rates[kind] if amount else (STATUTORY_RATE,) * 3 for kind, amount in _invested(income).items())
-    return list(dict.fromkeys(map(Reading, dependents, benefits, *invested)))
+    return tuple(map(Reading, dependents, benefits, *invested))
 
 
 def _flat_tax(columns: Iterable[tuple[Decimal, int]]) -> int:

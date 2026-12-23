@@ -32,9 +32,12 @@ rejected):
   roth_ira_dec31_value,
   social_security_benefits (SSA-1099 box 5; SSA-1042S box 5 of a nonresident), other_income
 - adjustments: student_loan_interest_paid (1098-E), pre_agi_adjustments (confirmed-eligible
-  above-the-line), treaty_exempt_income (1042-S box 2 — agent-confirmed treaty amount; the
+  above-the-line), treaty_exempt_income (the whole agent-confirmed amount a treaty exempts; the
   assumption names where it is reported for the profile's residency: Schedule OI for a
   nonresident, in parentheses on Schedule 1's other-income line for a resident alien),
+  treaty_exempt_on_1042s (the part of it on Form 1042-S and in no income field: W-2 box 1
+  leaves it out, so it is reported and never subtracted; 0 = none, all of it is inside the
+  income given; not given = the point subtracts the whole amount and the low end nothing),
   itemized_deductions? (only if itemizing; else standard deduction — NRAs itemize only),
   other_state_local_taxes? (JW2a: state and local taxes paid beyond W-2 box 17 — box 14 disability or
   family leave, box 19, state estimated payments, real estate tax, a value-based vehicle fee; never priced

@@ -373,3 +373,66 @@ def test_the_flat_rate_and_the_days_are_those_of_the_return_calculator(year):
     tax = load_knowledge("federal", year)
     rule = (tax.tax.model_extra or {}).get("nonresident_income") or tax.model_extra["return_calculator"]["nonresident_income"]
     assert (str(STATUTORY_RATE), GAIN_DAYS) == (f"{rule['statutory_rate']:.2f}", rule["capital_gain_days"])
+
+
+# ── B7: pay a treaty exempts, on Form 1042-S or inside W-2 box 1 ─────────────
+# Instructions for Form 1040-NR (2025) p. 18, line 1a, Examples 1 and 2, and p. 19, line 1k: "Do not include this exempt
+# income on any other line of Form 1040-NR." The treaty with China: 5,000 a year of a student's pay (Art. 20(c)).
+RECORD = "Record in treaty_exempt_on_1042s how much of it is on Form 1042-S and in no income entered here, 0 if none."
+
+
+@pytest.mark.parametrize("year,income,on_1042s,right", [
+    # Example 1: 27,000 in box 1 and 5,000 more on Form 1042-S. 27,000 less state tax 1,050 = 25,950: 1,192.50 + 12% of
+    # 14,050 = 2,879, withheld 2,600.
+    (2025, {"wages": 27_000, "federal_withholding": 2_600, "itemized_deductions": 1_050, "treaty_exempt_income": 5_000}, 5_000, -279),
+    # Example 2: 32,000 in box 1 with the 5,000 inside it. 27,000 less 886 = 26,114: 1,192.50 + 12% of 14,200 = 2,897.
+    (2025, {"wages": 32_000, "federal_withholding": 3_200, "itemized_deductions": 886, "treaty_exempt_income": 5_000}, 0, 303),
+    # 49,000 less 2,450 = 46,550: 1,192.50 + 12% of 34,650 = 5,351, withheld 5,600; 5,000 more on Form 1042-S.
+    (2025, {"wages": 49_000, "federal_withholding": 5_600, "itemized_deductions": 2_450, "treaty_exempt_income": 5_000}, 5_000, 249),
+    # Of 5,000, 1,800 is on Form 1042-S and 3,200 inside box 1. 41,200 less 3,200 less 1,520 = 36,480: 1,192.50 + 12% of
+    # 24,550 = 4,139, withheld 4,900.
+    (2025, {"wages": 41_200, "federal_withholding": 4_900, "itemized_deductions": 1_520, "treaty_exempt_income": 5_000}, 1_800, 761),
+    # 2026: 42,000 less 5,000 less 1,454 = 35,546: 1,240 + 12% of 23,125 = 4,015, withheld 4,900.
+    (2026, {"wages": 42_000, "federal_withholding": 4_900, "itemized_deductions": 1_454, "treaty_exempt_income": 5_000}, 0, 885),
+])
+def test_exempt_pay_on_form_1042_s_is_not_taken_off_the_wages(year, income, on_1042s, right):
+    est = estimate_refund(nonresident("China", year=year), year, IncomeSnapshot(**income, treaty_exempt_on_1042s=on_1042s))
+    assert ends(est) == (right,) * 3 and silent(est, RECORD)
+    assert amount(est, "treaty_exempt_exclusion") == -(5_000 - on_1042s)
+    assert silent(est, "is on Form 1042-S and in no income entered here") is (on_1042s == 0)
+
+
+def test_without_an_answer_the_low_end_subtracts_nothing_and_the_field_is_named():
+    # Example 1 again, not told: 25,950 less 5,000 = 20,950 costs 1,192.50 + 12% of 9,050 = 2,279, so 321 back.
+    income = IncomeSnapshot(wages=27_000, federal_withholding=2_600, itemized_deductions=1_050, treaty_exempt_income=5_000)
+    est = estimate_refund(nonresident("China"), 2025, income)
+    assert ends(est) == (-279, 321, 321)
+    assert note(est, RECORD).startswith("Treaty-exempt income of $5,000 is subtracted from the income entered.")
+    # A resident who keeps the benefit (Pub. 519 ch. 9) is asked the same: 27,000 less 15,750 = 11,250, tax 1,128; less
+    # 5,000 more = 6,250, tax 628.
+    resident = nonresident("China", visa="H-1B")
+    resident = Profile.model_validate({**resident.model_dump(mode="json"), "residency_facts": {
+        "days_in_us": {"2023": a(365), "2024": a(365), "2025": a(365)}},
+        "immigration": {"visa_timeline": [{"start": "2019-08-14", "status": "H-1B", "provenance": US}]}})
+    est = estimate_refund(resident, 2025, income.model_copy(update={"itemized_deductions": None}))
+    assert est.federal_return == "1040" and ends(est) == (2_600 - 1_128, 2_600 - 628, 2_600 - 628) and not silent(est, RECORD)
+
+
+def test_on_a_joint_return_each_spouse_is_told_or_not():
+    # Both residents: wages 60,000 + 40,000, standard deduction 31,500, 5,000 of each exempt. Yours is on Form 1042-S (told):
+    # never subtracted. Your spouse's is not told: 100,000 - 31,500 = 68,500, less 5,000 at the point = 63,500.
+    # Tax: 2,385 + 12% of 39,675 = 7,146, or without that subtraction 2,385 + 12% of 44,675 = 7,746.
+    couple = Profile.model_validate({
+        "identity": {"us_person": a(True)}, "household": {
+            "marital_status": a("married"), "filing_status": a("married_filing_jointly"), "spouse": {"us_person": a(True)}}})
+    income = IncomeSnapshot(wages=60_000, federal_withholding=9_000, treaty_exempt_income=5_000, treaty_exempt_on_1042s=5_000,
+                            spouse=IncomeSnapshot(wages=40_000, treaty_exempt_income=5_000))
+    est = estimate_refund(couple, 2025, income)
+    assert ends(est) == (9_000 - 7_746, 9_000 - 7_146, 9_000 - 7_146)
+    assert note(est, RECORD).startswith("Treaty-exempt income of $5,000 is") and not silent(est, "and in no income entered here")
+
+
+def test_the_part_on_form_1042_s_is_part_of_the_exempt_income():
+    with pytest.raises(ValueError, match=r"treaty_exempt_on_1042s \(501\) cannot exceed treaty_exempt_income \(500\)"):
+        IncomeSnapshot(treaty_exempt_income=500, treaty_exempt_on_1042s=501)
+    assert IncomeSnapshot(treaty_exempt_income=500).treaty_exempt_on_1042s is None
