@@ -52,7 +52,9 @@ def story(root):
 
 
 def files_with(folder, *words: bytes):
-    return [p for p in folder.rglob("*") if p.is_file() and any(w in p.read_bytes() for w in words)]
+    # Times are left out: the microseconds of a moment can hold any four digits, and one run in 1,700 failed for that.
+    text = {p: re.sub(rb"T\d\d:\d\d:\d\d\.\d+", b"", p.read_bytes()) for p in folder.rglob("*") if p.is_file()}
+    return [p for p, data in text.items() if any(w in data for w in words)]
 
 
 # ── import ───────────────────────────────────────────────────────────────────
