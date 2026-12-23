@@ -69,6 +69,7 @@ from taxfill_core import dual_status, residency, residency_profile
 from taxfill_core.benefit_status import BenefitStatus, benefit_answer, benefit_people, benefit_view, refunded_part
 from taxfill_core.calc import (
     FICA_STATUS_CHANGE,
+    fica_principal_status,
     fica_status_change,
     additional_medicare_tax,
     dependent_care_credit,
@@ -7291,11 +7292,24 @@ def estimate_refund(
     spouse_fica_msg: str | None = None
 
     def _exempt_category_in_year(imm) -> bool:
-        # IRC 3121(b)(19) reaches only an F, J, M or Q nonimmigrant's service (JF1b.11).
+        # IRC 3121(b)(19) reaches only an F, J, M or Q nonimmigrant's service (JF1b.11), and not that of a spouse or child
+        # in F-2, J-2, M-2 or Q-3 status, who are "covered under social security" (Pub 519 (2025) p. 61).
         return imm is not None and any(
-            residency.is_exempt_category_status(p.status)
+            fica_principal_status(p.status)
             and p.start.year <= year and (p.end is None or p.end.year >= year)
             for p in imm.visa_timeline
+        )
+
+    def _before_the_change(change: tuple[str, str, date], whose: str, place: str) -> str:
+        """A year with a change to a status without the exemption (JR1, P-046): only the tax on earlier work was wrong."""
+        before, after, start = change
+        return (
+            f"was withheld. Exempt F/J students and scholars are generally FICA-EXEMPT (IRC 3121(b)(19)) — but only for "
+            f"the {before} part of {year}: FICA on wages for services after {whose} change to {after} on "
+            f"{start.isoformat()} is OWED, not withheld in error — {FICA_STATUS_CHANGE} Split each W-2 at that date (calc "
+            f"op employee_fica takes per-period wage segments): only the {before}-period part of box 4 + box 6 can have "
+            f"been withheld in error, recovered from the EMPLOYER first, otherwise with Form 843 + Form 8316 — a separate "
+            f"claim, {place}. This estimate does not include it."
         )
 
     fica_change = (
@@ -7311,16 +7325,9 @@ def estimate_refund(
         lead = ("If the nonresident answer stands (see the first note): "
                 if tp_contradiction is not None or tp_flip_reason is not None or tp_unsettled else "")
         if fica_change is not None:
-            # JR1 (P-046): an F/J -> H-1B (or other non-exempt status) year — FICA after the change is OWED.
-            before, after, start = fica_change
             nra_fica_msg = (
-                lead + f"${ss_total:,} of Social Security tax (W-2 box 4) was withheld. Exempt F/J students and "
-                f"scholars are generally FICA-EXEMPT (IRC 3121(b)(19)) — but only for the {before} part of {year}: "
-                f"FICA on wages for services after your change to {after} on {start.isoformat()} is OWED, not "
-                f"withheld in error — {FICA_STATUS_CHANGE} Split each W-2 at that date (calc op employee_fica takes "
-                f"per-period wage segments): only the {before}-period part of box 4 + box 6 can have been withheld "
-                f"in error, recovered from the EMPLOYER first, otherwise with Form 843 + Form 8316 — a separate "
-                f"claim, NOT on the {venue}. This estimate does not include it."
+                lead + f"${ss_total:,} of Social Security tax (W-2 box 4) "
+                + _before_the_change(fica_change, "your", f"NOT on the {venue}")
                 + (f" {residency.SECTION_6013_FICA}" if election else "")
             )
         else:
@@ -7348,16 +7355,20 @@ def estimate_refund(
         and _exempt_category_in_year(sp_fica.immigration)
     ):
         spouse_ss = sum(income.spouse.ss_withheld_by_employer)
-        spouse_fica_msg = (
-            f"Your spouse's ${spouse_ss:,} of Social Security tax (W-2 box 4) was withheld, but a nonresident alien "
-            "in F, J, M or Q status is generally FICA-EXEMPT (IRC 3121(b)(19))"
-            + (" for the nonresident part of a dual-status year" if spouse_fica_class == "dual_status_candidate" else "")
+        spouse_change = fica_status_change(sp_fica.immigration.visa_timeline, year)
+        spouse_dual_year = spouse_fica_class == "dual_status_candidate"
+        spouse_fica_msg = f"Your spouse's ${spouse_ss:,} of Social Security tax (W-2 box 4) " + (
+            _before_the_change(spouse_change, "your spouse's", "not on any return here") if spouse_change is not None else
+            "was withheld, but a nonresident alien in F, J, M or Q status is generally FICA-EXEMPT (IRC 3121(b)(19))"
+            + (" for the nonresident part of a dual-status year" if spouse_dual_year else "")
             + ": Social Security/Medicare withheld in error is recovered from the spouse's EMPLOYER first, otherwise "
             "with the spouse's own Form 843 + Form 8316 — a separate claim, not on any return here. This estimate "
-            "does not include it; the claim would recover AT LEAST that box-4 tax PLUS the box-6 Medicare tax "
-            "withheld — add box 4 + box 6 from each of the spouse's W-2s."
-            + (f" {residency.SECTION_6013_FICA}" if election or election_figures else "")
-        )
+            "does not include it; the claim would recover "
+            + ("only what was withheld for work before the residency began (box 4 + box 6): after it the tax is owed "
+               "(Pub 519 (2025) p. 61)." if spouse_dual_year else
+               "AT LEAST that box-4 tax PLUS the box-6 Medicare tax withheld — add box 4 + box 6 from each of the "
+               "spouse's W-2s.")
+        ) + (f" {residency.SECTION_6013_FICA}" if election or election_figures else "")
         assumptions.append(spouse_fica_msg)
     niit_on_a_figure = any(ln.slot == "niit" and ln.amount for r in outcomes.values() for ln in r.lines)
     if election_figures and (niit_priced is not None or niit_on_a_figure or any(

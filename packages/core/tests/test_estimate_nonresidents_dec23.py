@@ -791,3 +791,45 @@ def test_the_departure_of_a_parent_names_what_else_is_lost():
     est = estimate_refund(Profile.model_validate(profile), 2025, IncomeSnapshot(wages=30_000, federal_withholding=1_500))
     assert ends(est) == (335, 6_323, 6_323)
     assert "no standard deduction, no head of household rates, no earned income credit (Pub. 519" in note(est, "last recorded")
+
+
+# ── B6: the spouse's social security tax ─────────────────────────────────────
+# IRC 3121(b)(19): free is work "performed by a nonresident alien individual for the period he is temporarily present in the
+# United States as a nonimmigrant under subparagraph (F), (J), (M), or (Q)". Pub. 519 (2025) p. 61: "Social security and Medicare
+# taxes will be withheld from your pay for these services if you are considered a resident alien", and work by "a spouse or minor
+# child of nonimmigrant aliens with the classification of F-2, J-2, M-2, and Q-3" is "covered under social security".
+F1 = periods(("F-1", "2023-08-14", None))
+F1_DAYS = in_us(y2023=140, y2024=366, y2025=365)
+
+
+@pytest.mark.parametrize("immigration,days,right,wrong", [
+    # jc05 of the hand cases: a student until April 30, H-1B from May 1. Box 4 of 4,836.00 and box 6 of 1,131.00 stand on the W-2
+    # for May to December alone: 78,000 at 6.2% and at 1.45%. All of it is owed, and nothing comes back.
+    (periods(("F-1", "2021-08-15", "2025-04-30"), ("H-1B", "2025-05-01", None)),
+     in_us(y2021=139, y2022=365, y2023=365, y2024=366, y2025=365),
+     ["but only for the F-1 part of 2025", "after your spouse's change to H-1B on 2025-05-01 is OWED",
+      "only the F-1-period part of box 4 + box 6 can have been withheld in error"], ["AT LEAST"]),
+    # A student all year: 4,836.00 and 1,131.00 come back, 5,967.
+    (F1, F1_DAYS, ["would recover AT LEAST that box-4 tax PLUS the box-6 Medicare tax"], ["is OWED", "tax is owed"]),
+    # A researcher who was here in 2019 and 2020 and came back in May 2025: two exempt years of the last six are used up, so the
+    # residence began in May, before any of the pay.
+    (periods(("J-1 research scholar", "2019-01-10", "2020-12-20"), ("J-1 research scholar", "2025-05-01", None)),
+     in_us(y2019=350, y2020=350, y2021=0, y2022=0, y2023=0, y2024=0, y2025=245),
+     ["only what was withheld for work before the residency began (box 4 + box 6): after it the tax is owed"], ["AT LEAST"]),
+])
+def test_the_spouse_gets_back_only_social_security_tax_that_was_not_owed(immigration, days, right, wrong):
+    income = IncomeSnapshot(wages=90_000, spouse=IncomeSnapshot(wages=78_000, ss_withheld_by_employer=[4_836]))
+    est = estimate_refund(arrival(immigration, days, married=True), 2025, income)
+    text = note(est, "Your spouse's $4,836 of Social Security tax (W-2 box 4)")
+    assert all(words in text for words in right) and not any(words in text for words in wrong)
+
+
+@pytest.mark.parametrize("married", [True, False])
+def test_the_work_of_an_f2_or_j2_spouse_bears_social_security_tax(married):
+    own = {"wages": 20_000, "ss_withheld_by_employer": [1_240]}
+    income = IncomeSnapshot(wages=90_000, spouse=IncomeSnapshot(**own)) if married else IncomeSnapshot(**own)
+    j2 = periods(("J-2", "2023-08-14", None))
+    est = estimate_refund(arrival(j2, F1_DAYS, married=married), 2025, income)
+    assert silent(est, "FICA-EXEMPT")
+    est = estimate_refund(arrival(F1, F1_DAYS, married=married), 2025, income)
+    assert "FICA-EXEMPT" in note(est, "$1,240 of Social Security tax (W-2 box 4)")
