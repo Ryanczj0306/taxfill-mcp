@@ -11,7 +11,9 @@ from test_dec23_estimate_fixes import _amount, _ans, _child, _filer, _says
 
 from taxfill_core.datadir import knowledge_dir
 from taxfill_core.estimate import IncomeSnapshot, W2Facts, estimate_refund
-from taxfill_core.schemas.profile import Dependent, Immigration, Provenance, ResidencyFacts, Spouse, VisaPeriod
+from taxfill_core.schemas.profile import (
+    Dependent, Household, Identity, Immigration, Profile, Provenance, ResidencyFacts, Spouse, VisaPeriod,
+)
 
 HOH, JOINT, SEPARATE = "head_of_household", "married_filing_jointly", "married_filing_separately"
 SSN, ITIN = "123-45-6789", "999-88-1234"
@@ -586,3 +588,53 @@ def test_each_spouse_needs_the_number_for_the_senior_deduction():
     est = estimate_refund(_filer(born=None), 2025, IncomeSnapshot(wages=60_000, federal_withholding=6_000))
     assert (est.low, est.point, est.high) == (925, 925, 1_885)
     assert _says(est, "before January 2, 1961 and have a Social Security number valid for work, the result is $960 higher")
+
+
+# ── the limit on itemized deductions from 2026: IRC 68, the Itemized Deduction Worksheet (Schedule A, line 18) ───────
+
+
+@pytest.mark.parametrize("year,status,wages,itemized,deduction,owed", [
+    # Draft Instructions for Schedule A (2026), Dec 8, 2026, p. 14: line 5 "$768,700 if married filing jointly", $640,600 single; line 7
+    # "the smaller of line 1 or line 6"; line 8 "Multiply line 7 by 5.4% (0.054)". Pub. 505 (2026), Worksheet 2-6, the same. Joint,
+    # 900,000 less 60,000: over by 131,300; 5.4% x 60,000 = 3,240. 843,240, tax 234,163; Additional Medicare Tax 5,850. Was 1,198 less.
+    (2026, JOINT, 900_000, 60_000, 56_760, 234_163 + 5_850),
+    # Over by 100 only: 5. 768,800 - 59,995 = 708,805, tax 185,620; 0.9% x 518,800 = 4,669. At the amount itself: nothing.
+    (2026, JOINT, 768_800, 60_000, 59_995, 185_620 + 4_669), (2026, JOINT, 768_700, 60_000, 60_000, None),
+    # Single, 700,000: over by 59,400, less than the 100,000: 3,208. 603,208, tax 179,892; 4,500.
+    (2026, "single", 700_000, 100_000, 96_792, 179_892 + 4_500),
+    # 17,000 - 918 = 16,082 is less than the standard deduction of 16,100: 683,900, tax 209,000.
+    (2026, "single", 700_000, 17_000, 16_100, 209_000 + 4_500),
+    # 2025 has no such limit.
+    (2025, JOINT, 900_000, 60_000, 60_000, None),
+])
+def test_itemized_deductions_are_cut_from_2026_over_the_amount_of_the_status(year, status, wages, itemized, deduction, owed):
+    couple = {"spouse": _spouse()} if status == JOINT else {}
+    est = estimate_refund(_filer(status, **couple), year, IncomeSnapshot(wages=wages, itemized_deductions=itemized))
+    assert -_amount(est, "deduction") == deduction and est.low == est.point == est.high
+    if owed:
+        assert est.point == -owed
+    cut = itemized - deduction if deduction != 16_100 else 0
+    assert _says(est, "IRC 68") == bool(cut) and _says(est, f"Your itemized deductions count ${cut:,} less") == bool(cut)
+    assert not _says(est, "not posted")
+
+
+def test_the_limit_on_itemized_deductions_of_a_separate_return():
+    # The spouse's own return: 500,000 is 115,650 over 384,350; 5.4% x 50,000 = 2,700. 452,700, tax 128,581; Additional Medicare Tax
+    # 3,375. The filer's: 100,000 - 5,000, tax 15,618, no limit.
+    income = IncomeSnapshot(wages=100_000, itemized_deductions=5_000, federal_withholding=200_000,
+                            spouse=IncomeSnapshot(wages=500_000, itemized_deductions=50_000))
+    est = estimate_refund(_filer(SEPARATE, spouse=_spouse()), 2026, income)
+    assert est.point == 200_000 - 15_618 - 128_581 - 3_375 == 52_426
+    assert _says(est, "On the separate return your spouse's itemized deductions count $2,700 less")
+    assert _says(est, "over $384,350 (the amount for married filing separately)")
+
+
+def test_the_limit_on_itemized_deductions_of_a_nonresident():
+    # Draft Instructions for Form 1040-NR (2026), Dec 10, 2026, p. 47, Itemized Deductions Worksheet, Line 9: the same steps.
+    student = Profile(
+        identity=Identity(us_person=_ans(False), dob=_ans(date(1990, 6, 1)), tax_id=_ans(SSN)),
+        immigration=Immigration(visa_timeline=[VisaPeriod(status="F-1", start=date(2025, 8, 1), provenance=Provenance.user_stated())]),
+        residency_facts=ResidencyFacts(days_in_us={2025: _ans(150), 2026: _ans(340)}),
+        household=Household(marital_status=_ans("unmarried"), filing_status=_ans("single")))
+    est = estimate_refund(student, 2026, IncomeSnapshot(wages=700_000, medicare_wages=0, itemized_deductions=100_000))
+    assert est.federal_return == "1040-NR" and (est.low, est.point, est.high) == (-179_892,) * 3

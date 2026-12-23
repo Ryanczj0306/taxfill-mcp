@@ -5366,18 +5366,12 @@ def test_jt1d_the_2026_estimate_prices_the_family_credits():
     assert est.provisional is not None           # still a projection: the year is planning-only
 
 
-def test_jt2a_the_2026_itemized_limitation_is_disclosed_at_the_screen():
-    # A hypothetical high earner who itemizes: AGI over the draft Schedule A line 18 screen ($384,350) — the IRC 68
-    # reduction is named, not priced (its worksheet is not posted). Under the screen, or not itemizing: silent.
-    profile = _single()
-    high = estimate_refund(profile, 2026, IncomeSnapshot(wages=450_000, federal_withholding=120_000,
-                                                          itemized_deductions=60_000))
-    assert any("may be LIMITED" in a and "$384,350" in a for a in high.assumptions)
-    low = estimate_refund(profile, 2026, IncomeSnapshot(wages=150_000, federal_withholding=30_000,
-                                                         itemized_deductions=60_000))
-    assert not any("may be LIMITED" in a for a in low.assumptions)
-    standard = estimate_refund(profile, 2026, IncomeSnapshot(wages=450_000, federal_withholding=120_000))
-    assert not any("may be LIMITED" in a for a in standard.assumptions)
+def test_jt2a_the_2026_itemized_limitation_is_said_only_where_it_takes_something_off():
+    # Single: IRC 68 starts at $640,600 (the Itemized Deduction Worksheet of the 2026 Schedule A instructions, line 5). 450,000 is
+    # over the $384,350 that Schedule A line 18 asks everybody about, and nothing is lost: no word.
+    for wages, itemized, said in ((450_000, 60_000, False), (750_000, 60_000, True), (750_000, None, False)):
+        est = estimate_refund(_single(), 2026, IncomeSnapshot(wages=wages, itemized_deductions=itemized))
+        assert any("IRC 68" in a for a in est.assumptions) == said
 
 
 # ---------------------------------------------------------------------------

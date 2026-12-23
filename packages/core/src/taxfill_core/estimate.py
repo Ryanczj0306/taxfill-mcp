@@ -683,7 +683,10 @@ class IncomeSnapshot(BaseModel):
     aca_premiums: int = Field(default=0, ge=0, description="Form 1095-A line 33A — annual enrollment premiums.")
     aca_slcsp: int = Field(default=0, ge=0, description="Form 1095-A line 33B — annual SLCSP premiums.")
     aca_aptc: int = Field(default=0, ge=0, description="Form 1095-A line 33C — annual advance PTC paid.")
-    itemized_deductions: int | None = Field(default=None, ge=0, description="Total itemized deductions, if itemizing.")
+    itemized_deductions: int | None = Field(
+        default=None, ge=0,
+        description="Total itemized deductions, if itemizing. From 2026: the total BEFORE the limit at the 37% bracket (IRC 68; "
+                    "Schedule A's last worksheet) — the estimate works that limit itself.")
     other_state_local_taxes: PrintedMoney | None = Field(
         default=None,
         description=(
@@ -1194,6 +1197,8 @@ class BottomLineResult(BaseModel):
     outside_tax: int = Field(
         default=0, ge=0, description="Tax in the total that these credits cannot pay (outside subtitle A).")
     care: tuple[_Care, ...] = Field(default=(), description="Form 2441 Part III of this return, or of each of two separate ones.")
+    itemized_cut: tuple[int, ...] = Field(
+        default=(), description="What IRC 68 takes off the itemized deductions of this return, or of each of two separate ones.")
     open_facts: dict[str, int] = Field(
         default_factory=dict,
         description="Facts that are not recorded and move ``bottom``: how far the other reading of each alone moves it.")
@@ -4426,6 +4431,16 @@ def _eitc_amount(cfg: dict, status: str, agi: int, earned: int, n_qc: int) -> in
     return irs_round(max(Decimal(0), credit))
 
 
+def _after_the_itemized_limit(rule: Any, itemized: int, agi: int, status: str) -> int:
+    """The itemized deductions after IRC 68 (from 2026), as the Itemized Deduction Worksheet of Schedule A works it; Schedule A
+    (Form 1040-NR) has the same one. Its line 3 also takes the Schedule 1-A and business income deductions off the AGI: at
+    these incomes the first are phased out and the second is not taken here."""
+    if not isinstance(rule, dict):
+        return itemized
+    over = max(0, agi - int(rule["bracket_starts_over"][status]))
+    return itemized - irs_round(min(itemized, over) * Decimal(str(rule["worksheet_rate"])))
+
+
 def _schedule_1a_engaged(income: IncomeSnapshot, seniors: int) -> bool:
     return bool(income.qualified_tips or income.qualified_overtime_premium or income.car_loan_interest or seniors)
 
@@ -4918,6 +4933,8 @@ def _price(
 
     # ── Deduction and taxable income ────────────────────────────────────────
     nonitemizer = 0   # JF9: IRC 170(p), set on the standard-deduction path below
+    limit_rule = getattr(pack_tax, "itemized_limitation", None)
+    itemized = _after_the_itemized_limit(limit_rule, income.itemized_deductions or 0, agi, status)
     if nonresident:
         # The Form 1040-NR itemized line (2025 line 12, 2026 12a) is ITEMIZED-ONLY (typically state/local income tax
         # withheld): a nonresident alien cannot take the standard deduction (Pub 519;
@@ -4930,7 +4947,7 @@ def _price(
                 "the standard deduction: IRC 63(c)(6)(A))"
             )
         else:
-            deduction = income.itemized_deductions or 0
+            deduction = itemized
             label = "Less: itemized deductions (1040-NR — nonresidents cannot take the standard deduction)"
     elif dual_status:
         # Pub 519 ch. 6, Restrictions for Dual-Status Taxpayers: "You cannot use the standard
@@ -4945,7 +4962,7 @@ def _price(
                 "keeps the standard deduction: IRC 63(c)(6)(A))"
             )
         else:
-            deduction = income.itemized_deductions or 0
+            deduction = itemized
             label = "Less: itemized deductions (dual-status year — no standard deduction: Pub 519 ch. 6)"
     else:
         sd = standard_deduction(status, year, age_65_plus=sum(is_65), knowledge_dir=knowledge_dir)
@@ -4958,7 +4975,7 @@ def _price(
         nonitemizer_cap = (min(income.charitable_cash_nonitemizer, cc.nonitemizer.cap.for_status(status))
                            if cc is not None and income.charitable_cash_nonitemizer else 0)
         if deduction_mode == "itemize":
-            deduction = income.itemized_deductions or 0
+            deduction = itemized
             label = (
                 "Less: itemized deductions (married filing separately — the couple itemizes, so the standard "
                 "deduction is zero: IRC 63(c)(6)(A))"
@@ -4969,8 +4986,8 @@ def _price(
             deduction, label = sd.amount, "Less: standard deduction"
             nonitemizer = nonitemizer_cap
         elif income.itemized_deductions is not None:
-            if income.itemized_deductions > sd.amount + nonitemizer_cap:
-                deduction, label = income.itemized_deductions, "Less: itemized deductions"
+            if itemized > sd.amount + nonitemizer_cap:
+                deduction, label = itemized, "Less: itemized deductions"
             else:
                 deduction, label = sd.amount, "Less: standard deduction"
                 nonitemizer = nonitemizer_cap
@@ -4980,6 +4997,11 @@ def _price(
         if notes is not None and income.charitable_cash_nonitemizer and cc is not None:
             notes.add("charitable_nonitemizer" if nonitemizer else "charitable_itemized_won")
     comp.append(_line("deduction", label=label, amount=-deduction))
+    itemized_cut = 0
+    if label.startswith("Less: itemized deductions") and deduction == itemized:
+        itemized_cut = (income.itemized_deductions or 0) - itemized
+    if itemized_cut:
+        citations.append(Citation(**limit_rule["worksheet_citation"]))
     if nonitemizer:
         comp.append(_line(
             "nonitemizer_charitable_deduction", amount=-nonitemizer,
@@ -5551,7 +5573,7 @@ def _price(
         bottom=bottom, lines=comp, citations=citations, federal_public_benefit=fpb, public_benefit_held=held,
         public_benefit_possible=held if benefit_kind == "doubtful" else 0,
         public_benefit_open=fpb if benefit_kind in ("unknown", "agency_decides") else 0, outside_tax=outside_tax,
-        open_facts=dict.fromkeys(sorted(open_facts), 0), care=(care,),
+        open_facts=dict.fromkeys(sorted(open_facts), 0), care=(care,), itemized_cut=(itemized_cut,),
     )
 
 
@@ -5927,7 +5949,7 @@ def estimate_refund(
             federal_public_benefit=res_self.federal_public_benefit + res_spouse.federal_public_benefit,
             public_benefit_held=paid - total, public_benefit_possible=possible - total,
             public_benefit_open=total - unpaid, outside_tax=res_self.outside_tax,
-            care=res_self.care + res_spouse.care,
+            care=res_self.care + res_spouse.care, itemized_cut=res_self.itemized_cut + res_spouse.itemized_cut,
             open_facts={f: res_self.open_facts.get(f, 0) + res_spouse.open_facts.get(f, 0)
                         for f in (*res_self.open_facts, *res_spouse.open_facts)},
             low=max(sum(r.low for r in run[:2]) for run in runs.values()),
@@ -7275,21 +7297,15 @@ def estimate_refund(
                 f"given — code W is employer money AND cafeteria-plan deferrals, already out of box 1, so it is "
                 f"NEVER also deducted (Form 8889: it goes on the employer-contributions line, which reduces the "
                 f"room). Only direct contributions reach Schedule 1 (calc op hsa_deduction).")
-    # JT2a: the 2026 overall limitation on itemized deductions (IRC 68), disclosed at the Schedule A screen.
-    limitation = getattr(pack_for_gaps.tax, "itemized_limitation", None)
-    if isinstance(limitation, dict) and income.itemized_deductions:
-        slots = {ln.slot: ln.amount for ln in outcomes[primary].lines}
-        screen_income = slots.get("agi", 0) - abs(slots.get("schedule_1a_deductions", 0))
-        itemizing = any(ln.slot == "deduction" and ln.label.startswith("Less: itemized deductions")
-                        for ln in outcomes[primary].lines)
-        if itemizing and screen_income > int(limitation["schedule_a_screen_over"]):
+    # JT2a: the limit on itemized deductions from 2026 (IRC 68), said only where it takes something off.
+    for whose, cut, s in zip(("Your", "On the separate return your spouse's"), outcomes[primary].itemized_cut, (primary, _MFS)):
+        if cut:
+            limitation = pack_for_gaps.tax.itemized_limitation
             assumptions.append(
-                f"Your itemized deductions may be LIMITED: from {year} IRC 68 reduces them \"by 2/37 of the lesser "
-                f"of\" the deductions or the taxable income over the start of the 37% bracket, and Schedule A "
-                f"(the draft {year} form) asks whether AGI less the Schedule 1-A and QBI deductions is \"more than "
-                f"${int(limitation['schedule_a_screen_over']):,}\" (${screen_income:,} here). Its worksheet is not "
-                f"posted, so this estimate takes the itemized deductions in full — it OVERSTATES them if the "
-                f"reduction applies.")
+                f"{whose} itemized deductions count ${cut:,} less than you entered: from 2026 a return with an adjusted gross "
+                f"income over ${int(limitation['bracket_starts_over'][s]):,} (the amount for {s.replace('_', ' ')}) loses "
+                f"{Decimal(str(limitation['worksheet_rate'])) * 100:.1f}% of the deductions, or of the income over that amount "
+                f"if that is less (IRC 68; the Itemized Deduction Worksheet in the instructions for Schedule A).")
     # JT1e (P-024): the 2026 SSN rule, disclosed from the candidates' notes.
     edu_rule = pack_for_gaps.tax.education_credits.ssn_requirement if pack_for_gaps.tax.education_credits else None
     if edu_rule is not None:
