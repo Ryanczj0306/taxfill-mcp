@@ -1876,7 +1876,7 @@ def _place(d: FactDocument, rows: dict[str, _Row], skip: set[str], abroad: bool,
         rows["qualified_dividends"].add(d, "1b")
         rows["tax_exempt_interest"].add(d, "12")
     elif d.kind == "1042-S":
-        rows["withheld_other"].add(d, "7a")
+        rows["withheld_other"].add(d, "10")  # the credit, also after box 8 (withheld by others) and box 9 (repaid)
         code, exempt = _code(d, "1"), _code(d, "3a")
         if exempt == _EXEMPT_BY_TREATY and abroad:
             rows["wages"].add(d, "2")  # line 1k holds every treaty-exempt amount, wages of a Form W-2 included

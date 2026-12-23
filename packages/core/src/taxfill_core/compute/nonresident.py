@@ -72,7 +72,7 @@ _LINES = {"dividends": "1a.", "interest": "2c.", "royalties_industrial": "3", "r
           "royalties_copyright": "5", "capital_gains": "9"}
 _COLUMNS = {Decimal("0.10"): "a", Decimal("0.15"): "b", Decimal("0.30"): "c"}
 
-_SLIP = frozenset({"1", "2", "3a", "3b", "4a", "7a", "13b"})
+_SLIP = frozenset({"1", "2", "3a", "3b", "4a", "7a", "10", "13b"})
 WAGE_DOCUMENTS: dict[str, frozenset[str] | None] = {
     "W-2": w2.BOXES, "1042-S": _SLIP, "1098-E": frozenset({"lender_name", "1"}), "1095-B": ANY_BOX, "1095-C": ANY_BOX,
     "paystub": ANY_BOX, "1098-T": ANY_BOX,
@@ -426,7 +426,7 @@ def _rate(facts: ReturnFacts, kind: str) -> Rate:
 def _tax_free(facts: ReturnFacts, row: _Row) -> bool:
     """Exempt by treaty and nothing was withheld: line 1k and Schedule OI item L. With tax withheld it goes on Schedule NEC,
     column (d), at 0% (i1040nr p. 19, Line 2b)."""
-    withheld = money(row.document, "7a" if row.document.kind == "1042-S" else "4")
+    withheld = any(money(row.document, name) for name in (("7a", "10") if row.document.kind == "1042-S" else ("4",)))
     return _rate(facts, row.kind).rate == 0 and not withheld
 
 
@@ -530,9 +530,10 @@ def _check_slips(c: Check, investments: bool) -> None:
             c.need_box(d, "1")
         elif slip_kind(d) is None or not investments and slip_kind(d) not in ("wages", "scholarship"):
             c.refuse("income_code_not_covered", document_id=d.id, income_code=str(d.boxes["1"]))
-        if money(d, "2") is None:
-            c.need_box(d, "2")
-        for name in ("2", "7a"):
+        for name in ("2", "10"):
+            if money(d, name) is None:
+                c.need_box(d, name)
+        for name in ("2", "7a", "10"):
             if (money(d, name) or 0) < 0:
                 c.refuse("negative_amount", document_id=d.id, box=name)
 
@@ -927,7 +928,9 @@ def _payments(
 ) -> None:
     if documents:
         s.add_boxes(F, "25a", boxes(documents, "2"))
-    for name, kinds, box_ in (("25b", tuple(_INVESTMENTS), "4"), ("25g", ("1042-S",), "7a")):
+    # Form 1042-S, box 10: "The withholding credit should be shown in box 10" (i1040nr p. 22, Line 25g). Box 7a is what this
+    # payer withheld, before box 8 (withheld by others) and box 9 (repaid to the person).
+    for name, kinds, box_ in (("25b", tuple(_INVESTMENTS), "4"), ("25g", ("1042-S",), "10")):
         withheld = {key: amount for key, amount in boxes(_of(facts, *kinds), box_).items() if amount}
         if withheld:
             s.add_boxes(F, name, withheld)

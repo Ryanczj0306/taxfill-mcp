@@ -146,6 +146,7 @@ export const documents: Record<keyof typeof english, string> = {
   "box.W-2.14a.hint": "把每个标签和金额都抄下来。",
   "box.W-2.15_state.hint": "这里只能填一行州的信息。如果纸上有两行，先抄第一行，第二行留到以后。不要为它再添加一份 W-2，否则工资会重复计算。",
   "box.1042-S.1.hint": "两位数字，比如奖学金是 16。",
+  "box.1042-S.10.hint": "算作你已经交了的税。第 8 格或第 9 格有数字时，它和第 7a 格不一样。",
   "box.1099-DIV.1b.hint": "是 1a 格的一部分。",
   "box.1099-B.applicable_8949_checkbox.hint": "一个字母。X 表示券商没有把成本报给 IRS，也不知道你持有了多久。",
   "box.1099-B.1a.hint": "比如：100 shares of XYZ。",

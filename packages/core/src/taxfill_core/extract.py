@@ -369,10 +369,9 @@ _SPECS: list[DocSpec] = [
         title="Foreign Person's U.S. Source Income Subject to Withholding",
         source_url="https://www.irs.gov/forms-pubs/about-form-1042-s",
         status_note=(
-            "Form 1040-NR line 25g takes box 10, \"Total withholding credit (combine boxes 7a, 8, and 9)\", not box 7a: \"The "
-            "withholding credit should be shown in box 10 of your Form(s) 1042-S\" (Instructions for Form 1040-NR (2025)). Box "
-            "10 is not in this list. It is another amount than box 7a when box 8 (tax withheld by other agents) or box 9 "
-            "(overwithheld tax repaid) is filled in: then use box 10, and say so."
+            "Form 1040-NR line 25g takes box 10, not box 7a: \"The withholding credit should be shown in box 10 of your "
+            "Form(s) 1042-S\" (Instructions for Form 1040-NR (2025)). The two differ when box 8 (tax withheld by other agents) "
+            "or box 9 (overwithheld tax repaid to the person) is filled in."
         ),
         boxes=[
             _b("1", "Box 1 — Income code", "code", required=True),
@@ -381,6 +380,7 @@ _SPECS: list[DocSpec] = [
             _b("3b", "Box 3b — Tax rate (chapter 3)", "text"),
             _b("4a", "Box 4a — Exemption code (chapter 4)", "code"),
             _b("7a", "Box 7a — Federal tax withheld", "money"),
+            _b("10", "Box 10 — Total withholding credit (combine boxes 7a, 8, and 9)", "money", required=True),
             _b("12a", "Box 12a — Withholding agent's EIN", "ein"),
             _b("13b", "Box 13b — Recipient's country code", "text"),
             # No alias "13i": on the forms through 2025 that box is the foreign tax identification number.

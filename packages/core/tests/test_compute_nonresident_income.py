@@ -12,7 +12,7 @@ from test_compute_nonresident import (  # noqa: F401 - the fixture works by bein
     w2,
 )
 
-from taxfill_core.compute_return import FactDocument, compute_return
+from taxfill_core.compute_return import FactDocument, OutOfScope, compute_return
 
 
 def doc(kind, id_="d", **boxes):
@@ -82,6 +82,26 @@ def test_a_1042_s():
     assert amounts(done, "sched_nec") == {
         "2c.d": 1000, "5a": 500, "13a": 500, "13d": 1000, "14a": 50, "14d": 120, "15": 170}
     assert (amounts(done)["25g"], done.outcome.kind, done.outcome.amount) == (270, "refund", 100)
+
+
+def test_the_credit_of_a_1042_s_is_box_10():
+    # f1042s: "10 Total withholding credit (combine boxes 7a, 8, and 9)"; i1040nr (2025), p. 22, Line 25g: "The withholding credit
+    # should be shown in box 10". Dividends 1,000 x 30% = 300 of tax in each case.
+    def outcome(**boxes):
+        done = compute_return(facts("Brazil", slip(b1="06", b2="1000", b3b="30.00", **boxes)))
+        assert amounts(done)["24"] == 300
+        return amounts(done).get("25g"), done.outcome.kind, done.outcome.amount
+
+    assert outcome(b7a="300") == (300, "even", 0)
+    assert outcome(b7a="400", b10="300") == (300, "even", 0)            # 100 repaid in the year (box 9): no credit for it
+    assert outcome(b7a="100", b10="300") == (300, "even", 0)            # 200 withheld by another agent (box 8)
+    assert outcome(b7a="300", b10="0") == (None, "owed", 300)           # all of it repaid
+    # Box 10 is filled in on every form, so an empty one was not typed yet: it is asked for and never taken from box 7a.
+    given = facts("Brazil", FactDocument(id="s", kind="1042-S", boxes={"1": "06", "2": "1000", "7a": "300"}))
+    with pytest.raises(OutOfScope) as asked:
+        compute_return(given)
+    assert [(p.code, p.params) for p in asked.value.problems] == [("document_box_missing", {"document_id": "s", "box": "10"})]
+    assert codes(facts("Brazil", slip(b1="06", b2="1000", b7a="300", b10="-300"))) == {"negative_amount"}
 
 
 def test_interest_a_treaty_frees():

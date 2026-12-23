@@ -621,7 +621,8 @@ Rules
 #### Nonresident and dual-status scopes (`compute/nonresident.py`, three files in `scopes/`)
 
 - `nonresident_wages`: 1040-NR, single or married filing separately. Forms W-2, 1042-S (wages codes 18 and 20 and
-  scholarship 16, exempt by treaty, code 04), 1098-E. `nonresident_income` takes over when there is a 1099-DIV, -INT, -MISC
+  scholarship 16, exempt by treaty, code 04), 1098-E. Line 25g is box 10 of Form 1042-S, the credit after boxes 8 and 9, and
+  never box 7a; an empty box 10 is asked for. `nonresident_income` takes over when there is a 1099-DIV, -INT, -MISC
   or -B or an investment 1042-S, with or without wages. `dual_status_wages`: Forms W-2 (at least one), 1099-INT (boxes 1,
   3, 4) and 1099-DIV (boxes 1a, 1b, 4), state tax as the one deduction, on `sched_a` and `sched_a_nr` by part of the year,
   arrival only; `form` is "1040" and `forms.f1040nr` is the statement, which stops at line 25d.

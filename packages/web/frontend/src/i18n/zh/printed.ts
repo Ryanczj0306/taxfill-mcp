@@ -83,6 +83,7 @@ const NAMES: Record<string, string> = {
   "Exemption code (chapter 3)": "免税代码（第 3 章）",
   "Tax rate (chapter 3)": "税率（第 3 章）",
   "Exemption code (chapter 4)": "免税代码（第 4 章）",
+  "Total withholding credit (combine boxes 7a, 8, and 9)": "可以抵税的预扣税总额（第 7a、8、9 格合计）",
   "Recipient's country code": "收款人的国家代码",
 
   // interest, dividends, sales

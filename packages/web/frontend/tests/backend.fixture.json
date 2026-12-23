@@ -1141,6 +1141,12 @@
      "required": false
     },
     {
+     "key": "10",
+     "label": "Box 10 — Total withholding credit (combine boxes 7a, 8, and 9)",
+     "type": "money",
+     "required": true
+    },
+    {
      "key": "13b",
      "label": "Box 13b — Recipient's country code",
      "type": "text",

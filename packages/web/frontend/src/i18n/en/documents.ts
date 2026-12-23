@@ -148,6 +148,7 @@ export const documents = {
   "box.W-2.15_state.hint":
     "Only one state line fits here. If the paper has two, copy the first and keep the second for later. Do not add another W-2 for it: the wages would count twice.",
   "box.1042-S.1.hint": "Two digits, for example 16 for a scholarship.",
+  "box.1042-S.10.hint": "The tax that counts as already paid for you. It is not the same as box 7a when box 8 or 9 is filled in.",
   "box.1099-DIV.1b.hint": "Part of box 1a.",
   "box.1099-B.applicable_8949_checkbox.hint":
     "One letter. X means that the broker did not report the cost to the IRS and does not know how long you held it.",

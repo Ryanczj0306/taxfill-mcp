@@ -135,7 +135,6 @@ class _Case:
             return
         boxes: dict[str, Any] = {}
         if kind == "1042-S":
-            assert d.pop("box_10") == d["box_7a"]
             d.pop("paid_on", None)
             boxes["1"], boxes["3a"] = str(d.pop("box_1_income_code")), "04" if d.pop("exemption", None) else "00"
             if "box_3b" in d:

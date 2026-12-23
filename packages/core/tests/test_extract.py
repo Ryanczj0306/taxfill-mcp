@@ -75,11 +75,13 @@ def test_unexpected_keys_are_reported():
 
 def test_1042s_nra_required_boxes():
     # The NRA/treaty document: income code + gross income are required.
-    doc = extract_document("documents/1042s.png", "1042-S", {"1": "20", "2": "15000", "7a": "0"})
+    doc = extract_document("documents/1042s.png", "1042-S", {"1": "20", "2": "15000", "7a": "0", "10": "0"})
     by = {f.key: f for f in doc.fields}
     assert by["1"].value == "20" and by["2"].value == "15000"
     assert by["7a"].value == "0"
     assert doc.gaps == []
+    # Box 10 is the credit of Form 1040-NR line 25g, so a reading without it has a gap.
+    assert extract_document("documents/1042s.png", "1042-S", {"1": "20", "2": "15000", "7a": "0"}).gaps == ["10"]
 
 
 def test_1042s_names_the_recipient_boxes_as_the_form_prints_them():
@@ -1483,13 +1485,15 @@ def test_the_1042_s_says_which_box_is_the_credit():
     pursuant to adjustment procedures", "10 Total withholding credit (combine boxes 7a, 8, and 9)". Instructions for Form
     1040-NR (2025), line 25g: "The withholding credit should be shown in box 10 of your Form(s) 1042-S"."""
     r = extract_document("d.pdf", "1042-S", {"1": "06", "2": "2,000", "7a": "600", "10": "200"}, tax_year=2025)
-    assert r.unexpected == ["10"]
-    assert "line 25g" in r.caveat and "Total withholding credit" in r.caveat and "box 9" in r.caveat
+    by = {f.key: f for f in r.fields}
+    assert (by["7a"].value, by["10"].value, r.unexpected) == ("600", "200", [])
+    assert by["10"].label == "Box 10 — Total withholding credit (combine boxes 7a, 8, and 9)"
+    assert "line 25g takes box 10, not box 7a" in r.caveat and "box 9" in r.caveat
 
 
 # The kinds whose paper prints boxes with amounts that the list leaves out (the faces of 2019 to 2026): 1099-NEC box 3 (from
 # 2025); 1099-INT 5, 9 to 13, 17; 1099-DIV 2b to 2f, 6, 9, 10, 13, 16; 1099-G 5 to 7, 9; 1099-MISC 5, 6, 8 to 12, 15, 16, 18; 1098-T
-# 10; 1042-S 5, 6, 8 to 11, 17a; 1099-B 8 to 11 and 16; the partner's K-1, items K1, L and N; and the line for a second state
+# 10; 1042-S 5, 6, 8, 9, 11, 17a; 1099-B 8 to 11 and 16; the partner's K-1, items K1, L and N; and the line for a second state
 # on Forms 1099-R (14 to 19) and 1099-K. The page has a sentence of its own for the second state line of a W-2.
 MORE_BOXES = {"1099-NEC", "1099-INT", "1099-DIV", "1099-G", "1099-MISC", "1098-T", "1042-S", "1099-B", "1099-R", "1099-K", "K-1"}
 
