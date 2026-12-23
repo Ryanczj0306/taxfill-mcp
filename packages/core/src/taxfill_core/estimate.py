@@ -93,6 +93,7 @@ from taxfill_core.filer_facts import (
     FilerFacts,
     FilerView,
     dependent_deduction,
+    lives_elsewhere,
     tax_at_the_parents_rate,
 )
 from taxfill_core.knowledge import (
@@ -1487,6 +1488,8 @@ def _candidate_statuses(
             usable = "married_filing_separately" if (_is_married(profile) or _married_for_year(profile, year)) else "single"
             return [usable], False
         return [confirmed], False
+    # A child who did not live with the filer opens no head of household (Instructions for Form 1040 (2025), p. 14, Test 2).
+    home = hh is not None and any(year is None or not lives_elsewhere(d, year) for d in hh.dependents)
     # JF1b.9: the year of a spouse's death is a married year for filing status (Pub 501: "If your
     # spouse died during the year, you are considered married for the whole year for filing status
     # purposes. If you didn't remarry before the end of the tax year, you can file a joint return for
@@ -1499,7 +1502,7 @@ def _candidate_statuses(
             return ["married_filing_separately", *(["married_filing_jointly"] if election_candidate else [])], True
         if no_joint or nra_spouse_hoh:
             hoh_qp = hh.hoh_qualifying_person
-            hoh = _confirmed_true(hoh_qp) or (bool(hh.dependents) and not (hoh_qp is not None and hoh_qp.value is False))
+            hoh = _confirmed_true(hoh_qp) or (home and not (hoh_qp is not None and hoh_qp.value is False))
             first = [] if no_joint else ["married_filing_jointly"]
             return [*first, "married_filing_separately", *(["head_of_household"] if hoh else [])], True
         return ["married_filing_jointly", "married_filing_separately"], True
@@ -1514,7 +1517,7 @@ def _candidate_statuses(
         if _qss_window_open(hh, year):
             if _confirmed_true(hh.maintained_home_for_dependent_child):
                 return ["qualifying_surviving_spouse", "single"], True
-            if hh.maintained_home_for_dependent_child is None and hh.dependents:
+            if hh.maintained_home_for_dependent_child is None and home:
                 return ["single", "qualifying_surviving_spouse"], True
         return ["single"], True
     # Unmarried. Head of household is offered only as the PRIMARY (headline) when the
@@ -1524,7 +1527,7 @@ def _candidate_statuses(
     # all, and a dual-status-year filer generally cannot either (Pub 519).
     if hh is not None and not restricted and _confirmed_true(hh.hoh_qualifying_person):
         return ["head_of_household", "single"], True
-    if hh is not None and not restricted and hh.dependents:
+    if not restricted and home:
         return ["single", "head_of_household"], True
     return ["single"], True
 
@@ -4479,7 +4482,7 @@ def _bottom_line(
     qualifying child (_childless_age).
 
     ``facts``: what the profile says about the filer of THIS return beyond the income (filer_facts): whether somebody else
-    can claim this person, and what a reading of the range assumes.
+    can claim this person, how many children count for the earned income credit, and what a reading of the range assumes.
     """
     citations: list[Citation] = []
     comp: list[CompositionLine] = []
@@ -4936,6 +4939,7 @@ def _bottom_line(
     # age at year end under the year's limit (17; 18 in 2021), and a work-eligible
     # SSN; every other dependent WITH a known DOB gets the $500 ODC. Dependents
     # without a DOB are excluded entirely (surfaced as an assumption upstream).
+    deps = [d for i, d in enumerate(deps) if i not in facts.left_out]
     known_deps = [(a, s) for a, s in deps if a is not None and a >= 0]
     ctc_cfg = getattr(credits_block, "child_tax_credit", None) if credits_block is not None else None
     actc = 0
@@ -5220,10 +5224,7 @@ def _bottom_line(
     # not include any individual who is a nonresident alien individual for any portion of the
     # taxable year" absent the §6013(g)/(h) election.
     eitc_cfg = getattr(credits_block, "earned_income_tax_credit", None) if credits_block is not None else None
-    # EITC qualifying child: DOB known, under 19 at year end, with an SSN.
-    # (19-23 full-time students and disabled children of any age are NOT
-    # modeled — disclosed upstream.)
-    n_qc_eitc = sum(1 for a, s in known_deps if a < 19 and s is True)
+    n_qc_eitc = facts.eic_children
     # Somebody who can be claimed has no credit without a child (IRC 32(c)(1)(A)(ii)(III)), and none with one while young
     # enough to be a parent's qualifying child (32(c)(1)(B)).
     barred = facts.claim >= CLAIMABLE and not (n_qc_eitc and dobs[0] is not None and year - dobs[0].year >= 24)
@@ -5550,10 +5551,6 @@ def estimate_refund(
     # filer is still married outside the filing-status subsection (IRC 2(b)(2)(B): "For purposes of
     # this subsection"), so the return carries _bottom_line(married_7703=True).
     hoh_spouse_nra = spouse_nra_reading or nra_hoh_candidate
-    eitc_qualifying_child = any(a is not None and 0 <= a < 19 and ssn is True for a, ssn in deps)
-    # The separated-spouse rule (IRC 32(d)(2)) starts in TY2021; before it a lived-apart HOH was
-    # unmarried for the EITC under IRC 7703(b), so the qualifying-child gate is year-bound.
-    lived_apart_no_eitc = year >= 2021 and not eitc_qualifying_child
     # JF2.5: the spouses lived apart at ALL times (IRC 86(c)(1)(C)(ii)) — recorded, never assumed.
     apart_all_year = married and profile.household is not None and _confirmed_true(
         profile.household.spouses_lived_apart_all_year)
@@ -5566,6 +5563,11 @@ def estimate_refund(
     # What the profile says about each filer beyond the income: whether somebody else can claim them (filer_facts).
     view = FilerView(profile, year, income, married=married, resident=not nonresident and not dual,
                      credits=load_knowledge("federal", year, base_dir=knowledge_dir).credits)
+
+    def _apart_without_eitc(facts: FilerFacts) -> bool:
+        """The separated-spouse rule (IRC 32(d)(2)) starts in TY2021 and needs a qualifying child; before it a lived-apart
+        head of household was unmarried for the EITC under IRC 7703(b)."""
+        return year >= 2021 and not facts.eic_children
 
     def _mfs_pair(
         spouse_nra: bool, self_status: str = _MFS, *, lived_apart_hoh: bool = False, married_for_eitc: bool = False,
@@ -5709,7 +5711,7 @@ def estimate_refund(
                 # spouse's separate one, on the route hoh_spouse_nra names (above).
                 result, method, local = _mfs_pair(
                     hoh_spouse_nra, "head_of_household", lived_apart_hoh=not hoh_spouse_nra,
-                    married_for_eitc=hoh_spouse_nra or lived_apart_no_eitc, self_nra=self_nra, self_dual=self_dual,
+                    married_for_eitc=hoh_spouse_nra or _apart_without_eitc(facts), self_nra=self_nra, self_dual=self_dual,
                     married_7703=hoh_spouse_nra, facts=facts,
                 )
                 if record:
@@ -5741,7 +5743,7 @@ def estimate_refund(
         married_hoh = status == "head_of_household" and married and not election
         return _bottom_line(
             income, status, year, knowledge_dir, nonresident=self_nra, deps=deps, notes=sink,
-            married_for_eitc=married_hoh and (hoh_spouse_nra or lived_apart_no_eitc), dual_status=self_dual,
+            married_for_eitc=married_hoh and (hoh_spouse_nra or _apart_without_eitc(facts)), dual_status=self_dual,
             married_7703=married_hoh and hoh_spouse_nra, married_separate=married_hoh,
             spouses_apart_all_year=married and apart_all_year,
             benefit_kind=benefit_answer(status, benefit_tp, benefit_sp), dobs=born if status == _MFJ else born[:1],
@@ -5863,17 +5865,18 @@ def estimate_refund(
         and classification not in ("nonresident", "dual_status_candidate")  # priced as given (JF1b.12)
     ):
         alt_nra = not hoh_spouse_nra
+        hoh_facts = view.facts("head_of_household")
         if spouse_split:
             hoh_alternative = _reading(_mfs_pair(
                 alt_nra, "head_of_household", lived_apart_hoh=not alt_nra,
-                married_for_eitc=alt_nra or lived_apart_no_eitc, married_7703=alt_nra,
+                married_for_eitc=alt_nra or _apart_without_eitc(hoh_facts), married_7703=alt_nra,
             )[0])
         else:
             hoh_alternative = _reading(_bottom_line(
                 income, "head_of_household", year, knowledge_dir, nonresident=nonresident, deps=deps,
-                married_for_eitc=alt_nra or lived_apart_no_eitc, married_7703=alt_nra, married_separate=True,
+                married_for_eitc=alt_nra or _apart_without_eitc(hoh_facts), married_7703=alt_nra, married_separate=True,
                 spouses_apart_all_year=apart_all_year, benefit_kind=benefit_tp.kind,
-                dobs=born[:1], facts=view.facts("head_of_household"),
+                dobs=born[:1], facts=hoh_facts,
             ))
     # JF5b (items 1 and 6): a nonresident answer that is not settled — one that rests on a
     # missing lookback year real presence could flip (classify's nonresident_may_flip, its
@@ -6108,7 +6111,7 @@ def estimate_refund(
             ("the NIIT default under the §6013 election (its note)", niit_bracketed),
             ("the Schedule 3-A federal public benefit (its note)", public_benefit_bracketed),
             ("the itemizing comparison (its note)", bool(salt_alternatives)),
-            ("the open facts about you that these notes name", facts_bracketed),
+            ("what these notes leave open about you and your dependents", facts_bracketed),
         ) if on)
         assumptions.append(
             f"Filing status not confirmed — showing the range across {', '.join(statuses)}. "
@@ -6203,7 +6206,8 @@ def estimate_refund(
             spouse_nra=hoh_spouse_nra, weighed=mfs_method.get("hoh_method") is not None,
             unsettled=spouse_direction == "conditional", alternative=hoh_alternative, snapshot=spouse_split,
             taxpayer_nonresident=classification in ("nonresident", "dual_status_candidate"),
-            eitc_child=not lived_apart_no_eitc, spouse_dual=spouse_dual_point, candidate=nra_hoh_candidate,
+            eitc_child=not _apart_without_eitc(view.facts("head_of_household")), spouse_dual=spouse_dual_point,
+            candidate=nra_hoh_candidate,
         ))
     if spouse_mfs_return and (nonresident != spouse_nonresident or spouse_dual_point):
         # P-018: the spouse's separate return ran under the spouse's OWN rules — say which (a
@@ -7480,7 +7484,8 @@ def estimate_refund(
             if public_benefit_bracketed else
             "Confirming your filing status narrows the range (the itemizing comparison keeps a range of its own)."
             if salt_alternatives else
-            "Confirming your filing status narrows the range (the open facts about you keep a range of their own)."
+            "Confirming your filing status narrows the range (what the notes leave open about you and your dependents keeps a "
+            "range of its own)."
             if facts_bracketed else "Confirming your filing status collapses the range to one number."
         )
     changes.extend(_benefit_changes(

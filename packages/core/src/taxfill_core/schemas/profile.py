@@ -350,6 +350,16 @@ class Dependent(BaseModel):
             "credit with a disclosure); None = not asked (counted as before)."
         ),
     )
+    lived_with_you: bool | None = Field(
+        default=None,
+        description=(
+            "True when this person lived with you for more than half of the tax year (Form 1040, Dependents, row 5). Time "
+            "away at school, in hospital, on holiday or in military service counts as time at home; for a child born in "
+            "the year, more than half of the time since the birth is enough. A child who did not brings no earned income "
+            "credit (IRC 32(c)(3)) and no head of household status, and the child tax credit only with the other "
+            "parent's Form 8332 (IRC 152(e)). None = not recorded."
+        ),
+    )
     provenance: Provenance
 
 

@@ -213,3 +213,56 @@ def test_a_person_somebody_can_claim_gets_no_premium_tax_credit():
                     aca_premiums=5_000, aca_slcsp=5_200, aca_aptc=3_000)
     assert _figures(est) == (-203, -203, 172) and _amount(est, "net_ptc") == 0
     assert _says(est, "Marketplace", "no premium tax credit") and _says(est, "settled on that person's return")
+
+
+# ── C2: the child lived with the filer ───────────────────────────────────────
+ELSEWHERE = dict(lived_with_you=False)
+
+
+@pytest.mark.parametrize("year, child, income, low, point, eic", [
+    # Single, wages 30,000, 1,000 withheld, a child of 10 (i1040gi 2025 p. 41, Step 3: "Who lived with you in the United States
+    # for more than half of 2025"). Taxable 14,250, tax 1,475 (row 14,250-14,300); child tax credit 1,475, and 725 of it
+    # refunded: 1,725. EIC with one child: 4,328 - 15.98% x (30,025 - 23,350) = 3,261, together 4,986.
+    (2025, dict(lived_with_you=True), dict(wages=30_000, federal_withholding=1_000), 4_986, 4_986, 3_261),
+    # The child lived with the other parent, who signed Form 8332: 1,725. Without the form: 1,000 - 1,475 = -475.
+    (2025, ELSEWHERE, dict(wages=30_000, federal_withholding=1_000), -475, 1_725, 0),
+    # 2022: taxable 17,050, tax 1,844; credit 2,000, 156 of it refunded: 1,156. Without the form: 1,000 - 1,844 = -844.
+    (2022, ELSEWHERE, dict(wages=30_000, federal_withholding=1_000), -844, 1_156, 0),
+    # Wages 10,000: no tax; 15% x 7,500 = 1,125 of the child tax credit. The filer is 35 and has no qualifying child: the EIC
+    # without a child, 649 (p. 42, Step 4). 1,774; without the form 649.
+    (2025, ELSEWHERE, dict(wages=10_000), 649, 1_774, 649),
+])
+def test_only_a_child_who_lived_with_the_filer_counts_for_the_earned_income_credit(year, child, income, low, point, eic):
+    est = _estimate(_filer("single", _child("2015-06-15", **child)), year, **income)
+    assert _figures(est) == (low, point, point) and _amount(est, "eitc") == -eic
+    assert _says(est, f"did not live with you for more than half of {year}", "no earned income credit", "Form 8332") == (
+        child is ELSEWHERE)
+    assert not _says(est, "That is not recorded (household.dependents, lived_with_you)")
+
+
+def test_the_condition_is_said_with_the_earned_income_credit_and_only_there():
+    child = _child("2015-06-15")
+    est = _estimate(_filer("single", child), 2025, wages=30_000, federal_withholding=1_000)
+    assert _figures(est) == (4_986, 4_986, 4_986)
+    assert _says(est, "The earned income credit ($3,261 here) counts a child only if the child lived with you in the United "
+                      "States for more than half of 2025")
+    assert not _says(_estimate(_filer("single", child), 2025, wages=95_000), "lived with you in the United States")
+
+
+def test_the_credit_for_a_child_elsewhere_needs_the_other_parents_form():
+    """Wages 95,000, no EIC to lose. Taxable 79,250, tax 12,355 (79,275 x 22% - 5,085.50); 15,000 withheld: 4,845 back with
+    the credit of 2,200, 2,645 without."""
+    est = _estimate(_filer("single", _child("2015-06-15", **ELSEWHERE)), 2025, wages=95_000, federal_withholding=15_000)
+    assert _figures(est) == (2_645, 4_845, 4_845)
+    assert _says(est, "only if that parent signs Form 8332 for 2025", "a refund of about $2,645")
+    assert not _says(est, "brings you no earned income credit")
+
+
+def test_a_child_who_lived_elsewhere_opens_no_head_of_household():
+    """i1040gi (2025) p. 14, Test 2: a home "in which you lived and in which one of the following also lived for more than half
+    of the year". A parent of the filer may live elsewhere (Test 1)."""
+    income = dict(wages=30_000, federal_withholding=1_000)
+    for dependent, names in ((_child("2015-06-15"), True), (_child("2015-06-15", **ELSEWHERE), False),
+                             (_child("1955-06-15", **ELSEWHERE), True)):
+        est = _estimate(_filer(None, dependent), 2025, **income)
+        assert _says(est, "head_of_household") == names, dependent

@@ -11,6 +11,10 @@ Somebody else can claim the filer. Being claimable and being claimed do not do t
 * Claimable by a person who has to file: also no dependents of one's own (IRC 152(b)(1); pp. 18-19) and no earned income
   credit without a child (IRC 32(c)(1)(A)(ii)(III); p. 42).
 * Claimed: also no education credit and no student loan interest deduction (IRC 25A(g)(3), 221(c); pp. 115 and 99).
+
+The children. One counts for the earned income credit who lived with the filer for more than half of the year (IRC
+32(c)(3)(A), 152(c)(1)(B); p. 41). The child tax credit and the credit for other dependents go to the parent the child did
+not live with only by Form 8332 (IRC 152(e)(2); pp. 20-21).
 """
 
 from __future__ import annotations
@@ -22,10 +26,10 @@ from typing import Any, NamedTuple
 
 from taxfill_core.calc import standard_deduction, tax_from_taxable_income, tax_with_preferential_rates
 from taxfill_core.compute.household import considered_age
-from taxfill_core.schemas.profile import Profile
+from taxfill_core.schemas.profile import Dependent, Profile
 
 __all__ = ["CLAIMABLE", "CLAIMED", "LIMITED", "NOBODY", "FilerFacts", "FilerView", "dependent_deduction",
-           "tax_at_the_parents_rate"]
+           "lives_elsewhere", "tax_at_the_parents_rate"]
 
 # How far somebody else's claim to the filer reaches; each step holds the one before it.
 NOBODY, LIMITED, CLAIMABLE, CLAIMED = range(4)
@@ -39,6 +43,8 @@ class FilerFacts(NamedTuple):
     claim: int = NOBODY
     parents_rate: bool = False  # Form 8615 with parents in the highest bracket
     scholarship: bool = False  # the other income is a taxable scholarship: earned, for the deduction of a dependent
+    eic_children: int = 0  # the children who count for the earned income credit
+    left_out: tuple[int, ...] = ()  # the places of the dependents whom this reading does not claim
 
 
 # ── the figures ──────────────────────────────────────────────────────────────
@@ -71,6 +77,16 @@ def tax_at_the_parents_rate(
 # ── the profile ──────────────────────────────────────────────────────────────
 def _value(person: Any, field: str) -> Any:
     return getattr(getattr(person, field, None), "value", None)
+
+
+def _is_child(d: Dependent, year: int) -> bool:
+    """A child by age: under 19 at the end of the year (IRC 152(c)(3)(A)(i))."""
+    return d.dob is not None and 0 <= year - d.dob.year < 19
+
+
+def lives_elsewhere(d: Dependent, year: int) -> bool:
+    """A child recorded as not living with the filer. A grown person may be the filer's parent, whose home does not matter."""
+    return d.lived_with_you is False and _is_child(d, year)
 
 
 # The ledger's slots in words, for what one reading takes and another does not.
@@ -117,10 +133,24 @@ class FilerView:
     def born(self) -> date | None:
         return _value(self.profile.identity, "dob")
 
+    @property
+    def dependents(self) -> list[Dependent]:
+        return self.profile.household.dependents if self.profile.household is not None else []
+
+    @property
+    def away(self) -> tuple[int, ...]:
+        """The places of the children who did not live with you."""
+        return tuple(i for i, d in enumerate(self.dependents) if lives_elsewhere(d, self.year))
+
+    @property
+    def _eic_children(self) -> list[Dependent]:
+        """Those who count for the earned income credit at the point."""
+        return [d for d in self.dependents if _is_child(d, self.year) and d.has_ssn and not lives_elsewhere(d, self.year)]
+
     def facts(self, status: str, *, spouse: bool = False) -> FilerFacts:
         """The point of the estimate, for your return of ``status`` or the spouse's separate one."""
         claimable = _value(self.people[spouse], "claimed_as_dependent") is True and status != _JOINT
-        return FilerFacts(claim=CLAIMABLE if claimable else NOBODY)
+        return FilerFacts(claim=CLAIMABLE if claimable else NOBODY, eic_children=0 if spouse else len(self._eic_children))
 
     @property
     def claim_open(self) -> bool:
@@ -148,16 +178,41 @@ class FilerView:
         """The other readings of your return of ``status``, whose result is ``point``: all that the profile leaves open
         answered the worse way, and all of it the better way."""
         facts = self.facts(status)
+        worse, better = facts._replace(left_out=self.away), facts
         if status == _JOINT:  # nobody can claim a person on a joint return, but for one filed to get withheld tax back
-            return [facts._replace(claim=LIMITED)] * any(_value(p, "claimed_as_dependent") for p in self.people)
-        claimable = facts.claim == CLAIMABLE
-        worse = facts._replace(claim=CLAIMED if claimable or self.claim_open else facts.claim,
-                               parents_rate=self._taxed_with_the_parents(point))
-        better = facts._replace(claim=LIMITED, scholarship=self.income.other_income > 0) if claimable else facts
+            if any(_value(p, "claimed_as_dependent") for p in self.people):
+                worse = worse._replace(claim=LIMITED)
+        else:
+            worse = worse._replace(parents_rate=self._taxed_with_the_parents(point))
+            if facts.claim == CLAIMABLE or self.claim_open:
+                worse = worse._replace(claim=CLAIMED)
+            if facts.claim == CLAIMABLE:
+                better = better._replace(claim=LIMITED, scholarship=self.income.other_income > 0)
         return [end for end in (worse, better) if end != facts]
 
     def notes(self, status: str, point: Any, price: Callable[[FilerFacts], Any], say: Callable[[int], str]) -> list[str]:
         """One sentence for each open fact that moves the figure of ``status``. ``price`` is that return on other facts."""
+        return [*self._about_you(status, point, price, say), *self._about_the_children(status, point, price, say)]
+
+    def _about_the_children(self, status: str, point: Any, price: Callable, say: Callable[[int], str]) -> list[str]:
+        facts, year, notes = self.facts(status), self.year, []
+        eic = -_amounts(point).get("eitc", 0)
+        if eic and any(d.lived_with_you is None for d in self._eic_children):
+            notes.append(f"The earned income credit (${eic:,} here) counts a child only if the child lived with you in the "
+                         f"United States for more than half of {year}. That is not recorded (household.dependents, "
+                         "lived_with_you).")
+        if self.away:
+            more = facts._replace(eic_children=facts.eic_children + sum(bool(self.dependents[i].has_ssn) for i in self.away))
+            without = price(facts._replace(left_out=self.away)).bottom
+            text = [f"A child who did not live with you for more than half of {year} (lived_with_you) brings you no earned "
+                    "income credit."] * (price(more).bottom != point.bottom)
+            if without != point.bottom:
+                text.append("The credit for a child who lived with the other parent is yours only if that parent signs Form "
+                            f"8332 for {year} (IRC 152(e)). Without the form the estimate comes to {say(without)}. {_HELD}")
+            notes += [" ".join(text)] * bool(text)
+        return notes
+
+    def _about_you(self, status: str, point: Any, price: Callable, say: Callable[[int], str]) -> list[str]:
         facts, year = self.facts(status), self.year
         if status == _JOINT:
             who = [name for name, p in zip(("you", "your spouse"), self.people) if _value(p, "claimed_as_dependent")]
