@@ -92,14 +92,16 @@ from taxfill_core.estimate_nra import (
     benefits_note,
     country_key,
     country_name,
+    departure_note,
+    departure_readings,
     dependents_note,
     dependents_rule,
+    dividends_before_arrival,
     exempt_pay_notes,
     flat_rate_part,
     investment_notes,
     nonresident_readings,
     nonresidents_by_end,
-    paid_as_nonresident,
     resident_readings,
     self_employment_notes,
     split_year_dividends_note,
@@ -400,7 +402,8 @@ class IncomeSnapshot(BaseModel):
         default=0, ge=0,
         description=(
             "The part of `bank_deposit_interest` RECEIVED before the residency starting date of a DUAL-STATUS "
-            "year (a nonresident alien for part of the year, a resident for the rest) — a SUBSET of "
+            "year (a nonresident alien for part of the year, a resident for the rest), or after the last day in "
+            "the country of someone who left it for good — a SUBSET of "
             "bank_deposit_interest, as that is of interest. Only on a return whose payee's OWN residency is a "
             "dual-status year and no §6013(g)/(h) election is in effect, this amount is excluded from income "
             "and the rest of bank_deposit_interest is taxed as resident-period interest: Treas. Reg. "
@@ -1754,6 +1757,19 @@ def _spouse_own_classification(profile: Profile, year: int) -> str | None:
     """
     result = _spouse_own_result(profile, year)
     return result.classification if result is not None else None
+
+
+def _departures(
+    profile: Profile, year: int, classification: str | None, *, married: bool,
+) -> tuple[date | None, date | None]:
+    """The end of the last recorded status, yours and your spouse's, of a resident who may have left for good in ``year``
+    (residency_profile.left_in_year)."""
+    spouse = profile.household.spouse if married and profile.household is not None else None
+    return (
+        residency_profile.left_in_year(profile.immigration, profile.residency_facts, year, person=profile.identity)
+        if classification == "resident" else None,
+        residency_profile.left_in_year(spouse.immigration, spouse.residency_facts, year, person=spouse)
+        if spouse is not None and _spouse_own_classification(profile, year) == "resident" else None)
 
 
 def _spouse_own_result(profile: Profile, year: int):
@@ -4572,7 +4588,7 @@ def _bottom_line(
     comp: list[CompositionLine] = []
     investment_tax = benefits_tax = 0
     # A nonresident is on a joint return only through the election (below).
-    if (nonresident and status != _MFJ) or (dual_status and reading.paid_as_nonresident):
+    if (nonresident and status != _MFJ) or (dual_status and reading.as_nonresident):
         rest, investment_tax, benefits_tax = flat_rate_part(income, reading)
         if rest != income:
             citations.append(FLAT_TAX_SOURCE)
@@ -5680,7 +5696,7 @@ def estimate_refund(
         spouse_nra: bool, self_status: str = _MFS, *, lived_apart_hoh: bool = False, married_for_eitc: bool = False,
         self_nra: bool | None = None, self_dual: bool | None = None, niit_zero: tuple[int, ...] = (),
         spouse_dual: bool | None = None, spouse_period: bool | None = None, married_7703: bool = False,
-        self_reading: Reading | None = None,
+        self_reading: Reading | None = None, spouse_reading: Reading | None = None,
     ) -> tuple[BottomLineResult, str | None, set[str]]:
         """F10: a TRUE two-return MFS comparison — one MFS return per spouse, bottom lines
         summed. All dependents go to one return (_spouse_claims; disclosed as an assumption;
@@ -5715,14 +5731,14 @@ def estimate_refund(
         over ``spouse_nra``, which then drives only the head-of-household route; False prices the
         full-year readings. ``spouse_period``: the spouse's nonresident-period deposit rule (None =
         ``spouse_period_rule``; False for the full-year RESIDENT reading, which has no such part).
-        ``self_reading``: YOUR return on this one reading of the open facts (_price).
+        ``self_reading``, ``spouse_reading``: YOUR and the spouse's return on this one reading of the open facts (_price).
         """
         self_income = income.model_copy(update={"spouse": None})
         self_nra = nonresident if self_nra is None else self_nra
         self_dual = dual if self_dual is None else self_dual
         spouse_dual = spouse_dual_point if spouse_dual is None else spouse_dual
         spouse_nra = spouse_nra and not spouse_dual
-        spouse_period = spouse_period_rule if spouse_period is None else spouse_period
+        spouse_period = spouse_period_rule or spouse_dual if spouse_period is None else spouse_period
         self_deps, spouse_deps = ([], deps) if _spouse_claims(self_nra, spouse_nra) else (deps, [])
 
         def _run(self_mode: str | None, spouse_mode: str | None):
@@ -5735,7 +5751,7 @@ def estimate_refund(
                 dobs=born[:1],
             )
             rp = _price(
-                income.spouse, _MFS, nonresident=spouse_nra, person=1, deps=spouse_deps, notes=local,
+                income.spouse, _MFS, nonresident=spouse_nra, person=1, reading=spouse_reading, deps=spouse_deps, notes=local,
                 deduction_mode=spouse_mode, nonresident_period_deposit=spouse_period, dual_status=spouse_dual,
                 niit_override=_NIIT_ZERO if 1 in niit_zero else None, spouses_apart_all_year=apart_all_year,
                 benefit_kind=benefit_sp.kind,
@@ -5790,13 +5806,15 @@ def estimate_refund(
     def _outcome(
         status: str, *, self_nra: bool | None = None, self_dual: bool | None = None, record: bool = True,
         niit_override: _NiitOverride | None = None, niit_zero: tuple[int, ...] = (), self_reading: Reading | None = None,
+        spouse_dual: bool | None = None, spouse_reading: Reading | None = None,
     ) -> BottomLineResult:
         """One candidate's figure. ``self_nra`` / ``self_dual`` override the rules YOUR return
         runs under (None = your classification); ``record`` False prices a bracketing reading
         with no side effects on the disclosure keys or the deduction method shown (JF5b).
         ``niit_override`` prices a JOINT figure's NIIT as given, ``niit_zero`` the named returns
         of a two-return MFS pair at NIIT $0 (JF5b part 3a: the §6013 NIIT default).
-        ``self_reading`` prices YOUR return on one reading of the open facts (_price)."""
+        ``self_reading`` prices YOUR return on one reading of the open facts (_price); ``spouse_dual`` and
+        ``spouse_reading`` are the same two for the spouse's separate return (_mfs_pair)."""
         self_nra = nonresident if self_nra is None else self_nra
         self_dual = dual if self_dual is None else self_dual
         if status == _MFJ and election_candidate:
@@ -5808,7 +5826,7 @@ def estimate_refund(
             if status == _MFS:
                 result, method, local = _mfs_pair(
                     spouse_nonresident, self_nra=self_nra, self_dual=self_dual, niit_zero=niit_zero,
-                    self_reading=self_reading,
+                    self_reading=self_reading, spouse_dual=spouse_dual, spouse_reading=spouse_reading,
                 )
                 if record:
                     notes.update(local)
@@ -5822,7 +5840,8 @@ def estimate_refund(
                 result, method, local = _mfs_pair(
                     hoh_spouse_nra, "head_of_household", lived_apart_hoh=not hoh_spouse_nra,
                     married_for_eitc=hoh_spouse_nra or lived_apart_no_eitc, self_nra=self_nra, self_dual=self_dual,
-                    married_7703=hoh_spouse_nra,
+                    married_7703=hoh_spouse_nra, self_reading=self_reading, spouse_dual=spouse_dual,
+                    spouse_reading=spouse_reading,
                 )
                 if record:
                     notes.update(local)
@@ -6028,6 +6047,18 @@ def estimate_refund(
     elif tp_gated_unknown:
         other_reading_kind = "unknown"
         other_reading = _reading(_outcome(other_status, self_nra=True, self_dual=False, record=False))
+    # The year of a departure: the residence of whoever left for good ended on the last day here, and the year is split. The
+    # range holds that figure too, with what came in after the departure taxed either way.
+    left, spouse_left = (None, None) if election else _departures(profile, year, classification, married=married)
+    departed = [(person, snap, *departure_readings(profile, year, person, snap, knowledge_dir)) for person, day, snap in (
+        (0, left, income), (1, spouse_left, income.spouse if spouse_split else None)) if day and snap is not None]
+    departure: int | None = None
+    if departed:
+        readings = ({}, {person: most for person, _, most, _ in departed}, {person: least for person, *_, least in departed})
+        departure = min(_reading(_outcome(
+            other_status if left else _MFS if primary == _MFJ else primary, record=False,
+            self_dual=True if left else None, spouse_dual=True if spouse_left else None,
+            self_reading=reading.get(0), spouse_reading=reading.get(1))) for reading in readings)
     # The same for the SPOUSE's own nonresident answer that may flip (the spouse has no
     # prior-year fact): the two-return MFS pair also prices the spouse's separate return
     # under resident rules. A spouse whose residency is not settled at all is bracketed
@@ -6217,7 +6248,7 @@ def estimate_refund(
     # own, so confirming the status alone does not collapse it.
     residency_bracketed = any(v is not None for v in (
         resident_reading, spouse_flip_alternative, spouse_nra_alternative, hoh_alternative, dual_resident_reading,
-        spouse_resident_alternative, other_reading))
+        spouse_resident_alternative, other_reading, departure))
     # JF5b part 3a: so does a reading of the §6013 NIIT default (its own note names it).
     niit_bracketed = any(v != outcomes[s].bottom for s, v in niit_alternatives)
     if status_assumed:
@@ -6535,7 +6566,7 @@ def estimate_refund(
         if note is not None:
             assumptions.append(note)
         if income.dividends:
-            before = paid_as_nonresident(profile, year, 0, knowledge_dir)
+            before = dividends_before_arrival(profile, year, knowledge_dir)
             assumptions.append(split_year_dividends_note(
                 profile, income.dividends, before,
                 _phrase(_point_outcome(primary, record=False, self_reading=before).bottom), knowledge_dir))
@@ -7462,6 +7493,17 @@ def estimate_refund(
             "confirmed status to it."
         )
         residency_caveat = hoh_bar if residency_caveat is None else f"{hoh_bar} {residency_caveat}"
+    if departed or (spouse_left and _MFJ in statuses):
+        leaving = departure_note(
+            year, left, spouse_left,
+            joint="none" if _MFJ not in statuses else "closed" if left and (
+                spouse_left or state.spouse_6013 == "nonresident") else "choice",
+            lost=[name for name, slot in (("head of household rates", None), ("earned income credit", "eitc"),
+                                          ("education credits", "education_credits_nonrefundable")) if left and (
+                any(line.slot == slot for line in composition) if slot else primary == "head_of_household")],
+            other_way=None if departure is None else _phrase(departure),
+            people=[(person, snap, most) for person, snap, most, _least in departed])
+        residency_caveat = leaving if residency_caveat is None else f"{leaving} {residency_caveat}"
     if residency_caveat is not None:
         # A joint status the facts rule out is the first thing the user reads (P-018).
         if state.joint_blocked:
@@ -7486,7 +7528,7 @@ def estimate_refund(
                 f"and Treas. Reg. 301.7701(b)-4(b)(2) are met — for the rest of the year a tax home in a foreign "
                 f"country and a closer connection to it, and no U.S. residency during any part of {year + 1} — and the "
                 f"statement Pub 519 requires is filed (Pub 519, Residency Starting and Ending Dates)."
-                if departing else ""
+                if departing and left is None else ""
             )
         )
         check = residency.prior_year_check(base_result) if base_result is not None else None

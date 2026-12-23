@@ -9,7 +9,8 @@ rejected):
   insurance-company deposit, not effectively connected; excluded for a nonresident under
   IRC 871(i)(2)(A), taxed under a §6013(g)/(h) election, joint or separate),
   bank_deposit_interest_nonresident_period (the part of bank_deposit_interest RECEIVED before the
-  residency starting date of a dual-status year, from the account statements - never prorated;
+  residency starting date of a dual-status year, or after a departure for good, from the account
+  statements - never prorated;
   only that part is excluded on a dual-status payee's return, Treas. Reg. 1.871-13(a)(1), and the
   rest is taxed), dividends (1099-DIV 1a), qualified_dividends (1b subset), capital_gain_long (signed),
   capital_gain_short (signed), self_employment_net (signed; the IRC 199A deduction is taken where the
@@ -149,8 +150,7 @@ combined figure stays and the NIIT note names income.spouse.
 The taxpayer's return for the prior year (profile prior_filings.return_forms[year - 1]: '1040',
 '1040-NR', 'dual_status', '1040_with_6013_election', 'not_filed') is the prior-year residency
 fact (JF5b): a prior-year resident who meets the SPT is priced as a resident from January 1
-(standard deduction, no arrival split; only the start of the year is settled - a departure caveat
-names the IRC 7701(b)(2)(B) ending-date rule when the last status period ends before Dec 31), with
+(standard deduction, no arrival split), with
 a FIRST CHECK THE PRIOR-YEAR RETURN judgment (and both figures) when the recorded facts make that
 prior year a fully exempt year or give it fewer than 31 days; one who fails the SPT gets the
 classifier's CONTRADICTION reason as the FIRST
@@ -175,6 +175,11 @@ dual-status SPOUSE's own separate return (no election) is priced the same way at
 519 ch. 6: no standard deduction, no EITC or education credit, MFS rates); the range prices that
 return for the whole year under resident rules while the spouse's prior year is open, and under
 Form 1040-NR rules while the days that count are not settled.
+A DEPARTURE: when a resident's (or a resident spouse's) last status ends before December 31 and no
+recorded fact shows a longer stay (a later status, a green card, every day of the year here,
+residence in the year after), the point keeps the whole year and the range adds the split year of
+IRC 7701(b)(2)(B), with what came in after the departure taxed either way. ASK whether they left for
+good: if so, quote the figure the note names, not the point; if not, record the status held since.
 
 The result's `composition` is a reconciling LEDGER: each line carries a stable `slot`, a
 `role`, and an `effect` (its signed contribution to the bottom line; the effects sum EXACTLY

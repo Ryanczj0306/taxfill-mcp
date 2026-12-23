@@ -35,6 +35,7 @@ __all__ = [
     "gate_applies",
     "green_card_after_year",
     "green_card_in_year",
+    "left_in_year",
     "lpr_view",
     "missing_day_counts",
     "prior_year_form",
@@ -201,6 +202,22 @@ def classify_problem(
         imm, rf, year, person=person, prior_year_resident=prior_year_resident, section_6013_election=False,
         prior_year_return_form=prior_year_return_form,
     )[1]
+
+
+def left_in_year(imm: Any, rf: Any, year: int, *, person: Any = None) -> date | None:
+    """The day the last recorded status of ``year`` ended, when that was before December 31 and nothing recorded shows a
+    longer stay: no green card, not every day of the year in the country, no residence in the year after.
+
+    IRC 7701(b)(2)(B): no residence for the part of a year "after the last day in such calendar year on which the
+    individual was present in the United States", given a closer connection to a foreign country in that part and no
+    residence "at any time during the next calendar year"."""
+    last, days = date(year, 12, 31), days_by_year(rf)
+    ends = [p.end or last for p in (imm.visa_timeline if imm is not None else []) if p.start <= last]
+    if not ends or max(ends) >= last or max(ends).year < year or lpr_view(person, year)[0]:
+        return None
+    after = classify_person(imm, rf, year + 1, person=person) if year + 1 in days else None
+    stayed = days.get(year, 0) >= last.timetuple().tm_yday or (after is not None and after.classification != "nonresident")
+    return None if stayed else max(ends)
 
 
 def missing_day_counts(imm: Any, rf: Any, year: int) -> list[int]:

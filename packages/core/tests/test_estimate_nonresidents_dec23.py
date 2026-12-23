@@ -671,3 +671,123 @@ def test_the_same_holds_for_a_spouse_who_came_in_the_year(immigration, days, for
         assert silent(est, "The spouse's own facts show a DUAL-STATUS year") and silent(est, "The range also prices that return")
     else:
         assert words in note(est, "The spouse's own facts show a DUAL-STATUS year") and silent(est, "Under NONRESIDENT rules")
+
+
+# ── B5: the year of a departure ──────────────────────────────────────────────
+# IRC 7701(b)(2)(B): no resident "during a portion of any calendar year if (i) such portion is after the last day in such
+# calendar year on which the individual was present in the United States", with a closer connection to another country and no
+# residence "at any time during the next calendar year". Treas. Reg. 301.7701(b)-4(b): otherwise the residence ends on December
+# 31; -8(a)(3)(ii): it takes a statement. Pub. 519 (2025) p. 46: no standard deduction, no joint return in such a split year.
+LEFT = periods(("H-1B", "2021-10-01", "2025-06-30"))
+LEFT_DAYS = in_us(y2023=365, y2024=366, y2025=181)
+# ds02 of the hand cases: wages 60,000, 8,350 withheld, 220 of bank interest, 500 of dividends, 2,500 of state tax. A resident
+# until December 31: 60,720 - 15,750 = 44,970, tax 1,192.50 + 12% of 33,050 = 5,158.50, so 5,159: 3,191 back.
+DS02 = {"wages": 60_000, "federal_withholding": 8_350, "interest": 220, "bank_deposit_interest": 220, "dividends": 500,
+        "itemized_deductions": 2_500}
+
+
+@pytest.mark.parametrize("more,low,words", [
+    # The year split, the 500 paid after the departure at 30%: 60,220 - 2,500 = 57,720, tax 5,578.50 + 22% of 9,250 = 7,613.50,
+    # so 7,614, and 150: 586 back. With 120 of the interest from after it: 57,620 at 7,591.50, so 7,592, and 150: 608 back.
+    ({}, 586, "bank interest not at all; dividends at a flat 30% (less by some tax treaties). The amount here counts the higher"),
+    ({"bank_deposit_interest_nonresident_period": 100}, 608, "Then count on a refund of about $608 instead."),
+])
+def test_who_may_have_left_for_good_has_the_split_year_in_the_range(more, low, words):
+    for form in ("1040", None):
+        est = estimate_refund(arrival(LEFT, LEFT_DAYS, form=form), 2025, IncomeSnapshot(**DS02 | more))
+        assert ends(est) == (low, 3_191, 3_191) and est.federal_return == "1040"
+        text = note(est, "Your last recorded status ends on June 30, 2025.")
+        assert words in text and "the year is split: no standard deduction (Pub. 519, chapter 6)" in text
+        assert "no U.S. residence at any time in 2026" in text and "Form 1040-NR" in text and "301.7701(b)-8" in text
+        assert silent(est, "Your last declared status period ends")
+
+
+@pytest.mark.parametrize("immigration,days,more", [
+    (periods(("H-1B", "2021-10-01", "2025-06-30"), ("O-1", "2025-07-01", None)), LEFT_DAYS, {}),
+    (LEFT, in_us(y2023=365, y2024=366, y2025=365), {}),   # here all year
+    # Back in February 2026 and a resident of that year: one of the whole of 2025 too (Treas. Reg. 301.7701(b)-4(e)(2)).
+    (periods(("H-1B", "2021-10-01", "2025-06-30"), ("H-1B", "2026-02-01", None)),
+     in_us(y2023=365, y2024=366, y2025=181, y2026=334), {}),
+    (LEFT, LEFT_DAYS, {"us_person": a(True), "lpr_start": a("2024-05-01")}),
+    (LEFT, LEFT_DAYS, {"us_person": a(True), "qualified_alien_status": a("us_citizen")}),
+])
+def test_who_stayed_has_one_figure(immigration, days, more):
+    est = estimate_refund(arrival(immigration, days, form="1040", **more), 2025, IncomeSnapshot(**DS02))
+    assert ends(est) == (3_191,) * 3 and silent(est, "last recorded status")
+
+
+@pytest.mark.parametrize("year,split,resident", [(2019, -1_064, 1_620), (2026, 82, 2_977)])   # the figures of the B4 test
+def test_a_departure_in_other_years(year, split, resident):
+    immigration = periods(("H-1B", f"{year - 3}-10-01", f"{year}-06-30"), ("B-2", f"{year + 1}-07-01", f"{year + 1}-07-20"))
+    days = in_us(**{f"y{year - 2}": 365, f"y{year - 1}": 365, f"y{year}": 181, f"y{year + 1}": 20})   # a visit the year after
+    est = estimate_refund(arrival(immigration, days), year, IncomeSnapshot(wages=60_000, federal_withholding=8_000))
+    assert ends(est) == (split, resident, resident)
+
+
+@pytest.mark.parametrize("income,right,words", [
+    # 100,000 of long-term gains, wages 60,000, 8,000 withheld. A resident: 44,250 at 5,074.50, so 5,075, and 15% of the 95,900
+    # above 48,350 = 14,385: 11,460 owed. The year split: 60,000 at 8,119.50, so 8,120, and 15,000: 15,120 owed. Sold after the
+    # departure the gains have their source abroad (IRC 865(a)(2)): 120 owed.
+    ({"wages": 60_000, "federal_withholding": 8_000, "capital_gain_long": 100_000}, (-15_120, -11_460, -120),
+     "gains from sales not at all. The amount here counts the higher tax."),
+    # A profit of 40,000: tax for the self-employed 5,652, half of it 2,826. A resident: 37,174 - 15,750 = 21,424, less 20% =
+    # 17,139, tax 1,816.50, so 1,817: 7,469 owed. The year split: 37,174 less 7,435 = 29,739, tax 3,328.50, so 3,329: 8,981. All
+    # of it after the departure (IRC 1402(b)): 40,000 less 8,000 = 32,000, tax 3,604.50, so 3,605.
+    ({"self_employment_net": 40_000}, (-8_981, -7_469, -3_605), "a business profit without self-employment tax."),
+])
+def test_what_came_in_after_the_departure_is_taxed_either_way(income, right, words):
+    est = estimate_refund(arrival(LEFT, LEFT_DAYS), 2025, IncomeSnapshot(**income))
+    assert ends(est) == right and words in note(est, "last recorded status")
+
+
+# A couple: wages 60,000 and 20,000, 5,000 and 1,500 withheld, 100 of bank interest of the spouse, 2,500 and 800 of state tax.
+# Jointly 80,100 - 31,500 = 48,600, tax 2,385 + 12% of 24,775 = 5,358: 1,142 back.
+@pytest.mark.parametrize("mine,theirs,low,words", [
+    # Both: 57,500 at 7,569.50, so 7,570, is 2,570 owed; 19,300 at 2,080.50, so 2,081, is 581 owed.
+    (LEFT, periods(("H-4", "2021-10-01", "2025-06-30")), -3_151,
+     "Your last recorded status and your spouse's end on June 30, 2025. This estimate treats you and your spouse as resident in "
+     "the United States until December 31. If you and your spouse left for good, your residence ended on your last day here (IRC "
+     "7701(b)(2)(B)) and the year is split: no standard deduction, no joint return (Pub. 519, chapter 6). Then count on owing "
+     "about $3,151 instead."),
+    # You alone, married to a U.S. citizen, nobody itemizes: 60,000 at 8,119.50, so 8,120, is 3,120 owed; 20,100 - 15,750 =
+    # 4,350 at 437.50, so 438, is 1,062 back.
+    (LEFT, None, -2_058,
+     "no standard deduction on your return (Pub. 519, chapter 6). A joint return is then open only if one of you is a U.S. "
+     "citizen or resident on December 31 and you both choose to have you taxed as a resident for the whole year, on income from "
+     "all countries (IRC 6013(g)). Without that choice count on owing about $2,058 instead."),
+    # Your spouse alone: 44,250 at 5,074.50, so 5,075, is 75 owed; 20,100 at 2,176.50, so 2,177, is 677 owed.
+    (periods(("H-1B", "2021-10-01", None)), periods(("H-4", "2021-10-01", "2025-06-30")), -752,
+     "no standard deduction on your spouse's return (Pub. 519, chapter 6). A joint return is then open only if one of you"),
+])
+def test_a_couple_of_whom_one_or_both_left(mine, theirs, low, words):
+    here = in_us(y2023=365, y2024=366, y2025=365)
+    spouse = {"us_person": a(theirs is None)} | (
+        {} if theirs is None else {"immigration": theirs, "residency_facts": LEFT_DAYS})
+    profile = arrival(mine, LEFT_DAYS if mine is LEFT else here, form="1040").model_dump(mode="json", exclude_none=True)
+    profile["household"] = {
+        "marital_status": a("married"), "filing_status": a("married_filing_jointly"), "spouse": spouse}
+    own = {"wages": 20_000, "federal_withholding": 1_500, "interest": 100, "bank_deposit_interest": 100,
+           "itemized_deductions": 800}
+    income = {"wages": 60_000, "federal_withholding": 5_000, "itemized_deductions": 2_500}
+    est = estimate_refund(Profile.model_validate(profile), 2025, IncomeSnapshot(**income, spouse=IncomeSnapshot(**own)))
+    assert ends(est) == (low, 1_142, 1_142) and words in note(est, "last recorded status")
+    if theirs is None:
+        return
+    # Without your spouse's own amounts: separate returns put all of it on yours, and only a departure of yours has a figure.
+    est = estimate_refund(Profile.model_validate(profile), 2025, IncomeSnapshot(**income))
+    assert ends(est) == ((-2_570 if mine is LEFT else 2_054), 2_054, 2_054)
+    assert ("Record your spouse's own amounts in income.spouse" in note(est, "last recorded status")) is (mine is not LEFT)
+    # Under the election for the whole year (IRC 6013(g)) nothing is split.
+    profile["residency_facts"]["section_6013_election"] = a(True)
+    est = estimate_refund(Profile.model_validate(profile), 2025, IncomeSnapshot(**income))
+    assert ends(est) == (2_054,) * 3 and silent(est, "last recorded status")
+
+
+def test_the_departure_of_a_parent_names_what_else_is_lost():
+    # Wages 30,000, 1,500 withheld, a child. Head of household: 6,375 - tax 638, child credits 2,200, earned income credit
+    # 4,328 - 15.98% of 6,675 = 3,261: 6,323 back. The year split: single, 30,000 at 3,364.50, so 3,365, less 2,200: 335 back.
+    profile = arrival(LEFT, LEFT_DAYS, form="1040").model_dump(mode="json", exclude_none=True)
+    profile["household"] |= {"filing_status": a("head_of_household"), "dependents": [CHILD]}
+    est = estimate_refund(Profile.model_validate(profile), 2025, IncomeSnapshot(wages=30_000, federal_withholding=1_500))
+    assert ends(est) == (335, 6_323, 6_323)
+    assert "no standard deduction, no head of household rates, no earned income credit (Pub. 519" in note(est, "last recorded")

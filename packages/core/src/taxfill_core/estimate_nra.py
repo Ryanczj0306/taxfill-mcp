@@ -21,7 +21,8 @@
   (Instructions for Form 1040-NR (2025) p. 19, line 1k; p. 18, line 1a, Example 1).
 * A split year. Treas. Reg. 1.871-13(a)(1) taxes it "under two different sets of rules, one relating to resident aliens for
   the period of residence and the other relating to nonresident aliens for the period of nonresidence". Dividends paid in
-  the part as a nonresident bear the flat rate above. When they were paid is not recorded.
+  the part as a nonresident bear the flat rate above. When they were paid is not recorded. After a departure the tax home
+  is abroad, so gains have their source there (IRC 865(a)(2), (g)(1)) and are not taxed.
 * Self-employment. "The term 'self-employment income' means the net earnings from self-employment derived by an individual
   (other than a nonresident alien individual, except as provided by an agreement under section 233 of the Social Security
   Act)" (IRC 1402(b)): no self-employment tax, so no half of it to deduct, and no Additional Medicare Tax on the profit.
@@ -35,6 +36,7 @@ sentences say so. A spouse's country is not part of the profile.
 from __future__ import annotations
 
 from collections.abc import Iterable
+from datetime import date
 from decimal import Decimal
 from typing import TYPE_CHECKING, Literal, NamedTuple
 
@@ -48,9 +50,10 @@ if TYPE_CHECKING:
     from taxfill_core.estimate import IncomeSnapshot
 
 __all__ = [
-    "FLAT_TAX_SOURCE", "DependentsRule", "Reading", "benefits_note", "country_key", "country_name", "dependents_note",
-    "dependents_rule", "exempt_pay_notes", "flat_rate_part", "investment_notes", "nonresident_readings", "nonresidents_by_end",
-    "paid_as_nonresident", "resident_readings", "self_employment_notes", "split_year_dividends_note", "untold_exempt_pay",
+    "FLAT_TAX_SOURCE", "DependentsRule", "Reading", "benefits_note", "country_key", "country_name", "departure_note",
+    "departure_readings", "dependents_note", "dependents_rule", "dividends_before_arrival", "exempt_pay_notes",
+    "flat_rate_part", "investment_notes", "nonresident_readings", "nonresidents_by_end", "resident_readings",
+    "self_employment_notes", "split_year_dividends_note", "untold_exempt_pay",
 ]
 
 # How a citizenship can be written beside the names normalize_treaty_country knows: ISO codes and the word for a citizen.
@@ -91,7 +94,7 @@ class Reading(NamedTuple):
     gains: Decimal = STATUTORY_RATE
     exempt_elsewhere: int = 0  # how much of the treaty-exempt pay no income field contains, beyond what is recorded
     no_se_tax: tuple[int, ...] = ()  # which persons of the return owe no self-employment tax, by their place on it
-    paid_as_nonresident: bool = False  # a split year's dividends and other interest were all paid while a nonresident
+    as_nonresident: tuple[str, ...] = ()  # the kinds of a split year's investments that were all paid while a nonresident
 
 
 def country_name(profile: Profile) -> str | None:
@@ -358,10 +361,9 @@ def investment_notes(profile: Profile, year: int, person: int, income: IncomeSna
     return notes
 
 
-def paid_as_nonresident(profile: Profile, year: int, person: int, knowledge_dir) -> Reading:
-    """A split year whose dividends, and whose interest that is not on a bank deposit, were all paid while a nonresident."""
-    rates = _rates(profile, year, person, knowledge_dir)
-    return Reading(dividends=rates["dividends"][0], interest=rates["interest"][0], paid_as_nonresident=True)
+def dividends_before_arrival(profile: Profile, year: int, knowledge_dir) -> Reading:
+    """A year of arrival whose dividends were all paid while you were a nonresident."""
+    return Reading(dividends=_rates(profile, year, 0, knowledge_dir)["dividends"][0], as_nonresident=("dividends",))
 
 
 def split_year_dividends_note(profile: Profile, dividends: int, reading: Reading, other_way: str, knowledge_dir) -> str:
@@ -372,6 +374,71 @@ def split_year_dividends_note(profile: Profile, dividends: int, reading: Reading
         f"The dividends of ${dividends:,} are taxed at the rates of a resident, as if all of them were paid after your "
         f"residency began. What was paid before is taxed at a flat {_percent(reading.dividends)} instead ({source}), without "
         f"deductions (Treas. Reg. 1.871-13(a)(1)): if that is all of it, this estimate is {other_way}.")
+
+
+# ── the year of a departure ──────────────────────────────────────────────────
+def departure_readings(
+    profile: Profile, year: int, person: int, income: IncomeSnapshot, knowledge_dir,
+) -> tuple[Reading, Reading]:
+    """How much came in after the departure is not recorded: the reading with the most tax, and the one with the least."""
+    most, _low, least = nonresident_readings(profile, year, person, income, knowledge_dir)
+    free = ("deposits", "interest", "gains", *(() if least.benefits.rate else ("benefits",)))
+    return (most._replace(no_se_tax=(), as_nonresident=("dividends", "interest", "benefits")),
+            least._replace(interest=Decimal(0), gains=Decimal(0), as_nonresident=free))
+
+
+def departure_note(
+    year: int, mine: date | None, theirs: date | None, *, joint: Literal["none", "closed", "choice"], lost: list[str],
+    other_way: str | None, people: list[tuple[int, IncomeSnapshot, Reading]],
+) -> str:
+    """The year of a departure in words (IRC 7701(b)(2)(B); Treas. Reg. 301.7701(b)-4(b)(2), -8(a)(3)(ii), (b)(3)).
+
+    ``mine``, ``theirs``: the end of your and of your spouse's last status. ``joint``: this estimate has no joint return, or
+    one that is closed then, or one that is open by the choice of IRC 6013(g). ``lost``: the credits of this estimate that a
+    split year bars. ``other_way``: this estimate with the year split, None without your spouse's own amounts. ``people``:
+    who left (0 you, 1 your spouse), with the snapshot and the reading with the most tax."""
+    both = mine is not None and theirs is not None
+    who, whose = ("you and your spouse", "your") if both else ("you", "your") if mine else ("your spouse", "your spouse's")
+    days = [f"{day:%B} {day.day}, {year}" for day in (mine, theirs) if day is not None]
+    ends = (f"{whose} last recorded status ends on {days[0]}" if not both else "your last recorded status and your spouse's "
+            f"end on {days[0]}" if mine == theirs else
+            f"your last recorded status ends on {days[0]} and your spouse's on {days[1]}")
+    lost = ["standard deduction" + ("" if both or joint == "none" else f" on {whose} return"), *lost,
+            *(["joint return"] if joint == "closed" else [])]
+    text = [
+        f"{ends[0].upper()}{ends[1:]}. This estimate treats {who} as resident in the United States until December 31. If {who} "
+        f"left for good, {whose} residence ended on {whose} last day here (IRC 7701(b)(2)(B)) and the year is split: no "
+        f"{', no '.join(lost)} (Pub. 519, chapter 6)."]
+    if joint == "choice":
+        text.append(f"A joint return is then open only if one of you is a U.S. citizen or resident on December 31 and you both "
+                    f"choose to have {who} taxed as a resident for the whole year, on income from all countries (IRC 6013(g)).")
+    text.append(f"{'Without that choice' if joint == 'choice' else 'Then'} count on {other_way} instead." if other_way else
+                "Record your spouse's own amounts in income.spouse to see the figure without that choice.")
+    text.append(
+        f"This holds if for the rest of {year} {whose} main place of work was in another country and {whose} ties to it were "
+        f"closer than to the United States, and there is no U.S. residence at any time in {year + 1}. {whose.capitalize()} "
+        f"return is then Form 1040-NR, with Form 1040 for the time before and a signed statement of these facts (Treas. Reg. "
+        f"301.7701(b)-8).")
+    for person, income, most in people if other_way else []:
+        deposits = income.bank_deposit_interest - income.bank_deposit_interest_nonresident_period
+        rates = {name: rate for name, amount, rate in (
+            ("bank interest", deposits, 0), ("gains from sales", _invested(income)["gains"], 0),
+            ("dividends", income.dividends, most.dividends), ("other interest", _invested(income)["interest"], most.interest),
+            ("social security benefits", income.social_security_benefits, most.benefits.part * most.benefits.rate),
+        ) if amount > 0}
+        free = [name for name, rate in rates.items() if not rate]
+        other = [f"{name} at a flat {_percent(rate)}{' (less by some tax treaties)' if rate == STATUTORY_RATE else ''}"
+                 for name, rate in rates.items() if rate]
+        if income.self_employment_net >= SE_FLOOR:
+            other.append("a business profit without self-employment tax")
+        if free or other:
+            text.append(
+                f"What came in after {'your spouse' if person else 'you'} left is taxed in another way: "
+                + "; ".join(([f"{' and '.join(free)} not at all"] if free else []) + other)
+                + ". The amount here counts the higher tax."
+                + (f" Record that bank interest in {'spouse.' if person else ''}bank_deposit_interest_nonresident_period."
+                   if deposits > 0 else ""))
+    return " ".join([*text, f"If {who} stayed, record the status held since then in the visa timeline."])
 
 
 # ── pay a treaty exempts ─────────────────────────────────────────────────────
@@ -484,12 +551,18 @@ def _flat_tax(columns: Iterable[tuple[Decimal, int]]) -> int:
 
 def flat_rate_part(income: IncomeSnapshot, reading: Reading) -> tuple[IncomeSnapshot, int, int]:
     """Take what Schedule NEC is for off a nonresident's snapshot: the rest, the tax on the investments and the tax on the
-    social security benefits. Of a split year (Reading.paid_as_nonresident) only dividends and interest."""
-    split = reading.paid_as_nonresident
-    others = () if split else ("capital_gain_long", "capital_gain_short", "social_security_benefits")
-    rest = income.model_copy(update={
-        "dividends": 0, "qualified_dividends": 0, "interest": income.bank_deposit_interest, **dict.fromkeys(others, 0)})
-    invested = [(getattr(reading, kind), amount) for kind, amount in _invested(income).items() if not split or kind != "gains"]
-    benefits = (reading.benefits.rate, 0 if split else irs_round(reading.benefits.part * income.social_security_benefits))
-    investments = _flat_tax(invested)
-    return rest, investments, _flat_tax([*invested, benefits]) - investments
+    social security benefits. Of a split year only what was paid while a nonresident (Reading.as_nonresident)."""
+    kinds = reading.as_nonresident or ("dividends", "interest", "gains", "benefits")
+    invested = {kind: amount for kind, amount in _invested(income).items() if kind in kinds}
+    taken = {
+        "dividends": {"dividends": 0, "qualified_dividends": 0}, "interest": {"interest": income.bank_deposit_interest},
+        "deposits": {"bank_deposit_interest_nonresident_period": income.bank_deposit_interest},
+        "gains": {"capital_gain_long": 0, "capital_gain_short": 0}, "benefits": {"social_security_benefits": 0}}
+    if reading.as_nonresident and not invested.get("gains"):   # a loss of the time as a resident stays
+        taken["gains"] = {}
+    rest = income.model_copy(update={field: left for kind in kinds for field, left in taken[kind].items()})
+    benefits = (reading.benefits.rate, irs_round(reading.benefits.part * (
+        income.social_security_benefits - rest.social_security_benefits)))
+    columns = [(getattr(reading, kind), amount) for kind, amount in invested.items()]
+    investments = _flat_tax(columns)
+    return rest, investments, _flat_tax([*columns, benefits]) - investments
