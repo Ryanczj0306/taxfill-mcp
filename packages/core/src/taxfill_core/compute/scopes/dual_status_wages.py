@@ -426,6 +426,7 @@ def _compute(facts: ReturnFacts) -> ComputedReturn:
         for name in ("18", "21"):
             s.derive("sched_2", name)
         s.copy(R, "23", "sched_2", "21")
+    investments.form_8960(s, facts.filing_status, facts.year)  # with no tax on it: a year with one is refused
     s.derive(R, "24")
     s.add_boxes(R, "25a", boxes(documents, "2"))
     withheld, before = found[WITHHELD_1099]

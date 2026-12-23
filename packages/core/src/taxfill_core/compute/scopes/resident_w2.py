@@ -19,7 +19,7 @@ from decimal import Decimal
 from typing import Any
 
 from taxfill_core import calc
-from taxfill_core.compute import resident_treaty, shared, w2
+from taxfill_core.compute import investments, resident_treaty, shared, w2
 from taxfill_core.compute.engine import ANY_BOX, Check, Scope, law, money, source
 from taxfill_core.compute.models import ComputedReturn, FactDocument, Note, Problem, ReturnFacts
 from taxfill_core.compute.sheet import Sheet, answer, line
@@ -166,6 +166,7 @@ def _compute(facts: ReturnFacts) -> ComputedReturn:
     s.put(f, "16", tax.tax, "law", "tax_table" if tax.method == "tax_table" else "tax_schedule", [line(f, "15")],
           [tax.citation])
     withheld_medicare = shared.taxes_on_wages(s, facts, documents)
+    investments.form_8960(s, STATUS, facts.year)  # no tax: a form to attach above a threshold
     if "sched_2" in s.forms:
         s.derive("sched_2", "21")
         s.copy(f, "23", "sched_2", "21")

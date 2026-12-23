@@ -138,7 +138,8 @@ def _other_taxes(w: Work, w2s: list[Any]) -> int:
     """Schedule 2 Part II. Returns Form 8959 line 24, the withholding it moves to Form 1040 line 25c."""
     s, two = w.s, "sched_2"
     withheld = shared.taxes_on_wages(s, w.facts, w2s)
-    investments.form_8960(w)
+    if investments.form_8960(s, w.status, w.year) and s.amount("sched_a", "5a"):
+        w.note("niit_state_tax_not_deducted")  # Form 8960 line 9b, by a method the person chooses
     if two in s.forms:
         s.derive(two, "21")
         s.copy("f1040", "23", two, "21")

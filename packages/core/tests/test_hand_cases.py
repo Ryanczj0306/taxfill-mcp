@@ -30,7 +30,7 @@ FORMS = {
     "schedule_1": "sched_1", "schedule_1a": "sched_1a", "schedule_2": "sched_2", "schedule_3": "sched_3",
     "schedule_a": "sched_a", "schedule_a_1040nr": "sched_a_nr", "schedule_b": "sched_b", "schedule_d": "sched_d",
     "schedule_8812": "sched_8812", "schedule_nec": "sched_nec", "schedule_oi": "sched_oi", "form_8949": "f8949",
-    "form_8959": "f8959",
+    "form_8959": "f8959", "form_8960": "f8960",
 }
 WORKSHEET = "qualified_dividends_and_capital_gain_tax_worksheet"
 _BESIDE = {"form", "lines", "refund", "amount_owed", "marked", "separate_claim", "state_tax_left_out", "capital_loss_carryover_to_2026", WORKSHEET}
