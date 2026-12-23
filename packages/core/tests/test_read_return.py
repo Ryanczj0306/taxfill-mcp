@@ -479,22 +479,22 @@ def test_without_the_official_blank(tmp_path, monkeypatch):
     path = filled("f1040", {"1a": 100, "filing_status.single": True}, tmp_path / "a.pdf")
     flat = printed(path, tmp_path / "b.pdf")
     monkeypatch.setenv("TAXFILL_BLANKS_CACHE", str(tmp_path / "none"))
-    rr._official_boxes.cache_clear()
-    rr._blank_page.cache_clear()
+    rr._boxes_on_disk.cache_clear()
     try:
         assert read(path).forms["f1040"].lines["1a"].amount == 100  # the official names are enough
         result = read(flat)
         _refused(result, "blank_needed")
         assert result.problems[0].params == {"forms": ["f1040"]}
+        monkeypatch.undo()
+        assert read(flat).forms["f1040"].lines["1a"].amount == 100  # that it was missing is not remembered
     finally:
-        rr._official_boxes.cache_clear()
-        rr._blank_page.cache_clear()
+        rr._boxes_on_disk.cache_clear()
 
 
 def test_a_synthetic_form_without_any_blank(tmp_path, monkeypatch):
     """No official blank needed: the printed words and the official field names of a made-up Schedule B."""
     monkeypatch.setenv("TAXFILL_BLANKS_CACHE", str(tmp_path / "none"))
-    rr._official_boxes.cache_clear()
+    rr._boxes_on_disk.cache_clear()
     pack = federal_pack("sched_b", 2025)
     kids: dict[str, int] = {}
     specs = []
@@ -508,7 +508,7 @@ def test_a_synthetic_form_without_any_blank(tmp_path, monkeypatch):
     try:
         result = read(path)
     finally:
-        rr._official_boxes.cache_clear()
+        rr._boxes_on_disk.cache_clear()
     assert result.ok and result.forms["sched_b"].lines["4"].amount == 1250 and "main_form_missing" in codes(result)
 
 

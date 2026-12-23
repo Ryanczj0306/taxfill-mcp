@@ -4777,7 +4777,11 @@ def _return_due_date(year: int, knowledge_dir: str | Path | None = None, overrid
     calendar year" — rolled by IRC 7503 (Saturday, Sunday or a DC legal holiday: Emancipation Day), and
     labeled ASSUMED. The extended date is 6 months after the date prescribed (Treas. Reg. 1.6081-4(a):
     "an automatic 6-month extension of time to file the return after the date prescribed for filing the
-    return"), rolled the same way. ``override`` replaces the due date (a postponement, a disaster relief notice).
+    return"), so October 15, rolled the same way. ``override`` replaces the due date (a postponement, a disaster
+    relief notice). A postponement leaves the extended date where it is, unless it reaches past it: Treas. Reg.
+    301.7508A-1(b)(4), "the postponement period will not change the due date of the return"; Notice 2020-23 of the
+    postponement to July 15, 2020, "that extension will only be to October 15, 2020"; Pub 590-A (2020) p. 30,
+    "For returns due April 15, 2021, this period ends on October 15, 2021" (postponed to May 17).
     """
     if override is not None:
         due = date.fromisoformat(override) if isinstance(override, str) else override
@@ -4792,8 +4796,7 @@ def _return_due_date(year: int, knowledge_dir: str | Path | None = None, overrid
             source = ("ASSUMED: the " + str(year) + " pack has no deadlines block, so the date is IRC 6072(a)'s April 15 "
                       "rolled by IRC 7503 — confirm against the year's Form 1040 instructions")
             assumed = True
-    extended = _roll_7503(date(year + 1, 10, 15)) if due.month == 4 else _roll_7503(due + timedelta(days=183))
-    return due, extended, source, assumed
+    return due, max(due, _roll_7503(date(year + 1, 10, 15))), source, assumed
 
 
 def _pack_exists(year: int, knowledge_dir: str | Path | None) -> bool:
@@ -5044,6 +5047,7 @@ def ira_recharacterization(
     filed = _rechar_date(return_filed_date, "return_filed_date")
     due, extended, due_source, due_assumed = _return_due_date(contribution_year, knowledge_dir, due_date_override)
     unextended = due if due_date_override is None else _roll_7503(date(contribution_year + 1, 4, 15))
+    postponed = due > _roll_7503(date(contribution_year + 1, 4, 15))
     if not date(contribution_year, 1, 1) <= c_date <= max(due, unextended):
         raise ValueError(
             f"a contribution for {contribution_year} is made between January 1, {contribution_year} and the due date "
@@ -5073,8 +5077,9 @@ def ira_recharacterization(
     amended = False
     if t_date is None:
         status = "open"
+        window = "by the same day" if postponed else f"within 6 months of {_rechar_day(due)}"
         work.append(f"Deadline: {_rechar_day(due)} ({due_source}); {_rechar_day(extended)} with a Form 4868 extension, "
-                    f"or within 6 months of {_rechar_day(due)} under 301.9100-2 after a timely return. {_RECHAR_DEADLINE}")
+                    f"or {window} under 301.9100-2 after a timely return. {_RECHAR_DEADLINE}")
     elif t_date <= due:
         status = "timely"
         amended = filed is not None and filed < t_date
@@ -5097,6 +5102,11 @@ def ira_recharacterization(
             "timely return and an amended one")
     else:
         status = "too_late"
+    if postponed:
+        choices.append(
+            f"the postponement of the due date to {_rechar_day(due)} does not move the 6 months of an extension or of "
+            f"301.9100-2, which end on {_rechar_day(extended)}: Treas. Reg. 301.7508A-1(b)(4), \"the postponement period "
+            "will not change the due date of the return\"")
     if status == "too_late":
         work.append("TOO LATE: the recharacterization — and a 408(d)(4) return — needed the transfer by the due date "
                     "(including an extension actually filed) or, after a timely return, within 6 months of it. What is "

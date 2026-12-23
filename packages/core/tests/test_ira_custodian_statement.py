@@ -2,7 +2,10 @@
 recharacterization op (P-021). Hypothetical demo figures; the i8606 Roth example for the round trip."""
 from __future__ import annotations
 
+from datetime import date
 from decimal import Decimal
+
+import pytest
 
 from taxfill_core.calc import ira_contribution_eligibility, ira_pro_rata, ira_recharacterization, roth_conversion
 from taxfill_core.extract import DOC_SPECS, dec31_total_value_from_statements, extract_document
@@ -50,6 +53,18 @@ def test_p021_year_end_statements_feed_dec31_total_value_with_provenance():
     pr = ira_pro_rata(dec31_total_value=v.dec31_total_value, amount_converted=6000,
                       nondeductible_basis_carryforward=6000, year=2025)
     assert pr.taxable_conversion + pr.nontaxable_conversion == 6000 and 0 < pr.nontaxable_conversion < 6000
+
+
+@pytest.mark.parametrize("moved, status", [
+    ("2026-10-15", "late_301_9100_2"), ("2026-10-16", "too_late"), ("2026-12-14", "too_late")])
+def test_a_postponed_due_date_does_not_move_the_six_months(moved, status):
+    """Due June 15, 2026 by a disaster notice: the six months still end on October 15 (Treas. Reg. 301.7508A-1(b)(4))."""
+    r = ira_recharacterization(
+        direction="roth_to_traditional", amount=3000, contribution_year=2025, contribution_date="2025-02-03",
+        contributions_during=3000, closing_fmv=3300, magi=60_000, covered_by_employer_plan=False,
+        due_date_override="2026-06-15", return_filed_date="2026-06-10", transfer_date=moved)
+    assert (r.due_date, r.extended_due_date, r.deadline_status) == (date(2026, 6, 15), date(2026, 10, 15), status)
+    assert any("does not move the 6 months" in choice for choice in r.choices)
 
 
 def test_p021_the_custodian_statement_notes_the_5498_timing():

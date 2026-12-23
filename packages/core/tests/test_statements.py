@@ -96,3 +96,15 @@ def test_jr2a_the_due_date_comes_from_the_pack_or_a_labeled_fallback(planning_ye
             ((2026, 10, 15), (2026, 10, 15)), ((2026, 10, 12), (2026, 10, 13))):
         assert _roll_7503(date(*due)) == date(*day), due
     assert _return_due_date(2026, override="2027-05-17")[0] == date(2027, 5, 17)
+
+
+def test_the_six_months_of_an_extension_are_counted_from_april_15():
+    """Not from the day to which a due date was postponed: Treas. Reg. 301.7508A-1(b)(4)."""
+    assert {year: _return_due_date(year)[:2] for year in range(2019, 2027)} == {
+        2019: (date(2020, 7, 15), date(2020, 10, 15)),  # Notice 2020-23: "that extension will only be to October 15, 2020"
+        2020: (date(2021, 5, 17), date(2021, 10, 15)),  # Pub 590-A (2020): "this period ends on October 15, 2021"
+        2021: (date(2022, 4, 18), date(2022, 10, 17)), 2022: (date(2023, 4, 18), date(2023, 10, 16)),  # weekends
+        2023: (date(2024, 4, 15), date(2024, 10, 15)), 2024: (date(2025, 4, 15), date(2025, 10, 15)),
+        2025: (date(2026, 4, 15), date(2026, 10, 15)), 2026: (date(2027, 4, 15), date(2027, 10, 15))}
+    assert _return_due_date(2022, override="2023-10-16")[1] == date(2023, 10, 16)  # a disaster postponed both dates
+    assert _return_due_date(2022, override="2023-11-16")[1] == date(2023, 11, 16)

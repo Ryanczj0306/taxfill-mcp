@@ -924,6 +924,31 @@ def test_a_payment_opens_its_own_two_years():
     assert next(d for d in result.deadlines if d.code == "refund_claim").passed
 
 
+@pytest.mark.parametrize("year, form, filed_on, extended, due, longer, claim, prepaid", [
+    # June 15, 2025 was a Sunday. "If your regular due date is June 16, 2025, this will extend the due date to December 15,
+    # 2025" (Pub. 519 (2024), ch. 7). A return before June 15 counts as filed on June 15 (IRC 6513(a)), one on June 16 as of then.
+    (2024, "1040-NR", date(2025, 6, 2), False, date(2025, 6, 16), date(2025, 12, 15), date(2028, 6, 15), None),
+    (2024, "1040-NR", date(2025, 6, 16), False, date(2025, 6, 16), date(2025, 12, 15), date(2028, 6, 16), None),
+    # June 15, 2024 was a Saturday, December 15, 2024 a Sunday.
+    (2023, "1040-NR", date(2024, 6, 1), False, date(2024, 6, 17), date(2024, 12, 16), date(2027, 6, 15), None),
+    # April 15, 2023 was a Saturday and April 17 Emancipation Day; October 15, 2023 a Sunday. Rev. Rul. 2003-41: situation 1,
+    # a return before the weekend counts as of April 15; situation 3, one on the next working day as of that day (April 18,
+    # 2026 is a Saturday); situation 2, tax withheld is out of reach three years after April 15, and with an extension after
+    # October 15.
+    (2022, "1040", date(2023, 4, 1), False, date(2023, 4, 18), date(2023, 10, 16), date(2026, 4, 15), None),
+    (2022, "1040", date(2023, 4, 18), False, date(2023, 4, 18), date(2023, 10, 16), date(2026, 4, 20), None),
+    (2022, "1040", date(2023, 8, 1), False, date(2023, 4, 18), date(2023, 10, 16), date(2026, 8, 3), date(2026, 4, 15)),
+    (2022, "1040", date(2023, 11, 1), True, date(2023, 4, 18), date(2023, 10, 16), date(2026, 11, 2), date(2026, 10, 15)),
+])
+def test_a_weekend_moves_the_last_day_and_not_what_is_counted_from_it(year, form, filed_on, extended, due, longer, claim, prepaid):
+    lines = module._Filed(filed(form=form, l24=30, **({"l1a": 100} if form == "1040" else {})), year)
+    found = {d.code: d.date for d in module._deadlines(
+        lines, form, FilingHistory(filed_on=filed_on, extended=extended), module.FicaCheck(), year, date(2026, 12, 23),
+        module._Unables())}
+    assert (found["return_due"], found["extended_due"], found["refund_claim"], found.get("refund_claim_prepaid")) == (
+        due, longer, claim, prepaid)
+
+
 def test_a_nonresident_without_wages_is_due_in_june():
     found, _ = dates(FilingHistory(filed_on=date(2026, 5, 1)), form="1040-NR", l24=30)
     assert found == {"filed_on_time": date(2026, 6, 15), "refund_claim": date(2029, 6, 15)}

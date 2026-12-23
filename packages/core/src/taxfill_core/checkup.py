@@ -57,7 +57,7 @@ from taxfill_core.discovery import load_form_pack
 from taxfill_core.entered_documents import EnteredDocumentError, list_documents
 from taxfill_core.extract import DOC_SPECS
 # Private in core: the last day of a refund claim, with IRC 7503's weekend rule.
-from taxfill_core.file_and_pay import _plus_years, _refund_window_expiry
+from taxfill_core.file_and_pay import _plus_years, _refund_window_anchor, _refund_window_expiry
 from taxfill_core.form_1040x import form_1040x
 from taxfill_core.form_1040x_nr import amend_1040nr
 from taxfill_core.intake import _married_for_year  # private in core: who counts as married for the year
@@ -2121,13 +2121,13 @@ def _claimable(deadlines: list[Deadline], history: FilingHistory, year: int, tod
     if claim is None or not (claim.passed or prepaid is not None and prepaid.passed):
         return None
     limit = law(year).deadlines.refund_statute_of_limitations
-    due = when["return_due"].date
+    due, longest = (when[code].date.replace(day=15) for code in ("return_due", "extended_due"))  # weekends: Rev. Rul. 2003-41
 
     def counts(paid_on: date) -> bool:
         paid = max(paid_on, due).isoformat()  # tax paid early is paid on the due date: IRC 6513(a)
         if claim.passed:  # (B): the two years before the claim
             return today <= calc._roll_7503(date.fromisoformat(_plus_years(paid, limit.years_from_payment)))
-        extension = when["extended_due"].date - due if history.extended else timedelta(0)
+        extension = longest - due if history.extended else timedelta(0)
         return today <= date.fromisoformat(_plus_years(paid, limit.years_from_filing)) + extension  # (A)
 
     return sum(p.tax for p in history.payments or () if first_payment_day(year) <= p.paid_on <= today and counts(p.paid_on))
@@ -2138,17 +2138,22 @@ def _deadlines(filed: _Filed, form: str | None, history: FilingHistory, fica: Fi
     """Every date. :func:`_that_concern` keeps those that matter to this person."""
     known = law(year).deadlines
     limit = known.refund_statute_of_limitations
-    due = date.fromisoformat(known.filing_due_date)
+    # ``counted``: a return or a payment before that day counts as made on it. ``longest``: six months after it. A weekend
+    # moves the last day to act, but neither of these two: Rev. Rul. 2003-41.
+    due, longest = date.fromisoformat(known.filing_due_date), date(year + 1, 10, 15)
+    counted = date.fromisoformat(_refund_window_anchor(year, known.filing_due_date))
     cite = known.citation_1040nr if form == "1040-NR" else known.citation
     cite = cite if isinstance(cite, Citation) else Citation.model_validate(cite)
-    later = False
     if form == "1040-NR":  # due June 15 without wages that income tax was withheld from (p. 12)
         wages = [filed.get("f1040nr", n) for n in ("1a", "25a")]
         if None in wages and not any(wages):
             unable.say("due_date_depends_on_wages")
         elif not any(wages):
-            due, later = date.fromisoformat(known.nonwage_1040nr_due_date), True
-    due, extended, _, _ = calc._return_due_date(year, override=due)
+            # "If your regular due date is June 16, 2025, this will extend the due date to December 15, 2025" (Pub. 519
+            # (2024), ch. 7).
+            due, counted, longest = (date.fromisoformat(known.nonwage_1040nr_due_date), date(year + 1, 6, 15),
+                                     date(year + 1, 12, 15))
+    extended = max(due, calc._roll_7503(longest))
     out: list[Deadline] = []
 
     def add(code: str, when: date, cites: list[Citation], limit: int | None = None, **params: Any) -> None:
@@ -2169,12 +2174,10 @@ def _deadlines(filed: _Filed, form: str | None, history: FilingHistory, fica: Fi
         return out
     if filed_on <= (last := extended if history.extended else due):
         add("filed_on_time", last, [cite], filed_on=filed_on.isoformat())
-    # Not considered: the longer times for a disaster, a disability, bad debts and the foreign tax credit. An early return
-    # counts as filed on the due date; one filed under an extension, on the day it came in.
-    start = max(filed_on, due)
+    # Not considered: the longer times for a disaster, a disability, bad debts and the foreign tax credit. A return filed after
+    # ``counted`` counts from the day it came in, also one filed in time on the Monday after a weekend or under an extension.
+    start = max(filed_on, counted)
     claim = calc._roll_7503(date.fromisoformat(_plus_years(start.isoformat(), limit.years_from_filing)))
-    if not later and start == due:
-        claim = date.fromisoformat(_refund_window_expiry(year, known.filing_due_date, limit.years_from_filing))
     add("refund_claim", claim, [_CITE_WINDOW], counted_from=start.isoformat())
     if due < filed_on <= due + _ACCEPTED_AFTER and not history.extended:
         unable.say("filed_just_after_due", filed_on=filed_on.isoformat(), due=due.isoformat())
@@ -2183,8 +2186,8 @@ def _deadlines(filed: _Filed, form: str | None, history: FilingHistory, fica: Fi
             unable.say("extension_unknown")
         elif not history.extended or filed_on > extended:
             # IRC 6511(b)(2)(A): only tax paid within 3 years, plus the extension, before the claim comes back, and
-            # 6513(b) dates withholding and estimated tax at the due date. Not rolled past a weekend: the safe reading.
-            reach = extended if history.extended else due
+            # 6513(b) dates withholding and estimated tax at the due date. Not rolled past a weekend: Rev. Rul. 2003-41.
+            reach = longest if history.extended else counted
             prepaid = date.fromisoformat(_plus_years(reach.isoformat(), limit.years_from_filing))
             if prepaid < claim:
                 add("refund_claim_prepaid", prepaid, [_CITE_WINDOW])

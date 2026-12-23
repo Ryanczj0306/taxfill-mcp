@@ -537,7 +537,7 @@ def _dates(c: _Case) -> Iterator[Step]:
         if c.outcome.kind == "refund":
             yield from _claims(c)
         return
-    due, asked, year = c.due.date, _roll_7503(_fifteenth(c.extended_due)), c.packet.year
+    due, asked, year = c.due.date, c.extended_due.date, c.packet.year
     no_wages = due != date.fromisoformat(law(year).deadlines.filing_due_date)
     yield _day(c, "return_due", due, *c.due.citations, no_wages=no_wages)
     if c.extended is not False:
@@ -571,9 +571,8 @@ def _claims(c: _Case) -> Iterator[Step]:
 
 
 def _fifteenth(day: Deadline) -> date:
-    """A due date as the law has it, without the days a weekend adds, because other days count from the 15th: a return due
-    on June 16, 2025 is extended to December 15 (Pub. 519 (2024), p. 52), and the three years for a refund of tax withheld
-    end on June 15 (Rev. Rul. 2003-41)."""
+    """A due date as the law has it, without the days a weekend adds, because the three years for a refund of tax withheld
+    count from the 15th (Rev. Rul. 2003-41)."""
     return day.date.replace(day=15)
 
 

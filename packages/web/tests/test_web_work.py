@@ -130,15 +130,15 @@ def test_an_import_ends_with_the_page_that_asked(tmp_path, reader, capfd):
 
 
 def test_a_few_files_wait_and_nothing_else_does(tmp_path, reader):
-    with serving(tmp_path / "ws") as (app, _, _):
+    with serving(tmp_path / "ws") as (app, server, _):
         first = app.upload(SLOW)
         wait_for(lambda: reader.now == 1)
         others = [app.upload(QUICK) for _ in range(MAX_WAITING)]
-        time.sleep(0.3)
+        wait_for(lambda: len(server.config.app.state.reading._jobs) == 1 + MAX_WAITING)
         assert [answer(app.upload(QUICK)) for _ in range(40)] == [(503, "too_busy")] * 40
         began = time.monotonic()
         assert app.call("GET", "/api/settings")[0] == app.call("GET", f"/api/returns/{app.id}/filed")[0] == 200
-        assert time.monotonic() - began < 2 and reader.began == 1
+        assert time.monotonic() - began < 10 and reader.began == 1  # the slow file takes 20
         first.close()
         assert [answer(sock) for sock in others] == [(422, "pdf_no_text")] * MAX_WAITING
         assert reader.most == 1 and answer(app.upload(QUICK)) == (422, "pdf_no_text")
@@ -153,11 +153,11 @@ def test_a_download_ends_with_the_page_that_asked(tmp_path, monkeypatch):
 
     monkeypatch.setattr(routes, "fetch_pack_blank", fetch)
     monkeypatch.setattr(routes, "cached_blank_path", lambda url, digest: None)
-    with serving(tmp_path / "ws") as (app, _, _):
+    with serving(tmp_path / "ws") as (app, server, _):
         cancelled = app.send("/api/blanks", json.dumps({"forms": ["f1040", "sched_1", "sched_2"]}).encode(), "application/json")
         wait_for(lambda: asked)
         cancelled.close()
-        time.sleep(0.2)
+        wait_for(lambda: not server.config.app.state.downloading._jobs)
         go.set()
         time.sleep(0.2)
         assert len(asked) == 1                                      # the other forms were never asked for
@@ -174,7 +174,7 @@ def test_the_app_ends_while_files_are_read_and_wait(tmp_path, reader, monkeypatc
         began = time.monotonic()
         server.should_exit = True
         thread.join(10)
-        assert not thread.is_alive() and time.monotonic() - began < 2.5
+        assert not thread.is_alive() and time.monotonic() - began < 9  # not one of them was waited for
         for sock in waiting:
             sock.close()
     assert reader.now == 0 and reader.stopped == 1 and capfd.readouterr().err == ""
