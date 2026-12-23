@@ -6,7 +6,8 @@ The Instructions for Forms W-2 and W-3 (2026) set the rules this op follows:
   projection adds only the checks whose PAY date falls on or before December 31, and a check for late-December
   work paid on January 1 goes on next year's W-2;
 * "Box 1—Wages, tips, other compensation ... do not include elective deferrals (such as employee contributions
-  to a section 401(k) or 403(b) plan)" — pre-tax 401(k) dollars come out of box 1 only;
+  to a section 401(k) or 403(b) plan)" — pre-tax 401(k) and 403(b) dollars come out of box 1 only; box 12 reports
+  the 401(k) with codes D and AA (Roth) and the 403(b) with codes E and BB (Roth);
 * cafeteria-plan (IRC 125) premiums, HSA contributions through the plan (box 12 code W), health FSA, dependent
   care assistance (box 10, IRC 129) and qualified transportation fringes (IRC 132(f)) come out of boxes 1, 3 and 5;
 * box 3 is capped at the year's social security wage base ("The total of boxes 3 and 7 cannot exceed" it), per
@@ -30,11 +31,12 @@ from taxfill_core.knowledge import load_knowledge
 
 _CENT = Decimal("0.01")
 _DEDUCTIONS = ("pretax_401k", "section_125", "hsa_cafeteria", "health_fsa", "dependent_care_fsa", "commuter_132f",
-               "roth_401k")
+               "roth_401k", "pretax_403b", "roth_403b")
 # stub YTD key for each per-period deduction
 _STUB_YTD = {"pretax_401k": "pretax_401k_ytd", "section_125": "section_125_ytd", "hsa_cafeteria": "hsa_ytd",
              "health_fsa": "health_fsa_ytd", "dependent_care_fsa": "dependent_care_fsa_ytd",
-             "commuter_132f": "commuter_ytd", "roth_401k": "roth_401k_ytd"}
+             "commuter_132f": "commuter_ytd", "roth_401k": "roth_401k_ytd", "pretax_403b": "pretax_403b_ytd",
+             "roth_403b": "roth_403b_ytd"}
 
 
 class PaystubW2Result(BaseModel):
@@ -185,7 +187,7 @@ def paystub_to_w2(
                            "(level pay) — calc op withholding_projection prices it from the Form W-4")
     cafeteria = (totals["section_125"] + totals["hsa_cafeteria"] + totals["health_fsa"] + totals["dependent_care_fsa"]
                  + totals["commuter_132f"])
-    box1 = totals["gross"] - totals["pretax_401k"] - cafeteria
+    box1 = totals["gross"] - totals["pretax_401k"] - totals["pretax_403b"] - cafeteria
     box5 = totals["gross"] - cafeteria
     box3 = min(box5, Decimal(ss.ss_wage_base))
     box4 = (box3 * ss.rate).quantize(_CENT, ROUND_HALF_UP)
@@ -197,17 +199,20 @@ def paystub_to_w2(
     def whole(x: Decimal) -> int:
         return int(x.quantize(Decimal(1), ROUND_HALF_UP))
 
-    box12 = [{"code": c, "amount": whole(totals[k])} for c, k in (("D", "pretax_401k"), ("AA", "roth_401k"),
-                                                                   ("W", "hsa_cafeteria")) if totals[k] > 0]
+    box12 = [{"code": c, "amount": whole(totals[k])} for c, k in (
+        ("D", "pretax_401k"), ("E", "pretax_403b"), ("AA", "roth_401k"), ("BB", "roth_403b"), ("W", "hsa_cafeteria"),
+    ) if totals[k] > 0]
     w2 = {"employer": employer, "box1": whole(box1), "box2": whole(fed), "box3": whole(box3), "box4": whole(box4),
           "box5": whole(box5), "box6": whole(box6), "box10": whole(totals["dependent_care_fsa"]), "box12": box12}
     dc = getattr(pack.tax, "dependent_care", None)
+    deferred = f"pre-tax 401(k) {totals['pretax_401k']:,}" + (
+        f" - pre-tax 403(b) {totals['pretax_403b']:,}" if totals["pretax_403b"] else "")
     work = (
         f"Projected W-2 ({year}) for {employer or 'the employer'}: the stub's YTD through {paid.isoformat()} plus "
         f"{n} check(s) still to be paid ({', '.join(d.isoformat() for d in remaining) or 'none'})"
         + (f"; paid after December 31, so on the {year + 1} W-2: {', '.join(d.isoformat() for d in next_year)}"
            if next_year else "")
-        + f". Gross {totals['gross']:,}; box 1 = gross - pre-tax 401(k) {totals['pretax_401k']:,} - cafeteria-plan "
+        + f". Gross {totals['gross']:,}; box 1 = gross - {deferred} - cafeteria-plan "
           f"reductions {cafeteria:,} = {box1:,}; boxes 3/5 exclude only the cafeteria-plan reductions (box 5 "
           f"{box5:,}; box 3 capped at the {ss.ss_wage_base:,} wage base = {box3:,}); box 4 = box 3 x {ss.rate}; box 6 "
           f"= box 5 x {ss.medicare_rate} (+ {ss.additional_medicare_withholding_rate} over "
@@ -217,5 +222,7 @@ def paystub_to_w2(
     if dc is not None and totals["dependent_care_fsa"] > 0:
         work += (" Dependent care benefits over the year's exclusion limit are taxable wages — the estimator "
                  "applies the limit (tax.dependent_care).")
+    # The keys of a 403(b) appear only for a job that has one: the answer keeps the shape it always had.
+    totals = {k: v for k, v in totals.items() if v or not k.endswith("_403b")}
     return PaystubW2Result(year=year, employer=employer, stub_pay_date=paid, remaining_pay_dates=remaining,
                            next_year_pay_dates=next_year, totals=totals, w2=w2, assumptions=assumptions, work=work)

@@ -332,7 +332,7 @@ a checkup, where no form is filled.
 
 | Route | Result |
 |---|---|
-| `GET /api/document-kinds` | `[{"kind": "W-2", "title", "source_url", "owners": [...], "boxes": [{"key", "label", "type", "required"}]}]` from `DOC_SPECS`, without SSN, TIN and EIN boxes |
+| `GET /api/document-kinds` | `[{"kind": "W-2", "title", "source_url", "owners": [...], "more_boxes": false, "boxes": [{"key", "label", "type", "required"}]}]` from `DOC_SPECS`, without SSN, TIN and EIN boxes. `more_boxes`: the paper has boxes with amounts that the list leaves out, and the page says so |
 | `GET /api/returns/{id}/documents` | `{"documents": [Document], "required": [{"kind": "W-2", "status": "have" or "missing" or "not_applicable"}]}`: what is entered, and what the engine still wants |
 | `POST /api/returns/{id}/documents` `{kind, owner, payer, boxes}` | 201 `Document` |
 | `PUT`, `DELETE /api/returns/{id}/documents/{doc_id}` | `Document` (body has `revision`), 204 |
@@ -355,9 +355,14 @@ Codes: `PROBLEM_CODES` (422) and `CHECK_CODES` in `entered_documents.py`; one da
 A refused document answers 422 with the first problem as `code` and `params`, and every one in `params.problems`
 (`[{"code", "params"}]`), so the page can mark each box.
 
-The engine has one label for every year, "Box 14a (before 2026: box 14)", and marks a later box, "Box 14b (2026
-onward)". The page shows the number of the return's year and leaves out a box that year's paper does not have, unless
-it already holds something.
+The engine has one label for every year: "Box 14a (before 2026: box 14)", "Box 7 (before 2025: no number)" for a box the
+older paper prints without one, "Box 14b (2026 onward)", "Box 16 (through 2020)", for the lettered items of a Schedule
+K-1 "Part II item H (2021 onward; 2020: item G)", and for Form 1095-C "Part II line 17 (ZIP Code; 2020 onward)". The page
+(`kindForYear`) shows the number of the return's year and leaves out a box that year's paper does not have, unless it
+already holds something. The boxes are sent and stored under the keys of the list, never under a year's number.
+
+A box's `type`: `money`, `number` (a price per share or a count of shares: any decimals, stored as typed without commas,
+shown without a dollar sign), `int`, `code`, `state`, `checkbox`, `text`.
 
 First: W-2, 1042-S, 1099-INT, 1099-DIV, 1099-B, with bilingual box names. Other kinds in `DOC_SPECS` are offered with
 the printed English label. An empty box is "not entered", never zero. `checks` are arithmetic oddities to look at again
@@ -616,7 +621,8 @@ Rules
 #### Nonresident and dual-status scopes (`compute/nonresident.py`, three files in `scopes/`)
 
 - `nonresident_wages`: 1040-NR, single or married filing separately. Forms W-2, 1042-S (wages codes 18 and 20 and
-  scholarship 16, exempt by treaty, code 04), 1098-E. `nonresident_income` takes over when there is a 1099-DIV, -INT, -MISC
+  scholarship 16, exempt by treaty, code 04), 1098-E. Line 25g is box 10 of Form 1042-S, the credit after boxes 8 and 9, and
+  never box 7a; an empty box 10 is asked for. `nonresident_income` takes over when there is a 1099-DIV, -INT, -MISC
   or -B or an investment 1042-S, with or without wages. `dual_status_wages`: Forms W-2 (at least one), 1099-INT (boxes 1,
   3, 4) and 1099-DIV (boxes 1a, 1b, 4), state tax as the one deduction, on `sched_a` and `sched_a_nr` by part of the year,
   arrival only; `form` is "1040" and `forms.f1040nr` is the statement, which stops at line 25d.
@@ -1306,7 +1312,7 @@ the stored file cannot be read; it can still be deleted.
 
   | Key | What |
   |---|---|
-  | `problem.<code>`, `note.<code>`, `op.<step>` | the calculator; a problem without a text there is one of the documents: `code.<code>` |
+  | `problem.<code>`, `note.<code>`, `op.<step>` | the calculator; a problem without a text there is one of the documents: `code.<code>`. `problem.<code>.<kind>.<box>`: the sentence of one box, as of a cost that the broker left blank, where the general "enter 0" would be wrong |
   | `q.<id>.<part>`, `.option.<code>`, `.option.<code>.hint` | as in the questionnaire; `.prompt.spouse` and `.prompt.dependent` where the words differ, `.hint.resident` for a choice that a tax resident makes on another line, `.sent` for the other wording of `first_year_choice` |
   | `items.group.<group>`; `treaty_when.<country>.<who>` | the groups of `other_items`; when a treaty usually applies |
   | `formcheck.`, `formcheck.condition.`, `formcheck.choice_closed.`, `doccheck.`, `doccheck.name.<check>`, `dochint.`, `diff.`, `fica.`, `fica.condition.`, `fica.not_checked.`, `fica.route.`, `total.`, `total.note.`, `total.connection.`, `not_compared.`, `next.`, `unable.` | `CheckupView`; `results.next.*` has the words of a step that has to name something, and its button; a hint among the reasons is `dochint.<code>`, `follows` with `checked: false` is `diff.follows.unchecked` |
@@ -1332,7 +1338,7 @@ the stored file cannot be read; it can still be deleted.
   | `residency`; `income`; `item` | `residency.<status>`; `treaty_income.<kind>`; `q.other_items.option.<item>` or `q.itemized_amounts.option.<item>` |
   | `line`, `lines` | the number printed on the form: `lineNumber` in `lib/filed.ts`, "1(h)" for "short_term.1.row03.h"; an entry of a list has none and goes by its name |
   | `relation` | the same numbers and signs, rates as percentages, dollars as money; it is empty for a step that is no formula, and then the sentence is `results.lines.arithmetic` |
-  | `box`, `boxes`, `page`, `pages` | as sent, joined with `list.separator` |
+  | `box`, `boxes`; `page`, `pages` | a box by the number that the paper of the return's year prints ("2_long_term" is 2, "14a" of a 2025 W-2 is 14); a page as sent; joined with `list.separator` |
   | `items` of `schedule_oi_open` | `oi_item.<item>`, joined with `answer.separator` because they have commas of their own |
   | `periods` | from and to as dates, both ends named; joined with `answer.separator` |
   | `amount`, `limit`, `short_term`, `long_term`, `refund`, `paid`, `owed`, `before`, `after`, `difference` (without its sign), the other `expected` | money; `last_day`, `counted_from`, `test_met_on`, `paid_on`, `filed_on`, `due`, `joint_choice_until` are dates |

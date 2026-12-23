@@ -77,6 +77,7 @@ from pathlib import Path
 import pytest
 
 from taxfill_core.calc import (
+    HsaDeductionResult,
     additional_medicare_tax,
     capital_loss_limitation,
     child_tax_credit,
@@ -3288,6 +3289,52 @@ def test_hsa_deduction_employer_money_reduces_the_deduction_it_is_not_a_second_o
         assert "not included on line 2" in r.work
 
 
+def test_hsa_line_2_counts_the_year_the_money_is_for_not_the_day_it_was_paid():
+    """Form 5498-SA counts by the day of payment, Form 8889 by the year the money is for.
+
+    Instructions for Form 8889 (2025), Line 2: "Also, include amounts contributed for 2025 made in 2026 by the
+    unextended deadline for filing your 2025 federal income tax return, April 15, 2026." Instructions for Forms
+    1099-SA and 5498-SA (2025), Box 2: "Include any contribution made in 2025 for 2024."
+    """
+    # (who paid, the year it was paid, the year it is for, dollars), by hand; self-only all year, limit 4,300.
+    paid = [("self", 2025, 2024, 500), ("self", 2025, 2025, 900), ("self", 2026, 2025, 700),
+            ("payroll", 2025, 2025, 1_200), ("employer", 2025, 2024, 150), ("employer", 2026, 2025, 250)]
+
+    def total(who=None, made=None, meant=None):
+        return sum(n for w, m, f, n in paid if (who is None or w in who) and made in (None, m) and meant in (None, f))
+
+    box_2, box_3, code_w = total(made=2025), total(made=2026), total(("payroll", "employer"), made=2025)
+    assert (box_2, box_3, code_w) == (2_750, 950, 1_350)
+    # The Employer Contribution Worksheet: code W, less what was for 2024, plus what was paid in 2026 for 2025.
+    line_9 = code_w - total(("employer",), 2025, 2024) + total(("employer",), 2026, 2025)
+    assert line_9 == 1_450
+    # The rule of the texts: box 2, less what it holds for 2024 (by anyone), plus box 3, less the employer's part.
+    line_2 = box_2 - total(made=2025, meant=2024) + box_3 - line_9
+    assert line_2 == 1_600 == total(("self",), meant=2025)
+
+    r = hsa_deduction("self_only", year=2025, personal_contributions=line_2, employer_contributions=line_9,
+                      knowledge_dir=KNOWLEDGE_DIR)
+    assert (r.form_8889_lines["2"], r.form_8889_lines["9"]) == ("$1,600.00", "$1,450.00")
+    assert r.deduction == 1_600 and r.form_8889_lines["12"] == "$2,850.00"        # 4,300 - 1,450
+    # What the texts said before, box 2 less code W, deducts the $500 of 2024 again and leaves out the $700.
+    assert box_2 - code_w == 1_400
+
+    for step in ("line 2 = box 2", "less the part of box 2 paid this year for last year", "plus box 3",
+                 "less the employer's part for this year (line 9)", "less any qualified HSA funding distribution"):
+        assert step in r.work, step
+    assert "less the code-W amount" not in r.work
+    # Its work names no year of its own: "made in 2025 for 2024" stood in the work of a 2026 return.
+    for year in (2025, 2026):
+        work = hsa_deduction("self_only", year=year, knowledge_dir=KNOWLEDGE_DIR).work
+        said = work[work.index("LINE 2 IS NOT FORM 5498-SA BOX 2"):work.index("So line 2 = box 2")]
+        assert "also when it was for the year before" in said and "20" not in said, year
+    assert "Employer Contribution Worksheet" in r.work
+    assert "amounts contributed for 2025 made in 2026" in next(c.source for c in r.citations if "i8889" in (c.url or ""))
+    # The input that the worksheet moves says so where it is described.
+    said = HsaDeductionResult.model_fields["employer_contributions_excluded"].description
+    assert "Employer Contribution Worksheet" in said
+
+
 def test_hsa_deduction_refuses_a_general_purpose_fsa_and_names_the_spouses():
     """P-010: the FSA that silently disqualifies an HSA, including a SPOUSE's.
 
@@ -4426,6 +4473,22 @@ def test_the_two_judgment_facts_are_refused_rather_than_guessed():
         foreign_tax_credit_election(100, all_foreign_income_passive=True, year=2023)
     except ValueError as exc:
         assert "6724(d)(2)" in str(exc) and "1099-DIV" in str(exc)
+
+
+def test_the_payee_statements_are_those_of_the_year():
+    """Instructions for Form 1116, page 1. 2019 and 2020: "Form 1099-DIV, Form 1099-INT, Schedule K-1 (Form 1041), Schedule K-1
+    (Form 1065), Schedule K-1 (Form 1120-S), or similar substitute statements"; from 2021: "... Schedule K-3 (Form 1065),
+    Schedule K-3 (Form 1120-S), ..."."""
+    for year in range(2019, 2027):
+        schedule = "K-1" if year < 2021 else "K-3"
+        other = "K-3" if year < 2021 else "K-1"
+        named = f"Schedule K-1 (Form 1041), Schedule {schedule} (Form 1065), Schedule {schedule} (Form 1120-S)"
+        with pytest.raises(ValueError) as refused:
+            foreign_tax_credit_election(100, all_foreign_income_passive=True, year=year)
+        assert named in str(refused.value) and f"{other} (Form 1065)" not in str(refused.value), year
+        done = foreign_tax_credit_election(100, all_foreign_income_passive=True, all_reported_on_payee_statement=True, year=year)
+        (said,) = [c.detail for c in done.conditions if "payee statement" in c.condition]
+        assert f"{schedule} (1065) / {schedule} (1120-S)" in said, year
 
 
 def test_a_year_without_the_ftc_block_says_what_to_add(planning_year, synthetic_provisional_pack):

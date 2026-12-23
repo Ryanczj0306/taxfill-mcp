@@ -291,8 +291,8 @@ export const returnQuestions: Record<keyof typeof english, string> = {
   "q.sales_adjustments.name": "卖出投资的特殊情况",
   "q.sales_adjustments.prompt": "你卖出的投资，有没有什么特殊情况？",
   "q.sales_adjustments.help":
-    "如果 Form 1099-B 上的成本有错或没写，或者卖的是雇主给的股票（ESPP、RSU 或期权）、别人赠送或继承的东西、收藏品，请选“是”。自己买的普通股票和基金，选“否”。",
-  "q.sales_adjustments.why": "这些情况下，表上的收益常常偏高，需要自己另外计算。",
+    "如果 Form 1099-B 上的成本有错，或者没写、你也不知道当初花了多少钱，或者卖的是雇主给的股票（ESPP、RSU 或期权）、别人赠送或继承的东西、收藏品，请选“是”。做过期货、指数期权或外汇合约交易（Form 1099-B 第 8 到 11 格），也选“是”。自己买的普通股票和基金，选“否”。",
+  "q.sales_adjustments.why": "这些情况下，表上的收益常常偏高，或者要按别的规则计税，需要自己另外计算。",
   "q.capital_loss_carryover_short.name": "以前年度的短期亏损",
   "q.capital_loss_carryover_short.prompt": "上一年有多少卖投资的短期亏损，结转到了 {year} 年？",
   "q.capital_loss_carryover_short.help":

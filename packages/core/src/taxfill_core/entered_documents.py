@@ -24,7 +24,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from taxfill_core.extract import DOC_SPECS, BoxSpec, _coerce, extract_document
+from taxfill_core.extract import DOC_SPECS, BoxSpec, _coerce, check_boxes
 from taxfill_core.knowledge import load_knowledge
 from taxfill_core.schemas.profile import IncomeDocument, Provenance
 from taxfill_core.w2_codes import code_entry, parse_box12
@@ -94,6 +94,7 @@ CHECK_CODES = (
     "basis_reported_without_term",
     "loss_not_allowed",
     "form_8949_box_disagrees",
+    "form_is_void",                  # Form 1095-A: none of its figures count, and none of the earlier form's
     "engine_finding",                # {rule, severity}: a finding of another document kind
 )
 
@@ -157,7 +158,7 @@ def document_kinds() -> list[dict[str, Any]]:
     return [
         {
             "kind": k, "title": DOC_SPECS[k].title, "source_url": DOC_SPECS[k].source_url,
-            "owners": list(_owners(k)),
+            "owners": list(_owners(k)), "more_boxes": DOC_SPECS[k].more_boxes,
             "boxes": [{"key": b.key, "label": b.label, "type": b.type, "required": b.required} for b in _offered(k)],
         }
         for k in order
@@ -226,9 +227,10 @@ def _read_box(box: BoxSpec, value: Any, *, security: bool = False) -> str | bool
         return str(abs(cents) if cents == 0 else cents)
     if len(text) > _TEXT_MAX or not text.isprintable():
         raise bad
-    if looks_like_tax_id(_without_cusips(text) if security else text):
+    # The point of a price per share ("185.123456") is no separator of a tax ID.
+    if not (box.type == "number" and "." in text) and looks_like_tax_id(_without_cusips(text) if security else text):
         raise _problem("looks_like_tax_id", box=box.key)
-    if box.type in ("int", "state"):
+    if box.type in ("int", "number", "state"):
         coerced, ok = _coerce(text, box.type)
         if not ok:
             raise bad
@@ -275,16 +277,19 @@ _NEVER_NEGATIVE = frozenset({"W-2", "1042-S", "1099-INT", "1099-DIV"})
 # (tax withheld, the income boxes it was taken from)
 _WITHHELD: dict[str, tuple[tuple[str, tuple[str, ...]], ...]] = {
     "W-2": (("2", ("1",)), ("17", ("16",)), ("19", ("18",))),
-    "1042-S": (("7a", ("2",)),),
+    "1042-S": (("7a", ("2",)), ("10", ("2",))),
     "1099-INT": (("4", ("1", "3", "8")),),
     "1099-DIV": (("4", ("1a", "2a", "3", "12")),),
     "1099-B": (("4", ("1d", "13")),),
 }
-# (part, whole): the recipient instructions print the first as a part of the second.
 _STATES = frozenset(
     "AL AK AZ AR CA CO CT DE DC FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY NC ND OH OK OR PA "
     "RI SC SD TN TX UT VT VA WA WV WI WY PR GU VI AS MP".split())
-_PART_OF: dict[str, tuple[tuple[str, str], ...]] = {"1099-DIV": (("1b", "1a"), ("5", "1a"))}
+# (part, whole): the recipient instructions print the first as a part of the second.
+_PART_OF: dict[str, tuple[tuple[str, str], ...]] = {
+    "1099-DIV": (("1b", "1a"), ("5", "1a")), "1099-NEC": (("1b", "1"), ("1d", "1")),
+    "1099-MISC": (("13a", "3"), ("14", "3")), "1099-K": (("1c", "1a"),),
+}
 
 
 def check_document(kind: str, boxes: Mapping[str, str | bool], tax_year: int) -> list[DocumentCheck]:
@@ -391,16 +396,17 @@ _BY_RULE = {
     ("V27", ("12", "2")): "basis_reported_without_term",
     ("V27", ("7",)): "loss_not_allowed",
     ("V27", ("applicable_8949_checkbox",)): "form_8949_box_disagrees",
+    ("V34", ("void",)): "form_is_void",
 }
 
 
 def _engine_findings(
     kind: str, boxes: Mapping[str, str | bool], year: int, add: Callable[..., None],
 ) -> None:
-    """extract_document's own warnings and errors as codes. Its "info" findings say where a box goes on the return,
-    which is not something to look at again."""
+    """The warnings and errors of the checks behind extract_document as codes. Their "info" findings say where a box goes
+    on the return, which is not something to look at again."""
     keys = [b.key for b in _offered(kind)]
-    for found in extract_document("entered", kind, dict(boxes), tax_year=year).findings:
+    for found in check_boxes(kind, dict(boxes), year):
         if found.severity == "info":
             continue
         # A finding may name a printed box that DOC_SPECS splits ("2" is 2_short_term and 2_long_term, "12" is 12a-12d).

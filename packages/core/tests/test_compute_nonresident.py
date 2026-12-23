@@ -52,7 +52,9 @@ def w2(**boxes):
 
 
 def slip(id_="s", **boxes):
-    return FactDocument(id=id_, kind="1042-S", payer="Example University", boxes={k.removeprefix("b"): v for k, v in boxes.items()})
+    """Box 10, the credit, is box 7a when it is not given: boxes 8 and 9 are empty on that form."""
+    given = {k.removeprefix("b"): v for k, v in boxes.items()}
+    return FactDocument(id=id_, kind="1042-S", payer="Example University", boxes={"10": given.get("7a", "0"), **given})
 
 
 def facts(country, *documents, residency=None, status="single", dependents=(), **answers):

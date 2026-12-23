@@ -49,7 +49,19 @@ export const checkup: Record<keyof typeof english, string> = {
   "problem.document_not_entered": "你说过{owner}有 {document_kind} 表，但上面的数字还没有输入。请把它们填进来。",
   "problem.document_box_missing":
     "{document_id}的第 {box} 格在这里是空的。请看原件并填上。如果原件上也是空的，就填 0。",
+  "problem.document_box_missing.1099-B.1b":
+    "{document_id}的第 1b 格在这里是空的。如果原件上也是空的，请按你自己的记录填买入的日期；分几天买入的，填 VARIOUS。",
+  "problem.document_box_missing.1099-B.1e":
+    "{document_id}的第 1e 格在这里是空的。如果原件上也是空的，说明券商不知道成本，请按你自己的记录填当初花的钱。不知道成本时不要填 0，否则卖出的全部金额都会算成收益。",
+  "problem.document_box_missing.1099-B.2_long_term":
+    "{document_id}的第 2 格，短期和长期在这里都没有勾选。如果原件上也没有勾选，持有超过一年就勾选长期，否则勾选短期。",
+  "problem.document_box_missing.1099-B.12":
+    "{document_id}的第 12 格在这里没有勾选。原件上勾选了，就在这里也勾选。原件上没有勾选，说明券商没有把成本报给 IRS，请填 Form 8949 的字母：持有不超过一年填 B，超过一年填 E。",
+  "problem.document_box_missing.1042-S.10":
+    "{document_id}的第 10 格在这里是空的。这是算作你已经交了的税，请照原件填写。如果原件上也是空的，就用第 7a 格加第 8 格，再减去第 9 格。",
   "problem.box_not_readable": "{document_id}第 {box} 格填的内容用不了。请对照原件重新填写。",
+  "problem.box_not_readable.1099-B.applicable_8949_checkbox":
+    "{document_id}上填的 Form 8949 字母用不了。它应该是 A、B、D 或 E；券商不知道你持有了多久时是 X。请对照原件重新填写。",
 
   // Why there is no figure: TaxFill does not cover it
   "problem.document_kind_not_covered": "TaxFill 可以保存 {document_kind} 表，但目前还不能用它来计算报税表。",

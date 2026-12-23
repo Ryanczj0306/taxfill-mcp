@@ -1206,9 +1206,9 @@ _CALC_OP_DOCS: dict[str, str] = {
         "  remaining_pay_dates?} (JP3b: the stub's YTD actuals plus the checks still to be PAID on or before\n"
         "  December 31 — \"The entries on Form W-2 must be based on wages paid during the calendar year\", so a check\n"
         "  paid January 1 is next year's; an ended job adds nothing, nothing is annualized. Box 1 = gross - pre-tax\n"
-        "  401(k) - the cafeteria-plan reductions (IRC 125 premiums, HSA code W, health and dependent care FSA,\n"
+        "  401(k) and 403(b) - the cafeteria-plan reductions (IRC 125 premiums, HSA code W, health and dependent care FSA,\n"
         "  132(f)); boxes 3/5 exclude only the cafeteria-plan reductions, box 3 capped at the wage base; boxes 4/6\n"
-        "  at this employer's own rates; box 10; box 12 D/AA/W. Returns w2 ready for estimate_refund's\n"
+        "  at this employer's own rates; box 10; box 12 D/E/AA/BB/W. Returns w2 ready for estimate_refund's\n"
         "  IncomeSnapshot.w2s)"
     ),
     "claim_of_right_repayment": (
@@ -1370,9 +1370,13 @@ _CALC_OP_DOCS: dict[str, str] = {
         "  before anyone contributes the bigger number. (3) EMPLOYER MONEY IS NOT A SECOND DEDUCTION: W-2\n"
         "  box 12 code W is the employer's contributions AND the employee's own cafeteria-plan payroll\n"
         "  deferrals, all already excluded from box 1 — it goes in employer_contributions (line 9), where\n"
-        "  it SUBTRACTS room; only DIRECT contributions (line 2 = 5498-SA box 2 minus code W minus any\n"
-        "  funding distribution) reach Schedule 1's HSA-deduction line. Deducting code W as well is the most\n"
-        "  common HSA filing error. (4) A GENERAL-PURPOSE HEALTH FSA — INCLUDING ONE FROM THE SPOUSE'S\n"
+        "  it SUBTRACTS room; only DIRECT contributions (line 2) reach Schedule 1's HSA-deduction line.\n"
+        "  Deducting code W as well is the most common HSA filing error. Both lines count the money FOR the\n"
+        "  year: line 2 = 5498-SA box 2, minus the part of box 2 paid this year for last year (the form does\n"
+        "  not show it apart: ask, or read box 3 of last year's form), plus box 3 (paid next year for this\n"
+        "  one), minus the employer's part (line 9), minus any funding distribution; line 9 = code W, moved\n"
+        "  the same way when the employer paid across a year end (Employer Contribution Worksheet, i8889).\n"
+        "  (4) A GENERAL-PURPOSE HEALTH FSA — INCLUDING ONE FROM THE SPOUSE'S\n"
         "  EMPLOYER (Rev. Rul. 2004-45) — is disqualifying coverage; health_fsa='general_purpose' is\n"
         "  REFUSED with the fix, while 'limited_purpose' (dental/vision) and 'post_deductible' are fine.\n"
         "  Also: 223(b)(7) zeroes every month from the first month of Medicare entitlement onward\n"
@@ -1452,8 +1456,8 @@ _CALC_OP_DOCS: dict[str, str] = {
         "  gross income to be qualified passive income — one dollar of foreign wages, foreign\n"
         "  self-employment income, foreign rent or a 951A inclusion ends it for the WHOLE YEAR no matter\n"
         "  how small the tax); all_reported_on_payee_statement (904(j)(3)(A)/(B) need the income AND the\n"
-        "  tax shown on a payee statement — 1099-DIV, 1099-INT, Schedule K-1 (1041), Schedule K-3 (1065),\n"
-        "  Schedule K-3 (1120-S) or a substitute; foreign tax on a foreign bank account with no US\n"
+        "  tax shown on a payee statement — 1099-DIV, 1099-INT, Schedule K-1 (1041), Schedule K-3 (1065 or\n"
+        "  1120-S; for 2019 and 2020 their K-1) or a substitute; foreign tax on a foreign bank account with no US\n"
         "  information return fails it); and `elect` (904(j)(2)(C) is the taxpayer's own act, so\n"
         "  election_available and election_made are reported SEPARATELY — a filer who qualifies may still\n"
         "  prefer Form 1116). ESTATES AND TRUSTS ARE EXCLUDED OUTRIGHT (904(j)(3)(D)). QUOTE THE COST, it\n"
@@ -2098,7 +2102,9 @@ def extract_document(
     surfaces unreadable values as `invalid`, and returns a confirm-table. Never invent a box: any
     box you omit stays null. The result's `fields` lists the boxes you passed plus the required boxes you
     did not read (`echo_all=True`: every layout box, unread ones null). `kind` is e.g. "W-2", "1099-INT", "1042-S". Pass `tax_year` (the year the form
-    reports): a Form 1099-R's box 7 codes are then read against THAT year's distribution-code table (Y is new
+    reports): a box number is then read as THAT year's paper prints it (box 11 of a 2021 Form 1099-DIV is box 12 of
+    today's; without the year a number that changed boxes is taken as on the current form, with a finding that asks
+    for it), a Form 1099-R's box 7 codes are read against that year's distribution-code table (Y is new
     in 2025, S pairs with J from 2025, N/R/P name years relative to the form's own), and `findings` lists the
     semantic checks — an error keeps the box 'ok' (a payer error is a real reading) and says to request a
     CORRECTED form; `interpretation` says what each code means.

@@ -22,8 +22,9 @@ import taxfill_core
 from taxfill_core import checkup, filed_return, form_1040x, form_1040x_nr, read_return, return_answers
 from taxfill_core.compute import codes as compute_codes
 from taxfill_core.compute import nonresident, sheet
-from taxfill_core.compute.engine import all_questions
+from taxfill_core.compute.engine import all_questions, scopes
 from taxfill_core.compute.questions import ITEMIZED, OTHER_ITEMS
+from taxfill_core.compute.years import RETURN_YEARS
 from taxfill_core.discovery import load_form_pack
 from taxfill_web import checkup_view
 
@@ -142,6 +143,9 @@ def codes() -> dict:
         "about": sorted({*checkup._ABOUT.values(), *(name for path in CORE.glob("compute/**/*.py") for name in re.findall(
             r'about="(\w+)"', path.read_text(encoding="utf-8")))}),
         "oi_items": list(nonresident.OI_OPEN),
+        # The forms a return is worked out from, and for which years: the page says their boxes by the numbers on the paper.
+        "documents": sorted({kind for scope in scopes() for kind in scope.documents}),
+        "years": list(RETURN_YEARS),
         "roles": [role for role, *_ in form_1040x_nr._ROLES],
         "settlement": re.findall(r'"(\w+)": ', re.search(
             r"reconciliation = \{(.*?)\"work\"", (CORE / "form_1040x_nr.py").read_text(encoding="utf-8"), re.S)[1]),

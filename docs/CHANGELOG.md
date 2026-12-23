@@ -368,6 +368,45 @@ person checks, signs and files.
   reads the PDF a tax program saved, in memory and without keeping it. It compares them with the documents, works out the
   tax again where its rules cover the facts and otherwise says why there is no figure, gives reasons and IRS sources, and
   drafts what Form 1040-X would say. Federal tax only.
+- **Every paper form is read as its own year prints it.** On 2026-12-23 the boxes that `extract_document` and the web
+  app know were compared, one by one, with the official forms of 2019 to 2026. What was wrong, and for whom:
+  - *Boxes that changed numbers.* An amount could land in the wrong box without a word on a Form 1099-DIV for 2019 to
+    2021 (exempt-interest dividends are box 11 there, box 12 later) and on a Form 1099-R for 2019 (its state and local
+    boxes are 12 to 17, later 14 to 19). The web app asked for box 6 of a Form 1099-K for 2024 where the paper has box 8.
+    Forms 1099-G, 1099-NEC, 1099-R, 1099-K and 1042-S for 2026 have new numbers too. Pass `tax_year` to
+    `extract_document`: a number is then read as that year's paper prints it, and one that stands on another box comes back
+    in `unexpected` with a finding. The web app shows the numbers of the year and hides boxes its paper does not have.
+  - *Money put into an HSA.* `hsa_deduction`, the note for Form 5498-SA and the Claude skill took Form 8889 line 2 from
+    box 2 of Form 5498-SA. That box counts what was paid in during the year, for whichever year. Whoever paid between
+    January and the April deadline for the year before was led to deduct that money again, and to leave out what was
+    paid the next spring for this year. The op's arithmetic was right.
+  - *Tips, overtime and paid family leave in 2026.* Forms 1099-NEC (1b to 1d), 1099-MISC (13a, 13b, 14) and 1099-G (10)
+    have new boxes that were missing, so a deduction for tips or overtime could be overlooked. The tips and the overtime
+    are already part of the main amount and are never added to it.
+  - *Partners, S corporation shareholders and beneficiaries.* The labels of the coded boxes of a Schedule K-1 sent the
+    reader to an attached statement, although the amount stands beside the code. Box 14 of the partner's form now asks
+    for code A only; the foreign tax boxes of 2019 and 2020 have a place.
+  - *Employee stock.* The web app refused a price per share with more than two decimals on Forms 3921 and 3922, and put
+    a dollar sign before a number of shares. A part of a share, as in 12.3456 shares, was refused on Form 3921.
+  - *Sales through a broker.* On Form 1099-B, code X (the broker does not know how long the property was held) was called
+    unreadable; the dates now decide. The note says that boxes 8 to 11 (futures, foreign currency and index options)
+    belong on Form 6781, which TaxFill does not compute, and the web app asks about them. A broker may leave the day of
+    purchase, the cost and the kind of gain blank. The web app then said to enter 0, which would tax the whole price as
+    gain; it now says where the answer is.
+  - *Nonresidents with a Form 1042-S.* Form 1040-NR line 25g takes box 10, the total credit. The checkup and the return
+    calculator took box 7a, which is another amount when another payer also withheld tax (box 8) or some was paid back
+    (box 9). Box 10 is now in the list, and it is asked for when it is empty.
+  - *Health insurance.* A Form 1095-A marked VOID or CORRECTED is pointed out, and its line 1 takes a state's full name.
+    The Form 1095-C for 2019, whose line 17 is a person and not a ZIP code, is described.
+  - *Pay stubs.* A 403(b) has lines of its own, and `paystub_to_w2` gives it codes E and BB. The HSA line is only for
+    money that goes in through the cafeteria plan; any other HSA deduction stays in the wages.
+  - *Tax numbers with only the last four digits* (XXX-XX-1234), as the law allows on a payee's copy, are a right reading
+    and no longer called a misread; the finding says where to find the whole number.
+  - *Also:* Form SSA-1042S is not Form SSA-1099 (its box 6 is a tax rate). A Roth SEP or Roth SIMPLE IRA is a Roth IRA on
+    a custodian's statement. Tax-exempt interest is also in box 11 of a Form 1099-OID (Form 1040 line 2a). For 2019 and
+    2020 `foreign_tax_credit_election` names the Schedules K-1 of Forms 1065 and 1120-S, which came before Schedule K-3.
+    The web app says "Your paper has more boxes" on every form where boxes with amounts are left out, not only on Form
+    1099-INT.
 
 ### Not in this release
 

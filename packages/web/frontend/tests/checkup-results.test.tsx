@@ -10,11 +10,13 @@ import { makeWords, placeOf, rulesOut } from "../src/components/checkup/words";
 import { LanguageProvider, translate, type MessageKey, type Params } from "../src/i18n";
 import { en as texts } from "../src/i18n/en";
 import { zh as zhTexts } from "../src/i18n/zh";
-import type { Language } from "../src/lib/api";
+import type { DocumentKind, Language } from "../src/lib/api";
 import { DRAFT, filedDrafts, type FiledDraft } from "../src/lib/filed";
 import { interviewStore } from "../src/lib/interview-store";
+import { boxNumber, kindForYear, splitLabel } from "../src/lib/paper";
 import { AmendmentPage } from "../src/pages/checkup-amend";
 import { CheckupPage } from "../src/pages/checkup";
+import backend from "./backend.fixture.json";
 import codeList from "./checkup.fixture.json";
 import routes from "./checkup-routes.fixture.json";
 import { studentReturn } from "./fake-return";
@@ -567,6 +569,47 @@ test("every code the engine can send becomes a sentence in both languages", () =
       }
     }
   }
+});
+
+test("a box that the paper may leave blank has a sentence that never says to enter 0", () => {
+  // Instructions for Form 1099-B (2025), box 5: "you may ... leave boxes 1b, 1e, 1f, 1g, and 2 blank". A cost of 0 would make
+  // all of the price a gain, and a 0 is no date.
+  const documents: CheckupView["documents"] = [
+    { id: "d_1", kind: "1099-B", payer: "Example Broker", owner: "taxpayer" },
+    { id: "d_2", kind: "W-2", payer: "Example LLC", owner: "taxpayer" },
+    { id: "d_3", kind: "1042-S", payer: "Example University", owner: "taxpayer" },
+  ];
+  const zero = { en: /If it is blank there too, enter 0/, zh: /就填 0/ };
+  for (const language of ["en", "zh"] as const) {
+    const words = makeWords(say(language), language, { id: "r_1", year: 2025, documents });
+    const asks = (document_id: string, box: string) => words.say("problem", { code: "document_box_missing", params: { document_id, box } });
+    for (const [paper, box] of [["d_1", "1b"], ["d_1", "1e"], ["d_1", "2_long_term"], ["d_1", "12"], ["d_3", "10"]] as const) {
+      expect(asks(paper, box), box).not.toMatch(zero[language]);
+      expect(asks(paper, box), box).toMatch(paper === "d_1" ? /Example Broker/ : /Example University/);
+    }
+    // Every other box, and the same number on another form, keeps the general sentence.
+    for (const [paper, box] of [["d_1", "1d"], ["d_2", "12"], ["d_2", "2"], ["d_3", "2"]] as const) expect(asks(paper, box), box).toMatch(zero[language]);
+  }
+});
+
+test("a sentence names a box by the number that the paper of the return's year prints", () => {
+  // The list has today's numbers: box 14 of a 2025 Form W-2 is 14a from 2026 on.
+  let compared = 0;
+  for (const year of [...codeList.years, 2026]) {
+    for (const name of codeList.documents) {
+      const kind = kindForYear((backend.document_kinds as DocumentKind[]).find((k) => k.kind === name)!, year, new Set());
+      const words = makeWords(en, "en", { id: "r_1", year, documents: [{ id: "d_1", kind: name, payer: "", owner: "taxpayer" }] });
+      for (const { key, label } of kind.boxes) {
+        const number = boxNumber(splitLabel(label).place);
+        if (!number || !/^\d/.test(number) || !/^\d/.test(key)) continue;
+        expect(words.paperBox({ document_id: "d_1", box: key }), `${year} ${name} ${key}`).toBe(`${name}, box ${number}`);
+        compared += 1;
+      }
+    }
+  }
+  expect(compared).toBeGreaterThan(100);
+  const asked = makeWords(en, "en", { id: "r_1", year: 2025, documents: [{ id: "d_1", kind: "W-2", payer: "", owner: "taxpayer" }] });
+  expect(asked.say("problem", { code: "document_box_missing", params: { document_id: "d_1", box: "14a" } })).toMatch(/^Box 14 of W-2 is empty/);
 });
 
 test("no line of any form goes by its id", () => {

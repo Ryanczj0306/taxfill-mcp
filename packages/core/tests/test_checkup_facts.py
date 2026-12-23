@@ -444,7 +444,7 @@ def test_a_scholarship_above_the_tuition(paid, granted, line, slip, over):
     # Pub. 970 (2025) p. 6: "You must include in gross income ... Amounts used for incidental expenses, such as room and board."
     documents = [w2(b1="8000", b2="800"), w2("t", "Example University", "1098-T", b1=paid, b5=granted)]
     if slip:
-        documents.append(w2("s", "Example University", "1042-S", b1=slip, b2="5000", b3a="00", b7a="0"))
+        documents.append(w2("s", "Example University", "1042-S", b1=slip, b2="5000", b3a="00", b7a="0", b10="0"))
     for own, form in (("nonresident", "1040-NR"), ("resident", "1040")):
         given = CheckupFacts(year=2025, residency=Residency(status=own), documents=documents)
         found = run(filed(form=form, l1a=8000, schedules=None if line is None else {"sched_1": {"8r": line}}), given)

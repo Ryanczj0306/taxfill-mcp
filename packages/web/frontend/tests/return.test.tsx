@@ -289,6 +289,17 @@ test("a check stands beside its box until the box changes; a conflict keeps what
   expect(fake.documents[0]!.boxes["4"]).toBe("4216.00");
 });
 
+test("a price per share is no amount of money: it keeps its decimals and gets no dollar sign", async () => {
+  await open("/returns/r_1/documents/new/3922");
+  const price = await screen.findByRole("textbox", { name: /^Box 5 Exercise price paid per share/ });
+  expect(price.closest("div")).not.toHaveTextContent("$");
+  await userEvent.type(price, "18.5404");
+  await userEvent.type(screen.getByRole("textbox", { name: /^Box 6 No\. of shares transferred/ }), "5.3937");
+  await userEvent.click(screen.getByRole("button", { name: en["doc.save"] }));
+  await waitFor(() => expect(sent.at(-1)!.body).toMatchObject({ kind: "3922", boxes: { "5": "18.5404", "6": "5.3937" } }));
+  expect(await screen.findByRole("textbox", { name: /^Box 6 / })).toHaveValue("5.3937");
+});
+
 test("the paper's words stand beside the Chinese ones", async () => {
   language = "zh";
   await open("/returns/r_1/documents/new/1099-INT");
@@ -417,6 +428,29 @@ test("a document that is not saved says so on its form and in the list, until it
   go("/returns/r_1/documents/new/1099-INT");
   await heading("New 1099-INT");
   expect(await box()).toHaveValue("");
+});
+
+test("a paper with more boxes than this page says so, and a void one is not to be used", async () => {
+  fake = studentReturn();
+  // What the engine says of the kind decides, not a list of names on the page.
+  const more = backend.document_kinds.filter((kind) => kind.more_boxes).map((kind) => kind.kind);
+  expect(more).toEqual(expect.arrayContaining(["1099-B", "1099-DIV", "1099-G", "1099-INT", "1099-MISC"]));
+  await open("/returns/r_1/documents/new/1099-B");
+  await heading("New 1099-B");
+  expect(screen.getByText(en["doc.more_boxes"])).toBeVisible();
+  go("/returns/r_1/documents/new/1095-A");
+  await heading("New 1095-A");
+  expect(screen.queryByText(en["doc.more_boxes"])).toBeNull();
+  expect(screen.getByRole("checkbox", { name: /VOID/ })).toHaveAccessibleDescription(en["box.1095-A.void.hint"]);
+  expect(screen.getByRole("checkbox", { name: /CORRECTED/ })).toHaveAccessibleDescription(en["box.1095-A.corrected.hint"]);
+  // A nonresident's form has the same title and another box 6.
+  go("/returns/r_1/documents/new/SSA-1099");
+  await heading("New SSA-1099");
+  expect(screen.getByRole("textbox", { name: /^Box 6 / })).toHaveAccessibleDescription(en["box.SSA-1099.6.hint"]);
+  // The boxes around it ask for the code and the amount, this one for the amount only.
+  go("/returns/r_1/documents/new/K-1");
+  await heading("New K-1");
+  expect(screen.getByRole("textbox", { name: /^Box 14 / })).toHaveAccessibleDescription(en["box.K-1.14.hint"]);
 });
 
 test("what is typed while a document is being saved stays, and is not called saved", async () => {
