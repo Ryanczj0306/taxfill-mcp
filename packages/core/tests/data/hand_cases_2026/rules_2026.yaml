@@ -1046,13 +1046,17 @@ rules:
       line 6), unless the filer, or on a joint return one of the spouses, is a U.S. citizen, U.S. national or qualified
       alien on the day the return that first claims the credit is filed
     qualified aliens: green card, asylum, refugee, parole of at least 1 year, withholding of removal, conditional
-      entry before April 1, 1980, Cuban and Haitian entrants, Compact of Free Association, certain battered immigrants
+      entry before April 1, 1980, Cuban and Haitian entrants, Compact of Free Association, certain battered immigrants,
+      T status (victims of trafficking; also a pending application with a prima facie case)
     not qualified: for example F-1, J-1, H-1B, L-1, pending green card application
-  source: 'Rule: IR-2026-153 (Dec 21, 2026), final regulations, "applies starting in tax year 2026"; Publication 596
+  source: 'Rule: T.D. 10064 (FR Doc. 2026-26208, for publication Dec 23, 2026), 26 CFR 1.32-4(b)(4), (c)(2), (e), (g); IR-2026-153
+    (Dec 21, 2026), "applies starting in tax year 2026"; Publication 596
     (2026) p. 3 (the form must be filed with every earned income credit). Groups: REG-119882-25, 2026-38 I.R.B. 355;
     draft Instructions for Form 1040 (2026) pp. 122-124. Lines: draft Schedule 3-A (created 6/24/26)'
   status: final
-  draft_part: Schedule 3-A itself, its lines and the list of qualified aliens
+  draft_part: Schedule 3-A itself, its lines and the chart of the instructions
+  note: 'Corrected 2026-12-22 after the text of T.D. 10064 was read: T status was missing from the qualified aliens. The
+    final definition cites all of 8 U.S.C. 1641 (the proposed one only 1641(b)), so 1641(c)(4) counts. No case changes.'
   trap: 'The credits are still figured in full on lines 27a to 30; only line 32b changes. The part that brings the
     tax down to zero stays. The new "citizen or work authorized" box on page 1 is a different question: an H-1B worker
     answers Yes there and No on Schedule 3-A line 8.'
@@ -1679,7 +1683,8 @@ only_drafts_on_2026_12_22:
 - Form 8949, created 4/1/26
 - Instructions for Form 1040 (Nov 24, 2026), for Form 1040-NR (Dec 10, 2026) and for Schedule 8812 (Aug 18, 2026)
 - 'only 2025 or draft editions seen: Publications 17, 501, 519 and 970'
-- 'not read: the text of the final regulations announced in IR-2026-153'
+- 'the final regulations announced in IR-2026-153 were read later the same day (T.D. 10064, FR Doc. 2026-26208): they confirm
+  the cases; see the note at the Schedule 3-A rule'
 not_covered:
 - Schedules C, E and F and Forms 4562, 8995-A (only the thresholds of the business income deduction are listed)
 - the poverty lines for Form 8962

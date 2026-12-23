@@ -36,11 +36,24 @@ from the rounded lines above it, for TY2023-2025, and REFUSES where it would hav
   filing a paper return and you can't fit all your expenses on the dotted lines next to line 16, attach a statement
   instead showing the type and amount of each expense"); lines 6 and 8b print no such rule, so a row too long there is
   REFUSED with the limit.
-* 2026 is REFUSED: the 2026 Schedule A renumbers its lines and adds the IRC 68 Itemized Deductions Worksheet and the
-  0.5%-of-AGI charitable floor, whose instructions this repo has not read (the 2026 knowledge pack declares
-  ``schedule_a`` deliberately absent). Form 1040-NR filers use Schedule A (Form 1040-NR), the sched_a_nr pack.
+* 2026 is REFUSED by the calc op while output freeze KG8 holds (docs/dev/ROADMAP.md, until 2027-04-15): what the op
+  answers may not change. The working itself is :func:`work_schedule_a`, which only the web return calculator
+  (``taxfill_core/compute``) may call for 2026. It rests on DRAFTS: Schedule A (Created 12/9/26) and its instructions
+  (Dec 8, 2026), read 2026-12-22, kept in the knowledge block ``return_calculator`` that no op reads. The rules 2026
+  adds, applied only in a year that carries them:
+  - Line 8d, mortgage insurance premiums, less 10% for each $1,000 of AGI (or part) over $100,000 ($500 and $50,000 on
+    a separate return): the Mortgage Insurance Premiums Deduction Worksheet, p. 10.
+  - Line 15, the gifts less 0.5% of AGI: the Charitable Contribution Limitation Worksheet, p. 13.
+  - Line 17a, gambling losses: "the lesser of (1) 90% of your gambling losses or (2) your gambling winnings", p. 13.
+    Every other item has its own line, 17d to 17k, so an ``other_itemized`` type must name one of them. A net
+    qualified disaster loss (17b, 17c) is REFUSED: it changes what the rest of the schedule may hold.
+  - Line 18, the Itemized Deduction Worksheet, p. 14: over the start of the 37% bracket the total falls by 5.4% of
+    the smaller of the total and the excess of AGI less Form 1040 lines 13a and 13b. The statute says 2/37 (IRC 68(a)),
+    a few dollars more; the working follows the worksheet the filer will use. It asks for lines 13a and 13b when AGI
+    alone is over the bracket's start.
+* Form 1040-NR filers use Schedule A (Form 1040-NR), the sched_a_nr pack.
 
-Every printed line number comes from the year's ``form_lines`` block (``sched_a.<role>``, P-015); the write-in rows
+Every printed line number comes from the year's ``form_lines`` (``sched_a.<role>``, P-015); the write-in rows
 and the election box are read from the sched_a pack itself, so ``lines`` are the pack's own keys:
 ``fill_form(form="sched_a", values=lines)`` takes them as they are, and ``independent`` (the money lines) is what
 ``verify_form`` compares in its recompute.
@@ -51,11 +64,13 @@ from __future__ import annotations
 import re
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
-from typing import Any
+from typing import Any, NamedTuple
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from taxfill_core.knowledge import Citation, form_line, form_line_entry, load_knowledge
+from taxfill_core.knowledge import (
+    Citation, FormLineEntry, KnowledgePack, ScheduleAParams, form_line, form_line_entry, load_knowledge,
+)
 
 FORM_KEY = "sched_a"
 _MFS = "married_filing_separately"
@@ -76,6 +91,18 @@ _GROUP_TOTALS = {"salt_total": ("income_or_sales_tax", "real_estate_tax", "perso
                  "mortgage_total": ("mortgage_1098", "mortgage_not_1098", "points_not_1098"),
                  "interest_total": ("mortgage_total", "investment_interest"),
                  "gifts_total": ("gifts_cash", "gifts_noncash", "gifts_carryover")}
+# What 2026 adds: line 8d, and a line for each kind of other deduction, told apart by the words of its type.
+_OTHER_LINES = {
+    "other_gambling": None,  # line 17a: gambling_losses and every type _GAMBLING_RE knows
+    "other_income_property_loss": re.compile(r"income-producing|\bscam|ponzi", re.IGNORECASE),
+    "other_estate_tax": re.compile(r"estate tax|decedent", re.IGNORECASE),
+    "other_bond_premium": re.compile(r"bond premium", re.IGNORECASE),
+    "other_debt_instrument": re.compile(r"contingent payment|inflation-(indexed|protected)", re.IGNORECASE),
+    "other_claim_of_right": re.compile(r"claim of right", re.IGNORECASE),
+    "other_pension": re.compile(r"unrecovered|investment in (a|the) pension", re.IGNORECASE),
+    "other_impairment": re.compile(r"impairment", re.IGNORECASE),
+    "other_educator": re.compile(r"educator|teacher", re.IGNORECASE),
+}
 _MAGI_ADDITIONS = ("puerto_rico", "form_2555", "form_4563")
 # A line-16 type that names gambling: the instructions' "gambling losses include, but aren't limited to, the cost of
 # nonwinning bingo, lottery, and raffle tickets", and the other words a gambling loss goes by.
@@ -247,6 +274,39 @@ def _refuse(text: str) -> ValueError:
     return ValueError(f"schedule_a_deductions REFUSED: {text} No number is given here.")
 
 
+def _check_filer(filing_status: str, nonresident_alien: bool, spouse_itemizes: bool) -> None:
+    if filing_status not in _STATUSES:
+        raise ValueError(f"unknown filing_status {filing_status!r} — use one of: {', '.join(_STATUSES)}")
+    if nonresident_alien:
+        raise _refuse("a nonresident alien itemizes on Schedule A (Form 1040-NR), not this schedule: fill the "
+                      "sched_a_nr pack from its own instructions (state and local income taxes, gifts to U.S. "
+                      "charities, casualty losses and the other items that schedule allows).")
+    if spouse_itemizes and filing_status != _MFS:
+        raise ValueError("spouse_itemizes applies to married filing separately only (the separate return of a "
+                         "spouse who itemizes must itemize too)")
+
+
+class _YearRules(NamedTuple):
+    """What the working reads of one year. The last three are for 2026, whose facts are in ``return_calculator``."""
+
+    params: ScheduleAParams
+    gambling_loss_rate: Decimal | None = None
+    premiums: dict[str, Any] | None = None  # mortgage insurance premiums, line 8d
+    lines: dict[str, FormLineEntry] | None = None
+
+
+def _year_rules(pack: KnowledgePack) -> _YearRules:
+    if pack.tax.schedule_a is not None:
+        return _YearRules(pack.tax.schedule_a)
+    block = (pack.model_extra or {}).get("return_calculator")
+    if not block:
+        raise _refuse(f"the {pack.tax_year} federal knowledge pack carries no Schedule A figures.")
+    new = block["schedule_a_new_rules"]
+    return _YearRules(ScheduleAParams.model_validate(block["schedule_a"]), Decimal(str(new["gambling_loss_rate"])),
+                      new["mortgage_insurance_premiums"],
+                      {k: FormLineEntry.model_validate(e) for k, e in block["form_lines"].items()})
+
+
 def schedule_a_deductions(
     agi: Any,
     filing_status: str = "single",
@@ -303,17 +363,10 @@ def schedule_a_deductions(
             given, e.g. a dependent's reduced one). spouse_itemizes: married filing separately and the spouse
             itemizes, so this return must. elect_itemize: itemize even when the total is smaller (the face's box).
     """
+    given = {k: v for k, v in locals().items() if k != "year"}
     if isinstance(year, bool) or not isinstance(year, int):
         raise ValueError(f"year must be an int tax year, got {year!r}")
-    if filing_status not in _STATUSES:
-        raise ValueError(f"unknown filing_status {filing_status!r} — use one of: {', '.join(_STATUSES)}")
-    if nonresident_alien:
-        raise _refuse("a nonresident alien itemizes on Schedule A (Form 1040-NR), not this schedule: fill the "
-                      "sched_a_nr pack from its own instructions (state and local income taxes, gifts to U.S. "
-                      "charities, casualty losses and the other items that schedule allows).")
-    if spouse_itemizes and filing_status != _MFS:
-        raise ValueError("spouse_itemizes applies to married filing separately only (the separate return of a "
-                         "spouse who itemizes must itemize too)")
+    _check_filer(filing_status, nonresident_alien, spouse_itemizes)
     try:
         pack = load_knowledge("federal", year, base_dir=knowledge_dir)
     except FileNotFoundError:
@@ -331,11 +384,81 @@ def schedule_a_deductions(
         raise _refuse(f"the {year} federal knowledge pack carries no Schedule A block (tax.schedule_a and "
                       f"tax.salt_cap); the op ships for TY2023-2025. Read the {year} Schedule A and its instructions "
                       f"first.")
+    return work_schedule_a(pack, **given)
+
+
+def work_schedule_a(
+    pack: KnowledgePack,
+    agi: Any,
+    filing_status: str,
+    *,
+    medical_expenses: Any = 0,
+    state_local_income_taxes: Any = 0,
+    general_sales_taxes: Any = None,
+    elect_general_sales_tax: bool = False,
+    real_estate_taxes: Any = 0,
+    personal_property_taxes: Any = 0,
+    other_taxes: list[dict[str, Any]] | None = None,
+    salt_magi_additions: dict[str, Any] | None = None,
+    mortgage_interest_1098: Any = 0,
+    mortgage_interest_not_1098: Any = 0,
+    seller_financed_payee: str | None = None,
+    mortgage_paid_to_seller: bool | None = None,
+    points_not_1098: Any = 0,
+    acquisition_debt_within_limit: bool | None = None,
+    mortgage_all_for_home: bool | None = None,
+    investment_interest: Any = 0,
+    gifts_cash: Any = 0,
+    gifts_noncash: Any = 0,
+    gifts_carryover: Any = 0,
+    cash_gifts_all_to_60_percent_organizations: bool = False,
+    casualty_theft_loss: Any = 0,
+    other_itemized: list[dict[str, Any]] | None = None,
+    gambling_losses: Any = 0,
+    gambling_winnings: Any = None,
+    age_65_plus: int = 0,
+    blind: int = 0,
+    standard_deduction_amount: Any = None,
+    spouse_itemizes: bool = False,
+    elect_itemize: bool = False,
+    nonresident_alien: bool = False,
+    mortgage_insurance_premiums: Any = 0,
+    schedule_1a_deduction: Any = None,
+    qbi_deduction: Any = None,
+    knowledge_dir: str | Path | None = None,
+) -> ScheduleADeductionsResult:
+    """The working behind :func:`schedule_a_deductions`, for the year of ``pack`` (its federal knowledge), 2026 included.
+
+    For 2026 only ``taxfill_core/compute`` may call it: the calc op refuses that year (see the module docstring). The
+    arguments are those of the calc op, and for 2026 three more: ``mortgage_insurance_premiums`` is line 8d before its AGI
+    limit; ``schedule_1a_deduction`` and ``qbi_deduction`` are Form 1040 lines 13a and 13b, which line 18's worksheet takes
+    off AGI.
+    """
+    _check_filer(filing_status, nonresident_alien, spouse_itemizes)
+    year, rules, salt_block = pack.tax_year, _year_rules(pack), pack.tax.salt_cap
+
+    def entry(key: str) -> FormLineEntry:
+        return (rules.lines or {}).get(key) or form_line_entry(pack, key)
+
     fields = _pack_fields(year)
-    role_key = {role: form_line_entry(pack, f"{FORM_KEY}.{role}").line for role in _ROLES}
+    # The rules of 2026, each None in an earlier year.
+    params, premium_rule, gambling_rate = rules.params, rules.premiums, rules.gambling_loss_rate
+    ladder = gambling_rate is not None  # lines 17a to 17k instead of one write-in line
+    top_limit = getattr(pack.tax, "itemized_limitation", None)
+    gift_rule = getattr(pack, "charitable_contributions", None)
+    roles, group_totals = list(_ROLES), dict(_GROUP_TOTALS)
+    if premium_rule is not None:
+        roles.insert(roles.index("mortgage_total"), "mortgage_insurance")
+        group_totals["mortgage_total"] += ("mortgage_insurance",)
+    if ladder:
+        at = roles.index("other_itemized")
+        roles[at:at] = list(_OTHER_LINES)
+    optional = (*_OPTIONAL, "mortgage_insurance", *_OTHER_LINES)
+    role_key = {role: entry(f"{FORM_KEY}.{role}").line for role in roles}
 
     def ln(role: str) -> str:
-        return form_line(pack, f"{FORM_KEY}.{role}")
+        # The bare number: a draft face is named once, at the end of the work, not behind every line.
+        return str(role_key[role])
 
     agi_amt = _dollars(_amount(agi, "agi"))
     v: dict[str, int] = {}
@@ -389,6 +512,19 @@ def schedule_a_deductions(
     v["points_not_1098"] = _money_in(points_not_1098, "points_not_1098")
     mortgage = v["mortgage_1098"] + v["mortgage_not_1098"] + v["points_not_1098"]
     mfs = filing_status == _MFS
+    premiums = _money_in(mortgage_insurance_premiums, "mortgage_insurance_premiums")
+    if premiums and premium_rule is None:
+        raise _refuse(f"mortgage insurance premiums are not deductible on the {year} Schedule A.")
+    if premium_rule is not None:
+        over = max(0, agi_amt - (premium_rule["phaseout_over_mfs" if mfs else "phaseout_over"]))
+        step = premium_rule["step_mfs" if mfs else "step"]
+        share = min(Decimal(1), -(-over // step) * Decimal(str(premium_rule["reduction_per_step"])))
+        v["mortgage_insurance"] = premiums - _dollars(premiums * share)
+        if v["mortgage_insurance"] < premiums:
+            notes.append(f"line {ln('mortgage_insurance')}: AGI is {_fmt(over)} over the start of the limit, so "
+                         f"{share * 100:.0f}% of the premiums {_fmt(premiums)} is lost: "
+                         f"{_fmt(v['mortgage_insurance'])}")
+        mortgage += v["mortgage_insurance"]
     if mortgage and not (acquisition_debt_within_limit is True and mortgage_all_for_home is True):
         new = params.acquisition_debt_limit_mfs if mfs else params.acquisition_debt_limit
         old = params.grandfathered_debt_limit_mfs if mfs else params.grandfathered_debt_limit
@@ -413,7 +549,7 @@ def schedule_a_deductions(
     v["gifts_cash"] = _money_in(gifts_cash, "gifts_cash")
     v["gifts_noncash"] = _money_in(gifts_noncash, "gifts_noncash")
     v["gifts_carryover"] = _money_in(gifts_carryover, "gifts_carryover")
-    v["gifts_total"] = v["gifts_cash"] + v["gifts_noncash"] + v["gifts_carryover"]
+    v["gifts_total"] = v["gifts_cash"] + v["gifts_noncash"] + v["gifts_carryover"]  # 2026: before its floor
     low = params.charitable_lowest_limit_rate
     cash_rate = params.charitable_cash_limit_rate
     if v["gifts_total"] and Decimal(v["gifts_total"]) > Decimal(agi_amt) * low:
@@ -421,17 +557,32 @@ def schedule_a_deductions(
         if not (cash_only and cash_gifts_all_to_60_percent_organizations
                 and Decimal(v["gifts_cash"]) <= Decimal(agi_amt) * cash_rate):
             raise _refuse(
-                f"gifts of {_fmt(v['gifts_total'])} are more than {low * 100:.0f}% of AGI {_fmt(agi_amt)} (Pub 526 "
-                f"({year}): \"If your total contributions for the year are 20% or less of your AGI, you don't need to "
-                f"read the rest of this section\"). The only case computed above that is cash alone, every dollar to "
+                f"gifts of {_fmt(v['gifts_total'])} are more than {low * 100:.0f}% of AGI {_fmt(agi_amt)} ("
+                + (f"Pub 526 "
+                   f"({year}): \"If your total contributions for the year are 20% or less of your AGI, you don't need to "
+                   f"read the rest of this section\"" if gift_rule is None or not ladder else
+                   f"the lowest of the limits of IRC 170(b)(1); Pub 526 ({year}) is not read here")
+                + f"). The only case computed above that is cash alone, every dollar to "
                 f"a 60%-limit organization (pass cash_gifts_all_to_60_percent_organizations=true), within "
                 f"{cash_rate * 100:.0f}% of AGI; noncash gifts, a carryover or other organizations need Pub 526 "
                 f"Worksheet 2, which calc does not work.")
 
+    gifts_given = v["gifts_total"]
+    gifts_floor = 0
+    if ladder and gift_rule is not None and gifts_given:
+        gifts_floor = max(0, _dollars(Decimal(agi_amt) * Decimal(str(gift_rule.itemizer_floor_rate))))
+        v["gifts_total"] = max(0, gifts_given - gifts_floor)
+
     # ── Casualty and other (lines 15-16) ───────────────────────────────────────
     v["casualty_theft"] = _money_in(casualty_theft_loss, "casualty_theft_loss")
     others = _typed_items(other_itemized, "other_itemized")
-    gambling = [(k, a) for k, a in others if _GAMBLING_RE.search(k)]
+    if ladder:
+        v.update(dict.fromkeys(_OTHER_LINES, 0))
+
+    def is_gambling(kind: str) -> bool:
+        return bool(_GAMBLING_RE.search(kind)) or (ladder and kind.lower() == role_key["other_gambling"])
+
+    gambling = [(k, a) for k, a in others if is_gambling(k)]
     direct_loss = _money_in(gambling_losses, "gambling_losses")
     if direct_loss:
         gambling.append(("gambling_losses", direct_loss))
@@ -439,20 +590,80 @@ def schedule_a_deductions(
         if gambling_winnings is None:
             raise _refuse(
                 f"gambling losses ({', '.join(f'{k} {_fmt(a)}' for k, a in gambling)}) are deductible only to the "
-                f"extent of gambling winnings (the Instructions for Schedule A ({year}), line 16: \"gambling losses "
+                f"extent of gambling winnings (the Instructions for Schedule A ({year}), line {ln('other_gambling') if ladder else 16}: \"gambling losses "
                 f"include, but aren't limited to, the cost of nonwinning bingo, lottery, and raffle tickets\"; IRC "
                 f"165(d)): pass gambling_winnings (the winnings on the return's other-income line).")
         winnings = _money_in(gambling_winnings, "gambling_winnings")
         loss = sum(a for _, a in gambling)
-        allowed = min(loss, winnings)
-        if allowed < loss:
+        allowed = min(loss, winnings) if gambling_rate is None else min(_dollars(loss * gambling_rate), winnings)
+        if gambling_rate is not None:
+            notes.append(f"line {ln('other_gambling')}: the smaller of {gambling_rate * 100:.0f}% of the gambling "
+                         f"losses {_fmt(loss)} and the winnings {_fmt(winnings)} (IRC 165(d)): {_fmt(allowed)}")
+            v["other_gambling"] = allowed
+        elif allowed < loss:
             notes.append(f"gambling losses {_fmt(loss)} capped at the winnings {_fmt(winnings)} (IRC 165(d)): "
                          f"{_fmt(allowed)}")
-        others = [(k, a) for k, a in others if not _GAMBLING_RE.search(k)] + ([("Gambling losses", allowed)]
+        others = [(k, a) for k, a in others if not is_gambling(k)] + ([("Gambling losses", allowed)]
                                                                                 if allowed else [])
+    if ladder:
+        for kind, amount in others:
+            if kind == "Gambling losses":
+                continue
+            named = {ln_key: role for role, ln_key in role_key.items() if role in _OTHER_LINES}
+            hits = [named[kind.lower()]] if kind.lower() in named else [
+                r for r, words in _OTHER_LINES.items() if words is not None and words.search(kind)]
+            if len(hits) != 1 or "disaster" in kind.lower():
+                raise _refuse(
+                    f"the {year} Schedule A has a line for each kind of other deduction, and {kind!r} names "
+                    f"{'none' if not hits else 'more than one'} of those this op fills. Use one of these as the type: "
+                    + "; ".join(f"{role_key[r]} ({entry(f'{FORM_KEY}.{r}').printed.split(' ', 1)[1]})"
+                                for r in _OTHER_LINES if r != "other_gambling")
+                    + ". A net qualified disaster loss (lines 17b and 17c) is not worked here.")
+            if hits[0] == "other_claim_of_right" and amount <= 3000:
+                raise _refuse(f"line {role_key[hits[0]]} takes a repayment under a claim of right only \"if over "
+                              f"$3,000\", and this one is {_fmt(amount)}.")
+            v[hits[0]] += amount
     v["other_itemized"] = sum(a for _, a in others)
     v["total"] = (v["medical_deduction"] + v["taxes_total"] + v["interest_total"] + v["gifts_total"]
                   + v["casualty_theft"] + v["other_itemized"])
+
+    # ── The limit at the 37% bracket (line 18, from 2026) ─────────────────────
+    before_limit, limit_text, screen = v["total"], "", None
+    starts = (top_limit or {}).get("bracket_starts_over")
+    if not starts and (schedule_1a_deduction is not None or qbi_deduction is not None):
+        raise ValueError(f"schedule_1a_deduction and qbi_deduction are for a year whose Schedule A limits the total "
+                         f"at the 37% bracket (from 2026), not {year}")
+    if starts:
+        given = [None if x is None else _money_in(x, name) for x, name in (
+            (schedule_1a_deduction, "schedule_1a_deduction"), (qbi_deduction, "qbi_deduction"))]
+        start, face_at = int(starts[filing_status]), int(top_limit["schedule_a_screen_over"])
+        # Only a year with this limit reads the two lines, so the older years need no f1040.qbi_deduction entry.
+        lines_13 = "lines " + " and ".join(str(entry(k).line) for k in ("f1040.sched_1a", "f1040.qbi_deduction"))
+        if None in given and agi_amt > start and before_limit:
+            raise _refuse(
+                f"AGI {_fmt(agi_amt)} is over {_fmt(start)}, where the 37% bracket begins for {filing_status}, so line "
+                f"{ln('total')}'s worksheet may reduce the total, and it takes Form 1040 {lines_13} off AGI first. "
+                f"Pass schedule_1a_deduction and qbi_deduction (0 when there is none).")
+        reached = agi_amt - sum(x or 0 for x in given)
+        if None not in given or agi_amt <= face_at:
+            screen = reached > face_at
+        else:
+            confirm.append(f"Line {ln('total')} asks whether AGI less Form 1040 {lines_13} is more than "
+                           f"{_fmt(face_at)}: answer it on the form. The total is the same either way.")
+        if reached > start:
+            excess = reached - start
+            rate = Decimal(str(top_limit["worksheet_rate"]))
+            cut = _dollars(min(before_limit, excess) * rate)
+            v["total"] = before_limit - cut
+            limit_text = (f" Limit at the 37% bracket: AGI less Form 1040 {lines_13} = {_fmt(reached)}, "
+                          f"{_fmt(excess)} over {_fmt(start)}; {rate * 100:.1f}% of the smaller of {_fmt(before_limit)} "
+                          f"and {_fmt(excess)} = {_fmt(cut)}; line {ln('total')} = {_fmt(v['total'])}.")
+        joint_cap, other_cap = gift_rule.nonitemizer.cap.married_filing_jointly, gift_rule.nonitemizer.cap.other
+        confirm.append(
+            f"Without itemizing, cash gifts to charity can still count, up to "
+            f"{_fmt(joint_cap if filing_status == 'married_filing_jointly' else other_cap)}, "
+            f"on Form 1040 line {form_line(pack, 'f1040.charitable_nonitemizer')} beside the standard deduction. This "
+            "comparison does not add them: see calc op charitable_deduction.")
 
     # ── The comparison ─────────────────────────────────────────────────────────
     if spouse_itemizes:
@@ -473,12 +684,12 @@ def schedule_a_deductions(
 
     # ── Lines, in the pack's keys ──────────────────────────────────────────────
     lines: dict[str, int | str | bool] = {}
-    for role in _ROLES:
+    for role in roles:
         if role in _MEDICAL and not medical:
             continue
-        if role in _OPTIONAL and not v[role]:
+        if role in optional and not v[role]:
             continue
-        if role in _GROUP_TOTALS and not any(v[r] for r in _GROUP_TOTALS[role]):
+        if role in group_totals and not any(v[r] for r in group_totals[role]):
             continue
         lines[role_key[role]] = v[role]
     independent = {k: val for k, val in lines.items() if isinstance(val, int) and not isinstance(val, bool)}
@@ -504,7 +715,9 @@ def schedule_a_deductions(
                 f"it): abbreviate the address (street, city, state and ZIP) so seller_financed_payee fits.")
         lines.update(rows_8b)
     statement: list[str] = []
-    if v["other_itemized"]:
+    if screen is not None:
+        lines[f"{role_key['total']}.{'may_be_limited' if screen else 'not_limited'}"] = True
+    if v["other_itemized"] and not ladder:
         items_16 = [f"{k} {_fmt(a)}" for k, a in others]
         rows_16 = _write_in(_rows(fields, role_key["other_itemized"]), items_16)
         if _too_long(fields, rows_16):
@@ -529,17 +742,25 @@ def schedule_a_deductions(
         confirm.append("The carryover is last year's unused charitable deduction, from the carryover worksheet in "
                        "Pub 526: confirm its amount and its limit category.")
     if v["casualty_theft"]:
-        confirm.append(f"Line {ln('casualty_theft')} takes only a loss from a federally declared disaster (other than "
-                       f"a net qualified disaster loss), figured on Form 4684, which must be attached.")
+        confirm.append(f"Line {ln('casualty_theft')} takes only a loss from a federally "
+                       + ("or state-declared" if ladder else "declared") + " disaster (other than "
+                       "a net qualified disaster loss), figured on Form 4684, which must be attached.")
     if v["investment_interest"]:
         confirm.append(f"Line {ln('investment_interest')} is Form 4952's deduction (attach it if required): it is "
                        "limited to net investment income.")
     if v["points_not_1098"]:
         confirm.append(f"Points on line {ln('points_not_1098')} follow Pub 936's special rules (deductible in full "
                        "only for a loan to buy or build the main home; otherwise spread over the loan's life).")
-    if others:
+    if others and not ladder:
         confirm.append(f"Each line-{ln('other_itemized')} item must be on the instructions' list of other itemized "
                        "deductions.")
+    if v.get("other_gambling"):
+        confirm.append(f"Line {ln('other_gambling')} has a box to check when the winnings are on Schedule C or "
+                       "Schedule E; this op does not check it.")
+    if v.get("mortgage_insurance"):
+        confirm.append(f"Line {ln('mortgage_insurance')} takes premiums on a mortgage insurance contract issued after "
+                       "December 31, 2006, for a loan to buy, build or improve the home; premiums paid ahead are "
+                       "spread over the loan's term or 84 months.")
     if statement:
         confirm.append(f"Line {ln('other_itemized')}'s items do not fit its dotted line, so it reads \"{_STATEMENT}\": "
                        f"attach a statement showing the type and amount of each expense ({'; '.join(statement)}; total "
@@ -566,32 +787,38 @@ def schedule_a_deductions(
         + f"; the smaller of {_fmt(v['salt_total'])} and {_fmt(limit)} = {_fmt(v['salt_deduction'])}. Line "
         f"{ln('other_taxes')} {_fmt(v['other_taxes'])}; line {ln('taxes_total')} = {_fmt(v['taxes_total'])}.")
     if mortgage or v["investment_interest"]:
-        parts.append(f"Lines {ln('mortgage_1098')}-{ln('points_not_1098')}: {_fmt(v['mortgage_1098'])} + "
-                     f"{_fmt(v['mortgage_not_1098'])} + {_fmt(v['points_not_1098'])} = line {ln('mortgage_total')} "
+        last = "points_not_1098" if premium_rule is None else "mortgage_insurance"
+        parts.append(f"Lines {ln('mortgage_1098')}-{ln(last)}: {_fmt(v['mortgage_1098'])} + "
+                     f"{_fmt(v['mortgage_not_1098'])} + {_fmt(v['points_not_1098'])}"
+                     + ("" if premium_rule is None else f" + {_fmt(v['mortgage_insurance'])}") + f" = line {ln('mortgage_total')} "
                      f"{_fmt(mortgage)} (the debt confirmed within the limits and all for the home); line "
                      f"{ln('investment_interest')} {_fmt(v['investment_interest'])}; line {ln('interest_total')} = "
                      f"{_fmt(v['interest_total'])}.")
-    if v["gifts_total"]:
+    if gifts_given:
         parts.append(f"Lines {ln('gifts_cash')}-{ln('gifts_carryover')}: cash {_fmt(v['gifts_cash'])}, other "
                      f"{_fmt(v['gifts_noncash'])}, carryover {_fmt(v['gifts_carryover'])}; line {ln('gifts_total')} = "
-                     f"{_fmt(v['gifts_total'])} ("
+                     + (f"{_fmt(gifts_given)} less 0.5% of AGI ({_fmt(gifts_floor)}) = " if gifts_floor else "")
+                     + f"{_fmt(v['gifts_total'])} ("
                      + (f"at or below {low * 100:.0f}% of AGI, so no Pub 526 limit applies"
-                        if Decimal(v["gifts_total"]) <= Decimal(agi_amt) * low else
+                        if Decimal(gifts_given) <= Decimal(agi_amt) * low else
                         f"cash alone to 60%-limit organizations, within {cash_rate * 100:.0f}% of AGI")
                      + ").")
     if v["casualty_theft"] or v["other_itemized"]:
         parts.append(f"Line {ln('casualty_theft')} {_fmt(v['casualty_theft'])}; line {ln('other_itemized')} "
                      f"{_fmt(v['other_itemized'])}.")
+    first = f"Line {ln('total')}" + (", before its limit," if limit_text else "")
     parts.append(
-        f"Line {ln('total')} = {_fmt(v['medical_deduction'])} + {_fmt(v['taxes_total'])} + {_fmt(v['interest_total'])} "
+        f"{first} = {_fmt(v['medical_deduction'])} + {_fmt(v['taxes_total'])} + {_fmt(v['interest_total'])} "
         f"+ {_fmt(v['gifts_total'])} + {_fmt(v['casualty_theft'])} + {_fmt(v['other_itemized'])} = "
-        f"{_fmt(v['total'])}. Standard deduction {std_text}: "
+        f"{_fmt(before_limit)}.{limit_text} Standard deduction {std_text}: "
         + ("must itemize" if spouse_itemizes else f"{better} is larger")
         + (" — elected to itemize anyway (the face's box)" if elect_box else "")
         + f"; Form 1040 line {form_line(pack, 'f1040.deduction')} = {_fmt(deduction)}.")
     if notes:
         parts.append("Notes: " + "; ".join(notes) + ".")
     parts.append("Whole dollars, each line from the rounded lines above it.")
+    if entry(f"{FORM_KEY}.total").line_source != "final":
+        parts.append(f"The {year} Schedule A and its instructions are DRAFTS: read every line again on the final.")
 
     inputs = {
         "agi": agi_amt, "filing_status": filing_status, "year": year, "medical_expenses": medical,
@@ -606,12 +833,21 @@ def schedule_a_deductions(
         "gambling_losses": direct_loss,
         "spouse_itemizes": spouse_itemizes, "elect_itemize": elect_itemize,
     }
-    face = Citation(source=f"Schedule A (Form 1040) {year}, Itemized Deductions",
-                    url=f"https://www.irs.gov/pub/irs-prior/f1040sa--{year}.pdf")
+    if starts:
+        inputs.update(mortgage_insurance_premiums=premiums, schedule_1a_deduction=given[0], qbi_deduction=given[1])
+    face_entry = entry(f"{FORM_KEY}.total")
+    if face_entry.line_source == "final":
+        face = Citation(source=f"Schedule A (Form 1040) {year}, Itemized Deductions",
+                        url=f"https://www.irs.gov/pub/irs-prior/f1040sa--{year}.pdf")
+    else:
+        face = Citation(source=f"Schedule A (Form 1040) {year}, Itemized Deductions, {face_entry.line_source}",
+                        url=face_entry.url)
     salt_citation = Citation(**salt_block["citation"])
     citations = [params.citation, face, salt_citation]
-    if v["gifts_total"]:
+    if gifts_given:
         citations.append(params.charitable_citation)
+    if limit_text:
+        citations.append(Citation(**top_limit["worksheet_citation"]))
     return ScheduleADeductionsResult(
         itemized_total=v["total"],
         standard_deduction=standard,

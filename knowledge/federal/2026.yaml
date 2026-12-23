@@ -65,11 +65,17 @@
 #     * The 2026 Instructions for Form 1040 (irs-dft/i1040gi--dft.pdf, DRAFT dated
 #       Nov 24, 2026) and the 2026 Instructions for Form 1040-NR (irs-dft/i1040nr--dft.pdf,
 #       DRAFT created 2026-12-10), both read 2026-12-21. Neither final is posted
-#       (irs-prior answers 404), and no block here is authored from these drafts.
+#       (irs-prior answers 404). Since 2026-12-22 the citations in return_calculator point into
+#       them; every such value names its draft.
+#     * The 2026 Instructions for Schedule A (irs-dft/i1040sca--dft.pdf, DRAFT dated Dec 8, 2026)
+#       and for Form 6251 (irs-dft/i6251--dft.pdf, DRAFT dated Nov 19, 2026), read 2026-12-22:
+#       return_calculator.schedule_a, tax.itemized_limitation, credits.alternative_minimum_tax.
 #   Not posted in any form (irs-prior/<form>--2026.pdf answers 404 and the drafts
 #   page carries no 2026 edition):
-#     * Pub 501 (2026) (irs-pdf/p501.pdf still serves the 2025 edition, read 2026-12-21);
-#     * the Schedule 1-A and Schedule 3-A instructions.
+#     * Pub 501 (2026) (irs-pdf/p501.pdf still serves the 2025 edition, read 2026-12-21), and
+#       Pub 519, Pub 526 and Pub 970 (2026) (their irs-prior finals answer 404, 2026-12-22).
+#   The Schedule 1-A and Schedule 3-A instructions have no file of their own: they are pages 105-112
+#   and 122-124 of the draft Instructions for Form 1040.
 #   scripts/check_finals.py watches irs-prior for the finals (.github/workflows/finals.yml)
 #   and opens the `ty2026-finals: re-pin now` issue when one posts.
 #
@@ -107,6 +113,17 @@
 # a dotted name (`se_tax.ss_wage_base`) is one field inside a block. This differs
 # from `blocks_deliberately_absent`, which is bare names only — anyone walking
 # verified_blocks with a plain getattr must split on "." first.
+
+# RULES OF 2026 WITH NO FACT IN THIS FILE (compared 2026-12-22 with the hand rules in
+# packages/core/tests/data/hand_cases_2026/rules_2026.yaml, which give amounts and sources). A calculator opened for
+# 2026 must refuse each of these topics or add the fact with its citation first:
+#   net qualified disaster loss on top of the standard deduction (Schedule A lines 17b, 17c); "citizen or authorized to
+#   work" (Form 1040 p. 1); home energy and clean vehicle credits (ended, with carryforwards and binding contracts
+#   left); mileage rates (changed on July 1, 2026); health FSA and transit limits; adoption credit; foreign earned
+#   income exclusion; long-term care premiums; savings bond interest (Form 8815); the end of the opportunity fund
+#   deferral on December 31, 2026; moving expenses of the intelligence community; the least penalty for late filing; the
+#   Form 1099 reporting limit; the ceiling of Form 8814; the qualified business income deduction and its new minimum
+#   (IRC 199A(i)).
 
 jurisdiction: federal
 tax_year: 2026
@@ -210,6 +227,17 @@ provisional:
         ($3,750 if married filing separately and you were required to enter your spouse's earned income on
         line 19)"; the instructions for line 21: "The maximum amount is increased to $7,500 (previously
         $5,000)". Every figure matches the block, IRC 21(a)(2) and 129(a)(2)(A); unchanged from the drafts.
+    - date: "2026-12-22"
+      source: "DRAFT 2026 Instructions for Schedule A (Form 1040), Dec 8, 2026: lines 3, 8, 8d, 11 to 18 and their worksheets"
+      url: "https://www.irs.gov/pub/irs-dft/i1040sca--dft.pdf"
+      source_status: draft
+      draft_created: "Dec 8, 2026"
+      verified_blocks: [itemized_limitation.bracket_starts_over, itemized_limitation.worksheet_rate]
+      result: >-
+        for return_calculator.schedule_a: the mortgage debt limits (p. 9), the Mortgage Insurance Premiums Deduction Worksheet (p. 10), "the lesser of
+        (1) 90% of your gambling losses or (2) your gambling winnings" (p. 13) and the 0.5% floor (p. 13) match the
+        statute. The Itemized Deduction Worksheet, Line 18 (p. 14) starts at the 37% brackets of Rev. Proc. 2025-32
+        ($768,700, $640,600, $384,350) but multiplies by "5.4% (0.054)" where IRC 68(a) says 2/37 (0.05405...).
   # 2026-12-21: still_assumed and the first sentence of reason re-worded to the facts of the day (they
   # still said the final Pub 1040 and every return form were unposted and the Form 1040 instructions
   # absent); what the marker holds, and why, is unchanged.
@@ -226,6 +254,10 @@ provisional:
     not stated until the final 2026 instructions publish — so any consumer must surface which engaged inputs went
     unestimated (the estimator emits 'NOT ESTIMATED' assumptions for them).
     Insufficient for filing in every case.
+  # 2026-12-23: these five names stay, and stay true, while output freeze KG8 holds (docs/dev/ROADMAP.md, until
+  # 2027-04-15): the blocks the calc ops read are still absent, so the ops still refuse, and the refusals print this
+  # list. What the web return calculator needs of them is in return_calculator, which no calc op and no tool reads.
+  # When the freeze ends, move those facts to the places named here and empty the list.
   blocks_deliberately_absent:
     - filing_thresholds
     # Web P3 (2026-12-22): the Schedule NEC constants (the return calculator, compute/nonresident.py) ship for 2025
@@ -742,8 +774,8 @@ tax:
   # smaller of line 5d or $40,400 ($20,200 if married filing separately). If Form 1040
   # or 1040-SR, line 11b, is more than $505,000 ($252,500 if married filing
   # separately) ... see instructions". Data: estimate_refund's itemizing comparison reads it; calc op
-  # schedule_a_deductions REFUSES 2026 (P1-09: the 2026 Schedule A instructions and their worksheets are
-  # not read yet).
+  # schedule_a_deductions REFUSES 2026. The State and Local Tax Deduction Worksheet of the draft 2026
+  # instructions (Dec 8, 2026, p. 8; read 2026-12-22) works the same figures.
   salt_cap:
     citation:
       source: >-
@@ -768,9 +800,14 @@ tax:
   # on the re-post Created 12/9/26, read 2026-12-21) screens on "$384,350":
   # "Is the amount on Form 1040 or 1040-SR, line 11b, minus the amounts on lines 13a and
   # 13b of that form, more than $384,350? ... Yes. Your deductions may be limited. See
-  # the Itemized Deductions Worksheet in the instructions". That worksheet is not posted
-  # (irs-dft/i1040sa--dft.pdf: 404 on 2026-09-23), so its mechanics stay a lookup path
-  # and the estimator discloses the screen rather than pricing the reduction.
+  # the Itemized Deductions Worksheet in the instructions". The face asks $384,350 of
+  # every status; the worksheet itself (DRAFT Instructions for Schedule A, Dec 8, 2026, p. 14, read
+  # 2026-12-22) starts at each status's 37% bracket and multiplies by "5.4% (0.054)", where IRC 68(a)
+  # says 2/37 = 0.054054... The two differ by about $5 per $100,000. The return
+  # calculator's Schedule A follows the worksheet, as a filer does; estimate_refund only discloses the screen.
+  # Worksheet: 4 = AGI - lines 13a and 13b; 6 = 4 - bracket start; 7 = the smaller of the deductions
+  # and 6; 8 = 7 x 5.4%; 9 = the deductions - 8. Schedule A (Form 1040-NR) line 9 has the same worksheet
+  # (DRAFT Instructions for Form 1040-NR, Dec 10, 2026, p. 47), with lines 13a to 13c.
   itemized_limitation:
     citation:
       source: >-
@@ -780,7 +817,28 @@ tax:
     reduction_numerator: 2
     reduction_denominator: 37
     schedule_a_screen_over: 384350
-    worksheet_lookup_path: "sources.yaml by_topic itemized_limitation_2026 — the Itemized Deductions Worksheet in the 2026 Instructions for Schedule A (not posted)"
+    # Rev. Proc. 2025-32 §4.01, Tables 1 to 4: where the 37 percent bracket begins; worksheet line 5.
+    bracket_starts_over: { single: 640600, married_filing_jointly: 768700, married_filing_separately: 384350, head_of_household: 640600, qualifying_surviving_spouse: 768700 }
+    worksheet_rate: 0.054
+    worksheet_citation:
+      source: >-
+        DRAFT Instructions for Schedule A (2026), Dec 8, 2026, Itemized Deduction Worksheet, Line 18, p. 14; the final
+        Publication 505 (2026), Worksheet 2-6, p. 37, line 12, prints the same "5.4% (0.054)" and the same three amounts
+        (https://www.irs.gov/pub/irs-prior/p505--2026.pdf)
+      url: "https://www.irs.gov/pub/irs-dft/i1040sca--dft.pdf"
+    worksheet_lookup_path: "sources.yaml by_topic itemized_limitation_2026 — the Itemized Deduction Worksheet, Line 18, in the 2026 Instructions for Schedule A (a draft, Dec 8, 2026; the final is not posted)"
+
+  # Not in the 2025 pack and read by nothing yet (added 2026-12-22). What is over the limit is not lost from 2026: an
+  # itemizer may take it on Schedule A line 17k (IRC 67(b)(13); a draft line), where no dollar limit applies.
+  educator_expenses:
+    citation:
+      source: >-
+        Rev. Proc. 2025-32 §4.12, p. 17: "the amount of the deduction allowed under § 162 that consists of expenses paid
+        or incurred by an eligible educator ... is $350" (IRC 62(a)(2)(D)); DRAFT Instructions for Form 1040 (2026), Nov
+        24, 2026, Schedule 1, Line 11 (https://www.irs.gov/pub/irs-dft/i1040gi--dft.pdf): "neither spouse can deduct
+        more than $350", so $700 on a joint return of two educators
+      url: "https://www.irs.gov/pub/irs-drop/rp-25-32.pdf"
+    limit_per_educator: 350
 
   # Education credits (Form 8863) — Phase J JT1e, pitfall P-024. Read 2026-09-27:
   # IRC 25A(b)(1), (c)(1), (d)(1), (g)(1) and (i) (uscode.house.gov) and the draft
@@ -1318,6 +1376,10 @@ credits:
     per_qualifying_child: 2200
     additional_ctc_refundable_cap_per_child: 1700
     credit_for_other_dependents: 500   # IRC 24(h)(4)(A): "increased by $500 for each dependent" — not indexed
+    # Final Schedule 8812 (2026) (Created 8/18/26), Part II, read 2026-12-22. Line 19: "Is the amount on line 18a more
+    # than $2,500?" Below line 20: "On line 16b, is the amount $5,100 or more?" (three children: lines 21 to 26).
+    additional_ctc_earned_income_over: 2500
+    additional_ctc_social_security_from: 5100
     qualifying_child_age_test: "under age 17 at the end of 2026"
     magi_phaseout_threshold:            # IRC 24(h)(3): "$400,000 in the case of a joint return ($200,000 in any other case)"
       married_filing_jointly: 400000
@@ -1383,6 +1445,545 @@ credits:
       phaseout_from: rounded_maximum
       verified: "11176 cells, final Publication 1040 (2026), numeric entries compared to the verified draft on 2026-12-17"
       source_url: "https://www.irs.gov/pub/irs-prior/p1040--2026.pdf"
+    # The age test of a filer without a qualifying child, as its two printed dates (compute_return, read 2026-12-22).
+    childless_age:
+      citation:
+        source: 'Publication 596 (2026), Nov 13, 2026, Rule 11, p. 17: "born after December 31, 1961, and before January 2, 2002"'
+        url: "https://www.irs.gov/pub/irs-prior/p596--2026.pdf"
+      born_after: '1961-12-31'
+      born_before: '2002-01-02'
+
+  # Who can take the credit, not its amount (compute_return, read 2026-12-22): Form 8880 is not figured.
+  savers_credit:
+    citation:
+      source: >-
+        Form 8880 (2026), Created 3/16/26, Caution: no credit when Form 1040 line 11a "is more than $40,250 ($60,375 if
+        head of household; $80,500 if married filing jointly)", or for a person who "was born after January 1, 2009", is
+        claimed as a dependent, or was a student; Notice 2025-67 (IRB 2025-49)
+      url: "https://www.irs.gov/pub/irs-prior/f8880--2026.pdf"
+    agi_limit: { single: 40250, married_filing_separately: 40250, head_of_household: 60375, married_filing_jointly: 80500, qualifying_surviving_spouse: 40250 }
+    not_born_after: '2009-01-01'
+
+  # Not credits: two taxes compute_return tells apart from none, and does not put on a return (read 2026-12-22). They
+  # stay beside savers_credit, as in the 2025 pack. NEW for 2026 (IRC 55(d)(4) as amended by P.L. 119-21 §70107): the
+  # exemption phases out from $500,000 ($1,000,000 joint) and by 50% of the excess, where 2025 had $626,350
+  # ($1,252,700) and 25%; the addition on a separate return is 50% too. Do not take the phaseout start from the chart
+  # for Form 1040-NR in the draft Form 6251 instructions (p. 10): it prints the amounts where the exemption has ENDED
+  # ($680,200 / $1,280,400 / $640,200), against Form 6251 line 5 and the worksheet on p. 9 of the same draft.
+  alternative_minimum_tax:
+    citation:
+      source: >-
+        Form 6251 (2026), Created 5/26/26, lines 5, 7, 18, 31, 34 and 39; Rev. Proc. 2025-32 §4.10, pp. 16-17; IRC
+        55(d)(4)(A)(ii)(IV) ("50 percent"); for mfs_addition IRC 55(d)(2), closing sentence (the income of a separate
+        return "shall be increased by the lesser of" that percentage of the excess over the point where the exemption is
+        zero, $640,200 in the Rev. Proc., or the exemption amount), which the draft confirms: DRAFT Instructions for Form 6251 (2026), Nov 19, 2026
+        (https://www.irs.gov/pub/irs-dft/i6251--dft.pdf), Line 4 ("more than $640,200 ... include 50% of the excess",
+        "$70,100" from $780,400) and the Exemption Worksheet, p. 9
+      url: "https://www.irs.gov/pub/irs-prior/f6251--2026.pdf"
+    exemption: { single: 90100, married_filing_jointly: 140200, married_filing_separately: 70100, head_of_household: 90100, qualifying_surviving_spouse: 140200 }
+    exemption_phaseout_begins: { single: 500000, married_filing_jointly: 1000000, married_filing_separately: 500000, head_of_household: 500000, qualifying_surviving_spouse: 1000000 }
+    exemption_phaseout_rate: 0.50
+    rates: { first: 0.26, second: 0.28 }
+    second_rate_over: 244500
+    second_rate_over_mfs: 122250
+    mfs_addition: { over: 640200, rate: 0.50, maximum: 70100 }
+    capital_gain_rates: { middle: 0.15, top: 0.20 }   # lines 31 and 34; below them the rate is 0%
+  child_unearned_income:
+    citation:
+      source: "Rev. Proc. 2025-32 §4.02, p. 12 ($1,350, twice: IRC 1(g)(4)(A)(ii)); DRAFT Instructions for Form 1040 (2026), Nov 24, 2026, Line 16, Form 8615, p. 39: 'You had more than $2,700 of unearned income' (https://www.irs.gov/pub/irs-dft/i1040gi--dft.pdf)"
+      url: "https://www.irs.gov/pub/irs-drop/rp-25-32.pdf"
+    over: 2700
+  # The standard deduction of someone another person can claim (read 2026-12-22).
+  dependent_standard_deduction:
+    citation:
+      source: >-
+        Rev. Proc. 2025-32 §4.14(2), p. 18: not more than "the greater of (1) $1,350, or (2) the sum of $450 and the
+        individual's earned income", and not more than the amount for the filing status (IRC 63(c)(5))
+      url: "https://www.irs.gov/pub/irs-drop/rp-25-32.pdf"
+    least: 1350
+    added_to_earned_income: 450
+  # Not in the 2025 pack and read by nothing yet (added 2026-12-22): the income test of a dependent who is not a
+  # qualifying child, also of the child of a qualifying surviving spouse. "Less than": $5,300 itself is too much.
+  qualifying_relative:
+    citation:
+      source: >-
+        Rev. Proc. 2025-32 §4.23, p. 20: "the exemption amount referred to in § 152(d)(1)(B) is $5,300"; IRC
+        152(d)(1)(B): "gross income for the calendar year in which such taxable year begins is less than the exemption
+        amount"
+      url: "https://www.irs.gov/pub/irs-drop/rp-25-32.pdf"
+    gross_income_less_than: 5300
+
+# ─────────────────────────────────────────────────────────────────────────────
+# return_calculator (web P4, read 2026-12-22): 2026 facts that ONLY the web app's own calculator (taxfill_core/compute)
+# reads. No calc op, no MCP tool and no CLI command reads this block; keep it so while output freeze KG8 holds
+# (docs/dev/ROADMAP.md, until 2027-04-15). A fact the 2025 pack keeps elsewhere has the same shape here:
+#   return_sources      2025: return_sources, at the top level
+#   nonresident_income  2025: tax.nonresident_income
+#   schedule_a          2025: tax.schedule_a
+#   filing_thresholds   2025: filing_thresholds, at the top level
+#   form_lines          2025: form_lines (sched_a.<role>, f1040.qbi_deduction)
+# They are not at those places because provisional.blocks_deliberately_absent names them, because calc ops would start to
+# answer, or because an unknown form_lines key makes a refusal list every key. NEW for 2026: schedule_a_new_rules and
+# refunded_credits. compute/ takes the savers credit, the alternative minimum tax and the other new facts from tax: and
+# credits:, where 2025 has them.
+return_calculator:
+  citation:
+    source: 'DRAFT Instructions for Form 1040 (2026), Nov 24, 2026; each fact below has its own citation'
+    url: "https://www.irs.gov/pub/irs-dft/i1040gi--dft.pdf"
+
+  # Where each rule the calculator uses is printed for this year, read 2026-12-22. Only for
+  # rules with no citation of their own elsewhere in this file. The 2026 instructions for Forms 1040 and 1040-NR, Form 8863 and Schedule
+  # 8812 exist only as drafts: each such entry says DRAFT with its date, and its place must be read again in the final.
+  return_sources:
+    citation:
+      source: 'DRAFT Instructions for Form 1040 (2026), Nov 24, 2026; DRAFT Instructions for Form 1040-NR (2026), Dec 10, 2026 (https://www.irs.gov/pub/irs-dft/i1040nr--dft.pdf)'
+      url: "https://www.irs.gov/pub/irs-dft/i1040gi--dft.pdf"
+    wages:
+      source: 'DRAFT Instructions for Form 1040 (2026), Nov 24, 2026, Line 1a, p. 26: Form W-2, box 1'
+      url: "https://www.irs.gov/pub/irs-dft/i1040gi--dft.pdf"
+    capital_gain_distributions:
+      source: 'DRAFT Instructions for Form 1040 (2026), Nov 24, 2026, Line 7a, Exception 1, pp. 34 and 36'
+      url: "https://www.irs.gov/pub/irs-dft/i1040gi--dft.pdf"
+    deduction_line:
+      source: 'DRAFT Instructions for Form 1040 (2026), Nov 24, 2026, Lines 12a to 12e, pp. 36-37'
+      url: "https://www.irs.gov/pub/irs-dft/i1040gi--dft.pdf"
+    capital_gain_worksheet:
+      source: 'DRAFT Instructions for Form 1040 (2026), Nov 24, 2026, Qualified Dividends and Capital Gain Tax Worksheet, Line 16, p. 41'
+      url: "https://www.irs.gov/pub/irs-dft/i1040gi--dft.pdf"
+    payments:
+      source: 'DRAFT Instructions for Form 1040 (2026), Nov 24, 2026, Line 26, p. 42, and Schedule 3, Line 10, p. 120'
+      url: "https://www.irs.gov/pub/irs-dft/i1040gi--dft.pdf"
+    earned_income_credit:
+      source: 'DRAFT Instructions for Form 1040 (2026), Nov 24, 2026, Lines 27a, 27b, and 27c, Steps 1 to 6 and Worksheet A, pp. 44-50'
+      url: "https://www.irs.gov/pub/irs-dft/i1040gi--dft.pdf"
+    foreign_tax_credit:
+      source: 'DRAFT Instructions for Form 1040 (2026), Nov 24, 2026, Schedule 3, Line 1, Exception, p. 118'
+      url: "https://www.irs.gov/pub/irs-dft/i1040gi--dft.pdf"
+    student_loan_interest:
+      source: 'DRAFT Instructions for Form 1040 (2026), Nov 24, 2026, Student Loan Interest Deduction Worksheet, Schedule 1, Line 21, p. 103'
+      url: "https://www.irs.gov/pub/irs-dft/i1040gi--dft.pdf"
+    # Schedule 2 (2026) puts this tax on line 17c (2025: line 13).
+    uncollected_tax:
+      source: 'DRAFT Instructions for Form 1040 (2026), Nov 24, 2026, Schedule 2, Line 17c, p. 116: Form W-2, box 12, codes A, B, M and N'
+      url: "https://www.irs.gov/pub/irs-dft/i1040gi--dft.pdf"
+    dependent_care:
+      source: 'Form 2441 (2026) and its Instructions, Lines 2 to 31, pp. 3-6'
+      url: "https://www.irs.gov/pub/irs-prior/i2441--2026.pdf"
+    education:
+      source: 'Form 8863 (2026), Created 4/28/26, and its DRAFT Instructions, Sep 11, 2026, Parts I to III, pp. 7-9, and the Credit Limit Worksheet, p. 8'
+      url: "https://www.irs.gov/pub/irs-dft/i8863--dft.pdf"
+    child_credit:
+      source: 'Schedule 8812 (Form 1040) (2026), Created 8/18/26, and its DRAFT Instructions, Aug 18, 2026, Lines 4 to 27, pp. 3-9, and Credit Limit Worksheet A, p. 4'
+      url: "https://www.irs.gov/pub/irs-dft/i1040s8--dft.pdf"
+    nonresident_wages:
+      source: 'DRAFT Instructions for Form 1040-NR (2026), Dec 10, 2026, Line 1a, pp. 19-20, and Line 1k, p. 20'
+      url: "https://www.irs.gov/pub/irs-dft/i1040nr--dft.pdf"
+    nonresident_state_tax:
+      source: 'DRAFT Instructions for Form 1040-NR (2026), Dec 10, 2026, Schedule A (Form 1040-NR), Line 1a, p. 41 ("Don''t include deductions and/or losses that relate to exempt income")'
+      url: "https://www.irs.gov/pub/irs-dft/i1040nr--dft.pdf"
+    # The two drafts disagree (read 2026-12-22): READ LINES 4 TO 6 AGAIN ON THE FINALS. The draft form (Created 5/18/26,
+    # https://www.irs.gov/pub/irs-dft/f1040nra--dft.pdf) puts the worksheet result on line 4 and adds the carryover (line
+    # 5) on line 6. The draft instructions reserve line 4 and put the worksheet, carryover included, on line 6 (p. 44).
+    # The totals differ when there is a carryover and this year's gifts are under the 0.5% floor.
+    nonresident_gifts:
+      source: 'DRAFT Instructions for Form 1040-NR (2026), Dec 10, 2026, Schedule A (Form 1040-NR), Lines 2 to 6, pp. 42-44'
+      url: "https://www.irs.gov/pub/irs-dft/i1040nr--dft.pdf"
+    nonresident_india:
+      source: 'DRAFT Instructions for Form 1040-NR (2026), Dec 10, 2026, Line 12a, p. 22: students and business apprentices from India, Article 21(2)'
+      url: "https://www.irs.gov/pub/irs-dft/i1040nr--dft.pdf"
+    nonresident_withholding:
+      source: 'DRAFT Instructions for Form 1040-NR (2026), Dec 10, 2026, Lines 25a through 25g, p. 23'
+      url: "https://www.irs.gov/pub/irs-dft/i1040nr--dft.pdf"
+    nonresident_gains:
+      source: 'DRAFT Instructions for Form 1040-NR (2026), Dec 10, 2026, Categories of Noneffectively Connected Income, category 4, p. 47'
+      url: "https://www.irs.gov/pub/irs-dft/i1040nr--dft.pdf"
+    nonresident_exempt_income:
+      source: 'DRAFT Instructions for Form 1040-NR (2026), Dec 10, 2026, Line 1k and Line 2b, p. 20'
+      url: "https://www.irs.gov/pub/irs-dft/i1040nr--dft.pdf"
+
+  # Income of a nonresident that is not effectively connected with a U.S. business, read 2026-12-22. The final Schedule
+  # NEC (Form 1040-NR) 2026 (Created 6/9/26) prints columns (a) 10%, (b) 15%, (c) 30% and (d) other, and carries line 15
+  # to Form 1040-NR line 23a. The 183 days of category 4: IRC 871(a)(2). The final Schedule OI (Created 6/9/26), item K:
+  # "Did you receive total compensation of $250,000 or more during the tax year?" Treaty rates are in
+  # knowledge/treaties/<country>.yaml, investment_income.
+  nonresident_income:
+    citation:
+      source: "Schedule NEC (Form 1040-NR) 2026, Created 6/9/26, column (c) and line 14; IRC 871(a)(1) and (a)(2); Schedule OI (Form 1040-NR) 2026, Created 6/9/26, item K (https://www.irs.gov/pub/irs-prior/f1040nro--2026.pdf); DRAFT Instructions for Form 1040-NR (2026), Dec 10, 2026, category 4, p. 47 (https://www.irs.gov/pub/irs-dft/i1040nr--dft.pdf)"
+      url: "https://www.irs.gov/pub/irs-prior/f1040nrn--2026.pdf"
+    statutory_rate: 0.30
+    capital_gain_days: 183
+    oi_total_compensation: 250000
+
+  # The gross income at or above which a return is required, by status and age (read 2026-12-22). Every amount but the
+  # $5 is arithmetic on a final source: IRC 6012(a)(1) sets the threshold at the standard deduction plus the additional
+  # amount for age 65 (the exemption amount is zero), and Rev. Proc. 2025-32 §4.14 prints $16,100 / $24,150 / $32,200 and
+  # $2,050 (unmarried) / $1,650. Chart A of the DRAFT Instructions for Form 1040 (Nov 24, 2026), p. 12, prints the same
+  # amounts, and $5 for married filing separately at any age (also for a joint return of spouses who lived apart at the
+  # end of the year). Read by nothing yet. Pub 501 (2026) is not posted: re-read this block on it and on the final
+  # instructions.
+  filing_thresholds:
+    citation:
+      source: "DRAFT Instructions for Form 1040 (2026), Nov 24, 2026, Chart A (For Most People), p. 12; the amounts other than $5 follow from IRC 6012(a)(1) and Rev. Proc. 2025-32 §4.14, p. 18"
+      url: "https://www.irs.gov/pub/irs-dft/i1040gi--dft.pdf"
+    amounts:
+      single: { under_65: 16100, age_65_or_older: 18150 }
+      married_filing_jointly: { both_under_65: 32200, one_spouse_65_or_older: 33850, both_spouses_65_or_older: 35500 }
+      married_filing_separately: { any_age: 5 }
+      head_of_household: { under_65: 24150, age_65_or_older: 26200 }
+      qualifying_surviving_spouse: { under_65: 32200, age_65_or_older: 33850 }
+
+  # Schedule A's own figures (schedule_a.work_schedule_a), read 2026-12-22 off the draft Schedule A (2026) (Created
+  # 12/9/26) and its DRAFT instructions (Dec 8, 2026). Unchanged from 2025: 7.5% of AGI (line 3), Form 8283 over $500
+  # (line 12), the mortgage debt limits (p. 9; IRC 163(h)(3)(F) as made permanent by P.L. 119-21 §70108).
+  # NEW for 2026:
+  #   * Line 8d, mortgage insurance premiums (IRC 163(h)(3)(E) and (F)(i)(III)), worksheet p. 10: the premiums fall by
+  #     10% for each $1,000 ($500 married filing separately), or part of it, of AGI over $100,000 ($50,000).
+  #   * Line 17a, gambling losses: "the lesser of (1) 90% of your gambling losses or (2) your gambling winnings", p. 13;
+  #     IRC 165(d)(1) as rewritten by P.L. 119-21 §70114.
+  #   * Line 15, the floor of 0.5% of AGI under gifts: charitable_contributions.itemizer_floor_rate.
+  #   * Line 18, the limit at the 37% bracket: tax.itemized_limitation.
+  # Pub 526 (2026) is not posted, so the two limits on gifts are cited to the statute: 20% is the lowest limit (capital
+  # gain property to other than 50% organizations), 60% the one on cash. The draft instructions, p. 11, send cash gifts
+  # over 30% of line 11b, and other gifts over 20%, to Pub 526.
+  schedule_a:
+    citation:
+      source: "DRAFT Schedule A (Form 1040) 2026 (Created 12/9/26, https://www.irs.gov/pub/irs-dft/f1040sa--dft.pdf), lines 3, 8d and 12; DRAFT Instructions for Schedule A (2026), Dec 8, 2026, pp. 9, 10 and 13; IRC 163(h)(3)(E)-(F) and 165(d)"
+      url: "https://www.irs.gov/pub/irs-dft/i1040sca--dft.pdf"
+    charitable_citation:
+      source: "IRC 170(b)(1)(D)(i)(I) (20 percent) and 170(b)(1)(G)(i)(I) (cash, 60 percent); DRAFT Instructions for Schedule A (2026), Dec 8, 2026, Limit on the amount you can deduct, p. 11 (https://www.irs.gov/pub/irs-dft/i1040sca--dft.pdf)"
+      url: "https://uscode.house.gov/us/usc/t26/s170/"
+    medical_agi_floor_rate: 0.075
+    charitable_lowest_limit_rate: 0.20
+    charitable_cash_limit_rate: 0.60
+    form_8283_over: 500
+    acquisition_debt_limit: 750000
+    acquisition_debt_limit_mfs: 375000
+    grandfathered_debt_limit: 1000000
+    grandfathered_debt_limit_mfs: 500000
+  # What 2025 has no line for (lines 17a and 8d), cited with schedule_a. A set of its own, so schedule_a keeps the shape of
+  # the typed 2025 block.
+  schedule_a_new_rules:
+    gambling_loss_rate: 0.90
+    mortgage_insurance_premiums: { phaseout_over: 100000, phaseout_over_mfs: 50000, step: 1000, step_mfs: 500, reduction_per_step: 0.10 }
+
+  # The shape of the top-level form_lines entries.
+  form_lines:
+    f1040.qbi_deduction:
+      line: '13b'
+      line_source: final
+      url: https://www.irs.gov/pub/irs-prior/f1040--2026.pdf
+      read: '2026-12-22'
+      printed: '13b Qualified business income deduction from Form 8995 or Form 8995-A'
+    # The draft Schedule A (2026) (Created 12/9/26), every line work_schedule_a fills (read 2026-12-22). The
+    # face renumbers from line 13 on: 14 carryover, 15 gifts, 16 casualty, the ladder 17a to 17k with its total 17z, 18 total.
+    sched_a.medical_expenses:
+      line: '1'
+      line_source: draft Created 12/9/26
+      url: https://www.irs.gov/pub/irs-dft/f1040sa--dft.pdf
+      read: '2026-12-22'
+      printed: '1 Medical and dental expenses (see instructions)'
+    sched_a.agi:
+      line: '2'
+      line_source: draft Created 12/9/26
+      url: https://www.irs.gov/pub/irs-dft/f1040sa--dft.pdf
+      read: '2026-12-22'
+      printed: '2 Enter amount from Form 1040 or 1040-SR, line 11b'
+    sched_a.medical_floor:
+      line: '3'
+      line_source: draft Created 12/9/26
+      url: https://www.irs.gov/pub/irs-dft/f1040sa--dft.pdf
+      read: '2026-12-22'
+      printed: '3 Multiply line 2 by 7.5% (0.075)'
+    sched_a.medical_deduction:
+      line: '4'
+      line_source: draft Created 12/9/26
+      url: https://www.irs.gov/pub/irs-dft/f1040sa--dft.pdf
+      read: '2026-12-22'
+      printed: '4 Subtract line 3 from line 1. If line 3 is more than line 1, enter -0-'
+    sched_a.income_or_sales_tax:
+      line: '5a'
+      line_source: draft Created 12/9/26
+      url: https://www.irs.gov/pub/irs-dft/f1040sa--dft.pdf
+      read: '2026-12-22'
+      printed: '5a State and local income taxes or general sales taxes. You may include either income taxes or general sales taxes on line 5a, but not both. If you elect to include general sales taxes instead of income taxes, check this box'
+    sched_a.real_estate_tax:
+      line: '5b'
+      line_source: draft Created 12/9/26
+      url: https://www.irs.gov/pub/irs-dft/f1040sa--dft.pdf
+      read: '2026-12-22'
+      printed: '5b State and local real estate taxes (see instructions)'
+    sched_a.personal_property_tax:
+      line: '5c'
+      line_source: draft Created 12/9/26
+      url: https://www.irs.gov/pub/irs-dft/f1040sa--dft.pdf
+      read: '2026-12-22'
+      printed: '5c State and local personal property taxes'
+    sched_a.salt_total:
+      line: '5d'
+      line_source: draft Created 12/9/26
+      url: https://www.irs.gov/pub/irs-dft/f1040sa--dft.pdf
+      read: '2026-12-22'
+      printed: '5d Add lines 5a through 5c'
+    sched_a.salt_deduction:
+      line: '5e'
+      line_source: draft Created 12/9/26
+      url: https://www.irs.gov/pub/irs-dft/f1040sa--dft.pdf
+      read: '2026-12-22'
+      printed: '5e Enter the smaller of line 5d or $40,400 ($20,200 if married filing separately). If Form 1040 or 1040-SR, line 11b, is more than $505,000 ($252,500 if married filing separately), or if you completed Form 2555, Form 4563, or excluded income from Puerto Rico, see instructions'
+    sched_a.other_taxes:
+      line: '6'
+      line_source: draft Created 12/9/26
+      url: https://www.irs.gov/pub/irs-dft/f1040sa--dft.pdf
+      read: '2026-12-22'
+      printed: '6 Other taxes. List type and amount:'
+    sched_a.taxes_total:
+      line: '7'
+      line_source: draft Created 12/9/26
+      url: https://www.irs.gov/pub/irs-dft/f1040sa--dft.pdf
+      read: '2026-12-22'
+      printed: '7 Add lines 5e and 6'
+    sched_a.mortgage_1098:
+      line: '8a'
+      line_source: draft Created 12/9/26
+      url: https://www.irs.gov/pub/irs-dft/f1040sa--dft.pdf
+      read: '2026-12-22'
+      printed: '8a Home mortgage interest and points reported to you on Form 1098. See instructions if limited'
+    sched_a.mortgage_not_1098:
+      line: '8b'
+      line_source: draft Created 12/9/26
+      url: https://www.irs.gov/pub/irs-dft/f1040sa--dft.pdf
+      read: '2026-12-22'
+      printed: '8b Home mortgage interest not reported to you on Form 1098. See instructions if limited. If paid to the person from whom you bought the home, see instructions and show that person''s name, identifying number, and address'
+    sched_a.points_not_1098:
+      line: '8c'
+      line_source: draft Created 12/9/26
+      url: https://www.irs.gov/pub/irs-dft/f1040sa--dft.pdf
+      read: '2026-12-22'
+      printed: '8c Points not reported to you on Form 1098. See instructions for special rules'
+    sched_a.mortgage_insurance:
+      line: '8d'
+      line_source: draft Created 12/9/26
+      url: https://www.irs.gov/pub/irs-dft/f1040sa--dft.pdf
+      read: '2026-12-22'
+      printed: '8d Mortgage insurance premiums (see instructions)'
+      note: 'A real line again in 2026 (IRC 163(h)(3)(F)(i)(III)).'
+    sched_a.mortgage_total:
+      line: '8e'
+      line_source: draft Created 12/9/26
+      url: https://www.irs.gov/pub/irs-dft/f1040sa--dft.pdf
+      read: '2026-12-22'
+      printed: '8e Add lines 8a through 8d'
+    sched_a.investment_interest:
+      line: '9'
+      line_source: draft Created 12/9/26
+      url: https://www.irs.gov/pub/irs-dft/f1040sa--dft.pdf
+      read: '2026-12-22'
+      printed: '9 Investment interest. Attach Form 4952 if required. See instructions'
+    sched_a.interest_total:
+      line: '10'
+      line_source: draft Created 12/9/26
+      url: https://www.irs.gov/pub/irs-dft/f1040sa--dft.pdf
+      read: '2026-12-22'
+      printed: '10 Add lines 8e and 9'
+    sched_a.gifts_cash:
+      line: '11'
+      line_source: draft Created 12/9/26
+      url: https://www.irs.gov/pub/irs-dft/f1040sa--dft.pdf
+      read: '2026-12-22'
+      printed: '11 Gifts by cash or check. If you made any gift of $250 or more, see instructions'
+    sched_a.gifts_noncash:
+      line: '12'
+      line_source: draft Created 12/9/26
+      url: https://www.irs.gov/pub/irs-dft/f1040sa--dft.pdf
+      read: '2026-12-22'
+      printed: '12 Other than by cash or check. If you made any gift of $250 or more, see instructions. You must attach Form 8283 if over $500'
+    sched_a.gifts_carryover:
+      line: '14'
+      line_source: draft Created 12/9/26
+      url: https://www.irs.gov/pub/irs-dft/f1040sa--dft.pdf
+      read: '2026-12-22'
+      printed: '14 Carryover from prior year'
+      note: 'Line 13 is Reserved.'
+    sched_a.gifts_total:
+      line: '15'
+      line_source: draft Created 12/9/26
+      url: https://www.irs.gov/pub/irs-dft/f1040sa--dft.pdf
+      read: '2026-12-22'
+      printed: '15 Enter the amount from line 7 of the Charitable Contribution Limitation Worksheet'
+      note: 'The worksheet: lines 11, 12 and 14 less 0.5% of AGI.'
+    sched_a.casualty_theft:
+      line: '16'
+      line_source: draft Created 12/9/26
+      url: https://www.irs.gov/pub/irs-dft/f1040sa--dft.pdf
+      read: '2026-12-22'
+      printed: '16 Casualty and theft loss(es) from a federally or state-declared disaster (other than net qualified disaster losses). Attach Form 4684 and enter the amount from line 18 of that form. See instructions'
+    sched_a.other_gambling:
+      line: '17a'
+      line_source: draft Created 12/9/26
+      url: https://www.irs.gov/pub/irs-dft/f1040sa--dft.pdf
+      read: '2026-12-22'
+      printed: '17a Deductible gambling losses'
+    sched_a.other_income_property_loss:
+      line: '17d'
+      line_source: draft Created 12/9/26
+      url: https://www.irs.gov/pub/irs-dft/f1040sa--dft.pdf
+      read: '2026-12-22'
+      printed: '17d Casualty and theft losses of income-producing property'
+    sched_a.other_estate_tax:
+      line: '17e'
+      line_source: draft Created 12/9/26
+      url: https://www.irs.gov/pub/irs-dft/f1040sa--dft.pdf
+      read: '2026-12-22'
+      printed: '17e Federal estate tax on income in respect of a decedent'
+    sched_a.other_bond_premium:
+      line: '17f'
+      line_source: draft Created 12/9/26
+      url: https://www.irs.gov/pub/irs-dft/f1040sa--dft.pdf
+      read: '2026-12-22'
+      printed: '17f Deduction for amortizable bond premium'
+    sched_a.other_debt_instrument:
+      line: '17g'
+      line_source: draft Created 12/9/26
+      url: https://www.irs.gov/pub/irs-dft/f1040sa--dft.pdf
+      read: '2026-12-22'
+      printed: '17g Ordinary loss attributable to a contingent payment debt instrument or an inflation-indexed debt instrument'
+    sched_a.other_claim_of_right:
+      line: '17h'
+      line_source: draft Created 12/9/26
+      url: https://www.irs.gov/pub/irs-dft/f1040sa--dft.pdf
+      read: '2026-12-22'
+      printed: '17h Deduction for repayment of amounts under a claim of right if over $3,000'
+    sched_a.other_pension:
+      line: '17i'
+      line_source: draft Created 12/9/26
+      url: https://www.irs.gov/pub/irs-dft/f1040sa--dft.pdf
+      read: '2026-12-22'
+      printed: '17i Certain unrecovered investment in a pension'
+    sched_a.other_impairment:
+      line: '17j'
+      line_source: draft Created 12/9/26
+      url: https://www.irs.gov/pub/irs-dft/f1040sa--dft.pdf
+      read: '2026-12-22'
+      printed: '17j Impairment-related work expenses of a disabled person'
+    sched_a.other_educator:
+      line: '17k'
+      line_source: draft Created 12/9/26
+      url: https://www.irs.gov/pub/irs-dft/f1040sa--dft.pdf
+      read: '2026-12-22'
+      printed: '17k Deductible educator expenses not reported on Schedule 1 (Form 1040)'
+    sched_a.other_itemized:
+      line: '17z'
+      line_source: draft Created 12/9/26
+      url: https://www.irs.gov/pub/irs-dft/f1040sa--dft.pdf
+      read: '2026-12-22'
+      printed: '17z Add lines 17a through 17k'
+    sched_a.total:
+      line: '18'
+      line_source: draft Created 12/9/26
+      url: https://www.irs.gov/pub/irs-dft/f1040sa--dft.pdf
+      read: '2026-12-22'
+      printed: '18 Is the amount on Form 1040 or 1040-SR, line 11b, minus the amounts on lines 13a and 13b of that form, more than $384,350? No. ... Add the amounts in far-right column for lines 4 through 17z. ... Yes. Your deductions may be limited. See the Itemized Deductions Worksheet in the instructions to figure the amount to enter'
+      note: 'No entry for 17b and 17c (net qualified disaster loss): the working does not take one.'
+
+  # Who may receive the refunded part of the credits, under the FINAL rule: T.D. 10064 (FR Doc. 2026-26208, filed
+  # 2026-12-21, scheduled for publication 2026-12-23). It "applies to taxable years ending on or after" its publication, so
+  # to all of calendar year 2026, and an estimate must not promise that part to a filer who does not qualify.
+  # The older block federal_public_benefit still says rule_status: proposed (REG-119882-25). That is out of date and
+  # stays on purpose: estimate_refund reads it, so correcting it changes that tool's output, which waits for the user's
+  # decision (output freeze KG8). The two differ in more than the date: the final definition cites all of 8 U.S.C. 1641, the
+  # proposed one 1641(b) only, so battered aliens and T status are in qualified_categories here.
+  # STILL A DRAFT: Schedule 3-A itself (Created 6/24/26) and its instructions, pages 122-124 of the DRAFT Instructions for
+  # Form 1040 (Nov 24, 2026): complete it only with an amount on Form 1040 line 27a, 28, 29 or 30; status counts "on the
+  # date you file a return first claiming the credit". Page 122 leaves the explanations of its status chart "(Reserved)";
+  # page 123 does not name T status, which 1641(c)(4) covers.
+  refunded_credits:
+    citation:
+      source: >-
+        T.D. 10064, Application of the Personal Responsibility and Work Opportunity Reconciliation
+        Act of 1996 to the Refunded Portion of Certain Federal Refundable Tax Credits, FR Doc.
+        2026-26208 (filed Dec. 21, 2026; publication date Dec. 23, 2026; read 2026-12-22) — final
+        Treas. Reg. 1.23-2, 1.24-3, 1.25A-7 and 1.32-4; IR-2026-153 (Dec. 21, 2026); 8 U.S.C.
+        1641(b)-(c); the form lines from the draft Schedule 3-A (Form 1040) 2026
+        (Created 6/24/26) (https://www.irs.gov/pub/irs-dft/f1040s3a--dft.pdf)
+      url: "https://public-inspection.federalregister.gov/2026-26208.pdf"
+    rule_status: final
+    applicability: >-
+      1.32-4(g): "This section applies to taxable years ending on or after" the date of publication in
+      the Federal Register, which the document gives as 12/23/2026 (1.23-2(g), 1.24-3(g) and
+      1.25A-7(g) say the same).
+    affected_credits: [eitc, actc_refundable, aotc_refundable, adoption_refundable]
+    refunded_portion: >-
+      1.32-4(c)(2): "the taxpayer must first sum all such refundable credits claimed,
+      and then calculate the portion of the sum of these credits that exceeds the tax imposed on
+      the taxpayer by subtitle A of the Code (reduced by credits allowable under subparts A, B, D,
+      and G of part IV of subchapter A of chapter 1 of the Code)." Withholding is outside it
+      (1.32-4(f)(8)): "The $250 withholding credit is not included in the calculation of a
+      Federal public benefit".
+    form_flow: >-
+      Draft Schedule 3-A: line 1a "Enter the amount from Form 1040 or 1040-SR, line 32a", line 1b
+      "Enter the amount from Form 1040 or 1040-SR, line 31", line 2 "Subtract line 1b from line
+      1a"; line 3 "Enter the amount from Form 1040, 1040-SR, or 1040-NR, line 24a", line 4 "Enter
+      the amount from Schedule 2 (Form 1040), line 20", line 5 "Subtract line 4 from line 3"; line
+      6 "Is line 2 more than line 5? Yes. Subtract line 5 from line 2. This is your federal public
+      benefit." Line 8 "Are you or your spouse a U.S. citizen, U.S. national, or qualified alien?
+      See instructions." — "No. Enter the amount from line 6 here and on Form 1040, 1040-SR, or
+      1040-NR, line 32b."
+    qualified_alien_definition: >-
+      1.32-4(b)(4): "The term qualified alien has the same meaning as provided in section 431 of
+      PRWORA, 8 U.S.C. 1641."
+    joint_return_rule: >-
+      1.32-4(b)(4): "In case of married individuals filing a joint return, if one spouse
+      is a U.S. citizen, U.S. national, or qualified alien, then the other spouse will be treated
+      as a qualified alien for this purpose."
+    status_date_rule: >-
+      1.32-4(e): "a taxpayer's status as a U.S. citizen, U.S. national, or qualified
+      alien is determined on the date the taxpayer files the taxpayer's return for the taxable
+      year that first claims the section 32 credit (without regard to whether the return is
+      deemed by the Code to be filed on another date)."
+    qualified_categories:
+      - id: lpr
+        cite: "8 U.S.C. 1641(b)(1)"
+        text: "an alien who is lawfully admitted for permanent residence under the Immigration and Nationality Act"
+      - id: asylee
+        cite: "8 U.S.C. 1641(b)(2)"
+        text: "an alien who is granted asylum under section 208 of such Act"
+      - id: refugee
+        cite: "8 U.S.C. 1641(b)(3)"
+        text: "a refugee who is admitted to the United States under section 207 of such Act"
+      - id: parolee_1yr
+        cite: "8 U.S.C. 1641(b)(4)"
+        text: "an alien who is paroled into the United States under section 212(d)(5) of such Act for a period of at least 1 year"
+      - id: deportation_withheld
+        cite: "8 U.S.C. 1641(b)(5)"
+        text: >-
+          an alien whose deportation is being withheld under section 243(h) of such Act (as in effect
+          immediately before the effective date of section 307 of division C of Public Law 104-208) or
+          section 241(b)(3) of such Act (as amended by section 305(a) of division C of Public Law 104-208)
+      - id: conditional_entrant
+        cite: "8 U.S.C. 1641(b)(6)"
+        text: "an alien who is granted conditional entry pursuant to section 203(a)(7) of such Act as in effect prior to April 1, 1980"
+      - id: cuban_haitian_entrant
+        cite: "8 U.S.C. 1641(b)(7)"
+        text: "an alien who is a Cuban and Haitian entrant (as defined in section 501(e) of the Refugee Education Assistance Act of 1980)"
+      - id: cofa_resident
+        cite: "8 U.S.C. 1641(b)(8)"
+        text: "an individual who lawfully resides in the United States in accordance with a Compact of Free Association"
+      - id: battered_alien
+        cite: "8 U.S.C. 1641(c)(1)-(3)"
+        text: >-
+          an alien who "has been battered or subjected to extreme cruelty in the United States by a
+          spouse or a parent" (or whose child or parent has been), with an approved or prima facie
+          petition, "but only if (in the opinion of the agency providing such benefits) there is a
+          substantial connection between such battery or cruelty and the need for the benefits to be
+          provided"
+        # The IRS decides this for each person (T.D. 10064, preamble part B), so a recorded answer alone does not settle it.
+        agency_decides: true
+      - id: t_nonimmigrant
+        cite: "8 U.S.C. 1641(c)(4)"
+        text: >-
+          an alien who has been granted nonimmigrant status under section 101(a)(15)(T) of the
+          Immigration and Nationality Act (8 U.S.C. 1101(a)(15)(T)) or who has a pending application
+          that sets forth a prima facie case for eligibility for such nonimmigrant status
 
 # ─────────────────────────────────────────────────────────────────────────────
 # payroll_withholding (Phase J JP1b) — Publication 15-T (2026), Federal Income Tax
@@ -1593,7 +2194,10 @@ effective_law_changes:
       taxable income over the start of the 37% bracket (IRC 68 as rewritten by P.L. 119-21
       §70111). The draft Schedule A line 18 (Created 12/9/26,
       https://www.irs.gov/pub/irs-dft/f1040sa--dft.pdf) screens at $384,350; the worksheet that
-      prices the reduction is not posted, so the estimator discloses the screen and does not price it.
+      prices the reduction is posted as a draft (Instructions for Schedule A, Dec 8, 2026, p. 14: 5.4% of
+      the lesser of the deductions or the excess over the start of the 37% bracket), and the final
+      Pub 505 (2026), Worksheet 2-6, p. 37, prints the same rate. The return calculator's Schedule A works
+      it; the estimator discloses the screen and does not price it.
     citation:
       source: "IRC 68 (uscode.house.gov, read 2026-09-27)"
       url: "https://uscode.house.gov/us/usc/t26/s68/"
@@ -1602,6 +2206,28 @@ effective_law_changes:
     affects:
       - tax.itemized_limitation
     modeled: false
+  - description: >-
+      From 2026 the alternative minimum tax exemption phases out from $500,000 ($1,000,000 on a joint
+      return) and by 50% of the excess, not 25% (P.L. 119-21 §70107). Modeled in
+      credits.alternative_minimum_tax.
+    citation:
+      source: "IRC 55(d)(4), as amended by P.L. 119-21 §70107 (read 2026-12-22)"
+      url: "https://uscode.house.gov/us/usc/t26/s55/"
+    status: enacted
+    affects:
+      - credits.alternative_minimum_tax
+    modeled: true
+  - description: >-
+      From 2026 only 90% of gambling losses count, up to the winnings (P.L. 119-21 §70114), and
+      mortgage insurance premiums are home mortgage interest again (§70108). Modeled in
+      return_calculator.schedule_a_new_rules, for the web return calculator only.
+    citation:
+      source: "IRC 165(d)(1) and 163(h)(3)(F)(i)(III), as amended by P.L. 119-21 §§70114 and 70108 (read 2026-12-22)"
+      url: "https://uscode.house.gov/us/usc/t26/s165/"
+    status: enacted
+    affects:
+      - return_calculator.schedule_a_new_rules
+    modeled: true
   - description: >-
       The child tax credit stays at $2,200 per qualifying child for 2026 with a $1,700
       refundable portion: P.L. 119-21 made IRC 24(h) permanent ("$2,200" for "$1,000",

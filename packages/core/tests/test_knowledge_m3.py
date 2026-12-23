@@ -58,6 +58,8 @@ BLOCK_TO_REQUIRED_TOPICS = {
     "form_lines": ("form_line_numbers",),
     # Web P3: where the rules of the return calculator are printed, in the instructions of Forms 1040 and 1040-NR.
     "return_sources": ("filing_basics",),
+    # Web P4: the 2026 facts only the return calculator reads, kept apart while output freeze KG8 holds.
+    "return_calculator": ("filing_basics", "federal_public_benefit"),
     # Phase J item JF9: the 2026 charitable rules. JF2's charitable_nonitemizer topic already
     # carries IRC 170(p), the W-4 (2026) worksheet lines and the TEOS codes.
     "charitable_contributions": ("charitable_nonitemizer",),
