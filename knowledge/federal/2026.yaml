@@ -3102,7 +3102,8 @@ form_lines:
     url: https://www.irs.gov/pub/irs-prior/f1040nr--2026.pdf
     read: '2026-12-17'
     printed: Charitable contribution deduction for non-itemizers (see instructions) 12b
-    note: NEW 2026 (IRC 170(p)); JF9. Who may take it on a 1040-NR awaits the 2026 instructions.
+    note: NEW 2026 (IRC 170(p)); JF9. A nonresident may take it (IRC 873(b)(2); draft Instructions for
+      Form 1040-NR (2026), Dec 10, 2026, p. 22).
   # Phase K P1-09 (read 2026-12-17 off the 2026 face): Form 8959, every line calc op form_8959 fills (the 2026 face renumbers: RRTA is Part II, lines 8-11; line 12 adds the wage and RRTA taxes; self-employment is Part IV, lines 13-18).
   f8959.medicare_wages:
     line: '1'

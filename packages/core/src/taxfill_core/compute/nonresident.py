@@ -33,6 +33,7 @@ from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
 from fractions import Fraction
+from pathlib import Path
 from typing import Any
 
 from pydantic import BaseModel, ConfigDict
@@ -144,8 +145,8 @@ def _shipped(facts: ReturnFacts) -> str | None:
     return key if key in list_treaty_countries() else None
 
 
-def investment_rates(country: str) -> InvestmentIncome:
-    return InvestmentIncome.model_validate((load_treaty(country).model_extra or {})["investment_income"])
+def investment_rates(country: str, base_dir: Path | None = None) -> InvestmentIncome:
+    return InvestmentIncome.model_validate((load_treaty(country, base_dir=base_dir).model_extra or {})["investment_income"])
 
 
 # ── reading the facts ────────────────────────────────────────────────────────

@@ -177,9 +177,10 @@ def test_eval_a_f1_backfile_federal():
     )
     assert residency.classification == "nonresident"  # F-1 exempt -> NRA -> 1040-NR
 
+    # No self-employment tax for a nonresident (IRC 1402(b)): 1,100 + 12% of 9,025 = 2,183 on 20,000 (Tax Table 2023).
     est = estimate_refund(profile, 2023, IncomeSnapshot(self_employment_net=20000, federal_withholding=0))
-    assert est.label == "ESTIMATE" and est.point <= 0  # SE income, no withholding -> owes
-    assert any("self-employment" in c.label.lower() for c in est.composition)
+    assert est.label == "ESTIMATE" and est.point == -2_183  # no withholding -> owes
+    assert not any("self-employment" in c.label.lower() for c in est.composition)
 
     nr = FilingManifestItem(form="1040-NR", tax_year=2023, bottom_line=est.point)
     fp = file_and_pay([nr]).returns[0]

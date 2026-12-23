@@ -16,12 +16,12 @@ Honesty rules baked in (UX principle 1; eval scenario (j)):
   silently omitted and never silently invented;
 - qualified dividends / net capital gain use the preferential-rate worksheet
   (``calc.tax_with_preferential_rates``) whenever such income is present — for
-  RESIDENTS only: a nonresident's investment income follows ECI/FDAP rules the
-  estimate does not model, so it is taxed at ordinary rates and disclosed;
+  RESIDENTS only: a nonresident's dividends, interest and gains are taxed apart
+  at the flat rates of Schedule NEC (``estimate_nra``);
 - a nonresident's US bank-deposit interest is EXCLUDED when the snapshot
   characterizes it (``bank_deposit_interest``, IRC 871(i)(2)(A) — N-8, P-013):
   the amount excluded and the statute are disclosed, interest entered without
-  that character is taxed as effectively connected income and SAID to be, and
+  that character is taxed at the flat rate and left out at the high end, and
   on a joint return (which a nonresident reaches only through the §6013(g)/(h)
   election) the exclusion is switched OFF, because the election — not the
   marriage — makes the payee a resident;
@@ -45,9 +45,8 @@ Honesty rules baked in (UX principle 1; eval scenario (j)):
   classification (P-018), never the taxpayer's: a US-citizen spouse's Form
   1040 gets the standard deduction (unless the couple itemizes — IRC
   63(c)(6)(A); both methods are priced) and the preferential rates; a
-  nonresident spouse's Form 1040-NR gets no standard deduction and, in this
-  estimate, ordinary rates on investment income (the graduated rates are the
-  same; FDAP is not modeled — disclosed); a spouse of unknown residency is
+  nonresident spouse's Form 1040-NR gets no standard deduction and the flat
+  rates of Schedule NEC on investment income; a spouse of unknown residency is
   priced both ways in the range.
 
 The profile supplies the qualitative picture (filing status, dependents, which
@@ -58,6 +57,7 @@ not amounts).
 from __future__ import annotations
 
 import re
+from collections.abc import Iterable
 from datetime import date
 from decimal import Decimal
 from functools import cache
@@ -70,6 +70,7 @@ from taxfill_core import dual_status, residency, residency_profile
 from taxfill_core.benefit_status import BenefitStatus, benefit_answer, benefit_people, benefit_view, refunded_part
 from taxfill_core.calc import (
     FICA_STATUS_CHANGE,
+    fica_principal_status,
     fica_status_change,
     additional_medicare_tax,
     dependent_care_credit,
@@ -88,12 +89,32 @@ from taxfill_core.calc import (
     treaty_benefit,
 )
 from taxfill_core.compute.w2 import same_name
+from taxfill_core.estimate_nra import (
+    FLAT_TAX_SOURCE,
+    Reading,
+    benefits_note,
+    country_key,
+    country_name,
+    departure_note,
+    departure_readings,
+    dependents_note,
+    dependents_rule,
+    dividends_before_arrival,
+    exempt_pay_notes,
+    flat_rate_part,
+    investment_notes,
+    nonresident_readings,
+    nonresidents_by_end,
+    resident_readings,
+    self_employment_notes,
+    split_year_dividends_note,
+    untold_exempt_pay,
+)
 from taxfill_core.knowledge import (
     Citation,
     form_line,
     load_knowledge,
     load_treaty,
-    normalize_treaty_country,
     provisional_marker,
 )
 from taxfill_core.schedule_a import salt_limit
@@ -156,6 +177,7 @@ INCOME_LINKED_FIELDS: tuple[frozenset[str], ...] = (
     frozenset({"dividends", "qualified_dividends"}),
     frozenset({"dependent_care_expenses", "dependent_care_persons"}),
     frozenset({"medicare_wages", "medicare_tax_withheld"}),  # box 6 needs box 5 (JF3)
+    frozenset({"treaty_exempt_income", "treaty_exempt_on_1042s"}),
 )
 
 
@@ -459,7 +481,8 @@ class IncomeSnapshot(BaseModel):
             "whole year (Pub 519 ch. 1), it is taxed on a JOINT and on a SEPARATE return alike (a joint "
             "return is the only way a nonresident reaches one): the election, not the marriage, ends the "
             "exclusion. Interest left in `interest` "
-            "without this character is taxed here as effectively connected ordinary income. Treasury / "
+            "without this character is taxed for a nonresident at the flat 30% or treaty rate of Schedule NEC, and not "
+            "at all at the high end, because much of it is exempt portfolio interest (IRC 871(h)). Treasury / "
             "savings-bond interest (1099-INT box 3) and bond interest are NOT deposits — leave them out."
         ),
     )
@@ -467,7 +490,8 @@ class IncomeSnapshot(BaseModel):
         default=0, ge=0,
         description=(
             "The part of `bank_deposit_interest` RECEIVED before the residency starting date of a DUAL-STATUS "
-            "year (a nonresident alien for part of the year, a resident for the rest) — a SUBSET of "
+            "year (a nonresident alien for part of the year, a resident for the rest), or after the last day in "
+            "the country of someone who left it for good — a SUBSET of "
             "bank_deposit_interest, as that is of interest. Only on a return whose payee's OWN residency is a "
             "dual-status year and no §6013(g)/(h) election is in effect, this amount is excluded from income "
             "and the rest of bank_deposit_interest is taxed as resident-period interest: Treas. Reg. "
@@ -488,7 +512,8 @@ class IncomeSnapshot(BaseModel):
         default=0, ge=0,
         description=(
             "Ordinary dividends, 1099-DIV box 1a (includes qualified) — money market fund payouts included "
-            "(Pub 550). For a NONRESIDENT alien, a fund's interest-related dividend (IRC 871(k)(1)(A)) is "
+            "(Pub 550). A NONRESIDENT alien pays a flat 30%, or the treaty rate of the recorded country, on the full "
+            "amount (Schedule NEC). A fund's interest-related dividend (IRC 871(k)(1)(A)) is "
             "exempt from the 30% tax — never `bank_deposit_interest`, and not modeled here (P-013 rule (g))."
         ),
     )
@@ -498,7 +523,9 @@ class IncomeSnapshot(BaseModel):
     )
     capital_gain_long: int = Field(
         default=0,
-        description="Net LONG-term capital gain (+) or loss (-) — 1099-B/Schedule D. Signed.",
+        description="Net LONG-term capital gain (+) or loss (-) — 1099-B/Schedule D. Signed. A NONRESIDENT alien pays a "
+                    "flat 30% on the net gain, long and short together, if in the United States on 183 days or more of the "
+                    "year, else nothing (IRC 871(a)(2)); a net loss is not deducted.",
     )
     capital_gain_short: int = Field(
         default=0,
@@ -506,7 +533,8 @@ class IncomeSnapshot(BaseModel):
     )
     self_employment_net: int = Field(
         default=0,
-        description="Net profit (+) or loss (-) from self-employment (Schedule C line 31). Signed.",
+        description="Net profit (+) or loss (-) from self-employment (Schedule C line 31). Signed. A NONRESIDENT alien owes no "
+                    "self-employment tax on it (IRC 1402(b)).",
     )
     retirement_distributions: list[RetirementDistribution] = Field(
         default_factory=list,
@@ -551,14 +579,18 @@ class IncomeSnapshot(BaseModel):
     )
     social_security_benefits: int = Field(
         default=0, ge=0,
-        description="SSA-1099 box 5 net benefits; the TAXABLE portion is computed by the engine (0-85%).",
+        description="SSA-1099 box 5 net benefits; the TAXABLE portion is computed by the engine (0-85%). A nonresident gets "
+                    "Form SSA-1042S (box 5 too): 85% of the benefits is taxed apart from other income at a flat 30%, unless a "
+                    "tax treaty ends or lowers that (IRC 871(a)(3), Pub. 915).",
     )
     other_income: int = Field(default=0, ge=0, description="Other taxable income not in the fields above.")
     treaty_exempt_income: int = Field(
         default=0, ge=0,
         description=(
-            "Income exempt under a tax treaty (1042-S box 2, or the treaty-exempt part of W-2 wages when the "
-            "employer did not honor the treaty) — excluded from income before tax. WHERE it is reported "
+            "Income exempt under a tax treaty, the whole amount: what Form 1042-S reports as exempt, and the exempt part of "
+            "W-2 wages when the employer did not honor the treaty. It is excluded from income before tax, except the part "
+            "in `treaty_exempt_on_1042s`, which is in no income field. A nonresident's dividends, interest and gains do "
+            "not belong here: the estimate applies the treaty rate to them. WHERE it is reported "
             "turns on residency (P-016): a nonresident uses Schedule OI item L and the Form 1040-NR "
             "treaty-exempt line; a RESIDENT alien claiming a saving-clause exception enters it in "
             "parentheses on Schedule 1's other-income line with 'Exempt income', the country and the "
@@ -566,6 +598,15 @@ class IncomeSnapshot(BaseModel):
             "classification. The treaty country, article, dollar cap, and saving-clause analysis are the "
             "AGENT'S confirmed judgment (trust-the-agent semantics, like itemized_deductions) — the engine "
             "does not validate treaty eligibility."
+        ),
+    )
+    treaty_exempt_on_1042s: int | None = Field(
+        default=None, ge=0,
+        description=(
+            "The part of `treaty_exempt_income` that is on Form 1042-S and in no income field here. An employer that honors "
+            "the treaty leaves it out of W-2 box 1, so it is reported and never subtracted (Instructions for Form 1040-NR: "
+            "'Do not include this exempt income on any other line'). 0 = none, all of it is inside the income entered. Not "
+            "recorded: the point subtracts the whole amount, the low end nothing."
         ),
     )
     student_loan_interest_paid: int = Field(
@@ -601,8 +642,8 @@ class IncomeSnapshot(BaseModel):
         default=0, ge=0,
         description="Cash gifts that count for the non-itemizer deduction (IRC 170(p)): to a 170(b)(1)(A) "
                     "organization, not a 509(a)(3) supporting organization and not a donor advised fund — calc op "
-                    "charitable_deduction checks each gift. Capped per return and used only when the standard "
-                    "deduction wins; 2026 onward.",
+                    "charitable_deduction checks each gift. Capped per return and used only where itemizing does "
+                    "not win, on a nonresident's return too; 2026 onward.",
     )
     senior_taxpayer: bool | None = Field(
         default=None,
@@ -779,6 +820,11 @@ class IncomeSnapshot(BaseModel):
                 f"deposit interest received before the residency starting date, so the same dollars are also in "
                 f"bank_deposit_interest (and in interest)"
             )
+        if (self.treaty_exempt_on_1042s or 0) > self.treaty_exempt_income:
+            raise ValueError(
+                f"treaty_exempt_on_1042s ({self.treaty_exempt_on_1042s}) cannot exceed treaty_exempt_income "
+                f"({self.treaty_exempt_income}) — it is the part of it that Form 1042-S reports, so enter it in both fields"
+            )
         if self.medicare_tax_withheld and self.medicare_wages is None:
             raise ValueError(
                 "medicare_tax_withheld (W-2 box 6) requires medicare_wages (W-2 box 5) — the Additional Medicare "
@@ -849,6 +895,11 @@ class IncomeSnapshot(BaseModel):
             medicare_wages=_box_or_wages_sum(self, s, "medicare_wages"),
             ss_wages=_box_or_wages_sum(self, s, "ss_wages"),
             dependent_care_persons=max(self.dependent_care_persons, s.dependent_care_persons),
+            treaty_exempt_on_1042s=(
+                None
+                if self.treaty_exempt_on_1042s is None and s.treaty_exempt_on_1042s is None
+                else (self.treaty_exempt_on_1042s or 0) + (s.treaty_exempt_on_1042s or 0)
+            ),
             itemized_deductions=(
                 None
                 if self.itemized_deductions is None and s.itemized_deductions is None
@@ -1116,6 +1167,8 @@ _LEDGER_SLOTS: dict[str, str] = {
     "aptc_repayment": _OPERAND,
     "early_distribution_additional_tax": _OPERAND,
     "ira_excess_contribution_excise": _OPERAND,
+    "nonresident_investment_tax": _OPERAND,        # IRC 871(a)(1)-(2), Schedule NEC: outside the brackets and the credits
+    "nonresident_social_security_tax": _OPERAND,   # IRC 871(a)(3), the same
     "withholding": _OPERAND,
     "estimated_payments": _OPERAND,
     "additional_medicare_withholding": _OPERAND,
@@ -1181,6 +1234,8 @@ class BottomLineResult(BaseModel):
 
     bottom: int = Field(description="Signed bottom line (+ refund, - owed).")
     lines: list[CompositionLine]
+    spouse_lines: list[CompositionLine] = Field(
+        default=[], description="A two-return pair: the lines of the spouse's return, which ``lines`` folds into one.")
     citations: list[Citation]
     federal_public_benefit: int = Field(
         default=0, ge=0,
@@ -1500,7 +1555,7 @@ def _election_not_applied_reason(profile: Profile, year: int | None, *, unavaila
                 "neither spouse is a U.S. citizen or resident at any time in the year on the recorded facts, so the "
                 "election does not apply (IRC 6013(g)(3) — the residency caveat quotes it)"
             )
-        return residency.SECTION_6013_SUSPENDED.rstrip(".")
+        return residency_profile.two_nonresidents(profile, year)[1].rstrip(".")
     if status == "head_of_household":
         return (
             "the confirmed status is head of household, which exists only WITHOUT the election (Pub 501, Considered "
@@ -1696,7 +1751,7 @@ _NONRESIDENT_CONDITIONAL_CAVEAT = (
     "If your residency result is nonresident alien, you file Form 1040-NR and this figure — priced on resident "
     "rules until your residency is known — changes: Pub 519 ch. 5, \"Nonresident aliens cannot claim the standard "
     "deduction\", and \"You cannot file as head of household if you are a nonresident alien at any time during "
-    "the tax year.\" Record your visa timeline and days in the U.S. (the residency tool) to tighten this."
+    "the tax year.\""
 )
 
 # The OTHER direction of the same election (H1 follow-up): the PRIMARY filer is a US
@@ -1767,12 +1822,13 @@ def _section_6013_candidate_caveat(
             "resident at the end of the year (Pub 519 ch. 1: \"If, at the end of your tax year, you are married and one "
             "spouse is a U.S. citizen or a resident alien and the other spouse is a nonresident alien, you can choose "
             "to treat the nonresident spouse as a U.S. resident.\"), and your spouse's residency is not on file — "
-            f"{record_spouse}. If your spouse is a nonresident alien all year too, the election is not available at "
-            "all (IRC 6013(g)(3))."
+            f"{record_spouse}. If your spouse is a nonresident alien all year too, the election is available only if "
+            "one of you makes the First-Year Choice (IRC 6013(g)(3), 7701(b)(4))."
         )
     elif spouse_class == "nonresident" and not dual:
         condition = (
-            "On the recorded facts your spouse classifies nonresident too, which would rule the election out — IRC "
+            "On the recorded facts your spouse classifies nonresident too, which would rule the election out unless one of "
+            "you makes the First-Year Choice (IRC 7701(b)(4)) — IRC "
             "6013(g)(3): it \"shall not apply for any taxable year if neither spouse is a citizen or resident of the "
             "United States at any time during such year\" — but one of the nonresident answers is not settled (it "
             "rests on a lookback year missing from the day counts, or on the prior-year return), so the candidate is "
@@ -1820,6 +1876,19 @@ def _spouse_own_classification(profile: Profile, year: int) -> str | None:
     """
     result = _spouse_own_result(profile, year)
     return result.classification if result is not None else None
+
+
+def _departures(
+    profile: Profile, year: int, classification: str | None, *, married: bool,
+) -> tuple[date | None, date | None]:
+    """The end of the last recorded status, yours and your spouse's, of a resident who may have left for good in ``year``
+    (residency_profile.left_in_year)."""
+    spouse = profile.household.spouse if married and profile.household is not None else None
+    return (
+        residency_profile.left_in_year(profile.immigration, profile.residency_facts, year, person=profile.identity)
+        if classification == "resident" else None,
+        residency_profile.left_in_year(spouse.immigration, spouse.residency_facts, year, person=spouse)
+        if spouse is not None and _spouse_own_classification(profile, year) == "resident" else None)
 
 
 def _spouse_own_result(profile: Profile, year: int):
@@ -1884,6 +1953,7 @@ def _spouse_nra_direction(profile: Profile, year: int) -> str | None:
 def _spouse_separate_return_note(
     profile: Profile, year: int, *, spouse_nonresident: bool, income: "IncomeSnapshot",
     deduction_method: str | None = None, assumed: bool = False, dual_status: bool = False, dual_point: bool = False,
+    bracketed: bool = False,
 ) -> str:
     """Which rules the spouse's SEPARATE (two-return MFS) return ran under, and why (P-018).
 
@@ -1897,7 +1967,8 @@ def _spouse_separate_return_note(
     method on the two returns ('itemize' / 'standard' / None when neither had
     itemized deductions to weigh). ``assumed``: the spouse's residency is unknown and the
     nonresident reading is the one a recorded decline rests on (P-018). ``dual_point`` (JF5b
-    part 3b): the spouse's own dual-status year, priced under Pub 519 ch. 6 at the point.
+    part 3b): the spouse's own dual-status year, priced under Pub 519 ch. 6 at the point. ``bracketed``: the
+    range holds another reading of it, told in its own note.
     """
     sp = profile.household.spouse if profile.household is not None else None
     if dual_point:
@@ -1917,8 +1988,9 @@ def _spouse_separate_return_note(
             "approximation — one snapshot: the preferential rates and NIIT are kept on the whole year's income (the "
             f"NIIT may be OVERSTATED: {_DUAL_STATUS_NIIT}), and nonresident-period U.S.-source income that is not "
             "effectively connected \"is subject to the flat 30% rate or lower treaty rate\" (Pub 519 ch. 6, How To "
-            "Figure Your Tax), which is not split out here. The range also prices that return for the whole year "
-            "under resident and under nonresident rules (the note on the spouse's residency)."
+            "Figure Your Tax), which is not split out here."
+            + (" The range also prices that return for the whole year (the note on the spouse's residency)."
+               if bracketed else "")
         )
     if spouse_nonresident:
         used = 0 if deduction_method == "standard" else (income.itemized_deductions or 0)
@@ -1948,8 +2020,8 @@ def _spouse_separate_return_note(
             f"{because} — without the "
             f"§6013(g)/(h) election, \"Your spouse must file Form 1040-NR\" (Pub 519, Frequently Asked "
             f"Questions): no standard deduction (\"Nonresident aliens cannot claim the standard deduction\", "
-            f"Pub 519 ch. 5 — ${used:,} of the spouse's itemized deductions used), ordinary rates on "
-            f"investment income, and no NIIT."
+            f"Pub 519 ch. 5 — ${used:,} of the spouse's itemized deductions used), flat rates on "
+            f"investment income (Schedule NEC), and no NIIT."
         )
     if sp is not None and sp.us_person is not None and sp.us_person.value is True:
         why = "the spouse is a declared U.S. citizen or lawful permanent resident"
@@ -1959,8 +2031,8 @@ def _spouse_separate_return_note(
         why = (
             "the spouse's own residency is not established (no visa timeline and day counts that classify them) — "
             "if the spouse is a nonresident alien, their Form 1040-NR takes no standard deduction (\"Nonresident "
-            "aliens cannot claim the standard deduction\", Pub 519 ch. 5), so record the spouse's visa timeline "
-            "and days in the US and rerun"
+            "aliens cannot claim the standard deduction\", Pub 519 ch. 5), so record "
+            f"{_residency_ask(profile, year, spouse=True)} and rerun"
         )
     deduction = (
         "their own itemized deductions — the couple itemizes, so the standard deduction is zero on both returns "
@@ -2027,14 +2099,6 @@ def _mfs_deduction_method_note(
         "Married filing separately (two returns): the couple uses ONE deduction method. "
         f"{_MFS_DEDUCTION_LAW} Both methods were priced and the better combined total is shown: {chosen}"
     )
-
-
-def _citizenship_country(profile: Profile) -> str | None:
-    """The filer's declared citizenship country (raw string), or None when not on file."""
-    ident = profile.identity
-    if ident is None or ident.citizenship_country is None or not ident.citizenship_country.value:
-        return None
-    return str(ident.citizenship_country.value)
 
 
 def _treaty_cross_check(
@@ -2205,13 +2269,15 @@ _DUAL_STATUS_ELECTION_ENDS = (
 class _DualRoutes(NamedTuple):
     """Which routes could make a dual-status year's full-year-resident figure lawful (JF5b.2)."""
 
-    prior_year: bool      # (i) the prior-year residency fact is not recorded False
+    prior_year: bool      # (i) nothing recorded rules out a residence in the year before
     married: str | None   # (ii) 'married' / 'unanswered' — the election is open; None = closed
     prior_form: str | None
     declined: bool
     # JR1 review, round 2 (TR-9): the prior year's own First-Year Choice was open on the recorded timeline and
     # day counts — those facts are already recorded, so they are not what settles route (i).
     prior_choice_open: bool = False
+    prior_days: int | None = None   # the recorded days of the year before, where they and not its return closed route (i)
+    prior_ask: str = ""             # the facts not recorded that would settle route (i), in words
 
     def resident_figure_open(self, *, joint_candidate: bool) -> bool:
         """The same status under resident rules is lawful by some route: (i), or (ii) when the
@@ -2221,12 +2287,49 @@ class _DualRoutes(NamedTuple):
         return self.prior_year or (self.married is not None and not joint_candidate)
 
 
+def _facts_in_words(questions: Iterable[str], *, spouse: bool = False) -> str:
+    """Open intake questions on residency as facts to record, each with the profile field that holds it."""
+    whose, at = ("the spouse's", "household.spouse.") if spouse else ("your", "")
+    asked = list(dict.fromkeys(questions))
+    years = [q.rsplit(".", 1)[1] for q in asked if q.startswith("residency.days_in_us.")]
+    listed = " and ".join([", ".join(years[:-1]), years[-1]] if len(years) > 1 else years)
+    facts = [f"{whose} days in the U.S. in {listed} ({at}residency_facts.days_in_us)"] if years else []
+    if "immigration.first_us_entry" in asked:
+        facts.append(f"{whose} first entry into the U.S. ({at}immigration.first_us_entry)")
+    if "immigration.visa_timeline" in asked:
+        facts.append(f"every U.S. status {'the spouse has' if spouse else 'you have'} held, with its dates "
+                     f"({at}immigration.visa_timeline)")
+    return " and ".join(facts)
+
+
+def _residency_ask(profile: Profile, year: int, *, spouse: bool = False) -> str:
+    """What to record so that your residency, or your spouse's, can be judged: the facts that are missing, no others."""
+    person = profile.household.spouse if spouse and profile.household is not None else None if spouse else profile
+    asks = residency_profile.unrecorded(
+        getattr(person, "immigration", None), getattr(person, "residency_facts", None), year)
+    return _facts_in_words(asks, spouse=spouse) or (
+        f"what is wrong or left out in {'the spouse' if spouse else 'your'}{chr(39) + 's' if spouse else ''} visa timeline and "
+        "days in the U.S.")
+
+
+def _year_before(profile: Profile, year: int, *, spouse: bool = False) -> tuple[bool, str]:
+    """(whether the recorded days settle that you — or your spouse — were not a U.S. resident at any time in ``year`` - 1,
+    the facts that would settle it, in words). A joint return under the §6013(g)/(h) election for that year leaves it
+    open: the law read does not say whether such a year counts as residence (residency.prior_year_election_reason)."""
+    person = (profile.household.spouse if profile.household is not None else None) if spouse else profile.identity
+    source = person if spouse else profile
+    settled, asks = residency_profile.settled_nonresident(
+        getattr(source, "immigration", None), getattr(source, "residency_facts", None), year - 1, person=person)
+    return settled and _prior_year_form(profile, year) != "1040_with_6013_election", _facts_in_words(asks, spouse=spouse)
+
+
 def _dual_status_routes(profile: Profile, year: int, *, declined: bool) -> _DualRoutes:
     """The routes open on the recorded facts for a dual-status year (JF5b.2, P-018).
 
     (i) A prior-year resident is a resident from January 1 (Pub 519 ch. 1, "Residency
     during the preceding year"), so the year is not dual-status — open unless the
-    prior-year fact is recorded False (a Form 1040-NR). (ii) The §6013(g)/(h) election
+    prior-year fact is recorded False (a Form 1040-NR) or the recorded days settle it
+    (_year_before). (ii) The §6013(g)/(h) election
     (Pub 519 ch. 6: "the rules of this chapter do not apply to you for that year") needs a
     spouse at year end — "If you are single at the end of the year, you cannot make this
     choice." (Pub 519 ch. 1) — so it is open when the household is married for the year
@@ -2249,8 +2352,55 @@ def _dual_status_routes(profile: Profile, year: int, *, declined: bool) -> _Dual
     choice_open = residency.prior_year_choice_was_open(
         list(imm.visa_timeline) if imm is not None else [], residency_profile.days_by_year(rf), year,
     )
-    return _DualRoutes(prior_year=prior is not False, married=married, prior_form=_prior_year_form(profile, year),
-                       declined=declined, prior_choice_open=choice_open)
+    settled, ask = _year_before(profile, year) if prior is None else (False, "")
+    days = residency_profile.days_by_year(rf).get(year - 1) if settled else None
+    return _DualRoutes(prior_year=prior is not False and not settled, married=married,
+                       prior_form=_prior_year_form(profile, year), declined=declined, prior_choice_open=choice_open,
+                       prior_days=days, prior_ask=ask)
+
+
+def _not_resident_before(routes: _DualRoutes, year: int) -> str:
+    """What closed route (i): the recorded days of the year before, or its recorded return."""
+    if routes.prior_days is None:
+        return (f"your {year - 1} return is recorded as '{routes.prior_form}' (prior_filings.return_forms — read as not a "
+                f"U.S. resident in {year - 1}, so residency starts partway through {year})")
+    if routes.prior_days < 31:
+        why = (f"you were in the U.S. on {routes.prior_days} days of {year - 1} and no green card is recorded for it, so "
+               f"you were not a U.S. resident then (without a green card that takes at least 31 days: IRC "
+               f"7701(b)(3)(A)(i) and (4)(A)(iv)(I))")
+    else:
+        why = f"the statuses and days recorded make {year - 1} a nonresident year (IRC 7701(b)(1)(A) and (3))"
+    return f"{why}, and residency starts partway through {year}"
+
+
+def _prior_year_route(routes: _DualRoutes, year: int) -> str:
+    """Route (i) in words: what would make you a resident from January 1 of ``year``, and the facts that settle it."""
+    form, last = routes.prior_form, year - 1
+    recorded = f"(i) your {last} return is recorded as '{form}'"
+    election = f"if the election is still in effect for {year}, record residency_facts.section_6013_election true"
+    why = "not filing says nothing about residency"
+    settles = [routes.prior_ask] if routes.prior_ask else []
+    if form in ("1040", "dual_status"):
+        lead, settle = f"{recorded} (a U.S. resident then)", ""
+    elif form is None:
+        lead = f"(i) you were a U.S. resident during {last}"
+        settle = f" — record {', or '.join([*settles, f'the return you filed for {last} in prior_filings.return_forms'])}"
+    else:
+        if form == "1040_with_6013_election":
+            why = "a joint return under the election is not read as residency"
+        lead = f"{recorded}, which does not settle {last}'s residency ({why}) — if you were in fact a U.S. resident during {last}"
+        # JR1 review, round 2 (TR-9): on the First-Year-Choice path the timeline and days are recorded; which election
+        # the joint return made is what decides — the residency reason says how.
+        settle = (
+            f" — the recorded visa timeline and days do not settle it: {last} was a nonresident year with the First-Year "
+            "Choice open, so it turns on whether that joint return made the IRC 6013(h) choice with the First-Year "
+            f"Choice (see the residency reason); {election}" if routes.prior_choice_open
+            else f" — record {settles[0]} to settle it" if settles
+            else f" — {election}" if form == "1040_with_6013_election" else "")
+    return (f"{lead}: you are then a resident from January 1 of {year} and the year is not dual-status (Pub 519 ch. 1: "
+            "\"If you were a U.S. resident during any part of the preceding calendar year and you are a U.S. resident for "
+            "any part of the current year, you will be considered a U.S. resident at the beginning of the current "
+            f"year.\"){settle}")
 
 
 _DS_OUT_OF_SCOPE_FIELDS = (
@@ -2392,34 +2542,7 @@ def _dual_status_caveat(
     if resident_reading is not None:
         opened: list[str] = []
         if routes.prior_year:
-            recorded = routes.prior_form in ("1040", "dual_status")
-            unsettling = {
-                "not_filed": "not filing says nothing about residency",
-                "1040_with_6013_election": "a joint return under the election is not read as residency",
-            }.get(routes.prior_form or "")
-            lead = (
-                f"(i) your {year - 1} return is recorded as '{routes.prior_form}' (a U.S. resident then)"
-                if recorded else
-                f"(i) your {year - 1} return is recorded as '{routes.prior_form}', which does not settle {year - 1}'s "
-                f"residency ({unsettling}) — if you were in fact a U.S. resident during {year - 1}"
-                if unsettling else f"(i) you were a U.S. resident during {year - 1}"
-            )
-            opened.append(
-                f"{lead}: you are then a resident from January 1 of {year} and the year is not dual-status (Pub 519 "
-                "ch. 1: \"If you were a U.S. resident during any part of the preceding calendar year and you are a "
-                "U.S. resident for any part of the current year, you will be considered a U.S. resident at the "
-                "beginning of the current year.\")"
-                + ("" if recorded else (
-                    # JR1 review, round 2 (TR-9): on the First-Year-Choice path the timeline and days are recorded;
-                    # which election the joint return made is what decides — the residency reason says how.
-                    f" — the recorded visa timeline and days do not settle it: {year - 1} was a nonresident year with "
-                    f"the First-Year Choice open, so it turns on whether that joint return made the IRC 6013(h) "
-                    f"choice with the First-Year Choice (see the residency reason); if the election is still in "
-                    f"effect for {year}, record residency_facts.section_6013_election true"
-                    if unsettling and routes.prior_choice_open else
-                    f" — record the visa timeline and days in the U.S. for {year - 1} to settle it" if unsettling
-                    else f" — record the return you filed for {year - 1} in prior_filings.return_forms"))
-            )
+            opened.append(_prior_year_route(routes, year))
         if routes.married is not None and joint_route is None:
             cond = {
                 "married": "you are married at the end of the year",
@@ -2450,9 +2573,8 @@ def _dual_status_caveat(
         )
     elif joint_route is not None:
         text += (
-            " No route to the standard deduction on THIS return is open on these facts: your "
-            f"{year - 1} return is recorded as '{routes.prior_form}' (prior_filings.return_forms — read as not a U.S. "
-            f"resident in {year - 1}, so residency starts partway through {year}) — unless the dates on the visa "
+            " No route to the standard deduction on THIS return is open on these facts: "
+            f"{_not_resident_before(routes, year)} — unless the dates on the visa "
             f"timeline are wrong. The one route to resident rules is {joint_route}, which the range includes."
         )
     else:
@@ -2469,9 +2591,7 @@ def _dual_status_caveat(
             " No route to the standard deduction is open on these facts, so the range "
             + ("adds no full-year-resident figure (it is bracketed only by the other readings named here)"
                if otherwise_bracketed else "is this figure alone")
-            + ": your "
-            f"{year - 1} return is recorded as '{routes.prior_form}' (prior_filings.return_forms — read as not a U.S. resident "
-            f"in {year - 1}, so residency starts partway through {year}), and {why} — unless the dates on the visa "
+            + f": {_not_resident_before(routes, year)}, and {why} — unless the dates on the visa "
             "timeline are wrong."
         )
     return text + " Confirm the split-year treatment before relying on these numbers."
@@ -2665,7 +2785,7 @@ def _section_6013_caveat_in_effect(
 
 def _section_6013_no_joint_caveat(
     *, joint_blocked: bool, precondition_unmet: bool, recorded: bool, spouse_unknown: bool = False,
-    unavailable: bool = False,
+    unavailable: bool = False, two_nonresidents: tuple[bool, str] = (False, ""), spouse_ask: str = "",
 ) -> str:
     """The caveat when the facts rule out a joint return (P-018): a recorded DECLINE with a
     nonresident in the couple, or an election that cannot apply because neither spouse is
@@ -2673,7 +2793,16 @@ def _section_6013_no_joint_caveat(
     status those facts rule out — named FIRST, priced married-filing-separately, and the
     user asked to correct one of the two facts. ``unavailable``: the IRC 6013(g)(3) facts
     hold, so a DECLINE is never answered with "record the election as true" — on those
-    facts the election is not available at all."""
+    facts the election is not available at all. ``two_nonresidents``: residency_profile.two_nonresidents, for that couple."""
+    choice_open, why = two_nonresidents
+    if choice_open:
+        return " ".join([
+            "The confirmed filing status is married filing jointly, but a joint return is not open yet."
+            if joint_blocked else
+            "The choice of a joint return is recorded as declined (residency_facts.section_6013_election)." if unavailable
+            and not precondition_unmet else
+            "The choice of a joint return is recorded (residency_facts.section_6013_election), but it is not open yet.",
+            why, "This is your choice to make: the estimate counts on separate returns."])
     if precondition_unmet or unavailable:
         if precondition_unmet:
             source = (
@@ -2687,7 +2816,7 @@ def _section_6013_no_joint_caveat(
                 "residency_facts.section_6013_election is recorded as FALSE (declined) — and on these facts the "
                 "election is not available in any case."
             )
-        body = f"{source} {residency.SECTION_6013_SUSPENDED}"
+        body = f"{source} {why}"
         if joint_blocked:
             return (
                 "CONTRADICTION — the confirmed status married-filing-jointly is not a filing option on these facts: "
@@ -2715,8 +2844,8 @@ def _section_6013_no_joint_caveat(
             f"jointly is not a candidate here. {residency.SECTION_6013_NO_JOINT}"
         )
     unknown = (
-        " If your spouse is in fact a U.S. resident (they pass the substantial presence test), no election is "
-        "needed and a joint return is open: record the spouse's visa timeline and days in the US and rerun."
+        f" If your spouse is in fact a U.S. resident (they pass the substantial presence test), no election is "
+        f"needed and a joint return is open: record {spouse_ask} and rerun."
         if spouse_unknown else ""
     )
     return f"{lead} {residency.SECTION_6013_DECLINE}{unknown}"
@@ -3540,20 +3669,20 @@ def _married_7703_note(keys: set[str]) -> str:
 def _hoh_pair_note(
     *, spouse_nra: bool, weighed: bool, unsettled: bool, alternative: int | None, snapshot: bool = True,
     taxpayer_nonresident: bool = False, eitc_child: bool = True, spouse_dual: bool = False,
-    candidate: bool = False,
+    candidate: bool = False, ask: str = "",
 ) -> str:
     """What a married filer's head-of-household figure is, by route (P-018; Pub 501 and Pub 519).
     ``spouse_dual`` (JF5b part 3b): the spouse's separate return inside it runs under Pub 519 ch. 6's
     dual-status restrictions on either route — the route changes only your return. ``candidate``
     (JF1b.10): the figure is a candidate with no §6013(g)/(h) election recorded, so it exists only
-    without one."""
+    without one. ``ask``: what to record on the spouse's residency."""
     if taxpayer_nonresident:
         return (
             "The head-of-household figure prices the confirmed status as given — the residency caveat explains why "
             "a nonresident alien cannot use it (Pub 519 ch. 5)."
             + (" The spouse's separate return inside it is priced on "
                + ("Pub 519 ch. 6's dual-status rules" if spouse_dual else "resident rules")
-               + ", and the spouse's residency is not settled — record the spouse's visa timeline and days in the US."
+               + f", and the spouse's residency is not settled — record {ask}."
                if unsettled and snapshot else "")
         )
     text = (
@@ -3619,15 +3748,14 @@ def _hoh_pair_note(
                 else "head of household through the nonresident-spouse rule, no EITC") + ")"
         text += (
             f" Your spouse's residency is not settled, so the range also prices {priced}: "
-            f"{'+' if alternative >= 0 else '-'}${abs(alternative):,}. Record the spouse's visa timeline and days "
-            "in the US to settle it."
+            f"{'+' if alternative >= 0 else '-'}${abs(alternative):,}. Record {ask} to settle it."
         )
     elif unsettled:
         text += (
             " Your spouse's residency is not settled: if the spouse is a U.S. resident, head of household would "
-            "instead need the living-apart test — record the spouse's visa timeline and days in the US to settle it."
+            f"instead need the living-apart test — record {ask} to settle it."
             if spouse_nra else
-            " Your spouse's residency is not settled — record the spouse's visa timeline and days in the US."
+            f" Your spouse's residency is not settled — record {ask}."
         )
     return text
 
@@ -3823,6 +3951,7 @@ class _ElectionState(NamedTuple):
     joint_blocked: bool     # a confirmed MFJ status that no_joint rules out — priced MFS, named first
     taxpayer_6013: str | None = None  # section_6013_kind's inputs: 'us' for a declared U.S. person,
     spouse_6013: str | None = None    # else the no-election classification (JF5b part 3a's NIIT default)
+    certain_6013: tuple[str | None, str | None] = (None, None)  # the two again, None for a nonresident answer that may flip
 
 
 def _election_state(profile: Profile, year: int) -> _ElectionState:
@@ -3864,14 +3993,14 @@ def _election_state(profile: Profile, year: int) -> _ElectionState:
     # asserted (residency.certain_nonresident — intake's gate shares it).
     hh = profile.household
     sp = hh.spouse if hh is not None else None
-    unavailable = (
+    certain = (
         _gate_classification(
             taxpayer, profile.immigration, profile.residency_facts, year,
             prior_year_resident=_prior_year_resident(profile, year),
-        ) == "nonresident"
-        and sp is not None
-        and _gate_classification(spouse, sp.immigration, sp.residency_facts, year) == "nonresident"
+        ),
+        _gate_classification(spouse, sp.immigration, sp.residency_facts, year) if sp is not None else None,
     )
+    unavailable = certain == ("nonresident", "nonresident")
     unmet = (recorded or implied) and unavailable
     election = (recorded or implied) and not unmet
     residency_result = _classify_residency(profile, year, section_6013_election=True) if election else base
@@ -3901,6 +4030,7 @@ def _election_state(profile: Profile, year: int) -> _ElectionState:
         joint_blocked=no_joint and confirmed == _MFJ,
         taxpayer_6013=taxpayer,
         spouse_6013=spouse,
+        certain_6013=certain,
     )
 
 
@@ -4027,14 +4157,13 @@ def _unsettled_residency_notes(
             f"your recorded visa history does not classify {year} (whether a green-card holder's {year} is a "
             f"resident year from January 1 or a dual-status year turns on the U.S. time before the card)"
             if _us_person_for_year(profile, year) is True else
-            f"you are not a U.S. person in {year} and no visa timeline and day counts classify it"
+            f"you are not a U.S. person in {year}, and the facts recorded do not settle your residency"
         )
         notes.append(
             f"RESIDENCY NOT DETERMINED (federal return: undetermined) — {who}, so this is either a Form 1040 (resident alien) or a Form "
             f"1040-NR (nonresident alien) year, or a dual-status one. The point prices Form 1040 rules; the range "
             f"ALSO prices Form 1040-NR rules ({other_status}: {_signed_dollars(other_reading)}, + refund / - owed). "
-            f"Record the visa timeline, the first U.S. entry and the days present in {year} and the two years before "
-            f"it (the residency tool) to settle it."
+            f"Record {_residency_ask(profile, year)} to settle it."
         )
     if spouse_flip_reason is not None and spouse_result is not None:
         sp = profile.household.spouse if profile.household is not None else None
@@ -4366,7 +4495,8 @@ def _build_roadmap(
             forms, form_1040 = ["Form 1040"], True
         elif us_for_year is False:
             # JR1 (P-043): a declared non-U.S. person with no residency answer is not routed to Form 1040-NR.
-            forms = [_undetermined_return_entry(["immigration.visa_timeline", "residency.days_in_us"]),
+            forms = [_undetermined_return_entry(
+                residency_profile.unrecorded(profile.immigration, profile.residency_facts, year)),
                      *_form_8843_entry(profile, year, None)]
     if form_1040 and income is not None:
         forms = [*forms, *_likely_forms(income, year, lines or [], itemizing)]
@@ -4413,12 +4543,15 @@ def _phaseout_reduction(magi: int, threshold: int) -> int:
     return 50 * -(-excess // 1000)
 
 
-def _earned_income(person: IncomeSnapshot, half_se: int) -> int:
+def _earned_income(person: IncomeSnapshot, half_se: int, exempt_elsewhere: bool = False) -> int:
     """One person's earned income for the EITC, the additional child tax credit and Form 2441: the pay that is in gross
     income, so without its treaty-exempt part (IRC 32(c)(2)(A)(i)), plus the business profit or less the loss (Treas. Reg.
     1.32-2(c)(2)), less the deductible half of the self-employment tax (EIC Worksheet B, line 1d). Below zero when the
-    loss is larger: a joint return adds up both spouses first (Worksheet B), Form 2441 looks at each of them."""
-    return person.wages - min(person.treaty_exempt_income, person.wages) + person.self_employment_net - half_se
+    loss is larger: a joint return adds up both spouses first (Worksheet B), Form 2441 looks at each of them. What Form
+    1042-S reports is not in the wages; ``exempt_elsewhere``: the same for exempt pay of which nobody said it."""
+    on_1042s = person.treaty_exempt_on_1042s
+    inside = 0 if on_1042s is None and exempt_elsewhere else person.treaty_exempt_income - (on_1042s or 0)
+    return person.wages - min(inside, person.wages) + person.self_employment_net - half_se
 
 
 def _eitc_amount(cfg: dict, status: str, agi: int, earned: int, n_qc: int) -> int:
@@ -4624,7 +4757,9 @@ def _price(
     dobs: tuple[date | None, ...] = (None,),
     aged: tuple[bool | str, bool | str] = (False, False),
     other: IncomeSnapshot | None = None,
+    other_owes_se_tax: bool = True,
     other_way: frozenset[str] = frozenset(),
+    reading: Reading = Reading(),
 ) -> BottomLineResult:
     """Compute the signed bottom line for one filing status. Returns (value, composition, citations).
 
@@ -4641,9 +4776,9 @@ def _price(
     so it is kept. A nonresident also gets NO standard deduction (Form 1040-NR
     line 12 is itemized-only — the supplied itemized_deductions or $0 is used,
     never max()ed against the standard deduction) and NO preferential-rate
-    worksheet (NRA investment income follows ECI/FDAP rules the estimate does
-    not model — taxed at ordinary rates and disclosed upstream). The one NRA
-    exclusion that IS modeled is US bank-deposit interest (IRC 871(i)(2)(A)):
+    worksheet: dividends, interest and gains leave the return's income and are
+    taxed at the flat rates of Schedule NEC (estimate_nra.flat_rate_part). US
+    bank-deposit interest is exempt (IRC 871(i)(2)(A)):
     ``income.bank_deposit_interest`` comes off income BEFORE the total, never on
     a joint return, which a nonresident reaches only through the §6013(g)/(h)
     election that treats both spouses as residents for the whole year (Pub 519
@@ -4739,14 +4874,25 @@ def _price(
     higher standard deduction and the senior deduction; the key of an open fact where that is not recorded (_aged).
 
     ``other``: on one of two separate returns, the other spouse's own snapshot (Form 2441 line 19 asks for that spouse's
-    earned income).
+    earned income). ``other_owes_se_tax`` False: a nonresident, whose profit bears no self-employment tax.
 
     ``other_way``: the facts, by their key in ``open_facts``, that this run reads the other way. A rule that needs a fact
     nobody recorded puts its key into ``open_facts`` and takes one reading; _bottom_line runs the other one for the range.
+
+    ``reading`` (estimate_nra): how this figure reads the facts of a nonresident's return the profile can leave open.
     """
+    if nonresident and not reading.dependents:
+        deps = ()
     open_facts: set[str] = set()
     citations: list[Citation] = []
     comp: list[CompositionLine] = []
+    investment_tax = benefits_tax = 0
+    # A nonresident is on a joint return only through the election (below).
+    if (nonresident and status != _MFJ) or (dual_status and reading.as_nonresident):
+        rest, investment_tax, benefits_tax = flat_rate_part(income, reading)
+        if rest != income:
+            citations.append(FLAT_TAX_SOURCE)
+        income = rest
     pack = load_knowledge("federal", year, base_dir=knowledge_dir)
     pack_tax = pack.tax
     credits_block = pack.credits
@@ -4773,8 +4919,8 @@ def _price(
     # and the Instructions for Form 1040-NR (line 2b, Exception 3) keep it off line
     # 2b — so it comes off BEFORE "Total income", which then matches the return.
     # Only the CHARACTERIZED subset is excluded: the 871(i)(2)(A) condition is about
-    # character, so interest left in `interest` stays taxed as ECI (871(b)) and is
-    # disclosed upstream. The exclusion is OFF under the §6013(g)/(h) election: "you
+    # character, so the rest of `interest` is taxed at a flat rate (flat_rate_part).
+    # The exclusion is OFF under the §6013(g)/(h) election: "you
     # and your spouse are treated for income tax purposes as residents for your
     # entire tax year" (Pub 519 ch. 1, Nonresident Spouse Treated as a Resident) —
     # the election, not the marriage, ends it (the N-14 trap). estimate_refund
@@ -4807,9 +4953,9 @@ def _price(
     people = people or (income,)
     se_profit = 0  # Form 8959, the line for self-employment income: only the profits that owe the tax, no loss
     own_earned: list[int] = []  # each person's earned income, a loss included
-    for person in people:
+    for i, person in enumerate(people):
         own_half = 0
-        if person.self_employment_net >= 400:
+        if person.self_employment_net >= 400 and i not in reading.no_se_tax:
             # Schedule SE: the W-2 social security wages (boxes 3 + 7) consume the wage base first;
             # box 1 stands in only when the box is not given — disclosed (JF3, P-019).
             if person.ss_wages is None and person.wages and notes is not None:
@@ -4822,7 +4968,7 @@ def _price(
             se_amount += se.se_tax
             half_se += own_half
             se_citation = se.citation
-        own_earned.append(_earned_income(person, own_half))
+        own_earned.append(_earned_income(person, own_half, bool(reading.exempt_elsewhere)))
     if se_citation is not None:
         citations.append(se_citation)
 
@@ -4839,7 +4985,7 @@ def _price(
         if separate and other is not None:
             costs += other.dependent_care_expenses
             other_se = other.self_employment_net
-            earners.append(_earned_income(other, 0 if other_se < 400 else se_tax(
+            earners.append(_earned_income(other, 0 if other_se < 400 or not other_owes_se_tax else se_tax(
                 other_se, year, knowledge_dir, w2_ss_wages=other.wages).deduction_half))
         elif separate or status == _MFJ and len(people) == 1:  # nobody recorded what the spouse earned
             open_facts.add("care_earners")
@@ -4890,6 +5036,8 @@ def _price(
     # EXCLUDING the student-loan-interest deduction (IRC 86(b)(2) figures modified
     # AGI without section 221); tax-exempt interest is not tracked (assumed $0).
     taxable_ss = 0
+    if income.social_security_benefits > 0 and notes is not None:
+        notes.add("ss_worksheet" if pack_tax.taxable_social_security is not None else "ss_worksheet_absent")
     if income.social_security_benefits > 0 and pack_tax.taxable_social_security is not None:
         ss_other_income = base + capital - half_se - income.pre_agi_adjustments
         ss_res = taxable_social_security(
@@ -4914,13 +5062,14 @@ def _price(
     total_income = base + capital + taxable_ss
     comp.append(_line("total_income", label="Total income", amount=total_income))
 
-    # Treaty-exempt income (1042-S box 2 / Schedule OI) comes off BEFORE tax. The
-    # exclusion is clamped so income can never go negative overall: it takes total
-    # income to a floor of 0, and a clamp is disclosed upstream (a treaty amount
+    # Treaty-exempt income that is inside the income entered comes off BEFORE tax. The part on Form 1042-S is in no
+    # income field, so it is not subtracted. The exclusion is clamped so income can never go negative overall: it takes
+    # total income to a floor of 0, and a clamp is disclosed upstream (a treaty amount
     # larger than the income entered is an input problem, never a negative income).
-    if income.treaty_exempt_income > 0:
-        treaty_excluded = min(income.treaty_exempt_income, max(0, total_income))
-        if treaty_excluded < income.treaty_exempt_income and notes is not None:
+    exempt = income.treaty_exempt_income - (income.treaty_exempt_on_1042s or 0) - reading.exempt_elsewhere
+    if exempt > 0:
+        treaty_excluded = min(exempt, max(0, total_income))
+        if treaty_excluded < exempt and notes is not None:
             notes.add("treaty_exclusion_clamped")
         if treaty_excluded:
             comp.append(
@@ -4965,9 +5114,12 @@ def _price(
     comp.append(_line("agi", label="Adjusted gross income (AGI)", amount=agi))
 
     # ── Deduction and taxable income ────────────────────────────────────────
-    nonitemizer = 0   # JF9: IRC 170(p), set on the standard-deduction path below
     limit_rule = getattr(pack_tax, "itemized_limitation", None)
     itemized = _after_the_itemized_limit(limit_rule, income.itemized_deductions or 0, agi, status)
+    cc = pack.charitable_contributions
+    nonitemizer = 0   # JF9: IRC 170(p), for who does not itemize
+    nonitemizer_cap = (min(income.charitable_cash_nonitemizer, cc.nonitemizer.cap.for_status(status))
+                       if cc is not None and income.charitable_cash_nonitemizer else 0)
     if nonresident:
         # The Form 1040-NR itemized line (2025 line 12, 2026 12a) is ITEMIZED-ONLY (typically state/local income tax
         # withheld): a nonresident alien cannot take the standard deduction (Pub 519;
@@ -5004,9 +5156,6 @@ def _price(
             notes.add("age_65_counted")
         # JF9: IRC 170(p) rides with the standard deduction, so the method comparison is itemized vs
         # standard + the capped non-itemizer amount.
-        cc = pack.charitable_contributions
-        nonitemizer_cap = (min(income.charitable_cash_nonitemizer, cc.nonitemizer.cap.for_status(status))
-                           if cc is not None and income.charitable_cash_nonitemizer else 0)
         if deduction_mode == "itemize":
             deduction = itemized
             label = (
@@ -5027,8 +5176,17 @@ def _price(
         else:
             deduction, label = sd.amount, "Less: standard deduction"
             nonitemizer = nonitemizer_cap
-        if notes is not None and income.charitable_cash_nonitemizer and cc is not None:
-            notes.add("charitable_nonitemizer" if nonitemizer else "charitable_itemized_won")
+    if (nonresident or dual_status) and nonitemizer_cap:
+        # IRC 170(p) asks only that the individual "does not elect to itemize deductions", and IRC 873(b)(2) allows a
+        # nonresident "the deduction for charitable contributions and gifts allowed by section 170". The restrictions of a
+        # split year do not name it. Beside the standard deduction a student from India may take, it comes on top.
+        on_top = reading.standard_by_treaty and deduction == standard_deduction(
+            status, year, knowledge_dir=knowledge_dir).amount
+        if on_top or nonitemizer_cap > deduction:
+            nonitemizer, deduction = nonitemizer_cap, deduction if on_top else 0
+    if notes is not None and nonitemizer_cap:
+        notes.add("charitable_itemized_won" if not nonitemizer else
+                  "charitable_without_standard" if nonresident or dual_status else "charitable_nonitemizer")
     comp.append(_line("deduction", label=label, amount=-deduction))
     itemized_cut = 0
     if label.startswith("Less: itemized deductions") and deduction == itemized:
@@ -5036,10 +5194,12 @@ def _price(
     if itemized_cut:
         citations.append(Citation(**limit_rule["worksheet_citation"]))
     if nonitemizer:
+        where = [f"{form} line {form_line(year, slot, base_dir=knowledge_dir)}" for form, slot, here in (
+            ("Form 1040", "f1040.charitable_nonitemizer", not nonresident),
+            ("Form 1040-NR", "f1040nr.charitable_nonitemizer", nonresident or dual_status)) if here]
         comp.append(_line(
             "nonitemizer_charitable_deduction", amount=-nonitemizer,
-            label=f"Less: charitable contribution deduction for non-itemizers (Form 1040 line "
-                  f"{form_line(year, 'f1040.charitable_nonitemizer', base_dir=knowledge_dir)}; IRC 170(p))"))
+            label=f"Less: charitable contribution deduction for non-itemizers ({' or '.join(where)}; IRC 170(p))"))
 
     # JF7: the Schedule 1-A deductions, below AGI and after the deduction (P.L. 119-21). MAGI is AGI: the
     # estimator models none of Schedule 1-A Part I's add-backs (Puerto Rico, Form 2555, Form 4563).
@@ -5100,9 +5260,7 @@ def _price(
     comp.append(_line("taxable_income", label="Taxable income", amount=taxable))
 
     # ── Income tax (preferential rates when QD / net capital gain present) ──
-    # Residents only: preferential rates never apply to a nonresident's non-ECI
-    # investment income (FDAP is flat 30%/treaty-rate on Schedule NEC — not modeled,
-    # disclosed upstream), so the NRA path stays on ordinary rates.
+    # Residents only: a nonresident's investments are not in this income (flat_rate_part).
     if (
         (income.qualified_dividends + net_gain_preferential) > 0
         and not nonresident
@@ -5454,7 +5612,12 @@ def _price(
                 (income.traditional_ira_excess and income.traditional_ira_dec31_value is None)
                 or (income.roth_ira_excess and income.roth_ira_dec31_value is None)):
             notes.add("excise_uncapped")
-    total_tax = (income_tax_after_credits + se_amount + addmed_amount + niit_amount + early_tax + excise)
+    for slot, amount, on in (("nonresident_investment_tax", investment_tax, "investment income"),
+                             ("nonresident_social_security_tax", benefits_tax, "social security benefits")):
+        if amount:
+            comp.append(_line(slot, amount=amount, label=f"Plus: flat tax on {on} (Form 1040-NR, Schedule NEC)"))
+    total_tax = (income_tax_after_credits + se_amount + addmed_amount + niit_amount + early_tax + excise
+                 + investment_tax + benefits_tax)
     comp.append(_line("total_tax", label="Total tax", amount=total_tax))
 
     # ── Payments and refundable credits ─────────────────────────────────────
@@ -5718,29 +5881,31 @@ def _benefit_notes(
 
 def _benefit_changes(
     status: str, headline: BottomLineResult, figures: list[BottomLineResult], tp: BenefitStatus, sp: BenefitStatus,
-    *, joint: bool,
+    *, joint: bool, spouse_claims: bool = False,
 ) -> list[str]:
     """What would move the Schedule 3-A money (P-023). ``joint``: the range holds a joint figure, the only one the
-    spouse's answer counts on (the spouse's separate return is priced without dependents, so without these credits).
+    spouse's answer counts on (the spouse's separate return is priced without dependents, so without these credits),
+    unless ``spouse_claims``: the dependents, and so these credits, are on that return and not on yours.
     A row names only what the point itself gains or loses: the other figures have amounts of their own."""
     mine, spouses = "identity.qualified_alien_status", "household.spouse.qualified_alien_status"
     rows: list[str] = []
     held, possible, counted = headline.public_benefit_held, headline.public_benefit_possible, headline.public_benefit_open
     if held and not possible:
-        who, field = ("you or your spouse is", f"{mine} or {spouses}") if status == _MFJ else ("you are", mine)
+        who, field = (("you or your spouse is", f"{mine} or {spouses}") if status == _MFJ else
+                      ("your spouse is", spouses) if spouse_claims else ("you are", mine))
         rows.append(
             f"This estimate rises by ${held:,} if {who} a U.S. citizen, a U.S. national or a qualified alien on the day you "
             f"file the return that first claims these credits. A green card that comes before that day counts: record it "
             f"as {field}. One that comes later does not bring back a credit you have already claimed.")
     if any(r.public_benefit_open or r.public_benefit_possible for r in figures):
-        people = [(tp, mine), (sp, spouses)] if joint else [(tp, mine)]
+        people = [(tp, mine), (sp, spouses)] if joint else [(sp, spouses)] if spouse_claims else [(tp, mine)]
         ask = [field for p, field in people if p.kind in ("unknown", "doubtful")]
         decide = [field for p, field in people if p.kind == "agency_decides"]
         if ask:
             effect = ""
             if possible:
-                effect = (f" If {'one of you qualifies' if status == _MFJ else 'you qualify'}, this estimate rises by "
-                          f"${possible:,}.")
+                who = "one of you qualifies" if status == _MFJ else "your spouse qualifies" if spouse_claims else "you qualify"
+                effect = f" If {who}, this estimate rises by ${possible:,}."
             elif counted and not decide:
                 effect = f" With 'none_of_these'{' for both' if len(ask) > 1 else ''} this estimate falls by ${counted:,}."
             rows.append(
@@ -5916,14 +6081,45 @@ def estimate_refund(
     benefit_tp, benefit_sp = benefit_view(profile, year, today or date.today())
     people = (profile.identity, profile.household.spouse if profile.household is not None else None)
     born = tuple(p.dob.value if p is not None and p.dob is not None else None for p in people)
+    nra_dependents = dependents_rule(profile, year)   # whether the dependents count on your Form 1040-NR
+    own_residency = (state.taxpayer_6013, state.spouse_6013)   # without the election
+    nonresidents = nonresidents_by_end(
+        own_residency, state.certain_6013,
+        tuple(p is not None and p.us_person is not None and p.us_person.value is False for p in people))
+
+    def _priced_return(
+        snap: IncomeSnapshot, status: str, *, nonresident: bool, person: int = 0, reading: Reading | None = None,
+        notes: set[str] | None = None, people: tuple[IncomeSnapshot, ...] = (), **rules: Any,
+    ) -> BottomLineResult:
+        """One return at its point, with the low and the high end of what the profile leaves open on it: the readings of a
+        nonresident's facts (estimate_nra) here, every other open fact in _bottom_line. ``person`` 1 is your spouse's own
+        return, ``people`` the two snapshots of a joint one. ``reading`` prices that one reading alone."""
+        point, low, high = (
+            nonresident_readings(profile, year, person, snap, knowledge_dir) if nonresident else
+            resident_readings(nonresidents, person, people or (snap,), joint=status == _MFJ, election=election,
+                              split_year=bool(rules.get("dual_status"))))
+        low = low._replace(exempt_elsewhere=untold_exempt_pay(*(people or (snap,))))
+        readings = [reading] if reading is not None else list(dict.fromkeys((point, low, high)))
+        runs = [
+            _bottom_line(snap, status, year, knowledge_dir, nonresident=nonresident, reading=r, people=people,
+                         notes=notes if i == 0 else None, **rules)
+            for i, r in enumerate(readings)
+        ]
+        return runs[0].model_copy(update={"low": min(r.low for r in runs), "high": max(r.high for r in runs)})
+
+    def _spouse_claims(self_nra: bool, spouse_nra: bool) -> bool:
+        """On two separate returns the dependents go on yours, except on a Form 1040-NR that cannot surely claim them
+        beside a spouse's Form 1040, which can."""
+        return self_nra and not spouse_nra and nra_dependents.answer != "yes"
 
     def _mfs_pair(
         spouse_nra: bool, self_status: str = _MFS, *, lived_apart_hoh: bool = False, married_for_eitc: bool = False,
         self_nra: bool | None = None, self_dual: bool | None = None, niit_zero: tuple[int, ...] = (),
         spouse_dual: bool | None = None, spouse_period: bool | None = None, married_7703: bool = False,
+        self_reading: Reading | None = None, spouse_reading: Reading | None = None,
     ) -> tuple[BottomLineResult, str | None, set[str]]:
         """F10: a TRUE two-return MFS comparison — one MFS return per spouse, bottom lines
-        summed. All dependents go to the primary taxpayer (disclosed as an assumption;
+        summed. All dependents go to one return (_spouse_claims; disclosed as an assumption;
         reallocating them could change it).
 
         The couple uses ONE deduction method (IRC 63(c)(6)(A): the standard deduction is
@@ -5955,28 +6151,32 @@ def estimate_refund(
         over ``spouse_nra``, which then drives only the head-of-household route; False prices the
         full-year readings. ``spouse_period``: the spouse's nonresident-period deposit rule (None =
         ``spouse_period_rule``; False for the full-year RESIDENT reading, which has no such part).
+        ``self_reading``, ``spouse_reading``: YOUR and the spouse's return on this one reading of the open facts (_priced_return).
         """
         self_income = income.model_copy(update={"spouse": None})
         self_nra = nonresident if self_nra is None else self_nra
         self_dual = dual if self_dual is None else self_dual
         spouse_dual = spouse_dual_point if spouse_dual is None else spouse_dual
         spouse_nra = spouse_nra and not spouse_dual
-        spouse_period = spouse_period_rule if spouse_period is None else spouse_period
+        spouse_period = spouse_period_rule or spouse_dual if spouse_period is None else spouse_period
+        self_deps, spouse_deps = ([], deps) if _spouse_claims(self_nra, spouse_nra) else (deps, [])
 
         def _run(self_mode: str | None, spouse_mode: str | None):
             local: set[str] = set()
-            rs = _bottom_line(
-                self_income, self_status, year, knowledge_dir, nonresident=self_nra, deps=deps, notes=local,
+            rs = _priced_return(
+                self_income, self_status, nonresident=self_nra, reading=self_reading, deps=self_deps, notes=local,
                 deduction_mode=self_mode, married_for_eitc=married_for_eitc, dual_status=self_dual,
                 niit_override=_NIIT_ZERO if 0 in niit_zero else None, married_7703=married_7703,
                 married_separate=True, spouses_apart_all_year=apart_all_year, benefit_kind=benefit_tp.kind,
                 dobs=born[:1], aged=(aged[0], self_status == _MFS and _idle(income.spouse) and aged[1]), other=income.spouse,
+                other_owes_se_tax=1 not in nonresidents[0],
             )
-            rp = _bottom_line(
-                income.spouse, _MFS, year, knowledge_dir, nonresident=spouse_nra, deps=[], notes=local,
+            rp = _priced_return(
+                income.spouse, _MFS, nonresident=spouse_nra, person=1, reading=spouse_reading, deps=spouse_deps, notes=local,
                 deduction_mode=spouse_mode, nonresident_period_deposit=spouse_period, dual_status=spouse_dual,
                 niit_override=_NIIT_ZERO if 1 in niit_zero else None, spouses_apart_all_year=apart_all_year,
                 benefit_kind=benefit_sp.kind, aged=(aged[1], _idle(self_income) and aged[0]), other=self_income,
+                other_owes_se_tax=0 not in nonresidents[0],
             )
             return rs, rp, local
 
@@ -6016,7 +6216,7 @@ def estimate_refund(
         ]
         _reconcile(total, comp)
         result = BottomLineResult(
-            bottom=total, lines=comp, citations=[*res_self.citations, *res_spouse.citations],
+            bottom=total, lines=comp, spouse_lines=res_spouse.lines, citations=[*res_self.citations, *res_spouse.citations],
             federal_public_benefit=res_self.federal_public_benefit + res_spouse.federal_public_benefit,
             public_benefit_held=paid - total, public_benefit_possible=possible - total,
             public_benefit_open=total - unpaid, outside_tax=res_self.outside_tax,
@@ -6030,13 +6230,16 @@ def estimate_refund(
 
     def _outcome(
         status: str, *, self_nra: bool | None = None, self_dual: bool | None = None, record: bool = True,
-        niit_override: _NiitOverride | None = None, niit_zero: tuple[int, ...] = (),
+        niit_override: _NiitOverride | None = None, niit_zero: tuple[int, ...] = (), self_reading: Reading | None = None,
+        spouse_dual: bool | None = None, spouse_reading: Reading | None = None,
     ) -> BottomLineResult:
         """One candidate's figure. ``self_nra`` / ``self_dual`` override the rules YOUR return
         runs under (None = your classification); ``record`` False prices a bracketing reading
         with no side effects on the disclosure keys or the deduction method shown (JF5b).
         ``niit_override`` prices a JOINT figure's NIIT as given, ``niit_zero`` the named returns
-        of a two-return MFS pair at NIIT $0 (JF5b part 3a: the §6013 NIIT default)."""
+        of a two-return MFS pair at NIIT $0 (JF5b part 3a: the §6013 NIIT default).
+        ``self_reading`` prices YOUR return on one reading of the open facts (_priced_return); ``spouse_dual`` and
+        ``spouse_reading`` are the same two for the spouse's separate return (_mfs_pair)."""
         self_nra = nonresident if self_nra is None else self_nra
         self_dual = dual if self_dual is None else self_dual
         if status == _MFJ and election_candidate:
@@ -6048,6 +6251,7 @@ def estimate_refund(
             if status == _MFS:
                 result, method, local = _mfs_pair(
                     spouse_nonresident, self_nra=self_nra, self_dual=self_dual, niit_zero=niit_zero,
+                    self_reading=self_reading, spouse_dual=spouse_dual, spouse_reading=spouse_reading,
                 )
                 if record:
                     notes.update(local)
@@ -6061,7 +6265,8 @@ def estimate_refund(
                 result, method, local = _mfs_pair(
                     hoh_spouse_nra, "head_of_household", lived_apart_hoh=not hoh_spouse_nra,
                     married_for_eitc=hoh_spouse_nra or lived_apart_no_eitc, self_nra=self_nra, self_dual=self_dual,
-                    married_7703=hoh_spouse_nra,
+                    married_7703=hoh_spouse_nra, self_reading=self_reading, spouse_dual=spouse_dual,
+                    spouse_reading=spouse_reading,
                 )
                 if record:
                     notes.update(local)
@@ -6070,21 +6275,32 @@ def estimate_refund(
             # Combined (joint) return: income is summed, but the per-PERSON pieces are worked on
             # each spouse's own snapshot. (A dual-status year has no joint return without the
             # election, so self_dual is False here.)
-            return _bottom_line(
-                income.combined_with_spouse(), status, year, knowledge_dir, nonresident=self_nra, deps=deps,
-                dual_status=self_dual, niit_override=niit_override, people=(income, income.spouse),
+            return _priced_return(
+                income.combined_with_spouse(), status, nonresident=self_nra, reading=self_reading, deps=deps,
+                people=(income, income.spouse), dual_status=self_dual, niit_override=niit_override,
                 notes=sink, benefit_kind=benefit_answer(status, benefit_tp, benefit_sp), dobs=born, aged=aged,
             )
         # A married head of household with no spouse snapshot: the same EITC rule (above).
         married_hoh = status == "head_of_household" and married and not election
-        return _bottom_line(
-            income, status, year, knowledge_dir, nonresident=self_nra, deps=deps, notes=sink,
+        return _priced_return(
+            income, status, nonresident=self_nra, reading=self_reading, deps=deps, notes=sink,
             married_for_eitc=married_hoh and (hoh_spouse_nra or lived_apart_no_eitc), dual_status=self_dual,
             married_7703=married_hoh and hoh_spouse_nra, married_separate=married_hoh,
             spouses_apart_all_year=married and apart_all_year,
             benefit_kind=benefit_answer(status, benefit_tp, benefit_sp), dobs=born if status == _MFJ else born[:1],
             aged=aged if status == _MFJ else (aged[0], statuses == [_MFS] and aged[1] is True and "spouse_box"),
         )
+
+    def _joint_after_first_year_choice() -> str:
+        """The joint return two nonresidents may file after a First-Year Choice, in words. A profit from after it bears
+        self-employment tax (IRC 1402(b)), and without a second choice each spouse's own investment income bears the net
+        investment income tax (Treas. Reg. 1.1411-2(a)(2)(iv))."""
+        apart = sum(line.amount for snap in (income.model_copy(update={"spouse": None}), income.spouse) if snap is not None
+                    for line in _bottom_line(snap, _MFS, year, knowledge_dir).lines if line.slot == "niit")
+        priced = [_outcome(_MFJ, self_nra=False, self_dual=False, record=False, self_reading=reading, niit_override=niit)
+                  for reading in (None, Reading()) for niit in (None, _NiitOverride(apart))]
+        low, high = min(r.low for r in priced), max(r.high for r in priced)
+        return _phrase(low) if low == high else f"between {_phrase(low)} and {_phrase(high)}"
 
     # The ELECTION posture: every figure under the election, or the joint candidate of a
     # couple whose spouse's own facts classify nonresident (that joint return, too,
@@ -6130,10 +6346,10 @@ def estimate_refund(
             return None
         return _NiitOverride(amount, citations=niit_citations)
 
-    def _point_outcome(s: str, *, record: bool = True) -> BottomLineResult:
+    def _point_outcome(s: str, *, record: bool = True, self_reading: Reading | None = None) -> BottomLineResult:
         """Status ``s`` at its point: the §6013 NIIT default where one is priced (JF5b part 3a)."""
         return _outcome(
-            s, record=record,
+            s, record=record, self_reading=self_reading,
             niit_override=_joint_niit(niit_priced.point) if s == _MFJ and niit_priced is not None else None,
             niit_zero=niit_priced.separate_zero if s == _MFS and niit_priced is not None else (),
         )
@@ -6149,8 +6365,8 @@ def estimate_refund(
         s: r for s, r in outcomes.items()
         if not (election and state.kind == "h" and s == _MFS and s != primary)
     }
-    # Every figure the range holds, each with the refunded credits whose answer is not settled (P-023): the low end leaves
-    # those out and the high end counts them, on every reading alike. A settled answer is in the figure itself.
+    # Every figure the range holds, each with its own low and high end: the refunded credits whose answer is not settled
+    # (P-023) and what the profile leaves open on a nonresident's return. A settled answer is in the figure itself.
     figures: list[BottomLineResult] = list(priced.values())
 
     def _reading(result: BottomLineResult) -> int:
@@ -6182,12 +6398,16 @@ def estimate_refund(
     # other reading: the same pair with the spouse on Form 1040-NR rules (P-018).
     spouse_nra_alternative: int | None = None
     spouse_resident_alternative: int | None = None   # JF5b part 3b: a dual-status spouse's full-year resident reading
+    spouse_ask = ""   # what would settle the year before a dual-status spouse's, in words
     if spouse_mfs_return and spouse_direction == "conditional" and spouse_dual_point:
-        # JF5b part 3b: the point is the spouse's dual-status return (Pub 519 ch. 6); the range prices the
-        # full-year resident reading (a resident from January 1 — the spouse's prior year is not recorded) and
-        # the full-year nonresident one (Form 1040-NR — the timeline's dates wrong).
-        spouse_resident_alternative = _reading(_mfs_pair(False, spouse_dual=False, spouse_period=False)[0])
-        spouse_nra_alternative = _reading(_mfs_pair(True, spouse_dual=False)[0])
+        # JF5b part 3b: the point is the spouse's dual-status return (Pub 519 ch. 6). The range prices the full-year
+        # resident reading where nothing recorded rules out that the spouse was a resident in the year before, and the
+        # full-year nonresident one (Form 1040-NR) where the split year rests on days nobody has shown to count.
+        settled, spouse_ask = _year_before(profile, year, spouse=True)
+        if not settled:
+            spouse_resident_alternative = _reading(_mfs_pair(False, spouse_dual=False, spouse_period=False)[0])
+        if any(r.startswith("NOT SETTLED") for r in _spouse_own_result(profile, year).reasons):
+            spouse_nra_alternative = _reading(_mfs_pair(True, spouse_dual=False)[0])
     elif spouse_mfs_return and spouse_direction == "conditional":
         spouse_nra_alternative = _reading(_mfs_pair(not spouse_nonresident)[0])
     # The same for a CONFIRMED head-of-household figure: the other route (P-018, above). An
@@ -6206,8 +6426,8 @@ def estimate_refund(
                 married_for_eitc=alt_nra or lived_apart_no_eitc, married_7703=alt_nra,
             )[0])
         else:
-            hoh_alternative = _reading(_bottom_line(
-                income, "head_of_household", year, knowledge_dir, nonresident=nonresident, deps=deps,
+            hoh_alternative = _reading(_priced_return(
+                income, "head_of_household", nonresident=nonresident, deps=deps,
                 married_for_eitc=alt_nra or lived_apart_no_eitc, married_7703=alt_nra, married_separate=True,
                 spouses_apart_all_year=apart_all_year, benefit_kind=benefit_tp.kind,
                 dobs=born[:1], aged=(aged[0], False),
@@ -6251,6 +6471,18 @@ def estimate_refund(
     elif tp_gated_unknown:
         other_reading_kind = "unknown"
         other_reading = _reading(_outcome(other_status, self_nra=True, self_dual=False, record=False))
+    # The year of a departure: the residence of whoever left for good ended on the last day here, and the year is split. The
+    # range holds that figure too, with what came in after the departure taxed either way.
+    left, spouse_left = (None, None) if election else _departures(profile, year, classification, married=married)
+    departed = [(person, snap, *departure_readings(profile, year, person, snap, knowledge_dir)) for person, day, snap in (
+        (0, left, income), (1, spouse_left, income.spouse if spouse_split else None)) if day and snap is not None]
+    departure: int | None = None
+    if departed:
+        readings = ({}, {person: most for person, _, most, _ in departed}, {person: least for person, *_, least in departed})
+        departure = min(_reading(_outcome(
+            other_status if left else _MFS if primary == _MFJ else primary, record=False,
+            self_dual=True if left else None, spouse_dual=True if spouse_left else None,
+            self_reading=reading.get(0), spouse_reading=reading.get(1))) for reading in readings)
     # The same for the SPOUSE's own nonresident answer that may flip (the spouse has no
     # prior-year fact): the two-return MFS pair also prices the spouse's separate return
     # under resident rules. A spouse whose residency is not settled at all is bracketed
@@ -6399,7 +6631,9 @@ def estimate_refund(
                 )
     low, high = min(r.low for r in figures), max(r.high for r in figures)
     public_benefit_bracketed = any(r.public_benefit_open or r.public_benefit_possible for r in figures)
-    fact_bracketed = any(r.open_facts for r in figures)
+    # A fact that nobody recorded: of a nonresident's return (estimate_nra) or of any other (_OPEN_FACTS).
+    facts_bracketed = any(r.low < r.bottom - r.public_benefit_open or r.high > r.bottom + r.public_benefit_possible
+                          for r in figures)
 
     comparison = _build_comparison(priced)
     roadmap = _build_roadmap(
@@ -6416,9 +6650,21 @@ def estimate_refund(
             seen.add(key)
             unique_citations.append(c)
 
+    # The dependents on your Form 1040-NR, at the point or as the other reading of a residency that is not settled.
+    nra_figure = nonresident or other_reading_kind in ("unknown", "nonresident")
+    spouse_claims = nra_figure and spouse_split and _spouse_claims(True, spouse_nonresident)
+    nra_with_dependents = nra_figure and any(d.age is None or d.age >= 0 for d in deps)
+    dependents_other_way: BottomLineResult | None = None   # this estimate with the open credits, or without the counted
+    if nra_with_dependents and nonresident and not spouse_claims and nra_dependents.answer != "no":
+        opened = nra_dependents.answer == "open"
+        dependents_other_way = _point_outcome(
+            primary, record=opened,
+            self_reading=nonresident_readings(profile, year, 0, income, knowledge_dir)[0]._replace(dependents=opened))
+
     # Everything the candidates' compositions mention, for conditional disclosures
     # (the MFS low end can trigger a line the headline status does not).
-    labels = " ".join(line.label for r in outcomes.values() for line in r.lines)
+    labels = " ".join(line.label for r in (*outcomes.values(), *([dependents_other_way] if dependents_other_way else []))
+                      for line in (*r.lines, *(r.spouse_lines if spouse_claims else [])))
 
     assumptions: list[str] = []
     missing_blocks: list[MissingBlock] = []
@@ -6426,7 +6672,7 @@ def estimate_refund(
     # own, so confirming the status alone does not collapse it.
     residency_bracketed = any(v is not None for v in (
         resident_reading, spouse_flip_alternative, spouse_nra_alternative, hoh_alternative, dual_resident_reading,
-        spouse_resident_alternative, other_reading))
+        spouse_resident_alternative, other_reading, departure))
     # JF5b part 3a: so does a reading of the §6013 NIIT default (its own note names it).
     niit_bracketed = any(v != outcomes[s].bottom for s, v in niit_alternatives)
     if status_assumed:
@@ -6434,8 +6680,8 @@ def estimate_refund(
             ("the residency reading named in these notes", residency_bracketed),
             ("the NIIT default under the §6013 election (its note)", niit_bracketed),
             ("the Schedule 3-A federal public benefit (its note)", public_benefit_bracketed),
+            ("the open facts named in these notes", facts_bracketed),
             ("the itemizing comparison (its note)", bool(salt_alternatives)),
-            ("a fact that is not recorded (its note)", fact_bracketed),
         ) if on)
         assumptions.append(
             f"Filing status not confirmed — showing the range across {', '.join(statuses)}. "
@@ -6501,16 +6747,9 @@ def estimate_refund(
         )
         # JR1: the India exception is named only where it can apply — a recorded Indian citizenship, or none
         # recorded (then it is said to be conditional on it).
-        citizenship = (
-            profile.identity.citizenship_country.value
-            if profile.identity is not None and profile.identity.citizenship_country is not None else None
-        )
-        # JR1 review (TR-10b): through the treaty-country normalizer ('Republic of India', 'Bharat'), plus the
-        # ISO codes and the demonym.
-        india = citizenship is not None and (
-            normalize_treaty_country(citizenship) == "india" or citizenship.strip().lower() in ("in", "ind", "indian")
-        )
-        if citizenship is None or india:
+        country = country_key(profile)
+        india = country == "india"
+        if country is None or india:
             assumptions.append(
                 "Exception: students/business apprentices from India MAY claim the standard deduction "
                 "under US-India treaty Art. 21(2) — confirm nationality and treaty eligibility, and if "
@@ -6518,6 +6757,20 @@ def estimate_refund(
                 + ("" if india else " (Named because identity.citizenship_country is not recorded; it applies "
                    "only to an Indian student or business apprentice.)")
             )
+    if nra_with_dependents:
+        other_way = dependents_other_way.bottom if dependents_other_way is not None else point
+        dependents_text = dependents_note(
+            profile, year, nra_dependents, spouse_claims=spouse_claims,
+            other_way=_phrase(other_way) if other_way != point else None,
+            spouse_may_claim=(married and not spouse_split and spouse_direction is None
+                              and profile.household.spouse is not None),
+        )
+        if dependents_text is not None:
+            assumptions.append(dependents_text)
+    # The notes on the dependents' dates of birth and SSNs speak only where some figure here can count them.
+    deps_shown = deps if (
+        not nonresident or nra_dependents.answer != "no" or spouse_claims or election_candidate
+        or resident_reading is not None) else []
     if _section_6013_recorded(profile) and not election and not state.precondition_unmet:
         assumptions.append(
             "residency_facts.section_6013_election is recorded, but it was NOT applied: "
@@ -6536,6 +6789,7 @@ def estimate_refund(
             unsettled=spouse_direction == "conditional", alternative=hoh_alternative, snapshot=spouse_split,
             taxpayer_nonresident=classification in ("nonresident", "dual_status_candidate"),
             eitc_child=not lived_apart_no_eitc, spouse_dual=spouse_dual_point, candidate=nra_hoh_candidate,
+            ask=_residency_ask(profile, year, spouse=True),
         ))
     if spouse_mfs_return and (nonresident != spouse_nonresident or spouse_dual_point):
         # P-018: the spouse's separate return ran under the spouse's OWN rules — say which (a
@@ -6543,22 +6797,33 @@ def estimate_refund(
         assumptions.append(_spouse_separate_return_note(
             profile, year, spouse_nonresident=spouse_nonresident, income=income.spouse, deduction_method=method,
             assumed=spouse_nra_assumed, dual_status=spouse_dual_status, dual_point=spouse_dual_point,
+            bracketed=spouse_resident_alternative is not None or spouse_nra_alternative is not None,
         ))
-    if spouse_resident_alternative is not None:
-        # JF5b part 3b: the dual-status spouse's two full-year readings.
+    if spouse_dual_point and (spouse_resident_alternative is not None or spouse_nra_alternative is not None):
+        # JF5b part 3b: the dual-status spouse's full-year readings, each with the fact it rests on.
+        ways = []
+        if spouse_resident_alternative is not None:
+            elected = not spouse_ask and _prior_year_form(profile, year) == "1040_with_6013_election"
+            ways.append(
+                "Under RESIDENT rules (Form 1040: the standard deduction, the regular and preferential rates, deposit "
+                f"interest taxed in full) married-filing-separately would then total "
+                f"{_signed_dollars(spouse_resident_alternative)} (+ refund / - owed): right if "
+                + (f"the election on your {year - 1} joint return still applies for {year} (see the note on that return)."
+                   if elected else
+                   f"your spouse was a U.S. resident during any part of {year - 1} (Pub 519 ch. 1: \"you will be "
+                   "considered a U.S. resident at the beginning of the current year\").")
+                + (f" Record {spouse_ask} to settle it." if spouse_ask else ""))
+        if spouse_nra_alternative is not None:
+            ways.append(
+                "Under NONRESIDENT rules (Form 1040-NR: no standard deduction, flat rates on investment income, the IRC "
+                "871(i)(2)(A) exclusion only for the deposit interest recorded as received before the residency "
+                f"starting date) it would then total {_signed_dollars(spouse_nra_alternative)}: right if too few of the "
+                "spouse's days fall outside the F, J, M or Q status, which a total for the whole year cannot show. "
+                "Count the days outside that status from the travel history and record that count instead.")
         assumptions.append(
             "The spouse's own facts show a DUAL-STATUS year, so the point prices the spouse's separate return under "
             "Pub 519 ch. 6's restrictions (see the spouse's separate-return note), and the range ALSO prices it for "
-            "the whole year under RESIDENT rules (Form 1040: the standard deduction, the regular and preferential "
-            f"rates, deposit interest taxed in full) — married-filing-separately would then total "
-            f"{_signed_dollars(spouse_resident_alternative)} — and under NONRESIDENT rules (Form 1040-NR: no "
-            "standard deduction, ordinary rates, the IRC 871(i)(2)(A) exclusion only for the deposit interest "
-            "recorded as received before the residency starting date) — "
-            f"{_signed_dollars(spouse_nra_alternative)} (+ refund / - owed). The resident reading is lawful if your "
-            f"spouse was a U.S. resident during any part of {year - 1} (Pub 519 ch. 1: \"you will be considered a U.S. "
-            "resident at the beginning of the current year\" — the spouse's prior-year return is not a recorded "
-            "fact here), the nonresident one only if the dates on the spouse's visa timeline are wrong. Record the "
-            "spouse's visa timeline and days in the US to settle it."
+            "the whole year. " + " ".join(ways)
         )
     elif spouse_nra_alternative is not None:
         if spouse_nra_assumed:
@@ -6573,7 +6838,8 @@ def estimate_refund(
         else:
             reading = (
                 "RESIDENT rules for the point estimate — never by borrowing your classification — and the range "
-                "ALSO prices it under NONRESIDENT rules (Form 1040-NR: no standard deduction, ordinary rates, the "
+                "ALSO prices it under NONRESIDENT rules (Form 1040-NR: no standard deduction, flat rates on investment "
+                "income, the "
                 + ("IRC 871(i)(2)(A) exclusion only for the deposit interest recorded as received before the residency "
                    "starting date" if spouse_period_rule else "IRC 871(i)(2)(A) deposit-interest exclusion") + ")"
             )
@@ -6582,36 +6848,27 @@ def estimate_refund(
             f"dual-status year), so the spouse's separate return was computed under {reading}: "
             "married-filing-separately would then total "
             f"{'+' if spouse_nra_alternative >= 0 else '-'}${abs(spouse_nra_alternative):,} (+ refund / - owed). "
-            "Record the spouse's visa timeline and days in the US to settle it."
+            f"Record {_residency_ask(profile, year, spouse=True)} to settle it."
         )
     # The nonresident-income disclosures name only amounts that sit on a NONRESIDENT's
     # return (P-018): the primary's when the primary classifies nonresident, and the
     # spouse's SEPARATE (MFS) return when the spouse's OWN facts classify nonresident —
     # in either direction, since each return follows its own payee. spouse_split also
     # requires a confirmed marriage, so an ignored spouse snapshot never inflates a
-    # disclosed amount. The FDAP note covers exactly the same returns: every return
-    # computed under the nonresident rules, and no other.
+    # disclosed amount.
     # The spouse's separate return inside a head-of-household figure on the nonresident-spouse
     # route runs on Form 1040-NR rules too, so its amounts are disclosed alike (P-013 rule (c)).
     spouse_hoh_nra_return = (
         spouse_split and "head_of_household" in statuses and hoh_spouse_nra and not election and not spouse_dual_point)
     spouse_nra_return = (spouse_nonresident and spouse_mfs_return) or spouse_hoh_nra_return
-    nra_snapshots = ([income] if nonresident else []) + ([income.spouse] if spouse_nra_return else [])
-    nra_investment_income = any(
-        (snap.interest - snap.bank_deposit_interest) or snap.dividends
-        or snap.capital_gain_long or snap.capital_gain_short
-        for snap in nra_snapshots
-    )
-    if nra_investment_income:
-        assumptions.append(
-            "Nonresident investment income is NOT modeled: US-source FDAP income (dividends, "
-            "non-portfolio interest, certain gains) is taxed at a flat 30% or treaty rate on "
-            "Schedule NEC — never at the resident preferential rates — while only effectively "
-            "connected income uses graduated rates. This estimate taxed every such amount entered as "
-            "ECI ordinary income (characterized bank_deposit_interest is the one exclusion it does "
-            "model — see its own line); confirm the ECI-vs-FDAP treatment (Pub 519 ch. 4) before "
-            "relying on it."
-        )
+    # Every Form 1040-NR in the range, as the other reading of a residency that is not settled too: (person, amounts).
+    nra_people = ([(0, income)] if nra_figure else []) + (
+        [(1, income.spouse)] if spouse_nra_return or (spouse_nra_alternative is not None and not spouse_dual_point) else [])
+    for person, snap in nra_people:
+        assumptions.extend(investment_notes(profile, year, person, snap, knowledge_dir))
+    assumptions.extend(self_employment_notes(
+        own_residency, nonresidents, [income, *([income.spouse] if spouse_split else [])],
+        on_1040nr={person for person, _ in nra_people}, election=election, joint=_MFJ in statuses))
     # N-8 / P-013: the §871(i)(2)(A) exclusion is MODELED, and each disclosure names
     # the amount it applies to — never a generic "may OVERTAX". The EXCLUDED amounts
     # come from the returns _bottom_line actually excluded them on: a nonresident's
@@ -6626,7 +6883,6 @@ def estimate_refund(
     spouse_excludes = spouse_nra_return and not spouse_period_rule
     excluded_snapshots = ([income] if primary_excludes else []) + ([income.spouse] if spouse_excludes else [])
     deposit_total = sum(snap.bank_deposit_interest for snap in excluded_snapshots)
-    uncharacterized_interest = sum(snap.interest - snap.bank_deposit_interest for snap in excluded_snapshots)
     # A JOINT return taxes BOTH spouses' interest whatever either one's residency, and so
     # does every return under the election; those disclosures name the household amounts.
     joint_snapshots = [income] + ([income.spouse] if spouse_split else [])
@@ -6675,8 +6931,7 @@ def estimate_refund(
             f"bank_deposit_interest was NOT excluded: the IRC 871(i)(2)(A) exclusion belongs to a "
             f"NONRESIDENT payee, and the spouse's own facts do not classify them as a nonresident "
             f"alien (a US citizen or resident spouse is taxed on it on their Form 1040). If the "
-            f"spouse is a nonresident, record the spouse's visa timeline and days in the US and "
-            f"rerun."
+            f"spouse is a nonresident, record {_residency_ask(profile, year, spouse=True)} and rerun."
         )
     if joint_posture and joint_deposit > 0:
         lead = (
@@ -6707,19 +6962,6 @@ def estimate_refund(
             f"its character — the IRC 871(i)(2)(A) deposit-interest exclusion and the Form 1040-NR "
             f"Schedule NEC treatment do not apply under the election."
         )
-    if uncharacterized_interest > 0:
-        where = "" if primary_excludes else "On the spouse's separate (married-filing-separately) return, "
-        assumptions.append(
-            f"{where}${uncharacterized_interest:,} of interest was entered WITHOUT deposit character "
-            f"(interest minus bank_deposit_interest) and was taxed as effectively connected ordinary "
-            f"income. If it is interest on a deposit with a US bank, savings institution or insurance "
-            f"company that is not effectively connected with a US trade or business, IRC 871(i)(2)(A) "
-            f"excludes it — rerun with that portion in bank_deposit_interest. If it is other "
-            f"US-source interest not effectively connected with a US trade or business (bond or "
-            f"brokerage interest; Treasury interest in 1099-INT box 3), it belongs on Schedule NEC "
-            f"line 2 at 30%/treaty rate unless the 871(h) portfolio-interest exemption applies — "
-            f"neither is modeled here."
-        )
     declared_non_us_person = _us_person_for_year(profile, year) is False   # JR1 review (TR-2): per year
     if not nonresident and not dual and declared_non_us_person and classification != "resident":
         # P-013 rule (b)'s "taxed and SAID to be" shape for the primary: a filer who
@@ -6739,8 +6981,7 @@ def estimate_refund(
                 f"${entered_deposit:,} of bank_deposit_interest was taxed as ordinary interest: the IRC "
                 f"871(i)(2)(A) deposit-interest exclusion applies to a NONRESIDENT alien (in a dual-status year, "
                 f"to the part received before the residency starting date — bank_deposit_interest_nonresident_period), "
-                f"and this profile's residency is not established (record the visa timeline and days in the US "
-                f"to classify it)."
+                f"and this profile's residency is not established (record {_residency_ask(profile, year)})."
             )
     # JF5b.3 (P-013, P-018): a dual-status payee's deposit interest splits at the residency
     # starting date (Treas. Reg. 1.871-13(a)(1)) — the note names the dollars excluded and
@@ -6754,6 +6995,11 @@ def estimate_refund(
         )
         if note is not None:
             assumptions.append(note)
+        if income.dividends:
+            before = dividends_before_arrival(profile, year, knowledge_dir)
+            assumptions.append(split_year_dividends_note(
+                profile, income.dividends, before,
+                _phrase(_point_outcome(primary, record=False, self_reading=before).bottom), knowledge_dir))
     spouse_return_priced = spouse_split and (_MFS in statuses or "head_of_household" in statuses)
     if spouse_period_rule and spouse_return_priced:
         note = _dual_deposit_note(
@@ -6767,8 +7013,9 @@ def estimate_refund(
     )
     if treaty_amount > 0:
         declared_us_person = _us_person_for_year(profile, year) is True   # JR1 review (TR-2): per year
+        assumptions.extend(exempt_pay_notes(income, *([income.spouse] if income.spouse is not None else [])))
         assumptions.append(
-            f"Treaty-exempt income (${treaty_amount:,}) was excluded exactly as supplied: this engine does NOT "
+            f"Treaty-exempt income (${treaty_amount:,}) was taken exactly as supplied: this engine does NOT "
             f"validate treaty eligibility — the treaty country, article, dollar cap, saving-clause analysis, and "
             f"time limits are the agent's confirmed judgment (trust-the-agent semantics, like "
             f"itemized_deductions); confirm the article against the treaty text via get_sources before filing. "
@@ -6780,7 +7027,7 @@ def estimate_refund(
         # shipped treaty pack, sanity-check the entered amount against that country's
         # student-wage rule. Advisory only — never a hard block (scholarship and
         # payments-from-abroad components are separately exempt without the wage limit).
-        treaty_country = _citizenship_country(profile)
+        treaty_country = country_name(profile)
         if treaty_country is not None:
             total_wages = income.wages + (income.spouse.wages if income.spouse is not None else 0)
             cross_check = _treaty_cross_check(
@@ -6812,10 +7059,9 @@ def estimate_refund(
             "cannot see, that a LOW taxable income consumes less of the loss than it deducts and so "
             "leaves a LARGER carryover than 'loss minus $3,000'."
         )
-    ss_benefits_present = income.social_security_benefits > 0 or (
-        income.spouse is not None and income.spouse.social_security_benefits > 0
-    )
-    if ss_benefits_present:
+    assumptions.extend(benefits_note(profile, person, snap.social_security_benefits)
+                       for person, snap in nra_people if snap.social_security_benefits)
+    if "ss_worksheet" in notes:
         assumptions.append(
             "Taxable Social Security is computed with the benefits worksheet using this snapshot's "
             "other income (tax-exempt interest is not tracked — assumed $0; the student-loan-interest "
@@ -6826,6 +7072,9 @@ def estimate_refund(
                "A married-filing-separately candidate assumes the spouses did NOT live apart at all times "
                "during the year (IRC 86(c)(1)(C): both thresholds $0) — record "
                "household.spouses_lived_apart_all_year if you lived apart all year.")
+            + (" Benefits paid while you were a nonresident are taxed apart from this, at a flat 30% of 85% of them unless a "
+               "tax treaty says otherwise (Pub. 519, chapter 6). They are not separated here."
+               if dual and income.social_security_benefits else "")
         )
     # Disclose a surtax whenever ANY candidate status includes it (the MFS low end can
     # trigger Form 8959 while the MFJ headline does not).
@@ -6891,7 +7140,7 @@ def estimate_refund(
             "is computed separately from their own amounts and the bottom lines are summed (the MFJ "
             "figure combines both spouses on one return)."
         )
-        if deps:
+        if deps_shown and not (nonresident and spouse_claims):
             assumptions.append(
                 "For the MFS split, ALL dependents were allocated to the primary taxpayer's return; "
                 "reallocating dependents between the spouses could change the comparison."
@@ -6945,7 +7194,7 @@ def estimate_refund(
             f"who lives in Canada or Mexico can still be your dependent{back_in}, but brings none of the credits for "
             f"dependents either."
         )
-    n_no_dob = sum(1 for d in deps if d.child and d.age is None)
+    n_no_dob = sum(1 for d in deps_shown if d.child and d.age is None)
     if n_no_dob:
         assumptions.append(
             f"{n_no_dob} dependent(s) have no date of birth on file and were EXCLUDED from the Child "
@@ -6957,7 +7206,7 @@ def estimate_refund(
     # conservative, but never silently: name the count and the dollar path.
     ssn_demotion_msg: str | None = None
     dep_ctc_cfg = None
-    unconfirmed = [d.age for d in deps if d.child and d.age is not None and d.age >= 0 and d.ssn is None]
+    unconfirmed = [d.age for d in deps_shown if d.child and d.age is not None and d.age >= 0 and d.ssn is None]
     if unconfirmed:
         dep_credits = load_knowledge("federal", year, base_dir=knowledge_dir).credits
         dep_ctc_cfg = getattr(dep_credits, "child_tax_credit", None) if dep_credits is not None else None
@@ -6989,8 +7238,8 @@ def estimate_refund(
             "table uses $50 income bands, so the filed amount can differ by a few dollars."
         )
     # Who may take the two family credits (IRC 32(c), 24(h)(7)), said with the credit and never with the way it is worked.
-    filers = {"identity.tax_id": income.education_ssn_taxpayer}
-    if joint_shown:
+    filers = {} if nonresident and spouse_claims else {"identity.tax_id": income.education_ssn_taxpayer}
+    if joint_shown or not filers:
         filers["household.spouse.tax_id"] = income.education_ssn_spouse
     if "eitc_no_ssn" in notes:
         own = income.education_ssn_taxpayer is False
@@ -7096,10 +7345,11 @@ def estimate_refund(
             "disabled, the deemed $250/$500-per-month income rule can restore the credit (agent "
             "judgment; recompute with calc op dependent_care_credit using the deemed amount)."
         )
+    after_half = " after half of the self-employment tax" if "self-employment tax" in labels else ""
     if "qbi_taken" in notes:
         assumptions.append(
-            "The qualified business income deduction (IRC 199A) is 20% of the business profit after half of the "
-            "self-employment tax, at most 20% of the taxable income over net capital gain (Form 8995). It is for a business "
+            f"The qualified business income deduction (IRC 199A) is 20% of the business profit{after_half}, at most 20% of the "
+            "taxable income over net capital gain (Form 8995). It is for a business "
             "carried on in the United States. Your own health insurance and retirement plan contributions as a "
             "self-employed person, and a business loss carried from an earlier year, make it smaller."
         )
@@ -7116,9 +7366,9 @@ def estimate_refund(
             direction="understates_refund",
         ))
         assumptions.append(
-            f"NOT ESTIMATED: the qualified business income deduction (IRC 199A), up to 20% of the business profit after half "
-            f"of the self-employment tax. The {year} pack carries no Form 8995 figures, so the deduction was $0. This "
-            f"bottom line likely UNDERSTATES your refund."
+            f"NOT ESTIMATED: the qualified business income deduction (IRC 199A), up to 20% of the business profit{after_half}. "
+            f"The {year} pack carries no Form 8995 figures, so the deduction was $0. This bottom line likely UNDERSTATES your "
+            f"refund."
         )
     if "early_corrective" in notes:
         assumptions.append(
@@ -7136,7 +7386,8 @@ def estimate_refund(
     benefit_rule = load_knowledge("federal", year, base_dir=knowledge_dir).federal_public_benefit
     if benefit_rule is not None:
         assumptions.extend(_benefit_notes(
-            primary, outcomes[primary], figures, benefit_tp, benefit_sp, benefit_rule))
+            primary, outcomes[primary], figures, benefit_sp if nonresident and spouse_claims else benefit_tp, benefit_sp,
+            benefit_rule))
     retirement_view = income.combined_with_spouse()
     for item in retirement_view.retirement_distributions:
         name = item.label or f"the 1099-R with box 7 {item.codes or '(blank)'}"
@@ -7181,7 +7432,14 @@ def estimate_refund(
                     f"beginning after December 31, 2025 (P.L. 119-21 §70424). For {year} a charitable gift counts "
                     f"only on Schedule A."
                 )
-        elif "charitable_nonitemizer" in notes:
+        if "charitable_without_standard" in notes:
+            assumptions.append(
+                f"Cash gifts are deducted without itemizing on the return of a nonresident or of a split year, up to "
+                f"${cc_pack.charitable_contributions.nonitemizer.cap.for_status('single'):,} (IRC 170(p) and 873(b)(2)). They count only "
+                f"if they went to a public charity (IRC 170(b)(1)(A)), not to a supporting organization or a donor advised "
+                f"fund. Form 1040-NR for {year} is final and has the line for them. Its instructions are still a draft and "
+                f"allow the same.")
+        if "charitable_nonitemizer" in notes:
             assumptions.append(
                 "IRC 170(p) was taken with the standard deduction: charitable_cash_nonitemizer, capped at $1,000 "
                 "($2,000 on a joint return), is taken as your cash gifts to 170(b)(1)(A) organizations — not a "
@@ -7193,14 +7451,6 @@ def estimate_refund(
                 "Itemizing won, so charitable_cash_nonitemizer is not used: IRC 170(p) applies only \"if the "
                 "individual does not elect to itemize deductions\". Your itemized_deductions figure must already "
                 "count only the gifts above 0.5% of AGI (IRC 170(b)(1)(I), 2026 onward)."
-            )
-        else:
-            # Only the resident path prices it; a 1040-NR or dual-status return never reached it.
-            assumptions.append(
-                "The non-itemizer charitable deduction is NOT ESTIMATED on this return: the draft 2026 Form 1040-NR "
-                "adds a \"Charitable contribution deduction for non-itemizers\" line, but who may take it on a "
-                "nonresident or dual-status return awaits the 2026 instructions (IRC 873, a nonresident's "
-                "deductions, not read) — this estimate may OVERSTATE the tax by up to its value."
             )
     if no_ssn := [whose for i, whose in enumerate(("your", "your spouse's")) if f"tips_overtime_no_ssn_{i}" in notes]:
         assumptions.append(
@@ -7308,7 +7558,7 @@ def estimate_refund(
     # (excess-SS / Additional Medicare Tax / NIIT ship in every current pack —
     # instrumenting those gates lands with H4's ledger, not here.)
     pack_for_gaps = load_knowledge("federal", year, base_dir=knowledge_dir)
-    known_dep_count = sum(1 for d in deps if (0 <= d.age if d.age is not None else not d.child))
+    known_dep_count = sum(1 for d in deps_shown if (0 <= d.age if d.age is not None else not d.child))
     if known_dep_count and (
         pack_for_gaps.credits is None or getattr(pack_for_gaps.credits, "child_tax_credit", None) is None
     ):
@@ -7324,7 +7574,7 @@ def estimate_refund(
             f"so this bottom line likely UNDERSTATES your refund. Resolve them separately before "
             f"relying on a year-over-year comparison."
         )
-    if income.social_security_benefits > 0 and pack_for_gaps.tax.taxable_social_security is None:
+    if "ss_worksheet_absent" in notes:
         missing_blocks.append(MissingBlock(
             block="tax.taxable_social_security",
             item="taxable Social Security worksheet",
@@ -7503,11 +7753,24 @@ def estimate_refund(
     spouse_fica_msg: str | None = None
 
     def _exempt_category_in_year(imm) -> bool:
-        # IRC 3121(b)(19) reaches only an F, J, M or Q nonimmigrant's service (JF1b.11).
+        # IRC 3121(b)(19) reaches only an F, J, M or Q nonimmigrant's service (JF1b.11), and not that of a spouse or child
+        # in F-2, J-2, M-2 or Q-3 status, who are "covered under social security" (Pub 519 (2025) p. 61).
         return imm is not None and any(
-            residency.is_exempt_category_status(p.status)
+            fica_principal_status(p.status)
             and p.start.year <= year and (p.end is None or p.end.year >= year)
             for p in imm.visa_timeline
+        )
+
+    def _before_the_change(change: tuple[str, str, date], whose: str, place: str) -> str:
+        """A year with a change to a status without the exemption (JR1, P-046): only the tax on earlier work was wrong."""
+        before, after, start = change
+        return (
+            f"was withheld. Exempt F/J students and scholars are generally FICA-EXEMPT (IRC 3121(b)(19)) — but only for "
+            f"the {before} part of {year}: FICA on wages for services after {whose} change to {after} on "
+            f"{start.isoformat()} is OWED, not withheld in error — {FICA_STATUS_CHANGE} Split each W-2 at that date (calc "
+            f"op employee_fica takes per-period wage segments): only the {before}-period part of box 4 + box 6 can have "
+            f"been withheld in error, recovered from the EMPLOYER first, otherwise with Form 843 + Form 8316 — a separate "
+            f"claim, {place}. This estimate does not include it."
         )
 
     fica_change = (
@@ -7523,16 +7786,9 @@ def estimate_refund(
         lead = ("If the nonresident answer stands (see the first note): "
                 if tp_contradiction is not None or tp_flip_reason is not None or tp_unsettled else "")
         if fica_change is not None:
-            # JR1 (P-046): an F/J -> H-1B (or other non-exempt status) year — FICA after the change is OWED.
-            before, after, start = fica_change
             nra_fica_msg = (
-                lead + f"${ss_total:,} of Social Security tax (W-2 box 4) was withheld. Exempt F/J students and "
-                f"scholars are generally FICA-EXEMPT (IRC 3121(b)(19)) — but only for the {before} part of {year}: "
-                f"FICA on wages for services after your change to {after} on {start.isoformat()} is OWED, not "
-                f"withheld in error — {FICA_STATUS_CHANGE} Split each W-2 at that date (calc op employee_fica takes "
-                f"per-period wage segments): only the {before}-period part of box 4 + box 6 can have been withheld "
-                f"in error, recovered from the EMPLOYER first, otherwise with Form 843 + Form 8316 — a separate "
-                f"claim, NOT on the {venue}. This estimate does not include it."
+                lead + f"${ss_total:,} of Social Security tax (W-2 box 4) "
+                + _before_the_change(fica_change, "your", f"NOT on the {venue}")
                 + (f" {residency.SECTION_6013_FICA}" if election else "")
             )
         else:
@@ -7560,16 +7816,20 @@ def estimate_refund(
         and _exempt_category_in_year(sp_fica.immigration)
     ):
         spouse_ss = sum(income.spouse.ss_withheld_by_employer)
-        spouse_fica_msg = (
-            f"Your spouse's ${spouse_ss:,} of Social Security tax (W-2 box 4) was withheld, but a nonresident alien "
-            "in F, J, M or Q status is generally FICA-EXEMPT (IRC 3121(b)(19))"
-            + (" for the nonresident part of a dual-status year" if spouse_fica_class == "dual_status_candidate" else "")
+        spouse_change = fica_status_change(sp_fica.immigration.visa_timeline, year)
+        spouse_dual_year = spouse_fica_class == "dual_status_candidate"
+        spouse_fica_msg = f"Your spouse's ${spouse_ss:,} of Social Security tax (W-2 box 4) " + (
+            _before_the_change(spouse_change, "your spouse's", "not on any return here") if spouse_change is not None else
+            "was withheld, but a nonresident alien in F, J, M or Q status is generally FICA-EXEMPT (IRC 3121(b)(19))"
+            + (" for the nonresident part of a dual-status year" if spouse_dual_year else "")
             + ": Social Security/Medicare withheld in error is recovered from the spouse's EMPLOYER first, otherwise "
             "with the spouse's own Form 843 + Form 8316 — a separate claim, not on any return here. This estimate "
-            "does not include it; the claim would recover AT LEAST that box-4 tax PLUS the box-6 Medicare tax "
-            "withheld — add box 4 + box 6 from each of the spouse's W-2s."
-            + (f" {residency.SECTION_6013_FICA}" if election or election_figures else "")
-        )
+            "does not include it; the claim would recover "
+            + ("only what was withheld for work before the residency began (box 4 + box 6): after it the tax is owed "
+               "(Pub 519 (2025) p. 61)." if spouse_dual_year else
+               "AT LEAST that box-4 tax PLUS the box-6 Medicare tax withheld — add box 4 + box 6 from each of the "
+               "spouse's W-2s.")
+        ) + (f" {residency.SECTION_6013_FICA}" if election or election_figures else "")
         assumptions.append(spouse_fica_msg)
     niit_on_a_figure = any(ln.slot == "niit" and ln.amount for r in outcomes.values() for ln in r.lines)
     if election_figures and (niit_priced is not None or niit_on_a_figure or any(
@@ -7625,6 +7885,11 @@ def estimate_refund(
         spouse_needs_itin=_spouse_nra_direction(profile, year) is not None and not _spouse_has_tin(profile),
         continuing_from=year - 1 if _prior_year_form(profile, year) == "1040_with_6013_election" else None,
     ) if election_candidate else None
+    two_nonresidents = (False, "")
+    if state.unavailable:
+        two_nonresidents = residency_profile.two_nonresidents(profile, year)
+        if two_nonresidents[0]:
+            two_nonresidents = residency_profile.two_nonresidents(profile, year, joint=_joint_after_first_year_choice())
     residency_caveat: str | None = None
     if election:
         # P-018: the figures ran UNDER the election — say so, with the worldwide-income,
@@ -7649,6 +7914,8 @@ def estimate_refund(
             spouse_unknown=spouse_direction == "conditional" and own_classification not in (
                 "nonresident", "dual_status_candidate"),
             unavailable=state.unavailable,
+            two_nonresidents=two_nonresidents,
+            spouse_ask=_residency_ask(profile, year, spouse=True),
         )
         if dual_caveat is not None:
             residency_caveat += " " + dual_caveat
@@ -7663,7 +7930,8 @@ def estimate_refund(
         # MFJ was dropped for a confirmed married NRA — explain the §6013 election, or, when
         # the spouse's own facts classify nonresident too, that it is not available (P-018).
         residency_caveat = (
-            "As a nonresident alien (Form 1040-NR) you cannot file jointly (MFJ). " + residency.SECTION_6013_SUSPENDED
+            two_nonresidents[1] if two_nonresidents[0] else
+            "As a nonresident alien (Form 1040-NR) you cannot file jointly (MFJ). " + two_nonresidents[1]
             if state.unavailable
             else _SECTION_6013_CAVEAT.replace(
                 "Showing married-filing-separately instead. ",
@@ -7705,6 +7973,17 @@ def estimate_refund(
             "confirmed status to it."
         )
         residency_caveat = hoh_bar if residency_caveat is None else f"{hoh_bar} {residency_caveat}"
+    if departed or (spouse_left and _MFJ in statuses):
+        leaving = departure_note(
+            year, left, spouse_left,
+            joint="none" if _MFJ not in statuses else "closed" if left and (
+                spouse_left or state.spouse_6013 == "nonresident") else "choice",
+            lost=[name for name, slot in (("head of household rates", None), ("earned income credit", "eitc"),
+                                          ("education credits", "education_credits_nonrefundable")) if left and (
+                any(line.slot == slot for line in composition) if slot else primary == "head_of_household")],
+            other_way=None if departure is None else _phrase(departure),
+            people=[(person, snap, most) for person, snap, most, _least in departed])
+        residency_caveat = leaving if residency_caveat is None else f"{leaving} {residency_caveat}"
     if residency_caveat is not None:
         # A joint status the facts rule out is the first thing the user reads (P-018).
         if state.joint_blocked:
@@ -7729,7 +8008,7 @@ def estimate_refund(
                 f"and Treas. Reg. 301.7701(b)-4(b)(2) are met — for the rest of the year a tax home in a foreign "
                 f"country and a closer connection to it, and no U.S. residency during any part of {year + 1} — and the "
                 f"statement Pub 519 requires is filed (Pub 519, Residency Starting and Ending Dates)."
-                if departing else ""
+                if departing and left is None else ""
             )
         )
         check = residency.prior_year_check(base_result) if base_result is not None else None
@@ -7824,14 +8103,21 @@ def estimate_refund(
         d.status == "not_applicable" for d in profile.income_documents
         if "1095A" in re.sub(r"[^0-9A-Z]", "", d.kind.upper())
     )
-    changes.append(
-        "Child Tax Credit, EITC, education credits, and the premium tax credit are estimated when "
-        "their inputs are present; missing inputs (dependent dates of birth and SSNs, Form 1098-T "
-        "expenses, " + ("" if no_marketplace else "Form 1095-A amounts, ")
-        + "your own age for the childless EITC) keep those parts "
-        "directional — providing them changes the number."
-    )
-    if income.self_employment_net >= 400:
+    if nonresident and not election_candidate and resident_reading is None and not spouse_claims:
+        # No figure here can have the earned income or an education credit, and the dependents only by dependents_rule.
+        asks = [*(["the dependents' dates of birth and SSNs (child tax credit)"] if deps_shown else []),
+                *([] if no_marketplace else ["Form 1095-A amounts (premium tax credit)"])]
+        if asks:
+            changes.append(f"Credits are estimated only when their inputs are given: {' and '.join(asks)}.")
+    else:
+        changes.append(
+            "Child Tax Credit, EITC, education credits, and the premium tax credit are estimated when "
+            "their inputs are present; missing inputs (dependent dates of birth and SSNs, Form 1098-T "
+            "expenses, " + ("" if no_marketplace else "Form 1095-A amounts, ")
+            + "your own age for the childless EITC) keep those parts "
+            "directional — providing them changes the number."
+        )
+    if income.self_employment_net >= 400 and "Plus: self-employment tax" in labels:
         changes.append(
             "Self-employment tax is included; quarterly estimated payments you already made (pass them as "
             "estimated_payments) would reduce what you owe." if not income.estimated_payments else
@@ -7843,14 +8129,15 @@ def estimate_refund(
             if residency_bracketed else
             "Confirming your filing status narrows the range (the Schedule 3-A reading keeps a range of its own)."
             if public_benefit_bracketed else
+            "Confirming your filing status narrows the range (the open facts named in the notes keep a range of their own)."
+            if facts_bracketed else
             "Confirming your filing status narrows the range (the itemizing comparison keeps a range of its own)."
-            if salt_alternatives else
-            "Confirming your filing status narrows the range (a fact that is not recorded keeps a range of its own)."
-            if fact_bracketed else "Confirming your filing status collapses the range to one number."
+            if salt_alternatives else "Confirming your filing status collapses the range to one number."
         )
     changes.extend(open_notes)
     changes.extend(_benefit_changes(
-        primary, outcomes[primary], figures, benefit_tp, benefit_sp, joint=_MFJ in priced))
+        primary, outcomes[primary], figures, benefit_tp, benefit_sp, joint=_MFJ in priced,
+        spouse_claims=nonresident and spouse_claims))
 
     # JR1 (P-043): which federal return, and whether the residency answer behind it is settled.
     # JR1 review (TR-2, TR-6): the per-year view, and the gate intake applies — a green card that started after the

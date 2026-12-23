@@ -9,7 +9,8 @@ rejected):
   insurance-company deposit, not effectively connected; excluded for a nonresident under
   IRC 871(i)(2)(A), taxed under a §6013(g)/(h) election, joint or separate),
   bank_deposit_interest_nonresident_period (the part of bank_deposit_interest RECEIVED before the
-  residency starting date of a dual-status year, from the account statements - never prorated;
+  residency starting date of a dual-status year, or after a departure for good, from the account
+  statements - never prorated;
   only that part is excluded on a dual-status payee's return, Treas. Reg. 1.871-13(a)(1), and the
   rest is taxed), dividends (1099-DIV 1a), qualified_dividends (1b subset), capital_gain_long (signed),
   capital_gain_short (signed), self_employment_net (signed; the IRC 199A deduction is taken where the
@@ -30,11 +31,14 @@ rejected):
   S 25%, early_exception_amount off the base, code 8 corrective earnings exempt) and the 4973 excise from
   traditional_ira_excess / roth_ira_excess (Form 5329 lines 16/24) capped at traditional_ira_dec31_value /
   roth_ira_dec31_value,
-  social_security_benefits (SSA-1099 box 5), other_income
+  social_security_benefits (SSA-1099 box 5; SSA-1042S box 5 of a nonresident), other_income
 - adjustments: student_loan_interest_paid (1098-E), pre_agi_adjustments (confirmed-eligible
-  above-the-line), treaty_exempt_income (1042-S box 2 — agent-confirmed treaty amount; the
+  above-the-line), treaty_exempt_income (the whole agent-confirmed amount a treaty exempts; the
   assumption names where it is reported for the profile's residency: Schedule OI for a
   nonresident, in parentheses on Schedule 1's other-income line for a resident alien),
+  treaty_exempt_on_1042s (the part of it on Form 1042-S and in no income field: W-2 box 1
+  leaves it out, so it is reported and never subtracted; 0 = none, all of it is inside the
+  income given; not given = the point subtracts the whole amount and the low end nothing),
   itemized_deductions? (only if itemizing; else standard deduction — NRAs itemize only; from 2026 the total
   BEFORE the limit at the 37% bracket, which the estimate works itself),
   other_state_local_taxes? (JW2a: state and local taxes paid beyond W-2 box 17 — box 14 disability or
@@ -92,13 +96,27 @@ to 64. Not recorded: the credit is counted and the assumptions say so.
 Age 65: the same dates of birth decide the higher standard deduction, in every year. One that is not
 recorded: the point is the figure of a person under 65, and the range holds the other one too.
 
+Form 1040-NR, a nonresident without the election: record identity.citizenship_country, which stands for the
+country of residence. The child credits are counted only for a U.S. national and for citizens of Canada and
+Mexico; for South Korea, India and no recorded country they are in the high end only. Social security benefits
+leave the worksheet: a flat 30% of 85% of them, nothing or 15% where Pub. 915 names a treaty. Dividends, interest
+without deposit character and net gains leave the brackets too (Schedule NEC, no deductions, no loss against other
+income): 30%, or the treaty rate for Canada, China, India, South Korea and Mexico. Such interest is free at the high
+end (portfolio interest, IRC 871(h)); gains are taxed only from 183 days in the year on
+(residency_facts.days_in_us). other_income and pensions stay in the brackets, and the assumptions name the kinds
+(prizes, gambling winnings, royalties, rents) that are taxed at 30% instead. No self-employment tax on a
+nonresident's self_employment_net (IRC 1402(b)), under the election too: give each spouse's own profit
+(income.spouse). A split year counts it on the whole profit, and the high end leaves it out.
+
 Residency (P-018): record the §6013(g)/(h) election as profile residency_facts.section_6013_election
 (true = elected or still in effect) — it makes both spouses residents for the whole year, so the
 standard deduction, preferential rates and NIIT apply and the deposit exclusion is off, while
 FICA keeps following the day counts. It applies on a figure with a spouse (married for the
 year, or a confirmed MFJ/MFS status), never onto single/HOH, and never when the recorded facts
 show neither spouse a U.S. citizen or resident (IRC 6013(g)(3) - then separate Form 1040-NRs, one
-for each spouse who meets the nonresident filing requirements). A confirmed
+for each spouse who meets the nonresident filing requirements). Where a First-Year Choice (IRC
+7701(b)(4)) of one or both of them would open a joint return, residency_caveat says what it takes,
+asks for next year's days and names the joint figure in words - never in the range: ask them. A confirmed
 married_filing_jointly status for a filer whose own residency is nonresident is read as the election (a joint return with a nonresident exists only under it) unless the election
 is recorded as DECLINED (false): a decline drops MFJ for a couple with a nonresident in it, and
 a confirmed MFJ those facts rule out is priced MFS with the contradiction as the FIRST
@@ -140,10 +158,10 @@ combined figure stays and the NIIT note names income.spouse.
 The taxpayer's return for the prior year (profile prior_filings.return_forms[year - 1]: '1040',
 '1040-NR', 'dual_status', '1040_with_6013_election', 'not_filed') is the prior-year residency
 fact (JF5b): a prior-year resident who meets the SPT is priced as a resident from January 1
-(standard deduction, no arrival split; only the start of the year is settled - a departure caveat
-names the IRC 7701(b)(2)(B) ending-date rule when the last status period ends before Dec 31), with
-a FIRST CHECK THE PRIOR-YEAR RETURN judgment when the recorded timeline makes that prior year a
-fully exempt year; one who fails the SPT gets the classifier's CONTRADICTION reason as the FIRST
+(standard deduction, no arrival split), with
+a FIRST CHECK THE PRIOR-YEAR RETURN judgment (and both figures) when the recorded facts make that
+prior year a fully exempt year or give it fewer than 31 days; one who fails the SPT gets the
+classifier's CONTRADICTION reason as the FIRST
 assumption. A nonresident answer that may flip (a lookback year missing from the day
 counts - classify's "may be WRONG") or that contradicts the prior year is priced on Form 1040-NR
 rules with the RESIDENT reading bracketed in the range and the reason first; a spouse's own
@@ -153,15 +171,23 @@ point - no standard deduction (itemized or $0), no EITC, no education credits, n
 or HOH, MFS rates if married and single rates otherwise (an inference - ch. 6 names the rate column only for a married filer) - as one whole-year snapshot (NIIT on
 the whole year's investment income may be overstated: Treas. Reg. 1.1411-2(a)(2)(ii) counts
 resident-period income only); the range's other end is the same-status full-year-resident
-figure when a prior-year residency is not ruled out (route (i)), while for a married filer the
+figure when a prior-year residency is not ruled out (route (i)): a recorded 1040-NR rules it out,
+and so do the recorded days (fewer than 31 of them and no green card: IRC 7701(b)(3)(A)(i),
+(4)(A)(iv)(I); or a year the timeline and days settle as nonresident). For a married filer the
 election's route (ii) is its own married-filing-jointly CANDIDATE, priced under the election
-(or the same-status resident figure when no joint candidate is priced); it collapses to the
-point for an unmarried filer whose prior year is a recorded 1040-NR. Only bank_deposit_interest_nonresident_period is excluded on a dual-status
+(or the same-status resident figure when no joint candidate is priced); with neither route open
+the range is the point. Only bank_deposit_interest_nonresident_period is excluded on a dual-status
 payee's return (the spouse's separate return by the spouse's own year), with a disclosure
 naming the amount - or, without the split, the amount taxed in full and what to record. A
 dual-status SPOUSE's own separate return (no election) is priced the same way at the point (Pub
-519 ch. 6: no standard deduction, no EITC or education credit, MFS rates), and the range prices
-that return for the whole year under resident rules and under Form 1040-NR rules.
+519 ch. 6: no standard deduction, no EITC or education credit, MFS rates); the range prices that
+return for the whole year under resident rules while the spouse's prior year is open, and under
+Form 1040-NR rules while the days that count are not settled.
+A DEPARTURE: when a resident's (or a resident spouse's) last status ends before December 31 and no
+recorded fact shows a longer stay (a later status, a green card, every day of the year here,
+residence in the year after), the point keeps the whole year and the range adds the split year of
+IRC 7701(b)(2)(B), with what came in after the departure taxed either way. ASK whether they left for
+good: if so, quote the figure the note names, not the point; if not, record the status held since.
 
 The result's `composition` is a reconciling LEDGER: each line carries a stable `slot`, a
 `role`, and an `effect` (its signed contribution to the bottom line; the effects sum EXACTLY
