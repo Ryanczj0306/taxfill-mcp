@@ -440,6 +440,8 @@ def test_1099k_status_note_refuses_to_treat_the_threshold_as_taxability():
     assert "DOUBLE COUNTING" in note
     # The revision traps.
     assert "BOXES 6 AND 8 SWAPPED" in note
+    # Instructions for Form 1099-K (Rev. 12-2026), Boxes 6 Through 8, still have the old order, against the form of that date.
+    assert "you may enter it in box 8. In box 6, enter the abbreviated name of the state" in note
     assert "BOXES 1c AND 1d ARE NEW" in note and "P.L. 119-21, section 70201" in note
     assert "SUBSET of box 1a" in note and "Schedule 1-A" in note
     assert "Code of 000" in note and "do not use the amount reported in box 1c" in note
@@ -1463,6 +1465,15 @@ def test_the_1099_b_says_which_boxes_with_amounts_it_leaves_out():
     assert "8 to 11" in note and "Form 6781" in note and "14 to 16" in note
     r = _b(**{"11": "1,250.00"})
     assert r.unexpected == ["11"] and "Form 6781" in r.caveat
+
+
+def test_the_1042_s_says_which_box_is_the_credit():
+    """f1042s (2019 to 2026): "7a Federal tax withheld", "8 Tax withheld by other agents", "9 Overwithheld tax repaid to recipient
+    pursuant to adjustment procedures", "10 Total withholding credit (combine boxes 7a, 8, and 9)". Instructions for Form
+    1040-NR (2025), line 25g: "The withholding credit should be shown in box 10 of your Form(s) 1042-S"."""
+    r = extract_document("d.pdf", "1042-S", {"1": "06", "2": "2,000", "7a": "600", "10": "200"}, tax_year=2025)
+    assert r.unexpected == ["10"]
+    assert "line 25g" in r.caveat and "Total withholding credit" in r.caveat and "box 9" in r.caveat
 
 
 # The kinds whose paper prints boxes with amounts that the list leaves out (the faces of 2019 to 2026): 1099-NEC box 3 (from

@@ -368,6 +368,12 @@ _SPECS: list[DocSpec] = [
         more_boxes=True,
         title="Foreign Person's U.S. Source Income Subject to Withholding",
         source_url="https://www.irs.gov/forms-pubs/about-form-1042-s",
+        status_note=(
+            "Form 1040-NR line 25g takes box 10, \"Total withholding credit (combine boxes 7a, 8, and 9)\", not box 7a: \"The "
+            "withholding credit should be shown in box 10 of your Form(s) 1042-S\" (Instructions for Form 1040-NR (2025)). Box "
+            "10 is not in this list. It is another amount than box 7a when box 8 (tax withheld by other agents) or box 9 "
+            "(overwithheld tax repaid) is filled in: then use box 10, and say so."
+        ),
         boxes=[
             _b("1", "Box 1 — Income code", "code", required=True),
             _b("2", "Box 2 — Gross income", "money", required=True),
@@ -789,7 +795,10 @@ _SPECS: list[DocSpec] = [
             "BETWEEN REVISIONS: on Rev. December 2026 (calendar year 2026) box 6 is 'State income tax "
             "withheld' and box 8 is 'State', while on every printing from 2019 to Rev. March 2024 (the "
             "years through 2025) box 6 is 'State' and box 8 is 'State income tax withheld'. Pass tax_year "
-            "and the numbers on the paper: they are then read as that year prints them. BOXES 1c AND 1d ARE NEW for "
+            "and the numbers on the paper: they are then read as that year prints them. The 2026 instructions to the "
+            "filer still have the old order ('If you withheld state income tax on this payment, you may enter it in box "
+            "8. In box 6, enter the abbreviated name of the state'), so a 2026 paper can have the state in box 6 and the "
+            "tax in box 8: pass the amount as 6 and the state as 8, and say so. BOXES 1c AND 1d ARE NEW for "
             "calendar year 2026 (P.L. 119-21, section 70201) and are absent from every earlier "
             "printing: box 1c cash tips is a SUBSET of box 1a, not an addition to it, and feeds the "
             "qualified-tips deduction in Part II of Schedule 1-A (Form 1040) — but only if box 1d "
