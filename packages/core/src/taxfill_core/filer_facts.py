@@ -173,14 +173,15 @@ class FilerView:
         filers = [_value(p, "dob") for p in self.people[:2 if status == _JOINT else 1]]
         return [_counts_for_the_eic(d, self.year, filers, ssns) for d in self.dependents]
 
-    def facts(self, status: str, *, spouse: bool = False, ssns: bool = False) -> FilerFacts:
-        """The point of the estimate, for your return of ``status`` or the spouse's separate one. ``ssns`` as in _eic."""
+    def facts(self, status: str, *, spouse: bool = False, ssns: bool = False, students: bool = False) -> FilerFacts:
+        """The point of the estimate, for your return of ``status`` or the spouse's separate one. ``ssns`` as in _eic;
+        ``students``: with everybody of 19 to 23 of whom that is not recorded."""
         filers = self.people if status == _JOINT else (self.people[spouse],)
         claimable = _value(self.people[spouse], "claimed_as_dependent") is True and status != _JOINT
         facts = FilerFacts(claim=CLAIMABLE if claimable else NOBODY, blind=sum(_value(p, "blind") is True for p in filers))
         if spouse or not self.dependents:   # the dependents are on your return
             return facts
-        counted = self._eic(status, ssns)
+        counted = [on or on is None and students for on in self._eic(status, ssns)]
         apart = self.year >= 2021 and _value(self.profile.household, "spouses_lived_apart_all_year") is True
         return facts._replace(
             eic_children=counted.count(True), child_ssns=ssns and any(d.has_ssn is None for d in self.dependents),
@@ -223,9 +224,7 @@ class FilerView:
         facts = self.facts(status)
         worse = facts._replace(left_out=self.away, wrong_age="eitc" in _amounts(point) and not facts.eic_children and (
             self.year == 2021 or any(_value(p, "dob") is None for p in self.people[:2 if status == _JOINT else 1])))
-        better = self.facts(status, ssns=True)
-        better = better._replace(eic_children=better.eic_children + self._eic(status, ssns=True).count(None),
-                                 tips=self._tips(status))
+        better = self.facts(status, ssns=True, students=True)._replace(tips=self._tips(status))
         if status == _JOINT:  # nobody can claim a person on a joint return, but for one filed to get withheld tax back
             if any(_value(p, "claimed_as_dependent") for p in self.people):
                 worse = worse._replace(claim=LIMITED)
@@ -244,9 +243,10 @@ class FilerView:
     def _about_the_children(self, status: str, point: Any, price: Callable, say: Callable[[int], str]) -> list[str]:
         facts, year, notes = self.facts(status), self.year, []
         counted, eic = self._eic(status), -_amounts(point).get("eitc", 0)
+        separated = self.facts(status, ssns=True, students=True).separated
 
         def with_more(n: int) -> int:
-            return price(facts._replace(eic_children=facts.eic_children + n)).bottom if n else point.bottom
+            return price(facts._replace(eic_children=facts.eic_children + n, separated=separated)).bottom if n else point.bottom
 
         if eic and any(on and d.lived_with_you is None for d, on in zip(self.dependents, counted)):
             notes.append(f"The earned income credit (${eic:,} here) counts a child only if the child lived with you in the "
@@ -289,7 +289,8 @@ class FilerView:
         for status, point in priced.items():
             facts, counted = self.facts(status), self._eic(status)
             children = len(counted) - counted.count(False)
-            if year >= 2021 and self.married and status != _JOINT and children and not facts.separated:
+            if (year >= 2021 and self.married and status != _JOINT and children
+                    and not self.facts(status, ssns=True, students=True).separated):
                 bottom = price(status, facts._replace(separated=True, eic_children=children)).bottom
                 if bottom != point.bottom:
                     apart[status.replace("_", "-")] = say(bottom)

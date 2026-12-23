@@ -719,6 +719,19 @@ def test_a_grown_dependent_without_a_recorded_ssn():
     assert "counts a child only with a work-eligible SSN" in line and "full_time_student" not in line
 
 
+def test_separated_spouses_with_a_child_whose_studies_are_open():
+    # As for the child of 10 above, but the child of 20 brings 500 against the tax of 928: 500 - 428 = 72 back. As a student
+    # the child also gives the separated filer the earned income credit of 4,060: 4,132.
+    def ask(**known):
+        est = _estimate(_filer("married_filing_separately", _child("2005-06-15", lived_with_you=True, **known), spouse=_spouse(),
+                               spouses_lived_apart_all_year=True), 2025, wages=25_000, federal_withholding=500)
+        assert not _says(est, "The exception for separated spouses")   # that they are is recorded
+        return _figures(est), _says(est, "full_time_student or permanently_disabled", "$4,132")
+    assert ask() == ((72, 72, 4_132), True)
+    assert ask(full_time_student=True) == ((4_132, 4_132, 4_132), False)
+    assert ask(full_time_student=False, permanently_disabled=False) == ((72, 72, 72), False)
+
+
 def test_the_line_on_a_childs_ssn_names_only_the_credits_that_it_brings():
     # A brother can claim this filer of 35 (wages 5,000, less than 5,200: a qualifying relative). No credit for a dependent of
     # one's own then (IRC 152(b)(1)), so the child is not "counted for the $500 credit". The earned income credit with a child
