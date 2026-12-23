@@ -88,7 +88,7 @@ Show the user which step they're on and that they can stop and resume anytime
 | `workspace_save(year, profile)` / `workspace_load(year)` | persist / resume the intake profile between sessions |
 | `workspace_record_position(year, position)` / `workspace_reconcile(year, gaps?)` | record each position decision + authority; render the RECONCILIATION.md audit trail |
 | `filing_summary(manifest)` | plain-language bottom line per jurisdiction for the user to approve. For an unmarried multi-taxpayer household, label each return with `taxpayer` ("me" / "Partner P") — the result adds `household_rollup`: per-person subtotals + the household net, with the two-returns framing (one person's refund never offsets the other's balance due) |
-| `file_and_pay(manifest)` | pay / sign / assemble / mail / records / deadlines checklist |
+| `file_and_pay(manifest)` | pay / sign / assemble / mail / records / deadlines checklist for a return, or for Form 843, 8843, 4868 or a 1040-ES voucher (`tax_year` = the year on the voucher); an unknown form name gets no address |
 
 `values` line ids come from `get_form_map`. The filing `manifest` items are
 `{form, tax_year, jurisdiction?, bottom_line (signed: + refund / - owed),

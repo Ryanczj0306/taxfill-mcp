@@ -369,6 +369,17 @@ person checks, signs and files.
   tax again where its rules cover the facts and otherwise says why there is no figure, gives reasons and IRS sources, and
   drafts what Form 1040-X would say. Federal tax only.
 
+- **`file_and_pay` gives an address only to a form it knows.** Until 2026-12-23 every federal form name it did not know,
+  Form 4868 and Form 1040-ES among them, got the Form 1040 address, a signature line and "attach your W-2". Form 4868 and
+  the vouchers of Forms 1040-ES and 1040-ES (NR) now have their own checklists for 2023 to 2026: the address table of the
+  year's own form, with and without a payment, its due dates (the last 2026 voucher: January 15, 2027), how to write the
+  check, and that neither form is signed. Any other name, and a year that was not read, gets no address and a sentence
+  that says why. A state form that is not one of the state's returns (Virginia's 760IP, New Jersey's NJ-630) no longer
+  gets the return's address; New Jersey's NJ-1040NR, D.C.'s D-40B and Kentucky's 740-NP-R get their own; a nonresident
+  return whose instructions were not read gets a warning instead. `filing_summary` follows.
+- **A rehearsal fill of a final 2026 form no longer calls the form a draft.** Its stamp reads "REHEARSAL — PLANNING ONLY —
+  NOT FOR FILING", and the warning says that the form is final and the year is open for planning only.
+
 ### Not in this release
 
 - **The web app does not prepare a return yet.** It works out figures for the 2025 checkup only, and it makes no form to
