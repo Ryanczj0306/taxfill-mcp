@@ -280,11 +280,14 @@ _WITHHELD: dict[str, tuple[tuple[str, tuple[str, ...]], ...]] = {
     "1099-DIV": (("4", ("1a", "2a", "3", "12")),),
     "1099-B": (("4", ("1d", "13")),),
 }
-# (part, whole): the recipient instructions print the first as a part of the second.
 _STATES = frozenset(
     "AL AK AZ AR CA CO CT DE DC FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY NC ND OH OK OR PA "
     "RI SC SD TN TX UT VT VA WA WV WI WY PR GU VI AS MP".split())
-_PART_OF: dict[str, tuple[tuple[str, str], ...]] = {"1099-DIV": (("1b", "1a"), ("5", "1a"))}
+# (part, whole): the recipient instructions print the first as a part of the second.
+_PART_OF: dict[str, tuple[tuple[str, str], ...]] = {
+    "1099-DIV": (("1b", "1a"), ("5", "1a")), "1099-NEC": (("1b", "1"), ("1d", "1")),
+    "1099-MISC": (("13a", "3"), ("14", "3")), "1099-K": (("1c", "1a"),),
+}
 
 
 def check_document(kind: str, boxes: Mapping[str, str | bool], tax_year: int) -> list[DocumentCheck]:

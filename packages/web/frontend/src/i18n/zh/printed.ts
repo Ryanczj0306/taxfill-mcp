@@ -117,6 +117,7 @@ const NAMES: Record<string, string> = {
   // other income
   "Nonemployee compensation": "非雇员报酬",
   "Unemployment compensation": "失业救济金",
+  "Family leave benefits": "政府带薪家庭假计划发放的福利金",
   "State or local income tax refunds/credits/offsets": "州或地方所得税的退税、抵免或抵销",
   Rents: "租金",
   Royalties: "版税",
@@ -316,6 +317,7 @@ const NAMES: Record<string, string> = {
   "Gross amount of payment card/third party network transactions": "银行卡或第三方平台收款总额",
   "Card Not Present transactions": "无卡交易",
   "Cash tips": "现金小费",
+  "Overtime compensation": "加班费",
   "TTOC (Treasury Tipped Occupation Code) 1": "财政部小费职业代码 1",
   "TTOC (Treasury Tipped Occupation Code) 2": "财政部小费职业代码 2",
   "Merchant category code": "商户类别代码",

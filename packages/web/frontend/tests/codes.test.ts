@@ -109,9 +109,12 @@ test("a label is its place on the paper and its name", () => {
 // labels: "." the box is there without a number, "-" that paper has no such box.
 const PRINTED: Record<string, Record<string, string>> = {
   "W-2": { "14a": "14 14 14 14 14 14 14 14a", "14b": "- - - - - - - 14b" },
-  "1099-NEC": { "1": "1 1 1 1 1 1 1 1a" }, // the form exists from 2020
+  "1099-NEC": { // the form exists from 2020
+    "1": "1 1 1 1 1 1 1 1a", "1b": "- - - - - - - 1b", "1c": "- - - - - - - 1c", "1d": "- - - - - - - 1d",
+  },
+  "1099-MISC": { "13a": "- - - - - - - 13a", "13b": "- - - - - - - 13b", "14": "- - - - - - - 14" },
   "1099-DIV": { "12": "11 11 11 12 12 12 12 12" },
-  "1099-G": { "11": "11 11 11 11 11 11 11 12" },
+  "1099-G": { "10": "- - - - - - - 10", "11": "11 11 11 11 11 11 11 12" },
   "1099-R": {
     "7": "7 7 7 7 7 7 7 7a", "7_ira_sep_simple": "7 7 7 7 7 7 7 7b", "7c": "- - - - - - - 7c", "7d": "- - - - - - - 7d",
     "8": "8 8 8 8 8 8 8 8a", "8b": "8 8 8 8 8 8 8 8b",

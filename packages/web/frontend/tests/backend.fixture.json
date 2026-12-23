@@ -1420,6 +1420,24 @@
      "required": true
     },
     {
+     "key": "1b",
+     "label": "Box 1b (2026 onward) — Cash tips",
+     "type": "money",
+     "required": false
+    },
+    {
+     "key": "1c",
+     "label": "Box 1c (2026 onward) — Treasury Tipped Occupation Code(s)",
+     "type": "text",
+     "required": false
+    },
+    {
+     "key": "1d",
+     "label": "Box 1d (2026 onward) — Overtime compensation",
+     "type": "money",
+     "required": false
+    },
+    {
      "key": "4",
      "label": "Box 4 — Federal income tax withheld",
      "type": "money",
@@ -1480,6 +1498,12 @@
      "required": false
     },
     {
+     "key": "10",
+     "label": "Box 10 (2026 onward) — Family leave benefits",
+     "type": "money",
+     "required": false
+    },
+    {
      "key": "11",
      "label": "Box 12 (before 2026: box 11) — State income tax withheld",
      "type": "money",
@@ -1524,6 +1548,24 @@
     {
      "key": "4",
      "label": "Box 4 — Federal income tax withheld",
+     "type": "money",
+     "required": false
+    },
+    {
+     "key": "13a",
+     "label": "Box 13a (2026 onward) — Cash tips",
+     "type": "money",
+     "required": false
+    },
+    {
+     "key": "13b",
+     "label": "Box 13b (2026 onward) — Treasury Tipped Occupation Code(s)",
+     "type": "text",
+     "required": false
+    },
+    {
+     "key": "14",
+     "label": "Box 14 (2026 onward) — Overtime compensation",
      "type": "money",
      "required": false
     }

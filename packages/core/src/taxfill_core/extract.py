@@ -156,11 +156,21 @@ _SPECS: list[DocSpec] = [
         kind="1099-NEC",
         title="Nonemployee Compensation",
         source_url="https://www.irs.gov/forms-pubs/about-form-1099-nec",
+        status_note=(
+            "On the 2026 form box 1a is the whole nonemployee compensation. Of box 1b (cash tips) and box 1d (overtime "
+            "compensation) the form says \"This amount has been included in the amount reported in box 1a\": never add "
+            "them to it. They are for the tips and overtime deductions, Parts II and III of Schedule 1-A (Form 1040); "
+            "when 000 is the only code in box 1c, \"your cash tips are not qualified tips\". There is no Form 1099-NEC "
+            "for 2019: nonemployee compensation of that year is box 7 of Form 1099-MISC; record it here as box 1."
+        ),
         boxes=[
             _b("payer_tin", "Payer's TIN", "tin"),
             _b("recipient_tin", "Recipient's TIN", "tin", required=True),
             _b("payer_name", "Payer's name/address", "text"),
             _b("1", "Box 1a (before 2026: box 1) — Nonemployee compensation", "money", required=True, aliases=("1a",)),
+            _b("1b", "Box 1b (2026 onward) — Cash tips", "money"),
+            _b("1c", "Box 1c (2026 onward) — Treasury Tipped Occupation Code(s)", "text"),
+            _b("1d", "Box 1d (2026 onward) — Overtime compensation", "money"),
             _b("4", "Box 4 — Federal income tax withheld", "money"),
             _b("5", "Box 5 — State tax withheld", "money"),
             _b("6", "Box 6 — State/Payer's state no.", "text"),
@@ -245,11 +255,18 @@ _SPECS: list[DocSpec] = [
         kind="1099-G",
         title="Certain Government Payments",
         source_url="https://www.irs.gov/forms-pubs/about-form-1099-g",
+        status_note=(
+            "Box 10, new on the 2026 form, \"Shows the amount paid to you from a governmental paid family leave "
+            "program\". It is not unemployment compensation (box 1) and not part of it. Such benefits \"are included in "
+            "the Federal gross income of the employee\" and \"are not wages for Federal employment tax purposes\" (Rev. "
+            "Rul. 2025-4, holding 3); federal tax withheld from them is in box 4."
+        ),
         boxes=[
             _b("payer_name", "Payer's name", "text"),
             _b("1", "Box 1 — Unemployment compensation", "money"),
             _b("2", "Box 2 — State or local income tax refunds/credits/offsets", "money"),
             _b("4", "Box 4 — Federal income tax withheld", "money"),
+            _b("10", "Box 10 (2026 onward) — Family leave benefits", "money"),
             _b("11", "Box 12 (before 2026: box 11) — State income tax withheld", "money", aliases=("12",)),
         ],
     ),
@@ -257,6 +274,13 @@ _SPECS: list[DocSpec] = [
         kind="1099-MISC",
         title="Miscellaneous Information",
         source_url="https://www.irs.gov/forms-pubs/about-form-1099-misc",
+        status_note=(
+            "Of boxes 13a (cash tips) and 14 (overtime compensation), new on the 2026 form, the form says \"This amount "
+            "has been included in the amount reported in box 3\": never add them to it. They are for the tips and "
+            "overtime deductions, Parts II and III of Schedule 1-A (Form 1040); when 000 is the only code in box 13b, "
+            "\"your cash tips are not qualified tips\". FOR 2019, box 7 of this form is nonemployee compensation: record "
+            "it as kind 1099-NEC, box 1 (from 2020 box 7 is a check box for direct sales)."
+        ),
         boxes=[
             _b("payer_name", "Payer's name", "text"),
             _b("recipient_tin", "Recipient's TIN", "tin"),
@@ -264,6 +288,9 @@ _SPECS: list[DocSpec] = [
             _b("2", "Box 2 — Royalties", "money"),
             _b("3", "Box 3 — Other income", "money"),
             _b("4", "Box 4 — Federal income tax withheld", "money"),
+            _b("13a", "Box 13a (2026 onward) — Cash tips", "money"),
+            _b("13b", "Box 13b (2026 onward) — Treasury Tipped Occupation Code(s)", "text"),
+            _b("14", "Box 14 (2026 onward) — Overtime compensation", "money"),
         ],
     ),
     DocSpec(

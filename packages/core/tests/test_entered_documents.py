@@ -425,6 +425,10 @@ def test_the_2026_tip_boxes():
     ("1099-INT", {"1": "10", "4": "24"}, [("withholding_over_income", ["4", "1"])]),
     ("1099-DIV", {"1a": "100", "1b": "120", "5": "10"}, [("part_over_total", ["1b", "1a"])]),
     ("1099-DIV", {"1a": "100", "1b": "80", "5": "10"}, []),
+    # Forms 1099-NEC, 1099-MISC and 1099-K for 2026: tips and overtime are "included in the amount reported in" the box.
+    ("1099-NEC", {"1": "100", "1b": "120", "1d": "10"}, [("part_over_total", ["1b", "1"])]),
+    ("1099-MISC", {"3": "100", "13a": "20", "14": "130"}, [("part_over_total", ["14", "3"])]),
+    ("1099-K", {"1a": "100", "1c": "130"}, [("part_over_total", ["1c", "1a"])]),
     ("1099-B", {"1d": "100", "2_short_term": True, "2_long_term": True},
      [("both_terms_checked", ["2_short_term", "2_long_term"])]),
     ("1099-B", {"1d": "100", "12": True}, [("basis_reported_without_term", ["12"])]),

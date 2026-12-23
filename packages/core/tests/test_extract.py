@@ -1284,9 +1284,12 @@ def test_jt4b_contradictions_are_flagged():
 PRINTED = {
     "W-2": {"14a": [(2019, 2025, "14"), (2026, 2026, "14a")], "14b": [(2026, 2026, "14b")]},
     "1042-S": {"13e": [(2019, 2025, "13e"), (2026, 2026, "13i")]},
-    "1099-NEC": {"1": [(2020, 2025, "1"), (2026, 2026, "1a")]},                         # no Form 1099-NEC before 2020
+    "1099-NEC": {                                                                       # no Form 1099-NEC before 2020
+        "1": [(2020, 2025, "1"), (2026, 2026, "1a")],
+        "1b": [(2026, 2026, "1b")], "1c": [(2026, 2026, "1c")], "1d": [(2026, 2026, "1d")]},
+    "1099-MISC": {"13a": [(2026, 2026, "13a")], "13b": [(2026, 2026, "13b")], "14": [(2026, 2026, "14")]},
     "1099-DIV": {"12": [(2019, 2021, "11"), (2022, 2026, "12")]},
-    "1099-G": {"11": [(2019, 2025, "11"), (2026, 2026, "12")]},
+    "1099-G": {"10": [(2026, 2026, "10")], "11": [(2019, 2025, "11"), (2026, 2026, "12")]},
     "1099-R": {
         "7": [(2019, 2025, "7"), (2026, 2026, "7a")], "7_ira_sep_simple": [(2019, 2025, "7"), (2026, 2026, "7b")],
         "7c": [(2026, 2026, "7c")], "7d": [(2026, 2026, "7d")],
@@ -1310,6 +1313,10 @@ NOT_THAT_BOX = [
     ("1099-DIV", "12", 2019, 2021, "Specified private activity bond interest dividends"),
     ("1099-DIV", "11", 2022, 2026, "FATCA filing requirement"),
     ("1099-G", "12", 2019, 2025, None), ("1099-G", "11", 2026, 2026, None),              # 11a and 11b, no 11
+    ("1099-G", "10", 2019, 2025, None),                                                  # 10a State, 10b its number
+    ("1099-MISC", "14", 2019, 2019, "Gross proceeds paid to an attorney"),
+    ("1099-MISC", "14", 2020, 2021, "Nonqualified deferred compensation"),
+    ("1099-MISC", "14", 2022, 2024, "Excess golden parachute payments"), ("1099-MISC", "14", 2025, 2025, None),
     ("1099-R", "18", 2019, 2019, None), ("1099-R", "19", 2019, 2019, None),              # the 2019 form ends at 17
 ]
 
@@ -1365,7 +1372,8 @@ def test_a_number_of_another_box_is_not_taken_for_ours(kind, number, first, last
         [finding] = r.findings
         assert (finding.rule_id, finding.severity) == ("V32", "warning")
         ours = next(k for k in PRINTED[kind] if number in {n for *_, n in PRINTED[kind][k]} and _printed(kind, k, year) != number)
-        assert finding.boxes == [number, _printed(kind, ours, year)]        # both numbers
+        there = _printed(kind, ours, year)
+        assert finding.boxes == [number, *([there] if there else [])]       # both numbers, when the paper has the box
         caption = next(b.label for b in DOC_SPECS[kind].boxes if b.key == ours).split(" — ", 1)[1]
         assert caption in finding.message and str(year) in finding.message
 
@@ -1404,6 +1412,26 @@ def test_one_printed_box_with_several_fields_says_which_to_pass():
     r = extract_document("d.pdf", "1099-Q", {"5": "State"}, tax_year=2023, echo_all=False)
     assert r.unexpected == ["5"] and [(f.rule_id, f.severity, f.boxes) for f in r.findings] == [("V32", "warning", ["5"])]
     assert all(f"{key} = " in r.findings[0].message for key in ("5a", "5b", "5c"))
+
+
+def test_the_2026_boxes_for_tips_overtime_and_family_leave():
+    # Form 1099-NEC (Rev. December 2026), boxes 1b and 1d: "This amount has been included in the amount reported in box
+    # 1a"; Form 1099-MISC, boxes 13a and 14: "... in box 3". Form 1099-G, box 10: "Shows the amount paid to you from a
+    # governmental paid family leave program".
+    nec = extract_document("d.pdf", "1099-NEC", {
+        "recipient_tin": "999-88-1234", "1a": "5,000.00", "1b": "800.00", "1c": "101", "1d": "250.00"}, tax_year=2026)
+    assert {f.key: f.value for f in nec.fields if f.key in ("1", "1b", "1c", "1d")} == {
+        "1": "5000.00", "1b": "800.00", "1c": "101", "1d": "250.00"}
+    assert nec.gaps == nec.unexpected == nec.findings == []
+    misc = extract_document("d.pdf", "1099-MISC", {"3": "900.00", "13a": "100.00", "13b": "000", "14": "50.00"}, tax_year=2026)
+    assert {f.key: f.value for f in misc.fields if f.value is not None} == {
+        "3": "900.00", "13a": "100.00", "13b": "000", "14": "50.00"} and misc.unexpected == []
+    leave = extract_document("d.pdf", "1099-G", {"10": "19,200.00", "12": "300.00"}, tax_year=2026)
+    assert {f.key: f.value for f in leave.fields if f.value is not None} == {"10": "19200.00", "11": "300.00"}
+    for doc, whole in ((nec, "box 1a"), (misc, "box 3")):
+        assert f"included in the amount reported in {whole}" in doc.caveat and "never add them" in doc.caveat
+    # Nonemployee compensation of 2019 is on the other form.
+    assert "2019" in misc.caveat and "box 7" in misc.caveat and "1099-NEC" in misc.caveat
 
 
 def test_the_year_files_name_the_box_of_their_years_1099_div():
