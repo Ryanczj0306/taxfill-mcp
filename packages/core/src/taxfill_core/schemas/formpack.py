@@ -26,8 +26,9 @@ from pathlib import Path
 from typing import Literal, NamedTuple
 from urllib.parse import urlparse
 
-import yaml
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+
+from taxfill_core.datadir import read_yaml
 
 # The three field types the filler knows how to write (dev plan section 5).
 FieldType = Literal["text", "checkbox", "money"]
@@ -1168,7 +1169,7 @@ def load_pack(path: str | Path) -> FormPack:
     cached = _PACK_CACHE.get(key)
     if cached is not None:
         return cached.model_copy(deep=True)
-    raw = yaml.safe_load(path.read_text(encoding="utf-8"))
+    raw = read_yaml(path)
     if not isinstance(raw, dict):
         raise ValueError(
             f"{_display(path)}: a form pack must be a YAML mapping (key: value pairs), "

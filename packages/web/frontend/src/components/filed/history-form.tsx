@@ -4,10 +4,10 @@ import { useApp } from "@/app-context";
 import { Disclosure } from "@/components/checkup/parts";
 import type { CheckupView } from "@/components/checkup/types";
 import { makeWords } from "@/components/checkup/words";
-import { ErrorNote, NextPart, PageHeader } from "@/components/common";
+import { ErrorNote, PageHeader, useAfterDraw, useWay } from "@/components/common";
 import { Choices, DateField, Field, MoneyInput, Problem, RowCard } from "@/components/fields";
 import type { HalfProps } from "@/components/filed/lines-form";
-import { CLEAR, SaveBar } from "@/components/filed/save-bar";
+import { SaveBar } from "@/components/save-bar";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -15,12 +15,12 @@ import { keyOr, useI18n } from "@/i18n";
 import { formKey } from "@/i18n/lines";
 import { api, ApiError, type FiledRecord } from "@/lib/api";
 import {
-  ADJUSTED, daysAfter, DRAFT, EMPTY_FICA, EMPTY_PAYMENT, historyDraft, historyDrafts, sameHistory, saveHalf, toHistory, type FieldProblem,
-  type HistoryDraft, type PaymentDraft,
+  ADJUSTED, daysAfter, DRAFT, EMPTY_FICA, EMPTY_PAYMENT, historyDraft, historyDrafts, isAnswered, sameHistory, saveHalf, toHistory,
+  type FieldProblem, type HistoryDraft, type PaymentDraft,
 } from "@/lib/filed";
 import { formatDate, formatMoney, isZero, subtract } from "@/lib/format";
 import { isMarried } from "@/lib/interview";
-import { printMoney, readMoney } from "@/lib/money";
+import { readMoney } from "@/lib/money";
 import { afterSaving } from "@/lib/return-questions";
 import { checkupPath, questionsPath } from "@/lib/router";
 
@@ -30,7 +30,7 @@ const halfOf = (record: FiledRecord) => JSON.stringify(record.history);
 const fieldId = (field: string) => `history-${field}`;
 
 /** Payments, the refund, and what the IRS did: only the person knows it. Each part may stay unanswered. */
-export function HistoryForm({ id, year, record, onRecord, reload }: HalfProps) {
+export function HistoryForm({ id, year, record, onRecord, reload, back }: HalfProps) {
   const { t, locale } = useI18n();
   const { announce } = useApp();
   const saved = useMemo(() => historyDraft(record.history), [record]);
@@ -38,9 +38,11 @@ export function HistoryForm({ id, year, record, onRecord, reload }: HalfProps) {
   const [tried, setTried] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>();
-  const [done, setDone] = useState(false);
+  const [turn, setTurn] = useState(0);
   const [columns, setColumns] = useState(() => Object.keys(draft.columns).length > 0);
   const top = useRef<HTMLDivElement>(null);
+  const after = useAfterDraw();
+  const way = useWay(id, back);
   const { married, view } = useAbout(id);
   const words = useMemo(() => makeWords(t, locale, { id, year, documents: view?.documents ?? [] }), [locale, id, year, view]);
 
@@ -57,6 +59,17 @@ export function HistoryForm({ id, year, record, onRecord, reload }: HalfProps) {
   const [tax, paid] = [readMoney(draft.adjusted.total_tax), readMoney(draft.adjusted.total_payments)];
   const expected = [refund ?? filedAmount(record, "34"), tax && paid && subtract(paid, tax)].filter((amount) => amount != null && amount !== "");
   const received = readMoney(draft.refund_received);
+  const owed = filedAmount(record, "37");
+  // A return with tax to pay asks for no refund: that is said, and the question waits behind a button.
+  const [refundAsked, setRefundAsked] = useState(false);
+  const noRefund =
+    owed !== undefined && !isZero(owed) && isZero(filedAmount(record, "34") ?? "0") && !refundAsked && draft.refund_received === "" &&
+    !draft.irs_changed && !draft.amended_before && !view?.unable.some(({ code }) => code === "refund_received_unknown");
+  /** Interest and penalties start after the due date, and line 37 leaves them out. */
+  const holdsInterest = ({ kind, amount, paid_on, interest }: PaymentDraft) => {
+    const more = owed !== undefined && subtract(readMoney(amount) || "0", owed);
+    return kind === "after_filing" || interest !== "" || (kind === "with_return" && (paid_on > `${year + 1}-04-15` || (Boolean(more) && !isZero(more as string) && !(more as string).startsWith("-"))));
+  };
   const wanted = view?.unable.some(({ code }) => code === "refund_difference_unexplained" || code === "refund_offset_unclear");
   const askWhy =
     Boolean(received) &&
@@ -66,18 +79,19 @@ export function HistoryForm({ id, year, record, onRecord, reload }: HalfProps) {
   const fica = Object.fromEntries(Object.entries(draft.fica).filter(([doc]) => !known || known.has(doc)));
   const days = daysAfter(year);
   const { history, bad } = toHistory({ ...draft, fica, refund_difference: askWhy ? draft.refund_difference : "" }, days);
-  // A field the server refused although it read well here, such as an amount with too many digits.
+  // A field the server refused although it read well here, such as an amount with nine digits. It does not repeat which
+  // document the field is about.
   const refused =
     error instanceof ApiError && error.code === "invalid_request" && Array.isArray(error.params.fields)
       ? (error.params.fields as string[]).map((field) => field.replace(/^body\.history\./, ""))
       : [];
   const problem = (field: string): string | undefined => {
-    const found: FieldProblem | "refused" | undefined = (tried ? bad[field] : undefined) ?? (refused.includes(field) ? "refused" : undefined);
+    const found: FieldProblem | "refused" | undefined =
+      (tried ? bad[field] : undefined) ?? (refused.includes(field.replace(/\bd_\w+/, "*")) ? "refused" : undefined);
     return found && t(`history.problem.${found}`, { year });
   };
   const set = (change: Partial<HistoryDraft>) => {
     setDraft((before) => ({ ...before, ...change }));
-    setDone(false);
     if (refused.length > 0) setError(undefined);
   };
   const setPayment = (at: number, change: Partial<PaymentDraft>) =>
@@ -90,8 +104,7 @@ export function HistoryForm({ id, year, record, onRecord, reload }: HalfProps) {
     const wrong = Object.keys(bad);
     if (wrong.length > 0) {
       if (wrong.some((field) => field.startsWith("irs_adjusted.columns"))) setColumns(true);
-      setTimeout(() => document.getElementById(fieldId(wrong[0]!))?.focus());
-      return;
+      return void after(() => document.getElementById(fieldId(wrong[0]!))?.focus());
     }
     setBusy(true);
     setError(undefined);
@@ -99,17 +112,17 @@ export function HistoryForm({ id, year, record, onRecord, reload }: HalfProps) {
       const next = await saveHalf(record, halfOf, halfOf(record), (revision) => api.saveHistory(id, revision, history), reload);
       if (next) {
         onRecord(next);
-        setDraft(historyDraft(next.history));
-        historyDrafts.drop(id, DRAFT);
+        const fresh = historyDraft(next.history);
+        // What was typed while the answer was on its way stays, and is not saved yet.
+        setDraft((now) => (now === draft ? fresh : { ...now, base: fresh.base }));
         setTried(false);
-        setDone(true);
-        announce(t("history.saved"));
-      }
+        setTurn(turn + 1);
+      } else after(() => top.current?.focus());
     } catch (caught) {
       setError(caught);
+      after(() => top.current?.focus());
     } finally {
       setBusy(false);
-      setTimeout(() => top.current?.focus());
     }
   };
   const discard = () => {
@@ -118,8 +131,11 @@ export function HistoryForm({ id, year, record, onRecord, reload }: HalfProps) {
     setError(undefined);
     setTried(false);
     announce(t("doc.discarded"));
-    setTimeout(() => document.querySelector<HTMLElement>("main h1")?.focus());
+    after(() => document.querySelector<HTMLElement>("main h1")?.focus());
   };
+  /** Where the figures after a change stand: in the letter of the IRS, or on the Form 1040-X that was sent. */
+  const where = (name: (typeof ADJUSTED)[number]) =>
+    [draft.irs_changed && t(`history.adjusted.${name}_letter`), draft.amended_before && t(`history.adjusted.${name}_help`)].filter(Boolean).join(" ");
 
   const money = (field: string, value: string, onValue: (value: string) => void, label: string, hint?: string) => (
     <MoneyField key={field} field={field} label={label} hint={hint} value={value} onValue={onValue} problem={problem(field)} />
@@ -130,24 +146,13 @@ export function HistoryForm({ id, year, record, onRecord, reload }: HalfProps) {
     </Asked>
   );
   const papers = (view?.fica.findings ?? []).filter((f) => f.code.startsWith("split_") || f.code === "withheld_while_exempt");
-  const ficaIds = [...new Set([...papers.map((f) => f.document_id), ...(known ? Object.keys(fica) : [])])];
+  const ficaIds = [...new Set([...papers.map((f) => f.document_id), ...Object.keys(fica)])];
 
   return (
     <>
       <PageHeader title={t("history.title")} intro={t("history.intro")} />
       <form onSubmit={submit} noValidate className="-mt-3 space-y-5">
         <div ref={top} tabIndex={-1} className="space-y-4 outline-none empty:hidden">
-          {done && !changed && (
-            <Alert>
-              <p className="font-semibold">{t("history.saved")}</p>
-              {/* With new figures nothing is left to ask: the person came back from the results. */}
-              {view?.computed ? (
-                <NextPart to={checkupPath(id)} part="checkup.part.results" />
-              ) : (
-                <NextPart to={questionsPath(id)} part="checkup.part.questions" />
-              )}
-            </Alert>
-          )}
           {conflict && (
             <Alert tone="error" role="alert">
               <p className="font-semibold">{t("history.conflict.title")}</p>
@@ -201,7 +206,7 @@ export function HistoryForm({ id, year, record, onRecord, reload }: HalfProps) {
                   title={t("history.payment.title", { n: i + 1 })}
                   onRemove={() => {
                     set({ payments: draft.payments.filter((_, at) => at !== i) });
-                    setTimeout(() => document.getElementById("add-payment")?.focus());
+                    after(() => document.getElementById("add-payment")?.focus());
                   }}
                 >
                   <div className="grid gap-4 sm:grid-cols-2">
@@ -228,6 +233,17 @@ export function HistoryForm({ id, year, record, onRecord, reload }: HalfProps) {
                       value={row.paid_on}
                       onChange={(paid_on) => setPayment(i, { paid_on })}
                     />
+                    {holdsInterest(row) && (
+                      <div className="sm:col-span-2">
+                        {money(
+                          `payments.${i}.interest`,
+                          row.interest,
+                          (interest) => setPayment(i, { interest }),
+                          t("history.payment.interest"),
+                          t(row.kind === "after_filing" ? "history.payment.interest_help" : "history.payment.interest_help_with_return"),
+                        )}
+                      </div>
+                    )}
                   </div>
                 </RowCard>
               ))}
@@ -237,7 +253,7 @@ export function HistoryForm({ id, year, record, onRecord, reload }: HalfProps) {
                 variant="outline"
                 onClick={() => {
                   set({ payments: [...draft.payments, EMPTY_PAYMENT] });
-                  setTimeout(() => document.querySelector<HTMLElement>(`#${CSS.escape(fieldId(`payments.${draft.payments.length}.kind`))} input`)?.focus());
+                  after(() => document.querySelector<HTMLElement>(`#${CSS.escape(fieldId(`payments.${draft.payments.length}.kind`))} input`)?.focus());
                 }}
               >
                 <Plus aria-hidden="true" />
@@ -248,7 +264,23 @@ export function HistoryForm({ id, year, record, onRecord, reload }: HalfProps) {
         </Card>
 
         <Card className="space-y-6">
-          {money("refund_received", draft.refund_received, (refund_received) => set({ refund_received }), t("history.refund"), t("history.refund_help"))}
+          {noRefund ? (
+            <div>
+              <p>{t("history.no_refund", { amount: formatMoney(owed!) })}</p>
+              <Button
+                variant="ghost"
+                className="-ml-3 px-3"
+                onClick={() => {
+                  setRefundAsked(true);
+                  after(() => document.getElementById(fieldId("refund_received"))?.focus());
+                }}
+              >
+                {t("history.no_refund_change")}
+              </Button>
+            </div>
+          ) : (
+            money("refund_received", draft.refund_received, (refund_received) => set({ refund_received }), t("history.refund"), t("history.refund_help"))
+          )}
           {askWhy && (
             <Asked label={t("history.refund_difference")} help={refund && t("history.refund_on_return", { amount: formatMoney(refund) })}>
               {(labelledBy) => (
@@ -281,7 +313,7 @@ export function HistoryForm({ id, year, record, onRecord, reload }: HalfProps) {
                     draft.adjusted[name],
                     (typed) => set({ adjusted: { ...draft.adjusted, [name]: typed } }),
                     t(`history.adjusted.${name}`),
-                    t(`history.adjusted.${name}_help`),
+                    where(name),
                   ),
                 )}
               </div>
@@ -302,7 +334,8 @@ export function HistoryForm({ id, year, record, onRecord, reload }: HalfProps) {
           )}
         </Card>
 
-        {(married || draft.spouse_filed !== null) && <Card>{yesNo("spouse_filed", t("history.spouse_filed", { year }), t("history.spouse_filed_help"))}</Card>}
+        {/* A joint return is the return of both. */}
+        {((married && record.filed?.filing_status !== "married_filing_jointly") || draft.spouse_filed !== null) && <Card>{yesNo("spouse_filed", t("history.spouse_filed", { year }), t("history.spouse_filed_help"))}</Card>}
 
         {ficaIds.map((doc) => {
           const row = draft.fica[doc] ?? EMPTY_FICA;
@@ -312,7 +345,7 @@ export function HistoryForm({ id, year, record, onRecord, reload }: HalfProps) {
           const time = (found?.exempt ?? []).map(words.span).join(t("answer.separator"));
           return (
             <Card key={doc} className="space-y-5">
-              <h2 className="text-heading font-semibold">{t("history.fica", { document: words.paper(doc) })}</h2>
+              <h2 className="text-heading font-semibold">{t("history.fica", { document: view ? words.paper(doc) : "W-2" })}</h2>
               <p className="text-small text-muted">{t("history.fica_help")}</p>
               {split && (
                 <fieldset className="space-y-3">
@@ -328,7 +361,22 @@ export function HistoryForm({ id, year, record, onRecord, reload }: HalfProps) {
           );
         })}
 
-        <SaveBar busy={busy} unsaved={changed} save={t("history.save")} onDiscard={discard} />
+        <SaveBar
+          busy={busy}
+          unsaved={changed}
+          save={t("history.save")}
+          onDiscard={discard}
+          turn={turn}
+          saved={
+            turn > 0 || isAnswered(record.history)
+              ? {
+                  text: t("history.saved"),
+                  // With new figures nothing is left to ask: the person came back from the results.
+                  way: view?.computed ? way(checkupPath(id), "checkup.part.results") : way(questionsPath(id), "checkup.part.questions"),
+                }
+              : undefined
+          }
+        />
       </form>
     </>
   );
@@ -396,16 +444,7 @@ function MoneyField({
     <Field id={fieldId(field)} {...rest}>
       {(ids) => (
         <span className="block max-w-72">
-          <MoneyInput
-            {...ids}
-            value={value}
-            onValue={onValue}
-            onBlur={() => {
-              const amount = readMoney(value);
-              if (amount && printMoney(amount) !== value) onValue(printMoney(amount));
-            }}
-            className={CLEAR}
-          />
+          <MoneyInput {...ids} value={value} onValue={onValue} />
         </span>
       )}
     </Field>

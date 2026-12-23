@@ -1,11 +1,12 @@
 import { formKey } from "@/i18n/lines";
 import type { LineRef } from "@/components/checkup/types";
 import {
-  ApiError, type Filed, type FiledInput, type FiledLine, type FiledRecord, type FilingHistory, type KeyLine, type MainForm, type Note,
-  type Preview,
+  api, ApiError, type Filed, type FiledInput, type FiledLine, type FiledRecord, type FilingHistory, type KeyLine, type MainForm,
+  type Note, type Preview,
 } from "@/lib/api";
 import { isDay, today } from "@/lib/days";
 import { draftBox } from "@/lib/drafts";
+import { subtract } from "@/lib/format";
 import { printMoney, readMoney } from "@/lib/money";
 
 // ── the lines of the return, as they are typed ─────────────────────────────
@@ -89,10 +90,20 @@ const formsOf = (draft: FiledDraft) => Object.keys(draft.lines).filter((form) =>
 
 export const statusWaits = (draft: FiledDraft) =>
   draft.statusBox !== undefined && draft.statusBox.status === draft.status && !draft.statusSame;
-export const waiting = (draft: FiledDraft): LineRef[] =>
-  formsOf(draft).flatMap((form) =>
-    Object.entries(draft.lines[form]!).flatMap(([line, row]) => (waits(row) ? [{ form, line }] : [])),
-  );
+/** What needs a look, by how many ticks that takes: one for each entry and for the filing status, and one for all blank
+ *  lines of a form together. `begun`: at least one of them is there. */
+export function ticksOf(draft: FiledDraft): { count: number; entries: number; blank: number; begun: boolean } {
+  const rows = formsOf(draft).map((form) => Object.values(draft.lines[form]!));
+  const open = rows.map((lines) => lines.filter(waits));
+  const blank = open.map((lines) => lines.filter((line) => line.blank).length);
+  const entries = open.flat().filter((line) => !line.blank).length + (statusWaits(draft) ? 1 : 0);
+  return {
+    count: entries + blank.filter((lines) => lines > 0).length,
+    entries,
+    blank: blank.reduce((sum, lines) => sum + lines, 0),
+    begun: draft.statusSame || rows.flat().some((line) => needsLook(line) && line.same),
+  };
+}
 
 export function toInput(draft: FiledDraft): { input: FiledInput; bad: LineRef[] } {
   const input: FiledInput = {
@@ -177,23 +188,49 @@ export const keyLinesOf = (record: FiledRecord, form: string): KeyLine[] =>
   record.key_lines[MAIN_FORMS.find((name) => formKey(name) === form) ?? form] ?? [];
 
 /** A PDF of schedules is added to what is there; the other way round, a return joins schedules that came first. */
-export const adds = (before: FiledDraft | undefined, preview: Preview) =>
-  before === undefined || preview.form === null || before.form === "";
+export const adds = (before: FiledDraft, preview: Preview) => preview.form === null || before.form === "";
+/** What a line says, blank as 0; undefined where nothing is entered, or nothing could be read. */
+const says = (line: LineDraft | undefined) => (line?.blank ? "0.00" : (line && (readMoney(line.text) ?? line.text)) || undefined);
+const clash = (mine: LineDraft | undefined, read: LineDraft | undefined) =>
+  says(mine) !== undefined && says(read) !== undefined && says(mine) !== says(read);
+/** The forms on which the PDF would replace an entry with another one. */
+export const replaced = (before: FiledDraft, preview: Preview): string[] => {
+  const read = draftFrom(preview, "").lines;
+  return Object.keys(read).filter((form) => Object.keys(read[form]!).some((line) => clash(before.lines[form]?.[line], read[form]![line])));
+};
 export function withPreview(before: FiledDraft | undefined, preview: Preview, base: string): FiledDraft {
   const read = draftFrom(preview, before?.base ?? base, preview.notices);
   if (before === undefined || !adds(before, preview)) return read;
   const main = preview.form === null ? before : read;
+  /** Of a schedule that is here already, what the PDF does not contradict stays as it was entered, with its tick. */
+  const join = (form: string) =>
+    Object.entries(before.lines[form] ?? {}).filter(([name, line]) => says(line) !== undefined && !clash(line, read.lines[form]![name]));
   return {
     ...main,
-    lines: { ...before.lines, ...read.lines },
+    lines: {
+      ...before.lines,
+      ...Object.fromEntries(Object.entries(read.lines).map(([form, rows]) => [form, { ...rows, ...Object.fromEntries(join(form)) }])),
+    },
     boxes: { ...before.boxes, ...read.boxes },
     copies: [...new Set([...before.copies, ...read.copies])],
-    notices: read.notices,
+    notices: [...before.notices.filter((old) => !read.notices.some((note) => JSON.stringify(note) === JSON.stringify(old))), ...read.notices].filter(
+      ({ code }) => code !== "main_form_missing" || main.form === "",
+    ),
   };
 }
 
+/** Lines that nothing is entered for become blank ones. */
+const withBlank = (draft: FiledDraft, lines: LineRef[]): FiledDraft =>
+  lines.reduce((next, { form: key, line }) => {
+    const form = formKey(key);
+    const row = next.lines[form]?.[line] ?? EMPTY_LINE;
+    if (row.text.trim() !== "") return next;
+    return { ...next, lines: { ...next.lines, [form]: { ...next.lines[form], [line]: { ...row, blank: true, same: true } } } };
+  }, draft);
+
 // ── what happened afterwards ───────────────────────────────────────────────
-export type PaymentDraft = { kind: "with_return" | "after_filing" | ""; amount: string; paid_on: string };
+/** `interest`: how much of the payment was interest and penalties. The bill for a later payment has some in it. */
+export type PaymentDraft = { kind: "with_return" | "after_filing" | ""; amount: string; paid_on: string; interest: string };
 export type HistoryDraft = {
   filed_on: string;
   extended: boolean | null;
@@ -211,7 +248,7 @@ export type HistoryDraft = {
   base: string;
 };
 export const ADJUSTED = ["total_tax", "total_payments", "overpaid", "owed"] as const;
-export const EMPTY_PAYMENT: PaymentDraft = { kind: "", amount: "", paid_on: "" };
+export const EMPTY_PAYMENT: PaymentDraft = { kind: "", amount: "", paid_on: "", interest: "" };
 export const EMPTY_FICA = { social_security: "", medicare: "", repaid: "" };
 
 const shown = (amount: string | null | undefined) => (amount ? printMoney(amount) : "");
@@ -221,7 +258,7 @@ export function historyDraft(history: FilingHistory): HistoryDraft {
     filed_on: history.filed_on ?? "",
     extended: history.extended,
     paid: history.payments && history.payments.length > 0,
-    payments: (history.payments ?? []).map((p) => ({ ...p, amount: printMoney(p.amount) })),
+    payments: (history.payments ?? []).map((p) => ({ ...p, amount: printMoney(p.amount), interest: shown(p.interest) })),
     refund_received: shown(history.refund_received),
     refund_difference: history.refund_difference ?? "",
     irs_changed: history.irs_changed,
@@ -244,7 +281,7 @@ export function historyDraft(history: FilingHistory): HistoryDraft {
   };
 }
 
-export type FieldProblem = "money" | "signed" | "date" | "impossible_date" | "kind" | "both" | "payments";
+export type FieldProblem = "money" | "signed" | "date" | "impossible_date" | "kind" | "both" | "payments" | "interest";
 /** The days on which a return for `year` can have been sent, or paid with it or after it. */
 export const daysAfter = (year: number) => ({ min: `${year + 1}-01-01`, max: today() });
 /** The history to save, and the fields that cannot be read, by the names the server uses for them. */
@@ -261,12 +298,16 @@ export function toHistory(draft: HistoryDraft, days?: { min: string; max: string
     else if (typed !== "" && days && (typed < days.min || typed > days.max)) bad[field] = "impossible_date";
     return typed || null;
   };
-  const payments = draft.payments.map((row, i) => {
+  // Another answer than "yes" hides the rows and keeps them for a slip: they are nothing to send or to check then.
+  const payments = (draft.paid ? draft.payments : []).map((row, i) => {
     const at = `payments.${i}`;
     if (row.kind === "") bad[`${at}.kind`] = "kind";
     if (row.paid_on === "") bad[`${at}.paid_on`] = "date";
     if (row.amount.trim() === "") bad[`${at}.amount`] = "money";
-    return { kind: row.kind || "with_return", amount: money(`${at}.amount`, row.amount) ?? "", paid_on: day(`${at}.paid_on`, row.paid_on) ?? "" } as const;
+    const amount = money(`${at}.amount`, row.amount) ?? "";
+    const interest = money(`${at}.interest`, row.interest);
+    if (amount && interest && subtract(amount, interest)?.startsWith("-")) bad[`${at}.interest`] = "interest";
+    return { kind: row.kind || "with_return", amount, paid_on: day(`${at}.paid_on`, row.paid_on) ?? "", interest } as const;
   });
   // "Yes" with no payment written down is not an answer, and not "none" either.
   if (draft.paid && payments.length === 0) bad.payments = "payments";
@@ -279,7 +320,7 @@ export function toHistory(draft: HistoryDraft, days?: { min: string; max: string
   const history: FilingHistory = {
     filed_on: day("filed_on", draft.filed_on),
     extended: draft.extended,
-    payments: draft.paid === null ? null : draft.paid ? payments : [],
+    payments: draft.paid === null ? null : payments,
     refund_received: money("refund_received", draft.refund_received),
     refund_difference: draft.refund_difference || null,
     irs_changed: draft.irs_changed,
@@ -337,4 +378,19 @@ export async function saveHalf(
       if (half(now) !== base) return undefined;
     }
   }
+}
+
+/** Saves these lines as blank on the return, in one go: "are they all blank?" on the page of the draft. A line that has
+ *  an amount keeps it. */
+export async function saveBlank(id: string, lines: LineRef[]): Promise<FiledRecord> {
+  const reload = () => api.filed(id);
+  const record = await reload();
+  const base = baseOf(record);
+  const { input } = toInput(withBlank(draftFrom(record.filed, base), lines));
+  const next = await saveHalf(record, baseOf, base, (revision) => api.saveFiled(id, revision, input), reload);
+  if (!next) throw new ApiError("changed_elsewhere", 409);
+  // What is typed and not saved stays, and knows these lines too.
+  const typed = filedDrafts.get(id, DRAFT);
+  if (typed) filedDrafts.keep(id, DRAFT, { ...withBlank(typed, lines), base: typed.base === base ? baseOf(next) : typed.base });
+  return next;
 }

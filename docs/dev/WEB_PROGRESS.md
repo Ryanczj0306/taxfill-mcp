@@ -1,18 +1,18 @@
 # TaxFill web: progress
 
-Resume here. Decisions: [ADR-0003](adr/ADR-0003-local-web.md). Branch: `feat/taxfill-web`. Local commits only: pushing,
-publishing, issues and signing certificates wait for the user. Synthetic data only. A phase starts only after the gate
-of the phase before it has passed.
+Resume here. Decisions: [ADR-0003](adr/ADR-0003-local-web.md). Branch: `feat/taxfill-web`. Since 2026-12-23 pushing and
+merging into `main` are delegated, once every test passes; publishing to PyPI, version tags, issues and signing
+certificates wait for the user. Synthetic data only. A phase starts only after the gate of the phase before it has passed.
 
 | Phase | Content | State |
 |---|---|---|
 | P0 | Workspace hardening, shared `service.py` | **passed 2026-12-21** |
 | P1 | `taxfill web`, security layer, home, zh / en, practice run | **passed 2026-12-21** |
 | P2 | Identity questionnaire, document entry, saved progress | **passed 2026-12-22** |
-| P3a | Checkup: right form, W-2 match, FICA, deadlines | engine passed 2026-12-22; pages in progress |
-| P3b | Checkup: exact recompute, one return type at a time | engine passed 2026-12-22; pages in progress |
-| P3c | Checkup: reasons, sources, amendment drafts | engine passed 2026-12-22; pages in progress |
-| P4 | Form review with highlights, confirmation, export | not started |
+| P3a | Checkup: right form, W-2 match, FICA, deadlines | **passed 2026-12-23** |
+| P3b | Checkup: exact recompute, one return type at a time | **passed 2026-12-23** |
+| P3c | Checkup: reasons, sources, amendment drafts | **passed 2026-12-23** |
+| P4 | Form review with highlights, confirmation, export | core in progress |
 | P5 | Clean install, Mac app | not started |
 | State | TY2026 VA, NJ, AZ resident returns, planning-only | **passed 2026-12-22**, merged |
 | Federal 2026 | Remaining finals; check at the start of each phase | waiting on the IRS |
@@ -62,3 +62,17 @@ of the phase before it has passed.
   box by a second reader. 15,881 offline tests, 0 failed; earlier output identical. Fill refuses until federal 2026 is
   filing-grade; then re-check the three blanks for re-issues. No 2026 nonresident or part-year packs. IL 2025 still
   points at a rotating address because no stable copy is posted yet.
+- **2026-12-23, accuracy first (the user's decision):** a wrong figure found in an existing tool is corrected at once, with an
+  official source, an independent check and a commit of its own, also during the output freeze (KG8 allows fixes to wrong
+  values).
+- **2026-12-23, P3 passed.** Offline suite: 16,684 tests, 0 failed, 121 skipped. Both golden checks identical; ruff, tsc,
+  475 Vitest tests; 106 Playwright tests in Chromium and WebKit. The pages were reviewed twice: 38 findings, then 34, then
+  46 when the repairs were checked; all are fixed but the rest of two. 170 fictional people were taken through the real
+  pages in both languages: the figures equal the hand working or the difference is explained. Reading the year's rules
+  with libyaml made an answer six times faster (0.55 s to 0.08 s of computing).
+- **Open from P3:** gifts, deductible costs and the extension are asked in two places; at most four next steps are shown;
+  the treaty claim of a green card holder who still studies is named, not computed. Not covered by design: a joint return
+  when both spouses had filed, the spouse's own treaty claim, teachers' claims, Form 1042-S income code 16, the choice to be
+  residents all year (IRC 6013), drafts for a dual-status year, state returns. Not settled by any source found: whether
+  the IRS takes a First-Year Choice on a late return, and how state tax divides between taxed and exempt pay. Not tested:
+  Safari itself, a real screen reader, zoom and print, scanned PDFs.

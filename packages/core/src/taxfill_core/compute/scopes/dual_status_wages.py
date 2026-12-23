@@ -109,18 +109,21 @@ def _check(c: Check) -> None:
             c.refuse("document_owner_not_covered", document_id=d.id, owner=d.owner)
     if not documents:
         shared.ask_for_w2(c)
-    shared.check_documents(c)
+    shared.check_documents(c, unused=(nonresident.SCHOOL_FORM,))
     shared.check_paystubs(c)
     w2.check_w2s(c, documents, born)
     for d in documents:
         for name, code, amount in w2.box12(d):
             if code in w2.UNCOLLECTED and amount:
                 c.refuse("w2_code_not_covered", document_id=d.id, box=name, w2_code=code)
-    for question in ("marketplace_insurance", "foreign_accounts", "worked_outside_us"):
-        if c.need(question):
+    for question, said in (("marketplace_insurance", c.need("marketplace_insurance")),
+                           ("foreign_accounts", shared.foreign_accounts(c)),
+                           ("worked_outside_us", nonresident.worked_abroad(c))):
+        if said:
             c.refuse("answer_not_covered", question=question, person=ME)
     for item in c.need("other_items") or ():
-        c.refuse("item_not_covered", item=item)
+        if item != nonresident.SCHOOL_COSTS:
+            c.refuse("item_not_covered", item=item)
     shared.check_payments(c)
     shared.check_box14_told(c, documents)
     if _says(facts, "extension_paid"):
@@ -165,7 +168,7 @@ def _check_figures(c: Check, resident: Work) -> None:
     if invested > law(facts.year).credits.child_unearned_income["over"]:
         if deductions.child_rule(resident):
             c.refuse("child_unearned_income_tax_not_covered")  # Form 8615, at the parent's rate
-        _take(c, resident.check)
+        c.take(resident.check.problems, resident.check.offered)
     limit, *_ = salt_limit(law(facts.year).tax.salt_cap, agi, facts.filing_status)
     if sum(_itemized(facts)) > limit:
         c.refuse("state_tax_limit_not_covered")
@@ -204,11 +207,6 @@ def _received(facts: ReturnFacts) -> dict[str, tuple[Decimal, Decimal | None]]:
     return out
 
 
-def _take(c: Check, other: Check) -> None:
-    for p in other.problems:
-        c.add(p.kind, p.code, **p.params)
-
-
 def _check_1099s(c: Check) -> bool:
     """Whether the Forms 1099 are settled: each amount is there, and in one part of the year or the other."""
     facts, before = c.facts, len(c.problems)
@@ -244,9 +242,9 @@ def _check_1099s(c: Check) -> bool:
         return False
     earlier = Check(_nonresident_part(facts))
     nonresident.check_investments(earlier)
-    _take(c, earlier)
+    c.take(earlier.problems, earlier.offered)
     later = _resident_income(facts)
-    _take(c, later.check)
+    c.take(later.check.problems, later.check.offered)
     if "sched_b" in later.s.forms and any(
             0 < found[q][1] < found[q][0] and len(_paying(facts, q)) > 1 for q in (INTEREST, DIVIDENDS)):
         c.refuse("schedule_b_not_covered")  # it lists each payer, and the split is of all of them together
@@ -483,9 +481,10 @@ def _compute(facts: ReturnFacts) -> ComputedReturn:
     if found[INTEREST][1]:
         notes.append(Note(code="interest_not_taxed"))
     if found[DIVIDENDS][1]:
-        notes.append(Note(code="payer_treated_as_us_person"))
+        notes.append(Note(code="payer_form_fits_now"))  # the year ends as a resident, who gives Form W-9
         if _says(facts, "treaty_investment_rates") == "do_not_claim":
             notes.append(Note(code="treaty_rates_not_claimed"))
+    notes += nonresident.school_notes(facts)
     if _by_choice(facts):
         notes.append(Note(code="first_year_choice_statement_needed"))
     if s.amount(R, "37") >= law(facts.year).tax.estimated_tax_safe_harbor.underpayment_de_minimis:
@@ -528,6 +527,7 @@ SCOPE = Scope(
         # 1099-INT box 2 and the other boxes of a 1099-DIV refuse.
         "W-2": w2.BOXES, "1099-INT": frozenset({"payer_name", "1", "3", "4"}),
         "1099-DIV": frozenset({"payer_name", "1a", "1b", "4"}), "1095-B": ANY_BOX, "1095-C": ANY_BOX, "paystub": ANY_BOX,
+        nonresident.SCHOOL_FORM: ANY_BOX,
     },
     answers=frozenset({
         "any_w2", "birth_date", "blind", "claimed_as_dependent", "other_items", "marketplace_insurance", "foreign_accounts",
@@ -535,7 +535,7 @@ SCOPE = Scope(
         "treaty_exemption", "treaty_standard_deduction", *_ON_1040, *(q.id for q in QUESTIONS),
         # Left from a treaty claim that was taken back (a claim that stands refuses). They change nothing here: no pay is
         # exempt, and there is no standard deduction for a spouse's itemizing to take away.
-        nonresident.STUDENT_WAGES, nonresident.ON_W2, "spouse_itemizes",
+        nonresident.STUDENT_WAGES, nonresident.ON_W2, "spouse_itemizes", *nonresident.SCHOOL_ANSWERS,
     }),
     questions=QUESTIONS,
 )

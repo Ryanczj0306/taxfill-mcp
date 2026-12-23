@@ -76,12 +76,11 @@ Usage:
 from __future__ import annotations
 
 import argparse
-import contextlib
 import copy
 import hashlib
 import json
 import sys
-from collections.abc import Callable, Iterator
+from collections.abc import Callable
 from decimal import Decimal
 from pathlib import Path
 from typing import Any
@@ -308,36 +307,6 @@ def _snapshot_sources(code: str, year: int) -> dict[str, Any]:
 # ── assembly ───────────────────────────────────────────────────────────────────
 
 
-@contextlib.contextmanager
-def _memoized_yaml() -> Iterator[None]:
-    """Parse each distinct YAML text once for the whole run (speed only; output is unchanged).
-
-    The tools re-read and re-parse their packs on every call (the sources registry alone is
-    parsed twice per get_sources call), which made a full run take minutes. ``yaml.safe_load``
-    is a pure function of its input text, so the cache is keyed on the text itself and every
-    hit returns a deep copy: a caller that mutates its result never sees another call's data.
-    """
-    import yaml  # noqa: PLC0415
-
-    original = yaml.safe_load
-    cache: dict[str, Any] = {}
-
-    def safe_load(stream: Any) -> Any:
-        if not isinstance(stream, str):
-            return original(stream)
-        key = hashlib.sha256(stream.encode("utf-8")).hexdigest()
-        if key not in cache:
-            cache[key] = original(stream)
-        return copy.deepcopy(cache[key])
-
-    yaml.safe_load = safe_load
-    try:
-        yield
-    finally:
-        yaml.safe_load = original
-
-
-
 def jurisdiction_years(knowledge: Path) -> list[tuple[str, int]]:
     return sorted(
         (p.parent.name, int(p.stem))
@@ -517,20 +486,19 @@ def build_all(
     root = str(data_root().resolve())
     files: dict[str, str] = {}
     pairs = jurisdiction_years(knowledge)
-    with _memoized_yaml():
-        for code, year in pairs:
-            name = f"{code}_{year}.json"
-            if only is not None and name not in only:
-                continue
-            raw = snapshot_jurisdiction_year(code, year)
-            files[name] = _render(raw, root)
-            if progress:
-                progress(name)
-        if only is None or NO_INCOME_TAX_FILE in only:
-            from taxfill_core.state_sources import PARTIAL_STATE_YEARS  # noqa: PLC0415
+    for code, year in pairs:
+        name = f"{code}_{year}.json"
+        if only is not None and name not in only:
+            continue
+        raw = snapshot_jurisdiction_year(code, year)
+        files[name] = _render(raw, root)
+        if progress:
+            progress(name)
+    if only is None or NO_INCOME_TAX_FILE in only:
+        from taxfill_core.state_sources import PARTIAL_STATE_YEARS  # noqa: PLC0415
 
-            newest = max(year for _, year in pairs if year not in PARTIAL_STATE_YEARS)
-            files[NO_INCOME_TAX_FILE] = _render(snapshot_no_income_tax(knowledge, newest), root)
+        newest = max(year for _, year in pairs if year not in PARTIAL_STATE_YEARS)
+        files[NO_INCOME_TAX_FILE] = _render(snapshot_no_income_tax(knowledge, newest), root)
     return files
 
 

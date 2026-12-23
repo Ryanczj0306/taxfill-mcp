@@ -74,8 +74,8 @@ jobs:
         run: uv run python scripts/sync_doc_counts.py --check
 
   web:
-    # The local web app (packages/web): the page builds from its lockfile, and works in Chromium against both the mock
-    # server and the real `taxfill web`. The Python side runs in the `test` job, which needs no Node.
+    # The local web app (packages/web): the page builds from its lockfile, and works in Chromium and WebKit (Safari)
+    # against both the mock server and the real `taxfill web`. The Python side runs in the `test` job, which needs no Node.
     if: github.event_name != 'schedule'
     runs-on: ubuntu-24.04
     steps:
@@ -98,7 +98,7 @@ jobs:
         run: npm test
         working-directory: packages/web/frontend
       - name: Browser tests
-        run: npx playwright install --with-deps chromium && npm run e2e
+        run: npx playwright install --with-deps chromium webkit && npm run e2e
         working-directory: packages/web/frontend
 
   packaging:

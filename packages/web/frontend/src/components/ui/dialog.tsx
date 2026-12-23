@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, type ReactNode } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
 /**
@@ -33,6 +33,16 @@ export function Dialog({
     }
     if (!open && dialog.open) dialog.close();
   }, [open]);
+  // The page it stands on goes away while it is open. WebKit then lets nothing else have the focus until it has worked the
+  // styles out again, and the heading of the next page asks for it before that.
+  useLayoutEffect(
+    () => () => {
+      if (!ref.current?.open) return;
+      ref.current.close();
+      ref.current.getBoundingClientRect();
+    },
+    [],
+  );
 
   return (
     <dialog

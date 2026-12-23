@@ -163,7 +163,8 @@ export type Filed = {
 };
 export type FiledInput = Omit<Filed, "to_confirm">;
 export type Preview = Filed & { year: number; notices: Note[] };
-export type Payment = { kind: "with_return" | "after_filing"; amount: string; paid_on: string };
+/** `interest`: of the amount, interest and penalties; null while it is not answered. */
+export type Payment = { kind: "with_return" | "after_filing"; amount: string; paid_on: string; interest: string | null };
 export type Adjusted = {
   total_tax: string | null;
   total_payments: string | null;

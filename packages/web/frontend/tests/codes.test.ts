@@ -82,6 +82,15 @@ test("each paper form shows every box once, the payer's name apart", () => {
   }
 });
 
+test("the country code of Form 1042-S is not asked for: no figure needs it", () => {
+  const slip = kinds.find((k) => k.kind === "1042-S")!;
+  const asked = (used: string[] = []) => kindForYear(slip, 2025, new Set(used)).boxes.map((b) => b.key);
+  expect(slip.boxes.find((b) => b.key === "13b")?.label).toBe("Box 13b — Recipient's country code");
+  expect(slip.boxes.map((b) => b.key)).not.toContain("13e"); // a tax number is never typed here
+  expect(asked()).not.toContain("13b");
+  expect(asked(["13b"])).toContain("13b"); // typed before: shown, so that saving keeps it
+});
+
 test("a label is its place on the paper and its name", () => {
   expect(splitLabel("Box 1 — Wages, tips")).toEqual({ place: "Box 1", name: "Wages, tips" });
   expect(splitLabel("Gross pay — this period")).toEqual({ name: "Gross pay — this period" });

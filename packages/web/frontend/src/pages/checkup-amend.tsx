@@ -1,14 +1,15 @@
-import { ArrowLeft } from "lucide-react";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { BulletList, ErrorNote, LoadingText, PageHeader, Sources } from "@/components/common";
-import { Amounts, goTo, SaidList, Section } from "@/components/checkup/parts";
+import { BulletList, ErrorNote, LoadingText, PageHeader, Sources, UpLink } from "@/components/common";
+import { openNow } from "@/components/checkup/headline";
+import { Amounts, GoLink, goTo, SaidList, Section, Steps } from "@/components/checkup/parts";
 import type { AmendmentView, Draft1040NR, Draft1040X } from "@/components/checkup/types";
 import { decision, makeWords, missingList, rulesOut, type Words } from "@/components/checkup/words";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { keyOr, useI18n } from "@/i18n";
-import { api } from "@/lib/api";
+import { keyOr, type MessageKey, useI18n } from "@/i18n";
+import { api, type Note } from "@/lib/api";
+import { lineNumber, saveBlank } from "@/lib/filed";
 import { isZero } from "@/lib/format";
 import { afterSaving } from "@/lib/return-questions";
 import { checkupPath, Link } from "@/lib/router";
@@ -24,7 +25,8 @@ export function AmendmentPage({ id }: { id: string }) {
   const [error, setError] = useState<unknown>();
   const [busy, setBusy] = useState(false);
   // No code of a draft names a document or a year.
-  const words = useMemo(() => makeWords(t, locale, { id, year: 0, documents: [] }), [locale, id]);
+  const counts = draft?.count_lines;
+  const words = useMemo(() => makeWords(t, locale, { id, year: 0, documents: [], counts, back: "draft" }), [locale, id, counts]);
   const ask = async () => {
     setBusy(true);
     setError(undefined);
@@ -42,13 +44,9 @@ export function AmendmentPage({ id }: { id: string }) {
 
   return (
     <>
-      <Link
-        to={checkupPath(id)}
-        className="mb-4 inline-flex items-center gap-1.5 py-1 text-small text-accent underline-offset-4 hover:underline"
-      >
-        <ArrowLeft aria-hidden="true" className="size-4" />
+      <UpLink id={id} to={checkupPath(id)}>
         {t("amendment.back")}
-      </Link>
+      </UpLink>
       <PageHeader title={t("amendment.title")} intro={t("amendment.intro")} />
       <div className="space-y-10">
         <div className="space-y-4">
@@ -56,7 +54,6 @@ export function AmendmentPage({ id }: { id: string }) {
           {!draft?.result && <p className="max-w-[42rem]">{t(decision(null))}</p>}
           <Alert>
             <p>{t("checkup.federal_only")}</p>
-            <p className="mt-1">{t("amendment.state")}</p>
             <p className="mt-1">{t("amendment.fica")}</p>
           </Alert>
           {!draft && (
@@ -67,38 +64,76 @@ export function AmendmentPage({ id }: { id: string }) {
           {busy && <LoadingText />}
           {error !== undefined && <ErrorNote error={error} title={t("amendment.failed")} />}
         </div>
-        {draft && <Draft words={words} draft={draft} />}
+        {draft && <Draft words={words} draft={draft} again={ask} busy={busy} />}
       </div>
     </>
   );
 }
 
-function Draft({ words, draft }: { words: Words; draft: AmendmentView }) {
+/** No draft, because there is nothing it could change. */
+const SETTLED = new Set(["already_changed", "nothing_to_correct", "only_a_reading"]);
+/** Where an answer is given that is still missing and could make the draft void. */
+const settled = (words: Words, { code, params: { questions } }: Note) =>
+  code === "first_year_choice_day_unknown" ? words.link("identity") : words.questionLink(Array.isArray(questions) ? questions[0] : "first_year_choice");
+type DraftProps = { words: Words; draft: AmendmentView };
+function Draft({ words, draft, again, busy }: DraftProps & { again: () => Promise<void>; busy: boolean }) {
   const { t } = words;
-  const { form, result, missing } = draft;
+  const { form, result, missing, filed_status, expected_status, open_lines } = draft;
   // Where something rules a draft out, nobody is sent to look up the rest.
   const never = missing.filter(({ code }) => rulesOut(code));
+  const others = missing.filter(({ code }) => !["line_not_given", "line_not_confirmed"].includes(code));
+  const title =
+    result !== null
+      ? bottomLine(words, result.bottom_line, draft)
+      : never.length > 0
+        ? t(never.every(({ code }) => SETTLED.has(code)) ? "amendment.nothing" : "amendment.none")
+        : others.length > 0 || open_lines.length === 0
+          ? t("amendment.missing")
+          : open_lines.length === 1
+            ? t("amendment.open.title_one")
+            : t("amendment.open.title", { count: open_lines.length });
   return (
     <div className="space-y-10">
-      {draft.switch && form && (
-        <p>{t("amendment.switch", { filed: words.form(form === "1040" ? "1040-NR" : "1040"), expected: words.form(form) })}</p>
-      )}
-      {result === null ? (
-        <Section id={DRAFT} title={t(never.length > 0 ? "amendment.none" : "amendment.missing")}>
-          <SaidList items={missingList(words, never.length > 0 ? never : missing)} />
-        </Section>
-      ) : (
-        <>
-          <Section id={DRAFT} title={bottomLine(words, result.bottom_line, draft)}>
-            {draft.notes.map((note) => (
-              <p key={note.code} className="font-medium">
-                {words.say(note.code === "refund_not_arrived" ? "amendment.note" : "total.note", note)}
-              </p>
-            ))}
+      <Section id={DRAFT} title={title}>
+        {result !== null &&
+          draft.open.map((note) => (
+            <Alert key={note.code}>
+              <p>{words.say("amendment.still_open", note)}</p>
+              <GoLink go={settled(words, note)} />
+            </Alert>
+          ))}
+        {result !== null && <Connection words={words} draft={draft} />}
+        {draft.switch && form && (
+          <p>{t("amendment.switch", { filed: words.form(form === "1040" ? "1040-NR" : "1040"), expected: words.form(form) })}</p>
+        )}
+        {filed_status !== null && expected_status !== null && filed_status !== expected_status && (
+          <p>{t("amendment.status", { filed: words.status(filed_status), expected: words.status(expected_status) })}</p>
+        )}
+        {result === null ? (
+          <>
+            <SaidList items={missingList(words, never.length > 0 ? never : others)} />
+            {never.length === 0 && open_lines.length > 0 && <OpenLines words={words} draft={draft} again={again} busy={busy} />}
+            {/* What is open does not wait for a draft. */}
+            <Connection words={words} draft={draft} />
+          </>
+        ) : (
+          <>
             <p className="max-w-[42rem]">{t(decision(draft.direction))}</p>
             <p className="text-small text-muted">{t("results.money.no_interest")}</p>
+          </>
+        )}
+      </Section>
+      {result !== null && (
+        <>
+          <Section id="amendment-steps" title={t("amendment.steps")}>
+            <Steps items={steps(words, draft).map((text) => ({ key: text, text }))} />
           </Section>
           {"columns" in result ? <Form1040X words={words} result={result} /> : <NewReturn words={words} result={result} />}
+          {draft.attach.filter(({ lines }) => lines.length > 0).map(({ form: schedule, lines }) => (
+            <Section key={schedule} id={`amendment-${schedule}`} title={t("amendment.attached", { form: words.form(schedule) })}>
+              <LineAmounts words={words} form={schedule} lines={lines} />
+            </Section>
+          ))}
           <Section id="amendment-explanation" title={t("amendment.explanation")}>
             <p className="text-muted">{t("amendment.explanation_help")}</p>
             <div lang="en">
@@ -112,12 +147,107 @@ function Draft({ words, draft }: { words: Words; draft: AmendmentView }) {
   );
 }
 
-function bottomLine({ t, size }: Words, amount: string, { direction, notes }: AmendmentView): string {
+/** What was paid and refunded, what the new figures make of it, and what neither of them knows. */
+function Connection({ words, draft }: DraftProps) {
+  const { totals, interest_from, notes } = draft;
+  const said = openNow(words, totals, interest_from);
+  return (
+    <div className="max-w-[42rem] space-y-2">
+      {said.length > 0 && <p className="font-medium">{words.sentences(said)}</p>}
+      {notes.map((note) => (
+        <p key={note.code}>{words.say(note.code === "refund_not_arrived" ? "amendment.note" : "total.note", note)}</p>
+      ))}
+    </div>
+  );
+}
+
+/** Lines nobody has looked at are often all blank. One question settles them; otherwise just these are opened. */
+function OpenLines({ words, draft, again, busy }: DraftProps & { again: () => Promise<void>; busy: boolean }) {
+  const { t } = words;
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<unknown>();
+  const waiting = draft.open_lines.filter(({ state }) => state === "not_given");
+  const look = draft.open_lines.filter(({ state }) => state !== "not_given");
+  const one = waiting.length === 1;
+  const lines = words.join(waiting.map(words.short));
+  const blank = async () => {
+    setSaving(true);
+    setError(undefined);
+    try {
+      await saveBlank(words.id, waiting);
+      await again();
+    } catch (problem) {
+      setError(problem);
+    } finally {
+      setSaving(false);
+    }
+  };
+  const fill = (text: MessageKey) => (
+    <Button asChild variant="outline">
+      <Link to={words.linesLink(draft.open_lines).to}>{t(text)}</Link>
+    </Button>
+  );
+  return (
+    <div className="max-w-[42rem] space-y-3">
+      {look.length > 0 && <p>{t("amendment.open.look", { lines: words.join(look.map(words.short)) })}</p>}
+      {waiting.length > 0 && (
+        <p>{draft.blank_fits ? t(one ? "amendment.open.ask_one" : "amendment.open.ask", { lines }) : t("amendment.open.need", { lines })}</p>
+      )}
+      <div className="flex flex-wrap gap-3">
+        {waiting.length > 0 && draft.blank_fits ? (
+          <>
+            <Button onClick={() => void blank()} disabled={saving || busy}>
+              {t(one ? "amendment.open.blank_one" : "amendment.open.blank")}
+            </Button>
+            {fill("amendment.open.fill")}
+          </>
+        ) : (
+          fill("amendment.open.go")
+        )}
+      </div>
+      {error !== undefined && <ErrorNote error={error} title={t("amendment.open.failed")} />}
+    </div>
+  );
+}
+
+function steps({ t, form, size, day, join, sentences }: Words, draft: AmendmentView): string[] {
+  const { result, form: main, totals, notes, interest_from, expected_status, attach, papers, states } = draft;
+  const name = form(main);
+  const threeColumns = result !== null && "columns" in result;
+  const these = [...attach.map((a) => form(a.form)), ...papers.map((kind) => t("amendment.paper", { kind }))];
+  const owed = totals.still_open?.startsWith("-") ? size(totals.still_open) : undefined;
+  // Once no claim can bring the money back, there is nothing to wait for.
+  const waits = !owed && !notes.some(({ code }) => code === "claim_time_passed");
+  return [
+    t("amendment.step.check"),
+    sentences([
+      threeColumns ? t("amendment.step.fill") : t("amendment.step.fill_new", { form: name }),
+      ...(expected_status === "married_filing_jointly" ? [t("amendment.step.both_sign")] : []),
+    ]),
+    sentences([
+      threeColumns ? t("amendment.step.attach", { form: name }) : t("amendment.step.attach_new"),
+      ...(these.length > 0 ? [t("amendment.step.these", { forms: join(these) })] : []),
+    ]),
+    ...(owed ? [interest_from?.passed === false ? t("amendment.step.pay_by", { amount: owed, date: day(interest_from.date) }) : t("amendment.step.pay", { amount: owed })] : []),
+    ...(waits ? [t("amendment.step.wait")] : []),
+    // Some states tax no pay, and there is no state return then.
+    ...(states === null
+      ? [t("amendment.step.state")]
+      : states.length > 0
+        ? [t("amendment.step.state_named", { states: join(states.map((code) => t(keyOr(`state.${code}`, "state.other")))) })]
+        : []),
+  ];
+}
+
+function bottomLine({ t, size }: Words, amount: string, { notes, further, totals, interest_from }: AmendmentView): string {
   if (isZero(amount)) return t("amendment.even");
   // The time limit leaves less of the refund than these figures give, or nothing.
-  const refund = notes.some(({ code }) => code.startsWith("claim_")) ? "amendment.refund.late" : "amendment.refund";
+  const refund = notes.some(({ code }) => code.startsWith("claim_"))
+    ? further ? "amendment.refund.late.further" : "amendment.refund.late"
+    : further ? "amendment.refund.further" : "amendment.refund";
   // The refund that has not come is larger than what the form asks for: nothing is to be paid yet.
-  const owed = direction === "pay" ? "amendment.owed" : "amendment.owed.later";
+  const later = notes.some(({ code }) => code === "refund_not_arrived") && !totals.still_open?.startsWith("-");
+  const owed = later ? "amendment.owed.later" : interest_from?.passed === false ? "amendment.owed.ahead" : "amendment.owed";
   return t(amount.startsWith("-") ? owed : refund, { amount: size(amount) });
 }
 
@@ -186,16 +316,29 @@ function NewReturn({ words, result }: { words: Words; result: Draft1040NR }) {
       </Section>
       <Section id="amendment-new" title={t("amendment.new_form", { form: words.form(form) })}>
         <p>{t("amendment.nr", { form: words.form(form) })}</p>
-        <Card>
-          <Amounts
-            rows={result.corrected.lines.map(({ line, amount }) => ({
-              label: t("answer.pair", { name: line, value: words.name({ form, line }) ?? t("line.other") }),
-              value: words.money(amount),
-            }))}
-          />
-        </Card>
+        <LineAmounts words={words} form={form} lines={result.corrected.lines} />
       </Section>
     </>
+  );
+}
+
+/** The lines of a form with their new amounts, to copy from: the number on the paper, then the name. An entry of a list has
+ *  no number there, and one of several sales says which it is. */
+function LineAmounts({ words, form, lines }: { words: Words; form: string; lines: { line: string; amount: string }[] }) {
+  const label = (line: string) => {
+    const [number, row] = [lineNumber(line), /\.row0*(\d+)\./.exec(line)?.[1]];
+    const value = words.name({ form, line }) ?? words.t("line.other");
+    return number === "" ? value : words.t("answer.pair", { name: row ? words.t("results.steps.row", { line: number, row }) : number, value });
+  };
+  return (
+    <Card>
+      <Amounts
+        rows={lines.map(({ line, amount }) => ({
+          label: label(line),
+          value: words.amount({ form, line }, amount),
+        }))}
+      />
+    </Card>
   );
 }
 

@@ -36,7 +36,7 @@ export const en = {
   "nav.home": "Home",
   "nav.returns": "My returns",
   "nav.documents": "Documents",
-  "nav.identity": "Identity",
+  "nav.identity": "Tax residency",
   "nav.calculation": "Calculation",
   "nav.history": "History",
   "nav.settings": "Settings",
@@ -78,7 +78,7 @@ export const en = {
   "error.busy": "Another TaxFill window or program is using these files. Wait a moment and try again.",
   "error.storage": "TaxFill could not write to its folder. Check that the disk has space and is not read-only.",
   "error.linked":
-    "This year's folder is a link to another place. TaxFill does not use linked folders here, because deleting a return could then remove files outside your workspace.",
+    "This year’s folder is a link to another place. TaxFill does not use linked folders here, because deleting a return could then remove files outside your workspace.",
   "error.forbidden": "TaxFill refused the request because it did not come from its own page. Start again from the terminal.",
   "error.too_large": "That is larger than TaxFill accepts.",
 
@@ -91,10 +91,13 @@ export const en = {
   "home.new.title": "2026 return",
   "home.new.body": "The return you file in early 2027. Not every 2026 form and figure is final, so this is an estimate only.",
   "home.checkup.title": "2025 checkup",
-  "home.checkup.body": "Already filed for 2025? Compare that return with your own documents, line by line.",
+  "home.checkup.body": "Check the 2025 return you already filed. Did you use the form that fits you? Did you pay too much or too little?",
+  "home.checkup.ready":
+    "Have ready: your W-2, the return, your travel dates, and any letter from the IRS. You can stop at any time and go on later.",
   "home.amend.title": "Amend an earlier return",
   "home.amend.body": "Found a mistake in a return you filed? Gather your answers and documents for a correction with Form 1040-X.",
-  "home.not_built": "You can answer the identity questions and enter your documents. Working out the figures is not built yet.",
+  "home.amend.use_checkup": "To amend {year}, use the {year} checkup. It makes a draft of Form 1040-X.",
+  "home.not_built": "You can answer the questions about your tax residency and enter your documents. Working out the figures is not built yet.",
   "home.start": "Start",
   "home.start_label": "Start: {title}",
   "home.continue": "Continue",
@@ -126,7 +129,7 @@ export const en = {
 
   "stage.empty": "Nothing entered yet",
   "stage.documents": "Has documents",
-  "stage.profile": "Has identity answers",
+  "stage.profile": "Has answers on tax residency",
   "stage.filed": "Has the return you filed",
   "stage.positions": "Has filing choices",
   "stage.drafts": "Has drafts",
@@ -144,6 +147,7 @@ export const en = {
   "create.year_hint": "The year you earned the money, not the year you file.",
   "create.year_estimate": "{year} (estimate only)",
   "create.submit": "Create",
+  "create.open_checkup": "Go to the {year} checkup",
   "create.busy": "Creating…",
 
   "delete.title": "Delete {title}?",
@@ -167,6 +171,7 @@ export const en = {
   "return.later.amend": "Entering what was wrong, seeing the effect on your refund, and drafting Form 1040-X.",
   "return.estimate":
     "2026 is an estimate only. Some official 2026 forms and figures are not final, so TaxFill will not produce anything you can file for 2026 until they are.",
+  "return.already_filed": "Already filed for {year} and want it checked?",
   "return.none_yet": "This page has not checked any of your numbers, so it says nothing about whether the return is right.",
 
   "soon.coming": "What will be here",
@@ -206,7 +211,7 @@ export const en = {
   "practice.next": "Next: {title}",
   "practice.back": "Back",
   "practice.restart": "Start over",
-  "practice.finish": "Finish",
+  "practice.finish": "Check my own {year} return",
   "practice.load_failed": "The practice run could not be loaded",
   "practice.sources": "Official source",
 
@@ -226,13 +231,13 @@ export const en = {
   "p1.result.nonresident": "Alex is a nonresident and files Form {form}",
   "p1.result.other": "The form cannot be determined from these answers",
   "p1.reason.substantial_presence_met":
-    "Alex passes the Substantial Presence Test. It counts days in the US: all of this year's, a third of last year's and a sixth of the year before. At 183 or more, with at least 31 this year, a person is taxed as a resident. Days on H-1B count.",
+    "Alex passes the Substantial Presence Test. It counts days in the US: all of this year’s, a third of last year’s and a sixth of the year before. At 183 or more, with at least 31 this year, a person is taxed as a resident. Days on H-1B count.",
   "p1.reason.substantial_presence_not_met": "Alex does not pass the Substantial Presence Test, which counts days in the US over three years.",
   "p1.reason.other": "The reason is in the official source below.",
   "p1.note": "“Resident” here is a tax word only. It does not mean a green card and does not change a visa.",
 
   "p2.intro":
-    "A W-2 is the form an employer sends each January. It says what you were paid and how much tax was already taken out of your pay.",
+    "A W-2 is the form an employer sends each January. It says what you were paid and how much tax was withheld: taken out of your pay and sent to the IRS.",
   "p2.from": "From {issuer}",
   "p2.box": "Box {box}",
   "p2.box.1": "Wages, tips, other compensation",
@@ -259,7 +264,7 @@ export const en = {
   "p3.hidden": "Lines that only repeat another line, with nothing different, are hidden.",
   "p3.source.document": "The recomputed number is copied from {document}, box {box}, from {issuer}.",
   "p3.source.law": "This amount is set by law for the year and for the way Alex files (single).",
-  "p3.op.copy": "Same amount as line {line}, {name}. Nothing else in Alex's story changes it.",
+  "p3.op.copy": "Same amount as line {line}, {name}. Nothing else in Alex’s story changes it.",
   "p3.op.subtract": "Line {first} minus line {second}. If the answer is below zero, the form says to enter zero.",
   "p3.op.tax_table": "Looked up in the official Tax Table, using line {line}, {name}, for a single person.",
   "p3.op.other": "Worked out from other lines on the form.",
@@ -299,7 +304,7 @@ export const en = {
   "p4.owed": "Alex owes",
   "p4.refund": "Alex gets back",
   "p4.even": "Nothing owed or due back",
-  "p4.difference": "Difference in Alex's favor: {amount}",
+  "p4.difference": "Difference in Alex’s favor: {amount}",
   "p4.difference_against": "Difference against Alex: {amount}",
   "p4.federal": "Federal income tax only. A state return is separate and is not included here.",
   "p4.paid_note":

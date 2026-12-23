@@ -43,6 +43,12 @@ FROM_VARIABLES = {
     "documents_differ": ["boxes", "documents"], "not_taxed_here": ["boxes", "documents"],
     "belongs_on_form": ["boxes", "documents", "form", "lines"],
     "schedule_not_on_return": ["about", "boxes", "documents", "form", "line", "questions"],
+    "line_left_out": ["about", "boxes", "documents", "form", "line", "questions"],
+    **dict.fromkeys(("child_credit_lower", "child_credit_higher", "additional_child_credit_differs"),
+                    ["children", "expected", "on_return", "persons", "used"]),
+    "treaty_not_claimed": ["questions"], "fbar_not_decided": ["questions"], "work_visa": ["statuses"],
+    "payment_interest_unknown": ["amount"],  # those of the note about the same payment
+    "days_in_a_row": ["days", "needed"], "days_to_year_end": ["days", "needed", "window"],
 }
 # Where an area's codes are said, and by what. The checks of checkup.py say theirs with ``say`` or a model.
 SAID_IN = {
@@ -52,7 +58,16 @@ SAID_IN = {
     "doccheck": (("checkup.py",), {"DocumentCheck"}),
     "fica": (("checkup.py",), {"FicaFinding"}),
     "deadline": (("checkup.py",), {"add"}),
+    # Lists of bare codes. A reason can have the name of one of them, and parameters.
+    "formcheck.condition": ((), set()), "formcheck.choice_closed": ((), set()), "fica.condition": ((), set()),
+    "not_compared": ((), set()),
 }
+# The parameters that are neither an amount nor a word.
+NUMBERS = {"children", "count", "days", "limit_mb", "needed", "others", "page", "people", "percent", "usual", "window", "year"}
+WORDS = {
+    "about", "answered", "because", "box", "boxes", "check", "counted_from", "document_id", "document_kind", "documents", "due", "filed", "filed_on",
+    "filing_status", "form", "forms", "half", "income_code", "item", "items", "kind", "kinds", "last_day", "line", "lines", "op", "owner", "pages",
+    "paid_on", "periods", "person", "persons", "places", "question", "questions", "relation", "residency", "seems", "statuses", "w2_code", "why"}
 
 
 def _constants(node: ast.AST | None) -> set[str]:
@@ -91,15 +106,18 @@ def _literals(model: type, field: str) -> set[str]:
 def codes() -> dict:
     kinds = {
         "problem": compute_codes.PROBLEM_CODES | checkup.CHECKUP_PROBLEMS, "note": compute_codes.NOTE_CODES,
-        "formcheck": checkup.FORM_CODES, "formcheck.condition": checkup.FORM_CONDITIONS,
+        "formcheck": checkup.FORM_CODES, "formcheck.condition": checkup.FORM_CONDITIONS, "formcheck.choice_closed": checkup.CHOICE_CLOSED,
         "doccheck": checkup.DOCUMENT_CODES, "dochint": checkup.DOCUMENT_HINTS,
         "diff": checkup.REASON_CODES - checkup.DOCUMENT_HINTS,  # a hint among the reasons has the words of a hint
         "fica": checkup.FICA_CODES, "fica.condition": checkup.FICA_CONDITIONS, "fica.route": {*checkup.FICA_ROUTE, *checkup.FICA_REPAID},
-        "deadline": checkup.DEADLINE_CODES, "total": checkup.TOTAL_CODES, "total.note": checkup.TOTAL_NOTES, "unable": checkup.UNABLE_CODES,
+        "fica.not_checked": checkup.FICA_NOT_CHECKED,
+        "deadline": checkup.DEADLINE_CODES, "total": checkup.TOTAL_CODES, "total.note": checkup.TOTAL_NOTES,
+        "total.connection": checkup.CONNECTION_CODES, "not_compared": checkup.NOT_COMPARED_CODES, "unable": checkup.UNABLE_CODES,
         "amend": checkup.AMENDMENT_CODES, "read": read_return.BLOCKING_CODES | read_return.NOTICE_CODES,
     }
     return {
-        "codes": {area: params(area, set(names)) for area, names in kinds.items()},
+        "codes": {**{area: params(area, set(names)) for area, names in kinds.items()},
+                  "next": {code: sorted(sent) for code, sent in checkup_view.NEXT_CODES.items()}},
         "steps": list(sheet.OPS),
         "questions": [{"id": q.id, "control": q.control, "options": list(q.options), "stored": q.stored}
                       for q in sorted(all_questions().values(), key=lambda q: q.id)],
@@ -120,7 +138,9 @@ def codes() -> dict:
         "checked": list(checkup_view.CHECKED_CODES),
         "places": list(checkup_view.PLACES),
         "question_notes": sorted(_literals(return_answers.ReturnQuestion, "note")),
-        "about": sorted(checkup._ABOUT.values()),          # what a schedule that was not with the return is for
+        # What a schedule that was not with the return is for, or what pay exempt by a treaty leaves open.
+        "about": sorted({*checkup._ABOUT.values(), *(name for path in CORE.glob("compute/**/*.py") for name in re.findall(
+            r'about="(\w+)"', path.read_text(encoding="utf-8")))}),
         "oi_items": list(nonresident.OI_OPEN),
         "roles": [role for role, *_ in form_1040x_nr._ROLES],
         "settlement": re.findall(r'"(\w+)": ', re.search(
@@ -145,12 +165,31 @@ def test_the_searches_above_still_find_something():
     assert found["note"]["dual_status_statement_withholding"] == ["amount"]
     assert found["diff"]["not_carried"] == ["expected", "form", "line"]
     assert found["diff"]["schedule_not_on_return"] == ["about", "boxes", "documents", "form", "line", "questions"]
+    assert found["diff"]["child_credit_lower"] == [
+        "child_amount", "children", "cut", "expected", "limit", "on_return", "other_amount", "others", "persons", "used"]
     assert found["total.note"]["bill_includes_refund"] == ["refund"] and found["fica"]["split_needed"] == ["periods"]
+    assert found["total.note"]["payment_may_hold_interest"] == found["total.note"]["extension_payment_added"] == ["amount"]
+    assert found["total.connection"]["refund_less"] == ["amount", "refund"] and found["total.connection"]["nothing_moves"] == []
+    assert found["total.connection"]["lowers_what_is_owed"] == ["after", "before"]
+    assert (found["next"]["pay_balance"], found["next"]["enter_trips"], found["next"]["keep_papers"]) == (["amount"], ["year"], [])
+    assert found["formcheck.condition"]["education_credit_not_open"] == [] != found["diff"]["education_credit_not_open"]
+    assert found["diff"]["treaty_rate_not_claimed"] == ["answered", "kind", "percent", "usual"]
+    assert found["next"]["answer_irs"] == found["total.connection"]["irs_bill_not_owed"] == ["amount", "bill"]
+    assert found["fica.not_checked"]["work_visa"] == ["statuses"] and found["amend"]["payment_interest_unknown"] == ["amount"]
     assert found["unable"]["filed_just_after_due"] == ["due", "filed_on"]
     assert found["unable"]["income_code_not_compared"] == ["document_id", "income_code"]
     assert found["read"]["page_missing"] == ["form", "page"]
     assert {"net_payments_kept", "further_refund"} <= set(codes()["settlement"])
-    assert codes()["question_notes"] == ["joint_return_needs_choice", "joint_return_not_open"]
+    assert codes()["question_notes"] == ["joint_return_needs_choice", "joint_return_not_open", "used_on_return"]
+    assert {"earned_income_credit", "student_loan_interest"} <= set(codes()["about"])
+
+
+def test_every_parameter_is_an_amount_a_number_or_a_word():
+    """A new name has to be put somewhere: an amount that is not among the view's would stand on the page as a bare number."""
+    money = checkup_view._MONEY
+    sent = {name for by in codes()["codes"].values() for names in by.values() for name in names}
+    assert sorted(sent - money - NUMBERS - WORDS) == [] == sorted((money | NUMBERS | WORDS) - sent)
+    assert not money & (NUMBERS | WORDS)
 
 
 if __name__ == "__main__" and "--write" in sys.argv:

@@ -28,5 +28,14 @@ export const unsettling = (stuck: Question[]): Question[] =>
 export const outcomeNow = (interview: Interview, stuck: Question[]): Outcome =>
   unsettling(stuck).length > 0 ? "undetermined" : outcomeOf(interview.conclusion);
 
+/** In that year someone was here to study or as an exchange visitor. */
+export const hasStudent = ({ questions, year }: Interview) =>
+  questions.some(
+    (q) =>
+      q.control === "visa_periods" &&
+      ((q.value ?? []) as { status?: string; start?: string; end?: string | null }[]).some(
+        ({ status = "", start = "", end }) => /^[FJMQ]-1$/.test(status) && start <= `${year}-12-31` && (end ?? "9") >= `${year}-01-01`,
+      ),
+  );
 export const isMarried = (interview: Interview) =>
   interview.questions.some((q) => q.person === "spouse" || (q.id === "marital_status" && q.value === "married"));

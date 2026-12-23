@@ -14,8 +14,8 @@
 A computed return is one computation. It may not supply the ``independent`` values that ``verify_form`` checks it with.
 """
 from taxfill_core.compute.codes import NOTE_CODES, PROBLEM_CODES
-from taxfill_core.compute.engine import YEARS, Scope, all_questions, check_facts, compute_return, scopes
-from taxfill_core.compute.facts import facts_from_workspace
+from taxfill_core.compute.engine import YEARS, Scope, all_questions, compute_return, scopes
+from taxfill_core.compute.facts import facts_from_workspace, likely_lines
 from taxfill_core.compute.models import (
     ComputedReturn,
     Dependent,
@@ -37,5 +37,5 @@ from taxfill_core.compute.sheet import OPS
 __all__ = [
     "ITEMIZED", "NOTE_CODES", "OPS", "OTHER_ITEMS", "PROBLEM_CODES", "YEARS", "ComputedReturn", "Dependent",
     "FactDocument", "FactsResult", "Line", "Note", "OutOfScope", "Outcome", "Problem", "Question", "Ref", "Residency", "ReturnFacts", "Scope", "Source",
-    "all_questions", "check_facts", "compute_return", "facts_from_workspace", "is_none", "read_answer", "scopes",
+    "all_questions", "compute_return", "facts_from_workspace", "is_none", "likely_lines", "read_answer", "scopes",
 ]

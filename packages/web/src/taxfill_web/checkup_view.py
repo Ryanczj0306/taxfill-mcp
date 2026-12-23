@@ -12,12 +12,14 @@ from decimal import Decimal
 from typing import Any
 
 from taxfill_core.checkup import (
+    AMENDMENT_CODES,
     TOTAL_NOTES,
     UNABLE_CODES,
     AmendmentDraft,
     Checkup,
     CheckupFacts,
     LineDiff,
+    Period,
     Reason,
     ReturnTotals,
     Totals,
@@ -32,14 +34,43 @@ from taxfill_core.knowledge import Citation
 from taxfill_core.line_boxes import federal_pack
 from taxfill_core.read_return import BLOCKING_CODES, COUNT_LINES, KEY_LINES, MAIN_FORMS, FiledReturn
 from taxfill_core.return_answers import FILING_STATUS, ReturnQuestion, ReturnQuestions
+from taxfill_core.schemas.profile import Profile
+from taxfill_core.statescope import state_scope
 from taxfill_web.countries import code_of
 from taxfill_web.errors import ApiError
 from taxfill_web.questions import BY_KEY
 
-SUMMARY_CODES = ("differences_found", "already_changed", "none_found", "not_finished")
+SUMMARY_CODES = ("differences_found", "already_changed", "balance_unpaid", "none_found", "not_finished")
 FICA_SUMMARY_CODES = ("found", "possible", "none_found", "not_checked")
 CHECKED_CODES = ("form", "documents", "arithmetic", "lines", "fica")
 PLACES = ("questionnaire", "documents")
+# What a person can do now, in this order, and the params of each.
+NEXT_CODES: dict[str, tuple[str, ...]] = {
+    "enter_return": (),             # nothing of the filed return is there
+    "answer_irs": ("bill", "amount"),   # a letter of the IRS asks for ``bill``, and ``amount`` of it is not owed by the new figures
+    "answer_questions": (),         # an open answer keeps the figures away, or could change them
+    "settle_treaty": (),            # whether to claim a treaty is open, or not known, and it would change something
+    "check_residency": (),          # another main form is expected: the visas and the days alone decide it
+    "enter_trips": ("year",),       # a number of days does not tell the day that the First-Year Choice had to wait for
+    "confirm_lines": (),            # lines of the filed return that do not count yet, or that the comparison needs
+    "add_history": (),              # what happened after the return was sent, and what is open depends on it
+    "check_scholarship": ("amount",),   # it was above the tuition, and the return shows no taxable part
+    "check_extension_payment": ("on_return", "expected"),   # paid with Form 4868, by the return and by the answers
+    "check_payments": ("amount",),  # so much more was paid than the return asks for
+    "check_repayment": (),          # an employer gave back more than was withheld, by the entries
+    "check_entries": (),            # a difference, or an entry that does not fit the others
+    "read_draft": (),
+    "pay_balance": ("amount",),
+    "wait_for_refund": ("amount",),
+    "ask_employer": (),             # Social Security and Medicare tax: held back without need, or not held back at all
+    "fica_claim": (),               # the same amount from the IRS, once the employer was asked
+    "ask_professional": (),         # what TaxFill does not work out for this person
+    "file_fbar": (),                # accounts abroad above $10,000: a duty of its own, so nothing pushes it off the list
+    "check_fbar": (),               # the same while nobody has said how much they held
+    "keep_papers": (),              # nothing to do: always alone
+}
+MOST_STEPS = 4
+_OF_THEIR_OWN = ("file_fbar", "check_fbar")
 
 # Every reason the reader refuses a file, as an error of this app. The reason itself goes along as ``params.reason``.
 READER_ERRORS: dict[str, str] = {
@@ -61,8 +92,11 @@ TYPED_REASONS = frozenset({"unknown_form", "unknown_line", "not_an_amount", "amo
                            "nothing_entered"})
 assert set(READER_ERRORS) == BLOCKING_CODES - TYPED_REASONS
 
-# The params that are amounts, wherever the engine names them.
-_MONEY = frozenset({"expected", "amount", "limit", "paid", "refund", "short_term", "long_term"})
+# The params that are amounts, wherever the engine names them. ``income`` and ``expected`` can be words too.
+_MONEY = frozenset({
+    "expected", "amount", "limit", "paid", "refund", "short_term", "long_term", "owed", "before", "after", "old", "full", "income",
+    "threshold", "over", "cut", "lowest", "standard", "itemized", "each", "on_return", "child_amount", "other_amount", "used",
+    "bill", "state_tax", "wages", "state_wages"})
 
 
 # ── small pieces ─────────────────────────────────────────────────────────────
@@ -100,14 +134,15 @@ def _source(source: Source | None) -> dict[str, Any] | None:
 
 
 # ── the filed return ─────────────────────────────────────────────────────────
-def _key_line(form: str) -> list[dict[str, Any]]:
-    return [{"form": form, "line": k.line, "label": k.label, "first": k.first} for k in KEY_LINES[form]]
+def _key_line(form: str, likely: Container[tuple[str, str]]) -> list[dict[str, Any]]:
+    return [{"form": form, "line": k.line, "label": k.label, "first": k.first or (form, k.line) in likely} for k in KEY_LINES[form]]
 
 
-def key_lines() -> dict[str, list[dict[str, Any]]]:
-    """What to ask for when a return is typed: by main form, and by form key for each schedule."""
-    return {**{name: _key_line(form) for form, name in MAIN_FORMS.items()},
-            **{form: _key_line(form) for form, rows in KEY_LINES.items() if form not in MAIN_FORMS and rows}}
+def key_lines(likely: Container[tuple[str, str]] = ()) -> dict[str, list[dict[str, Any]]]:
+    """What to ask for when a return is typed: by main form, and by form key for each schedule. First come the lines every
+    return has and those that this person's facts make ``likely`` (compute_return.likely_lines)."""
+    return {**{name: _key_line(form, likely) for form, name in MAIN_FORMS.items()},
+            **{form: _key_line(form, likely) for form, rows in KEY_LINES.items() if form not in MAIN_FORMS and rows}}
 
 
 def count_lines() -> dict[str, list[str]]:
@@ -127,9 +162,9 @@ def _lines(saved: SavedReturn) -> dict[str, Any]:
     return {**saved.model_dump(mode="json"), "to_confirm": [{"form": f, "line": n} for f, n in to_confirm(saved)]}
 
 
-def filed(record: FiledRecord) -> dict[str, Any]:
+def filed(record: FiledRecord, likely: Container[tuple[str, str]] = ()) -> dict[str, Any]:
     return {"revision": record.revision, "filed": None if record.filed is None else _lines(record.filed),
-            "history": record.history.model_dump(mode="json"), "key_lines": key_lines(), "count_lines": count_lines(),
+            "history": record.history.model_dump(mode="json"), "key_lines": key_lines(likely), "count_lines": count_lines(),
             "adjusted_lines": list(ADJUSTED_LINES), "filing_statuses": filing_statuses()}
 
 
@@ -195,10 +230,29 @@ def questions(found: ReturnQuestions) -> dict[str, Any]:
 
 
 # ── the comparison ───────────────────────────────────────────────────────────
-def _totals(t: ReturnTotals | None) -> dict[str, Any] | None:
+def _return_totals(t: ReturnTotals | None) -> dict[str, Any] | None:
     return None if t is None else {
         **{name: money(getattr(t, name)) for name in ("total_tax", "total_payments", "overpaid", "applied", "owed", "penalty")},
         "outcome": {"kind": t.outcome.kind, "amount": money(t.outcome.amount)}}
+
+
+def _totals(t: Totals) -> dict[str, Any]:
+    """The same on the page of the results and on that of the draft."""
+    return {
+        "federal_only": t.federal_only, "assumed_blank": t.assumed_blank,
+        **{name: _return_totals(getattr(t, name)) for name in ("as_filed", "irs_adjusted", "recomputed")},
+        **{name: money(getattr(t, name)) for name in (
+            "paid", "interest", "refund_received", "refund_offset", "difference", "still_open")},
+        "code": t.code, "direction": t.direction, "connection": [_said(h) for h in t.connection],
+        "notes": [_said(n) for n in t.notes], "citations": _cited(t.citations)}
+
+
+def _with_treaty(result: Checkup) -> dict[str, Any] | None:
+    """The amounts with a treaty claim that nobody has decided on, where they are others than without it."""
+    claim = result.with_treaty
+    return None if claim is None or claim.recomputed == result.totals.recomputed else {
+        "questions": claim.questions, "recomputed": _return_totals(claim.recomputed), "difference": money(claim.difference),
+        "code": claim.code, "still_open": money(claim.still_open)}
 
 
 def _computed(done: ComputedReturn | None) -> dict[str, Any] | None:
@@ -218,16 +272,21 @@ def _diff(d: LineDiff) -> dict[str, Any]:
         "confirm": d.confirm}
 
 
+def _held(periods: Iterable[Period]) -> list[dict[str, Any]]:
+    return [{"start": _day(p.start), "end": _day(p.end), "status": p.name} for p in periods]
+
+
 def _fica(result: Checkup) -> dict[str, Any]:
     fica = result.fica
     return {
+        "code": fica.code, "params": _params(fica.params),
         "findings": [{
-            "document_id": f.document_id, "code": f.code, "params": _params(f.params),
-            "exempt": [{"start": _day(p.start), "end": _day(p.end), "status": p.name} for p in f.exempt],
+            "document_id": f.document_id, "code": f.code, "params": _params(f.params), "exempt": _held(f.exempt), "due": _held(f.due),
             **{name: money(getattr(f, name)) for name in (
-                "social_security", "medicare", "additional_medicare", "repaid", "amount", "at_most")},
+                "social_security", "medicare", "additional_medicare", "withheld", "repaid", "amount", "at_most")},
             "conditions": f.conditions} for f in fica.findings],
-        "amount": money(fica.amount), "route": fica.route, "citations": _cited(fica.citations)}
+        **{name: money(getattr(fica, name)) for name in ("withheld", "repaid", "amount")},
+        "route": fica.route, "citations": _cited(fica.citations)}
 
 
 _COMPARED = ("matches", "return_lower", "return_higher")
@@ -245,8 +304,8 @@ def _checked(result: Checkup, given: FiledReturn) -> list[dict[str, Any]]:
     if result.arithmetic_checked:
         out.append({"code": "arithmetic", "count": result.arithmetic_checked})
     if result.computed is not None and result.computed.form == given.form:
-        count = sum(len(form.lines) for key, form in given.forms.items() if key in result.computed.forms)
-        if count:
+        count = sum(len(form.lines) for key, form in given.forms.items() if key in result.computed.forms) - len(result.not_compared)
+        if count > 0:
             out.append({"code": "lines", "count": count})
     if _fica_summary(result) in ("found", "none_found"):
         out.append({"code": "fica"})
@@ -267,33 +326,167 @@ _PARTS_LEFT = frozenset({"form_not_given", "form_not_recomputed", "several_copie
 assert _PARTS_LEFT <= UNABLE_CODES
 
 
+def _claim_alone(result: Checkup) -> bool:
+    """The return uses a treaty claim that the person is asked about and has not decided on, and by what is known nothing
+    else differs."""
+    if not any(n.code == "treaty_not_claimed" for n in (result.computed.notes if result.computed else ())):
+        return False
+    if result.with_treaty is not None:
+        return bool(result.line_diffs) and result.with_treaty.fits
+    causes = [r for d in result.line_diffs for r in d.reasons if r.code not in ("follows", "rounding")]
+    return bool(causes) and all(r.params.get("answered") is False for r in causes)
+
+
 def _summary(result: Checkup, checked: list[dict[str, Any]], waiting: bool) -> str:
     """``none_found`` only when the whole return was worked again, line by line, and ends on the same amount. ``waiting``:
     a line could not be read or is not confirmed. ``already_changed``: what differs is the return as first sent, and its
-    totals after the change of the IRS or the person are the recomputed ones."""
+    totals after the change of the IRS or the person are the recomputed ones. ``balance_unpaid``: either of these two, and
+    tax is still to be paid, which is then the first thing to say. ``not_finished`` too while the open answer about a treaty
+    that the return uses alone makes the difference."""
+    unpaid = (result.totals.still_open or 0) < 0
+    if _claim_alone(result):
+        return "not_finished"
     if result.form_check.code == "other_form" or "other_filing_status" in result.form_check.conditions or result.totals.difference:
         return "differences_found"
     if (any(c.code in ("return_lower", "return_higher") for c in result.document_checks)
             or result.arithmetic or result.line_diffs):
         settled = any(n.code.startswith("already_") for n in result.totals.notes)
-        return "already_changed" if settled else "differences_found"
+        return "differences_found" if not settled else "balance_unpaid" if unpaid else "already_changed"
     whole = any(c["code"] == "lines" for c in checked) and result.totals.code == "no_difference"
     left = waiting or any(u.code in _PARTS_LEFT for u in result.unable)
-    return "none_found" if whole and not left else "not_finished"
+    return "not_finished" if left or not whole else "balance_unpaid" if unpaid else "none_found"
 
 
-def checkup(result: Checkup, saved: SavedReturn | None, given: FiledReturn, facts: CheckupFacts) -> dict[str, Any]:
-    """``CheckupView``. ``given`` is what was compared: ``saved`` without the lines nobody confirmed."""
+# What the person can still enter, by the page that takes it.
+_LINES_OPEN = frozenset({"totals_not_read", "filing_status_unknown", "due_date_depends_on_wages"})
+_LINES_BESIDE = frozenset({"form_not_given", "document_line_not_read"})  # these change no amount here, and hold nothing back
+_HISTORY_OPEN = frozenset({
+    "filed_date_unknown", "filed_date_impossible", "extension_unknown", "payment_with_return_unknown", "refund_received_unknown",
+    "refund_difference_unexplained", "refund_offset_unclear", "payment_date_impossible", "adjusted_figures_missing",
+    "later_changes_unknown", "spouse_return_unknown"})
+_INTEREST_OPEN = frozenset({"payment_may_hold_interest", "interest_not_answered"})
+# Of what a draft misses: lines, which its own page settles, the history, and what rules it out for good.
+_DRAFT_LINES = frozenset({"line_not_given", "line_not_confirmed", "original_arithmetic"})
+_DRAFT_HISTORY = frozenset({
+    "amended_before_unknown", "irs_change_unknown", "adjusted_columns_missing", "spouse_return_unknown", "payment_with_return_unknown",
+    "refund_received_unknown", "refund_difference_unexplained", "refund_offset_unclear", "payment_interest_unknown"})
+_NO_DRAFT = frozenset({
+    "return_not_covered", "dual_status_not_covered", "adjusted_return_not_covered", "joint_to_separate_not_covered",
+    "joint_return_not_open", "applied_overpayment_over", "spouse_return_left_out", "engine_refused"})
+assert _LINES_OPEN | _LINES_BESIDE | _HISTORY_OPEN <= UNABLE_CODES and _INTEREST_OPEN <= TOTAL_NOTES
+assert _DRAFT_LINES | _DRAFT_HISTORY | _NO_DRAFT <= AMENDMENT_CODES
+
+
+def _questions_open(result: Checkup, facts: CheckupFacts) -> bool:
+    """An answer is missing without which there is no figure, or whether the return made the First-Year Choice."""
+    if result.computed is None:
+        open_ = [p for p in (*result.problems, *facts.problems) if p.code != "joint_statement_unknown"]  # that is history
+        return bool(open_) and not any(p.kind == "out_of_scope" for p in open_)
+    return "first_year_choice_not_recorded" in result.form_check.conditions and facts.first_year_choice is None
+
+
+def _treaty_open(result: Checkup) -> list[str]:
+    """The treaty questions without an answer, "I don't know" among them, where a claim would change something: the outcome,
+    or a line on which the return makes this claim. A claim that takes more answers first may change it."""
+    asked = [key for n in (result.computed.notes if result.computed else ()) if n.code == "treaty_not_claimed"
+             for key in n.params["questions"]]
+    used = any(r.params.get("answered") is False for d in result.line_diffs for r in d.reasons)
+    return asked if used or result.with_treaty is None or result.with_treaty.recomputed != result.totals.recomputed else []
+
+
+def _next(result: Checkup, record: FiledRecord, facts: CheckupFacts, draft: AmendmentDraft, summary: str,
+          lines_wait: bool) -> list[dict[str, Any]]:
+    """What the person can do now: the first few of ``NEXT_CODES``. What an open question or line would still change is not
+    offered yet, but for a payment while a treaty claim is open: something may be due either way. A schedule that was not
+    entered shows where a difference starts and changes no amount, so it holds nothing back. ``draft`` says whether there can
+    be one, and what it misses."""
+    totals, check, unable = result.totals, result.form_check, {u.code: u.params for u in result.unable}
+    notes, blocked = {n.code: n.params for n in totals.notes}, {m.code: m.params for m in draft.missing}
+    of_computed = {n.code for n in result.computed.notes} if result.computed is not None else set()
+    findings, repaid = result.fica.findings, record.history.fica_repaid
+    of_fica, still_open, awaited = {f.code for f in findings}, totals.still_open, notes.get("refund_not_arrived", {}).get("amount", 0)
+    # A difference that is one reading of the instructions alone is nothing to look for in the papers, or to amend.
+    entered, wrong = record.filed is not None, summary == "differences_found" and "only_a_reading" not in notes
+    asked, choice_open = _questions_open(result, facts), "first_year_choice_day_unknown" in check.conditions
+    treaty, said_unknown = _treaty_open(result), facts.facts.unknown if facts.facts is not None else ()
+    # The return as it was sent has the new figures, and only the change of the IRS has not: the letter is answered, or the
+    # money goes back. An amended return would be for money to claim alone.
+    sent, new = ((t.total_tax, t.total_payments) if t is not None else None for t in (totals.as_filed, totals.recomputed))
+    amend = wrong and not (record.history.irs_changed and record.history.amended_before is False
+                           and sent is not None and sent == new and (still_open or 0) <= 0)
+    lines = entered and (lines_wait or bool(unable.keys() & _LINES_OPEN))
+    beside = unable.keys() & _LINES_BESIDE or any(r.code == "schedule_not_given" for d in result.line_diffs for r in d.reasons)
+    history = entered and (
+        bool(unable.keys() & _HISTORY_OPEN or notes.keys() & _INTEREST_OPEN or of_fica & {"split_needed", "split_over_boxes"})
+        or any(p.code == "joint_statement_unknown" for p in result.problems) or (choice_open and record.history.filed_on is None)
+        or (amend and bool(blocked.keys() & _DRAFT_HISTORY)))
+    settled = entered and not (asked or choice_open or lines)
+    left_over = (still_open or 0) - awaited if totals.difference == 0 else 0
+    if any(code.startswith("already_") for code in notes):  # the change itself brings it, but for what was paid too much since
+        since = sum(p.amount - (p.interest or 0) for p in record.history.facts().payments or () if p.kind == "after_filing")
+        coming = max(0, left_over - since)
+        awaited, left_over = awaited + coming, left_over - coming
+    bill = next((h.params for h in totals.connection if h.code == "irs_bill_not_owed"), None)
+    differs = blocked.get("extension_payment_differs") if wrong else None
+    too_much = any("repaid_more_than_withheld" in f.conditions for f in findings)
+    claims = [f for f in findings if f.amount]
+    in_time = not any(d.code == "fica_claim" and d.passed for d in result.deadlines)
+    too_late = "claim_time_passed" in notes
+    owed = (still_open or 0) < 0
+    if _claim_alone(result):  # only what is due with the claim as well
+        owed = owed and result.with_treaty is not None and (result.with_treaty.still_open or 0) < 0
+    steps: dict[str, dict[str, Any] | bool] = {
+        "enter_return": not entered,
+        "answer_irs": bill,
+        "answer_questions": asked,
+        "settle_treaty": entered and bool(treaty),
+        "check_residency": check.code == "other_form" and not asked,
+        "enter_trips": choice_open and check.test_met_on is None and {"year": result.year + 1},
+        "confirm_lines": lines or entered and bool(beside),
+        "add_history": history,
+        "check_scholarship": "scholarship_above_tuition" in unable and {"amount": unable["scholarship_above_tuition"]["amount"]},
+        "check_extension_payment": differs,
+        "check_payments": left_over > 0 and {"amount": left_over},
+        "check_repayment": too_much,
+        "check_entries": wrong or "bill_not_explained" in notes or "document_box_missing" in of_fica,
+        "read_draft": amend and settled and not too_late and all(key in said_unknown for key in treaty) and (
+            draft.result is not None or blocked.keys() <= _DRAFT_LINES),
+        "pay_balance": settled and owed and {"amount": -(still_open or 0)},
+        "wait_for_refund": awaited > 0 and {"amount": awaited},
+        "ask_employer": "nothing_withheld_while_due" in of_fica or in_time and any(f.document_id not in repaid for f in claims),
+        "fica_claim": in_time and any(f.document_id in repaid for f in claims),
+        # With an open claim the step about it names them already.
+        "ask_professional": (result.computed is None and any(p.kind == "out_of_scope" for p in (*result.problems, *check.problems))
+                             or wrong and settled and bool(
+                                 blocked.keys() & _NO_DRAFT or "treaty_claim_left_out" in blocked and not treaty)
+                             or too_late or "first_year_choice_late" in unable),
+        "file_fbar": "fbar_due" in of_computed,
+        "check_fbar": "fbar_not_decided" in of_computed,
+    }
+    out = [{"code": code, "params": _params(found if isinstance(found, dict) else {})}
+           for code in NEXT_CODES if (found := steps.get(code))]
+    apart = [step for step in out if step["code"] in _OF_THEIR_OWN]
+    rest = [step for step in out if step not in apart]
+    # A part that nobody could compare, and nothing to enter: the person can still look at it.
+    alone = "keep_papers" if summary in ("none_found", "already_changed") or "only_a_reading" in notes else "check_entries"
+    return rest[:MOST_STEPS - len(apart)] + apart or [{"code": alone, "params": {}}]
+
+
+def checkup(result: Checkup, record: FiledRecord, given: FiledReturn, facts: CheckupFacts, draft: AmendmentDraft) -> dict[str, Any]:
+    """``CheckupView``. ``given`` is what was compared: the return in ``record`` without the lines nobody confirmed."""
     if result.residency is None and (result.computed or result.line_diffs or result.totals.recomputed):
         raise RuntimeError("figures without a settled residency")  # ADR-0003; the engine gives none
-    check, totals, waiting = result.form_check, result.totals, to_confirm(saved) if saved is not None else []
+    saved = record.filed
+    check, waiting = result.form_check, to_confirm(saved) if saved is not None else []
     checked = _checked(result, given)
     unread = [] if saved is None else [
         {"form": f, "line": n} for f, rows in saved.lines.items() for n, line in rows.items() if line.state == "unread"]
     diffs = sorted((_diff(d) for d in result.line_diffs), key=lambda d: not d["root"])
+    summary = _summary(result, checked, bool(waiting or unread))
     return {
         "year": result.year,
-        "summary": {"income_tax": _summary(result, checked, bool(waiting or unread)), "fica": _fica_summary(result)},
+        "summary": {"income_tax": summary, "fica": _fica_summary(result)},
+        "next": _next(result, record, facts, draft, summary, bool(waiting or unread)),
         "checked": checked,
         "filed": None if saved is None else {"form": saved.form, "filing_status": saved.filing_status},
         "to_confirm": [{"form": f, "line": n} for f, n in waiting],
@@ -306,20 +499,18 @@ def checkup(result: Checkup, saved: SavedReturn | None, given: FiledReturn, fact
             "code": check.code, "filed": check.filed, "expected": check.expected, "residency": check.residency,
             "conditions": check.conditions, "filed_status": check.filed_status, "expected_status": check.expected_status,
             "statement": check.statement, "test_met_on": _day(check.test_met_on),
+            "choice_closed": None if check.choice_closed is None else _said(check.choice_closed),
+            "joint_choice_until": _day(check.joint_choice_until), "education_credit": money(check.education_credit),
             "problems": [problem(p) for p in check.problems], "citations": _cited(check.citations)},
         "document_checks": [{
             "check": c.check, "code": c.code, "params": _params(c.params), "lines": _refs(c.lines), "boxes": _refs(c.boxes),
             "not_entered": _refs(c.not_entered), "as_filed": money(c.as_filed), "documents": money(c.documents),
             "difference": money(c.difference), "hints": [_said(h) for h in c.hints], "confirm": c.confirm,
             "citations": _cited(c.citations)} for c in result.document_checks],
-        "totals": {
-            "federal_only": totals.federal_only, "as_filed": _totals(totals.as_filed), "assumed_blank": totals.assumed_blank,
-            "irs_adjusted": _totals(totals.irs_adjusted), "recomputed": _totals(totals.recomputed),
-            "paid": money(totals.paid), "refund_received": money(totals.refund_received),
-            "difference": money(totals.difference), "code": totals.code, "still_open": money(totals.still_open),
-            "direction": totals.direction,
-            "notes": [_said(n) for n in totals.notes], "citations": _cited(totals.citations)},
+        "totals": _totals(result.totals),
+        "with_treaty": _with_treaty(result),
         "line_diffs": diffs,
+        "not_compared": [{"form": n.form, "line": n.line, "code": n.code} for n in result.not_compared],
         "arithmetic": [{"form": a.form, "line": a.line, "as_filed": money(a.as_filed), "expected": money(a.expected),
                         "relation": a.relation, "confirm": a.confirm} for a in result.arithmetic],
         "fica": _fica(result),
@@ -333,14 +524,69 @@ def checkup(result: Checkup, saved: SavedReturn | None, given: FiledReturn, fact
 
 
 # ── an amendment draft ───────────────────────────────────────────────────────
-_DRAFT_NOTES = frozenset({"claim_time_passed", "claim_limited", "refund_not_arrived"})
+_DRAFT_NOTES = frozenset({"claim_time_passed", "claim_limited", "refund_not_arrived", "extension_payment_added",
+                          "extension_payment_counted_once"})
+# What is still open about the figures that the draft is made from.
+_DRAFT_OPEN = ("first_year_choice_not_recorded", "first_year_choice_day_unknown")
+# What goes in front of Form 1040-X when it supports a change, of the papers that are computed here.
+_PAPERS = ("W-2", "1042-S")
+# Forms without an amount of their own that belong to a Form 1040-NR, by the note that says so.
+_BESIDE_1040NR = {"schedule_oi_open": "sched_oi", "form_8843_goes_with_it": "f8843"}
 assert _DRAFT_NOTES <= TOTAL_NOTES
 
 
-def amendment(draft: AmendmentDraft, totals: Totals) -> dict[str, Any]:
+def _goes_with(draft: AmendmentDraft, checked: Checkup, saved: SavedReturn | None, facts: CheckupFacts) -> dict[str, Any]:
+    """``attach``: the schedules and forms, each with its amounts; ``papers``: the kinds of documents. All of them for a whole
+    new return, else what is new or changes. Instructions for Form 1040-X (12/2025), p. 2 and "Assembling Your Return", p. 11."""
+    computed, given = checked.computed, saved.lines if saved is not None else {}
+    if draft.result is None or computed is None:
+        return {"attach": [], "papers": []}
+    whole, main = draft.op == "amend_1040nr", [f for f, name in MAIN_FORMS.items() if name == computed.form][0]
+    moved, todo = {d.form for d in checked.line_diffs}, [d.source for d in checked.line_diffs if d.source is not None]
+    while todo:  # a schedule that nobody entered, behind an amount that changes
+        for ref in todo.pop().inputs:
+            if ref.form in computed.forms and ref.form not in {main, *given, *moved}:
+                moved.add(ref.form)
+                todo += [line.source for line in computed.forms[ref.form].values()]
+    out = [{"form": form, "lines": [{"line": n, "amount": money(line.amount)} for n, line in lines.items() if line.amount]}
+           for form, lines in computed.forms.items() if form != main and (whole or form in moved) and any(x.amount for x in lines.values())]
+    notes = {n.code for n in computed.notes}
+    if whole and computed.form == "1040-NR":
+        out += [{"form": form, "lines": []} for code, form in _BESIDE_1040NR.items() if code in notes]
+    named = {id_ for d in checked.line_diffs for r in d.reasons for id_ in r.params.get("documents", ())}
+    kinds = {d.kind for d in facts.documents if draft.switch or d.id in named}
+    return {"attach": out, "papers": [kind for kind in _PAPERS if kind in kinds]}
+
+
+def _state_returns(profile: Profile, year: int) -> list[str] | None:
+    """The states with an income tax where the person lived or worked, so where a return can have to change too. None: it is
+    not said, or an employer elsewhere may bring another state in."""
+    said = profile.state_footprint.get(year)
+    if said is None:
+        return None
+    states = [s.state for s in state_scope(profile, year).states if s.must_file]
+    whole = (said.lived or said.no_us_residence) and (said.worked or said.no_us_work) and all(
+        w.employer_state in (None, w.state) for w in said.worked)
+    return states if states or whole else None
+
+
+def _open_lines(draft: AmendmentDraft, saved: SavedReturn | None) -> list[dict[str, Any]]:
+    """The lines of the filed return that the draft waits for. ``not_given``: nobody looked at it, so it may be blank."""
+    def state(form: str, line: str) -> str:
+        entry = saved.lines.get(form, {}).get(line) if saved is not None else None
+        return "unread" if entry is not None and entry.state == "unread" else "not_given"
+
+    return [{**m.params, "state": "to_confirm" if m.code == "line_not_confirmed" else state(**m.params)}
+            for m in draft.missing if m.code in ("line_not_given", "line_not_confirmed")]
+
+
+def amendment(draft: AmendmentDraft, checked: Checkup, saved: SavedReturn | None, facts: CheckupFacts, profile: Profile) -> dict[str, Any]:
     """``AmendmentView``. The op's advice to whoever drives it (``confirm``, ``work``) is not for the page. ``notes``: what
-    the figures of the draft do not know, the time to claim and a refund that has not come."""
-    found, result = draft.result, None
+    the figures of the draft do not know, the time to claim and a refund that has not come. ``totals`` and
+    ``interest_from`` connect it with what was paid and refunded, and with what is open. ``open``: an answer about the First-Year
+    Choice or a treaty that is still missing, and could make this draft void."""
+    found, result, totals = draft.result, None, checked.totals
+    interest = next((d for d in checked.deadlines if d.code == "interest_from"), None)
     if isinstance(found, Form1040XResult):
         rows = {"16": sum(found.line_16.values()), "17": found.total_payments, "18": found.original_overpayment,
                 "19": found.line_19, "20": found.amount_owed, "21": found.overpaid, "22": found.refund,
@@ -360,11 +606,17 @@ def amendment(draft: AmendmentDraft, totals: Totals) -> dict[str, Any]:
             "settlement": {k: money(v) for k, v in settled.items() if k != "work"},
         }
     if result is not None:
-        result |= {"bottom_line": money(found.bottom_line), "explanation": found.explanation_points,
-                   "citations": _cited(found.citations)}
-    return {"op": draft.op, "form": draft.form, "switch": draft.switch, "missing": [_said(m) for m in draft.missing],
-            "direction": totals.direction, "notes": [_said(n) for n in totals.notes if n.code in _DRAFT_NOTES], "result": result}
+        result |= {"bottom_line": money(found.bottom_line), "explanation": draft.explanation, "citations": _cited(found.citations)}
+    return {"op": draft.op, "form": draft.form, "switch": draft.switch, "filed_status": draft.filed_status,
+            "expected_status": draft.expected_status, "further": draft.further, "missing": [_said(m) for m in draft.missing],
+            "open_lines": _open_lines(draft, saved), "blank_fits": draft.blank_fits, "direction": totals.direction,
+            "notes": [_said(n) for n in totals.notes if n.code in _DRAFT_NOTES], "totals": _totals(totals),
+            "open": [{"code": code, "params": {}} for code in _DRAFT_OPEN if code in checked.form_check.conditions] + (
+                [{"code": "treaty_not_claimed", "params": {"questions": asked}}] if (asked := _treaty_open(checked)) else []),
+            **_goes_with(draft, checked, saved, facts), "states": _state_returns(profile, checked.year),
+            "count_lines": count_lines(),
+            "interest_from": None if interest is None else {"date": _day(interest.date), "passed": interest.passed}, "result": result}
 
 
-__all__ = ["CHECKED_CODES", "FICA_SUMMARY_CODES", "FILING_STATUS", "PLACES", "READER_ERRORS", "SUMMARY_CODES", "amendment",
-           "checkup", "count_lines", "filed", "key_lines", "money", "preview", "problem", "questions"]
+__all__ = ["CHECKED_CODES", "FICA_SUMMARY_CODES", "FILING_STATUS", "MOST_STEPS", "NEXT_CODES", "PLACES", "READER_ERRORS",
+           "SUMMARY_CODES", "amendment", "checkup", "count_lines", "filed", "key_lines", "money", "preview", "problem", "questions"]

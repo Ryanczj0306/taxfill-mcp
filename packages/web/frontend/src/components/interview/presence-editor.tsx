@@ -5,13 +5,23 @@ import { useNewRow, type EditorProps } from "@/components/interview/editor";
 import { Button } from "@/components/ui/button";
 import { useI18n } from "@/i18n";
 import { EMPTY_TRIP, tripProblem, type PresenceDraft, type TripRow } from "@/lib/answers";
-import type { ApiError, Note, YearCount } from "@/lib/api";
+import type { ApiError, YearCount } from "@/lib/api";
 import { formatDate } from "@/lib/format";
 import { noteText } from "@/lib/text";
 
 const I94 = "https://i94.cbp.dhs.gov/home";
 // Said beside the control they are about, or always true: not repeated in the list of notes.
 const SAID_ELSEWHERE = new Set(["exceptions_not_applied", "trips_not_answered", "year_not_over"]);
+/** Days that the count here never leaves out. They are named from the start: whoever has such days asks before typing. */
+export const EXCEPTIONS = [
+  "commuter_canada_mexico",
+  "transit_under_24_hours",
+  "foreign_vessel_crew",
+  "medical_condition",
+  "nato_visa",
+  "us_territory_days",
+  "start_date_up_to_10_days",
+] as const;
 
 export function PresenceEditor({
   question,
@@ -140,18 +150,13 @@ export function PresenceEditor({
       <More summary={t("presence.not_counted")}>
         <p>{t("presence.exceptions")}</p>
         <ul className="list-disc space-y-1 pl-5">
-          {exceptions(question.notes).map((code) => (
-            <li key={code}>{noteText(t, { code: `exception.${code}`, params: {} }, locale)}</li>
+          {EXCEPTIONS.map((code) => (
+            <li key={code}>{t(`code.exception.${code}`)}</li>
           ))}
         </ul>
       </More>
     </div>
   );
-}
-
-function exceptions(notes: Note[] | undefined): string[] {
-  const list = notes?.find((note) => note.code === "exceptions_not_applied")?.params.exceptions;
-  return Array.isArray(list) ? list.filter((code) => typeof code === "string") : [];
 }
 
 /** Days per year as the server counts them, each with a place for the person's own count. */

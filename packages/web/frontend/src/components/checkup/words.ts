@@ -3,22 +3,30 @@ import { formKey, lineName } from "@/i18n/lines";
 import type { Interview, Note } from "@/lib/api";
 import { statusName } from "@/lib/describe";
 import { formatCount, formatDate, formatMoney } from "@/lib/format";
-import { lineNumber } from "@/lib/filed";
-import { checkupPath, documentsPath, filedPath, identityPath, questionsPath } from "@/lib/router";
-import { questionText, type T } from "@/lib/text";
+import { isMain, lineNumber } from "@/lib/filed";
+import { type Back, checkupPath, documentsPath, filedPath, identityPath, linesPath, questionsPath, withBack } from "@/lib/router";
+import { questionText, sentences, type T } from "@/lib/text";
 import type { CheckupView, Direction, LineRef, Problem, Reason, Ref } from "./types";
 
-type Known = { id: string; year: number; documents: CheckupView["documents"]; interview?: Interview; counts?: CheckupView["count_lines"] };
+type Known = { id: string; year: number; documents: CheckupView["documents"]; interview?: Interview; counts?: CheckupView["count_lines"];
+  /** The page these words stand on: where a link to another page leads back to. */
+  back?: Back };
 type Place = "filed" | "lines" | "history" | "questions" | "documents" | "identity" | "results";
 
 const list = (value: unknown): unknown[] => (Array.isArray(value) ? value : [value]);
-const DATES = new Set(["last_day", "counted_from", "test_met_on", "paid_on", "filed_on", "due"]);
-const MONEY = new Set(["amount", "limit", "short_term", "long_term", "expected", "amount_limit", "refund", "paid"]);
+const DATES = new Set(["last_day", "counted_from", "test_met_on", "paid_on", "filed_on", "due", "joint_choice_until", "date"]);
+const MONEY = new Set(["amount", "limit", "short_term", "long_term", "expected", "amount_limit", "refund", "paid", "owed",
+  "before", "after", "old", "full", "threshold", "over", "cut", "lowest", "standard", "itemized", "each", "on_return", "child_amount",
+  "other_amount", "used", "education_credit", "bill", "state_tax", "wages", "state_wages"]);
 /** Names in a sentence before "and N more". */
 const SHOWN = 5;
+/** So many lines of a schedule still have their numbers in a sentence. */
+const FEW = 3;
+/** Texts whose lines come with their forms, which a sentence names once each. */
+const BY_FORM: readonly string[] = ["diff.lines_not_given", "doccheck.line_not_read", "unable.document_line_not_read"];
 
 /** The engine's codes, ids and line numbers in the reader's words: docs/dev/WEB_CONTRACT.md, "Text". */
-export function makeWords(t: T, locale: string, { id, year, documents, interview, counts = {} }: Known) {
+export function makeWords(t: T, locale: string, { id, year, documents, interview, counts = {}, back }: Known) {
   const join = (parts: string[]) => [...new Set(parts)].join(t("list.separator"));
   /** For parts that have commas of their own. */
   const several = (parts: string[]) => [...new Set(parts)].join(t("answer.separator"));
@@ -54,6 +62,8 @@ export function makeWords(t: T, locale: string, { id, year, documents, interview
     const kind = /\d/.test(found.kind) ? found.kind : t(keyOr(`kindname.${found.kind}`, "kindname.other"));
     return found.payer ? t("results.paper", { kind, payer: found.payer }) : kind;
   };
+  /** Who sent it, for a sentence about them. */
+  const payer = (doc: unknown): string | undefined => documents.find((d) => d.id === doc)?.payer || undefined;
   const box = (key: unknown) => /^\d+[a-z]?(?=_|$)/.exec(String(key))?.[0] ?? String(key).replaceAll("_", " ");
   const paperBox = (ref: Ref) => t("results.box", { document: paper(ref.document_id), box: box(ref.box) });
   const split = (key: unknown, who = "taxpayer") => {
@@ -63,8 +73,15 @@ export function makeWords(t: T, locale: string, { id, year, documents, interview
   const question = (key: unknown, who?: string) => {
     const { id: name, owner } = split(key, who);
     const text = questionText(t, { id: name, person: owner === "spouse" ? "spouse" : "taxpayer" }, "name", year);
-    if (owner === "taxpayer") return text;
+    if (owner === "taxpayer" || name === "resident_all_year") return text; // that one is about the spouse by its name
     return owner === "spouse" ? t("conclusion.spouse_fact", { name: text }) : t("answer.pair", { name: person(owner), value: text });
+  };
+
+  /** What the answer decides, in a sentence. */
+  const why = (key: unknown, who?: string) => {
+    const { id: name, owner } = split(key, who);
+    const own = keyOr(`head.why.${name}`, "q.other.prompt");
+    return own === "q.other.prompt" ? questionText(t, { id: name, person: owner === "spouse" ? "spouse" : "taxpayer" }, "why", year) : t(own);
   };
 
   // ── forms and lines ──
@@ -77,6 +94,13 @@ export function makeWords(t: T, locale: string, { id, year, documents, interview
     if (!found) return undefined;
     const text = t(found.name, found.params);
     return found.column ? t("line.with_column", { name: text, column: t(found.column) }) : text;
+  };
+  /** A line in words first, its number behind: "Tax withheld on Forms W-2 (line 25a)". */
+  const short = (at: Ref | LineRef): string => {
+    // A remark in brackets, or the form an amount comes from, is for the list of lines.
+    const called = name(at)?.replace(/\s*[(（][^()（）]*[)）]$/, "").replace(/(, from |，来自 ).*$/, "");
+    if (!called || lineNumber(at.line ?? "") === "") return place(at);
+    return t("results.line", { name: called, line: /^f1040(nr)?$/.test(formKey(at.form ?? "")) ? t("results.line.number", { line: lineNumber(at.line ?? "") }) : place(at) });
   };
   const row = (line: string) => /\.row0*(\d+)\./.exec(line)?.[1];
   /** "Form 1040, line 25a". An entry of a list has no number of its own and goes by its name. */
@@ -106,9 +130,26 @@ export function makeWords(t: T, locale: string, { id, year, documents, interview
     const shown = all.slice(0, SHOWN).join(t("list.separator"));
     return all.length > SHOWN ? t("results.more", { list: shown, count: all.length - SHOWN }) : shown;
   };
-  /** The checkbox behind the filing status is no numbered line. */
-  const places = (lines: LineRef[]) =>
-    some(lines.map((at) => (at.line.startsWith("filing_status") ? t("results.unable.status_box") : place(at))));
+  /** The numbers form by form. Many cells of a schedule are counted. The checkbox behind the filing status has no number. */
+  const places = (lines: LineRef[]) => {
+    const forms = new Map<string, LineRef[]>();
+    for (const at of lines) {
+      const alone = lineNumber(at.line) === "" || row(at.line) !== undefined;
+      const key = alone ? `${at.form}.${at.line}` : at.form;
+      forms.set(key, [...(forms.get(key) ?? []), at]);
+    }
+    return several(
+      [...forms.values()].map((group) => {
+        const [first] = group as [LineRef];
+        if (first.line.startsWith("filing_status")) return t("results.unable.status_box");
+        const named = [...new Set(group.map(({ line }) => lineNumber(line)))];
+        if (named.length <= 1) return first.line === "" ? form(first.form) : place(first);
+        return named.length > FEW && !isMain(first.form)
+          ? t("results.lines.group", { count: named.length, form: form(first.form) })
+          : t("results.lines.together", { form: form(first.form), lines: some(named) });
+      }),
+    );
+  };
   /** "15 == max(0, 11b - 14)" for a reader. No line number has three digits: those are dollars. */
   const relation = (text: unknown, of?: unknown) => {
     const [left = "", right = ""] = String(text)
@@ -167,11 +208,11 @@ export function makeWords(t: T, locale: string, { id, year, documents, interview
       case "line":
         return number(value, all.form);
       case "lines":
-        return key === "diff.lines_not_given" ? join(list(value).map((at) => place(at as LineRef))) : numbers(value, all.form);
+        return BY_FORM.includes(key) ? places(list(value) as LineRef[]) : numbers(value, all.form);
       case "filed":
       case "expected":
-        if (key === "diff.filing_status_differs") return status(value);
-        if (key.startsWith("formcheck.")) return form(value);
+        if (key.endsWith(".filing_status_differs")) return status(value);
+        if (key.startsWith("formcheck.") || key.startsWith("results.detail.form") || key === "head.other_form") return form(value);
         return all.count ? formatCount(String(value)) : money(String(value));
       case "form":
       case "forms":
@@ -182,7 +223,19 @@ export function makeWords(t: T, locale: string, { id, year, documents, interview
         return status(value);
       case "residency":
         return t(keyOr(`residency.${String(value)}`, "residency.unknown"));
+      case "about":
+        return names((what) => t(keyOr(`about.${String(what)}`, "form.other")));
+      case "kind":
+      case "kinds":
+        return names((kind) => t(keyOr(`head.kind.${String(kind)}`, "form.other")));
+      case "check":
+        return t(keyOr(`doccheck.name.${String(value)}`, "doccheck.name.other"));
+      case "because":
+        return names((why) => t(keyOr(`results.fica.because.${String(why)}`, "form.other")));
+      case "statuses":
+        return names((held) => statusName(t, String(held)));
       case "income":
+        if (/^-?\d/.test(String(value))) return money(String(value));
         return names((kind) => t(keyOr(`treaty_income.${String(kind)}`, "form.other")));
       case "item":
         return t(keyOr(`q.other_items.option.${String(value)}`, keyOr(`q.itemized_amounts.option.${String(value)}`, "doccheck.name.other")));
@@ -199,9 +252,11 @@ export function makeWords(t: T, locale: string, { id, year, documents, interview
     if (MONEY.has(param)) return money(String(value));
     return names(String);
   };
-  const fill = (key: MessageKey, params: Record<string, unknown>) => {
+  /** `ready`: what is in words already. */
+  const fill = (key: MessageKey, params: Record<string, unknown>, ready: Params = {}) => {
     const out: Params = {};
-    for (const [param, value] of Object.entries(params)) if (value != null) out[param] = one(key, param, value, params);
+    for (const [param, value] of Object.entries(params)) if (value != null && !(param in ready)) out[param] = one(key, param, value, params);
+    Object.assign(out, ready);
     if (key === "problem.facts_contradict")
       out.places = params.boxes
         ? t("place.boxes", { document_id: paper(params.document_id), boxes: join(list(params.boxes).map(box)) })
@@ -214,26 +269,33 @@ export function makeWords(t: T, locale: string, { id, year, documents, interview
     const key = keyOr(`${area}.${note.code}`, area === "problem" ? keyOr(`code.${note.code}`, other) : other);
     return key === other ? t(other, { code: note.code }) : fill(key, { ...beside, ...note.params });
   };
-  /** Why the line `at` differs. */
-  const reason = (r: Reason, at: LineRef): string => {
-    if (r.code === "follows") return t(r.params.checked === false ? "diff.follows.unchecked" : "diff.follows");
+  /** Why the line `at` differs. `alone`: there is no other reason beside it. */
+  const reason = (r: Reason, at: LineRef, alone = true): string => {
+    if (r.code === "follows") return t(r.params.checked === false ? "diff.follows.unchecked" : alone ? "diff.follows" : "diff.follows.too");
     // A step that is written out on the form and not as a formula comes without one.
     if (r.code === "arithmetic" && !r.params.relation)
       return t("results.lines.arithmetic", { expected: amount(at, String(r.params.expected)) });
     const text = say(keyOr(`dochint.${r.code}`, "diff.other") === "diff.other" ? "diff" : "dochint", r, { form: at.form, count: isCount(at) });
-    const from = r.code === "schedule_not_on_return" ? origin(r.params) : "";
-    // A Chinese sentence ends without a space.
-    return from ? [text, t("results.lines.origin", { source: from })].join(text.endsWith("。") ? "" : " ") : text;
+    const from = r.code === "schedule_not_on_return" || r.code === "line_left_out" ? origin(r.params) : "";
+    return sentences([
+      text,
+      ...(from ? [t("results.lines.origin", { source: from })] : []),
+      ...(r.code.startsWith("child_credit_") && r.params.used != null ? [fill("diff.child_credit_used", r.params)] : []),
+      ...(r.code === "state_tax_limit_reduced" && r.params.half ? [t("diff.state_tax_limit_reduced.half")] : []),
+      ...(r.code === "state_tax_on_exempt_wages" && r.params.wages != null && r.params.state_wages != null ? [fill("results.lines.state_tax_sum", r.params)] : []),
+      ...(r.params.seems ? [t("diff.seems")] : []),
+    ]);
   };
 
   // ── where something is settled ──
+  const from = (path: string) => withBack(path, back);
   const to: Record<Place, string> = {
-    filed: filedPath(id),
-    lines: filedPath(id, "lines"),
-    history: filedPath(id, "history"),
+    filed: from(filedPath(id)),
+    lines: from(filedPath(id, "lines")),
+    history: from(filedPath(id, "history")),
     questions: questionsPath(id),
-    documents: documentsPath(id),
-    identity: identityPath(id),
+    documents: from(documentsPath(id)),
+    identity: from(identityPath(id)),
     results: checkupPath(id),
   };
   const PLACE_NAME: Record<Place, MessageKey> = {
@@ -246,11 +308,13 @@ export function makeWords(t: T, locale: string, { id, year, documents, interview
     results: "checkup.part.results",
   };
   const link = (at: Place, path = to[at]) => ({ to: path, text: t("results.go", { place: t(PLACE_NAME[at]) }) });
+  /** The page with just these lines, or with all of them. */
+  const linesLink = (lines: LineRef[]) => link("lines", lines.length > 0 ? from(linesPath(id, lines)) : to.lines);
   const questionLink = (key: unknown, who?: string) => {
     const { id: name, owner } = split(key, who);
     const asked = interview?.questions.find((q) => q.id === name && q.person === owner);
-    if (!asked) return link("questions");
-    return { to: identityPath(id, asked.step, `${owner}.${name}`), text: t("questions.place.named", { question: question(`${owner}.${name}`) }) };
+    const at = `${owner}.${name}`;
+    return { to: asked ? from(identityPath(id, asked.step, at)) : questionsPath(id, at), text: t("questions.place.named", { question: question(at) }) };
   };
   /** Where the person can settle a problem of the calculator. */
   const problemLink = ({ code, params }: Pick<Problem, "code" | "params">) => {
@@ -258,14 +322,14 @@ export function makeWords(t: T, locale: string, { id, year, documents, interview
     if (code === "joint_statement_unknown") return link("history");
     if (params.question !== undefined || params.questions !== undefined)
       return questionLink(list(params.question ?? params.questions)[0], typeof params.person === "string" ? params.person : undefined);
-    if (typeof params.document_id === "string") return link("documents", documentsPath(id, params.document_id));
+    if (typeof params.document_id === "string") return link("documents", from(documentsPath(id, params.document_id)));
     if (["documents", "document_kind"].some((param) => param in params)) return link("documents");
     return undefined;
   };
 
   return {
-    t, locale, year, join, money, amount, size, day, span, person, paper, paperBox, question, form, place, spot, name, number, some, places, relation, say, reason,
-    link, questionLink, problemLink, paperPath: (doc: string) => documentsPath(id, doc),
+    t, id, locale, year, join, several, money, amount, size, day, span, status, person, paper, paperBox, payer, question, why, form, place, spot, short, name, number, some, places,
+    relation, sentences, fill, say, reason, link, linesLink, questionLink, problemLink, paperPath: (doc: string) => from(documentsPath(id, doc)),
     step: (op: string) => keyOr(`op.${op}`, "op.other"),
     visa: (value: string) => statusName(t, value),
     checkName: (check: string) => t(keyOr(`doccheck.name.${check}`, "doccheck.name.other")),
@@ -277,14 +341,14 @@ export type GoTo = ReturnType<Words["link"]>;
 
 const PLACES: Record<Place, readonly string[]> = {
   filed: ["filed_return_not_read", "main_form_missing", "year_differs"],
-  lines: ["form_not_given", "totals_not_read", "filing_status_unknown", "due_date_depends_on_wages", "line_not_given",
-    "line_not_confirmed", "original_arithmetic"],
+  lines: ["form_not_given", "totals_not_read", "filing_status_unknown", "due_date_depends_on_wages", "document_line_not_read",
+    "line_not_given", "line_not_confirmed", "original_arithmetic"],
   history: ["filed_date_unknown", "filed_date_impossible", "extension_unknown", "payment_with_return_unknown",
     "refund_received_unknown", "refund_difference_unexplained", "refund_offset_unclear", "adjusted_figures_missing",
     "later_changes_unknown", "amended_before_unknown", "irs_change_unknown", "adjusted_columns_missing", "spouse_return_unknown",
-    "filed_just_after_due", "payment_date_impossible"],
-  documents: ["documents_incomplete"],
-  identity: ["fica_not_settled", "residency_result_missing"],
+    "filed_just_after_due", "payment_date_impossible", "payment_interest_unknown", "first_year_choice_late"],
+  documents: ["documents_incomplete", "scholarship_above_tuition"],
+  identity: ["fica_not_settled"],
   questions: [],
   results: ["not_recomputed"],
 };
@@ -293,50 +357,64 @@ export const placeOf = (code: string): Place | undefined =>
   (Object.keys(PLACES) as Place[]).find((place) => PLACES[place].includes(code));
 /** Why there can be no draft, whatever a person adds. */
 const NO_DRAFT = new Set(["adjusted_return_not_covered", "already_changed", "applied_overpayment_over", "dual_status_not_covered",
-  "engine_refused", "joint_return_not_open", "joint_to_separate_not_covered", "nothing_to_correct"]);
+  "engine_refused", "extension_payment_differs", "joint_return_not_open", "joint_to_separate_not_covered", "nothing_to_correct",
+  "only_a_reading", "return_not_covered", "spouse_return_left_out", "treaty_claim_left_out"]);
 export const rulesOut = (code: string) => NO_DRAFT.has(code);
 
 /** What is said about amending. A claim for money back is the person's own decision; tax still to pay is not put as one. */
 export const decision = (direction: Direction): MessageKey =>
   direction === "pay" ? "amendment.decision.owed" : direction === "claim" ? "amendment.decision.refund" : "amendment.decision";
 
+/** The filing status has a field of its own on the page of the lines. */
+export const numbered = (lines: LineRef[]) => (lines.some(({ line }) => line.startsWith("filing_status")) ? [] : lines);
+
+/** The lines that a check says it waits for. One without a number is the whole schedule. */
+function waitsFor({ filed }: CheckupView, { code, params }: Note): LineRef[] {
+  const main = formKey(filed?.form ?? "1040");
+  if (code === "form_not_given") return [{ form: String(params.form), line: "" }];
+  if (code === "document_line_not_read") return params.lines as LineRef[];
+  if (code === "totals_not_read") return (params.lines as string[]).map((line) => ({ form: main, line }));
+  if (code === "due_date_depends_on_wages") return ["1a", "25a"].map((line) => ({ form: main, line }));
+  return [];
+}
+/** What is open on the return that was filed: lines to compare with the copy, lines to fill in, and schedules to add. */
+export function openLines(view: CheckupView): { confirm: LineRef[]; fill: LineRef[]; forms: LineRef[] } {
+  const waiting = view.unable.flatMap((note) => waitsFor(view, note));
+  const behind = view.line_diffs.flatMap((d) => d.reasons.flatMap((r) => (r.code === "schedule_not_given" ? [{ form: String(r.params.form), line: "" }] : [])));
+  const known = new Set(view.to_confirm.map(({ form, line }) => `${form}.${line}`));
+  const once = (lines: LineRef[]) => [...new Map(lines.map((at) => [`${at.form}.${at.line}`, at])).values()];
+  return {
+    confirm: view.to_confirm,
+    fill: once([...view.unread, ...waiting.filter(({ line }) => line !== "")]).filter(({ form, line }) => !known.has(`${form}.${line}`)),
+    forms: once([...waiting.filter(({ line }) => line === ""), ...behind]),
+  };
+}
+
 export type Said = { text: string; go?: GoTo };
+/** Notes beside the figures that say what TaxFill did not look at. */
+const NOT_CHECKED: readonly string[] = ["treaty_not_checked", "treaty_green_card_not_checked"];
+export const isUnchecked = ({ code }: Note) => NOT_CHECKED.includes(code);
 /** Everything that could not be checked, the lines nobody confirmed first. */
 export function unableList(words: Words, view: CheckupView): Said[] {
-  const lines = words.link("lines");
   return [
-    ...(view.to_confirm.length > 0 ? [{ text: words.t("results.unable.confirm", { lines: words.places(view.to_confirm) }), go: lines }] : []),
-    ...(view.unread.length > 0 ? [{ text: words.t("results.unable.unread", { lines: words.places(view.unread) }), go: lines }] : []),
+    ...(view.to_confirm.length > 0 ? [{ text: words.t("results.unable.confirm", { lines: words.places(view.to_confirm) }), go: words.linesLink(numbered(view.to_confirm)) }] : []),
+    ...(view.unread.length > 0 ? [{ text: words.t("results.unable.unread", { lines: words.places(view.unread) }), go: words.linesLink(numbered(view.unread)) }] : []),
     ...view.unable.map((note) => {
       const place = placeOf(note.code);
+      const lines = waitsFor(view, note);
       // This is the page of the results.
-      return { text: words.say("unable", note), go: place && place !== "results" ? words.link(place) : undefined };
+      return { text: words.say("unable", note), go: lines.length > 0 ? words.linesLink(lines) : place && place !== "results" ? words.link(place) : undefined };
     }),
+    ...(view.computed?.notes ?? []).filter(isUnchecked).map((note) => ({ text: words.say("note", note) })),
   ];
 }
 
-/** These come once for each line. Lines of one form that need the same are one sentence. */
-const PER_LINE = new Map<string, MessageKey>([
-  ["line_not_given", "amendment.lines_not_given"],
-  ["line_not_confirmed", "amendment.lines_not_confirmed"],
-]);
 /** What a draft still needs, each with the page that settles it. */
-export function missingList(words: Words, notes: Note[]): Said[] {
-  const groups = new Map<string, Note[]>();
-  for (const note of notes) {
-    const key = PER_LINE.has(note.code) ? `${note.code} ${String(note.params.form)}` : JSON.stringify(note);
-    groups.set(key, [...(groups.get(key) ?? []), note]);
-  }
-  return [...groups.values()].flatMap((same) => {
-    const [note] = same;
-    if (!note) return [];
-    const { code, params } = note;
-    const together = same.length > 1 ? PER_LINE.get(code) : undefined;
-    const lines = words.join(same.map((n) => words.number(n.params.line, n.params.form)));
-    const place = placeOf(code);
-    return { text: together ? words.t(together, { form: words.form(params.form), lines }) : words.say("amend", note), go: place && words.link(place) };
+export const missingList = (words: Words, notes: Note[]): Said[] =>
+  notes.map((note) => {
+    const place = placeOf(note.code);
+    return { text: words.say("amend", note), go: place && words.link(place) };
   });
-}
 
 /** Problems once each. A question that is open for several years is one problem with its years. */
 export function problemList(words: Words, problems: Problem[]): Said[] {
@@ -352,6 +430,8 @@ export function problemList(words: Words, problems: Problem[]): Said[] {
   return [...found.values()].map(({ problem, years }) => {
     const { params } = problem;
     const who = typeof params.person === "string" ? params.person : "taxpayer";
+    // What hangs on an open question differs from one to the next.
+    const why = problem.code === "question_open" ? [words.why(params.question, who)] : [];
     const text =
       years.length > 0
         ? words.t(keyOr(`problem.${problem.code}`, "problem.other"), {
@@ -360,6 +440,6 @@ export function problemList(words: Words, problems: Problem[]): Said[] {
             question: words.t("conclusion.missing_year", { name: words.question(params.question, who), years: words.join(years.map(String)) }),
           })
         : words.say("problem", problem);
-    return { text, go: words.problemLink(problem) };
+    return { text: words.sentences([text, ...why]), go: words.problemLink(problem) };
   });
 }

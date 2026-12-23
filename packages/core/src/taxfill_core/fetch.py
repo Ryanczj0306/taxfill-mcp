@@ -45,7 +45,7 @@ from pathlib import Path
 
 import certifi
 
-from taxfill_core.datadir import home_display, user_path
+from taxfill_core.datadir import home_display, read_yaml, user_path
 
 __all__ = [
     "FetchError",
@@ -968,11 +968,10 @@ def _shipped_packs() -> list[dict]:
     cached = _PACK_INDEX.get(str(base))
     if cached is not None and cached[0] == signature:
         return cached[1]
-    loader = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
     out: list[dict] = []
     for path in paths:
         try:
-            data = yaml.load(path.read_text(encoding="utf-8"), Loader=loader)  # noqa: S506 — a safe loader
+            data = read_yaml(path)
         except (OSError, yaml.YAMLError):
             continue
         if not isinstance(data, dict):

@@ -169,6 +169,7 @@ from typing import Any, Literal
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, SerializerFunctionWrapHandler, model_serializer
 
+from taxfill_core.datadir import read_yaml
 from taxfill_core.knowledge import (
     FILING_STATUSES,
     Citation,
@@ -11110,7 +11111,7 @@ def _states_with_tax_block(year: int, base_dir: str | Path | None, key: str | No
     shipped: list[str] = []
     for path in sorted(states_dir.glob(f"*/{year}.yaml")):
         try:
-            raw = yaml.safe_load(path.read_text(encoding="utf-8"))
+            raw = read_yaml(path)
         except yaml.YAMLError:
             continue
         if isinstance(raw, dict) and isinstance(raw.get("tax"), dict):

@@ -1,0 +1,86 @@
+id: rt02_china_student_resident_below_5000
+scope: resident_common
+story: A student from China, a tax resident since 2024. A campus job brought 4,200 until she finished in May 2025; from June
+  2 on she works for a company on H-1B. Only the 4,200 earned as a student is exempt, not 5,000.
+facts:
+  tax_year: 2025
+  filing_status: single
+  people:
+  - name: Lin
+    born: '1998-09-23'
+    citizen_and_resident_of: China
+    visa_timeline:
+    - F-1 from 2019-08-15 through 2025-06-01
+    - H-1B from 2025-06-02 on
+    days_in_us:
+      '2025': 365
+      '2024': 366
+      '2023': 365
+    blind: false
+  documents:
+  - form: W-2
+    for: Lin
+    payer: University
+    box_1: 4200
+    box_2: 260
+  - form: W-2
+    for: Lin
+    payer: Company
+    box_1: 45000
+    box_2: 3900
+    box_3: 45000
+    box_4: 2790.0
+    box_5: 45000
+    box_6: 652.5
+  answers:
+    can_be_claimed_as_dependent: false
+    digital_assets: false
+    foreign_accounts: false
+    estimated_tax_paid: 0
+    green_card: false
+    took_steps_for_green_card: false
+    other_income: none
+    itemize: standard deduction is larger
+    claims_china_article_20c: true
+    resident_of_china_just_before_coming: true
+    student_pay_2025: 4200
+expected:
+  form: '1040'
+  lines:
+    1a: 49200
+    1z: 49200
+    '8': -4200
+    '9': 45000
+    11a: 45000
+    11b: 45000
+    12e: 15750
+    '14': 15750
+    '15': 29250
+    '16': 3275
+    '18': 3275
+    '22': 3275
+    '24': 3275
+    25a: 4160
+    25d: 4160
+    '33': 4160
+    '34': 885
+    35a: 885
+  schedule_1:
+    8z: -4200
+    '9': -4200
+    '10': -4200
+  refund: 885
+working:
+- 'Residency: F-1 days do not count from 2019 to 2023. 2025: 365 + 366/3 = 487 counted days: resident all year (Pub. 519
+  (2025) ch. 1)'
+- 'Article 20 reaches a student who is now a resident (Pub. 519 (2025) p. 68). Article 20(c) exempts pay "in an amount not in
+  excess of 5,000": here all of the 4,200 earned while she studied. Her work for the company is no longer a student''s'
+- 'Line 1a = 4,200 + 45,000 = 49,200; Schedule 1 lines 8z, 9 and 10 = (4,200); line 9 = 45,000'
+- 'Line 15 = 45,000 - 15,750 = 29,250'
+- 'Line 16: Tax Table, row at least 29,250 but less than 29,300, column Single = 3,275 (i1040gi 2025, Tax Table)'
+- 'Line 25a = 260 + 3,900 = 4,160; line 34 = 4,160 - 3,275 = 885'
+refuse: []
+doubts:
+- No second person has worked this case yet.
+must_not_be:
+- line 8 = -5,000

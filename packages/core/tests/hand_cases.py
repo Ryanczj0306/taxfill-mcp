@@ -1,6 +1,8 @@
 """The hand-worked returns of ``data/hand_cases/``, put into a workspace the way the app does it.
 
-They were worked from the official 2025 forms and instructions by someone who had not seen the calculator (ADR-0003).
+They were worked from the official 2025 forms and instructions by someone who had not seen the calculator (ADR-0003);
+rt01 to rt04, about residents with a treaty, by the one who wrote that part, from the texts they quote (their ``doubts`` say
+what a second person has confirmed).
 Their facts are in plain words. This module turns each fact into the profile, the questionnaire's answers and entered
 documents, and stops on a word it does not know, so that no fact is left out unseen. What the calculator asks and the
 case does not mention is answered from ``ORDINARY`` once it is asked, and only then."""
@@ -27,7 +29,7 @@ STATUS = {None: None, "single": "single", "married filing jointly": "married_fil
 
 # Told in the case and with no place of its own: said by another fact, or true of every return here.
 _SAID_ELSEWHERE = {
-    "digital_assets": False, "green_card": False, "took_steps_for_green_card": False, "other_income": "none",
+    "digital_assets": False, "took_steps_for_green_card": False, "other_income": "none",
     "estimated_tax_paid": 0, "wants_eic": True, "investment_income": 0, "medical_expenses": 0, "social_security_benefits": 0,
     "remarried": False, "paid_over_half_of_home_costs": True, "present_mainly_for_study": True,
     "present_solely_for_study": True, "legally_obliged_to_pay_loan": True, "us_company_shares": True,
@@ -91,6 +93,7 @@ class _Case:
         self.student_payer: str | None = None
         self.payers: list[str | None] = []
         self.same_paper: str | None = None
+        self.green_card: str | None = None  # since when
         self.half_time: bool | None = None
         self.dollars: dict[str, str] = {}
         self.unknown: list[str] = []
@@ -168,6 +171,10 @@ class _Case:
         for name, value in self.told.items():
             if name in _SAID_ELSEWHERE:
                 assert _SAID_ELSEWHERE[name] in (None, value), (name, value)
+            elif name == "green_card":
+                self.green_card = value or None
+            elif name == "tuition_paid_beyond_the_scholarship":
+                out["taxpayer.education_expenses"] = value
             elif name == "all_w2_wages_earned_after_residency_start":
                 assert value is True
                 out |= {f"taxpayer.nonresident_period_{q}": 0 for q in ("wages", "withholding", "state_tax")}
@@ -290,6 +297,9 @@ class _Case:
             "unknown": self.unknown, "return_answers": self.answers}
         if not citizen:
             self._stay(profile, interview)
+        if self.green_card:
+            profile["identity"] |= {"us_person": _a(True), "lpr_start": _a(self.green_card)}
+            interview["us_status"] = {"taxpayer": "green_card"}
         return profile, interview
 
     def _stay(self, profile: dict[str, Any], interview: dict[str, Any]) -> None:

@@ -1,4 +1,5 @@
 import { expect } from "@playwright/test";
+import { REFUSED } from "./engines";
 import { h1, storyTest as test, taxfill } from "./real-server";
 import { LANGUAGES, steps } from "./steps";
 
@@ -46,7 +47,7 @@ for (const [language, words, locale] of LANGUAGES) {
       await app.kill();
       await days.getByLabel(t("presence.returned_on")).fill("2024-01-10");
       await expect(page.getByRole("heading", { name: t("start.stopped.title") })).toBeVisible();
-      expect(problems.filter((text) => !/ERR_CONNECTION_REFUSED/.test(text))).toEqual([]);
+      expect(problems.filter((text) => !REFUSED.test(text))).toEqual([]);
       problems.length = 0;
 
       // Second sitting: everything finished is there, and the page goes on where the first open question is.
@@ -82,10 +83,12 @@ for (const [language, words, locale] of LANGUAGES) {
       await expect(box("14b")).toBeHidden();
       await page.getByRole("button", { name: t("doc.save") }).click();
       await expect(page.getByText(t("doc.saved.none"))).toBeVisible();
+      expect(problems).toEqual([]);
       await app.kill();
-      problems.length = 0;
 
       app = await open(folder, servers);
+      // The page before was still reading its list again when the server went.
+      problems.length = 0;
       await page.getByRole("main").getByRole("link", { name: title }).click();
       await page.getByRole("link", { name: t("return.documents.open") }).click();
       await expect(page.getByText(t("doc.title", { kind: "W-2", payer: "Example LLC" })).first()).toBeVisible();
@@ -97,7 +100,7 @@ for (const [language, words, locale] of LANGUAGES) {
       await expect(page.getByText(t("doc.saved.none"))).toBeVisible();
 
       // The papers raise questions of their own; "none" is an answer. Then the return says there is nothing left to do.
-      await page.getByRole("link", { name: t("doc.back_to_list") }).click();
+      await page.locator("form").getByRole("link", { name: t("doc.back_to_list") }).click();
       await page.getByRole("link", { name: title }).click();
       await page.getByRole("link", { name: t("return.next.go_on.action") }).click();
       await expect(h1(page)).toHaveText(t("step.documents"));

@@ -1,7 +1,10 @@
 import { ChevronDown } from "lucide-react";
-import { useId, type ComponentProps, type ReactNode } from "react";
+import { useId, useLayoutEffect, useRef, type ComponentProps, type ReactNode, type SyntheticEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { useI18n } from "@/i18n";
+import { isLeft } from "@/lib/card-focus";
+import { HALF_TYPED } from "@/lib/days";
+import { printMoney, readMoney } from "@/lib/money";
 import { cn } from "@/lib/utils";
 
 const control =
@@ -11,10 +14,12 @@ export function Input({ className, ...props }: ComponentProps<"input">) {
   return <input className={cn(control, className)} {...props} />;
 }
 
+/** An amount. It is written out ("1,250.00") once the person has left the field. */
 export function MoneyInput({
   value,
   onValue,
   count = false,
+  onBlur,
   className,
   ...props
 }: {
@@ -38,6 +43,12 @@ export function MoneyInput({
         value={count ? value.replace(/\.00$/, "") : value}
         maxLength={30}
         onChange={(event) => onValue(event.target.value)}
+        onBlur={(event) => {
+          if (!isLeft(event)) return;
+          onBlur?.(event);
+          const amount = readMoney(value);
+          if (amount && printMoney(amount) !== value) onValue(printMoney(amount));
+        }}
         {...props}
         className={cn("pl-7 text-right text-lead tabular-nums placeholder:text-small placeholder:text-muted", className)}
       />
@@ -45,8 +56,14 @@ export function MoneyInput({
   );
 }
 
+/** With an arrow of its own: Safari draws its list 23 px high and leaves out the height that is asked for. */
 export function Select({ className, ...props }: ComponentProps<"select">) {
-  return <select className={cn(control, className)} {...props} />;
+  return (
+    <span className={cn("relative block", className)}>
+      <select className={cn(control, "appearance-none pr-10")} {...props} />
+      <ChevronDown aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-3 my-auto size-4 text-muted" />
+    </span>
+  );
 }
 
 export function Problem({ id, children }: { id?: string; children: ReactNode }) {
@@ -93,6 +110,26 @@ export function Field({
   );
 }
 
+/** `value` is a day, "" for none, or HALF_TYPED. */
+export function DateInput({
+  value,
+  onValue,
+  ...props
+}: { value: string; onValue: (value: string) => void } & Omit<ComponentProps<"input">, "value">) {
+  const input = useRef<HTMLInputElement>(null);
+  // React tells of no change while the field still counts as empty, so its keys are listened to as well.
+  const read = ({ currentTarget: field }: SyntheticEvent<HTMLInputElement>) => {
+    const typed = field.value || (field.validity.badInput ? HALF_TYPED : "");
+    if (typed !== value) onValue(typed);
+  };
+  // Discarded: the browser would go on showing the part that was typed. WebKit clears it only when the value changes.
+  useLayoutEffect(() => {
+    const field = input.current!;
+    if (value === "" && field.validity.badInput) for (const day of ["2000-01-01", ""]) field.value = day;
+  }, [value]);
+  return <Input {...props} ref={input} type="date" value={value === HALF_TYPED ? "" : value} onChange={read} onKeyUp={read} onBlur={read} />;
+}
+
 export function DateField({
   value,
   onChange,
@@ -108,7 +145,7 @@ export function DateField({
 }) {
   return (
     <Field {...field}>
-      {(ids) => <Input type="date" value={value} min={min} max={max} onChange={(event) => onChange(event.target.value)} {...ids} />}
+      {(ids) => <DateInput value={value} min={min} max={max} onValue={onChange} {...ids} />}
     </Field>
   );
 }
@@ -180,9 +217,9 @@ export function Suggestion({ children, ...props }: ComponentProps<"button">) {
 
 export function More({ summary, children }: { summary: string; children: ReactNode }) {
   return (
-    <details className="group text-small">
+    <details className="group/more text-small">
       <summary className="inline-flex min-h-11 list-none items-center gap-1.5 text-accent underline-offset-4 hover:underline [&::-webkit-details-marker]:hidden">
-        <ChevronDown aria-hidden="true" className="size-4 transition-transform group-open:rotate-180" />
+        <ChevronDown aria-hidden="true" className="size-4 transition-transform group-open/more:rotate-180" />
         {summary}
       </summary>
       <div className="max-w-[38rem] space-y-2 pb-2 text-muted">{children}</div>

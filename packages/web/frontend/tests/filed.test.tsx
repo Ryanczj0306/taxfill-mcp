@@ -1,11 +1,14 @@
-import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import axe from "axe-core";
 import { beforeEach, expect, test, vi } from "vitest";
 import { App } from "../src/app";
 import { translate, type MessageKey, type Params } from "../src/i18n";
 import type { FiledInput, FilingHistory, Language, Preview, ReturnRow } from "../src/lib/api";
-import { DRAFT, draftFrom, filedDrafts, historyDraft, historyDrafts, inOrder, lineNumber, toInput, withPreview } from "../src/lib/filed";
+import {
+  daysAfter, DRAFT, draftFrom, EMPTY_PAYMENT, filedDrafts, historyDraft, historyDrafts, inOrder, lineNumber, replaced, saveBlank, ticksOf,
+  toHistory, toInput, withPreview, type HistoryDraft,
+} from "../src/lib/filed";
 import { openSession } from "../src/lib/session";
 import backend from "./backend.fixture.json";
 import { FakeFiled, refuse, ROUTES } from "./fake-filed";
@@ -64,7 +67,10 @@ const RAW = /\{\w+\}|\b[a-z]+_[a-z_]+\b|undefined|\bnull\b|NaN|\[object/;
 const VERDICT = /\b(correct|correctly|right|ready to file)\b|正确|可以提交/i;
 /** The structure of the page; colours need a browser and are looked at in e2e. */
 const clean = async () => {
-  const text = document.querySelector("main")!.textContent!;
+  const main = document.querySelector("main")!.cloneNode(true) as HTMLElement;
+  // What a form itself prints is not said by the page: "the amounts in the far right column".
+  for (const printed of main.querySelectorAll("[lang=en]")) printed.remove();
+  const text = main.textContent!;
   expect(text).not.toMatch(RAW);
   expect(text).not.toMatch(VERDICT);
   const { violations } = await axe.run(document.body, { rules: { "color-contrast": { enabled: false } } });
@@ -136,6 +142,167 @@ test("from the last line Enter goes to Save and does not press it", async () => 
   expect(sent).toEqual([]);
 });
 
+test.each(LANGUAGES)("after every save the answer and the way on stand in the bar, with the focus on it, in %s", async (lang) => {
+  language = lang;
+  const saves = async (save: MessageKey, saved: MessageKey, next: string, path: string) => {
+    await userEvent.click(button(save));
+    const way = await screen.findByRole("link", { name: next });
+    await waitFor(() => expect(way).toHaveFocus());
+    expect(way).toHaveAttribute("href", `#/returns/r_1/${path}`);
+    expect(way.closest("[data-save-bar]")).toHaveTextContent(say(saved));
+    expect(within(way.closest<HTMLElement>("[data-save-bar]")!).getByRole("status")).toHaveTextContent(say(saved));
+    expect(screen.queryByRole("button", { name: say(save) })).toBeNull();
+    await clean();
+  };
+  const on = (key: MessageKey) => say("interview.next", { title: say(key) });
+  await startTyping();
+  await userEvent.type(line("34"), "215");
+  for (const amount of ["500", "600"]) {
+    await userEvent.clear(line("1a"));
+    await userEvent.type(line("1a"), amount);
+    expect(screen.queryByRole("link", { name: on("history.title") })).toBeNull();
+    await saves("filed.save", "filed.saved", on("history.title"), "filed/history");
+  }
+  go("/returns/r_1/filed/history");
+  const extended = within(await screen.findByRole("radiogroup", { name: say("history.extended") }));
+  for (const answer of ["no", "yes"] as const) {
+    await userEvent.click(extended.getByRole("radio", { name: say(answer) }));
+    await saves("history.save", "history.saved", on("checkup.part.results"), "checkup");
+  }
+  go(`/returns/r_1/documents/${fake.documents[0]!.id}`);
+  const payer = await screen.findByRole("textbox", { name: say("doc.payer.W-2") });
+  for (const name of ["One LLC", "Two LLC"]) {
+    await userEvent.clear(payer);
+    await userEvent.type(payer, name);
+    await saves("doc.save", "doc.saved", on("checkup.part.filed"), "filed");
+  }
+});
+
+test.each(LANGUAGES)("a saved return without lines 34 and 37 leads to them first, with the way on beside it, in %s", async (lang) => {
+  language = lang;
+  await startTyping();
+  await userEvent.type(line("1a"), "500");
+  expect(screen.queryByRole("button", { name: say("filed.totals.go") })).toBeNull();
+  await userEvent.click(button("filed.save"));
+  const first = await screen.findByRole("button", { name: say("filed.totals.go") });
+  await waitFor(() => expect(first).toHaveFocus());
+  expect(first).toHaveAccessibleDescription(expect.stringContaining(say("filed.totals.missing")));
+  expect(first.compareDocumentPosition(screen.getByRole("link", { name: say("interview.next", { title: say("history.title") }) }))).toBe(
+    Node.DOCUMENT_POSITION_FOLLOWING);
+  await clean();
+  await userEvent.click(first);
+  await waitFor(() => expect(line("34")).toHaveFocus());
+  // Blank on the return is an answer too.
+  for (const name of ["34", "37"]) await userEvent.click(screen.getByRole("checkbox", { name: say("filed.lines.blank_label", { line: name }) }));
+  await userEvent.click(button("filed.save"));
+  await waitFor(() => expect(screen.getByRole("link", { name: say("interview.next", { title: say("history.title") }) })).toHaveFocus());
+  expect(screen.queryByRole("button", { name: say("filed.totals.go") })).toBeNull();
+});
+
+test("“the other lines are blank” says what it did, with the focus on it", async () => {
+  await startTyping();
+  await userEvent.type(line("1a"), "500");
+  const empty = [...document.querySelectorAll<HTMLInputElement>("[data-col=amount]")].filter((field) => field.value === "").length;
+  await userEvent.click(button("filed.lines.rest_blank"));
+  const said = await screen.findByText(say("filed.lines.marked_blank", { count: empty }));
+  await waitFor(() => expect(said).toHaveFocus());
+  expect(screen.queryByRole("button", { name: say("filed.lines.rest_blank") })).toBeNull();
+  await clean();
+});
+
+test.each(LANGUAGES)("line 12 of Form 1040-NR brings the lines of its Schedule A right under it, in %s", async (lang) => {
+  language = lang;
+  await open("/returns/r_1/filed/lines");
+  await userEvent.click(await screen.findByRole("radio", { name: say("form.f1040nr") }));
+  const title = { level: 3, name: new RegExp(say("form.short.sched_a_nr").replace(/[()]/g, "\\$&")) };
+  expect(screen.queryByRole("heading", title)).toBeNull();
+  await userEvent.type(line("12", "f1040nr"), "3900");
+  const schedule = await screen.findByRole("heading", title);
+  // Under line 12 and above line 15, and Enter goes through it on its way down.
+  const [amount, first, after] = [line("12", "f1040nr"), line("1a", "sched_a_nr"), line("15", "f1040nr")];
+  for (const [a, b] of [[amount, schedule], [schedule, first], [first, after]] as const)
+    expect(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  // Three of its four lines are the ones that are always asked for: 1a, 1b and 8.
+  expect(screen.getByText(say("filed.itemized", { count: 3 }))).toBeVisible();
+  expect(screen.getByText(say("filed.itemized_none"))).toBeVisible();
+  amount.focus();
+  await userEvent.keyboard("{Enter}5200{Enter}5200{Enter}");
+  expect(screen.getByText(say("filed.itemized_one"))).toBeVisible();
+  await userEvent.keyboard("3900");
+  expect(screen.queryByText(say("filed.itemized_one"))).toBeNull();
+  await clean();
+  await userEvent.click(screen.getByRole("radio", { name: say("q.filing_status.option.single") }));
+  await userEvent.click(button("filed.save"));
+  await screen.findByText(say("filed.saved"));
+  expect(filed.filed!.lines.sched_a_nr).toMatchObject({ "1a": { amount: "5200.00" }, "1b": { amount: "5200.00" }, "8": { amount: "3900.00" } });
+  // Nothing itemized, nothing to ask for.
+  await userEvent.clear(line("12", "f1040nr"));
+  await userEvent.type(line("12", "f1040nr"), "0");
+  expect(screen.queryByRole("heading", title)).toBeNull();
+});
+
+test.each(LANGUAGES)("an address with lines asks for exactly these, and leads back where the person came from, in %s", async (lang) => {
+  language = lang;
+  filed.change({ filed: ROUTES.filed.filed, history: ROUTES.filed.history });
+  // A form nobody knows is neither shown nor counted.
+  await open("/returns/r_1/filed/lines?lines=f1040.13a%2C1040.17%2Csched_2.21%2Cf9999.7&back=draft");
+  await heading("filed.asked.title");
+  const shown = () => [...document.querySelectorAll<HTMLInputElement>("[data-col=amount]")].map((field) => field.id);
+  expect(shown()).toEqual(["line-f1040-13a", "line-f1040-17", "line-sched_2-21"]);
+  expect(screen.getAllByText(say("filed.asked.mark"))).toHaveLength(3);
+  expect(screen.getByText(say("filed.asked.left", { count: 3 }))).toBeVisible();
+  await clean();
+  const back = { name: say("way.back", { place: say("amendment.title") }) };
+  expect(screen.getAllByRole("link", back)[0]).toHaveAttribute("href", "#/returns/r_1/checkup/amend");
+  await userEvent.type(line("17"), "40");
+  await userEvent.click(screen.getByRole("checkbox", { name: say("filed.lines.blank_label", { line: "13a" }) }));
+  expect(screen.getByText(say("filed.asked.left_one"))).toBeVisible();
+  await userEvent.click(button("filed.save"));
+  await waitFor(() => expect(screen.getAllByRole("link", back).at(-1)).toHaveFocus());
+  expect(filed.filed!.lines.f1040).toMatchObject({ "13a": { state: "blank" }, "17": { amount: "40.00" }, "1a": { amount: "68000.00" } });
+  // The whole return is one press away.
+  await userEvent.click(button("filed.asked.all"));
+  await heading("filed.typed.title");
+  expect(line("1a")).toHaveValue("68,000.00");
+});
+
+test("an address with a schedule alone asks for all lines of that schedule", async () => {
+  filed.change({ filed: ROUTES.filed.filed });
+  await open("/returns/r_1/filed/lines?lines=sched_8812%2Cf9999&back=results");
+  await heading("filed.asked.title");
+  // The two lines of Schedule 8812 that the checkup compares: 14 and 27.
+  expect([...document.querySelectorAll<HTMLInputElement>("[data-col=amount]")].map((field) => field.id)).toEqual(["line-sched_8812-14", "line-sched_8812-27"]);
+  expect(screen.getByText(say("filed.asked.left", { count: 2 }))).toBeVisible();
+});
+
+test("lines can be saved as blank in one go, and an amount is never overwritten", async () => {
+  filed.change({ filed: ROUTES.filed.filed });
+  await open("/returns/r_1/filed/lines");
+  await userEvent.type(await screen.findByRole("textbox", { name: new RegExp(say("line.name", { line: "34" })) }), "7");
+  go("/returns/r_1/filed");
+  await screen.findByText(say("filed.begun.title"));
+  // Something else in the file changed in the meantime: the lines are still the ones that were read.
+  const read = filed.record.bind(filed);
+  filed.record = () => {
+    const record = read();
+    filed.record = read;
+    filed.change({ history: { ...filed.history, extended: true } });
+    return record;
+  };
+  await saveBlank("r_1", [{ form: "1040", line: "13a" }, { form: "f1040", line: "17" }, { form: "f1040", line: "16" }]);
+  expect(filed.filed!.lines.f1040).toMatchObject({ "13a": { state: "blank", amount: null }, "17": { state: "blank" }, "16": { amount: "6415.00" } });
+  expect(filed.filed!.lines.f1040).not.toHaveProperty("34");
+  expect(filed.history.extended).toBe(true);
+  // What was typed and not saved is still there, and is no conflict.
+  go("/returns/r_1/filed/lines");
+  await screen.findByText(say("doc.restored"));
+  expect(line("34")).toHaveValue("7");
+  expect(screen.queryByText(say("filed.conflict.title"))).toBeNull();
+  await userEvent.click(button("filed.save"));
+  await screen.findByText(say("filed.saved"));
+  expect(filed.filed!.lines.f1040).toMatchObject({ "34": { amount: "7.00" }, "13a": { state: "blank" } });
+});
+
 test("an entry that is no amount is named and not sent; the server's refusals stand at their lines", async () => {
   await startTyping();
   await userEvent.type(line("1a"), "a lot");
@@ -174,6 +341,31 @@ test("a PDF is a draft: each line waits for a tick, a changed one is typed, and 
   expect(body.lines.f1040!["1z"]).toMatchObject({ amount: "67000.00", how: "typed", confirm: false });
   expect(body.lines.f1040!["25a"]).toMatchObject({ state: "unread" });
   expect(filed.filed!.to_confirm).toContainEqual({ form: "f1040", line: "filing_status.single" });
+});
+
+/** By hand from the PDF of these tests: 15 lines with an amount and the filing status, each with a tick of its own, and 42
+ *  blank lines on one form, which take one together. */
+const TICKS = { count: 17, entries: 16, blank: 42 };
+test("after a PDF the page counts the ticks to make, and its main button leads to the first one", async () => {
+  await open("/returns/r_1/filed");
+  await choose();
+  await heading("filed.lines.title");
+  expect(ticksOf(draftFrom(ROUTES.import_preview, "x"))).toEqual({ ...TICKS, begun: false });
+  // One form, so one tick for all its blank lines, and no word of others.
+  expect(screen.getByText(say("filed.ticks.both", { ...TICKS, how: say("filed.ticks.together") }))).toBeVisible();
+  await userEvent.click(button("filed.ticks.go"));
+  const status = screen.getByRole("checkbox", { name: say("filed.status.confirm_label") });
+  await waitFor(() => expect(status).toHaveFocus());
+  await userEvent.click(status);
+  // From here on the main button saves.
+  expect(screen.queryByRole("button", { name: say("filed.ticks.go") })).toBeNull();
+  await userEvent.click(screen.getByRole("checkbox", { name: say("filed.lines.all_blank") }));
+  expect(screen.getByText(say("filed.ticks.entries", { count: 15 }))).toBeVisible();
+  await userEvent.click(button("filed.save"));
+  await screen.findByText(say("filed.saved"));
+  expect(screen.getByText(say("filed.ticks.entries", { count: 15 }))).toBeVisible();
+  go("/returns/r_1/filed");
+  await waitFor(() => expect(screen.getByText(say("filed.ticks.entries", { count: 15 }))).toBeVisible());
 });
 
 test("amounts out of the fields of a filled form need no tick, and are not called typed", async () => {
@@ -316,6 +508,60 @@ test("another return takes the place of the old one only after a yes; schedules 
   expect(Object.keys(toInput(withPreview(withPreview(undefined, schedule, "x"), ROUTES.import_preview, "x")).input.lines).sort()).toEqual(["f1040", "sched_1"]);
 });
 
+/** A PDF that has only these schedules. */
+const schedulesOnly = (lines: Record<string, Record<string, string | null>>, notices: Preview["notices"] = []): Preview => ({
+  ...ROUTES.import_preview, form: null, filing_status: null, boxes: {}, to_confirm: [], copies: [],
+  notices: [...notices, { code: "main_form_missing", params: {} }],
+  lines: Object.fromEntries(Object.entries(lines).map(([form, rows]) => [form, Object.fromEntries(Object.entries(rows).map(([line, amount]) =>
+    [line, { state: amount === null ? "blank" : "amount", amount, how: "field", page: 1, confirm: false }]))])),
+});
+const lineOf = (amount: string) => ({ state: "amount" as const, amount, how: "typed" as const, page: null, confirm: false });
+
+test.each(LANGUAGES)("a schedule that is there with other amounts is replaced only after a yes, in %s", async (lang) => {
+  language = lang;
+  const main = ROUTES.filed.filed!;
+  filed.change({ filed: { ...main, lines: { ...main.lines, sched_b: { "4": lineOf("0.00"), "6": lineOf("1501.00") } } } });
+  const preview = schedulesOnly({ sched_b: { "4": null, "6": "0.00" }, sched_1: { "3": "5.00" } });
+  filed.imports = [{ status: 200, body: preview }, { status: 200, body: preview }];
+  await open("/returns/r_1/filed");
+  await choose();
+  const name = { name: say("filed.replace.schedules.title", { forms: say("form.short.sched_b") }) };
+  const question = await screen.findByRole("dialog", name);
+  expect(question).toHaveTextContent(say("filed.replace.schedules.body"));
+  await clean();
+  await userEvent.click(within(question).getByRole("button", { name: say("common.cancel") }));
+  expect(filedDrafts.get("r_1", DRAFT)).toBeUndefined();
+  await choose();
+  await screen.findByRole("dialog", name);
+  await userEvent.click(button("filed.replace.action"));
+  await heading("filed.lines.title");
+  expect(line("6", "sched_b")).toHaveValue("0.00");
+  expect(line("3", "sched_1")).toHaveValue("5.00");
+  expect(line("1a")).toHaveValue("68,000.00");
+  // The main form is here, whatever that file alone looked like.
+  expect(document.querySelector("main")).not.toHaveTextContent(say("read.main_form_missing"));
+});
+
+test("two PDFs that belong together are joined without a question, and what the reader said of both is kept once", () => {
+  const cents = { code: "cents", params: { form: "f1040", count: 3 } };
+  const scripts = { code: "scripts_not_run", params: {} };
+  const main: Preview = { ...ROUTES.import_preview, notices: [cents, scripts] };
+  const schedule = schedulesOnly({ sched_b: { "6": "1501.00" } }, [scripts]);
+  const said = (first: Preview, second: Preview) => withPreview(withPreview(undefined, first, "x"), second, "x").notices;
+  expect(said(main, schedule)).toEqual([cents, scripts]);
+  expect(said(schedule, main)).toEqual([cents, scripts]);
+  expect(withPreview(undefined, schedule, "x").notices).toContainEqual({ code: "main_form_missing", params: {} });
+  // What was typed and says the same stays as it is, blank for 0 too; what the PDF has besides comes along.
+  const typed = draftFrom({ ...ROUTES.filed.filed!, lines: { ...ROUTES.filed.filed!.lines, sched_b: { "4": lineOf("0.00"), "6": lineOf("1501.00") } } }, "x");
+  const same = schedulesOnly({ sched_b: { "4": null, "5": "7.00", "6": "1501.00" } });
+  expect(replaced(typed, same)).toEqual([]);
+  const { sched_b } = toInput(withPreview(typed, same, "x")).input.lines;
+  expect(Object.entries(sched_b!).map(([name, { how }]) => [name, how])).toEqual([["4", "typed"], ["5", "field"], ["6", "typed"]]);
+  // In either order of the files.
+  const first = withPreview(undefined, schedulesOnly({ sched_b: { "6": "9.00" } }), "x");
+  expect(replaced(first, { ...main, lines: { ...main.lines, sched_b: same.lines.sched_b! } })).toEqual(["sched_b"]);
+});
+
 test("a change in another window is shown beside the draft, and saving replaces it", async () => {
   await startTyping();
   await userEvent.type(line("1a"), "500");
@@ -337,6 +583,54 @@ test("a change of the history alone does not stop the lines from being saved", a
   await userEvent.click(button("filed.save"));
   await screen.findByText(say("filed.saved"), { selector: "p.font-semibold" });
   expect(filed.history.extended).toBe(true);
+});
+
+/** The server takes its time over what is saved. */
+const slowly = () => {
+  const answer = globalThis.fetch;
+  let go!: () => void;
+  const wait = new Promise<void>((done) => (go = done));
+  vi.stubGlobal("fetch", async (path: string, init: RequestInit) => {
+    if (init.method === "PUT") await wait;
+    return answer(path, init);
+  });
+  return go;
+};
+test("what is typed while a save is on its way stays, and is not called saved", async () => {
+  await startTyping();
+  await userEvent.type(line("1a"), "69000");
+  let answer = slowly();
+  await userEvent.click(button("filed.save"));
+  await userEvent.type(line("25a"), "6111");
+  answer();
+  const bar = () => document.querySelector("[data-save-bar]")!;
+  await waitFor(() => expect(filed.filed?.lines.f1040?.["1a"]?.amount).toBe("69000.00"));
+  await waitFor(() => expect(button("filed.save")).toBeEnabled());
+  expect(line("25a")).toHaveValue("6111");
+  // Somebody who types on stays where they are, and nothing changed under them.
+  expect(line("25a")).toHaveFocus();
+  expect(bar()).toHaveTextContent(say("doc.unsaved"));
+  expect(bar()).not.toHaveTextContent(say("filed.saved"));
+  expect(screen.queryByRole("alert")).toBeNull();
+  await userEvent.click(button("filed.save"));
+  await screen.findByText(say("filed.saved"));
+  expect(filed.filed!.lines.f1040).toMatchObject({ "1a": { amount: "69000.00" }, "25a": { amount: "6111.00" } });
+
+  go("/returns/r_1/filed/history");
+  const refund = await screen.findByRole("textbox", { name: say("history.refund") });
+  answer = slowly();
+  await userEvent.type(refund, "0{Enter}");
+  const sentOn = screen.getByLabelText(say("history.filed_on"));
+  fireEvent.change(sentOn, { target: { value: "2026-04-10" } });
+  answer();
+  await waitFor(() => expect(filed.history.refund_received).toBe("0.00"));
+  await waitFor(() => expect(button("history.save")).toBeEnabled());
+  expect(sentOn).toHaveValue("2026-04-10");
+  expect(bar()).toHaveTextContent(say("doc.unsaved"));
+  expect(screen.queryByRole("alert")).toBeNull();
+  await userEvent.click(button("history.save"));
+  await screen.findByText(say("history.saved"));
+  expect(filed.history).toMatchObject({ filed_on: "2026-04-10", refund_received: "0.00" });
 });
 
 const answerAll = () => {
@@ -392,7 +686,12 @@ test("the history keeps no answer apart from no, and asks why the refund differs
   await userEvent.type(screen.getByRole("textbox", { name: say("history.payment.amount") }), "215");
   fireEvent.change(screen.getByLabelText(say("history.payment.date")), { target: { value: "2026-04-10" } });
   expect(screen.queryByText(say("history.refund_difference"))).toBeNull();
+  // The return has $215 to pay, so no refund is asked about until the person says that one came.
+  expect(screen.queryByRole("textbox", { name: say("history.refund") })).toBeNull();
+  expect(screen.getByText(say("history.no_refund", { amount: "$215" }))).toBeVisible();
+  await userEvent.click(button("history.no_refund_change"));
   const refund = screen.getByRole("textbox", { name: say("history.refund") });
+  await waitFor(() => expect(refund).toHaveFocus());
   await userEvent.type(refund, "0");
   expect(screen.queryByText(say("history.refund_difference"))).toBeNull();
   await userEvent.clear(refund);
@@ -405,6 +704,154 @@ test("the history keeps no answer apart from no, and asks why the refund differs
     extended: false, irs_changed: null, refund_received: "12.34", refund_difference: null,
     payments: [{ kind: "with_return", amount: "215.00", paid_on: "2026-04-10" }],
   });
+});
+
+test("a payment that is taken back is no obstacle to saving, whatever its row says", async () => {
+  await open("/returns/r_1/filed/history");
+  const paid = within(await screen.findByRole("radiogroup", { name: say("history.paid") }));
+  const pick = (key: MessageKey) => userEvent.click(paid.getByRole("radio", { name: say(key) }));
+  for (const [answer, typed, day, payments] of [["history.paid_none", "", "2026-04-10", []], ["history.not_answered", "about 20", "2026-04-11", null]] as const) {
+    await pick("yes");
+    if (typed) await userEvent.type(screen.getByRole("textbox", { name: say("history.payment.amount") }), typed);
+    await pick(answer);
+    fireEvent.change(screen.getByLabelText(say("history.filed_on")), { target: { value: day } });
+    await userEvent.click(button("history.save"));
+    await screen.findByText(say("history.saved"));
+    expect(lastPut().body).toMatchObject({ history: { filed_on: day, payments } });
+  }
+  expect(sent).toHaveLength(2);
+});
+
+test("whatever stands in the way of saving the history is on the page, with the focus on the first of it", async () => {
+  // The results say which W-2 the Social Security rows are about. They can fail to load.
+  slow = ["/checkup"];
+  const wrong: Partial<HistoryDraft> = {
+    filed_on: "2062-04-10", refund_received: "some",
+    payments: [EMPTY_PAYMENT, { kind: "after_filing", amount: "5", paid_on: "2026-05-01", interest: "9" }],
+    adjusted: { total_tax: "some", total_payments: "some", overpaid: "some", owed: "some" }, columns: { "1": "some" },
+    fica: { [fake.documents[0]!.id]: { social_security: "12", medicare: "", repaid: "some" } },
+  };
+  for (language of LANGUAGES)
+    for (const paid of [true, false, null])
+      for (const irs_changed of [true, false]) {
+        const draft = { ...historyDraft(filed.history), ...wrong, paid, irs_changed };
+        historyDrafts.keep("r_1", DRAFT, draft);
+        await open("/returns/r_1/filed/history");
+        await userEvent.click(await screen.findByRole("button", { name: say("history.save") }));
+        const bad = Object.keys(toHistory(draft, daysAfter(2025)).bad);
+        expect(bad).toHaveLength(4 + (paid ? 4 : 0) + (irs_changed ? 5 : 0));
+        for (const field of bad) expect(document.getElementById(`history-${field}`), `${paid} ${irs_changed} ${field}`).not.toBeNull();
+        await waitFor(() => expect(document.activeElement).toBe(document.getElementById(`history-${bad[0]}`)));
+        if (paid === null && !irs_changed) await clean();
+        cleanup();
+      }
+  expect(sent).toEqual([]);
+});
+
+test("a date that is typed halfway is marked, and not dropped as if nothing were there", async () => {
+  await open("/returns/r_1/filed/history");
+  const sentOn = await screen.findByLabelText<HTMLInputElement>(say("history.filed_on"));
+  // As a browser reports it: no value, and "bad input". React hears of no change then, only of the keys.
+  const half = (now: boolean) => Object.defineProperty(sentOn, "validity", { configurable: true, value: { badInput: now } });
+  half(true);
+  fireEvent.keyUp(sentOn, { key: "0" });
+  expect(document.querySelector("[data-save-bar]")).toHaveTextContent(say("doc.unsaved"));
+  await userEvent.click(button("history.save"));
+  expect(sent).toEqual([]);
+  expect(sentOn).toBeInvalid();
+  expect(sentOn).toHaveAccessibleDescription(expect.stringContaining(say("history.problem.date")));
+  await waitFor(() => expect(sentOn).toHaveFocus());
+  // Emptied again it is no answer, and nothing is wrong with that.
+  half(false);
+  fireEvent.keyUp(sentOn, { key: "Backspace" });
+  expect(sentOn).toBeValid();
+  expect(document.querySelector("[data-save-bar]")).not.toHaveTextContent(say("doc.unsaved"));
+});
+
+test.each(LANGUAGES)("how much of a later payment was interest is asked, and only of that one, in %s", async (lang) => {
+  language = lang;
+  await open("/returns/r_1/filed/history");
+  await userEvent.click(within(await screen.findByRole("radiogroup", { name: say("history.paid") })).getByRole("radio", { name: say("yes") }));
+  const interest = () => screen.queryByRole("textbox", { name: say("history.payment.interest") });
+  await userEvent.type(screen.getByRole("textbox", { name: say("history.payment.amount") }), "1035");
+  fireEvent.change(screen.getByLabelText(say("history.payment.date")), { target: { value: "2026-04-15" } });
+  await userEvent.click(screen.getByRole("radio", { name: say("history.payment.with_return") }));
+  expect(interest()).toBeNull();
+  await userEvent.click(screen.getByRole("radio", { name: say("history.payment.after_filing") }));
+  expect(interest()).toHaveAccessibleDescription(say("history.payment.interest_help"));
+  await clean();
+  await userEvent.type(interest()!, "1035.01");
+  await userEvent.click(button("history.save"));
+  expect(sent).toEqual([]);
+  expect(interest()).toHaveAccessibleDescription(`${say("history.payment.interest_help")} ${say("history.problem.interest")}`);
+  await userEvent.clear(interest()!);
+  await userEvent.type(interest()!, "35");
+  await userEvent.click(button("history.save"));
+  await screen.findByText(say("history.saved"));
+  const paid = () => (lastPut().body as unknown as { history: FilingHistory }).history.payments;
+  expect(paid()).toEqual([{ kind: "after_filing", amount: "1035.00", paid_on: "2026-04-15", interest: "35.00" }]);
+  expect(interest()).toHaveValue("35.00");
+  // Nothing entered is no answer. It is not "none": that is 0.
+  for (const [typed, stored] of [["", null], ["0", "0.00"]] as const) {
+    await userEvent.clear(interest()!);
+    if (typed) await userEvent.type(interest()!, typed);
+    await userEvent.click(button("history.save"));
+    await screen.findByText(say("history.saved"));
+    expect(paid()![0]!.interest).toBe(stored);
+  }
+  // What was typed stays in view, and is sent, when the payment is then said to have gone with the return.
+  await userEvent.clear(interest()!);
+  await userEvent.type(interest()!, "9");
+  await userEvent.click(screen.getByRole("radio", { name: say("history.payment.with_return") }));
+  expect(interest()).toHaveValue("9.00");
+  await userEvent.click(button("history.save"));
+  await screen.findByText(say("history.saved"));
+  expect(paid()).toMatchObject([{ kind: "with_return", interest: "9.00" }]);
+});
+
+test.each(LANGUAGES)("a payment with the return is asked about interest only where it can hold some, in %s", async (lang) => {
+  language = lang;
+  // $1,555 on line 37, of a return sent on 20 July without more time, with $1,702.14 beside it: 147.14 for paying late.
+  withLines({ "34": null, "37": "1555.00" });
+  await open("/returns/r_1/filed/history");
+  await userEvent.click(within(await screen.findByRole("radiogroup", { name: say("history.paid") })).getByRole("radio", { name: say("yes") }));
+  await userEvent.click(screen.getByRole("radio", { name: say("history.payment.with_return") }));
+  const interest = () => screen.queryByRole("textbox", { name: say("history.payment.interest") });
+  const amount = screen.getByRole("textbox", { name: say("history.payment.amount") });
+  const day = (value: string) => fireEvent.change(screen.getByLabelText(say("history.payment.date")), { target: { value } });
+  await userEvent.type(amount, "1555");
+  day("2026-04-15");
+  expect(interest()).toBeNull();
+  // After the due date, whatever the amount.
+  day("2026-07-20");
+  expect(interest()).toHaveAccessibleDescription(say("history.payment.interest_help_with_return"));
+  // By then, but more than line 37.
+  day("2026-04-15");
+  expect(interest()).toBeNull();
+  await userEvent.clear(amount);
+  await userEvent.type(amount, "1702.14");
+  expect(interest()).not.toBeNull();
+  day("2026-07-20");
+  await userEvent.type(interest()!, "147.14");
+  await clean();
+  await userEvent.click(button("history.save"));
+  await screen.findByText(say("history.saved"));
+  expect(filed.history.payments).toEqual([{ kind: "with_return", amount: "1702.14", paid_on: "2026-07-20", interest: "147.14" }]);
+});
+
+test.each(LANGUAGES)("the total of payments after a change names its lines on Form 1040-X, in %s", async (lang) => {
+  language = lang;
+  await open("/returns/r_1/filed/history");
+  const changed = async (key: MessageKey) => userEvent.click(within(await screen.findByRole("radiogroup", { name: say(key) })).getByRole("radio", { name: say("yes") }));
+  await changed("history.amended_before");
+  const total = () => screen.getByRole("textbox", { name: say("history.adjusted.total_payments") });
+  // Lines 12 to 15 are withholding, estimated tax and credits. Line 16 has the extension payment together with what was
+  // paid with the return and later, which is asked for on its own (Instructions for Form 1040-X, lines 12 to 17).
+  expect(total()).toHaveAccessibleDescription(expect.stringMatching(/12 .{1,3} ?15\D/));
+  expect(total()).toHaveAccessibleDescription(expect.stringMatching(/16/));
+  expect(total()).not.toHaveAccessibleDescription(expect.stringContaining("Total payments and credits"));
+  await changed("history.irs_changed");
+  expect(total()).toHaveAccessibleDescription(expect.stringContaining("Total payments and credits"));
 });
 
 test("a date on which nothing can have been sent or paid is marked, and not sent", async () => {
@@ -447,7 +894,7 @@ test("why the refund differs is not asked where the changed figures explain it, 
   await userEvent.type(screen.getByRole("textbox", { name: say("history.adjusted.total_tax") }), "5000");
   await userEvent.type(screen.getByRole("textbox", { name: say("history.adjusted.total_payments") }), "6019");
   expect(screen.queryByText(say("history.refund_difference"))).toBeNull();
-  expect(screen.getByRole("textbox", { name: say("history.adjusted.owed") })).toHaveAccessibleDescription(say("history.adjusted.owed_help"));
+  expect(screen.getByRole("textbox", { name: say("history.adjusted.owed") })).toHaveAccessibleDescription(say("history.adjusted.owed_letter"));
   await userEvent.click(button("doc.discard"));
 
   filed.checkup = { ...ROUTES.checkup_differences, unable: [{ code: "refund_difference_unexplained", params: {} }] };
@@ -489,13 +936,28 @@ test("what was typed about a W-2 that is gone is not sent, and cannot stand in t
   expect(lastPut().body).toMatchObject({ history: { extended: true, fica_parts: {}, fica_repaid: {} } });
 });
 
+test("an amount about a W-2 that the server refuses is marked at its field", async () => {
+  const [w2] = filed.checkup.documents;
+  historyDrafts.keep("r_1", DRAFT, { ...historyDraft(filed.history), fica: { [w2!.id]: { social_security: "999884586", medicare: "5", repaid: "" } } });
+  filed.next = refuse(422, "invalid_request", { fields: ["body.history.fica_parts.*.social_security"] });
+  await open("/returns/r_1/filed/history");
+  const field = await screen.findByRole("textbox", { name: say("history.fica_parts.social_security") });
+  await userEvent.click(button("history.save"));
+  await waitFor(() => expect(field).toBeInvalid());
+  expect(field).toHaveAccessibleDescription(expect.stringContaining(say("history.problem.refused")));
+  expect(screen.getByRole("textbox", { name: say("history.fica_parts.medicare") })).toBeValid();
+  await userEvent.clear(field);
+  await userEvent.type(field, "12");
+  expect(field).toBeValid();
+});
+
 test("a line that counts children has no dollar sign and no cents, here and in another window's version", async () => {
   // As a PDF gives them: when a return is typed, these lines are not asked for.
   const from = (amount: string) => ({ state: "amount" as const, amount, how: "field" as const, page: 5, confirm: false });
   const read = (children: string) => ({ ...ROUTES.filed.filed!, lines: { ...ROUTES.filed.filed!.lines, sched_8812: { "4": from(children), "5": from("4400.00") } } });
   filed.change({ filed: read("2.00") });
   await open("/returns/r_1/filed/lines");
-  await screen.findByRole("button", { name: say("filed.save") });
+  await heading("filed.lines.title");
   const [count, amount] = [line("4", "sched_8812"), line("5", "sched_8812")];
   expect(count).toHaveValue("2");
   expect(count.parentElement).not.toHaveTextContent("$");
@@ -538,7 +1000,7 @@ test("the share of a W-2 to look up has its dates, and saving it leads to where 
   const share = {
     code: "split_needed", params: { periods: [{ start: "2025-01-01", end: "2025-09-30" }] }, document_id: view.documents[0]!.id, at_most: "6426.00", repaid: "0.00",
     exempt: [{ status: "F-1", start: "2025-01-01", end: "2025-09-30" }], social_security: null, medicare: null, additional_medicare: null,
-    amount: null, conditions: [],
+    due: [], withheld: null, amount: null, conditions: [],
   };
   for (const [computed, part, path] of [[null, "checkup.part.questions", "questions"], [view.computed, "checkup.part.results", "checkup"]] as const) {
     filed.checkup = { ...view, computed, fica: { ...view.fica, findings: [share] } };
@@ -597,7 +1059,7 @@ test("a corrected line can be below zero, a corrected total cannot, and each say
   await userEvent.type(field, "12x");
   await userEvent.click(button("history.save"));
   expect(sent).toEqual([]);
-  expect(total).toHaveAccessibleDescription(`${say("history.adjusted.total_tax_help")} ${say("history.problem.money")}`);
+  expect(total).toHaveAccessibleDescription(`${say("history.adjusted.total_tax_letter")} ${say("history.problem.money")}`);
   expect(field).toHaveAccessibleDescription(say("history.problem.signed"));
   await userEvent.clear(total);
   await userEvent.clear(field);

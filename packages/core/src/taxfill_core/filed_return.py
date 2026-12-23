@@ -17,7 +17,7 @@ from datetime import date
 from decimal import Decimal
 from typing import Annotated, Any, Literal, get_args
 
-from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, StringConstraints, ValidationError
+from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, StringConstraints, ValidationError, ValidationInfo, field_validator
 
 from taxfill_core.calc import irs_round
 from taxfill_core.checkup import FicaPart, FilingHistory, IrsAdjusted, TaxPayment, first_payment_day
@@ -307,6 +307,15 @@ class _Payment(_Model):
     kind: Literal["with_return", "after_filing"]
     amount: Money
     paid_on: Day
+    interest: Money | None = Field(default=None, description="Of the amount, interest and penalties.")
+
+    @field_validator("interest")
+    @classmethod
+    def _part_of_it(cls, value: str | None, info: ValidationInfo) -> str | None:
+        whole = info.data.get("amount")  # missing when it is wrong itself
+        if value is not None and whole is not None and Decimal(value) > Decimal(whole):
+            raise ValueError("more than the payment")
+        return value
 
 
 class _Adjusted(_Model):
@@ -346,13 +355,17 @@ class History(_Model):
         def whole(amount: str | None) -> int | None:
             return None if amount is None else irs_round(Decimal(amount))
 
+        def paid(p: _Payment) -> TaxPayment:
+            """The tax in it is rounded like a line of the return, and the interest is the rest."""
+            amount = whole(p.amount)
+            interest = None if p.interest is None else amount - whole(str(Decimal(p.amount) - Decimal(p.interest)))
+            return TaxPayment(kind=p.kind, amount=amount, paid_on=date.fromisoformat(p.paid_on), interest=interest)
+
         changed = self.irs_adjusted
         columns = changed.columns if changed is not None else None
         return FilingHistory(
             filed_on=self.filed_on and date.fromisoformat(self.filed_on), extended=self.extended,
-            payments=None if self.payments is None else [
-                TaxPayment(kind=p.kind, amount=whole(p.amount), paid_on=date.fromisoformat(p.paid_on))
-                for p in self.payments if whole(p.amount)],
+            payments=None if self.payments is None else [paid(p) for p in self.payments if whole(p.amount)],
             refund_received=whole(self.refund_received), refund_difference=self.refund_difference, irs_changed=self.irs_changed,
             irs_adjusted=None if changed is None else IrsAdjusted(
                 total_tax=whole(changed.total_tax), total_payments=whole(changed.total_payments),

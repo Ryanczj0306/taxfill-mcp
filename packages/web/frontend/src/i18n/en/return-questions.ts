@@ -238,7 +238,7 @@ export const returnQuestions = {
   "q.estimated_tax_paid.name": "Federal tax you prepaid",
   "q.estimated_tax_paid.prompt": "How much federal estimated tax did you pay for {year}?",
   "q.estimated_tax_paid.help":
-    "Add up all payments to the IRS for {year}, also the one in January {next}. Leave out state payments and tax held back from pay. Enter 0 if there were none.",
+    "Add up all payments to the IRS for {year}, also the one in January {next}. Leave out state payments and tax withheld from pay. Enter 0 if there were none.",
   "q.estimated_tax_paid.why": "It is tax you already paid, and it counts for you on the return.",
   "q.overpayment_applied.name": "Last year’s refund kept for {year}",
   "q.overpayment_applied.prompt": "How much of last year’s federal refund did you leave with the IRS for {year}?",
@@ -246,7 +246,7 @@ export const returnQuestions = {
   "q.overpayment_applied.why": "It counts as tax already paid for {year}.",
   "q.extension_paid.name": "Paid with the extension",
   "q.extension_paid.prompt": "How much did you pay the IRS when you asked for more time to file for {year}?",
-  "q.extension_paid.help": "Federal only, with Form 4868 or online. Enter 0 if you paid nothing.",
+  "q.extension_paid.help": "Federal only, with Form 4868 or online. Enter 0 if you paid nothing. Do not list it again as a payment with the return.",
   "q.extension_paid.why": "It counts as tax already paid.",
   "q.itemized_amounts.name": "Costs you could itemize",
   "q.itemized_amounts.prompt": "How much did you pay for each of these in {year}?",
@@ -494,14 +494,32 @@ export const returnQuestions = {
   "q.treaty_exemption.prompt":
     "Do you want to claim the tax treaty between the US and your country for your pay or scholarship?",
   "q.treaty_exemption.help":
-    "Some treaties leave part of a student’s or scholar’s pay, or a scholarship, untaxed. The China treaty, for example, has $5,000 a year for a student’s work. Whether you meet the conditions is for you to judge. Whether work on OPT after graduation counts as a student’s work is not settled by the treaty or by the IRS publications.",
+    "Some treaties leave part of a student’s or scholar’s pay, or a scholarship, untaxed. Whether you meet the conditions is for you to judge. Whether work on OPT after graduation counts as a student’s work is not settled by the treaty or by the IRS publications. As long as you do not claim it, the figures are worked out without the treaty.",
   "q.treaty_exemption.why": "A treaty is used only when you claim it on the return. TaxFill does not choose for you.",
   "q.treaty_exemption.option.claim": "Claim the treaty",
   "q.treaty_exemption.option.claim.hint":
     "The exempt part is left out of taxed income and named on Schedule OI, which goes with Form 1040-NR. It lowers the tax. You state that you meet the conditions, and may be asked to show it later.",
+  // Pub. 519 (2025), chapter 9, p. 66: "Enter “Exempt income,” the name of the treaty country, and the treaty article".
+  "q.treaty_exemption.option.claim.hint.resident":
+    "The pay stays in full on line 1a of Form 1040, and the exempt part is taken off on Schedule 1, line 8z, as “Exempt income” with the country and the article. It lowers the tax. You state that you meet the conditions, and may be asked to show it later.",
   "q.treaty_exemption.option.do_not_claim": "Do not claim it",
   "q.treaty_exemption.option.do_not_claim.hint":
     "All of it is taxed in the usual way. There is nothing to show. Within the time limit, a claim can still be made later by amending the return.",
+  // When a treaty usually applies, for the countries and people the question can be about. China: Art. 19 and 20 of the
+  // treaty. Korea: Art. 20 and 21(1), as Pub. 901 (Rev. September 2024) has them, pp. 26 and 35. India: Art. 22, and
+  // Pub. 901, p. 26. Canada: Art. XV(2)(a), and Pub. 901, p. 6.
+  "treaty_when.CN.student":
+    "For a student or trainee, usually all of these: you were a tax resident of China just before you came; you are here only to study or train; your studies or training are not finished. It covers up to $5,000 of pay a year, and scholarships from a government, a school or another tax-exempt organization.",
+  "treaty_when.KR.student":
+    "For a student or trainee, usually all of these: you were a tax resident of South Korea when you arrived; you are here mainly to study or train; this is one of your first five tax years here, counting the one you arrived in. It covers up to $2,000 of pay a year, and scholarships from a government, a school or a nonprofit organization.",
+  "treaty_when.CA.pay":
+    "Usually both of these: you are still a tax resident of Canada, as the treaty means the word; all your pay for work in the US came to no more than $10,000 in the year.",
+  "treaty_when.CN.teacher":
+    "For teaching or research, usually all of these: you were a tax resident of China just before you came; you are here mainly to teach, lecture or do research at a university, a school or a research institute; all such stays together are no longer than three years. Research mainly for someone’s private benefit does not count.",
+  "treaty_when.IN.teacher":
+    "For teaching or research, usually all of these: you were a tax resident of India just before you came; you came for no more than two years, to teach or do research at a university, college or other recognized school; the two years are not over. If the stay becomes longer than two years, the exemption is lost for all of it. Research mainly for someone’s private benefit does not count.",
+  "treaty_when.KR.teacher":
+    "For teaching or research, usually all of these: you were a tax resident of South Korea when you arrived; a US school, university or government office invited you for no more than two years; you are here mainly to teach or do research; the two years are not over. Research mainly for someone’s private benefit does not count.",
   "q.treaty_standard_deduction.name": "Standard deduction under the India treaty",
   "q.treaty_standard_deduction.prompt":
     "Do you want to claim the standard deduction under Article 21(2) of the India treaty?",
@@ -563,6 +581,11 @@ export const returnQuestions = {
   "q.first_year_choice.help":
     "Someone who becomes a tax resident in {next} can sometimes choose to count as one for the last part of {year} too. That needs 31 days in a row in the US in {year}, and at least 75% of the days from then to December 31. The choice is made on the {year} return, which may be sent only after the day test for {next} is met. If that is after the due date, an extension (Form 4868) is needed in time. When these steps are not followed, the choice generally does not count.",
   "q.first_year_choice.why": "It is your choice, and it is hard to undo. TaxFill does not choose for you.",
+  // In a checkup the return is already sent: the question is what it says. Pub. 519 (2025), p. 11.
+  "q.first_year_choice.prompt.sent": "Did the return you sent make the First-Year Choice, with the signed statement?",
+  "q.first_year_choice.help.sent":
+    "Someone who becomes a tax resident in {next} can sometimes choose to count as one for the last part of {year} too. The choice is a signed statement that goes with the {year} Form 1040, and that return can be sent only after the day test for {next} is met. If you never heard of it, the answer is probably no. Without a yes here, the figures are those of a nonresident for the whole year.",
+  "q.first_year_choice.why.sent": "It decides whether {year} is worked out in two parts, or as a nonresident’s for the whole year.",
   "q.first_year_choice.option.make": "Make the choice",
   "q.first_year_choice.option.make.hint":
     "From the first resident day you are taxed as a resident: lower rates for most dividends and gains, and more kinds of deductions. But income from the whole world counts from then on, and {year} has no standard deduction. The return goes by paper with a signed statement.",
@@ -588,13 +611,13 @@ export const returnQuestions = {
     "How much of your {year} pay in box 1 did you earn before you became a tax resident?",
   "q.nonresident_period_wages.help": "Use the pay stubs. Do not split it by days. Enter 0 if all of it came after.",
   "q.nonresident_period_wages.why": "The two parts of the year are taxed by different rules.",
-  "q.nonresident_period_withholding.name": "Federal tax held back before you became a tax resident",
-  "q.nonresident_period_withholding.prompt": "How much federal income tax was held back from that pay?",
+  "q.nonresident_period_withholding.name": "Federal tax withheld before you became a tax resident",
+  "q.nonresident_period_withholding.prompt": "How much federal income tax was withheld from that pay?",
   "q.nonresident_period_withholding.help":
     "It is the part of box 2 from before you became a tax resident. The last pay stub before that day shows it. Enter 0 if there was none.",
   "q.nonresident_period_withholding.why": "The return shows it separately for the two parts of the year.",
-  "q.nonresident_period_state_tax.name": "State tax held back before you became a tax resident",
-  "q.nonresident_period_state_tax.prompt": "How much state and local income tax was held back from that pay?",
+  "q.nonresident_period_state_tax.name": "State tax withheld before you became a tax resident",
+  "q.nonresident_period_state_tax.prompt": "How much state and local income tax was withheld from that pay?",
   "q.nonresident_period_state_tax.help":
     "It is the part of the state and local tax boxes from before you became a tax resident. Enter 0 if there was none.",
   "q.nonresident_period_state_tax.why": "It can be deducted, in the part of the year it belongs to.",
@@ -614,9 +637,9 @@ export const returnQuestions = {
     "Qualified dividends (box 1b) are the part of box 1a with a lower rate for residents. Enter 0 if there were none.",
   "q.nonresident_period_qualified_dividends.why": "The lower rate applies only to the time as a resident.",
   "q.nonresident_period_other_withholding.name":
-    "Tax held back from interest and dividends before you became a tax resident",
+    "Tax withheld from interest and dividends before you became a tax resident",
   "q.nonresident_period_other_withholding.prompt":
-    "How much federal tax was held back from the interest and dividends you got before you became a tax resident?",
+    "How much federal tax was withheld from the interest and dividends you got before you became a tax resident?",
   "q.nonresident_period_other_withholding.help":
     "It is the part of box 4 on Forms 1099 from that time. Enter 0 if there was none.",
   "q.nonresident_period_other_withholding.why": "The return shows it separately for the two parts of the year.",
@@ -631,4 +654,8 @@ export const returnQuestions = {
   "q.same_document.option.different.hint": "Both are counted.",
   "q.same_document.option.same": "The same one, entered twice",
   "q.same_document.option.same.hint": "You then remove one of them.",
+  "q.taught_or_researched.name": "Teaching or research",
+  "q.taught_or_researched.prompt": "Did you teach or do research at a university or a similar school in {year}?",
+  "q.taught_or_researched.why":
+    "Some tax treaties leave such pay untaxed for a limited time. TaxFill does not work that out, but tells you when it may matter.",
 } as const;

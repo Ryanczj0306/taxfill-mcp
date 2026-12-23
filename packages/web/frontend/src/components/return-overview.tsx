@@ -13,6 +13,7 @@ import { draftsIn } from "@/lib/document-drafts";
 import { DRAFT, filedDrafts, historyDrafts, isAnswered } from "@/lib/filed";
 import { openStep, outcomeNow, RESULT, stepsNow, unsettling } from "@/lib/interview";
 import { keyOf, useInterview } from "@/lib/interview-store";
+import { checklist } from "@/lib/paper";
 import { afterSaving, openQuestions, unknownAnswers } from "@/lib/return-questions";
 import { checkupPath, documentsPath, filedPath, identityPath, Link, questionsPath } from "@/lib/router";
 
@@ -76,7 +77,9 @@ export function ReturnProgress({ id, checkup }: { id: string; checkup: boolean }
         <p className="text-fine font-medium text-muted">{t("return.next")}</p>
         <h2 className="mt-1 text-heading font-semibold">{t(`return.next.${next.what}.title`)}</h2>
         <p className="mt-2 max-w-[38rem]">
-          {t(`return.next.${next.what}.body`, { step: next.step ? t(keyOr(`step.${next.step}`, "step.other")) : "" })}
+          {t(`return.next.${next.what}.body`, {
+            step: next.step ? t(keyOr(`step.${next.step}`, "step.other")) : "",
+          })}
         </p>
         <Button asChild className="mt-5">
           <Link to={next.to}>
@@ -88,7 +91,7 @@ export function ReturnProgress({ id, checkup }: { id: string; checkup: boolean }
         <h2 className="mb-3 text-heading font-semibold">{t("return.progress")}</h2>
         <ul className="divide-y divide-line rounded-2xl border border-line bg-surface">
           <IdentityRow id={id} interview={interview} stuck={stuck} />
-          <DocumentsRow id={id} documents={documents} error={documentsError} />
+          <DocumentsRow id={id} documents={documents} error={documentsError} asked={interview.questions.some((q) => q.state !== "open")} />
           {checkup ? (
             <>
               <FiledRow id={id} {...filed} />
@@ -189,13 +192,14 @@ function IdentityRow({ id, interview, stuck }: { id: string; interview: Intervie
   );
 }
 
-function DocumentsRow({ id, documents, error }: { id: string; documents?: DocumentList; error?: unknown }) {
+/** `asked`: an answer is given, so the list of papers comes from the answers. */
+function DocumentsRow({ id, documents, error, asked }: { id: string; documents?: DocumentList; error?: unknown; asked: boolean }) {
   const { t } = useI18n();
   const n = documents?.documents.length ?? 0;
   const counted: [MessageKey, Params?] =
     n === 0 ? ["return.documents.none"] : n === 1 ? ["return.documents.one"] : ["return.documents.count", { n }];
   // Papers there is nothing to copy from, a passport among them, are only on the documents page.
-  const wanted = documents?.required.filter((d) => d.status === "missing" && !(`need.${d.kind}` in en));
+  const wanted = documents && checklist(documents).filter((d) => d.status === "missing" && !(`need.${d.kind}` in en));
   const kinds = [...new Set(wanted?.map((d) => d.kind))];
   return (
     <Row title={t("nav.documents")} to={documentsPath(id)} action="return.documents.open">
@@ -204,7 +208,7 @@ function DocumentsRow({ id, documents, error }: { id: string; documents?: Docume
       ) : (
         <>
           <p className="text-small text-muted">{t(...counted)}</p>
-          {kinds.length > 0 && (
+          {asked && kinds.length > 0 && (
             <p className="text-small">{t("return.documents.waiting", { kinds: kinds.join(t("list.separator")) })}</p>
           )}
         </>

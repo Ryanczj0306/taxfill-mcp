@@ -1,9 +1,9 @@
 import { ArrowRight, CircleAlert, CircleCheck, CircleDashed, Split } from "lucide-react";
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { BulletList, Sources } from "@/components/common";
 import { useIsCheckup } from "@/components/only-checkup";
 import { keyOr, useI18n } from "@/i18n";
-import type { Conclusion, Interview, Question } from "@/lib/api";
+import { api, type Conclusion, type FiledRecord, type Interview, type Question } from "@/lib/api";
 import { CHOICES, outcomeOf, type Outcome } from "@/lib/conclusion";
 import { formatDate } from "@/lib/format";
 import { keyOf } from "@/lib/interview-store";
@@ -201,7 +201,14 @@ function DayCount({ conclusion, year, soFar }: { conclusion: Conclusion; year: n
   const { facts, reason_codes } = conclusion;
   const rows = (["full", "third", "sixth"] as const).flatMap((share, i) => {
     const days = facts[["counted", "counted_last", "counted_before_last"][i]!];
-    return typeof days === "number" ? [t(`conclusion.count.${i === 0 && soFar ? "so_far" : share}`, { year: year - i, days })] : [];
+    if (typeof days !== "number") return [];
+    const here = facts[["days", "days_last", "days_before_last"][i]!];
+    const running = i === 0 && soFar;
+    const row = t(`conclusion.count.${running ? "so_far" : share}`, { year: year - i, days });
+    // Someone who was here all year must not read "0 days".
+    if (typeof here !== "number" || here <= days) return [row];
+    if (days === 0) return [t(running ? "conclusion.count.none_so_far" : "conclusion.count.none", { year: year - i, days: here })];
+    return [t("conclusion.count.part", { row, days: here })];
   });
   const total = facts.weighted_days;
   const starts = facts.residency_starting_date;
@@ -213,9 +220,6 @@ function DayCount({ conclusion, year, soFar }: { conclusion: Conclusion; year: n
           <p className="mb-1.5 font-semibold">{t("conclusion.count.title")}</p>
           <BulletList items={rows} />
           <p className="mt-1.5">{t("conclusion.count.total", { total })}</p>
-          {Array.isArray(facts.exempt_years) && facts.exempt_years.length > 0 && (
-            <p className="mt-1 text-small text-muted">{t("conclusion.count.exempt")}</p>
-          )}
         </div>
       )}
       {typeof starts === "string" && !starts.endsWith("-01-01") && (
@@ -256,12 +260,35 @@ function SpouseConclusion({ conclusion, year }: { conclusion: Conclusion; year: 
   );
 }
 
+/** The return that was sent, in a checkup. Null while there is none, and undefined while it is read. */
+function useSent(id: string): FiledRecord["filed"] | undefined {
+  const checkup = useIsCheckup(id);
+  const [sent, setSent] = useState<FiledRecord["filed"]>();
+  useEffect(() => {
+    if (!checkup) return setSent(null);
+    let current = true;
+    api.filed(id).then(
+      ({ filed }) => current && setSent(filed),
+      () => current && setSent(null),
+    );
+    return () => {
+      current = false;
+    };
+  }, [id, checkup]);
+  return sent;
+}
+
 function PossibleChoices({ id, interview }: { id: string; interview: Interview }) {
   const { t } = useI18n();
   const { year, conclusion } = interview;
   const codes = conclusion.reason_codes;
   const days = interview.questions.find((q) => keyOf(q) === PRESENCE && (q.optional_years?.length ?? 0) > 0);
-  const families = [...new Set(codes.flatMap((code) => CHOICES[code] ?? []))];
+  const sent = useSent(id);
+  const all = [...new Set(codes.flatMap((code) => CHOICES[code] ?? []))];
+  // The First-Year Choice is made on the return itself: a Form 1040-NR that was sent did not make it.
+  const closed = sent?.form === "1040-NR" && all.includes("first_year_choice");
+  const families = all.filter((family) => family !== "first_year_choice" || (sent !== undefined && !closed));
+  if (closed && families.length === 0) return <p>{t("choice.first_year_choice.closed", { year })}</p>;
   if (families.length === 0) return null;
   return (
     <div className="rounded-xl border border-field bg-surface p-4 sm:p-5">
@@ -284,6 +311,7 @@ function PossibleChoices({ id, interview }: { id: string; interview: Interview }
           )}
         </div>
       ))}
+      {closed && <p className="mt-3 text-small">{t("choice.first_year_choice.closed", { year })}</p>}
     </div>
   );
 }
