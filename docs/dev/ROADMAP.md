@@ -31,7 +31,7 @@ plan for what is **not yet done**, as of **2026-10-09** (re-planned 2026-10-09 �
 
 ## Where we are (verified)
 
-Done and on `main` (**20,413 tests** — offline 16,683 + live-.gov 3730; derived
+Done and on `main` (**20,476 tests** — offline 16,746 + live-.gov 3730; derived
 by `scripts/sync_test_count.py --write` at every Phase J commit). The offline layer is green in CI and locally
 (Python 3.11, matching CI, since J0). The weekly network layer has been **RED since
 2026-08-17** — 6 of 6 freshness runs failed through run 35621846216 (2026-09-21) — on
@@ -574,6 +574,7 @@ An agent given only the installed wheel's 23 tools and skills/claude/SKILL.md pr
 - **JS7b:** non-tier-1 TY2026 states.
 - **knowledge/pitfalls.yaml to docs/dev:** it is a developer registry, not tax knowledge; an optional move with no runtime effect (2026-10-09 ledger).
 - **A part-year income allocation calc op** (no such op is found in calc.py). Until it exists, the fallback labels allocation lines as agent-computed.
+- **Boxes of paper forms, after the freeze** (from the comparison of `DOC_SPECS` with the official forms, 2026-12-23): the second line for a state or locality on Forms 1099-R (boxes 14 to 19), 1099-NEC (5 to 7), 1099-K (6 to 8) and W-2; item D, the final and amended boxes and the two activity boxes (22 and 23; 21 and 22 before 2021) of the partner's Schedule K-1; Form 1042-S box 10, which Form 1040-NR line 25g asks for (the return and the checkup take box 7a); Form 6781 for boxes 8 to 11 of Form 1099-B; box 14c of the 2027 Form W-2. When the final 2026 instructions for the Schedules K-1 are out, read their code lists again.
 - **Local-collector pointer table and NYC rate-schedule op:** proposed by the user-journey plan and not adopted, because the user asked to slim the knowledge layer and not grow it. Journey 4 relies on the fallback plus get_sources.
 - **mcp 2.x migration:** follows the user's JA2 decision. Do it after v0.1 and before v0.2 if the 1.x line stops getting fixes.
 - **Federal knowledge trim** (comments, filing_thresholds prose, effective_law_changes prose, tax.salt_cap): federal is already ~93% read.
