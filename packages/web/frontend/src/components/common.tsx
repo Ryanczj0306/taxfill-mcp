@@ -2,9 +2,10 @@ import { ArrowRight, ExternalLink } from "lucide-react";
 import { useEffect, useRef, type ReactNode } from "react";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { useI18n } from "@/i18n";
+import { useI18n, type MessageKey } from "@/i18n";
 import type { Citation } from "@/lib/api";
 import { safeUrl } from "@/lib/format";
+import { Link } from "@/lib/router";
 import { errorText } from "@/lib/text";
 
 export function PageHeader({ title, intro, aside }: { title: string; intro?: string; aside?: ReactNode }) {
@@ -56,10 +57,10 @@ export function LoadingText() {
   );
 }
 
-// Official titles can run to a paragraph. The part before the first bracket names the document.
+// Official titles can run to a paragraph. The part before the first bracket or colon names the document.
 function shortTitle(title: string): string {
-  const cut = title.search(/,? \(/);
-  return title.length > 70 && cut > 20 ? title.slice(0, cut) : title;
+  const cut = title.length > 70 ? [...title.matchAll(/,? \(|: /g)].find((m) => m.index > 20)?.index : undefined;
+  return title.slice(0, cut);
 }
 
 export function Sources({ citations }: { citations: Citation[] | null | undefined }) {
@@ -81,7 +82,7 @@ export function Sources({ citations }: { citations: Citation[] | null | undefine
               rel="noreferrer noopener"
               className="inline-block py-1 text-accent underline underline-offset-2 hover:text-accent-hover"
             >
-              <span lang="en" className="break-words">{shortTitle(c.title)}</span>
+              <span lang="en" className="wrap-anywhere">{shortTitle(c.title)}</span>
               <ExternalLink aria-hidden="true" className="ml-1 inline size-3.5" />
               <span className="sr-only"> {t("common.new_tab")}</span>
             </a>
@@ -111,6 +112,19 @@ export function ArrowText({ children }: { children: ReactNode }) {
       {children}
       <ArrowRight aria-hidden="true" />
     </>
+  );
+}
+
+/** "Next: Results", from one part of a return to the one after it. */
+export function NextPart({ to, part }: { to: string; part: MessageKey }) {
+  const { t } = useI18n();
+  return (
+    <Link
+      to={to}
+      className="inline-flex min-h-11 items-center gap-1.5 text-accent underline underline-offset-4 hover:text-accent-hover [&_svg]:size-4"
+    >
+      <ArrowText>{t("interview.next", { title: t(part) })}</ArrowText>
+    </Link>
   );
 }
 

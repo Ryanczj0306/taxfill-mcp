@@ -44,6 +44,7 @@ OPS = (
     "care_credit_rate",             # Form 2441 line 9a
     "credit_limit",                 # the tax left for a nonrefundable credit
     "not_due",                      # worked, and comes to nothing: ComputedReturn.not_due
+    "not_taxed",                    # also in not_due: income on a document that does not belong on this line
 )
 
 
@@ -147,9 +148,10 @@ class Sheet:
         return self.put(form, name, irs_round(total), "calculation", _op(expr, values, total),
                         [line(form, read) for read in values.read])
 
-    def blank(self, form: str, names: Iterable[str], inputs: Iterable[Ref], citations: Iterable[Citation] = ()) -> None:
+    def blank(self, form: str, names: Iterable[str], inputs: Iterable[Ref], citations: Iterable[Citation] = (),
+              op: str = "not_due") -> None:
         """Lines that stay blank because of ``inputs``. "*": the form is not needed. A figure put there later wins."""
-        found = Source(kind="calculation", op="not_due", inputs=list(inputs), citations=list(citations))
+        found = Source(kind="calculation", op=op, inputs=list(inputs), citations=list(citations))
         for name in names:
             self.not_due.setdefault(form, {})[name] = found
 

@@ -20,7 +20,7 @@ from taxfill_core.form_8959 import form_8959
 from taxfill_core.knowledge import Citation, list_treaty_countries, load_treaty, normalize_treaty_country
 
 __all__ = [
-    "NO_FIGURES", "PAYMENTS", "SAME_DOCUMENT", "born_65", "boxes", "check_box14_told", "check_documents", "check_payments",
+    "NO_FIGURES", "PAYMENTS", "SAME_DOCUMENT", "ask_for_w2", "born_65", "boxes", "check_box14_told", "check_documents", "check_payments",
     "check_paystubs", "check_savers_credit", "check_words", "eic_age", "eic_in_reach", "entered", "excess_social_security",
     "refund_or_owed", "sale_day", "senior_deduction", "standard_deduction", "state_tax_boxes", "student_time",
     "taxes_on_wages",
@@ -248,6 +248,16 @@ def check_words(check: Check, words: str, dollars: str) -> Any:
 def check_payments(check: Check) -> None:
     for words, dollars in PAYMENTS.items():
         check_words(check, words, dollars)
+
+
+def ask_for_w2(check: Check) -> None:
+    """No Form W-2 is among the documents. Only the person knows whether one is missing or there never was one; without pay
+    on a Form W-2 there is nothing here to work on."""
+    found = check.need("any_w2")
+    if found:
+        check.add("missing", "document_missing", document_kind="W-2", owner=ME)
+    elif found is False:
+        check.refuse("pay_without_w2_not_covered")
 
 
 def check_paystubs(check: Check) -> None:

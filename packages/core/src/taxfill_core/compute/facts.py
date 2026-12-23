@@ -21,7 +21,7 @@ from taxfill_core.intake import _married_for_year, _mentions_1095a, _mentions_de
 from taxfill_core.schemas.profile import Profile
 from taxfill_core.workspace import Workspace
 
-__all__ = ["facts_from_workspace"]
+__all__ = ["allowed_statuses", "facts_from_workspace"]
 
 # Rows of the document inventory that are really a yes or no: "missing" is yes, "not_applicable" is no.
 _MARKERS = {
@@ -68,10 +68,12 @@ def facts_from_workspace(ws: Workspace, *, today: date | None = None) -> FactsRe
         problems += _inventory(profile, files) + _employers(profile, documents, year)
     residency, open_, notes = residence.settle(profile, interview, year, today)
     problems += open_
-    status, more = _filing_status(profile, interview, year)
+    joint = residence.joint_return(
+        residency, residence.spouse_residency(profile, interview, year), answers.get("taxpayer.first_year_choice"))
+    status, more = _filing_status(profile, interview, year, joint)
     problems += more
     dependents = _dependents(profile, interview, problems)
-    if residency is None or status is None or damaged:  # without every document no scope can be judged
+    if residency is None or open_ or status is None or damaged:  # without every document no scope can be judged
         return FactsResult(problems=_unique(problems))
     facts = ReturnFacts(
         year=year, form="1040-NR" if residency.status == "nonresident" else "1040", filing_status=status,
@@ -212,54 +214,54 @@ def _employers(profile: Profile, documents: list[FactDocument], year: int) -> li
 
 
 def _filing_status(
-    profile: Profile, interview: Mapping[str, Any], year: int,
+    profile: Profile, interview: Mapping[str, Any], year: int, joint: residence.JointReturn | None,
 ) -> tuple[str | None, list[Problem]]:
     """The filing status where the facts leave one, or the one the person confirmed. A choice between two is theirs."""
     unknown = interview.get("unknown") or []
-    out: list[Problem] = []
 
-    def ask(question: str) -> None:
+    def ask(question: str) -> tuple[None, list[Problem]]:
         known = f"taxpayer.{question}" not in unknown
-        out.append(Problem(code="question_open" if known else "question_unknown", kind="missing" if known else "unknown",
-                           params={"question": question, "person": "taxpayer"}))
+        return None, [Problem(code="question_open" if known else "question_unknown", kind="missing" if known else "unknown",
+                              params={"question": question, "person": "taxpayer"})]
 
-    def value(name: str) -> Any:
-        said = getattr(profile.household, name) if profile.household is not None else None
-        return said.value if residency_profile.answered(said) else None
-
-    marital, chosen = value("marital_status"), value("filing_status")
-    if marital is None:
-        ask("marital_status")
-        return None, out
-    if marital == "widowed" and value("spouse_death_year") is None:
-        ask("spouse_death_year")
-        return None, out
-    allowed: tuple[str, ...]
-    if _married_for_year(profile, year):
-        allowed = ("married_filing_jointly", "married_filing_separately", "head_of_household")
-    else:
-        # Pub 501 (2025): a surviving spouse for the two years after the year of death, with a dependent child at home.
-        surviving = marital == "widowed" and year - 2 <= value("spouse_death_year") < year
-        if surviving and value("maintained_home_for_dependent_child") is None:
-            ask("home_for_child")
-            return None, out
-        if surviving and value("maintained_home_for_dependent_child"):
-            allowed = ("qualifying_surviving_spouse",)
-        elif value("hoh_qualifying_person") is None and (marital == "unmarried" or _has_dependents(profile)):
-            ask("home_for_relative")
-            return None, out
-        else:
-            allowed = ("head_of_household",) if value("hoh_qualifying_person") else ("single",)
+    allowed = allowed_statuses(profile, year, joint)
+    if isinstance(allowed, str):
+        return ask(allowed)
+    chosen = _of_household(profile, "filing_status")
     if chosen is None:
-        if len(allowed) == 1:
-            return allowed[0], out
-        ask("filing_status")
-        return None, out
+        return (allowed[0], []) if len(allowed) == 1 else ask("filing_status")
     # Single stays open to someone who could file as head of household, never the other way around.
     if chosen in allowed or (chosen == "single" and allowed == ("head_of_household",)):
-        return chosen, out
-    out.append(_missing("facts_contradict", questions=["filing_status", "marital_status"]))
-    return None, out
+        return chosen, []
+    return None, [_missing("facts_contradict", questions=["filing_status", "marital_status"])]
+
+
+def _of_household(profile: Profile, name: str) -> Any:
+    said = getattr(profile.household, name) if profile.household is not None else None
+    return said.value if residency_profile.answered(said) else None
+
+
+def allowed_statuses(profile: Profile, year: int, joint: residence.JointReturn | None = None) -> tuple[str, ...] | str:
+    """The filing statuses the facts leave, or the question that has to be answered before they leave any. ``joint``: on
+    what terms a joint return is open to a couple (:func:`~taxfill_core.compute.residence.joint_return`)."""
+    marital = _of_household(profile, "marital_status")
+    if marital is None:
+        return "marital_status"
+    if marital == "widowed" and _of_household(profile, "spouse_death_year") is None:
+        return "spouse_death_year"
+    if _married_for_year(profile, year):
+        separate = ("married_filing_separately", "head_of_household")
+        return separate if joint == "not_open" else ("married_filing_jointly", *separate)
+    # Pub 501 (2025): a surviving spouse for the two years after the year of death, with a dependent child at home.
+    surviving = marital == "widowed" and year - 2 <= _of_household(profile, "spouse_death_year") < year
+    if surviving and _of_household(profile, "maintained_home_for_dependent_child") is None:
+        return "home_for_child"
+    if surviving and _of_household(profile, "maintained_home_for_dependent_child"):
+        return ("qualifying_surviving_spouse",)
+    relative = _of_household(profile, "hoh_qualifying_person")
+    if relative is None and (marital == "unmarried" or _has_dependents(profile)):
+        return "home_for_relative"
+    return ("head_of_household",) if relative else ("single",)
 
 
 def _has_dependents(profile: Profile) -> bool:

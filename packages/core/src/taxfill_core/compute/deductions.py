@@ -153,10 +153,8 @@ def _itemize(w: Work, items: dict[str, Decimal], w2s: list[Any], standard: int, 
                   {"taxpayer.itemized_amounts": state["itemized_amounts"]}, [done.citation])
         elif name == "2":
             s.copy(form, "2", f, "11b")
-        elif name == "5e":
-            whole = amount == s.amount(form, "5d")
-            s.put(form, name, amount, "calculation" if whole else "law", "copy" if whole else "smaller_of",
-                  [line(form, "5d")] if whole else [line(form, "5d"), line(f, "11b")], done.citations)
+        elif name == "5e":  # the year's limit decides, whether or not it cuts anything off
+            s.put(form, name, amount, "law", "smaller_of", [line(form, "5d"), line(f, "11b")], done.citations)
         elif name in entered:
             s.put(form, name, amount, "answer", "entered", entered[name], [done.citation])
         else:

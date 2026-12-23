@@ -19,7 +19,7 @@ PROBLEM_CODES = frozenset({
     "interest_adjustments_not_covered", "interest_not_covered", "internal_check_failed",
     "investment_income_not_covered", "item_not_covered", "itemized_deductions_not_covered",
     "itemizing_may_be_larger", "left_before_year_end", "mortgage_interest_limit_not_covered", "negative_amount",
-    "no_investment_income", "nondividend_over_basis_not_covered", "other_itemized_not_covered",
+    "no_investment_income", "nondividend_over_basis_not_covered", "other_itemized_not_covered", "pay_without_w2_not_covered",
     "possible_duplicate_document", "question_open", "question_unknown", "residency_not_covered",
     "residency_not_settled", "royalty_not_covered", "sale_in_another_year", "sales_adjustments_not_covered",
     "sales_not_covered", "same_document_entered_twice", "savers_credit_may_be_due", "schedule_b_not_covered",
@@ -47,6 +47,7 @@ NOTE_CODES = frozenset({
     "student_loan_interest_not_allowed", "student_loan_interest_not_for_a_dependent",
     "student_loan_interest_not_on_separate_return", "tips_and_overtime_not_on_separate_return",
     "treaty_exemption_not_claimed", "treaty_not_checked", "treaty_rates_not_claimed",
-    "treaty_statement_for_w2_wages", "treaty_student_work_is_your_position", "underpayment_penalty_not_figured",
+    "treaty_statement_for_w2_wages", "treaty_student_work_is_your_position", "treaty_teacher_not_checked",
+    "underpayment_penalty_not_figured",
     "vehicle_number_needed",
 })

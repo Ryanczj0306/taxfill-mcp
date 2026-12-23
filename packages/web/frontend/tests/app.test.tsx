@@ -113,14 +113,27 @@ test("no session, a stopped server and a failed start each have their own screen
 
 test("a server that stops while the page is open is noticed, and trying again recovers", async () => {
   await open();
-  routes["GET /api/returns"] = routes["GET /api/app"] = () => "down";
+  const running = routes;
+  routes = Object.fromEntries(Object.keys(running).map((route) => [route, () => "down"]));
   act(() => go("#/returns"));
   await heading(en["start.stopped.title"]);
   expect(document.querySelector("img")).toBeNull(); // no file can be loaded now, so the logo must be inline
-  routes["GET /api/returns"] = () => ({ body: [] });
-  routes["GET /api/app"] = () => ({ body: { version: "0.1.0", workspace: "~/w", years: [] } });
+  routes = running;
   await userEvent.click(screen.getByRole("button", { name: en["common.retry"] }));
   await heading(en["returns.title"]);
+});
+
+test("a request the browser could not send does not end the page while the server still answers", async () => {
+  await open();
+  routes["GET /api/returns"] = () => "down";
+  act(() => go("#/returns"));
+  await heading(en["returns.title"]);
+  expect(await screen.findByRole("alert")).toHaveTextContent(en["returns.load_failed"]);
+  expect(calls.at(-1)).toMatchObject({ route: "GET /api/settings" });
+  expect(screen.queryByText(en["start.stopped.title"])).toBeNull();
+  routes["GET /api/returns"] = () => ({ body: [] });
+  await userEvent.click(screen.getByRole("button", { name: en["common.retry"] }));
+  await screen.findByText(en["returns.empty.title"]);
 });
 
 test("a session lost while the page is open is noticed", async () => {

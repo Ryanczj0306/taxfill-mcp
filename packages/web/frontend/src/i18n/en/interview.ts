@@ -39,7 +39,7 @@ export const interview = {
   "interview.empty_documents": "No questions here for now. The next thing is to enter your documents.",
   "interview.unfinished_steps": "Steps that still have open questions",
   "interview.after.title": "Next: your documents",
-  "interview.after.body": "Copy the figures from your W-2 and other tax papers. Working out the return itself is not built yet.",
+  "interview.after.body": "Copy the figures from your W-2 and other tax papers.",
 
   "step.status": "Status",
   "step.status.intro": "Your citizenship or visa decides which rules apply to you.",
@@ -142,6 +142,7 @@ export const interview = {
   "q.name.why": "The name on a return has to match the government’s records.",
   "q.birth_date.name": "Date of birth",
   "q.birth_date.prompt": "What is your date of birth?",
+  "q.birth_date.prompt.spouse": "What is your spouse's date of birth?",
   "q.birth_date.why": "People aged 65 or older can have a larger standard deduction, and some credits depend on age.",
   "q.marital_status.name": "Marital status",
   "q.marital_status.prompt": "What was your marital status on December 31, {year}?",

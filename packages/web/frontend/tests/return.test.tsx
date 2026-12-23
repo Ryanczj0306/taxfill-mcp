@@ -103,10 +103,22 @@ test("I don't know is kept, and can be taken back", async () => {
   const question = await card(en["q.us_status.prompt"]);
   await userEvent.click(within(question).getByRole("button", { name: en["interview.dont_know"] }));
   await within(question).findByText(en["interview.unknown_saved"]);
+  await waitFor(() => expect(question).toHaveFocus());
   expect(sent.at(-1)!.body.state).toBe("unknown");
   await userEvent.click(within(question).getByRole("button", { name: en["interview.answer_now"] }));
   await within(question).findByRole("radio", { name: /Neither/ });
+  await waitFor(() => expect(question).toHaveFocus());
   expect(sent.at(-1)!.body.state).toBe("clear");
+});
+
+test("removing a row leaves the focus where its editor puts it", async () => {
+  fake = studentReturn();
+  await open("/returns/r_1/identity/status");
+  const question = await card(en["q.visa_periods.prompt"]);
+  await userEvent.click(within(question).getAllByRole("button", { name: /^Remove/ })[0]!);
+  await act(async () => new Promise((done) => setTimeout(done, 20)));
+  expect(question).toContainElement(document.activeElement as HTMLElement);
+  expect(document.activeElement).not.toBe(question);
 });
 
 test("going on with half a visa period says so first, and keeps it", async () => {
@@ -272,6 +284,8 @@ test("the First-Year Choice leads to the next year's days, which can be entered"
   const days = await card(en["q.presence.prompt"]);
   expect(days).toHaveTextContent("2026355 days");
   expect(days).toHaveTextContent("Only the First-Year Choice for 2025");
+  // A link to a question moves the focus to its card a moment after the page is there.
+  await waitFor(() => expect(days).toHaveFocus());
   await userEvent.type(within(days).getByLabelText("Or your own count for 2026"), "365");
   await waitFor(() => expect(sent.at(-1)?.body.value).toMatchObject({ day_counts: { 2026: 365 } }));
 });
@@ -350,6 +364,16 @@ test("a suggested date leaves the focus in its row", async () => {
   await userEvent.click(within(lived).getByRole("button", { name: "Use all of 2025" }));
   await waitFor(() => expect(within(lived).getByLabelText(en["states.from"])).toHaveFocus());
   expect(within(lived).getByRole("button", { name: "Remove Place 1 where you lived" })).toBeVisible();
+});
+
+test("the longest name of an earlier form is also written out below its list", async () => {
+  await open("/returns/r_1/identity/earlier");
+  const list = await screen.findByLabelText("For tax year 2024");
+  const name = en["q.filed_forms.option.1040_with_6013_election"];
+  await userEvent.selectOptions(list, name);
+  expect(list).toHaveAccessibleDescription(name);
+  await userEvent.selectOptions(list, en["q.filed_forms.option.1040"]);
+  expect(list).not.toHaveAccessibleDescription();
 });
 
 test("a question can come in other words: code W on an entered W-2, a year that is still running", async () => {

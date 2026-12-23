@@ -31,6 +31,7 @@ const test = base.extend<Fixtures>({
 const STEPS = ["status", "presence", "household", "states", "documents", "earlier", "result"];
 const PAGES = ["/", "/returns", "/returns/r_a", "/returns/r_b", "/documents", "/identity", "/calculation", "/history",
   "/settings", ...STEPS.map((step) => `/returns/r_a/identity/${step}`), "/returns/r_b/identity/status",
+  "/returns/r_a/filed", "/returns/r_a/filed/lines", "/returns/r_a/filed/history", "/returns/r_a/questions",
   "/returns/r_a/documents", "/returns/r_a/documents/new", "/returns/r_a/documents/new/W-2", "/returns/r_a/documents/new/1099-B",
   "/returns/r_a/documents/new/1095-C", "/returns/r_a/documents/new/K-1%20(1041)", "/returns/r_a/documents/d_11", "/returns/r_b/documents",
   "/practice/1", "/practice/2", "/practice/3", "/practice/4", "/nowhere"];

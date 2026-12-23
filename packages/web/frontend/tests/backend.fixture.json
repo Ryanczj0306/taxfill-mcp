@@ -201,6 +201,13 @@
    "options": []
   },
   {
+   "id": "birth_date",
+   "person": "spouse",
+   "step": "household",
+   "control": "date",
+   "options": []
+  },
+  {
    "id": "lived_apart",
    "person": "taxpayer",
    "step": "household",
@@ -779,6 +786,7 @@
   "election_6013h_possible",
   "election_6013_possible",
   "section_6013_election_recorded",
+  "section_6013_election_continues",
   "other_rule_applies",
   "not_settled_other"
  ],
@@ -849,8 +857,10 @@
   "answered_elsewhere",
   "answers_damaged",
   "bad_request",
+  "blank_unavailable",
   "body_too_large",
   "changed_elsewhere",
+  "filed_damaged",
   "first_day_does_not_fit",
   "folder_is_link",
   "internal",
@@ -861,10 +871,12 @@
   "newer_schema",
   "not_found",
   "open_period_not_last",
+  "pdf_too_large",
   "periods_overlap",
   "question_not_available",
   "storage_unavailable",
   "token_invalid",
+  "too_busy",
   "workspace_busy",
   "year_not_supported"
  ],

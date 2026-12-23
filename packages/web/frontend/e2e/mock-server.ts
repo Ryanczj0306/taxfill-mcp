@@ -37,7 +37,9 @@ export async function startMock({ rows = [] as Row[], language = null as string 
     const refuse = (status: number, code: string) => send(status, { error: { code, params: {} } });
     const chunks: Buffer[] = [];
     for await (const chunk of request) chunks.push(chunk as Buffer);
-    const body = chunks.length ? JSON.parse(Buffer.concat(chunks).toString()) : undefined;
+    // A PDF is sent as a form, and no route here reads one.
+    const json = request.headers["content-type"]?.startsWith("application/json");
+    const body = chunks.length && json ? JSON.parse(Buffer.concat(chunks).toString()) : undefined;
     const path = new URL(request.url ?? "/", "http://x").pathname;
     const route = `${request.method} ${path}`;
 
@@ -65,8 +67,8 @@ export async function startMock({ rows = [] as Row[], language = null as string 
         version: "0.1.0",
         workspace: "~/taxfill-workspace",
         years: [
-          { year: 2026, status: "planning_only" },
-          ...[2025, 2024, 2023].map((year) => ({ year, status: "filing" })),
+          { year: 2026, status: "planning_only", checkup: false },
+          ...[2025, 2024, 2023].map((year) => ({ year, status: "filing", checkup: year === 2025 })),
         ],
       });
     if (route === "GET /api/settings") return send(200, { language });
@@ -91,6 +93,7 @@ export async function startMock({ rows = [] as Row[], language = null as string 
       rows = [row, ...rows];
       return send(201, row);
     }
+    if (route === "POST /api/blanks") return send(204);
     if (route === "GET /api/document-kinds") return send(200, backend.document_kinds);
     const inside = /^\/api\/returns\/([^/]+)(\/.+)$/.exec(path);
     const owner = rows.find((r) => r.id === inside?.[1]);

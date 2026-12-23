@@ -470,6 +470,27 @@ def married(f: Facts) -> bool:
     return f.value("household", "marital_status") == "married"
 
 
+def _died_in_year(f: Facts) -> bool:
+    return f.value("household", "marital_status") == "widowed" and f.value("household", "spouse_death_year") == f.year
+
+
+def _spouse_age(f: Facts, p: Person) -> bool:
+    """The spouse's birth date decides something on a joint return, also of the year the spouse died in, and on a separate
+    return when the spouse had no income: the calculator's own question, answered on another page."""
+    if not (married(f) or _died_in_year(f)):
+        return False
+    told = (f.extra.model_extra or {}).get("return_answers") or {}
+    return (f.value("household", "filing_status") == "married_filing_jointly"
+            or told.get("taxpayer.spouse_no_income_not_filing") is True or bool(f.value(*at(p, "identity", "dob"))))
+
+
+def _home_for_relative(f: Facts, p: Person) -> bool:
+    """Head of household is open to the unmarried, and with a dependent also to someone widowed before the year."""
+    marital = f.value("household", "marital_status")
+    return marital == "unmarried" or (
+        marital == "widowed" and not _died_in_year(f) and bool(f.get("household", "dependents")))
+
+
 def _shown_dependent(row: Mapping[str, Any]) -> dict[str, Any]:
     us = row.get("is_us_citizen_national_or_resident")
     return {"name": row.get("name"), "relationship": row.get("relationship"), "born": row.get("dob"),
@@ -822,8 +843,9 @@ def _person(p: Person) -> list[Question]:
         out.insert(2, Question("ever_in_us", p, "status", "yes_no", lambda f, q: f.extra.ever_in_us.get(q), _write_ever,
                                (), _of_couple(lambda f, q: us_status(f, q) == "neither")))
     else:
-        out.insert(2, Question("citizenship", p, "status", "country", _read_country, _write_country, (),
-                               lambda f, q: us_status(f, q) == "neither", fixed=_country_is_odd))
+        # A treaty can also matter to someone whose green card began after years on a visa.
+        out.insert(2, Question("citizenship", p, "status", "country", _read_country, _write_country, (), lambda f, q: (
+            us_status(f, q) == "neither" or us_status(f, q) == "green_card" and _visa_path(f, q)), fixed=_country_is_odd))
     return out
 
 
@@ -852,13 +874,13 @@ def _build() -> tuple[Question, ...]:
         Question("name", "spouse", "household", "text", *_leaf("identity", "name", read=_words), ("household.spouse.name",),
                  _of_couple(_always)),
         *_person("spouse"),
+        Question("birth_date", "spouse", "household", "date", *birthday, (), _spouse_age, limits=_past),
         asked_yes,
         Question("spouse_death_year", own, "household", "integer", *_leaf("household", "spouse_death_year", read=_death_year),
                  ("household.spouse_death_year",), _marital("widowed"), limits=lambda f: (f.year - 100, f.today.year)),
         _yes("home_for_child", "household", "maintained_home_for_dependent_child",
              "household.maintained_home_for_dependent_child", _marital("widowed")),
-        _yes("home_for_relative", "household", "hoh_qualifying_person", "household.hoh_qualifying_person",
-             _marital("unmarried")),
+        _yes("home_for_relative", "household", "hoh_qualifying_person", "household.hoh_qualifying_person", _home_for_relative),
         Question("dependents", own, "household", "dependents", _read_dependents, _write_dependents,
                  ("household.dependents", "household.dependents[].dob", "household.dependents[].has_ssn"),
                  _marital(*marital), RELATIONSHIPS,

@@ -4,6 +4,7 @@ import { useApp, useReturns } from "@/app-context";
 import { ArrowText, ErrorNote, LoadingText, PageHeader } from "@/components/common";
 import { ConclusionBody, OutcomeTitle } from "@/components/interview/conclusion-panel";
 import { questionAnchor, QuestionCard } from "@/components/interview/question-card";
+import { useIsCheckup } from "@/components/only-checkup";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardTitle } from "@/components/ui/card";
@@ -271,7 +272,15 @@ function Path({ id, step, steps: asked }: { id: string; step: string; steps: Int
   );
 }
 
-function SaveState({ state, waiting, onRetry }: { state: InterviewState; waiting: boolean; onRetry: () => void }) {
+export function SaveState({
+  state,
+  waiting,
+  onRetry,
+}: {
+  state: Pick<InterviewState, "saveError" | "saving" | "pending" | "saved">;
+  waiting: boolean;
+  onRetry: () => void;
+}) {
   const { t } = useI18n();
   if (state.saveError !== undefined)
     return (
@@ -290,6 +299,7 @@ function SaveState({ state, waiting, onRetry }: { state: InterviewState; waiting
 
 function Result({ id, interview, stuck }: { id: string; interview: Interview; stuck: Question[] }) {
   const { t } = useI18n();
+  const checkup = useIsCheckup(id);
   const outcome = outcomeNow(interview, stuck);
   const unfinished = stepsNow(interview, stuck).filter((s) => s.state !== "done");
   return (
@@ -328,7 +338,8 @@ function Result({ id, interview, stuck }: { id: string; interview: Interview; st
           </Link>
         </Button>
       </Card>
-      {interview.handled_later.length > 0 && (
+      {/* No form is filled in a checkup, and what the calculator still needs has its own page there. */}
+      {!checkup && interview.handled_later.length > 0 && (
         <Card className="space-y-3 bg-transparent">
           <CardTitle>{t("later.title")}</CardTitle>
           <p className="text-small text-muted">{t("later.intro")}</p>

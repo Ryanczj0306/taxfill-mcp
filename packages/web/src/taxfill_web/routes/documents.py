@@ -47,8 +47,6 @@ class ChangedDocumentIn(DocumentIn):
 def _opened(request: Request, row_id: str) -> Iterator[Workspace]:
     """The return, and core's refusals as this app's errors. ``problems`` has every reason, the code is the first."""
     with request.app.state.library.opened(row_id) as ws:
-        if ws.documents_dir.is_symlink() or ws.entered_dir.is_symlink():
-            raise ApiError(409, "folder_is_link")
         try:
             yield ws
         except EnteredDocumentError as exc:

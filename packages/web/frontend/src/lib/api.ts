@@ -1,14 +1,17 @@
+import type { AmendmentView, CheckupView, LineRef, Problem } from "@/components/checkup/types";
+
 // The shapes in docs/dev/WEB_CONTRACT.md. The client sends ids and codes only, never a path.
 export type ReturnKind = "new" | "checkup" | "amend";
 export type Language = "zh" | "en";
-export type YearInfo = { year: number; status: "filing" | "planning_only" };
+/** `checkup`: a return filed for this year can be worked out again and compared. */
+export type YearInfo = { year: number; status: "filing" | "planning_only"; checkup?: boolean };
 export type AppInfo = { version: string; years: YearInfo[]; workspace: string };
 export type ReturnRow = {
   id: string;
   year: number;
   return_id: string;
   kind: ReturnKind;
-  /** What is on disk: empty, documents, profile, positions or drafts. */
+  /** What is on disk: empty, documents, profile, filed, positions or drafts. */
   stage: string;
   /** How many are typed in. */
   documents: number;
@@ -135,6 +138,108 @@ export type RequiredDocument = { kind: string; status: string };
 export type DocumentList = { documents: TaxDocument[]; required: RequiredDocument[] };
 export type DocumentInput = { owner: Owner; payer: string; boxes: BoxValues };
 
+// ── a checkup: the return that was filed ───────────────────────────────────
+export type MainForm = "1040" | "1040-NR";
+export type KeyLine = LineRef & { label: string; first: boolean };
+export type ReadHow = "typed" | "field" | "position";
+export type FiledLine = {
+  state: "amount" | "blank" | "unread";
+  amount: string | null;
+  how: ReadHow;
+  page: number | null;
+  /** Does not count before it is confirmed. */
+  confirm: boolean;
+};
+export type FiledBox = { checked: boolean | null; how: ReadHow; page: number | null; confirm: boolean };
+/** A line that is in no form of `lines` was not looked at, which is neither blank nor zero. */
+export type Filed = {
+  form: MainForm | null;
+  filing_status: string | null;
+  lines: Record<string, Record<string, FiledLine>>;
+  boxes: Record<string, Record<string, FiledBox>>;
+  copies: string[];
+  confirmed: Record<string, string[]>;
+  to_confirm: LineRef[];
+};
+export type FiledInput = Omit<Filed, "to_confirm">;
+export type Preview = Filed & { year: number; notices: Note[] };
+export type Payment = { kind: "with_return" | "after_filing"; amount: string; paid_on: string };
+export type Adjusted = {
+  total_tax: string | null;
+  total_payments: string | null;
+  overpaid: string | null;
+  owed: string | null;
+  columns: Record<string, string> | null;
+};
+/** null is "not answered"; no payments at all is an empty list. */
+export type FilingHistory = {
+  filed_on: string | null;
+  extended: boolean | null;
+  payments: Payment[] | null;
+  refund_received: string | null;
+  refund_difference: "treasury_offset" | "not_yet_issued" | null;
+  irs_changed: boolean | null;
+  irs_adjusted: Adjusted | null;
+  amended_before: boolean | null;
+  spouse_filed: boolean | null;
+  /** The joint return had the signed statement that treats a nonresident spouse as a resident (section 6013). */
+  joint_statement: boolean | null;
+  fica_parts: Record<string, { social_security: string; medicare: string }>;
+  fica_repaid: Record<string, string>;
+};
+export type FiledRecord = {
+  revision: string;
+  filed: Filed | null;
+  history: FilingHistory;
+  /** What to ask for when a return is typed: by main form, and by form key for each schedule. */
+  key_lines: Record<string, KeyLine[]>;
+  /** The lines of Form 1040-X that `irs_adjusted.columns` needs, all of them. */
+  adjusted_lines: string[];
+  /** By main form: the statuses it has a box for. */
+  filing_statuses: Record<string, string[]>;
+  /** Lines that hold a number and no money, by form. */
+  count_lines: Record<string, string[]>;
+};
+
+// ── a checkup: what the calculator still asks ──────────────────────────────
+export type ReturnQuestion = {
+  id: string;
+  /** Sent back as it is: a person, `dependent_2`, a document's id, or two ids joined by "+". */
+  person: string;
+  control: "yes_no" | "money" | "choice" | "items" | "amounts";
+  options: string[];
+  state: "open" | "answered" | "unknown";
+  value: unknown;
+  needed: boolean;
+  /** A choice the law offers; nobody has to make it. */
+  optional: boolean;
+  documents: string[];
+  year?: number;
+  treaty?: { country: string; citations: Citation[] };
+  problem?: "facts_contradict" | "answer_not_readable";
+  /** Why a choice that people look for is not among the options. */
+  note?: string;
+};
+export type Elsewhere =
+  | { place: "questionnaire"; code: string; step: StepId; question: string; person: Person; year?: number }
+  | {
+      place: "documents";
+      code: string;
+      document_id?: string;
+      documents?: string[];
+      document_kind?: string;
+      owner?: string;
+      box?: string;
+      boxes?: string[];
+    };
+export type ReturnQuestions = {
+  revision: string;
+  questions: ReturnQuestion[];
+  elsewhere: Elsewhere[];
+  problems: Problem[];
+};
+export type ReturnAnswerChange = Omit<AnswerChange, "person"> & { person: string };
+
 export class ApiError extends Error {
   constructor(
     readonly code: string,
@@ -173,21 +278,34 @@ export function setLostHandler(handler: (why: Lost) => void): void {
   onLost = handler;
 }
 
-async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
-  const headers: Record<string, string> = {};
+/** Whether TaxFill still runs. Any answer will do, a refusal too. */
+const answers = (headers: Record<string, string>) =>
+  fetch("/api/settings", { method: "GET", headers, credentials: "same-origin" }).then(
+    () => true,
+    () => false,
+  );
+
+async function request<T>(method: string, path: string, body?: unknown, signal?: AbortSignal): Promise<T> {
   const key = readKey();
-  if (key !== null) headers["X-TaxFill-Key"] = key;
+  const session: Record<string, string> = key === null ? {} : { "X-TaxFill-Key": key };
+  const headers = { ...session };
   if (method !== "GET") headers["X-TaxFill"] = "1";
-  if (body !== undefined) headers["Content-Type"] = "application/json";
+  // The browser itself writes the type of a file upload, with its boundary.
+  const upload = body instanceof FormData;
+  if (body !== undefined && !upload) headers["Content-Type"] = "application/json";
   let response: Response;
   try {
     response = await fetch(path, {
       method,
       headers,
       credentials: "same-origin",
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: body === undefined ? undefined : upload ? body : JSON.stringify(body),
+      signal,
     });
-  } catch {
+  } catch (error) {
+    if (signal?.aborted) throw error;
+    // A browser that cannot send this one request fails in the same way as one that finds nobody there.
+    if (await answers(session)) throw new ApiError("unknown", 0);
     onLost("stopped");
     throw new ServerStoppedError();
   }
@@ -226,6 +344,25 @@ export const api = {
     request<TaxDocument>("PUT", `${at(id)}/documents/${encodeURIComponent(doc)}`, { revision, ...input }),
   deleteDocument: (id: string, doc: string) =>
     request<void>("DELETE", `${at(id)}/documents/${encodeURIComponent(doc)}`),
+  filed: (id: string) => request<FiledRecord>("GET", `${at(id)}/filed`),
+  /** Reads a PDF. Nothing is saved, and the file's name is not sent. */
+  importFiled: (id: string, file: Blob, signal: AbortSignal) => {
+    const body = new FormData();
+    body.append("file", file, "return.pdf");
+    return request<Preview>("POST", `${at(id)}/filed/import`, body, signal);
+  },
+  saveFiled: (id: string, revision: string, filed: FiledInput) =>
+    request<FiledRecord>("PUT", `${at(id)}/filed`, { ...filed, revision }),
+  deleteFiled: (id: string) => request<void>("DELETE", `${at(id)}/filed`),
+  saveHistory: (id: string, revision: string, history: FilingHistory) =>
+    request<FiledRecord>("PUT", `${at(id)}/filed/history`, { history, revision }),
+  /** Downloads official blank forms from irs.gov: only after the person agreed. */
+  downloadBlanks: (forms: string[], signal: AbortSignal) => request<void>("POST", "/api/blanks", { forms }, signal),
+  returnQuestions: (id: string) => request<ReturnQuestions>("GET", `${at(id)}/return-questions`),
+  saveReturnAnswer: (id: string, change: ReturnAnswerChange) =>
+    request<ReturnQuestions>("PUT", `${at(id)}/return-answers`, change),
+  checkup: (id: string) => request<CheckupView>("GET", `${at(id)}/checkup`),
+  amendment: (id: string) => request<AmendmentView>("POST", `${at(id)}/checkup/amendment`),
   settings: () => request<Settings>("GET", "/api/settings"),
   saveSettings: (settings: Settings) => request<Settings>("PUT", "/api/settings", settings),
   practice: () => request<Practice>("GET", "/api/practice"),

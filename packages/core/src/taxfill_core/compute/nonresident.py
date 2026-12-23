@@ -108,7 +108,7 @@ _OF_THE_CHOICE = (
     "nonresident_period_interest", "nonresident_period_dividends", "nonresident_period_qualified_dividends",
     "nonresident_period_other_withholding")
 ANSWERS = frozenset({
-    "birth_date", "blind", "claimed_as_dependent", "other_items", "marketplace_insurance", "foreign_accounts",
+    "any_w2", "birth_date", "blind", "claimed_as_dependent", "other_items", "marketplace_insurance", "foreign_accounts",
     "itemizable_items", "itemized_amounts", *PAYMENTS, *PAYMENTS.values(), "w2_box14", "full_time_student",
     "treaty_exemption", *(q.id for q in QUESTIONS), "student_arrival_in_time", "ssn_valid_for_work", "main_home_in_us", "eic_child_of_another",
     "eic_disallowed_before", *_OF_THE_CHOICE,
@@ -194,6 +194,12 @@ def _as_student(status: str) -> bool:
     return status.startswith(("F-1", "M-1")) or status.startswith(("J-1", "Q-1")) and "STUDENT" in status
 
 
+def _as_family(status: str) -> bool:
+    """F-2, J-2, M-2 or Q-3: the residency test leaves their days out like the student's, but a treaty's student article is
+    for the student."""
+    return calc.FICA_DEPENDANT_STATUS_RE.match(status) is not None
+
+
 def _changed_status(facts: ReturnFacts) -> bool:
     """Whether the person was something else than a student for a part of the year."""
     return any(not _as_student(s) for s in _held(facts))
@@ -241,7 +247,7 @@ def offer(facts: ReturnFacts) -> str | None:
     if country is None:
         return "unread"
     treaty, held, kinds = load_treaty(country), _held(facts), _exempt_kinds(facts)
-    student = "student" in kinds or any(_as_student(s) for s in held)
+    student = any(_as_student(s) for s in held) or "student" in kinds and not any(_as_family(s) for s in held)
     if student and treaty.student is not None:
         if treaty.student.compensation_limit is not None and shared.student_time(facts) != "past":
             return "wages"
@@ -446,7 +452,8 @@ def check(c: Check, *, investments: bool) -> None:
     elif facts.dependents and _shipped(facts) in ("canada", "mexico", "korea", "india"):
         c.refuse("dependents_not_covered")  # p. 17: only for these residents, and U.S. nationals
     if not documents and not _slips(facts, "wages") and not _slips(facts, "scholarship") and not investments:
-        c.add("missing", "document_missing", document_kind="W-2", owner=ME)
+        if not _of(facts, "1042-S"):  # else the refusal of its income code says why
+            shared.ask_for_w2(c)
     shared.check_documents(c)
     shared.check_paystubs(c)
     w2.check_w2s(c, documents, born)
@@ -719,6 +726,7 @@ def compute(facts: ReturnFacts, scope_id: str) -> ComputedReturn:
         s.derive("sched_2", "21")
         s.copy(F, "23b", "sched_2", "21")
     schedule_nec(s, facts, entries, notes)
+    _not_on_the_front(s, facts)
     if s.amount(F, "23a") or s.amount(F, "23b"):
         s.derive(F, "23d")
     s.derive(F, "24")
@@ -844,6 +852,20 @@ def schedule_nec(s: Sheet, facts: ReturnFacts, entries: dict[str, dict[str, str]
     s.copy(F, "23a", NEC, "15")
 
 
+def _not_on_the_front(s: Sheet, facts: ReturnFacts) -> None:
+    """Form 1040-NR lines 2b, 3a, 3b and 7a are for income connected with a business in the U.S. What the documents show has
+    its place on Schedule NEC, or is not taxed at all."""
+    def of(kind: str) -> list[Ref]:
+        return [box(r.document.id, r.box) for r in _rows(facts) if r.kind == kind]
+
+    free = [box(*key) for key, amount in {**boxes(_of(facts, "1099-INT"), "1", "3"), **boxes(_slips(facts, "untaxed"), "2")}.items()
+            if amount]
+    sold = [box(d.id, "1d") for d, *_ in _sales(facts)]
+    for names, inputs in ((["2b"], [*free, *of("interest")]), (["3a", "3b"], of("dividends")), (["7a"], sold)):
+        if inputs:
+            s.blank(F, names, inputs, [source(facts.year, "nonresident_exempt_income")], op="not_taxed")
+
+
 def _gains(s: Sheet, facts: ReturnFacts, entries: dict[str, dict[str, str]]) -> None:
     """Schedule NEC lines 16 to 18, a row a sale."""
     total = {"f": 0, "g": 0}
@@ -893,6 +915,10 @@ def _payments(
 # ── Schedule OI ──────────────────────────────────────────────────────────────
 def _us_date(iso: str) -> str:
     return date.fromisoformat(iso).strftime("%m/%d/%y")
+
+
+# What the note ``schedule_oi_open`` can name. A treaty's own item comes as "treaty_1.months_claimed".
+OI_OPEN = ("b", "c", "d1", "d2", "e", "f", "g", "h", "i", "j", "k.alt_method", "months_claimed", "l2", "l3")
 
 
 def _schedule_oi(
@@ -971,7 +997,7 @@ def _more_notes(facts: ReturnFacts, owed: int, notes: list[Note]) -> None:
     if found in ("wages", "teacher") and _says(facts, "treaty_exemption") == "do_not_claim" or (
             found == "standard" and _says(facts, "treaty_standard_deduction") == "do_not_claim"):
         add("treaty_exemption_not_claimed")
-    if _by_student_article(facts) and _exempt_wages(facts).total:
+    if facts.residency.practical_training and _by_student_article(facts) and _exempt_wages(facts).total:
         add("treaty_student_work_is_your_position")
     if _rows(facts) and _says(facts, "treaty_investment_rates") == "do_not_claim":
         add("treaty_rates_not_claimed")

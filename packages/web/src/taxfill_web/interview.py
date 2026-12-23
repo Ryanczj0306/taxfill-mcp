@@ -5,9 +5,11 @@ old page is refused rather than laid over someone else's.
 """
 from __future__ import annotations
 
+import contextlib
 import copy
 import functools
 import json
+from collections.abc import Iterator
 from datetime import date, datetime
 from typing import Any
 
@@ -16,6 +18,7 @@ from pydantic import ValidationError
 from taxfill_core.entered_documents import entered_boxes
 from taxfill_core.intake import _deductions_payments_questions, intake_checklist
 from taxfill_core.presence import PresenceError, PresenceNote, PresenceResult, count_presence
+from taxfill_core.return_answers import without_dependents
 from taxfill_core.schemas.profile import Profile
 from taxfill_core.workspace import Workspace, WorkspaceConflictError, WorkspaceVersionError
 from taxfill_web.conclusion import household_conclusion
@@ -53,18 +56,25 @@ _SETTLED_BY_STAYS = {"residency.days_in_us.recount", "residency.first_day_presen
 
 
 # ── load ─────────────────────────────────────────────────────────────────────
-def load(ws: Workspace, today: date) -> tuple[Facts, str]:
-    """The stored answers and their revision. The caller holds the lock."""
+@contextlib.contextmanager
+def readable(ws: Workspace) -> Iterator[None]:
+    """A write needs a readable meta.json, so a read says it too. What else cannot be read inside is said the same way."""
     try:
-        ws._check_version()  # a write needs a readable meta.json, so a read says it too
-        profile = ws.load_profile()
-        facts = Facts(ws.year, today, {} if profile is None else profile, Extra.model_validate(ws.load_interview() or {}))
-        facts.model()
-        facts.papers = entered_boxes(ws)
+        ws._check_version()
+        yield
     except WorkspaceVersionError:
         raise ApiError(409, "newer_schema") from None
     except (ValueError, AttributeError, RecursionError):  # not JSON, or not a profile: said without quoting it
         raise ApiError(409, "answers_damaged") from None
+
+
+def load(ws: Workspace, today: date) -> tuple[Facts, str]:
+    """The stored answers and their revision. The caller holds the lock."""
+    with readable(ws):
+        profile = ws.load_profile()
+        facts = Facts(ws.year, today, {} if profile is None else profile, Extra.model_validate(ws.load_interview() or {}))
+        facts.model()
+        facts.papers = entered_boxes(ws)
     return facts, ws.answers_revision()
 
 
@@ -178,6 +188,11 @@ def _equal(a: Any, b: Any) -> bool:
     return json.dumps(a, sort_keys=True) == json.dumps(b, sort_keys=True)
 
 
+def _children(profile: dict[str, Any]) -> list[tuple[Any, Any]]:
+    """Who is where in the list of dependents. The calculator's answers name them by place ("dependent_1")."""
+    return [(row.get("name"), row.get("dob")) for row in (profile.get("household") or {}).get("dependents") or ()]
+
+
 def answer(ws: Workspace, today: date, *, question: str, person: str, state: str, value: Any, revision: str) -> dict[str, Any]:
     """Store one answer and return the questionnaire after it. The caller holds the lock."""
     f, now = load(ws, today)
@@ -215,9 +230,12 @@ def answer(ws: Workspace, today: date, *, question: str, person: str, state: str
         f.model()
     except ValidationError:  # the schema refuses what this module let through: say where, never what
         raise ApiError(422, "invalid_request", fields=["body.value"]) from None
+    extra = f.extra.model_dump(mode="json")
+    if _children(f.profile) != _children(before):
+        extra = without_dependents(extra)
     try:
         saved = ws.save_answers(
-            profile=f.profile if f.profile != before else None, interview=f.extra.model_dump(mode="json"),
+            profile=f.profile if f.profile != before else None, interview=extra,
             expected_revision=now, now=datetime.now().astimezone().isoformat())
     except WorkspaceConflictError:
         raise ApiError(409, "changed_elsewhere") from None

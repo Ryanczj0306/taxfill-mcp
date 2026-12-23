@@ -21,7 +21,7 @@ export const overview = {
   "return.next.look.body": "In at least one of them, a box is empty or does not fit the others.",
   "return.next.look.action": "Open documents",
   "return.next.done.title": "That is all for now",
-  "return.next.done.body": "Your answers and documents are saved. Working out the figures is not built yet, so there is nothing more to do here in this version.",
+  "return.next.done.body": "Your answers and documents are saved. Working out the figures of this kind of return is not built yet, so there is nothing more to do here in this version.",
   "return.next.done.action": "See what your answers mean",
   "return.progress": "Progress",
   "return.identity.open": "Open the questions",

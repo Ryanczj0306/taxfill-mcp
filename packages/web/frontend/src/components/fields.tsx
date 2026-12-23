@@ -11,6 +11,40 @@ export function Input({ className, ...props }: ComponentProps<"input">) {
   return <input className={cn(control, className)} {...props} />;
 }
 
+export function MoneyInput({
+  value,
+  onValue,
+  count = false,
+  className,
+  ...props
+}: {
+  value: string;
+  onValue: (value: string) => void;
+  /** The line holds a number of children or steps: no dollar sign and no cents. */
+  count?: boolean;
+} & Omit<ComponentProps<"input">, "value">) {
+  const { t } = useI18n();
+  return (
+    <span className="relative block">
+      {!count && (
+        <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-muted">
+          {t("money.sign")}
+        </span>
+      )}
+      <Input
+        inputMode={count ? "numeric" : "decimal"}
+        autoComplete="off"
+        placeholder={t("doc.not_entered")}
+        value={count ? value.replace(/\.00$/, "") : value}
+        maxLength={30}
+        onChange={(event) => onValue(event.target.value)}
+        {...props}
+        className={cn("pl-7 text-right text-lead tabular-nums placeholder:text-small placeholder:text-muted", className)}
+      />
+    </span>
+  );
+}
+
 export function Select({ className, ...props }: ComponentProps<"select">) {
   return <select className={cn(control, className)} {...props} />;
 }
@@ -25,19 +59,23 @@ export function Problem({ id, children }: { id?: string; children: ReactNode }) 
 
 /** A labelled control with its hint and its problem tied to it. `children` gets the ids. */
 export function Field({
+  id: given,
   label,
   hint,
   problem,
   className,
   children,
 }: {
+  /** For a link that leads to the control. */
+  id?: string;
   label: ReactNode;
   hint?: ReactNode;
   problem?: ReactNode;
   className?: string;
   children: (props: { id: string; "aria-describedby"?: string; "aria-invalid"?: true }) => ReactNode;
 }) {
-  const id = useId();
+  const made = useId();
+  const id = given ?? made;
   const described = [hint && `${id}-hint`, problem && `${id}-problem`].filter(Boolean).join(" ");
   return (
     <div className={cn("min-w-0", className)}>
@@ -58,18 +96,27 @@ export function Field({
 export function DateField({
   value,
   onChange,
+  min,
+  max,
   ...field
-}: Omit<ComponentProps<typeof Field>, "children"> & { value: string; onChange: (value: string) => void }) {
+}: Omit<ComponentProps<typeof Field>, "children"> & {
+  value: string;
+  onChange: (value: string) => void;
+  /** What the browser's calendar offers. A typed date can still lie outside. */
+  min?: string;
+  max?: string;
+}) {
   return (
     <Field {...field}>
-      {(ids) => <Input type="date" value={value} onChange={(event) => onChange(event.target.value)} {...ids} />}
+      {(ids) => <Input type="date" value={value} min={min} max={max} onChange={(event) => onChange(event.target.value)} {...ids} />}
     </Field>
   );
 }
 
 export function Checkbox({ label, className, ...props }: ComponentProps<"input"> & { label: ReactNode }) {
   return (
-    <label className={cn("flex min-h-11 items-center gap-2.5 text-small", className)}>
+    // The padding tells two labels apart that take two lines each. One line is lower than min-h-11 with it.
+    <label className={cn("flex min-h-11 items-center gap-2.5 py-1.5 text-small", className)}>
       <input type="checkbox" className="size-5 shrink-0 accent-accent" {...props} />
       <span>{label}</span>
     </label>

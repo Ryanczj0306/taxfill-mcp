@@ -13,13 +13,15 @@ a nonresident a resident.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import date, timedelta
 from types import SimpleNamespace
 from typing import Any
 
 from taxfill_core import dual_status, residency, residency_profile
 from taxfill_core.calc import presence_days_by_year
+from taxfill_core.compute import residence
+from taxfill_core.compute.models import Residency
 # Private in core, imported so that the page and intake agree on when an election is in effect or not available.
 from taxfill_core.intake import (
     _confirmed_status,
@@ -38,6 +40,17 @@ __all__ = ["OTHER_CODES", "REASON_CODES", "Conclusion", "conclude", "household_c
 CITATION_ALIEN = Citation(
     source="IRS Pub. 519 (2025), Introduction: \"For tax purposes, an alien is an individual who is not a U.S. citizen.\"",
     url="https://www.irs.gov/publications/p519",
+)
+CITATION_STUDENT_LIMIT = Citation(
+    source="IRS Pub. 519 (2025), ch. 1, Exempt individual, Students: exempt for more than 5 calendar years only if \"You "
+           "establish that you do not intend to reside permanently in the United States. You have substantially complied with "
+           "the requirements of your visa.\"",
+    url="https://www.irs.gov/pub/irs-prior/p519--2025.pdf",
+)
+CITATION_CHOICE_GOES_ON = Citation(
+    source="IRS Pub. 519 (2025), ch. 1, Nonresident Spouse Treated as a Resident, Suspending the Choice and Ending the Choice; "
+           "Instructions for Form 1040 (2025), p. 13: \"This choice remains in effect in subsequent years until terminated.\"",
+    url="https://www.irs.gov/pub/irs-prior/p519--2025.pdf",
 )
 OTHER_CODES = ("other_rule_applies", "not_settled_other")
 REASON_CODES = (
@@ -61,7 +74,7 @@ REASON_CODES = (
     # choices and exceptions the engine names and does not decide
     "closer_connection_possible", "left_before_year_end", "first_year_choice_possible", "first_year_choice_waits",
     "first_year_choice_not_open", "election_6013g_possible", "election_6013h_possible", "election_6013_possible",
-    "section_6013_election_recorded",
+    "section_6013_election_recorded", "section_6013_election_continues",
     *OTHER_CODES,
 )
 
@@ -397,6 +410,7 @@ def _explain(
             out.say("exempt_year_without_days")
         if days.get(record.year) != 0 and students and "student" not in record.categories:
             out.say("student_limit_reached")
+            out.citations.append(CITATION_STUDENT_LIMIT)
         if days.get(record.year) != 0 and _has_category(periods, record.year, "teacher_trainee") and (
                 "teacher_trainee" not in record.categories):
             out.say("scholar_limit_reached")
@@ -582,11 +596,27 @@ def _election_choice(f: Facts, profile: Profile, own: Conclusion, spouse: Conclu
     own.citations.append(residency.CITATION_SECTION_6013)
 
 
+def _under_the_choice(f: Facts, profile: Profile, own: Conclusion) -> Conclusion | None:
+    """An earlier return was filed with the choice to treat both spouses as residents, and it goes on (one rule with the
+    calculator: ``residence.choice_continues``). Then the person's own residency does not lead to the form of the return.
+    Whether that choice was the one for a single year (IRC 6013(h)) is not known, so no form is named at all."""
+    if not own.definitive or not residence.choice_continues(
+            profile, f.extra.model_dump(mode="json"), f.year, Residency(status=own.status)):
+        return None
+    return replace(own, codes=["section_6013_election_continues", *own.codes], status="undetermined",
+                   return_form="undetermined", definitive=False, limits=None, citations=[CITATION_CHOICE_GOES_ON, *own.citations])
+
+
 def household_conclusion(f: Facts, profile: Profile) -> tuple[dict[str, Any], dict[Person, Conclusion]]:
-    """The taxpayer's conclusion, with the spouse's own under ``spouse`` when married."""
+    """The taxpayer's conclusion, with the spouse's own under ``spouse`` when married; and beside it what each person's own
+    facts say, which the questionnaire goes by."""
     found: dict[Person, Conclusion] = {"taxpayer": conclude(f, profile, "taxpayer")}
+    shown = found["taxpayer"]
     if married(f):
         found["spouse"] = conclude(f, profile, "spouse")
-        _election_choice(f, profile, found["taxpayer"], found["spouse"])
+        if (chosen := _under_the_choice(f, profile, shown)) is not None:
+            shown = chosen
+        else:
+            _election_choice(f, profile, shown, found["spouse"])
     spouse = found.get("spouse")
-    return {**found["taxpayer"].shown(), "spouse": spouse.shown() if spouse is not None else None}, found
+    return {**shown.shown(), "spouse": spouse.shown() if spouse is not None else None}, found

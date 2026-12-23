@@ -1,6 +1,7 @@
 import { ArrowRight, CircleAlert, CircleCheck, CircleDashed, Split } from "lucide-react";
 import type { ReactNode } from "react";
 import { BulletList, Sources } from "@/components/common";
+import { useIsCheckup } from "@/components/only-checkup";
 import { keyOr, useI18n } from "@/i18n";
 import type { Conclusion, Interview, Question } from "@/lib/api";
 import { CHOICES, outcomeOf, type Outcome } from "@/lib/conclusion";
@@ -16,6 +17,7 @@ const ICON = {
   dual_status: Split,
   unsupported: CircleAlert,
   undetermined: CircleDashed,
+  choice_continues: CircleAlert,
 };
 
 export function OutcomeTitle({ outcome, year }: { outcome: Outcome; year: number }) {
@@ -123,6 +125,8 @@ export function ConclusionBody({
   short?: boolean;
 }) {
   const { t } = useI18n();
+  // There, a split year is worked out and compared, and no form is filled.
+  const checkup = useIsCheckup(id);
   const { conclusion, year } = interview;
   const outcome = outcomeOf(conclusion);
   const reasons = conclusion.reason_codes.filter((code) => !(code in CHOICES));
@@ -157,7 +161,16 @@ export function ConclusionBody({
         </div>
       )}
       {!short && <DayCount conclusion={conclusion} year={year} soFar={isCounting(interview)} />}
-      {!short && outcome === "dual_status" && conclusion.limits && <Limits limits={conclusion.limits} />}
+      {!short &&
+        outcome === "dual_status" &&
+        (checkup ? (
+          <div>
+            <p className="mb-1.5 font-semibold">{t("limits.checkup.title")}</p>
+            <p>{t("limits.checkup.body")}</p>
+          </div>
+        ) : (
+          conclusion.limits && <Limits limits={conclusion.limits} />
+        ))}
       {!short && conclusion.spouse && <SpouseConclusion conclusion={conclusion.spouse} year={year} />}
       {!short && <PossibleChoices id={id} interview={interview} />}
       {(outcome === "resident" || outcome === "nonresident") && (
@@ -237,7 +250,7 @@ function SpouseConclusion({ conclusion, year }: { conclusion: Conclusion; year: 
   return (
     <div>
       <p className="mb-1.5 font-semibold">{t("conclusion.spouse.title")}</p>
-      <p className="mb-1.5">{t(`conclusion.spouse.${outcome}`, { year })}</p>
+      <p className="mb-1.5">{t(keyOr(`conclusion.spouse.${outcome}`, "conclusion.spouse.undetermined"), { year })}</p>
       <Reasons codes={conclusion.reason_codes.filter((code) => !(code in CHOICES))} year={year} facts={conclusion.facts} />
     </div>
   );

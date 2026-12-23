@@ -1,9 +1,13 @@
 import "@testing-library/jest-dom/vitest";
 
-import { cleanup } from "@testing-library/react";
+import { cleanup, configure } from "@testing-library/react";
 import { afterEach, vi } from "vitest";
 import { forgetInterviews } from "../src/lib/interview-store";
-import { forgetDocumentDrafts } from "../src/lib/document-drafts";
+import { forgetDrafts } from "../src/lib/drafts";
+import { forgetReturnQuestions } from "../src/lib/return-questions";
+
+// What is typed is sent after a pause of 700 ms. The usual limit of one second is too close to that on a busy machine.
+configure({ asyncUtilTimeout: 3000 });
 
 // jsdom has <dialog> but not its modal methods.
 HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) {
@@ -19,7 +23,8 @@ Element.prototype.scrollIntoView ??= () => {};
 afterEach(() => {
   cleanup();
   forgetInterviews();
-  forgetDocumentDrafts();
+  forgetDrafts();
+  forgetReturnQuestions();
   vi.unstubAllGlobals();
   window.sessionStorage.clear();
   document.cookie = "taxfill_theme=; Max-Age=0; Path=/";

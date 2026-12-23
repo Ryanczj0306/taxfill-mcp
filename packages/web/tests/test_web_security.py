@@ -197,7 +197,7 @@ def test_ids_are_never_paths(client, tmp_path, row_id):
 
 
 def test_errors_repeat_nothing(client, tmp_path):
-    marker = "123-45-6789"
+    marker = "999-88-6789"
     json_type = {**WRITE, "Content-Type": "application/json"}
     responses = [
         client.post("/api/returns", json={"year": marker, "kind": "new"}, headers=WRITE),
@@ -227,14 +227,14 @@ def test_an_unhandled_exception_is_a_bare_code(tmp_path, capfd):
 
     @client.app.get("/api/boom")
     def boom():
-        raise RuntimeError("123-45-6789 in /Users/someone")
+        raise RuntimeError("999-88-6789 in /Users/someone")
 
     client.app.router.routes.insert(0, client.app.router.routes.pop())  # ahead of the catch-all
     response = client.get("/api/boom")
     assert response.status_code == 500
     assert response.json() == {"error": {"code": "internal", "params": {}}}
     out, err = capfd.readouterr()
-    assert "RuntimeError" in err and "123-45-6789" not in out + err and "/Users" not in out + err
+    assert "RuntimeError" in err and "999-88-6789" not in out + err and "/Users" not in out + err
 
 
 def test_a_storage_failure_is_a_bare_code(tmp_path, capfd):

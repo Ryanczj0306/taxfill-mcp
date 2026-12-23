@@ -9,6 +9,7 @@ Blank PDFs are never committed: fixtures are synthetic bytes in tmp_path.
 from __future__ import annotations
 
 import hashlib
+import http.client
 import io
 import urllib.error
 import urllib.request
@@ -476,6 +477,18 @@ def test_jk2_a_refusal_or_a_404_is_never_retried(cache: Path, monkeypatch, sleep
     with pytest.raises(error, match=str(code)):
         fetch_blank(OFFICIAL, cache_dir=cache)
     assert seen == [OFFICIAL] and sleeps == []
+
+
+def test_a_cut_off_or_foreign_answer_counts_as_a_lost_connection(cache: Path, monkeypatch, sleeps):
+    """A hotel's login page or a proxy can answer something that is no HTTP, or stop halfway."""
+    seen: list[str] = []
+    broken = [http.client.IncompleteRead(b"%PDF-1.7", 992), http.client.BadStatusLine("ZZ-secret-ZZ")]
+    monkeypatch.setattr("taxfill_core.fetch.urllib.request.urlopen", _answers([*broken, PDF_BYTES], seen))
+    assert fetch_blank(OFFICIAL, cache_dir=cache).read_bytes() == PDF_BYTES and sleeps == [2.0, 6.0]
+    monkeypatch.setattr("taxfill_core.fetch.urllib.request.urlopen", _answers([broken[0], broken[1], broken[1]], seen))
+    with pytest.raises(OfflineFetchError, match="BadStatusLine.*after 3 attempts") as caught:
+        fetch_blank(OFFICIAL, cache_dir=cache, force=True)
+    assert "ZZ-secret-ZZ" not in str(caught.value) and len(seen) == 6
 
 
 def test_jk2_a_file_url_is_never_retried(tmp_path: Path, cache: Path, sleeps):

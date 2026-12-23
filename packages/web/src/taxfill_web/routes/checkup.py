@@ -1,0 +1,73 @@
+"""What the calculator still asks, and the filed return against the facts."""
+from __future__ import annotations
+
+from typing import Any, Literal
+
+from fastapi import APIRouter, Request
+from pydantic import BaseModel, ConfigDict
+
+from taxfill_core.checkup import Checkup, CheckupFacts, amendment_draft, checkup, checkup_facts
+from taxfill_core.filed_return import FiledRecord, as_filed, load_filed_return
+from taxfill_core.return_answers import ReturnAnswerError, return_questions, save_return_answer
+from taxfill_web import checkup_view as view
+from taxfill_web.errors import ApiError
+from taxfill_web.interview import load
+from taxfill_web.routes.filed import now, opened
+
+router = APIRouter()
+
+
+class ReturnAnswerIn(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    question: str
+    person: str = "taxpayer"
+    state: Literal["answered", "unknown", "clear"]
+    value: Any = None  # core reads it: each control has its own shape
+    revision: str
+
+
+@router.get("/api/returns/{row_id}/return-questions")
+def get_questions(row_id: str, request: Request) -> dict:
+    today = request.app.state.today()
+    with opened(request, row_id) as ws:
+        load(ws, today)  # damaged answers are said as everywhere
+        return view.questions(return_questions(ws, today=today))
+
+
+@router.put("/api/returns/{row_id}/return-answers")
+def put_return_answer(row_id: str, body: ReturnAnswerIn, request: Request) -> dict:
+    today = request.app.state.today()
+    with opened(request, row_id) as ws:
+        load(ws, today)
+        try:
+            return view.questions(save_return_answer(
+                ws, question=body.question, person=body.person, state=body.state, value=body.value,
+                revision=body.revision, today=today, now=now()))
+        except ReturnAnswerError as exc:
+            if exc.code == "question_not_available":
+                raise ApiError(422, "question_not_available") from None
+            raise ApiError(422, "invalid_request", fields=["body.value"]) from None
+
+
+def _compare(request: Request, row_id: str) -> tuple[Checkup, FiledRecord, CheckupFacts]:
+    """The lock is held to read; the comparison itself takes a moment and needs none."""
+    today = request.app.state.today()
+    with opened(request, row_id) as ws:
+        load(ws, today)
+        record, facts = load_filed_return(ws), checkup_facts(ws, today=today)
+        filed = as_filed(record.filed, ws.year)
+    return checkup(filed, facts, record.history.facts(), today=today), record, facts
+
+
+@router.get("/api/returns/{row_id}/checkup")
+def get_checkup(row_id: str, request: Request) -> dict:
+    result, record, facts = _compare(request, row_id)
+    return view.checkup(result, record.filed, as_filed(record.filed, result.year), facts)
+
+
+@router.post("/api/returns/{row_id}/checkup/amendment")
+def post_amendment(row_id: str, request: Request) -> dict:
+    """A draft, worked out because the person asked, and saved nowhere."""
+    result, record, _ = _compare(request, row_id)
+    filed = as_filed(record.filed, result.year, unconfirmed=True)
+    return view.amendment(amendment_draft(result, filed, record.history.facts()), result.totals)

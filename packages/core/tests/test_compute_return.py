@@ -399,7 +399,10 @@ def test_a_treaty_exemption_is_the_persons_choice():
     assert asked(facts(("68000", "6800"), residency=student(None, "F-1"))) == {"citizenship"}
     assert asked(facts(("68000", "6800"), residency=student("India", "J-1 research scholar"))) == {"treaty_exemption"}
     for residency, notes in ((student("India", "F-1"), []), (student("Brazil", "F-1"), ["treaty_not_checked"]),
-                             (student("Brazil", "H-1B"), []), (student("China", "F-2"), [])):
+                             (student("Brazil", "H-1B"), []), (student("China", "F-2"), []),
+                             # their treaties are on file, and an H-1B or O-1 does not say who teaches
+                             (student("India", "H-1B"), ["treaty_teacher_not_checked"]),
+                             (student("China", "O-1"), ["treaty_teacher_not_checked"]), (student("Canada", "H-1B"), [])):
         assert [n.code for n in compute_return(facts(("68000", "6800"), residency=residency)).notes] == notes
 
 
@@ -408,7 +411,12 @@ def test_who_is_outside(only_resident_w2):
     assert codes(facts(w2, residency=Residency(status="nonresident"))) == {"residency_not_covered"}
     assert codes(facts(w2, status="head_of_household")) == {"filing_status_not_covered"}
     assert codes(facts(w2, dependents=[Dependent(name="A")])) == {"dependents_not_covered"}
-    assert codes(facts()) == {"document_missing"}
+    # No Form W-2 at all: only the person knows whether one is missing or there never was one.
+    assert asked(facts()) == {"any_w2"}
+    for said, code in ((True, "document_missing"), (False, "pay_without_w2_not_covered")):
+        given = facts()
+        given.answers["taxpayer.any_w2"] = said
+        assert codes(given) == {code}
     given = facts(w2)
     given.documents[0].owner = "spouse"
     assert codes(given) == {"document_owner_not_covered"}

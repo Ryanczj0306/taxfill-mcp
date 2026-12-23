@@ -15,11 +15,18 @@ from collections.abc import Iterator
 from datetime import datetime
 from pathlib import Path
 
+from taxfill_core.compute.years import RETURN_YEARS
 from taxfill_core.datadir import knowledge_dir
 from taxfill_core.knowledge import provisional_marker
-from taxfill_core.workspace import DEFAULT_RETURN, WEB_STATE_NAME, Workspace, WorkspaceMissingError
+from taxfill_core.workspace import (
+    DEFAULT_RETURN,
+    WEB_STATE_NAME,
+    Workspace,
+    WorkspaceBusyError,
+    WorkspaceMissingError,
+)
 from taxfill_web.errors import ApiError
-from taxfill_web.store import YearStore, make_root
+from taxfill_web.store import KINDS, YearStore, make_root
 
 _YEAR = re.compile(r"(19|20)[0-9]{2}|2100")
 
@@ -47,6 +54,26 @@ def _has_files(folder: Path) -> bool:
         return False
 
 
+def _kinds(ws: Workspace) -> dict[tuple[str, str], str]:
+    """What the year's SQLite file says, after a killed write was undone, which needs the year's lock."""
+    store = YearStore(ws.year_root)
+    if store.interrupted():
+        with contextlib.suppress(WorkspaceBusyError, WorkspaceMissingError), ws.locked(timeout=1.0):
+            store.recover()
+    return store.kinds()
+
+
+def _kind(ws: Workspace, meta: dict, kinds: dict[tuple[str, str], str]) -> str:
+    """What the person made this return for. ``meta.json`` says it. For a return made before it did, or whose file is
+    damaged, the SQLite file may, and the id does: it starts with the kind. Only a checkup has a filed return."""
+    said = meta.get("kind")
+    if said in KINDS:
+        return said
+    known = kinds.get((ws.return_id, str(meta.get("created", ""))))
+    by_id = next((kind for kind in KINDS if ws.return_id.startswith(f"{kind}-")), "checkup" if ws.filed_path.is_file() else "new")
+    return known or by_id
+
+
 def stage(ws: Workspace) -> str:
     """The furthest thing on disk. It says what exists, never that it is right."""
     if _has_files(ws.drafts_dir):
@@ -56,6 +83,8 @@ def stage(ws: Workspace) -> str:
             return "positions"
     except (OSError, ValueError, TypeError, RecursionError):  # a damaged file affects its own row only
         pass
+    if ws.filed_path.is_file():
+        return "filed"
     if ws.profile_path.is_file():
         return "profile"
     return "documents" if _has_files(ws.documents_dir) else "empty"
@@ -72,7 +101,7 @@ class Library:
             years = sorted((int(p.stem) for p in (knowledge_dir() / "federal").glob("[0-9][0-9][0-9][0-9].yaml")),
                            reverse=True)
             self._years = [{"year": y, "status": "filing" if provisional_marker("federal", y) is None
-                            else "planning_only"} for y in years]
+                            else "planning_only", "checkup": y in RETURN_YEARS} for y in years]
         return self._years
 
     # ── reading ──────────────────────────────────────────────────────────────
@@ -91,7 +120,7 @@ class Library:
             default = Workspace(self.root, year)
             if not self._in_place(default.year_root):
                 continue
-            kinds = YearStore(default.year_root).kinds()
+            kinds = _kinds(default)
             for return_id in default.return_ids():
                 ws = Workspace(self.root, year, return_id)
                 if self._in_place(ws.root):
@@ -108,7 +137,7 @@ class Library:
             "id": f"r_{digest[:24]}",
             "year": ws.year,
             "return_id": ws.return_id,
-            "kind": kinds.get((ws.return_id, created), "new"),
+            "kind": _kind(ws, meta, kinds),
             "stage": stage(ws),
             "documents": len(ws.entered_ids()),
             "updated": updated.isoformat(timespec="seconds") if updated else None,
@@ -138,10 +167,8 @@ class Library:
                 return_id = self._free_id(default, kind)
                 created = datetime.now().astimezone().isoformat()
                 store = YearStore(default.year_root)
-                # The state first: a row with no return is ignored, a return with no row would lose its kind.
-                store.remember(return_id, kind, created)
-                ws = Workspace.open(self.root, year, now=created, return_id=return_id)
-                return self._row(ws, store.kinds())
+                store.remember(return_id, kind, created)  # first: a row with no return is ignored
+                return self._row(Workspace.open(self.root, year, now=created, return_id=return_id, kind=kind), {})
 
     @staticmethod
     def _free_id(default: Workspace, kind: str) -> str:
@@ -155,7 +182,8 @@ class Library:
 
     @contextlib.contextmanager
     def opened(self, row_id: str) -> Iterator[Workspace]:
-        """The return with this id, under its year's lock, for reading or changing it."""
+        """The return with this id, under its year's lock, for reading, changing or deleting it. One with a link in the place
+        of a file or folder of its own is refused: what is written through it would survive the deletion."""
         ws = next((ws for ws, row in self._found() if row["id"] == row_id), None)
         if ws is None:
             raise ApiError(404, "not_found")
@@ -164,9 +192,16 @@ class Library:
                 # Another program may have replaced the return while this waited for the lock.
                 if not (ws.exists() and self._in_place(ws.root) and self._row(ws, {})["id"] == row_id):
                     raise ApiError(404, "not_found")
+                if ws.links():
+                    raise ApiError(409, "folder_is_link")
                 yield ws
         except WorkspaceMissingError:
             raise ApiError(404, "not_found") from None
+
+    @staticmethod
+    def kind(ws: Workspace) -> str:
+        """What the person made this return for. The caller holds the lock."""
+        return _kind(ws, _meta(ws), _kinds(ws))
 
     def delete(self, row_id: str) -> None:
         with self._writing, self.opened(row_id) as ws:

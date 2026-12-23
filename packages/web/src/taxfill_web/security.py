@@ -8,6 +8,7 @@ The key exists because a browser sends a 127.0.0.1 cookie to every port of it, s
 from __future__ import annotations
 
 import hmac
+import re
 import secrets
 import threading
 from collections.abc import Callable
@@ -18,6 +19,10 @@ from starlette.types import ASGIApp, Message, Receive, Scope, Send
 from taxfill_web.errors import error_response, log_internal
 
 MAX_BODY = 1024 * 1024
+MAX_PDF_MB = 20
+# The one route that takes a file. The PDF and the few lines a browser puts around it.
+UPLOAD = re.compile(r"/api/returns/[^/]+/filed/import")
+MAX_UPLOAD = MAX_PDF_MB * 1024 * 1024 + 16 * 1024
 KEY_HEADER = "x-taxfill-key"
 CSP = ("default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; "
        "connect-src 'self'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'")
@@ -104,10 +109,14 @@ class SecurityMiddleware:
         if refusal is not None:
             await error_response(*refusal)(scope, receive, guarded_send)
             return
+        upload = scope["method"] == "POST" and UPLOAD.fullmatch(scope["path"]) is not None
         try:
-            replay = await self._read_body(headers, receive)
+            replay = await self._read_body(headers, receive, MAX_UPLOAD if upload else self.max_body)
+            if replay is None:  # the page was closed while it sent this: nothing is done, and nobody is there to be told
+                return
         except _BodyTooLarge:
-            response = error_response(413, "body_too_large")
+            response = (error_response(413, "pdf_too_large", {"limit_mb": MAX_PDF_MB}) if upload
+                        else error_response(413, "body_too_large"))
             response.headers["Connection"] = "close"  # the rest of the body is not read
             await response(scope, receive, guarded_send)
             return
@@ -138,19 +147,19 @@ class SecurityMiddleware:
             return 401, "session_required"
         return None
 
-    async def _read_body(self, headers: dict[str, list[str]], receive: Receive) -> Receive:
-        """The whole body, read here so that the cap holds with or without a Content-Length."""
+    async def _read_body(self, headers: dict[str, list[str]], receive: Receive, limit: int) -> Receive | None:
+        """The whole body, read here so that the cap holds with or without a Content-Length. None: the client went away."""
         for value in headers.get("content-length", []):
-            if not value.isdecimal() or int(value[:20]) > self.max_body:
+            if not value.isdecimal() or int(value[:20]) > limit:
                 raise _BodyTooLarge
         body = bytearray()
         more = True
         while more:
             message = await receive()
-            if message["type"] != "http.request":  # the client went away
-                return _replay(message, receive)
+            if message["type"] != "http.request":
+                return None
             body += message.get("body", b"")
-            if len(body) > self.max_body:
+            if len(body) > limit:
                 raise _BodyTooLarge
             more = message.get("more_body", False)
         return _replay({"type": "http.request", "body": bytes(body), "more_body": False}, receive)

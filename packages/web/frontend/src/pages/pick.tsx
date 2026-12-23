@@ -1,19 +1,25 @@
 import { useEffect, useState } from "react";
-import { useReturns } from "@/app-context";
+import { useApp, useReturns } from "@/app-context";
 import { ErrorNote, LoadingText, PageHeader } from "@/components/common";
+import { canCheck } from "@/components/only-checkup";
 import { CreateReturnDialog } from "@/components/return-dialogs";
 import { ReturnList, ReturnListSkeleton } from "@/components/return-list";
 import { Button } from "@/components/ui/button";
 import { Card, CardTitle } from "@/components/ui/card";
 import { useI18n } from "@/i18n";
-import { documentsPath, identityPath, navigate } from "@/lib/router";
+import { checkupPath, documentsPath, identityPath, navigate } from "@/lib/router";
 
-/** Identity and Documents in the menu: straight to the only return, else a choice of one. */
-export function PickReturnPage({ area }: { area: "identity" | "documents" }) {
+const PATH = { identity: identityPath, documents: documentsPath, calculation: (id: string) => checkupPath(id) };
+
+/** An area of the menu that belongs to one return: straight to the only one, else a choice. Figures are worked out for
+ *  checkups alone. */
+export function PickReturnPage({ area }: { area: keyof typeof PATH }) {
   const { t } = useI18n();
-  const { rows, error, fresh, reload } = useReturns();
+  const { app } = useApp();
+  const { rows: all, error, fresh, reload } = useReturns();
+  const rows = area === "calculation" ? all?.filter((row) => canCheck(app, row)) : all;
   const [creating, setCreating] = useState(false);
-  const pathOf = area === "identity" ? identityPath : documentsPath;
+  const pathOf = PATH[area];
   const only = fresh && rows?.length === 1 ? rows[0]!.id : undefined;
   useEffect(() => {
     if (only !== undefined) navigate(pathOf(only), { replace: true });
@@ -39,18 +45,18 @@ export function PickReturnPage({ area }: { area: "identity" | "documents" }) {
       <>
         <PageHeader title={t(`nav.${area}`)} />
         <Card className="px-6 py-10 text-center">
-          <CardTitle>{t("pick.none.title")}</CardTitle>
-          <p className="mx-auto mt-2 max-w-[28rem] text-small text-muted">{t("pick.none.body")}</p>
+          <CardTitle>{t(area === "calculation" ? "pick.calculation.none.title" : "pick.none.title")}</CardTitle>
+          <p className="mx-auto mt-2 max-w-[28rem] text-small text-muted">{t(area === "calculation" ? "pick.calculation.none.body" : "pick.none.body")}</p>
           <Button className="mt-5" aria-haspopup="dialog" onClick={() => setCreating(true)}>
             {t("returns.create")}
           </Button>
         </Card>
-        <CreateReturnDialog open={creating} onClose={() => setCreating(false)} />
+        <CreateReturnDialog open={creating} onClose={() => setCreating(false)} initialKind={area === "calculation" ? "checkup" : "new"} />
       </>
     );
   return (
     <>
-      <PageHeader title={t(`pick.${area}.title`)} intro={t("pick.intro")} />
+      <PageHeader title={t(`pick.${area}.title`)} intro={t(area === "calculation" ? "pick.calculation.intro" : "pick.intro")} />
       <ReturnList rows={rows} pathOf={pathOf} />
     </>
   );

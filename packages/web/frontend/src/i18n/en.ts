@@ -1,17 +1,29 @@
+import { checkup } from "./en/checkup";
 import { conclusion } from "./en/conclusion";
 import { documents } from "./en/documents";
+import { filed } from "./en/filed";
 import { interview } from "./en/interview";
+import { lines } from "./en/lines";
 import { overview } from "./en/overview";
 import { places } from "./en/places";
+import { results } from "./en/results";
+import { returnCheck } from "./en/return-check";
+import { returnQuestions } from "./en/return-questions";
 
 // Every visible string, the larger areas in en/. zh.ts must have the same keys (its type is taken from here) and the
 // same {placeholders}.
 export const en = {
+  ...checkup,
   ...conclusion,
   ...documents,
+  ...filed,
   ...interview,
+  ...lines,
   ...overview,
   ...places,
+  ...returnCheck,
+  ...results,
+  ...returnQuestions,
 
   "app.name": "TaxFill",
   "app.skip": "Skip to content",
@@ -79,7 +91,7 @@ export const en = {
   "home.new.title": "2026 return",
   "home.new.body": "The return you file in early 2027. Not every 2026 form and figure is final, so this is an estimate only.",
   "home.checkup.title": "2025 checkup",
-  "home.checkup.body": "Already filed for 2025? Gather what you need to check that return against your own documents.",
+  "home.checkup.body": "Already filed for 2025? Compare that return with your own documents, line by line.",
   "home.amend.title": "Amend an earlier return",
   "home.amend.body": "Found a mistake in a return you filed? Gather your answers and documents for a correction with Form 1040-X.",
   "home.not_built": "You can answer the identity questions and enter your documents. Working out the figures is not built yet.",
@@ -115,6 +127,7 @@ export const en = {
   "stage.empty": "Nothing entered yet",
   "stage.documents": "Has documents",
   "stage.profile": "Has identity answers",
+  "stage.filed": "Has the return you filed",
   "stage.positions": "Has filing choices",
   "stage.drafts": "Has drafts",
   "stage.unknown": "Saved",
@@ -158,12 +171,6 @@ export const en = {
 
   "soon.coming": "What will be here",
   "soon.meanwhile": "What you can see today",
-  "soon.calculation.intro": "This is where each line of your return will be worked out from your documents.",
-  "soon.calculation.1": "What you filed beside what your documents give, line by line",
-  "soon.calculation.2": "Every number opens to show where it came from and how it was worked out",
-  "soon.calculation.3": "No figure at all when a fact it depends on is missing",
-  "soon.calculation.practice": "The practice run has this comparison, working, for a fictional 2025 return.",
-  "soon.calculation.step": "See the practice comparison",
   "soon.history.intro": "This is where you will look back at what happened on each return.",
   "soon.history.1": "What you entered and confirmed, and when",
   "soon.history.2": "Drafts you made, by date",

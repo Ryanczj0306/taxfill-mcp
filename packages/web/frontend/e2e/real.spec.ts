@@ -16,6 +16,8 @@ test("a return is created on disk, survives a reload, and is deleted", async ({ 
   expect(existsSync(join(app.workspace, "2025/returns/checkup-1"))).toBe(true);
   await page.reload();
   await expect(h1(page)).toHaveText("2025 checkup");
+  // Each part of the overview is a request of its own, and one still on its way would find nothing after the deletion.
+  await expect(page.getByText(en["common.loading"])).toHaveCount(0);
   await page.getByRole("button", { name: "Delete" }).click();
   await page.getByRole("button", { name: en["delete.confirm"] }).click();
   await expect(page.getByText(en["returns.empty.title"])).toBeVisible();
@@ -127,7 +129,8 @@ test("a student answers, gets a form with reasons, and comes back to it", async 
   await page.getByRole("link", { name: en["conclusion.see_full"] }).click();
   await expect(h1(page)).toHaveText(en["step.result"]);
   await expect(page.locator("main")).toContainText(en["conclusion.count.exempt"]);
-  await expect(page.locator("main")).toContainText(en["later.tax_id"]);
+  // A checkup fills no form, so there is nothing that a form would ask for later.
+  await expect(page.getByText(en["later.title"])).toHaveCount(0);
   for (const link of await page.locator("main a[target=_blank]").all())
     expect(await link.getAttribute("href")).toMatch(/^https:\/\/www\.(irs|uscis)\.gov\//);
   await page.getByRole("link", { name: "2025 checkup" }).click();

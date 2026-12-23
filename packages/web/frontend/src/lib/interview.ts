@@ -27,3 +27,6 @@ export const unsettling = (stuck: Question[]): Question[] =>
 /** What the page may say now: no form while an answer behind it is being changed. */
 export const outcomeNow = (interview: Interview, stuck: Question[]): Outcome =>
   unsettling(stuck).length > 0 ? "undetermined" : outcomeOf(interview.conclusion);
+
+export const isMarried = (interview: Interview) =>
+  interview.questions.some((q) => q.person === "spouse" || (q.id === "marital_status" && q.value === "married"));

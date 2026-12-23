@@ -22,7 +22,7 @@ export const overview: Record<keyof typeof english, string> = {
   "return.next.look.body": "至少有一份文件里，有格子没填，或者和别的格子对不上。",
   "return.next.look.action": "打开税务文件",
   "return.next.done.title": "目前就到这里",
-  "return.next.done.body": "你的回答和文件都已保存。计算数字的功能还没做好，所以这个版本里没有更多要做的了。",
+  "return.next.done.body": "你的回答和文件都已保存。这类报税记录的计算功能还没做好，所以这个版本里没有更多要做的了。",
   "return.next.done.action": "看看回答得出的结论",
   "return.progress": "进度",
   "return.identity.open": "打开问题",

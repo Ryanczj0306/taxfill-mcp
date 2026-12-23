@@ -1,11 +1,14 @@
 import {
   Calculator,
   FileText,
+  FileCheck,
   Files,
   History,
+  ListChecks,
   House,
   Lock,
   Menu,
+  MessageCircleQuestion,
   Settings,
   UserRound,
   X,
@@ -14,11 +17,12 @@ import {
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useApp } from "@/app-context";
 import { ErrorNote, useFocusHeading } from "@/components/common";
+import { canCheck } from "@/components/only-checkup";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { useI18n, type MessageKey } from "@/i18n";
 import type { Language } from "@/lib/api";
-import { documentsPath, identityPath, Link, type Route } from "@/lib/router";
+import { checkupPath, documentsPath, filedPath, identityPath, Link, questionsPath, type Route } from "@/lib/router";
 import { cn } from "@/lib/utils";
 
 type Item = { to: string; page: Route["page"]; text: MessageKey; icon: LucideIcon; soon?: boolean };
@@ -27,9 +31,16 @@ const ITEMS: Item[] = [
   { to: "/returns", page: "returns", text: "nav.returns", icon: Files },
   { to: "/documents", page: "documents", text: "nav.documents", icon: FileText },
   { to: "/identity", page: "identity", text: "nav.identity", icon: UserRound },
-  { to: "/calculation", page: "calculation", text: "nav.calculation", icon: Calculator, soon: true },
+  { to: "/calculation", page: "calculation", text: "nav.calculation", icon: Calculator },
   { to: "/history", page: "history", text: "nav.history", icon: History, soon: true },
   { to: "/settings", page: "settings", text: "nav.settings", icon: Settings },
+];
+
+/** What a checkup has in place of Calculation while the menu is inside it. */
+const checkupItems = (id: string): Item[] => [
+  { to: filedPath(id), page: "filed", text: "checkup.part.filed", icon: FileCheck },
+  { to: questionsPath(id), page: "questions", text: "checkup.part.questions", icon: MessageCircleQuestion },
+  { to: checkupPath(id), page: "checkup", text: "checkup.part.results", icon: ListChecks },
 ];
 
 /** The same drawing as icon.svg, inline: the "has stopped" screen cannot load a file. */
@@ -55,16 +66,19 @@ export function Brand() {
 
 function NavList({ route, onPick }: { route: Route; onPick?: () => void }) {
   const { t } = useI18n();
-  // Inside a return the menu stays with it: Identity and Documents are that return's.
+  const { app, returns } = useApp();
+  // Inside a return the menu stays with it: Identity and Documents are that return's, and a checkup has its own parts.
   const id = "id" in route ? route.id : undefined;
-  const inside: Partial<Record<Route["page"], Route["page"]>> = { return: "returns", interview: "identity", papers: "documents" };
+  const inside: Partial<Record<Route["page"], Route["page"]>> = { return: "returns", interview: "identity", papers: "documents", amend: "checkup" };
   const current = inside[route.page] ?? route.page;
   const own = (page: Route["page"], to: string) =>
     id === undefined ? to : page === "identity" ? identityPath(id) : page === "documents" ? documentsPath(id) : to;
+  const row = returns.rows?.find((r) => r.id === id);
+  const items = ITEMS.flatMap((item) => (item.page === "calculation" && row && canCheck(app, row) ? checkupItems(row.id) : [item]));
   return (
     <nav aria-label={t("nav.label")}>
       <ul className="space-y-0.5">
-        {ITEMS.map(({ to, page, text, icon: Icon, soon }) => (
+        {items.map(({ to, page, text, icon: Icon, soon }) => (
           <li key={page}>
             <Link
               to={own(page, to)}
@@ -111,7 +125,12 @@ export function LanguageSwitch({ onPick }: { onPick: (language: Language) => voi
 
 export function Shell({ route, place, children }: { route: Route; place: string; children: ReactNode }) {
   const { t } = useI18n();
-  const { setChoice } = useApp();
+  const { setChoice, returns, reloadReturns } = useApp();
+  // Inside a return the menu depends on what kind it is, and not every page reads the list.
+  const unknown = "id" in route && returns.rows === undefined;
+  useEffect(() => {
+    if (unknown) void reloadReturns();
+  }, [unknown, reloadReturns]);
   const [menu, setMenu] = useState(false);
   const [languageError, setLanguageError] = useState<unknown>();
   const pickLanguage = (language: Language) => {

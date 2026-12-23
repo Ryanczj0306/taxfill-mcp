@@ -1,0 +1,304 @@
+import type { checkup as english } from "../en/checkup";
+
+// 计算结果里的说明。参数见 docs/dev/WEB_CONTRACT.md 的 "Text"。
+export const checkup: Record<keyof typeof english, string> = {
+  // Words put into the sentences below
+  "person.taxpayer": "你",
+  "person.spouse": "你的配偶",
+  "person.unnamed": "受抚养人名单上的第 {n} 位",
+  "residency.resident": "税务居民",
+  "residency.nonresident": "非税务居民",
+  "residency.dual_status": "双重身份（Dual-status），一段时间是税务居民，一段时间不是",
+  "residency.unknown": "还没有确定",
+  "treaty_income.dividends": "股息",
+  "treaty_income.interest": "利息",
+  "treaty_income.royalties_industrial": "专利和商标的版税",
+  "treaty_income.royalties_film_tv": "电影和电视的版税",
+  "treaty_income.royalties_copyright": "版权的版税",
+  "treaty_income.capital_gains": "卖出投资的收益",
+  "oi_item.b": "B 项，你在哪个国家申报为税务居民",
+  "oi_item.c": "C 项，有没有申请过绿卡",
+  "oi_item.d1": "D1 项，有没有当过美国公民",
+  "oi_item.d2": "D2 项，有没有拿过绿卡",
+  "oi_item.e": "E 项，12 月 31 日那天的签证类型",
+  "oi_item.f": "F 项，有没有换过签证或移民身份",
+  "oi_item.g": "G 项，出入美国的日期",
+  "oi_item.h": "H 项，最近三年在美国的天数",
+  "oi_item.i": "I 项，以前有没有报过美国的税",
+  "oi_item.j": "J 项，是不是为信托报税",
+  "oi_item.k": "K 项，有没有用另一种方法判断工资的来源",
+  "oi_item.months_claimed": "L1(c) 项，以前的年度按协定申请过多少个月",
+  "oi_item.l2": "L2 项，这笔收入有没有在别的国家交税",
+  "oi_item.l3": "L3 项，是不是依据主管当局（Competent Authority）的决定",
+  "oi_item.other": "这张表上的另一项",
+
+  // Why there is no figure: something is open
+  "problem.other": "这里有个地方需要再看一下。代码：{code}",
+  "problem.question_open": "“{question}”还没有回答。缺少它就算不出数字。",
+  "problem.question_unknown":
+    "“{question}”的回答是“我不知道”。这里需要一个答案才能算出数字。查清楚以后可以回来填。",
+  "problem.answer_not_readable": "“{question}”保存的回答读不出来，请重新回答。",
+  "problem.answer_not_covered":
+    "“{question}”的回答涉及 TaxFill 不计算的规则。如果情况确实如此，可以请专业报税人士来计算。",
+  "problem.facts_contradict": "这里有几处互相对不上：{places}。请再看一遍，改掉有错的那一处。",
+  "problem.possible_duplicate_document":
+    "这些文件看起来像是同一份，或者把同一笔钱写了两次：{documents}。请说明它们是不是不同的文件。",
+  "problem.same_document_entered_twice": "你说过这些是同一份文件：{documents}。请删除其中一份，以免重复计算。",
+  "problem.document_missing":
+    "好像少了一份文件：{owner}的 {document_kind} 表。你的回答或其他文件里提到了它。请补上，或者修改回答。",
+  "problem.document_not_entered": "你说过{owner}有 {document_kind} 表，但上面的数字还没有输入。请把它们填进来。",
+  "problem.document_box_missing":
+    "{document_id}的第 {box} 格在这里是空的。请看原件并填上。如果原件上也是空的，就填 0。",
+  "problem.box_not_readable": "{document_id}第 {box} 格填的内容用不了。请对照原件重新填写。",
+
+  // Why there is no figure: TaxFill does not cover it
+  "problem.document_kind_not_covered": "TaxFill 可以保存 {document_kind} 表，但目前还不能用它来计算报税表。",
+  "problem.box_not_covered":
+    "{document_id}第 {box} 格有金额，而 TaxFill 不计算这一项。请核对原件上是不是也写在这一格。",
+  "problem.document_owner_not_covered":
+    "{document_id}属于{owner}。这份报税表只包括你自己，所以不能算进去。如果是分开报税，请从这里删除它。",
+  "problem.w2_code_not_covered":
+    "{document_id}第 {box} 格有代码 {w2_code}，TaxFill 不计算它带来的影响。W-2 背面有代码的说明。",
+  "problem.box_14_not_covered": "{document_id}第 {box} 格有 TaxFill 不认识的内容。请对照原件，或者问雇主它代表什么。",
+  "problem.negative_amount": "{document_id}第 {box} 格是负数，TaxFill 不计算这种情况。请核对原件。",
+  "problem.income_code_not_covered":
+    "{document_id}第 1 格的收入代码（Income code）是 {income_code}，TaxFill 不计算这种收入。",
+  "problem.item_not_covered": "你说这一年有这种情况：{item}。TaxFill 目前还不计算它，所以不显示数字，以免漏掉这一项。",
+  "problem.year_not_covered": "TaxFill 在这里不计算 {year} 年的报税表。",
+  "problem.year_not_over": "{year} 年还没有结束，数字还可能变化。",
+  "problem.residency_not_settled":
+    "还没有确定你是税务居民还是非税务居民，而这决定了用哪种表。“税务居民身份”页面会说明还缺什么。",
+  "problem.residency_not_covered": "你这一年的税务身份是：{residency}。这个计算不支持这种情况。",
+  "problem.pay_without_w2_not_covered": "没有 W-2 的非税务居民（比如所有收入都在 Form 1042-S 上），TaxFill 不计算这种报税表。",
+  "problem.left_before_year_end":
+    "你在美国的时间似乎到{last_day}就结束了。税务居民身份也可能在那时结束，这一年就要分成两段。TaxFill 不计算这种情况，可以请专业报税人士帮忙。",
+  "problem.section_6013_election_not_covered": "按这里填的内容，你们夫妻选择了把非税务居民的一方当作税务居民（税法第 6013 条）。TaxFill 不计算作了这个选择的报税表。",
+  "problem.joint_statement_unknown": "还不知道你们合报时有没有附上签名的声明。夫妻中有一位不是全年都是税务居民时，合报需要这份声明。缺少这个回答，就算不出数字。",
+  "problem.filing_status_not_covered":
+    "报税身份是“{filing_status}”时，TaxFill 不计算这份报税表。非税务居民只支持单身（Single）和夫妻分报（Married filing separately）。",
+  "problem.dependents_not_covered":
+    "TaxFill 在这种报税表上不计算受抚养人（Dependent）。对非税务居民来说，主要是来自加拿大、墨西哥、韩国和印度的人才会用到。",
+  "problem.dependents_of_a_dependent_not_covered":
+    "别人可以把你报成受抚养人，所以你自己不能再列受抚养人。请再看一下这两个回答。",
+  "problem.claimed_as_dependent_not_covered":
+    "非税务居民如果能被别人报成受抚养人，会有专门的规则，TaxFill 不计算这种情况。",
+  "problem.dependent_cannot_be_claimed":
+    "你说{person}不能算你的受抚养人。请把这个人从名单里删除，报税表就不会把他算进去。",
+  "problem.age_65_not_covered": "65 岁或以上的人，在这种报税表上有一项额外的扣除，TaxFill 不计算它。",
+  "problem.unlisted_child_not_covered":
+    "有孩子和你同住，但没有列在名单里。这可能影响你的报税身份，TaxFill 不计算这种情况。",
+  "problem.child_elsewhere_not_covered":
+    "这一年{person}和你同住的时间没有超过一半。可能适用父母分开居住的规则，TaxFill 不计算这种情况。",
+  "problem.spouse_not_resident_all_year":
+    "你的配偶不是全年都是税务居民。这种情况下合报需要作一项特别的选择，TaxFill 不计算。",
+  "problem.community_property_not_covered":
+    "在夫妻共同财产州（Community property state），双方可能要各自申报对方工资的一半。TaxFill 不计算这种拆分。",
+  "problem.itemizing_may_be_larger":
+    "你填的支出加起来可能比标准扣除更多。TaxFill 还不能确定，所以不显示数字。请填写这些支出的金额。",
+  "problem.itemized_deductions_not_covered": "按这些金额，TaxFill 算不出分项扣除（Itemized deductions，Schedule A）。",
+  "problem.other_itemized_not_covered":
+    "你在“其他可以扣除的支出”里填了金额，TaxFill 不知道该用哪条规则。改成 0，就可以看到不含这一项的数字。",
+  "problem.mortgage_interest_limit_not_covered":
+    "房贷利息只有一部分可以扣除。计算用的工作表在国税局第 936 号出版物（Publication 936）里，TaxFill 不计算。",
+  "problem.gifts_of_property_not_covered": "捐出的物品超过 500 美元，需要填 Form 8283，TaxFill 不支持这张表。",
+  "problem.gifts_over_limit_not_covered": "你的捐款相对收入来说比较多，可能有上限，TaxFill 不计算这种情况。",
+  "problem.charity_limit_not_covered": "你的捐款超过了收入的 20%，可能有上限。对非税务居民，TaxFill 不计算这种情况。",
+  "problem.state_tax_limit_not_covered":
+    "你的州税和地方税超过了可以扣除的上限，或者收入较高使上限降低了。TaxFill 在这种报税表上不计算这种情况。",
+  "problem.excess_deferral_possible":
+    "W-2 上存进 401(k) 等计划的钱，似乎超过了每年的上限。请对照原件看第 12 格。如果数字和原件一样，请尽快问计划的管理方怎样取出多存的部分。",
+  "problem.excess_social_security_not_covered":
+    "几个雇主扣的社会安全税加起来超过了全年上限。对分成两段的年度，TaxFill 不计算怎样拿回多扣的部分。",
+  "problem.savers_credit_may_be_due":
+    "你往退休计划里存了钱，按你的收入可能可以用退休储蓄抵免（Saver’s credit，Form 8880）。TaxFill 不计算这项抵免，所以不显示数字，以免漏掉它。",
+  "problem.eic_after_disallowance_not_covered":
+    "国税局曾经拒绝过你的低收入工作者抵免（EIC）。再次申请需要 Form 8862，TaxFill 不支持这张表。",
+  "problem.credit_after_disallowance_not_covered":
+    "国税局曾经拒绝过你的子女抵免或教育抵免。再次申请需要 Form 8862，TaxFill 不支持这张表。",
+  "problem.alternative_minimum_tax_not_covered":
+    "可能还要按另一种方法算税，叫替代性最低税（Alternative minimum tax，Form 6251）。TaxFill 不计算它。",
+  "problem.child_unearned_income_tax_not_covered":
+    "因为你的年龄，以及利息或股息的金额，一部分税可能要按父母的税率计算（Form 8615）。TaxFill 不计算这种情况。",
+  "problem.interest_adjustments_not_covered": "你的利息需要调整，TaxFill 不计算这种调整。",
+  "problem.dividend_adjustments_not_covered": "你的股息需要调整，TaxFill 不计算这种调整。",
+  "problem.nondividend_over_basis_not_covered":
+    "Form 1099-DIV 第 3 格的钱超过了买股票的成本。超出的部分要按收益交税，TaxFill 不计算。",
+  "problem.sales_adjustments_not_covered": "有些卖出的投资需要调整，比如调整成本。TaxFill 不计算这种调整。",
+  "problem.sales_not_covered":
+    "根据填写的内容，TaxFill 算不出{documents}上的卖出收益。如果原件上列了好几笔，请分别输入每一笔的日期、卖出金额和成本。",
+  "problem.sale_in_another_year":
+    "{document_id}上有一笔卖出的日期在别的年份。请核对日期。如果和原件一样，这笔卖出应该写在那一年的报税表上。",
+  "problem.too_many_sales": "卖出的笔数超过了 Schedule NEC 上的五行。TaxFill 不生成需要另附的明细。",
+  "problem.schedule_b_not_covered":
+    "这份报税表需要 Schedule B，也就是利息和股息的清单。TaxFill 在这种报税表上不计算它。",
+  "problem.too_many_payers_not_covered":
+    "付款的银行或基金太多，Schedule B 上的行数不够。TaxFill 不生成需要另附的明细。",
+  "problem.foreign_account_income_not_covered":
+    "你有来自国外账户的收入，但没有对应的美国税表。税务居民必须申报这种收入，TaxFill 目前还不计算。",
+  "problem.foreign_trust_not_covered":
+    "涉及美国以外的信托，可能需要多交 Form 3520 等表，漏交的罚款很高。请咨询专业报税人士。",
+  "problem.foreign_tax_credit_not_covered":
+    "你的外国税收抵免（Foreign tax credit）需要 Form 1116，TaxFill 不支持这张表。如果不申请这项抵免，TaxFill 可以继续计算，由你决定。",
+  "problem.tips_beyond_box_7_not_covered":
+    "{person}的小费超过了 W-2 第 7 格的数字。超出的部分需要另外的记录或表格，TaxFill 不支持。",
+  "problem.tips_over_wage_base_not_covered":
+    "{person}的工资超过了社会安全税的全年上限，W-2 第 7 格可能没有包括全部小费。TaxFill 不计算这种情况。",
+  "problem.care_benefits_on_separate_return_not_covered":
+    "W-2 第 10 格有受抚养人照护福利（Dependent care benefits）。夫妻分报时，免税的部分要看配偶的收入，TaxFill 不计算。",
+  "problem.care_benefits_over_limit_not_covered":
+    "{person}的 W-2 第 10 格超过了每年的上限。TaxFill 不计算超出部分怎样交税。",
+  "problem.care_for_unlisted_person_not_covered":
+    "你说付过照护费用，但名单上的人都没有这项费用。请补上这个人，或者修改关于照看孩子的回答。",
+  "problem.separated_spouse_care_not_covered":
+    "有些和配偶分开住的人，夫妻分报时也可以用照护抵免。TaxFill 不计算这种情况。",
+  "problem.student_or_disabled_spouse_not_covered":
+    "在照护抵免上，全日制上学或生活不能自理的配偶可以当作有一定的收入（关于：{person}）。TaxFill 不计算这种情况。",
+
+  // Why there is no figure: nonresidents and split years
+  "problem.treaty_claim_not_covered":
+    "你选择的税收协定待遇，TaxFill 不能计算。它只支持在非税务居民的报税表上，为已收录国家的学生计算工资和奖学金的免税。其他情况可以请专业报税人士计算。",
+  "problem.treaty_status_changed": "你的签证身份在这一年里变过。TaxFill 不计算只适用于一部分时间的这项协定待遇。",
+  "problem.treaty_amount_over_limit":
+    "1042-S 上的免税工资，超过了协定一年允许的金额。请联系雇主或学校核对，这张表可能需要更正。",
+  "problem.treaty_time_limit_over":
+    "你的国家的税收协定对学生只适用有限的年数。按你的回答，这段时间已经过了。请再看一下那个回答，或者选择不申请。",
+  "problem.treaty_rate_not_covered":
+    "TaxFill 没有收录这种收入的协定税率：{income}。可以选择不申请协定税率，或者咨询专业报税人士。",
+  "problem.treaty_gain_exemption_not_covered":
+    "有些税收协定规定卖出投资的收益不用交税，但有例外。TaxFill 不计算这项待遇。",
+  "problem.dividend_source_not_covered":
+    "你的股息有一部分不是美国公司付的。TaxFill 在非税务居民的报税表上不计算这部分。",
+  "problem.interest_not_covered":
+    "对非税务居民，TaxFill 只计算银行利息，以及交过 Form W-8BEN 的国债利息。{document_id}上有其他利息。",
+  "problem.royalty_not_covered": "对非税务居民，TaxFill 不计算这种版税。",
+  "problem.investment_income_not_covered": "你有利息、股息、版税或卖出投资的收入，而这个计算只适用于工资和奖学金。",
+  "problem.no_investment_income": "这个计算适用于有投资收入的非税务居民，而你没有输入这类收入。",
+  "problem.first_year_choice_made":
+    "你作了“首年选择”（First-Year Choice），这一年分成了两段，所以不适用全年非税务居民的计算。",
+  "problem.first_year_choice_not_available":
+    "按你填的日期，还不符合“首年选择”（First-Year Choice）的条件。请核对今年和下一年在美国的天数，或者不作这个选择。",
+  "problem.dual_status_not_covered":
+    "按这些金额，TaxFill 算不出这个分成两段的年度，比如需要交额外的投资收入税。可以请专业报税人士帮忙。",
+  "problem.internal_check_failed":
+    "TaxFill 对 {form} 的自我检查没有通过，所以不显示任何数字。这是 TaxFill 的问题，不是你填错了。你可以报告这个问题，不需要附上自己的资料。",
+
+  // Notes beside the figures
+  "note.other": "关于这些数字还有一条说明。代码：{code}",
+  "note.underpayment_penalty_not_figured":
+    "你需要补交 1000 美元或以上，可能还有平时交税太少的罚款（第 38 行，Form 2210）。TaxFill 不计算它。国税局可以自己算出来，再寄账单给你。",
+  "note.one_employer_withheld_too_much_social_security":
+    "有一个雇主扣的社会安全税超过了全年上限（{document_id}）。这笔钱不能通过报税表拿回来，请向雇主要。",
+  "note.treaty_exemption_not_claimed":
+    "你的国家和美国有税收协定，可能适用于你的部分收入。这里的数字没有用到它。要不要申请，由你决定。",
+  "note.treaty_not_checked":
+    "TaxFill 没有收录你的国家的税收协定，所以没有检查。国税局第 901 号出版物（Publication 901）列出了各国的协定。",
+  "note.treaty_teacher_not_checked":
+    "按你的国家和美国的税收协定，老师和研究人员的工资可以在一段时间内免税。从 H-1B 或 O-1 签证看不出你是不是这种情况，所以 TaxFill 没有检查。如果你在大学或类似的机构教书或做研究，请看国税局第 901 号出版物（Publication 901）。",
+  "note.closer_connection_not_considered":
+    "如果你这一年在美国不到 183 天，而且和另一个国家的联系更密切，仍然可能算非税务居民（Form 8840）。这里的数字没有考虑这一点。",
+  "note.capital_loss_left_for_next_year":
+    "你卖出投资的亏损，今年没有全部用完。留到下一年的部分：短期 {short_term}，长期 {long_term}。请记下来。",
+  "note.care_provider_needed":
+    "照护抵免还需要照护者的姓名、地址和税号（Form 2441 第一部分）。缺少这些，国税局可以拒绝。",
+  "note.care_statement_needed": "Form 2441 只能写三个人，其他人要写在另附的说明里。",
+  "note.child_credit_income_too_high":
+    "你的收入超过了子女税收抵免（Child tax credit）和其他受抚养人抵免的范围，所以这里是 0。",
+  "note.dependents_statement_needed": "表上只能写四位受抚养人，其他人要写在另附的说明里。",
+  "note.education_credits_income_too_high": "你的收入超过了教育抵免（Education credits）的范围，所以这里是 0。",
+  "note.education_credits_not_for_a_dependent":
+    "有人把你报成了受抚养人，所以你不能用教育抵免。报你的那个人可能可以用。",
+  "note.education_credits_not_on_separate_return": "夫妻分报时不能用教育抵免。",
+  "note.fbar_due":
+    "你在美国以外的账户合计超过了 1 万美元。需要另外在网上提交海外账户报告 FBAR（FinCEN Form 114）。报税表上也要写是哪个国家（Schedule B 第 7b 行）。",
+  "note.form_8938_not_checked":
+    "如果国外的资产更多，可能还要交 Form 8938。TaxFill 不检查这一点，具体限额见 Form 8938 的填表说明。",
+  "note.foreign_tax_credit_not_claimed": "你的税表上有外国税。按你的选择，这里的数字没有用外国税收抵免。",
+  "note.foreign_tax_over_the_tax_is_lost":
+    "外国税中有 {amount} 超过了美国的税，不会带来退税。用这种不填 Form 1116 的简便办法时，也不能留到别的年度用。",
+  "note.niit_state_tax_not_deducted":
+    "净投资收入税（Net investment income tax，Form 8960）的第 9b 行可以写上一部分州税，税会稍少一点。怎样分摊由你选择，所以 TaxFill 填的是 0。",
+  "note.sales_tax_not_considered":
+    "州销售税可以代替州所得税来扣除。TaxFill 没有比较这两者。如果你住在没有所得税的州，可能会有差别。",
+  "note.schedule_eic_needed": "有孩子的低收入工作者抵免（EIC）还需要 Schedule EIC。TaxFill 目前还不生成这一页。",
+  "note.scholarship_more_than_tuition":
+    "{document_id}上，奖学金（第 5 格）比学费（第 1 格）多。用作生活费的部分可能要交税。请和你申报的内容对比。",
+  "note.school_details_needed":
+    "教育抵免还需要在 Form 8863 第 22 行填写学校的名称、地址和税号（EIN），Form 1098-T 上都有。",
+  "note.spouse_must_itemize_too": "这里的数字用的是夫妻分报加分项扣除。这样你的配偶也必须用分项扣除，不能用标准扣除。",
+  "note.student_loan_interest_not_for_a_dependent": "有人把你报成了受抚养人，所以你不能扣除学生贷款利息。",
+  "note.student_loan_interest_not_on_separate_return": "夫妻分报时不能扣除学生贷款利息。",
+  "note.student_loan_interest_not_allowed":
+    "你税表上的学生贷款利息在这里没有扣除，因为这份报税表不允许。非税务居民要有美国的工资才能扣除，已婚的人则不能扣除。",
+  "note.tips_and_overtime_not_on_separate_return": "夫妻分报时不能扣除小费和加班费，所以这里是 0。",
+  "note.vehicle_number_needed": "扣除车贷利息，还需要在 Schedule 1-A 第 22 行填写车辆识别号（VIN）。",
+  "note.schedule_oi_open":
+    "Schedule OI（Other Information，其他信息）和 Form 1040-NR 一起交，问的是你个人的情况。这几项 TaxFill 没有替你填：{items}。请自己回答，空着并不等于“否”。",
+  "note.form_8843_goes_with_it": "这份报税表要附上 Form 8843，说明在美国的哪些天不计入。它不影响税额。",
+  "note.treaty_statement_for_w2_wages":
+    "协定免税的这部分工资，在 W-2 上仍然算作要交税。请附一份说明，写明协定条款和金额。",
+  "note.treaty_student_work_is_your_position":
+    "这里的数字把 OPT 期间的工作当作税收协定里的学生工作。协定和国税局第 901 号出版物（Publication 901）都没有明确这样说。这是你自己的立场，请保存能支持它的材料，国税局可能有不同看法。",
+  "note.state_tax_on_exempt_wages_left_out":
+    "协定免税的那部分工资所交的州税，没有算进扣除，按 W-2 第 16 格的比例分摊。怎样分摊只是对规则的一种理解，所以这是你自己的立场。",
+  "note.treaty_rates_not_claimed":
+    "你的国家的税收协定，对其中一些收入可能有更低的税率。因为没有申请协定税率，这里按 30% 计算。要不要申请，由你决定。",
+  "note.payer_treated_as_us_person":
+    "银行或券商寄给你的是 1099 表，这是给美国税务居民的。非税务居民应该收到 Form 1042-S。请向他们提交 Form W-8BEN 来更新。",
+  "note.interest_not_taxed": "有些利息是特意没有算进去的，非税务居民不用为它在美国交税。",
+  "note.gains_not_taxed_under_183_days":
+    "卖出投资的收益是特意没有算进去的。你这一年在美国不到 183 天，这种情况下非税务居民不用为它在美国交税。",
+  "note.gains_not_from_us_sources":
+    "卖出投资的收益是特意没有算进去的。按你的回答，你税务上的家（Tax home）在美国以外，所以这些收益不算美国收入。",
+  "note.no_net_gain": "你卖出投资总的来说没有赚钱。非税务居民不能用这笔亏损抵减其他收入。",
+  "note.itemized_larger_than_standard": "你的分项扣除，会比你选择的美印协定标准扣除更多。你可以比较一下两者。",
+  "note.deductions_not_allowed_for_nonresident": "你填的支出里有几项没有扣除，因为非税务居民不能扣除它们。",
+  "note.dependents_not_allowed_for_nonresident":
+    "你列出的受抚养人对这份报税表没有影响。大多数非税务居民不能申报受抚养人。",
+  "note.social_security_withheld_while_exempt":
+    "你的工资被扣了社会安全税和医疗保险税，而持学生类签证的非税务居民一般不用交。这笔钱不会通过这份报税表退回来，请先找雇主。“社会安全税和医疗保险税”那一栏有更多说明。",
+  "note.first_year_choice_available":
+    "你可能可以作“首年选择”（First-Year Choice），把这一年的最后一段时间按税务居民处理。这里的数字没有用这个选择，由你决定。",
+  "note.first_year_choice_statement_needed":
+    "“首年选择”（First-Year Choice）需要在报税表后附一份签名的声明。TaxFill 目前还不生成它，国税局第 519 号出版物（Publication 519）列出了要写的内容。",
+  "note.dual_status_paper_only":
+    "分成两段的年度只能寄纸质报税表：Form 1040 顶部写上“Dual-Status Return”，后面附上写有“Dual-Status Statement”的 Form 1040-NR。",
+  "note.dual_status_statement_withholding":
+    "请在 Form 1040 第 25d 行旁边写上“Stmt”和 {amount}。这是非税务居民那段时间预扣的税，数字来自后附的 Form 1040-NR。",
+
+  // How a figure was made
+  "op.copy": "从另一行抄过来",
+  "op.add": "相加",
+  "op.subtract": "相减",
+  "op.subtract_not_below_zero": "相减，但最少是 0",
+  "op.multiply": "相乘",
+  "op.calculate": "根据前面各行算出",
+  "op.sum_boxes": "把你的文件上各格的数字相加",
+  "op.entered": "来自你的回答",
+  "op.tax_table": "查国税局的税额表（Tax Table）",
+  "op.tax_schedule": "按国税局适用于较高收入的税率算出（Tax Rate Schedules）",
+  "op.standard_deduction": "你的报税身份对应的标准扣除",
+  "op.additional_medicare_tax": "高工资要多交的额外医疗保险税（Additional Medicare Tax）",
+  "op.excess_social_security": "超过全年上限的社会安全税",
+  "op.eic_table": "查国税局的低收入工作者抵免表（EIC Table）",
+  "op.fixed_amount": "法律规定的固定数额",
+  "op.treaty_exemption": "按你申请的税收协定不用交税的部分",
+  "op.wages_less_treaty_exemption": "工资减去按协定不用交税的部分",
+  "op.state_tax_on_taxed_wages": "州税，只算要交税的那部分工资",
+  "op.times_rate": "乘以税率",
+  "op.period_share": "分成两段的年度中，其中一段的份额",
+  "op.count": "人数或件数，不是金额",
+  "op.smaller_of": "取较小的数",
+  "op.larger_of": "取较大的数",
+  "op.capital_gain_worksheet":
+    "按长期收益和合格股息的较低税率算出（Qualified Dividends and Capital Gain Tax Worksheet）",
+  "op.capital_loss_limit": "亏损，最多到一年允许的数额",
+  "op.itemized_deductions": "分项扣除，已经考虑上限",
+  "op.net_investment_income_tax": "净投资收入税（Net investment income tax），较高收入的人为投资收入多交的税",
+  "op.student_loan_phaseout": "学生贷款利息，收入越高能扣的越少",
+  "op.credit_phaseout": "抵免，收入越高能用的越少",
+  "op.care_credit_rate": "按你的收入对应的照护抵免比例",
+  "op.credit_limit": "抵免，最多到它能减少的税额",
+  "op.not_due": "不适用于你，所以是 0",
+  "op.not_taxed": "非税务居民的报税表上，这一行不写这种收入",
+  "op.other": "其他步骤",
+};

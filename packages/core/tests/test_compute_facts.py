@@ -1,13 +1,14 @@
 """facts_from_workspace: what a saved return says, what is missing, what is unknown and what is outside. Invented data."""
 import json
-from datetime import date
+from datetime import date, timedelta
 
 import pytest
 
 from taxfill_core import calc
-from taxfill_core.compute import engine
-from taxfill_core.compute_return import all_questions, compute_return, facts_from_workspace, scopes
+from taxfill_core.compute import engine, residence
+from taxfill_core.compute_return import Residency, all_questions, compute_return, facts_from_workspace, scopes
 from taxfill_core.entered_documents import create_document
+from taxfill_core.schemas.profile import Profile
 from taxfill_core.workspace import Workspace
 
 TODAY = date(2026, 12, 22)
@@ -202,6 +203,113 @@ def test_filing_status(save, household, status, open_, only_resident_w2):
         assert [p.code for p in result.problems] == ["facts_contradict"]
 
 
+# ── a couple, when one of them is no resident of the U.S. ────────────────────
+STUDENT, WORKER = ("F-1", "student", "2022-08-15", None), ("H-1B", "employment", "2022-10-01", None)
+FAMILY = ("F-2", "dependent", "2022-08-15", None)
+
+
+def couple(mine, theirs, before=None, **household):
+    """``mine`` and ``theirs``: a visa period, "citizen", or for the spouse "never here". ``before``: earlier returns."""
+    profile, interview = plain()
+    if mine != "citizen":
+        alien(profile, interview, [mine], entry=mine[2])
+    spouse = {"us_person": a(theirs == "citizen")}
+    if isinstance(theirs, tuple):
+        status, sub, start, end = theirs
+        spouse |= {"immigration": {"first_us_entry": a(start), "visa_timeline": [
+            {"status": status, "sub_status": sub, "start": start, "end": end, "provenance": TOLD}]},
+            "residency_facts": {"days_in_us": {"2022": a(139), "2023": a(365), "2024": a(366), "2025": a(365)}}}
+    elif theirs == "never here":
+        interview["ever_in_us"] = {"spouse": False}
+    profile["household"] = {"marital_status": a("married"), "spouse": spouse, **household}
+    if before:
+        profile["prior_filings"] = {"return_forms": {y: a(form) for y, form in before.items()}}
+    return profile, interview
+
+
+@pytest.mark.parametrize("mine, theirs, terms", [
+    ("citizen", "citizen", "open"), (WORKER, WORKER, "open"),
+    (WORKER, "never here", "needs_choice"), (STUDENT, "citizen", "needs_choice"),
+    (STUDENT, FAMILY, "not_open"), (STUDENT, "never here", "not_open"),
+])
+def test_on_what_terms_a_couple_can_file_jointly(save, mine, theirs, terms):
+    # IRC 6013(a)(1), (g) and (h); Pub. 519 (2025) ch. 1: one of them has to be a citizen or resident at the end of the year.
+    profile, interview = couple(mine, theirs)
+    model = Profile.model_validate(profile)
+    own, problems, _ = residence.settle(model, interview, 2025, TODAY)
+    assert problems == []
+    assert residence.joint_return(own, residence.spouse_residency(model, interview, 2025), None) == terms
+    # What is not open is not offered, and a joint status that was already chosen has to be looked at again.
+    profile["household"]["filing_status"] = a("married_filing_jointly")
+    found = [(c, p.get("questions")) for _, c, p in said(save(profile, interview, W2)) if c == "facts_contradict"]
+    assert found == ([("facts_contradict", ["filing_status", "marital_status"])] if terms == "not_open" else [])
+
+
+def test_the_first_year_choice_can_open_a_joint_return():
+    # It makes the end of the year a resident's, and IRC 6013(h) asks for that.
+    result = {"first_year_choice": {"available": True}}
+    own = Residency(status="nonresident", result=result)
+    assert residence.joint_return(own, "nonresident", None) == residence.joint_return(own, "nonresident", "make") == "needs_choice"
+    assert residence.joint_return(own, "nonresident", "do_not_make") == "not_open"
+    assert residence.joint_return(None, None, None) is residence.joint_return(Residency(status="resident"), None, None) is None
+
+
+CHOICE = "1040_with_6013_election"
+
+
+@pytest.mark.parametrize("mine, theirs, before, goes_on", [
+    # i1040 (2025), p. 13: "This choice remains in effect in subsequent years until terminated."
+    (STUDENT, "citizen", {"2024": CHOICE}, True), (WORKER, "never here", {"2024": CHOICE}, True),
+    (WORKER, "never here", {"2023": CHOICE, "2024": "1040"}, True),                 # Form 1040 is what it leads to
+    (WORKER, "never here", {"2023": CHOICE, "2024": "dual_status"}, False),         # a return that shows it had ended
+    (STUDENT, "citizen", {"2023": CHOICE, "2024": "1040-NR"}, False),
+    (WORKER, "never here", {"2024": "1040"}, False), (STUDENT, "citizen", None, False),
+    (WORKER, WORKER, {"2024": CHOICE}, False),                                      # two residents: nothing hangs on it
+    (STUDENT, FAMILY, {"2024": CHOICE}, False),     # Pub. 519 ch. 1: suspended while neither is a citizen or resident
+])
+def test_the_choice_to_be_treated_as_residents_goes_on(mine, theirs, before, goes_on):
+    profile, interview = couple(mine, theirs, before)
+    model = Profile.model_validate(profile)
+    own, problems, _ = residence.settle(model, interview, 2025, TODAY)
+    assert residence.choice_continues(model, interview, 2025, own) is goes_on
+    # The person's own residency stays known: it decides about Social Security and Medicare tax (IRC 3121(b)(19)).
+    assert own.status == ("nonresident" if mine == STUDENT else "resident")
+    assert [p.code for p in problems] == (["section_6013_election_not_covered"] if goes_on and mine == STUDENT else [])
+
+
+def test_no_return_is_computed_under_a_choice_that_goes_on(save):
+    assert "section_6013_election_not_covered" in {c for _, c, _ in said(save(*couple(STUDENT, "citizen", {"2024": CHOICE}), W2))}
+    assert "section_6013_election_not_covered" not in {c for _, c, _ in said(save(*couple(STUDENT, "citizen"), W2))}
+
+
+def test_the_day_the_next_years_test_was_met():
+    # H-1B from August 1, 2025: 153 days, a third of them 51. 183 - 51 = 132 days of 2026, met on May 12, 2026.
+    profile, interview = plain()
+    alien(profile, interview, [("H-1B", "employment", "2025-08-01", None)], entry="2025-08-01")
+    own = residence.settle(Profile.model_validate(profile), interview, 2025, TODAY)[0]
+    assert (own.status, own.next_year_test_met_on) == ("nonresident", date(2026, 5, 12))
+    # Ten days away in March put it off by ten days: March 2 and 11 are days of travel, so March 3 to 12 are missing.
+    interview["presence"]["taxpayer"] |= {"trips": [{"left": "2026-03-02", "returned": "2026-03-13"}], "no_trips": False}
+    own = residence.settle(Profile.model_validate(profile), interview, 2025, TODAY)[0]
+    assert own.next_year_test_met_on == date(2026, 5, 22)
+    # Asked before the test is met, the choice is not open yet.
+    assert residence.settle(Profile.model_validate(profile), interview, 2025, date(2026, 4, 1))[0].next_year_test_met_on is None
+
+
+@pytest.mark.parametrize("first, then, day, found", [
+    ("student", "student", "2025-06-01", False), ("student", None, "2025-06-01", False),
+    ("student", "opt", "2025-06-01", True), ("student", "stem_opt", "2025-06-01", True), ("student", "cap_gap", "2025-06-01", True),
+    ("student", "opt", "2026-06-01", False), ("opt", "student", "2025-01-01", False), ("opt", "student", "2025-01-02", True),
+])
+def test_practical_training_in_the_year_is_told_from_the_studies(first, then, day, found):
+    profile, interview = plain()
+    before = (date.fromisoformat(day) - timedelta(days=1)).isoformat()
+    alien(profile, interview, [("F-1", "student", "2022-08-15", "2023-05-31"), ("F-1", first, "2023-06-01", before),
+                               ("F-1", then, day, None)], entry="2022-08-15")
+    own, problems, _ = residence.settle(Profile.model_validate(profile), interview, 2025, TODAY)
+    assert problems == [] and own.practical_training is found
+
+
 # ── the home, and the number ─────────────────────────────────────────────────
 @pytest.mark.parametrize("footprint,home", [
     ({"lived": [{"state": "CA", "start": "2024-06-01", "provenance": TOLD}]}, True),
@@ -265,6 +373,21 @@ def test_an_october_change_is_a_dual_status_year_or_not_by_the_days(save):
     result = save(profile, interview)
     assert (result.facts.residency.status, result.scope_id) == ("dual_status", "dual_status_wages")
     assert result.facts.residency.starting_date == date(2025, 3, 1)
+
+
+def test_the_first_year_choice_is_open_once_the_next_years_days_so_far_meet_its_test(save):
+    # 92 days count in 2025 and none in 2024, so 2026 needs 183 - 92/3 = 152 1/3: the 153rd day of 2026, June 2.
+    for today, met in ((date(2025, 12, 31), None), (date(2026, 6, 1), None), (date(2026, 6, 2), True), (TODAY, True)):
+        profile, interview = plain()
+        alien(profile, interview, [("F-1", "student", "2021-08-15", "2025-09-30"), ("H-1B", None, "2025-10-01", None)])
+        interview["return_answers"]["taxpayer.worked_outside_us"] = False
+        found = residence.settle(Profile.model_validate(profile), interview, 2025, today)[0]
+        choice = found.result["first_year_choice"]
+        assert (found.status, choice["available"], choice["following_year_spt_met"]) == ("nonresident", bool(met), met), today
+    # A total the person typed for 2026 is the count, also when it is too small.
+    interview["presence"]["taxpayer"]["day_counts"] = {"2026": 100}
+    choice = residence.settle(Profile.model_validate(profile), interview, 2025, TODAY)[0].result["first_year_choice"]
+    assert (choice["available"], choice["following_year_spt_met"]) == (False, False)
 
 
 def test_leaving_before_the_year_ends_is_refused(save):

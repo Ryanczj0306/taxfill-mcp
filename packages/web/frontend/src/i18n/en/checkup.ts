@@ -1,0 +1,333 @@
+// What the calculator says: problem.<code>, note.<code>, op.<step>. Params: docs/dev/WEB_CONTRACT.md, "Text".
+export const checkup = {
+  // Words put into the sentences below
+  "person.taxpayer": "you",
+  "person.spouse": "your spouse",
+  "person.unnamed": "person {n} on your list of dependents",
+  "residency.resident": "tax resident",
+  "residency.nonresident": "nonresident",
+  "residency.dual_status": "dual status, part resident and part nonresident",
+  "residency.unknown": "not settled yet",
+  "treaty_income.dividends": "dividends",
+  "treaty_income.interest": "interest",
+  "treaty_income.royalties_industrial": "royalties for patents and trademarks",
+  "treaty_income.royalties_film_tv": "royalties for films and television",
+  "treaty_income.royalties_copyright": "royalties for copyrights",
+  "treaty_income.capital_gains": "gains from selling investments",
+  "oi_item.b": "B, the country where you claimed residence for taxes",
+  "oi_item.c": "C, whether you ever applied for a green card",
+  "oi_item.d1": "D1, whether you were ever a US citizen",
+  "oi_item.d2": "D2, whether you ever had a green card",
+  "oi_item.e": "E, your visa type on December 31",
+  "oi_item.f": "F, changes of visa or immigration status",
+  "oi_item.g": "G, the dates you entered and left the US",
+  "oi_item.h": "H, your days in the US in the last three years",
+  "oi_item.i": "I, earlier US tax returns",
+  "oi_item.j": "J, whether the return is for a trust",
+  "oi_item.k": "K, the method used to find the source of your pay",
+  "oi_item.months_claimed": "L1(c), the months for which you claimed the treaty in earlier years",
+  "oi_item.l2": "L2, whether another country taxed that income",
+  "oi_item.l3": "L3, whether a Competent Authority decided on the claim",
+  "oi_item.other": "one more item of that form",
+
+  // Why there is no figure: something is open
+  "problem.other": "Something here still needs a look. Code: {code}",
+  "problem.question_open": "“{question}” is not answered yet. Without it there is no figure.",
+  "problem.question_unknown":
+    "You answered “I don’t know” to “{question}”. The figures need an answer here. You can come back once you have found out.",
+  "problem.answer_not_readable": "The saved answer to “{question}” cannot be read. Please answer it again.",
+  "problem.answer_not_covered":
+    "Your answer to “{question}” leads to rules that TaxFill does not work out. If the answer is what happened, a tax professional can work out this return.",
+  "problem.facts_contradict":
+    "Two things here do not fit together: {places}. Look at them again and change the one that is wrong.",
+  "problem.possible_duplicate_document":
+    "These look like the same paper, or like the same money shown twice: {documents}. Say whether they are different.",
+  "problem.same_document_entered_twice":
+    "You said these are the same paper: {documents}. Delete one of them, so that nothing is counted twice.",
+  "problem.document_missing":
+    "A document seems to be missing: Form {document_kind} for {owner}. Your answers or other documents point to it. Add it, or change the answer.",
+  "problem.document_not_entered":
+    "Form {document_kind} for {owner} is on your list, but its figures are not here yet. Type them in.",
+  "problem.document_box_missing":
+    "Box {box} of {document_id} is empty here. Look at the paper and fill it in. If it is blank there too, enter 0.",
+  "problem.box_not_readable":
+    "What is entered in box {box} of {document_id} cannot be used. Compare it with the paper and enter it again.",
+
+  // Why there is no figure: TaxFill does not cover it
+  "problem.document_kind_not_covered":
+    "TaxFill can keep Form {document_kind}, but it cannot work out a return with it yet.",
+  "problem.box_not_covered":
+    "Box {box} of {document_id} has an amount that TaxFill does not work out. Check that it is in the same box on the paper.",
+  "problem.document_owner_not_covered":
+    "{document_id} belongs to {owner}. This return is only for you, so the figures cannot include it. On a separate return, take it out here.",
+  "problem.w2_code_not_covered":
+    "Box {box} of {document_id} has the code {w2_code}. TaxFill does not work out what follows from it. The back of the W-2 explains the code.",
+  "problem.box_14_not_covered":
+    "Box {box} of {document_id} has an entry that TaxFill does not know. Compare it with the paper, or ask the employer what it stands for.",
+  "problem.negative_amount":
+    "Box {box} of {document_id} has a minus amount. TaxFill does not work out returns with one. Check the paper.",
+  "problem.income_code_not_covered":
+    "{document_id} has income code {income_code} in box 1. TaxFill does not work out this kind of income.",
+  "problem.item_not_covered":
+    "You said this happened in the year: {item}. TaxFill does not work that out yet, so it shows no figure rather than one that leaves it out.",
+  "problem.year_not_covered": "TaxFill does not work out returns for {year} here.",
+  "problem.year_not_over": "{year} is not over yet, so its figures can still change.",
+  "problem.residency_not_settled":
+    "It is not settled yet whether you were a tax resident or a nonresident. That decides the form. The Identity page shows what is still open.",
+  "problem.residency_not_covered": "Your tax status for the year is: {residency}. This calculation does not cover it.",
+  "problem.pay_without_w2_not_covered":
+    "TaxFill does not work out a return for a nonresident who had no Form W-2, for example when all pay is on Form 1042-S.",
+  "problem.left_before_year_end":
+    "Your time in the US seems to end on {last_day}. Your tax residency may have ended then too, which splits the year. TaxFill does not work that out. A tax professional can help.",
+  "problem.section_6013_election_not_covered":
+    "By what is entered here, you and your spouse chose to have a nonresident spouse treated as a tax resident (section 6013). TaxFill does not work out a return with that choice.",
+  "problem.joint_statement_unknown":
+    "It is not known whether your joint return had the signed statement that a couple needs when one spouse was not a tax resident for all of the year. Without the answer there is no figure.",
+  "problem.filing_status_not_covered":
+    "TaxFill does not work out this return with the filing status “{filing_status}”. For a nonresident it covers only Single and Married filing separately.",
+  "problem.dependents_not_covered":
+    "TaxFill does not work out dependents on this kind of return. For a nonresident they matter mainly for people from Canada, Mexico, South Korea and India.",
+  "problem.dependents_of_a_dependent_not_covered":
+    "Someone can claim you as a dependent, so you cannot list dependents yourself. Look at both answers again.",
+  "problem.claimed_as_dependent_not_covered":
+    "A nonresident who someone else can claim as a dependent has a rule of their own, and TaxFill does not work it out.",
+  "problem.dependent_cannot_be_claimed":
+    "You said that {person} cannot be your dependent. Take this person off the list of dependents, so that the return does not count them.",
+  "problem.age_65_not_covered":
+    "For someone aged 65 or older, this kind of return has an extra deduction that TaxFill does not work out.",
+  "problem.unlisted_child_not_covered":
+    "A child lived with you who is not on your list. That can change your filing status, and TaxFill does not work it out.",
+  "problem.child_elsewhere_not_covered":
+    "{person} did not live with you for more than half of the year. Rules for parents who live apart may apply, and TaxFill does not work them out.",
+  "problem.spouse_not_resident_all_year":
+    "Your spouse was not a tax resident for all of the year. A joint return then needs a special choice that TaxFill does not work out.",
+  "problem.community_property_not_covered":
+    "In a community property state, each spouse can have to report half of the other’s pay. TaxFill does not work that split out.",
+  "problem.itemizing_may_be_larger":
+    "The costs you entered may come to more than the standard deduction. TaxFill cannot tell yet, so it shows no figure. Fill in the amounts of those costs.",
+  "problem.itemized_deductions_not_covered":
+    "TaxFill cannot work out the itemized deductions (Schedule A) from these amounts.",
+  "problem.other_itemized_not_covered":
+    "You entered an amount under “Another deductible cost”. TaxFill cannot tell which rule applies to it. Set it to 0 to see the figures without it.",
+  "problem.mortgage_interest_limit_not_covered":
+    "Only part of the mortgage interest can be deducted. The worksheet for that is in IRS Publication 936, and TaxFill does not work it out.",
+  "problem.gifts_of_property_not_covered":
+    "Gifts of things worth more than $500 need Form 8283, which TaxFill does not cover.",
+  "problem.gifts_over_limit_not_covered":
+    "Your gifts are large compared with your income. Limits can then apply that TaxFill does not work out.",
+  "problem.charity_limit_not_covered":
+    "Your gifts are more than 20% of your income. A limit can then apply that TaxFill does not work out for a nonresident.",
+  "problem.state_tax_limit_not_covered":
+    "Your state and local tax is above the limit for this deduction, or your income lowers that limit. TaxFill does not work that out on this kind of return.",
+  "problem.excess_deferral_possible":
+    "The W-2s show more money put into a 401(k) or similar plan than the yearly limit seems to allow. Compare box 12 with the papers. If the amounts are as printed, ask the plan soon how to take the extra out.",
+  "problem.excess_social_security_not_covered":
+    "Several employers together held back more Social Security tax than the yearly limit. In a split year TaxFill does not work out how you get it back.",
+  "problem.savers_credit_may_be_due":
+    "You put money into a retirement plan, and your income may allow the Saver’s credit (Form 8880). TaxFill does not work out this credit, so it shows no figure rather than one that leaves it out.",
+  "problem.eic_after_disallowance_not_covered":
+    "The IRS once turned down your earned income credit. Taking it again needs Form 8862, which TaxFill does not cover.",
+  "problem.credit_after_disallowance_not_covered":
+    "The IRS once turned down a credit for children or college. Taking it again needs Form 8862, which TaxFill does not cover.",
+  "problem.alternative_minimum_tax_not_covered":
+    "Another way of figuring tax, the Alternative minimum tax (Form 6251), may apply. TaxFill does not work it out.",
+  "problem.child_unearned_income_tax_not_covered":
+    "Because of your age and your interest or dividends, part of the tax may follow your parents’ rate (Form 8615). TaxFill does not work that out.",
+  "problem.interest_adjustments_not_covered": "Your interest needs an adjustment that TaxFill does not work out.",
+  "problem.dividend_adjustments_not_covered": "Your dividends need an adjustment that TaxFill does not work out.",
+  "problem.nondividend_over_basis_not_covered":
+    "Payments in box 3 of Form 1099-DIV went above what the shares cost. That part is taxed as a gain, and TaxFill does not work it out.",
+  "problem.sales_adjustments_not_covered":
+    "Some of your sales need an adjustment, for example of the cost. TaxFill does not work that out.",
+  "problem.sales_not_covered":
+    "TaxFill cannot work out the sales on {documents} from the boxes entered. If the paper lists several sales, enter each one with its dates, proceeds and cost.",
+  "problem.sale_in_another_year":
+    "A sale on {document_id} has a date in another year. Check the date. If it is as printed, the sale belongs on the return for that year.",
+  "problem.too_many_sales":
+    "There are more sales than the five rows on Schedule NEC. TaxFill does not write the extra statement.",
+  "problem.schedule_b_not_covered":
+    "This return needs Schedule B, the list of interest and dividends. TaxFill does not work it out for this kind of return.",
+  "problem.too_many_payers_not_covered":
+    "There are more banks or funds than lines on Schedule B. TaxFill does not write the extra statement.",
+  "problem.foreign_account_income_not_covered":
+    "You have income from an account abroad that is not on a US form. A tax resident has to report it, and TaxFill does not work it out yet.",
+  "problem.foreign_trust_not_covered":
+    "A trust outside the US can need extra forms, such as Form 3520, with high penalties for leaving them out. Ask a tax professional.",
+  "problem.foreign_tax_credit_not_covered":
+    "The credit for your foreign tax needs Form 1116, which TaxFill does not cover. Without the credit, TaxFill can go on; that is your choice.",
+  "problem.tips_beyond_box_7_not_covered":
+    "The tips entered for {person} are more than box 7 of the W-2. For the rest, the return needs records or a form that TaxFill does not cover.",
+  "problem.tips_over_wage_base_not_covered":
+    "Pay is above the yearly limit for Social Security tax ({person}), so box 7 can leave out some tips. TaxFill does not work out this case.",
+  "problem.care_benefits_on_separate_return_not_covered":
+    "The W-2 shows money for dependent care (box 10). On a separate return the tax-free part depends on your spouse’s pay, and TaxFill does not work that out.",
+  "problem.care_benefits_over_limit_not_covered":
+    "Box 10 of the W-2 ({person}) is above the yearly limit. TaxFill does not work out how the extra part is taxed.",
+  "problem.care_for_unlisted_person_not_covered":
+    "You paid for care, but none of the people on your list had care costs. Add the person, or change the answer about child care.",
+  "problem.separated_spouse_care_not_covered":
+    "Some people who live apart from their spouse can take the care credit on a separate return. TaxFill does not work out that case.",
+  "problem.student_or_disabled_spouse_not_covered":
+    "For the care credit, a spouse who studies full time or cannot care for themselves can count as having earned some pay ({person}). TaxFill does not work that out.",
+
+  // Why there is no figure: nonresidents and split years
+  "problem.treaty_claim_not_covered":
+    "You chose to claim a treaty in a way TaxFill does not work out. It covers students’ pay and scholarships for the countries it has on file, on a nonresident return. A tax professional can work out other claims.",
+  "problem.treaty_status_changed":
+    "Your visa status changed during the year. TaxFill does not work out this treaty claim for only part of a year.",
+  "problem.treaty_amount_over_limit":
+    "A Form 1042-S shows more exempt pay than the treaty allows for a year. Ask the employer or school about the form. It may have to be corrected.",
+  "problem.treaty_time_limit_over":
+    "Your country’s treaty covers a student only for a limited number of years, and that time is over by your answers. Look at the answer again, or choose not to claim it.",
+  "problem.treaty_rate_not_covered":
+    "TaxFill has no treaty rate on file for this income: {income}. Choose not to claim the treaty rate, or ask a tax professional.",
+  "problem.treaty_gain_exemption_not_covered":
+    "Some treaties leave gains from selling investments untaxed, with exceptions. TaxFill does not work out this claim.",
+  "problem.dividend_source_not_covered":
+    "Some of your dividends did not come from US companies. TaxFill does not work out those on a nonresident return.",
+  "problem.interest_not_covered":
+    "For a nonresident, TaxFill works out only bank interest, and Treasury interest with Form W-8BEN on file. {document_id} has other interest.",
+  "problem.royalty_not_covered": "TaxFill does not work out this kind of royalty for a nonresident.",
+  "problem.investment_income_not_covered":
+    "You have interest, dividends, royalties or sales, and this calculation is only for pay and scholarships.",
+  "problem.no_investment_income":
+    "This calculation is for nonresidents with investment income, and you have entered none.",
+  "problem.first_year_choice_made":
+    "You made the First-Year Choice, so the year is split in two and this calculation for a full nonresident year does not fit.",
+  "problem.first_year_choice_not_available":
+    "By your dates, the conditions for the First-Year Choice are not met, or not yet. Check your days in the US this year and next, or choose not to make it.",
+  "problem.dual_status_not_covered":
+    "TaxFill cannot work out this split year with these amounts, for example because an extra tax on investment income applies. A tax professional can help.",
+  "problem.internal_check_failed":
+    "TaxFill’s own check of {form} failed, so it shows no figure at all. This is a fault in TaxFill, not in your answers. You can report it without sending any of your data.",
+
+  // Notes beside the figures
+  "note.other": "There is one more note about these figures. Code: {code}",
+  "note.underpayment_penalty_not_figured":
+    "You owe $1,000 or more. A penalty for paying too little during the year (line 38, Form 2210) may be added. TaxFill does not work it out. The IRS can work it out and send a bill.",
+  "note.one_employer_withheld_too_much_social_security":
+    "One employer held back more Social Security tax than the yearly limit ({document_id}). That does not come back through the return. Ask the employer for it.",
+  "note.treaty_exemption_not_claimed":
+    "Your country has a tax treaty that may cover some of your income. The figures do not use it. Whether to claim it is your decision.",
+  "note.treaty_not_checked":
+    "TaxFill has no treaty on file for your country, so it did not check one. IRS Publication 901 lists the treaties.",
+  "note.treaty_teacher_not_checked":
+    "Your country’s tax treaty can exempt a teacher’s or researcher’s pay for a limited time. An H-1B or O-1 visa does not show whether you are one, so TaxFill did not check this. If you taught or did research at a university or a similar institution, see IRS Publication 901.",
+  "note.closer_connection_not_considered":
+    "If you were in the US for fewer than 183 days this year and kept closer ties to another country, you may still count as a nonresident (Form 8840). The figures do not consider that.",
+  "note.capital_loss_left_for_next_year":
+    "Not all of your loss from sales could be used this year. Left for next year: {short_term} short-term and {long_term} long-term. Keep a note of it.",
+  "note.care_provider_needed":
+    "The care credit also needs the name, address and tax number of whoever gave the care (Form 2441, Part I). Without them the IRS can turn it down.",
+  "note.care_statement_needed": "Form 2441 has room for three people. The others go on a statement you attach.",
+  "note.child_credit_income_too_high":
+    "Your income is too high for the Child tax credit and the Credit for other dependents, so they are 0 here.",
+  "note.dependents_statement_needed": "The form has room for four dependents. The others go on a statement you attach.",
+  "note.education_credits_income_too_high": "Your income is too high for the education credits, so they are 0 here.",
+  "note.education_credits_not_for_a_dependent":
+    "Someone claims you as a dependent, so you cannot take the education credits. The person who claims you may be able to.",
+  "note.education_credits_not_on_separate_return":
+    "Education credits are not allowed on a separate return of a married person.",
+  "note.fbar_due":
+    "Your accounts outside the US came to more than $10,000. Send the FBAR (FinCEN Form 114) online, separately from the return. The return also asks for the country (Schedule B, line 7b).",
+  "note.form_8938_not_checked":
+    "With larger amounts abroad, Form 8938 can be due too. TaxFill does not check that. The limits are in the instructions for Form 8938.",
+  "note.foreign_tax_credit_not_claimed":
+    "Your forms show foreign tax, and the figures do not use a credit for it, as you chose.",
+  "note.foreign_tax_over_the_tax_is_lost":
+    "{amount} of the foreign tax is above the US tax, so it brings nothing back. In the short way without Form 1116 it cannot be kept for another year.",
+  "note.niit_state_tax_not_deducted":
+    "The Net investment income tax (Form 8960) could be a little lower with part of your state tax on line 9b. How to split that tax is your choice, so TaxFill left it at 0.",
+  "note.sales_tax_not_considered":
+    "You can deduct state sales tax in place of state income tax. TaxFill did not compare the two. It can matter if you live in a state without income tax.",
+  "note.schedule_eic_needed":
+    "The earned income credit with a child also needs Schedule EIC. TaxFill does not make that page yet.",
+  "note.scholarship_more_than_tuition":
+    "On {document_id}, the scholarship (box 5) is larger than the tuition (box 1). The part used for living costs can be taxed. Compare it with what you reported.",
+  "note.school_details_needed":
+    "The education credit also needs the name, address and tax number (EIN) of the school on Form 8863, line 22. Form 1098-T has them.",
+  "note.spouse_must_itemize_too":
+    "These figures itemize deductions on a separate return. Your spouse then has to itemize too, and cannot take the standard deduction.",
+  "note.student_loan_interest_not_for_a_dependent":
+    "Someone claims you as a dependent, so you cannot deduct student loan interest.",
+  "note.student_loan_interest_not_on_separate_return":
+    "Student loan interest cannot be deducted on a separate return of a married person.",
+  "note.student_loan_interest_not_allowed":
+    "The student loan interest on your form is not deducted here, because this return does not allow it. On a nonresident return it needs US pay, and a married person cannot deduct it.",
+  "note.tips_and_overtime_not_on_separate_return":
+    "The deductions for tips and overtime are not allowed on a separate return of a married person, so they are 0 here.",
+  "note.vehicle_number_needed":
+    "The deduction for car loan interest also needs the vehicle number (VIN) on Schedule 1-A, line 22.",
+  "note.schedule_oi_open":
+    "Schedule OI (Other Information) goes with Form 1040-NR and asks about you. TaxFill leaves these items open: {items}. Answer them yourself. An empty box does not mean “No”.",
+  "note.form_8843_goes_with_it":
+    "Form 8843 goes with this return. It explains which of your days in the US do not count. It has no effect on the tax.",
+  "note.treaty_statement_for_w2_wages":
+    "The treaty exemption takes out pay that your W-2 counts as taxed. Attach a statement that names the treaty article and the amount.",
+  "note.treaty_student_work_is_your_position":
+    "The figures treat work on OPT as a student’s work under the treaty. Neither the treaty nor IRS Publication 901 says so plainly. This is your own position, so keep papers that support it. The IRS may see it differently.",
+  "note.state_tax_on_exempt_wages_left_out":
+    "State tax on pay that the treaty makes exempt was left out of the deductions, in proportion to box 16. How to share it out is one reading of the rules, and so your own position.",
+  "note.treaty_rates_not_claimed":
+    "Your country’s treaty may have a lower rate for some of this income. The figures use 30%, because no treaty rate was claimed. That is your decision.",
+  "note.payer_treated_as_us_person":
+    "A bank or broker sent you Form 1099, as it does for US tax residents. For a nonresident it is Form 1042-S. Give them Form W-8BEN so that this changes.",
+  "note.interest_not_taxed": "Some interest is left out on purpose. A nonresident pays no US tax on it.",
+  "note.gains_not_taxed_under_183_days":
+    "Gains from your sales are left out on purpose. You were in the US for fewer than 183 days in the year, and a nonresident then pays no US tax on them.",
+  "note.gains_not_from_us_sources":
+    "Gains from your sales are left out on purpose. By your answers your tax home was outside the US, so the gains are not US income.",
+  "note.no_net_gain": "Your sales came to no gain overall. A nonresident cannot use the loss to lower other income.",
+  "note.itemized_larger_than_standard":
+    "Your itemized deductions would come to more than the standard deduction under the India treaty that you chose. You can compare both.",
+  "note.deductions_not_allowed_for_nonresident":
+    "Some costs you entered are not deducted. A nonresident cannot deduct them.",
+  "note.dependents_not_allowed_for_nonresident":
+    "The dependents you listed bring nothing on this return. Most nonresidents cannot claim dependents.",
+  "note.social_security_withheld_while_exempt":
+    "Social Security and Medicare tax was held back, although students on a visa are usually free of it while nonresidents. It never comes back through this return. Ask the employer first. The box about Social Security and Medicare shows more.",
+  "note.first_year_choice_available":
+    "You may be able to make the First-Year Choice, to be treated as a tax resident for the last part of the year. The figures do not use it. It is your decision.",
+  "note.first_year_choice_statement_needed":
+    "The First-Year Choice needs a signed statement attached to the return. TaxFill does not write it yet. IRS Publication 519 lists what it has to say.",
+  "note.dual_status_paper_only":
+    "A return for a split year goes by paper: Form 1040 with “Dual-Status Return” written across the top, and Form 1040-NR marked “Dual-Status Statement” behind it.",
+  "note.dual_status_statement_withholding":
+    "Write “Stmt” and {amount} beside line 25d of Form 1040. It is the tax held back in the nonresident part, as shown on the statement.",
+
+  // How a figure was made
+  "op.copy": "Copied from another line",
+  "op.add": "Added up",
+  "op.subtract": "One taken from the other",
+  "op.subtract_not_below_zero": "One taken from the other, but never below 0",
+  "op.multiply": "Multiplied",
+  "op.calculate": "Worked out from the lines before it",
+  "op.sum_boxes": "Added up from the boxes of your documents",
+  "op.entered": "From your own answer",
+  "op.tax_table": "Looked up in the IRS Tax Table",
+  "op.tax_schedule": "Worked out with the IRS tax rates for higher incomes",
+  "op.standard_deduction": "The standard deduction for your filing status",
+  "op.additional_medicare_tax": "The extra Medicare tax on higher pay",
+  "op.excess_social_security": "Social Security tax held back above the yearly limit",
+  "op.eic_table": "Looked up in the IRS table for the earned income credit",
+  "op.fixed_amount": "An amount fixed by law",
+  "op.treaty_exemption": "The part your treaty claim leaves untaxed",
+  "op.wages_less_treaty_exemption": "Pay, without the part your treaty claim leaves untaxed",
+  "op.state_tax_on_taxed_wages": "State tax, only for the pay that is taxed",
+  "op.times_rate": "Multiplied by the tax rate",
+  "op.period_share": "The share for one part of a split year",
+  "op.count": "A number of people or things, not an amount of money",
+  "op.smaller_of": "The smaller of the amounts",
+  "op.larger_of": "The larger of the amounts",
+  "op.capital_gain_worksheet": "Worked out with the lower rates for long-term gains and qualified dividends",
+  "op.capital_loss_limit": "A loss, up to what one year allows",
+  "op.itemized_deductions": "Your itemized deductions, after their limits",
+  "op.net_investment_income_tax": "The extra tax on investment income of people with higher income",
+  "op.student_loan_phaseout": "Student loan interest, less at a higher income",
+  "op.credit_phaseout": "A credit, less at a higher income",
+  "op.care_credit_rate": "The rate of the care credit for your income",
+  "op.credit_limit": "A credit, up to the tax it can lower",
+  "op.not_due": "Does not apply to you, so 0",
+  "op.not_taxed": "Has no place on this line of a nonresident’s return",
+  "op.other": "Another step",
+} as const;

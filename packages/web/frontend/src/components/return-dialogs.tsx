@@ -5,7 +5,9 @@ import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { useI18n } from "@/i18n";
 import { api, ApiError, type ReturnKind, type ReturnRow, type YearInfo } from "@/lib/api";
-import { forgetDocumentDrafts } from "@/lib/document-drafts";
+import { forgetDrafts } from "@/lib/drafts";
+import { forgetInterviews } from "@/lib/interview-store";
+import { forgetReturnQuestions } from "@/lib/return-questions";
 import { navigate, returnPath } from "@/lib/router";
 import { returnTitle } from "@/lib/text";
 
@@ -95,7 +97,9 @@ function CreateForm({ initialKind, onClose }: { initialKind: ReturnKind; onClose
             </label>
           ))}
         </div>
-        <p className="mt-2 text-fine text-muted">{t("home.not_built")}</p>
+        {!(kind === "checkup" && years.find((y) => y.year === year)?.checkup) && (
+          <p className="mt-2 text-fine text-muted">{t("home.not_built")}</p>
+        )}
       </fieldset>
       <div>
         <label htmlFor={`${id}-year`} className="mb-1 block text-small font-medium">
@@ -163,8 +167,11 @@ export function DeleteReturnDialog({
     setError(undefined);
     try {
       await api.deleteReturn(row.id);
-      forgetDocumentDrafts(row.id);
+      forgetDrafts(row.id);
       await reloadReturns();
+      // Not before: a page of this return that is still open would read its answers once more.
+      forgetInterviews(row.id);
+      forgetReturnQuestions(row.id);
       onClose();
       onDeleted();
       announce(t("returns.deleted", { title: returnTitle(t, row) }));

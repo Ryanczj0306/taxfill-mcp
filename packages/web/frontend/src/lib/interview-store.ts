@@ -1,8 +1,20 @@
 import { useEffect, useSyncExternalStore } from "react";
 import { toDraft, toValue } from "@/lib/answers";
-import { api, ApiError, type Interview, type Person, type Question } from "@/lib/api";
+import { api, ApiError, type Interview, type Question } from "@/lib/api";
 
-export const keyOf = (q: { id: string; person: Person }) => `${q.person}.${q.id}`;
+export const keyOf = (q: { id: string; person: string }) => `${q.person}.${q.id}`;
+
+/** One question of a list that is saved answer by answer. */
+export type Asked = { id: string; person: string; state: "open" | "answered" | "unknown"; value: unknown };
+type Change<Q extends Asked> = { question: string; person: Q["person"]; state: Op["state"]; value?: unknown; revision: string };
+/** Where a list comes from, and how its controls hold an answer. */
+export type Source<Q extends Asked, S extends { revision: string; questions: Q[] }> = {
+  load: (id: string) => Promise<S>;
+  save: (id: string, change: Change<Q>) => Promise<S>;
+  toDraft: (question: Q) => unknown;
+  /** The answer to send; null for one taken back; undefined while it cannot be read. */
+  toValue: (question: Q, draft: unknown) => unknown;
+};
 
 type Op = { state: "answered" | "clear" | "unknown"; value?: unknown };
 type Entry = {
@@ -13,9 +25,10 @@ type Entry = {
   problem?: ApiError;
   conflict?: boolean;
 };
-export type InterviewState = {
-  interview?: Interview;
-  /** The interview could not be loaded. */
+export type SheetState<S> = {
+  /** The questions with their answers, as the server has them. */
+  sheet?: S;
+  /** They could not be loaded. */
   loadError?: unknown;
   /** An answer could not be saved, for a reason that is not about the answer. */
   saveError?: unknown;
@@ -28,29 +41,32 @@ export type InterviewState = {
 };
 
 const TYPING_PAUSE = 700;
-const answerOf = (q: Question | undefined) => JSON.stringify(q ? [q.state, q.value] : null);
+const answerOf = (q: Asked | undefined) => JSON.stringify(q ? [q.state, q.value] : null);
 
 /**
- * One return's questionnaire: the server's copy, plus what the person has typed that is not saved yet. It outlives the
+ * One return's questions: the server's copy, plus what the person has typed that is not saved yet. It outlives the
  * page, so half an answer is still there after a visit elsewhere. Saves go out one at a time, because each one changes
  * the revision the next must name.
  */
-export class InterviewStore {
-  private state: InterviewState = { saving: false, pending: false, saved: false, entries: {} };
+export class AnswerStore<Q extends Asked, S extends { revision: string; questions: Q[] }> {
+  private state: SheetState<S> = { saving: false, pending: false, saved: false, entries: {} };
   private listeners = new Set<() => void>();
   private waiting = new Map<string, Op>();
   private timers = new Map<string, ReturnType<typeof setTimeout>>();
   private running: Promise<void> | undefined;
   private stale = 0;
 
-  constructor(private readonly id: string) {}
+  constructor(
+    private readonly id: string,
+    private readonly source: Source<Q, S>,
+  ) {}
 
   subscribe = (listener: () => void) => {
     this.listeners.add(listener);
     return () => void this.listeners.delete(listener);
   };
   get = () => this.state;
-  private set(change: Partial<InterviewState>) {
+  private set(change: Partial<SheetState<S>>) {
     this.state = { ...this.state, ...change, pending: this.waiting.size > 0 };
     for (const listener of this.listeners) listener();
   }
@@ -58,42 +74,42 @@ export class InterviewStore {
     const { [key]: before, ...others } = this.state.entries;
     this.set({ entries: change === undefined ? others : { ...others, [key]: { ...before, ...change } } });
   }
-  private question(key: string): Question | undefined {
-    return this.state.interview?.questions.find((q) => keyOf(q) === key);
+  private question(key: string): Q | undefined {
+    return this.state.sheet?.questions.find((q) => keyOf(q) === key);
   }
 
   load = async () => {
     await this.running;
     try {
-      this.set({ interview: await api.interview(this.id), loadError: undefined });
+      this.set({ sheet: await this.source.load(this.id), loadError: undefined });
     } catch (loadError) {
       this.set({ loadError });
     }
   };
 
-  draftOf(question: Question): unknown {
+  draftOf(question: Q): unknown {
     const entry = this.state.entries[keyOf(question)];
-    return entry && "draft" in entry ? entry.draft : toDraft(question);
+    return entry && "draft" in entry ? entry.draft : this.source.toDraft(question);
   }
 
-  isEditing(question: Question): boolean {
+  isEditing(question: Q): boolean {
     return "draft" in (this.state.entries[keyOf(question)] ?? {});
   }
 
   /** Typed, but not yet something that can be saved. */
-  isUnfinished(question: Question): boolean {
-    return this.isEditing(question) && toValue(question, this.draftOf(question)) === undefined;
+  isUnfinished(question: Q): boolean {
+    return this.isEditing(question) && this.source.toValue(question, this.draftOf(question)) === undefined;
   }
 
   /** `now` for a pick; typing waits for a pause. */
-  edit(question: Question, draft: unknown, now = false) {
+  edit(question: Q, draft: unknown, now = false) {
     const key = keyOf(question);
     const entry = this.state.entries[key];
     clearTimeout(this.timers.get(key));
     this.timers.delete(key);
     this.waiting.delete(key);
     this.setEntry(key, { draft, base: entry?.base ?? answerOf(question), problem: undefined });
-    const value = toValue(question, draft);
+    const value = this.source.toValue(question, draft);
     if (value === undefined || entry?.conflict) return;
     const op: Op = value === null ? { state: "clear" } : { state: "answered", value };
     if (now) this.send(key, op);
@@ -106,8 +122,8 @@ export class InterviewStore {
 
   /** Questions whose typed answer is not saved and will not be by itself: unfinished, refused, in conflict, or kept back
    *  by a failed save. Until one is settled, the server's conclusion does not speak about what is on the page. */
-  stuck(): Question[] {
-    return (this.state.interview?.questions ?? []).filter((q) => {
+  stuck(): Q[] {
+    return (this.state.sheet?.questions ?? []).filter((q) => {
       const entry = this.state.entries[keyOf(q)];
       if (!entry) return false;
       return entry.conflict || entry.problem !== undefined || this.state.saveError !== undefined || this.isUnfinished(q);
@@ -115,7 +131,7 @@ export class InterviewStore {
   }
 
   /** "I don't know", or back to not answered. */
-  mark(question: Question, state: "unknown" | "clear") {
+  mark(question: Q, state: "unknown" | "clear") {
     const key = keyOf(question);
     clearTimeout(this.timers.get(key));
     this.timers.delete(key);
@@ -124,7 +140,7 @@ export class InterviewStore {
   }
 
   /** Someone else changed the same answer: keep what was typed here, or take theirs. */
-  settle(question: Question, keep: "mine" | "theirs") {
+  settle(question: Q, keep: "mine" | "theirs") {
     const key = keyOf(question);
     const draft = this.draftOf(question);
     this.setEntry(key, undefined);
@@ -140,6 +156,10 @@ export class InterviewStore {
   retry = () => {
     this.set({ saveError: undefined });
     this.run();
+  };
+  /** Resolves when nothing is on its way any more: what another page then asks the server for knows every saved answer. */
+  settled = async () => {
+    while (this.running) await this.running;
   };
 
   /** Questions whose typed answer is not saved: unfinished, refused or in conflict. */
@@ -166,18 +186,18 @@ export class InterviewStore {
       const [key, op] = next;
       this.waiting.delete(key);
       const question = this.question(key);
-      if (!question || !this.state.interview) continue;
+      if (!question || !this.state.sheet) continue;
       const sent = this.state.entries[key]?.draft;
       try {
-        const interview = await api.saveAnswer(this.id, {
+        const sheet = await this.source.save(this.id, {
           question: question.id,
           person: question.person,
           state: op.state,
           ...(op.state === "answered" && { value: op.value }),
-          revision: this.state.interview.revision,
+          revision: this.state.sheet.revision,
         });
         this.stale = 0;
-        this.set({ interview, saved: true });
+        this.set({ sheet, saved: true });
         const entry = this.state.entries[key];
         if (entry?.draft === sent) this.setEntry(key, undefined);
         else if (entry) this.setEntry(key, { base: answerOf(this.question(key)) });
@@ -197,7 +217,7 @@ export class InterviewStore {
     if (error instanceof ApiError && error.code === "changed_elsewhere" && ++this.stale <= 5) {
       const base = this.state.entries[key]?.base ?? answerOf(this.question(key));
       try {
-        this.set({ interview: await api.interview(this.id) });
+        this.set({ sheet: await this.source.load(this.id) });
       } catch (saveError) {
         again();
         this.set({ saveError });
@@ -219,17 +239,23 @@ export class InterviewStore {
   }
 }
 
+export class InterviewStore extends AnswerStore<Question, Interview> {
+  constructor(id: string) {
+    super(id, { load: api.interview, save: api.saveAnswer, toDraft, toValue });
+  }
+}
+export type InterviewState = SheetState<Interview>;
+
 const stores = new Map<string, InterviewStore>();
 export function interviewStore(id: string): InterviewStore {
   let store = stores.get(id);
   if (!store) stores.set(id, (store = new InterviewStore(id)));
   return store;
 }
-export const forgetInterviews = () => stores.clear();
+export const forgetInterviews = (id?: string) => (id === undefined ? stores.clear() : void stores.delete(id));
 
-/** Loads the questionnaire when the page opens, saves what is waiting when it closes. */
-export function useInterview(id: string): InterviewState & { store: InterviewStore } {
-  const store = interviewStore(id);
+/** Loads the questions when the page opens, saves what is waiting when it closes. */
+export function useStore<Q extends Asked, S extends { revision: string; questions: Q[] }>(store: AnswerStore<Q, S>): SheetState<S> {
   const state = useSyncExternalStore(store.subscribe, store.get);
   useEffect(() => {
     void store.load();
@@ -243,5 +269,10 @@ export function useInterview(id: string): InterviewState & { store: InterviewSto
       store.flush();
     };
   }, [store]);
-  return { ...state, store };
+  return state;
+}
+export function useInterview(id: string): InterviewState & { interview?: Interview; store: InterviewStore } {
+  const store = interviewStore(id);
+  const state = useStore(store);
+  return { ...state, interview: state.sheet, store };
 }

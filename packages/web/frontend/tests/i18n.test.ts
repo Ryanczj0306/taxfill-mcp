@@ -21,10 +21,13 @@ test("both languages use the same placeholders", () => {
 });
 
 test("no text is empty or left in the other language", () => {
-  const same = new Set(["app.name", "lang.en", "start.command", "kind.numbered", "money.sign", "list.separator", "answer.pair", "answer.separator", "visa.activity.opt"]);
+  const same = new Set(["app.name", "lang.en", "start.command", "kind.numbered", "money.sign", "list.separator", "answer.pair", "answer.separator", "line.with_column", "visa.activity.opt",
+    // Only brackets: the sentences around it are written without spaces.
+    "results.paper"]);
   for (const key of keys) {
     expect(en[key].trim(), key).not.toBe("");
-    if (!same.has(key)) expect(zh[key], key).toMatch(HAN);
+    // A form's short name is its official English one in both languages.
+    if (!same.has(key) && !key.startsWith("form.short.")) expect(zh[key], key).toMatch(HAN);
     if (key !== "lang.zh") expect(en[key], key).not.toMatch(HAN);
   }
 });
@@ -34,6 +37,42 @@ test("nothing promises that a return is right (ADR-0003)", () => {
     expect(en[key], key).not.toMatch(/ready to file|is correct|looks correct|guarantee/i);
     expect(zh[key], key).not.toMatch(/可以(直接)?报税了|完全正确|保证/);
   }
+});
+
+/** The one Chinese name of an official English one. Next to its form, a person has to find the same word each time. */
+const TERMS: Record<string, string> = {
+  "Tax Table": "税额表",
+  "Saver’s credit": "退休储蓄抵免",
+  Royalties: "版税",
+  "Additional Medicare Tax": "额外医疗保险税",
+  "Net investment income tax": "净投资收入税",
+  "Married filing separately": "夫妻分报",
+  "Married filing jointly": "夫妻合报",
+  "Head of household": "户主",
+  "Standard deduction": "标准扣除",
+  "Itemized deductions": "分项扣除",
+  "First-Year Choice": "首年选择",
+  "Substantial presence test": "实际居留测试",
+  "Foreign tax credit": "外国税收抵免",
+};
+/** Names these and other terms went by, one text here and another there. */
+const FORMER = /刊物|特许权使用费|(?<!退休)储蓄(者)?抵免|税率表|医疗保险附加税|已婚(分开|单独)报税/;
+
+test("an official name has one Chinese name everywhere", () => {
+  for (const [name, one] of Object.entries(TERMS)) {
+    const pattern = new RegExp(`([^（(]*)[（(]${name}[）)]`, "giu");
+    const uses = keys.flatMap((key) => [...zh[key].matchAll(pattern)].map((use) => ({ key, before: use[1]!.replace(/[“”]/g, "") })));
+    expect(uses.length, name).toBeGreaterThan(0);
+    for (const { key, before } of uses) expect(before.endsWith(one), `${key}: ${before}`).toBe(true);
+  }
+  for (const key of keys) {
+    expect(zh[key], key).not.toMatch(FORMER);
+    for (const [, after] of zh[key].matchAll(/第 [\d-]+[A-Z]? ?号(.{0,3})/g)) expect(after, key).toBe("出版物");
+  }
+});
+
+test("a question's name says what it is about, because it also stands alone in a list", () => {
+  for (const key of keys.filter((k) => /^q\..+\.name/.test(k))) expect(zh[key], key).not.toMatch(/那天|那时|当时/);
 });
 
 test("a placeholder with no value stays visible instead of vanishing", () => {

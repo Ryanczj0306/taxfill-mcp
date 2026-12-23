@@ -17,6 +17,9 @@ export const conclusion: Record<keyof typeof english, string> = {
   "conclusion.undetermined.title": "现在还无法确定",
   "conclusion.undetermined.body":
     "目前的回答还不能确定 {year} 年该用哪种表。填到这一步，这很正常。在确定之前，TaxFill 不会指定表格，也不会显示金额。",
+  "conclusion.choice_continues.title": "以前作的选择可能仍然有效",
+  "conclusion.choice_continues.body":
+    "以前的报税表作过选择，把夫妻两人都当作税务居民（税法第 6013 条）。这个选择在以后的年度会一直有效，直到被终止或暂停，所以 {year} 年两个人都可能按税务居民报税。TaxFill 不支持作了这个选择的报税表，所以这里不说用哪种表。",
   "conclusion.missing": "还缺这些信息",
   "conclusion.missing_record": "最好也补上，记录会更完整",
   "conclusion.missing_year": "{name}（{years} 年）",
@@ -45,19 +48,22 @@ export const conclusion: Record<keyof typeof english, string> = {
   "limits.title": "TaxFill 能准备吗？",
   "limits.within": "TaxFill 的计算程序支持 {tax_year} 年只有 W-2 工资的简单情况，但这个应用现在还做不了。",
   "limits.outside": "不能。TaxFill 不准备这种分成两段的报税表，原因是：",
-  "limits.what_now": "接下来可以找专业报税人士，或者参考第 519 号刊物（Publication 519）第 6 章。",
+  "limits.what_now": "接下来可以找专业报税人士，或者参考国税局第 519 号出版物（Publication 519）第 6 章。",
   "limits.tax_year": "只支持 {tax_year} 年的双重身份年度。",
-  "limits.filing_status": "只支持单身（Single）和已婚分开报税（Married filing separately）。",
+  "limits.filing_status": "只支持单身（Single）和夫妻分报（Married filing separately）。",
   "limits.dependents": "不支持有受抚养人的双重身份年度。",
   "limits.documents": "有 W-2 工资以外的收入，或者有这里不支持的其他文件。",
   "limits.spouse": "不会单独为配偶准备双重身份年度的报税表。",
   "limits.other": "这些回答里还有其他不支持的情况。",
+  "limits.checkup.title": "接下来",
+  "limits.checkup.body":
+    "报税检查可以重新计算简单的分段年度（比如只有 W-2 工资的），并和你提交的报税表对比。如果你的情况超出了范围，结果页面会说明。但 TaxFill 不为分段年度制作表格，也不生成更正草稿。需要这些时，可以找专业报税人士，或参考国税局第 519 号出版物（Publication 519）第 6 章。",
 
   "choice.title": "你可能可以做的选择",
   "choice.yours": "TaxFill 只做说明，绝不会替你决定。目前没有选中任何一项。",
   "choice.first_year_choice.title": "首年选择（First-Year Choice）",
   "choice.first_year_choice.body":
-    "如果 {next} 年会成为税务居民，有时可以选择把 {year} 年的最后一段时间也按税务居民处理。这样 {year} 年就会分成两段。还有其他条件，比如要在美国连续待满 31 天，而且选了之后很难撤回。",
+    "如果 {next} 年会成为税务居民，有时可以选择把 {year} 年的最后一段时间也按税务居民处理。这样 {year} 年就会分成两段，而且不能用标准扣除（Standard deduction）。还有其他条件，比如要在美国连续待满 31 天，而且选了之后很难撤回。",
   "choice.first_year_choice.next_met": "{next} 年到目前为止的天数，已经达到那一年的天数测试要求。",
   "choice.first_year_choice.days": "查看或填写 {next} 年的天数",
   "choice.section_6013.title": "把非税务居民配偶当作税务居民",
@@ -85,7 +91,8 @@ export const conclusion: Record<keyof typeof english, string> = {
   "reason.student_days_exempt": "持 F、J、M、Q 学生身份（或作为他们的家属）的日子不计入，一般最多五个日历年。",
   "reason.scholar_days_exempt": "持 J、Q 签证的教师、学者或培训人员的日子不计入，但年数有限。",
   "reason.part_year_exempt": "其中有一年，只有一部分时间是学生或学者身份。只有这段时间以外的日子要计入。",
-  "reason.student_limit_reached": "作为学生的五个日历年已经用完，之后的日子和别人一样要计入。",
+  "reason.student_limit_reached":
+    "作为学生的五个日历年已经用完，之后的日子和别人一样要计入。有一个例外：能向国税局证明不打算长期住在美国，并且一直遵守签证规定的人，仍然可以不计入。TaxFill 不判断这一点。",
   "reason.scholar_limit_reached": "教师、学者或培训人员可以不计入的年数已经用完，之后的日子要计入。",
   "reason.exempt_year_without_days": "某一年虽然有学生或学者签证，但没有在美国待过，这一年不会占用可以不计入的年数。",
   "reason.exempt_time_after_start": "{year} 年当中签证身份变了，但那时税务居民身份已经开始，不会因此中断。",
@@ -125,9 +132,10 @@ export const conclusion: Record<keyof typeof english, string> = {
   "reason.closer_connection_possible": "如果 {year} 年当年在美国不到 183 天，而且和另一个国家的联系更密切，有时仍然可以算非税务居民（Form 8840）。TaxFill 不替你判断这一点。",
   "reason.left_before_year_end":
     "在美国的时间到 {year} 年 12 月 31 日之前就结束了，所以税务居民身份可能在年中结束。条件是：那年剩下的时间里，税务上的家（Tax home）和更密切的联系都在国外，{next} 年没有一天是税务居民，并且向美国国税局（IRS）提交一份声明。TaxFill 不判断这一点。",
-  "reason.first_year_choice_waits": "第一年有没有特别的选择，要看 {next} 年的天数。",
-  "reason.first_year_choice_not_open": "按这些回答，不能使用成为税务居民第一年的特别选择。",
+  "reason.first_year_choice_waits": "成为税务居民的第一年，有一个特别的“首年选择”（First-Year Choice）。能不能用，要看 {next} 年的天数。",
+  "reason.first_year_choice_not_open": "成为税务居民的第一年，有一个特别的“首年选择”（First-Year Choice）。按这些回答，不能使用它。",
   "reason.section_6013_election_recorded": "另一个程序记录了你们选择让夫妻双方都按税务居民处理，这里的结论是按那个选择得出的。",
+  "reason.section_6013_election_continues": "以前的报税表附有把夫妻双方都当作税务居民的选择。这种选择在以后的年度一般继续有效，直到被终止或暂停。",
   "reason.other_rule_applies": "这里还涉及另一条规则，这个页面没有对应的说明。请看官方依据。",
   "reason.not_settled_other": "还有一点没有确定，这个页面没有对应的说明。请看官方依据。",
 

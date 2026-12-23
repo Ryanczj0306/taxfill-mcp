@@ -351,10 +351,12 @@ export function FormsEditor({ question, draft, onChange, year }: EditorProps<For
   const { t } = useI18n();
   const years = question.years ?? [year - 1];
   const options = question.options ?? ["1040", "1040-NR", "dual_status", "not_filed", "unknown"];
+  const name = (code: string) => questionText(t, question, `option.${code}`, year);
   return (
-    <div className="grid gap-4 sm:grid-cols-2">
+    <div className="max-w-96 space-y-4">
       {years.map((y) => (
-        <Field key={y} label={t("filed_forms.year", { year: y })}>
+        // The joint return with the choice for a spouse has a name that a closed list cuts off.
+        <Field key={y} label={t("filed_forms.year", { year: y })} hint={draft[y] === "1040_with_6013_election" && name(draft[y])}>
           {(ids) => (
             <Select
               value={draft[y] ?? ""}
@@ -364,7 +366,7 @@ export function FormsEditor({ question, draft, onChange, year }: EditorProps<For
               <option value="">{t("choose")}</option>
               {options.map((code) => (
                 <option key={code} value={code}>
-                  {questionText(t, question, `option.${code}`, year)}
+                  {name(code)}
                 </option>
               ))}
             </Select>

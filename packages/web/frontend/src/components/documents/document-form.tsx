@@ -1,7 +1,7 @@
 import { CircleAlert } from "lucide-react";
 import { useRef, useState, type ComponentProps, type FormEvent } from "react";
 import { ErrorNote } from "@/components/common";
-import { Checkbox, Choices, Field, Input, More, Problem } from "@/components/fields";
+import { Checkbox, Choices, Field, Input, MoneyInput, More, Problem } from "@/components/fields";
 import { Button } from "@/components/ui/button";
 import { keyOr, useI18n } from "@/i18n";
 import { printedName } from "@/i18n/zh/printed";
@@ -478,31 +478,6 @@ function Box({
       </div>
       {notes}
     </div>
-  );
-}
-
-function MoneyInput({
-  value,
-  onValue,
-  ...props
-}: { value: string; onValue: (value: string) => void } & Omit<ComponentProps<"input">, "value">) {
-  const { t } = useI18n();
-  return (
-    <span className="relative block">
-      <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-muted">
-        {t("money.sign")}
-      </span>
-      <Input
-        inputMode="decimal"
-        autoComplete="off"
-        placeholder={t("doc.not_entered")}
-        value={value}
-        maxLength={30}
-        onChange={(event) => onValue(event.target.value)}
-        className="pl-7 text-right text-lead tabular-nums placeholder:text-small placeholder:text-muted"
-        {...props}
-      />
-    </span>
   );
 }
 

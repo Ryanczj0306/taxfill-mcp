@@ -56,6 +56,21 @@ class YearStore:
         finally:
             db.close()
 
+    def interrupted(self) -> bool:
+        """A write that was killed left its journal. SQLite undoes that write before it reads the file again, which it
+        cannot do for :meth:`kinds`."""
+        return self.path.is_file() and self.path.with_name(self.path.name + "-journal").is_file()
+
+    def recover(self) -> None:
+        """Open the file once as SQLite wants it for that. The caller holds the year's lock."""
+        if self.interrupted():
+            with contextlib.suppress(sqlite3.Error, OSError):
+                db = sqlite3.connect(f"{self.path.absolute().as_uri()}?mode=rw", uri=True, timeout=5.0)
+                try:
+                    db.execute("SELECT count(*) FROM sqlite_master").fetchone()
+                finally:
+                    db.close()
+
     def kinds(self) -> dict[tuple[str, str], str]:
         """``{(return_id, created): kind}``. A missing or unreadable file means nothing is known, not an error.
 

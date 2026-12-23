@@ -108,7 +108,7 @@ def _check(c: Check) -> None:
         if d.owner != ME:
             c.refuse("document_owner_not_covered", document_id=d.id, owner=d.owner)
     if not documents:
-        c.add("missing", "document_missing", document_kind="W-2", owner=ME)
+        shared.ask_for_w2(c)
     shared.check_documents(c)
     shared.check_paystubs(c)
     w2.check_w2s(c, documents, born)
@@ -511,7 +511,7 @@ def _schedules_a(s: Sheet, facts: ReturnFacts, cited: list[Any]) -> None:
     if second:
         s.put("sched_a", "5a", second, "answer", "period_share", read, cited)
         s.derive("sched_a", "5d")
-        s.copy("sched_a", "5e", "sched_a", "5d")  # within the limit: _check_figures
+        s.put("sched_a", "5e", second, "law", "smaller_of", [line("sched_a", "5d"), line(R, "11b")], cited)  # _check_figures
         for name in ("7", "17"):
             s.derive("sched_a", name)
     if first:
@@ -530,7 +530,7 @@ SCOPE = Scope(
         "1099-DIV": frozenset({"payer_name", "1a", "1b", "4"}), "1095-B": ANY_BOX, "1095-C": ANY_BOX, "paystub": ANY_BOX,
     },
     answers=frozenset({
-        "birth_date", "blind", "claimed_as_dependent", "other_items", "marketplace_insurance", "foreign_accounts",
+        "any_w2", "birth_date", "blind", "claimed_as_dependent", "other_items", "marketplace_insurance", "foreign_accounts",
         "itemizable_items", "itemized_amounts", *PAYMENTS, *PAYMENTS.values(), "w2_box14", "full_time_student",
         "treaty_exemption", "treaty_standard_deduction", *_ON_1040, *(q.id for q in QUESTIONS),
         # Left from a treaty claim that was taken back (a claim that stands refuses). They change nothing here: no pay is

@@ -1,17 +1,29 @@
 import type { Messages } from "./en";
+import { checkup } from "./zh/checkup";
 import { conclusion } from "./zh/conclusion";
 import { documents } from "./zh/documents";
+import { filed } from "./zh/filed";
 import { interview } from "./zh/interview";
+import { lines } from "./zh/lines";
 import { overview } from "./zh/overview";
 import { places } from "./zh/places";
+import { results } from "./zh/results";
+import { returnCheck } from "./zh/return-check";
+import { returnQuestions } from "./zh/return-questions";
 
 // 写给从没报过税的人看：说人话；官方名称第一次出现时用括号附上英文。
 export const zh: Messages = {
+  ...checkup,
   ...conclusion,
   ...documents,
+  ...filed,
   ...interview,
+  ...lines,
   ...overview,
   ...places,
+  ...returnCheck,
+  ...results,
+  ...returnQuestions,
 
   "app.name": "TaxFill",
   "app.skip": "跳到正文",
@@ -78,7 +90,7 @@ export const zh: Messages = {
   "home.new.title": "2026 年报税",
   "home.new.body": "这是 2027 年初要提交的那一份。2026 年的表格和数字还没有全部定稿，所以目前只能估算。",
   "home.checkup.title": "2025 年报税检查",
-  "home.checkup.body": "2025 年的税已经报过了？先把核对那份报税表需要的信息和文件准备好。",
+  "home.checkup.body": "2025 年的税已经报过了？把那份报税表和你自己的文件逐行对比。",
   "home.amend.title": "更正以前的报税",
   "home.amend.body": "发现已经提交的报税表有错？先准备好更正申报（Form 1040-X）需要的信息和文件。",
   "home.not_built": "现在可以回答身份问题、输入税务文件。计算数字的功能还没做好。",
@@ -114,6 +126,7 @@ export const zh: Messages = {
   "stage.empty": "还没有填写内容",
   "stage.documents": "已有税务文件",
   "stage.profile": "已有身份信息",
+  "stage.filed": "已有交过的报税表",
   "stage.positions": "已有报税选择",
   "stage.drafts": "已有草稿",
   "stage.unknown": "已保存",
@@ -156,12 +169,6 @@ export const zh: Messages = {
 
   "soon.coming": "以后这里会有",
   "soon.meanwhile": "现在可以看什么",
-  "soon.calculation.intro": "以后这里会根据你的文件，算出报税表的每一行。",
-  "soon.calculation.1": "把你提交的数字和根据文件算出的数字放在一起，逐行对比",
-  "soon.calculation.2": "每个数字都能点开，看它从哪里来、怎么算出来的",
-  "soon.calculation.3": "如果缺少必要的信息，就不显示数字",
-  "soon.calculation.practice": "练习里已经有这样的对比，用的是一份虚构的 2025 年报税表。",
-  "soon.calculation.step": "看看练习里的对比",
   "soon.history.intro": "以后你可以在这里回看每一份报税记录的经过。",
   "soon.history.1": "你填写和确认过什么，以及时间",
   "soon.history.2": "你生成过的草稿，按日期排列",

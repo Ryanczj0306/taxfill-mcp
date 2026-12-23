@@ -63,6 +63,18 @@ export async function taxfill(workspace: string, ...args: string[]): Promise<str
   return stdout;
 }
 
+const PRINT = `
+import sys
+import pypdfium2 as pdfium, pypdfium2.raw as raw
+pdf = pdfium.PdfDocument(sys.argv[1])
+pdf.init_forms()
+for page in pdf: raw.FPDFPage_Flatten(page.raw, raw.FLAT_PRINT)
+pdf.save(sys.argv[2])`;
+/** A filled form as a tax program prints it: the amounts are ink on the page, and no field is left. */
+export async function printForm(filled: string, printed: string): Promise<void> {
+  await promisify(execFile)(PYTHON, ["-I", "-c", PRINT, filled, printed]);
+}
+
 export const test = base.extend<{ app: App; problems: string[] }>({
   app: async ({}, use) => {
     const folder = newFolder();
@@ -85,5 +97,28 @@ export const test = base.extend<{ app: App; problems: string[] }>({
     },
     { auto: true },
   ],
+});
+
+/** For a story in which the server is stopped on the way: one folder, any number of servers on it one after the other. */
+export const storyTest = base.extend<{ folder: string; servers: App[]; problems: string[] }>({
+  folder: async ({}, use) => {
+    const folder = newFolder();
+    await use(folder);
+    removeFolder(folder);
+  },
+  servers: async ({ folder }, use) => {
+    void folder;
+    const servers: App[] = [];
+    await use(servers);
+    for (const server of servers) await server.stop();
+  },
+  // For the test to look at and to empty: a server that was stopped leaves refused connections in the console.
+  problems: async ({ page }, use) => {
+    const problems: string[] = [];
+    page.on("console", (m) => ["error", "warning"].includes(m.type()) && problems.push(m.text()));
+    page.on("pageerror", (e) => problems.push(String(e)));
+    page.on("request", (r) => /^http:\/\/127\.0\.0\.1:/.test(r.url()) || problems.push(`left this computer: ${r.url()}`));
+    await use(problems);
+  },
 });
 export const h1 = (page: Page) => page.getByRole("heading", { level: 1 });

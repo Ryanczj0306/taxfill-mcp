@@ -71,6 +71,7 @@ QUESTIONS: tuple[Question, ...] = (
         "hsa_coverage", "ira_basis", "employer_stock_sales", "dividend_boxes")),
     # From the profile's retirement_contributions, which the questionnaire does not ask.
     *(_known(name, "money", (0,)) for name in ("traditional_ira", "roth_ira", "hsa")),
+    Question("any_w2", "yes_no", (True, False)),  # only when no Form W-2 is entered: is one missing, or was there none?
     Question("blind", "yes_no"),
     Question("claimed_as_dependent", "yes_no"),
     # Only of someone who can be claimed, and only when a line depends on it.
@@ -94,7 +95,8 @@ QUESTIONS: tuple[Question, ...] = (
 )
 
 _NONE = frozenset({"none", "no", "0", "n/a", "nothing"})
-_MONEY = re.compile(r"[0-9]{1,9}(\.[0-9]{1,2})?")
+# Commas only where they group thousands: "6800,00" read without its comma would be a hundred times too much.
+_MONEY = re.compile(r"\$?(?:[0-9]{1,3}(?:,[0-9]{3}){1,2}|[0-9]{1,9})(?:\.[0-9]{1,2})?")
 
 
 def is_none(words: Any) -> bool:
@@ -103,11 +105,11 @@ def is_none(words: Any) -> bool:
 
 
 def _money(value: Any) -> Decimal:
-    text = str(value).strip().replace(",", "").removeprefix("$") if isinstance(value, (str, int, Decimal)) else ""
+    text = unicodedata.normalize("NFKC", str(value)).strip() if isinstance(value, (str, int, Decimal)) else ""
     if isinstance(value, bool) or not _MONEY.fullmatch(text):
         raise ValueError("not an amount")
     try:
-        return Decimal(text).quantize(Decimal("0.01"))
+        return Decimal(text.replace(",", "").removeprefix("$")).quantize(Decimal("0.01"))
     except InvalidOperation:  # pragma: no cover - the pattern bounds it
         raise ValueError("not an amount") from None
 

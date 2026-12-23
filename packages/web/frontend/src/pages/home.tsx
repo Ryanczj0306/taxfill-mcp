@@ -1,11 +1,12 @@
 import { useState, type ReactNode } from "react";
 import { ArrowText, ErrorNote, LoadingText, PageHeader } from "@/components/common";
+import { canCheck } from "@/components/only-checkup";
 import { CreateReturnDialog, useCreateReturn } from "@/components/return-dialogs";
 import { ReturnList, ReturnListSkeleton } from "@/components/return-list";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardTitle } from "@/components/ui/card";
-import { useReturns } from "@/app-context";
+import { useApp, useReturns } from "@/app-context";
 import { useI18n } from "@/i18n";
 import type { ReturnKind } from "@/lib/api";
 import { Link, returnPath } from "@/lib/router";
@@ -30,7 +31,7 @@ function PracticePicture() {
   );
 }
 
-function StartCard({ title, body, badge, action }: { title: string; body: string; badge?: string; action: ReactNode }) {
+function StartCard({ title, body, badge, later = false, action }: { title: string; body: string; badge?: string; later?: boolean; action: ReactNode }) {
   const { t } = useI18n();
   return (
     <Card className="flex flex-col items-start gap-3">
@@ -39,7 +40,7 @@ function StartCard({ title, body, badge, action }: { title: string; body: string
         {badge && <Badge>{badge}</Badge>}
       </div>
       <p className="text-small text-muted">{body}</p>
-      <p className="text-small font-medium">{t("home.not_built")}</p>
+      {later && <p className="text-small font-medium">{t("home.not_built")}</p>}
       <div className="mt-auto pt-2">{action}</div>
     </Card>
   );
@@ -47,6 +48,7 @@ function StartCard({ title, body, badge, action }: { title: string; body: string
 
 export function HomePage() {
   const { t } = useI18n();
+  const { app } = useApp();
   const { rows, error, reload } = useReturns();
   const { create, busy, error: createError } = useCreateReturn();
   const [choosing, setChoosing] = useState(false);
@@ -98,16 +100,19 @@ export function HomePage() {
         <StartCard
           title={t("home.new.title")}
           badge={t("badge.estimate")}
+          later
           body={t("home.new.body")}
           action={start(2026, "new", t("home.new.title"))}
         />
         <StartCard
           title={t("home.checkup.title")}
+          later={!canCheck(app, { kind: "checkup", year: 2025 })}
           body={t("home.checkup.body")}
           action={start(2025, "checkup", t("home.checkup.title"))}
         />
         <StartCard
           title={t("home.amend.title")}
+          later
           body={t("home.amend.body")}
           action={
             <Button variant="outline" aria-haspopup="dialog" onClick={() => setChoosing(true)}>

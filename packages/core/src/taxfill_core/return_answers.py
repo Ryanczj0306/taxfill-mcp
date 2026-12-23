@@ -1,0 +1,275 @@
+"""What the calculator still asks about one return, and the answers to it.
+
+The questions are ``compute_return``'s own (:func:`~taxfill_core.compute_return.all_questions`): each round is what the
+facts recorded so far leave open, so an answer can bring new ones. Answers go into ``interview.json`` as
+``return_answers``, "I don't know" into its ``unknown`` list, both through the workspace's own lock and atomic write.
+The filing status is the one answer with a field in the profile, and is written there.
+
+Two things are offered without being needed, and neither is ever chosen here: what a person already answered (to be
+changed), and the First-Year Choice where the residency rules leave it open.
+"""
+from __future__ import annotations
+
+import hashlib
+from collections.abc import Mapping
+from datetime import date
+from decimal import Decimal
+from typing import Any, Literal, get_args
+
+from pydantic import BaseModel, ConfigDict, Field
+
+from taxfill_core.checkup import CheckupFacts, checkup_facts
+from taxfill_core.compute import residence
+from taxfill_core.compute.facts import allowed_statuses
+from taxfill_core.compute.models import FilingStatus, Problem
+from taxfill_core.compute.questions import ABOUT_DOCUMENTS, SAME_PAPER, Question, read_answer
+from taxfill_core.compute_return import all_questions
+from taxfill_core.intake import _married_for_year  # private in core: who counts as married for the year
+from taxfill_core.knowledge import Citation, list_treaty_countries, load_treaty, normalize_treaty_country
+from taxfill_core.schemas.profile import Profile
+from taxfill_core.workspace import Workspace, WorkspaceConflictError
+
+__all__ = [
+    "ANSWER_CODES", "FILING_STATUS", "OPTIONAL", "ReturnAnswerError", "ReturnQuestion", "ReturnQuestions", "TreatyOffer",
+    "questions_revision", "return_questions", "save_return_answer", "without_dependents",
+]
+
+ANSWER_CODES = frozenset({
+    "question_not_available",  # the calculator does not ask it now
+    "answer_not_readable",     # not an answer this question takes
+})
+FILING_STATUS = Question("filing_status", "choice", get_args(FilingStatus), get_args(FilingStatus), stored=False)
+OPTIONAL = "first_year_choice"
+_ARRIVAL = "student_arrival_in_time"
+_TREATY = frozenset({"treaty_exemption", "treaty_standard_deduction", "treaty_investment_rates", _ARRIVAL})
+
+
+class ReturnAnswerError(ValueError):
+    """An answer that is not stored. ``code`` is one of :data:`ANSWER_CODES`; the value is in no message."""
+
+    def __init__(self, code: str):
+        self.code = code
+        super().__init__(code)
+
+
+class _Model(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
+class TreatyOffer(_Model):
+    country: str = Field(description="As the profile has it.")
+    citation: Citation
+
+
+class ReturnQuestion(_Model):
+    """``person`` is copied into the answer as it is: a person, a document's id, or two ids joined by "+"."""
+
+    id: str
+    person: str
+    control: Literal["yes_no", "money", "choice", "items", "amounts"]
+    options: list[str] = Field(default_factory=list)
+    state: Literal["open", "unknown", "answered"]
+    value: Any = Field(default=None, description="JSON: money as '6800.00'.")
+    needed: bool = Field(description="The return cannot be computed before it is answered.")
+    optional: bool = Field(default=False, description="A choice the law offers. Nobody has to make it.")
+    problem: Literal["facts_contradict", "answer_not_readable"] | None = Field(
+        default=None, description="Why an answer that is there has to be looked at again.")
+    note: Literal["joint_return_needs_choice", "joint_return_not_open"] | None = Field(
+        default=None, description="What the couple's residency means for the options of the filing status.")
+    documents: list[str] = Field(default_factory=list, description="The documents it is about.")
+    year: int | None = None
+    treaty: TreatyOffer | None = None
+
+    @property
+    def key(self) -> str:
+        return f"{self.person}.{self.id}"
+
+
+class ReturnQuestions(_Model):
+    revision: str
+    questions: list[ReturnQuestion] = Field(description="Open ones first, in the calculator's order, then the answered.")
+    problems: list[Problem] = Field(description="Every reason there is no figure, the questions above included.")
+
+
+def questions_revision(ws: Workspace) -> str:
+    """An opaque id of all that decides the questions: the answers and every entered document, because an answer can be
+    about the figures of two of them. Take it under the lock."""
+    parts = [ws.answers_revision(), *(f"{i}:{ws.entered_revision(i)}" for i in ws.entered_ids())]
+    return hashlib.sha256("|".join(parts).encode()).hexdigest() if any(parts) else ""
+
+
+def without_dependents(interview: Mapping[str, Any]) -> dict[str, Any]:
+    """The questionnaire file without the answers about ``dependent_1``, ``dependent_2``, ...: the number is a place in the
+    list, so after a change of the list they would be about somebody else."""
+    def stays(key: str) -> bool:
+        return not key.startswith("dependent_")
+
+    out = dict(interview)
+    if out.get("return_answers"):
+        out["return_answers"] = {k: v for k, v in out["return_answers"].items() if stays(k)}
+    if out.get("unknown"):
+        out["unknown"] = [k for k in out["unknown"] if stays(k)]
+    return out
+
+
+# ── reading ──────────────────────────────────────────────────────────────────
+def _json(value: Any) -> Any:
+    if isinstance(value, Decimal):
+        return f"{value:.2f}"
+    return {k: _json(v) for k, v in value.items()} if isinstance(value, dict) else value
+
+
+class _Asked:
+    """One look at the questions. ``interview`` and ``profile`` are the files, ``given`` the facts read from them."""
+
+    def __init__(self, ws: Workspace, today: date):
+        self.year = ws.year
+        self.interview: dict[str, Any] = ws.load_interview() or {}
+        self.profile = Profile.model_validate(ws.load_profile() or {})
+        self.given: CheckupFacts = checkup_facts(ws, today=today)
+        self.stored: dict[str, Any] = dict(self.interview.get("return_answers") or {})
+        joint = residence.joint_return(self.given.residency, self.given.spouse, self.given.first_year_choice)
+        allowed = allowed_statuses(self.profile, self.year, joint)
+        self.statuses = [] if isinstance(allowed, str) else list(allowed)  # what is offered as the filing status
+        self.joint: Any = {"needs_choice": "joint_return_needs_choice", "not_open": "joint_return_not_open"}.get(joint or "")
+        self.unknown: list[str] = list(self.interview.get("unknown") or [])
+        self.documents = set(ws.entered_ids())
+        self.found: dict[str, ReturnQuestion] = {}
+        self._collect()
+
+    def about(self, person: str, id_: str) -> bool:
+        """Whether a key still has its subject: a person of this return, or documents that are there."""
+        if id_ in ABOUT_DOCUMENTS:
+            named = person.split("+")
+            return len(named) == (2 if id_ == SAME_PAPER else 1) and set(named) <= self.documents
+        household = self.profile.household
+        people = {"taxpayer"} | ({"spouse"} if _married_for_year(self.profile, self.year) else set()) | {
+            f"dependent_{i + 1}" for i in range(len(household.dependents) if household is not None else 0)}
+        return person in people
+
+    def value(self, key: str, question: Question) -> tuple[Any, bool]:
+        """(the stored answer, whether it can be read)."""
+        if question is FILING_STATUS:
+            said = self.profile.household.filing_status if self.profile.household is not None else None
+            return (said.value if said is not None and said.value in self.statuses else None), True
+        raw = self.stored.get(key)
+        if raw is None:
+            return None, True
+        try:
+            return _json(read_answer(question, raw)), True
+        except ValueError:
+            return None, False
+
+    def add(self, question: Question, person: str, *, needed: bool, **more: Any) -> None:
+        key = f"{person}.{question.id}"
+        if key in self.found or not self.about(person, question.id) or (question is FILING_STATUS and not self.statuses):
+            return
+        value, readable = self.value(key, question)
+        state = "answered" if value is not None else "unknown" if key in self.unknown else "open"
+        self.found[key] = ReturnQuestion(
+            id=question.id, person=person, control=question.control, state=state,
+            options=self.statuses if question is FILING_STATUS else list(question.options),
+            value=value, needed=needed and state != "unknown", treaty=self.treaty() if question.id in _TREATY else None,
+            documents=person.split("+") if question.id in ABOUT_DOCUMENTS else [],
+            note=self.joint if question is FILING_STATUS and _married_for_year(self.profile, self.year) else None,
+            year=more.pop("year", None) or (self.arrival_year() if question.id == _ARRIVAL else None),
+            **{**({} if readable else {"problem": "answer_not_readable"}), **more})
+
+    def _collect(self) -> None:
+        known = {**{i: q for i, q in all_questions().items() if q.stored}, FILING_STATUS.id: FILING_STATUS}
+        for p in self.given.problems:
+            asked = p.params.get("question")
+            if asked in known and p.code in (
+                    "question_open", "question_unknown", "possible_duplicate_document", "answer_not_readable"):
+                self.add(known[asked], p.params.get("person", "taxpayer"), needed=True, year=p.params.get("year"))
+        for p in self.given.problems:
+            if p.code == "facts_contradict":
+                for id_ in p.params.get("questions", ()):
+                    if id_ in known:
+                        keys = [k for k in (*self.stored, "taxpayer.filing_status") if k.partition(".")[2] == id_]
+                        for key in keys:
+                            self.add(known[id_], key.partition(".")[0], needed=True, problem="facts_contradict")
+        residency = self.given.residency
+        choice = ((residency.result or {}).get("first_year_choice") or {}) if residency is not None else {}
+        if residency is not None and residency.status == "nonresident" and choice.get("available"):
+            self.add(known[OPTIONAL], "taxpayer", needed=False, optional=True)
+        for key in (*self.stored, *self.unknown):
+            person, _, id_ = key.partition(".")
+            if id_ in known:
+                self.add(known[id_], person, needed=False, **({"optional": True} if id_ == OPTIONAL else {}))
+        if _married_for_year(self.profile, self.year) and self.value("taxpayer.filing_status", FILING_STATUS)[0]:
+            self.add(FILING_STATUS, "taxpayer", needed=False)
+
+    def _treaty_file(self) -> Any:
+        country = self.given.residency.country if self.given.residency is not None else None
+        key = normalize_treaty_country(country) if country else None
+        return load_treaty(key) if key in list_treaty_countries() else None
+
+    def treaty(self) -> TreatyOffer | None:
+        found = self._treaty_file()
+        return TreatyOffer(country=self.given.residency.country, citation=found.citation) if found is not None else None
+
+    def arrival_year(self) -> int | None:
+        """The first year of arrival the treaty still counts, as the calculator names it when it asks."""
+        found = self._treaty_file()
+        limit = found.student.time_limit_taxable_years if found is not None and found.student is not None else None
+        return self.year - limit + 1 if limit else None
+
+    def show(self, revision: str) -> ReturnQuestions:
+        order = {"open": 0, "unknown": 1, "answered": 2}
+        rows = sorted(self.found.values(), key=lambda q: (not q.needed, order[q.state]))  # stable: the engine's order
+        return ReturnQuestions(revision=revision, questions=rows, problems=self.given.problems)
+
+
+def return_questions(ws: Workspace, *, today: date | None = None) -> ReturnQuestions:
+    """What is open now, and what was answered. Reads only."""
+    with ws.locked():
+        return _Asked(ws, today or date.today()).show(questions_revision(ws))
+
+
+# ── writing ──────────────────────────────────────────────────────────────────
+def save_return_answer(
+    ws: Workspace, *, question: str, person: str, state: Literal["answered", "unknown", "clear"], value: Any = None,
+    revision: str, today: date | None = None, now: str = "",
+) -> ReturnQuestions:
+    """Store one answer and return the round after it. Raises :class:`ReturnAnswerError`, or
+    :class:`~taxfill_core.workspace.WorkspaceConflictError` when ``revision`` is not that of the last read."""
+    today = today or date.today()
+    with ws.locked():
+        if questions_revision(ws) != revision:
+            raise WorkspaceConflictError("the answers or documents changed since they were read; reload and answer again")
+        asked = _Asked(ws, today)
+        key = f"{person}.{question}"
+        if key not in asked.found:
+            raise ReturnAnswerError("question_not_available")
+        known = FILING_STATUS if question == FILING_STATUS.id else all_questions()[question]
+        read = None
+        if state == "answered":
+            try:
+                read = _json(read_answer(known, value))
+            except ValueError:
+                raise ReturnAnswerError("answer_not_readable") from None
+            if known is FILING_STATUS and read not in asked.statuses:
+                raise ReturnAnswerError("answer_not_readable")
+        interview = {**asked.interview, "unknown": [k for k in asked.unknown if k != key]}
+        if state == "unknown":
+            interview["unknown"].append(key)
+        profile = None
+        if known is FILING_STATUS:
+            profile = _with_filing_status(ws.load_profile() or {}, read)
+        else:
+            kept = {k: v for k, v in asked.stored.items() if k != key}
+            interview["return_answers"] = {**kept, key: read} if read is not None else kept
+        ws.save_answers(profile=profile, interview=interview, now=now)
+        return _Asked(ws, today).show(questions_revision(ws))
+
+
+def _with_filing_status(profile: dict[str, Any], value: str | None) -> dict[str, Any] | None:
+    """The profile with this status, or None when it says so already: then its provenance stays."""
+    household = dict(profile.get("household") or {})
+    if (household.get("filing_status") or {}).get("value") == value:
+        return None
+    household.pop("filing_status", None)
+    if value is not None:
+        household["filing_status"] = {"value": value, "provenance": {"kind": "user_stated"}}
+    return {**profile, "household": household}

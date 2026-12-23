@@ -1,0 +1,634 @@
+// The questions a return rests on, `q.<id>.<part>` as in interview.ts. An election or a treaty claim has a hint for
+// each choice, equally long and never a recommendation.
+export const returnQuestions = {
+  // About you
+  "q.blind.name": "Blindness",
+  "q.blind.prompt": "Were you blind on December 31, {year}?",
+  "q.blind.prompt.spouse": "Was your spouse blind on December 31, {year}?",
+  "q.blind.help":
+    "For taxes this also covers very poor sight: 20/200 or less in the better eye with glasses, or a field of view of 20 degrees or less. A doctor’s statement is needed.",
+  "q.blind.why":
+    "It makes the standard deduction larger. The standard deduction is the part of income that is not taxed.",
+  "q.claimed_as_dependent.name": "Whether someone can claim you",
+  "q.claimed_as_dependent.prompt": "Can someone else, such as a parent, claim you as a dependent for {year}?",
+  "q.claimed_as_dependent.prompt.spouse": "Can someone else claim your spouse as a dependent for {year}?",
+  "q.claimed_as_dependent.help":
+    "A dependent is someone another person supports. It matters whether they can, even if they did not do it. Often this is a parent who files a US return and pays more than half of a student’s costs.",
+  "q.claimed_as_dependent.why":
+    "The standard deduction can be smaller for someone who can be claimed, and some credits are not allowed.",
+  "q.claimed_on_another_return.name": "Whether someone did claim you",
+  "q.claimed_on_another_return.prompt": "Did someone actually list you as a dependent on a {year} return?",
+  "q.claimed_on_another_return.prompt.spouse":
+    "Did someone actually list your spouse as a dependent on a {year} return?",
+  "q.claimed_on_another_return.help": "Ask the person who could have done it.",
+  "q.claimed_on_another_return.why":
+    "Some rules ask only whether someone could claim you. Others, such as education credits, ask whether someone did.",
+  "q.claimant_has_to_file.name": "Whether that person has to file",
+  "q.claimant_has_to_file.prompt":
+    "Does the person who can claim you have to file a {year} return, or file one for more than getting withheld tax back?",
+  "q.claimant_has_to_file.prompt.spouse":
+    "Does the person who can claim your spouse have to file a {year} return, or file one for more than getting withheld tax back?",
+  "q.claimant_has_to_file.help":
+    "Answer no if that person does not have to file, and files nothing or files only to get back tax that was withheld or prepaid.",
+  "q.claimant_has_to_file.why": "If the answer is no, you are not treated as a dependent for some credits.",
+  "q.ssn_valid_for_work.name": "Social Security number for work",
+  "q.ssn_valid_for_work.prompt":
+    "Did you have a Social Security number that is valid for work by the due date of the {year} return?",
+  "q.ssn_valid_for_work.prompt.spouse":
+    "Did your spouse have a Social Security number that is valid for work by the due date of the {year} return?",
+  "q.ssn_valid_for_work.prompt.dependent":
+    "Did {name} have a Social Security number that is valid for work by the due date of the {year} return?",
+  "q.ssn_valid_for_work.help":
+    "A card marked “Valid for work only with DHS authorization” counts while the work permission lasts. A card marked “Not valid for employment” does not. Do not enter the number itself.",
+  "q.ssn_valid_for_work.why": "Several credits and deductions need such a number. An ITIN is not enough for them.",
+  "q.has_ssn.name": "Social Security number of a dependent",
+  "q.has_ssn.prompt": "Does {name} have a Social Security number?",
+  "q.has_ssn.why": "The credit for a child is larger when the child has a number that is valid for work.",
+  "q.full_time_student.name": "Full-time student",
+  "q.full_time_student.prompt": "Were you a full-time student during some part of at least five months of {year}?",
+  "q.full_time_student.prompt.spouse":
+    "Was your spouse a full-time student during some part of at least five months of {year}?",
+  "q.full_time_student.prompt.dependent":
+    "Was {name} a full-time student during some part of at least five months of {year}?",
+  "q.full_time_student.help": "The school decides what full time means. The months do not have to be in a row.",
+  "q.full_time_student.why": "Some credits and special tax rules for young people depend on it.",
+  "q.main_home_in_us.name": "Main home",
+  "q.main_home_in_us.prompt": "Was your main home in the US for more than half of {year}?",
+  "q.main_home_in_us.prompt.spouse": "Was your spouse’s main home in the US for more than half of {year}?",
+  "q.main_home_in_us.help":
+    "Count the 50 states and the District of Columbia. Puerto Rico and other territories do not count here.",
+  "q.main_home_in_us.why":
+    "The earned income credit (EIC), a credit for people who work and earn little, depends on it.",
+  "q.eic_child_of_another.name": "Counting as someone else’s child",
+  "q.eic_child_of_another.prompt":
+    "For the earned income credit (EIC), do you count as the child of someone else, such as a parent you live with?",
+  "q.eic_child_of_another.help":
+    "It is yes if you are younger than that person, lived with them in the US for more than half of {year}, and were under 19, or under 24 and a full-time student. Otherwise it is usually no.",
+  "q.eic_child_of_another.why": "Someone who counts as another person’s child cannot take this credit.",
+  "q.eic_disallowed_before.name": "Earned income credit turned down before",
+  "q.eic_disallowed_before.prompt": "Has the IRS ever reduced or turned down your earned income credit (EIC)?",
+  "q.eic_disallowed_before.help":
+    "Answer no if it was only a calculation error on the return, or if you have been allowed the credit again since then.",
+  "q.eic_disallowed_before.why": "After that, the credit needs an extra form, Form 8862.",
+  "q.credits_disallowed_before.name": "Child or education credits turned down before",
+  "q.credits_disallowed_before.prompt":
+    "Has the IRS ever reduced or turned down one of your credits for children, other dependents or college?",
+  "q.credits_disallowed_before.help":
+    "This means the Child tax credit, the Credit for other dependents and the American opportunity credit. Answer no if it was only a calculation error, or if you have been allowed the credit again since then.",
+  "q.credits_disallowed_before.why": "After that, these credits need an extra form, Form 8862.",
+  "q.filing_status.name": "Filing status",
+  "q.filing_status.prompt": "Which filing status should the {year} figures use?",
+  "q.filing_status.help":
+    "Your family situation on December 31 decides which of these are open to you. When more than one is, the choice is yours.",
+  "q.filing_status.why": "It sets the tax rates and the standard deduction.",
+  "q.filing_status.option.single": "Single",
+  "q.filing_status.option.single.hint": "Not married on December 31",
+  "q.filing_status.option.married_filing_jointly": "Married filing jointly",
+  "q.filing_status.option.married_filing_jointly.hint":
+    "One return for both. Both sign, and both answer for the whole tax.",
+  "q.filing_status.option.married_filing_separately": "Married filing separately",
+  "q.filing_status.option.married_filing_separately.hint":
+    "A return each. Each answers only for their own, and several credits are not allowed.",
+  "q.filing_status.option.head_of_household": "Head of household",
+  "q.filing_status.option.head_of_household.hint":
+    "For someone treated as unmarried who pays more than half the cost of a home for a child or relative",
+  "q.filing_status.option.qualifying_surviving_spouse": "Qualifying surviving spouse",
+  "q.filing_status.option.qualifying_surviving_spouse.hint":
+    "For the two years after a spouse’s death, with a dependent child at home",
+
+  // The couple
+  "q.resident_all_year.name": "Your spouse’s tax residency",
+  "q.resident_all_year.prompt": "Was your spouse a US citizen or a US tax resident for all of {year}?",
+  "q.resident_all_year.help":
+    "A tax resident is someone who files like a citizen: a green-card holder, or someone with enough days in the US. If your spouse came, left or changed status during the year, the answer may be no.",
+  "q.resident_all_year.why":
+    "A joint return with a spouse who was a nonresident for some of the year needs a special choice. TaxFill does not work that out.",
+  "q.married_at_year_end.name": "Married on December 31",
+  "q.married_at_year_end.prompt": "Were you married on December 31, {year}?",
+  "q.married_at_year_end.help":
+    "Answer yes if you were married but lived apart, without a divorce or legal separation.",
+  "q.married_at_year_end.why":
+    "A married person can file as Head of household only in some cases, and other rules then apply.",
+  "q.spouse_itemizes.name": "How your spouse deducts",
+  "q.spouse_itemizes.prompt": "Does your spouse itemize deductions on a separate {year} return?",
+  "q.spouse_itemizes.help":
+    "To itemize is to list costs one by one, such as state tax and gifts, in place of the standard deduction. Schedule A with your spouse’s return means yes.",
+  "q.spouse_itemizes.why": "On separate returns, if one spouse itemizes, the other cannot take the standard deduction.",
+  "q.community_property_state.name": "Community property state",
+  "q.community_property_state.prompt": "While married in {year}, did you live in a community property state?",
+  "q.community_property_state.help":
+    "These are Arizona, California, Idaho, Louisiana, Nevada, New Mexico, Texas, Washington and Wisconsin.",
+  "q.community_property_state.why":
+    "In these states, each spouse can have to report half of the other’s pay on a separate return.",
+  "q.spouse_no_income_not_filing.name": "A spouse without income",
+  "q.spouse_no_income_not_filing.prompt": "Did your spouse have no income in {year}, and not file a {year} return?",
+  "q.spouse_no_income_not_filing.why":
+    "Your spouse’s age or blindness can then make your own standard deduction larger.",
+  "q.separated_from_spouse.name": "Living apart",
+  "q.separated_from_spouse.prompt":
+    "Did you live apart from your spouse for all of the last six months of {year}, or were you legally separated and apart at the end of the year?",
+  "q.separated_from_spouse.why": "Someone who files separately can take some credits only when living apart.",
+
+  // People who depend on you
+  "q.can_be_claimed.name": "Whether you can claim someone",
+  "q.can_be_claimed.prompt": "Can you list {name} as your dependent for {year}?",
+  "q.can_be_claimed.help":
+    "The main tests: you paid more than half of what {name} costs (for a child who lived with you, it is enough that the child did not pay more than half); {name} is a US citizen or resident, or lives in Canada or Mexico; and nobody else lists {name}. “Who Qualifies as Your Dependent” in the instructions for Form 1040 has all of them.",
+  "q.can_be_claimed.why": "Only a person who meets the tests can bring a credit.",
+  "q.relation.name": "Relationship",
+  "q.relation.prompt": "How is {name} related to you?",
+  "q.relation.why": "Some credits are only for children and close relatives.",
+  "q.relation.option.child": "Son or daughter, also adopted",
+  "q.relation.option.stepchild": "Stepchild",
+  "q.relation.option.foster_child": "Foster child",
+  "q.relation.option.foster_child.hint": "Placed with you by an agency or a court",
+  "q.relation.option.grandchild": "Grandchild",
+  "q.relation.option.sibling": "Brother or sister, also half or step",
+  "q.relation.option.niece_or_nephew": "Child of a brother or sister",
+  "q.relation.option.parent": "Parent",
+  "q.relation.option.grandparent": "Grandparent",
+  "q.relation.option.other_relative": "Another relative",
+  "q.relation.option.other": "Not related",
+  "q.lived_with_you.name": "Living with you",
+  "q.lived_with_you.prompt": "Did {name} live with you for more than half of {year}?",
+  "q.lived_with_you.help":
+    "Time away at school, in hospital or on vacation counts as time at home. For a child born or adopted in {year}, count the time since then.",
+  "q.lived_with_you.why": "Most credits for a child need it.",
+  "q.lived_with_you_in_us.name": "Living with you in the US",
+  "q.lived_with_you_in_us.prompt": "Was the home where {name} lived with you in the US for more than half of {year}?",
+  "q.lived_with_you_in_us.help": "Count the 50 states and the District of Columbia.",
+  "q.lived_with_you_in_us.why": "The earned income credit (EIC) counts only children who lived with you in the US.",
+  "q.permanently_disabled.name": "Permanent disability",
+  "q.permanently_disabled.prompt": "Was {name} permanently and totally disabled in {year}?",
+  "q.permanently_disabled.help":
+    "It means being unable to do any substantial work, with a doctor’s view that this has lasted or will last at least a year, or can lead to death.",
+  "q.permanently_disabled.why": "Age limits for a child do not apply then.",
+  "q.has_itin_or_atin.name": "Tax number of a dependent",
+  "q.has_itin_or_atin.prompt":
+    "Does {name} have an ITIN or ATIN, or was one applied for by the due date of the {year} return?",
+  "q.has_itin_or_atin.help":
+    "An ITIN is a tax number for people who cannot get a Social Security number. An ATIN is for a child being adopted. Do not enter the number itself.",
+  "q.has_itin_or_atin.why": "Without a number there is no credit for the person.",
+  "q.unlisted_child.name": "A child who is not on your list",
+  "q.unlisted_child.prompt":
+    "Did a child live with you for more than half of {year} who is not on your list of dependents?",
+  "q.unlisted_child.help": "For example a child who is claimed by the other parent.",
+  "q.unlisted_child.why":
+    "Such a child can still matter for your filing status and for the earned income credit (EIC).",
+
+  // What else happened in the year
+  "q.other_items.name": "Other income, costs and credits",
+  "q.other_items.prompt": "Did any of these happen in {year}?",
+  "q.other_items.help":
+    "Tick only what your documents here do not already show. Leave it out when it is on a form you typed in.",
+  "q.other_items.none": "None of these",
+  "q.other_items.why":
+    "Each of these can change a return. TaxFill works out some of them, and says so plainly when it cannot.",
+  "q.other_items.option.self_employment": "Freelance, contract or gig work, or your own business",
+  "q.other_items.option.household_work_without_w2": "Pay for work in someone’s home, without a W-2",
+  "q.other_items.option.unreported_tips": "Tips you did not report to your employer",
+  "q.other_items.option.interest_or_dividends": "Interest or dividends without a form here",
+  "q.other_items.option.investment_sales": "Sold stocks, funds or other investments, without a form here",
+  "q.other_items.option.digital_assets": "Sold, traded, received or spent crypto or other digital assets",
+  "q.other_items.option.rental_or_royalty": "Rent or royalties",
+  "q.other_items.option.partnership_estate_or_trust":
+    "Income from a partnership, S corporation, estate or trust (Schedule K-1)",
+  "q.other_items.option.unemployment": "Unemployment benefits",
+  "q.other_items.option.state_tax_refund": "A refund of state income tax",
+  "q.other_items.option.social_security": "US Social Security benefits",
+  "q.other_items.option.retirement_distribution": "Money taken out of a retirement account, IRA, pension or annuity",
+  "q.other_items.option.disability_pension": "A disability pension",
+  "q.other_items.option.taxable_scholarship": "A scholarship or stipend for living costs such as rent and food",
+  "q.other_items.option.taxable_scholarship.hint": "The part for tuition and required books is usually not taxed.",
+  "q.other_items.option.gambling_or_prizes": "Gambling winnings, prizes or awards",
+  "q.other_items.option.alimony": "Alimony paid or received under an agreement from before 2019",
+  "q.other_items.option.cancelled_debt": "A debt that was forgiven",
+  "q.other_items.option.foreign_income": "Income from outside the US",
+  "q.other_items.option.inmate_wages": "Pay for work while in prison",
+  "q.other_items.option.clergy_or_church_wages": "Pay as clergy or from a church",
+  "q.other_items.option.medicaid_waiver_payments": "Medicaid waiver payments for care at home",
+  "q.other_items.option.other_income": "Any other income",
+  "q.other_items.option.capital_loss_carryover":
+    "A loss from selling investments in an earlier year, carried to {year}",
+  "q.other_items.option.overtime_pay": "Overtime pay",
+  "q.other_items.option.tip_income": "Tips",
+  "q.other_items.option.car_loan_interest": "Interest on a loan for a new car",
+  "q.other_items.option.student_loan_interest": "Interest on a student loan",
+  "q.other_items.option.educator_expenses": "Classroom costs you paid yourself as a teacher in a K-12 school",
+  "q.other_items.option.ira_contribution": "Money put into an IRA (a retirement account you open yourself)",
+  "q.other_items.option.hsa_contribution": "Money you put into a health savings account (HSA) yourself",
+  "q.other_items.option.military_or_performer_expenses":
+    "Work costs as a reservist, performing artist or fee-basis official, or a military move",
+  "q.other_items.option.casualty_or_disaster_loss": "A loss from a disaster",
+  "q.other_items.option.education_costs": "Tuition for college, graduate school or courses",
+  "q.other_items.option.adoption": "Costs of adopting a child",
+  "q.other_items.option.home_energy": "Solar panels, insulation, heat pumps or similar for your home",
+  "q.other_items.option.clean_vehicle": "Bought an electric or fuel-cell car, or a charger",
+  "q.other_items.option.foreign_tax_paid": "Income tax paid to another country",
+  "q.other_items.option.retirement_savings_distribution":
+    "Money taken out of a retirement account in {year} or the two years before",
+  "q.other_items.option.prior_year_amt_credit": "Alternative minimum tax paid in an earlier year (Form 8801)",
+  "q.other_items.option.household_employee": "You paid someone to work in your home, such as a nanny",
+  "q.other_items.option.early_retirement_withdrawal": "Money taken out of a retirement account before age 59½",
+  "q.other_items.option.first_home_credit_repayment": "Repaying the 2008 first-time homebuyer credit",
+  "q.other_items.option.incentive_stock_options": "Exercised incentive stock options (ISO)",
+  "q.other_items.option.other_credit_or_tax": "Any other credit or tax",
+
+  // Amounts behind an answer
+  "q.estimated_tax_paid.name": "Federal tax you prepaid",
+  "q.estimated_tax_paid.prompt": "How much federal estimated tax did you pay for {year}?",
+  "q.estimated_tax_paid.help":
+    "Add up all payments to the IRS for {year}, also the one in January {next}. Leave out state payments and tax held back from pay. Enter 0 if there were none.",
+  "q.estimated_tax_paid.why": "It is tax you already paid, and it counts for you on the return.",
+  "q.overpayment_applied.name": "Last year’s refund kept for {year}",
+  "q.overpayment_applied.prompt": "How much of last year’s federal refund did you leave with the IRS for {year}?",
+  "q.overpayment_applied.help": "It is line 36 of last year’s Form 1040 or 1040-NR. Enter 0 if there was none.",
+  "q.overpayment_applied.why": "It counts as tax already paid for {year}.",
+  "q.extension_paid.name": "Paid with the extension",
+  "q.extension_paid.prompt": "How much did you pay the IRS when you asked for more time to file for {year}?",
+  "q.extension_paid.help": "Federal only, with Form 4868 or online. Enter 0 if you paid nothing.",
+  "q.extension_paid.why": "It counts as tax already paid.",
+  "q.itemized_amounts.name": "Costs you could itemize",
+  "q.itemized_amounts.prompt": "How much did you pay for each of these in {year}?",
+  "q.itemized_amounts.help":
+    "Leave out amounts someone paid back to you. State tax on your W-2 is already counted. Leave a line empty if there was none.",
+  "q.itemized_amounts.none": "None of these",
+  "q.itemized_amounts.why": "Together they can come to more than the standard deduction. TaxFill compares the two.",
+  "q.itemized_amounts.option.state_local_tax": "State and local income tax not on a W-2 here",
+  "q.itemized_amounts.option.real_estate_tax": "Property tax on a home or land in the US",
+  "q.itemized_amounts.option.personal_property_tax": "Yearly tax on the value of a car or other property",
+  "q.itemized_amounts.option.mortgage_interest": "Interest on a home mortgage",
+  "q.itemized_amounts.option.charity": "Gifts to US charities",
+  "q.itemized_amounts.option.medical": "Medical and dental costs you paid yourself",
+  "q.itemized_amounts.option.other": "Another deductible cost",
+  "q.mortgage_fully_deductible.name": "What the mortgage was for",
+  "q.mortgage_fully_deductible.prompt":
+    "Was the whole mortgage used to buy, build or improve the home, and within the limit?",
+  "q.mortgage_fully_deductible.help":
+    "The limit is $750,000 of debt in total, or $375,000 on a separate return. For a loan from before December 16, 2017 it is higher.",
+  "q.mortgage_fully_deductible.why":
+    "If not, only part of the interest counts, and TaxFill does not work out that part.",
+  "q.charity_not_cash.name": "Gifts of things",
+  "q.charity_not_cash.prompt": "How much of the gifts you entered was not money, such as clothes or shares?",
+  "q.charity_not_cash.help": "Enter what the things were worth when you gave them. Enter 0 if all of it was money.",
+  "q.charity_not_cash.why": "Gifts of things go on their own line, and need an extra form above $500.",
+
+  // Pay and new deductions
+  "q.qualified_tips.name": "Tips that count",
+  "q.qualified_tips.prompt": "How much of your {year} pay was tips that customers chose to give?",
+  "q.qualified_tips.prompt.spouse": "How much of your spouse’s {year} pay was tips that customers chose to give?",
+  "q.qualified_tips.help":
+    "Count only tips in a job that usually gets tips, and only what is in box 7 of the W-2. Leave out a service charge the business adds to the bill. Enter 0 if there were none.",
+  "q.qualified_tips.why": "Part of these tips can be deducted on Schedule 1-A.",
+  "q.qualified_overtime.name": "The extra part of overtime pay",
+  "q.qualified_overtime.prompt": "How much extra did you get for overtime in {year}, above your normal hourly rate?",
+  "q.qualified_overtime.prompt.spouse":
+    "How much extra did your spouse get for overtime in {year}, above the normal hourly rate?",
+  "q.qualified_overtime.help":
+    "Count only the extra half of time-and-a-half that federal law requires, not the whole overtime pay. If you got $30 an hour in place of $20, count $10. A pay stub or a note from the employer can show it. Enter 0 if there was none.",
+  "q.qualified_overtime.why": "Part of it can be deducted on Schedule 1-A.",
+  "q.car_loan_interest.name": "Interest on a car loan",
+  "q.car_loan_interest.prompt":
+    "How much interest did you pay in {year} on a loan for a new car that was assembled in the US?",
+  "q.car_loan_interest.help":
+    "The loan must have started after 2024, and the car must be for personal use. A lease does not count. Enter 0 if there was none.",
+  "q.car_loan_interest.why":
+    "Part of it can be deducted on Schedule 1-A. The form also asks for the vehicle number (VIN).",
+  "q.traditional_ira.name": "Money put into a traditional IRA",
+  "q.traditional_ira.prompt": "How much did you put into a traditional IRA for {year}?",
+  "q.traditional_ira.prompt.spouse": "How much did your spouse put into a traditional IRA for {year}?",
+  "q.traditional_ira.why": "Some of it can lower the taxed income. TaxFill does not work that out yet.",
+  "q.roth_ira.name": "Money put into a Roth IRA",
+  "q.roth_ira.prompt": "How much did you put into a Roth IRA for {year}?",
+  "q.roth_ira.prompt.spouse": "How much did your spouse put into a Roth IRA for {year}?",
+  "q.roth_ira.why":
+    "It does not lower the taxed income, but it can bring a credit. TaxFill does not work that out yet.",
+  "q.hsa.name": "Money put into an HSA",
+  "q.hsa.prompt": "How much did you put into a health savings account (HSA) yourself for {year}?",
+  "q.hsa.prompt.spouse": "How much did your spouse put into a health savings account (HSA) for {year}?",
+  "q.hsa.why": "It needs Form 8889, which TaxFill does not work out yet.",
+
+  // Interest, dividends and sales
+  "q.interest_adjustments.name": "Special cases of interest",
+  "q.interest_adjustments.prompt": "Does any of your interest need an adjustment?",
+  "q.interest_adjustments.help":
+    "For example: some of it belongs to someone else, you bought a bond between interest dates, or a buyer pays you interest on a home you sold. For ordinary bank interest the answer is no.",
+  "q.interest_adjustments.why": "These amounts are entered in a special way that TaxFill does not cover.",
+  "q.dividend_adjustments.name": "Special cases of dividends",
+  "q.dividend_adjustments.prompt": "Does any of your dividends need an adjustment?",
+  "q.dividend_adjustments.help":
+    "For example: some of it belongs to someone else, or you held shares for about 60 days or less around the dividend. If you simply held shares or funds for longer, the answer is no.",
+  "q.dividend_adjustments.why": "Box 1b of Form 1099-DIV can then be too high, and TaxFill cannot tell by how much.",
+  "q.nondividend_over_basis.name": "Payments above what the shares cost",
+  "q.nondividend_over_basis.prompt":
+    "Have the payments in box 3 of Form 1099-DIV, over the years, come to more than the shares cost you?",
+  "q.nondividend_over_basis.help":
+    "Box 3 gives back part of what you paid. It is not taxed until all of the cost has come back.",
+  "q.nondividend_over_basis.why": "What goes above the cost is taxed like a sale, and TaxFill does not cover that.",
+  "q.sales_adjustments.name": "Special cases of sales",
+  "q.sales_adjustments.prompt": "Is there anything special about the investments you sold?",
+  "q.sales_adjustments.help":
+    "Answer yes if the cost on Form 1099-B is wrong or missing, or if you sold employer stock (ESPP, RSU or options), something you were given or inherited, or collectibles. For ordinary shares and funds you bought yourself, the answer is no.",
+  "q.sales_adjustments.why":
+    "In these cases the gain on the form is often too high, and it has to be worked out by hand.",
+  "q.capital_loss_carryover_short.name": "Short-term loss from earlier years",
+  "q.capital_loss_carryover_short.prompt":
+    "How much short-term loss from selling investments did you carry from last year to {year}?",
+  "q.capital_loss_carryover_short.help":
+    "Short-term means held for one year or less. The amount comes from the Capital Loss Carryover Worksheet, worked out from last year’s Schedule D. Enter it without a minus sign, or 0.",
+  "q.capital_loss_carryover_short.why": "It lowers this year’s gains.",
+  "q.capital_loss_carryover_long.name": "Long-term loss from earlier years",
+  "q.capital_loss_carryover_long.prompt":
+    "How much long-term loss from selling investments did you carry from last year to {year}?",
+  "q.capital_loss_carryover_long.help":
+    "Long-term means held for more than one year. The amount comes from the same worksheet. Enter it without a minus sign, or 0.",
+  "q.capital_loss_carryover_long.why": "It lowers this year’s gains.",
+  "q.foreign_account_income.name": "Income from accounts abroad",
+  "q.foreign_account_income.prompt":
+    "Did an account outside the US bring you income in {year} that is not on a form you entered?",
+  "q.foreign_account_income.help":
+    "Even small bank interest counts. A US tax resident is taxed on income from the whole world.",
+  "q.foreign_account_income.why": "Banks abroad usually send no US form, so this income is easy to miss.",
+  "q.foreign_accounts_over_10000.name": "More than $10,000 abroad",
+  "q.foreign_accounts_over_10000.prompt":
+    "Did all your accounts outside the US together ever hold more than $10,000 during {year}?",
+  "q.foreign_accounts_over_10000.help":
+    "Add the highest balance of each account in the year, changed into US dollars. Include accounts you can only sign for.",
+  "q.foreign_accounts_over_10000.why":
+    "If so, a separate report called FBAR (FinCEN Form 114) is due. It is not a tax and does not go to the IRS with the return.",
+  "q.foreign_trust.name": "Foreign trust",
+  "q.foreign_trust.prompt":
+    "In {year}, did you get money from a trust outside the US, set one up, or put money into one?",
+  "q.foreign_trust.why": "Schedule B asks about it, and it can bring extra forms that TaxFill does not cover.",
+  "q.foreign_tax_credit.name": "Credit for foreign tax",
+  "q.foreign_tax_credit.prompt": "Do you want to take the credit for the foreign tax on your Forms 1099?",
+  "q.foreign_tax_credit.help":
+    "Funds and shares often pay a little tax to other countries for you. For small amounts, up to $300, or $600 on a joint return, the credit can be taken without an extra form. Both choices are allowed.",
+  "q.foreign_tax_credit.why": "It is your choice, and it has effects either way. TaxFill does not choose for you.",
+  "q.foreign_tax_credit.option.claim": "Take the credit",
+  "q.foreign_tax_credit.option.claim.hint":
+    "It lowers the US tax by the foreign tax, but not below zero. In this short way, anything above that is lost and cannot be used in another year.",
+  "q.foreign_tax_credit.option.do_not_claim": "Do not take it",
+  "q.foreign_tax_credit.option.do_not_claim.hint":
+    "The US tax stays as it is, and there is nothing more to show or keep.",
+  "q.foreign_income_all_on_us_forms.name": "Where the foreign income is shown",
+  "q.foreign_income_all_on_us_forms.prompt":
+    "Was all your income from abroad in {year} interest or dividends, and all of it shown on US forms such as 1099-DIV?",
+  "q.foreign_income_all_on_us_forms.why": "Only then can the credit be taken without Form 1116.",
+  "q.foreign_shares_held_16_days.name": "How long the shares were held",
+  "q.foreign_shares_held_16_days.prompt":
+    "Did you hold each share or fund that paid foreign tax for at least 16 days around the dividend, without having to pass the money on to someone else?",
+  "q.foreign_shares_held_16_days.why": "Foreign tax on shares held for a shorter time does not count for the credit.",
+  "q.foreign_tax_creditable.name": "What the foreign tax was",
+  "q.foreign_tax_creditable.prompt":
+    "Was the foreign tax legally owed, and is it one you cannot get back or lower under a treaty?",
+  "q.foreign_tax_creditable.help":
+    "Answer no if the other country would refund part of it, or if the country is under US sanctions. The tax a US fund lists in box 7 of Form 1099-DIV usually counts.",
+  "q.foreign_tax_creditable.why": "Only a tax that was really owed counts for the credit.",
+
+  // Under 24
+  "q.earned_over_half_support.name": "Paying your own way",
+  "q.earned_over_half_support.prompt":
+    "Did your own pay from work cover more than half of your living costs in {year}?",
+  "q.earned_over_half_support.help":
+    "Count rent, food, tuition, health care and similar. A scholarship does not count as support.",
+  "q.earned_over_half_support.why":
+    "For some people under 24, interest and dividends above a limit are taxed at the parents’ rate.",
+  "q.parent_alive.name": "Parents",
+  "q.parent_alive.prompt": "Was at least one of your parents alive on December 31, {year}?",
+  "q.parent_alive.why": "The rule about the parents’ tax rate applies only then.",
+
+  // School
+  "q.education_expenses.name": "What you paid for school",
+  "q.education_expenses.prompt":
+    "How much did you pay for tuition and required school costs in {year}, after scholarships?",
+  "q.education_expenses.prompt.spouse":
+    "How much was paid for your spouse’s tuition and required school costs in {year}, after scholarships?",
+  "q.education_expenses.prompt.dependent":
+    "How much was paid for {name}’s tuition and required school costs in {year}, after scholarships?",
+  "q.education_expenses.help":
+    "Include tuition paid with a loan. Take off scholarships and other tax-free help. Leave out room, food, travel and insurance. Form 1098-T is a start, but it can differ from what you paid. Enter 0 if nothing is left.",
+  "q.education_expenses.why": "Part of it can come back as an education credit.",
+  "q.aotc_claimed_four_years.name": "Years the college credit was used",
+  "q.aotc_claimed_four_years.prompt":
+    "Has the American opportunity credit already been used for you in four earlier years?",
+  "q.aotc_claimed_four_years.prompt.spouse":
+    "Has the American opportunity credit already been used for your spouse in four earlier years?",
+  "q.aotc_claimed_four_years.prompt.dependent":
+    "Has the American opportunity credit already been used for {name} in four earlier years?",
+  "q.aotc_claimed_four_years.help":
+    "Look at Form 8863 in earlier returns. Count years on anyone’s return, for example a parent’s.",
+  "q.aotc_claimed_four_years.why": "This credit is for four years at most for each student.",
+  "q.half_time_toward_degree.name": "Studying for a degree",
+  "q.half_time_toward_degree.prompt":
+    "Were you studying for a degree or certificate at least half-time, for at least one term that began in {year}?",
+  "q.half_time_toward_degree.prompt.spouse":
+    "Was your spouse studying for a degree or certificate at least half-time, for at least one term that began in {year}?",
+  "q.half_time_toward_degree.prompt.dependent":
+    "Was {name} studying for a degree or certificate at least half-time, for at least one term that began in {year}?",
+  "q.half_time_toward_degree.help": "Box 8 of Form 1098-T is ticked for at least half-time.",
+  "q.half_time_toward_degree.why":
+    "The American opportunity credit needs it. The other credit, the Lifetime learning credit, does not.",
+  "q.finished_four_years.name": "First four years of college",
+  "q.finished_four_years.prompt": "Had you finished the first four years of college before {year} began?",
+  "q.finished_four_years.prompt.spouse":
+    "Had your spouse finished the first four years of college before {year} began?",
+  "q.finished_four_years.prompt.dependent": "Had {name} finished the first four years of college before {year} began?",
+  "q.finished_four_years.help":
+    "For a master’s or doctoral student the answer is usually yes, also when the bachelor’s degree is from another country.",
+  "q.finished_four_years.why": "The American opportunity credit is only for the first four years.",
+  "q.drug_felony.name": "Drug conviction",
+  "q.drug_felony.prompt":
+    "Were you convicted of a felony for having or selling illegal drugs before the end of {year}?",
+  "q.drug_felony.prompt.spouse":
+    "Was your spouse convicted of a felony for having or selling illegal drugs before the end of {year}?",
+  "q.drug_felony.prompt.dependent":
+    "Was {name} convicted of a felony for having or selling illegal drugs before the end of {year}?",
+  "q.drug_felony.why":
+    "Form 8863 asks it of every student. The American opportunity credit is not allowed after such a conviction.",
+
+  // Care
+  "q.care_expenses.name": "What the care cost",
+  "q.care_expenses.prompt": "How much did you pay for the care of {name} in {year}?",
+  "q.care_expenses.help":
+    "Count care that let you work or look for work: day care, a nanny, after-school care, day camp. Leave out school from kindergarten on, overnight camps, and time after a child turned 13 unless the child cannot care for themselves. Leave out what your employer paid. Enter 0 if there was none.",
+  "q.care_expenses.why": "Part of it can come back as a credit on Form 2441.",
+  "q.unable_to_care_for_self.name": "Unable to care for themselves",
+  "q.unable_to_care_for_self.prompt": "Were you unable to care for yourself for some of {year}?",
+  "q.unable_to_care_for_self.prompt.spouse": "Was your spouse unable to care for themselves for some of {year}?",
+  "q.unable_to_care_for_self.prompt.dependent": "Was {name} unable to care for themselves for some of {year}?",
+  "q.unable_to_care_for_self.help":
+    "It means needing help to dress, wash or eat, or needing someone there all the time to stay safe. Being a small child is not enough.",
+  "q.unable_to_care_for_self.why": "The credit for care counts people of 13 and older only in this case.",
+  "q.care_benefits_carried_in.name": "Care benefits from last year",
+  "q.care_benefits_carried_in.prompt": "How much money from last year’s dependent care account did you use in {year}?",
+  "q.care_benefits_carried_in.help": "Some employers allow a few extra months to use it. Enter 0 if there was none.",
+  "q.care_benefits_carried_in.why": "Form 2441 asks for it on line 13.",
+  "q.care_benefits_not_used.name": "Care benefits not used",
+  "q.care_benefits_not_used.prompt":
+    "How much of the {year} dependent care account did you lose or carry over to {next}?",
+  "q.care_benefits_not_used.help": "The account’s statement shows it. Enter 0 if you used all of it.",
+  "q.care_benefits_not_used.why": "Form 2441 takes it off on line 14, so that it is not taxed.",
+
+  // Nonresidents
+  "q.worked_outside_us.name": "Work outside the US",
+  "q.worked_outside_us.prompt": "Was any of the pay on your {year} forms for work you did while outside the US?",
+  "q.worked_outside_us.help": "For example remote work during a trip home. Paid vacation is not work.",
+  "q.worked_outside_us.why": "A nonresident is usually not taxed on it, and TaxFill does not split the pay.",
+  "q.wages_while_student.name": "Pay earned as a student",
+  "q.wages_while_student.prompt": "How much of your {year} pay did you earn while you were a student or trainee?",
+  "q.wages_while_student.help":
+    "Use pay stubs for the time before you stopped being a student. If your country’s treaty covers students, how work on OPT after graduation counts is not settled; which side you put it on is your own position. Enter 0 if there was none.",
+  "q.wages_while_student.why": "A treaty for students covers only that pay.",
+  "q.student_wages_on_w2.name": "Student pay on one W-2",
+  "q.student_wages_on_w2.prompt": "How much of box 1 of {document} did you earn while you were a student or trainee?",
+  "q.student_wages_on_w2.help":
+    "Look at the pay stubs from this employer. Do not split it by days if the stubs show the amounts. Enter 0 if there was none.",
+  "q.student_wages_on_w2.why": "The form lists the exempt pay from each employer.",
+  "q.student_arrival_in_time.name": "When this stay as a student began",
+  "q.student_arrival_in_time.prompt": "Did you come to the US for this stay as a student in {from_year} or later?",
+  "q.student_arrival_in_time.help":
+    "Count from the arrival that began this stay as a student. Short trips abroad do not start it again.",
+  "q.student_arrival_in_time.why": "Your country’s treaty covers a student only for a limited number of years.",
+  "q.treaty_exemption.name": "Treaty exemption for pay or scholarships",
+  "q.treaty_exemption.prompt":
+    "Do you want to claim the tax treaty between the US and your country for your pay or scholarship?",
+  "q.treaty_exemption.help":
+    "Some treaties leave part of a student’s or scholar’s pay, or a scholarship, untaxed. The China treaty, for example, has $5,000 a year for a student’s work. Whether you meet the conditions is for you to judge. Whether work on OPT after graduation counts as a student’s work is not settled by the treaty or by the IRS publications.",
+  "q.treaty_exemption.why": "A treaty is used only when you claim it on the return. TaxFill does not choose for you.",
+  "q.treaty_exemption.option.claim": "Claim the treaty",
+  "q.treaty_exemption.option.claim.hint":
+    "The exempt part is left out of taxed income and named on Schedule OI, which goes with Form 1040-NR. It lowers the tax. You state that you meet the conditions, and may be asked to show it later.",
+  "q.treaty_exemption.option.do_not_claim": "Do not claim it",
+  "q.treaty_exemption.option.do_not_claim.hint":
+    "All of it is taxed in the usual way. There is nothing to show. Within the time limit, a claim can still be made later by amending the return.",
+  "q.treaty_standard_deduction.name": "Standard deduction under the India treaty",
+  "q.treaty_standard_deduction.prompt":
+    "Do you want to claim the standard deduction under Article 21(2) of the India treaty?",
+  "q.treaty_standard_deduction.help":
+    "Nonresidents usually cannot take the standard deduction. This treaty lets students and business apprentices from India take it. You need to have been a resident of India just before you came.",
+  "q.treaty_standard_deduction.why":
+    "You can have this or itemized deductions, not both. TaxFill does not choose for you.",
+  "q.treaty_standard_deduction.option.claim": "Claim the standard deduction",
+  "q.treaty_standard_deduction.option.claim.hint":
+    "A fixed amount of income is not taxed. State tax and gifts cannot be deducted as well. You state that you meet the conditions of the treaty.",
+  "q.treaty_standard_deduction.option.do_not_claim": "Do not claim it",
+  "q.treaty_standard_deduction.option.do_not_claim.hint":
+    "You deduct what a nonresident can list, such as state income tax and gifts to US charities.",
+  "q.treaty_investment_rates.name": "Treaty rate on investment income",
+  "q.treaty_investment_rates.prompt":
+    "Do you want to claim your country’s treaty rate on dividends, interest or royalties?",
+  "q.treaty_investment_rates.help":
+    "Without a treaty the rate for a nonresident is 30%. Many treaties have a lower one. It is for residents of that country, as the treaty means the word.",
+  "q.treaty_investment_rates.why": "A treaty is used only when you claim it. TaxFill does not choose for you.",
+  "q.treaty_investment_rates.option.claim": "Claim the treaty rate",
+  "q.treaty_investment_rates.option.claim.hint":
+    "The lower rate is used where the treaty has one. You state that you meet the conditions, and may be asked to show it later.",
+  "q.treaty_investment_rates.option.do_not_claim": "Do not claim it",
+  "q.treaty_investment_rates.option.do_not_claim.hint": "The usual rate of 30% is used. There is nothing to show.",
+  "q.dividends_from_us_companies.name": "Who paid the dividends",
+  "q.dividends_from_us_companies.prompt": "Were all your {year} dividends paid by US companies or US funds?",
+  "q.dividends_from_us_companies.help":
+    "Shares of a foreign company bought in the US, often marked ADR, are not a US company. The broker’s statement shows the country.",
+  "q.dividends_from_us_companies.why":
+    "A nonresident is taxed on dividends from the US. Other dividends follow rules TaxFill does not cover.",
+  "q.interest_from_bank_deposits.name": "Where the interest came from",
+  "q.interest_from_bank_deposits.prompt":
+    "Was all your {year} interest from money in a bank, credit union or similar account?",
+  "q.interest_from_bank_deposits.help": "Answer no if some came from bonds, from lending money, or from a tax refund.",
+  "q.interest_from_bank_deposits.why":
+    "A nonresident pays no US tax on bank interest that is not tied to a US business.",
+  "q.foreign_status_certified.name": "Form W-8BEN",
+  "q.foreign_status_certified.prompt":
+    "Had you given Form W-8BEN to everyone who paid you interest on US Treasury securities?",
+  "q.foreign_status_certified.help":
+    "It tells a bank or broker that you are not a US tax resident. With a Form W-9 on file, or none at all, the answer is no.",
+  "q.foreign_status_certified.why": "This interest is untaxed for a nonresident only with that form on file.",
+  "q.royalty_type.name": "Kind of royalty",
+  "q.royalty_type.prompt": "What were the royalties on your {year} forms paid for?",
+  "q.royalty_type.help": "Choose “Something else” if there was more than one kind, or if it was used outside the US.",
+  "q.royalty_type.why": "Each kind has its own line on Schedule NEC, and often its own treaty rate.",
+  "q.royalty_type.option.industrial": "Patents, trademarks or know-how",
+  "q.royalty_type.option.film_tv": "Films or television",
+  "q.royalty_type.option.copyright": "Books, music, software and other copyrights",
+  "q.royalty_type.option.other": "Something else",
+  "q.tax_home_in_us.name": "Where you worked and lived",
+  "q.tax_home_in_us.prompt": "Was the US your main place of work or study in {year}, or your home if you did not work?",
+  "q.tax_home_in_us.help":
+    "This is your “tax home”. For most students and workers who were here all year, the answer is yes.",
+  "q.tax_home_in_us.why":
+    "Whether a nonresident is taxed on gains from shares depends on it, together with the days in the US.",
+  "q.first_year_choice.name": "First-Year Choice",
+  "q.first_year_choice.prompt": "Do you want to make the First-Year Choice for {year}?",
+  "q.first_year_choice.help":
+    "Someone who becomes a tax resident in {next} can sometimes choose to count as one for the last part of {year} too. That needs 31 days in a row in the US in {year}, and at least 75% of the days from then to December 31. The choice is made on the {year} return, which may be sent only after the day test for {next} is met. If that is after the due date, an extension (Form 4868) is needed in time. When these steps are not followed, the choice generally does not count.",
+  "q.first_year_choice.why": "It is your choice, and it is hard to undo. TaxFill does not choose for you.",
+  "q.first_year_choice.option.make": "Make the choice",
+  "q.first_year_choice.option.make.hint":
+    "From the first resident day you are taxed as a resident: lower rates for most dividends and gains, and more kinds of deductions. But income from the whole world counts from then on, and {year} has no standard deduction. The return goes by paper with a signed statement.",
+  "q.first_year_choice.option.do_not_make": "Do not make it",
+  "q.first_year_choice.option.do_not_make.hint":
+    "You stay a nonresident for all of {year}: only income from the US is taxed. But fewer kinds of deductions count, usually without the standard deduction too, and dividends are usually taxed at 30% or a treaty rate.",
+  "q.first_year_choice_last_year.name": "First-Year Choice last year",
+  "q.first_year_choice_last_year.prompt":
+    "On last year’s return, did you choose to be treated as a tax resident for the last part of that year?",
+  "q.first_year_choice_last_year.help":
+    "This is called the First-Year Choice. That return had a signed statement about it. If you never heard of it, the answer is probably no.",
+  "q.first_year_choice_last_year.why": "If you made it, you were already a tax resident on January 1, {year}.",
+  "q.any_w2.name": "Form W-2 for {year}",
+  "q.any_w2.prompt": "Did you get a Form W-2 for {year}?",
+  "q.any_w2.help":
+    "An employer sends it in January for the pay of the year before. Pay that a tax treaty makes exempt, and many scholarships, come on Form 1042-S instead.",
+  "q.any_w2.why":
+    "TaxFill works out a nonresident’s return from the pay on Forms W-2. Without one it can still do the other checks.",
+
+  // The year split in two
+  "q.nonresident_period_wages.name": "Pay before you became a tax resident",
+  "q.nonresident_period_wages.prompt":
+    "How much of your {year} pay in box 1 did you earn before you became a tax resident?",
+  "q.nonresident_period_wages.help": "Use the pay stubs. Do not split it by days. Enter 0 if all of it came after.",
+  "q.nonresident_period_wages.why": "The two parts of the year are taxed by different rules.",
+  "q.nonresident_period_withholding.name": "Federal tax held back before you became a tax resident",
+  "q.nonresident_period_withholding.prompt": "How much federal income tax was held back from that pay?",
+  "q.nonresident_period_withholding.help":
+    "It is the part of box 2 from before you became a tax resident. The last pay stub before that day shows it. Enter 0 if there was none.",
+  "q.nonresident_period_withholding.why": "The return shows it separately for the two parts of the year.",
+  "q.nonresident_period_state_tax.name": "State tax held back before you became a tax resident",
+  "q.nonresident_period_state_tax.prompt": "How much state and local income tax was held back from that pay?",
+  "q.nonresident_period_state_tax.help":
+    "It is the part of the state and local tax boxes from before you became a tax resident. Enter 0 if there was none.",
+  "q.nonresident_period_state_tax.why": "It can be deducted, in the part of the year it belongs to.",
+  "q.nonresident_period_interest.name": "Interest before you became a tax resident",
+  "q.nonresident_period_interest.prompt": "How much of your {year} interest was paid before you became a tax resident?",
+  "q.nonresident_period_interest.help": "Use the monthly bank statements. Enter 0 if all of it came after.",
+  "q.nonresident_period_interest.why": "Bank interest from that time is usually not taxed. Later interest is.",
+  "q.nonresident_period_dividends.name": "Dividends before you became a tax resident",
+  "q.nonresident_period_dividends.prompt":
+    "How much of your {year} dividends in box 1a was paid before you became a tax resident?",
+  "q.nonresident_period_dividends.help":
+    "The broker’s statement has the date of each payment. Enter 0 if all of it came after.",
+  "q.nonresident_period_dividends.why": "The two parts are taxed at different rates.",
+  "q.nonresident_period_qualified_dividends.name": "Qualified dividends before you became a tax resident",
+  "q.nonresident_period_qualified_dividends.prompt": "How much of box 1b was paid before you became a tax resident?",
+  "q.nonresident_period_qualified_dividends.help":
+    "Qualified dividends (box 1b) are the part of box 1a with a lower rate for residents. Enter 0 if there were none.",
+  "q.nonresident_period_qualified_dividends.why": "The lower rate applies only to the time as a resident.",
+  "q.nonresident_period_other_withholding.name":
+    "Tax held back from interest and dividends before you became a tax resident",
+  "q.nonresident_period_other_withholding.prompt":
+    "How much federal tax was held back from the interest and dividends you got before you became a tax resident?",
+  "q.nonresident_period_other_withholding.help":
+    "It is the part of box 4 on Forms 1099 from that time. Enter 0 if there was none.",
+  "q.nonresident_period_other_withholding.why": "The return shows it separately for the two parts of the year.",
+
+  // Two papers that look alike
+  "q.same_document.name": "Two papers that look alike",
+  "q.same_document.prompt": "{document} and {other} look alike. Are they the same paper?",
+  "q.same_document.help":
+    "Compare the two papers themselves. Two jobs, or two accounts at one bank, can have equal amounts. A Form 1042-S and a Form 1099 can also show the same money twice.",
+  "q.same_document.why": "If one paper is entered twice, its income and tax are counted twice.",
+  "q.same_document.option.different": "Two different papers",
+  "q.same_document.option.different.hint": "Both are counted.",
+  "q.same_document.option.same": "The same one, entered twice",
+  "q.same_document.option.same.hint": "You then remove one of them.",
+} as const;

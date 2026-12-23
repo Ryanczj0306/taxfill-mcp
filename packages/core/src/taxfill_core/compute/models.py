@@ -72,7 +72,11 @@ class Residency(_Model):
     citizen: bool = False
     country: str | None = Field(default=None, description="Country of citizenship, as the profile has it.")
     statuses_in_year: list[str] = Field(default_factory=list, description="Visa statuses held in the tax year.")
+    practical_training: bool = Field(default=False, description="Some of the tax year was OPT, STEM OPT or the cap gap after it.")
     result: dict[str, Any] | None = Field(default=None, description="classify's own result, when it was asked.")
+    next_year_test_met_on: date | None = Field(
+        default=None, description="The day the next year's substantial presence test was met, where the First-Year Choice is "
+                                  "open and the stays are known. Pub. 519 (2025) ch. 1: no Form 1040 with it before that day.")
 
 
 class ReturnFacts(_Model):

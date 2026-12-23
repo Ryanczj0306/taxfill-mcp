@@ -43,7 +43,7 @@ def _start(w: Work, w2s: list[Any]) -> dict[str, Decimal]:
     check, facts = w.check, w.facts
     household.check_filers(w)
     if not any(d.kind in _INCOME for d in facts.documents):
-        check.add("missing", "document_missing", document_kind="W-2", owner="taxpayer")
+        shared.ask_for_w2(check)
     shared.check_documents(check)
     shared.check_paystubs(check)
     for person in w.people:
@@ -169,9 +169,8 @@ def _finish(w: Work) -> ComputedReturn:
     s.finish()
     if outcome.kind == "owed" and outcome.amount >= w.law.tax.estimated_tax_safe_harbor.underpayment_de_minimis:
         w.note("underpayment_penalty_not_figured")
-    treaty = base.treaty_state(w.facts)
-    if treaty in ("ask", "unread"):
-        w.note("treaty_exemption_not_claimed" if treaty == "ask" else "treaty_not_checked")
+    if told := base.TREATY_NOTES.get(base.treaty_state(w.facts) or ""):
+        w.note(told)
     return ComputedReturn(
         year=w.year, form="1040", filing_status=w.status, scope_id=SCOPE.id, forms=s.forms, boxes=s.boxes, not_due=s.not_due,
         notes=w.notes, outcome=outcome)

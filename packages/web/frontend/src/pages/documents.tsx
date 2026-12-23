@@ -1,9 +1,10 @@
 import { ArrowLeft, CircleAlert, CircleCheck, CircleDashed, ExternalLink, FileText, Plus } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useApp } from "@/app-context";
-import { ErrorNote, LoadingText, PageHeader } from "@/components/common";
+import { ErrorNote, LoadingText, NextPart, PageHeader } from "@/components/common";
 import { DocumentForm, draftFrom, FORM_ID, isChanged, OtherVersion } from "@/components/documents/document-form";
 import { More } from "@/components/fields";
+import { useIsCheckup } from "@/components/only-checkup";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -11,11 +12,12 @@ import { Card, CardTitle } from "@/components/ui/card";
 import { Dialog } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { keyOr, useI18n } from "@/i18n";
-import { api, ApiError, type DocumentInput, type DocumentKind, type DocumentList, type Interview, type TaxDocument } from "@/lib/api";
+import { api, ApiError, type DocumentInput, type DocumentKind, type DocumentList, type TaxDocument } from "@/lib/api";
 import { draftOf, draftsIn, dropDraft, keepDraft, newDraft, type FormDraft } from "@/lib/document-drafts";
 import { formatMoney, safeUrl } from "@/lib/format";
+import { isMarried } from "@/lib/interview";
 import { kindForYear } from "@/lib/paper";
-import { documentsPath, Link, navigate } from "@/lib/router";
+import { documentsPath, filedPath, Link, navigate } from "@/lib/router";
 import { BackToReturn } from "@/pages/interview";
 
 /** The five kinds most people get; the server lists them first. */
@@ -55,8 +57,6 @@ function useDocuments(id: string) {
   useEffect(() => void load(), [load]);
   return { ...state, load };
 }
-const isMarried = (interview: Interview) =>
-  interview.questions.some((q) => q.person === "spouse" || (q.id === "marital_status" && q.value === "married"));
 
 export function DocumentsPage({ id, doc, kind }: { id: string; doc?: string; kind?: string }) {
   const { t } = useI18n();
@@ -152,6 +152,7 @@ function DocumentsList({
   const { t } = useI18n();
   const [target, setTarget] = useState<TaxDocument>();
   const [, redraw] = useState(0);
+  const checkup = useIsCheckup(id);
   const { documents, required } = list;
   const drafts = draftsIn(id);
   const begun = kinds.filter(({ kind }) => drafts.includes(newDraft(kind)));
@@ -274,6 +275,11 @@ function DocumentsList({
           </section>
         )}
         <Checklist id={id} required={required} kinds={kinds} />
+        {checkup && documents.length > 0 && (
+          <p>
+            <NextPart to={filedPath(id)} part="checkup.part.filed" />
+          </p>
+        )}
       </div>
       <DeleteDocumentDialog
         id={id}
@@ -383,6 +389,7 @@ function Editor({
 }) {
   const { t } = useI18n();
   const { announce } = useApp();
+  const checkup = useIsCheckup(id);
   const slot = document?.id ?? newDraft(kind.kind);
   const canAskOwner = married && kind.owners.length > 1;
   const [draft, setDraft] = useState<FormDraft>(() => draftOf(id, slot) ?? draftFrom(kind, document, canAskOwner));
@@ -453,12 +460,15 @@ function Editor({
             <Alert>
               <p className="font-semibold">{t("doc.saved")}</p>
               <p>{t(odd === 0 ? "doc.saved.none" : "doc.saved.look")}</p>
-              <Link
-                to={documentsPath(id, "new")}
-                className="inline-flex min-h-11 items-center text-accent underline underline-offset-4 hover:text-accent-hover"
-              >
-                {t("doc.add_another")}
-              </Link>
+              <p className="flex flex-wrap gap-x-6">
+                <Link
+                  to={documentsPath(id, "new")}
+                  className="inline-flex min-h-11 items-center text-accent underline underline-offset-4 hover:text-accent-hover"
+                >
+                  {t("doc.add_another")}
+                </Link>
+                {checkup && <NextPart to={filedPath(id)} part="checkup.part.filed" />}
+              </p>
             </Alert>
           </div>
         )}

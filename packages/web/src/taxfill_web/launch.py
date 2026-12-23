@@ -14,10 +14,26 @@ from functools import partial
 from pathlib import Path
 
 import uvicorn
+from fastapi import FastAPI
 
 from taxfill_web.app import create_app
 
 HOST = "127.0.0.1"  # not an option: see ADR-0003
+
+
+class Server(uvicorn.Server):
+    def __init__(self, app: FastAPI) -> None:
+        super().__init__(uvicorn.Config(
+            app,
+            access_log=False, log_level="warning", server_header=False, proxy_headers=False,
+            http="h11", ws="none", lifespan="off", timeout_graceful_shutdown=3,
+        ))
+
+    async def shutdown(self, sockets: list[socket.socket] | None = None) -> None:
+        """Ctrl+C also ends a file that is being read and a form that is being downloaded."""
+        for work in (self.config.app.state.reading, self.config.app.state.downloading):
+            work.stop()
+        await super().shutdown(sockets)
 
 
 def _redirect_file(url: str) -> Path:
@@ -40,11 +56,6 @@ def run(root: Path, *, open_browser: bool = True) -> None:
         sock.listen(128)  # already listening, so a browser that is quicker than the server just waits
         port = sock.getsockname()[1]
         app = create_app(root, token, port=port)
-        config = uvicorn.Config(
-            app,
-            access_log=False, log_level="warning", server_header=False, proxy_headers=False,
-            http="h11", ws="none", lifespan="off", timeout_graceful_shutdown=3,
-        )
         url = f"http://{HOST}:{port}/#t={token}"
         print(f"TaxFill is running on this computer only. Open this address (it works once):\n  {url}\n"
               "Press Ctrl+C to stop.", flush=True)
@@ -56,4 +67,4 @@ def run(root: Path, *, open_browser: bool = True) -> None:
                 app.state.session.on_open = remove  # used, so the file has done its work
                 threading.Thread(target=webbrowser.open, args=(page.as_uri(),), daemon=True).start()
             with contextlib.suppress(KeyboardInterrupt):
-                uvicorn.Server(config).run(sockets=[sock])
+                Server(app).run(sockets=[sock])

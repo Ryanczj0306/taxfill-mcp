@@ -12,7 +12,7 @@ without any account or cloud. Everything lives under one directory the user owns
       drafts/               filled PDFs produced for review
       RECONCILIATION.md     generated: every position and the source backing it
       CHECKLIST.md          generated: what is still open / unverified
-      meta.json             tax year, created/updated timestamps
+      meta.json             tax year, created/updated timestamps, and what the web app made the return for ("kind")
 
 Two invariants carry the project ethos onto disk:
 
@@ -74,11 +74,12 @@ WORKSPACE_ROOT_ENV = "TAXFILL_WORKSPACE"
 SCHEMA_VERSION = 1
 INTERVIEW_SCHEMA = 1  # interview.json and documents/entered/*.json carry their own "schema"
 ENTERED_SCHEMA = 1
+FILED_SCHEMA = 1  # filed.json
 DEFAULT_RETURN = "default"
 _RETURN_ID = re.compile(r"[a-z0-9][a-z0-9_-]{0,63}")
 _ENTERED_ID = re.compile(r"d_[0-9a-f]{16}")
 # _write_text's temporary names, for the files written under the year's lock.
-_LEFTOVER = re.compile(r"\.(?:meta|profile|positions|interview|scenarios|d_[0-9a-f]{16})\.json\.[^.]+\.tmp")
+_LEFTOVER = re.compile(r"\.(?:meta|profile|positions|interview|scenarios|filed|d_[0-9a-f]{16})\.json\.[^.]+\.tmp")
 _LOCK_NAME = ".lock"
 _LOCK_TIMEOUT_S = 10.0
 WEB_STATE_NAME = "web.sqlite3"  # the web app's interface state for the whole year; SQLite adds suffixes to the name
@@ -267,6 +268,8 @@ class Position(BaseModel):
 
 
 class WorkspaceMeta(BaseModel):
+    """``extra``: what a front end keeps here about the return as a whole, the web app its ``kind``."""
+
     model_config = ConfigDict(extra="allow")
 
     tax_year: int
@@ -307,8 +310,9 @@ class Workspace:
 
     # ── lifecycle ──────────────────────────────────────────────────────────
     @classmethod
-    def open(cls, base: str | Path, year: int, *, now: str = "", return_id: str = DEFAULT_RETURN) -> "Workspace":
-        """Open the workspace for ``year`` under ``base``, creating the layout if new.
+    def open(cls, base: str | Path, year: int, *, now: str = "", return_id: str = DEFAULT_RETURN,
+             kind: str | None = None) -> "Workspace":
+        """Open the workspace for ``year`` under ``base``, creating the layout if new; a new one keeps ``kind``.
 
         The year directory is made owner-only (0700), an older one included; ``base`` itself is the
         user's folder and keeps its mode.
@@ -320,13 +324,13 @@ class Workspace:
             ws.year_root.mkdir(mode=0o700, exist_ok=True)
             try:
                 with ws.locked():
-                    ws._create(now)
+                    ws._create(now, kind)
                 return ws
             except WorkspaceMissingError:  # another program purged the year in between: start again
                 if time.monotonic() >= deadline:
                     raise
 
-    def _create(self, now: str) -> None:
+    def _create(self, now: str, kind: str | None = None) -> None:
         """The layout, where it is missing. The caller holds the lock, so no purge is half done."""
         for sub in (self.root, self.documents_dir, self.drafts_dir):
             sub.mkdir(parents=True, exist_ok=True)
@@ -334,7 +338,8 @@ class Workspace:
             if self.year_root.stat().st_mode & 0o077:
                 self.year_root.chmod(0o700)
         if not self.meta_path.exists():
-            self._write_json(self.meta_path, WorkspaceMeta(tax_year=self.year, created=now, updated=now).model_dump())
+            more = {} if kind is None else {"kind": kind}
+            self._write_json(self.meta_path, WorkspaceMeta(tax_year=self.year, created=now, updated=now, **more).model_dump())
         self._check_version()
 
     def _check_version(self) -> None:
@@ -440,6 +445,8 @@ class Workspace:
     @property
     def interview_path(self) -> Path: return self.root / "interview.json"
     @property
+    def filed_path(self) -> Path: return self.root / "filed.json"
+    @property
     def drafts_dir(self) -> Path: return self.root / "drafts"
     @property
     def reconciliation_path(self) -> Path: return self.root / "RECONCILIATION.md"
@@ -447,6 +454,13 @@ class Workspace:
     def checklist_path(self) -> Path: return self.root / "CHECKLIST.md"
     @property
     def scenarios_path(self) -> Path: return self.root / "scenarios.json"
+
+    def links(self) -> list[Path]:
+        """The files of a person's answers, and the folders they are in, that are links. A purge removes a link and not
+        what it leads to, so a program that promises to delete what it wrote uses none of them."""
+        own = [self.meta_path, self.profile_path, self.interview_path, self.filed_path, self.documents_dir, self.entered_dir,
+               self.drafts_dir]
+        return [p for p in (*own, *(self.entered_path(i) for i in self.entered_ids())) if p.is_symlink()]
 
     # ── profile ──────────────────────────────────────────────────────────────
     def save_profile(self, profile: dict | BaseModel, *, now: str = "", expected_revision: str | None = None) -> None:
@@ -497,6 +511,40 @@ class Workspace:
                 self.save_profile(profile)
             self._touch(now)
             return self.answers_revision()
+
+    # ── the return as filed (filed.json; the rules are in filed_return.py) ───
+    def _refuse_filed_link(self) -> None:
+        """A purge does not follow a link, so the file is neither read nor written through one."""
+        if self.filed_path.is_symlink():
+            raise ValueError("filed.json is a link; nothing was changed")
+
+    def load_filed(self) -> dict | None:
+        self._refuse_filed_link()
+        return self._read_own(self.filed_path, FILED_SCHEMA)
+
+    def filed_revision(self) -> str:
+        """An opaque id of ``filed.json`` as it is now; "" when there is none."""
+        return self._revision(self.filed_path)
+
+    def save_filed(self, data: dict, *, expected_revision: str, now: str = "") -> str:
+        """Replace the file and return its new :meth:`filed_revision`. A stale ``expected_revision`` changes nothing."""
+        with self._writing():
+            self._refuse_filed_link()
+            if self.filed_revision() != expected_revision:
+                raise WorkspaceConflictError("the filed return changed since it was read; reload it and apply the edit again")
+            self._refuse_newer(self.filed_path, FILED_SCHEMA)
+            self._write_json(self.filed_path, {**data, "schema": FILED_SCHEMA})
+            self._touch(now)
+            return self.filed_revision()
+
+    def delete_filed(self, *, now: str = "") -> bool:
+        """Scrub and remove the file, a damaged one too; False when it is not there."""
+        with self._writing():
+            if not self.filed_path.exists() and not self.filed_path.is_symlink():
+                return False
+            self._scrub([self.filed_path])
+            self._touch(now)
+            return True
 
     # ── typed-in documents (documents/entered/; the rules are in entered_documents.py) ──
     def entered_path(self, doc_id: str) -> Path:

@@ -16,6 +16,9 @@ export const conclusion = {
   "conclusion.undetermined.title": "Cannot tell yet",
   "conclusion.undetermined.body":
     "The answers so far do not settle which form to use for {year}. That is normal at this point. TaxFill names no form and shows no amount until they do.",
+  "conclusion.choice_continues.title": "An earlier choice may still count",
+  "conclusion.choice_continues.body":
+    "An earlier return was filed with the choice to treat both spouses as tax residents (section 6013). That choice goes on in later years until it is ended or suspended, so {year} can be a year as a resident for both. TaxFill does not cover a return with that choice, so it names no form.",
   "conclusion.missing": "What is still needed",
   "conclusion.missing_record": "Good to add, for a complete record",
   "conclusion.missing_year": "{name} ({years})",
@@ -38,7 +41,7 @@ export const conclusion = {
   "conclusion.count.so_far": "{year}: {days} days so far, all counted",
   "conclusion.count.third": "{year}: {days} days, one third counted",
   "conclusion.count.sixth": "{year}: {days} days, one sixth counted",
-  "conclusion.count.total": "Total: {total}. The line is 183.",
+  "conclusion.count.total": "Total: {total}. The test needs 183.",
   "conclusion.count.exempt": "Days on a student or scholar visa that do not count are already left out.",
   "conclusion.starts": "Tax residency would start on {date}. In special cases it can start later.",
 
@@ -52,12 +55,15 @@ export const conclusion = {
   "limits.documents": "There is income other than W-2 wages, or another document it does not cover here.",
   "limits.spouse": "It does not prepare a spouse’s own split-year return.",
   "limits.other": "Something else in these answers is outside what it covers.",
+  "limits.checkup.title": "What comes next",
+  "limits.checkup.body":
+    "The checkup can work out a simple split year, such as one with pay on Forms W-2, and compare it with the return you filed. If something in your situation is outside of that, the results say so. TaxFill does not make the forms or an amendment for a split year. For those, ask a tax professional, or see chapter 6 of Publication 519.",
 
   "choice.title": "Choices that may be open to you",
   "choice.yours": "TaxFill explains these and never makes one for you. Nothing is selected.",
   "choice.first_year_choice.title": "First-Year Choice",
   "choice.first_year_choice.body":
-    "Someone who becomes a tax resident in {next} can sometimes choose to be treated as a resident for the last part of {year}. Then {year} becomes a split year. More conditions apply, such as 31 days in a row in the US, and it can rarely be undone.",
+    "Someone who becomes a tax resident in {next} can sometimes choose to be treated as a resident for the last part of {year}. Then {year} becomes a split year, without the standard deduction. More conditions apply, such as 31 days in a row in the US, and it can rarely be undone.",
   "choice.first_year_choice.next_met": "The days so far in {next} already pass that year’s day test.",
   "choice.first_year_choice.days": "See or enter the days in {next}",
   "choice.section_6013.title": "Treating a nonresident spouse as a resident",
@@ -89,7 +95,8 @@ export const conclusion = {
   "reason.scholar_days_exempt": "Days as a J or Q teacher, scholar or trainee do not count, for a limited number of years.",
   "reason.part_year_exempt":
     "In one of these years only part of the time was on a student or scholar visa. Only the days outside that part count.",
-  "reason.student_limit_reached": "Five calendar years as a student have been used up, so later student days count like any others.",
+  "reason.student_limit_reached":
+    "Five calendar years as a student have been used up, so later student days count like any others. There is an exception for someone who can show the IRS that they do not intend to live in the US permanently and that they kept the rules of the visa. TaxFill does not decide this.",
   "reason.scholar_limit_reached": "The years a teacher, scholar or trainee can leave out have been used up, so the later days count.",
   "reason.exempt_year_without_days": "A year with a student or scholar visa but no days in the US does not use up one of the years that can be left out.",
   "reason.exempt_time_after_start": "The status changed during {year} after residency had already begun. That does not end it.",
@@ -129,9 +136,13 @@ export const conclusion = {
   "reason.closer_connection_possible": "Someone with fewer than 183 days in {year} itself and closer ties to another country can sometimes still be a nonresident (Form 8840). TaxFill does not decide this.",
   "reason.left_before_year_end":
     "The time in the US ends before December 31, {year}, so residency may end partway through the year. That needs a tax home and closer ties abroad for the rest of the year, no day as a resident in {next}, and a statement to the IRS. TaxFill does not decide this.",
-  "reason.first_year_choice_waits": "Whether a special choice for the first year is open depends on the days in {next}.",
-  "reason.first_year_choice_not_open": "The special choice for the first year of residency is not open on these answers.",
+  "reason.first_year_choice_waits":
+    "There is a special choice for the first year of residency, the First-Year Choice. Whether it is open depends on the days in {next}.",
+  "reason.first_year_choice_not_open":
+    "There is a special choice for the first year of residency, the First-Year Choice. It is not open on these answers.",
   "reason.section_6013_election_recorded": "Another program recorded that you chose to treat both spouses as residents. This follows that choice.",
+  "reason.section_6013_election_continues":
+    "An earlier return carried the choice to treat both spouses as residents. Such a choice usually goes on in later years until it is ended or suspended.",
   "reason.other_rule_applies": "Another rule plays a part here that this page has no words for. See the official sources.",
   "reason.not_settled_other": "Something is not settled that this page has no words for. See the official sources.",
 

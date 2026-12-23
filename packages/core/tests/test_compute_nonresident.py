@@ -1,5 +1,7 @@
 """nonresident_wages. Every expected figure is worked by hand beside it from the 2025 Form 1040-NR, its schedules and
 instructions. All data is invented."""
+import inspect
+import re
 from datetime import date
 from decimal import Decimal
 
@@ -188,6 +190,16 @@ def test_other_taxes_and_payments():
 
 
 # ── choices, notes and refusals ──────────────────────────────────────────────
+def test_a_year_without_any_w2():
+    # Nothing says that a Form W-2 is missing: the person is asked. A Form 1042-S that is not covered says why by itself.
+    assert codes(facts("Brazil")) == {"any_w2"}
+    assert codes(facts("Brazil", any_w2=True)) == {"document_missing"}
+    assert codes(facts("Brazil", any_w2=False)) == {"pay_without_w2_not_covered"}
+    scholar = [{"status": "J-1 research scholar", "start": "2024-08-15", "end": None}]
+    who = person("China", scholar, (0, 139, 365), (("2024-08-15", "2025-12-31"),))
+    assert codes(facts("China", slip(b1="19", b2="40000", b3a="04"), residency=who)) == {"income_code_not_covered"}
+
+
 def test_a_treaty_is_the_persons_choice():
     paid = w2(b1="30000", b2="2000")
     assert codes(facts("China", paid)) == {"treaty_exemption"}
@@ -197,6 +209,19 @@ def test_a_treaty_is_the_persons_choice():
     assert codes(facts("Brazil", paid, slip(b1="20", b2="500", b3a="04"))) == {"treaty_claim_not_covered"}
     assert codes(facts("China", paid, slip(b1="20", b2="500", b3a="04"), treaty_exemption="do_not_claim")) == {"facts_contradict"}
     assert codes(facts(None, paid, residency=person(None))) == {"citizenship"}
+
+
+def test_the_student_article_is_for_the_student_not_for_the_family():
+    # The residency test leaves the days of an F-2 or J-2 out like the student's. A treaty's student article does not reach
+    # them: nothing is offered and nothing is asked.
+    paid = w2(b1="8000", b2="700")
+    for country, claim in (("China", "treaty_exemption"), ("India", "treaty_standard_deduction")):
+        assert codes(facts(country, paid)) == {claim}
+        for status in ("F-2", "J-2 dependent of a J-1 student"):
+            family = person(country, [{"status": status, "start": "2023-08-15", "end": None}])
+            assert "student" in nonresident._exempt_kinds(facts(country, paid, residency=family))
+            done = compute_return(facts(country, paid, residency=family))
+            assert amounts(done)["1a"] == 8000 and "treaty_exemption_not_claimed" not in noted(done)
 
 
 def test_a_scholar_is_not_a_student():
@@ -211,7 +236,7 @@ WORKER = [{**STUDENT[0], "end": "2025-09-30"}, {"status": "H-1B", "start": "2025
 
 
 def test_a_change_of_status_asks_for_the_student_wages():
-    who = person("China", WORKER)
+    who = person("China", WORKER).model_copy(update={"practical_training": True})
     paid = w2(b1="30000", b2="2000", b16="30000", b17="900")
 
     def given(*more, **answers):
@@ -224,6 +249,9 @@ def test_a_change_of_status_asks_for_the_student_wages():
     got = amounts(done)
     assert (got["1a"], got["1k"], got["12"], got["15"], got["16"], got["37"]) == (25000, 5000, 750, 24250, 2675, 675)
     assert {"treaty_student_work_is_your_position", "state_tax_on_exempt_wages_left_out"} <= noted(done)
+    # That note is about OPT and STEM OPT. Without either there is nothing to say about them.
+    who = person("China", WORKER)
+    assert "treaty_student_work_is_your_position" not in noted(compute_return(given(wages_while_student=Decimal(21000))))
     assert "taxpayer.wages_while_student" in {
         ref.question for ref in done.forms["sched_oi"]["treaty_1.exempt_amount"].source.inputs}
     # 3,000 earned as a student: only that is exempt. 27,000 on line 1a; 900 x 27,000/30,000 = 810; 26,190 taxable. Row
@@ -353,6 +381,16 @@ def test_schedule_oi_says_what_is_recorded_and_names_the_rest():
         "g.visit_2.entered": "06/30/25", "h.2023": "139", "h.2024": "366", "h.2025": "346", "i.details": "2024, Form 1040-NR"}
     assert done.boxes["sched_oi"] == ["f.no", "i.yes", "k.no"]
     assert next(n.params for n in done.notes if n.code == "schedule_oi_open") == {"items": ["b", "c", "d1", "d2", "j"]}
+
+
+def test_the_open_items_of_schedule_oi_are_the_listed_ones():
+    # The page has words for these and for no others.
+    found = re.findall(r"still_open(?: \+?= \[|\.append\()(.*)[\])]", inspect.getsource(nonresident._schedule_oi))
+    said = {name.removeprefix("treaty_{i}.") for name in re.findall(r'"([^"]+)"', " ".join(found))}
+    assert said == set(nonresident.OI_OPEN)
+    done = compute_return(facts("China", w2(b1="30000", b2="2000"), residency=person("China", stays=None), **CHINA))
+    items = next(n.params["items"] for n in done.notes if n.code == "schedule_oi_open")
+    assert items == ["b", "c", "d1", "d2", "j", "g", "i", "treaty_1.months_claimed", "l2", "l3"]
 
 
 def test_what_a_nonresident_cannot_deduct_is_said():

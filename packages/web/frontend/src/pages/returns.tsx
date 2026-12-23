@@ -4,6 +4,7 @@ import { useApp, useReturns } from "@/app-context";
 import { ErrorNote, LoadingText, PageHeader } from "@/components/common";
 import { CreateReturnDialog, DeleteReturnDialog } from "@/components/return-dialogs";
 import { EstimateBadge, ReturnList, ReturnListSkeleton } from "@/components/return-list";
+import { canCheck } from "@/components/only-checkup";
 import { ReturnProgress } from "@/components/return-overview";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -92,6 +93,7 @@ function ReturnDetail({ row }: { row: ReturnRow }) {
   const { app } = useApp();
   const [deleting, setDeleting] = useState(false);
   const estimate = app.years.some((y) => y.year === row.year && y.status === "planning_only");
+  const checkup = canCheck(app, row);
   return (
     <>
       <Link
@@ -126,12 +128,18 @@ function ReturnDetail({ row }: { row: ReturnRow }) {
           <EstimateBadge year={row.year} />
         </div>
         {estimate && <Alert>{t("return.estimate")}</Alert>}
-        <ReturnProgress id={row.id} />
-        <Card className="space-y-2 bg-transparent">
-          <CardTitle>{t("return.later")}</CardTitle>
-          <p className="text-muted">{t(`return.later.${row.kind}`)}</p>
-        </Card>
-        <p className="text-small text-muted">{t("return.none_yet")}</p>
+        <ReturnProgress id={row.id} checkup={checkup} />
+        {checkup ? (
+          <p className="text-small text-muted">{t("checkup.draft")}</p>
+        ) : (
+          <>
+            <Card className="space-y-2 bg-transparent">
+              <CardTitle>{t("return.later")}</CardTitle>
+              <p className="text-muted">{t(`return.later.${row.kind}`)}</p>
+            </Card>
+            <p className="text-small text-muted">{t("return.none_yet")}</p>
+          </>
+        )}
       </div>
       <DeleteReturnDialog
         row={deleting ? row : undefined}

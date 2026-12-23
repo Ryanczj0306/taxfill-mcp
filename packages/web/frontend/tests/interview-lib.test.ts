@@ -2,7 +2,8 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { toDraft, toValue, type PresenceDraft, type VisaRow } from "../src/lib/answers";
 import type { Question } from "../src/lib/api";
 import { outcomeOf } from "../src/lib/conclusion";
-import { seams } from "../src/lib/days";
+import { seams, today } from "../src/lib/days";
+import { formatCount } from "../src/lib/format";
 import { InterviewStore, keyOf } from "../src/lib/interview-store";
 import { openStep, outcomeNow, stepsNow } from "../src/lib/interview";
 import { printMoney, readMoney } from "../src/lib/money";
@@ -82,6 +83,8 @@ test("an answer that is not definitive is never shown as one", () => {
   expect(like({ ...nonresident, supported: false })).toBe("unsupported");
   expect(like({ status: "dual_status", return_form: "dual_status", definitive: true })).toBe("dual_status");
   expect(like({ status: "future", return_form: "9999", definitive: true })).toBe("undetermined");
+  const continues = { status: "undetermined", return_form: "undetermined", definitive: false, reason_codes: ["section_6013_election_continues", "x"] };
+  expect(like(continues)).toBe("choice_continues");
 });
 
 test("addresses inside a return go there and back", () => {
@@ -102,6 +105,11 @@ test("positions, amounts, rates and days are written for a reader", () => {
   });
   expect(readable({ rate: "0.0145" }, "en").rate).toBe("1.45%");
   expect(readable({ rate: "30" }, "en").rate).toBe("30%");
+  expect(formatCount("2.00")).toBe("2");
+  expect(formatCount("-1.00", { sign: true })).toBe("−1");
+  vi.useFakeTimers({ now: new Date(2026, 3, 9, 23, 30) });
+  expect(today()).toBe("2026-04-09");
+  vi.useRealTimers();
 });
 
 // ── saving ─────────────────────────────────────────────────────────────────
@@ -127,7 +135,7 @@ const settle = () => vi.advanceTimersByTimeAsync(1000);
 async function opened() {
   const store = new InterviewStore("r_1");
   await store.load();
-  const find = (key: string) => store.get().interview!.questions.find((q) => keyOf(q) === key)!;
+  const find = (key: string) => store.get().sheet!.questions.find((q) => keyOf(q) === key)!;
   return { store, find };
 }
 
@@ -142,7 +150,7 @@ test("typing is saved once, after a pause; a pick at once", async () => {
   expect(sent).toHaveLength(2);
   await settle();
   expect(store.get()).toMatchObject({ saving: false, saved: true, entries: {} });
-  expect(openStep(store.get().interview!)).toBe("status");
+  expect(openStep(store.get().sheet!)).toBe("status");
 });
 
 test("another answer changed elsewhere: this one is sent again by itself", async () => {
@@ -211,7 +219,7 @@ test("an edit that is not saved keeps the conclusion open, and its step", async 
   for (const { id, person } of backend.questions)
     if (!fake.answers.has(`${person}.${id}`)) fake.answers.set(`${person}.${id}`, { state: "unknown", value: null });
   const { store, find } = await opened();
-  const { interview } = store.get();
+  const { sheet: interview } = store.get();
   expect(outcomeNow(interview!, store.stuck())).toBe("nonresident");
   store.edit(find("taxpayer.presence"), { left: true, trips: [{ left: "", returned: "", away: false }], counts: {} });
   expect(outcomeNow(interview!, store.stuck())).toBe("undetermined");
@@ -229,8 +237,8 @@ test("an edit that is not saved keeps the conclusion open, and its step", async 
   store.retry();
   await settle();
   store.edit(find("taxpayer.dependents"), { any: true, rows: [] });
-  expect(outcomeNow(store.get().interview!, store.stuck())).toBe("nonresident");
-  expect(stepsNow(store.get().interview!, store.stuck()).find((s) => s.id === "household")!.state).not.toBe("done");
+  expect(outcomeNow(store.get().sheet!, store.stuck())).toBe("nonresident");
+  expect(stepsNow(store.get().sheet!, store.stuck()).find((s) => s.id === "household")!.state).not.toBe("done");
 });
 
 test("a saved answer is told in one line", () => {

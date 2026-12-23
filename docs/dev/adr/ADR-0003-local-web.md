@@ -26,7 +26,7 @@ plain files under the workspace, which the MCP tools, the CLI and any later agen
    between the ports of 127.0.0.1. The browser command is given a private redirect file, never the token. Host and Origin are checked, CORS is off, the CSP allows only this origin,
    responses are `no-store`, there is no access log, and errors never echo input.
 5. **No paths from the browser.** The client sends ids; the server chooses every path. An imported PDF is read in a
-   separate process with a time limit and size and page caps.
+   separate process with a time limit and size and page caps; it is held in memory only and never written to disk.
 6. **Promises kept.** No accounts, cloud, telemetry, CDN, web font or e-file. The only outbound traffic is the
    download of official blank forms. An AI feature would need its own ADR and an explicit opt-in.
 

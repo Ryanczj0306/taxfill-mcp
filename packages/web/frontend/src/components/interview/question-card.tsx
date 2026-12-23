@@ -9,6 +9,7 @@ import { useI18n } from "@/i18n";
 import type { DependentsDraft, FormsDraft, PresenceDraft, StatesDraft, VisaRow } from "@/lib/answers";
 import { toValue } from "@/lib/answers";
 import type { ApiError, Question } from "@/lib/api";
+import { useCardFocus } from "@/lib/card-focus";
 import { describeAnswer } from "@/lib/describe";
 import { keyOf, type InterviewStore } from "@/lib/interview-store";
 import { countries } from "@/lib/places";
@@ -43,11 +44,11 @@ export function QuestionCard({
     problem && !saidInPlace(problem) && (problem.code === "invalid_request" ? t("code.invalid_answer") : noteText(t, problem, locale));
   const recorded = question.value === "citizen_or_green_card" ? "citizen_or_green_card" : undefined;
   const typed = !LISTS.has(question.control) && !["yes_no", "choice", "filed_forms"].includes(question.control);
+  const card = useCardFocus(questionAnchor(keyOf(question)));
 
   return (
     <section
-      id={questionAnchor(keyOf(question))}
-      tabIndex={-1}
+      {...card}
       aria-labelledby={`${id}-prompt`}
       className="scroll-mt-6 rounded-2xl border border-line bg-surface p-5 outline-none sm:p-6"
     >
@@ -61,34 +62,18 @@ export function QuestionCard({
       )}
 
       {conflict && (
-        <div role="alert" className="mt-4 rounded-xl border border-accent bg-accent-soft p-4 text-small">
-          <p className="font-semibold">{t("interview.conflict.title")}</p>
-          <p>{t("interview.conflict.body")}</p>
-          <p className="mt-2 break-words">
-            {t("interview.conflict.other", { value: describeAnswer(t, question, year, locale) })}
-          </p>
-          <div className="mt-3 flex flex-wrap gap-2">
-            <Button onClick={() => store.settle(question, "mine")}>{t("interview.conflict.mine")}</Button>
-            <Button variant="outline" onClick={() => store.settle(question, "theirs")}>
-              {t("interview.conflict.theirs")}
-            </Button>
-          </div>
-        </div>
+        <ConflictNote
+          other={describeAnswer(t, question, year, locale)}
+          onMine={() => store.settle(question, "mine")}
+          onTheirs={() => store.settle(question, "theirs")}
+        />
       )}
 
       <div className="mt-4">
         {question.fixed ? (
           <p className="rounded-xl bg-sunken px-4 py-3 text-small">{t("interview.fixed", { value: fixedValue(t, question) })}</p>
         ) : question.state === "unknown" && !store.isEditing(question) ? (
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-sunken px-4 py-3">
-            <p className="flex items-center gap-2.5 text-small">
-              <CircleHelp aria-hidden="true" className="size-5 shrink-0 text-muted" />
-              {t("interview.unknown_saved")}
-            </p>
-            <Button variant="outline" onClick={() => store.mark(question, "clear")}>
-              {t("interview.answer_now")}
-            </Button>
-          </div>
+          <UnknownNote onAnswer={() => store.mark(question, "clear")} />
         ) : (
           <>
             {recorded && (
@@ -132,6 +117,40 @@ export function QuestionCard({
         )}
       </div>
     </section>
+  );
+}
+
+/** Another window saved a different answer: which one stays is the person's to say. */
+export function ConflictNote({ other, onMine, onTheirs }: { other: string; onMine: () => void; onTheirs: () => void }) {
+  const { t } = useI18n();
+  return (
+    <div role="alert" className="mt-4 rounded-xl border border-accent bg-accent-soft p-4 text-small">
+      <p className="font-semibold">{t("interview.conflict.title")}</p>
+      <p>{t("interview.conflict.body")}</p>
+      <p className="mt-2 break-words">{t("interview.conflict.other", { value: other })}</p>
+      <div className="mt-3 flex flex-wrap gap-2">
+        <Button onClick={onMine}>{t("interview.conflict.mine")}</Button>
+        <Button variant="outline" onClick={onTheirs}>
+          {t("interview.conflict.theirs")}
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+/** "I don't know" is a saved answer; this takes it back. */
+export function UnknownNote({ onAnswer }: { onAnswer: () => void }) {
+  const { t } = useI18n();
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-sunken px-4 py-3">
+      <p className="flex items-center gap-2.5 text-small">
+        <CircleHelp aria-hidden="true" className="size-5 shrink-0 text-muted" />
+        {t("interview.unknown_saved")}
+      </p>
+      <Button variant="outline" onClick={onAnswer}>
+        {t("interview.answer_now")}
+      </Button>
+    </div>
   );
 }
 

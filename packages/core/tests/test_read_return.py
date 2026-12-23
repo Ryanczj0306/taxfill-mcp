@@ -7,6 +7,7 @@ import random
 import re
 import subprocess
 import sys
+import tempfile
 import zlib
 from pathlib import Path
 
@@ -24,6 +25,7 @@ from taxfill_core.filler import REHEARSAL_STAMP, fill_form
 from taxfill_core.line_boxes import federal_pack, line_boxes
 from taxfill_core.read_return import (
     BLOCKING_CODES,
+    COUNT_LINES,
     KEY_LINES,
     PARENTHESES_LINES,
     READABLE_FORMS,
@@ -580,6 +582,20 @@ def test_the_worker_reads_a_real_form_and_keeps_its_limits(tmp_path):
     _refused(read_return(path, 2024), "year_not_supported")
 
 
+def test_bytes_reach_the_worker_without_a_file(tmp_path, monkeypatch):
+    path = filled("f1040", {"1a": 100, "filing_status.single": True}, tmp_path / "a.pdf")
+    data, before = path.read_bytes(), read(path)
+    monkeypatch.setattr(tempfile, "tempdir", str(tmp_path / "none"))    # a temporary file would fail
+    assert read_return(data) == before
+    big = data + b"\n" * 5_000_000                     # far more than a pipe holds
+    for changes, code in (({"timeout": 0.05}, "too_slow"), ({"memory_mb": 20}, "too_much_memory")):
+        _refused(read_return(big, **changes), code)
+    _refused(read_return(b"x" * (rr.MAX_BYTES + 1)), "too_big")
+    _refused(read_return(b""), "not_a_pdf")
+    monkeypatch.setattr(rr, "_START", "import os;os.abort()")     # it takes nothing: the write fails, the answer does not
+    _refused(read_return(big), "reader_failed")
+
+
 def test_a_dead_reader_is_a_code(tmp_path, monkeypatch):
     (tmp_path / "a.pdf").write_bytes(b"%PDF-1.7")
     monkeypatch.setattr(rr, "_START", "import os;os.abort()")
@@ -671,6 +687,19 @@ def test_parentheses_lines_are_the_boxes_printed_in_parentheses(form_key):
             if "(" in sides[0] and ")" in sides[1]:
                 found.add(line)
     assert found == set(PARENTHESES_LINES.get(form_key, ()))
+
+
+@pytest.mark.parametrize("form_key", READABLE_FORMS)
+def test_count_lines_are_the_boxes_whose_words_ask_for_a_number(form_key):
+    texts = [p.get_textpage() for p in pdfium.PdfDocument(str(blank_of(form_key)))]
+    found = set()
+    for line, box in line_boxes(form_key, 2025, download=False).items():
+        if box.type == "money":
+            x0, y0, _, y1 = box.rects[0].pdf
+            beside = texts[box.page - 1].get_text_bounded(0, y0, x0, y1)  # line 6 of Schedule 8812 ends beside its box
+            if re.search(r"Number of|whole number|or who do not have the required social security number", beside):
+                found.add(line)
+    assert found == set(COUNT_LINES.get(form_key, ()))
 
 
 def test_every_code_used_is_published():

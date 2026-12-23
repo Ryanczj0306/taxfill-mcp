@@ -119,7 +119,7 @@ const NAMES: Record<string, string> = {
   "Unemployment compensation": "失业救济金",
   "State or local income tax refunds/credits/offsets": "州或地方所得税的退税、抵免或抵销",
   Rents: "租金",
-  Royalties: "特许权使用费",
+  Royalties: "版税",
   "Other income": "其他收入",
   "Benefits paid in the year": "当年发放的福利金",
   "Benefits repaid to SSA in the year": "当年退还给社会安全局的福利金",

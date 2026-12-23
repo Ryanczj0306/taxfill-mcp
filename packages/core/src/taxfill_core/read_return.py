@@ -22,6 +22,7 @@ numbers and line names, never content.
 """
 from __future__ import annotations
 
+import contextlib
 import json
 import logging
 import os
@@ -64,6 +65,7 @@ from taxfill_core.verify import (
 
 __all__ = [
     "BLOCKING_CODES",
+    "COUNT_LINES",
     "KEY_LINES",
     "NOTICE_CODES",
     "PARENTHESES_LINES",
@@ -231,7 +233,8 @@ def _keys(*rows: tuple[str, str, bool]) -> tuple[KeyLine, ...]:
     return tuple(KeyLine(*row) for row in rows)
 
 
-# The lines a first comparison needs, per form, in the order printed. Labels are the 2025 faces' own words.
+# The lines a first comparison needs and those an amendment draft starts from (checkup.py), per form, in the order
+# printed. Labels are the 2025 faces' own words.
 KEY_LINES: Mapping[str, tuple[KeyLine, ...]] = {
     "f1040": _keys(
         ("1a", "Total amount from Form(s) W-2, box 1", True),
@@ -249,8 +252,11 @@ KEY_LINES: Mapping[str, tuple[KeyLine, ...]] = {
         ("15", "This is your taxable income", True),
         ("16", "Tax (see instructions)", True),
         ("17", "Amount from Schedule 2, line 3", False),
+        ("18", "Add lines 16 and 17", False),
         ("19", "Child tax credit or credit for other dependents", False),
         ("20", "Amount from Schedule 3, line 8", False),
+        ("21", "Add lines 19 and 20", False),
+        ("22", "Subtract line 21 from line 18", False),
         ("23", "Other taxes, including self-employment tax", False),
         ("24", "This is your total tax", True),
         ("25a", "Form(s) W-2", True),
@@ -261,10 +267,15 @@ KEY_LINES: Mapping[str, tuple[KeyLine, ...]] = {
         ("27a", "Earned income credit (EIC)", False),
         ("28", "Additional child tax credit (ACTC)", False),
         ("29", "American opportunity credit", False),
+        ("30", "Refundable adoption credit from Form 8839, line 13", False),
         ("31", "Amount from Schedule 3, line 15", False),
+        ("32", "These are your total other payments and refundable credits", False),
         ("33", "These are your total payments", True),
         ("34", "This is the amount you overpaid", True),
+        ("35a", "Amount of line 34 you want refunded to you", False),
+        ("36", "Amount of line 34 you want applied to your 2026 estimated tax", False),
         ("37", "This is the amount you owe", True),
+        ("38", "Estimated tax penalty", False),
     ),
     "f1040nr": _keys(
         ("1a", "Total amount from Form(s) W-2, box 1", True),
@@ -279,23 +290,32 @@ KEY_LINES: Mapping[str, tuple[KeyLine, ...]] = {
         ("12", "Itemized deductions", True),
         ("13a", "Qualified business income deduction", False),
         ("13c", "Additional deductions from Schedule 1-A, line 38", False),
+        ("14", "Add lines 12 through 13c", False),
         ("15", "This is your taxable income", True),
         ("16", "Tax (see instructions)", True),
         ("17", "Amount from Schedule 2 (Form 1040), line 3", False),
         ("19", "Child tax credit or credit for other dependents", False),
         ("20", "Amount from Schedule 3 (Form 1040), line 8", False),
+        ("21", "Add lines 19 and 20", False),
         ("23a", "Tax on income not effectively connected with a U.S. trade or business", True),
         ("23b", "Other taxes, including self-employment tax", False),
+        ("23c", "Transportation tax", False),
         ("24", "This is your total tax", True),
         ("25a", "Form(s) W-2", True),
         ("25b", "Form(s) 1099", False),
         ("25d", "Add lines 25a through 25c", True),
+        ("25e", "Form(s) 8805", False),
+        ("25f", "Form(s) 8288-A", False),
         ("25g", "Form(s) 1042-S", True),
         ("26", "2025 estimated tax payments and amount applied from 2024 return", False),
         ("31", "Amount from Schedule 3 (Form 1040), line 15", False),
+        ("32", "These are your total other payments and refundable credits", False),
         ("33", "These are your total payments", True),
         ("34", "This is the amount you overpaid", True),
+        ("35a", "Amount of line 34 you want refunded to you", False),
+        ("36", "Amount of line 34 you want applied to your 2026 estimated tax", False),
         ("37", "This is the amount you owe", True),
+        ("38", "Estimated tax penalty", False),
     ),
     "sched_1": _keys(
         ("3", "Business income or (loss)", False),
@@ -318,7 +338,11 @@ KEY_LINES: Mapping[str, tuple[KeyLine, ...]] = {
         ("1", "Foreign tax credit", False),
         ("3", "Education credits from Form 8863, line 19", False),
         ("8", "Add lines 1 through 4, 5a, 5b, and 7", True),
+        ("9", "Net premium tax credit", False),
+        ("10", "Amount paid with request for extension to file", False),
         ("11", "Excess social security and tier 1 RRTA tax withheld", False),
+        ("12", "Credit for federal tax on fuels", False),
+        ("14", "Add lines 13a through 13z", False),
         ("15", "Add lines 9 through 12 and 14", True),
     ),
     "sched_a": _keys(
@@ -392,6 +416,12 @@ PARENTHESES_LINES: Mapping[str, frozenset[str]] = {
     "sched_1": frozenset({"8a", "8d", "8s"}),
     "sched_d": frozenset({"6", "14", "21"}),
     "sched_nec": frozenset({"17f"}),
+}
+
+# Boxes among the money lines that hold a count, of children or of steps of $1,000, and no dollars.
+COUNT_LINES: Mapping[str, frozenset[str]] = {
+    "sched_1a": frozenset({"11", "19", "28"}),
+    "sched_8812": frozenset({"4", "6", "16b.num_children"}),
 }
 
 # The checkbox names of both returns and the calculator's names, as FiledReturn.filing_status has them.
@@ -1574,37 +1604,57 @@ _START = ("import json,sys;a=json.loads(sys.argv[1]);sys.path[:0]=a[0];"
           "from taxfill_core.read_return import _worker;_worker(*a[1:])")
 
 
-def read_return(pdf: str | Path, year: int = 2025, *, timeout: float = TIME_LIMIT, memory_mb: int = MEMORY_MB
-                ) -> FiledReturn:
+def _feed(process: subprocess.Popen, data: bytes) -> None:
+    """Give the worker the file through its standard input. A worker that died, or was killed, takes no more of it."""
+    with contextlib.suppress(OSError, ValueError):
+        process.stdin.write(data)
+    with contextlib.suppress(OSError, ValueError):
+        process.stdin.close()
+
+
+def read_return(pdf: str | Path | bytes, year: int = 2025, *, timeout: float = TIME_LIMIT, memory_mb: int = MEMORY_MB,
+                stop: threading.Event | None = None) -> FiledReturn:
     """Read a filed return from a PDF, in a separate process. Never raises for what the file holds: a file that cannot
     be read gives ``ok`` False with a code of :data:`BLOCKING_CODES`.
 
-    The worker gets the open file, not its path; it has no environment but where the data and the cached blanks are,
-    may write no file, and is killed at ``timeout`` seconds or ``memory_mb`` of memory.
+    ``pdf`` is a path, or the bytes of the file: those go to the worker through a pipe and never touch the disk. The
+    worker gets the open file, not its path; it has no environment but where the data and the cached blanks are,
+    may write no file, and is killed at ``timeout`` seconds or ``memory_mb`` of memory. Another thread can set ``stop``
+    when nobody waits for the answer any more: the worker is killed then, and what comes back means nothing.
     """
-    path = user_path(pdf)
-    try:
-        about = path.stat()
-        if not stat.S_ISREG(about.st_mode):
-            return _refusal(_problem("file_missing"))
-        if about.st_size > MAX_BYTES:
+    data = pdf if isinstance(pdf, bytes) else None
+    if data is not None:
+        if len(data) > MAX_BYTES:
             return _refusal(_problem("too_big", limit_mb=MAX_BYTES // 2**20))
-        handle = path.open("rb")
-    except OSError:
-        return _refusal(_problem("file_missing"))
+        handle: Any = contextlib.nullcontext(subprocess.PIPE)
+    else:
+        path = user_path(pdf)
+        try:
+            about = path.stat()
+            if not stat.S_ISREG(about.st_mode):
+                return _refusal(_problem("file_missing"))
+            if about.st_size > MAX_BYTES:
+                return _refusal(_problem("too_big", limit_mb=MAX_BYTES // 2**20))
+            handle = path.open("rb")
+        except OSError:
+            return _refusal(_problem("file_missing"))
     env = {k: v for k, v in os.environ.items() if k in ("PATH", "LANG", "LC_ALL", "SYSTEMROOT", "TMPDIR", "TEMP")}
     env["TAXFILL_BLANKS_CACHE"] = str(default_cache_dir())
     env["TAXFILL_DATA_DIR"] = str(data_root())
     arguments = json.dumps([[p for p in sys.path if p], int(year), float(timeout), int(memory_mb)])
-    with handle:
+    with handle as source:
         process = subprocess.Popen(  # noqa: S603 - this interpreter, fixed code
-            [sys.executable, "-I", "-B", "-c", _START, arguments], stdin=handle, stdout=subprocess.PIPE,
+            [sys.executable, "-I", "-B", "-c", _START, arguments], stdin=source, stdout=subprocess.PIPE,
             stderr=subprocess.DEVNULL, env=env, start_new_session=os.name == "posix",
         )
+    if data is not None:
+        threading.Thread(target=_feed, args=(process, data), daemon=True).start()
     answer: list[bytes] = []
     taker = threading.Thread(target=lambda: answer.append(process.stdout.read(_MAX_ANSWER + 1)), daemon=True)
     taker.start()
-    taker.join(timeout)
+    end = time.monotonic() + timeout
+    while taker.is_alive() and (left := end - time.monotonic()) > 0 and not (stop is not None and stop.is_set()):
+        taker.join(left if stop is None else min(left, 0.05))
     late = taker.is_alive()
     if not late:
         try:

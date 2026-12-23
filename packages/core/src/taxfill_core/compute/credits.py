@@ -362,11 +362,14 @@ def child_credit(w: Work, members: list[Member]) -> None:
     s, form = w.s, "sched_8812"
     children = sum(m.credit == "child_tax_credit" for m in members)
     others = sum(m.credit == "credit_for_other_dependents" for m in members)
-    told = [answer(f"{m.person}.{q}") for m in members for q in ("can_be_claimed", "lived_with_you")]
+    # What keeps a person out of each count, so that a return that counts them can be told why.
+    not_a_child = [answer(q) for q in dict.fromkeys(m.decided_by for m in members if m.decided_by)]
+    nothing = [answer(m.decided_by if m.decided_by.endswith(".us_status") else f"{m.person}.has_itin_or_atin")
+               for m in members if m.credit is None and m.decided_by]
     if not children:
-        s.blank(form, ["4"], told)
+        s.blank(form, ["4"], not_a_child)
     if not others:
-        s.blank(form, ["6"], told)
+        s.blank(form, ["6"], nothing or [answer(f"{m.person}.can_be_claimed") for m in members])
     if not children and not others:
         return
     magi = s.amount("f1040", "11a")
@@ -381,15 +384,18 @@ def child_credit(w: Work, members: list[Member]) -> None:
     threshold = rule["magi_phaseout_threshold"][w.status]
 
     def heads(kind: str) -> list[Any]:
-        return [answer(f"{m.person}.{q}") for m in members if m.credit == kind for q in ("can_be_claimed", "lived_with_you")]
+        """Who counts, and what keeps them out of the child tax credit."""
+        mine = [m for m in members if m.credit == kind]
+        return [answer(q) for q in dict.fromkeys([f"{m.person}.{q}" for m in mine for q in ("can_be_claimed", "lived_with_you")] +
+                                                 [m.decided_by for m in mine if m.decided_by])]
 
     s.copy(form, "1", "f1040", "11a")
     s.derive(form, "3")
     if children:
-        s.put(form, "4", children, "answer", "count", heads("child_tax_credit"), [w.cite("child_credit")])
+        s.put(form, "4", children, "answer", "count", [*heads("child_tax_credit"), *not_a_child], [w.cite("child_credit")])
         s.derive(form, "5")
     if others:
-        s.put(form, "6", others, "answer", "count", heads("credit_for_other_dependents"), [w.cite("child_credit")])
+        s.put(form, "6", others, "answer", "count", [*heads("credit_for_other_dependents"), *nothing], [w.cite("child_credit")])
         s.derive(form, "7")
     s.derive(form, "8")
     s.put(form, "9", threshold, "law", "fixed_amount", (), [done.citation])

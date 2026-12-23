@@ -1,0 +1,2527 @@
+{
+ "codes": {
+  "problem": {
+   "age_65_not_covered": [],
+   "alternative_minimum_tax_not_covered": [],
+   "answer_not_covered": [
+    "person",
+    "question"
+   ],
+   "answer_not_readable": [
+    "person",
+    "question"
+   ],
+   "box_14_not_covered": [
+    "box",
+    "document_id"
+   ],
+   "box_not_covered": [
+    "box",
+    "document_id",
+    "document_kind"
+   ],
+   "box_not_readable": [
+    "box",
+    "document_id"
+   ],
+   "care_benefits_on_separate_return_not_covered": [],
+   "care_benefits_over_limit_not_covered": [
+    "person"
+   ],
+   "care_for_unlisted_person_not_covered": [],
+   "charity_limit_not_covered": [],
+   "child_elsewhere_not_covered": [
+    "person"
+   ],
+   "child_unearned_income_tax_not_covered": [],
+   "claimed_as_dependent_not_covered": [],
+   "community_property_not_covered": [],
+   "credit_after_disallowance_not_covered": [],
+   "dependent_cannot_be_claimed": [
+    "person"
+   ],
+   "dependents_not_covered": [],
+   "dependents_of_a_dependent_not_covered": [],
+   "dividend_adjustments_not_covered": [],
+   "dividend_source_not_covered": [],
+   "document_box_missing": [
+    "box",
+    "document_id"
+   ],
+   "document_kind_not_covered": [
+    "document_kind"
+   ],
+   "document_missing": [
+    "document_kind",
+    "owner"
+   ],
+   "document_not_entered": [
+    "document_kind",
+    "owner"
+   ],
+   "document_owner_not_covered": [
+    "document_id",
+    "owner"
+   ],
+   "dual_status_not_covered": [],
+   "eic_after_disallowance_not_covered": [],
+   "excess_deferral_possible": [],
+   "excess_social_security_not_covered": [],
+   "facts_contradict": [
+    "places"
+   ],
+   "filing_status_not_covered": [
+    "filing_status"
+   ],
+   "first_year_choice_made": [],
+   "first_year_choice_not_available": [],
+   "foreign_account_income_not_covered": [],
+   "foreign_tax_credit_not_covered": [],
+   "foreign_trust_not_covered": [],
+   "gifts_of_property_not_covered": [],
+   "gifts_over_limit_not_covered": [],
+   "income_code_not_covered": [
+    "document_id",
+    "income_code"
+   ],
+   "interest_adjustments_not_covered": [],
+   "interest_not_covered": [
+    "document_id"
+   ],
+   "internal_check_failed": [
+    "form",
+    "relation"
+   ],
+   "investment_income_not_covered": [],
+   "item_not_covered": [
+    "item"
+   ],
+   "itemized_deductions_not_covered": [],
+   "itemizing_may_be_larger": [],
+   "joint_statement_unknown": [],
+   "left_before_year_end": [
+    "last_day"
+   ],
+   "mortgage_interest_limit_not_covered": [],
+   "negative_amount": [
+    "box",
+    "document_id"
+   ],
+   "no_investment_income": [],
+   "nondividend_over_basis_not_covered": [],
+   "other_itemized_not_covered": [],
+   "pay_without_w2_not_covered": [],
+   "possible_duplicate_document": [
+    "documents"
+   ],
+   "question_open": [
+    "person",
+    "question"
+   ],
+   "question_unknown": [
+    "person",
+    "question"
+   ],
+   "residency_not_covered": [
+    "residency"
+   ],
+   "residency_not_settled": [],
+   "royalty_not_covered": [],
+   "sale_in_another_year": [
+    "document_id"
+   ],
+   "sales_adjustments_not_covered": [],
+   "sales_not_covered": [
+    "documents"
+   ],
+   "same_document_entered_twice": [
+    "documents"
+   ],
+   "savers_credit_may_be_due": [],
+   "schedule_b_not_covered": [],
+   "section_6013_election_not_covered": [],
+   "separated_spouse_care_not_covered": [],
+   "spouse_not_resident_all_year": [],
+   "state_tax_limit_not_covered": [],
+   "student_or_disabled_spouse_not_covered": [
+    "person"
+   ],
+   "tips_beyond_box_7_not_covered": [
+    "person"
+   ],
+   "tips_over_wage_base_not_covered": [
+    "person"
+   ],
+   "too_many_payers_not_covered": [],
+   "too_many_sales": [],
+   "treaty_amount_over_limit": [],
+   "treaty_claim_not_covered": [],
+   "treaty_gain_exemption_not_covered": [],
+   "treaty_rate_not_covered": [
+    "income"
+   ],
+   "treaty_status_changed": [],
+   "treaty_time_limit_over": [],
+   "unlisted_child_not_covered": [],
+   "w2_code_not_covered": [
+    "box",
+    "document_id",
+    "w2_code"
+   ],
+   "year_not_covered": [
+    "year"
+   ],
+   "year_not_over": [
+    "year"
+   ]
+  },
+  "note": {
+   "capital_loss_left_for_next_year": [
+    "long_term",
+    "short_term"
+   ],
+   "care_provider_needed": [],
+   "care_statement_needed": [],
+   "child_credit_income_too_high": [],
+   "closer_connection_not_considered": [],
+   "deductions_not_allowed_for_nonresident": [],
+   "dependents_not_allowed_for_nonresident": [],
+   "dependents_statement_needed": [],
+   "dual_status_paper_only": [],
+   "dual_status_statement_withholding": [
+    "amount"
+   ],
+   "education_credits_income_too_high": [],
+   "education_credits_not_for_a_dependent": [],
+   "education_credits_not_on_separate_return": [],
+   "fbar_due": [],
+   "first_year_choice_available": [],
+   "first_year_choice_statement_needed": [],
+   "foreign_tax_credit_not_claimed": [],
+   "foreign_tax_over_the_tax_is_lost": [
+    "amount"
+   ],
+   "form_8843_goes_with_it": [],
+   "form_8938_not_checked": [],
+   "gains_not_from_us_sources": [],
+   "gains_not_taxed_under_183_days": [],
+   "interest_not_taxed": [],
+   "itemized_larger_than_standard": [],
+   "niit_state_tax_not_deducted": [],
+   "no_net_gain": [],
+   "one_employer_withheld_too_much_social_security": [
+    "document_id"
+   ],
+   "payer_treated_as_us_person": [],
+   "sales_tax_not_considered": [],
+   "schedule_eic_needed": [],
+   "schedule_oi_open": [
+    "items"
+   ],
+   "scholarship_more_than_tuition": [
+    "document_id"
+   ],
+   "school_details_needed": [],
+   "social_security_withheld_while_exempt": [],
+   "spouse_must_itemize_too": [],
+   "state_tax_on_exempt_wages_left_out": [],
+   "student_loan_interest_not_allowed": [],
+   "student_loan_interest_not_for_a_dependent": [],
+   "student_loan_interest_not_on_separate_return": [],
+   "tips_and_overtime_not_on_separate_return": [],
+   "treaty_exemption_not_claimed": [],
+   "treaty_not_checked": [],
+   "treaty_rates_not_claimed": [],
+   "treaty_statement_for_w2_wages": [],
+   "treaty_student_work_is_your_position": [],
+   "treaty_teacher_not_checked": [],
+   "underpayment_penalty_not_figured": [],
+   "vehicle_number_needed": []
+  },
+  "formcheck": {
+   "dual_status_statement": [],
+   "filed_form_unknown": [],
+   "joint_choice_not_covered": [],
+   "joint_statement_unknown": [],
+   "other_form": [],
+   "residency_not_settled": [],
+   "same_form": []
+  },
+  "formcheck.condition": {
+   "first_year_choice_not_recorded": [],
+   "first_year_choice_too_early": [],
+   "joint_return_of_two_nonresidents": [],
+   "joint_return_without_statement": [],
+   "no_standard_deduction_nonresident": [],
+   "other_filing_status": []
+  },
+  "doccheck": {
+   "document_box_missing": [
+    "box",
+    "document_id"
+   ],
+   "line_not_read": [
+    "lines"
+   ],
+   "matches": [],
+   "return_higher": [],
+   "return_lower": []
+  },
+  "dochint": {
+   "no_document_entered": [],
+   "one_document_left_out": [
+    "documents"
+   ],
+   "one_document_twice": [
+    "documents"
+   ],
+   "other_box_used": [
+    "boxes"
+   ]
+  },
+  "diff": {
+   "age_or_blindness": [
+    "expected"
+   ],
+   "amount_differs": [
+    "op"
+   ],
+   "answers_differ": [
+    "questions"
+   ],
+   "arithmetic": [
+    "expected",
+    "relation"
+   ],
+   "belongs_on_form": [
+    "boxes",
+    "documents",
+    "form",
+    "lines"
+   ],
+   "credit_not_claimed": [],
+   "documents_differ": [
+    "boxes",
+    "documents"
+   ],
+   "filing_status_differs": [
+    "expected",
+    "filed"
+   ],
+   "follows": [],
+   "itemized_on_return": [],
+   "lines_not_given": [
+    "lines"
+   ],
+   "no_standard_deduction_nonresident": [],
+   "no_standard_deduction_split_year": [],
+   "not_carried": [
+    "expected",
+    "form",
+    "line"
+   ],
+   "not_in_facts": [],
+   "not_taxed_here": [
+    "boxes",
+    "documents"
+   ],
+   "penalty_not_figured": [],
+   "person_not_counted": [
+    "questions"
+   ],
+   "persons_choice": [],
+   "rounding": [],
+   "schedule_not_given": [
+    "form"
+   ],
+   "schedule_not_on_return": [
+    "about",
+    "boxes",
+    "documents",
+    "form",
+    "line",
+    "questions"
+   ],
+   "standard_deduction_differs": [
+    "expected"
+   ],
+   "state_tax_limit": [
+    "limit"
+   ],
+   "tax_from_rate_schedule": [
+    "expected"
+   ],
+   "tax_lookup_differs": [
+    "expected"
+   ]
+  },
+  "fica": {
+   "document_box_missing": [
+    "box"
+   ],
+   "family_not_exempt": [],
+   "nothing_withheld": [],
+   "resident_not_exempt": [],
+   "split_needed": [
+    "periods"
+   ],
+   "split_over_boxes": [],
+   "status_not_exempt": [],
+   "withheld_while_exempt": []
+  },
+  "fica.condition": {
+   "additional_medicare_on_return": [],
+   "excess_social_security_on_return": [],
+   "other_exemptions_not_checked": [],
+   "work_fits_the_visa": []
+  },
+  "fica.route": {
+   "ask_employer_first": [],
+   "form_843_with_form_8316": [],
+   "keep_the_letter": []
+  },
+  "deadline": {
+   "extended_due": [],
+   "fica_claim": [],
+   "interest_from": [],
+   "refund_claim": [
+    "counted_from"
+   ],
+   "refund_claim_payment": [
+    "counted_from"
+   ],
+   "refund_claim_prepaid": [],
+   "return_due": []
+  },
+  "total": {
+   "in_the_irs_favour": [],
+   "in_your_favour": [],
+   "no_difference": []
+  },
+  "total.note": {
+   "already_amended": [],
+   "already_changed_by_irs": [],
+   "bill_includes_payments": [
+    "paid"
+   ],
+   "bill_includes_refund": [
+    "refund"
+   ],
+   "bill_not_explained": [],
+   "claim_limited": [
+    "limit"
+   ],
+   "claim_time_passed": [],
+   "refund_not_arrived": [
+    "amount"
+   ]
+  },
+  "unable": {
+   "adjusted_figures_missing": [],
+   "document_kind_not_compared": [
+    "document_id",
+    "document_kind"
+   ],
+   "document_owner_not_compared": [
+    "document_id"
+   ],
+   "documents_incomplete": [],
+   "dual_status_amounts_not_compared": [],
+   "due_date_depends_on_wages": [],
+   "extension_unknown": [],
+   "fica_not_settled": [],
+   "fica_spouse_not_checked": [
+    "document_id"
+   ],
+   "filed_date_impossible": [],
+   "filed_date_unknown": [],
+   "filed_just_after_due": [
+    "due",
+    "filed_on"
+   ],
+   "filed_return_not_read": [],
+   "filing_status_unknown": [],
+   "form_not_given": [
+    "form"
+   ],
+   "form_not_recomputed": [
+    "form"
+   ],
+   "income_code_not_compared": [
+    "document_id",
+    "income_code"
+   ],
+   "later_changes_unknown": [],
+   "main_form_missing": [],
+   "nonresident_interest_not_compared": [
+    "document_id"
+   ],
+   "not_recomputed": [],
+   "other_form_not_compared": [],
+   "payment_date_impossible": [
+    "paid_on"
+   ],
+   "payment_with_return_unknown": [],
+   "refund_difference_unexplained": [],
+   "refund_offset_unclear": [],
+   "refund_received_unknown": [],
+   "several_copies": [
+    "form"
+   ],
+   "special_claim_periods_not_considered": [],
+   "statement_not_compared": [],
+   "statutory_wages_not_compared": [
+    "document_id"
+   ],
+   "totals_not_read": [
+    "lines"
+   ],
+   "year_differs": []
+  },
+  "amend": {
+   "adjusted_columns_missing": [],
+   "adjusted_return_not_covered": [],
+   "already_changed": [],
+   "amended_before_unknown": [],
+   "applied_overpayment_over": [],
+   "dual_status_not_covered": [],
+   "engine_refused": [],
+   "filed_return_not_read": [],
+   "filing_status_unknown": [],
+   "irs_change_unknown": [],
+   "joint_return_not_open": [],
+   "joint_to_separate_not_covered": [],
+   "line_not_confirmed": [
+    "form",
+    "line"
+   ],
+   "line_not_given": [
+    "form",
+    "line"
+   ],
+   "not_recomputed": [],
+   "nothing_to_correct": [],
+   "original_arithmetic": [
+    "form",
+    "line"
+   ],
+   "payment_with_return_unknown": [],
+   "refund_difference_unexplained": [],
+   "refund_offset_unclear": [],
+   "refund_received_unknown": [],
+   "residency_result_missing": [],
+   "spouse_return_unknown": []
+  },
+  "read": {
+   "amended_return": [],
+   "amount_too_large": [
+    "line"
+   ],
+   "attachments_not_read": [],
+   "blank_needed": [
+    "forms"
+   ],
+   "cents": [
+    "count",
+    "form"
+   ],
+   "damaged": [],
+   "draft": [
+    "form",
+    "page"
+   ],
+   "empty_form": [],
+   "encrypted": [],
+   "file_missing": [],
+   "filing_status_missing": [],
+   "filing_status_several": [],
+   "form_not_read": [
+    "form"
+   ],
+   "form_not_supported": [
+    "form"
+   ],
+   "layout_unknown": [],
+   "lines_unread": [
+    "count",
+    "form"
+   ],
+   "linked_fields": [
+    "count",
+    "form"
+   ],
+   "main_form_missing": [],
+   "needs_adobe": [],
+   "needs_confirmation": [
+    "form",
+    "pages"
+   ],
+   "not_a_pdf": [],
+   "not_a_return": [],
+   "not_an_amount": [
+    "line"
+   ],
+   "not_calendar_year": [],
+   "nothing_entered": [],
+   "other_year": [
+    "year"
+   ],
+   "other_year_pages": [
+    "pages",
+    "year"
+   ],
+   "page_missing": [
+    "form",
+    "page"
+   ],
+   "pages_not_read": [
+    "form",
+    "pages",
+    "why"
+   ],
+   "pages_not_recognised": [
+    "pages"
+   ],
+   "reader_failed": [],
+   "scanned": [],
+   "scripts_not_run": [],
+   "several_copies": [
+    "count",
+    "form"
+   ],
+   "too_big": [
+    "limit_mb"
+   ],
+   "too_complex": [],
+   "too_many_pages": [
+    "limit"
+   ],
+   "too_much_memory": [],
+   "too_slow": [],
+   "transcript": [],
+   "two_returns": [
+    "forms"
+   ],
+   "typed_over_form": [
+    "form",
+    "page"
+   ],
+   "unknown_filing_status": [],
+   "unknown_form": [],
+   "unknown_line": [
+    "line"
+   ],
+   "year_not_supported": [
+    "year"
+   ]
+  }
+ },
+ "steps": [
+  "copy",
+  "add",
+  "subtract",
+  "subtract_not_below_zero",
+  "multiply",
+  "calculate",
+  "sum_boxes",
+  "entered",
+  "tax_table",
+  "tax_schedule",
+  "standard_deduction",
+  "additional_medicare_tax",
+  "excess_social_security",
+  "eic_table",
+  "fixed_amount",
+  "treaty_exemption",
+  "wages_less_treaty_exemption",
+  "state_tax_on_taxed_wages",
+  "times_rate",
+  "period_share",
+  "count",
+  "smaller_of",
+  "larger_of",
+  "capital_gain_worksheet",
+  "capital_loss_limit",
+  "itemized_deductions",
+  "net_investment_income_tax",
+  "student_loan_phaseout",
+  "credit_phaseout",
+  "care_credit_rate",
+  "credit_limit",
+  "not_due",
+  "not_taxed"
+ ],
+ "questions": [
+  {
+   "id": "any_w2",
+   "control": "yes_no",
+   "options": [],
+   "stored": true
+  },
+  {
+   "id": "aotc_claimed_four_years",
+   "control": "yes_no",
+   "options": [],
+   "stored": true
+  },
+  {
+   "id": "birth_date",
+   "control": "date",
+   "options": [],
+   "stored": false
+  },
+  {
+   "id": "blind",
+   "control": "yes_no",
+   "options": [],
+   "stored": true
+  },
+  {
+   "id": "can_be_claimed",
+   "control": "yes_no",
+   "options": [],
+   "stored": true
+  },
+  {
+   "id": "capital_loss_carryover_long",
+   "control": "money",
+   "options": [],
+   "stored": true
+  },
+  {
+   "id": "capital_loss_carryover_short",
+   "control": "money",
+   "options": [],
+   "stored": true
+  },
+  {
+   "id": "car_loan_interest",
+   "control": "money",
+   "options": [],
+   "stored": true
+  },
+  {
+   "id": "care_benefits_carried_in",
+   "control": "money",
+   "options": [],
+   "stored": true
+  },
+  {
+   "id": "care_benefits_not_used",
+   "control": "money",
+   "options": [],
+   "stored": true
+  },
+  {
+   "id": "care_expenses",
+   "control": "money",
+   "options": [],
+   "stored": true
+  },
+  {
+   "id": "charity_not_cash",
+   "control": "money",
+   "options": [],
+   "stored": true
+  },
+  {
+   "id": "child_care",
+   "control": "yes_no",
+   "options": [],
+   "stored": false
+  },
+  {
+   "id": "claimant_has_to_file",
+   "control": "yes_no",
+   "options": [],
+   "stored": true
+  },
+  {
+   "id": "claimed_as_dependent",
+   "control": "yes_no",
+   "options": [],
+   "stored": true
+  },
+  {
+   "id": "claimed_on_another_return",
+   "control": "yes_no",
+   "options": [],
+   "stored": true
+  },
+  {
+   "id": "community_property_state",
+   "control": "yes_no",
+   "options": [],
+   "stored": true
+  },
+  {
+   "id": "credits_disallowed_before",
+   "control": "yes_no",
+   "options": [],
+   "stored": true
+  },
+  {
+   "id": "dividend_adjustments",
+   "control": "yes_no",
+   "options": [],
+   "stored": true
+  },
+  {
+   "id": "dividend_boxes",
+   "control": "words",
+   "options": [],
+   "stored": false
+  },
+  {
+   "id": "dividends_from_us_companies",
+   "control": "yes_no",
+   "options": [],
+   "stored": true
+  },
+  {
+   "id": "drug_felony",
+   "control": "yes_no",
+   "options": [],
+   "stored": true
+  },
+  {
+   "id": "earned_over_half_support",
+   "control": "yes_no",
+   "options": [],
+   "stored": true
+  },
+  {
+   "id": "education_expenses",
+   "control": "money",
+   "options": [],
+   "stored": true
+  },
+  {
+   "id": "eic_child_of_another",
+   "control": "yes_no",
+   "options": [],
+   "stored": true
+  },
+  {
+   "id": "eic_disallowed_before",
+   "control": "yes_no",
+   "options": [],
+   "stored": true
+  },
+  {
+   "id": "employer_stock_sales",
+   "control": "words",
+   "options": [],
+   "stored": false
+  },
+  {
+   "id": "estimated_payments",
+   "control": "words",
+   "options": [],
+   "stored": false
+  },
+  {
+   "id": "estimated_tax_paid",
+   "control": "money",
+   "options": [],
+   "stored": true
+  },
+  {
+   "id": "extension",
+   "control": "words",
+   "options": [],
+   "stored": false
+  },
+  {
+   "id": "extension_paid",
+   "control": "money",
+   "options": [],
+   "stored": true
+  },
+  {
+   "id": "finished_four_years",
+   "control": "yes_no",
+   "options": [],
+   "stored": true
+  },
+  {
+   "id": "first_year_choice",
+   "control": "choice",
+   "options": [
+    "make",
+    "do_not_make"
+   ],
+   "stored": true
+  },
+  {
+   "id": "first_year_choice_last_year",
+   "control": "yes_no",
+   "options": [],
+   "stored": true
+  },
+  {
+   "id": "foreign_account_income",
+   "control": "yes_no",
+   "options": [],
+   "stored": true
+  },
+  {
+   "id": "foreign_accounts",
+   "control": "yes_no",
+   "options": [],
+   "stored": false
+  },
+  {
+   "id": "foreign_accounts_over_10000",
+   "control": "yes_no",
+   "options": [],
+   "stored": true
+  },
+  {
+   "id": "foreign_income_all_on_us_forms",
+   "control": "yes_no",
+   "options": [],
+   "stored": true
+  },
+  {
+   "id": "foreign_shares_held_16_days",
+   "control": "yes_no",
+   "options": [],
+   "stored": true
+  },
+  {
+   "id": "foreign_status_certified",
+   "control": "yes_no",
+   "options": [],
+   "stored": true
+  },
+  {
+   "id": "foreign_tax_credit",
+   "control": "choice",
+   "options": [
+    "claim",
+    "do_not_claim"
+   ],
+   "stored": true
+  },
+  {
+   "id": "foreign_tax_creditable",
+   "control": "yes_no",
+   "options": [],
+   "stored": true
+  },
+  {
+   "id": "foreign_trust",
+   "control": "yes_no",
+   "options": [],
+   "stored": true
+  },
+  {
+   "id": "full_time_student",
+   "control": "yes_no",
+   "options": [],
+   "stored": true
+  },
+  {
+   "id": "half_time_toward_degree",
+   "control": "yes_no",
+   "options": [],
+   "stored": true
+  },
+  {
+   "id": "has_itin_or_atin",
+   "control": "yes_no",
+   "options": [],
+   "stored": true
+  },
+  {
+   "id": "hsa",
+   "control": "money",
+   "options": [],
+   "stored": false
+  },
+  {
+   "id": "hsa_coverage",
+   "control": "words",
+   "options": [],
+   "stored": false
+  },
+  {
+   "id": "interest_adjustments",
+   "control": "yes_no",
+   "options": [],
+   "stored": true
+  },
+  {
+   "id": "interest_from_bank_deposits",
+   "control": "yes_no",
+   "options": [],
+   "stored": true
+  },
+  {
+   "id": "ira_basis",
+   "control": "words",
+   "options": [],
+   "stored": false
+  },
+  {
+   "id": "itemizable_items",
+   "control": "words",
+   "options": [],
+   "stored": false
+  },
+  {
+   "id": "itemized_amounts",
+   "control": "amounts",
+   "options": [
+    "state_local_tax",
+    "real_estate_tax",
+    "personal_property_tax",
+    "mortgage_interest",
+    "charity",
+    "medical",
+    "other"
+   ],
+   "stored": true
+  },
+  {
+   "id": "lived_with_you",
+   "control": "yes_no",
+   "options": [],
+   "stored": true
+  },
+  {
+   "id": "lived_with_you_in_us",
+   "control": "yes_no",
+   "options": [],
+   "stored": true
+  },
+  {
+   "id": "main_home_in_us",
+   "control": "yes_no",
+   "options": [],
+   "stored": true
+  },
+  {
+   "id": "marketplace_insurance",
+   "control": "yes_no",
+   "options": [],
+   "stored": false
+  },
+  {
+   "id": "married_at_year_end",
+   "control": "yes_no",
+   "options": [],
+   "stored": true
+  },
+  {
+   "id": "mortgage_fully_deductible",
+   "control": "yes_no",
+   "options": [],
+   "stored": true
+  },
+  {
+   "id": "nondividend_over_basis",
+   "control": "yes_no",
+   "options": [],
+   "stored": true
+  },
+  {
+   "id": "nonresident_period_dividends",
+   "control": "money",
+   "options": [],
+   "stored": true
+  },
+  {
+   "id": "nonresident_period_interest",
+   "control": "money",
+   "options": [],
+   "stored": true
+  },
+  {
+   "id": "nonresident_period_other_withholding",
+   "control": "money",
+   "options": [],
+   "stored": true
+  },
+  {
+   "id": "nonresident_period_qualified_dividends",
+   "control": "money",
+   "options": [],
+   "stored": true
+  },
+  {
+   "id": "nonresident_period_state_tax",
+   "control": "money",
+   "options": [],
+   "stored": true
+  },
+  {
+   "id": "nonresident_period_wages",
+   "control": "money",
+   "options": [],
+   "stored": true
+  },
+  {
+   "id": "nonresident_period_withholding",
+   "control": "money",
+   "options": [],
+   "stored": true
+  },
+  {
+   "id": "other_items",
+   "control": "items",
+   "options": [
+    "self_employment",
+    "household_work_without_w2",
+    "unreported_tips",
+    "interest_or_dividends",
+    "investment_sales",
+    "digital_assets",
+    "rental_or_royalty",
+    "partnership_estate_or_trust",
+    "unemployment",
+    "state_tax_refund",
+    "social_security",
+    "retirement_distribution",
+    "disability_pension",
+    "taxable_scholarship",
+    "gambling_or_prizes",
+    "alimony",
+    "cancelled_debt",
+    "foreign_income",
+    "inmate_wages",
+    "clergy_or_church_wages",
+    "medicaid_waiver_payments",
+    "other_income",
+    "capital_loss_carryover",
+    "overtime_pay",
+    "tip_income",
+    "car_loan_interest",
+    "student_loan_interest",
+    "educator_expenses",
+    "ira_contribution",
+    "hsa_contribution",
+    "military_or_performer_expenses",
+    "casualty_or_disaster_loss",
+    "education_costs",
+    "adoption",
+    "home_energy",
+    "clean_vehicle",
+    "foreign_tax_paid",
+    "retirement_savings_distribution",
+    "prior_year_amt_credit",
+    "household_employee",
+    "early_retirement_withdrawal",
+    "first_home_credit_repayment",
+    "incentive_stock_options",
+    "other_credit_or_tax"
+   ],
+   "stored": true
+  },
+  {
+   "id": "overpayment_applied",
+   "control": "money",
+   "options": [],
+   "stored": true
+  },
+  {
+   "id": "parent_alive",
+   "control": "yes_no",
+   "options": [],
+   "stored": true
+  },
+  {
+   "id": "permanently_disabled",
+   "control": "yes_no",
+   "options": [],
+   "stored": true
+  },
+  {
+   "id": "prior_year_overpayment_applied",
+   "control": "words",
+   "options": [],
+   "stored": false
+  },
+  {
+   "id": "qualified_overtime",
+   "control": "money",
+   "options": [],
+   "stored": true
+  },
+  {
+   "id": "qualified_tips",
+   "control": "money",
+   "options": [],
+   "stored": true
+  },
+  {
+   "id": "relation",
+   "control": "choice",
+   "options": [
+    "child",
+    "stepchild",
+    "foster_child",
+    "grandchild",
+    "sibling",
+    "niece_or_nephew",
+    "parent",
+    "grandparent",
+    "other_relative",
+    "other"
+   ],
+   "stored": true
+  },
+  {
+   "id": "resident_all_year",
+   "control": "yes_no",
+   "options": [],
+   "stored": true
+  },
+  {
+   "id": "roth_ira",
+   "control": "money",
+   "options": [],
+   "stored": false
+  },
+  {
+   "id": "royalty_type",
+   "control": "choice",
+   "options": [
+    "industrial",
+    "film_tv",
+    "copyright",
+    "other"
+   ],
+   "stored": true
+  },
+  {
+   "id": "sales_adjustments",
+   "control": "yes_no",
+   "options": [],
+   "stored": true
+  },
+  {
+   "id": "same_document",
+   "control": "choice",
+   "options": [
+    "different",
+    "same"
+   ],
+   "stored": true
+  },
+  {
+   "id": "separated_from_spouse",
+   "control": "yes_no",
+   "options": [],
+   "stored": true
+  },
+  {
+   "id": "spouse_itemizes",
+   "control": "yes_no",
+   "options": [],
+   "stored": true
+  },
+  {
+   "id": "spouse_no_income_not_filing",
+   "control": "yes_no",
+   "options": [],
+   "stored": true
+  },
+  {
+   "id": "ssn_valid_for_work",
+   "control": "yes_no",
+   "options": [],
+   "stored": true
+  },
+  {
+   "id": "student_arrival_in_time",
+   "control": "yes_no",
+   "options": [],
+   "stored": true
+  },
+  {
+   "id": "student_wages_on_w2",
+   "control": "money",
+   "options": [],
+   "stored": true
+  },
+  {
+   "id": "tax_home_in_us",
+   "control": "yes_no",
+   "options": [],
+   "stored": true
+  },
+  {
+   "id": "traditional_ira",
+   "control": "money",
+   "options": [],
+   "stored": false
+  },
+  {
+   "id": "treaty_exemption",
+   "control": "choice",
+   "options": [
+    "claim",
+    "do_not_claim"
+   ],
+   "stored": true
+  },
+  {
+   "id": "treaty_investment_rates",
+   "control": "choice",
+   "options": [
+    "claim",
+    "do_not_claim"
+   ],
+   "stored": true
+  },
+  {
+   "id": "treaty_standard_deduction",
+   "control": "choice",
+   "options": [
+    "claim",
+    "do_not_claim"
+   ],
+   "stored": true
+  },
+  {
+   "id": "unable_to_care_for_self",
+   "control": "yes_no",
+   "options": [],
+   "stored": true
+  },
+  {
+   "id": "unlisted_child",
+   "control": "yes_no",
+   "options": [],
+   "stored": true
+  },
+  {
+   "id": "w2_box14",
+   "control": "words",
+   "options": [],
+   "stored": false
+  },
+  {
+   "id": "wages_while_student",
+   "control": "money",
+   "options": [],
+   "stored": true
+  },
+  {
+   "id": "worked_outside_us",
+   "control": "yes_no",
+   "options": [],
+   "stored": true
+  }
+ ],
+ "other_items": [
+  "self_employment",
+  "household_work_without_w2",
+  "unreported_tips",
+  "interest_or_dividends",
+  "investment_sales",
+  "digital_assets",
+  "rental_or_royalty",
+  "partnership_estate_or_trust",
+  "unemployment",
+  "state_tax_refund",
+  "social_security",
+  "retirement_distribution",
+  "disability_pension",
+  "taxable_scholarship",
+  "gambling_or_prizes",
+  "alimony",
+  "cancelled_debt",
+  "foreign_income",
+  "inmate_wages",
+  "clergy_or_church_wages",
+  "medicaid_waiver_payments",
+  "other_income",
+  "capital_loss_carryover",
+  "overtime_pay",
+  "tip_income",
+  "car_loan_interest",
+  "student_loan_interest",
+  "educator_expenses",
+  "ira_contribution",
+  "hsa_contribution",
+  "military_or_performer_expenses",
+  "casualty_or_disaster_loss",
+  "education_costs",
+  "adoption",
+  "home_energy",
+  "clean_vehicle",
+  "foreign_tax_paid",
+  "retirement_savings_distribution",
+  "prior_year_amt_credit",
+  "household_employee",
+  "early_retirement_withdrawal",
+  "first_home_credit_repayment",
+  "incentive_stock_options",
+  "other_credit_or_tax"
+ ],
+ "itemized": [
+  "state_local_tax",
+  "real_estate_tax",
+  "personal_property_tax",
+  "mortgage_interest",
+  "charity",
+  "medical",
+  "other"
+ ],
+ "treaty_income": [
+  "dividends",
+  "interest",
+  "royalties_industrial",
+  "royalties_film_tv",
+  "royalties_copyright",
+  "capital_gains"
+ ],
+ "key_lines": {
+  "f1040": [
+   "1a",
+   "2b",
+   "3a",
+   "3b",
+   "7a",
+   "8",
+   "9",
+   "10",
+   "11a",
+   "12e",
+   "13a",
+   "13b",
+   "15",
+   "16",
+   "17",
+   "18",
+   "19",
+   "20",
+   "21",
+   "22",
+   "23",
+   "24",
+   "25a",
+   "25b",
+   "25c",
+   "25d",
+   "26",
+   "27a",
+   "28",
+   "29",
+   "30",
+   "31",
+   "32",
+   "33",
+   "34",
+   "35a",
+   "36",
+   "37",
+   "38"
+  ],
+  "f1040nr": [
+   "1a",
+   "1k",
+   "2b",
+   "3b",
+   "7a",
+   "8",
+   "9",
+   "10",
+   "11a",
+   "12",
+   "13a",
+   "13c",
+   "14",
+   "15",
+   "16",
+   "17",
+   "19",
+   "20",
+   "21",
+   "23a",
+   "23b",
+   "23c",
+   "24",
+   "25a",
+   "25b",
+   "25d",
+   "25e",
+   "25f",
+   "25g",
+   "26",
+   "31",
+   "32",
+   "33",
+   "34",
+   "35a",
+   "36",
+   "37",
+   "38"
+  ],
+  "sched_1": [
+   "3",
+   "7",
+   "8z",
+   "10",
+   "20",
+   "21",
+   "26"
+  ],
+  "sched_1a": [
+   "38"
+  ],
+  "sched_2": [
+   "3",
+   "4",
+   "11",
+   "12",
+   "21"
+  ],
+  "sched_3": [
+   "1",
+   "3",
+   "8",
+   "9",
+   "10",
+   "11",
+   "12",
+   "14",
+   "15"
+  ],
+  "sched_a": [
+   "4",
+   "5a",
+   "5e",
+   "7",
+   "10",
+   "14",
+   "17"
+  ],
+  "sched_a_nr": [
+   "1a",
+   "1b",
+   "5",
+   "8"
+  ],
+  "sched_b": [
+   "2",
+   "4",
+   "6"
+  ],
+  "sched_d": [
+   "7",
+   "13",
+   "15",
+   "16",
+   "21"
+  ],
+  "sched_nec": [
+   "9a",
+   "9c",
+   "13a",
+   "13b",
+   "13c",
+   "13d",
+   "15",
+   "18"
+  ],
+  "sched_oi": [
+   "1e"
+  ],
+  "sched_8812": [
+   "14",
+   "27"
+  ],
+  "f8949": [
+   "short_term.2.d",
+   "short_term.2.e",
+   "short_term.2.g",
+   "short_term.2.h",
+   "long_term.2.d",
+   "long_term.2.e",
+   "long_term.2.g",
+   "long_term.2.h"
+  ],
+  "f8959": [
+   "18",
+   "24"
+  ],
+  "f8960": [
+   "8",
+   "17"
+  ],
+  "f8843": []
+ },
+ "lines": {
+  "f1040": [
+   "1a",
+   "1b",
+   "1c",
+   "1d",
+   "1e",
+   "1f",
+   "1g",
+   "1h",
+   "1i",
+   "1z",
+   "2a",
+   "2b",
+   "3a",
+   "3b",
+   "4a",
+   "4b",
+   "5a",
+   "5b",
+   "6a",
+   "6b",
+   "7a",
+   "7b.childs_capital_gain_amount",
+   "8",
+   "9",
+   "10",
+   "11a",
+   "11b",
+   "12e",
+   "13a",
+   "13b",
+   "14",
+   "15",
+   "16",
+   "17",
+   "18",
+   "19",
+   "20",
+   "21",
+   "22",
+   "23",
+   "24",
+   "25a",
+   "25b",
+   "25c",
+   "25d",
+   "26",
+   "27a",
+   "28",
+   "29",
+   "30",
+   "31",
+   "32",
+   "33",
+   "34",
+   "35a",
+   "36",
+   "37",
+   "38"
+  ],
+  "f1040nr": [
+   "1a",
+   "1b",
+   "1c",
+   "1d",
+   "1e",
+   "1f",
+   "1g",
+   "1h",
+   "1i",
+   "1j",
+   "1k",
+   "1z",
+   "2a",
+   "2b",
+   "3a",
+   "3b",
+   "4a",
+   "4b",
+   "5a",
+   "5b",
+   "6",
+   "7a",
+   "7b.childs_capital_gain_amount",
+   "8",
+   "9",
+   "10",
+   "11a",
+   "11b",
+   "12",
+   "13a",
+   "13b",
+   "13c",
+   "14",
+   "15",
+   "16",
+   "17",
+   "18",
+   "19",
+   "20",
+   "21",
+   "22",
+   "23a",
+   "23b",
+   "23c",
+   "23d",
+   "24",
+   "25a",
+   "25b",
+   "25c",
+   "25d",
+   "25e",
+   "25f",
+   "25g",
+   "26",
+   "27",
+   "28",
+   "29",
+   "30",
+   "31",
+   "32",
+   "33",
+   "34",
+   "35a",
+   "36",
+   "37",
+   "38"
+  ],
+  "sched_1": [
+   "form_1099k.error_or_personal_loss",
+   "1",
+   "2a",
+   "3",
+   "4",
+   "5",
+   "6",
+   "7.repaid_amount",
+   "7",
+   "8a",
+   "8b",
+   "8c",
+   "8d",
+   "8e",
+   "8f",
+   "8g",
+   "8h",
+   "8i",
+   "8j",
+   "8k",
+   "8l",
+   "8m",
+   "8n",
+   "8o",
+   "8p",
+   "8q",
+   "8r",
+   "8s",
+   "8t",
+   "8u",
+   "8v",
+   "8z",
+   "9",
+   "10",
+   "11",
+   "12",
+   "13",
+   "14",
+   "15",
+   "16",
+   "17",
+   "18",
+   "19a",
+   "20",
+   "21",
+   "22",
+   "23",
+   "24a",
+   "24b",
+   "24c",
+   "24d",
+   "24e",
+   "24f",
+   "24g",
+   "24h",
+   "24i",
+   "24j",
+   "24k",
+   "24z",
+   "25",
+   "26"
+  ],
+  "sched_1a": [
+   "1",
+   "2a",
+   "2b",
+   "2c",
+   "2d",
+   "2e",
+   "3",
+   "4a",
+   "4b",
+   "4c",
+   "5",
+   "6",
+   "7",
+   "8",
+   "9",
+   "10",
+   "11",
+   "12",
+   "13",
+   "14a",
+   "14b",
+   "14c",
+   "15",
+   "16",
+   "17",
+   "18",
+   "19",
+   "20",
+   "21",
+   "22a.ii",
+   "22a.iii",
+   "22b.ii",
+   "22b.iii",
+   "23",
+   "24",
+   "25",
+   "26",
+   "27",
+   "28",
+   "29",
+   "30",
+   "31",
+   "32",
+   "33",
+   "34",
+   "35",
+   "36a",
+   "36b",
+   "37",
+   "38"
+  ],
+  "sched_2": [
+   "1a",
+   "1b",
+   "1c",
+   "1d",
+   "1e",
+   "1f",
+   "1y",
+   "1z",
+   "2",
+   "3",
+   "4",
+   "5",
+   "6",
+   "7",
+   "8",
+   "9",
+   "10",
+   "11",
+   "12",
+   "13",
+   "14",
+   "15",
+   "16",
+   "17a",
+   "17b",
+   "17c",
+   "17d",
+   "17e",
+   "17f",
+   "17g",
+   "17h",
+   "17i",
+   "17j",
+   "17k",
+   "17l",
+   "17m",
+   "17n",
+   "17o",
+   "17p",
+   "17q",
+   "17z",
+   "18",
+   "19",
+   "20",
+   "21"
+  ],
+  "sched_3": [
+   "1",
+   "2",
+   "3",
+   "4",
+   "5a",
+   "5b",
+   "6a",
+   "6b",
+   "6c",
+   "6d",
+   "6f",
+   "6g",
+   "6h",
+   "6i",
+   "6j",
+   "6k",
+   "6l",
+   "6m",
+   "6z",
+   "7",
+   "8",
+   "9",
+   "10",
+   "11",
+   "12",
+   "13a",
+   "13b",
+   "13c",
+   "13d",
+   "13z",
+   "14",
+   "15"
+  ],
+  "sched_a": [
+   "1",
+   "2",
+   "3",
+   "4",
+   "5a",
+   "5b",
+   "5c",
+   "5d",
+   "5e",
+   "6",
+   "7",
+   "8a",
+   "8b",
+   "8c",
+   "8d",
+   "8e",
+   "9",
+   "10",
+   "11",
+   "12",
+   "13",
+   "14",
+   "15",
+   "16",
+   "17"
+  ],
+  "sched_a_nr": [
+   "1a",
+   "1b",
+   "2",
+   "3",
+   "4",
+   "5",
+   "6",
+   "7",
+   "8"
+  ],
+  "sched_b": [
+   "interest_1.amount",
+   "interest_2.amount",
+   "interest_3.amount",
+   "interest_4.amount",
+   "interest_5.amount",
+   "interest_6.amount",
+   "interest_7.amount",
+   "interest_8.amount",
+   "interest_9.amount",
+   "interest_10.amount",
+   "interest_11.amount",
+   "interest_12.amount",
+   "interest_13.amount",
+   "interest_14.amount",
+   "2",
+   "3",
+   "4",
+   "dividend_1.amount",
+   "dividend_2.amount",
+   "dividend_3.amount",
+   "dividend_4.amount",
+   "dividend_5.amount",
+   "dividend_6.amount",
+   "dividend_7.amount",
+   "dividend_8.amount",
+   "dividend_9.amount",
+   "dividend_10.amount",
+   "dividend_11.amount",
+   "dividend_12.amount",
+   "dividend_13.amount",
+   "dividend_14.amount",
+   "dividend_15.amount",
+   "6"
+  ],
+  "sched_d": [
+   "1a.d",
+   "1a.e",
+   "1a.h",
+   "1b.d",
+   "1b.e",
+   "1b.g",
+   "1b.h",
+   "2.d",
+   "2.e",
+   "2.g",
+   "2.h",
+   "3.d",
+   "3.e",
+   "3.g",
+   "3.h",
+   "4",
+   "5",
+   "6",
+   "7",
+   "8a.d",
+   "8a.e",
+   "8a.h",
+   "8b.d",
+   "8b.e",
+   "8b.g",
+   "8b.h",
+   "9.d",
+   "9.e",
+   "9.g",
+   "9.h",
+   "10.d",
+   "10.e",
+   "10.g",
+   "10.h",
+   "11",
+   "12",
+   "13",
+   "14",
+   "15",
+   "16",
+   "18",
+   "19",
+   "21"
+  ],
+  "sched_nec": [
+   "1a.a",
+   "1a.b",
+   "1a.c",
+   "1a.d",
+   "1a.e",
+   "1b.a",
+   "1b.b",
+   "1b.c",
+   "1b.d",
+   "1b.e",
+   "1c.a",
+   "1c.b",
+   "1c.c",
+   "1c.d",
+   "1c.e",
+   "2a.a",
+   "2a.b",
+   "2a.c",
+   "2a.d",
+   "2a.e",
+   "2b.a",
+   "2b.b",
+   "2b.c",
+   "2b.d",
+   "2b.e",
+   "2c.a",
+   "2c.b",
+   "2c.c",
+   "2c.d",
+   "2c.e",
+   "3a",
+   "3b",
+   "3c",
+   "3d",
+   "3e",
+   "4a",
+   "4b",
+   "4c",
+   "4d",
+   "4e",
+   "5a",
+   "5b",
+   "5c",
+   "5d",
+   "5e",
+   "6a",
+   "6b",
+   "6c",
+   "6d",
+   "6e",
+   "7a",
+   "7b",
+   "7c",
+   "7d",
+   "7e",
+   "8a",
+   "8b",
+   "8c",
+   "8d",
+   "8e",
+   "9a",
+   "9b",
+   "9c",
+   "9d",
+   "9e",
+   "10a",
+   "10b",
+   "10c.c",
+   "10c.d",
+   "11a",
+   "11c",
+   "11d",
+   "12a",
+   "12b",
+   "12c",
+   "12d",
+   "12e",
+   "13a",
+   "13b",
+   "13c",
+   "13d",
+   "13e",
+   "14a",
+   "14b",
+   "14c",
+   "14d",
+   "14e",
+   "15",
+   "16.row1.d",
+   "16.row1.e",
+   "16.row1.f",
+   "16.row1.g",
+   "16.row2.d",
+   "16.row2.e",
+   "16.row2.f",
+   "16.row2.g",
+   "16.row3.d",
+   "16.row3.e",
+   "16.row3.f",
+   "16.row3.g",
+   "16.row4.d",
+   "16.row4.e",
+   "16.row4.f",
+   "16.row4.g",
+   "16.row5.d",
+   "16.row5.e",
+   "16.row5.f",
+   "16.row5.g",
+   "17f",
+   "17g",
+   "18"
+  ],
+  "sched_oi": [
+   "treaty_1.exempt_amount",
+   "treaty_2.exempt_amount",
+   "treaty_3.exempt_amount",
+   "1e"
+  ],
+  "sched_8812": [
+   "1",
+   "2a",
+   "2b",
+   "2c",
+   "2d",
+   "3",
+   "4",
+   "5",
+   "6",
+   "7",
+   "8",
+   "9",
+   "10",
+   "11",
+   "12",
+   "13",
+   "14",
+   "15",
+   "16a",
+   "16b.num_children",
+   "16b",
+   "17",
+   "18a",
+   "18b",
+   "19",
+   "20",
+   "21",
+   "22",
+   "23",
+   "24",
+   "25",
+   "26",
+   "27"
+  ],
+  "f8949": [
+   "short_term.1.row01.d",
+   "short_term.1.row01.e",
+   "short_term.1.row01.g",
+   "short_term.1.row01.h",
+   "short_term.1.row02.d",
+   "short_term.1.row02.e",
+   "short_term.1.row02.g",
+   "short_term.1.row02.h",
+   "short_term.1.row03.d",
+   "short_term.1.row03.e",
+   "short_term.1.row03.g",
+   "short_term.1.row03.h",
+   "short_term.1.row04.d",
+   "short_term.1.row04.e",
+   "short_term.1.row04.g",
+   "short_term.1.row04.h",
+   "short_term.1.row05.d",
+   "short_term.1.row05.e",
+   "short_term.1.row05.g",
+   "short_term.1.row05.h",
+   "short_term.1.row06.d",
+   "short_term.1.row06.e",
+   "short_term.1.row06.g",
+   "short_term.1.row06.h",
+   "short_term.1.row07.d",
+   "short_term.1.row07.e",
+   "short_term.1.row07.g",
+   "short_term.1.row07.h",
+   "short_term.1.row08.d",
+   "short_term.1.row08.e",
+   "short_term.1.row08.g",
+   "short_term.1.row08.h",
+   "short_term.1.row09.d",
+   "short_term.1.row09.e",
+   "short_term.1.row09.g",
+   "short_term.1.row09.h",
+   "short_term.1.row10.d",
+   "short_term.1.row10.e",
+   "short_term.1.row10.g",
+   "short_term.1.row10.h",
+   "short_term.1.row11.d",
+   "short_term.1.row11.e",
+   "short_term.1.row11.g",
+   "short_term.1.row11.h",
+   "short_term.2.d",
+   "short_term.2.e",
+   "short_term.2.g",
+   "short_term.2.h",
+   "long_term.1.row01.d",
+   "long_term.1.row01.e",
+   "long_term.1.row01.g",
+   "long_term.1.row01.h",
+   "long_term.1.row02.d",
+   "long_term.1.row02.e",
+   "long_term.1.row02.g",
+   "long_term.1.row02.h",
+   "long_term.1.row03.d",
+   "long_term.1.row03.e",
+   "long_term.1.row03.g",
+   "long_term.1.row03.h",
+   "long_term.1.row04.d",
+   "long_term.1.row04.e",
+   "long_term.1.row04.g",
+   "long_term.1.row04.h",
+   "long_term.1.row05.d",
+   "long_term.1.row05.e",
+   "long_term.1.row05.g",
+   "long_term.1.row05.h",
+   "long_term.1.row06.d",
+   "long_term.1.row06.e",
+   "long_term.1.row06.g",
+   "long_term.1.row06.h",
+   "long_term.1.row07.d",
+   "long_term.1.row07.e",
+   "long_term.1.row07.g",
+   "long_term.1.row07.h",
+   "long_term.1.row08.d",
+   "long_term.1.row08.e",
+   "long_term.1.row08.g",
+   "long_term.1.row08.h",
+   "long_term.1.row09.d",
+   "long_term.1.row09.e",
+   "long_term.1.row09.g",
+   "long_term.1.row09.h",
+   "long_term.1.row10.d",
+   "long_term.1.row10.e",
+   "long_term.1.row10.g",
+   "long_term.1.row10.h",
+   "long_term.1.row11.d",
+   "long_term.1.row11.e",
+   "long_term.1.row11.g",
+   "long_term.1.row11.h",
+   "long_term.2.d",
+   "long_term.2.e",
+   "long_term.2.g",
+   "long_term.2.h"
+  ],
+  "f8959": [
+   "1",
+   "2",
+   "3",
+   "4",
+   "5",
+   "6",
+   "7",
+   "8",
+   "9",
+   "10",
+   "11",
+   "12",
+   "13",
+   "14",
+   "15",
+   "16",
+   "17",
+   "18",
+   "19",
+   "20",
+   "21",
+   "22",
+   "23",
+   "24"
+  ],
+  "f8960": [
+   "1",
+   "2",
+   "3",
+   "4a",
+   "4b",
+   "4c",
+   "5a",
+   "5b",
+   "5c",
+   "5d",
+   "6",
+   "7",
+   "8",
+   "9a",
+   "9b",
+   "9c",
+   "9d",
+   "10",
+   "11",
+   "12",
+   "13",
+   "14",
+   "15",
+   "16",
+   "17",
+   "18a",
+   "18b",
+   "18c",
+   "19a",
+   "19b",
+   "19c",
+   "20",
+   "21"
+  ],
+  "f8843": [],
+  "f2441": [
+   "care_provider_1.amount_paid",
+   "care_provider_2.amount_paid",
+   "care_provider_3.amount_paid",
+   "qualifying_person_1.expenses",
+   "qualifying_person_2.expenses",
+   "qualifying_person_3.expenses",
+   "3",
+   "4",
+   "5",
+   "6",
+   "7",
+   "9a",
+   "9b",
+   "9c",
+   "10",
+   "11",
+   "12",
+   "13",
+   "14",
+   "15",
+   "16",
+   "17",
+   "18",
+   "19",
+   "20",
+   "21",
+   "22",
+   "23",
+   "24",
+   "25",
+   "26",
+   "27",
+   "28",
+   "29",
+   "30",
+   "31",
+   "8"
+  ],
+  "f8863": [
+   "1",
+   "2",
+   "3",
+   "4",
+   "5",
+   "7",
+   "8",
+   "9",
+   "10",
+   "11",
+   "12",
+   "13",
+   "14",
+   "15",
+   "16",
+   "18",
+   "19",
+   "27",
+   "28",
+   "29",
+   "30",
+   "31",
+   "6",
+   "17"
+  ],
+  "f1040x": [
+   "1",
+   "2",
+   "3",
+   "4a",
+   "4b",
+   "5",
+   "6",
+   "7",
+   "8",
+   "10",
+   "11",
+   "12",
+   "13",
+   "14",
+   "15",
+   "16",
+   "17",
+   "18",
+   "19",
+   "20",
+   "21",
+   "22",
+   "23"
+  ]
+ },
+ "forms": [
+  "f1040",
+  "f1040nr",
+  "sched_1",
+  "sched_1a",
+  "sched_2",
+  "sched_3",
+  "sched_a",
+  "sched_a_nr",
+  "sched_b",
+  "sched_d",
+  "sched_nec",
+  "sched_oi",
+  "sched_8812",
+  "f8949",
+  "f8959",
+  "f8960",
+  "f8843",
+  "f2441",
+  "f8863",
+  "f1040x"
+ ],
+ "errors": [
+  "amount_too_large",
+  "answer_not_readable",
+  "blank_needed",
+  "blank_unavailable",
+  "document_damaged",
+  "filed_damaged",
+  "form_not_supported",
+  "not_an_amount",
+  "nothing_entered",
+  "pdf_encrypted",
+  "pdf_no_text",
+  "pdf_not_readable",
+  "pdf_too_large",
+  "question_not_available",
+  "reader_timeout",
+  "too_busy",
+  "two_returns",
+  "unknown_filing_status",
+  "unknown_form",
+  "unknown_line",
+  "wrong_year"
+ ],
+ "summary": [
+  "differences_found",
+  "already_changed",
+  "none_found",
+  "not_finished"
+ ],
+ "fica_summary": [
+  "found",
+  "possible",
+  "none_found",
+  "not_checked"
+ ],
+ "checked": [
+  "form",
+  "documents",
+  "arithmetic",
+  "lines",
+  "fica"
+ ],
+ "places": [
+  "questionnaire",
+  "documents"
+ ],
+ "question_notes": [
+  "joint_return_needs_choice",
+  "joint_return_not_open"
+ ],
+ "about": [
+  "additional_medicare_tax",
+  "excess_social_security",
+  "net_investment_income_tax",
+  "student_loan_interest"
+ ],
+ "oi_items": [
+  "b",
+  "c",
+  "d1",
+  "d2",
+  "e",
+  "f",
+  "g",
+  "h",
+  "i",
+  "j",
+  "k.alt_method",
+  "months_claimed",
+  "l2",
+  "l3"
+ ],
+ "roles": [
+  "agi",
+  "deductions",
+  "taxable_income",
+  "tax",
+  "credits",
+  "nec_tax",
+  "other_taxes",
+  "total_tax",
+  "withholding",
+  "estimated",
+  "refundable_credits",
+  "total_payments",
+  "overpaid",
+  "owed"
+ ],
+ "settlement": [
+  "corrected_total_payments",
+  "paid_with_original",
+  "paid_after_filing",
+  "total_paid",
+  "original_overpayment",
+  "net_payments_kept",
+  "corrected_total_tax",
+  "further_refund",
+  "tax_to_pay_now"
+ ]
+}

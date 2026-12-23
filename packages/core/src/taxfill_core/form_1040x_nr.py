@@ -388,11 +388,9 @@ def amend_1040nr(
     # Part II.
     points = []
     if switch == "1040_to_1040nr":
-        points.append("Filing the correct return: Form 1040-NR attached. The original Form 1040 was filed in error — "
-                      "I was a nonresident alien for 2025.")
+        points.append("Form 1040-NR attached, in place of the original Form 1040: I was a nonresident alien for 2025.")
     elif switch == "1040nr_to_1040":
-        points.append("Filing the correct return: Form 1040 attached. The original Form 1040-NR was filed in error — "
-                      "I was a resident alien for all of 2025.")
+        points.append("Form 1040 attached, in place of the original Form 1040-NR: I was a resident alien for all of 2025.")
     else:
         points.append("Amending Form 1040-NR: the corrected Form 1040-NR is attached.")
     for r in rows:

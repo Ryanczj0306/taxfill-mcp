@@ -1,15 +1,20 @@
 import { useCallback, useEffect, useLayoutEffect, useState } from "react";
 import { AppProvider } from "@/app-context";
 import { Shell } from "@/components/shell";
-import { browserLanguage, LanguageProvider, localeOf } from "@/i18n";
+import { OnlyCheckup } from "@/components/only-checkup";
+import { browserLanguage, LanguageProvider, localeOf, useI18n } from "@/i18n";
 import { api, setLostHandler, type Language } from "@/lib/api";
 import { parseRoute, useHash, type Route } from "@/lib/router";
 import { openSession, type Boot } from "@/lib/session";
+import { CheckupPage } from "@/pages/checkup";
+import { AmendmentPage } from "@/pages/checkup-amend";
 import { DocumentsPage } from "@/pages/documents";
+import { FiledPage } from "@/pages/filed";
 import { HomePage } from "@/pages/home";
 import { InterviewPage } from "@/pages/interview";
 import { PickReturnPage } from "@/pages/pick";
 import { PracticePage } from "@/pages/practice";
+import { QuestionsPage } from "@/pages/questions";
 import { ReturnPage, ReturnsPage } from "@/pages/returns";
 import { SettingsPage } from "@/pages/settings";
 import { MissingPage, SoonPage } from "@/pages/simple";
@@ -84,6 +89,7 @@ function Pages() {
 }
 
 function Page({ route }: { route: Route }) {
+  const { t } = useI18n();
   switch (route.page) {
     case "home":
       return <HomePage />;
@@ -99,12 +105,37 @@ function Page({ route }: { route: Route }) {
       return <InterviewPage key={route.id} id={route.id} step={route.step} question={route.question} />;
     case "papers":
       return <DocumentsPage key={route.id} id={route.id} doc={route.doc} kind={route.kind} />;
+    case "filed":
+      return (
+        <OnlyCheckup id={route.id} title={t("checkup.part.filed")}>
+          {/* Each part reads the return again: another window may have changed it. */}
+          <FiledPage key={`${route.id}/${route.part}`} id={route.id} part={route.part} />
+        </OnlyCheckup>
+      );
+    case "questions":
+      return (
+        <OnlyCheckup id={route.id} title={t("checkup.part.questions")}>
+          <QuestionsPage key={route.id} id={route.id} />
+        </OnlyCheckup>
+      );
+    case "checkup":
+      return (
+        <OnlyCheckup id={route.id} title={t("checkup.part.results")}>
+          <CheckupPage key={route.id} id={route.id} line={route.line} />
+        </OnlyCheckup>
+      );
+    case "amend":
+      return (
+        <OnlyCheckup id={route.id} title={t("checkup.part.results")}>
+          <AmendmentPage key={route.id} id={route.id} />
+        </OnlyCheckup>
+      );
     case "documents":
     case "identity":
-      return <PickReturnPage key={route.page} area={route.page} />;
     case "calculation":
+      return <PickReturnPage key={route.page} area={route.page} />;
     case "history":
-      return <SoonPage key={route.page} area={route.page} />;
+      return <SoonPage />;
     case "missing":
       return <MissingPage />;
   }

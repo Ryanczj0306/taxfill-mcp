@@ -7,6 +7,8 @@ import os
 import re
 import sqlite3
 import stat
+import subprocess
+import sys
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 from pathlib import Path
@@ -14,8 +16,10 @@ from pathlib import Path
 import pytest
 from web_client import WRITE, client_for, code
 
+from taxfill_core.compute.years import RETURN_YEARS
 from taxfill_core.workspace import Workspace
 from taxfill_web import __version__
+from taxfill_web.store import YearStore
 
 posix_only = pytest.mark.skipif(os.name == "nt", reason="POSIX modes")
 
@@ -60,10 +64,11 @@ def test_app_info(client, root, monkeypatch, tmp_path):
     status = {y["year"]: y["status"] for y in info["years"]}
     assert status[2025] == "filing" and set(status.values()) <= {"filing", "planning_only"}
     assert list(status) == sorted(status, reverse=True)
+    assert [y["year"] for y in info["years"] if y["checkup"]] == list(RETURN_YEARS)
 
 
 def test_the_provisional_year_is_planning_only(client, planning_year):
-    assert {"year": planning_year, "status": "planning_only"} in client.get("/api/app").json()["years"]
+    assert {"year": planning_year, "status": "planning_only", "checkup": False} in client.get("/api/app").json()["years"]
     for kind in ("checkup", "amend"):
         response = client.post("/api/returns", json={"year": planning_year, "kind": kind}, headers=WRITE)
         assert response.status_code == 422 and code(response) == "kind_not_available"
@@ -141,7 +146,7 @@ def test_a_damaged_file_does_not_hide_the_list(client, root):
     (root / "2025" / "web.sqlite3").write_bytes(b"not a database, long enough to be read as one" * 40)
     (root / "2024" / "meta.json").write_text("{", encoding="utf-8")
     listed = rows(client)
-    assert listed[2025, "checkup-1"]["kind"] == "new" and listed[2024, "default"]["updated"] is None
+    assert listed[2025, "checkup-1"]["kind"] == "checkup" and listed[2024, "default"]["updated"] is None
 
 
 @pytest.mark.parametrize("name, content", [
@@ -176,9 +181,62 @@ def _broken(path, how):
 def test_a_broken_state_file_is_replaced_by_the_next_create(client, root, how):
     create(client, kind="checkup")
     _broken(root / "2025" / "web.sqlite3", how)
-    assert rows(client)[2025, "checkup-1"]["kind"] == "new"
+    assert rows(client)[2025, "checkup-1"]["kind"] == "checkup"  # meta.json says it
     assert create(client, kind="amend")["kind"] == "amend"
-    assert rows(client)[2025, "amend-1"]["kind"] == "amend"
+    db = sqlite3.connect(root / "2025" / "web.sqlite3")
+    assert db.execute("SELECT return_id, kind FROM returns").fetchall() == [("amend-1", "amend")]
+    db.close()
+
+
+def without_kind(root, return_id):
+    """``meta.json`` as an earlier version of the app left it."""
+    path = Workspace(root, 2025, return_id).meta_path
+    kept = json.loads(path.read_text(encoding="utf-8"))
+    assert kept.pop("kind")
+    path.write_text(json.dumps(kept), encoding="utf-8")
+
+
+@pytest.mark.parametrize("lost", ["the database", "the database and the kind", "meta.json", "a hot journal"])
+def test_a_checkup_stays_one_when_the_database_or_meta_is_lost(client, root, lost):
+    row = create(client, kind="checkup")
+    base = root / "2025" / "web.sqlite3"
+    if lost.startswith("the database"):
+        base.unlink()
+    if lost == "meta.json":
+        Workspace(root, 2025, "checkup-1").meta_path.write_text("{", encoding="utf-8")
+    if lost in ("the database and the kind", "a hot journal"):
+        without_kind(root, "checkup-1")
+    if lost == "a hot journal":
+        _killed_in_a_write(base)
+        assert YearStore(base.parent).kinds() == {}  # read-only, SQLite cannot undo the half write
+    listed = rows(client)[2025, "checkup-1"]
+    assert listed["kind"] == "checkup"
+    for method, body in (("GET", None), ("PUT", {"form": "1040", "lines": {}, "revision": ""}), ("DELETE", None)):
+        r = client.request(method, f"/api/returns/{listed['id']}/filed", json=body, headers=WRITE)
+        if lost == "meta.json":  # nothing is written into a return whose version cannot be read
+            assert (r.status_code, code(r)) == (409, "answers_damaged")
+        else:
+            assert r.status_code in (200, 204) or code(r) == "nothing_entered"
+    if lost == "a hot journal":
+        assert not base.with_name("web.sqlite3-journal").exists()
+        assert YearStore(base.parent).kinds() == {("checkup-1", row_created(root)): "checkup"}
+    assert (listed["id"] == row["id"]) == (lost != "meta.json")
+
+
+def row_created(root):
+    return json.loads(Workspace(root, 2025, "checkup-1").meta_path.read_text(encoding="utf-8"))["created"]
+
+
+def _killed_in_a_write(path):
+    """The database as a kill in the middle of a commit leaves it: some pages written, the journal still there."""
+    code = ("import os, sqlite3, sys\n"
+            "db = sqlite3.connect(sys.argv[1], isolation_level=None)\n"
+            "db.execute('PRAGMA cache_size = 1')\n"
+            "db.execute('BEGIN IMMEDIATE')\n"
+            "db.executemany('INSERT INTO returns VALUES (?, ?, ?)', ((f'checkup-{n}', 'checkup', 'x' * 900) for n in range(5, 60)))\n"
+            "os._exit(9)\n")
+    assert subprocess.run([sys.executable, "-c", code, str(path)]).returncode == 9
+    assert path.with_name(path.name + "-journal").stat().st_size
 
 
 @pytest.mark.parametrize("how", ["garbage", "no table"])
@@ -214,10 +272,15 @@ def test_listing_never_creates_or_writes_the_state_file(client, root, monkeypatc
 
 
 def test_the_kind_of_a_purged_return_is_not_inherited(client, root):
+    create(client)
     create(client, kind="checkup")
-    Workspace(root, 2025, "checkup-1").purge()  # by another program
-    Workspace.open(root, 2025, now="2026-06-18 10:00", return_id="checkup-1")
-    assert rows(client)[2025, "checkup-1"]["kind"] == "new"
+    base = root / "2025" / "web.sqlite3"
+    db = sqlite3.connect(base)
+    db.execute("INSERT INTO returns VALUES ('as-filed', 'checkup', 'the time it was made')")
+    db.commit()
+    db.close()
+    Workspace.open(root, 2025, now="2026-06-18 10:00", return_id="as-filed")  # another program's, made later under this name
+    assert rows(client)[2025, "as-filed"]["kind"] == "new"
 
 
 def test_stage_follows_the_disk(client, root):
@@ -419,7 +482,7 @@ def test_sqlite_holds_interface_state_only(client, root):
     create(client)
     create(client, kind="checkup")
     for rid in ("default", "checkup-1"):
-        fill(Workspace(root, 2025, rid), "Synthetic Person 123-45-6789")
+        fill(Workspace(root, 2025, rid), "Synthetic Person 999-88-6789")
     client.get("/api/returns")
     db = sqlite3.connect(root / "2025" / "web.sqlite3")
     tables = [n for (n,) in db.execute("SELECT name FROM sqlite_master WHERE type = 'table'")]
@@ -430,7 +493,7 @@ def test_sqlite_holds_interface_state_only(client, root):
         datetime.fromisoformat(created)
     db.close()
     raw = (root / "2025" / "web.sqlite3").read_bytes()
-    assert b"Synthetic" not in raw and b"123-45-6789" not in raw
+    assert b"Synthetic" not in raw and b"999-88-6789" not in raw
     assert json.loads((root / "2025" / "profile.json").read_text(encoding="utf-8"))["identity"]
 
 

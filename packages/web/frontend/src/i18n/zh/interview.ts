@@ -40,7 +40,7 @@ export const interview: Record<keyof typeof english, string> = {
   "interview.empty_documents": "这里暂时没有问题。接下来可以输入你的税务文件。",
   "interview.unfinished_steps": "还有问题没回答的步骤",
   "interview.after.title": "下一步：你的税务文件",
-  "interview.after.body": "把工资税表（W-2）和其他税表上的数字抄进来。计算报税表的功能还没做好。",
+  "interview.after.body": "把工资税表（W-2）和其他税表上的数字抄进来。",
 
   "step.status": "身份",
   "step.status.intro": "你的国籍或签证，决定了哪些规则适用于你。",
@@ -142,6 +142,7 @@ export const interview: Record<keyof typeof english, string> = {
   "q.name.why": "报税表上的姓名要和政府记录一致。",
   "q.birth_date.name": "出生日期",
   "q.birth_date.prompt": "你的出生日期是哪天？",
+  "q.birth_date.prompt.spouse": "你配偶的出生日期是哪天？",
   "q.birth_date.why": "65 岁或以上的人，标准扣除（Standard deduction）可能更高；有些抵免也和年龄有关。",
   "q.marital_status.name": "婚姻状况",
   "q.marital_status.prompt": "{year} 年 12 月 31 日那天，你的婚姻状况是什么？",
@@ -360,7 +361,7 @@ export const interview: Record<keyof typeof english, string> = {
   "presence.rule": "离开当天和回来当天，都算在美国。",
   "presence.not_counted": "哪些日子可能不算",
   "presence.exceptions":
-    "美国国税局（IRS）规定有些日子不算。TaxFill 只按一般情况计算。如果你符合下面某一条，请看第 519 号刊物（Publication 519），或咨询专业人士：",
+    "美国国税局（IRS）规定有些日子不算。TaxFill 只按一般情况计算。如果你符合下面某一条，请看国税局第 519 号出版物（Publication 519），或咨询专业人士：",
 
   "states.lived": "在哪里居住",
   "states.worked": "在哪里工作",

@@ -2,6 +2,7 @@ import type {
   AnswerChange, Conclusion, DocumentCheck, DocumentKind, Interview, Question, RequiredDocument, TaxDocument,
 } from "../src/lib/api";
 import backend from "./backend.fixture.json" with { type: "json" };
+import { FakeFiled } from "./fake-filed";
 
 export type Reply = { status: number; body?: unknown };
 type Stored = { state: "answered" | "unknown"; value: unknown };
@@ -17,6 +18,8 @@ const EXCEPTIONS = { code: "exceptions_not_applied", params: { exceptions: backe
 export class FakeReturn {
   answers = new Map<string, Stored>();
   documents: TaxDocument[] = [];
+  /** The parts only a checkup has. */
+  checkup = new FakeFiled();
   /** Lay something over the conclusion, to look at one the rules above never reach. */
   conclusion: Partial<Interview["conclusion"]> = {};
   /** The days so far in the year after, which the server sends once that year has begun. */
@@ -38,7 +41,7 @@ export class FakeReturn {
       return { status: 200, body: { documents: this.documents, required: this.required() } };
     if (rest === "/documents") return this.save(undefined, body as TaxDocument);
     const found = this.documents.find((d) => rest === `/documents/${d.id}`);
-    if (!found) return undefined;
+    if (!found) return this.checkup.handle(method, rest, body);
     if (method === "DELETE") {
       this.documents = this.documents.filter((d) => d !== found);
       return { status: 204 };

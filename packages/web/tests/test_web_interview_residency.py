@@ -84,6 +84,8 @@ def test_f1_since_2020_is_a_resident_in_2025(client):
     agree(shown, engine, status="resident", form="1040")
     assert shown["facts"]["exempt_years"] == [2020, 2021, 2022, 2023, 2024] and shown["facts"]["counted"] == 365
     assert {"substantial_presence_met", "student_limit_reached", "resident_from_january_1"} <= set(shown["reason_codes"])
+    # The limit has an exception, which nobody but the IRS decides. The page links the text of the publication.
+    assert [c["title"] for c in shown["citations"] if "do not intend to reside permanently" in c["title"]]
 
 
 def test_f1_since_2020_back_on_january_20_has_a_dual_status_year(client):
@@ -301,6 +303,31 @@ def test_resident_married_to_a_nonresident(client):
     assert "election_6013g_possible" in shown["reason_codes"]
     stored = json.loads((client.app.state.library.root / "2025" / "profile.json").read_text(encoding="utf-8"))
     assert stored["residency_facts"]["days_in_us"] and "section_6013_election" not in stored["residency_facts"]
+
+
+def test_a_choice_of_an_earlier_year_goes_on(client):
+    """F-1 since 2022, married to a citizen, and the 2024 return was a joint Form 1040 with the choice to treat both as
+    residents. Instructions for Form 1040 (2025), p. 13: "This choice remains in effect in subsequent years until
+    terminated." So the student's own nonresidence no longer names the form, and no other form is named either."""
+    answers = Answers(client)
+    own = stay(answers, [period("F-1", "2022-08-20", activity="student")], "2022-08-20")
+    assert (own["status"], own["return_form"], own["definitive"]) == ("nonresident", "1040-NR", True)
+    answers.say("marital_status", "married")
+    answers.say("us_status", "citizen", person="spouse")
+    answers.say("filed_forms", {"2024": "1040_with_6013_election", "2023": "1040-NR", "2022": "1040-NR"})
+    shown = answers.conclusion
+    assert (shown["status"], shown["return_form"], shown["definitive"]) == ("undetermined", "undetermined", False)
+    assert shown["reason_codes"][0] == "section_6013_election_continues"
+    assert "student_days_exempt" in shown["reason_codes"]                       # what the days alone say is still told
+    assert not {"election_6013g_possible", "election_6013h_possible"} & set(shown["reason_codes"])
+    assert any("remains in effect" in c["title"] for c in shown["citations"])
+    assert (shown["missing"], shown["limits"]) == ([], None)
+    # A plain Form 1040-NR in between leaves nothing that could go on, and neither does a divorce.
+    answers.say("filed_forms", {"2024": "1040-NR", "2023": "1040_with_6013_election", "2022": "1040-NR"})
+    assert answers.conclusion["return_form"] == "1040-NR"
+    answers.say("filed_forms", {"2024": "1040_with_6013_election", "2023": "1040-NR", "2022": "1040-NR"})
+    answers.say("marital_status", "unmarried")
+    assert answers.conclusion["return_form"] == "1040-NR"
 
 
 def test_a_spouse_with_a_visa_is_classified_on_their_own_facts(client):

@@ -34,6 +34,7 @@ class Member:
     student: bool = False
     disabled: bool = False
     credit: str | None = None  # "child_tax_credit" or "credit_for_other_dependents"
+    decided_by: str | None = None  # the answer that keeps the person out of the child tax credit
 
 
 def considered_age(born: date, year: int) -> int:
@@ -98,7 +99,8 @@ def dependents(w: Work) -> list[Member]:
     # "If you are filing a joint return, only one filer must have a valid SSN": Instructions for Schedule 8812, p. 1.
     if any(m.credit == "child_tax_credit" for m in out) and not any(filer_ssn(w).values()):
         for m in out:
-            m.credit = m.credit and "credit_for_other_dependents"
+            if m.credit == "child_tax_credit":
+                m.credit, m.decided_by = "credit_for_other_dependents", "taxpayer.ssn_valid_for_work"
     return out
 
 
@@ -133,6 +135,10 @@ def _member(w: Work, person: str, row: int, d: Dependent) -> Member | None:
             m.credit = "child_tax_credit"
         elif d.has_ssn or d.has_ssn is False and w.need("has_itin_or_atin", person):
             m.credit = "credit_for_other_dependents"
+    if m.credit != "child_tax_credit":
+        m.decided_by = f"{person}." + (
+            "us_status" if not d.us_status else "relation" if relation not in _CHILD_LINE else
+            "birth_date" if age >= 17 or not m.qualifying else "has_ssn")
     return m
 
 

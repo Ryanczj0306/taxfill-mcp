@@ -25,6 +25,7 @@ what to do next.
 from __future__ import annotations
 
 import hashlib
+import http.client
 import io
 import json
 import math
@@ -74,8 +75,9 @@ _USER_AGENT = (
     "(KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
 )
 
-# Transient answers are retried (re-plan JK2): HTTP 429 and 5xx, a timeout, and a connection that never
-# completed (URLError / ConnectionError) get three attempts with a short backoff — about 2 s, then 6 s — and a
+# Transient answers are retried (re-plan JK2): HTTP 429 and 5xx, a timeout, a connection that never completed
+# (URLError / ConnectionError) and an answer that is cut off or is no HTTP (HTTPException: a hotel's login page, a
+# proxy) get three attempts with a short backoff — about 2 s, then 6 s — and a
 # Retry-After header is honoured up to 30 s. HTTP 401/403 are NOT retried: they are the host's policy refusal,
 # which routes to the pack's digest-verified mirror. 404 is an answer, not a flake. The Wayback mirrors go
 # through the same loop, so a rate-limited (429) snapshot gets the retries too. ``_sleep`` is the injection
@@ -104,7 +106,7 @@ class RefusedFetchError(FetchError):
 
 
 class OfflineFetchError(FetchError):
-    """The network is unreachable (no HTTP response at all).
+    """The network is unreachable (no HTTP response at all, or one that broke off).
 
     Callers that can proceed from a pre-populated cache (e.g. the form-pack
     test harness) catch this subclass to skip gracefully.
@@ -270,11 +272,12 @@ def _download(url: str, timeout: float, *, open_url=None) -> bytes:
                 _sleep(_retry_delay(attempt, exc))
                 continue
             raise _http_failure(url, exc, attempt) from exc
-        except (urllib.error.URLError, TimeoutError, ConnectionError, OSError) as exc:
+        except (urllib.error.URLError, TimeoutError, ConnectionError, OSError, http.client.HTTPException) as exc:
             if attempt < attempts:
                 _sleep(_retry_delay(attempt, exc))
                 continue
-            reason = getattr(exc, "reason", exc)
+            # What a broken answer said is not repeated.
+            reason = getattr(exc, "reason", exc) if isinstance(exc, OSError) else type(exc).__name__
             tried = f" after {attempt} attempts" if attempt > 1 else ""
             raise OfflineFetchError(
                 f"could not reach {url} ({reason}){tried} — the network looks unreachable; connect "

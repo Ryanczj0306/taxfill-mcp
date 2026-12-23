@@ -10,6 +10,9 @@ export function formatMoney(amount: string, { sign = false } = {}): string {
   return `${prefix}$${grouped}${tail}`;
 }
 
+/** A number of children or steps. The forms keep it among the amounts, but it is no money. */
+export const formatCount = (count: string, options?: { sign?: boolean }) => formatMoney(count, options).replace("$", "");
+
 /** first − second, exactly, as a decimal string. Undefined when either is not an amount in dollars and cents. */
 export function subtract(first: string, second: string): string | undefined {
   const [a, b] = [first, second].map((amount) => {

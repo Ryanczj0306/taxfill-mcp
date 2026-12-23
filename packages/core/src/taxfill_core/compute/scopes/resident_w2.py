@@ -25,7 +25,7 @@ from taxfill_core.compute.models import ComputedReturn, FactDocument, Note, Prob
 from taxfill_core.compute.sheet import Sheet, answer, line
 from taxfill_core.knowledge import Citation, list_treaty_countries, load_treaty, normalize_treaty_country
 
-__all__ = ["SCOPE", "check_treaty", "treaty_state"]
+__all__ = ["SCOPE", "TREATY_NOTES", "check_treaty", "treaty_state"]
 
 ME = "taxpayer"
 STATUS = "single"
@@ -79,7 +79,7 @@ def _check(check: Check) -> None:
         if d.owner != ME:
             check.refuse("document_owner_not_covered", document_id=d.id, owner=d.owner)
     if not documents:
-        check.add("missing", "document_missing", document_kind="W-2", owner=ME)
+        shared.ask_for_w2(check)
     shared.check_documents(check)
     shared.check_paystubs(check)
     w2.check_w2s(check, documents, born)
@@ -136,10 +136,16 @@ def check_treaty(check: Check) -> None:
         check.need("citizenship")
 
 
+# What a resident reads about a treaty that the figures do not use, by ``treaty_state``.
+TREATY_NOTES = {"ask": "treaty_exemption_not_claimed", "unread": "treaty_not_checked",
+                "teacher": "treaty_teacher_not_checked"}
+
+
 def treaty_state(facts: ReturnFacts) -> str | None:
     """'ask' when a shipped treaty exempts wages of a student (F, J, M, Q) or a teacher or researcher (J, Q) and excepts
     the article from its saving clause; 'country' when the citizenship is missing; 'unread' for a country without a
-    treaty file here, and for a teacher or researcher on another visa."""
+    treaty file here; 'teacher' when such an article for teachers and researchers exists and the visa (H-1B, O-1) does
+    not say whether the person is one."""
     held = [s.strip().upper() for s in facts.residency.statuses_in_year]
     if facts.residency.citizen or not held:
         return None
@@ -156,7 +162,7 @@ def treaty_state(facts: ReturnFacts) -> str | None:
     if teacher is not None and teacher.saving_clause_exception:
         if any(s.startswith(("J-1", "Q-1")) and "STUDENT" not in s for s in held):
             return "ask"
-        return "unread" if any(s.startswith(("H-1B", "O-1")) for s in held) else None
+        return "teacher" if any(s.startswith(("H-1B", "O-1")) for s in held) else None
     return None
 
 
@@ -216,9 +222,8 @@ def _compute(facts: ReturnFacts) -> ComputedReturn:
 
     if outcome.kind == "owed" and outcome.amount >= law(facts.year).tax.estimated_tax_safe_harbor.underpayment_de_minimis:
         notes.append(Note(code="underpayment_penalty_not_figured"))  # line 38
-    treaty = treaty_state(facts)
-    if treaty in ("ask", "unread"):
-        notes.append(Note(code="treaty_exemption_not_claimed" if treaty == "ask" else "treaty_not_checked"))
+    if told := TREATY_NOTES.get(treaty_state(facts) or ""):
+        notes.append(Note(code=told))
     return ComputedReturn(
         year=facts.year, form="1040", filing_status=STATUS, scope_id=SCOPE.id, forms=s.forms, boxes=s.boxes,
         not_due=s.not_due, notes=notes, outcome=outcome)
@@ -274,7 +279,7 @@ SCOPE = Scope(
     id="resident_w2", order=10, matches=_matches, check=_check, compute=_compute,
     documents={"W-2": w2.BOXES, "1095-B": ANY_BOX, "1095-C": ANY_BOX, "paystub": ANY_BOX},
     answers=frozenset({
-        "birth_date", "blind", "claimed_as_dependent", "claimed_on_another_return", "claimant_has_to_file", "other_items",
+        "any_w2", "birth_date", "blind", "claimed_as_dependent", "claimed_on_another_return", "claimant_has_to_file", "other_items",
         "marketplace_insurance", "foreign_accounts",
         "itemizable_items", "itemized_amounts", *shared.PAYMENTS, *shared.PAYMENTS.values(), "w2_box14", "ssn_valid_for_work",
         "main_home_in_us", "eic_child_of_another", "eic_disallowed_before", "full_time_student", "treaty_exemption",

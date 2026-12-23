@@ -14,9 +14,10 @@ from taxfill_web import errors
 from taxfill_web.errors import ApiError
 from taxfill_web.library import Library
 from taxfill_web.routes import app as app_routes
-from taxfill_web.routes import documents, interview, practice, returns, session, settings
+from taxfill_web.routes import checkup, documents, filed, interview, practice, returns, session, settings
 from taxfill_web.security import SecurityMiddleware, Session
 from taxfill_web.store import Settings
+from taxfill_web.work import LongWork
 
 STATIC_DIR = Path(__file__).resolve().parent / "static"
 _METHODS = ["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"]
@@ -63,9 +64,10 @@ def create_app(root: Path, token: str, *, port: int, static_dir: Path = STATIC_D
     app.state.library = Library(root)
     app.state.settings = Settings(root)
     app.state.today = today
+    app.state.reading, app.state.downloading = LongWork(), LongWork()
     errors.install(app)
     app.add_middleware(SecurityMiddleware, session=app.state.session, port=port)
-    for area in (session, app_routes, returns, interview, documents, settings, practice):
+    for area in (session, app_routes, returns, interview, documents, filed, checkup, settings, practice):
         app.include_router(area.router)
     api_routes = list(app.router.routes)
 

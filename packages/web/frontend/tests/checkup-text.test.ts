@@ -1,0 +1,203 @@
+import { expect, test } from "vitest";
+import { en } from "../src/i18n/en";
+import { checkup as checkupEn } from "../src/i18n/en/checkup";
+import { lines as linesEn } from "../src/i18n/en/lines";
+import { returnCheck as returnCheckEn } from "../src/i18n/en/return-check";
+import { returnQuestions as returnQuestionsEn } from "../src/i18n/en/return-questions";
+import { formKey, lineName } from "../src/i18n/lines";
+import { zh } from "../src/i18n/zh";
+import fixture from "./checkup.fixture.json";
+
+// checkup.fixture.json is written from the engine by packages/web/tests/test_web_checkup_codes.py --write.
+const texts = en as Record<string, string>;
+const chinese = zh as Record<string, string>;
+const placeholders = (key: string) => [...texts[key]!.matchAll(/\{(\w+)\}/g)].map((m) => m[1]!);
+const mine = Object.keys({ ...checkupEn, ...linesEn, ...returnCheckEn, ...returnQuestionsEn });
+const codes = fixture.codes as Record<string, Record<string, string[]>>;
+
+/** What the page has besides a code's params: the fields of the finding the code is on. */
+const BESIDE: Record<string, string[]> = {
+  formcheck: ["filed", "expected"],
+  "formcheck.condition": ["filed_status", "expected_status", "test_met_on"],
+  doccheck: ["difference"],
+  fica: ["document_id"],
+  deadline: ["amount_limit"],
+  total: ["difference"],
+};
+/** Texts of an area that stand beside its codes and belong to none. */
+const EXTRA: Record<string, RegExp> = {
+  deadline: /\.(passed|ahead)$/,
+  diff: /^(other|follows\.unchecked|age_or_blindness\.hint)$/,
+};
+
+test.each(Object.keys(codes))("every code of %s has a text that uses only what is sent with it", (area) => {
+  for (const [code, params] of Object.entries(codes[area]!)) {
+    const key = `${area}.${code}`;
+    expect(texts, key).toHaveProperty([key]);
+    for (const name of placeholders(key)) expect([...params, ...(BESIDE[area] ?? [])], `${key} {${name}}`).toContain(name);
+  }
+});
+
+test.each(Object.keys(codes))("no text of %s is left without a code", (area) => {
+  const inner = Object.keys(codes).filter((a) => a.startsWith(`${area}.`));
+  const known = codes[area]!;
+  for (const key of mine.filter((k) => k.startsWith(`${area}.`) && !inner.some((a) => k.startsWith(`${a}.`)))) {
+    const code = key.slice(area.length + 1);
+    if (code === "other" || code.startsWith("name.") || EXTRA[area]?.test(code)) continue;
+    expect(Object.keys(known), key).toContain(code);
+  }
+});
+
+test("a date says what is still possible, before it and after it", () => {
+  for (const code of Object.keys(codes.deadline!))
+    for (const when of ["passed", "ahead"]) expect(texts).toHaveProperty([`deadline.${code}.${when}`]);
+});
+
+test("every calculation step has a text", () => {
+  for (const step of fixture.steps) expect(texts).toHaveProperty([`op.${step}`]);
+  const known = [...fixture.steps, "other"];
+  for (const key of mine.filter((k) => k.startsWith("op."))) expect(known).toContain(key.slice(3));
+});
+
+const ASKED_OF_DEPENDENTS = /^q\.(can_be_claimed|relation|lived_with_you|lived_with_you_in_us|permanently_disabled|has_itin_or_atin|has_ssn|care_expenses)\./;
+
+test("every question has its words", () => {
+  for (const q of fixture.questions) {
+    for (const part of ["name", "prompt", "why"]) expect(texts, q.id).toHaveProperty([`q.${q.id}.${part}`]);
+    if (["money", "amounts"].includes(q.control) && q.stored) expect(texts, q.id).toHaveProperty([`q.${q.id}.help`]);
+    for (const option of q.options) expect(texts, q.id).toHaveProperty([`q.${q.id}.option.${option}`]);
+  }
+  const options = (id: string) =>
+    mine.filter((k) => k.startsWith(`q.${id}.option.`) && !k.endsWith(".hint")).map((k) => k.split(".")[3]);
+  expect(options("other_items").sort()).toEqual([...fixture.other_items].sort());
+  expect(options("itemized_amounts").sort()).toEqual([...fixture.itemized].sort());
+  const known = [...fixture.questions.map((q) => q.id), "filing_status", "has_ssn"];
+  for (const key of mine.filter((k) => k.startsWith("q."))) expect(known, key).toContain(key.split(".")[1]);
+});
+
+test("a question names only what the page knows", () => {
+  const special: Record<string, string[]> = {
+    same_document: ["document", "other"],
+    student_wages_on_w2: ["document"],
+    student_arrival_in_time: ["from_year"],
+  };
+  for (const key of mine.filter((k) => k.startsWith("q."))) {
+    const allowed = ["year", "next", ...(special[key.split(".")[1]!] ?? [])];
+    if (key.includes(".dependent") || ASKED_OF_DEPENDENTS.test(key)) allowed.push("name");
+    for (const name of placeholders(key)) expect(allowed, key).toContain(name);
+  }
+});
+
+const CHOICES = ["treaty_exemption", "treaty_standard_deduction", "treaty_investment_rates", "first_year_choice", "foreign_tax_credit"];
+
+test("an election or a treaty claim explains both sides evenly", () => {
+  const twoWays = fixture.questions.filter((q) => q.options.some((o) => o.startsWith("do_not_"))).map((q) => q.id);
+  expect(twoWays.sort()).toEqual([...CHOICES].sort());
+  for (const q of fixture.questions.filter(({ id }) => CHOICES.includes(id))) {
+    for (const catalog of [texts, chinese]) {
+      const hints = q.options.map((o) => catalog[`q.${q.id}.option.${o}.hint`] ?? "");
+      const [short, long] = hints.map((h) => h.length).sort((a, b) => a - b);
+      expect(short, q.id).toBeGreaterThan(0);
+      expect(long! / short!, q.id).toBeLessThan(4);
+      for (const text of [...hints, catalog[`q.${q.id}.help`]!, catalog[`q.${q.id}.why`]!])
+        expect(text, q.id).not.toMatch(/recommend|should|better|best|advis|建议|最好|应该|推荐|更划算/i);
+    }
+  }
+});
+
+test("the First-Year Choice comes with its conditions, its time limit and what each side gives up", () => {
+  const says = (key: string, english: RegExp[], han: RegExp[]) => {
+    for (const words of english) expect(texts[key], key).toMatch(words);
+    for (const words of han) expect(chinese[key], key).toMatch(words);
+  };
+  says("q.first_year_choice.help",
+    [/31 days in a row/, /75%/, /sent only after the day test for \{next\} is met/, /Form 4868/, /generally does not count/],
+    [/连续待满 31 天/, /75%/, /等 \{next\} 年的天数达到要求以后才能寄出/, /Form 4868/, /一般不算数/]);
+  says("q.first_year_choice.option.make.hint",
+    [/lower rates/, /whole world/, /no standard deduction/, /signed statement/], [/税率较低/, /全世界/, /不能用标准扣除/, /签名的声明/]);
+  says("q.first_year_choice.option.do_not_make.hint",
+    [/only income from the US/, /fewer kinds of deductions/, /30%/], [/只为来自美国的收入/, /能扣的项目较少/, /30%/]);
+  says("choice.first_year_choice.body", [/without the standard deduction/, /31 days/], [/不能用标准扣除/, /31 天/]);
+  for (const [key, text] of [...Object.entries(texts), ...Object.entries(chinese)].filter(([key]) => key.includes("first_year_choice")))
+    expect(text, key).not.toMatch(/both (choices )?are (allowed|fine)|either is fine|(两种|两个)(选择)?都(可以|行)/i);
+});
+
+test("the five years of a student are not said to be without exception", () => {
+  expect(texts["reason.student_limit_reached"]).toMatch(/exception.+do not intend to live in the US permanently.+rules of the visa.+TaxFill does not decide/);
+  expect(chinese["reason.student_limit_reached"]).toMatch(/例外.+不打算长期住在美国.+遵守签证规定.+TaxFill 不判断/);
+});
+
+test("the filing date asked for is the day the return was sent, not the day it was accepted", () => {
+  expect(texts["history.filed_on_help"]).toMatch(/the day it was sent.+electronic postmark.+before the IRS accepted it/);
+  expect(chinese["history.filed_on_help"]).toMatch(/发送的那天.+Electronic postmark.+比国税局接受的日期早/);
+});
+
+test("law that is not settled is the person's own position", () => {
+  for (const key of ["note.treaty_student_work_is_your_position", "note.state_tax_on_exempt_wages_left_out", "q.wages_while_student.help"]) {
+    expect(texts[key], key).toMatch(/your own position/);
+    expect(chinese[key], key).toMatch(/你自己的立场/);
+  }
+});
+
+test("every line has a name in both languages, and no name is left over", () => {
+  const used = new Set<string>();
+  for (const [form, lines] of Object.entries(fixture.lines))
+    for (const line of lines) {
+      const found = lineName(form, line);
+      expect(found, `${form}.${line}`).toBeDefined();
+      used.add(found!.name);
+      if (found!.column) used.add(found!.column);
+      expect(Object.keys(found!.params), `${form}.${line}`).toEqual(placeholders(found!.name));
+    }
+  for (const key of Object.keys(linesEn)) expect(used, key).toContain(key);
+  for (const [form, lines] of Object.entries(fixture.key_lines)) for (const line of lines) expect(lineName(form, line)).toBeDefined();
+});
+
+test("a table's line has its column, and a second copy the names of the first", () => {
+  expect(lineName("sched_nec", "2c.c")).toEqual({ name: "line.sched_nec.2c", column: "column.sched_nec.c", params: {} });
+  expect(lineName("sched_nec", "9c")).toEqual({ name: "line.sched_nec.9", column: "column.sched_nec.c", params: {} });
+  expect(lineName("sched_nec", "16.row2.f")).toEqual({ name: "line.sched_nec.16", column: "column.sched_nec.16.f", params: { n: 2 } });
+  expect(lineName("sched_d", "8a.h")).toEqual({ name: "line.sched_d.8a", column: "column.h", params: {} });
+  expect(lineName("f8949_2", "long_term.1.row03.h")).toEqual({ name: "line.f8949.long_term.1", column: "column.h", params: { n: 3 } });
+  expect(lineName("sched_b", "interest_12.amount")).toEqual({ name: "line.sched_b.interest", params: { n: 12 } });
+  expect(lineName("1040-NR", "25g")).toEqual({ name: "line.f1040nr.25g", params: {} });
+  expect(lineName("f1040", "8b")).toBeUndefined();
+  expect(lineName("f1040", "99")).toBeUndefined();
+});
+
+test("every form has a name", () => {
+  for (const form of fixture.forms) {
+    expect(texts).toHaveProperty([`form.${formKey(form)}`]);
+    expect(texts).toHaveProperty([`form.short.${formKey(form)}`]);
+    // The official English name stands in both languages.
+    for (const catalog of [texts, chinese]) expect(catalog[`form.${form}`]).toContain(texts[`form.short.${form}`]);
+  }
+});
+
+test("the results, the refusals and the draft have their words", () => {
+  const all = (area: string, names: string[]) => {
+    for (const name of names) expect(texts).toHaveProperty([`${area}.${name}`]);
+  };
+  all("results.summary", fixture.summary.flatMap((code) => [code, `${code}.body`]));
+  all("results.fica", fixture.fica_summary);
+  all("results.checked", fixture.checked);
+  all("questions.place", fixture.places);
+  all("questions.note", fixture.question_notes);
+  all("about", fixture.about);
+  all("oi_item", fixture.oi_items.map((item) => item.split(".")[0]!));
+  all("amendment.role", fixture.roles);
+  all("amendment.settlement", fixture.settlement);
+  all("code", fixture.errors);
+});
+
+test("the words put into a sentence exist", () => {
+  for (const kind of fixture.treaty_income) expect(texts).toHaveProperty([`treaty_income.${kind}`]);
+  for (const status of ["resident", "nonresident", "dual_status"]) expect(texts).toHaveProperty([`residency.${status}`]);
+});
+
+test("no verdict on the checkup's texts (ADR-0003)", () => {
+  for (const key of mine) {
+    expect(texts[key], key).not.toMatch(/\b(correct|correctly|right|ready to file)\b|guarantee/i);
+    expect(chinese[key], key).not.toMatch(/正确|可以提交|可以(直接)?报税了|保证|没有问题/);
+  }
+});

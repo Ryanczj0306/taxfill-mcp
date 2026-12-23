@@ -1,9 +1,11 @@
 import type { Conclusion } from "@/lib/api";
 
-export type Outcome = "resident" | "nonresident" | "dual_status" | "unsupported" | "undetermined";
+export type Outcome = "resident" | "nonresident" | "dual_status" | "unsupported" | "undetermined" | "choice_continues";
 
 /** What the page may say. An answer that could still change is never shown as one (ADR-0003). */
 export function outcomeOf(c: Conclusion): Outcome {
+  // Nothing has to be missing here: the answers name no form because of an earlier choice (section 6013).
+  if (c.reason_codes.includes("section_6013_election_continues")) return "choice_continues";
   if (!c.definitive || c.status === "undetermined" || c.return_form === "undetermined") return "undetermined";
   if (c.status === "dual_status" || c.return_form === "dual_status") return "dual_status";
   if (!c.supported) return "unsupported";
