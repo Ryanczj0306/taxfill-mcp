@@ -1198,9 +1198,9 @@ class BottomLineResult(BaseModel):
         default_factory=dict,
         description="Facts that are not recorded and move ``bottom``: how far the other reading of each alone moves it.")
     low: int = Field(
-        default=0, description="The lowest result: every open fact that lowers it read that way, ``public_benefit_open`` left out.")
+        default=0, description="The lowest result of the open facts' readings, ``public_benefit_open`` left out.")
     high: int = Field(
-        default=0, description="The highest one: every open fact that raises it, ``public_benefit_possible`` counted.")
+        default=0, description="The highest one, ``public_benefit_possible`` counted.")
 
 
 class MissingBlock(BaseModel):
@@ -4528,7 +4528,8 @@ def _with_senior_flags(profile: Profile, year: int, income: IncomeSnapshot) -> I
 
 def _bottom_line(income: IncomeSnapshot, status: str, year: int, knowledge_dir, **how) -> BottomLineResult:
     """One return's figure (_price) with its range: _price names the facts that are not recorded and takes one reading of
-    each, and here the figure is worked again with the other one."""
+    each, and here the figure is worked again with the other one. Two facts can move it the other way together than each
+    alone (taxed care benefits raise the tax, and the child credit that is refunded), so every reading counts for both ends."""
     result = _price(income, status, year, knowledge_dir, **how)
     how["notes"] = None
 
@@ -4537,10 +4538,12 @@ def _bottom_line(income: IncomeSnapshot, status: str, year: int, knowledge_dir, 
         return _price(income, status, year, knowledge_dir, other_way=facts, **how) if facts else result
 
     moves = {fact: reread(frozenset({fact})).bottom - result.bottom for fact in result.open_facts}
-    worst, best = (reread(frozenset(f for f, by in moves.items() if by * sign > 0)) for sign in (-1, 1))
+    readings = [result, reread(frozenset(moves)), *(reread(frozenset({fact})) for fact in moves),
+                *(reread(frozenset(f for f, by in moves.items() if by * sign > 0)) for sign in (-1, 1))]
     return result.model_copy(update={
         "open_facts": {f: by for f, by in moves.items() if by},
-        "low": worst.bottom - worst.public_benefit_open, "high": best.bottom + best.public_benefit_possible})
+        "low": min(r.bottom - r.public_benefit_open for r in readings),
+        "high": max(r.bottom + r.public_benefit_possible for r in readings)})
 
 
 def _price(

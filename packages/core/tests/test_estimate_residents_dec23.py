@@ -242,6 +242,20 @@ def test_benefits_without_a_known_care_cost_have_both_figures():
         assert any("$600 lower" in line and field in line for line in est.what_would_change_it)
 
 
+def test_two_open_facts_together_count_for_both_ends():
+    # Separate return, the spouse's amounts not given, four children, pay 37,002, dividends 4,600, box 10 of 5,000 for care of 3,000.
+    # Taxed benefits raise the tax, and as earned income the refunded child credit too. The point, 2,500 taxed: 28,352, tax 3,167;
+    # of 8,800 the credit refunds 15% x (39,502 - 2,500) = 5,550, with 500 withheld 6,050. The spouse earned nothing, 5,000 taxed:
+    # tax 3,467, the 5,333 left, 5,833. Only 3,000 received, 500 taxed: tax 2,927, 15% x 35,002 = 5,250, 5,750. Both, 3,000 taxed:
+    # tax 3,227, the 5,573 left, 6,073.
+    children = [_child(born) for born in ("2025-06-15", "2015-06-15", "2015-06-15", "2024-06-15")]
+    est = estimate_refund(_filer("married_filing_separately", *children, spouse=_spouse()), 2025,
+                          _with_care(37_002, 500, 5_000, 3_000, dividends=4_600))
+    assert (est.low, est.point, est.high) == (5_750, 6_050, 6_073)
+    for alone in ("$217 lower", "$300 lower"):
+        assert any(alone in line for line in est.what_would_change_it)
+
+
 def test_box_10_above_the_limit_of_one_plan_is_in_box_1_already():
     # Line 12: "don't include amounts reported in box 10 that exceed your plan's exclusion and are therefore reported as wages
     # in box 1". Box 10 of 6,000 on one form counts as 5,000. Cost 6,000 for two people: 3,175 and a care credit of 20% x
