@@ -480,7 +480,7 @@ def fill_form(
     nonresident-alien spouse has no SSN/ITIN (and needs none) writes 'NRA' in the MFS ENTRY
     SPACE (the Instructions for Form 1040: "enter 'NRA' in the entry space") —
     `filing_status.spouse_or_qualifying_person_name` on the 2023/2024 1040 packs,
-    `filing_status.mfs_spouse_name` on 2025 and the 2026 draft — and leaves `spouse.identifying_number` blank.
+    `filing_status.mfs_spouse_name` on 2025 and 2026 — and leaves `spouse.identifying_number` blank.
 
     PRINT-ONLY (hand-fill) packs — CT ct1040, HI n11, NM pit1, SC sc1040: when the pack carries
     overlay coordinates the worksheet values are STAMPED onto the blank and the result is

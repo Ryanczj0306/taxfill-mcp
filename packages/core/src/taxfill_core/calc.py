@@ -784,7 +784,7 @@ class AdditionalMedicareTaxResult(BaseModel):
 
     additional_medicare_tax: int = Field(
         description="Form 8959's total, rounded to whole dollars (to Schedule 2 — the lines are named in the work "
-                    "from form_lines; the 2026 drafts split wages and self-employment)."
+                    "from form_lines; the 2026 forms split wages and self-employment)."
     )
     wage_portion: Decimal = Field(description="Part I tax on Medicare wages above the threshold: Form 8959's wage "
                                               "tax line, rounded to whole dollars.")
@@ -1954,7 +1954,7 @@ def _ptc_settle(
         return ptc_amount, 0, repayment, line24_text, (
             f"APTC {_dollars(aptc_whole)} exceeds PTC {_dollars(ptc_amount)} by {_dollars(repayment)}; there is NO "
             f"repayment limitation at any income — OBBBA §71305 removes IRC 36B(f)(2)(B) for taxable years beginning "
-            f"after December 31, 2025 (Rev. Proc. 2025-32 §2.04), and the draft 2026 Form 8962 reserves lines 28-29 "
+            f"after December 31, 2025 (Rev. Proc. 2025-32 §2.04), and the 2026 Form 8962 reserves lines 28-29 "
             f"— repay the full {_dollars(repayment)} (Schedule 2)."
         )
     if diff >= 0:
@@ -9916,7 +9916,7 @@ class ForeignTaxCreditElectionResult(BaseModel):
         default=None,
         description=(
             "The form pack that files the credit the long way, for the year asked about — or None "
-            "when that year ships no f1116 pack (2023-2025, plus the 2026 draft), because naming a path that "
+            "when that year ships no f1116 pack (it ships for 2023-2026), because naming a path that "
             "does not exist sends the caller into a FileNotFoundError."
         ),
     )
@@ -10379,7 +10379,7 @@ def foreign_tax_credit_election(
         election_costs=costs,
         form_1116_category_box=None if election_made else category_box,
         # None rather than a path that does not exist: f1116 ships for 2023-2025
-        # and the 2026 draft (JT5e), and a caller following an invented key hits FileNotFoundError
+        # and 2026 (JT5e), and a caller following an invented key hits FileNotFoundError
         # (found 2026-08-27 by the adversarial review, which walked 2019-2022).
         form_1116_pack_key=(
             f"formpacks/federal/{year}/f1116"
