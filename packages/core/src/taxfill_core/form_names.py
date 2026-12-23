@@ -74,8 +74,9 @@ _FEDERAL_FORMS = (
     _FederalForm("8843", _set("8843"), _ANY_WORDS | _set(
         "statement exempt individual individuals and with a medical condition standalone")),
     _FederalForm("W-7", _set("w7"), _ANY_WORDS | _set("application individual taxpayer identification itin")),
-    # With the return it extends beside it: '4868 (1040-NR)'.
-    _FederalForm("4868", _set("4868 48681040 48681040sr 48681040nr 10404868 1040sr4868 1040nr4868"), _ANY_WORDS | _set(
+    # With the return it extends behind it: '4868 (1040-NR)'. A return named first ('1040-NR, 4868') may be a second form
+    # of the same item, so that name is unknown.
+    _FederalForm("4868", _set("4868 48681040 48681040sr 48681040nr 48681040ss"), _ANY_WORDS | _set(
         "application automatic extension of time to file individual income return request 6 6month six sixmonth "
         "month months")),
     _FederalForm("1040-ES", _set("1040es"), _VOUCHER_WORDS),
@@ -360,6 +361,8 @@ def state_form(code: str, name: str, forms: dict | None = None) -> tuple[
     schedule). ``forms`` is the knowledge pack's own ``forms`` block: its text for the resident return stands for that
     return, whatever words it uses.
     """
+    if not set(_words(name)) - {"form", "forms"}:
+        return "unknown", None  # an empty name, or the word alone: no form is named
     known = STATE_RETURNS.get(code)
     texts = ["resident", "part_year_or_nonresident"] if known is not None and known.one_form else ["resident"]
     if name.strip() and name.strip() in [str((forms or {}).get(t) or "").strip() for t in texts]:

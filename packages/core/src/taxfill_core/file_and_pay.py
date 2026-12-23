@@ -1167,8 +1167,8 @@ def _form_4868_checklist(item: FilingManifestItem, knowledge_dir) -> ReturnInstr
     """Form 4868, application for the automatic extension: its own table, dates and payment lines, by the form's year.
 
     Every quotation was read on 2026-12-23 in the 2023, 2024, 2025 and 2026 forms (irs-prior), on the page named. The
-    return being extended can stand in ``attached_forms`` or in the name ('4868 (1040-NR)'): the table has rows for a
-    Form 1040-NR and for a Form 1040-SS.
+    return being extended can stand in ``attached_forms`` or in the name ('4868 (1040-NR)', '4868 (1040-SS)'): the table
+    has a row for Forms 1040-NR and 1040-SS.
     """
     y = item.tax_year
     url = f"https://www.irs.gov/pub/irs-prior/f4868--{y}.pdf"
@@ -1188,7 +1188,7 @@ def _form_4868_checklist(item: FilingManifestItem, knowledge_dir) -> ReturnInstr
     behind = [_norm_form(a) for a in item.attached_forms]
     bare_name = re.sub(r"[^0-9a-z]", "", item.form.translate(_DASHES).lower())
     extends_nr = "1040nr" in bare_name or any(_is_nr_form(a) for a in item.attached_forms)
-    extends_ss = "1040ss" in behind
+    extends_ss = "1040ss" in bare_name or "1040ss" in behind
 
     # Address.
     mailing_address = None
@@ -1210,10 +1210,12 @@ def _form_4868_checklist(item: FilingManifestItem, knowledge_dir) -> ReturnInstr
         ))
         pair, row = None, ""
         where = place(item.state) if item.state else ""
-        if _in_foreign_row(item) or where == "foreign":
+        if _in_foreign_row(item) or (where == "foreign" and not (extends_nr or extends_ss)):
             pair, row = form.foreign, f"its row for {_FOREIGN_ROW_WORDS}"
         elif extends_nr or extends_ss:
-            pair, row = form.nr, "its row \"All other Form 1040-NR and 1040-SS filers\", whatever your state"
+            # Before the place: the row says "All other", and nearly every Form 1040-SS comes from a place the foreign
+            # row names too (Puerto Rico). In 2023 the two rows print different addresses.
+            pair, row = form.nr, "its row \"All other Form 1040-NR and 1040-SS filers\", whatever your state or country"
         elif item.state and where == "state":
             found = _state_row(form.states, item.state)
             if found:
@@ -1259,7 +1261,7 @@ def _form_4868_checklist(item: FilingManifestItem, knowledge_dir) -> ReturnInstr
     else:
         payment.append(
             f"{online} \"Your extension will be automatically processed when you pay part or all of your estimated income "
-            f"tax electronically\" (www.irs.gov/Payments; choose \"extension\" as the reason).")
+            f"tax electronically\" (www.irs.gov/Payments).")
     if enclosing_check and form is not None and form.checks_printed:
         payment.append(
             f"By check or money order: \"Make your check or money order payable to 'United States Treasury.' Don't send "
@@ -1330,9 +1332,11 @@ def _form_4868_checklist(item: FilingManifestItem, knowledge_dir) -> ReturnInstr
         assemble=assemble, mail=mail,
         records=[
             "Keep a copy of the form, the mailing receipt and any payment confirmation.",
-            "Report any amount you paid with it on the return: Schedule 3 (Form 1040), line 10."
-            if form is not None else "Report any amount you paid with it on the return.",
-            "\"We'll contact you only if your request is denied\": no letter means the extension stands.",
+            "Report any amount you paid with it on the return" + (
+                "." if form is None else
+                ": the line of Form 1040-SS that page 2 of Form 4868 names." if extends_ss else
+                ": Schedule 3 (Form 1040), line 10 (p. 2)."),
+            "\"We'll contact you only if your request is denied\".",
         ],
         deadlines=deadlines, citations=_dedupe_citations(citations), notes=notes,
     )
@@ -2295,8 +2299,8 @@ def _other_state_form(
     if kind == "unnumbered" or other is None:
         names = ", ".join(o.label for o in known.others) if known else ""
         return None, (
-            f"'{item.form}' does not say which form it is, and {code} nonresidents and part-year residents do not file "
-            f"{resident}: no mailing address is given. Pass the form's number ({names})."), []
+            f"'{item.form}' does not say which form it is, and a {code} nonresident or part-year resident may have to file "
+            f"another form than {resident}: no mailing address is given. Pass the form's number ({names})."), []
     if other.last is not None and y > other.last:
         return None, (
             f"{code} {other.label} was last issued for {other.last}: no mailing address is given for {y}. Check on the "

@@ -89,11 +89,15 @@ def test_the_form_4868_rows_that_are_no_state(year):
         (foreign, {"state": "a foreign country"}), (foreign, {"state": "TX", "attached_forms": ["2555"]}),
         (foreign, {"state": "TX", "attached_forms": ["Form 4563"]}), (foreign, {"state": "TX", "dual_status": True}),
         (nr, {"state": "TX", "attached_forms": ["1040-NR"]}), (nr, {"attached_forms": ["1040-SS"]}),
+        # "All other Form 1040-NR and 1040-SS filers": from Puerto Rico and from abroad too (in 2023 another address).
+        (nr, {"state": "PR", "attached_forms": ["1040-SS"]}), (nr, {"state": "foreign", "attached_forms": ["1040-NR"]}),
     ]
     for (paid, unpaid), more in cases:
         assert _one("4868", year, -500, **more).mailing_address == paid, more
         assert _one("4868", year, 0, **more).mailing_address == unpaid, more
     assert _one("4868 (1040-NR)", year, 0, state="TX").mailing_address == nr[1]
+    ss = _one("4868 (1040-SS)", year, 0, state="PR")
+    assert ss.mailing_address == nr[1] and not any("Schedule 3" in line for line in ss.records)
     estate = " ".join(_one("4868 (1040-NR)", year, 0).notes)
     assert f"{INTERNATIONAL} USA with a payment, {KANSAS_CITY} USA without one" in estate
 
@@ -206,7 +210,7 @@ def test_no_state_or_an_unknown_state_gets_no_address(form):
 
 @pytest.mark.parametrize("name", [
     "Hello", "2350", "1040-V", "1040-SS", "1040 Schedule C", "941", "941-X", "709", "8379", "14039", "1041", "W-4",
-    "10400", "8822", "1099-NEC", "FinCEN 114", "unmapped", ""])
+    "10400", "1040-NR, 4868", "8822", "1099-NEC", "FinCEN 114", "unmapped", ""])
 @pytest.mark.parametrize("bottom_line", [-500, 0, 500])
 def test_a_federal_name_on_no_list_gets_no_address(name, bottom_line):
     assert federal_form(name) is None
@@ -244,7 +248,7 @@ def test_known_spellings_keep_their_checklist(known, names):
 
 @pytest.mark.parametrize("code,name", [
     ("va", "760IP"), ("nj", "NJ-630"), ("ca", "3519"), ("ca", "540-ES"), ("ny", "IT-370"), ("ny", "Hello"),
-    ("ca", "sched_ca_540"), ("il", "IL-505-I")])
+    ("ca", "sched_ca_540"), ("il", "IL-505-I"), ("va", ""), ("ca", "Form")])
 def test_a_state_form_that_is_no_return_gets_no_address(code, name):
     r = _one(name, 2025, -500, jurisdiction=f"states/{code}")
     assert r.mailing_address is None and f"'{name}'" in " ".join(r.notes)
