@@ -1,6 +1,6 @@
 """The shipped packages never need Pillow (Phase K JK27).
 
-taxfill-core depends on pydantic, pyyaml, pypdf and pypdfium2. Pillow reaches the dev environment only through
+taxfill-core depends on certifi, pydantic, pyyaml, pypdf and pypdfium2. Pillow reaches the dev environment only through
 reportlab, a test dependency, so a test run never noticed that overlay._darkness turned its render into a Pillow image:
 on a clean install verify_overlay raised ImportError on every Hawaii N-11 check (its painted ovals and minus boxes
 are measured as ink). The ADR-0002 review found it; _darkness now reads the bitmap buffer.

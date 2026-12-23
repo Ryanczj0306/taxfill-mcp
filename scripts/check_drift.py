@@ -36,6 +36,7 @@ scheduled job, not part of the offline unit suite. Run:
 """
 from __future__ import annotations
 
+import collections
 import datetime as dt
 import hashlib
 import http.cookiejar
@@ -51,7 +52,7 @@ import yaml
 REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO / "packages" / "core" / "src"))
 
-from taxfill_core.fetch import _USER_AGENT, _download, compute_sha256  # noqa: E402
+from taxfill_core.fetch import _USER_AGENT, _download, compute_sha256, ensure_certificates  # noqa: E402
 from taxfill_core.schemas.formpack import load_pack  # noqa: E402
 
 sys.path.insert(0, str(REPO / "scripts"))
@@ -59,6 +60,8 @@ import freshness_quarantine  # noqa: E402
 
 SHA_PLACEHOLDER = "." * 3
 TIMEOUT = 30.0
+# How many sources answered ("ok") and how many could not be read although that proves no drift ("warn").
+READ: collections.Counter[str] = collections.Counter()
 
 
 def _collect_source_urls(node, out: list[str]) -> None:
@@ -175,9 +178,11 @@ def _probe_urls(urls: list[str], label: str) -> list[str]:
     for url in urls:
         try:
             code, note = _resolve(url)
+            READ["ok"] += 1
             print(f"  ok     {code} {url}{note}")
         except urllib.error.HTTPError as exc:
             if exc.code in (403, 429):  # blocked/throttled bot, not a move — warn only
+                READ["warn"] += 1
                 print(f"  warn   {exc.code} (blocked, not drift) {url}")
             else:
                 drift.append(f"{label}: {url} -> HTTP {exc.code}")
@@ -185,6 +190,7 @@ def _probe_urls(urls: list[str], label: str) -> list[str]:
         except Exception as exc:
             reason = _not_drift_reason(exc)
             if reason is not None:
+                READ["warn"] += 1
                 print(f"  warn   {reason} (not drift) {url}")
             else:
                 drift.append(f"{label}: {url} unreachable — {exc}")
@@ -229,6 +235,7 @@ def check_form_blanks() -> list[str]:
                     print(f"  DRIFT  {rel}: REVISED per the newest Wayback capture ({stamp})")
                 continue
             if reason is not None:
+                READ["warn"] += 1
                 print(f"  warn   {rel}: {reason} (not drift) {pack.source_url}")
                 continue
             drift.append(f"{rel}: source_url unreachable — {pack.source_url} ({exc})")
@@ -242,6 +249,7 @@ def check_form_blanks() -> list[str]:
             drift.append(f"{rel}: blank REVISED — recorded {pack.pdf_sha256[:12]}…, now {actual[:12]}… ({pack.source_url})")
             print(f"  DRIFT  {rel}: REVISED (checksum changed)")
         else:
+            READ["ok"] += 1
             print(f"  ok     {rel}")
     return drift
 
@@ -275,6 +283,8 @@ def check_mailing_addresses() -> list[str]:
 
 
 def main(today: dt.date | None = None) -> int:
+    ensure_certificates()
+    READ.clear()
     drift = check_form_blanks() + check_source_urls() + check_mailing_addresses()
     # JT0c: a known red behind an unexpired scripts/freshness_quarantine.yaml row is reported, not
     # failed; an expired row fails the job itself.
@@ -290,6 +300,10 @@ def main(today: dt.date | None = None) -> int:
             print(f"  • {d}")
         print("\nRe-verify the moved/revised source, re-audit the affected pack, and update the digest.")
         return 1
+    if READ["warn"] > READ["ok"]:
+        print(f"NOT CHECKED — {READ['warn']} of {READ.total()} sources could not be read (the warnings above say why), "
+              "so this run proves nothing.")
+        return 2
     print("No drift — all form blanks match their recorded digest and all source URLs resolve.")
     return 0
 

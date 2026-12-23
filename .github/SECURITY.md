@@ -80,8 +80,8 @@ this fails, that is exactly what the reporting channel above is for.
 
 ## Dependencies
 
-Runtime dependencies are deliberately few (`pydantic`, `pypdf`, `pypdfium2`,
-`PyYAML`, `mcp`) and pinned by `uv.lock`; the packaging CI job installs the
+Runtime dependencies are deliberately few (`certifi`, `pydantic`, `pypdf`,
+`pypdfium2`, `PyYAML`, `mcp`) and pinned by `uv.lock`; the packaging CI job installs the
 built wheel into a clean environment on every push. The web app adds `fastapi`,
 `uvicorn` and `python-multipart`, only with the `taxfill-mcp[web]` extra; FastAPI
 is held below 0.142, the first version with tracing built in. Its page is built

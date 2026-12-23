@@ -31,6 +31,8 @@ import json
 import math
 import os
 import re
+import ssl
+import sys
 import time
 import urllib.error
 import urllib.parse
@@ -40,6 +42,8 @@ from collections.abc import Sequence
 from dataclasses import asdict, dataclass
 from datetime import datetime, timezone
 from pathlib import Path
+
+import certifi
 
 from taxfill_core.datadir import home_display, user_path
 
@@ -254,11 +258,34 @@ def _http_failure(url: str, exc: urllib.error.HTTPError, attempts: int) -> Fetch
     )
 
 
+def ensure_certificates() -> None:
+    """Let this process check an official site's certificate where Python alone cannot.
+
+    Python from python.org has no certificates on a Mac until its "Install Certificates" script has been run, and the
+    file macOS ships lags behind: on 2026-12-23 it lacked the roots of tax.idaho.gov and marylandtaxes.gov. OpenSSL then
+    reads certifi's file. Any other store stays as it is, and so does a file the user named in SSL_CERT_FILE.
+    """
+    paths = ssl.get_default_verify_paths()
+    apple = sys.platform == "darwin" and paths.cafile in ("/etc/ssl/cert.pem", "/private/etc/ssl/cert.pem")
+    if apple or not (paths.cafile or paths.capath):
+        os.environ.setdefault("SSL_CERT_FILE", certifi.where())
+
+
+def _offline_advice(reason: object) -> str:
+    """What is wrong and the first thing to do, when no answer came."""
+    if isinstance(reason, ssl.SSLCertVerificationError):
+        return ("the site's certificate could not be checked, so nothing was downloaded: this computer's date may be "
+                "wrong, or a company network or security program stands in between (its certificate file can be named "
+                "in SSL_CERT_FILE); retry")
+    return "the network looks unreachable; connect to the internet and retry"
+
+
 def _download(url: str, timeout: float, *, open_url=None) -> bytes:
     """GET ``url`` with a browser User-Agent; a transient failure is retried (``_RETRY_ATTEMPTS``, ``_sleep``).
 
     ``open_url`` replaces ``urllib.request.urlopen`` (the pack-less fetch passes its per-hop-checking opener).
     """
+    ensure_certificates()
     # Only a network URL can fail transiently; a file:// miss is final on the first read.
     attempts = _RETRY_ATTEMPTS if urllib.parse.urlparse(url).scheme in ("http", "https") else 1
     for attempt in range(1, attempts + 1):
@@ -273,15 +300,15 @@ def _download(url: str, timeout: float, *, open_url=None) -> bytes:
                 continue
             raise _http_failure(url, exc, attempt) from exc
         except (urllib.error.URLError, TimeoutError, ConnectionError, OSError, http.client.HTTPException) as exc:
-            if attempt < attempts:
-                _sleep(_retry_delay(attempt, exc))
-                continue
             # What a broken answer said is not repeated.
             reason = getattr(exc, "reason", exc) if isinstance(exc, OSError) else type(exc).__name__
+            if attempt < attempts and not isinstance(reason, ssl.SSLCertVerificationError):
+                _sleep(_retry_delay(attempt, exc))
+                continue
             tried = f" after {attempt} attempts" if attempt > 1 else ""
             raise OfflineFetchError(
-                f"could not reach {url} ({reason}){tried} — the network looks unreachable; connect "
-                f"to the internet and retry, or pre-populate the shared cache by copying an "
+                f"could not reach {url} ({reason}){tried} — {_offline_advice(reason)}, "
+                f"or pre-populate the shared cache by copying an "
                 f"already-verified blank into place (fetch_blank tells you the cache path via "
                 f"its return value; default cache: {home_display(default_cache_dir())})"
             ) from exc
@@ -657,10 +684,10 @@ def _unmapped_download(url: str, timeout: float) -> bytes:
             f"together with this source_url",
         ) from exc
     except OfflineFetchError as exc:
+        reason = getattr(exc.__cause__, "reason", exc.__cause__)
         raise OfflineFetchError(
-            f"could not reach {url} ({getattr(exc.__cause__, 'reason', exc.__cause__)}) — the network looks "
-            f"unreachable; connect and retry, or save the PDF in a browser and pass it as local_blank. A form with "
-            f"no pack is never served from the cache instead of a fresh download"
+            f"could not reach {url} ({reason}) — {_offline_advice(reason)}, or save the PDF in a browser and pass it "
+            f"as local_blank. A form with no pack is never served from the cache instead of a fresh download"
         ) from exc
     except UnmappedBlankRefused:
         raise
