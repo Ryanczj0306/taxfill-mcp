@@ -4833,6 +4833,31 @@ def test_the_eitc_is_the_eic_table(year, lo, key, mfj, printed):
         assert eitc(amount, amount, n, status, year).eitc == printed, (year, lo, key, mfj, amount)
 
 
+# The footnotes of the printed tables: "If the amount you are looking up from the worksheet is at least $50,400 but less than
+# $50,434, and you have one qualifying child who has a valid SSN, your credit is $3. If the amount ... is $50,434 or more, ...
+# you can't take the credit." (year, at least, less than, children key, MFJ column?, printed credit). All 61 of 2019 to 2026
+# agreed on 2026-12-23.
+_EIC_TABLE_ENDS = [
+    (2019, 52_450, 52_493, "2", True, 5), (2020, 56_800, 56_844, "3+", True, 5),
+    (2021, 21_400, 21_430, "0", False, 2), (2022, 49_350, 49_399, "2", False, 5),
+    (2023, 63_350, 63_398, "3+", True, 5), (2024, 59_850, 59_899, "3+", False, 5),
+    (2025, 19_100, 19_104, "0", False, 0), (2025, 26_200, 26_214, "0", True, 1),
+    (2025, 50_400, 50_434, "1", False, 3), (2025, 57_300, 57_310, "2", False, 1),
+    (2025, 57_550, 57_554, "1", True, 0), (2025, 61_550, 61_555, "3+", False, 1),
+    (2025, 64_400, 64_430, "2", True, 3), (2025, 68_650, 68_675, "3+", True, 3),
+    (2026, 19_500, 19_540, "0", False, 2), (2026, 26_800, 26_820, "0", True, 1),
+    (2026, 51_550, 51_593, "1", False, 3), (2026, 58_600, 58_629, "2", False, 3),
+    (2026, 58_850, 58_863, "1", True, 1), (2026, 62_950, 62_974, "3+", False, 2),
+    (2026, 65_850, 65_899, "2", True, 5), (2026, 70_200, 70_244, "3+", True, 5),
+]
+
+
+@pytest.mark.parametrize(("year", "lo", "end", "key", "mfj", "printed"), _EIC_TABLE_ENDS)
+def test_the_last_band_of_the_eic_table_ends_at_the_limit(year, lo, end, key, mfj, printed):
+    n, status = {"0": 0, "1": 1, "2": 2, "3+": 3}[key], "married_filing_jointly" if mfj else "single"
+    assert [eitc(amount, amount, n, status, year).eitc for amount in (lo, end - 1, end)] == [printed, printed, 0]
+
+
 def test_every_year_carries_the_eic_table_rule():
     from taxfill_core.knowledge import load_knowledge  # noqa: PLC0415
 

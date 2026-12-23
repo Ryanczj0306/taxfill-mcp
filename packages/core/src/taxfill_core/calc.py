@@ -2656,15 +2656,20 @@ def eic_table_amount(amount: Decimal, row: dict, mfj: bool, table: dict) -> int:
     percentages: the credit rate times the midpoint, capped at the printed maximum, and past the phase-out
     threshold the phase-out rate times the midpoint's excess taken from the maximum — the printed one or, in the
     2019-2023 tables, the unrounded one (credit rate x earned income amount): ``phaseout_from``. A band that holds
-    the earned income amount or the threshold prints the maximum. Rounded to whole dollars.
+    the earned income amount or the threshold prints the maximum. The last band ends where the credit does, as the
+    footnotes of the table say ("at least $50,400 but less than $50,434 ... your credit is $3"), and from there on
+    there is none. Rounded to whole dollars.
     """
     width = Decimal(table["band_width"])
     maximum = Decimal(row["max_credit"])
     ei_amount = Decimal(row["earned_income_amount"])
     begin = Decimal(row["phaseout_begins_mfj" if mfj else "phaseout_begins_other"])
     credit_rate, phaseout_rate = Decimal(str(row["credit_rate"])), Decimal(str(row["phaseout_rate"]))
+    end = Decimal(row["phaseout_complete_mfj" if mfj else "phaseout_complete_other"])
+    if amount >= end:
+        return 0
     lo = (amount // width) * width
-    hi = lo + width
+    hi = min(lo + width, end)
     if lo < ei_amount < hi or lo < begin < hi:
         return int(maximum)
     mid = (max(lo, Decimal(1)) + hi) / 2
