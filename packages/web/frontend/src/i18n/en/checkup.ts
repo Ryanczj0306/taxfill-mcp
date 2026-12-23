@@ -52,7 +52,7 @@ export const checkup = {
     "Box {box} of {document_id} is empty here. Look at the paper and fill it in. If it is blank there too, enter 0.",
   // The boxes where a 0 would be wrong: a broker may leave them blank (Instructions for Form 1099-B, box 5).
   "problem.document_box_missing.1099-B.1b":
-    "Box 1b of {document_id} is empty here. If it is blank on the paper too, enter the day you bought it, from your own records. Write VARIOUS if you bought on several days, or INHERITED if you inherited it.",
+    "Box 1b of {document_id} is empty here. If it is blank on the paper too, enter the day you bought it, from your own records, or VARIOUS if you bought on several days.",
   "problem.document_box_missing.1099-B.1e":
     "Box 1e of {document_id} is empty here. If it is blank on the paper too, the broker does not know the cost. Enter what you paid, from your own records. Do not enter 0 for a cost you do not know: the whole price would then count as gain.",
   "problem.document_box_missing.1099-B.2_long_term":

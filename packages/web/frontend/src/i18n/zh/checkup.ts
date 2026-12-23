@@ -50,7 +50,7 @@ export const checkup: Record<keyof typeof english, string> = {
   "problem.document_box_missing":
     "{document_id}的第 {box} 格在这里是空的。请看原件并填上。如果原件上也是空的，就填 0。",
   "problem.document_box_missing.1099-B.1b":
-    "{document_id}的第 1b 格在这里是空的。如果原件上也是空的，请按你自己的记录填买入的日期。分几天买入的填 VARIOUS，继承来的填 INHERITED。",
+    "{document_id}的第 1b 格在这里是空的。如果原件上也是空的，请按你自己的记录填买入的日期；分几天买入的，填 VARIOUS。",
   "problem.document_box_missing.1099-B.1e":
     "{document_id}的第 1e 格在这里是空的。如果原件上也是空的，说明券商不知道成本，请按你自己的记录填当初花的钱。不知道成本时不要填 0，否则卖出的全部金额都会算成收益。",
   "problem.document_box_missing.1099-B.2_long_term":
