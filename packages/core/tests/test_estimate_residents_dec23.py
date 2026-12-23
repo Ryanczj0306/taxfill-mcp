@@ -407,3 +407,25 @@ def test_a_head_of_household_still_married_has_no_deduction_for_overtime():
     est = estimate_refund(_filer(HOH, child, tax_id=SSN, spouse=nonresident), 2025, income)
     assert est.point == 2_175 and _says(est, "IRC 224(f)")
     assert estimate_refund(_filer(HOH, child, tax_id=SSN), 2025, income).point == 2_775
+
+
+# ── Form 8959, the line for self-employment income: one spouse's loss does not cut the other's profit ────────────────
+
+
+@pytest.mark.parametrize("year,own,spouse,tax", [
+    # Form 8959 (2025) line 8: "Self-employment income from Schedule SE (Form 1040), Part I, line 6. If you had a loss, enter
+    # -0-"; instructions: "Combine amounts from this line if you have multiple Schedules SE." 2026: line 13. 300,000 x 92.35% =
+    # 277,050, over 250,000 by 27,050, x 0.9% = 243. Was 0: 200,000 x 92.35% stays below the limit.
+    (2025, 300_000, -100_000, 243), (2025, -100_000, 300_000, 243), (2019, 300_000, -100_000, 243), (2026, 300_000, -100_000, 243),
+    # Two profits are added, as before. 420 x 92.35% = 388 is under 400 and owes no self-employment tax, so it has no Schedule
+    # SE: 280,000 x 92.35% = 258,580, 8,580 x 0.9% = 77. Was 81.
+    (2025, 150_000, 150_000, 243), (2025, 280_000, 420, 77),
+])
+def test_a_loss_of_one_spouse_does_not_lower_the_additional_medicare_tax_of_the_other(year, own, spouse, tax):
+    couple = _filer(JOINT, tax_id=SSN, spouse=_spouse(tax_id=_ans("123-45-6780")))
+    est = estimate_refund(couple, year, IncomeSnapshot(self_employment_net=own, spouse=IncomeSnapshot(self_employment_net=spouse)))
+    assert _amount(est, "additional_medicare_tax") == tax
+    if (year, abs(own) + abs(spouse)) == (2025, 400_000):
+        # The whole return: self-employment tax 176,100 x 12.4% + 277,050 x 2.9% = 29,871, half 14,936; 200,000 - 14,936 = 185,064,
+        # less 31,500 = 153,564, less 20% of it for the business = 122,851; tax 11,157 + 22% x 25,901 = 16,855.
+        assert (est.low, est.point, est.high) == (-(16_855 + 29_871 + 243),) * 3

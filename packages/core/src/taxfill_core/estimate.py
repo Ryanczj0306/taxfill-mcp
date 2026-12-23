@@ -4741,6 +4741,7 @@ def _price(
     # SE wage base; without a split the snapshot is one person's amounts.
     se_citation = None
     people = people or (income,)
+    se_profit = 0  # Form 8959, the line for self-employment income: only the profits that owe the tax, no loss
     own_earned: list[int] = []  # each person's earned income, a loss included
     for person in people:
         own_half = 0
@@ -4752,6 +4753,8 @@ def _price(
             se = se_tax(person.self_employment_net, year, knowledge_dir,
                         w2_ss_wages=person.wages if person.ss_wages is None else person.ss_wages)
             own_half = se.deduction_half
+            if se.se_tax:
+                se_profit += person.self_employment_net
             se_amount += se.se_tax
             half_se += own_half
             se_citation = se.citation
@@ -5247,9 +5250,9 @@ def _price(
     # JF3 (P-019): Form 8959 prices W-2 box 5, never box 1 when box 5 is known — an exempt F/J
     # student's box 5 is $0, and a 401(k) deferrer's box 5 is above box 1.
     medicare_wages = income.wages if income.medicare_wages is None else income.medicare_wages
-    if (medicare_wages or income.self_employment_net) and pack_tax.additional_medicare_tax is not None:
+    if (medicare_wages or se_profit) and pack_tax.additional_medicare_tax is not None:
         addmed = additional_medicare_tax(
-            medicare_wages, sep_status, year, se_net_profit=income.self_employment_net, knowledge_dir=knowledge_dir
+            medicare_wages, sep_status, year, se_net_profit=se_profit, knowledge_dir=knowledge_dir
         )
         if addmed.additional_medicare_tax:
             if married_7703 and notes is not None:
