@@ -249,6 +249,9 @@
 #   22 "TOTAL DEDUCTIONS - Add Line 20 and Line 21"    -> 22b == 20b + 21b
 #   23 "TAXABLE INCOME - Subtract Line 22 from Line 12" -> 23b == 12b - 22b
 #   26 "TOTAL TAX - Add Line 24 and Line 25"           -> 26b == 24b + 25b
+#   27b "Enter number of boxes checked on Line 27b" (added 2026-12-23, P-047)
+#                                          -> 27b.boxes_checked == 27b.spouse_over_60 + 27b.self_over_60
+#      A ticked box is 1. The blank ships this count empty.
 #   32 "Add Line 27a through Line 31"                  -> 32b == 27a.b + 27b.b + 28b + 29b + 30b + 31b
 #   50 "SUBTOTAL. Add Lines 48 and 49."                -> 50b == 48b + 49b
 #   53 "Subtract Line 51 and Line 52 from Line 50."    -> 53b == 50b - 51b - 52b
@@ -961,6 +964,7 @@ relations:
   - "22b == 20b + 21b"                   # 22 "TOTAL DEDUCTIONS - Add Line 20 and Line 21"
   - "23b == 12b - 22b"                   # 23 "TAXABLE INCOME - Subtract Line 22 from Line 12, and compute tax on this amount"
   - "26b == 24b + 25b"                   # 26 "TOTAL TAX - Add Line 24 and Line 25"
+  - "27b.boxes_checked == 27b.spouse_over_60 + 27b.self_over_60"  # 27b "Enter number of boxes checked on Line 27b"
   - "32b == 27a.b + 27b.b + 28b + 29b + 30b + 31b"  # 32 "TOTAL NON-REFUNDABLE CREDITS - Add Line 27a through Line 31"
   - "50b == 48b + 49b"                   # 50 "SUBTOTAL. Add Lines 48 and 49."
   - "53b == 50b - 51b - 52b"             # 53 "Subtract Line 51 and Line 52 from Line 50."

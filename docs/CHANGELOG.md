@@ -254,6 +254,15 @@ person checks, signs and files.
 - **Form 1040 line 37 includes the estimated tax penalty.** The 2023-2026 Form 1040 and 1040-NR packs now check
   line 37 as the tax owed plus line 38, and the overpayment lines as the overpayment less line 38, as the Form 1040
   instructions direct; a return that added the penalty used to fail `verify_form`.
+- **A printed count is checked against its boxes (pitfall P-047).** `verify_form` and `verify_filing` read a form's
+  printed math from the PDF for check boxes (ticked is 1) and typed numbers too, not for money lines only. The Delaware
+  PIT-RES (2023-2025) and PIT-NON (2023) packs now compare "Enter number of boxes checked" with the 60-or-over boxes; a
+  ticked box beside a count of 0 used to pass. A correct Oklahoma Form 511 for 2024 whose typed counts are multiplied
+  by $1,000 or $40 used to fail, and now passes.
+- **Right-aligned and centred boxes also look right in macOS Preview (pitfall P-048).** Preview reads a box's text
+  alignment on the box only, and many state blanks set it on the field above. Amounts were drawn from the left there,
+  on Oregon's OR-40 in other digit cells. The fill now states the alignment on each box it writes; the values are the
+  same.
 - **Residency is never assumed (pitfall P-043).** The `residency` tool says whether its answer is settled.
   - Its result carries `definitive`, `open_questions`, `return_form` ('1040' / '1040-NR' / 'dual_status' /
     'undetermined') and `supported`.

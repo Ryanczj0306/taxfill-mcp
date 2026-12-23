@@ -506,6 +506,7 @@ def _write_text_fields(writer, updates: Mapping[str, str]) -> None:
     inherited /FT is copied onto the terminal field first (the same type, stated where pypdf looks for it)."""
     from pypdf.generic import ArrayObject, DictionaryObject, NameObject  # noqa: PLC0415
 
+    from taxfill_core.filler import state_alignment  # noqa: PLC0415
     from taxfill_core.packbuild import _inherited, _qualified_name  # noqa: PLC0415
 
     for page in writer.pages:
@@ -521,6 +522,7 @@ def _write_text_fields(writer, updates: Mapping[str, str]) -> None:
                 inherited = _inherited(annot, "/FT")
                 if inherited is not None:
                     terminal[NameObject("/FT")] = NameObject(str(inherited))
+            state_alignment(annot)  # P-048
             stand_in = DictionaryObject({NameObject("/Annots"): ArrayObject([ref])})
             writer.update_page_form_field_values(stand_in, {name: updates[name]}, auto_regenerate=None)
 

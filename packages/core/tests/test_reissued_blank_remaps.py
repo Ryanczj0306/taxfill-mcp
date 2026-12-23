@@ -18,6 +18,7 @@ shared cache, or the network when the cache is empty.
 """
 from __future__ import annotations
 
+from functools import lru_cache
 from pathlib import Path
 
 import pytest
@@ -272,3 +273,201 @@ def test_az140_2025_a_hand_written_line_16_belongs_in_line_19(tmp_path):
     report = verify_form(pack, typed, expected={**values, "16": 5000})
     shared = [c for c in report.assertions if c.line == "16 / 27"]
     assert not report.ok and len(shared) == 1 and shared[0].status == "FAIL" and shared[0].actual == "5000"
+
+
+# ── Delaware 2023 Forms PIT-RES and PIT-NON, re-issued October 2026 (re-map 2026-12-23) ──────────────────────────
+#
+# Each radio field became one check box per option ("filingStatusRadio" -> "filingStatusRadio-1" to "-5"). The number
+# in a new name is not the number printed beside the box, and the two forms count differently ("Single" is -5 on
+# PIT-RES, -4 on PIT-NON). PIT-NON's new tooltips partly describe a later year's form. So the tests go by neither: the
+# proof is the words the page prints on both sides of the box that got the value, read from the blank's text layer.
+
+DE_2023 = {
+    form: (REPO / "formpacks" / "states" / "de" / "2023" / form / "pack.yaml",
+           f"https://revenuefiles.delaware.gov/2023/{name}_2023-01_PaperInteractive.pdf", sha256)
+    for form, name, sha256 in (
+        ("pit_res", "PIT-RES", "b7221f24f83f19696e8da0ab933977ded0db924997ba444582d47a0653eb7d94"),
+        ("pit_non", "PIT-NON", "ff21526d4dd7887c05df3e1322ae0ec4b0152d94f0ea4713e6341c668c1a0f99"),
+    )
+}
+
+# form -> group -> [(line, page, the words printed up to the box, the words printed after it)], read off renders of the
+# re-issue. "" = nothing is printed before the box on its row.
+_DE_ACCOUNT = {
+    "account_type": [("direct_deposit.type.checking", 2, "", "CHECKING"),
+                     ("direct_deposit.type.savings", 2, "", "SAVINGS")],
+    "outside_us": [("direct_deposit.outside_us.yes", 2, "", "YES"),
+                   ("direct_deposit.outside_us.no", 2, "YES", "NO")],
+}
+DE_2023_OPTIONS = {
+    "pit_res": {
+        "filing_status": [
+            ("filing_status.single", 1, "1.", "Single, Divorced, Widow(er)"),
+            ("filing_status.joint", 1, "2.", "Joint"),
+            ("filing_status.married_filing_separate", 1, "3.", "Married & Filing Separate Forms"),
+            ("filing_status.married_filing_combined_separate", 1, "4.",
+             "Married & Filing Combined Separate on this form"),
+            ("filing_status.head_of_household", 1, "5.", "Head of Household"),
+        ],
+        "deduction_type": [
+            ("19.standard", 1, "a.", "Filing Statuses 1, 3, & 5 enter $3250 in Column B"),
+            ("19.itemized", 1, "b.", "Filing Statuses 1, 2, 3, and 5, enter itemized deductions from Line 18"),
+        ],
+        "eitc_type": [
+            ("33.refundable", 2, "33. EARNED INCOME TAX CREDIT.", "REFUNDABLE"),
+            ("33.non_refundable", 2, "EARNED INCOME TAX CREDIT. REFUNDABLE", "NON-REFUNDABLE (See instructions)"),
+        ],
+        **_DE_ACCOUNT,
+        "amended_federal": [
+            ("59.yes", 3, "59. Is an amended Federal return being filed?", "Yes"),
+            ("59.no", 3, "59. Is an amended Federal return being filed? Yes", "No"),
+        ],
+        "audit_advised": [
+            ("60.yes", 3, "advised you your original return is being audited?", "Yes"),
+            ("60.no", 3, "advised you your original return is being audited? Yes", "No"),
+        ],
+        "protective_claim": [
+            ("61.yes", 3, "61. Is this amended return being filed as a protective claim?", "Yes"),
+            ("61.no", 3, "61. Is this amended return being filed as a protective claim? Yes", "No"),
+        ],
+    },
+    "pit_non": {
+        "filing_status": [
+            ("filing_status.single", 1, "1.", "Single, Divorced, Widow(er)"),
+            ("filing_status.joint", 1, "2.", "Joint"),
+            ("filing_status.married_filing_separate", 1, "3.", "Married & Filing Separate Forms"),
+            ("filing_status.head_of_household", 1, "5.", "Head of Household"),
+        ],
+        "deduction_type": [
+            ("38.standard", 2, "38. If you elect the STANDARD DEDUCTION check here a.",
+             "Filing Statuses 1, 3, & 5 enter $3250"),
+            ("38.itemized", 2, "If you elect the DELAWARE ITEMIZED DEDUCTIONS check here b.",
+             "Enter amount from Line 36."),
+        ],
+        **_DE_ACCOUNT,
+        "amended_federal": [
+            ("73.yes", 3, "73. Is an amended Federal return being filed?", "Yes"),
+            ("73.no", 3, "73. Is an amended Federal return being filed? Yes", "No"),
+        ],
+        "audit_advised": [
+            ("74.yes", 3, "advised you your original return is being audited?", "Yes"),
+            ("74.no", 3, "advised you your original return is being audited? Yes", "No"),
+        ],
+        "protective_claim": [
+            ("75.yes", 3, "75. Is this amended return being filed as a protective claim?", "Yes"),
+            ("75.no", 3, "75. Is this amended return being filed as a protective claim? Yes", "No"),
+        ],
+    },
+}
+
+# PIT-NON line -> (page, the words printed on its row up to the cell). The re-issue's tooltips name other lines on 30b
+# ("Line 38 and Line 43, Box B"), 34 ("Active Labor Organization Dues"), 35 ("Total") and 60, and the cells of the
+# amended page (61-72) are now unnamed widgets below their fields.
+DE_2023_PIT_NON_CELLS = {
+    "30a": (1, "Enter on Page 2, Line 42, Box A 30a."),
+    "30b": (1, "Enter on Page 2, Line 37 and Line 42, Box B 30b."),
+    "34": (2, "34. TOTAL - Add Line 31 through Line 33 34."),
+    "35": (2, "35. ENTER FORM PIT-CRS TAX CREDIT ADJUSTMENT (See instructions) 35."),
+    "36": (2, "36. Subtract Line 35 from Line 34. Enter here and on Line 38. 36."),
+    "60": (2, "60. NET REFUND - Subtract Lines 56, 57, and 58 from Line 55 ZERO DUE/TO BE REFUNDED 60."),
+    "61": (3, "61. TOTAL REFUNDABLE CREDITS - From Line 53 61."),
+    "62": (3, "62. AMOUNT PAID ON ORIGINAL RETURN 62."),
+    "63": (3, "63. SUBTOTAL - Add Lines 61 and 62 63."),
+    "64": (3, "64. REFUND RECEIVED (If any, see instructions) 64."),
+    "65": (3, "65. Estimated tax carryover and/or Special Funds contributions as shown on original return 65."),
+    "66": (3, "66. Subtract Line 64 and Line 65 from Line 63 66."),
+    "67": (3, "Subtract Line 66 from Line 47 and enter here 67."),
+    "68": (3, "Subtract Line 47 from Line 66 and enter here 68."),
+    "69": (3, "69. AMOUNT OF LINE 68 TO BE APPLIED TO YOUR ESTIMATED TAX ACCOUNT (See Instructions) 69."),
+    "70": (3, "70. PENALTIES AND INTEREST DUE 70."),
+    "71": (3, "71. NET BALANCE DUE - Add Line 67 and Line 69 to Line 70 PAY IN FULL 71."),
+    "72": (3, "72. NET REFUND - Subtract Line 69 and Line 70 from Line 68 ZERO DUE/TO BE REFUNDED 72."),
+}
+
+
+def _squeeze(words: str) -> str:
+    return "".join(words.split())
+
+
+@lru_cache(maxsize=None)
+def _page_characters(blank: Path, page: int) -> list[tuple[float, float, float, float, str]]:
+    """(left, bottom, right, top, character) for everything printed on a page, from the blank's text layer."""
+    import pypdfium2 as pdfium  # noqa: PLC0415
+
+    text = pdfium.PdfDocument(str(blank))[page - 1].get_textpage()
+    return [(*text.get_charbox(i, loose=True), text.get_text_range(i, 1)) for i in range(text.count_chars())]
+
+
+def _printed_beside(blank: Path, page: int, rect: list[float]) -> tuple[str, str]:
+    """What the blank prints on a box's row, left and right of the box, in reading order and without spaces."""
+    middle = (rect[1] + rect[3]) / 2
+    row = sorted(c for c in _page_characters(blank, page) if c[1] <= middle <= c[3])
+    return (_squeeze("".join(c[4] for c in row if (c[0] + c[2]) / 2 < rect[0])),
+            _squeeze("".join(c[4] for c in row if (c[0] + c[2]) / 2 > rect[2])))
+
+
+@pytest.mark.parametrize("form", DE_2023)
+def test_de_2023_pins_the_reissue_and_the_table_holds_every_option(form):
+    path, url, sha256 = DE_2023[form]
+    pack = load_pack(path)
+    assert (pack.source_url, pack.pdf_sha256) == (url, sha256)
+    assert {(group, option[0]) for group, options in DE_2023_OPTIONS[form].items() for option in options} == {
+        (pf.group, pf.line) for pf in pack.fields if pf.group}
+
+
+@pytest.mark.network
+@pytest.mark.parametrize("form,group,line,page,before,after",
+                         [pytest.param(form, group, *option, id=f"{form}-{option[0]}")
+                          for form, groups in DE_2023_OPTIONS.items()
+                          for group, options in groups.items() for option in options])
+def test_de_2023_reissue_checkbox_lands_beside_its_caption(form, group, line, page, before, after, tmp_path):
+    path, url, sha256 = DE_2023[form]
+    pack, blank = load_pack(path), _blank(url, sha256)
+    filled = tmp_path / "de.pdf"
+    fill_form(pack, {line: True}, blank, filled)
+
+    widgets = _widgets(filled)
+    members = {pf.line: pf.field for pf in pack.fields if pf.group == group}
+    [(w_page, rect, state, _)] = widgets[members[line]]
+    assert (w_page, state) == (page, "/On")
+    left, right = _printed_beside(blank, page, rect)
+    where = f"{line} binds {members[line]}, printed between {left[-60:]!r} and {right[:60]!r}"
+    assert left.endswith(_squeeze(before)) if before else left == "", where
+    assert right.startswith(_squeeze(after)), where
+    for other, field in members.items():
+        if other != line:
+            assert [s for _, _, s, _ in widgets[field]] == ["/Off"], f"{other} is on with {line}"
+
+
+@pytest.mark.network
+def test_de_2023_pit_res_line_6_boxes_both_show(tmp_path):
+    """Line 6 has one box per person, and both may apply. The re-issue renamed the on-state of yours only (/X ->
+    /Yes); fill_form refuses the old one."""
+    path, url, sha256 = DE_2023["pit_res"]
+    pack, blank = load_pack(path), _blank(url, sha256)
+    filled = tmp_path / "de.pdf"
+    fill_form(pack, {"6.spouse_military_pension": True, "6.self_military_pension": True}, blank, filled)
+    widgets = _widgets(filled)
+    field_of = {pf.line: pf.field for pf in pack.fields}
+    for line, state, caption in (
+            ("6.spouse_military_pension", "/X", "Column A if Spouse had a Military Pension"),
+            ("6.self_military_pension", "/Yes", "Column B if You had a Military Pension")):
+        [(page, rect, on, _)] = widgets[field_of[line]]
+        assert (page, on) == (1, state), line
+        assert _printed_beside(blank, page, rect)[0].endswith(_squeeze(caption)), line
+
+
+@pytest.mark.network
+def test_de_2023_pit_non_amounts_follow_the_face_not_the_tooltips(tmp_path):
+    path, url, sha256 = DE_2023["pit_non"]
+    pack, blank = load_pack(path), _blank(url, sha256)
+    values = {line: 1001 + n for n, line in enumerate(DE_2023_PIT_NON_CELLS)}
+    filled = tmp_path / "de.pdf"
+    fill_form(pack, values, blank, filled)
+    widgets = _widgets(filled)
+    field_of = {pf.line: pf.field for pf in pack.fields}
+    for line, (page, words) in DE_2023_PIT_NON_CELLS.items():
+        [(w_page, rect, _, written)] = widgets[field_of[line]]
+        assert (w_page, written) == (page, str(values[line])), line
+        left, _ = _printed_beside(blank, page, rect)
+        assert left.endswith(_squeeze(words)), f"{line} binds {field_of[line]}, printed after {left[-90:]!r}"
