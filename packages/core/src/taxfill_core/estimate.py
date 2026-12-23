@@ -5385,8 +5385,10 @@ def _price(
             if notes is not None:
                 notes.add("addmed_withholding_not_priced")
         else:
-            box6 = sum(sum(p.medicare_tax_withheld) for p in gave_box6)
-            box5 = sum(p.medicare_wages for p in gave_box6)
+            # "include cents when adding the amounts and round off only the total" (Instructions for Form 1040)
+            box6 = sum(w.box6 for p in gave_box6 for w in p.w2s) + sum(
+                sum(p.medicare_tax_withheld) for p in gave_box6 if not p.w2s)
+            box5 = sum(w.box5 for p in gave_box6 for w in p.w2s) + sum(p.medicare_wages for p in gave_box6 if not p.w2s)
             # Form 8959 Part V line by line, as calc op form_8959 fills it: line 19 (box 6) and line 20 (box 5) are
             # whole dollars, line 21 is the rate times line 20 rounded, line 22 the difference, never below zero.
             regular = irs_round(Decimal(irs_round(Decimal(box5))) * rate)

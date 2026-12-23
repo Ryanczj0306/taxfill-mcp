@@ -443,3 +443,17 @@ def test_a_loss_of_one_spouse_does_not_lower_the_additional_medicare_tax_of_the_
         # The whole return: self-employment tax 176,100 x 12.4% + 277,050 x 2.9% = 29,871, half 14,936; 200,000 - 14,936 = 185,064,
         # less 31,500 = 153,564, less 20% of it for the business = 122,851; tax 11,157 + 22% x 25,901 = 16,855.
         assert (est.low, est.point, est.high) == (-(16_855 + 29_871 + 243),) * 3
+
+
+def test_medicare_tax_withheld_is_added_up_with_its_cents():
+    # Instructions for Form 1040 (2025), Rounding Off Dollars: "include cents when adding the amounts and round off only the
+    # total." Pay 30,035 and 20,035, box 6 435.51 and 290.51: Form 8959 line 19 is 726, line 21 is 50,070 x 1.45% = 726, so no
+    # Additional Medicare Tax was withheld. Form by form it was 436 + 291, one dollar too much. Single: 34,320, tax 3,881, refund
+    # 1,119. Joint, one form each: 18,570, tax 1,858, refund 3,142.
+    first, second = (W2Facts(employer=name, box1=pay, box2=withheld, box3=pay, box5=pay, box6=box6) for name, pay, withheld, box6 in (
+        ("First Corp", 30_035, 3_000, "435.51"), ("Second LLC", 20_035, 2_000, "290.51")))
+    single = estimate_refund(_filer("single", tax_id=SSN), 2025, IncomeSnapshot(w2s=[first, second]))
+    joint = estimate_refund(_filer(JOINT, tax_id=SSN, spouse=_spouse(tax_id=_ans("123-45-6780"))), 2025,
+                            IncomeSnapshot(w2s=[first], spouse=IncomeSnapshot(w2s=[second])))
+    assert (single.point, joint.point) == (5_000 - 3_881, 5_000 - 1_858)
+    assert not _amount(single, "additional_medicare_withholding") and not _amount(joint, "additional_medicare_withholding")
