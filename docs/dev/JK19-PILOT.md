@@ -78,7 +78,8 @@ box. No draft read as final.
 
 ### Rare federal: Schedule H (Form 1040), Household Employment Taxes, TY2025
 
-- **URL:** https://www.irs.gov/pub/irs-pdf/f1040sh.pdf (the final revision, not irs-dft)
+- **URL:** https://www.irs.gov/pub/irs-pdf/f1040sh.pdf (the final revision, not irs-dft; since December 2026 that address serves the 2026
+  form, and the same 2025 file is at https://www.irs.gov/pub/irs-prior/f1040sh--2025.pdf)
 - **sha256:** d04de932bd7d960ba09b3a913cde9bf35c1deec34c5c9b51cdff8c0b1bfdf83a
 - **Blank:** `acroform_xfa_hybrid`, 2 pages. Year 2025, title "SCHEDULE H" found. Rule 1: no federal Schedule H pack in
   any year.
