@@ -86,6 +86,7 @@ from taxfill_core.calc import (
     taxable_social_security,
     treaty_benefit,
 )
+from taxfill_core.compute.w2 import same_name
 from taxfill_core.knowledge import (
     Citation,
     form_line,
@@ -259,7 +260,11 @@ class W2Facts(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    employer: str = Field(default="", description="Which W-2 (employer name), for the assumptions.")
+    employer: str = Field(
+        default="",
+        description="The employer's name as printed. Forms with one name count as one employer for the excess social "
+                    "security credit, which only different employers can bring.",
+    )
     box1: PrintedMoney = Field(default=Decimal(0), description="Wages, tips, other compensation.")
     box2: PrintedMoney = Field(default=Decimal(0), description="Federal income tax withheld.")
     box3: PrintedMoney = Field(default=Decimal(0), description="Social security wages.")
@@ -294,12 +299,44 @@ def _coded_total(w2s: list[W2Facts], *codes: str) -> int:
     return _whole(e.amount for w in w2s for e in w.box12 if e.code.strip().upper() in codes)
 
 
+class _Employer(NamedTuple):
+    name: str  # as the form prints it, blank when it was not given
+    withheld: Decimal  # box 4 of all its forms
+    forms: int = 1
+
+
+def _employers(person: "IncomeSnapshot", *, nameless_as_one: bool = False) -> list[_Employer]:
+    """Who withheld this person's social security tax. The excess credit is for "wages from more than one employer" (IRC
+    6413(c)(1)), so the forms with one name count together. A form without a name is an employer of its own or, with
+    ``nameless_as_one``, from the employer that withheld the most. A given list has one entry per employer already."""
+    if not person.w2s:
+        return [_Employer("", Decimal(v)) for v in person.ss_withheld_by_employer]
+    found: dict[Any, _Employer] = {}
+    for i, w in enumerate(person.w2s):
+        name = w.employer.strip()
+        key = same_name(name) or name or i
+        before = found.get(key, _Employer(name, Decimal(0), 0))
+        found[key] = _Employer(before.name, before.withheld + w.box4, before.forms + 1)
+    employers = sorted((e for e in found.values() if e.withheld), key=lambda e: (not e.name, -e.withheld))
+    if nameless_as_one and employers:
+        first, *rest = employers
+        more = sum(e.withheld for e in rest if not e.name)
+        employers = [first._replace(withheld=first.withheld + more), *(e for e in rest if e.name)]
+    return employers
+
+
+def _same_total(given: Any, per_form: Any) -> bool:
+    """A list typed beside the forms may have an entry per form or per employer: its total has to agree, up to rounding."""
+    return isinstance(per_form, list) and isinstance(given, list) and all(isinstance(v, (int, float)) for v in given) and (
+        abs(sum(given) - sum(per_form)) <= len(per_form))
+
+
 def _w2_aggregates(w2s: list[W2Facts]) -> dict[str, Any]:
     return {
         "wages": _whole(w.box1 for w in w2s),
         "ss_wages": _whole(w.box3 + w.box7 for w in w2s),
         "medicare_wages": _whole(w.box5 for w in w2s),
-        # One entry per employer, each its own printed amount rounded.
+        # One entry per form, each its own printed amount rounded: _employers puts the forms of one employer together.
         "ss_withheld_by_employer": [r for w in w2s if (r := irs_round(w.box4))],
         "medicare_tax_withheld": [r for w in w2s if (r := irs_round(w.box6))],
         "dependent_care_benefits": _whole(w.box10 for w in w2s),
@@ -528,7 +565,8 @@ class IncomeSnapshot(BaseModel):
     )
     ss_withheld_by_employer: list[int] = Field(
         default_factory=list,
-        description="W-2 box 4 Social Security tax withheld, ONE ENTRY PER EMPLOYER (excess-SS credit needs 2+).",
+        description="W-2 box 4 Social Security tax withheld, ONE ENTRY PER EMPLOYER (excess-SS credit needs 2+). With w2s "
+                    "it holds one entry per form, and the names of the employers decide which belong together.",
     )
     # JF3 (pitfall P-019, box1-standin): box 1 leaves out the 401(k)/403(b) deferrals that boxes 3
     # and 5 keep, and an exempt F/J student's boxes 3 and 5 are $0 — so neither Form 8959 nor
@@ -645,12 +683,9 @@ class IncomeSnapshot(BaseModel):
         mismatches = []
         for key, value in derived.items():
             given = out.get(key)
-            if given in (None, [], 0) and key not in ("ss_withheld_by_employer", "medicare_tax_withheld"):
+            if given in (None, [], 0) or given == value or _same_total(given, value):
                 out[key] = value
-            elif key in ("ss_withheld_by_employer", "medicare_tax_withheld") and not given:
-                out[key] = value
-            elif (sorted(given) if isinstance(given, list) else given) != (
-                    sorted(value) if isinstance(value, list) else value):
+            else:
                 mismatches.append(f"{key} {given!r} vs the W-2s' {value!r}")
         box2 = _whole(w.box2 for w in w2s)
         if out.get("federal_withholding") in (None, 0):
@@ -726,7 +761,7 @@ class IncomeSnapshot(BaseModel):
         if self.spouse is None:
             return self
         s = self.spouse
-        return IncomeSnapshot(
+        joint = IncomeSnapshot(
             **{
                 f: getattr(self, f) + getattr(s, f)
                 for f in (
@@ -740,7 +775,6 @@ class IncomeSnapshot(BaseModel):
                     "dependent_care_benefits",
                 )
             },
-            w2s=[*self.w2s, *s.w2s],
             **_joint_retirement(self, s),
             traditional_ira_excess=_capped_excess(self, "traditional") + _capped_excess(s, "traditional"),
             roth_ira_excess=_capped_excess(self, "roth") + _capped_excess(s, "roth"),
@@ -773,6 +807,12 @@ class IncomeSnapshot(BaseModel):
                 else (self.foreign_tax_paid or Decimal(0)) + (s.foreign_tax_paid or Decimal(0))
             ),
         )
+        # The forms come last, past the check of typed totals: one spouse may have given amounts only. With forms of both,
+        # "include cents when adding the amounts and round off only the total" (Instructions for Form 1040, Rounding Off).
+        forms = [*self.w2s, *s.w2s]
+        exact = {} if not (self.w2s and s.w2s) else {
+            **_w2_aggregates(forms), "federal_withholding": max(joint.federal_withholding, _whole(w.box2 for w in forms))}
+        return joint.model_copy(update={"w2s": forms, **exact})
 
 
 def _pooled(item: RetirementDistribution) -> bool:
@@ -1096,6 +1136,13 @@ class BottomLineResult(BaseModel):
                     "counts it, the low end does not.")
     outside_tax: int = Field(
         default=0, ge=0, description="Tax in the total that these credits cannot pay (outside subtitle A).")
+    open_facts: dict[str, int] = Field(
+        default_factory=dict,
+        description="Facts that are not recorded and move ``bottom``: how far the other reading of each alone moves it.")
+    low: int = Field(
+        default=0, description="The lowest result: every open fact that lowers it read that way, ``public_benefit_open`` left out.")
+    high: int = Field(
+        default=0, description="The highest one: every open fact that raises it, ``public_benefit_possible`` counted.")
 
 
 class MissingBlock(BaseModel):
@@ -3323,6 +3370,43 @@ def _addmed_box_note(
     return text
 
 
+def _overwithheld_notes(
+    people: list[tuple[str, IncomeSnapshot]], year: int, knowledge_dir, *, couple_in_one: bool,
+) -> list[str]:
+    """One employer that withheld more social security tax than one person can owe: "you can't claim the excess on your
+    return. The employer should adjust the tax for you. If the employer doesn't adjust the overcollection, you can file a
+    claim for refund using Form 843" (Instructions for Form 1040, Schedule 3, excess social security tax withheld)."""
+    rule = load_knowledge("federal", year, base_dir=knowledge_dir).tax.employee_social_security
+    if rule is None:
+        return []
+    notes = []
+    for whose, person in people:
+        for e in _employers(person):
+            over = irs_round(e.withheld - rule.max_withholding)
+            if over > 0 and not (couple_in_one and e.forms > 1):  # two forms with one name can be two people's
+                notes.append(
+                    f"{e.name or 'One employer'} withheld ${over:,} more of {whose} Social Security tax (W-2 box 4) than the "
+                    f"{year} limit of ${rule.max_withholding:,.2f} for one person. That money is not in this estimate, "
+                    f"because the tax return does not pay back the mistake of one employer: ask {e.name or 'the employer'} "
+                    f"for it, and if it does not pay, claim it with Form 843 (Instructions for Form 1040, Schedule 3 line "
+                    f"{form_line(year, 'sched3.excess_ss', base_dir=knowledge_dir)}).")
+    return notes
+
+
+# A fact that nobody recorded and that moves the result: what this estimate takes for it, the effect of the other answer
+# ({by}), and the field that settles it. The keys are those of BottomLineResult.open_facts.
+_OPEN_FACTS = {
+    "employer_names":
+        "The credit for too much Social Security tax takes every Form W-2 without an employer's name as another employer. "
+        "Only different employers can bring this credit: if one employer gave you several of these forms, the result is {by}. "
+        "Record the employer of each form (w2s: employer).",
+    "whose_forms":
+        "The credit for too much Social Security tax takes all of these employers as ONE person's employers. The limit is per "
+        "person: if some of the forms are your spouse's, the result is up to {by}. Give each spouse's own amounts "
+        "(income.spouse).",
+}
+
+
 def _married_7703_note(keys: set[str]) -> str:
     """The married-filing-separately rules a nonresident-spouse-route head-of-household figure met (JF1b.10)."""
     rules = [text for key, text in _MARRIED_7703_RULES.items() if key in keys]
@@ -4330,7 +4414,23 @@ def _with_senior_flags(profile: Profile, year: int, income: IncomeSnapshot) -> I
     return income.model_copy(update=update) if update else income
 
 
-def _bottom_line(
+def _bottom_line(income: IncomeSnapshot, status: str, year: int, knowledge_dir, **how) -> BottomLineResult:
+    """One return's figure (_price) with its range: _price names the facts that are not recorded and takes one reading of
+    each, and here the figure is worked again with the other one."""
+    result = _price(income, status, year, knowledge_dir, **how)
+    how["notes"] = None
+
+    def reread(facts: list[str]) -> BottomLineResult:
+        return _price(income, status, year, knowledge_dir, other_way=frozenset(facts), **how) if facts else result
+
+    moves = {fact: reread([fact]).bottom - result.bottom for fact in result.open_facts}
+    worst, best = reread([f for f, by in moves.items() if by < 0]), reread([f for f, by in moves.items() if by > 0])
+    return result.model_copy(update={
+        "open_facts": {f: by for f, by in moves.items() if by},
+        "low": worst.bottom - worst.public_benefit_open, "high": best.bottom + best.public_benefit_possible})
+
+
+def _price(
     income: IncomeSnapshot,
     status: str,
     year: int,
@@ -4350,7 +4450,8 @@ def _bottom_line(
     spouses_apart_all_year: bool = False,
     benefit_kind: str = "unknown",
     dobs: tuple[date | None, ...] = (None,),
-):
+    other_way: frozenset[str] = frozenset(),
+) -> BottomLineResult:
     """Compute the signed bottom line for one filing status. Returns (value, composition, citations).
 
     Pipeline: income (capital-loss limit, taxable Social Security) -> above-the-line
@@ -4460,7 +4561,11 @@ def _bottom_line(
 
     ``dobs``: the dates of birth of the filers of THIS return, for the age test of the earned income credit without a
     qualifying child (_childless_age).
+
+    ``other_way``: the facts, by their key in ``open_facts``, that this run reads the other way. A rule that needs a fact
+    nobody recorded puts its key into ``open_facts`` and takes one reading; _bottom_line runs the other one for the range.
     """
+    open_facts: set[str] = set()
     citations: list[Citation] = []
     comp: list[CompositionLine] = []
     pack = load_knowledge("federal", year, base_dir=knowledge_dir)
@@ -5139,11 +5244,18 @@ def _bottom_line(
         xss_credit = 0
         xss_citation = None
         for person in people:
-            if len(person.ss_withheld_by_employer) >= 2:
-                xss = excess_ss(person.ss_withheld_by_employer, year, knowledge_dir)
-                if xss.credit:
-                    xss_credit += xss.credit
-                    xss_citation = xss.citation
+            employers = _employers(person, nameless_as_one="employer_names" in other_way)
+            xss = excess_ss([e.withheld for e in employers], year, knowledge_dir)
+            if not xss.credit:
+                continue
+            if person.w2s and not all(e.name for e in employers):
+                open_facts.add("employer_names")
+            if status == _MFJ and len(people) == 1:  # a couple's amounts in one: some of the forms may be the spouse's
+                open_facts.add("whose_forms")
+                if "whose_forms" in other_way:
+                    continue
+            xss_credit += xss.credit
+            xss_citation = xss.citation
         if xss_credit:
             payments += xss_credit
             citations.append(xss_citation)
@@ -5247,6 +5359,7 @@ def _bottom_line(
         bottom=bottom, lines=comp, citations=citations, federal_public_benefit=fpb, public_benefit_held=held,
         public_benefit_possible=held if benefit_kind == "doubtful" else 0,
         public_benefit_open=fpb if benefit_kind in ("unknown", "agency_decides") else 0, outside_tax=outside_tax,
+        open_facts=dict.fromkeys(sorted(open_facts), 0),
     )
 
 
@@ -5622,6 +5735,10 @@ def estimate_refund(
             federal_public_benefit=res_self.federal_public_benefit + res_spouse.federal_public_benefit,
             public_benefit_held=paid - total, public_benefit_possible=possible - total,
             public_benefit_open=total - unpaid, outside_tax=res_self.outside_tax,
+            open_facts={f: res_self.open_facts.get(f, 0) + res_spouse.open_facts.get(f, 0)
+                        for f in (*res_self.open_facts, *res_spouse.open_facts)},
+            low=max(sum(r.low for r in run[:2]) for run in runs.values()),
+            high=max(sum(r.high for r in run[:2]) for run in runs.values()),
         )
         return result, method, local
 
@@ -5993,9 +6110,9 @@ def estimate_refund(
                     standard_deduction=standard, itemized_bottom_line=salt_alternatives.get(primary),
                     other_statuses=others, collect=list(_ITEMS_TO_COLLECT), message=text,
                 )
-    low = min(r.bottom - r.public_benefit_open for r in figures)
-    high = max(r.bottom + r.public_benefit_possible for r in figures)
+    low, high = min(r.low for r in figures), max(r.high for r in figures)
     public_benefit_bracketed = any(r.public_benefit_open or r.public_benefit_possible for r in figures)
+    fact_bracketed = any(r.open_facts for r in figures)
 
     comparison = _build_comparison(priced)
     roadmap = _build_roadmap(
@@ -6031,6 +6148,7 @@ def estimate_refund(
             ("the NIIT default under the §6013 election (its note)", niit_bracketed),
             ("the Schedule 3-A federal public benefit (its note)", public_benefit_bracketed),
             ("the itemizing comparison (its note)", bool(salt_alternatives)),
+            ("a fact that is not recorded (its note)", fact_bracketed),
         ) if on)
         assumptions.append(
             f"Filing status not confirmed — showing the range across {', '.join(statuses)}. "
@@ -6484,13 +6602,16 @@ def estimate_refund(
                 "For the MFS split, ALL dependents were allocated to the primary taxpayer's return; "
                 "reallocating dependents between the spouses could change the comparison."
             )
-    if married and not spouse_split and len(income.ss_withheld_by_employer) >= 2:
-        assumptions.append(
-            "The excess-Social-Security credit treats every ss_withheld_by_employer entry as ONE "
-            "person's employers — on a joint return the per-person cap applies to each spouse "
-            "separately. If these entries mix both spouses' W-2s, provide each spouse's own amounts "
-            "(the spouse snapshot) for a per-spouse computation."
-        )
+    assumptions.extend(_overwithheld_notes(
+        [("your", income), *([("your spouse's", income.spouse)] if spouse_split else [])], year, knowledge_dir,
+        couple_in_one=married and not spouse_split))
+    # The headline's amount for each open fact, or another status's where only that one has it.
+    open_facts: dict[str, int] = {}
+    for r in outcomes.values():
+        open_facts = {**r.open_facts, **open_facts}
+    open_notes = [
+        _OPEN_FACTS[f].format(by=f"${abs(by):,} {'lower' if by < 0 else 'higher'}") for f, by in open_facts.items()]
+    assumptions.extend(open_notes)
     if income.spouse is not None and not spouse_split:
         # Never infer 'married' from income data: the spouse snapshot is IGNORED until
         # the marital-status fact is confirmed — disclosed loudly, never silently.
@@ -7393,8 +7514,11 @@ def estimate_refund(
             "Confirming your filing status narrows the range (the Schedule 3-A reading keeps a range of its own)."
             if public_benefit_bracketed else
             "Confirming your filing status narrows the range (the itemizing comparison keeps a range of its own)."
-            if salt_alternatives else "Confirming your filing status collapses the range to one number."
+            if salt_alternatives else
+            "Confirming your filing status narrows the range (a fact that is not recorded keeps a range of its own)."
+            if fact_bracketed else "Confirming your filing status collapses the range to one number."
         )
+    changes.extend(open_notes)
     changes.extend(_benefit_changes(
         primary, outcomes[primary], figures, benefit_tp, benefit_sp, joint=_MFJ in priced))
 
