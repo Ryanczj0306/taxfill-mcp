@@ -369,18 +369,23 @@ person checks, signs and files.
     reader to an attached statement, although the amount stands beside the code. Box 14 of the partner's form now asks
     for code A only; the foreign tax boxes of 2019 and 2020 have a place.
   - *Employee stock.* The web app refused a price per share with more than two decimals on Forms 3921 and 3922, and put
-    a dollar sign before a number of shares.
+    a dollar sign before a number of shares. A part of a share, as in 12.3456 shares, was refused on Form 3921.
   - *Sales through a broker.* On Form 1099-B, code X (the broker does not know how long the property was held) was called
     unreadable; the dates now decide. The note says that boxes 8 to 11 (futures, foreign currency and index options)
-    belong on Form 6781, which TaxFill does not compute, and the web app asks about them.
+    belong on Form 6781, which TaxFill does not compute, and the web app asks about them. A broker may leave the day of
+    purchase, the cost and the kind of gain blank. The web app then said to enter 0, which would tax the whole price as
+    gain; it now says where the answer is.
+  - *Nonresidents with a Form 1042-S.* Form 1040-NR line 25g takes box 10, the total credit. The checkup and the return
+    calculator took box 7a, which is another amount when another payer also withheld tax (box 8) or some was paid back
+    (box 9). Box 10 is now in the list, and it is asked for when it is empty.
   - *Health insurance.* A Form 1095-A marked VOID or CORRECTED is pointed out, and its line 1 takes a state's full name.
     The Form 1095-C for 2019, whose line 17 is a person and not a ZIP code, is described.
   - *Pay stubs.* A 403(b) has lines of its own, and `paystub_to_w2` gives it codes E and BB. The HSA line is only for
     money that goes in through the cafeteria plan; any other HSA deduction stays in the wages.
   - *Tax numbers with only the last four digits* (XXX-XX-1234), as the law allows on a payee's copy, are a right reading
     and no longer called a misread; the finding says where to find the whole number.
-  - *Also:* Form SSA-1042S is not Form SSA-1099 (its box 6 is a tax rate). The credit of a Form 1042-S is its box 10, not
-    box 7a, when the two differ. A Roth SEP or Roth SIMPLE IRA is a Roth IRA on a custodian's statement. For 2019 and
+  - *Also:* Form SSA-1042S is not Form SSA-1099 (its box 6 is a tax rate). A Roth SEP or Roth SIMPLE IRA is a Roth IRA on
+    a custodian's statement. Tax-exempt interest is also in box 11 of a Form 1099-OID (Form 1040 line 2a). For 2019 and
     2020 `foreign_tax_credit_election` names the Schedules K-1 of Forms 1065 and 1120-S, which came before Schedule K-3.
     The web app says "Your paper has more boxes" on every form where boxes with amounts are left out, not only on Form
     1099-INT.

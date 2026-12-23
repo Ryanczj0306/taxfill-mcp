@@ -1338,7 +1338,7 @@ the stored file cannot be read; it can still be deleted.
   | `residency`; `income`; `item` | `residency.<status>`; `treaty_income.<kind>`; `q.other_items.option.<item>` or `q.itemized_amounts.option.<item>` |
   | `line`, `lines` | the number printed on the form: `lineNumber` in `lib/filed.ts`, "1(h)" for "short_term.1.row03.h"; an entry of a list has none and goes by its name |
   | `relation` | the same numbers and signs, rates as percentages, dollars as money; it is empty for a step that is no formula, and then the sentence is `results.lines.arithmetic` |
-  | `box`, `boxes`, `page`, `pages` | as sent, joined with `list.separator` |
+  | `box`, `boxes`; `page`, `pages` | a box by the number that the paper of the return's year prints ("2_long_term" is 2, "14a" of a 2025 W-2 is 14); a page as sent; joined with `list.separator` |
   | `items` of `schedule_oi_open` | `oi_item.<item>`, joined with `answer.separator` because they have commas of their own |
   | `periods` | from and to as dates, both ends named; joined with `answer.separator` |
   | `amount`, `limit`, `short_term`, `long_term`, `refund`, `paid`, `owed`, `before`, `after`, `difference` (without its sign), the other `expected` | money; `last_day`, `counted_from`, `test_met_on`, `paid_on`, `filed_on`, `due`, `joint_choice_until` are dates |
