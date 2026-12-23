@@ -121,6 +121,8 @@ export const checkup = {
     "Your state and local tax is above the limit for this deduction, or your income lowers that limit. TaxFill does not work that out on this kind of return.",
   "problem.excess_deferral_possible":
     "The W-2s show more money put into a 401(k) or similar plan than the yearly limit seems to allow. Compare box 12 with the papers. If the amounts are as printed, ask the plan soon how to take the extra out.",
+  "problem.trump_account_contributions_over_limit":
+    "The W-2s show more from the employer for a Trump account (box 12, code TA) than the yearly limit. The part above it is taxed, and TaxFill does not work that out.",
   "problem.excess_social_security_not_covered":
     "Several employers together withheld more Social Security tax than the yearly limit. In a split year TaxFill does not work out how you get it back.",
   "problem.savers_credit_may_be_due":
@@ -129,6 +131,8 @@ export const checkup = {
     "The IRS once turned down your earned income credit. Taking it again needs Form 8862, which TaxFill does not cover.",
   "problem.credit_after_disallowance_not_covered":
     "The IRS once turned down a credit for children or college. Taking it again needs Form 8862, which TaxFill does not cover.",
+  "problem.federal_public_benefit_undecided":
+    "{amount} of your credits is more than the income tax on this return. The IRS pays that part only if you, or your spouse on a joint return, are a US citizen, a US national or a “qualified alien”, such as a green card holder. TaxFill shows no figure until that is settled.",
   "problem.alternative_minimum_tax_not_covered":
     "Another way of figuring tax, the Alternative minimum tax (Form 6251), may apply. TaxFill does not work it out.",
   "problem.child_unearned_income_tax_not_covered":
@@ -209,6 +213,12 @@ export const checkup = {
     "You owe $1,000 or more. A penalty for paying too little during the year (line 38, Form 2210) may be added. TaxFill does not work it out. The IRS can work it out and send a bill.",
   "note.one_employer_withheld_too_much_social_security":
     "One employer withheld more Social Security tax than the yearly limit ({document_id}). That does not come back through the return. Ask the employer for it.",
+  "note.drafts_used":
+    "The IRS has not finished all forms and instructions for this year. The figures on {forms} use drafts, so they can still change.",
+  "note.work_authorization_not_answered":
+    "Page 1 of the return asks whether you are a US citizen, a US national or allowed to work in the US. That is not answered here, so TaxFill left the box empty. It changes no amount.",
+  "note.federal_public_benefit_not_paid":
+    "{amount} of your credits is left out (Schedule 3-A). It is more than your income tax, and the IRS pays that part only if you, or your spouse on a joint return, are a US citizen, a US national or a “qualified alien”, such as a green card holder. What counts is the day you first claim these credits. A change of status after that day does not bring the amount back for this year.",
   "note.treaty_exemption_not_claimed":
     "Your country has a tax treaty that may cover some of your income. The figures do not use it. Whether to claim it is your decision.",
   "note.treaty_not_checked":
@@ -261,7 +271,7 @@ export const checkup = {
   "note.tips_and_overtime_not_on_separate_return":
     "The deductions for tips and overtime are not allowed on a separate return of a married person, so they are 0 here.",
   "note.vehicle_number_needed":
-    "The deduction for car loan interest also needs the vehicle number (VIN) on Schedule 1-A, line 22.",
+    "The deduction for car loan interest also needs the vehicle number (VIN) on Schedule 1-A, Part IV.",
   "note.schedule_oi_open":
     "Schedule OI (Other Information) goes with Form 1040-NR and asks about you. TaxFill leaves these items open: {items}. Answer them yourself. An empty box does not mean “No”.",
   "note.form_8843_goes_with_it":
@@ -328,6 +338,7 @@ export const checkup = {
   "op.excess_social_security": "Social Security tax withheld above the yearly limit",
   "op.eic_table": "Looked up in the IRS table for the earned income credit",
   "op.fixed_amount": "An amount fixed by law",
+  "op.federal_public_benefit": "The part of the credits that is paid only to citizens and “qualified aliens”",
   "op.treaty_exemption": "The part your treaty claim leaves untaxed",
   "op.wages_less_treaty_exemption": "Pay, without the part your treaty claim leaves untaxed",
   "op.state_tax_on_taxed_wages": "State tax, only for the pay that is taxed",

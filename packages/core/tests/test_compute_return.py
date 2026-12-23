@@ -357,8 +357,9 @@ def test_an_empty_box_matters_only_where_it_could_change_a_line():
     found = refused(facts(("170000", "30000"), ("40000", "4000")))
     assert {(p["document_id"], p["box"]) for c, p in found if c == "document_box_missing"} == {
         (w, b) for w in ("w0", "w1") for b in ("4", "5", "6")}
-    assert refused(facts({"1": "68000", "2": "6800", "6": "986"})) == [
-        ("document_box_missing", {"document_id": "w0", "box": "5"})]
+    for taxed in ({"6": "986"}, {"12a": "N 40.00"}):  # 40 on Form 8959 line 24 against no wages would be a refund
+        assert refused(facts({"1": "68000", "2": "6800", **taxed})) == [
+            ("document_box_missing", {"document_id": "w0", "box": "5"})]
 
 
 def test_the_same_form_twice():

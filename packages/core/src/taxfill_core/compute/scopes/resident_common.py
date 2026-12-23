@@ -83,6 +83,7 @@ def _work(facts: ReturnFacts) -> Work:
     members = household.dependents(w)
     s.tick(f, f"filing_status.{_BOX[w.status]}")
     s.tick(f, "digital_assets.no")
+    shared.work_authorization(s, f, w.check, w.people)
 
     # income
     w.exempt = resident_treaty.exempt_pay(w)
@@ -118,15 +119,14 @@ def _work(facts: ReturnFacts) -> Work:
         s.derive(f, "21")
     s.derive(f, "22")
     withheld_medicare = _other_taxes(w, w2s)
-    s.derive(f, "24")
+    s.derive(f, "total_tax")
 
     # payments
     _payments(w, w2s, withheld_medicare)
     in_us = credits.earned_income_credit(w, members, married)
     _schedule_3_payments(w, w2s)
     credits.additional_child_credit(w, w2s)
-    if any(s.amount(f, n) for n in ("27a", "28", "29", "31")):
-        s.derive(f, "32")
+    shared.refundable_credits(s, f, w.check, w.notes)
     s.derive(f, "33")
     household.tick_dependents(w, members, in_us)
     if w.says("main_home_in_us") or any(in_us.values()):

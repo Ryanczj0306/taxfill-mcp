@@ -59,6 +59,21 @@ export const returnQuestions = {
     "Count the 50 states and the District of Columbia. Puerto Rico and other territories do not count here.",
   "q.main_home_in_us.why":
     "The earned income credit (EIC), a credit for people who work and earn little, depends on it.",
+  "q.citizen_or_work_authorized.name": "Permission to work in the US",
+  "q.citizen_or_work_authorized.prompt":
+    "On the day you file, will you be a US citizen, a US national, or someone who is allowed to work in the US?",
+  "q.citizen_or_work_authorized.prompt.spouse":
+    "On the day you file, will your spouse be a US citizen, a US national, or someone who is allowed to work in the US?",
+  "q.citizen_or_work_authorized.help":
+    "Allowed to work means having a Social Security number that is valid for work, or being able to get one, for example with a green card or a work visa. If you file after the due date, answer for the due date.",
+  "q.citizen_or_work_authorized.why": "Page 1 of the return asks this. The answer changes no amount here.",
+  "q.citizen_or_qualified_alien.name": "Citizen, green card or protected status",
+  "q.citizen_or_qualified_alien.prompt":
+    "On the day you file, will you, or your spouse on a joint return, be a US citizen, a US national or a “qualified alien”?",
+  "q.citizen_or_qualified_alien.help":
+    "Qualified aliens are green card holders, people granted asylum, refugees, people let in on parole for at least a year, Cuban and Haitian entrants, people from Micronesia, the Marshall Islands or Palau who live in the US under the Compact of Free Association, and a few other groups. A visa for work or study, such as H-1B or F-1, is not enough. The instructions for Schedule 3-A have the full list.",
+  "q.citizen_or_qualified_alien.why":
+    "Some credits come to more than your income tax. The IRS pays the part above the tax only to these people.",
   "q.eic_child_of_another.name": "Counting as someone else’s child",
   "q.eic_child_of_another.prompt":
     "For the earned income credit (EIC), do you count as the child of someone else, such as a parent you live with?",

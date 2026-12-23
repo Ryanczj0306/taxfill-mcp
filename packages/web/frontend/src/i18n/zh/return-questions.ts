@@ -52,6 +52,19 @@ export const returnQuestions: Record<keyof typeof english, string> = {
   "q.main_home_in_us.prompt.spouse": "{year} 年有没有一半以上的时间，你的配偶的主要住处在美国？",
   "q.main_home_in_us.help": "只算 50 个州和华盛顿特区。波多黎各等属地在这里不算。",
   "q.main_home_in_us.why": "低收入工作者抵免（Earned income credit，EIC）要看这一点。",
+  "q.citizen_or_work_authorized.name": "可以在美国合法工作",
+  "q.citizen_or_work_authorized.prompt": "到你报税的那天，你会不会是美国公民、美国国民，或者可以在美国合法工作的人？",
+  "q.citizen_or_work_authorized.prompt.spouse":
+    "到你们报税的那天，你的配偶会不会是美国公民、美国国民，或者可以在美国合法工作的人？",
+  "q.citizen_or_work_authorized.help":
+    "“可以合法工作”是指有可以用来工作的社会安全号（SSN），或者可以申请到，例如有绿卡或工作签证。如果过了截止日期才报税，就按截止日期那天的情况回答。",
+  "q.citizen_or_work_authorized.why": "报税表第 1 页会问这一点。它不影响这里的金额。",
+  "q.citizen_or_qualified_alien.name": "公民、绿卡或受保护的身份",
+  "q.citizen_or_qualified_alien.prompt":
+    "到你报税的那天，你（合报时你的配偶也可以）会不会是美国公民、美国国民或“合格外国人”（Qualified alien）？",
+  "q.citizen_or_qualified_alien.help":
+    "合格外国人包括：绿卡持有人、获得庇护的人、难民、获准假释入境（Parole）至少一年的人、古巴和海地入境者、按《自由联合协定》（Compact of Free Association）住在美国的密克罗尼西亚、马绍尔群岛和帕劳人，以及其他几类人。只有工作或学生签证（例如 H-1B、F-1）不够。完整的名单在 Schedule 3-A 的说明里。",
+  "q.citizen_or_qualified_alien.why": "有些抵免会超过你的所得税。超过的部分，国税局只付给这些人。",
   "q.eic_child_of_another.name": "是不是算作别人的孩子",
   "q.eic_child_of_another.prompt":
     "在低收入工作者抵免（Earned income credit，EIC）上，你是不是算作别人的孩子，比如和你同住的父母的孩子？",

@@ -475,7 +475,9 @@ Rules
   printed relations, carried amounts), `w2.py`, `shared.py` (the one copy of every rule two scopes need: the document
   checks, who can reach a credit, the senior deduction, Form 8959, excess Social Security, the payments, refund or owed).
 - **Amounts, dates and citations of a year are in `knowledge/federal/<year>.yaml`**, never in the code: `return_sources` has
-  the citation of each rule without one of its own (`engine.source`). `compute/years.py` is the one list of years.
+  the citation of each rule without one of its own (`engine.source`). `compute/years.py` is the one list of years:
+  `RETURN_YEARS` are those a filed return can be read and compared for, `ESTIMATE_YEARS` those whose figures are an estimate. The
+  calculator works both. A year goes from the second to the first once the IRS has posted the rest, and nothing else changes.
 - **The same income twice.** Every scope calls `shared.check_documents`: two documents of one kind, owner and payer with the
   same figures (`SAME_DOCUMENT`; a Form 1042-S also by income code, a Form 1099-B also by its dates), or a Form 1042-S and a
   Form 1099 with the same income in whole dollars, are `possible_duplicate_document`. A payer nobody typed counts as the
@@ -704,6 +706,23 @@ Rules
   `social_security_withheld_while_exempt`, `first_year_choice_available`, `first_year_choice_statement_needed`,
   `dual_status_paper_only`, `dual_status_statement_withholding {amount}` ("Stmt" and the amount beside line 25d).
 
+#### Tax year 2026, an estimate
+
+- **A line has the number printed on the form of its year**, in `forms`, in every `Ref` and in every param. Lines moved from 2025 to
+  2026: `compute/lines.py` is the one table, and the code writes a line that moved by its name (`total_tax` is 24, then 24a). A
+  name never leaves the calculator.
+- `drafts_used {forms}`: the forms with a figure that rests on a draft, because the form is one or because a rule on it was read in
+  draft instructions. It follows the packs' `source_status` and the citations, so it ends by itself.
+- **The status on the day of filing.** What the profile settles is not asked (a citizen, a green card, `benefit_status.py`).
+  `citizen_or_work_authorized`, of each filer, is the new question on page 1. No amount hangs on it, so it may stay open:
+  `work_authorization_not_answered {questions}`, and the box stays empty. `citizen_or_qualified_alien`, once for the return and yes
+  when it is true of either spouse, is line 8 of Schedule 3-A. It is asked last, with nothing else open, and only when part of the
+  earned income credit, the additional child tax credit or the American opportunity credit would be paid out. "No" takes that part
+  off on line 32b, with `federal_public_benefit_not_paid {amount}`. "I don't know" gives no figure: beside `question_unknown`
+  stands `federal_public_benefit_undecided {amount}`, what the answer decides.
+- Form W-2 box 12 code TA (employer money for a Trump account) needs nothing up to the yearly limit of one person and is
+  `trump_account_contributions_over_limit` above it.
+
 #### Cases worked by hand (`packages/core/tests/data/hand_cases/`)
 
 - 81 cases by someone who had only the official sources, and four about a resident's treaty claim (`rt01` to `rt04`) worked from
@@ -713,6 +732,8 @@ Rules
 - A key changes only where a source proves it wrong; `corrections` in the file says what, why and where it is printed.
   `calculator.refuses` marks a case that must refuse. Two of those have a hand-worked answer but are outside what is
   built: a year of departure, and Form 1042-S in a dual-status year.
+- `hand_cases_2026/e*.yaml`: 25 returns of 2026, also with every checkbox. `test_hand_cases_2026.py` compares them the same way;
+  its `OPEN` names those that are not done.
 
 ### Reading a filed return (`taxfill_core/read_return.py`, `line_boxes.py`)
 

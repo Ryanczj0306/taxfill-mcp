@@ -374,11 +374,11 @@ def child_credit(w: Work, members: list[Member]) -> None:
         s.blank(form, ["6"], nothing or [answer(f"{m.person}.can_be_claimed") for m in members])
     if not children and not others:
         return
-    magi = s.amount("f1040", "11a")
+    magi = s.amount("f1040", "child_credit_income")
     limit = max(0, s.amount("f1040", "18") - sum(s.amount("sched_3", n) for n in ("1", "2", "3", "4")))
     done = calc.child_tax_credit(children, others, max(0, magi), limit, max(0, s.amount("f1040", "1z")), w.status, w.year)
     if not done.credit_after_phaseout:
-        income = [line("f1040", "11a")]
+        income = [line("f1040", "child_credit_income")]
         s.blank(form, ["*"], income)
         s.blank("f1040", ["19", "28"], income)
         return w.note("child_credit_income_too_high")
@@ -391,7 +391,7 @@ def child_credit(w: Work, members: list[Member]) -> None:
         return [answer(q) for q in dict.fromkeys([f"{m.person}.{q}" for m in mine for q in ("can_be_claimed", "lived_with_you")] +
                                                  [m.decided_by for m in mine if m.decided_by])]
 
-    s.copy(form, "1", "f1040", "11a")
+    s.copy(form, "1", "f1040", "child_credit_income")
     s.derive(form, "3")
     if children:
         s.put(form, "4", children, "answer", "count", [*heads("child_tax_credit"), *not_a_child], [w.cite("child_credit")])
@@ -461,7 +461,7 @@ def additional_child_credit(w: Work, w2s: list[Any]) -> None:
         s.put(form, "21", calc.irs_round(tax) + more - less, "document", "sum_boxes",
               [*_boxes(w2s, "4", "6"), *([line("f8959", "7")] if more else []), *([line("f8959", "22")] if less else [])],
               [w.cite("child_credit")])
-        w.carry(form, "22", "sched_2", "13")
+        w.carry(form, "22", "sched_2", "uncollected")
         s.derive(form, "23")
         paid = [("f1040", "27a"), ("sched_3", "11")]
         s.put(form, "24", sum(s.amount(*x) for x in paid), "calculation", "add", [line(*x) for x in paid if s.amount(*x)],

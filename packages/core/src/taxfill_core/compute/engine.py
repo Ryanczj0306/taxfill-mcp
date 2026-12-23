@@ -13,15 +13,18 @@ from dataclasses import dataclass, field
 from decimal import Decimal
 from typing import Any
 
+from taxfill_core.compute.lines import form_of
 from taxfill_core.compute.models import ComputedReturn, FactDocument, Note, OutOfScope, Problem, ReturnFacts
 from taxfill_core.compute.questions import QUESTIONS, SAME_PAPER, Question, is_none
-from taxfill_core.compute.years import RETURN_YEARS as YEARS
+from taxfill_core.compute.years import ESTIMATE_YEARS, RETURN_YEARS
 from taxfill_core.datadir import knowledge_dir
+from taxfill_core.discovery import load_form_pack
 from taxfill_core.knowledge import Citation, KnowledgePack, load_knowledge
 
-__all__ = ["YEARS", "ANY_BOX", "Check", "Scope", "all_questions", "checked", "compute_return", "law", "money", "scopes",
-           "source"]
+__all__ = ["YEARS", "ANY_BOX", "Check", "Scope", "all_questions", "block", "checked", "compute_return", "law", "money",
+           "scopes", "source"]
 
+YEARS = (*RETURN_YEARS, *ESTIMATE_YEARS)
 ANY_BOX: frozenset[str] | None = None  # every box of the kind may be filled
 
 
@@ -95,9 +98,17 @@ def law(year: int) -> KnowledgePack:
     return _pack(year, str(knowledge_dir()))
 
 
+def block(year: int, name: str) -> dict[str, Any]:
+    """Facts that only the calculator reads, such as ``nonresident_income``: at the top of the year's knowledge, under
+    ``tax``, or with all the others in ``return_calculator`` while no other tool may show them (output freeze KG8)."""
+    pack = law(year)
+    top = pack.model_extra or {}
+    return next(place[name] for place in (top, pack.tax.model_extra or {}, top.get("return_calculator") or {}) if name in place)
+
+
 def source(year: int, key: str) -> Citation:
-    """Where the year's form or instructions print a rule: ``return_sources`` of the year's knowledge."""
-    return Citation.model_validate((law(year).model_extra or {})["return_sources"][key])
+    """Where the year's form or instructions print a rule."""
+    return Citation.model_validate(block(year, "return_sources")[key])
 
 
 def money(document: FactDocument, box: str) -> Decimal | None:
@@ -199,6 +210,16 @@ def _worked_without(check: Check) -> list[Note]:
     return [Note(code=code, params={"questions": keys}) for code, keys in open_.items() if code]
 
 
+def _drafts(done: ComputedReturn) -> list[Note]:
+    """The forms with a figure that rests on a draft: the form itself is one (its pack says so), or a rule on it was read in
+    one (its citation is an irs-dft address)."""
+    forms = [form for form in dict.fromkeys(map(form_of, (*done.forms, *done.boxes)))
+             if load_form_pack(form, done.year, "federal").source_status == "draft" or any(
+                 "irs-dft/" in f"{c.source} {c.url}" for name, lines in done.forms.items() if form_of(name) == form
+                 for line in lines.values() for c in line.source.citations)]
+    return [Note(code="drafts_used", params={"forms": forms})] if forms else []
+
+
 def compute_return(facts: ReturnFacts) -> ComputedReturn:
     """The whole return, or :class:`OutOfScope` with every reason and no figure.
 
@@ -207,4 +228,4 @@ def compute_return(facts: ReturnFacts) -> ComputedReturn:
     if check.problems:
         raise OutOfScope(check.problems)
     done = scope.compute(facts)
-    return done.model_copy(update={"notes": [*facts.notes, *_worked_without(check), *done.notes]})
+    return done.model_copy(update={"notes": [*facts.notes, *_worked_without(check), *done.notes, *_drafts(done)]})

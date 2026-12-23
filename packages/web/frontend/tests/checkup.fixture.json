@@ -70,6 +70,9 @@
    "facts_contradict": [
     "places"
    ],
+   "federal_public_benefit_undecided": [
+    "amount"
+   ],
    "filing_status_not_covered": [
     "filing_status"
    ],
@@ -165,6 +168,7 @@
    ],
    "treaty_status_changed": [],
    "treaty_time_limit_over": [],
+   "trump_account_contributions_over_limit": [],
    "unlisted_child_not_covered": [],
    "w2_code_not_covered": [
     "box",
@@ -190,6 +194,9 @@
    "deductions_not_allowed_for_nonresident": [],
    "dependents_not_allowed_for_nonresident": [],
    "dependents_statement_needed": [],
+   "drafts_used": [
+    "forms"
+   ],
    "dual_status_paper_only": [],
    "dual_status_statement_withholding": [
     "amount"
@@ -201,6 +208,9 @@
    "fbar_due": [],
    "fbar_not_decided": [
     "questions"
+   ],
+   "federal_public_benefit_not_paid": [
+    "amount"
    ],
    "first_year_choice_available": [],
    "first_year_choice_closed": [],
@@ -253,7 +263,8 @@
    "treaty_student_work_is_your_position": [],
    "treaty_teacher_not_checked": [],
    "underpayment_penalty_not_figured": [],
-   "vehicle_number_needed": []
+   "vehicle_number_needed": [],
+   "work_authorization_not_answered": []
   },
   "formcheck": {
    "dual_status_statement": [],
@@ -961,6 +972,7 @@
   "credit_phaseout",
   "care_credit_rate",
   "credit_limit",
+  "federal_public_benefit",
   "not_due",
   "not_taxed"
  ],
@@ -1042,6 +1054,18 @@
    "control": "yes_no",
    "options": [],
    "stored": false
+  },
+  {
+   "id": "citizen_or_qualified_alien",
+   "control": "yes_no",
+   "options": [],
+   "stored": true
+  },
+  {
+   "id": "citizen_or_work_authorized",
+   "control": "yes_no",
+   "options": [],
+   "stored": true
   },
   {
    "id": "claimant_has_to_file",
@@ -2742,7 +2766,8 @@
   "f8843",
   "f2441",
   "f8863",
-  "f1040x"
+  "f1040x",
+  "sched_3a"
  ],
  "errors": [
   "amount_too_large",

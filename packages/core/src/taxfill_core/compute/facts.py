@@ -10,11 +10,14 @@ from datetime import date
 from typing import Any
 
 from taxfill_core import residency_profile
+from taxfill_core.benefit_status import benefit_answer, benefit_view
 from taxfill_core.compute import residence, shared
 from taxfill_core.compute.engine import YEARS, all_questions, checked, law, money
+from taxfill_core.compute.lines import printed
 from taxfill_core.compute.models import Dependent, FactDocument, FactsResult, Note, Problem, ReturnFacts
 from taxfill_core.compute.questions import ABOUT_DOCUMENTS, SAME_PAPER, is_none, read_answer
 from taxfill_core.compute.resident_treaty import treaty_state
+from taxfill_core.compute.years import RETURN_YEARS
 from taxfill_core.extract import DOC_SPECS
 from taxfill_core.entered_documents import EnteredDocumentError, list_documents
 # Private in core: which free-text rows record an answer, and who counts as married for the year.
@@ -45,11 +48,11 @@ _USUALLY_ON = {
 }
 _ITEMS_USUALLY_ON = {
     "interest_or_dividends": ("2b", "3b"), "investment_sales": ("7a",), "self_employment": ("8", "23"),
-    "unemployment": ("8", "sched_1.7"), "overtime_pay": ("13b",), "tip_income": ("13b",), "car_loan_interest": ("13b",),
+    "unemployment": ("8", "sched_1.7"), "overtime_pay": ("schedule_1a",), "tip_income": ("schedule_1a",), "car_loan_interest": ("schedule_1a",),
     "student_loan_interest": ("10", "sched_1.21"), "ira_contribution": ("10", "sched_1.20"),
     "education_costs": ("20", "29", "sched_3.3"), "foreign_tax_paid": ("20", "sched_3.1"),
 }
-_NONRESIDENT_TOO = {"8": "8", "10": "10", "13b": "13c", "19": "19", "23": "23b", "25b": "25b", "26": "26"}
+_NONRESIDENT_TOO = {"8": "8", "10": "10", "schedule_1a": "schedule_1a", "19": "19", "23": "23b", "25b": "25b", "26": "26"}
 
 
 def _missing(code: str, **params: Any) -> Problem:
@@ -103,6 +106,9 @@ def facts_from_workspace(
     status, more = _filing_status(profile, interview, year, joint, residency is not None and residency.status != "resident")
     problems += more
     dependents = _dependents(profile, interview, problems)
+    if status is not None and printed("f1040", "credits_held_back", year):  # the forms from 2026 on
+        answers |= _on_the_filing_day(profile, status, year, today)
+        unknown = [k for k in unknown if k not in answers]
     if residency is None or open_ or status is None or damaged:  # without every document no scope can be judged
         return FactsResult(problems=_unique(problems), first_year_choice=choice)
     facts = ReturnFacts(
@@ -128,7 +134,7 @@ def likely_lines(ws: Workspace, *, today: date | None = None) -> frozenset[tuple
     """The lines (form, line) of a return as typed that the facts on record make likely to have an amount, beside those every
     return has: to ask for them first. Nothing is worked out, so open questions do not matter. What cannot be read names none."""
     year = ws.year
-    if year not in YEARS:
+    if year not in RETURN_YEARS:
         return frozenset()
     with ws.locked():
         profile, interview = Profile.model_validate(ws.load_profile() or {}), ws.load_interview() or {}
@@ -153,20 +159,21 @@ def likely_lines(ws: Workspace, *, today: date | None = None) -> frozenset[tuple
     if answers.get("taxpayer.child_care"):
         names.add("20")
     if any(shared.born_65(year, answers.get(f"{who}.birth_date")) for who in ("taxpayer", "spouse")):
-        names.add("13b")
+        names.add("schedule_1a")
     if any((said := answers.get(f"taxpayer.{q}")) and not is_none(said) for q in ("estimated_payments", "prior_year_overpayment_applied")):
         names.add("26")
     tax = law(year).tax
     if any((money(d, "5") or 0) > tax.additional_medicare_tax.single_w2_filing_trigger for d in documents if d.kind == "W-2"):
-        names.update(("23", "sched_2.11"))
+        names.update(("23", "sched_2.medicare_on_wages"))
         if {"2b", "3b", "7a"} & names:
-            names.add("sched_2.12")
+            names.add("sched_2.net_investment")
     residency, *_ = residence.settle(profile, interview, year, today or date.today())
     if residency is not None and residency.status == "resident" and treaty_state(ReturnFacts(
             year=year, form="1040", filing_status="single", residency=residency, documents=documents, answers=answers)) == "student":
         names.update(("8", "sched_1.8z"))
     out = {tuple(name.split(".")) if "." in name else ("f1040", name) for name in names}
-    return frozenset(out | {("f1040nr", _NONRESIDENT_TOO[name]) for name in names if name in _NONRESIDENT_TOO})
+    out |= {("f1040nr", _NONRESIDENT_TOO[name]) for name in names if name in _NONRESIDENT_TOO}
+    return frozenset((form, printed(form, name, year)) for form, name in out)
 
 
 def _unique(problems: list[Problem]) -> list[Problem]:
@@ -244,6 +251,21 @@ def _answers(
         out["taxpayer.married_at_year_end"] = _married_for_year(profile, year)
     unknown = [k for k in dict.fromkeys(unknown) if k not in out]
     return out, unknown
+
+
+def _on_the_filing_day(profile: Profile, status: str, year: int, today: date) -> dict[str, bool]:
+    """What the profile settles of the two questions about the status on the day the return is filed. A citizen or green card
+    holder may work. benefit_status.py reads who is a citizen, a national or a qualified alien; its other answers are open."""
+    def card_or_citizen(person: Any) -> bool:
+        since = getattr(person, "lpr_start", None)
+        return person is not None and residency_profile.answered(person.us_person) and person.us_person.value and (
+            not residency_profile.answered(since) or since.value <= today)
+
+    spouse = profile.household.spouse if profile.household is not None else None
+    out = {f"{name}.citizen_or_work_authorized": True
+           for name, person in (("taxpayer", profile.identity), ("spouse", spouse)) if card_or_citizen(person)}
+    paid = {"qualified": True, "not_listed": False}.get(benefit_answer(status, *benefit_view(profile, year, today)))
+    return out if paid is None else {**out, "taxpayer.citizen_or_qualified_alien": paid}
 
 
 def _main_home(profile: Profile, year: int) -> bool | None:

@@ -88,6 +88,9 @@ QUESTIONS: tuple[Question, ...] = (
     # Asked only when a credit or deduction is within reach.
     Question("ssn_valid_for_work", "yes_no", (True, False)),
     Question("main_home_in_us", "yes_no", (True, False)),
+    # The status on the day the return is filed, on the forms from 2026 on. facts.py answers what the profile settles.
+    Question("citizen_or_work_authorized", "yes_no", (True, False), without="work_authorization_not_answered"),
+    Question("citizen_or_qualified_alien", "yes_no", (True, False)),  # either spouse on a joint return: Schedule 3-A line 8
     Question("eic_child_of_another", "yes_no", (True, False)),
     Question("eic_disallowed_before", "yes_no", (True, False)),
     Question("full_time_student", "yes_no", (True, False)),

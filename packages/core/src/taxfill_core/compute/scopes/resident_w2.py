@@ -3,15 +3,18 @@
 Computed: the standard deduction with age and blindness, and of a filer someone can claim as a dependent, Schedule 1-A's
 deduction for people 65 or older, the tax,
 Additional Medicare Tax (Form 8959), uncollected Social Security and Medicare tax (W-2 codes A, B, M, N), the credit for
-too much Social Security tax from two or more employers, the earned income credit without a child, and payments beside
-withholding. Whatever else could change the return refuses: a credit that may be due, itemized deductions that may be
-larger, a treaty exemption the person claims (``resident_common`` works a student's).
+too much Social Security tax from two or more employers, the earned income credit without a child and who is paid it
+(Schedule 3-A), and payments beside withholding. Whatever else could change the return refuses: a credit that may be due,
+itemized deductions that may be larger, a gift that counts without itemizing, a treaty exemption the person claims
+(``resident_common`` works a student's).
 
 Alternative minimum tax is not figured because it cannot apply here: the income is wages and the standard deduction is
-the one add-back. For single, Form 6251 (2025) takes 26% (28% over $239,100) of wages over $88,100, an exemption that
-shrinks from $626,350; the regular tax on the same wages is higher everywhere (test_compute_return.py scans it).
+the one add-back. For single, Form 6251 takes 26% (28% over $239,100 in 2025, $244,500 in 2026) of wages over an exemption
+($88,100; $90,100) that shrinks from $626,350 by 25% (2025) and from $500,000 by 50% (2026); the regular tax on the same
+wages is higher everywhere (test_compute_return.py scans it).
 
-Read 2026-12-22: Instructions for Form 1040 (2025), pp. 23-46 and 106-117; Schedule 1-A, 2 and 3 (2025); Form 8959."""
+Read 2026-12-22: Instructions for Form 1040 (2025), pp. 23-46 and 106-117; Schedule 1-A, 2 and 3 (2025); Form 8959. For
+2026: Form 1040, Schedules 1-A, 2 and 3, Form 8959, and the drafts of the instructions and of Schedule 3-A."""
 from __future__ import annotations
 
 from datetime import date
@@ -93,20 +96,26 @@ def _check(check: Check) -> None:
     shared.check_payments(check)
     shared.check_box14_told(check, documents)
     resident_treaty.check_treaty(check, worked=False)
-    items = shared.check_words(check, "itemizable_items", "itemized_amounts")
+    s = Sheet(facts.year)
+    shared.work_authorization(s, "f1040", check, (ME,))
+    items = shared.check_words(check, "itemizable_items", "itemized_amounts") or {}
+    if items.get("charity") and s.prints("f1040", "gifts"):
+        check.refuse("itemized_deductions_not_covered")
     if born is None or blind is None or any(money(d, "1") is None for d in documents) or not documents:
         return  # nothing below can be judged without these
-    _check_itemizing(check, documents, born, items or {})
+    _check_itemizing(check, documents, born, items)
     _check_credits(check, documents, born)
+    if not check.problems and s.prints("f1040", "credits_held_back") and _eic_in_reach(facts, born):
+        _work(facts, check)  # only the finished lines tell whether a part of the credit is paid out: Schedule 3-A
 
 
 def _check_itemizing(check: Check, documents: list[FactDocument], born: date, items: dict[str, Decimal]) -> None:
     """Refuse when Schedule A could beat the standard deduction. The total here is the most it could be."""
-    tax = law(check.facts.year).tax
     local = sum((money(d, b) or Decimal(0) for d in documents for b in ("17", "19")), w2.box14_state_taxes(documents))
     local += sum(items.get(k, Decimal(0)) for k in ("state_local_tax", "real_estate_tax", "personal_property_tax"))
-    medical = items.get("medical", Decimal(0)) - tax.schedule_a.medical_agi_floor_rate * _wages(check.facts)
-    most = min(local, Decimal(tax.salt_cap["cap"])) + max(medical, Decimal(0)) + sum(
+    year = check.facts.year
+    medical = items.get("medical", Decimal(0)) - shared.schedule_a_figures(year).medical_agi_floor_rate * _wages(check.facts)
+    most = min(local, Decimal(law(year).tax.salt_cap["cap"])) + max(medical, Decimal(0)) + sum(
         items.get(k, Decimal(0)) for k in ("mortgage_interest", "charity", "other"))
     if most > _standard(check.facts, born)[0]:
         check.refuse("itemizing_may_be_larger")
@@ -129,11 +138,12 @@ def _check_credits(check: Check, documents: list[FactDocument], born: date) -> N
 
 
 # ── the forms ────────────────────────────────────────────────────────────────
-def _compute(facts: ReturnFacts) -> ComputedReturn:
+def _work(facts: ReturnFacts, check: Check) -> tuple[Sheet, list[Note]]:
     s, documents, notes = Sheet(facts.year), _w2s(facts), []
     f, born, blind = "f1040", _says(facts, "birth_date"), bool(_says(facts, "blind"))
     s.tick(f, "filing_status.single")
     s.tick(f, "digital_assets.no")
+    shared.work_authorization(s, f, check, (ME,))
     if _says(facts, "main_home_in_us"):
         s.tick(f, "main_home_in_us")
 
@@ -169,7 +179,7 @@ def _compute(facts: ReturnFacts) -> ComputedReturn:
     if "sched_2" in s.forms:
         s.derive("sched_2", "21")
         s.copy(f, "23", "sched_2", "21")
-    for name in ("18", "22", "24"):
+    for name in ("18", "22", "total_tax"):
         s.derive(f, name)
 
     # payments
@@ -179,10 +189,15 @@ def _compute(facts: ReturnFacts) -> ComputedReturn:
     s.derive(f, "25d")
     shared.entered(s, facts, f, "26", ("estimated_tax_paid", "overpayment_applied"))
     _credits(s, facts, documents, notes, born)
+    shared.refundable_credits(s, f, check, notes)
     s.derive(f, "33")
-    outcome = shared.refund_or_owed(s, f)
-    s.finish()
+    return s, notes
 
+
+def _compute(facts: ReturnFacts) -> ComputedReturn:
+    s, notes = _work(facts, Check(facts))
+    outcome = shared.refund_or_owed(s, "f1040")
+    s.finish()
     if outcome.kind == "owed" and outcome.amount >= law(facts.year).tax.estimated_tax_safe_harbor.underpayment_de_minimis:
         notes.append(Note(code="underpayment_penalty_not_figured"))  # line 38
     if told := resident_treaty.treaty_note(facts):
@@ -202,8 +217,8 @@ def _senior(s: Sheet) -> None:
     s.copy(a, "1", "f1040", "11b")
     s.derive(a, "3")
     shared.senior_deduction(s, s.year, (ME,), next(p for p in done.parts if p.part == "V"), done.citation)
-    s.derive(a, "38")
-    s.copy("f1040", "13b", a, "38")
+    s.derive(a, "total")
+    s.copy("f1040", "schedule_1a", a, "total")
     return None
 
 
@@ -234,8 +249,6 @@ def _credits(s: Sheet, facts: ReturnFacts, documents: list[FactDocument], notes:
     if "sched_3" in s.forms:
         s.derive("sched_3", "15")
         s.copy(f, "31", "sched_3", "15")
-    if s.amount(f, "27a") or s.amount(f, "31"):
-        s.derive(f, "32")
 
 
 SCOPE = Scope(
@@ -245,7 +258,8 @@ SCOPE = Scope(
         "any_w2", "birth_date", "blind", "claimed_as_dependent", "claimed_on_another_return", "claimant_has_to_file", "other_items",
         "marketplace_insurance", "foreign_accounts",
         "itemizable_items", "itemized_amounts", *shared.PAYMENTS, *shared.PAYMENTS.values(), "w2_box14", "ssn_valid_for_work",
-        "main_home_in_us", "eic_child_of_another", "eic_disallowed_before", "full_time_student", *resident_treaty.ANSWERS,
+        "main_home_in_us", "eic_child_of_another", "eic_disallowed_before", "full_time_student", "citizen_or_work_authorized",
+        "citizen_or_qualified_alien", *resident_treaty.ANSWERS,
     }),
     questions=resident_treaty.QUESTIONS,
 )

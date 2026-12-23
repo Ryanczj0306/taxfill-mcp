@@ -351,15 +351,15 @@ def carryover_note(w: Work, found: Sales) -> None:
 
 # ── Form 8960 ────────────────────────────────────────────────────────────────
 def form_8960(w: Work) -> int:
-    """Net investment income tax, Schedule 2 line 12. Taxable interest, dividends and line 7a are all of the investment
-    income these documents hold."""
+    """Net investment income tax, on Schedule 2. Taxable interest, dividends and line 7a are all of the investment income
+    these documents hold."""
     s, form, f = w.s, "f8960", "f1040"
     income = s.amount(f, "2b") + s.amount(f, "3b") + s.amount(f, "7a")
     done = calc.niit(income, s.amount(f, "11a"), w.status, w.year)
     if not done.niit:
         rests = [line(f, n) for n in ("2b", "3b", "7a", "11a")]
         s.blank(form, ["*"], rests)
-        s.blank("sched_2", ["12"], rests)
+        s.blank("sched_2", ["net_investment"], rests)
         return 0
     for name, source in (("1", "2b"), ("2", "3b"), ("5a", "7a")):
         w.carry(form, name, f, source)
@@ -374,4 +374,4 @@ def form_8960(w: Work) -> int:
     s.put(form, "17", done.niit, "law", "net_investment_income_tax", [line(form, "16")], [done.citation])
     if "sched_a" in s.forms and s.amount("sched_a", "5a"):
         w.note("niit_state_tax_not_deducted")  # line 9b, by a method the person chooses
-    return s.copy("sched_2", "12", form, "17")
+    return s.copy("sched_2", "net_investment", form, "17")

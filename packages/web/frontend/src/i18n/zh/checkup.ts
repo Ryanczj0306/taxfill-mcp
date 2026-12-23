@@ -107,6 +107,8 @@ export const checkup: Record<keyof typeof english, string> = {
     "你的州税和地方税超过了可以扣除的上限，或者收入较高使上限降低了。TaxFill 在这种报税表上不计算这种情况。",
   "problem.excess_deferral_possible":
     "W-2 上存进 401(k) 等计划的钱，似乎超过了每年的上限。请对照原件看第 12 格。如果数字和原件一样，请尽快问计划的管理方怎样取出多存的部分。",
+  "problem.trump_account_contributions_over_limit":
+    "W-2 上，雇主存进 Trump account 的钱（第 12 格，代码 TA）超过了每年的上限。超出的部分要交税，TaxFill 不计算这种情况。",
   "problem.excess_social_security_not_covered":
     "几个雇主预扣的社会安全税加起来超过了全年上限。对分成两段的年度，TaxFill 不计算怎样拿回多出的部分。",
   "problem.savers_credit_may_be_due":
@@ -115,6 +117,8 @@ export const checkup: Record<keyof typeof english, string> = {
     "国税局曾经拒绝过你的低收入工作者抵免（EIC）。再次申请需要 Form 8862，TaxFill 不支持这张表。",
   "problem.credit_after_disallowance_not_covered":
     "国税局曾经拒绝过你的子女抵免或教育抵免。再次申请需要 Form 8862，TaxFill 不支持这张表。",
+  "problem.federal_public_benefit_undecided":
+    "你的抵免中有 {amount} 超过了这份报税表上的所得税。只有你（合报时你的配偶也可以）是美国公民、美国国民或“合格外国人”（Qualified alien，例如绿卡持有人），国税局才会付这部分。先确定这一点，TaxFill 才显示数字。",
   "problem.alternative_minimum_tax_not_covered":
     "可能还要按另一种方法算税，叫替代性最低税（Alternative minimum tax，Form 6251）。TaxFill 不计算它。",
   "problem.child_unearned_income_tax_not_covered":
@@ -187,6 +191,11 @@ export const checkup: Record<keyof typeof english, string> = {
     "你需要补交 1000 美元或以上，可能还有平时交税太少的罚款（第 38 行，Form 2210）。TaxFill 不计算它。国税局可以自己算出来，再寄账单给你。",
   "note.one_employer_withheld_too_much_social_security":
     "有一个雇主预扣的社会安全税超过了全年上限（{document_id}）。这笔钱不能通过报税表拿回来，请向雇主要。",
+  "note.drafts_used": "国税局这一年的表格和说明还没有全部定稿。{forms} 上的数字用到了草稿，以后还可能变化。",
+  "note.work_authorization_not_answered":
+    "报税表第 1 页问你是不是美国公民、美国国民，或者可以在美国合法工作。这里还没有回答，所以 TaxFill 没有勾选那一格。它不影响金额。",
+  "note.federal_public_benefit_not_paid":
+    "抵免中有 {amount} 没有算进来（Schedule 3-A）。它超过了你的所得税，只有你（合报时你的配偶也可以）是美国公民、美国国民或“合格外国人”（Qualified alien，例如绿卡持有人），国税局才会付这部分。以你第一次申请这些抵免的那天为准。之后身份再改变，这一年的这笔钱也补不回来。",
   "note.treaty_exemption_not_claimed":
     "你的国家和美国有税收协定，可能适用于你的部分收入。这里的数字没有用到它。要不要申请，由你决定。",
   "note.treaty_not_checked":
@@ -231,7 +240,7 @@ export const checkup: Record<keyof typeof english, string> = {
   "note.student_loan_interest_not_allowed":
     "你税表上的学生贷款利息在这里没有扣除，因为这份报税表不允许。非税务居民要有美国的工资才能扣除，已婚的人则不能扣除。",
   "note.tips_and_overtime_not_on_separate_return": "夫妻分报时不能扣除小费和加班费，所以这里是 0。",
-  "note.vehicle_number_needed": "扣除车贷利息，还需要在 Schedule 1-A 第 22 行填写车辆识别号（VIN）。",
+  "note.vehicle_number_needed": "扣除车贷利息，还需要在 Schedule 1-A 的 Part IV 填写车辆识别号（VIN）。",
   "note.schedule_oi_open":
     "Schedule OI（Other Information，其他信息）和 Form 1040-NR 一起交，问的是你个人的情况。这几项 TaxFill 没有替你填：{items}。请自己回答，空着并不等于“否”。",
   "note.form_8843_goes_with_it": "这份报税表要附上 Form 8843，说明在美国的哪些天不计入。它不影响税额。",
@@ -293,6 +302,7 @@ export const checkup: Record<keyof typeof english, string> = {
   "op.excess_social_security": "超过全年上限的社会安全税",
   "op.eic_table": "查国税局的低收入工作者抵免表（EIC Table）",
   "op.fixed_amount": "法律规定的固定数额",
+  "op.federal_public_benefit": "抵免中只付给公民和“合格外国人”的部分",
   "op.treaty_exemption": "按你申请的税收协定不用交税的部分",
   "op.wages_less_treaty_exemption": "工资减去按协定不用交税的部分",
   "op.state_tax_on_taxed_wages": "州税，只算要交税的那部分工资",

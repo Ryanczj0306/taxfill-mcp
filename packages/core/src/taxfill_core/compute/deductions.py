@@ -9,14 +9,14 @@ from decimal import Decimal
 from typing import Any
 
 from taxfill_core import calc
-from taxfill_core.compute import w2
+from taxfill_core.compute import lines, w2
 from taxfill_core.compute.common import SEPARATE, Work
 from taxfill_core.compute.engine import money
 from taxfill_core.compute.household import can_be_claimed, claimed_elsewhere, considered_age, filer_ssn
 from taxfill_core.compute.investments import Sales
-from taxfill_core.compute.shared import born_65, boxes, senior_deduction, standard_deduction
+from taxfill_core.compute.shared import born_65, boxes, schedule_a_figures, senior_deduction, standard_deduction
 from taxfill_core.compute.sheet import Sheet, answer, line
-from taxfill_core.schedule_a import salt_limit, schedule_a_deductions
+from taxfill_core.schedule_a import salt_limit, work_schedule_a
 
 __all__ = ["adjustments", "alternative_minimum_tax", "child_rule", "deduction", "income_tax", "schedule_1a",
            "tentative_minimum_tax"]
@@ -116,9 +116,12 @@ def _itemize(w: Work, items: dict[str, Decimal], w2s: list[Any], standard: int, 
             w.refuse("itemized_deductions_not_covered")
         return False
     try:
-        done = schedule_a_deductions(agi, w.status, w.year, standard_deduction_amount=standard, **given)
+        done = work_schedule_a(w.law, agi, w.status, standard_deduction_amount=standard, **given)
     except ValueError:
         w.refuse("itemized_deductions_not_covered")
+        return False
+    if gifts and s.prints(f, "gifts") or done.itemized_total + gifts + other > standard and s.prints(form, "17z"):
+        w.refuse("itemized_deductions_not_covered")  # the gifts line and the Schedule A of 2026
         return False
     if done.itemized_total + gifts + other <= standard:
         return False
@@ -129,7 +132,7 @@ def _itemize(w: Work, items: dict[str, Decimal], w2s: list[Any], standard: int, 
         w.refuse("mortgage_interest_limit_not_covered")  # Pub 936's worksheet
     if gifts:
         not_cash = w.need("charity_not_cash") or Decimal(0)
-        rule = w.law.tax.schedule_a
+        rule = schedule_a_figures(w.year)
         if not_cash > gifts:
             w.check.add("missing", "facts_contradict", questions=["itemized_amounts", "charity_not_cash"])
             return False
@@ -139,7 +142,7 @@ def _itemize(w: Work, items: dict[str, Decimal], w2s: list[Any], standard: int, 
             w.refuse("gifts_over_limit_not_covered")
             return False
         given |= {"gifts_cash": gifts - not_cash, "gifts_noncash": not_cash}
-        done = schedule_a_deductions(agi, w.status, w.year, standard_deduction_amount=standard, **given)
+        done = work_schedule_a(w.law, agi, w.status, standard_deduction_amount=standard, **given)
     if done.itemized_total <= standard:
         return False
     if w.exempt and local:
@@ -164,8 +167,8 @@ def _itemize(w: Work, items: dict[str, Decimal], w2s: list[Any], standard: int, 
         else:
             s.derive(form, name)
         if s.amount(form, name) != amount:
-            raise ValueError(f"Schedule A line {name}: schedule_a_deductions and the printed arithmetic differ")
-    s.put(f, "12e", done.itemized_total, "calculation", "itemized_deductions", [line(form, "17")], [w.cite("deduction_line")])
+            raise ValueError(f"Schedule A line {name}: work_schedule_a and the printed arithmetic differ")
+    s.put(f, "12e", done.itemized_total, "calculation", "itemized_deductions", [line(form, "total")], [w.cite("deduction_line")])
     if not s.amount(form, "5a"):
         w.note("sales_tax_not_considered")
     if w.status == SEPARATE and not forced:
@@ -205,6 +208,10 @@ def schedule_1a(w: Work, w2s: list[Any]) -> None:
         valid = filer_ssn(w)
         tips, overtime = ({p: a for p, a in x.items() if valid[p]} for x in (tips, overtime))
         seniors = [p for p in seniors if valid[p]]
+    for item, asked in (("tip_income", tips), ("overtime_pay", overtime), ("car_loan_interest", car)):
+        if asked and not w.s.prints("sched_1a", "14a"):  # these parts of the schedule have another layout in 2026
+            w.refuse("item_not_covered", item=item)
+            return
     if not (tips or overtime or car or seniors):
         return
     magi = w.s.amount("f1040", "11b")
@@ -222,22 +229,22 @@ def schedule_1a(w: Work, w2s: list[Any]) -> None:
         _tips(w, tips, tipped, parts["II"], rule.tips.phaseout, done.citation)
     if "III" in parts:
         w.add(a, "14a", {}, {f"{p}.qualified_overtime": x for p, x in overtime.items()}, [done.citation])
-        s.derive(a, "14c")
-        _steps(s, a, parts["III"], ("14c", "15", "16", "17", "18", "19", "20", "21"), rule.overtime.phaseout, done.citation)
+        s.derive(a, "overtime_total")
+        _steps(s, a, parts["III"], "overtime", rule.overtime.phaseout, done.citation)
     if "IV" in parts:
-        w.add(a, "22a.iii", {}, {"taxpayer.car_loan_interest": car}, [done.citation])
-        s.copy(a, "23", a, "22a.iii")
-        _steps(s, a, parts["IV"], ("23", "24", "25", "26", "27", "28", "29", "30"), rule.car_loan_interest.phaseout,
-               done.citation)
-        w.note("vehicle_number_needed")  # line 22 column (i), and a line for each vehicle
+        w.add(a, "car_first", {}, {"taxpayer.car_loan_interest": car}, [done.citation])
+        s.copy(a, "car_total", a, "car_first")
+        _steps(s, a, parts["IV"], "car", rule.car_loan_interest.phaseout, done.citation)
+        w.note("vehicle_number_needed")  # column (i), and a line for each vehicle
     if "V" in parts:
         senior_deduction(s, w.year, seniors, parts["V"], done.citation)
-    for part, last in (("II", "13"), ("III", "21"), ("IV", "30"), ("V", "37")):
+    for part, last in (("II", ["tips_left"]), ("III", ["overtime_left"]), ("IV", ["car_left"]),
+                       ("V", ["seniors_you", "seniors_spouse"])):
         if part in {p.part for p in done.parts} - set(parts):  # the income leaves nothing of it
-            s.blank(a, ["36a", "36b"] if part == "V" else [last], [line(a, "3")])
-    if s.derive(a, "38") != done.total_deduction:
+            s.blank(a, last, [line(a, "3")])
+    if s.derive(a, "total") != done.total_deduction:
         raise ValueError("Schedule 1-A: schedule_1a_deductions and the printed steps differ")
-    s.copy("f1040", "13b", a, "38")
+    s.copy("f1040", "schedule_1a", a, "total")
 
 
 def _tips(w: Work, tips: dict[str, Decimal], tipped: dict[str, list[Any]], part: Any, rule: Any, citation: Any) -> None:
@@ -248,14 +255,14 @@ def _tips(w: Work, tips: dict[str, Decimal], tipped: dict[str, list[Any]], part:
         s.copy(a, "4c", a, "4a")
     else:  # "enter -0- on lines 4a and 4b", and the total of the worksheet on p. 104 on 4c
         w.add(a, "4c", {}, told, [citation])
-    s.derive(a, "6")
-    _steps(s, a, part, ("6", "7", "8", "9", "10", "11", "12", "13"), rule, citation)
+    s.derive(a, "tips_total")
+    _steps(s, a, part, "tips", rule, citation)
 
 
-def _steps(s: Sheet, a: str, part: Any, names: tuple[str, ...], rule: Any, citation: Any) -> None:
+def _steps(s: Sheet, a: str, part: Any, about: str, rule: Any, citation: Any) -> None:
     """The eight lines Parts II, III and IV share: the cap, the income over the threshold, whole thousands of it, the
     reduction, and what is left."""
-    total, capped, income, threshold, over, thousands, cut, left = names
+    total, capped, income, threshold, over, thousands, cut, left = (f"{about}_{step}" for step in lines.STEPS)
     s.put(a, capped, part.tentative, "calculation" if part.tentative == s.amount(a, total) else "law",
           "copy" if part.tentative == s.amount(a, total) else "smaller_of", [line(a, total)], [citation])
     s.copy(a, income, a, "3")
@@ -342,7 +349,7 @@ def tentative_minimum_tax(rule: Any, rates: Any, status: str, income: int, prefe
 def alternative_minimum_tax(w: Work, found: Sales) -> None:
     """Refuse when Form 6251 would add tax. Nothing here but the deductions changes between the two taxes."""
     s, f = w.s, "f1040"
-    kept = s.amount(f, "14") - s.amount("sched_1a", "37")
+    kept = s.amount(f, "14") - s.amount("sched_1a", "seniors_left")
     back = s.amount("sched_a", "7") if "sched_a" in s.forms else s.amount(f, "12e")
     preferential = s.amount(f, "3a") + found.net_capital_gain
     ordinary = max(0, s.amount(f, "15") - preferential)

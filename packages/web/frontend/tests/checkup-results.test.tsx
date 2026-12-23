@@ -534,7 +534,7 @@ test("every code the engine can send becomes a sentence in both languages", () =
   const params: Record<string, unknown> = {
     question: "visa_periods", questions: ["taxpayer.birth_date", "spouse.blind", "other_items"], person: "dependent_2", owner: "joint",
     document_id: "d_1", documents: ["d_1", "d_2"], document_kind: "1099-INT", box: "14", boxes: ["2_short_term", "applicable_8949_checkbox"],
-    lines: [{ form: "f1040", line: "1a" }], line: "7a", form: "sched_d", filed: "single", expected: "100.00", relation: "15 == max(0, 11b - 14)",
+    lines: [{ form: "f1040", line: "1a" }], line: "7a", form: "sched_d", forms: ["f1040", "sched_3a"], filed: "single", expected: "100.00", relation: "15 == max(0, 11b - 14)",
     items: ["b", "d1", "k.alt_method", "treaty_1.months_claimed"], item: "gambling_or_prizes", income: "dividends", residency: "dual_status",
     filing_status: "single", periods: [{ start: "2025-02-01", end: "2025-12-31" }], about: "student_loan_interest", refund: "3.00", paid: "4.00",
     paid_on: "2027-01-05", filed_on: "2026-04-16", due: "2026-04-15",

@@ -129,7 +129,7 @@ def codes() -> dict:
         "lines": {form: [*(f.line for f in load_form_pack(form, YEAR, "federal").fields if f.type == "money"),
                          *OTHER_LINES.get(form, ())] for form in FORMS} | {
             "f1040x": [*form_1040x._COLUMN_LINES, *(str(n) for n in range(16, 24))]},
-        "forms": [*FORMS, "f1040x"],
+        "forms": [*FORMS, "f1040x", "sched_3a"],  # Schedule 3-A: from 2026 on, so it has no lines above
         # What a request of these pages can be refused with, besides the errors of every page.
         "errors": sorted({*checkup_view.READER_ERRORS.values(), "blank_unavailable", "too_busy", *filed_return.FILED_CODES - {"invalid"},
                           *return_answers.ANSWER_CODES, "document_damaged"}),

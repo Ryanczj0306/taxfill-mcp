@@ -44,7 +44,7 @@ from pydantic import BaseModel, ConfigDict
 
 from taxfill_core import calc
 from taxfill_core.compute import shared, w2
-from taxfill_core.compute.engine import ANY_BOX, Check, law, money, source
+from taxfill_core.compute.engine import ANY_BOX, Check, block, law, money, source
 from taxfill_core.compute.models import ComputedReturn, FactDocument, Note, Problem, Ref, ReturnFacts
 from taxfill_core.compute.questions import Question
 from taxfill_core.compute.shared import PAYMENTS, boxes, check_words, entered
@@ -172,7 +172,7 @@ def _sum(amounts: Iterable[Decimal]) -> Decimal:
 
 
 def _rule(facts: ReturnFacts) -> dict[str, Any]:
-    return (law(facts.year).tax.model_extra or {})["nonresident_income"]
+    return block(facts.year, "nonresident_income")
 
 
 def _statutory(facts: ReturnFacts) -> Decimal:
@@ -690,7 +690,7 @@ def _check_figures(c: Check, items: dict[str, Decimal]) -> None:
     if (reduced or status != "single") and _state_tax(facts) > limit:
         c.refuse("state_tax_limit_not_covered")
     # Pub. 526 has further limits above 20% of income.
-    if items.get("charity", 0) > Decimal(str(law(facts.year).tax.schedule_a.charitable_lowest_limit_rate)) * max(0, agi):
+    if items.get("charity", 0) > shared.schedule_a_figures(facts.year).charitable_lowest_limit_rate * max(0, agi):
         c.refuse("charity_limit_not_covered")
     if agi > 0:
         shared.check_savers_credit(c, documents, ME, agi)
@@ -762,7 +762,7 @@ def compute(facts: ReturnFacts, scope_id: str) -> ComputedReturn:
     _not_on_the_front(s, facts)
     if s.amount(F, "23a") or s.amount(F, "23b"):
         s.derive(F, "23d")
-    s.derive(F, "24")
+    s.derive(F, "total_tax")
 
     _payments(s, facts, documents, medicare_withheld, notes)
     s.derive(F, "33")
@@ -824,8 +824,8 @@ def _deductions(s: Sheet, facts: ReturnFacts, notes: list[Note]) -> None:
         notes.append(Note(code="state_tax_on_exempt_wages_left_out"))
     if items.get("charity"):
         s.put(SA, "2", calc.irs_round(items["charity"]), "answer", "entered", [answer(f"{ME}.itemized_amounts")], [source(facts.year, "nonresident_gifts")])
-        s.derive(SA, "5")
-    itemized = s.derive(SA, "8") if SA in s.forms else 0
+        s.derive(SA, "gifts")
+    itemized = s.derive(SA, "total") if SA in s.forms else 0
     if any(items.get(k) for k in ("real_estate_tax", "personal_property_tax", "mortgage_interest", "medical")):
         notes.append(Note(code="deductions_not_allowed_for_nonresident"))
     if offer(facts) == "standard" and _says(facts, "treaty_standard_deduction") == "claim":
@@ -833,13 +833,13 @@ def _deductions(s: Sheet, facts: ReturnFacts, notes: list[Note]) -> None:
         standard = calc.standard_deduction(facts.filing_status, facts.year, 0, int(blind))
         if standard.amount >= itemized:  # one or the other (p. 21)
             s.forms.pop(SA, None)
-            s.put(F, "12", standard.amount, "law", "standard_deduction",
+            s.put(F, "deduction", standard.amount, "law", "standard_deduction",
                   [answer(f"{ME}.{q}") for q in ("treaty_standard_deduction", "birth_date", "blind")],
                   [standard.citation, source(facts.year, "nonresident_india")])
             return
         notes.append(Note(code="itemized_larger_than_standard"))
     if itemized:
-        s.copy(F, "12", SA, "8")
+        s.copy(F, "deduction", SA, "total")
 
 
 def schedule_nec(s: Sheet, facts: ReturnFacts, entries: dict[str, dict[str, str]], notes: list[Note]) -> None:
@@ -942,7 +942,7 @@ def _payments(
     if "sched_3" in s.forms:
         s.derive("sched_3", "15")
         s.copy(F, "31", "sched_3", "15")
-        s.derive(F, "32")
+        s.derive(F, "credits")
 
 
 # ── Schedule OI ──────────────────────────────────────────────────────────────

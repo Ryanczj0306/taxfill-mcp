@@ -1666,6 +1666,15 @@ return_calculator:
     gambling_loss_rate: 0.90
     mortgage_insurance_premiums: { phaseout_over: 100000, phaseout_over_mfs: 50000, step: 1000, step_mfs: 500, reduction_per_step: 0.10 }
 
+  # Form W-2 box 12, code TA (read 2026-12-23): "employers may contribute up to $2,500 a year ... and the amount will be
+  # excluded from the gross income of the employee". What is over it is income on Form 1040 line 1h (DRAFT Instructions for
+  # Form 1040 (2026), Nov 24, 2026, p. 27).
+  trump_account_contributions:
+    citation:
+      source: 'General Instructions for Forms W-2 and W-3 (2026), Specific Instructions for Form W-2, Box 12, Code TA, p. 23; IRC 128'
+      url: "https://www.irs.gov/pub/irs-prior/iw2w3--2026.pdf"
+    limit: 2500
+
   # The shape of the top-level form_lines entries.
   form_lines:
     f1040.qbi_deduction:

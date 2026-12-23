@@ -421,12 +421,11 @@ def _compute(facts: ReturnFacts) -> ComputedReturn:
     s.derive(R, "22")
     nonresident.schedule_nec(s, _nonresident_part(facts), entries, notes)
     if s.amount(NR, "23a"):
-        s.copy("sched_2", "17o", "sched_nec", "15")
-        s.forms["sched_2"]["17o"].source.citations.extend(cited)
-        for name in ("18", "21"):
+        s.put("sched_2", "nec", s.amount("sched_nec", "15"), "calculation", "copy", [line("sched_nec", "15")], cited)
+        for name in ("other_additional", "21"):
             s.derive("sched_2", name)
         s.copy(R, "23", "sched_2", "21")
-    s.derive(R, "24")
+    s.derive(R, "total_tax")
     s.add_boxes(R, "25a", boxes(documents, "2"))
     withheld, before = found[WITHHELD_1099]
     if withheld:
@@ -440,7 +439,7 @@ def _compute(facts: ReturnFacts) -> ComputedReturn:
 
     # the statement: the part of the year as a nonresident
     period = next(p for p in done.periods if p.period == "nonresident")
-    for name, amount, question in (("1a", period.taxable_wages, WAGES), ("12", period.itemized_deductions, STATE),
+    for name, amount, question in (("1a", period.taxable_wages, WAGES), ("deduction", period.itemized_deductions, STATE),
                                    ("25a", period.withholding, WITHHELD)):
         if amount or name == "1a":
             s.put(NR, name, amount, "answer", "period_share", [answer(f"{ME}.{question}")], cited)
@@ -452,7 +451,7 @@ def _compute(facts: ReturnFacts) -> ComputedReturn:
     for name in ("1z", "9", "11a", "11b", "14", "15"):
         s.derive(NR, name)
     if s.amount(NR, "23a"):
-        for name in ("23d", "24"):
+        for name in ("23d", "total_tax"):
             s.derive(NR, name)
     if period.withholding or s.amount(NR, "25b"):
         s.derive(NR, "25d")
@@ -470,7 +469,7 @@ def _compute(facts: ReturnFacts) -> ComputedReturn:
         s.forms[form] = {name: line_ for name, line_ in s.forms[form].items()
                          if line_.amount or name not in ("34", "37")}
         # With Forms 1099 the operation, which takes wages only, still settles these.
-        settled = {"1a", "1z", "12", "12e", "25a"} if _1099s(facts) else {*amounts, *s.forms[form]}
+        settled = {"1a", "1z", s.number(NR, "deduction"), "12e", "25a"} if _1099s(facts) else {*amounts, *s.forms[form]}
         if {name: line_.amount for name, line_ in s.forms[form].items() if line_.amount and name in settled} != {
                 name: amount for name, amount in amounts.items() if name in settled}:
             raise ValueError(f"{form}: the lines differ from dual_status_return's")
@@ -504,21 +503,21 @@ def _compute(facts: ReturnFacts) -> ComputedReturn:
 
 def _schedules_a(s: Sheet, facts: ReturnFacts, cited: list[Any]) -> None:
     """State tax of each part on that part's own Schedule A, and both on Form 1040 line 12e. Schedule A (Form 1040) prints
-    that its line 17 goes there; in a dual-status year the deduction of the statement is added to it."""
+    that its total goes there; in a dual-status year the deduction of the statement is added to it."""
     first, second = _itemized(facts)
     read = [*(box(*key) for key in _state_boxes(facts)), answer(f"{ME}.{STATE}")]
     if second:
         s.put("sched_a", "5a", second, "answer", "period_share", read, cited)
         s.derive("sched_a", "5d")
         s.put("sched_a", "5e", second, "law", "smaller_of", [line("sched_a", "5d"), line(R, "11b")], cited)  # _check_figures
-        for name in ("7", "17"):
+        for name in ("7", "total"):
             s.derive("sched_a", name)
     if first:
         s.put("sched_a_nr", "1a", first, "answer", "period_share", read, cited)
-        for name in ("1b", "8"):
+        for name in ("1b", "total"):
             s.derive("sched_a_nr", name)
     s.put(R, "12e", first + second, "calculation", "add",
-          [*([line("sched_a", "17")] if second else []), *([line("sched_a_nr", "8")] if first else [])], cited)
+          [*([line("sched_a", "total")] if second else []), *([line("sched_a_nr", "total")] if first else [])], cited)
 
 
 SCOPE = Scope(
