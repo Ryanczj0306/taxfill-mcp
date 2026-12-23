@@ -60,6 +60,7 @@ from __future__ import annotations
 import re
 from datetime import date
 from decimal import Decimal
+from functools import cache
 from pathlib import Path
 from typing import Annotated, Any, Literal, NamedTuple
 
@@ -323,6 +324,38 @@ def _employers(person: "IncomeSnapshot", *, nameless_as_one: bool = False) -> li
         more = sum(e.withheld for e in rest if not e.name)
         employers = [first._replace(withheld=first.withheld + more), *(e for e in rest if e.name)]
     return employers
+
+
+class _Care(NamedTuple):
+    """Form 2441 Part III on one return: what employers paid for dependent care (W-2 box 10)."""
+
+    received: int = 0  # line 15
+    untaxed: int = 0  # lines 24 and 25, which lower the credit's expense limit
+    why: str = ""  # what the rest, line 26, is over
+
+    @property
+    def taxed(self) -> int:
+        return self.received - self.untaxed
+
+
+def _care_received(person: "IncomeSnapshot", plan_limit: int) -> int:
+    """One person's box 10. What a form shows above the limit of a plan is not counted again: "don't include amounts reported
+    in box 10 that exceed your plan's exclusion and are therefore reported as wages in box 1" (Form 2441, line 12)."""
+    own = person.dependent_care_benefits
+    return min(own, _whole(min(w.box10, Decimal(plan_limit)) for w in person.w2s)) if person.w2s else own
+
+
+def _care_exclusion(received: int, limit: int, costs: int, earned: list[int]) -> _Care:
+    """Form 2441 lines 15 to 26: "the smallest of" the benefits, the care costs, each spouse's earned income and the limit
+    stays out of income, and the rest is taxed."""
+    lowest = max(0, min(earned))
+    untaxed, why = min(
+        (received, ""),
+        (limit, f"at most ${limit:,} a year can stay untaxed on this return, or less if your plan allows less"),
+        (costs, f"the care cost ${costs:,}"),
+        (lowest, f"the spouse who earned less earned ${lowest:,}" if len(earned) > 1 else f"you earned ${lowest:,}"),
+        key=lambda bound: bound[0])
+    return _Care(received, untaxed, why)
 
 
 def _same_total(given: Any, per_form: Any) -> bool:
@@ -668,8 +701,10 @@ class IncomeSnapshot(BaseModel):
     )
     dependent_care_benefits: int = Field(
         default=0, ge=0,
-        description="W-2 box 10 employer-provided dependent care benefits (Form 2441 Part III) — they reduce the "
-                    "dependent care credit's expense limit.",
+        description="W-2 box 10 employer-provided dependent care benefits, without what is also in box 1. Form 2441 Part III "
+                    "decides which part is income (over the year's limit, the care costs or the lower earned income); the "
+                    "rest reduces the dependent care credit's expense limit. With w2s it may be less than their box 10 "
+                    "total: what was really received, without what was forfeited or carried to the next year.",
     )
 
     @model_validator(mode="before")
@@ -683,6 +718,8 @@ class IncomeSnapshot(BaseModel):
         mismatches = []
         for key, value in derived.items():
             given = out.get(key)
+            if key == "dependent_care_benefits" and isinstance(given, int) and 0 < given < value:
+                continue  # what was received: the rest was forfeited or carried to the next year (Form 2441 line 14)
             if given in (None, [], 0) or given == value or _same_total(given, value):
                 out[key] = value
             else:
@@ -811,7 +848,8 @@ class IncomeSnapshot(BaseModel):
         # "include cents when adding the amounts and round off only the total" (Instructions for Form 1040, Rounding Off).
         forms = [*self.w2s, *s.w2s]
         exact = {} if not (self.w2s and s.w2s) else {
-            **_w2_aggregates(forms), "federal_withholding": max(joint.federal_withholding, _whole(w.box2 for w in forms))}
+            **_w2_aggregates(forms), "federal_withholding": max(joint.federal_withholding, _whole(w.box2 for w in forms)),
+            "dependent_care_benefits": joint.dependent_care_benefits}
         return joint.model_copy(update={"w2s": forms, **exact})
 
 
@@ -1031,6 +1069,7 @@ _LEDGER_SLOTS: dict[str, str] = {
     "taxable_social_security": _EXPLANATORY,
     "treaty_exempt_exclusion": _EXPLANATORY,
     "deposit_interest_exclusion": _EXPLANATORY,
+    "taxed_care_benefits": _EXPLANATORY,
     "half_se_adjustment": _EXPLANATORY,
     "student_loan_interest_deduction": _EXPLANATORY,
     "other_adjustments": _EXPLANATORY,
@@ -1136,6 +1175,7 @@ class BottomLineResult(BaseModel):
                     "counts it, the low end does not.")
     outside_tax: int = Field(
         default=0, ge=0, description="Tax in the total that these credits cannot pay (outside subtitle A).")
+    care: tuple[_Care, ...] = Field(default=(), description="Form 2441 Part III of this return, or of each of two separate ones.")
     open_facts: dict[str, int] = Field(
         default_factory=dict,
         description="Facts that are not recorded and move ``bottom``: how far the other reading of each alone moves it.")
@@ -3404,6 +3444,18 @@ _OPEN_FACTS = {
         "The credit for too much Social Security tax takes all of these employers as ONE person's employers. The limit is per "
         "person: if some of the forms are your spouse's, the result is up to {by}. Give each spouse's own amounts "
         "(income.spouse).",
+    "care_costs":
+        "What your employers paid for dependent care (W-2 box 10) stays untaxed only up to what the care cost, and no cost is "
+        "recorded. This estimate takes it that the care cost at least as much; if there was no such cost, the result is {by}. "
+        "Record the cost of the year (dependent_care_expenses) and for how many people it was (dependent_care_persons).",
+    "care_unused":
+        "If you did not receive the part of the dependent care benefits (W-2 box 10) that is above the care cost, because it "
+        "was forfeited or is kept for next year, that part is not income and the result is {by}: record only what you received "
+        "(dependent_care_benefits).",
+    "care_earners":
+        "The dependent care figures take it that BOTH spouses have earned income of at least the cost of the care, because the "
+        "lower of the two limits the credit and the untaxed benefits (Form 2441). If one spouse earned nothing, the result is "
+        "{by}. Give each spouse's own amounts (income.spouse).",
 }
 
 
@@ -4420,11 +4472,12 @@ def _bottom_line(income: IncomeSnapshot, status: str, year: int, knowledge_dir, 
     result = _price(income, status, year, knowledge_dir, **how)
     how["notes"] = None
 
-    def reread(facts: list[str]) -> BottomLineResult:
-        return _price(income, status, year, knowledge_dir, other_way=frozenset(facts), **how) if facts else result
+    @cache
+    def reread(facts: frozenset[str]) -> BottomLineResult:
+        return _price(income, status, year, knowledge_dir, other_way=facts, **how) if facts else result
 
-    moves = {fact: reread([fact]).bottom - result.bottom for fact in result.open_facts}
-    worst, best = reread([f for f, by in moves.items() if by < 0]), reread([f for f, by in moves.items() if by > 0])
+    moves = {fact: reread(frozenset({fact})).bottom - result.bottom for fact in result.open_facts}
+    worst, best = (reread(frozenset(f for f, by in moves.items() if by * sign > 0)) for sign in (-1, 1))
     return result.model_copy(update={
         "open_facts": {f: by for f, by in moves.items() if by},
         "low": worst.bottom - worst.public_benefit_open, "high": best.bottom + best.public_benefit_possible})
@@ -4450,6 +4503,7 @@ def _price(
     spouses_apart_all_year: bool = False,
     benefit_kind: str = "unknown",
     dobs: tuple[date | None, ...] = (None,),
+    other: IncomeSnapshot | None = None,
     other_way: frozenset[str] = frozenset(),
 ) -> BottomLineResult:
     """Compute the signed bottom line for one filing status. Returns (value, composition, citations).
@@ -4562,6 +4616,9 @@ def _price(
     ``dobs``: the dates of birth of the filers of THIS return, for the age test of the earned income credit without a
     qualifying child (_childless_age).
 
+    ``other``: on one of two separate returns, the other spouse's own snapshot (Form 2441 line 19 asks for that spouse's
+    earned income).
+
     ``other_way``: the facts, by their key in ``open_facts``, that this run reads the other way. A rule that needs a fact
     nobody recorded puts its key into ``open_facts`` and takes one reading; _bottom_line runs the other one for the range.
     """
@@ -4640,6 +4697,38 @@ def _price(
         own_earned.append(_earned_income(person, own_half))
     if se_citation is not None:
         citations.append(se_citation)
+
+    # Dependent care benefits (W-2 box 10), Form 2441 Part III: what may not stay out of income goes on Form 1040 line 1e.
+    # A pack without the year's limit leaves them all out, and the caller names it.
+    care = _Care()
+    in_care: list[int] = []  # each person's benefits
+    if pack_tax.dependent_care is not None:
+        rule = pack_tax.dependent_care.dependent_care_benefits
+        in_care = [_care_received(person, rule.exclusion_max) for person in people]
+    if received := sum(in_care):
+        costs = income.dependent_care_expenses
+        earners = list(own_earned)
+        if separate and other is not None:
+            costs += other.dependent_care_expenses
+            other_se = other.self_employment_net
+            earners.append(_earned_income(other, 0 if other_se < 400 else se_tax(
+                other_se, year, knowledge_dir, w2_ss_wages=other.wages).deduction_half))
+        elif separate or status == _MFJ and len(people) == 1:  # nobody recorded what the spouse earned
+            open_facts.add("care_earners")
+            if "care_earners" in other_way:
+                earners.append(0)
+        if not costs:
+            open_facts.add("care_costs")
+            costs = 0 if "care_costs" in other_way else received
+        elif costs < received:
+            open_facts.add("care_unused")
+            if "care_unused" in other_way:
+                received = costs
+        care = _care_exclusion(received, rule.exclusion_max_mfs if separate else rule.exclusion_max, costs, earners)
+        citations.append(pack_tax.dependent_care.citation)
+    if care.taxed:
+        base += care.taxed
+        comp.append(_line("taxed_care_benefits", label="Taxable dependent care benefits (Form 2441 line 26)", amount=care.taxed))
 
     # Capital gains/losses: short + long combined; a net LOSS is deductible only up
     # to $3,000 per year ($1,500 MFS) — the disallowed remainder carries forward.
@@ -4888,7 +4977,7 @@ def _price(
 
     # ── Nonrefundable credits (limited by the income tax, floor 0) ──────────
     remaining_tax = income_tax
-    earned = max(0, sum(own_earned))
+    earned = max(0, sum(own_earned) + care.taxed)
 
     # Education credits first — the Schedule 8812 credit-limit worksheet subtracts
     # Schedule 3 credits before the CTC gets what is left. A nonresident alien
@@ -4941,8 +5030,8 @@ def _price(
     # Child and dependent care credit (Form 2441 -> Schedule 3 line 2), when the
     # expenses and qualifying-person count are supplied. Per-spouse earned income
     # comes from the spouse split (people) when available; a combined MFJ
-    # snapshot assumes both spouses earn at least the allowed expenses — disclosed
-    # upstream. MFS gets $0 by rule inside the op (also disclosed). 2021 (ARPA):
+    # snapshot assumes both spouses earn at least the allowed expenses — an open
+    # fact. MFS gets $0 by rule inside the op (also disclosed). 2021 (ARPA):
     # refundable per the pack flag — it joins the payments, not this bucket.
     dc_refundable = 0
     if (
@@ -4956,13 +5045,15 @@ def _price(
         else:
             if status == _MFJ:
                 if len(own_earned) > 1:
-                    dc_earned, dc_spouse_earned = (max(0, e) for e in own_earned)
+                    # Line 1z, which lines 4 and 5 start from, holds the taxed benefits: each spouse's share by box 10.
+                    dc_earned, dc_spouse_earned = (
+                        max(0, e + (care.taxed * b // sum(in_care) if care.taxed else 0)) for e, b in zip(own_earned, in_care))
                 else:
                     # Combined amounts cannot split earned income per spouse: assume
-                    # both spouses clear the limitation (disclosed as an assumption).
-                    dc_earned = dc_spouse_earned = earned
-                    if notes is not None:
-                        notes.add("dependent_care_mfj_combined")
+                    # both spouses clear the limitation.
+                    open_facts.add("care_earners")
+                    dc_earned = earned
+                    dc_spouse_earned = 0 if "care_earners" in other_way else earned
             else:
                 dc_earned, dc_spouse_earned = earned, None
             dc = dependent_care_credit(
@@ -4973,7 +5064,7 @@ def _price(
                 agi=max(0, agi),
                 filing_status=status,
                 year=year,
-                employer_benefits=income.dependent_care_benefits,   # JT4a: W-2 box 10
+                employer_benefits=care.untaxed,   # W-2 box 10: line 28 takes lines 24 and 25
                 knowledge_dir=knowledge_dir,
             )
             if dc.credit:
@@ -5359,7 +5450,7 @@ def _price(
         bottom=bottom, lines=comp, citations=citations, federal_public_benefit=fpb, public_benefit_held=held,
         public_benefit_possible=held if benefit_kind == "doubtful" else 0,
         public_benefit_open=fpb if benefit_kind in ("unknown", "agency_decides") else 0, outside_tax=outside_tax,
-        open_facts=dict.fromkeys(sorted(open_facts), 0),
+        open_facts=dict.fromkeys(sorted(open_facts), 0), care=(care,),
     )
 
 
@@ -5685,13 +5776,13 @@ def estimate_refund(
                 deduction_mode=self_mode, married_for_eitc=married_for_eitc, dual_status=self_dual,
                 niit_override=_NIIT_ZERO if 0 in niit_zero else None, married_7703=married_7703,
                 married_separate=True, spouses_apart_all_year=apart_all_year, benefit_kind=benefit_tp.kind,
-                dobs=born[:1],
+                dobs=born[:1], other=income.spouse,
             )
             rp = _bottom_line(
                 income.spouse, _MFS, year, knowledge_dir, nonresident=spouse_nra, deps=[], notes=local,
                 deduction_mode=spouse_mode, nonresident_period_deposit=spouse_period, dual_status=spouse_dual,
                 niit_override=_NIIT_ZERO if 1 in niit_zero else None, spouses_apart_all_year=apart_all_year,
-                benefit_kind=benefit_sp.kind,
+                benefit_kind=benefit_sp.kind, other=self_income,
             )
             return rs, rp, local
 
@@ -5735,6 +5826,7 @@ def estimate_refund(
             federal_public_benefit=res_self.federal_public_benefit + res_spouse.federal_public_benefit,
             public_benefit_held=paid - total, public_benefit_possible=possible - total,
             public_benefit_open=total - unpaid, outside_tax=res_self.outside_tax,
+            care=res_self.care + res_spouse.care,
             open_facts={f: res_self.open_facts.get(f, 0) + res_spouse.open_facts.get(f, 0)
                         for f in (*res_self.open_facts, *res_spouse.open_facts)},
             low=max(sum(r.low for r in run[:2]) for run in runs.values()),
@@ -6738,9 +6830,9 @@ def estimate_refund(
             "qualifying-person count supplied. Not verified here: that the care let you (and your "
             "spouse) work, the qualifying-person tests, and each provider's name/address/TIN — "
             "Form 2441 Part I requires the provider TIN or the credit can be denied. "
-            + (f"Employer-provided dependent care benefits (W-2 box 10, ${income.combined_with_spouse().dependent_care_benefits:,}) "
+            + (f"Employer-provided dependent care benefits (W-2 box 10, ${care_untaxed:,} of it untaxed) "
                f"reduce the expense limit (Form 2441 Part III). "
-               if income.combined_with_spouse().dependent_care_benefits else
+               if (care_untaxed := outcomes[primary].care[0].untaxed) else
                "Employer-provided dependent care benefits (W-2 box 10) REDUCE the credit — none were given; pass "
                "dependent_care_benefits (or the W-2s) if box 10 is nonzero. ")
             + "The deemed $250/$500-per-month income rule for a full-time-student or disabled spouse is not applied."
@@ -6757,14 +6849,11 @@ def estimate_refund(
             "are generally INELIGIBLE (Form 2441); the narrow treated-as-unmarried exception (lived "
             "apart the last 6 months + kept up the qualifying person's main home) is not modeled."
         )
-    if "dependent_care_mfj_combined" in notes:
-        assumptions.append(
-            "The MFJ dependent-care credit assumed BOTH spouses have earned income of at least the "
-            "allowed expenses — couple-combined amounts cannot split earned income per spouse, and "
-            "the credit is limited by the LOWER-earning spouse's earned income (a spouse with no "
-            "earned income makes it $0 absent the student/disabled deemed-income rule). Provide each "
-            "spouse's own amounts (the spouse snapshot) for the real limitation."
-        )
+    for whose, care in zip(("", "On your spouse's separate return, "), outcomes[primary].care):
+        if care.taxed:
+            assumptions.append(
+                f"{whose}${care.taxed:,} of the ${care.received:,} that employers paid for dependent care (W-2 box 10) is taxed "
+                f"as income: {care.why} (Form 2441 Part III).")
     if "dependent_care_squeezed" in notes:
         assumptions.append(
             "The Form 2441 dependent-care credit computed a positive amount but earlier nonrefundable "
@@ -6918,9 +7007,8 @@ def estimate_refund(
             "earned-income and expense-cap limitations — the inputs were evaluated, not dropped; "
             "see the calc op dependent_care_credit for the line-by-line work."
         )
-    if income.dependent_care_expenses > 0:
-        pack = load_knowledge("federal", year, base_dir=knowledge_dir)
-        if pack.tax.dependent_care is None:
+    if load_knowledge("federal", year, base_dir=knowledge_dir).tax.dependent_care is None:
+        if income.dependent_care_expenses > 0:
             missing_blocks.append(MissingBlock(
                 block="tax.dependent_care",
                 item="child and dependent care credit (Form 2441)",
@@ -6930,6 +7018,17 @@ def estimate_refund(
                 f"Dependent-care expenses were provided but the child and dependent care credit is "
                 f"NOT computed for {year} (no Form 2441 parameters in the knowledge pack) — resolve "
                 f"it separately; it could change the bottom line."
+            )
+        if income.dependent_care_benefits or spouse_split and income.spouse.dependent_care_benefits:
+            missing_blocks.append(MissingBlock(
+                block="tax.dependent_care",
+                item="taxable part of the dependent care benefits (W-2 box 10, Form 2441)",
+                direction="overstates_refund",
+            ))
+            assumptions.append(
+                f"The dependent care benefits in W-2 box 10 are left out of income in full, because the {year} knowledge pack "
+                f"carries no limit for them (Form 2441 Part III): what is over the limit, the care cost or the lower earned "
+                f"income is taxed, and the refund is then smaller."
             )
     if "(Form 8962)" in labels:
         assumptions.append(

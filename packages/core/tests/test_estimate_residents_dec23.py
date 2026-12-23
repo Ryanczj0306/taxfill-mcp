@@ -4,8 +4,10 @@ worked by hand beside its test, from the official text that is named there, befo
 from __future__ import annotations
 
 import pytest
+import yaml
 from test_dec23_estimate_fixes import _amount, _ans, _child, _filer, _says
 
+from taxfill_core.datadir import knowledge_dir
 from taxfill_core.estimate import IncomeSnapshot, W2Facts, estimate_refund
 from taxfill_core.schemas.profile import Spouse
 
@@ -154,3 +156,103 @@ def test_a_couple_is_not_refused_for_its_cents_or_for_one_spouse_without_forms()
     hers = W2Facts(employer="Second Corp", box1="50000.40", box2="4000.40", box3="50000.40", box5="50000.40")
     for spouse, refund in ((IncomeSnapshot(w2s=[hers]), 55), (IncomeSnapshot(wages=50_000, federal_withholding=4_000), 54)):
         assert estimate_refund(profile, 2025, IncomeSnapshot(w2s=[mine], spouse=spouse)).point == refund
+
+
+# ── dependent care benefits, W-2 box 10: IRC 129(a)(2), (b)(1); Form 2441 Part III, Form 1040 line 1e ──
+
+
+def _with_care(wages: int, withheld: int, box10: int, cost: int = 0, spouse: IncomeSnapshot | None = None, **more) -> IncomeSnapshot:
+    return IncomeSnapshot(w2s=[W2Facts(employer="First Corp", box1=wages, box2=withheld, box10=box10)], spouse=spouse,
+                          dependent_care_expenses=cost, dependent_care_persons=2 if cost else 0, **more)
+
+
+@pytest.mark.parametrize("year,box10,taxed,refund", [
+    # Joint, two children, 12,000 of care, pay 100,000 + 80,000, 20,000 withheld, box 10 on the form of each spouse.
+    # 2025, 5,000 each: line 21 is 5,000, so 5,000 is income. 185,000 - 31,500 = 153,500, tax 11,157 + 22% x 56,550 = 23,598;
+    # credits 4,400 and 20% x (6,000 - 5,000) = 200. Was 1,902.
+    (2025, 5_000, 5_000, 20_000 - (23_598 - 4_600)),
+    # 2026: the limit is 7,500 (IRC 129(a)(2)(A) as amended). 182,500 - 32,200 = 150,300, tax 11,600 + 22% x 49,500 = 22,490;
+    # no care credit, 6,000 - 7,500 is below zero. Was 2,460.
+    (2026, 5_000, 2_500, 20_000 - (22_490 - 4_400)),
+    # 2021: the limit is 10,500 (129(a)(2)(D)). 181,500 - 25,100 = 156,400, tax 9,328 + 22% x 75,350 = 25,905; child tax credit
+    # 7,200 less 5% x 32,000 = 5,600; care credit 21% x (12,000 - 10,500) = 315. Was 125.
+    (2021, 6_000, 1_500, 20_000 - (25_905 - 5_600 - 315)),
+    # 2021, 5,000 each: all of it stays untaxed. Tax 25,575, credits 5,700 and 22% x 2,000 = 440. As before.
+    (2021, 5_000, 0, 20_000 - (25_575 - 5_700 - 440)),
+])
+def test_benefits_over_the_limit_of_the_year_are_income(year, box10, taxed, refund):
+    income = _with_care(100_000, 12_000, box10, 12_000, spouse=_with_care(80_000, 8_000, box10))
+    est = estimate_refund(_filer(JOINT, CHILD, SECOND, spouse=_spouse()), year, income)
+    assert (_amount(est, "taxed_care_benefits"), est.low, est.point, est.high) == (taxed, refund, refund, refund)
+    assert _says(est, f"${taxed:,} of the ${2 * box10:,} that employers paid for dependent care (W-2 box 10) is taxed") is bool(taxed)
+
+
+def test_separate_returns_have_half_the_limit_each():
+    # Line 21: "$2,500 if married filing separately". The same couple: 102,500 - 15,750 = 86,750, tax 14,005 less 4,400; the
+    # spouse 82,500 - 15,750 = 66,750, tax 9,605. 20,000 - 9,605 - 9,605 = 790. Was 1,890.
+    income = _with_care(100_000, 12_000, 5_000, 12_000, spouse=_with_care(80_000, 8_000, 5_000))
+    est = estimate_refund(_filer("married_filing_separately", CHILD, SECOND, spouse=_spouse()), 2025, income)
+    assert est.point == 790
+    assert _says(est, "On your spouse's separate return, $2,500 of the $5,000 that employers paid for dependent care")
+
+
+def test_benefits_over_the_care_cost_are_income_unless_they_were_not_received():
+    # Line 20 is "the smallest of line 17, 18, or 19", line 17 "the smaller of line 15 or 16"; line 14 takes off what was
+    # "forfeited or carried forward". Head of household, one child, pay 60,000, 5,000 withheld, box 10 5,000, cost 3,000: 2,000
+    # is income. 62,000 - 23,625 = 38,375, tax 4,265 less 2,200: 2,935. If only 3,000 was received: tax 4,025, 3,175. Was 3,175.
+    profile = _filer(HOH, CHILD)
+    est = estimate_refund(profile, 2025, _with_care(60_000, 5_000, 5_000, 3_000))
+    assert (est.low, est.point, est.high) == (2_935, 2_935, 3_175)
+    assert _says(est, "is not income and the result is $240 higher: record only what you received (dependent_care_benefits)")
+    got = estimate_refund(profile, 2025, _with_care(60_000, 5_000, 5_000, 3_000, dependent_care_benefits=3_000))
+    assert (got.low, got.point, got.high) == (3_175,) * 3 and not _says(got, "is taxed as income")
+
+
+def test_taxed_benefits_are_earned_income():
+    # Form 1040 line 1e is part of line 1z, which the EIC and Schedule 8812 worksheets start from. Pay 8,000, box 10 3,000, cost
+    # 1,000: earned income 10,000. EIC Table 10,000-10,050 = 3,409; 15% x 7,500 = 1,125. Was 2,729 + 825 = 3,554, which is
+    # right if the 2,000 was not received: here the other reading lowers the refund.
+    est = estimate_refund(_filer(HOH, CHILD), 2025, _with_care(8_000, 0, 3_000, 1_000))
+    assert (est.low, est.point, est.high) == (3_554, 3_409 + 1_125, 4_534)
+    assert _says(est, "the result is $980 lower: record only what you received")
+
+
+def test_benefits_over_the_lower_earned_income_are_income():
+    # Lines 18 to 20. Pay 100,000 and 3,000, 10,000 withheld, box 10 5,000, cost 6,000 for two: 2,000 is income. 105,000 -
+    # 31,500 = 73,500, tax 8,346; care credit 20% x the smallest of 6,000 - 3,000, 102,000 and 3,000 = 600. Was 6,494.
+    profile = _filer(JOINT, CHILD, SECOND, spouse=_spouse())
+    est = estimate_refund(profile, 2025, _with_care(100_000, 10_000, 5_000, 6_000, spouse=IncomeSnapshot(wages=3_000)))
+    assert est.point == 10_000 - (8_346 - 600 - 4_400) == 6_654 and _says(est, "the spouse who earned less earned $3,000")
+    # One figure for both: the point takes it that both earned enough (5,000 untaxed, 103,000 - 31,500 = 71,500, tax 8,106,
+    # credit 200); the low end that one earned nothing (108,000 - 31,500 = 76,500, tax 8,706, no credit).
+    both = estimate_refund(profile, 2025, _with_care(103_000, 10_000, 5_000, 6_000))
+    assert (both.low, both.point, both.high) == (10_000 - 4_306, 10_000 - 3_506, 10_000 - 3_506)
+    assert _says(both, "BOTH spouses have earned income") and _says(both, "the result is $800 lower")
+
+
+def test_benefits_without_a_known_care_cost_have_both_figures():
+    # The head of household above without the cost: 5,000 untaxed is 3,175; all of it taxed is 65,000 - 23,625 = 41,375, tax
+    # 4,625 less 2,200, so 2,575.
+    est = estimate_refund(_filer(HOH, CHILD), 2025, _with_care(60_000, 5_000, 5_000))
+    assert (est.low, est.point, est.high) == (2_575, 3_175, 3_175)
+    for field in ("dependent_care_expenses", "dependent_care_persons"):
+        assert any("$600 lower" in line and field in line for line in est.what_would_change_it)
+
+
+def test_box_10_above_the_limit_of_one_plan_is_in_box_1_already():
+    # Line 12: "don't include amounts reported in box 10 that exceed your plan's exclusion and are therefore reported as wages
+    # in box 1". Box 10 of 6,000 on one form counts as 5,000. Cost 6,000 for two people: 3,175 and a care credit of 20% x
+    # (6,000 - 5,000) = 200. Was 3,175.
+    est = estimate_refund(_filer(HOH, CHILD), 2025, _with_care(60_000, 5_000, 6_000, 6_000))
+    assert est.point == 3_375 and not _says(est, "is taxed as income")
+
+
+def test_a_pack_without_the_limit_names_the_benefits(tmp_path):
+    source = knowledge_dir() / "federal" / "2025.yaml"
+    pack = yaml.safe_load(source.read_text(encoding="utf-8"))
+    del pack["tax"]["dependent_care"]
+    (tmp_path / "federal").mkdir()
+    (tmp_path / "federal" / "2025.yaml").write_text(yaml.dump(pack, sort_keys=False), encoding="utf-8")
+    est = estimate_refund(_filer(HOH, CHILD), 2025, _with_care(60_000, 5_000, 5_000), knowledge_dir=tmp_path)
+    assert est.point == 3_175 and _says(est, "carries no limit for them")
+    assert [(b.block, b.direction) for b in est.missing_blocks] == [("tax.dependent_care", "overstates_refund")]
