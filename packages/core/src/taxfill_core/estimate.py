@@ -3503,6 +3503,10 @@ _OPEN_FACTS = {
     "age_65":
         "No date of birth is recorded for {whom}, so this estimate takes the amounts for people under 65. If {born} before "
         "January 2, {birth_year}{number}, the result is {by}.",
+    "payroll_tax":
+        "With three or more children the refunded part of the child tax credit can also rest on the Social Security and Medicare "
+        "tax taken from your pay. That tax (W-2 boxes 4 and 6) is not recorded, so this estimate uses 15% of the earned income "
+        "over $2,500. If the usual 7.65% was taken, the result is {by}. Give the Forms W-2 (w2s).",
     "spouse_died":
         "Your spouse died in the year of the 65th birthday. A person counts as 65 from the day before that birthday on. This "
         "estimate takes it that your spouse died earlier; if not, the result is {by}.",
@@ -4431,6 +4435,27 @@ def _eitc_amount(cfg: dict, status: str, agi: int, earned: int, n_qc: int) -> in
     return irs_round(max(Decimal(0), credit))
 
 
+def _payroll_tax(people: tuple[IncomeSnapshot, ...], pack_tax: Any, fill_in: bool) -> tuple[int, bool]:
+    """The social security and Medicare tax withheld from these people's pay (W-2 boxes 4 and 6, Schedule 8812 line 21), and
+    whether somebody's boxes are not given. ``fill_in``: such a box counts as what the law asks of the pay (IRC 3101)."""
+    total, missing = Decimal(0), False
+    ess = pack_tax.employee_social_security
+    for person in people:
+        if person.w2s:
+            total += sum(w.box4 + w.box6 for w in person.w2s)
+            continue
+        total += sum(person.ss_withheld_by_employer) + sum(person.medicare_tax_withheld)
+        ss_pay, medicare_pay = (person.wages if box is None else box for box in (person.ss_wages, person.medicare_wages))
+        for given, tax in (
+            (person.ss_withheld_by_employer, ess.rate * min(ss_pay, ess.ss_wage_base)),
+            (person.medicare_tax_withheld, pack_tax.se_tax.medicare_rate / 2 * medicare_pay),
+        ):
+            if tax and not given:
+                missing = True
+                total += tax if fill_in else 0
+    return irs_round(total), missing
+
+
 def _after_the_itemized_limit(rule: Any, itemized: int, agi: int, status: str) -> int:
     """The itemized deductions after IRC 68 (from 2026), as the Itemized Deduction Worksheet of Schedule A works it; Schedule A
     (Form 1040-NR) has the same one. Its line 3 also takes the Schedule 1-A and business income deductions off the AGI: at
@@ -5256,7 +5281,8 @@ def _price(
     known_deps = [d for d in deps if (0 <= d.age if d.age is not None else not d.child)]
     children = [d for d in known_deps if d.child]
     ctc_cfg = getattr(credits_block, "child_tax_credit", None) if credits_block is not None else None
-    actc = 0
+    actc = actc_room = 0
+    qc_ages: list[int] = []
     rctc = 0
     if ctc_cfg and known_deps:
         child_age_limit = int(ctc_cfg.get("child_under_age", 17))
@@ -5321,7 +5347,8 @@ def _price(
                 # per-child cap bounds any leftover the way Schedule 8812 does.
                 actc_cap = int(ctc_cfg["additional_ctc_refundable_cap_per_child"]) * len(qc_ages)
                 ei_limit = irs_round(max(Decimal(0), Decimal("0.15") * (earned - 2500)))
-                actc = max(0, min(after_phaseout - used_ctc, actc_cap, ei_limit))
+                actc_room = max(0, min(after_phaseout - used_ctc, actc_cap))
+                actc = min(actc_room, ei_limit)   # three or more children: also Part II-B, once the EITC is known
 
     income_tax_after_credits = remaining_tax
 
@@ -5418,6 +5445,7 @@ def _price(
     # JF3: Additional Medicare Tax withholding — box 6 less "your regular Medicare tax withholding on
     # Medicare wages" (1.45% of box 5); "If zero or less, enter -0-" (Form 8959, 2025). It goes with
     # federal income tax withholding on the 1040. Only the people who gave box 6 are in it.
+    addmed_withheld = 0
     gave_box6 = [p for p in people if p.medicare_tax_withheld and p.medicare_wages is not None]
     if gave_box6:
         ess = pack_tax.employee_social_security
@@ -5455,8 +5483,8 @@ def _price(
     # its own 2+-employer gate — and the credits are summed. Two or more employers
     # can over-withhold Social Security; a single employer's over-withholding is
     # an employer error, never a return credit.
+    xss_credit = 0
     if pack_tax.employee_social_security is not None:
-        xss_credit = 0
         xss_citation = None
         for person in people:
             employers = _employers(person, nameless_as_one="employer_names" in other_way)
@@ -5481,9 +5509,7 @@ def _price(
                 )
             )
 
-    if actc:
-        payments += actc
-        comp.append(_line("actc_refundable", label="Less: additional child tax credit (refundable)", amount=-actc))
+    actc_at = len(comp)   # its line stands here, its amount waits for the EITC
     if rctc:
         payments += rctc
         comp.append(_line("ctc_refundable_2021", label="Less: child tax credit (2021 — fully refundable)", amount=-rctc))
@@ -5506,6 +5532,7 @@ def _price(
     # not include any individual who is a nonresident alien individual for any portion of the
     # taxable year" absent the §6013(g)/(h) election.
     eitc_cfg = getattr(credits_block, "earned_income_tax_credit", None) if credits_block is not None else None
+    eitc = 0
     if eitc_cfg and not nonresident and not dual_status and not mfs and not married_for_eitc and earned > 0:
         # Pub 596 Worksheet 1: investment income uses the NET capital gain (Form 1040
         # line 7, floored at 0) — the loss-limited `capital` figure — never the gross
@@ -5539,6 +5566,20 @@ def _price(
                         amount=-eitc,
                     )
                 )
+
+    # Schedule 8812 Part II-B (2019 and 2020: Part II), IRC 24(d)(1)(B)(ii): with three or more children the refundable part
+    # may rest on the payroll tax and half of the self-employment tax, less the EITC and the excess credit, if that is more.
+    # Additional Medicare Tax as the instructions' worksheet for line 21 takes it. Tier 1 railroad tax is not modeled.
+    if len(qc_ages) >= 3 and actc < actc_room and pack_tax.employee_social_security is not None:
+        withheld, boxes_open = _payroll_tax(people, pack_tax, "payroll_tax" in other_way)
+        if boxes_open:
+            open_facts.add("payroll_tax")
+        addmed_part = addmed_wage - addmed_withheld + irs_round(Decimal(addmed_amount - addmed_wage) / 2)
+        actc = min(actc_room, max(actc, withheld + addmed_part + half_se - eitc - xss_credit))
+    if actc:
+        payments += actc
+        comp.insert(actc_at, _line(
+            "actc_refundable", label="Less: additional child tax credit (refundable)", amount=-actc))
 
     if aotc_refundable:
         payments += aotc_refundable

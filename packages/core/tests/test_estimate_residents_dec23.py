@@ -677,3 +677,46 @@ def test_a_roommate_counts_in_the_premium_credit_as_for_the_credit_of_500():
     income = IncomeSnapshot(wages=40_000, federal_withholding=3_000, aca_premiums=6_000, aca_slcsp=6_000)
     est = estimate_refund(_filer("single", _relative("roommate")), 2025, income)
     assert (est.low, est.point, est.high) == (3_000 - 2_675 + 4_160, *(3_000 - 2_175 + 5_280,) * 2) == (4_485, 6_105, 6_105)
+
+
+# ── three or more children: Schedule 8812 Part II-B (2019 and 2020: Part II), IRC 24(d)(1)(B)(ii) ───────────────────
+
+THIRD = _child("2019-03-03")
+
+
+@pytest.mark.parametrize("year,interest", [(2019, 3_700), (2022, 10_400), (2025, 12_300), (2026, 12_300)])
+def test_payroll_tax_can_carry_the_refunded_child_credit_of_three_children(year, interest):
+    # Schedule 8812 (2025) line 21 "Withheld social security, Medicare ... taxes from Form(s) W-2, boxes 4 and 6", line 24 the EIC, line
+    # 26 "Enter the larger of line 20 or line 25". Head of household, pay 4,000, too much interest for an EIC, no tax. Line 20:
+    # 15% x 1,500 = 225. Line 21: 248 + 58 = 306. Was 225.
+    form = W2Facts(box1=4_000, box3=4_000, box4=248, box5=4_000, box6=58)
+    three = _filer(HOH, CHILD, SECOND, THIRD)
+    est = estimate_refund(three, year, IncomeSnapshot(w2s=[form], interest=interest))
+    assert (est.low, est.point, est.high) == (306,) * 3
+    # Two children: "Otherwise, skip Part II-B".
+    assert estimate_refund(_filer(HOH, CHILD, SECOND), year, IncomeSnapshot(w2s=[form], interest=interest)).point == 225
+    # The boxes are not given: 7.65% of 4,000 at the high end.
+    est = estimate_refund(three, year, IncomeSnapshot(wages=4_000, interest=interest))
+    assert (est.low, est.point, est.high) == (225, 225, 306)
+    assert _says(est, "Social Security and Medicare tax taken from your pay") and _says(est, "the result is $81 higher")
+    # A form that shows no such tax is an answer.
+    est = estimate_refund(three, year, IncomeSnapshot(w2s=[W2Facts(box1=4_000)], interest=interest))
+    assert (est.low, est.point, est.high) == (225,) * 3
+
+
+@pytest.mark.parametrize("year", [2019, 2025])
+def test_half_of_the_self_employment_tax_counts_as_payroll_tax(year):
+    # Line 22: Schedule 1 line 15 (IRC 24(d)(2)(A)(ii): "50 percent of the taxes imposed by section 1401"). Separate return, so no
+    # EIC; profit 5,000: 4,617.50 x 15.3% = 706, half 353. 15% x (5,000 - 353 - 2,500) = 322. Was 322 - 706.
+    est = estimate_refund(_filer(SEPARATE, CHILD, SECOND, THIRD, spouse=_spouse()), year, IncomeSnapshot(self_employment_net=5_000))
+    assert (est.low, est.point, est.high) == (353 - 706,) * 3
+
+
+def test_the_earned_income_credit_comes_off_the_payroll_tax():
+    # Line 24. 2025, pay 80,000 and a business loss of 70,000: earned income 10,000, EIC Table 4,511, no tax. Line 20: 1,125. Line 25:
+    # 4,960 + 1,160 - 4,511 = 1,609. Was 5,636.
+    form = W2Facts(box1=80_000, box3=80_000, box4=4_960, box5=80_000, box6=1_160)
+    est = estimate_refund(_filer(HOH, CHILD, SECOND, THIRD), 2025, IncomeSnapshot(w2s=[form], self_employment_net=-70_000))
+    assert (_amount(est, "eitc"), _amount(est, "actc_refundable")) == (-4_511, -1_609) and est.point == est.low == 6_120
+    slots = [line.slot for line in est.composition]
+    assert slots.index("actc_refundable") < slots.index("eitc")
