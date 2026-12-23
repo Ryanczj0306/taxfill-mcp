@@ -252,7 +252,7 @@ def test_answers_about_dependents_go_when_the_list_changes():
 
 def test_every_question_can_be_shown():
     controls = {q.control for q in all_questions().values() if q.stored}
-    assert controls <= {"yes_no", "money", "choice", "items", "amounts"}
+    assert controls <= {"yes_no", "money", "choice", "items", "amounts", "date"}
     assert all(isinstance(q, Question) for q in all_questions().values())
 
 

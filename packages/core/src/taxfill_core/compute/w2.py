@@ -17,7 +17,7 @@ from taxfill_core.w2_codes import codes_for, parse_box12
 
 __all__ = [
     "BOXES", "DEFERRALS", "OVERTIME", "UNCOLLECTED", "UNCOLLECTED_MEDICARE", "box12", "box12_amounts", "box14_labels",
-    "box14_state_taxes", "by_employer", "check_w2s", "medicare_rows", "same_name",
+    "box14_state_taxes", "by_employer", "check_w2s", "deferral_limit", "medicare_rows", "same_name",
 ]
 
 # The boxes with a rule here or without an effect on the federal return (13_retirement matters to an IRA deduction,
@@ -160,13 +160,17 @@ def check_w2s(
     _check_medicare(check, documents)
 
 
+def deferral_limit(year: int, born: date | None) -> int:
+    """What a person can defer into retirement plans in the year, with the catch-up of their age: IRC 402(g) and 414(v)."""
+    rule = law(year).contribution_limits.elective_deferral_402g
+    age = year - born.year if born is not None else 0
+    return rule.limit + (rule.catch_up_60_63 if 60 <= age <= 63 else rule.catch_up_50 if age >= 50 else 0)
+
+
 def _check_deferrals(check: Check, totals: Mapping[str, Decimal], born: date | None) -> None:
     """Line 1h: "If the total amount you ... deferred for 2025 under all plans was more than $23,500 (excluding catch-up
     contributions ...), include the excess on line 1h". The excess itself is not worked here."""
-    year = check.facts.year
-    rule = law(year).contribution_limits.elective_deferral_402g
-    age = year - born.year if born is not None else 0
-    limit = rule.limit + (rule.catch_up_60_63 if 60 <= age <= 63 else rule.catch_up_50 if age >= 50 else 0)
+    limit = deferral_limit(check.facts.year, born)
     if any(sum(a for c, a in totals.items() if c in plans) > limit for plans in (_ONE_LIMIT, _GOVERNMENT)):
         check.refuse("excess_deferral_possible")
 

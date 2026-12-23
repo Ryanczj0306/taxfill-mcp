@@ -451,6 +451,7 @@ export const returnCheck: Record<keyof typeof english, string> = {
   "line.with_column": "{name}：{column}",
   "line.unnamed": "{form} 第 {line} 行",
   "place.boxes": "{document_id}第 {boxes} 格",
+  "place.boxes.named": "{document_id}的“{boxes}”",
   "place.answers": "{questions}这几个回答",
 
   // The pages of the checkup

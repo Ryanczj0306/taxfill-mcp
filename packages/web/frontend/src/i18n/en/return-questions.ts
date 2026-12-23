@@ -223,6 +223,8 @@ export const returnQuestions = {
   "q.other_items.option.clergy_or_church_wages": "Pay as clergy or from a church",
   "q.other_items.option.medicaid_waiver_payments": "Medicaid waiver payments for care at home",
   "q.other_items.option.other_income": "Any other income",
+  "q.other_items.option.other_income.hint":
+    "In 2026 also a gain you put off earlier with a qualified opportunity fund (Form 8997), even without a sale.",
   "q.other_items.option.capital_loss_carryover":
     "A loss from selling investments in an earlier year, carried to {year}",
   "q.other_items.option.overtime_pay": "Overtime pay",
@@ -268,7 +270,8 @@ export const returnQuestions = {
   "q.itemized_amounts.help":
     "Leave out amounts someone paid back to you. State tax on your W-2 is already counted. Leave a line empty if there was none.",
   "q.itemized_amounts.none": "None of these",
-  "q.itemized_amounts.why": "Together they can come to more than the standard deduction. TaxFill compares the two.",
+  "q.itemized_amounts.why":
+    "Together they can come to more than the standard deduction. TaxFill compares the two. From 2026 on, gifts of money can also count on top of the standard deduction.",
   "q.itemized_amounts.option.state_local_tax": "State and local income tax not on a W-2 here",
   "q.itemized_amounts.option.real_estate_tax": "Property tax on a home or land in the US",
   "q.itemized_amounts.option.personal_property_tax": "Yearly tax on the value of a car or other property",
@@ -283,17 +286,29 @@ export const returnQuestions = {
     "The limit is $750,000 of debt in total, or $375,000 on a separate return. For a loan from before December 16, 2017 it is higher.",
   "q.mortgage_fully_deductible.why":
     "If not, only part of the interest counts, and TaxFill does not work out that part.",
+  "q.mortgage_insurance_premiums.name": "Mortgage insurance",
+  "q.mortgage_insurance_premiums.prompt": "How much did you pay in {year} for mortgage insurance (PMI or MIP)?",
+  "q.mortgage_insurance_premiums.help":
+    "It protects the lender, and is common after a small down payment. Box 5 of Form 1098 shows it. The insurance must have started after 2006. If you paid for several years at once, enter only the part for {year}. The fee of a VA or USDA loan is an exception and counts in full in its first year. Home insurance does not count. Enter 0 if there was none.",
+  "q.mortgage_insurance_premiums.why":
+    "From 2026 on it counts among the itemized deductions, like the mortgage interest.",
   "q.charity_not_cash.name": "Gifts of things",
   "q.charity_not_cash.prompt": "How much of the gifts you entered was not money, such as clothes or shares?",
   "q.charity_not_cash.help": "Enter what the things were worth when you gave them. Enter 0 if all of it was money.",
   "q.charity_not_cash.why": "Gifts of things go on their own line, and need an extra form above $500.",
+  "q.charity_not_public.name": "Gifts to funds and foundations",
+  "q.charity_not_public.prompt":
+    "How much of the money went to a donor-advised fund, a supporting organization or a private foundation?",
+  "q.charity_not_public.help":
+    "A donor-advised fund is an account from which you give to charities later. Count gifts to a veterans’ post, a lodge or a cemetery here too. Enter 0 if all of it went to churches, schools, hospitals, food banks or other charities that the public supports.",
+  "q.charity_not_public.why": "Gifts to these can count only when you itemize deductions.",
 
   // Pay and new deductions
   "q.qualified_tips.name": "Tips that count",
   "q.qualified_tips.prompt": "How much of your {year} pay was tips that customers chose to give?",
   "q.qualified_tips.prompt.spouse": "How much of your spouse’s {year} pay was tips that customers chose to give?",
   "q.qualified_tips.help":
-    "Count only tips in a job that usually gets tips, and only what is in box 7 of the W-2. Leave out a service charge the business adds to the bill. Enter 0 if there were none.",
+    "Count only tips in a job that usually gets tips, and only what the W-2 shows as tips: box 7, and from 2026 on box 12 with code TP. Leave out a service charge the business adds to the bill. Enter 0 if there were none.",
   "q.qualified_tips.why": "Part of these tips can be deducted on Schedule 1-A.",
   "q.qualified_overtime.name": "The extra part of overtime pay",
   "q.qualified_overtime.prompt": "How much extra did you get for overtime in {year}, above your normal hourly rate?",
@@ -306,7 +321,7 @@ export const returnQuestions = {
   "q.car_loan_interest.prompt":
     "How much interest did you pay in {year} on a loan for a new car that was assembled in the US?",
   "q.car_loan_interest.help":
-    "The loan must have started after 2024, and the car must be for personal use. A lease does not count. Enter 0 if there was none.",
+    "The loan must have started after 2024, and the car must be for personal use. A lease does not count. From 2026 on, the lender sends Form 1098-VLI with the interest if it was $600 or more. Enter 0 if there was none.",
   "q.car_loan_interest.why":
     "Part of it can be deducted on Schedule 1-A. The form also asks for the vehicle number (VIN).",
   "q.traditional_ira.name": "Money put into a traditional IRA",
@@ -673,4 +688,42 @@ export const returnQuestions = {
   "q.taught_or_researched.prompt": "Did you teach or do research at a university or a similar school in {year}?",
   "q.taught_or_researched.why":
     "Some tax treaties leave such pay untaxed for a limited time. TaxFill does not work that out, but tells you when it may matter.",
+
+  // A pay stub in place of the W-2 that is still to come
+  "q.same_job.name": "One job or two",
+  "q.same_job.prompt": "Are {document} and {other} about the same job?",
+  "q.same_job.help":
+    "One employer can have two names: one on the pay stubs and its legal name on the W-2. Say no if these are two jobs.",
+  "q.same_job.why": "The same pay on two papers must count only once.",
+  "q.job_goes_on.name": "Whether the job goes on",
+  "q.job_goes_on.prompt": "{document}: do you stay in this job until December 31, {year}?",
+  "q.job_goes_on.help": "Say no if the job has ended, or if you know that it will end before that day.",
+  "q.job_goes_on.why": "Until the W-2 comes, TaxFill adds the pay still to come in {year} to the pay so far.",
+  "q.job_last_day.name": "Last day in the job",
+  "q.job_last_day.prompt": "{document}: what is your last day in this job?",
+  "q.job_last_day.help": "Enter the last day of work, not the day of the last pay.",
+  "q.job_last_day.why": "TaxFill counts pay only up to the pay day for these last days of work.",
+  "q.pay_frequency.name": "How often you are paid",
+  "q.pay_frequency.prompt": "{document}: how often are you paid?",
+  "q.pay_frequency.help": "The pay period on the pay stub shows it: 7 days, 14 days, half a month or a whole month.",
+  "q.pay_frequency.why": "It tells how many pay days are still to come in {year}.",
+  "q.pay_frequency.option.weekly": "Every week",
+  "q.pay_frequency.option.biweekly": "Every two weeks",
+  "q.pay_frequency.option.biweekly.hint": "Always on the same day of the week, 26 times in most years.",
+  "q.pay_frequency.option.semimonthly": "Twice a month, on the 15th and the last day",
+  "q.pay_frequency.option.semimonthly_other": "Twice a month, on two other days",
+  "q.pay_frequency.option.semimonthly_other.hint": "For example on the 1st and the 15th, or on the 5th and the 20th.",
+  "q.pay_frequency.option.monthly": "Once a month",
+  "q.pay_frequency.option.other": "In another way, or not on regular days",
+  "q.usual_gross_pay.name": "Pay on the coming pay days",
+  "q.usual_gross_pay.prompt": "{document}: how much gross pay do you expect on each pay day still to come in {year}?",
+  "q.usual_gross_pay.help":
+    "Gross pay is the pay before tax and other deductions. Leave out a bonus that comes only once. Enter 0 if you get no more pay this year, for example on unpaid leave.",
+  "q.usual_gross_pay.why":
+    "The pay on this pay stub is not close to your average for the year. That can come from a bonus, unpaid leave or a job that began during the year.",
+  "q.last_pay_day.name": "Last pay day of the year",
+  "q.last_pay_day.prompt": "{document}: on which day do you get your last pay in {year}?",
+  "q.last_pay_day.help":
+    "One of your pay days falls close to New Year. If the pay comes on December 31 or before, enter that day. If it comes in January, enter the pay day before it. Your employer’s payroll calendar shows the days.",
+  "q.last_pay_day.why": "Pay counts for the year in which you get it, not for the year in which you worked for it.",
 } as const;

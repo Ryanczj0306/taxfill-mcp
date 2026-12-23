@@ -415,7 +415,8 @@ def excess_social_security(s: Sheet, facts: ReturnFacts, documents: list[FactDoc
 def refundable_credits(s: Sheet, form: str, check: Check, notes: list[Note]) -> None:
     """The refundable credits and the payments of Schedule 3 together: line 32, or 32a to 32c where Schedule 3-A can hold
     back a part."""
-    to_a_person = any(s.amount(form, name) for name in ("27a", "28", "29", "30"))
+    # Form 1040-NR has no line 27a, and its line 29 is tax paid with Form 1040-C.
+    to_a_person = any(s.amount(form, name) for name in (("27a", "28", "29", "30") if form == "f1040" else ("28", "30")))
     if not to_a_person and not s.amount(form, "31"):
         return
     s.derive(form, "credits")
@@ -426,12 +427,16 @@ def refundable_credits(s: Sheet, form: str, check: Check, notes: list[Note]) -> 
 def _schedule_3a(s: Sheet, form: str, check: Check, notes: list[Note]) -> None:
     """What is left of the four credits after the income tax is a federal public benefit. It is paid only to somebody who
     is a U.S. citizen, a U.S. national or a qualified alien (8 U.S.C. 1641) on the day the return is filed, and on a joint
-    return one of the two is enough: Treas. Reg. 1.32-4(b) to (e). The first lines are those of a Form 1040; no scope here
-    has these credits on a Form 1040-NR."""
+    return one of the two is enough: Treas. Reg. 1.32-4(b) to (e)."""
     a, question = "sched_3a", "citizen_or_qualified_alien"
-    s.copy(a, "1a", form, "credits")
-    s.copy(a, "1b", form, "31")
-    s.put(a, "2", s.amount(a, "1a") - s.amount(a, "1b"), "calculation", "subtract", [line(a, "1a"), line(a, "1b")])
+    if form == "f1040":
+        s.copy(a, "1a", form, "credits")
+        s.copy(a, "1b", form, "31")
+        s.put(a, "2", s.amount(a, "1a") - s.amount(a, "1b"), "calculation", "subtract", [line(a, "1a"), line(a, "1b")])
+    else:  # "If you are filing Form 1040-NR ... enter -0-", and "add Form 1040-NR, lines 28 and 30": 30, adoption, is not worked
+        for name in ("1a", "1b"):
+            s.put(a, name, 0, "law", "fixed_amount", (), [law(s.year).federal_public_benefit.citation])
+        s.copy(a, "2", form, "28")
     s.copy(a, "3", form, "total_tax")
     s.copy(a, "4", "sched_2", "employment_taxes")
     s.derive(a, "5")

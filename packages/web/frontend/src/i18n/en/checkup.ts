@@ -50,14 +50,23 @@ export const checkup = {
     "Form {document_kind} for {owner} is on your list, but its figures are not here yet. Type them in.",
   "problem.document_box_missing":
     "Box {box} of {document_id} is empty here. Look at the paper and fill it in. If it is blank there too, enter 0.",
+  "problem.document_box_missing.named": "“{box}” is empty here on {document_id}. Look at the paper and fill it in.",
+  "problem.document_box_missing.current":
+    "“{box}” is empty here on {document_id}. Look at the paper and fill it in. If there was no such amount in this period, enter 0.",
+  "problem.document_box_missing.ytd":
+    "“{box}” is empty here on {document_id}. Look at the paper and fill it in. If there was no such amount this year, enter 0. If the paper shows no total for the year, add up all the pay stubs of the year.",
   "problem.box_not_readable":
     "What is entered in box {box} of {document_id} cannot be used. Compare it with the paper and enter it again.",
+  "problem.box_not_readable.named":
+    "What is entered under “{box}” on {document_id} cannot be used. Compare it with the paper and enter it again.",
 
   // Why there is no figure: TaxFill does not cover it
   "problem.document_kind_not_covered":
     "TaxFill can keep Form {document_kind}, but it cannot work out a return with it yet.",
   "problem.box_not_covered":
     "Box {box} of {document_id} has an amount that TaxFill does not work out. Check that it is in the same box on the paper.",
+  "problem.box_not_covered.named":
+    "{document_id} has an amount under “{box}” that TaxFill does not work out. Check that the paper has it in the same place.",
   "problem.document_owner_not_covered":
     "{document_id} belongs to {owner}. This return is only for you, so the figures cannot include it. On a separate return, take it out here.",
   "problem.w2_code_not_covered":
@@ -66,6 +75,14 @@ export const checkup = {
     "Box {box} of {document_id} has an entry that TaxFill does not know. Compare it with the paper, or ask the employer what it stands for.",
   "problem.negative_amount":
     "Box {box} of {document_id} has a minus amount. TaxFill does not work out returns with one. Check the paper.",
+  "problem.negative_amount.named":
+    "{document_id} has a minus amount under “{box}”. TaxFill does not work out returns with one. Check the paper.",
+  "problem.paystub_of_another_year":
+    "The pay date on {document_id} is not in {year}. Compare it with the paper, or enter a pay stub from {year}.",
+  "problem.paystub_does_not_show":
+    "This return needs box {box} of the W-2, and a pay stub does not have it ({document_id}). TaxFill can go on when the W-2 is entered.",
+  "problem.pay_schedule_not_covered":
+    "TaxFill can work out the pay still to come only with regular pay days ({document_id}). It can go on when the W-2 is entered.",
   "problem.income_code_not_covered":
     "{document_id} has income code {income_code} in box 1. TaxFill does not work out this kind of income.",
   "problem.item_not_covered":
@@ -161,6 +178,10 @@ export const checkup = {
     "The credit for your foreign tax needs Form 1116, which TaxFill does not cover. Without the credit, TaxFill can go on; that is your choice.",
   "problem.tips_beyond_box_7_not_covered":
     "The tips entered for {person} are more than box 7 of the W-2. For the rest, the return needs records or a form that TaxFill does not cover.",
+  "problem.tips_beyond_code_tp_not_covered":
+    "The tips entered for {person} are more than the W-2 shows in box 12 with code TP. For the rest, the return needs records or a form that TaxFill does not cover.",
+  "problem.too_many_employers_not_covered":
+    "Schedule 1-A has room for five employers, and there are more for this: {item}. TaxFill does not write the extra page.",
   "problem.tips_over_wage_base_not_covered":
     "Pay is above the yearly limit for Social Security tax ({person}), so box 7 can leave out some tips. TaxFill does not work out this case.",
   "problem.care_benefits_on_separate_return_not_covered":
@@ -213,6 +234,12 @@ export const checkup = {
     "You owe $1,000 or more. A penalty for paying too little during the year (line 38, Form 2210) may be added. TaxFill does not work it out. The IRS can work it out and send a bill.",
   "note.one_employer_withheld_too_much_social_security":
     "One employer withheld more Social Security tax than the yearly limit ({document_id}). That does not come back through the return. Ask the employer for it.",
+  "note.year_not_over_yet":
+    "The year still runs until {until}, so these figures are an estimate. They count on what you entered to stay as it is. If you are in the US today, they count on you staying, except for the trips you entered.",
+  "note.projected_from_paystub":
+    "There is no W-2 yet, so the figures use {documents}: the pay and tax of the year so far, and the same again for each pay day still to come. Enter the W-2 when it arrives, and it takes the place of the pay stub.",
+  "note.newer_paystub_exists":
+    "Since the pay date on {documents} there has been another pay day. With the figures of the latest pay stub, the estimate comes closer.",
   "note.drafts_used":
     "The IRS has not finished all forms and instructions for this year. The figures on {forms} use drafts, so they can still change.",
   "note.work_authorization_not_answered":
@@ -238,6 +265,10 @@ export const checkup = {
     "Your income is too high for the Child tax credit and the Credit for other dependents, so they are 0 here.",
   "note.dependents_statement_needed": "The form has room for four dependents. The others go on a statement you attach.",
   "note.education_credits_income_too_high": "Your income is too high for the education credits, so they are 0 here.",
+  "note.education_credits_need_a_work_number":
+    "From 2026 on, the education credits need a Social Security number that is valid for work. By your answers there is none, so they are 0 here. On a joint return the number of one spouse is enough.",
+  "note.student_needs_a_work_number":
+    "From 2026 on, the school costs of a dependent bring a credit only when the dependent has a Social Security number that is valid for work. By your answers {person} has none, so these costs are left out.",
   "note.education_credits_not_for_a_dependent":
     "Someone claims you as a dependent, so you cannot take the education credits. The person who claims you may be able to.",
   "note.education_credits_not_on_separate_return":
@@ -270,6 +301,16 @@ export const checkup = {
     "The student loan interest on your form is not deducted here, because this return does not allow it. On a nonresident return it needs US pay, and a married person cannot deduct it.",
   "note.tips_and_overtime_not_on_separate_return":
     "The deductions for tips and overtime are not allowed on a separate return of a married person, so they are 0 here.",
+  "note.tips_not_on_the_w2":
+    "Some tips are left out of the deduction, because only tips that a W-2 shows in box 12 with code TP count here. If your W-2 leaves them out, ask the employer for a corrected W-2.",
+  "note.tips_occupation_not_listed":
+    "Box 14b of the W-2 has only the occupation code 000 ({person}). It stands for work whose tips cannot be deducted, so the figures leave them out.",
+  "note.tips_by_employer_needed":
+    "Schedule 1-A lists the tips of each employer on line 4. TaxFill knows only your total, so it filled in line 5 and left line 4 empty. Fill in line 4 yourself.",
+  "note.overtime_not_on_the_w2":
+    "Some overtime pay is left out of the deduction. From 2026 on only the amount that a W-2 shows in box 12 with code TT counts. If your W-2 leaves it out, ask the employer for a corrected W-2.",
+  "note.employer_number_needed":
+    "{form} also asks for each employer’s name and number (EIN), which are on the W-2. TaxFill left these places empty: {lines}. Fill them in yourself.",
   "note.vehicle_number_needed":
     "The deduction for car loan interest also needs the vehicle number (VIN) on Schedule 1-A, Part IV.",
   "note.schedule_oi_open":
@@ -298,6 +339,8 @@ export const checkup = {
   "note.no_net_gain": "Your sales came to no gain overall. A nonresident cannot use the loss to lower other income.",
   "note.itemized_larger_than_standard":
     "Your itemized deductions would come to more than the standard deduction under the India treaty that you chose. You can compare both.",
+  "note.gifts_without_itemizing":
+    "Your gifts of money are deducted without itemizing, because that takes off at least as much as a list of your deductions would. At most $1,000 counts this way, and your state income tax is not deducted beside it.",
   "note.deductions_not_allowed_for_nonresident":
     "Some costs you entered are not deducted. A nonresident cannot deduct them.",
   "note.dependents_not_allowed_for_nonresident":
@@ -330,6 +373,7 @@ export const checkup = {
   "op.multiply": "Multiplied",
   "op.calculate": "Worked out from the lines before it",
   "op.sum_boxes": "Added up from the boxes of your documents",
+  "op.projected_from_paystub": "From your pay stub: the year so far, and the pay days still to come",
   "op.entered": "From your own answer",
   "op.tax_table": "Looked up in the IRS Tax Table",
   "op.tax_schedule": "Worked out with the IRS tax rates for higher incomes",
@@ -350,6 +394,8 @@ export const checkup = {
   "op.capital_gain_worksheet": "Worked out with the lower rates for long-term gains and qualified dividends",
   "op.capital_loss_limit": "A loss, up to what one year allows",
   "op.itemized_deductions": "Your itemized deductions, after their limits",
+  "op.mortgage_insurance_phaseout": "Mortgage insurance, less at a higher income",
+  "op.gifts_floor": "Gifts to charities, less 0.5% of your income",
   "op.net_investment_income_tax": "The extra tax on investment income of people with higher income",
   "op.student_loan_phaseout": "Student loan interest, less at a higher income",
   "op.credit_phaseout": "A credit, less at a higher income",

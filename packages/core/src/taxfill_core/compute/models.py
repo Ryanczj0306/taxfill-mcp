@@ -54,6 +54,9 @@ class FactDocument(_Model):
     owner: Literal["taxpayer", "spouse", "joint"] = "taxpayer"
     payer: str = ""
     boxes: dict[str, str | bool] = Field(default_factory=dict)
+    projected: dict[str, list["Ref"]] = Field(
+        default_factory=dict, description="Of a Form W-2 that a pay stub stands in for: its boxes, and the pay stub's boxes and "
+                                          "the answers each is worked from (paystubs.py). ``boxes`` has those of both papers.")
 
 
 class Dependent(_Model):
@@ -165,4 +168,5 @@ class ComputedReturn(_Model):
     notes: list[Note] = Field(default_factory=list)
 
 
+FactDocument.model_rebuild()
 ReturnFacts.model_rebuild()

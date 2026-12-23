@@ -23,6 +23,7 @@ from taxfill_core import checkup, filed_return, form_1040x, form_1040x_nr, read_
 from taxfill_core.compute import codes as compute_codes
 from taxfill_core.compute import nonresident, sheet
 from taxfill_core.compute.engine import all_questions
+from taxfill_core.compute.lines import LINES
 from taxfill_core.compute.questions import ITEMIZED, OTHER_ITEMS
 from taxfill_core.discovery import load_form_pack
 from taxfill_web import checkup_view
@@ -38,6 +39,7 @@ OTHER_LINES = {"f2441": ("8",), "f8863": ("6", "17")}
 FROM_VARIABLES = {
     "facts_contradict": ["places"],  # {questions} or {document_id, boxes}: the page writes either as {places}
     "possible_duplicate_document": ["documents"], "same_document_entered_twice": ["documents"],
+    "projected_from_paystub": ["documents"], "newer_paystub_exists": ["documents"],
     "document_missing": ["document_kind", "owner"], "document_not_entered": ["document_kind", "owner"],
     "residency_not_covered": ["residency"], "question_unknown": ["person", "question"], "one_document_left_out": ["documents"], "one_document_twice": ["documents"],
     "documents_differ": ["boxes", "documents"], "not_taxed_here": ["boxes", "documents"],
@@ -67,7 +69,7 @@ NUMBERS = {"children", "count", "days", "limit_mb", "needed", "others", "page", 
 WORDS = {
     "about", "answered", "because", "box", "boxes", "check", "counted_from", "document_id", "document_kind", "documents", "due", "filed", "filed_on",
     "filing_status", "form", "forms", "half", "income_code", "item", "items", "kind", "kinds", "last_day", "line", "lines", "op", "owner", "pages",
-    "paid_on", "periods", "person", "persons", "places", "question", "questions", "relation", "residency", "seems", "statuses", "w2_code", "why"}
+    "paid_on", "periods", "person", "persons", "places", "question", "questions", "relation", "residency", "seems", "statuses", "until", "w2_code", "why"}
 
 
 def _constants(node: ast.AST | None) -> set[str]:
@@ -103,6 +105,10 @@ def _literals(model: type, field: str) -> set[str]:
     return {code for option in get_args(model.model_fields[field].annotation) for code in get_args(option)}
 
 
+def _lines(form: str, year: int) -> list[str]:
+    return [*(f.line for f in load_form_pack(form, year, "federal").fields if f.type == "money"), *OTHER_LINES.get(form, ())]
+
+
 def codes() -> dict:
     kinds = {
         "problem": compute_codes.PROBLEM_CODES | checkup.CHECKUP_PROBLEMS, "note": compute_codes.NOTE_CODES,
@@ -126,10 +132,11 @@ def codes() -> dict:
         "treaty_income": [name for name, field in nonresident.InvestmentIncome.model_fields.items()
                           if field.annotation is nonresident.Rate],
         "key_lines": {form: [k.line for k in lines] for form, lines in read_return.KEY_LINES.items()},
-        "lines": {form: [*(f.line for f in load_form_pack(form, YEAR, "federal").fields if f.type == "money"),
-                         *OTHER_LINES.get(form, ())] for form in FORMS} | {
+        "lines": {form: _lines(form, YEAR) for form in FORMS} | {
             "f1040x": [*form_1040x._COLUMN_LINES, *(str(n) for n in range(16, 24))]},
-        "forms": [*FORMS, "f1040x", "sched_3a"],  # Schedule 3-A: from 2026 on, so it has no lines above
+        "lines_2026": {form: _lines(form, 2026) for form in (*FORMS, "sched_3a")},
+        "moved": {form: {name: row for name, row in rows.items() if None not in row} for form, rows in LINES.items()},
+        "forms": [*FORMS, "f1040x", "sched_3a"],
         # What a request of these pages can be refused with, besides the errors of every page.
         "errors": sorted({*checkup_view.READER_ERRORS.values(), "blank_unavailable", "too_busy", *filed_return.FILED_CODES - {"invalid"},
                           *return_answers.ANSWER_CODES, "document_damaged"}),

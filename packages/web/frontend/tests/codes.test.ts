@@ -75,6 +75,19 @@ test("every document and every box on it has a Chinese name", () => {
   expect(bare).toEqual([]);
 });
 
+test("a sentence calls a pay stub's box as the page of the document does", () => {
+  const [texts, chinese] = [en, zh] as Record<string, string>[];
+  const stub = kinds.find((k) => k.kind === "paystub")!;
+  for (const { key, label } of stub.boxes) {
+    const [, what = key, when] = /^(\w+)_(current|ytd)$/.exec(key) ?? [];
+    const called = (words: Record<string, string>) =>
+      when ? words[`paystub.${when}`]!.replace("{name}", words[`paystub.${what}`]!) : words[`paystub.${what}`];
+    const plain = (text?: string) => text?.replace(/ ?[(（][^()（）]*(MM|如)[^()（）]*[)）]$/, "");
+    expect(called(texts!), key).toBe(plain(label));
+    expect(called(chinese!), key).toBe(plain(printedName(label)));
+  }
+});
+
 test("each paper form shows every box once, the payer's name apart", () => {
   for (const { kind, boxes } of kinds) {
     const shown = layout(kind, boxes).flat().map((b) => b.key);

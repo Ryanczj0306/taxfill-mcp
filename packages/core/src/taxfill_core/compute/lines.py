@@ -46,6 +46,7 @@ LINES: dict[str, dict[str, tuple[str | None, ...]]] = {
         "deduction": ("12", "12a"),        # Schedule A (Form 1040-NR), or the standard deduction of a student from India
         "gifts": (None, "12b"),
         "schedule_1a": ("13c", "13a"),
+        "child_credit_income": ("11a", "11b"),
     },
     "sched_1a": {
         **_part("tips", STEPS, "6 7 8 9 10 11 12 13", "8 9 10 11 12 13 14 15"),

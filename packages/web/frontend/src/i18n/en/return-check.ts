@@ -563,6 +563,7 @@ export const returnCheck = {
   "line.with_column": "{name}: {column}",
   "line.unnamed": "Line {line} of {form}",
   "place.boxes": "box {boxes} of {document_id}",
+  "place.boxes.named": "“{boxes}” on {document_id}",
   "place.answers": "the answers {questions}",
 
   // The pages of the checkup

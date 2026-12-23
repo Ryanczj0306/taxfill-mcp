@@ -14,8 +14,8 @@ from decimal import Decimal
 from typing import Any
 
 from taxfill_core.compute.lines import form_of
-from taxfill_core.compute.models import ComputedReturn, FactDocument, Note, OutOfScope, Problem, ReturnFacts
-from taxfill_core.compute.questions import QUESTIONS, SAME_PAPER, Question, is_none
+from taxfill_core.compute.models import ComputedReturn, FactDocument, Note, OutOfScope, Problem, ReturnFacts, Source
+from taxfill_core.compute.questions import ABOUT_PAYSTUBS, QUESTIONS, SAME_PAPER, Question, is_none
 from taxfill_core.compute.years import ESTIMATE_YEARS, RETURN_YEARS
 from taxfill_core.datadir import knowledge_dir
 from taxfill_core.discovery import load_form_pack
@@ -155,19 +155,20 @@ def _coverage(scope: Scope, check: Check) -> None:
         allowed = scope.documents[document.kind]
         if allowed is not None:
             for name, value in document.boxes.items():
-                if name not in allowed and _filled(value):
+                if name not in allowed and _filled(value) and (name in document.projected or not document.projected):
                     check.refuse("box_not_covered", document_id=document.id, document_kind=document.kind, box=name)
     known = all_questions()
     for key, value in check.facts.answers.items():
         person, _, id_ = key.partition(".")
         question = known.get(id_)
-        if id_ in scope.answers or value is None:
+        if id_ in scope.answers or id_ in ABOUT_PAYSTUBS or value is None:  # paystubs.py has read these
             continue
         if question is None or not (value in question.neutral or question.control == "words" and is_none(value)):
             check.refuse("answer_not_covered", question=id_, person=person)
     for key in check.facts.unknown:
         person, _, id_ = key.partition(".")
-        if id_ not in scope.answers and id_ != SAME_PAPER:  # shared.check_documents asks it of a pair that is still alike
+        # shared.check_documents asks about a pair that is still alike, paystubs.py about a pay stub that is still needed.
+        if id_ not in scope.answers and id_ != SAME_PAPER and id_ not in ABOUT_PAYSTUBS:
             check.add("unknown", "question_unknown", question=id_, person=person)
 
 
@@ -220,6 +221,27 @@ def _drafts(done: ComputedReturn) -> list[Note]:
     return [Note(code="drafts_used", params={"forms": forms})] if forms else []
 
 
+def _from_paystubs(done: ComputedReturn, documents: Iterable[FactDocument]) -> ComputedReturn:
+    """Where a line reads a box of a Form W-2 that a pay stub stands in for, what that box is worked from. A sum of such boxes is
+    a projection."""
+    boxes = {(d.id, name): origin for d in documents for name, origin in d.projected.items()}
+    if not boxes:
+        return done
+
+    def told(source: Source) -> Source:
+        found = [boxes.get((ref.document_id, ref.box), [ref]) for ref in source.inputs]
+        if found == [[ref] for ref in source.inputs]:
+            return source
+        return source.model_copy(update={
+            "op": "projected_from_paystub" if source.op == "sum_boxes" else source.op,
+            "inputs": [ref for i, refs in enumerate(found) for ref in refs if not any(ref in before for before in found[:i])]})
+
+    return done.model_copy(update={
+        "forms": {form: {name: line.model_copy(update={"source": told(line.source)}) for name, line in lines.items()}
+                  for form, lines in done.forms.items()},
+        "not_due": {form: {name: told(source) for name, source in lines.items()} for form, lines in done.not_due.items()}})
+
+
 def compute_return(facts: ReturnFacts) -> ComputedReturn:
     """The whole return, or :class:`OutOfScope` with every reason and no figure.
 
@@ -227,5 +249,5 @@ def compute_return(facts: ReturnFacts) -> ComputedReturn:
     scope, check = checked(facts)
     if check.problems:
         raise OutOfScope(check.problems)
-    done = scope.compute(facts)
+    done = _from_paystubs(scope.compute(facts), facts.documents)
     return done.model_copy(update={"notes": [*facts.notes, *_worked_without(check), *done.notes, *_drafts(done)]})

@@ -63,6 +63,7 @@ from taxfill_core.form_1040x import form_1040x
 from taxfill_core.form_1040x_nr import amend_1040nr
 from taxfill_core.intake import _married_for_year  # private in core: who counts as married for the year
 from taxfill_core.knowledge import Citation
+from taxfill_core.presence import counted_to
 from taxfill_core.read_return import COUNT_LINES, KEY_LINES, PARENTHESES_LINES, FiledForm, FiledReturn
 from taxfill_core.residency_profile import answered
 from taxfill_core.schemas.formpack import split_relation_guard
@@ -78,7 +79,7 @@ __all__ = [
     "AmendmentDraft", "ArithmeticCheck", "Checkup", "CheckupFacts", "Deadline", "DocumentCheck", "FicaCheck", "FicaFinding", "FicaPart",
     "FilingHistory", "FormCheck", "IrsAdjusted", "LineDiff", "NotCompared", "Reason", "ReturnTotals", "TaxPayment", "Totals", "Unable",
     "WithTreaty",
-    "amendment_draft", "checkup", "checkup_facts", "claims_on",
+    "amendment_draft", "checkup", "checkup_facts", "claims_on", "known_facts",
 ]
 
 # ── codes ────────────────────────────────────────────────────────────────────
@@ -722,19 +723,24 @@ def _not_this_year(year: int) -> Problem:
 
 
 def checkup_facts(ws: Workspace, *, today: date | None = None) -> CheckupFacts:
-    """:func:`facts_from_workspace`, and beside it everything a check can use when the return cannot be computed."""
-    today = today or date.today()
+    """:func:`known_facts` for a check, which only a year with final law and forms has."""
     if ws.year not in RETURN_YEARS:
         return CheckupFacts(year=ws.year, problems=[_not_this_year(ws.year)])
+    return known_facts(ws, today=today)
+
+
+def known_facts(ws: Workspace, *, today: date | None = None) -> CheckupFacts:
+    """:func:`facts_from_workspace`, and beside it everything a check or a question can use when the return cannot be computed."""
+    today = today or date.today()
     with ws.locked():
         result = facts_from_workspace(ws, today=today, sent=_sent(ws))
         out = CheckupFacts(year=ws.year, facts=result.facts, problems=result.problems, offered=result.offered,
                            choice_sent=result.first_year_choice)
-        if today <= date(ws.year, 12, 31):
+        if any(p.code in ("year_not_covered", "year_not_over") for p in result.problems):
             return out
         profile = Profile.model_validate(ws.load_profile() or {})
         interview = ws.load_interview() or {}
-        out.residency, out.residency_problems, _ = residence.settle(profile, interview, ws.year, today)
+        out.residency, out.residency_problems, _ = residence.settle(profile, interview, ws.year, counted_to(ws.year, today))
         out.spouse = residence.spouse_residency(profile, interview, ws.year)
         out.choice_continues = residence.choice_continues(profile, interview, ws.year, out.residency)
         marital = profile.household.marital_status if profile.household is not None else None

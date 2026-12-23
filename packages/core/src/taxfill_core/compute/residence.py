@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Callable, Mapping
-from datetime import date, timedelta
+from datetime import date
 from types import SimpleNamespace
 from typing import Any, Literal
 
@@ -20,7 +20,7 @@ from taxfill_core.calc import presence_days_by_year
 from taxfill_core.compute.models import Note, Problem, Residency
 # Private in core: one rule for when an election is in effect, or open to the couple, and for the spouse's own residency.
 from taxfill_core.intake import _classification_from_facts, _election_in_effect, _election_unavailable, _married_for_year
-from taxfill_core.presence import PresenceError, count_presence, presence_years
+from taxfill_core.presence import PresenceError, count_presence, presence_years, stays_onward
 from taxfill_core.schemas.profile import Profile, ResidencyFacts
 
 __all__ = ["FirstYearChoice", "JointReturn", "choice_closed_by", "choice_continues", "choice_left", "choice_sent",
@@ -103,7 +103,7 @@ def settle(
             not residency_profile.green_card_in_year(person, year)):
         return settled(status="resident", citizen=False), [], []
 
-    facts, stays, so_far = _presence(profile, interview, year, today, out)
+    facts, stays, so_far, onward = _presence(profile, interview, year, today, out)
     if out.problems:
         return None, out.problems, []
 
@@ -133,7 +133,8 @@ def settle(
         if not out.problems:
             out.say("residency_not_settled", "missing")
     elif result.spt.meets_spt and not result.is_lawful_permanent_resident:
-        left = _left(result, stays, periods, today)
+        ended = bool(periods) and all(p.end is not None and p.end < date(year, 12, 31) for p in periods)
+        left = last_day_here(result, onward) or (max(p.end for p in periods) if ended else None)
         if left is not None:
             # Pub 519 (2025) ch. 1, Last Year of Residency: residency can end when the stay does, a dual-status year.
             out.say("left_before_year_end", last_day=left.isoformat())
@@ -310,14 +311,15 @@ def joint_return(own: Residency | None, spouse: str | None, first_year_choice: s
 
 def _presence(
     profile: Profile, interview: Interview, year: int, today: date, out: _Open,
-) -> tuple[ResidencyFacts | None, list[tuple[date, date]], int | None]:
-    """The day counts, the stays behind them, and the next year's days so far when the record has no total for it. The
-    questionnaire wrote its counts to the profile on the day they were typed; the trips are counted again here, so a year
-    that was still running then is whole now. What another program recorded stays."""
+) -> tuple[ResidencyFacts | None, list[tuple[date, date]], int | None, list[tuple[date, date]]]:
+    """The day counts, the stays behind them, the next year's days so far when the record has no total for it, and the stays
+    as they go on to the end of the next year, for :func:`last_day_here`. The questionnaire wrote its counts to the profile on the
+    day they were typed; the trips are counted again here, so a year that was still running then is whole now. What another
+    program recorded stays."""
     facts, imm = profile.residency_facts, profile.immigration
     typed = (interview.get("presence") or {}).get("taxpayer")
     if not typed:
-        return facts, [], None
+        return facts, [], None, []
     periods = imm.visa_timeline if imm is not None else []
     years = {*presence_years(year, periods), year + 1}
     if any(p.start.year <= year - 3 and (p.end is None or p.end.year >= year - 3) for p in periods):
@@ -333,13 +335,14 @@ def _presence(
     counts = typed.get("day_counts") or {}
     days = {y: a for y, a in others("days_in_us").items() if counts.get(y, a["value"]) == a["value"]}
     stated = {int(y): n for y, n in counts.items()} | {int(y): a["value"] for y, a in days.items()}
+    entry, trips = _value(imm.first_us_entry) if imm is not None else None, typed.get("trips") or ()
+    given: dict[str, Any] = {"tax_year": year, "today": today, "no_trips": bool(typed.get("no_trips"))}
     try:
-        seen = count_presence(
-            _value(imm.first_us_entry) if imm is not None else None, typed.get("trips") or (), tax_year=year, today=today,
-            no_trips=bool(typed.get("no_trips")), stated={y: n for y, n in stated.items() if y in years}, years=years)
+        seen = count_presence(entry, trips, **given, stated={y: n for y, n in stated.items() if y in years}, years=years)
+        onward = stays_onward(entry, trips, **given)
     except PresenceError:
         out.say("facts_contradict", "missing", questions=["first_entry", "presence"])
-        return facts, [], None
+        return facts, [], None, []
     record = seen.to_record()
     first = {**record["first_day_present"], **others("first_day_present")}
     if typed.get("first_day"):
@@ -347,7 +350,7 @@ def _presence(
     kept = {y: a for y, a in (recorded.get("days_in_us") or {}).items() if int(y) not in years}
     counted = {**kept, **record["days_in_us"], **days}
     return ResidencyFacts.model_validate({**recorded, "days_in_us": counted, "first_day_present": first}), seen.stays, (
-        None if str(year + 1) in counted else seen.years[year + 1].days)
+        None if str(year + 1) in counted else seen.years[year + 1].days), onward
 
 
 def _not_computed(out: _Open, profile: Profile, interview: Interview, facts: ResidencyFacts | None, year: int) -> None:
@@ -365,23 +368,15 @@ def _not_computed(out: _Open, profile: Profile, interview: Interview, facts: Res
         out.say("facts_contradict", "missing", questions=["visa_periods", "presence", "first_day_present"])
 
 
-def _left(
-    result: residency.ClassificationResult, stays: list[tuple[date, date]], periods: list[Any], today: date,
-) -> date | None:
-    """The last day in the US, when it is before December 31 and the person is a nonresident all of the next year (Pub
-    519 (2025) ch. 1: "not a U.S. resident during any part of 2026"), or the end of the last visa period."""
+def last_day_here(result: residency.ClassificationResult, stays: list[tuple[date, date]]) -> date | None:
+    """The last day in the US, when it is before December 31 and the person is a nonresident all of the next year: Pub 519
+    (2025) ch. 1, Last Year of Residency, lets residency end early only for one who is "not a U.S. resident during any part of
+    2026". ``stays`` are those of :func:`presence.stays_onward`: somebody away over the New Year has not left."""
     year = result.target_year
     end = date(year, 12, 31)
-    ended = bool(periods) and all(p.end is not None and p.end < end for p in periods)
-    visa_end = max(p.end for p in periods) if ended else None
-    if not stays:
-        return visa_end
     here = [min(b, end) for a, b in stays if a <= end and b.year >= year]
-    if not here or max(here) in (end, today):
-        return visa_end
-    following = date(year + 1, 12, 31)
-    if stays[-1][1] == today and today < following:  # someone here today is taken to stay
-        stays = [*stays, (today + timedelta(days=1), following)]
+    if not here or max(here) == end:
+        return None
     days = presence_days_by_year(stays).get(year + 1, 0)
     if days:
         given = result.inputs
@@ -392,5 +387,5 @@ def _left(
         except ValueError:
             return max(here)
         if after.classification != "nonresident":
-            return visa_end
+            return None
     return max(here)

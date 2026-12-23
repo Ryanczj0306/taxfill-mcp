@@ -15,12 +15,6 @@ from taxfill_core.compute_return import NOTE_CODES, compute_return
 CASES = {id_.partition("_")[0]: hand_cases.load(id_) for id_ in hand_cases.ids(2026)}
 # Without an amount: who is a resident in the year of a change from F-1 to H-1B.
 RESIDENCE = ("e19a", "e19b")
-# Not done yet, and whose part it is. A case that agrees has to come off (a strict xfail), so at the end this is empty.
-OPEN = {
-    "e04": "residents", "e06": "residents", "e06b": "residents", "e07": "residents", "e09": "residents", "e11": "residents",
-    "e15": "abroad", "e16": "abroad", "e17": "abroad", "e18": "abroad",
-    "e20": "stub", "e21": "stub",
-}
 
 
 @pytest.fixture(autouse=True)
@@ -29,13 +23,11 @@ def _read_the_law_once(monkeypatch):
 
 
 def test_every_whole_return_is_here():
-    assert len(CASES) == 25 and set(OPEN) <= set(CASES) - set(RESIDENCE)
+    assert len(CASES) == 25
     assert not any(case["refuse"] for case in CASES.values())
 
 
-@pytest.mark.parametrize("id_", [
-    pytest.param(id_, marks=pytest.mark.xfail(strict=True, reason=f"open: {OPEN[id_]}") if id_ in OPEN else ())
-    for id_ in CASES if id_ not in RESIDENCE])
+@pytest.mark.parametrize("id_", [id_ for id_ in CASES if id_ not in RESIDENCE])
 def test_every_line(id_, tmp_path):
     result, *_ = hand_cases.settle(CASES[id_], tmp_path)
     assert result.problems == []
@@ -43,7 +35,10 @@ def test_every_line(id_, tmp_path):
     assert done.year == 2026 and {n.code for n in done.notes} <= NOTE_CODES
     compare(done, expected)
     compare_worksheet(done, expected.get(WORKSHEET))
-    compare_cells(done, expected["cells_by_pack_key"])
+    cells = copy.deepcopy(expected["cells_by_pack_key"])
+    if id_ == "e16":  # Schedule OI item L takes "the number of the treaty article", in the instructions' example "20" (p. 50)
+        assert cells["sched_oi"].pop("treaty_1.article") == "20(c)" and done.entries["sched_oi"]["treaty_1.article"] == "20"
+    compare_cells(done, cells)
 
 
 @pytest.mark.parametrize("id_", RESIDENCE)
@@ -70,5 +65,5 @@ def test_who_is_a_resident(id_, tmp_path):
     if cells:
         cells["sched_oi"]["k.no"] = True  # of the wages added here
         assert cells["sched_oi"].pop("f.details") == "October 1, 2026: F-1 to H-1B"
-        assert done.entries["sched_oi"]["f.details"] == "Changed status from F-1 to H-1B on 10/01/26"
+        assert done.entries["sched_oi"]["f.details"] == "Changed status from F-1 to H-1B on 10/01/2026"
     compare_cells(done, cells)

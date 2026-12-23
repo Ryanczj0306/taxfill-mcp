@@ -5443,8 +5443,20 @@
      "required": false
     },
     {
+     "key": "state_withholding_current",
+     "label": "State income tax — this period",
+     "type": "money",
+     "required": false
+    },
+    {
      "key": "state_withholding_ytd",
      "label": "State income tax — year to date",
+     "type": "money",
+     "required": false
+    },
+    {
+     "key": "pretax_401k_current",
+     "label": "401(k) pre-tax — this period",
      "type": "money",
      "required": false
     },
@@ -5455,8 +5467,20 @@
      "required": false
     },
     {
+     "key": "roth_401k_current",
+     "label": "401(k) Roth — this period",
+     "type": "money",
+     "required": false
+    },
+    {
      "key": "roth_401k_ytd",
      "label": "401(k) Roth — year to date",
+     "type": "money",
+     "required": false
+    },
+    {
+     "key": "section_125_current",
+     "label": "Cafeteria-plan (section 125) premiums — this period",
      "type": "money",
      "required": false
     },
@@ -5467,8 +5491,20 @@
      "required": false
     },
     {
+     "key": "hsa_current",
+     "label": "HSA (through payroll) — this period",
+     "type": "money",
+     "required": false
+    },
+    {
      "key": "hsa_ytd",
      "label": "HSA (through payroll) — year to date",
+     "type": "money",
+     "required": false
+    },
+    {
+     "key": "health_fsa_current",
+     "label": "Health FSA — this period",
      "type": "money",
      "required": false
     },
@@ -5479,8 +5515,20 @@
      "required": false
     },
     {
+     "key": "dependent_care_fsa_current",
+     "label": "Dependent care FSA — this period",
+     "type": "money",
+     "required": false
+    },
+    {
      "key": "dependent_care_fsa_ytd",
      "label": "Dependent care FSA — year to date",
+     "type": "money",
+     "required": false
+    },
+    {
+     "key": "commuter_current",
+     "label": "Commuter (section 132(f)) — this period",
      "type": "money",
      "required": false
     },

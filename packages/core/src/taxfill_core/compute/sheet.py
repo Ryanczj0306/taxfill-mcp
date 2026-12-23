@@ -25,6 +25,7 @@ __all__ = ["OPS", "Sheet", "answer", "box", "line"]
 OPS = (
     "copy", "add", "subtract", "subtract_not_below_zero", "multiply", "calculate",  # the form's own arithmetic
     "sum_boxes",                    # document boxes added with their cents, then rounded
+    "projected_from_paystub",       # the same with a pay stub in place of a Form W-2 (engine._from_paystubs)
     "entered",                      # an amount the person gave
     "as_filed",                     # checkup.py: taken over from the return that was sent
     "tax_table", "tax_schedule",
@@ -45,6 +46,8 @@ OPS = (
     "capital_gain_worksheet",       # tax with qualified dividends or a net capital gain at their own rates
     "capital_loss_limit",
     "itemized_deductions",          # Form 1040 line 12e from Schedule A
+    "mortgage_insurance_phaseout",  # Schedule A from 2026 on: the premiums, less what the income takes away
+    "gifts_floor",                  # and the gifts, less 0.5% of the income
     "net_investment_income_tax",
     "student_loan_phaseout", "credit_phaseout",
     "care_credit_rate",             # Form 2441 line 9a
@@ -226,9 +229,9 @@ class Sheet:
             if form_of(form) != form or form == statement:
                 continue
             for relation in self.pack(form).cross_form:
-                self._carried(form, relation)
+                self._carried(form, relation, statement)
 
-    def _carried(self, form: str, relation: str) -> None:
+    def _carried(self, form: str, relation: str, statement: str | None) -> None:
         found = re.fullmatch(r"(\S+) == (\w+)\.(\S+)", relation)
         if found is None:
             raise ValueError(f"{form}: cannot read the cross-form relation {relation!r}")
@@ -238,5 +241,8 @@ class Sheet:
             return
         if (first := _PART.get((form, mine))) and first not in self.forms.get(form, {}):
             return
-        if self.amount(form, mine) != self.amount(other, theirs):
+        amount = self.amount(form, mine)
+        if statement and (other, theirs) == ("f1040", "12e"):
+            amount += self.amount(statement, "deduction")  # the return of a dual-status year deducts both parts' schedules
+        if amount != self.amount(other, theirs):
             raise _failed(form, relation)

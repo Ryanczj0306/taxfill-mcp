@@ -1613,6 +1613,29 @@ return_calculator:
     statutory_rate: 0.30
     capital_gain_days: 183
     oi_total_compensation: 250000
+  # What 2025 has no rule for on Form 1040-NR (read 2026-12-23). A set of its own, so the two sets above keep the shape of 2025.
+  nonresident_new_rules:
+    gifts_without_itemizing:
+      source: 'DRAFT Instructions for Form 1040-NR (2026), Dec 10, 2026, Line 12b, p. 22, and Line 12f of the DRAFT Instructions for Form 1040 (2026), Nov 24, 2026, p. 37 (https://www.irs.gov/pub/irs-dft/i1040gi--dft.pdf)'
+      url: "https://www.irs.gov/pub/irs-dft/i1040nr--dft.pdf"
+    itemized_limit:
+      source: 'DRAFT Instructions for Form 1040-NR (2026), Dec 10, 2026, Schedule A (Form 1040-NR), Line 9 and Itemized Deductions Worksheet, pp. 45-47'
+      url: "https://www.irs.gov/pub/irs-dft/i1040nr--dft.pdf"
+    # Form 1042-S, box 3a. 02 is "exempt or reduced withholding under IRC", 04 the same under a treaty. Until 2025 the
+    # box was needed only when no tax was withheld (Instructions for Form 1042-S (2025), the Note on p. 1, and p. 26).
+    exemption_codes_beside_a_rate:
+      citation:
+        source: 'Instructions for Form 1042-S (2026), What''s New, p. 1 ("A chapter 3 exemption code is now required in all cases where the tax withheld is less than 30%"), and Boxes 3a and 4a, pp. 27-28'
+        url: "https://www.irs.gov/pub/irs-prior/i1042s--2026.pdf"
+      codes: ["02", "04"]
+    dependents_as_on_form_1040:
+      citation:
+        source: >-
+          DRAFT Instructions for Form 1040-NR (2026), Dec 10, 2026, Dependents, p. 18: "Only U.S. nationals and residents of Canada and
+          Mexico can claim a dependent on the same terms as U.S. citizens"; Line 19, p. 23, and Line 28, p. 24, say the same of the
+          child tax credit
+        url: "https://www.irs.gov/pub/irs-dft/i1040nr--dft.pdf"
+      countries: ["canada", "mexico"]
 
   # The gross income at or above which a return is required, by status and age (read 2026-12-22). Every amount but the
   # $5 is arithmetic on a final source: IRC 6012(a)(1) sets the threshold at the standard deduction plus the additional

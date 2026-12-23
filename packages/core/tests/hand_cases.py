@@ -1,5 +1,6 @@
-"""The hand-worked returns of ``data/hand_cases/`` (2025) and the whole returns of ``data/hand_cases_2026/`` (e01 to e21),
-put into a workspace the way the app does it, and the comparison with what the calculator gives.
+"""The hand-worked returns of ``data/hand_cases/`` (2025) and the whole returns of ``data/hand_cases_2026/`` (e01 to e21, and r01
+to r25 about the refunded credits), put into a workspace the way the app does it, and the comparison with what the
+calculator gives.
 
 They were worked from the official forms and instructions of their year by someone who had not seen the calculator
 (ADR-0003); rt01 to rt04, about residents with a treaty, by the one who wrote that part, from the texts they quote (their
@@ -59,12 +60,16 @@ _SAID_ELSEWHERE = {
     "filed_us_tax_return_before": False, "form_8233_given_to_employer": False, "treaty_months_claimed_in_prior_years": 0,
     "taxed_by_china_on_this_pay": False,
 }
+# The case's question about the four years of the American opportunity credit, and the app's.
+_FIRST_FOUR_YEARS = {"american_opportunity_credit_claimed_before": "aotc_claimed_four_years",
+                     "finished_first_four_years_before_YEAR": "finished_four_years", "felony_drug_conviction": "drug_felony"}
 # What an ordinary person answers to a question the case does not touch.
 ORDINARY = {
     "eic_child_of_another": False, "eic_disallowed_before": False, "ssn_valid_for_work": True, "worked_outside_us": False,
     "community_property_state": False, "spouse_no_income_not_filing": False, "credits_disallowed_before": False,
     "interest_adjustments": False, "dividend_adjustments": False, "sales_adjustments": False, "foreign_trust": False,
-    "married_at_year_end": False, "charity_not_cash": 0, "child_care": False, "claimed_as_dependent": False,
+    "married_at_year_end": False, "charity_not_cash": 0, "charity_not_public": 0, "mortgage_insurance_premiums": 0,
+    "child_care": False, "claimed_as_dependent": False,
     "interest_from_bank_deposits": True, "main_home_in_us": True, "spouse_itemizes": False, "treaty_exemption": "do_not_claim",
     "first_year_choice_last_year": False, "earned_over_half_support": True, "full_time_student": False,
     "foreign_tax_credit": "claim", "foreign_tax_creditable": True, "claimed_on_another_return": True,
@@ -76,6 +81,7 @@ _PERSON = re.compile(r"name|born|status|ssn|blind|citizen_and_resident_of|visa_t
 _PAPER = {"real estate tax bill, main home": "real_estate_tax", "receipts for gifts of money to": "charity"}
 _PAY_STUB = {"gross": "gross", "federal_income_tax": "federal_withholding", "pretax_401k": "pretax_401k",
              "section_125_premiums": "section_125"}
+_HOW_OFTEN = {"semimonthly": "semimonthly", "every two weeks": "biweekly"}
 
 
 def read_the_law_once(monkeypatch: Any) -> None:
@@ -107,6 +113,11 @@ def _money(value: Any) -> str:
     return str(Decimal(str(value)).quantize(Decimal("0.01")))
 
 
+def _period(status: str, start: str, end: str | None = None) -> dict[str, Any]:
+    return {"status": status, "sub_status": "student" if status == "F-1" else "employment", "start": start, "end": end,
+            "provenance": TOLD}
+
+
 class _Case:
     def __init__(self, case: dict[str, Any]):
         self.facts, self.nonresident = case["facts"], case["scope"].startswith("nonresident")
@@ -124,8 +135,11 @@ class _Case:
         self.student_payer: str | None = None
         self.payers: list[str | None] = []
         self.same_paper: str | None = None
-        self.green_card: str | None = None  # since when
+        card = re.search(r"green card since (\d{4})$", self.me.get("status", ""))
+        self.green_card: str | None = f"{card[1]}-07-01" if card else None  # since when
         self.half_time: bool | None = None
+        self.student = "taxpayer"
+        self.tuition: int | None = None
         self.dollars: dict[str, str] = {}
         self.shown: dict[str, Any] = {}  # answers that a paper gives
         self.unknown: list[str] = []
@@ -146,7 +160,9 @@ class _Case:
         return "spouse"
 
     def _document(self, d: dict[str, Any]) -> None:
-        kind, owner = d.pop("form"), self._owner(d.pop("for", None))
+        kind, name = d.pop("form"), d.pop("for", None)
+        child = next((f"dependent_{i}" for i, c in enumerate(self.children, 1) if c["name"] == name), None)
+        owner = "taxpayer" if child else self._owner(name)  # the one who pays for the child enters the paper
         payer, period = d.pop("payer", None), d.pop("period", None)
         d.pop("account", None)
         if "used only to buy the main home" in d.pop("note", ""):
@@ -197,8 +213,12 @@ class _Case:
                 boxes["1c"] = "05/06/2025"
             if "box_1g" in d:  # a row of Form 8949 prints these
                 boxes |= {"1a": "50 sh Example Co", "1b": "02/03/2025", "1c": "05/06/2025"}
-        if kind == "1098-T" and "box_8" in d:  # at least half-time: the app has a question for it, not a box
-            self.half_time = d.pop("box_8")
+        if kind == "1098-T":
+            self.student = child or owner
+            if (half_time := d.pop("box_8", d.pop("box_8_at_least_half_time", None))) is not None:
+                self.half_time = half_time  # the app has a question for it, not a box
+            if d.pop("paid_on", None) or d.pop("paid_by", None):  # all of box 1, by the filer
+                self.tuition = d["box_1"] - d["box_5"]
         if "box_14" in d:
             boxes["14a"] = d.pop("box_14")
         for key, row in zip("abcd", d.pop("box_12", ())):
@@ -210,11 +230,13 @@ class _Case:
         self.documents.append(("K-1" if kind.startswith("Schedule K-1") else kind, owner, boxes))
 
     def _pay_stub(self, owner: str, d: dict[str, Any]) -> None:
-        """What a pay stub shows. How often it comes and until when the job lasts stay in ``pay_stubs``."""
-        now, so_far = d.pop("this_period"), d.pop("year_to_date")
-        boxes = {"pay_date": d.pop("pay_date"), **{f"{_PAY_STUB[k]}_ytd": _money(a) for k, a in so_far.items()},
-                 **{f"{_PAY_STUB[k]}_current": _money(now[k]) for k in ("gross", "federal_income_tax")}}
-        self.pay_stubs.append(d)
+        """What a pay stub shows. How often it comes and until when the job lasts are the answers of ``pay_stubs``."""
+        boxes = {"pay_date": d.pop("pay_date"), **{
+            f"{_PAY_STUB[k]}_{when}": _money(a) for name, when in (("this_period", "current"), ("year_to_date", "ytd"))
+            for k, a in d.pop(name).items()}}
+        self.pay_stubs.append({"pay_frequency": _HOW_OFTEN[d.pop("pay_frequency").partition(",")[0]],
+                               "job_goes_on": d.pop("same_employer_all_year")})
+        assert not d
         self.payers.append(None)
         self.documents.append(("paystub", owner, boxes))
 
@@ -266,6 +288,10 @@ class _Case:
                 out["taxpayer.eic_child_of_another"] = value
             elif name == "prior_eic_disallowance":
                 out["taxpayer.eic_disallowed_before"] = value
+            elif name in _FIRST_FOUR_YEARS:
+                out[f"{self.student}.{_FIRST_FOUR_YEARS[name]}"] = value
+            elif name == "lived_with_spouse_all_year":
+                out["taxpayer.separated_from_spouse"] = not value
             elif name == "spouse_itemizes_separately":
                 if self.status == "married_filing_separately":
                     out["taxpayer.spouse_itemizes"] = value
@@ -299,7 +325,10 @@ class _Case:
             elif name not in ("married_on", "spouse_died"):  # in _profile
                 raise AssertionError(f"no place for the answer {name}")
         if self.half_time is not None:
-            out["taxpayer.half_time_toward_degree"] = self.half_time
+            out[f"{self.student}.half_time_toward_degree"] = self.half_time
+        if self.tuition is not None:
+            out |= {f"{p}.education_expenses": 0 for p in (*both, *(f"dependent_{i + 1}" for i in range(len(self.children))))}
+            out[f"{self.student}.education_expenses"] = self.tuition
         for kind, amounts in self.periods.items():
             if kind in ("1099-INT", "1099-DIV"):
                 name = "interest" if kind == "1099-INT" else "dividends"
@@ -313,6 +342,8 @@ class _Case:
             words = child["relationship"]
             assert "dependent" in words and "12 months" in words and "U.S. citizen" in words and "SSN valid" in words
             out |= {f"dependent_{i}.{q}": True for q in ("can_be_claimed", "lived_with_you", "lived_with_you_in_us")}
+            if "full-time college student" in words:
+                out[f"dependent_{i}.full_time_student"] = True
         if self.status == "married_filing_jointly":
             out["spouse.resident_all_year"] = True
         out |= self.shown
@@ -341,7 +372,10 @@ class _Case:
         if self.spouse is not None and "born" in self.spouse:
             household["spouse"] = {"dob": _a(self.spouse["born"])}
             if self.year == 2026:  # the forms ask it of the spouse from then on
-                household["spouse"]["us_person"] = _a(self.spouse["status"].startswith("U.S. citizen"))
+                words = self.spouse["status"]
+                household["spouse"]["us_person"] = _a(words.startswith("U.S. citizen") or "green card" in words)
+                if "H-1B" in words:
+                    household["spouse"]["immigration"] = {"visa_timeline": [_period("H-1B", "2022-01-10")]}
         if self.children:
             household["dependents"] = [
                 {"name": c["name"], "relationship": "child", "dob": c["born"], "has_ssn": True,
@@ -377,10 +411,9 @@ class _Case:
             if "unknown date" in text:  # rf02: neither the first entry nor the days are known
                 interview["unknown"] = [*self.unknown, "taxpayer.first_entry", "taxpayer.visa_periods", "taxpayer.presence"]
                 continue
-            found = re.match(r"(\S+) from ([0-9-]{10})(?: (?:through|to) ([0-9-]{10}))?", text)
+            found = re.match(r"(.+?) from ([0-9-]{10})(?: (?:through|to) ([0-9-]{10}))?", text)
             end = None if found[3] == f"{year}-12-31" else found[3]
-            periods.append({"status": found[1], "sub_status": "student" if found[1] == "F-1" else "employment",
-                            "start": found[2], "end": end, "provenance": TOLD})
+            periods.append(_period(found[1], found[2], end))
             left = found[3] if "left the U.S." in text else None
         profile["immigration"] = {"visa_timeline": periods}
         if days[year] == "unknown":
@@ -418,7 +451,8 @@ def _about_documents(read: _Case, ids: list[str]) -> dict[str, Any]:
         assert read.student_payer in read.payers
         out |= {f"{id_}.student_wages_on_w2": read.told["student_pay_YEAR"] if payer == read.student_payer else 0
                 for id_, payer in zip(ids, read.payers)}
-    return out
+    stubs = [id_ for id_, (kind, *_) in zip(ids, read.documents) if kind == "paystub"]
+    return out | {f"{id_}.{q}": answer for id_, said in zip(stubs, read.pay_stubs) for q, answer in said.items()}
 
 
 def settle(case: dict[str, Any], root: Path) -> tuple[FactsResult, set[str], Workspace]:
@@ -455,13 +489,13 @@ FORMS = {
     "schedule_1": "sched_1", "schedule_1a": "sched_1a", "schedule_2": "sched_2", "schedule_3": "sched_3",
     "schedule_a": "sched_a", "schedule_a_1040nr": "sched_a_nr", "schedule_b": "sched_b", "schedule_d": "sched_d",
     "schedule_8812": "sched_8812", "schedule_nec": "sched_nec", "schedule_oi": "sched_oi", "form_8949": "f8949",
-    "form_8959": "f8959", "schedule_3a": "sched_3a",
+    "form_8959": "f8959", "schedule_3a": "sched_3a", "form_8863": "f8863",
 }
 MAIN = {"1040": "f1040", "1040-NR": "f1040nr"}
 WORKSHEET = "qualified_dividends_and_capital_gain_tax_worksheet"
 # A worksheet is no form and is not kept: its last line stands on one.
 _BESIDE = re.compile(r"form|lines|refund|amount_owed|marked|separate_claim|state_tax_left_out|capital_loss_carryover_to_2026|"
-                     r"cells_by_pack_key|.*worksheet.*")
+                     r"cells_by_pack_key|.*worksheet.*|refund_without_rule|refunded_part|by_status|projected_w2|pay_dates_left_in_2026")
 # Lines the keys give in another way: rows behind a total, a printed count, the sale prices behind a gain.
 _DETAIL = re.compile(r"sched_b\.(interest|dividend)_\d+\.amount|sched_8812\.16b\.num_children|"
                      r"sched_nec\.16\.row\d\.[defg]|sched_oi\.treaty_1\.exempt_amount")
@@ -547,9 +581,11 @@ def compare(done, expected):
 
 
 def compare_cells(done, cells):
-    """Boxes, text and amounts under the form pack's own keys. No box may be ticked that the case does not name. What Schedule
-    OI leaves open must be named in the note about it. Form 8843 is no part of the figures: a note says that it is due."""
-    left_open = {item for n in done.notes if n.code == "schedule_oi_open" for item in n.params["items"]}
+    """Boxes, text and amounts under the form pack's own keys. No box may be ticked that the case does not name. What stays
+    open must be named in a note: items of Schedule OI, an employer's number on Schedule 1-A. Form 8843 is no part of the
+    figures: a note says that it is due."""
+    left_open = {cell for n in done.notes for cell in n.params.get(
+        {"schedule_oi_open": "items", "employer_number_needed": "lines"}.get(n.code), ())}
     assert ("f8843" in cells) == any(n.code == "form_8843_goes_with_it" for n in done.notes)
     wrong = {}
     for form, key in cells.items():

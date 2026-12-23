@@ -12,10 +12,12 @@ from __future__ import annotations
 import re
 import unicodedata
 from dataclasses import dataclass
+from datetime import date
 from decimal import Decimal, InvalidOperation
 from typing import Any, Literal
 
-__all__ = ["ABOUT_DOCUMENTS", "ITEMIZED", "OTHER_ITEMS", "QUESTIONS", "SAME_PAPER", "Question", "is_none", "read_answer"]
+__all__ = ["ABOUT_DOCUMENTS", "ABOUT_PAIRS", "ABOUT_PAYSTUBS", "ITEMIZED", "OTHER_ITEMS", "QUESTIONS", "SAME_JOB", "SAME_PAPER",
+           "Question", "is_none", "read_answer"]
 
 # What else can change a federal return, as one checklist. Nothing ticked is the answer [].
 OTHER_ITEMS = (
@@ -37,9 +39,12 @@ OTHER_ITEMS = (
 ITEMIZED = ("state_local_tax", "real_estate_tax", "personal_property_tax", "mortgage_interest", "charity", "medical", "other")
 
 # Asked about two documents, not about a person: the key is "<id>+<id>.same_document", the ids in sorted order.
-SAME_PAPER = "same_document"
+SAME_PAPER, SAME_JOB = "same_document", "same_job"
+ABOUT_PAIRS = frozenset({SAME_PAPER, SAME_JOB})
+# Asked about a pay stub that stands in for a Form W-2. paystubs.py reads them before there is a scope.
+ABOUT_PAYSTUBS = frozenset({SAME_JOB, "job_goes_on", "job_last_day", "pay_frequency", "usual_gross_pay", "last_pay_day"})
 # These and the questions about one document, whose key has its id: "<id>.student_wages_on_w2".
-ABOUT_DOCUMENTS = frozenset({SAME_PAPER, "student_wages_on_w2"})
+ABOUT_DOCUMENTS = ABOUT_PAIRS | ABOUT_PAYSTUBS | {"student_wages_on_w2"}
 
 Control = Literal["yes_no", "date", "words", "money", "choice", "items", "amounts"]
 
@@ -97,6 +102,14 @@ QUESTIONS: tuple[Question, ...] = (
     Question("treaty_exemption", "choice", ("do_not_claim",), ("claim", "do_not_claim"), without="treaty_not_claimed"),
     Question(SAME_PAPER, "choice", ("different", "same"), ("different", "same")),
     Question("student_arrival_in_time", "yes_no", (True, False)),  # here for this stay since the year in the problem or later
+    # Each only where a pay day of the year is still to come after the pay stub's, or a figure hangs on it (paystubs.py).
+    Question(SAME_JOB, "yes_no", (True, False)),  # a pay stub, and a Form W-2 or a later pay stub with another employer's name
+    Question("job_goes_on", "yes_no", (True, False)),  # to December 31
+    Question("job_last_day", "date"),
+    # "semimonthly" is the 15th and the last day of the month, as in paystub.py. The 1st and the 15th are two other days.
+    Question("pay_frequency", "choice", (), ("weekly", "biweekly", "semimonthly", "semimonthly_other", "monthly", "other")),
+    Question("usual_gross_pay", "money"),  # of one pay period, where this pay stub's is out of line with the year
+    Question("last_pay_day", "date"),  # of the year, where the last pay may come on either side of New Year
 )
 
 _NONE = frozenset({"none", "no", "0", "n/a", "nothing"})
@@ -126,6 +139,8 @@ def read_answer(question: Question, value: Any) -> Any:
         return value
     if question.control == "money":
         return _money(value)
+    if question.control == "date" and question.stored and isinstance(value, str) and re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", value):
+        return date.fromisoformat(value)
     if question.control == "choice" and isinstance(value, str) and value in question.options:
         return value
     if question.control == "items" and isinstance(value, list) and all(v in question.options for v in value):
