@@ -86,12 +86,12 @@ from taxfill_core.calc import (
     taxable_social_security,
     treaty_benefit,
 )
+from taxfill_core.estimate_nra import Reading, country_key, country_name, dependents_note, dependents_rule
 from taxfill_core.knowledge import (
     Citation,
     form_line,
     load_knowledge,
     load_treaty,
-    normalize_treaty_country,
     provisional_marker,
 )
 from taxfill_core.schedule_a import salt_limit
@@ -1080,6 +1080,8 @@ class BottomLineResult(BaseModel):
 
     bottom: int = Field(description="Signed bottom line (+ refund, - owed).")
     lines: list[CompositionLine]
+    spouse_lines: list[CompositionLine] = Field(
+        default=[], description="A two-return pair: the lines of the spouse's return, which ``lines`` folds into one.")
     citations: list[Citation]
     federal_public_benefit: int = Field(
         default=0, ge=0,
@@ -1096,6 +1098,8 @@ class BottomLineResult(BaseModel):
                     "counts it, the low end does not.")
     outside_tax: int = Field(
         default=0, ge=0, description="Tax in the total that these credits cannot pay (outside subtitle A).")
+    low: int = Field(description="The low end of this figure: ``bottom`` without what is only assumed in it.")
+    high: int = Field(description="The high end: ``bottom`` with what it leaves out and the profile does not settle.")
 
 
 class MissingBlock(BaseModel):
@@ -1908,14 +1912,6 @@ def _mfs_deduction_method_note(
         "Married filing separately (two returns): the couple uses ONE deduction method. "
         f"{_MFS_DEDUCTION_LAW} Both methods were priced and the better combined total is shown: {chosen}"
     )
-
-
-def _citizenship_country(profile: Profile) -> str | None:
-    """The filer's declared citizenship country (raw string), or None when not on file."""
-    ident = profile.identity
-    if ident is None or ident.citizenship_country is None or not ident.citizenship_country.value:
-        return None
-    return str(ident.citizenship_country.value)
 
 
 def _treaty_cross_check(
@@ -4354,6 +4350,7 @@ def _bottom_line(
     medicare_withheld_groups: list[tuple[list[int], int]] | None = None,
     benefit_kind: str = "unknown",
     dobs: tuple[date | None, ...] = (None,),
+    reading: Reading = Reading(),
 ):
     """Compute the signed bottom line for one filing status. Returns (value, composition, citations).
 
@@ -4467,7 +4464,11 @@ def _bottom_line(
 
     ``dobs``: the dates of birth of the filers of THIS return, for the age test of the earned income credit without a
     qualifying child (_childless_age).
+
+    ``reading`` (estimate_nra): how this figure reads the facts of a nonresident's return the profile can leave open.
     """
+    if nonresident and not reading.dependents:
+        deps = ()
     citations: list[Citation] = []
     comp: list[CompositionLine] = []
     pack = load_knowledge("federal", year, base_dir=knowledge_dir)
@@ -5254,10 +5255,12 @@ def _bottom_line(
     bottom = payments - total_tax
     comp.append(_line("bottom_line", label=_BOTTOM_LINE_LABEL, amount=bottom))
     _reconcile(bottom, comp)
+    possible = held if benefit_kind == "doubtful" else 0
+    open_part = fpb if benefit_kind in ("unknown", "agency_decides") else 0
     return BottomLineResult(
         bottom=bottom, lines=comp, citations=citations, federal_public_benefit=fpb, public_benefit_held=held,
-        public_benefit_possible=held if benefit_kind == "doubtful" else 0,
-        public_benefit_open=fpb if benefit_kind in ("unknown", "agency_decides") else 0, outside_tax=outside_tax,
+        public_benefit_possible=possible, public_benefit_open=open_part, outside_tax=outside_tax,
+        low=bottom - open_part, high=bottom + possible,
     )
 
 
@@ -5331,29 +5334,31 @@ def _benefit_notes(
 
 def _benefit_changes(
     status: str, headline: BottomLineResult, figures: list[BottomLineResult], tp: BenefitStatus, sp: BenefitStatus,
-    *, joint: bool,
+    *, joint: bool, spouse_claims: bool = False,
 ) -> list[str]:
     """What would move the Schedule 3-A money (P-023). ``joint``: the range holds a joint figure, the only one the
-    spouse's answer counts on (the spouse's separate return is priced without dependents, so without these credits).
+    spouse's answer counts on (the spouse's separate return is priced without dependents, so without these credits),
+    unless ``spouse_claims``: the dependents, and so these credits, are on that return and not on yours.
     A row names only what the point itself gains or loses: the other figures have amounts of their own."""
     mine, spouses = "identity.qualified_alien_status", "household.spouse.qualified_alien_status"
     rows: list[str] = []
     held, possible, counted = headline.public_benefit_held, headline.public_benefit_possible, headline.public_benefit_open
     if held and not possible:
-        who, field = ("you or your spouse is", f"{mine} or {spouses}") if status == _MFJ else ("you are", mine)
+        who, field = (("you or your spouse is", f"{mine} or {spouses}") if status == _MFJ else
+                      ("your spouse is", spouses) if spouse_claims else ("you are", mine))
         rows.append(
             f"This estimate rises by ${held:,} if {who} a U.S. citizen, a U.S. national or a qualified alien on the day you "
             f"file the return that first claims these credits. A green card that comes before that day counts: record it "
             f"as {field}. One that comes later does not bring back a credit you have already claimed.")
     if any(r.public_benefit_open or r.public_benefit_possible for r in figures):
-        people = [(tp, mine), (sp, spouses)] if joint else [(tp, mine)]
+        people = [(tp, mine), (sp, spouses)] if joint else [(sp, spouses)] if spouse_claims else [(tp, mine)]
         ask = [field for p, field in people if p.kind in ("unknown", "doubtful")]
         decide = [field for p, field in people if p.kind == "agency_decides"]
         if ask:
             effect = ""
             if possible:
-                effect = (f" If {'one of you qualifies' if status == _MFJ else 'you qualify'}, this estimate rises by "
-                          f"${possible:,}.")
+                who = "one of you qualifies" if status == _MFJ else "your spouse qualifies" if spouse_claims else "you qualify"
+                effect = f" If {who}, this estimate rises by ${possible:,}."
             elif counted and not decide:
                 effect = f" With 'none_of_these'{' for both' if len(ask) > 1 else ''} this estimate falls by ${counted:,}."
             rows.append(
@@ -5529,14 +5534,36 @@ def estimate_refund(
     benefit_tp, benefit_sp = benefit_view(profile, year, today or date.today())
     people = (profile.identity, profile.household.spouse if profile.household is not None else None)
     born = tuple(p.dob.value if p is not None and p.dob is not None else None for p in people)
+    nra_dependents = dependents_rule(profile, year)   # whether the dependents count on your Form 1040-NR
+
+    def _price(
+        snap: IncomeSnapshot, status: str, *, nonresident: bool, reading: Reading | None = None,
+        notes: set[str] | None = None, **rules: Any,
+    ) -> BottomLineResult:
+        """One return at its point, with the low and the high end of what the profile leaves open on it. ``reading``
+        prices that one reading alone."""
+        readings = [reading] if reading is not None else (
+            [Reading(dependents=counted) for counted in nra_dependents.readings] if nonresident else [Reading()])
+        runs = [
+            _bottom_line(snap, status, year, knowledge_dir, nonresident=nonresident, reading=r,
+                         notes=notes if i == 0 else None, **rules)
+            for i, r in enumerate(readings)
+        ]
+        return runs[0].model_copy(update={"low": min(r.low for r in runs), "high": max(r.high for r in runs)})
+
+    def _spouse_claims(self_nra: bool, spouse_nra: bool) -> bool:
+        """On two separate returns the dependents go on yours, except on a Form 1040-NR that cannot surely claim them
+        beside a spouse's Form 1040, which can."""
+        return self_nra and not spouse_nra and nra_dependents.answer != "yes"
 
     def _mfs_pair(
         spouse_nra: bool, self_status: str = _MFS, *, lived_apart_hoh: bool = False, married_for_eitc: bool = False,
         self_nra: bool | None = None, self_dual: bool | None = None, niit_zero: tuple[int, ...] = (),
         spouse_dual: bool | None = None, spouse_period: bool | None = None, married_7703: bool = False,
+        self_reading: Reading | None = None,
     ) -> tuple[BottomLineResult, str | None, set[str]]:
         """F10: a TRUE two-return MFS comparison — one MFS return per spouse, bottom lines
-        summed. All dependents go to the primary taxpayer (disclosed as an assumption;
+        summed. All dependents go to one return (_spouse_claims; disclosed as an assumption;
         reallocating them could change it).
 
         The couple uses ONE deduction method (IRC 63(c)(6)(A): the standard deduction is
@@ -5568,6 +5595,7 @@ def estimate_refund(
         over ``spouse_nra``, which then drives only the head-of-household route; False prices the
         full-year readings. ``spouse_period``: the spouse's nonresident-period deposit rule (None =
         ``spouse_period_rule``; False for the full-year RESIDENT reading, which has no such part).
+        ``self_reading``: YOUR return on this one reading of the open facts (_price).
         """
         self_income = income.model_copy(update={"spouse": None})
         self_nra = nonresident if self_nra is None else self_nra
@@ -5575,18 +5603,19 @@ def estimate_refund(
         spouse_dual = spouse_dual_point if spouse_dual is None else spouse_dual
         spouse_nra = spouse_nra and not spouse_dual
         spouse_period = spouse_period_rule if spouse_period is None else spouse_period
+        self_deps, spouse_deps = ([], deps) if _spouse_claims(self_nra, spouse_nra) else (deps, [])
 
         def _run(self_mode: str | None, spouse_mode: str | None):
             local: set[str] = set()
-            rs = _bottom_line(
-                self_income, self_status, year, knowledge_dir, nonresident=self_nra, deps=deps, notes=local,
+            rs = _price(
+                self_income, self_status, nonresident=self_nra, reading=self_reading, deps=self_deps, notes=local,
                 deduction_mode=self_mode, married_for_eitc=married_for_eitc, dual_status=self_dual,
                 niit_override=_NIIT_ZERO if 0 in niit_zero else None, married_7703=married_7703,
                 married_separate=True, spouses_apart_all_year=apart_all_year, benefit_kind=benefit_tp.kind,
                 dobs=born[:1],
             )
-            rp = _bottom_line(
-                income.spouse, _MFS, year, knowledge_dir, nonresident=spouse_nra, deps=[], notes=local,
+            rp = _price(
+                income.spouse, _MFS, nonresident=spouse_nra, deps=spouse_deps, notes=local,
                 deduction_mode=spouse_mode, nonresident_period_deposit=spouse_period, dual_status=spouse_dual,
                 niit_override=_NIIT_ZERO if 1 in niit_zero else None, spouses_apart_all_year=apart_all_year,
                 benefit_kind=benefit_sp.kind,
@@ -5629,22 +5658,25 @@ def estimate_refund(
         ]
         _reconcile(total, comp)
         result = BottomLineResult(
-            bottom=total, lines=comp, citations=[*res_self.citations, *res_spouse.citations],
+            bottom=total, lines=comp, spouse_lines=res_spouse.lines, citations=[*res_self.citations, *res_spouse.citations],
             federal_public_benefit=res_self.federal_public_benefit + res_spouse.federal_public_benefit,
             public_benefit_held=paid - total, public_benefit_possible=possible - total,
             public_benefit_open=total - unpaid, outside_tax=res_self.outside_tax,
+            low=max(sum(r.low for r in run[:2]) for run in runs.values()),
+            high=max(sum(r.high for r in run[:2]) for run in runs.values()),
         )
         return result, method, local
 
     def _outcome(
         status: str, *, self_nra: bool | None = None, self_dual: bool | None = None, record: bool = True,
-        niit_override: _NiitOverride | None = None, niit_zero: tuple[int, ...] = (),
+        niit_override: _NiitOverride | None = None, niit_zero: tuple[int, ...] = (), self_reading: Reading | None = None,
     ) -> BottomLineResult:
         """One candidate's figure. ``self_nra`` / ``self_dual`` override the rules YOUR return
         runs under (None = your classification); ``record`` False prices a bracketing reading
         with no side effects on the disclosure keys or the deduction method shown (JF5b).
         ``niit_override`` prices a JOINT figure's NIIT as given, ``niit_zero`` the named returns
-        of a two-return MFS pair at NIIT $0 (JF5b part 3a: the §6013 NIIT default)."""
+        of a two-return MFS pair at NIIT $0 (JF5b part 3a: the §6013 NIIT default).
+        ``self_reading`` prices YOUR return on one reading of the open facts (_price)."""
         self_nra = nonresident if self_nra is None else self_nra
         self_dual = dual if self_dual is None else self_dual
         if status == _MFJ and election_candidate:
@@ -5656,6 +5688,7 @@ def estimate_refund(
             if status == _MFS:
                 result, method, local = _mfs_pair(
                     spouse_nonresident, self_nra=self_nra, self_dual=self_dual, niit_zero=niit_zero,
+                    self_reading=self_reading,
                 )
                 if record:
                     notes.update(local)
@@ -5678,8 +5711,8 @@ def estimate_refund(
             # Combined (joint) return: income is summed, but the per-PERSON pieces —
             # the excess-SS credit and Schedule SE — are computed per spouse. (A dual-status
             # year has no joint return without the election, so self_dual is False here.)
-            return _bottom_line(
-                income.combined_with_spouse(), status, year, knowledge_dir, nonresident=self_nra, deps=deps,
+            return _price(
+                income.combined_with_spouse(), status, nonresident=self_nra, reading=self_reading, deps=deps,
                 dual_status=self_dual, niit_override=niit_override,
                 ss_withheld_groups=[
                     list(income.ss_withheld_by_employer),
@@ -5698,8 +5731,8 @@ def estimate_refund(
             )
         # A married head of household with no spouse snapshot: the same EITC rule (above).
         married_hoh = status == "head_of_household" and married and not election
-        return _bottom_line(
-            income, status, year, knowledge_dir, nonresident=self_nra, deps=deps, notes=sink,
+        return _price(
+            income, status, nonresident=self_nra, reading=self_reading, deps=deps, notes=sink,
             married_for_eitc=married_hoh and (hoh_spouse_nra or lived_apart_no_eitc), dual_status=self_dual,
             married_7703=married_hoh and hoh_spouse_nra, married_separate=married_hoh,
             spouses_apart_all_year=married and apart_all_year,
@@ -5750,10 +5783,10 @@ def estimate_refund(
             return None
         return _NiitOverride(amount, citations=niit_citations)
 
-    def _point_outcome(s: str, *, record: bool = True) -> BottomLineResult:
+    def _point_outcome(s: str, *, record: bool = True, self_reading: Reading | None = None) -> BottomLineResult:
         """Status ``s`` at its point: the §6013 NIIT default where one is priced (JF5b part 3a)."""
         return _outcome(
-            s, record=record,
+            s, record=record, self_reading=self_reading,
             niit_override=_joint_niit(niit_priced.point) if s == _MFJ and niit_priced is not None else None,
             niit_zero=niit_priced.separate_zero if s == _MFS and niit_priced is not None else (),
         )
@@ -5769,8 +5802,8 @@ def estimate_refund(
         s: r for s, r in outcomes.items()
         if not (election and state.kind == "h" and s == _MFS and s != primary)
     }
-    # Every figure the range holds, each with the refunded credits whose answer is not settled (P-023): the low end leaves
-    # those out and the high end counts them, on every reading alike. A settled answer is in the figure itself.
+    # Every figure the range holds, each with its own low and high end: the refunded credits whose answer is not settled
+    # (P-023) and what the profile leaves open on a nonresident's return. A settled answer is in the figure itself.
     figures: list[BottomLineResult] = list(priced.values())
 
     def _reading(result: BottomLineResult) -> int:
@@ -5826,8 +5859,8 @@ def estimate_refund(
                 married_for_eitc=alt_nra or lived_apart_no_eitc, married_7703=alt_nra,
             )[0])
         else:
-            hoh_alternative = _reading(_bottom_line(
-                income, "head_of_household", year, knowledge_dir, nonresident=nonresident, deps=deps,
+            hoh_alternative = _reading(_price(
+                income, "head_of_household", nonresident=nonresident, deps=deps,
                 married_for_eitc=alt_nra or lived_apart_no_eitc, married_7703=alt_nra, married_separate=True,
                 spouses_apart_all_year=apart_all_year, benefit_kind=benefit_tp.kind,
                 dobs=born[:1],
@@ -6017,9 +6050,11 @@ def estimate_refund(
                     standard_deduction=standard, itemized_bottom_line=salt_alternatives.get(primary),
                     other_statuses=others, collect=list(_ITEMS_TO_COLLECT), message=text,
                 )
-    low = min(r.bottom - r.public_benefit_open for r in figures)
-    high = max(r.bottom + r.public_benefit_possible for r in figures)
+    low = min(r.low for r in figures)
+    high = max(r.high for r in figures)
     public_benefit_bracketed = any(r.public_benefit_open or r.public_benefit_possible for r in figures)
+    facts_bracketed = any(r.low < r.bottom - r.public_benefit_open or r.high > r.bottom + r.public_benefit_possible
+                          for r in figures)
 
     comparison = _build_comparison(priced)
     roadmap = _build_roadmap(
@@ -6036,9 +6071,19 @@ def estimate_refund(
             seen.add(key)
             unique_citations.append(c)
 
+    # The dependents on your Form 1040-NR, at the point or as the other reading of a residency that is not settled.
+    nra_figure = nonresident or other_reading_kind in ("unknown", "nonresident")
+    spouse_claims = nra_figure and spouse_split and _spouse_claims(True, spouse_nonresident)
+    nra_with_dependents = nra_figure and any(age is None or age >= 0 for age, _ssn in deps)
+    dependents_other_way: BottomLineResult | None = None   # this estimate with the open credits, or without the counted
+    if nra_with_dependents and nonresident and not spouse_claims and nra_dependents.answer != "no":
+        opened = nra_dependents.answer == "open"
+        dependents_other_way = _point_outcome(primary, record=opened, self_reading=Reading(dependents=opened))
+
     # Everything the candidates' compositions mention, for conditional disclosures
     # (the MFS low end can trigger a line the headline status does not).
-    labels = " ".join(line.label for r in outcomes.values() for line in r.lines)
+    labels = " ".join(line.label for r in (*outcomes.values(), *([dependents_other_way] if dependents_other_way else []))
+                      for line in (*r.lines, *(r.spouse_lines if spouse_claims else [])))
 
     assumptions: list[str] = []
     missing_blocks: list[MissingBlock] = []
@@ -6054,6 +6099,7 @@ def estimate_refund(
             ("the residency reading named in these notes", residency_bracketed),
             ("the NIIT default under the §6013 election (its note)", niit_bracketed),
             ("the Schedule 3-A federal public benefit (its note)", public_benefit_bracketed),
+            ("the open facts named in these notes", facts_bracketed),
             ("the itemizing comparison (its note)", bool(salt_alternatives)),
         ) if on)
         assumptions.append(
@@ -6113,16 +6159,9 @@ def estimate_refund(
         )
         # JR1: the India exception is named only where it can apply — a recorded Indian citizenship, or none
         # recorded (then it is said to be conditional on it).
-        citizenship = (
-            profile.identity.citizenship_country.value
-            if profile.identity is not None and profile.identity.citizenship_country is not None else None
-        )
-        # JR1 review (TR-10b): through the treaty-country normalizer ('Republic of India', 'Bharat'), plus the
-        # ISO codes and the demonym.
-        india = citizenship is not None and (
-            normalize_treaty_country(citizenship) == "india" or citizenship.strip().lower() in ("in", "ind", "indian")
-        )
-        if citizenship is None or india:
+        country = country_key(profile)
+        india = country == "india"
+        if country is None or india:
             assumptions.append(
                 "Exception: students/business apprentices from India MAY claim the standard deduction "
                 "under US-India treaty Art. 21(2) — confirm nationality and treaty eligibility, and if "
@@ -6130,6 +6169,20 @@ def estimate_refund(
                 + ("" if india else " (Named because identity.citizenship_country is not recorded; it applies "
                    "only to an Indian student or business apprentice.)")
             )
+    if nra_with_dependents:
+        other_way = dependents_other_way.bottom if dependents_other_way is not None else point
+        dependents_text = dependents_note(
+            profile, year, nra_dependents, spouse_claims=spouse_claims,
+            other_way=_phrase(other_way) if other_way != point else None,
+            spouse_may_claim=(married and not spouse_split and spouse_direction is None
+                              and profile.household.spouse is not None),
+        )
+        if dependents_text is not None:
+            assumptions.append(dependents_text)
+    # The notes on the dependents' dates of birth and SSNs speak only where some figure here can count them.
+    deps_shown = deps if (
+        not nonresident or nra_dependents.answer != "no" or spouse_claims or election_candidate
+        or resident_reading is not None) else []
     if _section_6013_recorded(profile) and not election and not state.precondition_unmet:
         assumptions.append(
             "residency_facts.section_6013_election is recorded, but it was NOT applied: "
@@ -6392,7 +6445,7 @@ def estimate_refund(
         # shipped treaty pack, sanity-check the entered amount against that country's
         # student-wage rule. Advisory only — never a hard block (scholarship and
         # payments-from-abroad components are separately exempt without the wage limit).
-        treaty_country = _citizenship_country(profile)
+        treaty_country = country_name(profile)
         if treaty_country is not None:
             total_wages = income.wages + (income.spouse.wages if income.spouse is not None else 0)
             cross_check = _treaty_cross_check(
@@ -6503,7 +6556,7 @@ def estimate_refund(
             "is computed separately from their own amounts and the bottom lines are summed (the MFJ "
             "figure combines both spouses on one return)."
         )
-        if deps:
+        if deps_shown and not (nonresident and spouse_claims):
             assumptions.append(
                 "For the MFS split, ALL dependents were allocated to the primary taxpayer's return; "
                 "reallocating dependents between the spouses could change the comparison."
@@ -6525,7 +6578,7 @@ def estimate_refund(
         )
 
     # Dependent-credit disclosures.
-    n_no_dob = sum(1 for a, _s in deps if a is None)
+    n_no_dob = sum(1 for a, _s in deps_shown if a is None)
     if n_no_dob:
         assumptions.append(
             f"{n_no_dob} dependent(s) have no date of birth on file and were EXCLUDED from the Child "
@@ -6537,7 +6590,7 @@ def estimate_refund(
     # conservative, but never silently: name the count and the dollar path.
     ssn_demotion_msg: str | None = None
     dep_ctc_cfg = None
-    if any(a is not None and a >= 0 and s is None for a, s in deps):
+    if any(a is not None and a >= 0 and s is None for a, s in deps_shown):
         dep_credits = load_knowledge("federal", year, base_dir=knowledge_dir).credits
         dep_ctc_cfg = getattr(dep_credits, "child_tax_credit", None) if dep_credits is not None else None
     if dep_ctc_cfg:
@@ -6575,8 +6628,8 @@ def estimate_refund(
         )
     # Who may take the two family credits (IRC 32(c), 24(h)(7)), said with the credit and never with the way it is worked.
     joint_shown = _MFJ in statuses
-    filers = {"identity.tax_id": income.education_ssn_taxpayer}
-    if joint_shown:
+    filers = {} if nonresident and spouse_claims else {"identity.tax_id": income.education_ssn_taxpayer}
+    if joint_shown or not filers:
         filers["household.spouse.tax_id"] = income.education_ssn_spouse
     if "eitc_no_ssn" in notes:
         own = income.education_ssn_taxpayer is False
@@ -6727,7 +6780,8 @@ def estimate_refund(
     benefit_rule = load_knowledge("federal", year, base_dir=knowledge_dir).federal_public_benefit
     if benefit_rule is not None:
         assumptions.extend(_benefit_notes(
-            primary, outcomes[primary], figures, benefit_tp, benefit_sp, benefit_rule))
+            primary, outcomes[primary], figures, benefit_sp if nonresident and spouse_claims else benefit_tp, benefit_sp,
+            benefit_rule))
     retirement_view = income.combined_with_spouse()
     for item in retirement_view.retirement_distributions:
         name = item.label or f"the 1099-R with box 7 {item.codes or '(blank)'}"
@@ -6881,7 +6935,7 @@ def estimate_refund(
     # (excess-SS / Additional Medicare Tax / NIIT ship in every current pack —
     # instrumenting those gates lands with H4's ledger, not here.)
     pack_for_gaps = load_knowledge("federal", year, base_dir=knowledge_dir)
-    known_dep_count = sum(1 for a, s in deps if a is not None and a >= 0)
+    known_dep_count = sum(1 for a, s in deps_shown if a is not None and a >= 0)
     if known_dep_count and (
         pack_for_gaps.credits is None or getattr(pack_for_gaps.credits, "child_tax_credit", None) is None
     ):
@@ -7403,13 +7457,20 @@ def estimate_refund(
         d.status == "not_applicable" for d in profile.income_documents
         if "1095A" in re.sub(r"[^0-9A-Z]", "", d.kind.upper())
     )
-    changes.append(
-        "Child Tax Credit, EITC, education credits, and the premium tax credit are estimated when "
-        "their inputs are present; missing inputs (dependent dates of birth and SSNs, Form 1098-T "
-        "expenses, " + ("" if no_marketplace else "Form 1095-A amounts, ")
-        + "your own age for the childless EITC) keep those parts "
-        "directional — providing them changes the number."
-    )
+    if nonresident and not election_candidate and resident_reading is None and not spouse_claims:
+        # No figure here can have the earned income or an education credit, and the dependents only by dependents_rule.
+        asks = [*(["the dependents' dates of birth and SSNs (child tax credit)"] if deps_shown else []),
+                *([] if no_marketplace else ["Form 1095-A amounts (premium tax credit)"])]
+        if asks:
+            changes.append(f"Credits are estimated only when their inputs are given: {' and '.join(asks)}.")
+    else:
+        changes.append(
+            "Child Tax Credit, EITC, education credits, and the premium tax credit are estimated when "
+            "their inputs are present; missing inputs (dependent dates of birth and SSNs, Form 1098-T "
+            "expenses, " + ("" if no_marketplace else "Form 1095-A amounts, ")
+            + "your own age for the childless EITC) keep those parts "
+            "directional — providing them changes the number."
+        )
     if income.self_employment_net >= 400:
         changes.append(
             "Self-employment tax is included; quarterly estimated payments you already made (pass them as "
@@ -7422,11 +7483,14 @@ def estimate_refund(
             if residency_bracketed else
             "Confirming your filing status narrows the range (the Schedule 3-A reading keeps a range of its own)."
             if public_benefit_bracketed else
+            "Confirming your filing status narrows the range (the open facts named in the notes keep a range of their own)."
+            if facts_bracketed else
             "Confirming your filing status narrows the range (the itemizing comparison keeps a range of its own)."
             if salt_alternatives else "Confirming your filing status collapses the range to one number."
         )
     changes.extend(_benefit_changes(
-        primary, outcomes[primary], figures, benefit_tp, benefit_sp, joint=_MFJ in priced))
+        primary, outcomes[primary], figures, benefit_tp, benefit_sp, joint=_MFJ in priced,
+        spouse_claims=nonresident and spouse_claims))
 
     # JR1 (P-043): which federal return, and whether the residency answer behind it is settled.
     # JR1 review (TR-2, TR-6): the per-year view, and the gate intake applies — a green card that started after the
