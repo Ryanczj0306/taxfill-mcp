@@ -142,7 +142,7 @@ recorded with its authority in `RECONCILIATION.md`, your audit trail. Progress i
 | **Not covered** | Company returns: Forms 1065, 1120, 1120-S and 5472. A business you run in your own name goes on Schedule C of Form 1040, from the income and expenses you give |
 
 TY2026 is for planning only until the IRS has published all 2026 forms and instructions: `fill_form` fills the 1040-ES
-vouchers and refuses every other 2026 form. As of December 17, 2026, eight packs still use drafts, including Form 8949.
+vouchers and refuses every other 2026 form. As of December 23, 2026, seven packs still use drafts, including Form 8949.
 Full form-by-year matrix: [docs/COVERAGE.md](docs/COVERAGE.md).
 
 ## Read more

@@ -68,6 +68,9 @@ def test_pending_next_year_test_projects_the_earliest_date_and_the_extension():
     # 2026 days + 92/3 >= 183 -> 153 days -> June 2, 2026 if present from January 1 (a projection).
     assert (r.next_year_spt.days_needed, r.next_year_spt.projected_earliest_date) == (153, "2026-06-02")
     assert any("file Form 4868 by 2026-04-15" in t for t in r.timing)
+    # The 2025 form at its permanent address: the IRS "about" page offers the 2026 form since 2026-12-23.
+    assert [c.url for c in r.citations if "Form 4868 (2025)" in c.source] == [
+        "https://www.irs.gov/pub/irs-prior/f4868--2025.pdf"]
     assert any("You cannot file Form 1040 or 1040-SR or the statement until" in t for t in r.timing)
     assert first_year_choice(2025, F1_THEN_H1B, DAYS, presence=ALL_YEAR, elect=True, **FACTS).elected is False
 

@@ -355,8 +355,8 @@ def _refuse_unmapped_draft(pdf_path: Any, what: str) -> None:
 def list_forms(jurisdiction: str | None = None, year: int | None = None) -> list[dict]:
     """List available form packs (optionally filtered by jurisdiction/year).
 
-    `source_status: draft` marks a pack mapped from an IRS early-release draft (the TY2026 packs):
-    fill_form refuses its planning-only year until the final posts and the pack is re-pinned.
+    `source_status: draft` marks a pack mapped from an IRS early-release draft (some TY2026 packs). fill_form
+    refuses a planning-only year's packs, final ones too, until the year is filing-grade (2026 Form 1040-ES excepted).
     """
     return [_dump(s) for s in _list_forms(jurisdiction, year)]
 

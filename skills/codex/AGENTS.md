@@ -39,7 +39,7 @@ a missing dependency), run `taxfill doctor` and relay its `[FAIL]` lines and fix
    A line under `get_form_map`'s `unfillable_lines` is refused by `fill_form`: the user hand-writes it, every total
    that adds it still includes the amount, and `verify_form`'s `expected` carries the amount so relations count it.
 4. `estimate_refund` is a labeled RANGE with assumptions, never fake precision — ESTIMATE for a closed
-   year, PROJECTION for a planning year (TY2026 today: draft forms, rehearsal-only; see SKILL.md Recipe P;
+   year, PROJECTION for a planning year (TY2026 today: rehearsal-only, posted finals too; see SKILL.md Recipe P;
    IRA basis / backdoor Roth / recharacterization: Recipe R). Pass W-2s as printed in `income.w2s` (`box17`)
    plus `other_state_local_taxes`: `itemizing_comparison` says when to compare itemizing, and
    `roadmap.returns_and_forms` lists the likely forms and the state return(s) (figures are federal only).

@@ -48,6 +48,9 @@
 #       row and line 21 prints "$7,500 ($3,750 ...)", so dependent_care rests on the finals
 #       (provisional.second_passes). Form 8863 (2026), final (irs-prior/f8863--2026.pdf,
 #       "Created 4/28/26"), prints the draft's lines 2 and 13 (education_credits).
+#     * Form 4868 (2026), final (irs-prior/f4868--2026.pdf, footer "Created 12/18/26", PDF
+#       created 2026-12-23), read 2026-12-23: its page 2 prints every sentence the deadlines
+#       block quotes, word for word as on the 12/1/26 draft.
 #     * Every draft a block's values name carries its irs-dft URL, so scripts/check_finals.py
 #       HEADs its final (it sees a draft only by its full URL): on 2026-12-21 the Instructions
 #       for Form 8863 (irs-dft/i8863--dft.pdf), for Schedule 8812 (irs-dft/i1040s8--dft.pdf)
@@ -1169,7 +1172,7 @@ charitable_contributions:
 #   * The draft Form 4868 (2026) was re-posted at the same URL as "Created 12/1/26"
 #     (PDF created 2026-12-01). Its edits on the form pages (the electronic-filing
 #     sentence, the EFTPS mention dropped from the payment list, URL spacing) touch none
-#     of the words quoted below, which are re-quoted from the 12/1/26 draft.
+#     of the words quoted below. Its final was read 2026-12-23 (the last note here).
 #   * irs-dft/i1040gi--dft.pdf now serves the 2026 DRAFT Instructions for Form 1040
 #     (dated Nov 24, 2026) and irs-dft/i1040nr--dft.pdf the 2026 DRAFT Instructions for
 #     Form 1040-NR (created 2026-12-10); on 2026-09-27 both still served the 2025 drafts.
@@ -1182,18 +1185,23 @@ charitable_contributions:
 #     1040-V: AL, AZ, CO, FL, GA, LA, MS, NC, OR, PA, SC, TN, TX and WA to P.O. Box 1214
 #     Charlotte, the other states and DC to P.O. Box 931000 Louisville, the foreign /
 #     territory / APO-FPO / Form 2555 or 4563 / dual-status row to P.O. Box 1303 Charlotte.
+# RE-READ 2026-12-23:
+#   * Form 4868 (2026) is FINAL (irs-prior/f4868--2026.pdf, Cat. No. 13141W, footer
+#     "Created 12/18/26", PDF created 2026-12-23, no DRAFT marks). Against the 12/1/26
+#     draft only page 1's Free File sentence changed. The four sentences quoted below are
+#     on page 2 of the final, word for word.
 deadlines:
   citation:
     source: >-
-      Draft Form 4868 (2026) (Created 12/1/26), When To File Form 4868: "For a 2026 calendar-year
+      Form 4868 (2026) (Created 12/18/26), page 2, When To File Form 4868: "For a 2026 calendar-year
       return, this is April 15, 2027, for most people"; IRC 6511(a)
-    url: "https://www.irs.gov/pub/irs-dft/f4868--dft.pdf"
+    url: "https://www.irs.gov/pub/irs-prior/f4868--2026.pdf"
   citation_1040nr:
     source: >-
-      Draft Form 4868 (2026) (Created 12/1/26), Form 1040-NR filers: "If you didn't receive wages as an
+      Form 4868 (2026) (Created 12/18/26), page 2, Form 1040-NR filers: "If you didn't receive wages as an
       employee subject to U.S. income tax withholding, and your return is due June 15, 2027, check the box
       on line 9"; IRC 6511(a)
-    url: "https://www.irs.gov/pub/irs-dft/f4868--dft.pdf"
+    url: "https://www.irs.gov/pub/irs-prior/f4868--2026.pdf"
   filing_due_date: '2027-04-15'
   refund_statute_of_limitations:
     authority: IRC 6511(a)
@@ -1205,8 +1213,8 @@ deadlines:
   postponement_note: No postponement is known for tax year 2026. April 15, 2027 is a Thursday and not a
     weekend or DC/federal holiday, so the statutory due date stands.
   nonwage_1040nr_due_date: '2027-06-15'     # a Tuesday
-  abroad_automatic_extension_date: '2027-06-15'   # the draft 4868 (Created 12/1/26): "you can pay the tax and file your return or this form by June 15, 2027"
-  extended_due_date: '2027-10-15'           # the draft 4868 (Created 12/1/26): "(October 15, 2027, for most calendar-year taxpayers)"
+  abroad_automatic_extension_date: '2027-06-15'   # Form 4868 (2026), page 2: "you can pay the tax and file your return or this form by June 15, 2027"
+  extended_due_date: '2027-10-15'           # Form 4868 (2026), page 2: "(October 15, 2027, for most calendar-year taxpayers)"
 payment_options:
   citation:
     source: >-

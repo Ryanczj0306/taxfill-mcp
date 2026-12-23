@@ -186,7 +186,7 @@ def test_jf1b4_the_remedy_names_the_correction_deadlines():
     assert "no later than 6 months after the due date of your tax return, excluding extensions" in r.work
     assert "Filed pursuant to section 301.9100-2" in r.work
     assert "provided the taxpayer timely filed its return" in r.work  # Treas. Reg. 301.9100-2(b)
-    # 2026 now records its due date (JT2b, the draft Form 4868).
+    # 2026 now records its due date (JT2b; Form 4868 (2026), final since 2026-12-23).
     r26 = ira_contribution_eligibility(150_000, "married_filing_separately", 2026, ira_type="roth", contributed=7_500)
     assert "April 15, 2027 (the 2026 pack's due date), or October 15, 2027 if you extend" in r26.work
 

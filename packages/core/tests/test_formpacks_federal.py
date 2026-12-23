@@ -1872,7 +1872,8 @@ def test_jt5a_the_near_ports_read_their_drafts():
     niit = load_pack(REPO_ROOT / "formpacks/federal/2026/f8960/pack.yaml")
     assert {(p.form, draft_created(p)) for p in (se, ext, niit)} == {
         ("Schedule SE (Form 1040)", "4/27/26"), ("4868", "12/1/26"), ("8960", "6/1/26")}
-    # Form 4868's draft was re-created 12/1/26 (first read "Created 5/13/26"): the same widgets, re-pinned 2026-12-21.
+    # Form 4868's draft was re-created 12/1/26 (first read "Created 5/13/26"), its final posted 2026-12-23: the same
+    # widgets both times.
     # Schedule SE's draft (Created 4/27/26) became the final on 2026-11-03: see test_jt6_* below.
     fields = {f.line: f.field for f in se.fields}
     assert (fields["5a"], fields["8a"]) == ("Page1[0].f1_10[0]", "Page1[0].f1_14[0]")      # the ReadOrder wrappers went
@@ -2282,7 +2283,7 @@ def test_jt6_every_ledger_row_is_its_packs_pin_and_the_pack_stays_rehearsal_only
         assert row["draft_url"] == f"https://www.irs.gov/pub/irs-dft/{row['stem']}--dft.pdf", pid
         assert row["draft_sha256"] != row["final_sha256"] and row["draft_created"] and row["final_posted"], pid
         # Keep the original comparison verdict for audited manual remaps.
-        if pid in {"federal/2026/" + name for name in ("sched_b", "f5329", "f8863", "f8938", "f8959")}:
+        if pid in {"federal/2026/" + name for name in ("sched_b", "f4868", "f5329", "f8863", "f8938", "f8959")}:
             assert row["verdict"] == "needs_remap", pid
         else:
             assert row["verdict"] in ("identical", "geometry_moved") and row["words_changed"] == 0, pid

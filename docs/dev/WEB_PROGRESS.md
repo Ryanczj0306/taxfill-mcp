@@ -74,3 +74,5 @@ is invented. A phase starts only after the gate of the phase before it has passe
   residents all year (IRC 6013), drafts for a dual-status year, state returns. Not settled by any source found: whether
   the IRS takes a First-Year Choice on a late return, and how state tax divides between taxed and exempt pay. Not tested:
   Safari itself, a real screen reader, zoom and print, scanned PDFs.
+- **2026-12-23, federal 2026:** Form 4868's final posted, and its pack is on it (rehearsal only, like the year). The
+  other seven forms of the 2026-12-22 list still answer 404.

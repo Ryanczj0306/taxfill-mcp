@@ -199,7 +199,7 @@ ineligible; 2021 used the ARPA $8,000/$16,000 caps and was refundable with a US 
 > filled — and the common attachments (`sched_d`/`sched_e`/`sched_se`,
 > `sched_8812`, `f8962`, `f2441`, `f8863`, `f8959`, `f8960`, plus `f843`,
 > `f8316`, `fw7`, `f1040x`, `f1040es`, `f4868`, `f2555`, `f5329`) ship for **2023, 2024
-> AND 2025** (and as drafts for 2026). `f8843` spans 2019–2026. The revision-dated
+> AND 2025** (and for 2026, in rehearsal mode except `f1040es`). `f8843` spans 2019–2026. The revision-dated
 > forms are pinned per year deliberately (`f1040x` takes Rev. 12-2025 for TY2023–2025, the revision the current
 > Form 1040-X instructions are used with, but only the 2025 pack lets line 4b (Schedule 1-A) carry an amount: on a
 > TY2023/2024 amendment the QBI deduction goes on line 4a and verify fails any amount on 4b; TY2026 takes the
@@ -320,7 +320,7 @@ instructions, whatever year it amends.
 
 ### Recipe P — a planning-year projection (TY2026 today)
 
-A year whose knowledge pack is `provisional: planning_only` is a PROJECTION, never a filing: the forms are
+A year whose knowledge pack is `provisional: planning_only` is a PROJECTION, never a filing: some forms are still
 drafts, some figures are still unannounced, and every result carries the planning stamp.
 
 1. `estimate_refund(profile, 2026, income)` → the bottom line labeled **PROJECTION** with its assumptions —
@@ -338,8 +338,8 @@ drafts, some figures are still unannounced, and every result carries the plannin
    until the Q1 2027 rate is announced; say so rather than guessing a rate. Uneven income: add `annualized`
    (Schedule AI) and show both figures.
 5. `compare_scenarios` for the alternatives (a W-4 change, a 1040-ES payment, a Roth conversion).
-6. The TY2026 form packs are early-release DRAFTS: MCP `fill_form` refuses the year until the finals post and
-   the packs are re-pinned. Never hand a 2026 PDF over as fileable.
+6. TY2026 is a planning year: MCP `fill_form` refuses its form packs, those on the posted final as well as the
+   drafts, until the year flips to filing-grade (`f1040es` alone fills). Never hand a 2026 return PDF over as fileable.
 
 ### Recipe R — IRA basis, the backdoor Roth and recharacterization
 

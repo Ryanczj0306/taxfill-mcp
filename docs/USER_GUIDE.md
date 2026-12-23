@@ -341,7 +341,7 @@ returns are mapped only for California (Form 540NR) and New York (IT-203) (TY202
 and Delaware); where one return serves every filer (PA-40, for example), the residency boxes are mapped but most
 nonresident apportionment schedules are not yet. State amended returns get a checklist pointer, not a filled form.
 TY2026 is for planning only until the IRS has published all 2026 forms and instructions: `fill_form` fills the 1040-ES
-vouchers and refuses every other 2026 form. As of December 17, 2026, eight packs still use drafts, including Form 8949.
+vouchers and refuses every other 2026 form. As of December 23, 2026, seven packs still use drafts, including Form 8949.
 A dual-status year is prepared for TY2025 only, and only with U.S. W-2 wages alone (single or married filing
 separately, itemized deductions, no credits or dependents: `calc` op `dual_status_return`, a paper return). Any other
 dual-status year is handed off to a paid preparer. The First-Year Choice is worked by `calc` op `first_year_choice`

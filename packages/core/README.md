@@ -17,8 +17,8 @@ Internet Archive copy when a state site blocks scripts).
 
 > **Release status.** TY2025 is the newest filing-grade tax year, and stays so until a later
 > release re-pins the 2026 packs on the IRS's final 2026 forms. The 2026 packs are provisional:
-> the IRS has not published all 2026 forms and instructions. The packs fill only in rehearsal mode, for
-> projections and dress rehearsals, never for filing (the exception is the 2026 Form 1040-ES,
+> the IRS has not published all 2026 forms and instructions. The packs, those on a final form too, fill only in
+> rehearsal mode, for projections and dress rehearsals, never for filing (the exception is the 2026 Form 1040-ES,
 > whose vouchers are paid during 2026 and fill normally). A form with no pack (`list_forms` shows
 > which forms have one, except the print-only state forms that `hand_fill_worksheet` serves)
 > gets at most an unmapped draft: unverified, stamped on every page, never filing-grade.
