@@ -2618,9 +2618,9 @@ def _classify(
                     )
                 reasons.append(carried)
                 citations.append(CITATION_RESIDENCY_DATES)
-                # JR1: whenever the recorded timeline makes year-1 a FULLY exempt year — which neither the
-                # SPT nor the First-Year Choice (IRC 7701(b)(4): exempt days are not days of presence) can
-                # make a resident year — with or without an arrival split in this year.
+                # JR1: whenever the recorded facts make year-1 a FULLY exempt year or give it fewer than 31 days —
+                # which neither the SPT nor the First-Year Choice (IRC 7701(b)(4): exempt days are not days of
+                # presence) can make a resident year — with or without an arrival split in this year.
                 conflict = _prior_year_conflict(periods, days, year, exempt, exempt_only=True)
                 if conflict:
                     # The form is evidence, never the test (IRC 7701(b)(1)(A)): a recorded prior-year
@@ -2997,16 +2997,24 @@ def _prior_year_conflict(
 ) -> str:
     """The clause naming why the recorded facts cannot support a resident's return for year-1, or ''.
 
-    ``exempt_only``: only the fully-exempt-year conflict. The nonresident-year conflict is
-    judged only when year-1's days are recorded, and it is worded as the substantial
-    presence test's answer — the First-Year Choice (IRC 7701(b)(4)) can still make such a
-    year a resident year for its last part."""
+    ``exempt_only``: only a year neither the substantial presence test nor the First-Year Choice
+    can make a resident year: fully exempt, or fewer than 31 recorded days. The other
+    nonresident-year conflict is judged only when year-1's days are recorded, and it is worded
+    as the substantial presence test's answer — the First-Year Choice (IRC 7701(b)(4)) can still
+    make such a year a resident year for its last part."""
     prior = year - 1
     if prior in exempt.fully_exempt_years:
         return (
             f" — and the recorded visa timeline makes {prior} itself a FULLY exempt-individual year (its days do "
             f"not count as U.S. presence), so on these facts {prior} could not have been a substantial-presence "
             f"year, which conflicts with a resident's return for {prior}"
+        )
+    if days.get(prior, 31) < 31:
+        return (
+            f" — and the same visa timeline and day counts classify {prior} itself as a NONRESIDENT year: the "
+            f"{days[prior]} day(s) recorded for it are fewer than the 31 that the substantial presence test and the "
+            f"First-Year Choice each ask for (IRC 7701(b)(3)(A)(i), (4)(A)(iv)(I)), which conflicts with a resident's "
+            f"return for {prior} unless you held a green card then"
         )
     if exempt_only or prior not in days:
         return ""
@@ -3119,7 +3127,7 @@ def _prior_year_check_reason(year: int, conflict: str) -> str:
         f"{PRIOR_YEAR_CHECK_PREFIX} — a judgment about the recorded facts, not a determination: your {prior} return "
         f"is recorded as a resident's (or dual-status) return, so {year} is treated as a resident year from January "
         f"1{conflict}. The form is evidence, never the test — {_RESIDENT_IF_AND_ONLY_IF}. Two readings: (a) the "
-        f"visa timeline starts too late or is incomplete (e.g. exempt years really past the student limit), and "
+        f"visa timeline or the day counts are incomplete (e.g. exempt years really past the student limit), and "
         f"resident from January 1 stands; (b) the {prior} return was filed on the wrong form (a Form 1040 filed by "
         f"an exempt F/J student does not make anyone a resident), so {prior} was not a resident year, and {year}'s "
         f"residency starts on the residency starting date — the first day of presence that is not an "

@@ -532,3 +532,142 @@ def test_with_one_snapshot_for_a_couple_nobody_said_whose_the_profit_is():
     assert "record your spouse's own amounts in income.spouse" in note(est, "counted on the whole profit")
     est = estimate_refund(joint, 2025, yours.model_copy(update={"spouse": IncomeSnapshot()}))
     assert ends(est) == (-247,) * 3 and silent(est, "IRC 1402(b)")
+
+
+# ── B4: the year of arrival ──────────────────────────────────────────────────
+# IRC 7701(b)(1)(A): an alien is a resident "if (and only if)" by a green card, the substantial presence test or the first-year
+# election, and the last two need 31 days of presence ((3)(A)(i); (4)(A)(iv)(I)). (2)(A): who "was not a resident of the United
+# States at any time during the preceding calendar year" is one only from the day residency starts. Pub. 519 (2025) p. 46: no
+# standard deduction in such a year.
+def periods(*rows):
+    return {"visa_timeline": [{"status": s, "start": b, "end": e, "provenance": US} for s, b, e in rows]}
+
+
+def in_us(**days):   # y2024=0 is a recorded 0; a year left out is not recorded
+    return {"days_in_us": {year.strip("y"): a(n) for year, n in days.items()}}
+
+
+def arrival(immigration, days, *, form=None, married=False, **me):
+    """An unmarried Brazilian, or a U.S. citizen (separate returns) whose spouse has these facts."""
+    alien = {"us_person": a(False), "dob": a("1989-04-19"), "qualified_alien_status": a("none_of_these"), **me}
+    facts = {"immigration": immigration, "residency_facts": days}
+    profile = {"identity": alien, "household": {"marital_status": a("unmarried"), "filing_status": a("single")}, **facts}
+    if married:
+        profile = {"identity": {"us_person": a(True)}, "household": {
+            "marital_status": a("married"), "filing_status": a("married_filing_separately"), "spouse": {**alien, **facts}}}
+    if form is not None:
+        profile["prior_filings"] = {"return_forms": {"2024": a(form)}}
+    return Profile.model_validate(profile)
+
+
+CAME_IN_MAY = periods(("H-1B", "2025-05-01", None))
+STUDENT = periods(("F-1", "2021-08-20", "2025-03-31"), ("H-1B", "2025-04-01", None))
+STUDENT_DAYS = in_us(y2021=134, y2022=365, y2023=365, y2024=366, y2025=365)
+# ds01 of the hand cases: wages 90,000, 200 of interest, 13,000 withheld, 4,000 of state income tax. The split year:
+# 90,200 - 4,000 = 86,200, tax 1,192.50 + 4,386 + 22% of 37,750 = 13,883.50, so 13,884: 884 owed. A resident all year:
+# 90,200 - 15,750 = 74,450, tax 1,192.50 + 4,386 + 22% of 26,000 = 11,298.50, so 11,299: 1,701 back.
+DS01 = IncomeSnapshot(wages=90_000, federal_withholding=13_000, interest=200, bank_deposit_interest=200, itemized_deductions=4_000)
+LAST_YEAR = "you were a U.S. resident during 2024"
+
+
+@pytest.mark.parametrize("immigration,days,more,why", [
+    (CAME_IN_MAY, in_us(y2023=0, y2024=0, y2025=245), {}, "you were in the U.S. on 0 days of 2024 and no green card"),
+    (CAME_IN_MAY, in_us(y2023=0, y2024=0, y2025=245), {"form": "not_filed"}, "on 0 days of 2024"),
+    # The green card came with the arrival in 2025.
+    (None, in_us(y2023=0, y2024=0, y2025=245), {"us_person": a(True), "lpr_start": a("2025-05-01")}, "on 0 days of 2024"),
+    # A visit of 30 days, and one of 31: 31 days alone make 31 of the 183 of the substantial presence test, and the First-Year
+    # Choice asks for days until December 31 (75% of the time from its first day).
+    (periods(("B-2", "2024-03-01", "2024-03-30"), ("H-1B", "2025-05-01", None)), in_us(y2023=0, y2024=30, y2025=245), {},
+     "on 30 days of 2024"),
+    (periods(("B-2", "2024-03-01", "2024-03-31"), ("H-1B", "2025-05-01", None)), in_us(y2023=0, y2024=31, y2025=245), {},
+     "the statuses and days recorded make 2024 a nonresident year"),
+    # A student since August 2021: 2024 is the fourth of the five years whose days do not count ((3)(D)(i), (5)(E)(ii)).
+    ({**STUDENT, "first_us_entry": a("2021-08-20")}, STUDENT_DAYS, {}, "the statuses and days recorded make 2024"),
+])
+def test_who_was_no_resident_the_year_before_has_one_figure(immigration, days, more, why):
+    est = estimate_refund(arrival(immigration, days, **more), 2025, DS01)
+    assert est.federal_return == "dual_status" and ends(est) == (-884, -884, -884)
+    text = note(est, "No route to the standard deduction is open")
+    assert why in text and silent(est, "if you were in fact a U.S. resident") and silent(est, LAST_YEAR)
+    assert silent(est, "record the return you filed") and silent(est, "to settle it")
+
+
+@pytest.mark.parametrize("immigration,days,more,ask", [
+    (CAME_IN_MAY, in_us(y2025=245), {}, "record your days in the U.S. in 2024 (residency_facts.days_in_us), or the return you"),
+    (CAME_IN_MAY, in_us(y2025=245), {"form": "not_filed"}, "record your days in the U.S. in 2024 (residency_facts.days_in_us) to"),
+    # An earlier stay as a student could have used up the five years.
+    (STUDENT, STUDENT_DAYS, {}, "record your first entry into the U.S. (immigration.first_us_entry), or the return you filed"),
+    # A green card from 2019, given up since: a resident of 2024 without a day in the country.
+    (CAME_IN_MAY, in_us(y2023=0, y2024=0, y2025=245), {"lpr_start": a("2019-01-01")}, "record the return you filed for 2024"),
+    (CAME_IN_MAY, in_us(y2023=0, y2024=0, y2025=245), {"form": "1040_with_6013_election"},
+     "if the election is still in effect for 2025, record residency_facts.section_6013_election true"),
+])
+def test_an_open_year_before_keeps_the_range_and_asks_only_for_what_is_missing(immigration, days, more, ask):
+    est = estimate_refund(arrival(immigration, days, **more), 2025, DS01)
+    assert ends(est) == (-884, -884, 1_701)
+    assert ask in note(est, "The range ALSO prices the full-year-resident figure") and silent(est, "visa timeline and days in")
+
+
+@pytest.mark.parametrize("year,split,resident", [
+    # Wages 60,000, 8,000 withheld. 2019: tax on 60,000 is 970 + 3,573 + 22% of 20,550 = 9,064; on 47,800 it is 6,380.
+    # 2026: 1,240 + 4,560 + 22% of 9,625 = 7,917.50, so 7,918; on 43,900 it is 1,240 + 12% of 31,525 = 5,023.
+    (2019, -1_064, 1_620), (2026, 82, 2_977)])
+def test_the_rule_is_the_same_in_every_year(year, split, resident):
+    income = IncomeSnapshot(wages=60_000, federal_withholding=8_000)
+    came = periods(("H-1B", f"{year}-03-01", None))
+    settled = arrival(came, in_us(**{f"y{year}": 306, f"y{year - 1}": 0, f"y{year - 2}": 0}))
+    assert ends(estimate_refund(settled, year, income)) == (split,) * 3
+    assert ends(estimate_refund(arrival(came, in_us(**{f"y{year}": 306})), year, income)) == (split, split, resident)
+
+
+@pytest.mark.parametrize("country,words", [
+    # ds10 of the hand cases: 64,000 of wages, 800 of dividends, 2,400 of state tax, 7,940 withheld. All taxed as a resident:
+    # 62,400, tax 1,192.50 + 4,386 + 22% of 13,950 = 8,647.50, so 8,648. Paid before the arrival (Treas. Reg. 1.871-13(a)(1)):
+    # 61,600 at 8,471.50, so 8,472, and 30% of 800 = 240: 772 owed. With the 10% of the treaty with China 80: 612 owed.
+    ("Brazil", "a flat 30% instead (or a lower rate by a tax treaty), without deductions (Treas. Reg. 1.871-13(a)(1)): if that "
+               "is all of it, this estimate is owing about $772."),
+    ("China", "a flat 10% instead (by the tax treaty with China), without deductions (Treas. Reg. 1.871-13(a)(1)): if that is "
+              "all of it, this estimate is owing about $612.")])
+def test_dividends_from_before_the_arrival_are_told_with_their_amount(country, words):
+    profile = arrival(CAME_IN_MAY, in_us(y2023=0, y2024=0, y2025=234), citizenship_country=a(country))
+    income = IncomeSnapshot(wages=64_000, federal_withholding=7_940, dividends=800, itemized_deductions=2_400)
+    est = estimate_refund(profile, 2025, income)
+    assert ends(est) == (-708,) * 3 and words in note(est, "The dividends of $800")
+    assert silent(estimate_refund(profile, 2025, IncomeSnapshot(wages=64_000)), "The dividends of")
+
+
+def test_a_residents_return_for_a_year_without_31_days_is_questioned():
+    # The form is evidence, not the test ("if and only if"): with 20 days in 2024 a Form 1040 for it was the wrong form, or the
+    # count is wrong. Both figures of ds01 stand in the range.
+    days = in_us(y2023=0, y2024=20, y2025=245)
+    visit = periods(("B-2", "2024-03-01", "2024-03-20"), ("H-1B", "2025-05-01", None))
+    est = estimate_refund(arrival(visit, days, form="1040"), 2025, DS01)
+    assert ends(est) == (-884, 1_701, 1_701) and est.residency_definitive is False
+    assert "the 20 day(s) recorded for it are fewer than the 31" in note(est, "CHECK THE PRIOR-YEAR RETURN — a judgment")
+    # 200 days in 2024 fit that return.
+    days = in_us(y2023=0, y2024=200, y2025=245)
+    est = estimate_refund(arrival(periods(("H-1B", "2024-06-15", None)), days, form="1040"), 2025, DS01)
+    assert ends(est) == (1_701, 1_701, 1_701) and silent(est, "CHECK THE PRIOR-YEAR RETURN")
+
+
+@pytest.mark.parametrize("immigration,days,form,high,words", [
+    # You: 70,000 - 15,750 = 54,250, tax 1,192.50 + 4,386 + 22% of 5,800 = 6,854.50, so 6,855: 2,145 back. The spouse, in the
+    # split year: 25,000 at 2,764.50, so 2,765, and 1,000 of qualified dividends at 0%: 265 owed. A resident all year: 9,250 at
+    # 927.50, so 928: 1,572 back.
+    (CAME_IN_MAY, in_us(y2023=0, y2024=0, y2025=245), None, 1_880, None),
+    ({**STUDENT, "first_us_entry": a("2021-08-20")}, STUDENT_DAYS, None, 1_880, None),
+    (CAME_IN_MAY, in_us(y2025=245), None, 3_717,
+     "Record the spouse's days in the U.S. in 2024 (household.spouse.residency_facts.days_in_us) to settle it."),
+    (STUDENT, STUDENT_DAYS, None, 3_717, "Record the spouse's first entry into the U.S. (household.spouse.immigration.first_us"),
+    (CAME_IN_MAY, in_us(y2023=0, y2024=0, y2025=245), "1040_with_6013_election", 3_717,
+     "right if the election on your 2024 joint return still applies for 2025"),
+])
+def test_the_same_holds_for_a_spouse_who_came_in_the_year(immigration, days, form, high, words):
+    income = IncomeSnapshot(wages=70_000, federal_withholding=9_000, spouse=IncomeSnapshot(
+        wages=25_000, federal_withholding=2_500, dividends=1_000, qualified_dividends=1_000))
+    est = estimate_refund(arrival(immigration, days, form=form, married=True), 2025, income)
+    assert ends(est) == (1_880, 1_880, high)
+    if words is None:
+        assert silent(est, "The spouse's own facts show a DUAL-STATUS year") and silent(est, "The range also prices that return")
+    else:
+        assert words in note(est, "The spouse's own facts show a DUAL-STATUS year") and silent(est, "Under NONRESIDENT rules")

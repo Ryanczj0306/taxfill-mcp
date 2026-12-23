@@ -36,8 +36,10 @@ __all__ = [
     "green_card_after_year",
     "green_card_in_year",
     "lpr_view",
+    "missing_day_counts",
     "prior_year_form",
     "prior_year_resident",
+    "settled_nonresident",
     "us_person_for_year",
 ]
 
@@ -199,3 +201,36 @@ def classify_problem(
         imm, rf, year, person=person, prior_year_resident=prior_year_resident, section_6013_election=False,
         prior_year_return_form=prior_year_return_form,
     )[1]
+
+
+def missing_day_counts(imm: Any, rf: Any, year: int) -> list[int]:
+    """The years classify needs a day count for and does not find: ``year``, the two before it where the visa timeline
+    reaches them, and every year up to it in F, J, M or Q status."""
+    needed = {year} | {
+        y for p in (imm.visa_timeline if imm is not None else [])
+        for y in range(p.start.year, min(year, p.end.year if p.end is not None else year) + 1)
+        if y >= year - 2 or residency.is_exempt_category_status(p.status)}
+    return sorted(needed - set(days_by_year(rf)))
+
+
+def settled_nonresident(imm: Any, rf: Any, year: int, *, person: Any = None) -> tuple[bool, list[str]]:
+    """(whether the recorded facts settle that this person was not a U.S. resident at any time in ``year``, the intake
+    questions that would settle it).
+
+    IRC 7701(b)(1)(A): an alien is a resident "if (and only if)" by a green card, the substantial presence test or the
+    first-year election, and each of the last two needs 31 days of presence ((3)(A)(i); (4)(A)(iv)(I)) — so a recorded
+    count under 31 settles it whatever the other years hold. A higher one does where classify's own answer for the year
+    asks for nothing more and that year's First-Year Choice was closed."""
+    days, card = days_by_year(rf).get(year), getattr(person, "lpr_start", None)
+    if lpr_view(person, year)[0] or (answered(card) and card.value.year <= year):
+        return False, []
+    if days is None:
+        return False, [f"residency.days_in_us.{year}"]
+    if days < 31:
+        return True, []
+    own = classify_person(imm, rf, year, person=person)
+    if own is None:
+        return False, [f"residency.days_in_us.{y}" for y in missing_day_counts(imm, rf, year)]
+    choice_open = own.first_year_choice is not None and own.first_year_choice.available
+    settled = own.classification == "nonresident" and own.definitive and not own.open_questions and not choice_open
+    return settled, list(own.open_questions)

@@ -151,8 +151,9 @@ The taxpayer's return for the prior year (profile prior_filings.return_forms[yea
 fact (JF5b): a prior-year resident who meets the SPT is priced as a resident from January 1
 (standard deduction, no arrival split; only the start of the year is settled - a departure caveat
 names the IRC 7701(b)(2)(B) ending-date rule when the last status period ends before Dec 31), with
-a FIRST CHECK THE PRIOR-YEAR RETURN judgment when the recorded timeline makes that prior year a
-fully exempt year; one who fails the SPT gets the classifier's CONTRADICTION reason as the FIRST
+a FIRST CHECK THE PRIOR-YEAR RETURN judgment (and both figures) when the recorded facts make that
+prior year a fully exempt year or give it fewer than 31 days; one who fails the SPT gets the
+classifier's CONTRADICTION reason as the FIRST
 assumption. A nonresident answer that may flip (a lookback year missing from the day
 counts - classify's "may be WRONG") or that contradicts the prior year is priced on Form 1040-NR
 rules with the RESIDENT reading bracketed in the range and the reason first; a spouse's own
@@ -162,15 +163,18 @@ point - no standard deduction (itemized or $0), no EITC, no education credits, n
 or HOH, MFS rates if married and single rates otherwise (an inference - ch. 6 names the rate column only for a married filer) - as one whole-year snapshot (NIIT on
 the whole year's investment income may be overstated: Treas. Reg. 1.1411-2(a)(2)(ii) counts
 resident-period income only); the range's other end is the same-status full-year-resident
-figure when a prior-year residency is not ruled out (route (i)), while for a married filer the
+figure when a prior-year residency is not ruled out (route (i)): a recorded 1040-NR rules it out,
+and so do the recorded days (fewer than 31 of them and no green card: IRC 7701(b)(3)(A)(i),
+(4)(A)(iv)(I); or a year the timeline and days settle as nonresident). For a married filer the
 election's route (ii) is its own married-filing-jointly CANDIDATE, priced under the election
-(or the same-status resident figure when no joint candidate is priced); it collapses to the
-point for an unmarried filer whose prior year is a recorded 1040-NR. Only bank_deposit_interest_nonresident_period is excluded on a dual-status
+(or the same-status resident figure when no joint candidate is priced); with neither route open
+the range is the point. Only bank_deposit_interest_nonresident_period is excluded on a dual-status
 payee's return (the spouse's separate return by the spouse's own year), with a disclosure
 naming the amount - or, without the split, the amount taxed in full and what to record. A
 dual-status SPOUSE's own separate return (no election) is priced the same way at the point (Pub
-519 ch. 6: no standard deduction, no EITC or education credit, MFS rates), and the range prices
-that return for the whole year under resident rules and under Form 1040-NR rules.
+519 ch. 6: no standard deduction, no EITC or education credit, MFS rates); the range prices that
+return for the whole year under resident rules while the spouse's prior year is open, and under
+Form 1040-NR rules while the days that count are not settled.
 
 The result's `composition` is a reconciling LEDGER: each line carries a stable `slot`, a
 `role`, and an `effect` (its signed contribution to the bottom line; the effects sum EXACTLY

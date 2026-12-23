@@ -57,6 +57,7 @@ not amounts).
 from __future__ import annotations
 
 import re
+from collections.abc import Iterable
 from datetime import date
 from decimal import Decimal
 from pathlib import Path
@@ -98,8 +99,10 @@ from taxfill_core.estimate_nra import (
     investment_notes,
     nonresident_readings,
     nonresidents_by_end,
+    paid_as_nonresident,
     resident_readings,
     self_employment_notes,
+    split_year_dividends_note,
     untold_exempt_pay,
 )
 from taxfill_core.knowledge import (
@@ -1815,6 +1818,7 @@ def _spouse_nra_direction(profile: Profile, year: int) -> str | None:
 def _spouse_separate_return_note(
     profile: Profile, year: int, *, spouse_nonresident: bool, income: "IncomeSnapshot",
     deduction_method: str | None = None, assumed: bool = False, dual_status: bool = False, dual_point: bool = False,
+    bracketed: bool = False,
 ) -> str:
     """Which rules the spouse's SEPARATE (two-return MFS) return ran under, and why (P-018).
 
@@ -1828,7 +1832,8 @@ def _spouse_separate_return_note(
     method on the two returns ('itemize' / 'standard' / None when neither had
     itemized deductions to weigh). ``assumed``: the spouse's residency is unknown and the
     nonresident reading is the one a recorded decline rests on (P-018). ``dual_point`` (JF5b
-    part 3b): the spouse's own dual-status year, priced under Pub 519 ch. 6 at the point.
+    part 3b): the spouse's own dual-status year, priced under Pub 519 ch. 6 at the point. ``bracketed``: the
+    range holds another reading of it, told in its own note.
     """
     sp = profile.household.spouse if profile.household is not None else None
     if dual_point:
@@ -1848,8 +1853,9 @@ def _spouse_separate_return_note(
             "approximation — one snapshot: the preferential rates and NIIT are kept on the whole year's income (the "
             f"NIIT may be OVERSTATED: {_DUAL_STATUS_NIIT}), and nonresident-period U.S.-source income that is not "
             "effectively connected \"is subject to the flat 30% rate or lower treaty rate\" (Pub 519 ch. 6, How To "
-            "Figure Your Tax), which is not split out here. The range also prices that return for the whole year "
-            "under resident and under nonresident rules (the note on the spouse's residency)."
+            "Figure Your Tax), which is not split out here."
+            + (" The range also prices that return for the whole year (the note on the spouse's residency)."
+               if bracketed else "")
         )
     if spouse_nonresident:
         used = 0 if deduction_method == "standard" else (income.itemized_deductions or 0)
@@ -2128,13 +2134,15 @@ _DUAL_STATUS_ELECTION_ENDS = (
 class _DualRoutes(NamedTuple):
     """Which routes could make a dual-status year's full-year-resident figure lawful (JF5b.2)."""
 
-    prior_year: bool      # (i) the prior-year residency fact is not recorded False
+    prior_year: bool      # (i) nothing recorded rules out a residence in the year before
     married: str | None   # (ii) 'married' / 'unanswered' — the election is open; None = closed
     prior_form: str | None
     declined: bool
     # JR1 review, round 2 (TR-9): the prior year's own First-Year Choice was open on the recorded timeline and
     # day counts — those facts are already recorded, so they are not what settles route (i).
     prior_choice_open: bool = False
+    prior_days: int | None = None   # the recorded days of the year before, where they and not its return closed route (i)
+    prior_ask: str = ""             # the facts not recorded that would settle route (i), in words
 
     def resident_figure_open(self, *, joint_candidate: bool) -> bool:
         """The same status under resident rules is lawful by some route: (i), or (ii) when the
@@ -2144,12 +2152,38 @@ class _DualRoutes(NamedTuple):
         return self.prior_year or (self.married is not None and not joint_candidate)
 
 
+def _facts_in_words(questions: Iterable[str], *, spouse: bool = False) -> str:
+    """Open intake questions on residency as facts to record, each with the profile field that holds it."""
+    whose, at = ("the spouse's", "household.spouse.") if spouse else ("your", "")
+    asked = list(dict.fromkeys(questions))
+    years = [q.rsplit(".", 1)[1] for q in asked if q.startswith("residency.days_in_us.")]
+    facts = [f"{whose} days in the U.S. in {' and '.join(years)} ({at}residency_facts.days_in_us)"] if years else []
+    if "immigration.first_us_entry" in asked:
+        facts.append(f"{whose} first entry into the U.S. ({at}immigration.first_us_entry)")
+    if "immigration.visa_timeline" in asked:
+        facts.append(f"every U.S. status {'the spouse has' if spouse else 'you have'} held, with its dates "
+                     f"({at}immigration.visa_timeline)")
+    return " and ".join(facts)
+
+
+def _year_before(profile: Profile, year: int, *, spouse: bool = False) -> tuple[bool, str]:
+    """(whether the recorded days settle that you — or your spouse — were not a U.S. resident at any time in ``year`` - 1,
+    the facts that would settle it, in words). A joint return under the §6013(g)/(h) election for that year leaves it
+    open: the law read does not say whether such a year counts as residence (residency.prior_year_election_reason)."""
+    person = (profile.household.spouse if profile.household is not None else None) if spouse else profile.identity
+    source = person if spouse else profile
+    settled, asks = residency_profile.settled_nonresident(
+        getattr(source, "immigration", None), getattr(source, "residency_facts", None), year - 1, person=person)
+    return settled and _prior_year_form(profile, year) != "1040_with_6013_election", _facts_in_words(asks, spouse=spouse)
+
+
 def _dual_status_routes(profile: Profile, year: int, *, declined: bool) -> _DualRoutes:
     """The routes open on the recorded facts for a dual-status year (JF5b.2, P-018).
 
     (i) A prior-year resident is a resident from January 1 (Pub 519 ch. 1, "Residency
     during the preceding year"), so the year is not dual-status — open unless the
-    prior-year fact is recorded False (a Form 1040-NR). (ii) The §6013(g)/(h) election
+    prior-year fact is recorded False (a Form 1040-NR) or the recorded days settle it
+    (_year_before). (ii) The §6013(g)/(h) election
     (Pub 519 ch. 6: "the rules of this chapter do not apply to you for that year") needs a
     spouse at year end — "If you are single at the end of the year, you cannot make this
     choice." (Pub 519 ch. 1) — so it is open when the household is married for the year
@@ -2172,8 +2206,55 @@ def _dual_status_routes(profile: Profile, year: int, *, declined: bool) -> _Dual
     choice_open = residency.prior_year_choice_was_open(
         list(imm.visa_timeline) if imm is not None else [], residency_profile.days_by_year(rf), year,
     )
-    return _DualRoutes(prior_year=prior is not False, married=married, prior_form=_prior_year_form(profile, year),
-                       declined=declined, prior_choice_open=choice_open)
+    settled, ask = _year_before(profile, year) if prior is None else (False, "")
+    days = residency_profile.days_by_year(rf).get(year - 1) if settled else None
+    return _DualRoutes(prior_year=prior is not False and not settled, married=married,
+                       prior_form=_prior_year_form(profile, year), declined=declined, prior_choice_open=choice_open,
+                       prior_days=days, prior_ask=ask)
+
+
+def _not_resident_before(routes: _DualRoutes, year: int) -> str:
+    """What closed route (i): the recorded days of the year before, or its recorded return."""
+    if routes.prior_days is None:
+        return (f"your {year - 1} return is recorded as '{routes.prior_form}' (prior_filings.return_forms — read as not a "
+                f"U.S. resident in {year - 1}, so residency starts partway through {year})")
+    if routes.prior_days < 31:
+        why = (f"you were in the U.S. on {routes.prior_days} days of {year - 1} and no green card is recorded for it, so "
+               f"you were not a U.S. resident then (without a green card that takes at least 31 days: IRC "
+               f"7701(b)(3)(A)(i) and (4)(A)(iv)(I))")
+    else:
+        why = f"the statuses and days recorded make {year - 1} a nonresident year (IRC 7701(b)(1)(A) and (3))"
+    return f"{why}, and residency starts partway through {year}"
+
+
+def _prior_year_route(routes: _DualRoutes, year: int) -> str:
+    """Route (i) in words: what would make you a resident from January 1 of ``year``, and the facts that settle it."""
+    form, last = routes.prior_form, year - 1
+    recorded = f"(i) your {last} return is recorded as '{form}'"
+    election = f"if the election is still in effect for {year}, record residency_facts.section_6013_election true"
+    why = "not filing says nothing about residency"
+    settles = [routes.prior_ask] if routes.prior_ask else []
+    if form in ("1040", "dual_status"):
+        lead, settle = f"{recorded} (a U.S. resident then)", ""
+    elif form is None:
+        lead = f"(i) you were a U.S. resident during {last}"
+        settle = f" — record {', or '.join([*settles, f'the return you filed for {last} in prior_filings.return_forms'])}"
+    else:
+        if form == "1040_with_6013_election":
+            why = "a joint return under the election is not read as residency"
+        lead = f"{recorded}, which does not settle {last}'s residency ({why}) — if you were in fact a U.S. resident during {last}"
+        # JR1 review, round 2 (TR-9): on the First-Year-Choice path the timeline and days are recorded; which election
+        # the joint return made is what decides — the residency reason says how.
+        settle = (
+            f" — the recorded visa timeline and days do not settle it: {last} was a nonresident year with the First-Year "
+            "Choice open, so it turns on whether that joint return made the IRC 6013(h) choice with the First-Year "
+            f"Choice (see the residency reason); {election}" if routes.prior_choice_open
+            else f" — record {settles[0]} to settle it" if settles
+            else f" — {election}" if form == "1040_with_6013_election" else "")
+    return (f"{lead}: you are then a resident from January 1 of {year} and the year is not dual-status (Pub 519 ch. 1: "
+            "\"If you were a U.S. resident during any part of the preceding calendar year and you are a U.S. resident for "
+            "any part of the current year, you will be considered a U.S. resident at the beginning of the current "
+            f"year.\"){settle}")
 
 
 _DS_OUT_OF_SCOPE_FIELDS = (
@@ -2315,34 +2396,7 @@ def _dual_status_caveat(
     if resident_reading is not None:
         opened: list[str] = []
         if routes.prior_year:
-            recorded = routes.prior_form in ("1040", "dual_status")
-            unsettling = {
-                "not_filed": "not filing says nothing about residency",
-                "1040_with_6013_election": "a joint return under the election is not read as residency",
-            }.get(routes.prior_form or "")
-            lead = (
-                f"(i) your {year - 1} return is recorded as '{routes.prior_form}' (a U.S. resident then)"
-                if recorded else
-                f"(i) your {year - 1} return is recorded as '{routes.prior_form}', which does not settle {year - 1}'s "
-                f"residency ({unsettling}) — if you were in fact a U.S. resident during {year - 1}"
-                if unsettling else f"(i) you were a U.S. resident during {year - 1}"
-            )
-            opened.append(
-                f"{lead}: you are then a resident from January 1 of {year} and the year is not dual-status (Pub 519 "
-                "ch. 1: \"If you were a U.S. resident during any part of the preceding calendar year and you are a "
-                "U.S. resident for any part of the current year, you will be considered a U.S. resident at the "
-                "beginning of the current year.\")"
-                + ("" if recorded else (
-                    # JR1 review, round 2 (TR-9): on the First-Year-Choice path the timeline and days are recorded;
-                    # which election the joint return made is what decides — the residency reason says how.
-                    f" — the recorded visa timeline and days do not settle it: {year - 1} was a nonresident year with "
-                    f"the First-Year Choice open, so it turns on whether that joint return made the IRC 6013(h) "
-                    f"choice with the First-Year Choice (see the residency reason); if the election is still in "
-                    f"effect for {year}, record residency_facts.section_6013_election true"
-                    if unsettling and routes.prior_choice_open else
-                    f" — record the visa timeline and days in the U.S. for {year - 1} to settle it" if unsettling
-                    else f" — record the return you filed for {year - 1} in prior_filings.return_forms"))
-            )
+            opened.append(_prior_year_route(routes, year))
         if routes.married is not None and joint_route is None:
             cond = {
                 "married": "you are married at the end of the year",
@@ -2373,9 +2427,8 @@ def _dual_status_caveat(
         )
     elif joint_route is not None:
         text += (
-            " No route to the standard deduction on THIS return is open on these facts: your "
-            f"{year - 1} return is recorded as '{routes.prior_form}' (prior_filings.return_forms — read as not a U.S. "
-            f"resident in {year - 1}, so residency starts partway through {year}) — unless the dates on the visa "
+            " No route to the standard deduction on THIS return is open on these facts: "
+            f"{_not_resident_before(routes, year)} — unless the dates on the visa "
             f"timeline are wrong. The one route to resident rules is {joint_route}, which the range includes."
         )
     else:
@@ -2392,9 +2445,7 @@ def _dual_status_caveat(
             " No route to the standard deduction is open on these facts, so the range "
             + ("adds no full-year-resident figure (it is bracketed only by the other readings named here)"
                if otherwise_bracketed else "is this figure alone")
-            + ": your "
-            f"{year - 1} return is recorded as '{routes.prior_form}' (prior_filings.return_forms — read as not a U.S. resident "
-            f"in {year - 1}, so residency starts partway through {year}), and {why} — unless the dates on the visa "
+            + f": {_not_resident_before(routes, year)}, and {why} — unless the dates on the visa "
             "timeline are wrong."
         )
     return text + " Confirm the split-year treatment before relying on these numbers."
@@ -4520,7 +4571,8 @@ def _bottom_line(
     citations: list[Citation] = []
     comp: list[CompositionLine] = []
     investment_tax = benefits_tax = 0
-    if nonresident and status != _MFJ:   # a nonresident is on a joint return only through the election (below)
+    # A nonresident is on a joint return only through the election (below).
+    if (nonresident and status != _MFJ) or (dual_status and reading.paid_as_nonresident):
         rest, investment_tax, benefits_tax = flat_rate_part(income, reading)
         if rest != income:
             citations.append(FLAT_TAX_SOURCE)
@@ -5903,12 +5955,16 @@ def estimate_refund(
     # other reading: the same pair with the spouse on Form 1040-NR rules (P-018).
     spouse_nra_alternative: int | None = None
     spouse_resident_alternative: int | None = None   # JF5b part 3b: a dual-status spouse's full-year resident reading
+    spouse_ask = ""   # what would settle the year before a dual-status spouse's, in words
     if spouse_mfs_return and spouse_direction == "conditional" and spouse_dual_point:
-        # JF5b part 3b: the point is the spouse's dual-status return (Pub 519 ch. 6); the range prices the
-        # full-year resident reading (a resident from January 1 — the spouse's prior year is not recorded) and
-        # the full-year nonresident one (Form 1040-NR — the timeline's dates wrong).
-        spouse_resident_alternative = _reading(_mfs_pair(False, spouse_dual=False, spouse_period=False)[0])
-        spouse_nra_alternative = _reading(_mfs_pair(True, spouse_dual=False)[0])
+        # JF5b part 3b: the point is the spouse's dual-status return (Pub 519 ch. 6). The range prices the full-year
+        # resident reading where nothing recorded rules out that the spouse was a resident in the year before, and the
+        # full-year nonresident one (Form 1040-NR) where the split year rests on days nobody has shown to count.
+        settled, spouse_ask = _year_before(profile, year, spouse=True)
+        if not settled:
+            spouse_resident_alternative = _reading(_mfs_pair(False, spouse_dual=False, spouse_period=False)[0])
+        if any(r.startswith("NOT SETTLED") for r in _spouse_own_result(profile, year).reasons):
+            spouse_nra_alternative = _reading(_mfs_pair(True, spouse_dual=False)[0])
     elif spouse_mfs_return and spouse_direction == "conditional":
         spouse_nra_alternative = _reading(_mfs_pair(not spouse_nonresident)[0])
     # The same for a CONFIRMED head-of-household figure: the other route (P-018, above). An
@@ -6278,22 +6334,33 @@ def estimate_refund(
         assumptions.append(_spouse_separate_return_note(
             profile, year, spouse_nonresident=spouse_nonresident, income=income.spouse, deduction_method=method,
             assumed=spouse_nra_assumed, dual_status=spouse_dual_status, dual_point=spouse_dual_point,
+            bracketed=spouse_resident_alternative is not None or spouse_nra_alternative is not None,
         ))
-    if spouse_resident_alternative is not None:
-        # JF5b part 3b: the dual-status spouse's two full-year readings.
+    if spouse_dual_point and (spouse_resident_alternative is not None or spouse_nra_alternative is not None):
+        # JF5b part 3b: the dual-status spouse's full-year readings, each with the fact it rests on.
+        ways = []
+        if spouse_resident_alternative is not None:
+            elected = not spouse_ask and _prior_year_form(profile, year) == "1040_with_6013_election"
+            ways.append(
+                "Under RESIDENT rules (Form 1040: the standard deduction, the regular and preferential rates, deposit "
+                f"interest taxed in full) married-filing-separately would then total "
+                f"{_signed_dollars(spouse_resident_alternative)} (+ refund / - owed): right if "
+                + (f"the election on your {year - 1} joint return still applies for {year} (see the note on that return)."
+                   if elected else
+                   f"your spouse was a U.S. resident during any part of {year - 1} (Pub 519 ch. 1: \"you will be "
+                   "considered a U.S. resident at the beginning of the current year\").")
+                + (f" Record {spouse_ask} to settle it." if spouse_ask else ""))
+        if spouse_nra_alternative is not None:
+            ways.append(
+                "Under NONRESIDENT rules (Form 1040-NR: no standard deduction, flat rates on investment income, the IRC "
+                "871(i)(2)(A) exclusion only for the deposit interest recorded as received before the residency "
+                f"starting date) it would then total {_signed_dollars(spouse_nra_alternative)}: right if too few of the "
+                "spouse's days fall outside the F, J, M or Q status, which a total for the whole year cannot show. "
+                "Count the days outside that status from the travel history and record that count instead.")
         assumptions.append(
             "The spouse's own facts show a DUAL-STATUS year, so the point prices the spouse's separate return under "
             "Pub 519 ch. 6's restrictions (see the spouse's separate-return note), and the range ALSO prices it for "
-            "the whole year under RESIDENT rules (Form 1040: the standard deduction, the regular and preferential "
-            f"rates, deposit interest taxed in full) — married-filing-separately would then total "
-            f"{_signed_dollars(spouse_resident_alternative)} — and under NONRESIDENT rules (Form 1040-NR: no "
-            "standard deduction, flat rates on investment income, the IRC 871(i)(2)(A) exclusion only for the deposit interest "
-            "recorded as received before the residency starting date) — "
-            f"{_signed_dollars(spouse_nra_alternative)} (+ refund / - owed). The resident reading is lawful if your "
-            f"spouse was a U.S. resident during any part of {year - 1} (Pub 519 ch. 1: \"you will be considered a U.S. "
-            "resident at the beginning of the current year\" — the spouse's prior-year return is not a recorded "
-            "fact here), the nonresident one only if the dates on the spouse's visa timeline are wrong. Record the "
-            "spouse's visa timeline and days in the US to settle it."
+            "the whole year. " + " ".join(ways)
         )
     elif spouse_nra_alternative is not None:
         if spouse_nra_assumed:
@@ -6467,6 +6534,11 @@ def estimate_refund(
         )
         if note is not None:
             assumptions.append(note)
+        if income.dividends:
+            before = paid_as_nonresident(profile, year, 0, knowledge_dir)
+            assumptions.append(split_year_dividends_note(
+                profile, income.dividends, before,
+                _phrase(_point_outcome(primary, record=False, self_reading=before).bottom), knowledge_dir))
     spouse_return_priced = spouse_split and (_MFS in statuses or "head_of_household" in statuses)
     if spouse_period_rule and spouse_return_priced:
         note = _dual_deposit_note(

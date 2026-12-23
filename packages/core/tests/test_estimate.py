@@ -3582,6 +3582,11 @@ def _dual_2025(**kwargs) -> Profile:
     return _visa_profile(_H1B_2025, _H1B_2025_DAYS, **kwargs)
 
 
+def _dual_2025_open(**kwargs) -> Profile:
+    """The same arrival with the days of 2024 not recorded: a residence in 2024 (route (i)) is not ruled out."""
+    return _visa_profile(_H1B_2025, {2025: 306}, **kwargs)
+
+
 def _signed(value: int) -> str:
     return f"{'+' if value >= 0 else '-'}${abs(value):,}"
 
@@ -3596,10 +3601,11 @@ def _sd(status: str, year: int) -> int:
 
 def test_p018_dual_status_acceptance_h1b_arrival_2026_prices_the_range():
     # The ROADMAP acceptance: H-1B arrival 2026-03-01 (306 days) -> the low end has deduction 0,
-    # the high end the standard deduction, and the assumption names the range.
+    # the high end the standard deduction, and the assumption names the range — while the days of 2025 are not
+    # recorded. With 0 days in 2025 nobody was a resident then (IRC 7701(b)(1)(A), (3)(A)(i)): one figure.
     from taxfill_core.residency import classify
 
-    days = {2026: 306, 2025: 0, 2024: 0}
+    days = {2026: 306}
     assert classify([{"status": "H-1B", "start": "2026-03-01", "end": None}], days, 2026).classification == (
         "dual_status_candidate")
     est = estimate_refund(
@@ -3609,12 +3615,17 @@ def test_p018_dual_status_acceptance_h1b_arrival_2026_prices_the_range():
     low_end = 8_000 - _tax(60_000, "single", 2026)
     high_end = 8_000 - _tax(60_000 - _sd("single", 2026), "single", 2026)
     assert (est.point, est.low, est.high) == (low_end, low_end, high_end) and low_end < high_end
+    settled = estimate_refund(
+        _visa_profile([("H-1B", date(2026, 3, 1), None)], {**days, 2025: 0, 2024: 0}), 2026,
+        IncomeSnapshot(wages=60_000, federal_withholding=8_000),
+    )
+    assert settled.point == settled.low == settled.high == low_end
     deduction = next(line for line in est.composition if line.slot == "deduction")
     assert deduction.amount == 0 and "dual-status year — no standard deduction: Pub 519 ch. 6" in deduction.label
     caveat = est.residency_caveat
     assert caveat in est.assumptions and caveat in est.what_would_change_it
     assert "The range ALSO prices the full-year-resident figure" in caveat and f"single: {_signed(high_end)}" in caveat
-    assert "(i) you were a U.S. resident during 2025" in caveat and "record the return you filed for 2025" in caveat
+    assert "(i) you were a U.S. resident during 2025" in caveat and "or the return you filed for 2025" in caveat
     assert "(iii) the dates on the visa timeline are wrong" in caveat and "(ii)" not in caveat   # unmarried
     assert not any(a.startswith("Standard deduction assumed") for a in est.assumptions)
     assert any("the residency reading named in these notes may keep a range of its own" in a for a in est.assumptions)
@@ -3697,7 +3708,7 @@ def test_p018_dual_status_unanswered_marital_status_keeps_the_election_route_con
 def test_p018_dual_status_bars_the_eitc_and_the_education_credits():
     # Probe A2's shape: before JF5b part 2 this point claimed the EITC and a refundable AOTC.
     income = IncomeSnapshot(wages=12_000, federal_withholding=500, aotc_qualified_expenses=[4_000])
-    est = estimate_refund(_dual_2025(), 2025, income)
+    est = estimate_refund(_dual_2025_open(), 2025, income)
     assert est.point == est.low == 500 - _tax(12_000, "single", 2025)
     assert not {line.slot for line in est.composition} & {"eitc", "aotc_refundable", "education_credits_nonrefundable"}
     # The other end: the same inputs for a full-year resident (a U.S. citizen's single figure).
@@ -3746,7 +3757,7 @@ def test_p018_dual_status_married_pair_prices_each_return_by_its_own_rules():
 
 def test_p018_dual_status_itemized_deductions_are_used_on_the_point():
     income = IncomeSnapshot(wages=50_000, federal_withholding=6_000, itemized_deductions=4_000)
-    est = estimate_refund(_dual_2025(), 2025, income)
+    est = estimate_refund(_dual_2025_open(), 2025, income)
     assert est.point == 6_000 - _tax(46_000, "single", 2025)
     assert "— $4,000 of itemized deductions used" in est.residency_caveat
     assert est.high == 6_000 - _tax(50_000 - _sd("single", 2025), "single", 2025)   # max(itemized, standard)
@@ -4094,7 +4105,7 @@ def test_p018_a_dual_status_confirmed_head_of_household_quotes_the_ch6_bar():
 
 
 def test_p018_route_one_never_asks_for_a_prior_return_already_recorded():
-    est = estimate_refund(_dual_2025(prior={2024: "not_filed"}), 2025, _WAGES)
+    est = estimate_refund(_dual_2025_open(prior={2024: "not_filed"}), 2025, _WAGES)
     caveat = est.residency_caveat
     assert "recorded as 'not_filed', which does not settle 2024's residency (not filing says nothing" in caveat
     assert "record the return you filed for 2024 in prior_filings.return_forms" not in caveat
@@ -4104,10 +4115,10 @@ def test_p018_the_dual_status_range_spans_every_candidates_resident_figure():
     # A dual-status widow in the qualifying-surviving-spouse window (candidates single + QSS): the
     # range's high end is the resident QSS figure, not only the primary's resident figure.
     widow = dict(marital="widowed", spouse_death_year=_ans(2024), dependents=[_kid_with_ssn()])
-    est = estimate_refund(_dual_2025(**widow), 2025, _WAGES)
+    est = estimate_refund(_dual_2025_open(**widow), 2025, _WAGES)
     assert {c.status for c in est.comparison.candidates} == {"single", "qualifying_surviving_spouse"}
     # The full-year-resident figures, read off the same facts made resident from January 1 (route (i)).
-    resident = estimate_refund(_dual_2025(**widow, prior={2024: "1040"}), 2025, _WAGES)
+    resident = estimate_refund(_dual_2025_open(**widow, prior={2024: "1040"}), 2025, _WAGES)
     resident_qss = next(c.bottom_line for c in resident.comparison.candidates
                         if c.status == "qualifying_surviving_spouse")
     assert est.high == resident_qss > max(c.bottom_line for c in est.comparison.candidates)
@@ -4128,7 +4139,7 @@ def test_p018_dual_status_rates_with_an_unanswered_marital_status_name_both_colu
 
 
 def test_p018_the_dual_status_resident_end_says_head_of_household_is_not_priced():
-    est = estimate_refund(_dual_2025(dependents=[_kid_with_ssn()]), 2025, _WAGES)
+    est = estimate_refund(_dual_2025_open(dependents=[_kid_with_ssn()]), 2025, _WAGES)
     assert "head of household, which a full-year resident with a qualifying person may use, is not priced" in (
         est.residency_caveat)
 
@@ -4480,6 +4491,7 @@ def test_p018_a_dual_status_taxpayers_candidate_is_the_6013h_choice_and_route_ii
     # NEW IRC 6013(h) choice (no answer recorded), and the dual-status caveat keeps route (i) for
     # the same-status resident figure while route (ii) names the joint candidate.
     profile = _h1b_arrival_2025(spouse=Spouse(us_person=_ans(True)))
+    del profile.residency_facts.days_in_us[2024]
     income = IncomeSnapshot(wages=70_000, federal_withholding=9_000,
                             spouse=IncomeSnapshot(wages=25_000, federal_withholding=2_500))
     est = estimate_refund(profile, 2025, income)
@@ -4501,7 +4513,9 @@ def test_p018_a_dual_status_taxpayers_candidate_is_the_6013h_choice_and_route_ii
 def test_p018_a_dual_status_spouse_return_is_priced_under_chapter_6_at_the_point():
     # The spouse's own dual-status year (no election): the spouse's separate return takes no standard
     # deduction and MFS rates at the point (the spouse's itemized deductions used), and the range
-    # prices it for the whole year under resident rules and under Form 1040-NR rules.
+    # prices it for the whole year under resident rules: the first U.S. entry is not recorded, so an
+    # earlier stay could have made the spouse a resident of 2024. A nonresident for the whole year is
+    # no reading of these facts (IRC 7701(b)(2)(A)).
     income = IncomeSnapshot(
         wages=70_000, federal_withholding=9_000,
         spouse=IncomeSnapshot(wages=25_000, federal_withholding=2_500, itemized_deductions=3_000))
@@ -4521,7 +4535,7 @@ def test_p018_a_dual_status_spouse_return_is_priced_under_chapter_6_at_the_point
     assert "is subject to the flat 30% rate or lower treaty rate" in note
     ranges = next(a for a in est.assumptions if a.startswith("The spouse's own facts show a DUAL-STATUS year"))
     assert f"married-filing-separately would then total {_signed(resident)}" in ranges
-    assert "under NONRESIDENT rules (Form 1040-NR" in ranges
+    assert "NONRESIDENT rules" not in ranges and "first entry into the U.S." in ranges
     deduction = next(a for a in est.assumptions if a.startswith("Married filing separately (two returns)"))
     assert "a dual-status year has no standard deduction" in deduction or "BOTH ITEMIZE" in deduction
 

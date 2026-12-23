@@ -19,6 +19,9 @@
 * Pay a treaty exempts. Form W-2, box 1, does not contain the part that Form 1042-S reports: that part goes on Schedule OI
   and line 1k and is never taken off the wages. "Do not include this exempt income on any other line of Form 1040-NR"
   (Instructions for Form 1040-NR (2025) p. 19, line 1k; p. 18, line 1a, Example 1).
+* A split year. Treas. Reg. 1.871-13(a)(1) taxes it "under two different sets of rules, one relating to resident aliens for
+  the period of residence and the other relating to nonresident aliens for the period of nonresidence". Dividends paid in
+  the part as a nonresident bear the flat rate above. When they were paid is not recorded.
 * Self-employment. "The term 'self-employment income' means the net earnings from self-employment derived by an individual
   (other than a nonresident alien individual, except as provided by an agreement under section 233 of the Social Security
   Act)" (IRC 1402(b)): no self-employment tax, so no half of it to deduct, and no Additional Medicare Tax on the profit.
@@ -47,7 +50,7 @@ if TYPE_CHECKING:
 __all__ = [
     "FLAT_TAX_SOURCE", "DependentsRule", "Reading", "benefits_note", "country_key", "country_name", "dependents_note",
     "dependents_rule", "exempt_pay_notes", "flat_rate_part", "investment_notes", "nonresident_readings", "nonresidents_by_end",
-    "resident_readings", "self_employment_notes", "untold_exempt_pay",
+    "paid_as_nonresident", "resident_readings", "self_employment_notes", "split_year_dividends_note", "untold_exempt_pay",
 ]
 
 # How a citizenship can be written beside the names normalize_treaty_country knows: ISO codes and the word for a citizen.
@@ -88,6 +91,7 @@ class Reading(NamedTuple):
     gains: Decimal = STATUTORY_RATE
     exempt_elsewhere: int = 0  # how much of the treaty-exempt pay no income field contains, beyond what is recorded
     no_se_tax: tuple[int, ...] = ()  # which persons of the return owe no self-employment tax, by their place on it
+    paid_as_nonresident: bool = False  # a split year's dividends and other interest were all paid while a nonresident
 
 
 def country_name(profile: Profile) -> str | None:
@@ -354,6 +358,22 @@ def investment_notes(profile: Profile, year: int, person: int, income: IncomeSna
     return notes
 
 
+def paid_as_nonresident(profile: Profile, year: int, person: int, knowledge_dir) -> Reading:
+    """A split year whose dividends, and whose interest that is not on a bank deposit, were all paid while a nonresident."""
+    rates = _rates(profile, year, person, knowledge_dir)
+    return Reading(dividends=rates["dividends"][0], interest=rates["interest"][0], paid_as_nonresident=True)
+
+
+def split_year_dividends_note(profile: Profile, dividends: int, reading: Reading, other_way: str, knowledge_dir) -> str:
+    """The dividends of a year of arrival in words. ``other_way``: this estimate with ``reading``."""
+    by_treaty = _treaty(country_key(profile), knowledge_dir) is not None
+    source = f"by the tax treaty with {country_name(profile)}" if by_treaty else "or a lower rate by a tax treaty"
+    return (
+        f"The dividends of ${dividends:,} are taxed at the rates of a resident, as if all of them were paid after your "
+        f"residency began. What was paid before is taxed at a flat {_percent(reading.dividends)} instead ({source}), without "
+        f"deductions (Treas. Reg. 1.871-13(a)(1)): if that is all of it, this estimate is {other_way}.")
+
+
 # ── pay a treaty exempts ─────────────────────────────────────────────────────
 def untold_exempt_pay(*people: IncomeSnapshot) -> int:
     """Treaty-exempt income of which nobody said how much of it is on Form 1042-S."""
@@ -464,11 +484,12 @@ def _flat_tax(columns: Iterable[tuple[Decimal, int]]) -> int:
 
 def flat_rate_part(income: IncomeSnapshot, reading: Reading) -> tuple[IncomeSnapshot, int, int]:
     """Take what Schedule NEC is for off a nonresident's snapshot: the rest, the tax on the investments and the tax on the
-    social security benefits."""
+    social security benefits. Of a split year (Reading.paid_as_nonresident) only dividends and interest."""
+    split = reading.paid_as_nonresident
+    others = () if split else ("capital_gain_long", "capital_gain_short", "social_security_benefits")
     rest = income.model_copy(update={
-        "dividends": 0, "qualified_dividends": 0, "interest": income.bank_deposit_interest, "capital_gain_long": 0,
-        "capital_gain_short": 0, "social_security_benefits": 0})
-    invested = [(getattr(reading, kind), amount) for kind, amount in _invested(income).items()]
-    benefits = (reading.benefits.rate, irs_round(reading.benefits.part * income.social_security_benefits))
+        "dividends": 0, "qualified_dividends": 0, "interest": income.bank_deposit_interest, **dict.fromkeys(others, 0)})
+    invested = [(getattr(reading, kind), amount) for kind, amount in _invested(income).items() if not split or kind != "gains"]
+    benefits = (reading.benefits.rate, 0 if split else irs_round(reading.benefits.part * income.social_security_benefits))
     investments = _flat_tax(invested)
     return rest, investments, _flat_tax([*invested, benefits]) - investments
