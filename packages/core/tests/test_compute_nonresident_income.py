@@ -111,6 +111,10 @@ def test_interest_a_treaty_frees():
     done = compute_return(facts("Canada", slip(b1="1", b2="700", b7a="210"), treaty_investment_rates="claim"))
     assert amounts(done, "sched_nec") == {"2c.d": 700, "13d": 700, "14d": 0, "15": 0}
     assert done.entries["sched_nec"] == {"d.rate": "0"} and done.outcome.amount == 210 and "1k" not in amounts(done)
+    # Withheld by another agent (box 8), so box 7a is 0 and box 10 is not; and withheld here and repaid in the year (box 9).
+    for paid, credit in (("0", "70"), ("70", "0")):
+        done = compute_return(facts("Canada", slip(b1="1", b2="700", b3a="04", b7a=paid, b10=credit), treaty_investment_rates="claim"))
+        assert amounts(done, "sched_nec") == {"2c.d": 700, "13d": 700, "14d": 0, "15": 0} and "1k" not in amounts(done)
     assert codes(facts("China", slip(b1="1", b2="700", b3a="04"), treaty_investment_rates="claim")) == {"facts_contradict"}
     # The payer shows it as exempt by treaty: only the person's own claim says whether 30% is due on it.
     assert codes(facts("Canada", slip(b1="1", b2="700", b3a="04"))) == {"treaty_investment_rates"}
