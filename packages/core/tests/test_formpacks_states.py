@@ -19,7 +19,7 @@ from taxfill_core.render import render_pdf
 from taxfill_core.schemas.formpack import load_pack
 from taxfill_core.verify import relations, verify_form
 
-from test_formpacks_federal import _SHA256_PLACEHOLDER, _assert_section_clean, synthetic_values
+from test_formpacks_federal import _SHA256_PLACEHOLDER, _assert_section_clean, _needs_rehearsal, synthetic_values
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 STATE_PACK_PATHS = sorted((REPO_ROOT / "formpacks" / "states").glob("*/*/*/pack.yaml"))
@@ -62,9 +62,10 @@ if STATE_PACK_PATHS:
             pytest.skip(f"cache empty and network unreachable: {exc}")
         values = synthetic_values(pack)
         filled = tmp_path / f"{_pack_id(pack_path)}_filled.pdf"
-        result = fill_form(pack, values, blank, filled)
+        rehearsal = _needs_rehearsal(pack)  # a planning-only year (2026) fills as a stamped rehearsal, or not at all
+        result = fill_form(pack, values, blank, filled, rehearsal=rehearsal)
         assert set(result.written), "the pack mapped no fillable lines"
-        report = verify_form(pack, filled, expected=values)
+        report = verify_form(pack, filled, expected=values, rehearsal=rehearsal)
         _assert_section_clean(report.assertions, "assertion diff")
         _assert_section_clean(report.clipping, "clipping scan")
         _assert_section_clean(report.checkboxes, "checkbox audit")

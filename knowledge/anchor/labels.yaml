@@ -77,11 +77,11 @@ measurements:
     spouse_blind: 15
     single: 14
 - method: jk15-v6
-  packs: 282
+  packs: 285
   all_named_options:
-    widgets: 3220
-    label_names_option: 2054
-    rate: 0.6379
+    widgets: 3228
+    label_names_option: 2058
+    rate: 0.6375
     no_label: 91
   yes_no:
     widgets: 1036
