@@ -46,7 +46,7 @@ The 2022 schedule packs serve Form 1040-NR, which attaches them; there is no For
 | Form | 2023 | 2024 | 2025 | 2026 † |
 |---|---|---|---|---|
 | Form 1040-ES | ✓ | ✓ | ✓ | ✓ |
-| Form 4868 | ✓ | ✓ | ✓ | draft |
+| Form 4868 | ✓ | ✓ | ✓ | rehearsal |
 | Form 1040-X | ✓ | ✓ | ✓ | draft |
 
 ### Other forms and attachments

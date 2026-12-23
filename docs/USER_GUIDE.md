@@ -335,6 +335,6 @@ A dual-status year is prepared for TY2025 only, and only with U.S. W-2 wages alo
 separately, itemized deductions, no credits or dependents: `calc` op `dual_status_return`, a paper return). Any other
 dual-status year is handed off to a paid preparer. The First-Year Choice is worked by `calc` op `first_year_choice`
 and is made only when you decide to make it.
-As of December 17, 2026, eight packs still use drafts, including Form 8949. Only the 1040-ES vouchers
+As of December 23, 2026, seven packs still use drafts, including Form 8949. Only the 1040-ES vouchers
 are enabled outside rehearsal. Check [form coverage](COVERAGE.md) before use. Maintainers
 track the remaining work in [dev/ROADMAP.md](dev/ROADMAP.md).

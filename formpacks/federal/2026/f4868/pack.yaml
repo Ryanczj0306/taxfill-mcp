@@ -1,3 +1,11 @@
+# MIGRATED TO THE IRS FINAL 2026-12-23 BY HAND: scripts/repin_final.py judged this form needs_remap, which its --write
+# refuses. Final https://www.irs.gov/pub/irs-prior/f4868--2026.pdf (sha256 e04fba59dd856bb8…, posted 2026-12-23,
+# footer "Created 12/18/26"), 4 page(s), 18 widgets; the draft's cover sheet is gone, so every page is one lower.
+# NO LINE REBOUND. No widget changed name, type, flag, state or place. The verdict is for WORDS only, two phrases of
+# page 1's Free File sentence: "Explore ways to file for FREE at www.irs.gov/FFForm." (draft "For more details, go to
+# www.irs.gov/FreeFile."). The boxes of lines 4-7 and the unmapped page 3 box print at 9 pt (draft 8); ten digits
+# still fit. Read on filled renders of the final; the label-adjacency preview brings no new disagreement.
+#
 # f4868 2026 — DRAFTS-FIRST (Phase J JT5a, read 2026-09-27). Mapped from the IRS early-release DRAFT
 # (irs.gov/pub/irs-dft/f4868--dft.pdf, footer "Created 12/1/26"; first mapped from the "Created 5/13/26"
 # draft, see the re-post note below). Its cover sheet: "there are never any changes to the last posted
@@ -65,14 +73,13 @@
 form: "4868"
 jurisdiction: federal
 tax_year: 2026
-source_url: https://www.irs.gov/pub/irs-dft/f4868--dft.pdf
-pdf_sha256: "e8a27f8384db51a1e45f009e32fe8f0c9d3b59ad557ee75b46dd552bd317646c"
-source_status: draft
-draft_created: "12/1/26"
+source_url: https://www.irs.gov/pub/irs-prior/f4868--2026.pdf
+pdf_sha256: "e04fba59dd856bb8d430567053836f5c1d290749f7bc68d3e9e8848d660568b5"
+source_status: final
 acroform_root: "topmostSubform[0]"
 fields:
   # ---- header --------------------------------------------------------------
-  # "For calendar year 2025, or other tax year beginning ____, 2025, and
+  # "For calendar year 2026, or other tax year beginning ____, 2026, and
   # ending ____, 20__" -- leave all three blank for a normal calendar-year
   # filing (fiscal-year filers must paper-file, per the form's own note).
   - { line: "fiscal_year.beginning", field: "Page1[0].VoucherHeader[0].f1_1[0]", type: text }
@@ -94,8 +101,8 @@ fields:
   # Line 3 "Spouse's social security number" (the SSN shown second on a joint return).
   - { line: "spouse.identifying_number", field: "Page1[0].PartI_ReadOrder[0].f1_10[0]", type: text, maxlen: 11 }
   # ---- Part II: Individual Income Tax --------------------------------------
-  - { line: "4", field: "Page1[0].f1_11[0]", type: money }   # Estimate of total tax liability for 2025
-  - { line: "5", field: "Page1[0].f1_12[0]", type: money }   # Total 2025 payments
+  - { line: "4", field: "Page1[0].f1_11[0]", type: money }   # Estimate of total tax liability for 2026
+  - { line: "5", field: "Page1[0].f1_12[0]", type: money }   # Total 2026 payments
   - { line: "6", field: "Page1[0].f1_13[0]", type: money }   # Balance due (line 4 - line 5)
   - { line: "7", field: "Page1[0].f1_14[0]", type: money }   # Amount you're paying
   # Line 8: out of the country (U.S. citizen/resident) -- single checkbox.
@@ -107,11 +114,11 @@ fields:
 relations:
   # "Balance due. Subtract line 5 from line 4. If line 5 is more than line 4,
   # enter -0-." (page 3, Line 6 instructions -- re-verified verbatim on the
-  # 2025 blank).
+  # 2026 final).
   - "6 == max(0, 4 - 5)"
-# Lines 4 and 5 are the tax/payments the filer EXPECTS to report on the 2025
-# return (2025 instructions, page 3: 1040/1040-SR/1040-NR line 24 / line 33,
-# re-verified on this blank) -- but Form 4868 is filed BEFORE that return
+# Lines 4 and 5 are the tax/payments the filer EXPECTS to report on the 2026
+# return (2026 final, page 3: 1040/1040-SR/1040-NR line 24a / line 33; the
+# 2025 form named line 24) -- but Form 4868 is filed BEFORE that return
 # exists, so they are estimates the filer enters, not hard copies of another
 # in-filing form. Hence no cross_form equality.
 cross_form: []

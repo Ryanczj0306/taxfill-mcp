@@ -213,16 +213,18 @@ person checks, signs and files.
   - A 6th calendar year as a student is flagged (Pub. 519 (2025) p. 7) and asked, never treated as exempt.
   - Synthetic Texas controls: F-1 OPT to H-1B on October 1, 2025 (92 counted days, Form 1040-NR, the choice open but
     not made), the STEM OPT student who stays exempt all year, and the 6th-year student.
-- **TY2026 finals and re-drafts, read 2026-12-21 (JT6).** The 2026 year stays provisional.
+- **TY2026 finals and re-drafts, read 2026-12-21 and 2026-12-23 (JT6).** The 2026 year stays provisional.
   - The final Form 1040-V (2026) moves Arizona, Colorado, Oregon, Pennsylvania and Washington's with-payment address
     to P.O. Box 1214, Charlotte (the draft grouped them with Louisville). `file_and_pay` follows it, and a TY2026
     dual-status return with a payment takes the 1040-V's dual-status row, P.O. Box 1303, Charlotte.
   - The finals of Pub 915 (2026), the Instructions for Form 2441 (2026), Form 2441 and Form 8863 now back the
     taxable Social Security, dependent-care and education-credit blocks; no figure changed.
   - The IRS re-created two drafts at the same URLs. Schedule A ("Created 12/9/26"): line 13 is "Reserved" on a
-    read-only box and line 15 takes the worksheet's line 7, so the pack no longer fills 13 or checks `15 == 13 + 14`.
-    Form 4868 ("Created 12/1/26"): wording only. Both packs are re-pinned and stay drafts.
-  - Not final yet: Forms 1040-X, 2210, 4868, 8949 and 8995, Schedules 3-A, A and A (Form 1040-NR), the 2026
+    read-only box and line 15 takes the worksheet's line 7, so the pack no longer fills 13 or checks `15 == 13 + 14`;
+    it stays a draft. Form 4868 ("Created 12/1/26"): wording only.
+  - Form 4868 (2026) is final since 2026-12-23. Its pack and the 2026 due dates now cite that final; no box, no date
+    and no quoted sentence changed. Like every 2026 return form it fills in rehearsal mode only.
+  - Not final yet: Forms 1040-X, 2210, 8949 and 8995, Schedules 3-A, A and A (Form 1040-NR), the 2026
     Instructions for Form 1040 and 1040-NR (posted as drafts; no address or filing threshold is taken from a draft)
     and Pub 501.
 - **The finals watch reads the knowledge pack.** `scripts/check_finals.py` stops re-alerting a publication whose
@@ -369,8 +371,8 @@ person checks, signs and files.
   filing-grade.
 - **State amended returns are pointers.** No state amended form has a pack, and only Georgia's knowledge carries
   its amended-return rules; for every other state the checklist names the revenue department's site.
-- **No TY2026 final forms.** The 2026 packs stay unfilable for filing until a later release re-pins them on the
-  IRS's final 2026 forms.
+- **No TY2026 filing.** Some 2026 forms and the 2026 Instructions for Forms 1040 and 1040-NR are still IRS drafts.
+  The 2026 packs (Form 1040-ES excepted), those on a final form too, stay unfilable for filing until a later release.
 - **No proven one-click install yet.** `taxfill.mcpb` uses the MCPB format's experimental uv runtime (manifest
   0.4). On a Claude Desktop build without that runtime, install uv first
   (https://docs.astral.sh/uv/getting-started/installation/); a build that only knows an older manifest version

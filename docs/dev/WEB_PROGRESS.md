@@ -62,3 +62,5 @@ of the phase before it has passed.
   box by a second reader. 15,881 offline tests, 0 failed; earlier output identical. Fill refuses until federal 2026 is
   filing-grade; then re-check the three blanks for re-issues. No 2026 nonresident or part-year packs. IL 2025 still
   points at a rotating address because no stable copy is posted yet.
+- **2026-12-23, federal 2026:** Form 4868's final posted, and its pack is on it (rehearsal only, like the year). The
+  other seven forms of the 2026-12-22 list still answer 404.

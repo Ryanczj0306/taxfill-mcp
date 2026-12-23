@@ -135,7 +135,7 @@ recorded with its authority in `RECONCILIATION.md`, your audit trail. Progress i
 | **Documents read** | 29 tax-document kinds (W-2, 1099s, 1098s, 1042-S, …) |
 
 TY2026 remains in rehearsal mode for returns even where a final IRS PDF is available.
-As of December 17, 2026, eight packs still use drafts, including Form 8949. Only the 1040-ES vouchers
+As of December 23, 2026, seven packs still use drafts, including Form 8949. Only the 1040-ES vouchers
 are enabled outside rehearsal. Check [form coverage](docs/COVERAGE.md) before use.
 Full form-by-year matrix: [docs/COVERAGE.md](docs/COVERAGE.md).
 
