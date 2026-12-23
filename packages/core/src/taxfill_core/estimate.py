@@ -122,9 +122,26 @@ _LABEL = "ESTIMATE"
 # converge to a filed number, and fill/verify refuse the year outright".
 _PROJECTION_LABEL = "PROJECTION"
 
-# One dependent as threaded into the per-status computation: (age at the end of
-# the tax year, or None when the date of birth is unknown; has_ssn as answered).
-_DepInfo = tuple[int | None, bool | None]
+class _Dep(NamedTuple):
+    """One dependent, as the credits see them."""
+
+    age: int | None  # at December 31, None without a date of birth, below zero when born after the year
+    ssn: bool | None  # a Social Security number valid for work
+    child: bool = True  # False: the recorded relationship cannot make a qualifying child
+    housemate: bool = False  # a dependent only as a member of the household all year
+
+
+# The recorded relationship, one word by itself (same_name takes out spaces and signs). None of these people can be a
+# qualifying child (IRC 152(c)(2): a child, a brother or sister, or a descendant of one), so they bring the credit for other
+# dependents only. A relative of the first group may live elsewhere (152(d)(2)(C), (D), (F), (G)); the others are dependents
+# only as members of the household (152(d)(2)(H)). A word that is not here decides nothing.
+_RELATIVES = frozenset(map(same_name, (
+    "parent", "mother", "father", "mom", "mum", "dad", "stepparent", "stepmother", "stepfather", "grandparent", "grandmother",
+    "grandfather", "grandma", "grandpa", "great-grandparent", "great-grandmother", "great-grandfather", "aunt", "uncle",
+    "parent-in-law", "mother-in-law", "father-in-law", "son-in-law", "daughter-in-law", "brother-in-law", "sister-in-law")))
+_HOUSEMATES = frozenset(map(same_name, (
+    "cousin", "friend", "partner", "unmarried partner", "domestic partner", "life partner", "girlfriend", "boyfriend", "fiance",
+    "fiancee", "fiancé", "significant other", "roommate", "housemate", "flatmate", "foster parent")))
 
 
 # The IncomeSnapshot fields its validator checks against each other (JF1b.6): a subset and
@@ -1522,6 +1539,11 @@ def _candidate_statuses(
 ) -> tuple[list[str], bool]:
     """Return (ordered candidate statuses, status_assumed). Primary (headline) is first.
 
+    A dependent keeps head of household in the range only when the recorded relationship allows it: not for somebody who is a
+    dependent only as a member of the household (IRC 2(b)(3)(B)(i)), and not for a relative recorded as neither a citizen,
+    national nor resident, who is no dependent (Pub 501, Table 4: a qualifying child counts "whether or not the child meets
+    the citizen or resident test").
+
     ``classification`` is the computed federal residency result ('resident' /
     'nonresident' / 'dual_status_candidate' / None). A confirmed NONRESIDENT
     alien files Form 1040-NR, which cannot use married_filing_jointly or
@@ -1554,6 +1576,9 @@ def _candidate_statuses(
     """
     hh = profile.household
     restricted = classification in ("nonresident", "dual_status_candidate")
+    words = [(same_name(d.relationship or ""), d.is_us_citizen_national_or_resident) for d in hh.dependents] if hh else []
+    child_listed = any(word not in _RELATIVES | _HOUSEMATES for word, _ in words)
+    home_for = child_listed or any(word in _RELATIVES and us is not False for word, us in words)
     if hh is not None and hh.filing_status is not None and hh.filing_status.value:
         confirmed = str(hh.filing_status.value)
         if confirmed == "head_of_household" and restricted:
@@ -1577,7 +1602,7 @@ def _candidate_statuses(
             return ["married_filing_separately", *(["married_filing_jointly"] if election_candidate else [])], True
         if no_joint or nra_spouse_hoh:
             hoh_qp = hh.hoh_qualifying_person
-            hoh = _confirmed_true(hoh_qp) or (bool(hh.dependents) and not (hoh_qp is not None and hoh_qp.value is False))
+            hoh = _confirmed_true(hoh_qp) or (home_for and not (hoh_qp is not None and hoh_qp.value is False))
             first = [] if no_joint else ["married_filing_jointly"]
             return [*first, "married_filing_separately", *(["head_of_household"] if hoh else [])], True
         return ["married_filing_jointly", "married_filing_separately"], True
@@ -1592,7 +1617,7 @@ def _candidate_statuses(
         if _qss_window_open(hh, year):
             if _confirmed_true(hh.maintained_home_for_dependent_child):
                 return ["qualifying_surviving_spouse", "single"], True
-            if hh.maintained_home_for_dependent_child is None and hh.dependents:
+            if hh.maintained_home_for_dependent_child is None and child_listed:
                 return ["single", "qualifying_surviving_spouse"], True
         return ["single"], True
     # Unmarried. Head of household is offered only as the PRIMARY (headline) when the
@@ -1602,7 +1627,7 @@ def _candidate_statuses(
     # all, and a dual-status-year filer generally cannot either (Pub 519).
     if hh is not None and not restricted and _confirmed_true(hh.hoh_qualifying_person):
         return ["head_of_household", "single"], True
-    if hh is not None and not restricted and hh.dependents:
+    if not restricted and home_for:
         return ["single", "head_of_household"], True
     return ["single"], True
 
@@ -3444,6 +3469,10 @@ _OPEN_FACTS = {
         "The credit for too much Social Security tax takes all of these employers as ONE person's employers. The limit is per "
         "person: if some of the forms are your spouse's, the result is up to {by}. Give each spouse's own amounts "
         "(income.spouse).",
+    "household_member":
+        "A cousin, friend, partner or roommate is your dependent only if the person lived with you all year as a member of your "
+        "household (IRC 152(d)(2)(H)). This estimate takes it that yours did. If not, the result is {by}: take the person out "
+        "of the dependents.",
     "care_costs":
         "What your employers paid for dependent care (W-2 box 10) stays untaxed only up to what the care cost, and no cost is "
         "recorded. This estimate takes it that the care cost at least as much; if there was no such cost, the result is {by}. "
@@ -4327,19 +4356,17 @@ def _build_roadmap(
 # ---------------------------------------------------------------------------
 
 
-def _dependent_infos(profile: Profile, year: int) -> list[_DepInfo]:
-    """(age at Dec 31 of ``year``, has_ssn) per dependent; age None when DOB unknown.
-
-    A DOB after the tax year yields a NEGATIVE age — downstream logic excludes
-    such a dependent from every credit without triggering the provide-DOB nudge.
-    """
-    hh = profile.household
-    if hh is None:
-        return []
-    return [
-        ((year - d.dob.year) if d.dob is not None else None, d.has_ssn)
-        for d in hh.dependents
-    ]
+def _dependent_infos(profile: Profile, year: int) -> list[_Dep]:
+    """The dependents of the credits. Somebody who is not a U.S. citizen, national or resident is none (IRC 152(b)(3)), and
+    who lives in Canada or Mexico, and can be one, brings no credit either (Instructions for Schedule 8812). A date of birth
+    after the year gives an age below zero: no credit, and no question for the date."""
+    out = []
+    for d in profile.household.dependents if profile.household is not None else []:
+        if d.is_us_citizen_national_or_resident is not False:
+            word = same_name(d.relationship or "")
+            out.append(_Dep(year - d.dob.year if d.dob is not None else None, d.has_ssn,
+                            child=word not in _RELATIVES | _HOUSEMATES, housemate=word in _HOUSEMATES))
+    return out
 
 
 def _phaseout_reduction(magi: int, threshold: int) -> int:
@@ -4490,7 +4517,7 @@ def _price(
     knowledge_dir,
     *,
     nonresident: bool = False,
-    deps: list[_DepInfo] | tuple[_DepInfo, ...] = (),
+    deps: list[_Dep] | tuple[_Dep, ...] = (),
     people: tuple[IncomeSnapshot, ...] = (),
     notes: set[str] | None = None,
     deduction_mode: str | None = None,
@@ -5092,17 +5119,22 @@ def _price(
                 else:
                     notes.add("dependent_care_zero")
 
-    # Child tax credit / credit for other dependents. Qualifying child = DOB known,
-    # age at year end under the year's limit (17; 18 in 2021), and a work-eligible
-    # SSN; every other dependent WITH a known DOB gets the $500 ODC. Dependents
-    # without a DOB are excluded entirely (surfaced as an assumption upstream).
-    known_deps = [(a, s) for a, s in deps if a is not None and a >= 0]
+    # Child tax credit / credit for other dependents. Qualifying child = a relationship
+    # that allows it, DOB known, age at year end under the year's limit (17; 18 in 2021),
+    # and a work-eligible SSN; every other dependent gets the $500 ODC. Somebody who may be
+    # a child but has no DOB is excluded entirely (surfaced as an assumption upstream).
+    if any(d.housemate for d in deps):
+        open_facts.add("household_member")
+        if "household_member" in other_way:
+            deps = [d for d in deps if not d.housemate]
+    known_deps = [d for d in deps if (0 <= d.age if d.age is not None else not d.child)]
+    children = [d for d in known_deps if d.child]
     ctc_cfg = getattr(credits_block, "child_tax_credit", None) if credits_block is not None else None
     actc = 0
     rctc = 0
     if ctc_cfg and known_deps:
         child_age_limit = int(ctc_cfg.get("child_under_age", 17))
-        qc_ages = [a for a, s in known_deps if a < child_age_limit and s is True]
+        qc_ages = [d.age for d in children if d.age < child_age_limit and d.ssn is True]
         # IRC 24(h)(7)(A)(i), from tax year 2025: the filer's SSN, on a joint return one spouse's. Without it a qualifying
         # child counts as any other dependent ((h)(4)(C)).
         if qc_ages and ctc_cfg.get("taxpayer_ssn_requirement") and _ssn_missing(income, status)[1]:
@@ -5391,13 +5423,13 @@ def _price(
             # EITC qualifying child: DOB known, under 19 at year end, with an SSN.
             # (19-23 full-time students and disabled children of any age are NOT
             # modeled — disclosed upstream.)
-            n_qc_eitc = sum(1 for a, s in known_deps if a < 19 and s is True)
+            n_qc_eitc = sum(1 for d in children if d.age < 19 and d.ssn is True)
             eitc = _eitc_amount(eitc_cfg, status, agi, earned, n_qc_eitc)
             # IRC 32(c)(1)(E) and 32(m): the filer's SSN and, on a joint return, the spouse's too.
             no_ssn = _ssn_missing(income, status)[0]
             of_age = True if n_qc_eitc else _childless_age(eitc_cfg, year, dobs)
             if notes is not None:
-                older = sum(1 for a, s in known_deps if a >= 19 and s is not False)
+                older = sum(1 for d in children if d.age >= 19 and d.ssn is not False)
                 if not no_ssn and older and _eitc_amount(eitc_cfg, status, agi, earned, n_qc_eitc + older) > (
                         eitc if of_age is not False else 0):
                     notes.add("eitc_older_child")
@@ -5709,7 +5741,7 @@ def estimate_refund(
     # filer is still married outside the filing-status subsection (IRC 2(b)(2)(B): "For purposes of
     # this subsection"), so the return carries _bottom_line(married_7703=True).
     hoh_spouse_nra = spouse_nra_reading or nra_hoh_candidate
-    eitc_qualifying_child = any(a is not None and 0 <= a < 19 and ssn is True for a, ssn in deps)
+    eitc_qualifying_child = any(d.child and d.age is not None and 0 <= d.age < 19 and d.ssn is True for d in deps)
     # The separated-spouse rule (IRC 32(d)(2)) starts in TY2021; before it a lived-apart HOH was
     # unmarried for the EITC under IRC 7703(b), so the qualifying-child gate is year-bound.
     lived_apart_no_eitc = year >= 2021 and not eitc_qualifying_child
@@ -6714,7 +6746,17 @@ def estimate_refund(
         )
 
     # Dependent-credit disclosures.
-    n_no_dob = sum(1 for a, _s in deps if a is None)
+    if n_not_us := len(profile.household.dependents if profile.household is not None else []) - len(deps):
+        who, them = ("One dependent is", "that person") if n_not_us == 1 else (f"{n_not_us} dependents are", "them")
+        left_out, back_in = (
+            f"counted for {them}, and the premium tax credit's household is worked without {them}",
+            " and in that household") if income.aca_slcsp or income.aca_aptc else (f"counted for {them}", "")
+        assumptions.append(
+            f"{who} recorded as not a U.S. citizen, national or resident, so no credit is {left_out} (IRC 152(b)(3)). Somebody "
+            f"who lives in Canada or Mexico can still be your dependent{back_in}, but brings none of the credits for "
+            f"dependents either."
+        )
+    n_no_dob = sum(1 for d in deps if d.child and d.age is None)
     if n_no_dob:
         assumptions.append(
             f"{n_no_dob} dependent(s) have no date of birth on file and were EXCLUDED from the Child "
@@ -6726,12 +6768,13 @@ def estimate_refund(
     # conservative, but never silently: name the count and the dollar path.
     ssn_demotion_msg: str | None = None
     dep_ctc_cfg = None
-    if any(a is not None and a >= 0 and s is None for a, s in deps):
+    unconfirmed = [d.age for d in deps if d.child and d.age is not None and d.age >= 0 and d.ssn is None]
+    if unconfirmed:
         dep_credits = load_knowledge("federal", year, base_dir=knowledge_dir).credits
         dep_ctc_cfg = getattr(dep_credits, "child_tax_credit", None) if dep_credits is not None else None
     if dep_ctc_cfg:
         child_age_limit = int(dep_ctc_cfg.get("child_under_age", 17))
-        n_ssn_unconfirmed = sum(1 for a, s in deps if a is not None and 0 <= a < child_age_limit and s is None)
+        n_ssn_unconfirmed = sum(1 for age in unconfirmed if age < child_age_limit)
         if n_ssn_unconfirmed:
             odc = int(dep_ctc_cfg["credit_for_other_dependents"])
             per_child = int(dep_ctc_cfg["per_qualifying_child"])
@@ -6777,7 +6820,7 @@ def estimate_refund(
             f"${int(ctc_rule['credit_for_other_dependents']):,} credit for other dependents instead (IRC 24(h)(4)(C))."
         )
     child_credit = bool(ctc_rule.get("taxpayer_ssn_requirement")) and "child tax credit" in labels and any(
-        a is not None and 0 <= a < int(ctc_rule.get("child_under_age", 17)) and s is True for a, s in deps)
+        d.child and d.age is not None and 0 <= d.age < int(ctc_rule.get("child_under_age", 17)) and d.ssn is True for d in deps)
     assumed = [name for name, on in (
         ("the earned income credit (on a joint return of both spouses; IRC 32(c)(1)(E) and 32(m))",
          "earned income tax credit" in labels),
@@ -7071,7 +7114,7 @@ def estimate_refund(
     # (excess-SS / Additional Medicare Tax / NIIT ship in every current pack —
     # instrumenting those gates lands with H4's ledger, not here.)
     pack_for_gaps = load_knowledge("federal", year, base_dir=knowledge_dir)
-    known_dep_count = sum(1 for a, s in deps if a is not None and a >= 0)
+    known_dep_count = sum(1 for d in deps if (0 <= d.age if d.age is not None else not d.child))
     if known_dep_count and (
         pack_for_gaps.credits is None or getattr(pack_for_gaps.credits, "child_tax_credit", None) is None
     ):

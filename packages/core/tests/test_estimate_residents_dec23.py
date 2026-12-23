@@ -3,13 +3,15 @@ worked by hand beside its test, from the official text that is named there, befo
 """
 from __future__ import annotations
 
+from datetime import date
+
 import pytest
 import yaml
 from test_dec23_estimate_fixes import _amount, _ans, _child, _filer, _says
 
 from taxfill_core.datadir import knowledge_dir
 from taxfill_core.estimate import IncomeSnapshot, W2Facts, estimate_refund
-from taxfill_core.schemas.profile import Spouse
+from taxfill_core.schemas.profile import Dependent, Provenance, Spouse
 
 HOH, JOINT = "head_of_household", "married_filing_jointly"
 CHILD, SECOND = _child("2016-05-05"), _child("2018-01-01")
@@ -256,3 +258,74 @@ def test_a_pack_without_the_limit_names_the_benefits(tmp_path):
     est = estimate_refund(_filer(HOH, CHILD), 2025, _with_care(60_000, 5_000, 5_000), knowledge_dir=tmp_path)
     assert est.point == 3_175 and _says(est, "carries no limit for them")
     assert [(b.block, b.direction) for b in est.missing_blocks] == [("tax.dependent_care", "overstates_refund")]
+
+
+# ── who is a dependent, and who can be a child: IRC 152(b)(3), (c)(2), (d)(2); Instructions for Schedule 8812, p. 2 ──
+
+
+def _relative(relationship: str, born: str | None = "1955-03-03", ssn: bool | None = None, us: bool | None = None) -> Dependent:
+    return Dependent(name="Relative", relationship=relationship, dob=born and date.fromisoformat(born), has_ssn=ssn,
+                     is_us_citizen_national_or_resident=us, provenance=Provenance.user_stated())
+
+
+@pytest.mark.parametrize("year,withheld,refund", [
+    # Single, pay 60,000. 2025: 44,250, Tax Table 1,192.50 + 12% x 32,350 = 5,075. 2019: 47,800, 4,543 + 22% x 8,350 = 6,380.
+    # 2026: 43,900, 1,240 + 12% x 31,525 = 5,023. The credit of 500 was counted: 1,425, 1,120 and 1,477.
+    (2025, 6_000, 925), (2019, 7_000, 620), (2026, 6_000, 977),
+])
+def test_somebody_without_u_s_status_brings_no_credit(year, withheld, refund):
+    # Schedule 8812 instructions (2025), p. 2: the credit is for a person who "was a U.S. citizen, U.S. national, or U.S.
+    # resident alien"; a child who lives in Mexico "qualifies as your dependent", but "You can't use the child to claim the ODC".
+    income = IncomeSnapshot(wages=60_000, federal_withholding=withheld)
+    est = estimate_refund(_filer("single", _relative("parent", ssn=False, us=False)), year, income)
+    assert (est.low, est.point, est.high) == (refund,) * 3
+    assert _says(est, "One dependent is recorded as not a U.S. citizen, national or resident, so no credit is counted")
+    asked = estimate_refund(_filer("single", _relative("parent", ssn=False)), year, income)
+    assert asked.point == refund + 500 and not _says(asked, "citizen, national or resident")
+
+
+def test_somebody_without_u_s_status_is_not_in_the_household_of_the_premium_credit():
+    # Form 8962 (2025): 30,000 is 199% of 15,060 for one person, so 0.0196 x 30,000 = 588; credit 5,000 - 588 = 4,412, less
+    # 4,000 paid in advance = 412. Tax on 14,250 = 1,475. 2,000 - 1,475 + 412 = 937. With a household of two (146% of 20,440,
+    # nothing to contribute) and the credit of 500 it was 2,025.
+    income = IncomeSnapshot(wages=30_000, federal_withholding=2_000, aca_premiums=5_000, aca_slcsp=5_000, aca_aptc=4_000)
+    est = estimate_refund(_filer("single", _relative("parent", us=False)), 2025, income)
+    assert est.point == 937 and _says(est, "the premium tax credit's household is worked without that person")
+    assert estimate_refund(_filer("single", _relative("parent", us=True)), 2025, income).point == 2_025
+
+
+def test_a_cousin_is_no_qualifying_child_and_counts_only_in_the_household():
+    # IRC 152(c)(2) lists a child, a brother or sister and their descendants; Pub 501 (2025), p. 18: "Your cousin must live with
+    # you all year as a member of your household". Single, pay 30,000, 3,000 withheld, a cousin of 13 with a Social Security
+    # number: tax 1,475 less 500 = 975, so 2,025, and 1,525 if the cousin lived elsewhere. Was 6,986, with a child tax credit
+    # and an earned income credit, which stay for a nephew.
+    income = IncomeSnapshot(wages=30_000, federal_withholding=3_000)
+    est = estimate_refund(_filer("single", _relative("cousin", "2012-04-04", True)), 2025, income)
+    assert (est.low, est.point, est.high) == (1_525, 2_025, 2_025)
+    assert any("member of your household" in line and "the result is $500 lower" in line for line in est.what_would_change_it)
+    nephew = estimate_refund(_filer("single", _relative("nephew", "2012-04-04", True)), 2025, income)
+    assert (nephew.low, nephew.point) == (6_986, 6_986) and not _says(nephew, "member of your household")
+
+
+@pytest.mark.parametrize("relationship", ["Mother", "step-father", "grandparent", "aunt", "mother in law"])
+def test_a_relative_who_cannot_be_a_child_needs_no_date_of_birth(relationship):
+    # The credit for other dependents asks for no age. 60,000 as above: 925 + 500. Was 925 with "no date of birth on file".
+    est = estimate_refund(_filer("single", _relative(relationship, born=None)), 2025, IncomeSnapshot(
+        wages=60_000, federal_withholding=6_000))
+    assert (est.low, est.point, est.high) == (1_425,) * 3
+    assert not _says(est, "date of birth on file") and not _says(est, "children under 19 only")
+
+
+@pytest.mark.parametrize("dependent,open_status", [
+    # Pub 501 (2025), Table 4: a relative who "isn't related to you in one of the ways listed" is "not a qualifying person" (IRC
+    # 2(b)(3)(B)(i)), nor is one you "can't claim ... as a dependent"; a child is one "whether or not the child meets the citizen
+    # or resident test".
+    (_relative("cousin"), False), (_relative("parent"), True), (_relative("parent", us=False), False),
+    (_relative("child", "2016-05-05", us=False), True),
+])
+def test_who_keeps_head_of_household_in_the_range(dependent, open_status):
+    profile = _filer("single", dependent)
+    profile.household.filing_status = None
+    est = estimate_refund(profile, 2025, IncomeSnapshot(wages=60_000, federal_withholding=6_000))
+    assert est.filing_status_used == "single"
+    assert (est.high > est.point) is open_status is _says(est, "head_of_household")

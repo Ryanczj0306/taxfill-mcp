@@ -337,8 +337,10 @@ class Dependent(BaseModel):
             "The §152(b)(3) gate: a dependent must be a U.S. citizen, national or resident (or a "
             "resident of Canada/Mexico) — an NRA partner or relative abroad CANNOT be claimed no "
             "matter how much support was paid, which is exactly the mistake a no-experience filer "
-            "makes after reading 'qualifying relative'. False = fails the gate (excluded from every "
-            "credit with a disclosure); None = not asked (counted as before)."
+            "makes after reading 'qualifying relative'. False = none of the three (excluded from every "
+            "credit with a disclosure; a resident of Canada/Mexico brings neither the child tax credit nor the "
+            "credit for other dependents, Instructions for Schedule 8812, so False too); None = not asked "
+            "(counted as before)."
         ),
     )
     provenance: Provenance
