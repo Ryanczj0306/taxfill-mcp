@@ -6,14 +6,14 @@ judgment. 100% local — the only outbound traffic is downloading blank forms fr
 the tax agencies' own sites (or an exact, digest-checked Internet Archive copy when a state
 site blocks scripts). Every output is a review draft: you review, sign, and file.
 
-> **Release status.** TY2025 is the newest filing-grade tax year, and stays so until a later
-> release re-pins the 2026 packs on the IRS's final 2026 forms. The 2026 packs are provisional:
-> most are mapped from the IRS early-release drafts, so `fill_form` refuses them (the exception is
-> the 2026 Form 1040-ES, whose vouchers are paid during 2026 and fill normally); 2026 projections
-> come from `estimate_refund` and `compare_scenarios`. A form with no pack is refused today
-> (`list_forms` shows which forms have one, except the print-only state forms that
-> `hand_fill_worksheet` serves); a later release adds an unmapped draft for such a form, which is
-> never filing-grade.
+> **Release status.** TY2025 is the newest filing-grade tax year, and stays so until a later release
+> re-pins the 2026 packs on the IRS's final 2026 forms. The 2026 packs are provisional: some are
+> still mapped from IRS early-release drafts, and `fill_form` refuses them all, those on a final
+> form too (the exception is the 2026 Form 1040-ES, whose vouchers are paid during 2026 and fill
+> normally); 2026 projections come from `estimate_refund` and `compare_scenarios`. A form with no
+> pack is refused today (`list_forms` shows which forms have one, except the print-only state forms
+> that `hand_fill_worksheet` serves); a later release adds an unmapped draft for such a form, which
+> is never filing-grade.
 
 ## Tools
 

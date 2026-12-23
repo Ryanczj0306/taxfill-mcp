@@ -42,9 +42,9 @@ person checks, signs and files.
   (`uvx taxfill-mcp`) plus the `taxfill` CLI. `taxfill.mcpb` is a bundle for Claude Desktop that installs the
   published server on first launch; it uses the experimental uv runtime of the MCPB format (manifest 0.4), which
   is untested in Claude Desktop so far (see "Not in this release").
-- **TY2025 is the newest filing-grade tax year.** The TY2026 packs are provisional: most are mapped from the IRS
-  early-release drafts, and `fill_form` refuses them: 2026 is not yet a filing year. Projections for 2026
-  come from `estimate_refund` and `compare_scenarios`; a rehearsal fill of a 2026 draft form is available only
+- **TY2025 is the newest filing-grade tax year.** The TY2026 packs are provisional: some are still mapped from IRS
+  early-release drafts, and `fill_form` refuses them all: 2026 is not yet a filing year. Projections for 2026
+  come from `estimate_refund` and `compare_scenarios`; a rehearsal fill of a 2026 form is available only
   through the `taxfill-core` Python API, not through the MCP server or the `taxfill` CLI. The exception is the
   2026 Form 1040-ES, whose vouchers are paid during 2026 and fill normally.
 - **The first TY2026 state returns, for planning.** Arizona Form 140, New Jersey NJ-1040 and Virginia Form 760 are

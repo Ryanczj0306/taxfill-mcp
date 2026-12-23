@@ -317,7 +317,7 @@ instructions, whatever year it amends.
 
 ### Recipe P — a planning-year projection (TY2026 today)
 
-A year whose knowledge pack is `provisional: planning_only` is a PROJECTION, never a filing: the forms are
+A year whose knowledge pack is `provisional: planning_only` is a PROJECTION, never a filing: some forms are still
 drafts, some figures are still unannounced, and every result carries the planning stamp.
 
 1. `estimate_refund(profile, 2026, income)` → the bottom line labeled **PROJECTION** with its assumptions —

@@ -112,12 +112,13 @@ fields:
   # NEW 2026 line 10: "Check here if you were affected by a state or federally declared disaster"
   - { line: "10.disaster", field: "Page1[0].c1_3[0]", type: checkbox, on_state: "/1" }
 relations:
-  # "Balance due. Subtract line 5 from line 4. If line 5 is more than line 4,
-  # enter -0-." (page 3, Line 6 instructions -- re-verified verbatim on the
-  # 2026 final).
+  # Both texts read on the 2026 final. Page 3, Line 6: "Subtract line 5 from
+  # line 4. If line 5 is more than line 4, enter -0-." Page 1, line 6: "Balance
+  # due. Subtract line 5 from line 4. If zero or less, enter -0-".
   - "6 == max(0, 4 - 5)"
 # Lines 4 and 5 are the tax/payments the filer EXPECTS to report on the 2026
-# return (2026 final, page 3: 1040/1040-SR/1040-NR line 24a / line 33; the
+# return (2026 final, page 3: 1040/1040-SR/1040-NR line 24a / line 33
+# "(excluding Schedule 3, line 10)", the payment made with this form; the
 # 2025 form named line 24) -- but Form 4868 is filed BEFORE that return
 # exists, so they are estimates the filer enters, not hard copies of another
 # in-filing form. Hence no cross_form equality.
