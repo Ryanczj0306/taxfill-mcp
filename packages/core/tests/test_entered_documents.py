@@ -440,6 +440,19 @@ def test_other_kinds(kind, boxes, expected):
     assert found(kind, boxes) == expected
 
 
+def test_a_price_per_share_keeps_its_decimals():
+    # Form 3922: 100 dollars of pay buy 5.3937 shares at 18.54 each. As money both were refused after two decimals.
+    boxes = read_boxes("3922", {"3": "185.123456", "4": "1,023.40", "5": "18.5404", "6": "5.3937", "8": "$17.0001"})
+    assert boxes == {"3": "185.123456", "4": "1023.40", "5": "18.5404", "6": "5.3937", "8": "17.0001"}
+    assert read_boxes("K-1 (1120-S)", {"d_shares_end": "100,000,000", "h_shares_end": "33.333"}) == {
+        "d_shares_end": "100000000", "h_shares_end": "33.333"}
+    for typed, code in (("12,5", "box_invalid"), ("-3", "box_invalid"), ("5 shares", "box_invalid"),
+                        ("999881234", "looks_like_tax_id"), ("999-88-1234", "looks_like_tax_id")):
+        with pytest.raises(EnteredDocumentError) as refused:
+            read_boxes("3922", {"6": typed})
+        assert [(p.code, p.params["box"]) for p in refused.value.problems] == [(code, "6")], typed
+
+
 def test_a_typed_paper_is_filed_under_the_lists_keys_whatever_number_its_year_prints():
     # Box 11 of a 2021 Form 1099-DIV is typed under the key "12": the page prints that year's number beside it. Read as a
     # printed number it would be the private activity bond box of that year.

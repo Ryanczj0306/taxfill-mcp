@@ -289,6 +289,17 @@ test("a check stands beside its box until the box changes; a conflict keeps what
   expect(fake.documents[0]!.boxes["4"]).toBe("4216.00");
 });
 
+test("a price per share is no amount of money: it keeps its decimals and gets no dollar sign", async () => {
+  await open("/returns/r_1/documents/new/3922");
+  const price = await screen.findByRole("textbox", { name: /^Box 5 Exercise price paid per share/ });
+  expect(price.closest("div")).not.toHaveTextContent("$");
+  await userEvent.type(price, "18.5404");
+  await userEvent.type(screen.getByRole("textbox", { name: /^Box 6 No\. of shares transferred/ }), "5.3937");
+  await userEvent.click(screen.getByRole("button", { name: en["doc.save"] }));
+  await waitFor(() => expect(sent.at(-1)!.body).toMatchObject({ kind: "3922", boxes: { "5": "18.5404", "6": "5.3937" } }));
+  expect(await screen.findByRole("textbox", { name: /^Box 6 / })).toHaveValue("5.3937");
+});
+
 test("the paper's words stand beside the Chinese ones", async () => {
   language = "zh";
   await open("/returns/r_1/documents/new/1099-INT");

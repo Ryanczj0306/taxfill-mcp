@@ -444,9 +444,12 @@ function Box({
             value={text}
             autoComplete="off"
             maxLength={500}
-            inputMode={box.type === "int" ? "numeric" : undefined}
+            inputMode={box.type === "int" ? "numeric" : box.type === "number" ? "decimal" : undefined}
             onChange={(event) => onChange(event.target.value)}
-            className={cn((box.type === "state" || box.type === "code" || box.type === "int") && "max-w-32")}
+            className={cn(
+              (box.type === "state" || box.type === "code" || box.type === "int") && "max-w-32",
+              box.type === "number" && "max-w-48 tabular-nums",
+            )}
           />
         )}
       </div>

@@ -2107,25 +2107,25 @@
     {
      "key": "3",
      "label": "Box 3 — Fair market value per share on grant date",
-     "type": "money",
+     "type": "number",
      "required": true
     },
     {
      "key": "4",
      "label": "Box 4 — Fair market value per share on exercise date",
-     "type": "money",
+     "type": "number",
      "required": true
     },
     {
      "key": "5",
      "label": "Box 5 — Exercise price paid per share",
-     "type": "money",
+     "type": "number",
      "required": true
     },
     {
      "key": "6",
      "label": "Box 6 — No. of shares transferred",
-     "type": "money",
+     "type": "number",
      "required": true
     },
     {
@@ -2137,7 +2137,7 @@
     {
      "key": "8",
      "label": "Box 8 — Exercise price per share determined as if the option was exercised on the date shown in box 1",
-     "type": "money",
+     "type": "number",
      "required": false
     }
    ]
@@ -2184,13 +2184,13 @@
     {
      "key": "3",
      "label": "Box 3 — Exercise price per share",
-     "type": "money",
+     "type": "number",
      "required": true
     },
     {
      "key": "4",
      "label": "Box 4 — Fair market value per share on exercise date",
-     "type": "money",
+     "type": "number",
      "required": true
     },
     {
@@ -2591,7 +2591,7 @@
     },
     {
      "key": "11",
-     "label": "Box 11 — Other income (loss) (code letters; amounts on the attached statement)",
+     "label": "Box 11 — Other income (loss) (code and amount; * or STMT: see the attached statement)",
      "type": "text",
      "required": false
     },
@@ -2603,55 +2603,61 @@
     },
     {
      "key": "13",
-     "label": "Box 13 — Other deductions (code letters; amounts on the attached statement)",
+     "label": "Box 13 — Other deductions (code and amount; * or STMT: see the attached statement)",
      "type": "text",
      "required": false
     },
     {
      "key": "14",
-     "label": "Box 14 — Self-employment earnings (loss)",
+     "label": "Box 14 — Self-employment earnings (loss), code A only",
      "type": "money",
      "required": false
     },
     {
      "key": "15",
-     "label": "Box 15 — Credits (code letters; amounts on the attached statement)",
+     "label": "Box 15 — Credits (code and amount; * or STMT: see the attached statement)",
      "type": "text",
      "required": false
     },
     {
      "key": "16",
-     "label": "Box 16 — Schedule K-3 is attached if checked",
+     "label": "Box 16 (2021 onward) — Schedule K-3 is attached if checked",
      "type": "checkbox",
      "required": false
     },
     {
+     "key": "16_foreign_transactions",
+     "label": "Box 16 (through 2020) — Foreign transactions (code and amount; P taxes paid, Q taxes accrued)",
+     "type": "text",
+     "required": false
+    },
+    {
      "key": "17",
-     "label": "Box 17 — Alternative minimum tax (AMT) items (code letters)",
+     "label": "Box 17 — Alternative minimum tax (AMT) items (code and amount; * or STMT: see the attached statement)",
      "type": "text",
      "required": false
     },
     {
      "key": "18",
-     "label": "Box 18 — Tax-exempt income and nondeductible expenses (code letters)",
+     "label": "Box 18 — Tax-exempt income and nondeductible expenses (code and amount; * or STMT: see the attached statement)",
      "type": "text",
      "required": false
     },
     {
      "key": "19",
-     "label": "Box 19 — Distributions",
-     "type": "money",
+     "label": "Box 19 — Distributions (code and amount; * or STMT: see the attached statement)",
+     "type": "text",
      "required": false
     },
     {
      "key": "20",
-     "label": "Box 20 — Other information (code letters)",
+     "label": "Box 20 — Other information (code and amount; * or STMT: see the attached statement)",
      "type": "text",
      "required": false
     },
     {
      "key": "21",
-     "label": "Box 21 — Foreign taxes paid or accrued",
+     "label": "Box 21 (2021 onward) — Foreign taxes paid or accrued",
      "type": "money",
      "required": false
     }
@@ -5659,61 +5665,61 @@
     },
     {
      "key": "d_shares_beginning",
-     "label": "Part I item D — Corporation's total number of shares, beginning of tax year",
-     "type": "money",
+     "label": "Part I item D (2021 onward) — Corporation's total number of shares, beginning of tax year",
+     "type": "number",
      "required": false
     },
     {
      "key": "d_shares_end",
-     "label": "Part I item D — Corporation's total number of shares, end of tax year",
-     "type": "money",
+     "label": "Part I item D (2021 onward) — Corporation's total number of shares, end of tax year",
+     "type": "number",
      "required": false
     },
     {
      "key": "shareholder_name",
-     "label": "Part II item F1 — Shareholder's name, address, city, state, and ZIP code",
+     "label": "Part II item F1 (2021-2023: item F; 2019-2020: item E) — Shareholder's name, address, city, state, and ZIP code",
      "type": "text",
      "required": false
     },
     {
      "key": "f2_responsible_name",
-     "label": "Part II item F2 — Name of the person responsible for reporting",
+     "label": "Part II item F2 (2024 onward) — Name of the person responsible for reporting",
      "type": "text",
      "required": false
     },
     {
      "key": "f3_entity_type",
-     "label": "Part II item F3 — What type of entity is this shareholder?",
+     "label": "Part II item F3 (2024 onward) — What type of entity is this shareholder?",
      "type": "text",
      "required": false
     },
     {
      "key": "g_allocation_percentage",
-     "label": "Part II item G — Current year allocation percentage",
+     "label": "Part II item G (2019-2020: item F) — Current year allocation percentage",
      "type": "text",
      "required": false
     },
     {
      "key": "h_shares_beginning",
-     "label": "Part II item H — Shareholder's number of shares, beginning of tax year",
-     "type": "money",
+     "label": "Part II item H (2021 onward; 2020: item G) — Shareholder's number of shares, beginning of tax year",
+     "type": "number",
      "required": false
     },
     {
      "key": "h_shares_end",
-     "label": "Part II item H — Shareholder's number of shares, end of tax year",
-     "type": "money",
+     "label": "Part II item H (2021 onward; 2020: item G) — Shareholder's number of shares, end of tax year",
+     "type": "number",
      "required": false
     },
     {
      "key": "i_loans_beginning",
-     "label": "Part II item I — Loans from shareholder, beginning of tax year",
+     "label": "Part II item I (2021 onward; 2020: item H) — Loans from shareholder, beginning of tax year",
      "type": "money",
      "required": false
     },
     {
      "key": "i_loans_end",
-     "label": "Part II item I — Loans from shareholder, end of tax year",
+     "label": "Part II item I (2021 onward; 2020: item H) — Loans from shareholder, end of tax year",
      "type": "money",
      "required": false
     },
@@ -5791,7 +5797,7 @@
     },
     {
      "key": "10",
-     "label": "Box 10 — Other income (loss) (code letters; amounts on the attached statement)",
+     "label": "Box 10 — Other income (loss) (code and amount; * or STMT: see the attached statement)",
      "type": "text",
      "required": false
     },
@@ -5803,37 +5809,43 @@
     },
     {
      "key": "12",
-     "label": "Box 12 — Other deductions (code letters; amounts on the attached statement)",
+     "label": "Box 12 — Other deductions (code and amount; * or STMT: see the attached statement)",
      "type": "text",
      "required": false
     },
     {
      "key": "13",
-     "label": "Box 13 — Credits (code letters; amounts on the attached statement)",
+     "label": "Box 13 — Credits (code and amount; * or STMT: see the attached statement)",
      "type": "text",
      "required": false
     },
     {
      "key": "14",
-     "label": "Box 14 — Schedule K-3 is attached if checked",
+     "label": "Box 14 (2021 onward) — Schedule K-3 is attached if checked",
      "type": "checkbox",
      "required": false
     },
     {
+     "key": "14_foreign_transactions",
+     "label": "Box 14 (through 2020) — Foreign transactions (code and amount; P taxes paid, Q taxes accrued)",
+     "type": "text",
+     "required": false
+    },
+    {
      "key": "15",
-     "label": "Box 15 — Alternative minimum tax (AMT) items (code letters)",
+     "label": "Box 15 — Alternative minimum tax (AMT) items (code and amount; * or STMT: see the attached statement)",
      "type": "text",
      "required": false
     },
     {
      "key": "16",
-     "label": "Box 16 — Items affecting shareholder basis (code letters; code D is distributions)",
+     "label": "Box 16 — Items affecting shareholder basis (code and amount; code D is distributions)",
      "type": "text",
      "required": false
     },
     {
      "key": "17",
-     "label": "Box 17 — Other information (code letters)",
+     "label": "Box 17 — Other information (code and amount; * or STMT: see the attached statement)",
      "type": "text",
      "required": false
     },
@@ -5989,7 +6001,7 @@
     },
     {
      "key": "9",
-     "label": "Box 9 — Directly apportioned deductions (code letters; A depreciation, B depletion, C amortization)",
+     "label": "Box 9 — Directly apportioned deductions (code and amount; A depreciation, B depletion, C amortization)",
      "type": "text",
      "required": false
     },
@@ -6001,25 +6013,25 @@
     },
     {
      "key": "11",
-     "label": "Box 11 — Final year deductions (code letters; amounts on the attached statement)",
+     "label": "Box 11 — Final year deductions (code and amount; * or STMT: see the attached statement)",
      "type": "text",
      "required": false
     },
     {
      "key": "12",
-     "label": "Box 12 — Alternative minimum tax adjustment (code letters)",
+     "label": "Box 12 — Alternative minimum tax adjustment (code and amount; * or STMT: see the attached statement)",
      "type": "text",
      "required": false
     },
     {
      "key": "13",
-     "label": "Box 13 — Credits and credit recapture (code letters; A estimated taxes, B backup withholding)",
+     "label": "Box 13 — Credits and credit recapture (code and amount; A estimated taxes, B backup withholding)",
      "type": "text",
      "required": false
     },
     {
      "key": "14",
-     "label": "Box 14 — Other information (code letters)",
+     "label": "Box 14 — Other information (code and amount; * or STMT: see the attached statement)",
      "type": "text",
      "required": false
     }

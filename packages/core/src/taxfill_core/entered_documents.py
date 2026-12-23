@@ -226,9 +226,10 @@ def _read_box(box: BoxSpec, value: Any, *, security: bool = False) -> str | bool
         return str(abs(cents) if cents == 0 else cents)
     if len(text) > _TEXT_MAX or not text.isprintable():
         raise bad
-    if looks_like_tax_id(_without_cusips(text) if security else text):
+    # The point of a price per share ("185.123456") is no separator of a tax ID.
+    if not (box.type == "number" and "." in text) and looks_like_tax_id(_without_cusips(text) if security else text):
         raise _problem("looks_like_tax_id", box=box.key)
-    if box.type in ("int", "state"):
+    if box.type in ("int", "number", "state"):
         coerced, ok = _coerce(text, box.type)
         if not ok:
             raise bad

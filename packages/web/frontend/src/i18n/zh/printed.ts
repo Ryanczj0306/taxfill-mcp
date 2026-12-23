@@ -286,28 +286,38 @@ const NAMES: Record<string, string> = {
   "28% rate gain": "按 28% 税率征税的利得",
   "Unrecaptured section 1250 gain": "未收回的第 1250 条利得",
   "Net section 1231 gain (loss)": "第 1231 条净利得（亏损）",
-  "Other income (loss) (code letters; amounts on the attached statement)": "其他收入（亏损）（填字母代码，金额见附表）",
+  "Other income (loss) (code and amount; * or STMT: see the attached statement)":
+    "其他收入（亏损）（代码和金额；有 * 或 STMT 时再看所附的说明）",
   "Section 179 deduction": "第 179 条扣除",
-  "Other deductions (code letters; amounts on the attached statement)": "其他扣除（填字母代码，金额见附表）",
-  "Self-employment earnings (loss)": "自雇收入（亏损）",
-  "Credits (code letters; amounts on the attached statement)": "抵免（填字母代码，金额见附表）",
+  "Other deductions (code and amount; * or STMT: see the attached statement)":
+    "其他扣除（代码和金额；有 * 或 STMT 时再看所附的说明）",
+  "Self-employment earnings (loss), code A only": "自雇收入（亏损），只填代码 A 的金额",
+  "Credits (code and amount; * or STMT: see the attached statement)":
+    "抵免（代码和金额；有 * 或 STMT 时再看所附的说明）",
   "Schedule K-3 is attached if checked": "附有 Schedule K-3",
-  "Alternative minimum tax (AMT) items (code letters)": "替代性最低税（AMT）项目（填字母代码）",
-  "Alternative minimum tax adjustment (code letters)": "替代性最低税调整（填字母代码）",
-  "Tax-exempt income and nondeductible expenses (code letters)": "免税收入和不可扣除的费用（填字母代码）",
-  Distributions: "分配",
-  "Other information (code letters)": "其他信息（填字母代码）",
+  "Foreign transactions (code and amount; P taxes paid, Q taxes accrued)": "外国交易（代码和金额；P 是已交的外国税，Q 是应交的外国税）",
+  "Alternative minimum tax (AMT) items (code and amount; * or STMT: see the attached statement)":
+    "替代性最低税（AMT）项目（代码和金额；有 * 或 STMT 时再看所附的说明）",
+  "Alternative minimum tax adjustment (code and amount; * or STMT: see the attached statement)":
+    "替代性最低税调整（代码和金额；有 * 或 STMT 时再看所附的说明）",
+  "Tax-exempt income and nondeductible expenses (code and amount; * or STMT: see the attached statement)":
+    "免税收入和不可扣除的费用（代码和金额；有 * 或 STMT 时再看所附的说明）",
+  "Distributions (code and amount; * or STMT: see the attached statement)":
+    "分配（代码和金额；有 * 或 STMT 时再看所附的说明）",
+  "Other information (code and amount; * or STMT: see the attached statement)":
+    "其他信息（代码和金额；有 * 或 STMT 时再看所附的说明）",
   "Foreign taxes paid or accrued": "已交或应交的外国税",
-  "Items affecting shareholder basis (code letters; code D is distributions)": "影响股东成本基础的项目（填字母代码，D 是分配）",
+  "Items affecting shareholder basis (code and amount; code D is distributions)": "影响股东成本基础的项目（代码和金额；D 是分配）",
   "More than one activity for at-risk purposes": "风险规则下有多项活动",
   "More than one activity for passive activity purposes": "被动活动规则下有多项活动",
   "Other portfolio and nonbusiness income": "其他投资和非经营收入",
-  "Directly apportioned deductions (code letters; A depreciation, B depletion, C amortization)":
-    "直接分摊的扣除（填字母代码：A 折旧，B 折耗，C 摊销）",
+  "Directly apportioned deductions (code and amount; A depreciation, B depletion, C amortization)":
+    "直接分摊的扣除（代码和金额；A 折旧，B 折耗，C 摊销）",
   "Estate tax deduction": "遗产税扣除",
-  "Final year deductions (code letters; amounts on the attached statement)": "最后一年的扣除（填字母代码，金额见附表）",
-  "Credits and credit recapture (code letters; A estimated taxes, B backup withholding)":
-    "抵免和抵免收回（填字母代码：A 预缴税，B 备用预扣税）",
+  "Final year deductions (code and amount; * or STMT: see the attached statement)":
+    "最后一年的扣除（代码和金额；有 * 或 STMT 时再看所附的说明）",
+  "Credits and credit recapture (code and amount; A estimated taxes, B backup withholding)":
+    "抵免和抵免收回（代码和金额；A 预缴税，B 备用预扣税）",
 
   // card payments, education accounts
   "Payment settlement entity (PSE)": "填表方是支付结算机构（PSE）",

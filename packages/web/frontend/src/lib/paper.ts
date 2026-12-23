@@ -22,28 +22,40 @@ export function boxNumber(place: string | undefined): string | undefined {
 const NOT_ASKED: Record<string, string[]> = { "1042-S": ["13b"] };
 
 /** What a label says of the years, in the engine's wordings (printed_number in taxfill_core/extract.py):
- *  "Box 12 (before 2022: box 11)", "Box 7 (before 2025: no number)", "Box 1b (2026 onward)", "Box 16 (through 2020)". */
-const YEARS = /^Box (\w+) \((?:before (\d{4}): (?:box (\w+)|no number)|(\d{4}) onward|through (\d{4}))\) — /;
+ *  "Box 12 (before 2022: box 11)", "Box 7 (before 2025: no number)", "Box 1b (2026 onward)", "Box 16 (through 2020)", and
+ *  for the lettered items of a Schedule K-1 "Part II item H (2021 onward; 2020: item G)". */
+const PLACE = /^(Box|Part \w+ item) (\w+) \(([^)]+)\) — /;
+const RULE = /^(?:(?:before (\d{4})|(\d{4})(?:-(\d{4}))?): (?:(?:box|item) (\w+)|no number)|(\d{4}) onward|through (\d{4}))$/;
+
+/** The label as one year's paper prints it, and whether that paper has the box at all. `number`: the box had this one then. */
+function labelFor(label: string, year: number): { label: string; there: boolean; number?: number } {
+  const [words, place, now, said] = PLACE.exec(label) ?? [];
+  const parts = (said ?? "").split("; ").map((rule) => RULE.exec(rule));
+  if (!words || parts.includes(null)) return { label, there: true };
+  const name = label.slice(words.length);
+  const then = parts.find((rule) => {
+    const [, before, from, to] = rule!;
+    return before ? year < Number(before) : from ? year >= Number(from) && year <= Number(to ?? from) : false;
+  });
+  if (then?.[4]) return { label: `${place} ${then[4]} — ${name}`, there: true, number: Number.parseInt(then[4], 10) };
+  if (then) return { label: name, there: true };
+  const there = !parts.some((rule) => year < Number(rule![5] ?? 0) || year > Number(rule![6] ?? 9999));
+  return { label: `${place} ${now} — ${name}`, there };
+}
 
 /** The boxes as one year's paper prints them: each with that year's number, and without the boxes that paper does not
  *  have. A box that is already `used` stays, so that saving keeps it. */
 export function kindForYear(kind: DocumentKind, year: number, used: ReadonlySet<string>): DocumentKind {
-  const renumbered = new Set<string>();
+  const moved = new Map<string, number>();
   const boxes = kind.boxes.flatMap((box) => {
-    if (NOT_ASKED[kind.kind]?.includes(box.key) && !used.has(box.key)) return [];
-    const rule = YEARS.exec(box.label);
-    if (!rule) return [box];
-    const [words, now, before, old, first, last] = rule;
-    if (!used.has(box.key) && ((first && year < Number(first)) || (last && year > Number(last)))) return [];
-    const name = box.label.slice(words.length);
-    if (!before || year >= Number(before)) return [{ ...box, label: `Box ${now} — ${name}` }];
-    if (old) renumbered.add(box.key);
-    return [{ ...box, label: old ? `Box ${old} — ${name}` : name }];
+    const { label, there, number } = labelFor(box.label, year);
+    if (!used.has(box.key) && (!there || NOT_ASKED[kind.kind]?.includes(box.key))) return [];
+    if (number) moved.set(box.key, number);
+    return [{ ...box, label }];
   });
-  // Boxes 6 and 8 of Form 1099-K are swapped before 2026: the order is that of the numbers on the paper.
-  const number = (box: BoxSpec) => Number.parseInt(box.label.slice("Box ".length), 10);
-  const inOrder = boxes.filter((box) => renumbered.has(box.key)).sort((a, b) => number(a) - number(b));
-  return { ...kind, boxes: boxes.map((box) => (renumbered.has(box.key) ? inOrder.shift()! : box)) };
+  // Boxes 6 and 8 of Form 1099-K were swapped before 2026: they stand in the order of that year's paper.
+  const inOrder = boxes.filter((box) => moved.has(box.key)).sort((a, b) => moved.get(a.key)! - moved.get(b.key)!);
+  return { ...kind, boxes: boxes.map((box) => (moved.has(box.key) ? inOrder.shift()! : box)) };
 }
 
 /** Rows of box keys in the order of the paper form. Kinds not listed go two boxes to a row in the engine's order. */

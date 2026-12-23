@@ -108,6 +108,16 @@ test("a label is its place on the paper and its name", () => {
 // The number each year's paper prints for a box, 2019 to 2026, read off the forms on irs.gov (2026-12-23) and never off our
 // labels: "." the box is there without a number, "-" that paper has no such box.
 const PRINTED: Record<string, Record<string, string>> = {
+  "K-1": {
+    "16": "- - 16 16 16 16 16 16", "16_foreign_transactions": "16 16 - - - - - -", "21": "- - 21 21 21 21 21 21",
+  },
+  "K-1 (1120-S)": {
+    "14": "- - 14 14 14 14 14 14", "14_foreign_transactions": "14 14 - - - - - -",
+    d_shares_beginning: "- - D D D D D D", d_shares_end: "- - D D D D D D", shareholder_name: "E E F F F F1 F1 F1",
+    f2_responsible_name: "- - - - - F2 F2 F2", f3_entity_type: "- - - - - F3 F3 F3", g_allocation_percentage: "F F G G G G G G",
+    h_shares_beginning: "- G H H H H H H", h_shares_end: "- G H H H H H H",
+    i_loans_beginning: "- H I I I I I I", i_loans_end: "- H I I I I I I",
+  },
   "W-2": { "14a": "14 14 14 14 14 14 14 14a", "14b": "- - - - - - - 14b" },
   "1099-NEC": { // the form exists from 2020
     "1": "1 1 1 1 1 1 1 1a", "1b": "- - - - - - - 1b", "1c": "- - - - - - - 1c", "1d": "- - - - - - - 1d",
@@ -138,11 +148,11 @@ test("the page prints the number that stands on that year's paper, and hides a b
       const shown = new Map(kindForYear(kind, year, new Set()).boxes.map((b) => [b.key, splitLabel(b.label)]));
       for (const box of kind.boxes) {
         const printed = PRINTED[kind.kind]?.[box.key]?.split(" ")[year - 2019];
-        const place = shown.get(box.key)?.place;
+        const place = shown.get(box.key)?.place?.replace(/^(Box|Part \w+ item) /, "");
         const where = `${kind.kind} ${year}: ${box.label}`;
         if (printed === "-") expect(shown.has(box.key), where).toBe(false);
         else if (printed === ".") expect(shown.get(box.key), where).toEqual({ name: splitLabel(box.label).name });
-        else if (printed !== undefined) expect(place, where).toBe(`Box ${printed}`);
+        else if (printed !== undefined) expect(place, where).toBe(printed);
         // No other label carries a year.
         else expect(shown.get(box.key) ?? box.key, where).not.toMatchObject({ place: expect.stringMatching(/20\d\d/) as string });
       }

@@ -41,7 +41,8 @@ __all__ = [
     "printed_number",
 ]
 
-FieldType = Literal["money", "int", "text", "code", "ein", "ssn", "tin", "state", "checkbox"]
+# "number" is a price per share or a count of shares: any number of decimals, and no amount of dollars.
+FieldType = Literal["money", "number", "int", "text", "code", "ein", "ssn", "tin", "state", "checkbox"]
 
 
 class BoxSpec(BaseModel):
@@ -579,15 +580,15 @@ _SPECS: list[DocSpec] = [
             _b("account_number", "Account number (see instructions)", "text"),
             _b("1", "Box 1 — Date option granted", "text", required=True),
             _b("2", "Box 2 — Date option exercised", "text", required=True),
-            _b("3", "Box 3 — Fair market value per share on grant date", "money", required=True),
-            _b("4", "Box 4 — Fair market value per share on exercise date", "money", required=True),
-            _b("5", "Box 5 — Exercise price paid per share", "money", required=True),
-            # "money" rather than "int": an ESPP buys shares out of whole payroll
+            _b("3", "Box 3 — Fair market value per share on grant date", "number", required=True),
+            _b("4", "Box 4 — Fair market value per share on exercise date", "number", required=True),
+            _b("5", "Box 5 — Exercise price paid per share", "number", required=True),
+            # "number" rather than "int": an ESPP buys shares out of whole payroll
             # dollars, so box 6 is routinely fractional (Pub 525 Example 9 divides
             # $240 of deductions by a $20 price). "int" would reject that as a misread.
-            _b("6", "Box 6 — No. of shares transferred", "money", required=True),
+            _b("6", "Box 6 — No. of shares transferred", "number", required=True),
             _b("7", "Box 7 — Date legal title transferred", "text"),
-            _b("8", "Box 8 — Exercise price per share determined as if the option was exercised on the date shown in box 1", "money"),
+            _b("8", "Box 8 — Exercise price per share determined as if the option was exercised on the date shown in box 1", "number"),
         ],
     ),
     DocSpec(
@@ -618,8 +619,8 @@ _SPECS: list[DocSpec] = [
             _b("account_number", "Account number (see instructions)", "text"),
             _b("1", "Box 1 — Date option granted", "text", required=True),
             _b("2", "Box 2 — Date option exercised", "text", required=True),
-            _b("3", "Box 3 — Exercise price per share", "money", required=True),
-            _b("4", "Box 4 — Fair market value per share on exercise date", "money", required=True),
+            _b("3", "Box 3 — Exercise price per share", "number", required=True),
+            _b("4", "Box 4 — Fair market value per share on exercise date", "number", required=True),
             # "int" here, unlike Form 3922 box 6: an ISO is exercised for whole
             # shares, so a fractional reading is a misread worth surfacing.
             _b("5", "Box 5 — No. of shares transferred", "int", required=True),
@@ -661,11 +662,16 @@ _SPECS: list[DocSpec] = [
         source_url="https://www.irs.gov/forms-pubs/about-schedule-k-1-form-1065",
         status_note=(
             "K-1 amounts can be LOSSES — enter them with a leading minus sign (a parenthesized "
-            "reading is flagged invalid on purpose). Box 14 self-employment earnings drive SE tax "
-            "(calc op se_tax); a checked box 16 means a Schedule K-3 with international items is "
-            "attached and must be read too; boxes 11/13/15/17/18/20 carry CODE letters whose "
-            "amounts live on an attached statement — record the codes and read the statement, "
-            "never total them blind. K-1s commonly arrive on extension (September): confirm the "
+            "reading is flagged invalid on purpose). Boxes 11, 13, 15 and 17 to 20 carry a code "
+            "with its amount beside it: record both (\"A 500.00; C 1,200.00\"). An asterisk (*) or "
+            "STMT says that the item is explained on an attached statement: read it too, never "
+            "total the codes blind. Box 14 has codes as well: enter the amount beside code A, net "
+            "earnings from self-employment, which drives SE tax (calc op se_tax); codes B and C are "
+            "gross farming or fishing and gross nonfarm income for the optional methods — never add "
+            "them and never pass them to se_tax. From 2021 a checked box 16 means a Schedule K-3 "
+            "with international items is attached and must be read too. On the forms for 2019 and "
+            "2020 box 16 is \"Foreign transactions\", codes with amounts (P foreign taxes paid, Q "
+            "accrued), and box 21 is no tax. K-1s commonly arrive on extension (September): confirm the "
             "filing is not waiting on one before calling the document inventory complete."
         ),
         boxes=[
@@ -690,17 +696,20 @@ _SPECS: list[DocSpec] = [
             _b("9b", "Box 9b — Collectibles (28%) gain (loss)", "money"),
             _b("9c", "Box 9c — Unrecaptured section 1250 gain", "money"),
             _b("10", "Box 10 — Net section 1231 gain (loss)", "money"),
-            _b("11", "Box 11 — Other income (loss) (code letters; amounts on the attached statement)", "text"),
+            _b("11", "Box 11 — Other income (loss) (code and amount; * or STMT: see the attached statement)", "text"),
             _b("12", "Box 12 — Section 179 deduction", "money"),
-            _b("13", "Box 13 — Other deductions (code letters; amounts on the attached statement)", "text"),
-            _b("14", "Box 14 — Self-employment earnings (loss)", "money"),
-            _b("15", "Box 15 — Credits (code letters; amounts on the attached statement)", "text"),
-            _b("16", "Box 16 — Schedule K-3 is attached if checked", "checkbox"),
-            _b("17", "Box 17 — Alternative minimum tax (AMT) items (code letters)", "text"),
-            _b("18", "Box 18 — Tax-exempt income and nondeductible expenses (code letters)", "text"),
-            _b("19", "Box 19 — Distributions", "money"),
-            _b("20", "Box 20 — Other information (code letters)", "text"),
-            _b("21", "Box 21 — Foreign taxes paid or accrued", "money"),
+            _b("13", "Box 13 — Other deductions (code and amount; * or STMT: see the attached statement)", "text"),
+            _b("14", "Box 14 — Self-employment earnings (loss), code A only", "money"),
+            _b("15", "Box 15 — Credits (code and amount; * or STMT: see the attached statement)", "text"),
+            _b("16", "Box 16 (2021 onward) — Schedule K-3 is attached if checked", "checkbox"),
+            _b("16_foreign_transactions", "Box 16 (through 2020) — Foreign transactions (code and amount; P taxes paid, Q taxes accrued)", "text"),
+            _b("17", "Box 17 — Alternative minimum tax (AMT) items (code and amount; * or STMT: see the attached statement)", "text"),
+            _b("18", "Box 18 — Tax-exempt income and nondeductible expenses (code and amount; * or STMT: see the attached statement)", "text"),
+            # "text": cash (code A) and property (code C) are two rows of one box.
+            _b("19", "Box 19 — Distributions (code and amount; * or STMT: see the attached statement)", "text"),
+            _b("20", "Box 20 — Other information (code and amount; * or STMT: see the attached statement)", "text"),
+            # Through 2020 box 21 is "More than one activity for at-risk purposes", a check box.
+            _b("21", "Box 21 (2021 onward) — Foreign taxes paid or accrued", "money"),
         ],
     ),
     # ── Phase I5. Document-extraction breadth (ROADMAP I5). Every box layout
@@ -1300,7 +1309,7 @@ _SPECS: list[DocSpec] = [
         source_url="https://www.irs.gov/forms-pubs/about-schedule-k-1-form-1120-s",
         status_note=(
             "THIS IS THE S-CORPORATION K-1 AND IT IS NOT THE PARTNERSHIP ONE — kind 'K-1' is the Form "
-            "1065 layout and the box numbers DISAGREE. On this form box 14 is 'Schedule K-3 is "
+            "1065 layout and the box numbers DISAGREE. On this form box 14 is (from 2021) 'Schedule K-3 is "
             "attached if checked' (on the 1065 K-1 that is box 16), and box 16 is 'Items affecting "
             "shareholder basis' (on the 1065 K-1 that is box 19, Distributions). Reading an 1120-S "
             "K-1 against the 1065 layout therefore silently converts a K-3 flag into "
@@ -1322,9 +1331,13 @@ _SPECS: list[DocSpec] = [
             "basis, and a distribution beyond basis is gain, which is why item I (loans from "
             "shareholder) and box 16 have to be read together rather than skipped as boilerplate. "
             "Enter losses with a leading MINUS SIGN — a parenthesized reading is flagged invalid on "
-            "purpose. Boxes 13, 15, 16 and 17 carry CODE LETTERS whose amounts live on an attached "
-            "statement: record the codes and read the statement, never total them blind. A checked box "
-            "14 means a Schedule K-3 with international items is attached and must be read too. "
+            "purpose. Boxes 10, 12, 13 and 15 to 17 carry a code with its amount beside it: record both "
+            "(\"A 500.00; D 1,200.00\"). An asterisk (*) or STMT says that the item is explained on an "
+            "attached statement: read it too, never total the codes blind. From 2021 a checked box "
+            "14 means a Schedule K-3 with international items is attached and must be read too; on the "
+            "forms for 2019 and 2020 box 14 is \"Foreign transactions\", codes with amounts (P foreign "
+            "taxes paid, Q accrued). The letters of Parts I and II changed with the years: each label "
+            "says them, and the form for 2019 has no share counts and no loans. "
             "A checked box 18 ('More than one activity for at-risk purposes') or box 19 ('More than one "
             "activity for passive activity purposes') "
             "means the single figures on this face are AGGREGATES of separate activities that must be "
@@ -1339,22 +1352,23 @@ _SPECS: list[DocSpec] = [
             _b("corporation_ein", "Part I item A — Corporation's employer identification number", "ein", required=True),
             _b("corporation_name", "Part I item B — Corporation's name, address, city, state, and ZIP code", "text"),
             _b("irs_center", "Part I item C — IRS Center where corporation filed return", "text"),
-            # "money", not "int", for every share count on this form: fractional
+            # "number", not "int", for every share count on this form: fractional
             # shares are possible and an int box would reject a correct reading
             # (the Form 3922 box 6 precedent).
-            _b("d_shares_beginning", "Part I item D — Corporation's total number of shares, beginning of tax year", "money"),
-            _b("d_shares_end", "Part I item D — Corporation's total number of shares, end of tax year", "money"),
-            _b("shareholder_tin", "Part II item E — Shareholder's identifying number", "tin", required=True),
-            _b("shareholder_name", "Part II item F1 — Shareholder's name, address, city, state, and ZIP code", "text"),
-            _b("f2_responsible_tin", "Part II item F2 — If the shareholder is a disregarded entity, trust, estate, or nominee: TIN of the person responsible for reporting", "tin"),
-            _b("f2_responsible_name", "Part II item F2 — Name of the person responsible for reporting", "text"),
-            _b("f3_entity_type", "Part II item F3 — What type of entity is this shareholder?", "text"),
-            # "text": a percentage, as with Form 1042-S box 3b (tax rate).
-            _b("g_allocation_percentage", "Part II item G — Current year allocation percentage", "text"),
-            _b("h_shares_beginning", "Part II item H — Shareholder's number of shares, beginning of tax year", "money"),
-            _b("h_shares_end", "Part II item H — Shareholder's number of shares, end of tax year", "money"),
-            _b("i_loans_beginning", "Part II item I — Loans from shareholder, beginning of tax year", "money"),
-            _b("i_loans_end", "Part II item I — Loans from shareholder, end of tax year", "money"),
+            _b("d_shares_beginning", "Part I item D (2021 onward) — Corporation's total number of shares, beginning of tax year", "number"),
+            _b("d_shares_end", "Part I item D (2021 onward) — Corporation's total number of shares, end of tax year", "number"),
+            _b("shareholder_tin", "Part II item E (2019-2020: item D) — Shareholder's identifying number", "tin", required=True),
+            _b("shareholder_name", "Part II item F1 (2021-2023: item F; 2019-2020: item E) — Shareholder's name, address, city, state, and ZIP code", "text"),
+            _b("f2_responsible_tin", "Part II item F2 (2024 onward) — If the shareholder is a disregarded entity, trust, estate, or nominee: TIN of the person responsible for reporting", "tin"),
+            _b("f2_responsible_name", "Part II item F2 (2024 onward) — Name of the person responsible for reporting", "text"),
+            _b("f3_entity_type", "Part II item F3 (2024 onward) — What type of entity is this shareholder?", "text"),
+            # "text": a percentage, as with Form 1042-S box 3b (tax rate). The 2019 form calls it "Shareholder's
+            # percentage of stock ownership for tax year".
+            _b("g_allocation_percentage", "Part II item G (2019-2020: item F) — Current year allocation percentage", "text"),
+            _b("h_shares_beginning", "Part II item H (2021 onward; 2020: item G) — Shareholder's number of shares, beginning of tax year", "number"),
+            _b("h_shares_end", "Part II item H (2021 onward; 2020: item G) — Shareholder's number of shares, end of tax year", "number"),
+            _b("i_loans_beginning", "Part II item I (2021 onward; 2020: item H) — Loans from shareholder, beginning of tax year", "money"),
+            _b("i_loans_end", "Part II item I (2021 onward; 2020: item H) — Loans from shareholder, end of tax year", "money"),
             _b("1", "Box 1 — Ordinary business income (loss)", "money"),
             _b("2", "Box 2 — Net rental real estate income (loss)", "money"),
             _b("3", "Box 3 — Other net rental income (loss)", "money"),
@@ -1367,14 +1381,15 @@ _SPECS: list[DocSpec] = [
             _b("8b", "Box 8b — Collectibles (28%) gain (loss)", "money"),
             _b("8c", "Box 8c — Unrecaptured section 1250 gain", "money"),
             _b("9", "Box 9 — Net section 1231 gain (loss)", "money"),
-            _b("10", "Box 10 — Other income (loss) (code letters; amounts on the attached statement)", "text"),
+            _b("10", "Box 10 — Other income (loss) (code and amount; * or STMT: see the attached statement)", "text"),
             _b("11", "Box 11 — Section 179 deduction", "money"),
-            _b("12", "Box 12 — Other deductions (code letters; amounts on the attached statement)", "text"),
-            _b("13", "Box 13 — Credits (code letters; amounts on the attached statement)", "text"),
-            _b("14", "Box 14 — Schedule K-3 is attached if checked", "checkbox"),
-            _b("15", "Box 15 — Alternative minimum tax (AMT) items (code letters)", "text"),
-            _b("16", "Box 16 — Items affecting shareholder basis (code letters; code D is distributions)", "text"),
-            _b("17", "Box 17 — Other information (code letters)", "text"),
+            _b("12", "Box 12 — Other deductions (code and amount; * or STMT: see the attached statement)", "text"),
+            _b("13", "Box 13 — Credits (code and amount; * or STMT: see the attached statement)", "text"),
+            _b("14", "Box 14 (2021 onward) — Schedule K-3 is attached if checked", "checkbox"),
+            _b("14_foreign_transactions", "Box 14 (through 2020) — Foreign transactions (code and amount; P taxes paid, Q taxes accrued)", "text"),
+            _b("15", "Box 15 — Alternative minimum tax (AMT) items (code and amount; * or STMT: see the attached statement)", "text"),
+            _b("16", "Box 16 — Items affecting shareholder basis (code and amount; code D is distributions)", "text"),
+            _b("17", "Box 17 — Other information (code and amount; * or STMT: see the attached statement)", "text"),
             _b("18", "Box 18 — More than one activity for at-risk purposes", "checkbox"),
             _b("19", "Box 19 — More than one activity for passive activity purposes", "checkbox"),
         ],
@@ -1410,18 +1425,23 @@ _SPECS: list[DocSpec] = [
             "losses reach the beneficiary only on TERMINATION, through box 11, and only when item E "
             "('final Form 1041') is checked: 'Excess deductions on termination occur only during the "
             "last' tax year, and IRC 1212 lets 'the beneficiary succeeding to the property ... deduct "
-            "any unused capital loss carryover'. The box 11 codes are the whole payload of a final-year "
+            "any unused capital loss carryover'. Boxes 9 and 11 to 14 carry a code with its amount beside "
+            "it: record both (\"A 500.00; C 1,200.00\"); an asterisk (*) or STMT says that the item is "
+            "explained on an attached statement. The box 11 codes (2020 onward) are the whole payload of a "
+            "final-year "
             "K-1: A excess deductions - section 67(e) expenses (Schedule 1 (Form 1040), line 24k), B "
             "excess deductions - non-miscellaneous itemized deductions, C short-term capital loss "
             "carryover (Schedule D line 5), D long-term capital loss carryover (Schedule D line 12), "
             "E net operating loss carryover - regular tax (Schedule 1 line 8a), F net operating loss "
-            "carryover - minimum tax (Form 6251 line 2f). Miss them and a terminating trust's "
+            "carryover - minimum tax (Form 6251 line 2f). The form for 2019: A excess deductions, B "
+            "short-term and C long-term capital loss carryover, D net operating loss carryover - regular "
+            "tax, E net operating loss carryover - minimum tax. The line numbers in this note are those of "
+            "the 2025 forms. Miss the codes and a terminating trust's "
             "deductions are lost for good. Other codes worth naming: box 9 directly apportioned "
             "deductions A depreciation, B depletion, C amortization; box 14 A tax-exempt interest "
             "(Form 1040 line 2a), E net investment income (Form 4952 line 4a), H adjustment for "
             "section 1411 net investment income (Form 8960 line 7), I section 199A information. Box "
-            "10's estate tax deduction goes to Schedule A line 16 (2025; line 17e \"Federal estate tax on income in "
-            "respect of a decedent\" on the 2026 draft), so it needs ITEMIZING to be worth "
+            "10's estate tax deduction goes to Schedule A line 16 (line 17e from 2026), so it needs ITEMIZING to be worth "
             "anything. Boxes 5-8 land on Schedule E line 33 and the form itself warns that the face is "
             "not enough: 'A statement must be attached showing the beneficiary's share of income and "
             "directly apportioned deductions from each business, rental real estate, and other rental "
@@ -1449,7 +1469,7 @@ _SPECS: list[DocSpec] = [
             _b("2b", "Box 2b — Qualified dividends", "money"),
             # The captions carry NO "(loss)" — that is the printed form, and the
             # reason is substantive (see status_note): losses pass through only on
-            # termination, via box 11 codes C and D.
+            # termination, via box 11 codes C and D (B and C in 2019).
             _b("3", "Box 3 — Net short-term capital gain", "money"),
             _b("4a", "Box 4a — Net long-term capital gain", "money"),
             _b("4b", "Box 4b — 28% rate gain", "money"),
@@ -1458,12 +1478,12 @@ _SPECS: list[DocSpec] = [
             _b("6", "Box 6 — Ordinary business income", "money"),
             _b("7", "Box 7 — Net rental real estate income", "money"),
             _b("8", "Box 8 — Other rental income", "money"),
-            _b("9", "Box 9 — Directly apportioned deductions (code letters; A depreciation, B depletion, C amortization)", "text"),
+            _b("9", "Box 9 — Directly apportioned deductions (code and amount; A depreciation, B depletion, C amortization)", "text"),
             _b("10", "Box 10 — Estate tax deduction", "money"),
-            _b("11", "Box 11 — Final year deductions (code letters; amounts on the attached statement)", "text"),
-            _b("12", "Box 12 — Alternative minimum tax adjustment (code letters)", "text"),
-            _b("13", "Box 13 — Credits and credit recapture (code letters; A estimated taxes, B backup withholding)", "text"),
-            _b("14", "Box 14 — Other information (code letters)", "text"),
+            _b("11", "Box 11 — Final year deductions (code and amount; * or STMT: see the attached statement)", "text"),
+            _b("12", "Box 12 — Alternative minimum tax adjustment (code and amount; * or STMT: see the attached statement)", "text"),
+            _b("13", "Box 13 — Credits and credit recapture (code and amount; A estimated taxes, B backup withholding)", "text"),
+            _b("14", "Box 14 — Other information (code and amount; * or STMT: see the attached statement)", "text"),
         ],
     ),
 ]
@@ -1510,6 +1530,7 @@ class ExtractedDocument(BaseModel):
 
 
 _MONEY_RE = re.compile(r"[,$\s]")
+_NUMBER_RE = re.compile(r"\$?((?:[0-9]{1,3}(?:,[0-9]{3})+|[0-9]+)(?:\.[0-9]+)?|\.[0-9]+)")
 _DIGITS_RE = re.compile(r"\D")
 
 
@@ -1538,6 +1559,12 @@ def _coerce(value: Any, type_: FieldType) -> tuple[Any, bool]:
             if not _plausible_amount(dec):
                 return value, False
             return str(dec), True
+        if type_ == "number":
+            # Forms 3921 and 3922 print "$" beside a price per share, so a reading may carry it; the value never does.
+            typed = _NUMBER_RE.fullmatch(re.sub(r"\s", "", str(value)))
+            if typed is None or len(typed[1]) > 40:
+                return value, False
+            return format(Decimal(typed[1].replace(",", "")), "f"), True
         if type_ == "int":
             cleaned = _MONEY_RE.sub("", str(value))
             if cleaned in ("", "-", "+"):

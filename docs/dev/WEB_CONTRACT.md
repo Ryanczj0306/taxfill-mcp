@@ -355,9 +355,14 @@ Codes: `PROBLEM_CODES` (422) and `CHECK_CODES` in `entered_documents.py`; one da
 A refused document answers 422 with the first problem as `code` and `params`, and every one in `params.problems`
 (`[{"code", "params"}]`), so the page can mark each box.
 
-The engine has one label for every year, "Box 14a (before 2026: box 14)", and marks a later box, "Box 14b (2026
-onward)". The page shows the number of the return's year and leaves out a box that year's paper does not have, unless
-it already holds something.
+The engine has one label for every year: "Box 14a (before 2026: box 14)", "Box 7 (before 2025: no number)" for a box the
+older paper prints without one, "Box 14b (2026 onward)", "Box 16 (through 2020)", and for the lettered items of a
+Schedule K-1 "Part II item H (2021 onward; 2020: item G)". The page (`kindForYear`) shows the number of the return's year
+and leaves out a box that year's paper does not have, unless it already holds something. The boxes are sent and stored
+under the keys of the list, never under a year's number.
+
+A box's `type`: `money`, `number` (a price per share or a count of shares: any decimals, stored as typed without commas,
+shown without a dollar sign), `int`, `code`, `state`, `checkbox`, `text`.
 
 First: W-2, 1042-S, 1099-INT, 1099-DIV, 1099-B, with bilingual box names. Other kinds in `DOC_SPECS` are offered with
 the printed English label. An empty box is "not entered", never zero. `checks` are arithmetic oddities to look at again
