@@ -19,6 +19,11 @@ Operation), and — Phase G item G6 — a Form 843 FICA withheld-in-error claim
 (form '843' with attached_forms ['8316']): a separate mailing to the Ogden
 service center per the current Pub 519 ch. 8, never attached to the 1040-NR.
 
+Form 4868 and Form 1040-ES are no returns: each has its own checklist and its own
+where-to-file table (``mailing_tables``, read from the form of each year). A form
+name on no list (``form_names``) gets no address and a sentence that says so,
+never the answer of Form 1040 or of a state's resident return.
+
 Amended returns (Phase K JK27) have their own model, because nothing about the
 original return's mailing carries over: a Form 1040-X follows the CURRENT Form
 1040-X instructions (a continuous-use form) for its address, payment, attachments
@@ -37,6 +42,8 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_valida
 
 from taxfill_core.first_year_choice import NO_REVOKE as _FYC_NO_REVOKE
 from taxfill_core.first_year_choice import WAIT_FOR_SPT as _FYC_WAIT_FOR_SPT
+from taxfill_core.form_names import DASHES as _DASHES
+from taxfill_core.form_names import STATE_RETURNS, OtherReturn, federal_form, named_years, state_form
 from taxfill_core.knowledge import (
     Citation,
     MailingAddresses,
@@ -44,6 +51,14 @@ from taxfill_core.knowledge import (
     load_knowledge,
     load_state_knowledge,
     state_planning_note,
+)
+from taxfill_core.mailing_tables import (
+    ES_FORMS,
+    ES_NR_FORMS,
+    F4868_FORMS,
+    GUAM_ES,
+    VIRGIN_ISLANDS_ES,
+    place,
 )
 
 __all__ = ["FilingManifestItem", "ReturnInstructions", "FilingInstructions", "file_and_pay"]
@@ -73,16 +88,13 @@ def _expand_state(state: str) -> str:
 
 
 def _is_nr_form(form: str) -> bool:
-    """True for a Form 1040-NR item ('1040-NR', '1040NR', or the pack key 'f1040nr')."""
-    f = form.upper().replace(" ", "").replace("-", "")
-    if f.startswith("F1040NR"):
-        f = f[1:]
-    return f.startswith("1040NR")
+    """True for a Form 1040-NR item ('1040-NR', 'Form 1040-NR', '1040NR', or the pack key 'f1040nr')."""
+    return federal_form(form) == "1040-NR"
 
 
 def _is_w7(name: str) -> bool:
     """True for Form W-7 in any spelling ('W-7', 'W7', or the pack key 'fw7')."""
-    return name.upper().replace(" ", "").replace("-", "") in ("W7", "FW7", "FORMW7")
+    return federal_form(name) == "W-7"
 
 
 def _filing_includes_w7(item: "FilingManifestItem") -> bool:
@@ -92,8 +104,7 @@ def _filing_includes_w7(item: "FilingManifestItem") -> bool:
 
 def _is_standalone_8843(item: "FilingManifestItem") -> bool:
     """A Form 8843 filed by ITSELF (information only — no return, no tax bottom line)."""
-    f = item.form.upper().replace(" ", "").replace("-", "")
-    return f in ("8843", "F8843", "FORM8843") and not item.bottom_line
+    return federal_form(item.form) == "8843" and not item.bottom_line
 
 
 def _is_8938(name: str) -> bool:
@@ -103,7 +114,7 @@ def _is_8938(name: str) -> bool:
 
 def _is_843(form: str) -> bool:
     """True for Form 843 in any spelling ('843', 'f843', 'Form 843')."""
-    return form.upper().replace(" ", "").replace("-", "") in ("843", "F843", "FORM843")
+    return federal_form(form) == "843"
 
 
 def _is_8316(name: str) -> bool:
@@ -111,8 +122,6 @@ def _is_8316(name: str) -> bool:
     return name.upper().replace(" ", "").replace("-", "") in ("8316", "F8316", "FORM8316")
 
 
-# Unicode hyphens and dashes a pasted form name may carry ("1040‑X", "1040–X").
-_DASHES = dict.fromkeys(map(ord, "\u2010\u2011\u2012\u2013\u2014\u2212"), "-")
 # Words a caller may put before the form number: "Form 1040-X", "IRS 1040-X", "Federal Form 1040-X", "U.S. 1040-X".
 _NAME_PREFIXES = frozenset({"form", "irs", "federal", "us", "state"})
 _STATE_CODES = frozenset(code.lower() for code in _STATE_NAMES)
@@ -147,12 +156,12 @@ def _norm_form(name: str) -> str:
 
 def _is_1040x(name: str) -> bool:
     """True for Form 1040-X in any spelling ('1040-X', '1040X', 'f1040x', 'Form 1040-X', 'IRS 1040 X')."""
-    return _norm_form(name) == "1040x"
+    return federal_form(name) == "1040-X"
 
 
 def _is_individual_return(name: str) -> bool:
     """True for the return a Form 1040-X corrects: Form 1040, 1040-SR, 1040-NR or 1040-NR-EZ, in any spelling."""
-    return _norm_form(name) in ("1040", "1040sr", "1040nr", "1040nrez")
+    return federal_form(name) in ("1040", "1040-SR", "1040-NR")
 
 
 # An amended form number: digits (or a letter word and a hyphen) right before an X, then at most a revision suffix:
@@ -172,6 +181,8 @@ def _is_amended(item: "FilingManifestItem") -> bool:
     """
     if item.amended is not None:
         return item.amended
+    if item.jurisdiction == "federal" and _is_1040x(item.form):
+        return True  # '1040-X (2024)': the words after the number do not hide it
     return bool(_AMENDED_NUMBER.search(_form_number(item.form)))
 
 
@@ -530,7 +541,7 @@ def _paper_refund_note(item: "FilingManifestItem") -> str:
 
 def _international_refund_note(item: "FilingManifestItem") -> str:
     """A Form 1040-NR filer may have no U.S. account: FS-2026-02 Topic D Q1 is the answer for them."""
-    if not item.form.upper().startswith("1040-NR"):
+    if not _is_nr_form(item.form):
         return ""
     return (
         " For a filer abroad without a U.S. bank account, FS-2026-02 Topic D Q1: \"International taxpayers "
@@ -755,6 +766,13 @@ def _money(amount: int) -> str:
 
 
 def _federal_return(item: FilingManifestItem, knowledge_dir, today: date | None = None) -> ReturnInstructions:
+    known = federal_form(item.form)
+    if known is None:
+        return _unknown_federal_form(item)
+    if known == "4868":
+        return _form_4868_checklist(item, knowledge_dir)
+    if known in ("1040-ES", "1040-ES (NR)"):
+        return _form_1040es_checklist(item, known, today or date.today())
     # Degrade gracefully for years whose knowledge pack isn't shipped (e.g. a
     # back-filed year older than the oldest shipped pack): the generic sign/assemble/
     # mail/records steps still apply; only address/payment/deadlines need the pack.
@@ -796,7 +814,11 @@ def _federal_return(item: FilingManifestItem, knowledge_dir, today: date | None 
             f"(inflation-adjusted to $16,536 for penalties assessed on or after 2025-01-17; 31 CFR "
             f"1010.821), so do not mail this return believing the foreign-account job is done."
         )
-    if _is_standalone_8843(item):
+    if known == "8843":
+        # With a bottom line it got the Form 1040 address until 2026-12-23: the form goes to Austin all the same.
+        if item.bottom_line:
+            notes.append(f"The manifest gives Form 8843 a bottom line of {item.bottom_line}, but the form carries no tax "
+                         f"and no refund: check whether a return (Form 1040-NR) was meant.")
         return _standalone_8843_return(item, pack, notes)
     if _is_843(item.form):
         return _form_843_return(item, pack, notes)
@@ -1090,6 +1112,393 @@ def _federal_return(item: FilingManifestItem, knowledge_dir, today: date | None 
     )
 
 
+# ── Forms that are no returns: Form 4868, Form 1040-ES, and names on no list ──
+# Until 2026-12-23 each of these got the Form 1040 checklist: for a Form 4868 from Texas with $500 the Form 1040 box
+# (P.O. Box 1214, Charlotte) instead of the form's own (P.O. Box 1302), "Attach your W-2" and "sign and date the return",
+# though the form has no signature line and asks for no W-2.
+_USPS_CERTIFIED = (
+    "Send by USPS Certified Mail with Return Receipt (PS Form 3800) and ask for a postmark — that receipt is your proof "
+    "of timely mailing; the IRS won't otherwise confirm receipt.")
+_USPS_PO_BOX = ("This is a P.O. Box address — it must go by USPS (private couriers like FedEx/UPS can't deliver to a PO "
+                "box).")
+
+
+def _unknown_federal_form(item: FilingManifestItem) -> ReturnInstructions:
+    """A federal form name on no list of ``form_names``: no address, signature line, attachment or payment memo."""
+    return ReturnInstructions(
+        form=item.form, jurisdiction="federal", tax_year=item.tax_year,
+        bottom_line=f"No checklist: '{item.form}' is not a form this checklist knows.",
+        notes=[
+            f"This checklist covers returns only (Forms 1040, 1040-SR, 1040-NR and 1040-X), and beside them Forms 843, 8843, "
+            f"W-7, 4868 and 1040-ES, so it gives no mailing address, signature, attachment or payment line for '{item.form}': "
+            f"read them in that form's own instructions (https://www.irs.gov/forms-instructions), never from the "
+            f"Form 1040 address. If this is one of the forms named here, pass its number alone, for example '1040-X'."
+        ],
+    )
+
+
+def _year_conflict(item: FilingManifestItem) -> str | None:
+    """'1040-ES (2026)' with tax_year 2025: the tables differ by year, so the item must say which one it means."""
+    years = set(named_years(item.form))
+    if not years or years == {item.tax_year}:
+        return None
+    return (f"The form name '{item.form}' and tax_year {item.tax_year} name different years, and the addresses and dates "
+            f"differ from year to year: no address is given. Pass the year printed on the form as tax_year.")
+
+
+def _state_row(states: dict, state: str):
+    """The table's (state name, entry) for a state code or name, or None."""
+    wanted = " ".join(_expand_state(state).split()).casefold()
+    return next(((name, entry) for name, entry in states.items() if name.casefold() == wanted), None)
+
+
+# The conditions of the foreign row, as Form 4868 (2023-2026, p. 4) and Form 1040-ES print them with small differences.
+_FOREIGN_ROW_WORDS = (
+    "a foreign country, American Samoa, or Puerto Rico; income excluded under Internal Revenue Code section 933; an APO "
+    "or FPO address; Form 2555 or 4563; a dual-status alien; a nonpermanent resident of Guam or the U.S. Virgin Islands")
+
+
+def _in_foreign_row(item: FilingManifestItem) -> bool:
+    """The filer is in the foreign row whatever the state: a dual-status alien, or Form 2555 or 4563."""
+    return item.dual_status or any(_norm_form(a) in ("2555", "4563") for a in item.attached_forms)
+
+
+def _form_4868_checklist(item: FilingManifestItem, knowledge_dir) -> ReturnInstructions:
+    """Form 4868, application for the automatic extension: its own table, dates and payment lines, by the form's year.
+
+    Every quotation was read on 2026-12-23 in the 2023, 2024, 2025 and 2026 forms (irs-prior), on the page named. The
+    return being extended can stand in ``attached_forms`` or in the name ('4868 (1040-NR)'): the table has rows for a
+    Form 1040-NR and for a Form 1040-SS.
+    """
+    y = item.tax_year
+    url = f"https://www.irs.gov/pub/irs-prior/f4868--{y}.pdf"
+    amount = -item.bottom_line if item.bottom_line < 0 else 0
+    enclosing_check = bool(amount) and not item.paid_online
+    if amount:
+        bottom = f"Form 4868 for {y}: a payment of {_money(amount)} toward the {y} tax." + (
+            " Already paid online." if item.paid_online else "")
+    else:
+        bottom = f"Form 4868 for {y}: no payment with it."
+    bottom += " It extends the time to file, not the time to pay."
+    form = F4868_FORMS.get(y)
+    notes: list[str] = []
+    citations: list[Citation] = []
+    conflict = _year_conflict(item)
+
+    behind = [_norm_form(a) for a in item.attached_forms]
+    bare_name = re.sub(r"[^0-9a-z]", "", item.form.translate(_DASHES).lower())
+    extends_nr = "1040nr" in bare_name or any(_is_nr_form(a) for a in item.attached_forms)
+    extends_ss = "1040ss" in behind
+
+    # Address.
+    mailing_address = None
+    if conflict:
+        notes.append(conflict)
+        form = None
+    elif form is None:
+        notes.append(
+            f"taxfill has not read the {y} Form 4868, so no address is given: the form prints its own table, \"Where To "
+            f"File a Paper Form 4868\" (page 4 in 2023 to 2026; {url}). The Form 1040 address is another one, and the "
+            f"table of another year may be too."
+        )
+    else:
+        citations.append(Citation(
+            source=(f"Form 4868 ({y}): Pay Electronically and General Instructions (p. 1); When To File, Total Time "
+                    f"Allowed and Filing Your Tax Return (p. 2); How To Make a Payment (p. 3); Where To File a Paper Form "
+                    f"4868 (p. 4) (read 2026-12-23)"),
+            url=url,
+        ))
+        pair, row = None, ""
+        where = place(item.state) if item.state else ""
+        if _in_foreign_row(item) or where == "foreign":
+            pair, row = form.foreign, f"its row for {_FOREIGN_ROW_WORDS}"
+        elif extends_nr or extends_ss:
+            pair, row = form.nr, "its row \"All other Form 1040-NR and 1040-SS filers\", whatever your state"
+        elif item.state and where == "state":
+            found = _state_row(form.states, item.state)
+            if found:
+                pair, row = found[1], f"its row for {found[0]}"
+        if pair is not None:
+            mailing_address = pair.with_payment if enclosing_check else pair.no_payment
+            other = (f"If you enclose no payment, the address is {pair.no_payment}." if enclosing_check else
+                     f"If you enclose a check or money order, the address is {pair.with_payment}.")
+            notes.append(f"Address: Form 4868 ({y}) p. 4, {row}. {other} It is never the Form 1040 address.")
+            if pair is form.nr and extends_nr:
+                notes.append(
+                    f"A foreign estate or trust that files Form 1040-NR has its own row: {form.estate_nr.with_payment} "
+                    f"with a payment, {form.estate_nr.no_payment} without one.")
+            elif row.startswith("its row for ") and pair is not form.foreign:
+                notes.append(
+                    f"Other rows of that table come before the state when they fit you. For {_FOREIGN_ROW_WORDS}: "
+                    f"{form.foreign.with_payment} with a payment, {form.foreign.no_payment} without one. For Form "
+                    f"1040-NR: {form.nr.with_payment} with a payment, {form.nr.no_payment} without one (list '1040-NR' "
+                    f"in attached_forms).")
+        elif where == "guam_vi":
+            notes.append(
+                f"No address is given for {item.state}: the table names only a \"nonpermanent resident of Guam or the "
+                f"U.S. Virgin Islands\" ({form.foreign.with_payment} with a payment, {form.foreign.no_payment} without "
+                f"one). For a bona fide resident see Pub. 570.")
+        elif item.state:
+            notes.append(
+                f"{item.state!r} is not one of the 50 states or DC in the Form 4868 table; pass a two-letter code or the "
+                f"full name. For {_FOREIGN_ROW_WORDS}, the table gives {form.foreign.with_payment} with a payment and "
+                f"{form.foreign.no_payment} without one.")
+        else:
+            notes.append("No state given — the Form 4868 address depends on where you live (p. 4); provide it to resolve "
+                         "the exact address.")
+
+    # Payment. The electronic sentences stand on page 3 of all four forms.
+    payment: list[str] = []
+    online = (
+        "Paying online can replace the form: \"If you use an electronic payment method and indicate the payment is for an "
+        "extension, you don't have to file Form 4868.\"")
+    if item.paid_online:
+        payment.append(
+            f"{online} If your payment was marked as an extension payment, do not mail Form 4868: keep the confirmation "
+            f"number. If it was marked as anything else, the form is still needed, without a check.")
+    else:
+        payment.append(
+            f"{online} \"Your extension will be automatically processed when you pay part or all of your estimated income "
+            f"tax electronically\" (www.irs.gov/Payments; choose \"extension\" as the reason).")
+    if enclosing_check and form is not None and form.checks_printed:
+        payment.append(
+            f"By check or money order: \"Make your check or money order payable to 'United States Treasury.' Don't send "
+            f"cash.\" \"Write your SSN, daytime phone number, and '{y} Form 4868' on your check or money order.\" \"Don't "
+            f"staple or attach your payment to Form 4868\" (p. 3).")
+        if amount >= 100_000_000:
+            payment.append("\"No checks of $100 million or more accepted\" (p. 3): pay electronically, or with two or more "
+                           "smaller checks.")
+    elif enclosing_check:
+        said = f"The {y} form prints no payee; the" if form is not None else "The"
+        payment.append(
+            f"By check or money order: {said} IRS page \"Pay by check or money order\" says to make it payable to \"U.S. "
+            f"Treasury\" and to put on it your name, address and phone number, the form (\"Form 4868\"), the tax year "
+            f"({y}) and your SSN. \"Don't use staples or paper clips to attach the check\"; \"Don't mail cash.\"")
+        citations.append(_PAY_PAGE_CITATION)
+    payment.append(
+        "\"Form 4868 doesn't extend the time to pay taxes\": what is not paid by the due date bears interest and may bring "
+        "a late payment penalty. But \"If you find you can't pay the amount shown on line 6, you can still get the "
+        "extension\"; pay as much as you can.")
+
+    # Deadlines.
+    deadlines: list[str] = []
+    if form is not None:
+        deadlines = [
+            f"File Form 4868 by the due date of the return: {form.due} (p. 2).",
+            f"Out of the country on the due date and a U.S. citizen or resident: you have 2 extra months without asking, "
+            f"and can file the return or this form by {form.june}; \"be sure to check the box on line 8 if you need an "
+            f"additional 4 months\". Interest still runs from the original due date (p. 2).",
+            f"Form 1040-NR and no wages as an employee subject to U.S. income tax withholding: your return, and so this "
+            f"form, is due {form.june}; check the box on line 9 (p. 2).",
+            f"With the extension the return is due {form.october}, for most calendar-year taxpayers: \"Generally, we "
+            f"can't extend the due date of your return for more than 6 months\" (p. 2).",
+        ]
+    elif not conflict:
+        try:
+            dl = load_knowledge("federal", y, knowledge_dir).deadlines
+        except FileNotFoundError:
+            dl = None
+        deadlines.append("Form 4868 is due by the due date of the return" + (
+            f" ({dl.filing_due_date} for {y})." if dl is not None else f"; confirm that date for {y} on irs.gov."))
+        if dl is not None:
+            citations.append(dl.citation)
+    deadlines.append("Form 4868 extends the time to FILE, NOT the time to PAY.")
+
+    assemble = [
+        "Mail the form itself: the part below \"DETACH HERE\" on page 1, with name, address, SSN and lines 4 to 7 filled in"
+        + (" (a joint return: both names, and both SSNs on lines 2 and 3)." if item.filing_jointly else "."),
+        "Attach nothing: the form asks for no Form W-2, 1099 or other document, and no reason for the extension.",
+        "Do not send the return with it, and later \"Don't attach a copy of Form 4868 to your return\" (p. 2).",
+    ]
+    if enclosing_check:
+        assemble.append("Put the check or money order loose in the envelope — enclosed, not stapled or clipped.")
+    if _filing_includes_w7(item):
+        assemble.append(
+            "Do not send Form W-7 with it: \"Don't file Form W-7 with the forms or voucher\" (Instructions for Form W-7 "
+            "(Rev. 12-2024), p. 2). Without an ITIN, enter \"ITIN TO BE REQUESTED\" where the SSN goes; the Form W-7 goes "
+            "with the return.")
+    mail = [_USPS_CERTIFIED, "Use its own envelope, not one with a return or another form."]
+    if mailing_address and "p.o. box" in mailing_address.lower():
+        mail.append(_USPS_PO_BOX)
+    elif mailing_address:
+        mail.append("A private delivery service needs the street address at www.irs.gov/PDSStreetAddresses, not the "
+                    "address above (p. 4).")
+    return ReturnInstructions(
+        form=item.form, jurisdiction="federal", tax_year=y, bottom_line=bottom, payment=payment,
+        mailing_address=mailing_address,
+        sign=["Form 4868 has no signature line: nothing to sign."],
+        assemble=assemble, mail=mail,
+        records=[
+            "Keep a copy of the form, the mailing receipt and any payment confirmation.",
+            "Report any amount you paid with it on the return: Schedule 3 (Form 1040), line 10."
+            if form is not None else "Report any amount you paid with it on the return.",
+            "\"We'll contact you only if your request is denied\": no letter means the extension stands.",
+        ],
+        deadlines=deadlines, citations=_dedupe_citations(citations), notes=notes,
+    )
+
+
+def _long_date(iso: str) -> str:
+    d = date.fromisoformat(iso)
+    return f"{d:%B} {d.day}, {d.year}"
+
+
+def _form_1040es_checklist(item: FilingManifestItem, known: str, today: date) -> ReturnInstructions:
+    """The payment vouchers of Form 1040-ES, or of Form 1040-ES (NR), by the year printed on the voucher.
+
+    Read on 2026-12-23 in the 2023, 2024, 2025 and 2026 forms (irs-prior f1040es--<year>.pdf and f1040esn--<year>.pdf).
+    ``tax_year`` is the year the tax is for: the fourth 2026 voucher is due in January 2027.
+    """
+    y = item.tax_year
+    nr = known == "1040-ES (NR)"
+    name = f"Form {known}"
+    url = f"https://www.irs.gov/pub/irs-prior/f1040es{'n' if nr else ''}--{y}.pdf"
+    form = (ES_NR_FORMS if nr else ES_FORMS).get(y)
+    amount = -item.bottom_line if item.bottom_line < 0 else 0
+    if amount:
+        bottom = f"{name} ({y}): an estimated tax payment of {_money(amount)}." + (
+            " Already paid online." if item.paid_online else "")
+    else:
+        bottom = f"{name} ({y}): a voucher for an estimated tax payment (no amount to pay in the manifest)."
+    notes: list[str] = []
+    citations: list[Citation] = []
+    conflict = _year_conflict(item)
+    mailing_address = None
+    if conflict:
+        notes.append(conflict)
+        form = None
+    elif form is None:
+        notes.append(
+            f"taxfill has not read the {y} {name}, so no address and no due dates are given: the form prints them "
+            f"({url}). The Form 1040 address is another one, and the table of another year may be too."
+        )
+    else:
+        citations.append(Citation(
+            source=(f"{name} ({y}): Payment Due Dates ({form.dates_page}); How To Pay Estimated Tax, by check or money "
+                    f"order ({form.how_page}); where to mail the voucher ({form.address_page}); the vouchers "
+                    f"({form.voucher_pages}) (read 2026-12-23)"),
+            url=url,
+        ))
+        address, row = None, ""
+        where = place(item.state) if item.state else ""
+        if nr:
+            address, row = form.foreign, "the one address the form prints, whatever your state or country"
+        elif _in_foreign_row(item) or where == "foreign":
+            address, row = form.foreign, f"its row for {_FOREIGN_ROW_WORDS}"
+        elif item.state and where == "state":
+            found = _state_row(form.states, item.state)
+            if found:
+                address, row = found[1], f"its row for {found[0]}"
+        if item.paid_online:
+            notes.append("Paid online: there is no voucher to mail. \"File only if you are making a payment of estimated "
+                         "tax by check or money order.\"")
+        elif address:
+            mailing_address = address
+            notes.append(f"Address: {name} ({y}) {form.address_page}, {row}."
+                         + ("" if nr else " \"Do not mail your tax return to this address\", and \"do not mail your "
+                                          "estimated tax payments to the address shown in the Form 1040 instructions.\""))
+            if address != form.foreign:
+                notes.append(f"Another row comes before the state when it fits you. For {_FOREIGN_ROW_WORDS}: "
+                             f"{form.foreign}.")
+        elif where == "guam_vi":
+            notes.append(
+                f"No address is given for {item.state}, because it depends on bona fide residence. Bona fide residents of "
+                f"Guam: {GUAM_ES}. Bona fide residents of the U.S. Virgin Islands: {VIRGIN_ISLANDS_ES}. Nonpermanent "
+                f"residents: {form.foreign}. \"Bona fide residents must prepare separate vouchers for estimated income tax "
+                f"and self-employment tax payments\": the self-employment tax vouchers go to the address for non-bona "
+                f"fide residents ({form.address_page}).")
+        elif item.state:
+            notes.append(
+                f"{item.state!r} is not one of the 50 states or DC in the Form 1040-ES table; pass a two-letter code or "
+                f"the full name. For {_FOREIGN_ROW_WORDS}, the table gives {form.foreign}.")
+        else:
+            notes.append(f"No state given — the Form 1040-ES address depends on where you live ({form.address_page}); "
+                         f"provide it to resolve the exact address.")
+        if y == 2026 and not nr:
+            notes.append(
+                "The IRS corrected this table in February 2026: a Form 1040-ES downloaded or printed before February 13, "
+                "2026 may print another address (irs.gov, Correction to the mailing addresses in the 2026 Form 1040-ES). "
+                "The address here is the corrected one.")
+            citations.append(Citation(
+                source="IRS — Correction to the mailing addresses in the 2026 Form 1040-ES (read 2026-12-23)",
+                url=_ES_2026_CORRECTION_URL))
+    if not nr:
+        notes.append("A nonresident alien uses Form 1040-ES (NR) instead, which has its own address: pass form "
+                     "'1040-ES (NR)'.")
+
+    payment: list[str] = []
+    if item.paid_online:
+        payment.append("Paid electronically — keep the confirmation number; mail no voucher and no check.")
+    else:
+        payment.append("Fastest: pay online (www.irs.gov/Payments); then no voucher is mailed.")
+        if form is not None:
+            number = "your identifying number (SSN, ITIN, or EIN)" if nr else "your SSN"
+            payment.append(
+                f"By check or money order: make it payable to \"United States Treasury\" and enter \"{y} {name}\" and "
+                f"{number} on it. \"Don't send cash.\" \"Enclose, but don't staple or attach, your payment with the "
+                f"estimated tax payment voucher\" ({form.how_page}).")
+            if amount >= 100_000_000:
+                payment.append(f"\"No checks of $100 million or more accepted\" ({form.how_page}): pay electronically, or "
+                               f"with two or more smaller checks.")
+
+    deadlines: list[str] = []
+    if form is not None:
+        d1, d2, d3, d4 = map(_long_date, form.due)
+        if nr:
+            deadlines.append(
+                f"With wages subject to U.S. income tax withholding: all by {d1}, or four equal payments due {d1}, {d2}, "
+                f"{d3} and {d4} (vouchers 1 to 4).")
+            deadlines.append(
+                f"Without such wages: all by {d2}, or three payments: 1/2 by {d2}, 1/4 by {d3} and 1/4 by {d4} "
+                f"({form.dates_page}).")
+        else:
+            deadlines.append(f"All of the {y} estimated tax by {d1}, or four equal payments due {d1}, {d2}, {d3} and {d4} "
+                             f"(vouchers 1 to 4; {form.dates_page}).")
+        ahead = [(n, iso) for n, iso in enumerate(form.due, 1) if iso >= today.isoformat()]
+        deadlines.append(
+            f"The next due date from today ({today.isoformat()}) is {_long_date(ahead[0][1])}: voucher {ahead[0][0]}."
+            if ahead else
+            f"All four {y} due dates have passed: if tax is still owed, it is paid with the {y} return.")
+        deadlines.append(
+            f"The {d4} payment is not needed if you file the {y} return by {form.file_by} and pay the entire balance due "
+            f"with it.")
+        deadlines.append(
+            f"Farmers and fishers (at least two-thirds of gross income): all by {d4}, or no estimated tax if the {y} "
+            f"return is filed by {form.farm_file_by} and all tax is paid.")
+        deadlines.append(
+            "A mailed payment counts as paid on the date of the U.S. postmark. \"If your payments are late or you didn't "
+            "pay enough, you may be charged a penalty for underpaying your tax.\""
+            + (" The 2026 form warns that the postmark is the date the mail is processed at a facility, which may not be "
+               "the day you drop it off: mail early, or ask for a postmark at the counter." if y == 2026 and not nr
+               else ""))
+
+    mail = []
+    if not item.paid_online:
+        mail = ["One voucher with its own check for each due date.",
+                "Ask for a postmark at the post office and keep the receipt: the postmark is the date of payment."]
+        if mailing_address:
+            mail.append(_USPS_PO_BOX)
+    return ReturnInstructions(
+        form=item.form, jurisdiction="federal", tax_year=y, bottom_line=bottom, payment=payment,
+        mailing_address=mailing_address,
+        sign=[] if item.paid_online else ["The voucher has no signature line: nothing to sign."],
+        assemble=[] if item.paid_online else [
+            f"Mail only the voucher whose due date you are paying: check that it says {y}, the year the tax is for.",
+            "Enter on the voucher only the amount of this check"
+            + (", and on a joint voucher first the name and SSN that stand first on the joint return."
+               if item.filing_jointly and not nr else "."),
+            "No Form 1040 with it, no Form W-2 and no other form: only the voucher and the check, not stapled.",
+            *(["Do not send Form W-7 with it (\"Don't file Form W-7 with the forms or voucher\", Instructions for Form W-7 "
+               "(Rev. 12-2024), p. 2): enter \"ITIN TO BE REQUESTED\" where the number goes."]
+              if _filing_includes_w7(item) else []),
+        ],
+        mail=mail,
+        records=["Write the date, the amount and the check or confirmation number in the form's \"Record of Estimated Tax "
+                 "Payments\": the return reports the total."],
+        deadlines=deadlines, citations=_dedupe_citations(citations), notes=notes,
+    )
+
+
 def _standalone_8843_return(item: FilingManifestItem, pack, notes: list[str]) -> ReturnInstructions:
     """Form 8843 filed by ITSELF (no income-tax return required): an information
     return. Nothing is due and nothing is refunded, the mailing address is the
@@ -1308,6 +1717,12 @@ _PAY_BY_CHECK_CITATION = Citation(
     ),
     url=_PAY_BY_CHECK_URL,
 )
+_PAY_PAGE_CITATION = Citation(
+    source=("IRS — Pay by check or money order: payable to \"U.S. Treasury\"; name, address, phone number, form, tax year "
+            "and SSN on the check; no staples or paper clips, no cash (page last reviewed 22-Sep-2026, read 2026-12-23)"),
+    url=_PAY_BY_CHECK_URL,
+)
+_ES_2026_CORRECTION_URL = "https://www.irs.gov/forms-pubs/correction-to-the-mailing-addresses-in-the-2026-form-1040-es"
 _AMENDED_FAQ_URL = "https://www.irs.gov/filing/amended-return-frequently-asked-questions"
 _AMENDED_FAQ_CITATION = Citation(
     source=(
@@ -1795,11 +2210,10 @@ def _federal_copy_lines(rule, item: FilingManifestItem, manifest: list[FilingMan
     federal item's own attachment list is what goes behind the state return. No such item, or one listing no attached
     forms (the field is optional, so an empty list proves nothing): the question is printed for the filer to answer.
     """
-    wanted = {f.upper().replace(" ", "") for f in rule.federal_forms}
     feds = [
         m for m in manifest
         if m.jurisdiction == "federal" and m.tax_year == item.tax_year and m.taxpayer == item.taxpayer
-        and not _is_amended(m) and _form_number(m.form).upper().replace(" ", "").removeprefix("F") in wanted
+        and not _is_amended(m) and federal_form(m.form) in rule.federal_forms
     ]
     returns = " or ".join(f"Form {f}" for f in rule.federal_forms)
     notice = f'Form {item.form} itself says: "{rule.notice}" ' if rule.notice else ""
@@ -1857,13 +2271,52 @@ def _state_assembly(
     return lines, [asm.citation, *asm.citations]
 
 
-def _state_form_key(name: str) -> str:
-    """'540', 'Form 540', 'CA 540' and the pack key 'form540' -> '540'; '540NR' / 'form540nr' -> '540nr'.
+def _other_state_form(
+    item: FilingManifestItem, code: str, kind: str, other: OtherReturn | None, ma: dict, enclosing_check: bool
+) -> tuple[str | None, str, list[Citation]]:
+    """(address, the sentence about it, citations) for a state form that is not the resident return.
 
-    _norm_form alone reads the pack key 'form540' as the word "form" and returns '' (JW2b fix round).
+    The knowledge pack holds one address, the resident return's. Another return of the state gets it only when that
+    return's own paper for the year was read and prints the same one (``form_names.STATE_RETURNS``); its own address
+    when the paper prints another (New Jersey's NJ-1040NR, D.C.'s D-40B, Kentucky's 740-NP-R); else none.
     """
-    key = _norm_form(name) or re.sub(r"[^0-9a-z]", "", name.lower())
-    return re.sub(r"^(?:form|f)(?=\d)", "", key)
+    y = item.tax_year
+    known = STATE_RETURNS.get(code)
+    resident = f"{code} {known.label}" if known else f"the {code} resident return"
+    site = _STATE_REVENUE_SITES.get(code)
+    where = f" ({site})" if site else ""
+    pack_address = ma.get("with_payment") if enclosing_check else ma.get("refund_or_no_payment")
+    if kind == "unknown":
+        return None, (
+            f"No mailing address, signature or payment line is given for '{item.form}': it is not a {code} income tax "
+            f"return this checklist knows, and the address on file is that of {resident}, which other {code} forms do "
+            f"not share. Read the address on the form itself or in its instructions{where}. If it is that return, pass "
+            f"its number alone."), []
+    if kind == "unnumbered" or other is None:
+        names = ", ".join(o.label for o in known.others) if known else ""
+        return None, (
+            f"'{item.form}' does not say which form it is, and {code} nonresidents and part-year residents do not file "
+            f"{resident}: no mailing address is given. Pass the form's number ({names})."), []
+    if other.last is not None and y > other.last:
+        return None, (
+            f"{code} {other.label} was last issued for {other.last}: no mailing address is given for {y}. Check on the "
+            f"{code} revenue department's site{where} which return replaces it."), []
+    paper = other.read.get(y)
+    if paper is None:
+        shown = (f" The address of {resident} is: {pack_address} — do not use it before you find it in the "
+                 f"instructions of {other.label} too." if pack_address else "")
+        return None, (
+            f"No mailing address is given for {code} {other.label} ({y}): its own instructions were not read, and a "
+            f"state's returns do not always share an address. Read it there{where}.{shown}"), []
+    citation = Citation(source=f"{paper[0]} (read 2026-12-23)", url=paper[1])
+    if other.address:
+        return other.address, (
+            f"Address: {code} {other.label} has its own, as {paper[0]} prints it; it is not the address of "
+            f"{resident}."), [citation]
+    if not pack_address:
+        return None, f"The mailing address of {code} {other.label} is printed in {paper[0]}: {paper[1]}", [citation]
+    return pack_address, (
+        f"Address: {paper[0]} prints for {code} {other.label} the same address as {resident}."), [citation]
 
 
 def _state_return(
@@ -1877,6 +2330,11 @@ def _state_return(
     pack's ``assembly`` block names (JW2b: California Form 540) gets its cited
     assembly steps, with the federal-copy rule answered from the federal item of
     ``manifest``; any other return (Form 540NR included) keeps the generic line.
+
+    The pack's address is the resident return's. Which form the item is decides
+    whether it is printed (``form_names.state_form``, ``_other_state_form``); a
+    form that is no return of the state keeps only the due date and extension
+    sentences.
     """
     state = item.jurisdiction.split("/", 1)[1] if "/" in item.jurisdiction else item.jurisdiction
     refund, owes = item.bottom_line > 0, item.bottom_line < 0
@@ -1909,11 +2367,21 @@ def _state_return(
     enclosing_check = owes and not item.paid_online
     citations: list[Citation] = []
     payment, mailing_address, deadlines, notes = [], None, [], [planning] if planning else []
+    code = state.upper()
+    # Until 2026-12-23 every name got the resident return's checklist: Virginia's extension voucher 760IP, New Jersey's
+    # NJ-630 and the nonresident NJ-1040NR, whose instructions print another box, among them.
+    kind, other = state_form(code, item.form, getattr(sk, "forms", None))
+    is_return = kind != "unknown"
+    # A claim that only asks for a refund (D-40B, 740-NP-R) prints no due date and takes no payment.
+    refund_only = other is not None and other.refund_only
 
     pay = getattr(sk, "payment", None) or {}
     if owes and item.paid_online:
         payment.append("Balance already paid — keep the confirmation; do not enclose a check.")
-    elif owes and pay:
+    elif owes and refund_only:
+        notes.append(f"{code} {other.label} only claims a refund: it cannot carry the {_money(item.bottom_line)} owed in "
+                     f"the manifest. Check which return this is.")
+    elif owes and pay and is_return:
         if pay.get("web_pay_url"):
             payment.append(f"Pay online via {state.upper()} Web Pay: {pay['web_pay_url']} (no processor fee).")
         if pay.get("check_payee"):
@@ -1922,15 +2390,28 @@ def _state_return(
     ma = getattr(sk, "mailing_addresses", None) or {}
     if ma:
         mailing_address = ma.get("with_payment") if enclosing_check else ma.get("refund_or_no_payment")
+    if kind != "resident":
+        mailing_address, sentence, cites = _other_state_form(item, code, kind, other, ma, enclosing_check)
+        notes.append(sentence)
+        citations.extend(cites)
+        if is_return and payment and not item.paid_online:
+            notes.append(f"The payment lines are those of the {code} resident return's instructions: the voucher this form "
+                         f"uses may have another name. Check it in this form's own instructions.")
+    if ma and (kind == "resident" or (mailing_address and not other.address)):
         if ma.get("verification"):
             notes.append(f"Mailing address: {ma['verification']}")
         if ma.get("citation"):
             citations.append(Citation(**ma["citation"]))
 
     dl = getattr(sk, "deadlines", None) or {}
-    if dl:
+    if dl and refund_only:
+        notes.append(f"{code} {other.label} prints no due date; the time limit for a refund claim is in the state's own "
+                     f"rules.")
+    elif dl:
         if dl.get("filing_due_date"):
-            deadlines.append(f"Due {dl['filing_due_date']}.")
+            deadlines.append(f"Due {dl['filing_due_date']}." if is_return else
+                             f"The {code} income tax return is due {dl['filing_due_date']}; an extension or payment form "
+                             f"prints its own date.")
         if dl.get("automatic_extension"):
             deadlines.append(dl["automatic_extension"])
         if dl.get("verification"):
@@ -1938,7 +2419,7 @@ def _state_return(
         if dl.get("citation"):
             citations.append(Citation(**dl["citation"]))
 
-    if not sk.conforms_to_federal_treaties:
+    if is_return and not sk.conforms_to_federal_treaties:
         # Conditional wording (the manifest doesn't carry treaty status, unlike
         # state_scope which gates this on the profile) — true and useful whether
         # or not this filer actually has a treaty position.
@@ -1946,10 +2427,16 @@ def _state_return(
                      f"conform to federal tax treaties, so that income is still taxable to {state.upper()} — do not "
                      f"carry the federal exclusion onto the state return.")
 
+    if not is_return:
+        return ReturnInstructions(
+            form=item.form, jurisdiction=item.jurisdiction, tax_year=item.tax_year, bottom_line=bottom, payment=payment,
+            deadlines=deadlines, citations=_dedupe_citations(citations), notes=notes,
+        )
+
     assemble = [_GENERIC_STATE_ASSEMBLE]
     # The block is one return's (CA: Form 540): another return of the state (540NR, 540 2EZ) keeps the generic line
     # until its own instructions are read. Form 540NR prints the opposite federal-copy rule (JW2b fix round).
-    if sk.assembly is not None and _state_form_key(item.form) == _state_form_key(sk.assembly.form):
+    if sk.assembly is not None and kind == "resident" and state_form(code, sk.assembly.form)[0] == "resident":
         assemble, assembly_cites = _state_assembly(sk.assembly, item, manifest or [item], state.upper())
         citations.extend(assembly_cites)
 
