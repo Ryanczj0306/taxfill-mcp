@@ -16,12 +16,12 @@ Honesty rules baked in (UX principle 1; eval scenario (j)):
   silently omitted and never silently invented;
 - qualified dividends / net capital gain use the preferential-rate worksheet
   (``calc.tax_with_preferential_rates``) whenever such income is present — for
-  RESIDENTS only: a nonresident's investment income follows ECI/FDAP rules the
-  estimate does not model, so it is taxed at ordinary rates and disclosed;
+  RESIDENTS only: a nonresident's dividends, interest and gains are taxed apart
+  at the flat rates of Schedule NEC (``estimate_nra``);
 - a nonresident's US bank-deposit interest is EXCLUDED when the snapshot
   characterizes it (``bank_deposit_interest``, IRC 871(i)(2)(A) — N-8, P-013):
   the amount excluded and the statute are disclosed, interest entered without
-  that character is taxed as effectively connected income and SAID to be, and
+  that character is taxed at the flat rate and left out at the high end, and
   on a joint return (which a nonresident reaches only through the §6013(g)/(h)
   election) the exclusion is switched OFF, because the election — not the
   marriage — makes the payee a resident;
@@ -45,9 +45,8 @@ Honesty rules baked in (UX principle 1; eval scenario (j)):
   classification (P-018), never the taxpayer's: a US-citizen spouse's Form
   1040 gets the standard deduction (unless the couple itemizes — IRC
   63(c)(6)(A); both methods are priced) and the preferential rates; a
-  nonresident spouse's Form 1040-NR gets no standard deduction and, in this
-  estimate, ordinary rates on investment income (the graduated rates are the
-  same; FDAP is not modeled — disclosed); a spouse of unknown residency is
+  nonresident spouse's Form 1040-NR gets no standard deduction and the flat
+  rates of Schedule NEC on investment income; a spouse of unknown residency is
   priced both ways in the range.
 
 The profile supplies the qualitative picture (filing status, dependents, which
@@ -95,6 +94,7 @@ from taxfill_core.estimate_nra import (
     dependents_note,
     dependents_rule,
     flat_rate_part,
+    investment_notes,
     nonresident_readings,
 )
 from taxfill_core.knowledge import (
@@ -382,7 +382,8 @@ class IncomeSnapshot(BaseModel):
             "whole year (Pub 519 ch. 1), it is taxed on a JOINT and on a SEPARATE return alike (a joint "
             "return is the only way a nonresident reaches one): the election, not the marriage, ends the "
             "exclusion. Interest left in `interest` "
-            "without this character is taxed here as effectively connected ordinary income. Treasury / "
+            "without this character is taxed for a nonresident at the flat 30% or treaty rate of Schedule NEC, and not "
+            "at all at the high end, because much of it is exempt portfolio interest (IRC 871(h)). Treasury / "
             "savings-bond interest (1099-INT box 3) and bond interest are NOT deposits — leave them out."
         ),
     )
@@ -411,7 +412,8 @@ class IncomeSnapshot(BaseModel):
         default=0, ge=0,
         description=(
             "Ordinary dividends, 1099-DIV box 1a (includes qualified) — money market fund payouts included "
-            "(Pub 550). For a NONRESIDENT alien, a fund's interest-related dividend (IRC 871(k)(1)(A)) is "
+            "(Pub 550). A NONRESIDENT alien pays a flat 30%, or the treaty rate of the recorded country, on the full "
+            "amount (Schedule NEC). A fund's interest-related dividend (IRC 871(k)(1)(A)) is "
             "exempt from the 30% tax — never `bank_deposit_interest`, and not modeled here (P-013 rule (g))."
         ),
     )
@@ -421,7 +423,9 @@ class IncomeSnapshot(BaseModel):
     )
     capital_gain_long: int = Field(
         default=0,
-        description="Net LONG-term capital gain (+) or loss (-) — 1099-B/Schedule D. Signed.",
+        description="Net LONG-term capital gain (+) or loss (-) — 1099-B/Schedule D. Signed. A NONRESIDENT alien pays a "
+                    "flat 30% on the net gain, long and short together, if in the United States on 183 days or more of the "
+                    "year, else nothing (IRC 871(a)(2)); a net loss is not deducted.",
     )
     capital_gain_short: int = Field(
         default=0,
@@ -1027,7 +1031,8 @@ _LEDGER_SLOTS: dict[str, str] = {
     "aptc_repayment": _OPERAND,
     "early_distribution_additional_tax": _OPERAND,
     "ira_excess_contribution_excise": _OPERAND,
-    "nonresident_social_security_tax": _OPERAND,   # IRC 871(a)(3), Schedule NEC: outside the brackets and the credits
+    "nonresident_investment_tax": _OPERAND,        # IRC 871(a)(1)-(2), Schedule NEC: outside the brackets and the credits
+    "nonresident_social_security_tax": _OPERAND,   # IRC 871(a)(3), the same
     "withholding": _OPERAND,
     "estimated_payments": _OPERAND,
     "additional_medicare_withholding": _OPERAND,
@@ -1846,8 +1851,8 @@ def _spouse_separate_return_note(
             f"{because} — without the "
             f"§6013(g)/(h) election, \"Your spouse must file Form 1040-NR\" (Pub 519, Frequently Asked "
             f"Questions): no standard deduction (\"Nonresident aliens cannot claim the standard deduction\", "
-            f"Pub 519 ch. 5 — ${used:,} of the spouse's itemized deductions used), ordinary rates on "
-            f"investment income, and no NIIT."
+            f"Pub 519 ch. 5 — ${used:,} of the spouse's itemized deductions used), flat rates on "
+            f"investment income (Schedule NEC), and no NIIT."
         )
     if sp is not None and sp.us_person is not None and sp.us_person.value is True:
         why = "the spouse is a declared U.S. citizen or lawful permanent resident"
@@ -4380,9 +4385,9 @@ def _bottom_line(
     so it is kept. A nonresident also gets NO standard deduction (Form 1040-NR
     line 12 is itemized-only — the supplied itemized_deductions or $0 is used,
     never max()ed against the standard deduction) and NO preferential-rate
-    worksheet (NRA investment income follows ECI/FDAP rules the estimate does
-    not model — taxed at ordinary rates and disclosed upstream). The one NRA
-    exclusion that IS modeled is US bank-deposit interest (IRC 871(i)(2)(A)):
+    worksheet: dividends, interest and gains leave the return's income and are
+    taxed at the flat rates of Schedule NEC (estimate_nra.flat_rate_part). US
+    bank-deposit interest is exempt (IRC 871(i)(2)(A)):
     ``income.bank_deposit_interest`` comes off income BEFORE the total, never on
     a joint return, which a nonresident reaches only through the §6013(g)/(h)
     election that treats both spouses as residents for the whole year (Pub 519
@@ -4484,9 +4489,9 @@ def _bottom_line(
         deps = ()
     citations: list[Citation] = []
     comp: list[CompositionLine] = []
-    benefits_tax = 0
+    investment_tax = benefits_tax = 0
     if nonresident and status != _MFJ:   # a nonresident is on a joint return only through the election (below)
-        rest, benefits_tax = flat_rate_part(income, reading)
+        rest, investment_tax, benefits_tax = flat_rate_part(income, reading)
         if rest != income:
             citations.append(FLAT_TAX_SOURCE)
         income = rest
@@ -4513,8 +4518,8 @@ def _bottom_line(
     # and the Instructions for Form 1040-NR (line 2b, Exception 3) keep it off line
     # 2b — so it comes off BEFORE "Total income", which then matches the return.
     # Only the CHARACTERIZED subset is excluded: the 871(i)(2)(A) condition is about
-    # character, so interest left in `interest` stays taxed as ECI (871(b)) and is
-    # disclosed upstream. The exclusion is OFF under the §6013(g)/(h) election: "you
+    # character, so the rest of `interest` is taxed at a flat rate (flat_rate_part).
+    # The exclusion is OFF under the §6013(g)/(h) election: "you
     # and your spouse are treated for income tax purposes as residents for your
     # entire tax year" (Pub 519 ch. 1, Nonresident Spouse Treated as a Resident) —
     # the election, not the marriage, ends it (the N-14 trap). estimate_refund
@@ -4782,9 +4787,7 @@ def _bottom_line(
     comp.append(_line("taxable_income", label="Taxable income", amount=taxable))
 
     # ── Income tax (preferential rates when QD / net capital gain present) ──
-    # Residents only: preferential rates never apply to a nonresident's non-ECI
-    # investment income (FDAP is flat 30%/treaty-rate on Schedule NEC — not modeled,
-    # disclosed upstream), so the NRA path stays on ordinary rates.
+    # Residents only: a nonresident's investments are not in this income (flat_rate_part).
     if (
         (income.qualified_dividends + net_gain_preferential) > 0
         and not nonresident
@@ -5109,11 +5112,12 @@ def _bottom_line(
                 (income.traditional_ira_excess and income.traditional_ira_dec31_value is None)
                 or (income.roth_ira_excess and income.roth_ira_dec31_value is None)):
             notes.add("excise_uncapped")
-    if benefits_tax:
-        comp.append(_line("nonresident_social_security_tax", amount=benefits_tax,
-                          label="Plus: flat tax on social security benefits (Form 1040-NR, Schedule NEC)"))
+    for slot, amount, on in (("nonresident_investment_tax", investment_tax, "investment income"),
+                             ("nonresident_social_security_tax", benefits_tax, "social security benefits")):
+        if amount:
+            comp.append(_line(slot, amount=amount, label=f"Plus: flat tax on {on} (Form 1040-NR, Schedule NEC)"))
     total_tax = (income_tax_after_credits + se_amount + addmed_amount + niit_amount + ptc_repayment
-                 + early_tax + excise + benefits_tax)
+                 + early_tax + excise + investment_tax + benefits_tax)
     comp.append(_line("total_tax", label="Total tax", amount=total_tax))
 
     # ── Payments and refundable credits ─────────────────────────────────────
@@ -5567,7 +5571,7 @@ def estimate_refund(
         """One return at its point, with the low and the high end of what the profile leaves open on it. ``person`` 1 is
         your spouse's own return. ``reading`` prices that one reading alone."""
         readings = [reading] if reading is not None else (
-            nonresident_readings(profile, year, person, snap) if nonresident else [Reading()])
+            nonresident_readings(profile, year, person, snap, knowledge_dir) if nonresident else [Reading()])
         runs = [
             _bottom_line(snap, status, year, knowledge_dir, nonresident=nonresident, reading=r,
                          notes=notes if i == 0 else None, **rules)
@@ -6104,7 +6108,7 @@ def estimate_refund(
         opened = nra_dependents.answer == "open"
         dependents_other_way = _point_outcome(
             primary, record=opened,
-            self_reading=nonresident_readings(profile, year, 0, income)[0]._replace(dependents=opened))
+            self_reading=nonresident_readings(profile, year, 0, income, knowledge_dir)[0]._replace(dependents=opened))
 
     # Everything the candidates' compositions mention, for conditional disclosures
     # (the MFS low end can trigger a line the headline status does not).
@@ -6243,7 +6247,7 @@ def estimate_refund(
             "the whole year under RESIDENT rules (Form 1040: the standard deduction, the regular and preferential "
             f"rates, deposit interest taxed in full) — married-filing-separately would then total "
             f"{_signed_dollars(spouse_resident_alternative)} — and under NONRESIDENT rules (Form 1040-NR: no "
-            "standard deduction, ordinary rates, the IRC 871(i)(2)(A) exclusion only for the deposit interest "
+            "standard deduction, flat rates on investment income, the IRC 871(i)(2)(A) exclusion only for the deposit interest "
             "recorded as received before the residency starting date) — "
             f"{_signed_dollars(spouse_nra_alternative)} (+ refund / - owed). The resident reading is lawful if your "
             f"spouse was a U.S. resident during any part of {year - 1} (Pub 519 ch. 1: \"you will be considered a U.S. "
@@ -6264,7 +6268,8 @@ def estimate_refund(
         else:
             reading = (
                 "RESIDENT rules for the point estimate — never by borrowing your classification — and the range "
-                "ALSO prices it under NONRESIDENT rules (Form 1040-NR: no standard deduction, ordinary rates, the "
+                "ALSO prices it under NONRESIDENT rules (Form 1040-NR: no standard deduction, flat rates on investment "
+                "income, the "
                 + ("IRC 871(i)(2)(A) exclusion only for the deposit interest recorded as received before the residency "
                    "starting date" if spouse_period_rule else "IRC 871(i)(2)(A) deposit-interest exclusion") + ")"
             )
@@ -6280,32 +6285,17 @@ def estimate_refund(
     # spouse's SEPARATE (MFS) return when the spouse's OWN facts classify nonresident —
     # in either direction, since each return follows its own payee. spouse_split also
     # requires a confirmed marriage, so an ignored spouse snapshot never inflates a
-    # disclosed amount. The FDAP note covers exactly the same returns: every return
-    # computed under the nonresident rules, and no other.
+    # disclosed amount.
     # The spouse's separate return inside a head-of-household figure on the nonresident-spouse
     # route runs on Form 1040-NR rules too, so its amounts are disclosed alike (P-013 rule (c)).
     spouse_hoh_nra_return = (
         spouse_split and "head_of_household" in statuses and hoh_spouse_nra and not election and not spouse_dual_point)
     spouse_nra_return = (spouse_nonresident and spouse_mfs_return) or spouse_hoh_nra_return
-    nra_snapshots = ([income] if nonresident else []) + ([income.spouse] if spouse_nra_return else [])
     # Every Form 1040-NR in the range, as the other reading of a residency that is not settled too: (person, amounts).
     nra_people = ([(0, income)] if nra_figure else []) + (
         [(1, income.spouse)] if spouse_nra_return or (spouse_nra_alternative is not None and not spouse_dual_point) else [])
-    nra_investment_income = any(
-        (snap.interest - snap.bank_deposit_interest) or snap.dividends
-        or snap.capital_gain_long or snap.capital_gain_short
-        for snap in nra_snapshots
-    )
-    if nra_investment_income:
-        assumptions.append(
-            "Nonresident investment income is NOT modeled: US-source FDAP income (dividends, "
-            "non-portfolio interest, certain gains) is taxed at a flat 30% or treaty rate on "
-            "Schedule NEC — never at the resident preferential rates — while only effectively "
-            "connected income uses graduated rates. This estimate taxed every such amount entered as "
-            "ECI ordinary income (characterized bank_deposit_interest is the one exclusion it does "
-            "model — see its own line); confirm the ECI-vs-FDAP treatment (Pub 519 ch. 4) before "
-            "relying on it."
-        )
+    for person, snap in nra_people:
+        assumptions.extend(investment_notes(profile, year, person, snap, knowledge_dir))
     # N-8 / P-013: the §871(i)(2)(A) exclusion is MODELED, and each disclosure names
     # the amount it applies to — never a generic "may OVERTAX". The EXCLUDED amounts
     # come from the returns _bottom_line actually excluded them on: a nonresident's
@@ -6320,7 +6310,6 @@ def estimate_refund(
     spouse_excludes = spouse_nra_return and not spouse_period_rule
     excluded_snapshots = ([income] if primary_excludes else []) + ([income.spouse] if spouse_excludes else [])
     deposit_total = sum(snap.bank_deposit_interest for snap in excluded_snapshots)
-    uncharacterized_interest = sum(snap.interest - snap.bank_deposit_interest for snap in excluded_snapshots)
     # A JOINT return taxes BOTH spouses' interest whatever either one's residency, and so
     # does every return under the election; those disclosures name the household amounts.
     joint_snapshots = [income] + ([income.spouse] if spouse_split else [])
@@ -6400,19 +6389,6 @@ def estimate_refund(
             f"as residents for the entire tax year (Pub 519 ch. 1), so that interest is taxable whatever "
             f"its character — the IRC 871(i)(2)(A) deposit-interest exclusion and the Form 1040-NR "
             f"Schedule NEC treatment do not apply under the election."
-        )
-    if uncharacterized_interest > 0:
-        where = "" if primary_excludes else "On the spouse's separate (married-filing-separately) return, "
-        assumptions.append(
-            f"{where}${uncharacterized_interest:,} of interest was entered WITHOUT deposit character "
-            f"(interest minus bank_deposit_interest) and was taxed as effectively connected ordinary "
-            f"income. If it is interest on a deposit with a US bank, savings institution or insurance "
-            f"company that is not effectively connected with a US trade or business, IRC 871(i)(2)(A) "
-            f"excludes it — rerun with that portion in bank_deposit_interest. If it is other "
-            f"US-source interest not effectively connected with a US trade or business (bond or "
-            f"brokerage interest; Treasury interest in 1099-INT box 3), it belongs on Schedule NEC "
-            f"line 2 at 30%/treaty rate unless the 871(h) portfolio-interest exemption applies — "
-            f"neither is modeled here."
         )
     declared_non_us_person = _us_person_for_year(profile, year) is False   # JR1 review (TR-2): per year
     if not nonresident and not dual and declared_non_us_person and classification != "resident":

@@ -7,6 +7,8 @@ from __future__ import annotations
 import pytest
 
 from taxfill_core.estimate import IncomeSnapshot, estimate_refund
+from taxfill_core.estimate_nra import GAIN_DAYS, STATUTORY_RATE
+from taxfill_core.knowledge import load_knowledge
 from taxfill_core.schemas.profile import Profile
 
 US = {"kind": "user_stated"}
@@ -250,3 +252,124 @@ def test_a_nonresident_spouses_benefits_are_open_because_no_country_is_recorded(
     own = estimate_refund(profile, 2025, income.model_copy(update={
         "social_security_benefits": 12_000, "spouse": IncomeSnapshot()}))
     assert amount(own, "taxable_social_security") == 10_200 and silent(own, BENEFITS) and not silent(own, "benefits worksheet")
+
+
+# ── B3: dividends, interest and gains of a nonresident ───────────────────────
+# IRC 871(a)(1)(A) and (a)(2): "a tax of 30 percent of the amount received" as interest, dividends and the like, and on the
+# net gains of a person "present in the United States for a period or periods aggregating 183 days or more during the taxable
+# year". Schedule NEC (Form 1040-NR) and its instructions (2025) pp. 42-44. Treaty rates: knowledge/treaties.
+FLAT = "On Form 1040-NR your"
+W20 = {"wages": 20_000, "federal_withholding": 2_500}   # 2025: tax 1,192.50 + 12% of 8,100 = 2,165, so 335 back
+
+
+@pytest.mark.parametrize("country,year,person,income,right,flat", [
+    # Wages 20,000 and dividends of 1,000 at 30% = 300. 2019: 970 + 12% of 10,325 = 2,209; 2025: 2,165. Payments 2,500.
+    ("Brazil", 2019, {}, {**W20, "dividends": 1_000}, 2_500 - 2_209 - 300, 300),
+    ("Brazil", 2025, {}, {**W20, "dividends": 1_000}, 2_500 - 2_165 - 300, 300),
+    # 2026: wages 24,000: 1,240 + 12% of 11,625 = 2,635; dividends 1,200 at 30% = 360; withheld 2,500 + 360.
+    ("Brazil", 2026, {}, {"wages": 24_000, "federal_withholding": 2_860, "dividends": 1_200}, -135, 360),
+    # The treaty with China: 10% (Art. 9(2)), of qualified dividends too.
+    ("China", 2025, {}, {"dividends": 640, "qualified_dividends": 500}, -64, 64),
+    ("China", 2025, {}, {"dividends": 2_000, "federal_withholding": 600}, 400, 200),
+    # India 25% (Art. 10(2)(b)). Wages 20,000 of 2024: 1,160 + 12% of 8,425 = 2,171.
+    ("India", 2024, {}, {**W20, "dividends": 1_000}, 2_500 - 2_171 - 250, 250),
+    # Interest on a bank deposit is free: wages 30,000: 1,192.50 + 12% of 18,100 = 3,365.
+    ("Vietnam", 2025, {}, {"wages": 30_000, "federal_withholding": 3_500, "interest": 900, "bank_deposit_interest": 900}, 135, 0),
+    # In H-1B status since September, 153 days: a gain of 4,000 is not taxed. Wages 45,000: 1,192.50 + 12% of 33,100 = 5,165.
+    ("Brazil", 2025, {"visa": "H-1B", "days": 153},
+     {"wages": 45_000, "federal_withholding": 5_000, "capital_gain_short": 4_000}, -165, 0),
+    # 345 days, sales of +5,000 and -1,200: 30% of 3,800 = 1,140. 25,000 less India's standard deduction (Pub. 519 ch. 5) of
+    # 15,750 = 9,250, tax 928.
+    ("India", 2025, {"days": 345},
+     {"wages": 25_000, "federal_withholding": 1_300, "capital_gain_short": 5_000, "capital_gain_long": -1_200,
+      "itemized_deductions": 15_750}, -768, 1_140),
+    # A net loss of 1,500 counts neither against the wages nor against the dividends.
+    ("Brazil", 2025, {}, {**W20, "dividends": 1_000, "capital_gain_long": -2_000, "capital_gain_short": 500}, 35, 300),
+])
+def test_investments_are_taxed_at_the_flat_rate_of_schedule_nec(country, year, person, income, right, flat):
+    est = estimate_refund(nonresident(country, year=year, **person), year, IncomeSnapshot(**income))
+    assert ends(est) == (right,) * 3 and amount(est, "nonresident_investment_tax") == flat
+    assert amount(est, "agi") == income.get("wages", 0)
+
+
+@pytest.mark.parametrize("country,low,words", [
+    # Interest of 500 that is not on a bank deposit: 30% = 150, China 10% = 50 (Art. 10(2)), Canada none (Art. XI(1)). Most
+    # of it is free anyway (IRC 871(h)): the high end is 335 for all.
+    ("Brazil", 185, "This estimate has no treaty rates for Brazil"),
+    ("China", 285, "by the tax treaty with China (Art. 10(2)); without it the rate is 30%"),
+    ("Canada", 335, "is not taxed, by the tax treaty with Canada (Art. XI(1))"),
+])
+def test_interest_that_is_no_bank_interest_is_taxed_at_the_point_and_free_at_the_high_end(country, low, words):
+    est = estimate_refund(nonresident(country), 2025, IncomeSnapshot(**W20, interest=700, bank_deposit_interest=200))
+    assert ends(est) == (low, low, 335) and words in note(est, FLAT)
+    assert ("record it in bank_deposit_interest" in note(est, FLAT)) is (low != 335)
+
+
+@pytest.mark.parametrize("country,days,right,words", [
+    # A gain of 2,000: 30% = 600 from 183 days on. The treaties with Canada and Mexico leave most gains to those countries.
+    ("Brazil", 182, (335, 335, 335), "are not taxed: you were in the United States on 182 days of 2025"),
+    ("Brazil", 183, (-265, -265, -265), "($600), without deductions (Schedule NEC): you were in the United States on 183 days"),
+    ("Mexico", 365, (-265, -265, 335), "leaves most gains to that country (Art. 13(7)), so the high end leaves the tax out"),
+])
+def test_gains_are_taxed_from_183_days_on(country, days, right, words):
+    est = estimate_refund(nonresident(country, days=days), 2025, IncomeSnapshot(**W20, capital_gain_long=2_000))
+    assert ends(est) == right and words in note(est, FLAT)
+
+
+def test_what_is_not_recorded_is_in_the_range_with_the_field_that_settles_it():
+    income = IncomeSnapshot(**W20, dividends=1_000, capital_gain_long=2_000)
+    # No country: 335 - 300 - 600; at the high end 10%, the lowest treaty rate here, and no tax on the gains: 335 - 100.
+    est = estimate_refund(nonresident(), 2025, income)
+    assert ends(est) == (-565, -565, 235)
+    assert "record identity.citizenship_country. The high end has 10%." in note(est, "your dividends of $1,000")
+    assert "so the high end leaves it out: record identity.citizenship_country." in note(est, "your net gains of $2,000")
+    # No days: the residency is open too. As a nonresident with 183 days or more: 335 - 300 - 600.
+    est = estimate_refund(nonresident("Brazil", days=None), 2025, income)
+    assert est.federal_return == "undetermined" and est.low == -565
+    assert "record residency_facts.days_in_us" in note(est, "your net gains of $2,000")
+
+
+def test_a_nonresident_spouses_dividends_have_the_flat_rate_and_the_citizens_do_not():
+    # The citizen: 40,000 less 15,750 = 24,250, tax 2,675, withheld 3,000: 325 back. The spouse: 1,000 at 30% = 300, or at
+    # 10%, the lowest treaty rate here.
+    profile = Profile.model_validate({
+        "identity": {"us_person": a(True)}, "household": {
+            "marital_status": a("married"), "filing_status": a("married_filing_separately"), "spouse": F2}})
+    income = IncomeSnapshot(wages=40_000, federal_withholding=3_000, spouse=IncomeSnapshot(dividends=1_000))
+    est = estimate_refund(profile, 2025, income)
+    assert ends(est) == (25, 25, 225)
+    assert "the profile has no place for your spouse's country" in note(est, "On your spouse's Form 1040-NR the dividends")
+    # The citizen's own dividends of 1,000, not qualified, are in the brackets: 25,250, tax 2,795.
+    own = estimate_refund(profile, 2025, IncomeSnapshot(
+        wages=40_000, federal_withholding=3_000, dividends=1_000, spouse=IncomeSnapshot()))
+    assert ends(own) == (3_000 - 2_795,) * 3 and silent(own, "Form 1040-NR your") and silent(own, "Form 1040-NR the")
+
+
+def test_no_credit_reduces_the_flat_tax_but_it_counts_for_schedule_3_a_of_2026():
+    # Form 1040-NR (2025), line 23a, comes after the credits. Mexico, one child, wages 5,000: tax 503, all of it taken by the
+    # child tax credit; the additional child tax credit is 15% of 2,500 = 375. Dividends of 1,000 at 10% (Art. 10(2)(b)): 100.
+    child = nonresident("Mexico", children=[CHILD])
+    est = estimate_refund(child, 2025, IncomeSnapshot(wages=5_000, federal_withholding=500, dividends=1_000))
+    assert ends(est) == (500 + 375 - 100,) * 3 and amount(est, "actc_refundable") == -375
+    # 2026: tax on 20,000 = 2,155, credit 2,200, so 45 of additional credit. Schedule 3-A pays out only what is over the
+    # income tax, and the 100 on the dividends is income tax: nothing is paid out, nothing is held back.
+    est = estimate_refund(nonresident("Mexico", year=2026, children=[CHILD]), 2026,
+                          IncomeSnapshot(wages=20_000, dividends=1_000))
+    assert ends(est) == (45 - 100,) * 3 and amount(est, "public_benefit_held_back") == 0
+
+
+@pytest.mark.parametrize("field,right,words", [
+    # 20,000 + 1,000 in the brackets: 1,192.50 + 12% of 9,100 = 2,285.
+    ("other_income", 215, "On prizes, gambling winnings, royalties and rents a flat 30% of the full amount is due instead"),
+    ("retirement_income_taxable", 215, "On a pension for other work a flat 30% of the full amount is due instead"),
+])
+def test_other_income_and_pensions_stay_in_the_brackets_and_the_answer_names_the_exceptions(field, right, words):
+    est = estimate_refund(nonresident("Brazil"), 2025, IncomeSnapshot(**W20, **{field: 1_000}))
+    assert ends(est) == (right,) * 3 and words in note(est, FLAT)
+
+
+@pytest.mark.parametrize("year", [2025, 2026])
+def test_the_flat_rate_and_the_days_are_those_of_the_return_calculator(year):
+    tax = load_knowledge("federal", year)
+    rule = (tax.tax.model_extra or {}).get("nonresident_income") or tax.model_extra["return_calculator"]["nonresident_income"]
+    assert (str(STATUTORY_RATE), GAIN_DAYS) == (f"{rule['statutory_rate']:.2f}", rule["capital_gain_days"])

@@ -89,7 +89,12 @@ to 64. Not recorded: the credit is counted and the assumptions say so.
 Form 1040-NR, a nonresident without the election: record identity.citizenship_country, which stands for the
 country of residence. The child credits are counted only for a U.S. national and for citizens of Canada and
 Mexico; for South Korea, India and no recorded country they are in the high end only. Social security benefits
-leave the worksheet: a flat 30% of 85% of them, nothing or 15% where Pub. 915 names a treaty.
+leave the worksheet: a flat 30% of 85% of them, nothing or 15% where Pub. 915 names a treaty. Dividends, interest
+without deposit character and net gains leave the brackets too (Schedule NEC, no deductions, no loss against other
+income): 30%, or the treaty rate for Canada, China, India, South Korea and Mexico. Such interest is free at the high
+end (portfolio interest, IRC 871(h)); gains are taxed only from 183 days in the year on
+(residency_facts.days_in_us). other_income and pensions stay in the brackets, and the assumptions name the kinds
+(prizes, gambling winnings, royalties, rents) that are taxed at 30% instead.
 
 Residency (P-018): record the §6013(g)/(h) election as profile residency_facts.section_6013_election
 (true = elected or still in effect) — it makes both spouses residents for the whole year, so the

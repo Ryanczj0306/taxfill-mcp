@@ -11,6 +11,11 @@
   871(a)(1), and "section 86 shall not apply" (IRC 871(a)(3)): no worksheet, no deduction, no bracket, and not in adjusted
   gross income (Form 1040-NR, Schedule NEC). Pub. 915, Nonresident aliens, names the treaties that end or lower the tax,
   the same ones in the editions of 2019, 2022, 2024, 2025 and 2026.
+* Investments. Dividends, and interest that is not on a bank deposit, are taxed at a flat 30% of the gross amount (IRC
+  871(a)(1)(A)) or at a treaty rate, except portfolio interest (871(h)). Net gains are taxed at 30% if the person was in the
+  United States on 183 days or more of the year, else not at all (871(a)(2)). No deduction, no loss against other income.
+  The treaty rates are read as compute/nonresident.py reads them. That module refuses to claim a treaty's exemption of
+  gains (Canada, Mexico), because each keeps some of them; here only the high end has it.
 
 The profile records the country of citizenship. It stands here for the country of residence the law asks for, and the
 sentences say so. A spouse's country is not part of the profile.
@@ -18,12 +23,14 @@ sentences say so. A spouse's country is not part of the profile.
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from decimal import Decimal
 from typing import TYPE_CHECKING, Literal, NamedTuple
 
-from taxfill_core import residency
+from taxfill_core import residency, residency_profile
 from taxfill_core.calc import irs_round
-from taxfill_core.knowledge import Citation, normalize_treaty_country
+from taxfill_core.compute.nonresident import InvestmentIncome, investment_rates
+from taxfill_core.knowledge import Citation, list_treaty_countries, normalize_treaty_country
 from taxfill_core.schemas.profile import Profile
 
 if TYPE_CHECKING:
@@ -31,7 +38,7 @@ if TYPE_CHECKING:
 
 __all__ = [
     "FLAT_TAX_SOURCE", "DependentsRule", "Reading", "benefits_note", "country_key", "country_name", "dependents_note",
-    "dependents_rule", "flat_rate_part", "nonresident_readings",
+    "dependents_rule", "flat_rate_part", "investment_notes", "nonresident_readings",
 ]
 
 # How a citizenship can be written beside the names normalize_treaty_country knows: ISO codes and the word for a citizen.
@@ -43,6 +50,7 @@ _WRITTEN = {word: key for key, words in {
 }.items() for word in words.split()}
 
 STATUTORY_RATE = Decimal("0.30")  # IRC 871(a)(1), the same in every year
+GAIN_DAYS = 183  # IRC 871(a)(2), the same in every year
 FLAT_TAX_SOURCE = Citation(
     source="IRC 871(a) (tax on nonresident alien individuals: income not connected with a U.S. business)",
     url="https://uscode.house.gov/us/usc/t26/s871/",
@@ -66,6 +74,9 @@ class Reading(NamedTuple):
 
     dependents: bool = True  # a nonresident's dependents count
     benefits: Benefits = _BENEFITS_TAXED
+    dividends: Decimal = STATUTORY_RATE
+    interest: Decimal = STATUTORY_RATE  # interest that is not on a bank deposit
+    gains: Decimal = STATUTORY_RATE
 
 
 def country_name(profile: Profile) -> str | None:
@@ -160,6 +171,10 @@ def dependents_note(
 
 # ── income at a flat rate ────────────────────────────────────────────────────
 # ``person`` is 0 for the taxpayer and 1 for the spouse.
+def _country(profile: Profile, person: int) -> str | None:
+    return country_key(profile) if person == 0 else None
+
+
 def _whose(person: int) -> str:
     return "On your spouse's Form 1040-NR the" if person else "On Form 1040-NR your"
 
@@ -181,7 +196,7 @@ _BENEFITS_EXEMPT_KEYS = frozenset(normalize_treaty_country(name) for name in _BE
 def _benefits(profile: Profile, person: int) -> tuple[Benefits, Benefits, Benefits]:
     """The point, the low and the high end. From India only benefits for work for a U.S. government body are exempt (Pub. 915),
     so that stays open, like a country that is not recorded."""
-    country = country_key(profile) if person == 0 else None
+    country = _country(profile, person)
     if country in _BENEFITS_EXEMPT_KEYS:
         return (_BENEFITS_FREE,) * 3
     if country == "switzerland":  # "the tax so charged shall not exceed 15 percent of the gross amount" (Article 19(4))
@@ -207,7 +222,7 @@ def benefits_note(profile: Profile, person: int, benefits: int) -> str:
                 f"Switzerland (Pub. 915). {_taken(profile)}")
     text = (f"{lead} taxed at a flat 30% of 85% of them ({tax}), without deductions (Schedule NEC). By tax treaty {exempt} "
             f"pay nothing, and residents of Switzerland 15% (Pub. 915).")
-    if person == 0 and country_key(profile) is not None:
+    if _country(profile, person) is not None:
         text += f" {_taken(profile)}"
         if high != how:
             text += (" From India only benefits for work for a government body in the United States are exempt, for someone "
@@ -216,16 +231,143 @@ def benefits_note(profile: Profile, person: int, benefits: int) -> str:
     return f"{text} The high end leaves the tax out: {_record_country(person)}."
 
 
+def _invested(income: IncomeSnapshot) -> dict[str, int]:
+    """The investment income Schedule NEC is for. Interest on a bank deposit is free (IRC 871(i)(2)(A))."""
+    return {
+        "dividends": income.dividends, "interest": income.interest - income.bank_deposit_interest,
+        "gains": max(0, income.capital_gain_long + income.capital_gain_short)}
+
+
+def _percent(rate: Decimal) -> str:
+    return f"{(rate * 100).normalize():f}%"
+
+
+def _treaty(country: str | None, knowledge_dir) -> InvestmentIncome | None:
+    return investment_rates(country, knowledge_dir) if country in list_treaty_countries(knowledge_dir) else None
+
+
+def _days(profile: Profile, person: int, year: int) -> int | None:
+    """The recorded days in the United States in the year, those of an exempt student included."""
+    who = profile if person == 0 else profile.household.spouse if profile.household is not None else None
+    return residency_profile.days_by_year(who.residency_facts if who is not None else None).get(year)
+
+
+def _rates(profile: Profile, year: int, person: int, knowledge_dir) -> dict[str, tuple[Decimal, Decimal, Decimal]]:
+    """The rate on each kind of investment income: the point, the low and the high end."""
+    country, days = _country(profile, person), _days(profile, person, year)
+    treaty = _treaty(country, knowledge_dir)
+    dividends = lowest = treaty.dividends.rate if treaty is not None else STATUTORY_RATE
+    if country is None:
+        lowest = min((investment_rates(c, knowledge_dir).dividends.rate for c in list_treaty_countries(knowledge_dir)),
+                     default=STATUTORY_RATE)
+    interest = treaty.interest.rate if treaty is not None else STATUTORY_RATE
+    gains = STATUTORY_RATE if days is None or days >= GAIN_DAYS else Decimal(0)
+    open_gains = days is None or country is None or (treaty is not None and treaty.capital_gains.rate == 0)
+    return {
+        "dividends": (dividends, dividends, lowest), "interest": (interest, interest, Decimal(0)),
+        "gains": (gains, gains, Decimal(0) if open_gains else gains)}
+
+
+def investment_notes(profile: Profile, year: int, person: int, income: IncomeSnapshot, knowledge_dir) -> list[str]:
+    """How a nonresident's investments are taxed, in words: an entry a kind, each with what settles it."""
+    country, name, days = _country(profile, person), country_name(profile), _days(profile, person, year)
+    treaty, rates, amounts = _treaty(country, knowledge_dir), _rates(profile, year, person, knowledge_dir), _invested(income)
+    whose, present = _whose(person), f"{'your spouse was' if person else 'you were'} in the United States on"
+    # What the country has to do with the rate, said once.
+    about_country = [
+        f" {_taken(profile)}" if treaty is not None else
+        f" A tax treaty can lower the rate: {_record_country(person)}." if country is None else
+        f" This estimate has no treaty rates for {name}: if a tax treaty gives a lower one (IRS Tax Treaty Table 1), the tax "
+        f"is lower."]
+    notes: list[str] = []
+
+    def taxed(kind: str, words: str) -> str:
+        rate = rates[kind][0]
+        if not rate:
+            return f"{whose} {words} not taxed"
+        return (f"{whose} {words} taxed at a flat {_percent(rate)} of the full amount (${irs_round(rate * amounts[kind]):,}), "
+                f"without deductions (Schedule NEC)")
+
+    def said_once() -> str:
+        return about_country.pop() if about_country else ""
+
+    def by_treaty(kind: str) -> str:
+        source = f", by the tax treaty with {name} ({getattr(treaty, kind).article}); without it the rate is 30%" if treaty else ""
+        return f"{source}.{said_once()}"
+
+    if amounts["dividends"]:
+        point, _low, high = rates["dividends"]
+        notes.append(
+            taxed("dividends", f"dividends of ${amounts['dividends']:,} are") + by_treaty("dividends")
+            + (f" The high end has {_percent(high)}." if high != point else "")
+            + " Dividends of foreign companies, and what a fund reports as interest-related dividends, are not taxed.")
+    if amounts["interest"]:
+        notes.append(
+            taxed("interest", f"interest of ${amounts['interest']:,} that is not recorded as bank interest is")
+            + by_treaty("interest")
+            + (" The high end leaves the tax out, because most of such interest is free of it: on a bank deposit (record it in "
+               "bank_deposit_interest), and on most bonds and U.S. Treasury securities when the payer has a Form W-8BEN (IRC "
+               "871(h))." if rates["interest"][0] else ""))
+    net = income.capital_gain_long + income.capital_gain_short
+    sold = f"net gains of ${net:,} from sales are"
+    if net < 0:
+        notes.append(f"{whose} net loss of ${-net:,} from sales is not deducted: losses count only against gains of the same "
+                     f"year (Schedule NEC).")
+    elif net:
+        if not rates["gains"][0]:
+            text = (f"{taxed('gains', sold)}: {present} {days} days of {year}, and only from {GAIN_DAYS} days on are they taxed "
+                    f"(IRC 871(a)(2)).")
+        elif days is None:
+            text = (f"{taxed('gains', sold)} if {present} {GAIN_DAYS} days or more of {year}, and not at all if on fewer (IRC "
+                    f"871(a)(2)). The high end leaves the tax out: record "
+                    f"{'household.spouse.' if person else ''}residency_facts.days_in_us.")
+        else:
+            text = f"{taxed('gains', sold)}: {present} {days} days of {year}, {GAIN_DAYS} or more (IRC 871(a)(2))." + (
+                f" The tax treaty with {name} leaves most gains to that country ({treaty.capital_gains.article}), so the high "
+                f"end leaves the tax out.{said_once()}" if treaty is not None and treaty.capital_gains.rate == 0 else
+                f" Some tax treaties end this tax, so the high end leaves it out: {_record_country(person)}."
+                if country is None else said_once() if treaty is None else "")
+        if rates["gains"][0]:
+            text += (" They are not taxed either when the main place of work (the tax home, IRC 865(g)) is outside the United "
+                     "States: this estimate assumes that it is not.")
+        notes.append(f"{text} Gains on real estate in the United States are taxed at the regular rates, whatever the days (IRC "
+                     f"897): that is not worked out here.")
+    pension = income.total_income() - sum((
+        income.wages, income.interest, income.dividends, income.self_employment_net, income.other_income))
+    for words, amount, right, flat in (
+            ("other income", income.other_income, "a student's taxable scholarship", "prizes, gambling winnings, royalties and rents"),
+            ("pension income", pension, "a pension for work in the United States", "a pension for other work")):
+        if amount:
+            notes.append(f"{whose} {words} of ${amount:,} is taxed at the regular rates, which is right for {right}. On {flat} a "
+                         f"flat 30% of the full amount is due instead, or a treaty rate (Schedule NEC).")
+    return notes
+
+
 # ── pricing ──────────────────────────────────────────────────────────────────
-def nonresident_readings(profile: Profile, year: int, person: int, income: IncomeSnapshot) -> list[Reading]:
+def nonresident_readings(profile: Profile, year: int, person: int, income: IncomeSnapshot, knowledge_dir) -> list[Reading]:
     """How one nonresident's return is priced: the point first, then the low and the high end where they differ."""
     dependents = dependents_rule(profile, year).readings if person == 0 else (True,) * 3
     benefits = _benefits(profile, person) if income.social_security_benefits else (_BENEFITS_TAXED,) * 3
-    return list(dict.fromkeys(map(Reading, dependents, benefits)))
+    rates = _rates(profile, year, person, knowledge_dir)
+    invested = (rates[kind] if amount else (STATUTORY_RATE,) * 3 for kind, amount in _invested(income).items())
+    return list(dict.fromkeys(map(Reading, dependents, benefits, *invested)))
 
 
-def flat_rate_part(income: IncomeSnapshot, reading: Reading) -> tuple[IncomeSnapshot, int]:
-    """Take what is taxed at a flat rate off a nonresident's snapshot: the rest, and the tax on the social security
-    benefits."""
-    rest = income.model_copy(update={"social_security_benefits": 0})
-    return rest, _benefits_tax(income.social_security_benefits, reading.benefits)
+def _flat_tax(columns: Iterable[tuple[Decimal, int]]) -> int:
+    """Schedule NEC, lines 13 to 15: a column adds up the amounts of one rate."""
+    totals: dict[Decimal, int] = {}
+    for rate, amount in columns:
+        totals[rate] = totals.get(rate, 0) + amount
+    return sum(irs_round(rate * amount) for rate, amount in totals.items())
+
+
+def flat_rate_part(income: IncomeSnapshot, reading: Reading) -> tuple[IncomeSnapshot, int, int]:
+    """Take what Schedule NEC is for off a nonresident's snapshot: the rest, the tax on the investments and the tax on the
+    social security benefits."""
+    rest = income.model_copy(update={
+        "dividends": 0, "qualified_dividends": 0, "interest": income.bank_deposit_interest, "capital_gain_long": 0,
+        "capital_gain_short": 0, "social_security_benefits": 0})
+    invested = [(getattr(reading, kind), amount) for kind, amount in _invested(income).items()]
+    benefits = (reading.benefits.rate, irs_round(reading.benefits.part * income.social_security_benefits))
+    investments = _flat_tax(invested)
+    return rest, investments, _flat_tax([*invested, benefits]) - investments

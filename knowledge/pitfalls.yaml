@@ -813,8 +813,9 @@ pitfalls:
       disclosures that each name an amount (the fourth, the spouse-taxed note,
       is rule (e)'s): the dollars EXCLUDED with the
       871(i)(1)/(2)(A)/(3), Pub 519 ch. 3 and 1040-NR line 2b Exception 3
-      pinpoints; the dollars entered WITHOUT deposit character and taxed as
-      effectively connected income, with the way to move them (except on the
+      pinpoints; the dollars entered WITHOUT deposit character, taxed at the flat
+      rate of Schedule NEC and left out at the high end since 2026-12-23 (until
+      then as effectively connected income), with the way to move them (except on the
       election posture, a confirmed married_filing_jointly status: there that
       note says instead that the character no longer matters, because telling
       the filer "871(i)(2)(A) excludes it — rerun" would contradict rule (c).
@@ -848,7 +849,8 @@ pitfalls:
       amount or payer name — deposit + not effectively connected; interest that
       IS effectively connected stays taxed under 871(b), and bond, brokerage
       and Treasury interest (1099-INT box 3) are not deposits and fall under
-      the separate 871(h) portfolio-interest rules, which are NOT modeled. So
+      the separate 871(h) portfolio-interest rules, which only the person can
+      settle: the estimate leaves that tax out at its high end. So
       no surface may tell a nonresident that non-deposit interest simply IS
       taxed; the intake question's `why` did until J0.4 added the 871(h)
       caveat; (b)
@@ -876,7 +878,7 @@ pitfalls:
       spouse's separate return, with its disclosure, and intake asks
       interest_character about a 1099-INT whose OWNER classifies nonresident;
       the spouse's MFS return runs on the spouse's own classification for
-      every rule, so the FDAP note covers exactly the returns computed under
+      every rule, so the investment notes cover exactly the returns computed under
       the nonresident rules; and the election is a residency fact
       (residency_facts.section_6013_election), so the exclusion is off under it
       on a separate status too, and an election scenario on a profile that
