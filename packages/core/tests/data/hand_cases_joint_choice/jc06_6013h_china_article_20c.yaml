@@ -1,0 +1,266 @@
+id: jc06_6013h_china_article_20c
+scope: joint_return_election
+story: Wei from China was an F-1 Ph.D. student and research assistant until September 30, 2025; from October 1 he
+  works on H-1B for a company. Lan changed from F-2 to H-4 on the same day. Both make the First-Year Choice and
+  choose to be treated as residents for all of 2025 (IRC 6013(h)). The 5,000 exemption for student pay under Article
+  20(c) of the treaty with China stays open on the joint return.
+facts:
+  tax_year: 2025
+  filing_status: married filing jointly
+  married_since: '2020-10-02'
+  state: Florida (no state income tax, no community property)
+  people:
+  - name: Wei
+    born: '1995-06-14'
+    citizen_and_resident_of: China (resident of China immediately before he came)
+    visa_timeline:
+    - F-1 from 2021-08-16 through 2025-09-30 (Ph.D. program and research assistant, degree finished in September
+      2025)
+    - H-1B from 2025-10-01 on, new employer
+    days_in_us:
+      '2025': 365
+      '2024': 366
+      '2023': 365
+      '2022': 365
+      '2021': 138
+    exempt_days_2025: 273
+    days_counted_2025: 92
+    days_counted_2024: 0
+    days_counted_2023: 0
+    blind: false
+    ssn: valid for work, issued before the due date
+  - name: Lan
+    born: '1996-02-27'
+    citizen_and_resident_of: China
+    visa_timeline:
+    - F-2 from 2021-08-16 through 2025-09-30
+    - H-4 from 2025-10-01 on
+    days_in_us:
+      '2025': 365
+      '2024': 366
+      '2023': 365
+      '2022': 365
+      '2021': 138
+    exempt_days_2025: 273
+    days_counted_2025: 92
+    days_counted_2024: 0
+    days_counted_2023: 0
+    blind: false
+    ssn: none, not allowed to work
+    itin: none yet; Form W-7 goes with the return
+    relationship: wife of Wei
+    income_2025_from_all_countries: 0
+  documents:
+  - form: W-2
+    for: Wei
+    box_1: 27000
+    box_2: 2700
+    note: university, research assistant January 1 to September 30; boxes 3 to 6 empty; no Form 8233 was given,
+      so all pay is in box 1 and there is no Form 1042-S
+  - form: W-2
+    for: Wei
+    box_1: 30000
+    box_2: 3300
+    box_3: 30000
+    box_4: 1860.0
+    box_5: 30000
+    box_6: 435.0
+    note: company, October 1 to December 31
+  answers:
+    can_be_claimed_as_dependent: false
+    digital_assets: false
+    foreign_accounts: false
+    main_home_in_us_more_than_half_of_2025: true
+    spouse_itemizes_separately: false
+    estimated_tax_paid: 0
+    paid_with_form_4868: 360
+    green_card: false
+    income_from_abroad_of_either_spouse_in_2025: 0
+    other_income: none
+    itemize: standard deduction is larger
+    first_year_choice_wanted:
+      Wei: true
+      Lan: true
+    was_a_resident_in_2024:
+      Wei: false
+      Lan: false
+    meets_substantial_presence_test_2026:
+      Wei: true
+      Lan: true
+    days_abroad_in_2026_before_the_test_is_met: 0
+    claims_china_article_20c: true
+    pay_earned_while_student_2025: 27000
+    joint_return_choice_wanted: true
+    earlier_choice_6013g_or_6013h_by_either_spouse: false
+expected:
+  form: '1040'
+  filing_status: married filing jointly
+  choice:
+    section: 6013(h)
+    status_on_january_1:
+      Wei: nonresident alien
+      Lan: nonresident alien
+    status_on_december_31:
+      Wei: resident alien by First-Year Choice
+      Lan: resident alien by First-Year Choice
+    first_year_choice_needed:
+    - Wei
+    - Lan
+    residency_starting_date: '2025-10-01'
+    name_in_the_box: Wei and Lan
+    stays_in_force_after_2025: false
+  treaty_exemption_still_open: true
+  lines:
+    1a: 57000
+    1z: 57000
+    '8': -5000
+    '9': 52000
+    11a: 52000
+    11b: 52000
+    12e: 31500
+    '14': 31500
+    '15': 20500
+    '16': 2053
+    '18': 2053
+    '22': 2053
+    '24': 2053
+    25a: 6000
+    25d: 6000
+    '31': 360
+    '32': 360
+    '33': 6360
+    '34': 4307
+    35a: 4307
+  schedule_1:
+    8z: -5000
+    8z_text: Exempt income, China, Article 20(c)
+    '9': -5000
+    '10': -5000
+  schedule_3:
+    '10': 360
+    '15': 360
+  refund: 4307
+  marked: 'Box in the Filing Status section of Form 1040 (2025) checked, names entered: Wei and Lan. Not marked
+    "Dual-Status Return"'
+  attach:
+  - First-Year Choice statement of Wei and one of Lan (Pub. 519 (2025) p. 11)
+  - 'Statement for the choice under IRC 6013(h), signed by both: (1) declaration that both qualify to make the choice
+    and choose to be treated as U.S. residents for the entire tax year; (2) name, address and SSN or ITIN of each
+    (Pub. 519 (2025) p. 12; Reg. 1.6013-7(a)(3) with 1.6013-6(a)(4)(ii))'
+  - Form 8843 (2025) of Wei and of Lan for the days until September 30
+  - Form W-7 for the ITIN of Lan
+  - Two Forms W-2
+  - Signatures of both spouses on the joint return (Reg. 1.6013-1(a)(2); Pub. 501 (2025) p. 7)
+  - 'Form 8833: not needed for the student pay (Pub. 519 (2025) p. 68)'
+  timetable:
+    form_4868_by: '2026-04-15'
+    pay_with_form_4868: 360
+    first_day_the_joint_return_can_be_sent: '2026-06-02'
+    last_day: '2026-10-15'
+  without_choice:
+    returns:
+    - who: Wei
+      form: 1040-NR
+      filing_status: married filing separately
+      lines:
+        1a: 52000
+        1k: 5000
+        1z: 52000
+        '9': 52000
+        11a: 52000
+        11b: 52000
+        '15': 52000
+        '16': 6360
+        '18': 6360
+        '22': 6360
+        '24': 6360
+        25a: 6000
+        25d: 6000
+        '33': 6000
+        '37': 360
+      schedule_oi:
+        L.1(e): 5000
+      amount_owed: 360
+      due: '2026-04-15'
+    - who: Lan
+      form: none
+      why: no income; only Form 8843
+    total_tax: 6360
+    choice_saves: 4307
+  joint_return_without_the_treaty:
+    lines:
+      1a: 57000
+      '9': 57000
+      '15': 25500
+      '16': 2586
+    the_exemption_saves: 533
+working:
+- 'Status without a choice: student years 2021 to 2025 are 5 calendar years, so the F-1 and F-2 days until September
+  30, 2025 are not counted; October to December = 92 days, less than 183: both nonresidents for all of 2025 (Pub.
+  519 (2025) pp. 5 and 7)'
+- First-Year Choice of both, residence from October 1, 2025; the 2026 test is met on June 2, 2026 (153 + 92/3 =
+  183.67); not before that day can the return be filed (Pub. 519 (2025) pp. 10-11). Then IRC 6013(h) (Reg. 1.6013-7(a)(1))
+- 'Is Article 20(c) still open? Text: a student who was a resident of China immediately before the visit and is
+  here solely for his education is exempt on "income from personal services performed in that Contracting State
+  in an amount not in excess of 5,000 United States dollars" a year (treaty, Article 20(c), china.pdf p. 13). The
+  Protocol, paragraph 2, lets the United States tax its residents except under certain articles, and 20 is one of
+  them (china.pdf p. 16). The Treasury explanation says that the benefits stay "even if they become U.S. residents"
+  (chintech.pdf p. 17). Pub. 519 (2025) p. 67 says "This is true even if you are a nonresident alien electing to
+  file a joint return, as explained in chapter 1". So yes: 5,000'
+- 'What the choice does close: he may not claim under a treaty not to be a U.S. resident (Reg. 1.6013-6(a)(2)(v);
+  Pub. 519 (2025) p. 13). That is a different claim'
+- 'Line 1a/1z: wages, W-2 box 1 = 27,000 + 30,000 = 57,000. The full amount, because the pay was reported in box
+  1 (Pub. 519 (2025) p. 67)'
+- 'Schedule 1 line 8z: (5,000), "Exempt income", China, Article 20(c); lines 9 and 10 = (5,000) -> Form 1040 line
+  8 (Pub. 519 (2025) p. 67). 27,000 of pay for student work is more than 5,000, so the whole 5,000'
+- 'Line 9: total income = 57,000 - 5,000 = 52,000; lines 11a/11b: AGI = 52,000'
+- 'Line 12e: standard deduction for married filing jointly printed on Form 1040 (2025) p. 2 = 31,500'
+- 'Line 14 = 31,500; line 15: taxable income = 52,000 - 31,500 = 20,500'
+- 'Line 16: Tax Table, row at least 20,500 but less than 20,550, column Married filing jointly = 2,053 (i1040gi
+  2025, Tax Table p. 70)'
+- 'Line 22 = 2,053; line 24: total tax = 2,053'
+- 'Line 25d: withholding = 2,700 + 3,300 = 6,000 (W-2 box 2)'
+- 'Form 4868 by April 15, 2026: tax figured as if a nonresident all year (Pub. 519 (2025) p. 11) = 6,360 (see below);
+  6,360 - 6,000 = 360 paid with it -> Schedule 3 lines 10 and 15 -> line 31'
+- 'Line 32 = 360; line 33 = 6,000 + 360 = 6,360; line 34/35a: 6,360 - 2,053 = 4,307 refund'
+- 'Without the choice: Form 1040-NR, married filing separately: line 1a = 57,000 - 5,000 = 52,000 and line 1k =
+  5,000, with a statement that explains the exemption, because no Form 8233 was given (Instructions for Form 1040-NR
+  (2025) pp. 18-19); no standard deduction, no state tax; Tax Table, row at least 52,000 but less than 52,050, column
+  Married filing separately = 6,360 (i1040gi 2025, Tax Table p. 74); 6,360 - 6,000 = 360 owed'
+- The choice saves 6,360 - 2,053 = 4,307
+- 'For comparison, the joint return without the treaty: 57,000 - 31,500 = 25,500; Tax Table, row at least 25,500
+  but less than 25,550, column Married filing jointly = 2,586 (i1040gi 2025, Tax Table p. 71); so the exemption
+  is worth 2,586 - 2,053 = 533'
+- 'Social security and Medicare tax: none on the student pay, as on the W-2; the choice changes nothing (IRC 3121(b)(19);
+  IRC 6013(h)(1)). Check of the second W-2: 30,000 x 6.2% = 1,860.00; x 1.45% = 435.00'
+refuse: []
+doubts:
+- 'Pub. 519 (2025) p. 67 speaks of "a nonresident alien electing to file a joint return, as explained in chapter
+  1". Wei is a dual-status person who uses IRC 6013(h). Reading used: the sentence covers him too, because chapter
+  1 explains both choices, he was a nonresident when he earned the pay, and paragraph 2 of the Protocol keeps Article
+  20 for residents in any case. If the exemption were closed: taxable income 25,500, tax 2,586, refund 6,360 - 2,586
+  = 3,774.'
+- The article covers pay only while he is here "solely for the purpose of his education" and "for such period of
+  time as is reasonably necessary to complete the education or training". Research assistant pay during the Ph.D.
+  program is the clear case. For pay on OPT after the degree the texts leave it open; the program has to ask when
+  the pay was earned and must not give the exemption for H-1B pay.
+- If the university had used Form 8233, the exempt 5,000 would be on Form 1042-S and box 1 would be 22,000. Then
+  the 5,000 would not be in box 1; Pub. 519 (2025) p. 67 wants income that was reported on a Form 1042-S "as taxable
+  income" to be entered and subtracted. AGI is 52,000 either way.
+- State returns in other states can treat the exemption differently.
+- 'Whether a joint return with the signed statement may be sent electronically is not said in the texts. Pub. 519
+  (2025) p. 48 says that dual-status taxpayers cannot e-file, but this stands in chapters 6 and 7 for dual-status
+  returns, and p. 12 and p. 13 take couples who make the choice out of the chapter 6 rules. Reading used: none;
+  a paper return with the statement is always safe.'
+must_not_be:
+- the exemption refused because of the joint return or because he is treated as a resident
+- taxable income 25,500 and tax 2,586
+- line 1a = 52,000 with nothing on Schedule 1 line 8z
+- 10,000 exemption (5,000 for each spouse); Lan earned nothing
+- the exemption taken from the H-1B pay
+- Form 1040-NR line 1k used on Form 1040
+notes:
+- 'Second reader, December 22, 2026: worked again from the facts alone; all amounts agree.'
+- 'Corrected: page in the doubt about electronic filing, p. 12 and not p. 11 (the sentence about chapter 6 stands
+  on top of p. 12).'
+- 'Added: what the result would be if the sentence of Pub. 519 did not reach a choice under 6013(h).'

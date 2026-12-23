@@ -1,0 +1,196 @@
+id: jc21_6013g_spouse_came_in_november_2026
+scope: joint_return_election
+story: The 2026 twin of jc01. Renato works on H-1B and is a resident for all of 2026. His wife Clara came on H-4
+  on November 8, 2026, has no income and is a nonresident on December 31. Joint return with the choice under IRC
+  6013(g). On Form 1040 (2026) the box stands in the new section "Other Information", next to a new question about
+  permission to work.
+facts:
+  tax_year: 2026
+  filing_status: married filing jointly
+  married_since: '2022-06-11'
+  state: Virginia (no community property)
+  people:
+  - name: Renato
+    born: '1991-08-09'
+    citizen_and_resident_of: Brazil
+    visa_timeline:
+    - H-1B from 2023-10-01 on
+    days_in_us:
+      '2026': 365
+      '2025': 365
+      '2024': 366
+    blind: false
+    ssn: valid for work, issued before the due date
+  - name: Clara
+    born: '1993-12-12'
+    citizen_and_resident_of: Brazil
+    visa_timeline:
+    - H-4 from 2026-11-08 on; never in the U.S. before
+    days_in_us:
+      '2026': 54
+      '2025': 0
+      '2024': 0
+    blind: false
+    ssn: none, not allowed to work
+    itin: none yet; Form W-7 goes with the return
+    relationship: wife of Renato
+    income_2026_from_all_countries: 0
+  documents:
+  - form: W-2
+    for: Renato
+    box_1: 92000
+    box_2: 10700
+    box_3: 92000
+    box_4: 5704.0
+    box_5: 92000
+    box_6: 1334.0
+    box_17: 4100
+  answers:
+    can_be_claimed_as_dependent: false
+    digital_assets: false
+    foreign_accounts: false
+    main_home_in_us_more_than_half_of_2026: false
+    citizen_or_work_authorized_when_filing:
+      Renato: true
+      Clara: false
+    spouse_itemizes_separately: false
+    estimated_tax_paid: 0
+    green_card: false
+    income_from_abroad_of_either_spouse_in_2026: 0
+    other_income: none
+    itemize: standard deduction is larger
+    cash_gifts_to_us_charity: 0
+    joint_return_choice_wanted: true
+    earlier_choice_6013g_or_6013h_by_either_spouse: false
+expected:
+  form: '1040'
+  filing_status: married filing jointly
+  choice:
+    section: 6013(g)
+    status_on_december_31:
+      Renato: resident alien
+      Clara: nonresident alien
+    first_year_choice_needed: false
+    name_in_the_box: Clara
+    stays_in_force_after_2026: true
+  lines:
+    1a: 92000
+    1z: 92000
+    '9': 92000
+    11a: 92000
+    11b: 92000
+    12e: 32200
+    '14': 32200
+    '15': 59800
+    '16': 6683
+    '18': 6683
+    '22': 6683
+    24a: 6683
+    24c: 6683
+    25a: 10700
+    25d: 10700
+    '33': 10700
+    '34': 4017
+    35a: 4017
+  refund: 4017
+  marked: 'Section "Other Information" of Form 1040 (2026): box "If treating a nonresident alien or dual-status
+    alien spouse as a U.S. resident for the entire tax year" checked, name entered: Clara. Question about citizen,
+    national or alien lawfully authorized to work: You (Renato) Yes, Spouse (Clara) No'
+  attach:
+  - 'Statement for the choice under IRC 6013(g), signed by both: (1) declaration that on December 31, 2026 one spouse
+    was a nonresident alien and the other a U.S. citizen or resident alien, and that they choose to be treated as
+    U.S. residents for the entire tax year; (2) name, address and SSN or ITIN of each (Pub. 519 (2025) p. 13; Reg.
+    1.6013-6(a)(4)(ii))'
+  - Form W-7 for the ITIN of Clara (draft Instructions for Form 1040 (2026) p. 16)
+  - Form W-2
+  - Signatures of both spouses on the joint return
+  timetable:
+    due: '2027-04-15'
+    due_with_form_4868: '2027-10-15'
+    must_wait_for_the_2027_test: false
+  without_choice:
+    returns:
+    - who: Renato
+      form: '1040'
+      filing_status: married filing separately, "NRA" in the entry space for the spouse
+      lines:
+        1a: 92000
+        1z: 92000
+        '9': 92000
+        11a: 92000
+        11b: 92000
+        12e: 16100
+        '14': 16100
+        '15': 75900
+        '16': 11416
+        '18': 11416
+        '22': 11416
+        24a: 11416
+        24c: 11416
+        25a: 10700
+        25d: 10700
+        '33': 10700
+        '37': 716
+      amount_owed: 716
+    - who: Clara
+      form: none
+      why: no income
+    total_tax: 11416
+    choice_saves: 4733
+working:
+- 'Status of Clara: November 8-30 = 23 + December 31 = 54 days, less than 183: nonresident on December 31, 2026.
+  Renato: resident all year (Pub. 519 (2025), the latest edition, p. 5). IRC 6013(g)(2) fits; no First-Year Choice,
+  no waiting'
+- 'Line 1a/1z: wages, W-2 box 1 = 92,000; line 9 and lines 11a/11b: AGI = 92,000'
+- 'Line 12e: standard deduction for married filing jointly printed on Form 1040 (2026) p. 2 = 32,200; lines 12f,
+  13a and 13b are empty; line 14 = 32,200'
+- 'Line 15: taxable income = 92,000 - 32,200 = 59,800'
+- 'Line 16: Tax Table, row at least 59,800 but less than 59,850, column Married filing jointly = 6,683 (Pub. 1040
+  (2026), Tax Table p. 9)'
+- 'Line 22 = 6,683; line 24a: total tax = 6,683; line 24b (Form 1062) is blank, so line 24c = 6,683'
+- 'Line 25d: withholding = 10,700 (W-2 box 2); lines 32a to 32c stay blank (no refundable credit, so no Schedule
+  3-A)'
+- 'Line 33 = 10,700; line 34/35a: line 33 - line 24c = 10,700 - 6,683 = 4,017 refund'
+- 'Without the choice: 92,000 - 16,100 = 75,900; Tax Table, row at least 75,900 but less than 75,950, column Married
+  filing separately = 11,416 (Pub. 1040 (2026), Tax Table p. 11); 11,416 - 10,700 = 716 owed. "NRA" in the entry
+  space if Clara has no SSN or ITIN and needs none (draft Instructions for Form 1040 (2026) p. 17)'
+- The choice saves 11,416 - 6,683 = 4,733
+- 'The box: in 2025 it stood under Filing Status, in 2026 it stands under "Other Information" (Form 1040 (2026)
+  p. 1; draft Instructions for Form 1040 (2026) p. 18). The words are the same, with "attach statement if required"'
+- 'New question "At the time you file your return, are you, and your spouse if filing jointly, a U.S. citizen, U.S.
+  national, or an alien lawfully authorized to work in the U.S.?": an alien counts who has or is eligible to receive
+  an SSN that is valid for employment (draft Instructions for Form 1040 (2026) p. 19). H-1B: yes. H-4 without a
+  work permit: no'
+refuse: []
+doubts:
+- The place and wording of the box are final (Form 1040 (2026)); the explanations come from draft instructions of
+  November 24, 2026 and have to be compared with the final ones.
+- If Clara gets a work permit (H-4 EAD) before the return is sent, her answer is Yes; the question looks at the
+  day of filing.
+- 'The way with the First-Year Choice and IRC 6013(h) is open here too, after her 165th day in 2027 (June 14, 2027
+  if she never leaves: 165 + 54/3 = 183). The figures are the same, the choice would then be for one year only.'
+- 'Whether a joint return with the signed statement may be sent electronically is not said in the texts. Pub. 519
+  (2025) p. 48 says that dual-status taxpayers cannot e-file, but this stands in chapters 6 and 7 for dual-status
+  returns, and p. 12 and p. 13 take couples who make the choice out of the chapter 6 rules. Reading used: none;
+  a paper return with the statement is always safe.'
+- 'State return: none of the texts says whether the state follows the federal choice. The key covers the federal
+  return only.'
+must_not_be:
+- 'the 2025 amounts: line 12e = 31,500, tax 6,786 on 60,500'
+- the name entered under Filing Status as on the 2025 form
+- line 24 without a letter
+- the question about permission to work left empty for the spouse
+basis:
+  final:
+  - IRC 6013(g), 6013(h), 7701(b), 3121(b)(19) (uscode.house.gov, current through Public Law 119-162 of December
+    12, 2026, except Public Law 119-155)
+  - 26 CFR 1.6013-6, 1.6013-7, 1.6013-1 (ecfr.gov, version of December 18, 2026)
+  - Form 1040 (2026), final, created 11/17/26 (f1040--2026.pdf)
+  - 'Publication 1040 (2026), Aug 28, 2026: Tax Table pp. 2-13, Tax Computation Worksheet p. 14 (p1040--2026.pdf)'
+  - 'Publication 519 (2025), the latest edition (no 2026 edition yet): the rules of the choice, pp. 5-14'
+  draft:
+  - Instructions for Form 1040 (2026), DRAFT of Nov 24, 2026 (dft_i1040gi.pdf), printed pages 16-19
+notes:
+- 'Second reader, December 22, 2026: worked again from the facts alone; all amounts agree.'
+- 'Corrected: page in the doubt about electronic filing, p. 12 and not p. 11 (the sentence about chapter 6 stands
+  on top of p. 12).'

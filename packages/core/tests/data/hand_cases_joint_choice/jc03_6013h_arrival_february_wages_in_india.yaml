@@ -1,0 +1,301 @@
+id: jc03_6013h_arrival_february_wages_in_india
+scope: joint_return_election
+story: Arjun (H-1B) and Meera (H-4) came from India for the first time on February 1, 2025 and stayed. Both worked
+  in India in January; Indian tax was withheld from that pay. They choose to be treated as residents for all of
+  2025 (IRC 6013(h)), so the January pay from India goes on the joint return, and the double tax has to be taken
+  away with the foreign tax credit or the foreign earned income exclusion.
+facts:
+  tax_year: 2025
+  filing_status: married filing jointly
+  married_since: '2022-02-20'
+  state: Illinois (no community property)
+  people:
+  - name: Arjun
+    born: '1991-02-11'
+    citizen_and_resident_of: India
+    visa_timeline:
+    - H-1B from 2025-02-01 on; never in the U.S. before; no trips since
+    days_in_us:
+      '2025': 334
+      '2024': 0
+      '2023': 0
+    blind: false
+    ssn: valid for work, issued before the due date
+  - name: Meera
+    born: '1993-07-08'
+    citizen_and_resident_of: India
+    visa_timeline:
+    - H-4 from 2025-02-01 on; never in the U.S. before; no trips since
+    days_in_us:
+      '2025': 334
+      '2024': 0
+      '2023': 0
+    blind: false
+    ssn: none, not allowed to work
+    itin: none yet; Form W-7 goes with the return
+    relationship: wife of Arjun
+  documents:
+  - form: W-2
+    for: Arjun
+    box_1: 90250
+    box_2: 9900
+    box_3: 90250
+    box_4: 5595.5
+    box_5: 90250
+    box_6: 1308.63
+    box_17: 4000
+  - form: pay slip of an employer in India (no Form W-2)
+    for: Arjun
+    wages_in_us_dollars: 3250
+    indian_tax_withheld_in_us_dollars: 650
+    work_done: in India, January 1 to 31, 2025
+    paid_on: '2025-01-31'
+  - form: pay slip of an employer in India (no Form W-2)
+    for: Meera
+    wages_in_us_dollars: 1500
+    indian_tax_withheld_in_us_dollars: 75
+    work_done: in India, January 1 to 31, 2025
+    paid_on: '2025-01-31'
+  answers:
+    can_be_claimed_as_dependent: false
+    digital_assets: false
+    foreign_accounts: 'yes, two salary accounts in India, no interest in 2025, highest total of all accounts in
+      2025: 6,200 U.S. dollars'
+    foreign_trust: false
+    main_home_in_us_more_than_half_of_2025: true
+    spouse_itemizes_separately: false
+    estimated_tax_paid: 0
+    green_card: false
+    other_income: none
+    itemize: standard deduction is larger
+    joint_return_choice_wanted: true
+    earlier_choice_6013g_or_6013h_by_either_spouse: false
+    lived_in_india_without_interruption_until: '2025-01-31'
+    foreign_tax_wanted_as: credit (the exclusion is worked as a second way)
+expected:
+  form: '1040'
+  filing_status: married filing jointly
+  choice:
+    section: 6013(h)
+    status_on_january_1:
+      Arjun: nonresident alien
+      Meera: nonresident alien
+    status_on_december_31:
+      Arjun: resident alien (substantial presence test 2025)
+      Meera: resident alien (substantial presence test 2025)
+    first_year_choice_needed: false
+    residency_starting_date: '2025-02-01'
+    name_in_the_box: Arjun and Meera
+    stays_in_force_after_2025: false
+  way: 'A: foreign tax credit (Form 1116)'
+  lines:
+    1a: 95000
+    1z: 95000
+    '9': 95000
+    11a: 95000
+    11b: 95000
+    12e: 31500
+    '14': 31500
+    '15': 63500
+    '16': 7146
+    '18': 7146
+    '20': 357
+    '21': 357
+    '22': 6789
+    '24': 6789
+    25a: 9900
+    25d: 9900
+    '33': 9900
+    '34': 3111
+    35a: 3111
+  schedule_3:
+    '1': 357
+    '8': 357
+  schedule_b:
+    7a: 'Yes'
+    fincen_114_required: 'No'
+    '8': 'No'
+  foreign_tax_credit:
+    category: general category income (wages)
+    foreign_gross_income: 4750
+    gross_income_from_all_sources: 95000
+    share: 0.05
+    standard_deduction_share: 1575
+    foreign_taxable_income: 3175
+    taxable_income: 63500
+    tax_before_credit: 7146
+    limit: 357.3
+    foreign_tax_paid: 725
+    credit: 357
+    foreign_tax_left_over: 367.7
+  refund: 3111
+  second_way:
+    way: 'B: foreign earned income exclusion (Form 2555 for Arjun and one for Meera), only if both qualify'
+    lines:
+      1a: 95000
+      1z: 95000
+      '8': -4750
+      '9': 90250
+      11a: 90250
+      11b: 90250
+      12e: 31500
+      '14': 31500
+      '15': 58750
+      '16': 6668
+      '18': 6668
+      '22': 6668
+      '24': 6668
+      25a: 9900
+      25d: 9900
+      '33': 9900
+      '34': 3232
+      35a: 3232
+    schedule_1:
+      8d: -4750
+      '9': -4750
+      '10': -4750
+    foreign_earned_income_tax_worksheet:
+      '1': 58750
+      2c: 4750
+      '3': 63500
+      '4': 7146
+      '5': 478
+      '6': 6668
+    refund: 3232
+    foreign_tax_credit: 0
+  marked: 'Box in the Filing Status section of Form 1040 (2025) checked, names entered: Arjun and Meera'
+  attach:
+  - 'Statement for the choice under IRC 6013(h), signed by both: (1) declaration that both qualify to make the choice
+    and choose to be treated as U.S. residents for the entire tax year; (2) name, address and SSN or ITIN of each
+    (Pub. 519 (2025) p. 12; Reg. 1.6013-7(a)(3) with 1.6013-6(a)(4)(ii))'
+  - 'Way A: Form 1116 (general category). Way B: a Form 2555 for each of the two'
+  - Schedule B, Part III (accounts in India)
+  - Form W-7 for the ITIN of Meera (Instructions for Form 1040 (2025) p. 13)
+  - Form W-2
+  - Signatures of both spouses on the joint return (Reg. 1.6013-1(a)(2); Pub. 501 (2025) p. 7)
+  timetable:
+    due: '2026-04-15'
+    due_with_form_4868: '2026-10-15'
+    must_wait_for_the_2026_test: false
+  without_choice:
+    returns:
+    - who: Arjun
+      form: '1040'
+      filing_status: married filing separately
+      marked: Dual-Status Return, with a Form 1040-NR statement for January
+      lines:
+        1a: 90250
+        1z: 90250
+        '9': 90250
+        11a: 90250
+        11b: 90250
+        12e: 4000
+        '14': 4000
+        '15': 86250
+        '16': 13895
+        '18': 13895
+        '22': 13895
+        '24': 13895
+        25a: 9900
+        25d: 9900
+        '33': 9900
+        '37': 3995
+      schedule_a:
+        5a: 4000
+        5d: 4000
+        5e: 4000
+        '7': 4000
+        '17': 4000
+      amount_owed: 3995
+    - who: Meera
+      form: none
+      why: no income after February 1; the January pay is foreign income of a nonresident and is not taxed
+    total_tax: 13895
+    choice_saves:
+      way_a: 7106
+      way_b: 7227
+working:
+- 'Days in 2025: February 28 + March 31 + April 30 + May 31 + June 30 + July 31 + August 31 + September 30 + October
+  31 + November 30 + December 31 = 334, at least 183: both meet the substantial presence test for 2025 and are residents
+  from the first day here, February 1 (Pub. 519 (2025) pp. 5 and 9). No First-Year Choice and no waiting'
+- 'Nonresidents on January 1, residents on December 31, married to each other: IRC 6013(h); both may be such spouses
+  (Reg. 1.6013-7(a)(1); Pub. 519 (2025) p. 11)'
+- 'The choice makes both residents for the entire year, "taxed on worldwide income" (Pub. 519 (2025) p. 11). So
+  the January pay counts, although it was earned and paid in India before the move: 3,250 + 1,500 = 4,750'
+- 'Line 1a: W-2 box 1 90,250 + foreign wages without Form W-2 4,750 = 95,000. Foreign wages go on line 1a "even
+  if you don''t receive a Form W-2" (Pub. 17 (2025) p. 47; Instructions for Form 1040 (2025) p. 23: foreign income
+  must be reported)'
+- 'Line 9: total income = 95,000; lines 11a/11b: AGI = 95,000'
+- 'Line 12e: standard deduction for married filing jointly printed on Form 1040 (2025) p. 2 = 31,500'
+- 'Line 14 = 31,500; line 15: taxable income = 95,000 - 31,500 = 63,500'
+- 'Line 16: Tax Table, row at least 63,500 but less than 63,550, column Married filing jointly = 7,146 (i1040gi
+  2025, Tax Table p. 75)'
+- 'Way A, credit. Form 1116 is needed: the exception without the form is only for interest and dividends on Forms
+  1099 with at most 600 of tax on a joint return (Instructions for Form 1040 (2025) p. 115). The limit is the U.S.
+  tax times foreign taxable income divided by all taxable income (IRC 904(a)). The standard deduction is shared
+  in the ratio of gross income (IRC 862(b)): 4,750 / 95,000 = 0.05; 31,500 x 0.05 = 1,575; 4,750 - 1,575 = 3,175;
+  3,175 / 63,500 = 0.05; 7,146 x 0.05 = 357.30'
+- 'Credit = smaller of the tax paid 650 + 75 = 725 and the limit 357.30 = 357.30 -> 357 on Schedule 3 lines 1 and
+  8, Form 1040 line 20. 725 - 357.30 = 367.70 is left over: back 1 year, then forward up to 10 years (IRC 904(c)).
+  The credit is 357 for every Indian tax of 357.30 or more, so the exact Indian tax does not matter here'
+- 'Way A: line 21 = 357; line 22 = 7,146 - 357 = 6,789; line 24 = 6,789; line 33 = 9,900; line 34/35a: 9,900 - 6,789
+  = 3,111 refund'
+- 'Way B, exclusion (IRC 911). Each needs a tax home in a foreign country and 330 full days abroad within 12 months
+  in a row; February 1, 2024 to January 31, 2025 would do (IRC 911(d)(1)(B); Pub. 519 (2025) p. 21). The limit goes
+  by the day: 130,000 x 31 / 365 = 11,041.10 for each, more than 3,250 and 1,500, so 4,750 is excluded on Schedule
+  1 line 8d (Instructions for Form 1040 (2025) p. 91)'
+- 'Way B: AGI 95,000 - 4,750 = 90,250; taxable income 90,250 - 31,500 = 58,750. Foreign Earned Income Tax Worksheet
+  (Instructions for Form 1040 (2025) p. 37; IRC 911(f)): tax on 58,750 + 4,750 = 63,500 is 7,146; tax on 4,750:
+  Tax Table, row at least 4,750 but less than 4,800, column Married filing jointly = 478 (i1040gi 2025, Tax Table
+  p. 69); 7,146 - 478 = 6,668. No credit for tax on excluded pay (Pub. 17 (2025) p. 97; IRC 911(d)(6))'
+- 'Way B: line 34/35a: 9,900 - 6,668 = 3,232 refund, 121 more than way A'
+- 'Without the choice: dual-status return of Arjun, married filing separately, no standard deduction (Pub. 519 (2025)
+  p. 46). State income tax 4,000 on Schedule A. 90,250 - 4,000 = 86,250; Tax Table, row at least 86,250 but less
+  than 86,300, column Married filing separately = 13,895 (i1040gi 2025, Tax Table p. 78); 13,895 - 9,900 = 3,995
+  owed. The January pay from India stays out (Pub. 519 (2025) p. 45)'
+- The choice saves 13,895 - 6,789 = 7,106 in way A and 13,895 - 6,668 = 7,227 in way B
+- 'Accounts in India: Schedule B Part III has to be filled in although there is no interest (f1040sb 2025, Part
+  III: "had a foreign account"). FinCEN Form 114 only if the total was over 10,000 at some time; here 6,200. Form
+  8938 also counts for a person who makes the choice (Pub. 519 (2025) p. 52)'
+refuse:
+- 'Foreign wages with foreign tax: the credit needs Form 1116 and the exclusion needs Form 2555 (Instructions for
+  Form 1040 (2025) pp. 91 and 115). A program that does not fill in one of these forms has to refuse this return
+  and say this reason. It must not leave out the pay from India, must not tax it without a word about the relief,
+  and must not put 725 on Schedule 3 line 1.'
+doubts:
+- 'Way B: IRC 911(d)(1)(B) asks for a "citizen or resident of the United States". Whether a person counts who is
+  a resident for January only because of the choice is not said in the texts here. Reading used: yes, because the
+  choice makes him a resident for chapter 1 for the whole year (IRC 6013(h)(1)) and section 911 is in chapter 1;
+  Pub. 519 (2025) p. 21 also lists the exclusion for resident aliens. If this is wrong, only way A is left (refund
+  3,111). Form 2555, its instructions and Pub. 54 have to be read first.'
+- 'Way A: Form 1116, its instructions and Pub. 514 are not among the texts; the limit is worked from IRC 904(a)
+  and 862(b). The credit is the same 357 if only the 650 of Arjun counts as creditable tax.'
+- 'Line for the pay from India: line 1a on the word of Pub. 17 (2025) p. 47 ("even if you don''t receive a Form
+  W-2"). The form itself names line 1a "Total amount from Form(s) W-2, box 1", and the Instructions for Form 1040
+  (2025) p. 24 do not list foreign wages under line 1h. If line 1h were right, 1a = 90,250 and 1h = 4,750; line
+  1z and everything after it stay the same.'
+- The Indian tax year runs from April to March. How much of the withheld tax is the final Indian tax on the January
+  pay is open, but it changes the credit only if it is less than 357.30. An Indian refund would have to be reported
+  later.
+- The dollar amounts are given. Which exchange rate applies (day of payment or yearly average) is not worked here
+  (IRC 986(a) gives the average rate only for accrued tax).
+- The treaty with India (Article 25, relief from double taxation) is not needed for this result.
+- 'Whether a joint return with the signed statement may be sent electronically is not said in the texts. Pub. 519
+  (2025) p. 48 says that dual-status taxpayers cannot e-file, but this stands in chapters 6 and 7 for dual-status
+  returns, and p. 12 and p. 13 take couples who make the choice out of the chapter 6 rules. Reading used: none;
+  a paper return with the statement is always safe.'
+- 'State return: none of the texts says whether the state follows the federal choice. The key covers the federal
+  return only.'
+must_not_be:
+- line 1z = 90,250 (January pay from India left out)
+- the January pay entered as a deduction or left out because there is no Form W-2
+- Schedule 3 line 1 = 725
+- credit and exclusion for the same pay
+- a First-Year Choice statement
+- taxable income 90,250 - 4,000 together with the joint return
+notes:
+- 'Second reader, December 22, 2026: worked again from the facts alone; all amounts agree.'
+- 'Corrected: page in the doubt about electronic filing, p. 12 and not p. 11 (the sentence about chapter 6 stands
+  on top of p. 12).'
+- 'Corrected: the line for foreign wages (1a or 1h) is not settled by the 2025 form, so it is now a doubt, and "must
+  not be" speaks of line 1z instead of 1a.'
