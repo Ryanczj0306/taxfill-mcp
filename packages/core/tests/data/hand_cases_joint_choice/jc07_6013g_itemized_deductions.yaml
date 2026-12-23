@@ -1,0 +1,256 @@
+id: jc07_6013g_itemized_deductions
+scope: joint_return_election
+story: 'As jc01, but with a high wage and a house: Andres is a resident all year, Camila came on H-4 on November
+  15, 2025 and has no income. Joint return with the choice under IRC 6013(g) and itemized deductions: state income
+  tax and property tax above the limit of 40,000, and mortgage interest.'
+facts:
+  tax_year: 2025
+  filing_status: married filing jointly
+  married_since: '2016-04-09'
+  state: New Jersey (no community property)
+  people:
+  - name: Andres
+    born: '1983-10-10'
+    citizen_and_resident_of: Peru
+    visa_timeline:
+    - H-1B from 2021-10-01 on
+    days_in_us:
+      '2025': 365
+      '2024': 366
+      '2023': 365
+    blind: false
+    ssn: valid for work, issued before the due date
+  - name: Camila
+    born: '1986-07-22'
+    citizen_and_resident_of: Peru
+    visa_timeline:
+    - H-4 from 2025-11-15 on; never in the U.S. before
+    days_in_us:
+      '2025': 47
+      '2024': 0
+      '2023': 0
+    blind: false
+    ssn: none, not allowed to work
+    itin: none yet; Form W-7 goes with the return
+    relationship: wife of Andres
+    income_2025_from_all_countries: 0
+  documents:
+  - form: W-2
+    for: Andres
+    box_1: 420000
+    box_2: 79000
+    box_3: 176100
+    box_4: 10918.2
+    box_5: 420000
+    box_6: 8070.0
+    box_17: 24600
+  - form: '1098'
+    for: Andres (the loan and the house are in his name only, he paid everything)
+    box_1: 26000
+    box_2: 500000
+    box_3: '2023-03-10'
+    property_tax_paid_box_10: 17900
+    note: 500,000 owed all year, interest only
+  answers:
+    can_be_claimed_as_dependent: false
+    digital_assets: false
+    foreign_accounts: false
+    main_home_in_us_more_than_half_of_2025: false
+    spouse_itemizes_separately: false
+    estimated_tax_paid: 0
+    green_card: false
+    income_from_abroad_of_either_spouse_in_2025: 0
+    investment_income: 0
+    other_income: none
+    itemize: true
+    mortgage_used_to_buy_home: true
+    medical_expenses: 0
+    gifts_to_charity: 0
+    joint_return_choice_wanted: true
+    earlier_choice_6013g_or_6013h_by_either_spouse: false
+expected:
+  form: '1040'
+  filing_status: married filing jointly
+  choice:
+    section: 6013(g)
+    status_on_december_31:
+      Andres: resident alien
+      Camila: nonresident alien
+    first_year_choice_needed: false
+    name_in_the_box: Camila
+    stays_in_force_after_2025: true
+  lines:
+    1a: 420000
+    1z: 420000
+    '9': 420000
+    11a: 420000
+    11b: 420000
+    12e: 66000
+    '14': 66000
+    '15': 354000
+    '16': 70654
+    '18': 70654
+    '22': 70654
+    '23': 1530
+    '24': 72184
+    25a: 79000
+    25c: 1980
+    25d: 80980
+    '33': 80980
+    '34': 8796
+    35a: 8796
+  schedule_a:
+    5a: 24600
+    5b: 17900
+    5d: 42500
+    5e: 40000
+    '7': 40000
+    8a: 26000
+    8e: 26000
+    '10': 26000
+    '17': 66000
+  schedule_2:
+    '11': 1530
+    '21': 1530
+  form_8959:
+    '1': 420000
+    '4': 420000
+    '5': 250000
+    '6': 170000
+    '7': 1530
+    '18': 1530
+    '19': 8070
+    '20': 420000
+    '21': 6090
+    '22': 1980
+    '24': 1980
+  form_6251_check:
+    1b: 354000
+    2a: 40000
+    '4': 394000
+    '5': 137000
+    '6': 257000
+    '7': 67178
+    '11': 0
+  net_investment_income_tax: 0
+  refund: 8796
+  marked: 'Box in the Filing Status section of Form 1040 (2025) checked, name entered: Camila'
+  attach:
+  - 'Statement for the choice under IRC 6013(g), signed by both: (1) declaration that on December 31, 2025 one spouse
+    was a nonresident alien and the other a U.S. citizen or resident alien, and that they choose to be treated as
+    U.S. residents for the entire tax year; (2) name, address and SSN or ITIN of each (Pub. 519 (2025) p. 13; Reg.
+    1.6013-6(a)(4)(ii))'
+  - Schedule A
+  - Schedule 2 and Form 8959
+  - Form W-7 for the ITIN of Camila
+  - Form W-2
+  - Signatures of both spouses on the joint return (Reg. 1.6013-1(a)(2); Pub. 501 (2025) p. 7)
+  timetable:
+    due: '2026-04-15'
+    due_with_form_4868: '2026-10-15'
+    must_wait_for_the_2026_test: false
+  without_choice:
+    returns:
+    - who: Andres
+      form: '1040'
+      filing_status: married filing separately
+      lines:
+        1a: 420000
+        1z: 420000
+        '9': 420000
+        11a: 420000
+        11b: 420000
+        12e: 24500
+        '14': 24500
+        '15': 395500
+        '16': 108366
+        '18': 108366
+        '22': 108366
+        '23': 2655
+        '24': 111021
+        25a: 79000
+        25c: 1980
+        25d: 80980
+        '33': 80980
+        '37': 30041
+      schedule_a:
+        5a: 24600
+        5b: 17900
+        5d: 42500
+        5e: 5000
+        '7': 5000
+        8a: 19500
+        8e: 19500
+        '10': 19500
+        '17': 24500
+      form_8959:
+        '1': 420000
+        '4': 420000
+        '5': 125000
+        '6': 295000
+        '7': 2655
+        '18': 2655
+        '19': 8070
+        '20': 420000
+        '21': 6090
+        '22': 1980
+        '24': 1980
+      amount_owed: 30041
+    - who: Camila
+      form: none
+      why: no income
+    total_tax: 111021
+    choice_saves: 38837
+working:
+- 'Status: Camila November 15-30 = 16 + December 31 = 47 days: nonresident on December 31; Andres resident all year:
+  IRC 6013(g) (Pub. 519 (2025) pp. 5 and 13)'
+- 'Line 1a/1z: wages, W-2 box 1 = 420,000; line 9 and lines 11a/11b: AGI = 420,000'
+- 'Schedule A (f1040sa 2025): 5a = 24,600; 5b = 17,900; 5d = 42,500; AGI 420,000 is under 500,000, so 5e = smaller
+  of 42,500 and 40,000 = 40,000 (Instructions for Schedule A (2025) p. 7)'
+- 'Schedule A line 8a: loan of 500,000 from March 2023 to buy the home, under the joint limit of 750,000 (Instructions
+  for Schedule A (2025) p. 8): all 26,000'
+- 'Line 12e: Schedule A line 17 = 40,000 + 26,000 = 66,000, more than the 31,500 standard deduction'
+- 'Line 14 = 66,000; line 15: taxable income = 420,000 - 66,000 = 354,000'
+- 'Line 16: Tax Computation Worksheet Section B: 354,000 x 0.24 = 84,960.00 - 14,306.00 = 70,654.00 -> 70,654 (i1040gi
+  2025 p. 80)'
+- 'Form 8959: Medicare wages 420,000 - 250,000 = 170,000 x 0.9% = 1,530.00 -> Schedule 2 lines 11 and 21 -> line
+  23'
+- 'Form 8959 Part V: box 6 = 8,070; 420,000 x 1.45% = 6,090; the difference 1,980 (= 220,000 x 0.9%, withheld on
+  the pay over 200,000) goes to line 25c'
+- 'Alternative minimum tax, checked: 354,000 + state and local taxes 40,000 = 394,000; less 137,000 = 257,000; over
+  239,100, so 257,000 x 28% - 4,782 = 67,178, below 70,654, so none (Form 6251 (2025))'
+- 'Line 24: total tax = 70,654 + 1,530 = 72,184'
+- 'Line 25d = 79,000 + 1,980 = 80,980; line 33 = 80,980; line 34/35a: 80,980 - 72,184 = 8,796 refund'
+- 'Without the choice, married filing separately: the state and local tax limit is halved and cut: 40,000 - 30%
+  x (420,000 - 250,000) = 40,000 - 51,000, less than 10,000, so 10,000, half of it = 5,000 (worksheet, Instructions
+  for Schedule A (2025) p. 7)'
+- 'Without the choice, mortgage limit 375,000 for married filing separately (Instructions for Schedule A (2025)
+  p. 8): 26,000 x 375,000 / 500,000 = 19,500 (Pub. 936 (2025) p. 14)'
+- 'Without the choice: 420,000 - 24,500 = 395,500; Tax Computation Worksheet Section C: 395,500 x 0.37 = 146,335.00
+  - 37,968.75 = 108,366.25 -> 108,366 (i1040gi 2025 p. 80); Additional Medicare Tax (420,000 - 125,000) x 0.9% =
+  2,655; total 111,021; 111,021 - 80,980 = 30,041 owed'
+- The choice saves 111,021 - 72,184 = 38,837
+- 'Check of the W-2: 176,100 x 6.2% = 10,918.20 (the yearly maximum, Pub. 519 (2025) p. 60); 420,000 x 1.45% + 220,000
+  x 0.9% = 6,090 + 1,980 = 8,070.00'
+refuse: []
+doubts:
+- Without the choice he could not be head of household, because there is no child or other qualifying person.
+- If Camila also owned the house or the loan, the amounts of the separate return would change (each deducts what
+  he paid); the joint return would not.
+- 'Net investment income tax: no investment income, so 0; the instructions (Form 8960 (2025) p. 1) would still ask
+  for the form when income is over the limit.'
+- 'Whether a joint return with the signed statement may be sent electronically is not said in the texts. Pub. 519
+  (2025) p. 48 says that dual-status taxpayers cannot e-file, but this stands in chapters 6 and 7 for dual-status
+  returns, and p. 12 and p. 13 take couples who make the choice out of the chapter 6 rules. Reading used: none;
+  a paper return with the statement is always safe.'
+- 'State return: none of the texts says whether the state follows the federal choice. The key covers the federal
+  return only.'
+must_not_be:
+- line 5e = 42,500 or 10,000
+- limits for married filing separately (20,000 / 375,000 / 125,000) used on the joint return
+- line 25c left empty
+- standard deduction 31,500
+notes:
+- 'Second reader, December 22, 2026: worked again from the facts alone; all amounts agree.'
+- 'Corrected: page in the doubt about electronic filing, p. 12 and not p. 11 (the sentence about chapter 6 stands
+  on top of p. 12).'

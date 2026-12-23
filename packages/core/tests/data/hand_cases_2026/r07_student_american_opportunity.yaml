@@ -1,0 +1,151 @@
+id: r07_student_american_opportunity
+scope: resident_common
+story: 'Single, 24, came on F-1 in August 2020 and is a resident alien for tax since January 1, 2025. Last college semester
+  in spring 2026, then a job on practical training, wages 36,000. The American opportunity credit is 2,500: 1,500 lowers
+  the tax to 643, and of the refundable 1,000 only the 357 above that tax is held back.'
+facts:
+  tax_year: 2026
+  filing_status: single
+  people:
+  - name: Minh
+    born: '2002-03-15'
+    status: 'citizen of Vietnam, F-1 since August 2020 (language school, then a four-year college from August 2022), exempt
+      from counting days 2020 to 2024, in the U.S. all of 2025 and 2026: resident alien for the whole year. Graduated in
+      May 2026, practical training (OPT) from June 2026'
+    ssn: valid for work with DHS authorization, issued before the due date
+    blind: false
+  residency: resident alien(s) for the whole year under the green card or substantial presence test, as stated under people
+  documents:
+  - form: W-2
+    for: Minh
+    box_1: 36000
+    box_2: 2100
+    box_3: 36000
+    box_4: 2232.0
+    box_5: 36000
+    box_6: 522.0
+  - form: 1098-T
+    for: Minh
+    box_1: 4500
+    box_5: 0
+    box_8_at_least_half_time: true
+    paid_on: '2026-01-12'
+  answers:
+    can_be_claimed_as_dependent: false
+    digital_assets: false
+    foreign_accounts: false
+    main_home_in_us_more_than_half_of_2026: true
+    citizen_or_work_authorized_when_filing: true
+    spouse_itemizes_separately: false
+    estimated_tax_paid: 0
+    other_income: none
+    itemize: standard deduction is larger
+    investment_income: 0
+    wants_eic: true
+    american_opportunity_credit_claimed_before: false
+    finished_first_four_years_before_2026: false
+    felony_drug_conviction: false
+    status_when_filing: F-1 (OPT); none of the groups of 8 U.S.C. 1641
+    wants_federal_public_benefit: true
+expected:
+  form: '1040'
+  lines:
+    1a: 36000
+    1z: 36000
+    '9': 36000
+    11a: 36000
+    11b: 36000
+    12e: 16100
+    '14': 16100
+    '15': 19900
+    '16': 2143
+    '18': 2143
+    '20': 1500
+    '21': 1500
+    '22': 643
+    24a: 643
+    24c: 643
+    25a: 2100
+    25d: 2100
+    '29': 1000
+    32a: 1000
+    32b: 357
+    32c: 643
+    '33': 2743
+    '34': 2100
+    35a: 2100
+  form_8863:
+    '27': 4000
+    '28': 2000
+    '29': 500
+    '30': 2500
+    '1': 2500
+    '2': 90000
+    '3': 36000
+    '4': 54000
+    '5': 10000
+    '6': 1.0
+    '7': 2500
+    '8': 1000
+    '9': 1500
+    '19': 1500
+  schedule_3:
+    '3': 1500
+    '8': 1500
+  schedule_3a:
+    1a: 1000
+    1b: 0
+    '2': 1000
+    '3': 643
+    '4': 0
+    '5': 643
+    '6': 357
+    '7': 'Yes'
+    '8': 357
+  refund: 2100
+  refund_without_rule: 2457
+  refunded_part: 357
+  by_status:
+    citizen_national_or_qualified_alien:
+      refund: 2457
+    all_recorded_as_not_qualified:
+      refund: 2100
+    one_spouse_qualified: does not apply, not a joint return
+    t_status:
+      refund: 2457
+    not_recorded:
+      count_on:
+        refund: 2100
+      at_most:
+        refund: 2457
+      ask: true
+working:
+- 'Line 15: 36,000 - 16,100 = 19,900; line 16: Tax Table row 19,900-19,950, Single = 2,143 (p. 4). Check: 1,240 + 12% x
+  (19,925 - 12,400) = 2,143'
+- 'Form 8863: expenses 4,500, at most 4,000; 2,000 + 25% x 2,000 = 2,500; line 8 = 40% = 1,000 -> line 29; line 9 = 1,500,
+  less than the tax, so line 19 = 1,500 -> Schedule 3 line 3 -> line 20'
+- He is 24 at the end of 2026, so the box for filers under 24 (line 7) does not take the refundable part away (IRC 25A(i),
+  1(g))
+- 'No earned income credit: without a child it starts at 25 and ends at 19,540 of income'
+- 'Line 22 = 2,143 - 1,500 = 643. Refunded part: 1,000 - 643 = 357. The nonrefundable 1,500 is not part of the measure'
+- 'Without the rule: 2,100 + 1,000 - 643 = 2,457. With it: 2,100 + 643 - 643 = 2,100'
+refuse: []
+doubts:
+- Schedule 3-A and its instructions are drafts older than the final rule. The amounts follow the regulation; the line numbers
+  follow the draft.
+- A student who is still a nonresident alien has no American opportunity credit at all (IRC 25A(g)(7)).
+must_not_be:
+- 2,457 as the only figure
+- 1,457 (the whole refundable 1,000 taken away)
+- owes 43 (the whole credit of 2,500 taken away)
+basis:
+  final:
+  - T.D. 10064 (FR Doc. 2026-26208), 26 CFR 1.25A-7(c), (d) and 1.32-4(b)
+  - Form 1040 (2026), final, created 11/17/26
+  - Form 8863 (2026), final, created 4/28/26
+  - Schedule 3 (Form 1040) (2026), final, created 4/27/26
+  - 'Rev. Proc. 2025-32 sec. 4 (pp. 13-18): standard deduction, child tax credit, earned income credit, adoption credit'
+  - 'Publication 1040 (2026), Aug 28, 2026: Tax Table pp. 2-13, Tax Computation Worksheet pp. 14-15, EIC Table pp. 16-27'
+  draft:
+  - Schedule 3-A (Form 1040) (2026), DRAFT created 6/24/26
+  - Instructions for Form 1040 (2026), DRAFT of Nov 24, 2026, pp. 44-52, 65 and 122-124

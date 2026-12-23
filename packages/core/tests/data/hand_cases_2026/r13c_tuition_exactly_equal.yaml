@@ -1,0 +1,139 @@
+id: r13c_tuition_exactly_equal
+scope: resident_common
+story: Single student, wages 38,975, tuition 3,988. The whole American opportunity credit, 2,497, is exactly the tax of
+  2,497, so its refundable 999 is exactly the 999 of tax that is left. Nothing is held back. Its twin r13d paid 4 more in
+  tuition.
+facts:
+  tax_year: 2026
+  filing_status: single
+  people:
+  - name: Farah
+    born: '2002-01-31'
+    status: 'citizen of Malaysia, F-1 since August 2020 (language school, then a four-year college from August 2022), in
+      the U.S. all of 2025 and 2026: resident alien for the whole year; graduated in May 2026, then OPT'
+    ssn: valid for work with DHS authorization, issued before the due date
+    blind: false
+  residency: resident alien(s) for the whole year under the green card or substantial presence test, as stated under people
+  documents:
+  - form: W-2
+    for: Farah
+    box_1: 38975
+    box_2: 2450
+    box_3: 38975
+    box_4: 2416.45
+    box_5: 38975
+    box_6: 565.14
+  - form: 1098-T
+    for: Farah
+    box_1: 3988
+    box_5: 0
+    box_8_at_least_half_time: true
+    paid_on: '2026-01-12'
+  answers:
+    can_be_claimed_as_dependent: false
+    digital_assets: false
+    foreign_accounts: false
+    main_home_in_us_more_than_half_of_2026: true
+    citizen_or_work_authorized_when_filing: true
+    spouse_itemizes_separately: false
+    estimated_tax_paid: 0
+    other_income: none
+    itemize: standard deduction is larger
+    investment_income: 0
+    american_opportunity_credit_claimed_before: false
+    finished_first_four_years_before_2026: false
+    felony_drug_conviction: false
+    status_when_filing: F-1 (OPT); none of the groups of 8 U.S.C. 1641
+    wants_federal_public_benefit: true
+expected:
+  form: '1040'
+  lines:
+    1a: 38975
+    1z: 38975
+    '9': 38975
+    11a: 38975
+    11b: 38975
+    12e: 16100
+    '14': 16100
+    '15': 22875
+    '16': 2497
+    '18': 2497
+    '20': 1498
+    '21': 1498
+    '22': 999
+    24a: 999
+    24c: 999
+    25a: 2450
+    25d: 2450
+    '29': 999
+    32a: 999
+    32b: 0
+    32c: 999
+    '33': 3449
+    '34': 2450
+    35a: 2450
+  form_8863:
+    '27': 3988
+    '28': 1988
+    '29': 497
+    '30': 2497
+    '1': 2497
+    '2': 90000
+    '3': 38975
+    '4': 51025
+    '5': 10000
+    '6': 1.0
+    '7': 2497
+    '8': 999
+    '9': 1498
+    '19': 1498
+  schedule_3:
+    '3': 1498
+    '8': 1498
+  schedule_3a:
+    1a: 999
+    1b: 0
+    '2': 999
+    '3': 999
+    '4': 0
+    '5': 999
+    '6': 0
+  refund: 2450
+  refund_without_rule: 2450
+  refunded_part: 0
+  by_status:
+    citizen_national_or_qualified_alien:
+      refund: 2450
+    all_recorded_as_not_qualified:
+      refund: 2450
+    one_spouse_qualified: does not apply, not a joint return
+    t_status:
+      refund: 2450
+    not_recorded:
+      count_on:
+        refund: 2450
+      at_most:
+        refund: 2450
+      ask: false
+working:
+- 'Line 15: 38,975 - 16,100 = 22,875; line 16: Tax Table row 22,850-22,900, Single = 2,497 (p. 5)'
+- 'Form 8863: 2,000 + 25% x (3,988 - 2,000) = 2,497; 40% = 998.80 -> 999 (line 8); 2,497 - 999 = 1,498 (line 9)'
+- 'Line 22 = 2,497 - 1,498 = 999; Schedule 3-A line 6: is 999 more than 999? No'
+- Refund 2,450 + 999 - 999 = 2,450 for every status
+refuse: []
+doubts:
+- Schedule 3-A and its instructions are drafts older than the final rule. The amounts follow the regulation; the line numbers
+  follow the draft.
+must_not_be:
+- 1,451 (the refundable 999 held back)
+basis:
+  final:
+  - T.D. 10064 (FR Doc. 2026-26208), 26 CFR 1.25A-7(c) and 1.32-4(b) ("exceeds")
+  - Form 1040 (2026), final, created 11/17/26
+  - Form 8863 (2026), final, created 4/28/26
+  - Schedule 3 (Form 1040) (2026), final, created 4/27/26
+  - 'Rev. Proc. 2025-32 sec. 4 (pp. 13-18): standard deduction, child tax credit, earned income credit, adoption credit'
+  - 'Publication 1040 (2026), Aug 28, 2026: Tax Table pp. 2-13, Tax Computation Worksheet pp. 14-15, EIC Table pp. 16-27'
+  draft:
+  - Schedule 3-A (Form 1040) (2026), DRAFT created 6/24/26
+  - Instructions for Form 1040 (2026), DRAFT of Nov 24, 2026, pp. 44-52, 65 and 122-124

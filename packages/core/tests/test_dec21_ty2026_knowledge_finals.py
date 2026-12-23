@@ -265,7 +265,10 @@ def test_f2_the_social_security_pass_reads_the_final_pub_915(pack, data):
 
 
 def test_f2_the_remaining_draft_only_blocks_are_the_schedule_a_pair(pack):
-    assert pack.provisional.draft_only_blocks() == ["itemized_limitation.schedule_a_screen_over", "salt_cap"]
+    # 2026-12-22: the line 18 worksheet joined, read off the draft instructions for Schedule A.
+    assert pack.provisional.draft_only_blocks() == [
+        "itemized_limitation.bracket_starts_over", "itemized_limitation.schedule_a_screen_over",
+        "itemized_limitation.worksheet_rate", "salt_cap"]
 
 
 # ══ F3: the draft Schedule A (2026) re-posted as Created 12/9/26 ══════════════

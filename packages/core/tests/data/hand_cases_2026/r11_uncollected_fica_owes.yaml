@@ -1,0 +1,161 @@
+id: r11_uncollected_fica_owes
+scope: resident_common
+story: 'Unmarried parent with Temporary Protected Status, one child. The firm treated her as a contractor and withheld nothing
+  on 26,000; she says she was an employee and files Form 8919. The tax of 1,989 is social security and Medicare tax, not
+  a tax of subtitle A. The credits cannot pay it for a filer who does not qualify: instead of a refund of 3,797 she owes
+  1,989.'
+facts:
+  tax_year: 2026
+  filing_status: head of household
+  people:
+  - name: Marisol
+    born: '1995-01-20'
+    status: 'Temporary Protected Status with a work permit, in the U.S. all of 2024, 2025 and 2026: resident alien for the
+      whole year'
+    ssn: valid for work with DHS authorization, issued before the due date
+    blind: false
+  - name: Sofi
+    born: '2021-09-09'
+    relationship: child, dependent, lived with the filer(s) in the U.S. 12 months, U.S. citizen, SSN valid for work
+    income: 0
+  residency: resident alien(s) for the whole year under the green card or substantial presence test, as stated under people
+  documents:
+  - form: 1099-NEC
+    for: Marisol
+    box_1: 26000
+    box_4: 0
+  answers:
+    can_be_claimed_as_dependent: false
+    digital_assets: false
+    foreign_accounts: false
+    main_home_in_us_more_than_half_of_2026: true
+    citizen_or_work_authorized_when_filing: true
+    spouse_itemizes_separately: false
+    estimated_tax_paid: 0
+    other_income: none; the 1099-NEC pay was for work as an employee
+    itemize: standard deduction is larger
+    investment_income: 0
+    paid_more_than_half_of_the_home: true
+    wants_eic: true
+    form_ss8_filed: true
+    form_8919_reason_code: G
+    status_when_filing: TPS; none of the groups of 8 U.S.C. 1641
+    wants_federal_public_benefit: true
+expected:
+  form: '1040'
+  lines:
+    1g: 26000
+    1z: 26000
+    '9': 26000
+    11a: 26000
+    11b: 26000
+    12e: 24150
+    '14': 24150
+    '15': 1850
+    '16': 186
+    '18': 186
+    '19': 186
+    '21': 186
+    '22': 0
+    '23': 1989
+    24a: 1989
+    24c: 1989
+    25d: 0
+    27a: 4086
+    '28': 1700
+    32a: 5786
+    32b: 5786
+    32c: 0
+    '33': 0
+    '37': 1989
+  form_8919:
+    '6': 26000
+    '7': 184500
+    '8': 0
+    '9': 184500
+    '10': 26000
+    '11': 1612
+    '12': 377
+    '13': 1989
+  schedule_2:
+    '15': 0
+    16b: 1989
+    16c: 1989
+    '20': 1989
+    '21': 1989
+  schedule_8812:
+    '1': 26000
+    '3': 26000
+    '4': 1
+    '5': 2200
+    '8': 2200
+    '9': 200000
+    '10': 0
+    '11': 0
+    '12': 2200
+    '13': 186
+    '14': 186
+    16a: 2014
+    16b: 1700
+    '17': 1700
+    18a: 26000
+    '19': 23500
+    '20': 3525
+    '27': 1700
+  schedule_3a:
+    1a: 5786
+    1b: 0
+    '2': 5786
+    '3': 1989
+    '4': 1989
+    '5': 0
+    '6': 5786
+    '7': 'Yes'
+    '8': 5786
+  owes: 1989
+  refund_without_rule: 3797
+  refunded_part: 5786
+  by_status:
+    citizen_national_or_qualified_alien:
+      refund: 3797
+    all_recorded_as_not_qualified:
+      owes: 1989
+    one_spouse_qualified: does not apply, not a joint return
+    t_status:
+      refund: 3797
+    not_recorded:
+      count_on:
+        owes: 1989
+      at_most:
+        refund: 3797
+      ask: true
+working:
+- 'Line 15: 26,000 - 24,150 = 1,850; line 16: Tax Table row 1,850-1,875, Head of household = 186 (p. 2)'
+- 'Schedule 8812: line 14 = 186; line 16a = 2,014; line 16b = 1,700; line 20 = 15% x 23,500 = 3,525; line 27 = 1,700'
+- 'Line 27a: EIC Table row 26,000-26,050, not joint, 1 child = 4,086 (p. 20). Check: 4,427 - 15.98% x (26,025 - 23,890)
+  = 4,085.83'
+- 'Form 8919: 6.2% x 26,000 = 1,612; 1.45% x 26,000 = 377; together 1,989 -> Schedule 2 line 16b -> line 20'
+- 'Schedule 3-A: line 5 = 1,989 - 1,989 = 0; refunded part 4,086 + 1,700 = 5,786'
+- 'Without the rule: 0 + 5,786 - 1,989 = 3,797. With it: line 32c = 0, line 33 = 0, owes 1,989'
+refuse: []
+doubts:
+- Schedule 3-A and its instructions are drafts older than the final rule. The amounts follow the regulation; the line numbers
+  follow the draft.
+- A possible penalty for too little estimated tax is not part of the figure.
+must_not_be:
+- 3,797 as the only figure
+- 0 (as if the credits had paid the 1,989)
+- the word "refund" beside the lower figure
+basis:
+  final:
+  - T.D. 10064 (FR Doc. 2026-26208), 26 CFR 1.24-3(c), (d), 1.32-4(c), (d) and 1.32-4(b)
+  - IRC 3101 (subtitle C, chapter 21)
+  - Form 1040 (2026), final, created 11/17/26
+  - Form 8919 (2026), final, created 5/14/26
+  - Schedule 2 (Form 1040) (2026), final, created 4/27/26
+  - Schedule 8812 (Form 1040) (2026), final, created 8/18/26
+  - 'Rev. Proc. 2025-32 sec. 4 (pp. 13-18): standard deduction, child tax credit, earned income credit, adoption credit'
+  - 'Publication 1040 (2026), Aug 28, 2026: Tax Table pp. 2-13, Tax Computation Worksheet pp. 14-15, EIC Table pp. 16-27'
+  draft:
+  - Schedule 3-A (Form 1040) (2026), DRAFT created 6/24/26
+  - Instructions for Form 1040 (2026), DRAFT of Nov 24, 2026, pp. 44-52, 65 and 122-124

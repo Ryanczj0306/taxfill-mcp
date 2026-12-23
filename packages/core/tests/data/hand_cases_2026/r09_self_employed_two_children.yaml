@@ -1,0 +1,184 @@
+id: r09_self_employed_two_children
+scope: resident_common
+story: Unmarried parent with Temporary Protected Status, cleaning business with a net profit of 29,000, two children who
+  are U.S. citizens. The self-employment tax of 4,098 is a tax of subtitle A, so the credits may pay it. Of 10,066 in credits,
+  5,968 is held back.
+facts:
+  tax_year: 2026
+  filing_status: head of household
+  people:
+  - name: Rosa
+    born: '1990-10-30'
+    status: 'Temporary Protected Status with a work permit, in the U.S. all of 2024, 2025 and 2026: resident alien for the
+      whole year'
+    ssn: valid for work with DHS authorization, issued before the due date
+    blind: false
+  - name: Luz
+    born: '2018-03-09'
+    relationship: child, dependent, lived with the filer(s) in the U.S. 12 months, U.S. citizen, SSN valid for work
+    income: 0
+  - name: Teo
+    born: '2021-05-01'
+    relationship: child, dependent, lived with the filer(s) in the U.S. 12 months, U.S. citizen, SSN valid for work
+    income: 0
+  residency: resident alien(s) for the whole year under the green card or substantial presence test, as stated under people
+  documents:
+  - form: Schedule C
+    for: Rosa
+    net_profit: 29000
+    materially_participated: true
+  answers:
+    can_be_claimed_as_dependent: false
+    digital_assets: false
+    foreign_accounts: false
+    main_home_in_us_more_than_half_of_2026: true
+    citizen_or_work_authorized_when_filing: true
+    spouse_itemizes_separately: false
+    estimated_tax_paid: 1200
+    other_income: self-employment only
+    itemize: standard deduction is larger
+    investment_income: 0
+    paid_more_than_half_of_the_home: true
+    wants_eic: true
+    status_when_filing: TPS; none of the groups of 8 U.S.C. 1641
+    wants_federal_public_benefit: true
+expected:
+  form: '1040'
+  lines:
+    '8': 29000
+    '9': 29000
+    '10': 2049
+    11a: 26951
+    11b: 26951
+    12e: 24150
+    13b: 560
+    '14': 24710
+    '15': 2241
+    '16': 224
+    '18': 224
+    '19': 224
+    '21': 224
+    '22': 0
+    '23': 4098
+    24a: 4098
+    24c: 4098
+    '26': 1200
+    27a: 6666
+    '28': 3400
+    32a: 10066
+    32b: 5968
+    32c: 4098
+    '33': 5298
+    '34': 1200
+    35a: 1200
+  schedule_se:
+    '2': 29000
+    '3': 29000
+    4a: 26782
+    4c: 26782
+    '6': 26782
+    '7': 184500
+    '9': 184500
+    '10': 3321
+    '11': 777
+    '12': 4098
+    '13': 2049
+  form_8995:
+    '2': 26951
+    '4': 26951
+    '5': 5390
+    '10': 5390
+    '11': 2801
+    '13': 2801
+    '14': 560
+    '15': 560
+    '16': 400
+    '17': 560
+  schedule_2:
+    '4': 4098
+    '15': 4098
+    '20': 0
+    '21': 4098
+  schedule_8812:
+    '1': 26951
+    '3': 26951
+    '4': 2
+    '5': 4400
+    '8': 4400
+    '9': 200000
+    '10': 0
+    '11': 0
+    '12': 4400
+    '13': 224
+    '14': 224
+    16a: 4176
+    16b: 3400
+    '17': 3400
+    18a: 26951
+    '19': 24451
+    '20': 3668
+    '27': 3400
+  schedule_3a:
+    1a: 10066
+    1b: 0
+    '2': 10066
+    '3': 4098
+    '4': 0
+    '5': 4098
+    '6': 5968
+    '7': 'Yes'
+    '8': 5968
+  refund: 1200
+  refund_without_rule: 7168
+  refunded_part: 5968
+  by_status:
+    citizen_national_or_qualified_alien:
+      refund: 7168
+    all_recorded_as_not_qualified:
+      refund: 1200
+    one_spouse_qualified: does not apply, not a joint return
+    t_status:
+      refund: 7168
+    not_recorded:
+      count_on:
+        refund: 1200
+      at_most:
+        refund: 7168
+      ask: true
+working:
+- 'Schedule SE: 29,000 x 0.9235 = 26,781.50; 12.4% + 2.9% of it = 4,097.57 -> 4,098 (line by line in whole dollars 3,321
+  + 777 = 4,098, the same); half = 2,049'
+- 'Line 11: 29,000 - 2,049 = 26,951'
+- 'Line 13b (Form 8995): 20% x 26,951 = 5,390; limit 20% x (26,951 - 24,150) = 560; not under the new minimum of 400; 560'
+- 'Line 15: 26,951 - 24,150 - 560 = 2,241; line 16: Tax Table row 2,225-2,250, Head of household = 224 (p. 2)'
+- 'Schedule 8812: line 14 = 224; line 16a = 4,176; line 16b = 3,400; line 20 = 15% x (26,951 - 2,500) = 3,668; line 27 =
+  3,400'
+- 'Line 27a: earned income = 29,000 - 2,049 = 26,951 (Worksheet B), the same as line 11b: EIC Table row 26,950-27,000, not
+  joint, 2 children = 6,666 (p. 20). Check: 7,316 - 21.06% x (26,975 - 23,890) = 6,666.30'
+- Line 24a = 0 + 4,098 = 4,098. Schedule 2 line 20 = 0, because self-employment tax stands in Section A (line 4)
+- 'Refunded part: 6,666 + 3,400 - 4,098 = 5,968'
+- 'Without the rule: 1,200 + 10,066 - 4,098 = 7,168. With it: 1,200, the estimated tax she paid'
+refuse: []
+doubts:
+- Schedule 3-A and its instructions are drafts older than the final rule. The amounts follow the regulation; the line numbers
+  follow the draft.
+- 'Form 8995 (2026) is a draft. The deduction does not change the refunded part here: with or without it, line 22 is 0 and
+  line 28 is 3,400.'
+must_not_be:
+- owes 2,898 (all 10,066 held back, as if self-employment tax did not count)
+- 7,168 as the only figure
+basis:
+  final:
+  - T.D. 10064 (FR Doc. 2026-26208), 26 CFR 1.24-3(c), (d), 1.32-4(c), (d) and 1.32-4(b)
+  - T.D. 10064 preamble p. 6 ("the tax on self-employment income")
+  - IRC 1401 (subtitle A, chapter 2)
+  - Form 1040 (2026), final, created 11/17/26
+  - Schedule SE (Form 1040) (2026), final, created 4/27/26
+  - Schedule 2 (Form 1040) (2026), final, created 4/27/26
+  - Schedule 8812 (Form 1040) (2026), final, created 8/18/26
+  - 'Rev. Proc. 2025-32 sec. 4 (pp. 13-18): standard deduction, child tax credit, earned income credit, adoption credit'
+  - 'Publication 1040 (2026), Aug 28, 2026: Tax Table pp. 2-13, Tax Computation Worksheet pp. 14-15, EIC Table pp. 16-27'
+  draft:
+  - Schedule 3-A (Form 1040) (2026), DRAFT created 6/24/26
+  - Instructions for Form 1040 (2026), DRAFT of Nov 24, 2026, pp. 44-52, 65 and 122-124
+  - Form 8995 (2026), DRAFT created 5/1/26, and its instructions, DRAFT of Nov 24, 2026

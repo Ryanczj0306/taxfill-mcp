@@ -1,0 +1,112 @@
+id: e09_overtime_code_tt
+scope: resident_common
+story: Single technician with overtime. The 2026 Form W-2 shows the qualified part in box 12 with the new code TT.
+  Income is over 150,000, so the deduction is cut by 100 for each full 1,000.
+facts:
+  tax_year: 2026
+  filing_status: single
+  people:
+  - name: Pia
+    born: '1987-03-11'
+    status: U.S. citizen, in the U.S. all of 2026
+    ssn: valid for work, issued before the due date
+    blind: false
+  residency: U.S. citizen(s) or full-year resident(s) as stated under people
+  documents:
+  - form: W-2
+    for: Pia
+    employer: Northfield Turbine Works (invented), EIN 00-1234567
+    box_1: 154600
+    box_2: 25000
+    box_3: 154600
+    box_4: 9585.2
+    box_5: 154600
+    box_6: 2241.7
+    box_12:
+    - code: TT
+      amount: 6500
+    note: code TT is only the extra half of time-and-a-half; it is included in box 1
+  answers:
+    can_be_claimed_as_dependent: false
+    digital_assets: false
+    foreign_accounts: false
+    main_home_in_us_more_than_half_of_2026: true
+    citizen_or_work_authorized_when_filing: true
+    spouse_itemizes_separately: false
+    estimated_tax_paid: 0
+    other_income: none
+    itemize: standard deduction is larger
+expected:
+  form: '1040'
+  lines:
+    1a: 154600
+    1z: 154600
+    '9': 154600
+    11a: 154600
+    11b: 154600
+    12e: 16100
+    13a: 6100
+    '14': 22200
+    '15': 132400
+    '16': 24374
+    '18': 24374
+    '22': 24374
+    24a: 24374
+    24c: 24374
+    25a: 25000
+    25d: 25000
+    '33': 25000
+    '34': 626
+    35a: 626
+  schedule_1a:
+    '1': 154600
+    '3': 154600
+    16a(iii): 6500
+    '17': 6500
+    '20': 6500
+    '21': 6500
+    '22': 154600
+    '23': 150000
+    '24': 4600
+    '25': 4
+    '26': 400
+    '27': 6100
+    '44': 6100
+  refund: 626
+  cells_by_pack_key:
+    f1040:
+      main_home_in_us: true
+      filing_status.single: true
+      digital_assets.no: true
+      citizen_or_work_authorized.you.yes: true
+    sched_1a:
+      16a.i: Northfield Turbine Works
+      16a.ii: 00-1234567
+      16a.iii: 6500
+working:
+- 'Line 1a: box 1 = 154,600; the overtime stays in wages and is deducted below AGI'
+- 'Schedule 1-A Part III (2026 lines 16 to 27; in 2025 lines 14 to 21): column (iii) = Form W-2 box 12 code "TT" =
+  6,500 (Schedule 1-A (2026) p. 2; Instructions for Forms W-2 and W-3 (2026) p. 23)'
+- 'Line 21: smaller of 6,500 and 12,500 = 6,500; line 24: 154,600 - 150,000 = 4,600; line 25: 4.6 -> 4 (next lower
+  whole number); line 26: 400; line 27: 6,500 - 400 = 6,100 (IRC 225(b))'
+- 'Line 44 = 6,100 -> Form 1040 line 13a; line 14: 16,100 + 6,100 = 22,200; line 15: 154,600 - 22,200 = 132,400'
+- 'Line 16: Tax Computation Worksheet, Section A, over 105,700 but not over 201,775: 132,400 x 24% = 31,776.00 less
+  7,402.00 = 24,374.00 (Publication 1040 (2026) p. 14)'
+- 'Line 24a = line 24c = 24,374; line 33 = 25,000; line 34/35a: 626 refund'
+refuse: []
+doubts: []
+must_not_be:
+- line 13a = 6,500 (not cut) or 6,000 (4.6 rounded up to 5)
+- an amount of overtime worked out from hours or from box 1 (the 2025 way) when code TT is there
+- line 11a reduced by the overtime
+basis:
+  final:
+  - Form 1040 (2026), final, created 11/17/26 (irs-prior/f1040--2026.pdf)
+  - Schedule 1-A (Form 1040) (2026), final, created 6/16/26
+  - Rev. Proc. 2025-32 (irs-drop/rp-25-32.pdf) sec. 4.01 and 4.14
+  - 'Publication 1040 (2026), Aug 28, 2026: Tax Table pp. 2-13, Tax Computation Worksheet pp. 14-15, EIC Table pp.
+    16-27 (irs-prior/p1040--2026.pdf)'
+  - Instructions for Forms W-2 and W-3 (2026), Jan 29, 2026 (irs-prior/iw2w3--2026.pdf) p. 23 (code TT)
+  - IRC 225 (uscode.house.gov)
+  draft:
+  - Instructions for Form 1040 (2026), DRAFT of Nov 24, 2026 (irs-dft/i1040gi--dft.pdf) pp. 105-112 (Schedule 1-A)

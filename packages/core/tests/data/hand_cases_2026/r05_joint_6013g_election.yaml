@@ -1,0 +1,156 @@
+id: r05_joint_6013g_election
+scope: resident_common
+story: 'He is on H-1B in the U.S. with two children, wages 52,000. His wife lives in India, has an ITIN and no income. They
+  elect under section 6013(g) to treat her as a resident and file jointly. The election changes no immigration status: the
+  additional child tax credit of 2,417 is held back.'
+facts:
+  tax_year: 2026
+  filing_status: married filing jointly
+  people:
+  - name: Vikram
+    born: '1987-04-04'
+    status: 'citizen of India, H-1B, in the U.S. since 2020: resident alien for the whole year'
+    ssn: valid for work with DHS authorization, issued before the due date
+    blind: false
+  - name: Leela
+    born: '1989-09-21'
+    status: citizen of India, lived in India all year, nonresident alien, treated as a resident by the election of section
+      6013(g); no income anywhere in the world
+    ssn: none, has an ITIN issued before the due date
+    blind: false
+  - name: Maya
+    born: '2019-02-27'
+    relationship: child, dependent, lived with the filer(s) in the U.S. 12 months, U.S. citizen, SSN valid for work
+    income: 0
+  - name: Rohan
+    born: '2021-12-12'
+    relationship: child, dependent, lived with the filer(s) in the U.S. 12 months, U.S. citizen, SSN valid for work
+    income: 0
+  residency: he resident alien; she treated as a resident by the election
+  documents:
+  - form: W-2
+    for: Vikram
+    box_1: 52000
+    box_2: 1500
+    box_3: 52000
+    box_4: 3224.0
+    box_5: 52000
+    box_6: 754.0
+  answers:
+    can_be_claimed_as_dependent: false
+    digital_assets: false
+    foreign_accounts: false
+    main_home_in_us_more_than_half_of_2026: true
+    citizen_or_work_authorized_when_filing: Vikram yes, Leela no
+    spouse_itemizes_separately: false
+    estimated_tax_paid: 0
+    other_income: none
+    itemize: standard deduction is larger
+    investment_income: 0
+    election_6013g: true
+    status_when_filing: Vikram H-1B, Leela no U.S. status; neither is in one of the groups of 8 U.S.C. 1641
+    wants_federal_public_benefit: true
+expected:
+  form: '1040'
+  lines:
+    1a: 52000
+    1z: 52000
+    '9': 52000
+    11a: 52000
+    11b: 52000
+    12e: 32200
+    '14': 32200
+    '15': 19800
+    '16': 1983
+    '18': 1983
+    '19': 1983
+    '21': 1983
+    '22': 0
+    24a: 0
+    24c: 0
+    25a: 1500
+    25d: 1500
+    '28': 2417
+    32a: 2417
+    32b: 2417
+    32c: 0
+    '33': 1500
+    '34': 1500
+    35a: 1500
+  schedule_8812:
+    '1': 52000
+    '3': 52000
+    '4': 2
+    '5': 4400
+    '8': 4400
+    '9': 400000
+    '10': 0
+    '11': 0
+    '12': 4400
+    '13': 1983
+    '14': 1983
+    16a: 2417
+    16b: 3400
+    '17': 2417
+    18a: 52000
+    '19': 49500
+    '20': 7425
+    '27': 2417
+  schedule_3a:
+    1a: 2417
+    1b: 0
+    '2': 2417
+    '3': 0
+    '4': 0
+    '5': 0
+    '6': 2417
+    '7': 'Yes'
+    '8': 2417
+  refund: 1500
+  refund_without_rule: 3917
+  refunded_part: 2417
+  by_status:
+    citizen_national_or_qualified_alien:
+      refund: 3917
+    all_recorded_as_not_qualified:
+      refund: 1500
+    one_spouse_qualified:
+      refund: 3917
+    t_status:
+      refund: 3917
+    not_recorded:
+      count_on:
+        refund: 1500
+      at_most:
+        refund: 3917
+      ask: true
+working:
+- 'No earned income credit: both spouses need a Social Security number valid for it (IRC 32(c)(1)(E), 32(m)); Leela has
+  an ITIN'
+- 'Child tax credit: the number of one spouse is enough (IRC 24(h)(7)); the children have theirs'
+- 'Line 15: 52,000 - 32,200 = 19,800; line 16: Tax Table row 19,800-19,850, joint = 1,983 (p. 4)'
+- 'Schedule 8812: line 12 = 4,400; line 14 = 1,983; line 16a = 2,417; line 16b = 3,400; line 20 = 7,425; line 27 = 2,417'
+- 'Refunded part: 2,417 - 0 = 2,417'
+- 'Line 8: No. "They do not alter alien status for purposes of PRWORA or these regulations" (preamble p. 40)'
+- 'Without the rule: 1,500 + 2,417 = 3,917. With it: 1,500. If he had a green card: 3,917, although she still has no status'
+refuse: []
+doubts:
+- Schedule 3-A and its instructions are drafts older than the final rule. The amounts follow the regulation; the line numbers
+  follow the draft.
+- He could have other choices without the election (separate return, or head of household because his wife is a nonresident
+  alien). The case only checks the rule on the joint return.
+must_not_be:
+- 3,917 as the only figure
+- line 8 answered Yes because she is treated as a U.S. resident
+- an earned income credit of 2,922 on this return
+basis:
+  final:
+  - T.D. 10064 (FR Doc. 2026-26208), 26 CFR 1.24-3(c), (d) and 1.32-4(b)
+  - T.D. 10064 preamble p. 40 (section 6013(g) and (h))
+  - Form 1040 (2026), final, created 11/17/26
+  - Schedule 8812 (Form 1040) (2026), final, created 8/18/26
+  - 'Rev. Proc. 2025-32 sec. 4 (pp. 13-18): standard deduction, child tax credit, earned income credit, adoption credit'
+  - 'Publication 1040 (2026), Aug 28, 2026: Tax Table pp. 2-13, Tax Computation Worksheet pp. 14-15, EIC Table pp. 16-27'
+  draft:
+  - Schedule 3-A (Form 1040) (2026), DRAFT created 6/24/26
+  - Instructions for Form 1040 (2026), DRAFT of Nov 24, 2026, pp. 44-52, 65 and 122-124

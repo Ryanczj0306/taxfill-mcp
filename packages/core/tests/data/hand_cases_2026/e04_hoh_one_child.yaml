@@ -1,0 +1,116 @@
+id: e04_hoh_one_child
+scope: resident_common
+story: Unmarried parent with one child of 9. The whole child tax credit is used against the tax; income is above the
+  limit of the earned income credit.
+facts:
+  tax_year: 2026
+  filing_status: head of household
+  people:
+  - name: Eva
+    born: '1988-06-21'
+    status: U.S. citizen, in the U.S. all of 2026
+    ssn: valid for work, issued before the due date
+    blind: false
+  - name: Finn
+    born: '2017-05-14'
+    relationship: child, dependent, lived with the filer(s) in the U.S. 12 months, U.S. citizen, SSN valid for work
+    income: 0
+  residency: U.S. citizen(s) or full-year resident(s) as stated under people
+  documents:
+  - form: W-2
+    for: Eva
+    box_1: 54000
+    box_2: 2400
+    box_3: 54000
+    box_4: 3348.0
+    box_5: 54000
+    box_6: 783.0
+  answers:
+    can_be_claimed_as_dependent: false
+    digital_assets: false
+    foreign_accounts: false
+    main_home_in_us_more_than_half_of_2026: true
+    citizen_or_work_authorized_when_filing: true
+    spouse_itemizes_separately: false
+    estimated_tax_paid: 0
+    other_income: none
+    itemize: standard deduction is larger
+    paid_more_than_half_of_the_home: true
+    investment_income: 0
+    wants_eic: true
+expected:
+  form: '1040'
+  lines:
+    1a: 54000
+    1z: 54000
+    '9': 54000
+    11a: 54000
+    11b: 54000
+    12e: 24150
+    '14': 24150
+    '15': 29850
+    '16': 3231
+    '18': 3231
+    '19': 2200
+    '21': 2200
+    '22': 1031
+    24a: 1031
+    24c: 1031
+    25a: 2400
+    25d: 2400
+    '33': 2400
+    '34': 1369
+    35a: 1369
+  schedule_8812:
+    '1': 54000
+    '3': 54000
+    '4': 1
+    '5': 2200
+    '8': 2200
+    '9': 200000
+    '10': 0
+    '11': 0
+    '12': 2200
+    '13': 3231
+    '14': 2200
+  refund: 1369
+  cells_by_pack_key:
+    f1040:
+      main_home_in_us: true
+      filing_status.hoh: true
+      digital_assets.no: true
+      citizen_or_work_authorized.you.yes: true
+      dependent_1.lived_with_you: true
+      dependent_1.lived_with_you_in_us: true
+      dependent_1.child_tax_credit: true
+    sched_8812:
+      12.yes: true
+working:
+- 'Line 1a/1z/9/11a/11b: 54,000'
+- 'Line 12e: standard deduction for head of household printed on Form 1040 (2026) p. 2 = 24,150; line 15: 54,000 -
+  24,150 = 29,850'
+- 'Line 16: Tax Table, row at least 29,850 but less than 29,900, column Head of a household = 3,231 (Publication 1040
+  (2026) p. 5). Check: 1,770 + 12% x (29,875 - 17,700) = 3,231.00'
+- 'Schedule 8812: 1 child x 2,200 = 2,200 (line 5; IRC 24(h)(2), Rev. Proc. 2025-32 sec. 4.05, p. 14); 54,000 is not
+  over 200,000, so lines 10 and 11 are 0; line 13, Credit Limit Worksheet A = line 18 of Form 1040 = 3,231; line 14
+  = smaller = 2,200 -> Form 1040 line 19'
+- 'Schedule 8812 stops after line 14: line 12 is not more than line 14, so there is no additional child tax credit'
+- 'Line 21 = 2,200; line 22: 3,231 - 2,200 = 1,031; line 24a = line 24c = 1,031'
+- 'Line 27a stays blank: with one child and not joint the credit ends at 51,593 (Rev. Proc. 2025-32 sec. 4.06, p.
+  15); AGI is 54,000'
+- 'Line 33 = 2,400; line 34/35a: 2,400 - 1,031 = 1,369 refund'
+refuse: []
+doubts: []
+must_not_be:
+- an earned income credit
+- a Schedule 3-A (no amount on lines 27a, 28, 29 or 30)
+basis:
+  final:
+  - Form 1040 (2026), final, created 11/17/26 (irs-prior/f1040--2026.pdf)
+  - Schedule 8812 (Form 1040) (2026), final, created 8/18/26
+  - Rev. Proc. 2025-32 (irs-drop/rp-25-32.pdf) sec. 4.01, 4.05, 4.06 and 4.14
+  - 'Publication 1040 (2026), Aug 28, 2026: Tax Table pp. 2-13, Tax Computation Worksheet pp. 14-15, EIC Table pp.
+    16-27 (irs-prior/p1040--2026.pdf)'
+  draft:
+  - Instructions for Schedule 8812 (2026), DRAFT of Aug 18, 2026 (irs-dft/i1040s8--dft.pdf) p. 4 (Credit Limit Worksheet
+    A)

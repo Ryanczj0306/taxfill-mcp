@@ -1,0 +1,165 @@
+id: e16_f1_china_article_20c
+scope: nonresident_wages
+story: 'The same job and pay as e15 for a student from China: 5,000 of the pay is exempt under Article 20(c) of the
+  treaty. The employer did not know and put all 42,000 in box 1.'
+facts:
+  tax_year: 2026
+  filing_status: single
+  people:
+  - name: Xinyi
+    born: '1998-02-14'
+    citizen_and_resident_of: China
+    visa_timeline:
+    - F-1 from 2024-08-15 through 2026-12-31 (full-time doctoral student); first time in the U.S.
+    days_in_us:
+      '2026': 365
+      '2025': 365
+      '2024': 139
+    blind: false
+    exempt_days_2026: 365
+    days_counted_2026: 0
+    days_counted_2025: 0
+    days_counted_2024: 0
+  documents:
+  - form: W-2
+    for: Xinyi
+    box_1: 42000
+    box_2: 4900
+    box_16: 42000
+    box_17: 1650
+  answers:
+    digital_assets: false
+    citizen_or_work_authorized_when_filing: true
+    estimated_tax_paid: 0
+    green_card: false
+    took_steps_for_green_card: false
+    other_income: none
+    filed_us_tax_return_before: false
+    entered_or_left_the_us_in_2026: 'no'
+    can_be_claimed_as_dependent: false
+    claims_china_article_20c: true
+    form_8233_given_to_employer: false
+    treaty_months_claimed_in_prior_years: 0
+    resident_of_china_right_before_coming: true
+    taxed_by_china_on_this_pay: false
+expected:
+  form: 1040-NR
+  lines:
+    1a: 37000
+    1k: 5000
+    1z: 37000
+    '9': 37000
+    11a: 37000
+    11b: 37000
+    12a: 1454
+    '14': 1454
+    '15': 35546
+    '16': 4015
+    '18': 4015
+    '22': 4015
+    24a: 4015
+    24c: 4015
+    25a: 4900
+    25d: 4900
+    '33': 4900
+    '34': 885
+    35a: 885
+  schedule_oi:
+    L.1(e): 5000
+  schedule_a_1040nr:
+    1a: 1454
+    1b: 1454
+    '9': 1454
+  refund: 885
+  cells_by_pack_key:
+    f1040nr:
+      filing_status.single: true
+      digital_assets.no: true
+      citizen_or_work_authorized.yes: true
+    sched_a_nr:
+      9.not_limited: true
+    sched_oi:
+      a: China
+      b: China
+      c.no: true
+      d1.no: true
+      d2.no: true
+      e: F-1
+      f.no: true
+      h.2024: 139
+      h.2025: 365
+      h.2026: 365
+      i.no: true
+      j.no: true
+      k.no: true
+      treaty_1.country: China
+      treaty_1.article: 20(c)
+      treaty_1.months_claimed: 0
+      treaty_1.exempt_amount: 5000
+      1e: 5000
+      l2.no: true
+      l3.no: true
+    f8843:
+      1a: F-1, August 15, 2024
+      1b: F-1
+      '2': China
+      3a: China
+      4a.2026: 365
+      4a.2025: 365
+      4a.2024: 139
+      4b: 365
+      '11.2024': F
+      '11.2025': F
+      12.no: true
+      13.no: true
+working:
+- 'F-1 since August 2024: 2024, 2025 and 2026 are calendar years 1 to 3 as a student, not more than 5, so no day counts
+  for the substantial presence test and the filer is a nonresident for all of 2026 (IRC 7701(b)(5)(A)(iii) and (E)(ii);
+  draft Instructions for Form 1040-NR (2026) pp. 12-13; Publication 519 (2025) p. 7)'
+- 'China Article 20(c): income from personal services "in an amount not in excess of 5,000 United States dollars"
+  for any taxable year is exempt for a student (treaty text, Article 20(c); Publication 901 (Rev. Sept. 2024) pp.
+  30-31)'
+- 'Line 1a: 42,000 - 5,000 = 37,000; line 1k and Schedule OI item L line 1(e) = 5,000; line 1k is not part of line
+  1z or line 9 (draft Instructions for Form 1040-NR (2026) p. 19, Example 2)'
+- 'W-2 boxes 3 to 6 are blank: an F-1 student who is a nonresident pays no social security or Medicare tax on work
+  allowed by the visa (IRC 3121(b)(19))'
+- 'Schedule A (Form 1040-NR) line 1a: the state taxed all 42,000, of which 5,000 is exempt here; "Do not include deductions
+  and/or losses that relate to exempt income" (draft Instructions for Form 1040-NR (2026) p. 2): 1,650 x 37,000/42,000
+  = 1,453.57 -> 1,454; line 9 = 1,454 -> line 12a'
+- 'Line 15: 37,000 - 1,454 = 35,546'
+- 'Line 16: Tax Table, row at least 35,500 but less than 35,550, column Single = 4,015 (Publication 1040 (2026) p.
+  6)'
+- 'Line 24a = line 24c = 4,015; line 33 = 4,900; line 34/35a: 885 refund'
+- 'Because the employer withheld on the exempt part and no Form 8233 was given, a statement with the facts a Form
+  8233 would show is attached (same page 19). No Form 8833 (same instructions pp. 50-51: students and trainees)'
+- 'Form 8843 goes with the return: 365 days of 2026 are excluded (line 4b); lines 9 and 10 need the school and the
+  program director from the filer'
+- Due April 15, 2027, because there were wages with withholding (draft Instructions for Form 1040-NR (2026) p. 13)
+refuse: []
+doubts:
+- How much of the state tax "relates to exempt income" is not worked out in the instructions. The share by wages is
+  the reading of the 2025 key nw05b (which refers to nw03b for it). With all 1,650 deducted, line 15 would be 35,350,
+  the tax 3,997 and the refund 903.
+- Schedule A (Form 1040-NR) and the instructions are drafts.
+- '"Citizen or work authorized" is answered as of the day of filing. The draft Instructions for Form 1040 (2026) p.
+  19 say Yes for a person who has a Social Security number valid for employment; an F-1 student with a campus job
+  has one. The final instructions should be checked.'
+- Publication 519 for 2026 is not out yet; the residence rules are taken from the Code and the 2025 edition.
+must_not_be:
+- line 1a = 42,000 with the 5,000 also deducted somewhere else
+- line 12a = 16,100
+- 5,000 on line 1z
+basis:
+  final:
+  - Form 1040-NR (2026), final, created 12/1/26 (irs-prior/f1040nr--2026.pdf)
+  - Schedule OI (Form 1040-NR) (2026), final, created 6/9/26
+  - Form 8843 (2026), final, created 5/11/26
+  - 'Publication 1040 (2026), Aug 28, 2026: Tax Table pp. 2-13, Tax Computation Worksheet pp. 14-15, EIC Table pp.
+    16-27 (irs-prior/p1040--2026.pdf)'
+  - United States - China income tax treaty, Article 20(c)
+  - IRC 63(c)(6)(B), 164(b)(7), 873, 3121(b)(19), 7701(b) (uscode.house.gov)
+  - Publication 519 (2025), the latest edition on irs.gov on 2026-12-22 (no 2026 edition yet)
+  - Publication 901 (Rev. Sept. 2024) pp. 30-31
+  draft:
+  - Schedule A (Form 1040-NR) (2026), DRAFT created 5/18/26 (irs-dft/f1040nra--dft.pdf)
+  - Instructions for Form 1040-NR (2026), DRAFT of Dec 10, 2026 (irs-dft/i1040nr--dft.pdf) pp. 2, 19, 42 and 50-51

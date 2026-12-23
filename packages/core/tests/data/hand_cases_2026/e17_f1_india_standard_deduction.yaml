@@ -1,0 +1,141 @@
+id: e17_f1_india_standard_deduction
+scope: nonresident_wages
+story: The same job and pay as e15 for a student from India. Article 21(2) of the treaty lets the student take the
+  standard deduction on Form 1040-NR.
+facts:
+  tax_year: 2026
+  filing_status: single
+  people:
+  - name: Meera
+    born: '1998-02-14'
+    citizen_and_resident_of: India
+    visa_timeline:
+    - F-1 from 2024-08-15 through 2026-12-31 (full-time doctoral student); first time in the U.S.
+    days_in_us:
+      '2026': 365
+      '2025': 365
+      '2024': 139
+    blind: false
+    exempt_days_2026: 365
+    days_counted_2026: 0
+    days_counted_2025: 0
+    days_counted_2024: 0
+  documents:
+  - form: W-2
+    for: Meera
+    box_1: 42000
+    box_2: 4900
+    box_16: 42000
+    box_17: 1650
+  answers:
+    digital_assets: false
+    citizen_or_work_authorized_when_filing: true
+    estimated_tax_paid: 0
+    green_card: false
+    took_steps_for_green_card: false
+    other_income: none
+    filed_us_tax_return_before: false
+    entered_or_left_the_us_in_2026: 'no'
+    can_be_claimed_as_dependent: false
+    claims_india_article_21_2: true
+    resident_of_india_right_before_coming: true
+    itemize: standard deduction by treaty is larger than the state tax of 1,650
+expected:
+  form: 1040-NR
+  lines:
+    1a: 42000
+    1z: 42000
+    '9': 42000
+    11a: 42000
+    11b: 42000
+    12a: 16100
+    '14': 16100
+    '15': 25900
+    '16': 2863
+    '18': 2863
+    '22': 2863
+    24a: 2863
+    24c: 2863
+    25a: 4900
+    25d: 4900
+    '33': 4900
+    '34': 2037
+    35a: 2037
+  refund: 2037
+  cells_by_pack_key:
+    f1040nr:
+      filing_status.single: true
+      digital_assets.no: true
+      citizen_or_work_authorized.yes: true
+    sched_oi:
+      a: India
+      b: India
+      c.no: true
+      d1.no: true
+      d2.no: true
+      e: F-1
+      f.no: true
+      h.2024: 139
+      h.2025: 365
+      h.2026: 365
+      i.no: true
+      j.no: true
+      k.no: true
+    f8843:
+      1a: F-1, August 15, 2024
+      1b: F-1
+      '2': India
+      3a: India
+      4a.2026: 365
+      4a.2025: 365
+      4a.2024: 139
+      4b: 365
+      '11.2024': F
+      '11.2025': F
+      12.no: true
+      13.no: true
+working:
+- 'F-1 since August 2024: 2024, 2025 and 2026 are calendar years 1 to 3 as a student, not more than 5, so no day counts
+  for the substantial presence test and the filer is a nonresident for all of 2026 (IRC 7701(b)(5)(A)(iii) and (E)(ii);
+  draft Instructions for Form 1040-NR (2026) pp. 12-13; Publication 519 (2025) p. 7)'
+- 'Line 1a/1z/9/11a/11b: 42,000. Article 21(2) exempts no part of the wages, so line 1k and item L of Schedule OI
+  stay blank'
+- 'W-2 boxes 3 to 6 are blank: an F-1 student who is a nonresident pays no social security or Medicare tax on work
+  allowed by the visa (IRC 3121(b)(19))'
+- 'Line 12a: a student from India who qualifies under Article 21(2) enters the standard deduction of Form 1040 for
+  the filing status: single = 16,100 (draft Instructions for Form 1040-NR (2026) p. 22; Form 1040 (2026) p. 2; Publication
+  519 (2025) p. 39)'
+- 'No Schedule A: the standard deduction takes the place of the itemized deductions, so the state tax of 1,650 is
+  not deducted as well'
+- 'Line 15: 42,000 - 16,100 = 25,900'
+- 'Line 16: Tax Table, row at least 25,900 but less than 25,950, column Single = 2,863 (Publication 1040 (2026) p.
+  5)'
+- 'Line 24a = line 24c = 2,863; line 33 = 4,900; line 34/35a: 2,037 refund'
+- 'Form 8843 goes with the return: 365 days of 2026 are excluded (line 4b); lines 9 and 10 need the school and the
+  program director from the filer'
+- Due April 15, 2027, because there were wages with withholding (draft Instructions for Form 1040-NR (2026) p. 13)
+refuse: []
+doubts:
+- The instructions for Form 1040-NR are a draft; the amount 16,100 is final.
+- '"Citizen or work authorized" is answered as of the day of filing. The draft Instructions for Form 1040 (2026) p.
+  19 say Yes for a person who has a Social Security number valid for employment; an F-1 student with a campus job
+  has one. The final instructions should be checked.'
+- Publication 519 for 2026 is not out yet; the residence rules are taken from the Code and the 2025 edition.
+must_not_be:
+- line 12a = 17,750 (standard deduction plus state tax)
+- line 12a = 1,650
+- line 12a = 15,750 (2025)
+basis:
+  final:
+  - Form 1040-NR (2026), final, created 12/1/26 (irs-prior/f1040nr--2026.pdf)
+  - Schedule OI (Form 1040-NR) (2026), final, created 6/9/26
+  - Form 8843 (2026), final, created 5/11/26
+  - Form 1040 (2026), final, created 11/17/26 (irs-prior/f1040--2026.pdf) (standard deduction chart)
+  - Rev. Proc. 2025-32 (irs-drop/rp-25-32.pdf) sec. 4.01 and 4.14
+  - 'Publication 1040 (2026), Aug 28, 2026: Tax Table pp. 2-13, Tax Computation Worksheet pp. 14-15, EIC Table pp.
+    16-27 (irs-prior/p1040--2026.pdf)'
+  - United States - India income tax treaty, Article 21(2)
+  - IRC 3121(b)(19), 7701(b) (uscode.house.gov)
+  - Publication 519 (2025), the latest edition on irs.gov on 2026-12-22 (no 2026 edition yet)
+  draft:
+  - Instructions for Form 1040-NR (2026), DRAFT of Dec 10, 2026 (irs-dft/i1040nr--dft.pdf) pp. 12-13 and 22

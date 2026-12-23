@@ -1,0 +1,1856 @@
+id: rules_joint_return_election
+scope: joint_return_election
+tax_years:
+- 2025
+- 2026
+about: 'Joint Form 1040 of a married couple of whom at least one was a nonresident alien for all or part of the
+  year: the choices under IRC 6013(g) and 6013(h). Worked from official texts only; quotes are word for word. "(g)"
+  and "(h)" mean these two choices.'
+texts:
+  irc_6013:
+    title: Internal Revenue Code section 6013
+    file: jointchoice/src_usc/s6013.txt
+  irc_7701:
+    title: Internal Revenue Code section 7701(b)
+    file: jointchoice/src_usc/s7701.txt
+  irc_2:
+    title: Internal Revenue Code section 2
+    file: jointchoice/src_usc/s2.txt
+  irc_24:
+    title: Internal Revenue Code section 24
+    file: jointchoice/src_usc/s24.txt
+  irc_25a:
+    title: Internal Revenue Code section 25A
+    file: jointchoice/src_usc/s25A.txt
+  irc_32:
+    title: Internal Revenue Code section 32
+    file: jointchoice/src_usc/s32.txt
+  irc_63:
+    title: Internal Revenue Code section 63
+    file: jointchoice/src_usc/s63.txt
+  irc_152:
+    title: Internal Revenue Code section 152
+    file: jointchoice/src_usc/s152.txt
+  irc_862:
+    title: Internal Revenue Code section 862
+    file: jointchoice/src_usc2/s862.txt
+  irc_871:
+    title: Internal Revenue Code section 871
+    file: jointchoice/src_usc3/s871.txt
+  irc_879:
+    title: Internal Revenue Code section 879
+    file: jointchoice/src_usc/s879.txt
+  irc_901:
+    title: Internal Revenue Code section 901
+    file: jointchoice/src_usc/s901.txt
+  irc_904:
+    title: Internal Revenue Code section 904
+    file: jointchoice/src_usc/s904.txt
+  irc_911:
+    title: Internal Revenue Code section 911
+    file: jointchoice/src_usc/s911.txt
+  irc_1411:
+    title: Internal Revenue Code section 1411
+    file: jointchoice/src_usc2/s1411.txt
+  irc_3101:
+    title: Internal Revenue Code section 3101
+    file: jointchoice/src_usc/s3101.txt
+  irc_3121:
+    title: Internal Revenue Code section 3121
+    file: jointchoice/src_usc/s3121.txt
+  irc_6511:
+    title: Internal Revenue Code section 6511
+    file: jointchoice/src_usc/s6511.txt
+  irc_6513:
+    title: Internal Revenue Code section 6513
+    file: jointchoice/src_usc3/s6513.txt
+  irc_7503:
+    title: Internal Revenue Code section 7503
+    file: jointchoice/src_usc2/s7503.txt
+  reg_6013_1:
+    title: 26 CFR 1.6013-1
+    file: jointchoice/src_ecfr/1.6013-1.txt
+  reg_6013_6:
+    title: 26 CFR 1.6013-6
+    file: jointchoice/src_ecfr/1.6013-6.txt
+  reg_6013_7:
+    title: 26 CFR 1.6013-7
+    file: jointchoice/src_ecfr/1.6013-7.txt
+  p519:
+    title: Publication 519 (2025)
+    file: irs_src/prior/p519--2025.pdf
+  i1040_2025:
+    title: Instructions for Form 1040 (2025)
+    file: irs_src/prior/i1040gi--2025.pdf
+  f1040_2025:
+    title: Form 1040 (2025)
+    file: irs_src/prior/f1040--2025.pdf
+  f1040sb_2025:
+    title: Schedule B (Form 1040) (2025)
+    file: irs_src/prior/f1040sb--2025.pdf
+  i1040sb_2025:
+    title: Instructions for Schedule B (2025)
+    file: irs_src/prior/i1040sb--2025.pdf
+  f1040s1a_2025:
+    title: Schedule 1-A (Form 1040) (2025)
+    file: irs_src/prior/f1040s1a--2025.pdf
+  i1040s8_2025:
+    title: Instructions for Schedule 8812 (2025)
+    file: irs_src/prior/i1040s8--2025.pdf
+  i1040sca_2025:
+    title: Instructions for Schedule A (2025)
+    file: irs_src/prior/i1040sca--2025.pdf
+  i8960_2025:
+    title: Instructions for Form 8960 (2025)
+    file: irs_src/prior/i8960--2025.pdf
+  p501:
+    title: Publication 501 (2025)
+    file: irs_src/prior/p501--2025.pdf
+  p596:
+    title: Publication 596 (2025)
+    file: irs_src/prior/p596--2025.pdf
+  p970:
+    title: Publication 970 (2025)
+    file: irs_src/prior/p970--2025.pdf
+  p17:
+    title: Publication 17 (2025)
+    file: irs_src/prior/p17--2025.pdf
+    printed_page_is_pdf_page_minus: 2
+  china_treaty:
+    title: Tax agreement with the People's Republic of China with Protocol (pages counted in the PDF)
+    file: irs_src/prior/china.pdf
+  china_explanation:
+    title: Treasury explanation of the agreement with China (pages counted in the PDF)
+    file: irs_src/prior/chintech.pdf
+  f1040_2026:
+    title: Form 1040 (2026), final
+    file: p4keys/y2026/src/f1040--2026.pdf
+  p596_2026:
+    title: Publication 596 (2026), final
+    file: p4keys/y2026/src/p596--2026.pdf
+  f8812_2026:
+    title: Schedule 8812 (Form 1040) (2026), final
+    file: p4keys/y2026/src/f1040s8--2026.pdf
+  i1040_2026_draft:
+    title: Instructions for Form 1040 (2026), DRAFT of November 24, 2026
+    file: p4keys/y2026/src/dft_i1040gi.pdf
+    printed_page_is_pdf_page_minus: 1
+  i8863_2026_draft:
+    title: Instructions for Form 8863 (2026), DRAFT
+    file: p4keys/y2026/src/dft_i8863.pdf
+    printed_page_is_pdf_page_minus: 1
+  f1040sa_2026_draft:
+    title: Schedule A (Form 1040) (2026), DRAFT
+    file: p4keys/y2026/src/dft_f1040sa.pdf
+    printed_page_is_pdf_page_minus: 1
+  f1040s1a_2026:
+    title: Schedule 1-A (Form 1040) (2026), final
+    file: p4keys/y2026/src/f1040s1a--2026.pdf
+  f8843_2025:
+    title: Form 8843 (2025)
+    file: irs_src/prior/f8843--2025.pdf
+  i8960_2026_draft:
+    title: Instructions for Form 8960 (2026), DRAFT
+    file: p4keys/y2026/src/dft_i8960.pdf
+    printed_page_is_pdf_page_minus: 1
+text_versions:
+- 'Code: uscode.house.gov, current through Public Law 119-162 (December 12, 2026), except Public Law 119-155'
+- '26 CFR: ecfr.gov, version of December 18, 2026'
+- Files are given from the folder . Page = printed page; where
+  the PDF page differs, the text entry says by how much
+order_of_the_checks:
+- R02 married
+- R03, R04 status of each without a choice
+- R09 to R13 First-Year Choice, if one is needed
+- 'R05 to R08 and decision_table: which choice'
+- R40 to R44 earlier choices
+- R46 to R48 what was sent already
+- R21 to R25 income and treaties
+- R26 to R39 deductions, credits, other taxes
+- R50 compare, let both decide
+- R14 to R20 and R52 statements, boxes, signatures, dates
+decision_table:
+  how_to_read: 'R = U.S. citizen or resident, N = nonresident alien; first letter January 1, second letter December
+    31, after a First-Year Choice if one is made. Order of the spouses does not matter. Rows with a spouse who left
+    (RN) follow from the words of the law, not from an example in the texts. The letter for December 31 follows
+    R03: a spouse who met the day test and left is N only if residence really ended early.'
+  rows:
+  - spouse_1: RR
+    spouse_2: RR
+    result: ordinary joint return, box not checked, no statement
+  - spouse_1: RR
+    spouse_2: NN
+    result: 6013(g)
+    name_in_the_box: spouse 2
+    case: jc01
+  - spouse_1: RR
+    spouse_2: NR
+    result: 6013(h)
+    name_in_the_box: spouse 2
+  - spouse_1: NR
+    spouse_2: NR
+    result: 6013(h)
+    name_in_the_box: both
+    case: jc02
+  - spouse_1: NR
+    spouse_2: NN
+    result: 6013(g)
+    name_in_the_box: spouse 2 (see doubt D10)
+  - spouse_1: NN
+    spouse_2: NN
+    result: no choice, no joint return
+    case: jc09
+  - spouse_1: RR
+    spouse_2: RN
+    result: 6013(g)
+    name_in_the_box: spouse 2
+  - spouse_1: NR
+    spouse_2: RN
+    result: 6013(g)
+    name_in_the_box: spouse 2 (see doubt D10)
+  - spouse_1: RN
+    spouse_2: RN
+    result: no choice, no joint return
+  - spouse_1: RN
+    spouse_2: NN
+    result: no choice, no joint return
+waiting_table:
+  how_to_read: 'First day on which the return with a First-Year Choice can be sent, if the person stays in the United
+    States without a break and had no counted days before. First counted day up to July 2: no First-Year Choice
+    needed. After December 1: not possible.'
+  rows:
+  - first_counted_day: 07-03
+    counted_days_in_the_year: 182
+    day_number_in_the_next_year: 123
+    for_tax_year_2025: '2026-05-03'
+    for_tax_year_2026: '2027-05-03'
+  - first_counted_day: 08-01
+    counted_days_in_the_year: 153
+    day_number_in_the_next_year: 132
+    for_tax_year_2025: '2026-05-12'
+    for_tax_year_2026: '2027-05-12'
+  - first_counted_day: 09-01
+    counted_days_in_the_year: 122
+    day_number_in_the_next_year: 143
+    for_tax_year_2025: '2026-05-23'
+    for_tax_year_2026: '2027-05-23'
+  - first_counted_day: 10-01
+    counted_days_in_the_year: 92
+    day_number_in_the_next_year: 153
+    for_tax_year_2025: '2026-06-02'
+    for_tax_year_2026: '2027-06-02'
+  - first_counted_day: 10-15
+    counted_days_in_the_year: 78
+    day_number_in_the_next_year: 157
+    for_tax_year_2025: '2026-06-06'
+    for_tax_year_2026: '2027-06-06'
+  - first_counted_day: 11-01
+    counted_days_in_the_year: 61
+    day_number_in_the_next_year: 163
+    for_tax_year_2025: '2026-06-12'
+    for_tax_year_2026: '2027-06-12'
+  - first_counted_day: 11-15
+    counted_days_in_the_year: 47
+    day_number_in_the_next_year: 168
+    for_tax_year_2025: '2026-06-17'
+    for_tax_year_2026: '2027-06-17'
+  - first_counted_day: 12-01
+    counted_days_in_the_year: 31
+    day_number_in_the_next_year: 173
+    for_tax_year_2025: '2026-06-22'
+    for_tax_year_2026: '2027-06-22'
+rules:
+- id: R01
+  topic: default
+  rule: No joint return if one spouse was a nonresident alien on any day of the year, unless the choice under IRC
+    6013(g) or 6013(h) is in effect for this year.
+  check:
+  - Status of both for every part of the year first, filing status second
+  must_not:
+  - Offer "married filing jointly" to a couple with a nonresident period without going through the choice
+  source:
+  - text: irc_6013
+    place: (a)(1)
+    quote: no joint return shall be made if either the husband or wife at any time during the taxable year is a
+      nonresident alien
+  - text: reg_6013_1
+    place: (b)
+    quote: unless an election is in effect for the taxable year under section 6013 (g) or (h)
+  - text: i1040_2025
+    page: 13
+    quote: Generally, a married couple can’t file a joint return if either spouse is a nonresident alien at any
+      time during the year
+  cases:
+  - jc01
+  - jc02
+  - jc08
+  - jc09
+- id: R02
+  topic: married
+  rule: The two have to be married to each other on the last day of the year.
+  ask:
+  - Date of the marriage; married to each other on December 31? Divorced or legally separated by a court? Did one
+    of them die?
+  check:
+  - Same tax year for both (IRC 6013(a)(2)); ordinary people use the calendar year
+  source:
+  - text: p519
+    page: 11
+    quote: If you are single at the end of the year, you cannot make this choice
+  - text: reg_6013_6
+    place: (a)(1)
+    quote: Two individuals who are husband and wife at the close of a taxable year
+  - text: reg_6013_7
+    place: (a)(1)
+    quote: Two individuals who are husband and wife at the close of a taxable year
+  - text: p501
+    page: 6
+    quote: married for the whole year if, on the last day of your tax year
+  cases:
+  - jc01
+  - jc02
+- id: R03
+  topic: status
+  rule: 'Find for each spouse: status on January 1 and on December 31, and the first day of residence. A citizen
+    or green card holder, or a person who meets the day test (31 days in the year, and days of the year + 1/3 of
+    the year before + 1/6 of the year before that at least 183), is a resident. Whoever is a resident by the day
+    test and leaves during the year stays a resident until December 31, unless all of this holds: tax home abroad
+    and closer connection to that country for the rest of the year, not a resident on any day of the next year,
+    and a statement about it is filed. Only then does residence end with the last day here.'
+  ask:
+  - 'For each: citizenships; green card since when; every visa status with dates, also from earlier stays; days
+    in the United States in the year, the two years before and the year after; trips'
+  - Was the person a U.S. resident in the year before?
+  - Does one of them claim a closer connection abroad (Form 8840) or to live in another country under a treaty (Form
+    8833)?
+  check:
+  - 'Resident for some part of the year before and of this year: resident already from January 1'
+  - 'First counted day up to July 2, no trips: 183 days, resident by the day test without any choice'
+  - 'Letter R or N for December 31 in the decision table: an early end of residence only with the statement of Pub.
+    519 (2025) pp. 12-13; otherwise R'
+  - 'Resident for a part of the next year too: resident until December 31'
+  - Up to 10 days of short visits before the move may be left out for the first day of residence (closer connection
+    abroad, statement filed); they still count for the 183 days
+  - The closer connection exception (Form 8840) is open only with fewer than 183 days here in the year
+  must_not:
+  - Ask only for the visa on the day of filing
+  source:
+  - text: p519
+    page: 5
+    quote: 183 days during the 3-year period that includes 2025, 2024, and 2023
+  - text: irc_7701
+    place: (b)(3)(A)
+    quote: such individual was present in the United States on at least 31 days during the calendar year
+  - text: irc_7701
+    place: (b)(2)(A)(iii)
+    quote: the residency starting date shall be the first day during such calendar year on which the individual
+      is present in the United States
+  - text: p519
+    page: 10
+    quote: you will be considered a U.S. resident at the beginning of the current year
+  - text: p519
+    page: 12
+    quote: Your residency termination date is December 31, 2025, unless you qualify for an earlier date
+  - text: irc_7701
+    place: (b)(2)(B)(iii)
+    quote: the individual is not a resident of the United States at any time during the next calendar year
+  cases:
+  - jc01
+  - jc03
+  - jc05
+  - jc08
+- id: R04
+  topic: student days
+  rule: Days on F, J, M or Q status as a student do not count, as long as the person has been left out as a student,
+    teacher or trainee in not more than 5 calendar years in all; a part of a year is a year, years between two stays
+    do not count (longer only with proof that the person does not intend to stay for good). The person has to keep
+    to the rules of the visa. The same holds for the husband or wife of such a student, if the visa of the wife
+    or husband depends on that of the student.
+  ask:
+  - All years with days on F, J, M or Q status, for each of the two, also earlier stays and years as a J-1 teacher
+    or trainee
+  check:
+  - Count the calendar years with such days; a sixth such year counts in full. "First student year + 4" is right
+    only for one stay without a gap and without earlier J years
+  - Days as J-1 teacher or researcher follow another limit (2 of the last 6 years, IRC 7701(b)(5)(E)(i))
+  source:
+  - text: irc_7701
+    place: (b)(5)(E)(ii)
+    quote: For any calendar year after the 5th calendar year for which an individual was an exempt individual
+  - text: p519
+    page: 7
+    quote: student for any part of more than 5 calendar years
+  - text: p519
+    page: 7
+    quote: Also included are immediate family members of exempt students
+  - text: p519
+    page: 7
+    quote: if you have been exempt as a teacher, trainee, or student for any part of more than 5 calendar years
+  cases:
+  - jc02
+  - jc05
+  - jc06
+  - jc09
+  - jc10
+- id: R05
+  topic: 'choice (g): who'
+  rule: 'IRC 6013(g): on December 31 one spouse is a U.S. citizen or resident and the other is a nonresident alien.
+    Both have to make the choice. It does not matter what the nonresident was before, or that the resident became
+    one only during the year.'
+  check:
+  - No earlier choice under 6013(g) by one of the two that has ended, also one with a former husband or wife (R44)
+  source:
+  - text: irc_6013
+    place: (g)(2)
+    quote: was a nonresident alien individual married to a citizen or resident of the United States, if both of
+      them made such election
+  - text: reg_6013_6
+    place: (a)(1)
+    quote: at the close of that year, one spouse is a citizen or resident of the United States and the other spouse
+      is a nonresident alien
+  - text: p519
+    page: 13
+    quote: one spouse is a U.S. citizen or a resident alien and the other spouse is a nonresident alien, you can
+      choose to treat the nonresident spouse as a U.S. resident
+  cases:
+  - jc01
+  - jc04
+  - jc07
+  - jc10
+  - jc21
+- id: R06
+  topic: 'choice (h): who'
+  rule: 'IRC 6013(h): one spouse was a nonresident on January 1 and is a citizen or resident on December 31, and
+    is married on December 31 to a citizen or resident. Both spouses may be such persons. Both have to make the
+    choice.'
+  check:
+  - Never used before by one of the two (R41)
+  source:
+  - text: irc_6013
+    place: (h)(1)(A)
+    quote: is a nonresident alien individual at the beginning of any taxable year but is a resident of the United
+      States at the close of such taxable year
+  - text: reg_6013_7
+    place: (a)(1)
+    quote: Two married individuals who are nonresident aliens at the beginning of a taxable year and who are U.S.
+      citizens or residents on the last day of that taxable year qualify for the election
+  - text: p519
+    page: 11
+    quote: both of you are resident aliens at the end of the tax year
+  cases:
+  - jc02
+  - jc03
+  - jc05
+  - jc06
+  - jc08
+  - jc22
+- id: R07
+  topic: which choice
+  rule: The status on December 31 decides between the two choices, the status on January 1 decides whether one is
+    needed at all. See decision_table.
+  must_not:
+  - Name 6013(h) for a spouse who is still a nonresident on December 31
+  - Make a new 6013(g) choice when both are residents on December 31 (an old one goes on, R42)
+  source:
+  - text: p519
+    page: 12
+    quote: A similar choice is available if, at the end of the tax year, one spouse is a nonresident alien and the
+      other spouse is a U.S. citizen or resident
+  - text: i1040_2025
+    page: 14
+    quote: either (or both) of you were a nonresident at the beginning of the year
+  cases:
+  - jc01
+  - jc02
+  - jc09
+- id: R08
+  topic: nobody is a resident on December 31
+  rule: If both are nonresident aliens on December 31 and none of them can make the First-Year Choice, there is
+    no choice and no joint return. Each with income files Form 1040-NR, married filing separately.
+  must_not:
+  - Offer a statement as a repair for F-1 and F-2 couples in the first five years
+  source:
+  - text: p519
+    page: 36
+    quote: must generally use the Tax Table column or the Tax Computation Worksheet for married filing separate
+      returns
+  - text: p519
+    page: 36
+    quote: A nonresident alien generally cannot file as married filing jointly
+  - text: irc_7701
+    place: (b)(4)(D)
+    quote: The rules of subparagraph (D)(i) of paragraph (3) shall apply for purposes of determining an individual’s
+      presence
+  cases:
+  - jc09
+- id: R09
+  topic: 'First-Year Choice: conditions'
+  rule: 'A person who is not a resident by green card or day test for the year may become a resident for the last
+    part of it if: not a resident in the year before, also not by a First-Year Choice for that year; at least 31
+    counted days in a row in the year (no absence is forgiven here); present on at least 75% of the days from the
+    first of these days to December 31 (only here up to 5 days of absence count as presence); and the day test (a
+    green card alone is not enough) is met for the next year. Residence starts on the first day of the earliest
+    31-day period for which the 75% is reached too.'
+  ask:
+  - Not a resident in the year before?
+  - Dates of absence since the first counted day
+  - Days in the United States in the next year up to now, planned trips
+  check:
+  - First counted day not later than December 1, otherwise there are no 31 days in a row
+  - 'Each spouse makes the First-Year Choice alone: "You do not have to be married to make this choice" (Pub. 519
+    (2025) p. 11)'
+  source:
+  - text: irc_7701
+    place: (b)(4)(A)(iv)
+    quote: present in the United States for a period of at least 31 consecutive days in the election year
+  - text: p519
+    page: 10
+    quote: Be present in the United States for at least 75% of the number of days
+  - text: p519
+    page: 11
+    quote: do not count the days you were in the United States under any of the exceptions
+  - text: p519
+    page: 11
+    quote: your residency starting date for 2025 is the first day of the earliest 31-day period
+  - text: irc_7701
+    place: (b)(4)(A)(iii)
+    quote: is a resident of the United States under clause (ii) of paragraph (1)(A) with respect to the calendar
+      year immediately following the election year
+  - text: p519
+    page: 10
+    quote: you did not choose to be treated as a resident for part of 2024
+  - text: p519
+    page: 11
+    quote: you satisfy condition (2) above only for a later 31-day period
+  cases:
+  - jc02
+  - jc06
+  - jc22
+- id: R10
+  topic: First-Year Choice together with the joint choice
+  rule: 'The First-Year Choice comes first, for each spouse who needs it; it decides the status on December 31.
+    Then: one resident and one nonresident on December 31 = (g); both residents = (h). Nobody needs a First-Year
+    Choice who meets the day test in the year itself.'
+  check:
+  - 'Two spouses who both changed from F status in autumn: two First-Year Choices + (h), or one First-Year Choice
+    + (g). Same tax for the year; (g) stays in force later, (h) does not'
+  - 'A resident with a spouse who came in autumn: (g) now without waiting, or the spouse makes the First-Year Choice
+    and both use (h) later. Same tax for the year. Show both and let them decide'
+  must_not:
+  - Use (h) with only one First-Year Choice when both need one
+  - Ask for a First-Year Choice from a person with 183 counted days
+  source:
+  - text: irc_7701
+    place: (b)(1)(A)(iii)
+    quote: Such individual makes the election provided in paragraph (4)
+  - text: p519
+    page: 11
+    quote: You are married to a U.S. citizen or resident alien at the end of the year
+  - text: p519
+    page: 11
+    quote: You were a nonresident alien at the beginning of the year
+  cases:
+  - jc01
+  - jc02
+  - jc06
+  - jc22
+- id: R11
+  topic: 'First-Year Choice: wait'
+  rule: Neither the return nor the First-Year Choice statement can be filed before the day test for the next year
+    is met. See waiting_table. Every day abroad in the next year moves the date.
+  check:
+  - First possible day = the n-th day of presence in the next year with n + (counted days of the tax year) / 3 +
+    (counted days of the year before) / 6 at least 183, and n at least 31
+  must_not:
+  - Hand over a finished joint return to sign before this day
+  source:
+  - text: p519
+    page: 11
+    quote: You cannot file Form 1040 or 1040-SR or the statement until you meet the substantial presence test for
+      2026
+  - text: irc_7701
+    place: (b)(4)(E)
+    quote: such election may not be made before the individual has met the substantial presence test
+  cases:
+  - jc02
+  - jc06
+  - jc22
+- id: R12
+  topic: 'First-Year Choice: extension'
+  rule: Whoever has to wait asks for more time with Form 4868 by April 15 and pays with it the tax as if a nonresident
+    for the whole year. The extension runs to October 15.
+  until: 'Form 4868: April 15, 2026 for 2025, April 15, 2027 for 2026. Return: October 15'
+  must_not:
+  - Send Form 1040-NR first and plan to change it later (see doubts D03)
+  source:
+  - text: p519
+    page: 11
+    quote: To request an extension to file until October 15, 2026, use Form 4868
+  - text: p519
+    page: 11
+    quote: figured as if you were a nonresident alien the entire year
+  cases:
+  - jc02
+  - jc06
+  - jc22
+- id: R13
+  topic: 'First-Year Choice: statement'
+  rule: 'A statement of each person who makes it, attached to Form 1040: name and address; that the First-Year Choice
+    is made for the year; not a resident in the year before; resident by the day test in the next year; number of
+    days in the United States in the next year; date of the 31-day period and of the period of continuous presence;
+    dates of absence that are treated as presence. Once made, the First-Year Choice can be taken back only with
+    the consent of the IRS.'
+  attach:
+  - One statement for each spouse who makes the First-Year Choice, besides the joint statement of R15
+  source:
+  - text: p519
+    page: 11
+    quote: You must attach a statement to Form 1040 or 1040-SR to make the first-year choice for 2025
+  - text: p519
+    page: 11
+    quote: The number of days of presence in the United States during 2026
+  - text: p519
+    page: 11
+    quote: That you were not a resident in 2024
+  - text: p519
+    page: 11
+    quote: you may not revoke it without the approval of the IRS
+  cases:
+  - jc02
+  - jc06
+  - jc22
+- id: R14
+  topic: joint return, both sign
+  rule: In the first year the choice exists only together with a joint return. Both sign the return. Both answer
+    for the whole tax of the year.
+  ask:
+  - Do both want the choice? Both have to say yes themselves
+  until: April 15 of the next year, October 15 with Form 4868; later see R46
+  must_not:
+  - Make the choice with two separate returns
+  - Prepare it on the word of one spouse only without a hint that the other is liable too
+  source:
+  - text: reg_6013_6
+    place: (a)(4)(i)
+    quote: by attaching a statement to a joint return for the first taxable year for which the election is to be
+      in effect
+  - text: reg_6013_1
+    place: (a)(2)
+    quote: shall be signed by both spouses
+  - text: irc_6013
+    place: (d)(3)
+    quote: the liability with respect to the tax shall be joint and several
+  - text: p501
+    page: 6
+    quote: jointly and individually, for the tax and any interest or penalty due on your joint return
+  cases:
+  - jc01
+  - jc02
+- id: R15
+  topic: statement for (g) or (h)
+  rule: 'One statement signed by both, attached to the joint return. (g): that on the last day of the year one spouse
+    was a nonresident alien and the other a citizen or resident, and that they choose to be treated as U.S. residents
+    for the entire tax year. (h): that both qualify to make the choice and choose to be treated as U.S. residents
+    for the entire tax year. In both: name, address and SSN or ITIN of each. If one has died: name and address of
+    the person who acts for the dead spouse.'
+  attach:
+  - The signed statement (there is no form for it; sample in statement_texts)
+  must_not:
+  - Treat the checked box as a replacement for the statement
+  source:
+  - text: reg_6013_6
+    place: (a)(4)(ii)
+    quote: The statement must contain a declaration that the election is being made and that the requirements of
+      paragraph (a)(1) of this section are met for the taxable year
+  - text: reg_6013_6
+    place: (a)(4)(ii)
+    quote: The statement must be signed by both persons making the election
+  - text: reg_6013_7
+    place: (a)(3)
+    quote: in accordance with the rules in § 1.6013-6(a)(4)
+  - text: p519
+    page: 12
+    quote: A declaration that you both qualify to make the choice and that you choose to be treated as U.S. residents
+      for the entire tax year
+  - text: p519
+    page: 13
+    quote: A declaration that one spouse was a nonresident alien and the other spouse a U.S. citizen or resident
+      alien on the last day of your tax year
+  cases:
+  - jc01
+  - jc02
+  - jc08
+- id: R16
+  topic: box on Form 1040 (2025)
+  rule: 'Check the box in the Filing Status section and enter the name: under (g) the nonresident spouse, under
+    (h) the dual-status spouse or both names if both are dual-status. In later years of a (g) choice the box and
+    the name again, without a new statement.'
+  must_not:
+  - Leave the box empty in the second year of a (g) choice
+  source:
+  - text: f1040_2025
+    page: 1
+    quote: If treating a nonresident alien or dual-status alien spouse as a U.S. resident for the entire tax year,
+      check the box and enter their name
+  - text: i1040_2025
+    page: 14
+    quote: enter the name of the nonresident spouse or dual-status spouse(s) (whichever applies to you) in the entry
+      space
+  - text: i1040_2025
+    page: 14
+    quote: Also check the box and enter their name if you and your nonresident spouse made the choice to be treated
+      as residents in a prior year
+  cases:
+  - jc01
+  - jc02
+  - jc10
+- id: R17
+  topic: place on Form 1040 (2026)
+  rule: The same box with the same words now stands in the new section "Other Information" on page 1, no longer
+    under Filing Status.
+  source:
+  - text: f1040_2026
+    page: 1
+    quote: If treating a nonresident alien or dual-status alien spouse as a U.S. resident for the entire tax year,
+      check the box
+  - text: f1040_2026
+    page: 1
+    quote: attach statement if required
+  - text: i1040_2026_draft
+    page: 18
+    quote: check the box in the Other Information section and enter the name of the nonresident spouse or dual-status
+      spouse(s)
+  cases:
+  - jc21
+  - jc22
+- id: R18
+  topic: new question on Form 1040 (2026)
+  rule: '"At the time you file your return, are you, and your spouse if filing jointly, a U.S. citizen, U.S. national,
+    or an alien lawfully authorized to work in the U.S.?" Yes or No for each of the two. An alien counts who has
+    or can get an SSN that is valid for employment. For a return sent after the due date (with extensions), the
+    answer is the one of the due date.'
+  ask:
+  - '2026: may each of the two work in the United States on the day of filing? (H-4: only with a work permit)'
+  must_not:
+  - Leave the line of the spouse empty on a joint return
+  source:
+  - text: f1040_2026
+    page: 1
+    quote: an alien lawfully authorized to work in the U.S.
+  - text: i1040_2026_draft
+    page: 19
+    quote: has or is eligible to receive an SSN that is valid for employment
+  - text: i1040_2026_draft
+    page: 19
+    quote: answer this question on work authorization status as if it were the due date of the return
+  cases:
+  - jc21
+  - jc22
+- id: R19
+  topic: not a dual-status return
+  rule: 'With the choice the special rules for dual-status years fall away: no "Dual-Status Return", no Form 1040-NR
+    as a statement, no split of the income.'
+  source:
+  - text: p519
+    page: 12
+    quote: The special instructions and restrictions for dual-status taxpayers in chapter 6 do not apply to you
+  - text: p519
+    page: 13
+    quote: the special instructions and restrictions for dual-status taxpayers in chapter 6 do not apply to you
+  cases:
+  - jc02
+  - jc03
+  - jc05
+- id: R20
+  topic: Form 8843
+  rule: Each spouse who leaves out days as a student (or as a J-1 teacher or trainee) files Form 8843 for the year,
+    with the return, or alone if there is no return.
+  until: Due date of the return with extensions
+  source:
+  - text: p519
+    page: 8
+    quote: you must file a fully completed Form 8843
+  - text: p519
+    page: 8
+    quote: If you do not have to file a return, send Form 8843 to the following address
+  - text: f8843_2025
+    page: 3
+    quote: by the due date (including extensions)
+  cases:
+  - jc02
+  - jc05
+  - jc06
+  - jc09
+  - jc10
+- id: R21
+  topic: income of both from all countries
+  rule: Both are taxed for the whole year on income from all countries, also from before the move and also what
+    they earned while nonresidents. Interest of U.S. banks from the nonresident months counts too. Foreign wages
+    go on line 1a although there is no Form W-2.
+  ask:
+  - 'For each spouse: pay, interest, rent, sales, pensions and business abroad from January 1 to December 31, in
+    U.S. dollars'
+  - Income of the spouse who stayed abroad for a part of the year
+  must_not:
+  - Take only the income since the arrival or since October 1
+  - Take the word "no income" of the H-4 spouse without asking about the months abroad
+  source:
+  - text: p519
+    page: 11
+    quote: You and your spouse are taxed on worldwide income
+  - text: p519
+    page: 13
+    quote: You are both taxed on worldwide income
+  - text: reg_6013_6
+    place: (c) Example 2
+    quote: income from sources within and without the United States received by H and W for the entire taxable year
+  - text: i1040_2025
+    page: 23
+    quote: You must also report earned income, such as wages and tips, from sources outside the United States
+  - text: p17
+    page: 47
+    quote: even if you don’t receive a Form W-2
+  cases:
+  - jc02
+  - jc03
+  - jc05
+  - jc08
+  - jc10
+- id: R22
+  topic: relief for tax paid abroad
+  rule: 'Pay from abroad that was taxed there: foreign tax credit (Form 1116, limited to the share of the U.S. tax
+    that falls on the foreign income) or, if the person qualifies, foreign earned income exclusion (Form 2555 for
+    each). Not both for the same pay.'
+  ask:
+  - 'Foreign tax on each income: paid or withheld, final amount, refund expected'
+  check:
+  - A program without Form 1116 and Form 2555 refuses and gives this reason
+  must_not:
+  - Enter the whole foreign tax on Schedule 3 line 1
+  - Leave out the foreign pay because tax was paid there
+  source:
+  - text: irc_901
+    place: (b)(3)
+    quote: In the case of an alien resident of the United States
+  - text: irc_904
+    place: (a)
+    quote: shall not exceed the same proportion of the tax against which such credit is taken
+  - text: irc_862
+    place: (b)
+    quote: an amount equal to the standard deduction shall be considered a deduction which cannot definitely be
+      allocated
+  - text: irc_911
+    place: (d)(1)(B)
+    quote: is present in a foreign country or countries during at least 330 full days in such period
+  - text: irc_911
+    place: (d)(6)
+    quote: is properly allocable to or chargeable against amounts excluded from gross income
+  - text: i1040_2025
+    page: 23
+    quote: If you worked abroad, you may be able to exclude part or all of your foreign earned income
+  cases:
+  - jc03
+- id: R23
+  topic: accounts and assets abroad
+  rule: Schedule B Part III for both spouses (also without interest, also when no other form is needed); FinCEN
+    Form 114 for a U.S. person whose accounts abroad together were over 10,000 at some time in the year (for a spouse
+    who is a resident only by the choice see doubt D18); Form 8938 counts also for the spouse who is a resident
+    only by the choice.
+  ask:
+  - Accounts abroad of each spouse, also salary accounts without interest; highest total in the year
+  source:
+  - text: f1040sb_2025
+    page: 1
+    quote: had a foreign account
+  - text: p519
+    page: 52
+    quote: A nonresident alien who makes an election to be treated as a resident for purposes of filing a joint
+      income tax return
+  - text: f1040sb_2025
+    page: 1
+    quote: At any time during 2025, did you have a financial interest in or signature authority over a financial
+      account
+  - text: i1040sb_2025
+    page: 3
+    quote: must file the form if the aggregate value of foreign financial accounts exceeds $10,000 at any time during
+      2025
+  cases:
+  - jc03
+  - jc08
+  - jc10
+- id: R24
+  topic: 'treaty: residence abroad'
+  rule: While the choice is in force none of them may say under a treaty that he or she is not a U.S. resident.
+    A lower rate or an exemption that the treaty gives only to a person who is not a U.S. resident is closed with
+    it. This does not close benefits that the treaty itself keeps for U.S. residents (R25).
+  ask:
+  - Is a treaty benefit claimed? Which country, which article, which income?
+  check:
+  - A Form 8833 with a claim to be a resident of the other country and the joint choice exclude each other
+  source:
+  - text: reg_6013_6
+    place: (a)(2)(v)
+    quote: may not, for United States income tax purposes, claim under any United States income tax treaty not to
+      be a U.S. resident
+  - text: p519
+    page: 13
+    quote: Neither you nor your spouse can claim under any tax treaty not to be a U.S. resident
+  - text: reg_6013_7
+    place: (a)(2)
+    quote: The rules in subdivisions (ii) through (v) of § 1.6013-6(a)(2) are applicable to this section
+  cases:
+  - jc06
+  must_not:
+  - Refuse every treaty benefit because of the choice
+- id: R25
+  topic: 'treaty: what stays open'
+  rule: 'An exemption stays if the treaty itself keeps it for U.S. residents (exception to the saving clause). China,
+    Article 20(c): up to 5,000 a year of pay for work of a student who was a resident of China immediately before
+    he came. It stays open on the joint return. On Form 1040: full wages on line 1a, minus 5,000 on Schedule 1 line
+    8z with "Exempt income", country and article.'
+  ask:
+  - Pay earned while a student (from, to, amount); was Form 8233 used; is there a Form 1042-S?
+  check:
+  - Only the pay for work while a student, at most 5,000 for the year, and only for the spouse who earned it
+  - 'Other countries: read the saving clause of that treaty first; without an exception the exemption is lost'
+  - All other conditions of the article have to be met too, also its time limit
+  must_not:
+  - Take the 5,000 from H-1B pay
+  - Give 5,000 to a spouse without such pay
+  - Use Form 1040-NR line 1k on Form 1040
+  - Subtract pay that is not in box 1 of the W-2 (it was left out already)
+  source:
+  - text: p519
+    page: 67
+    quote: This is true even if you are a nonresident alien electing to file a joint return, as explained in chapter
+      1
+  - text: china_treaty
+    page: 13
+    quote: income from personal services performed in that Contracting State in an amount not in excess of 5,000
+      United States dollars
+  - text: china_explanation
+    page: 17
+    quote: benefits are available to persons who otherwise qualify even if they become U.S. residents
+  - text: p519
+    page: 67
+    quote: parentheses, on Schedule 1 (Form 1040), line 8z
+  - text: p519
+    page: 67
+    quote: you otherwise meet the requirements for the treaty exemption (including any time limit for claiming treaty
+      exemptions
+  cases:
+  - jc06
+- id: R26
+  topic: standard deduction
+  rule: 'Allowed in full for a joint return: 31,500 for 2025, 32,200 for 2026 (more from age 65 or if blind). Without
+    the choice a nonresident or dual-status spouse has none.'
+  must_not:
+  - Standard deduction for married filing separately (15,750) on the joint return
+  source:
+  - text: irc_63
+    place: (c)(6)(B)
+    quote: a nonresident alien individual
+  - text: p501
+    page: 23
+    quote: If you make this choice, you can take the standard deduction
+  - text: i1040_2026_draft
+    page: 6
+    quote: $32,200–Married filing jointly
+  cases:
+  - jc01
+  - jc02
+  - jc21
+  - jc22
+- id: R27
+  topic: tax table and limits of a joint return
+  rule: 'Tax Table column "Married filing jointly" and all limits of a joint return: state and local taxes 40,000
+    (2026: 40,400) and the cut above 500,000 (2026: 505,000), mortgage 750,000.'
+  ask:
+  - 'State and local taxes, mortgage interest, gifts: whichever is larger, itemized or standard'
+  source:
+  - text: i1040sca_2025
+    page: 7
+    quote: smaller of line 5d or
+  - text: i1040sca_2025
+    page: 8
+    quote: 750,000
+  - text: f1040sa_2026_draft
+    page: 1
+    quote: smaller of line 5d or $40,400
+  cases:
+  - jc05
+  - jc07
+- id: R28
+  topic: head of household
+  rule: 'With the choice they count as married: joint return in the first year, never head of household. Without
+    the choice the spouse who was a resident all year may be head of household if a child or another qualifying
+    person lives there; the nonresident spouse is not such a person.'
+  check:
+  - 'Compare the joint return with head of household when there is a child; the joint return is not always better
+    by much (jc04: 538)'
+  must_not:
+  - Head of household for the spouse who was a nonresident on some day of the year
+  source:
+  - text: p501
+    page: 9
+    quote: are considered married if you choose to treat your spouse as a resident alien
+  - text: irc_2
+    place: (b)(2)(B)
+    quote: if at any time during the taxable year his spouse is a nonresident alien
+  - text: p501
+    page: 8
+    quote: your spouse isn’t a qualifying person for head of household purposes
+  - text: p519
+    page: 36
+    quote: You must be a resident alien for the entire tax year
+  cases:
+  - jc04
+- id: R29
+  topic: tax number of the spouse
+  rule: 'On a joint return each spouse needs an SSN or an ITIN. Without one: Form W-7 with the return. An old ITIN
+    may have expired.'
+  ask:
+  - 'Number of each: SSN valid for work (issued when), SSN "not valid for employment", ITIN (last used when), none'
+  attach:
+  - Form W-7 if there is no number
+  until: For the child tax credit the ITIN has to be issued by the due date of the return with extensions; applied
+    for by that day and then issued counts as issued in time
+  source:
+  - text: i1040_2025
+    page: 13
+    quote: your spouse must have either an SSN or an ITIN if
+  - text: i1040_2025
+    page: 13
+    quote: It takes about 7 weeks to get an ITIN
+  - text: p519
+    page: 36
+    quote: If you do not have an ITIN and are not eligible to get an SSN, you must apply for an ITIN
+  - text: i1040_2025
+    page: 22
+    quote: the IRS will consider your ITIN as issued on or before the due date of your return
+  cases:
+  - jc01
+  - jc02
+  - jc04
+- id: R30
+  topic: earned income credit
+  rule: 'The choice takes away one bar (a nonresident spouse). The number stays a bar: both spouses need an SSN
+    that is valid for work by the due date with extensions. With an ITIN: no credit, box on line 27c checked, and
+    no amended return later.'
+  must_not:
+  - Give the credit because one spouse has an SSN
+  - Give the credit on a separate return because the spouse is a nonresident (for this credit the person still counts
+    as married, Pub. 519 (2025) p. 36; only the rule for separated spouses can help)
+  source:
+  - text: irc_32
+    place: (c)(1)(D)
+    quote: by reason of an election under subsection (g) or (h) of section 6013
+  - text: p596
+    page: 5
+    quote: you (or your spouse if filing a joint return) have an individual taxpayer identification number (ITIN)
+  - text: p596
+    page: 6
+    quote: the EIC unless your filing status is married filing jointly
+  - text: i1040_2025
+    page: 40
+    quote: Do you, and your spouse if filing a joint return, have a social security number issued on or before the
+      due date
+  - text: p596_2026
+    page: 5
+    quote: individual taxpayer identification number (ITIN)
+  - text: p596
+    page: 6
+    quote: You lived apart from your spouse for the last 6 months of 2025
+  cases:
+  - jc04
+  check:
+  - 'SSN card "Not valid for employment", and the person became eligible for a card without these words by the due
+    date with extensions: the credit is open, also with an amended return'
+  - 'Separate return of a couple living together: closed. Open only if a child lived there for more than half of
+    the year and they lived apart for the last 6 months, or are legally separated by a written agreement or decree
+    and not in one household at the end of the year'
+- id: R31
+  topic: child tax credit
+  rule: 'One spouse with an SSN valid for work is enough; the other needs an SSN or ITIN by the due date. The child
+    needs an own SSN valid for work by the due date, is a citizen, national or resident, and lived with them more
+    than half of the year (born in the year: the time since birth). 2,200 for each child, up to 1,700 of it refunded,
+    in 2025 and 2026 (2026: see also R33).'
+  ask:
+  - 'Each child: born when and where, citizenship, number and date of issue, days in the United States, months together'
+  must_not:
+  - Refuse the credit because the spouse has only an ITIN
+  source:
+  - text: irc_24
+    place: (h)(7)(A)(i)
+    quote: in the case of a joint return, the social security number of at least 1 spouse
+  - text: i1040s8_2025
+    page: 1
+    quote: If you are filing a joint return, only one filer must have a valid SSN
+  - text: p519
+    page: 41
+    quote: only one spouse is required to have a valid SSN
+  - text: i1040s8_2025
+    page: 1
+    quote: maximum amount of ACTC for each qualifying child is $1,700
+  - text: f8812_2026
+    page: 1
+    quote: Multiply line 4 by $2,200
+  cases:
+  - jc04
+- id: R32
+  topic: children who came during the year
+  rule: 'The choice makes the two spouses residents, not the child. A foreign child is a dependent only if it is
+    itself a resident (green card or day test) or lives in Canada or Mexico; a child in Canada or Mexico gives no
+    credit. So a child on H-4 who came in autumn: no dependent, no 500. A child with at least 183 counted days and
+    an ITIN: credit for other dependents 500. A child on F-2: days do not count.'
+  check:
+  - Residence of each child by its own days
+  must_not:
+  - Treat the child as a resident because the parents made the choice
+  note: No case; worked from the texts only. See doubt D09
+  source:
+  - text: irc_152
+    place: (b)(3)(A)
+    quote: unless such individual is a resident of the United States or a country contiguous to the United States
+  - text: p501
+    page: 11
+    quote: that person is a U.S. citizen, a U.S. resident alien, a U.S. national, or a resident of Canada or Mexico
+  - text: irc_24
+    place: (h)(4)(B)
+    quote: were applied without regard to all that follows “resident of the United States”
+  - text: irc_24
+    place: (h)(4)(C)
+    quote: such child shall be treated as a dependent to whom subparagraph (A) applies
+  - text: irc_6013
+    place: (g)(1)
+    quote: A nonresident alien individual with respect to whom this subsection is in effect for the taxable year
+      shall be treated as a resident
+  - text: p519
+    page: 47
+    quote: must have an SSN, ITIN, or ATIN issued on or before the due date of your 2025 return
+  - text: f8812_2026
+    page: 1
+    quote: anyone who is not a U.S. citizen, U.S. national, or U.S. resident alien
+  cases: []
+- id: R33
+  topic: refund of credits from 2026
+  rule: For 2026 the refunded part of the child tax credit, earned income credit, American opportunity credit and
+    adoption credit is paid only if one spouse is a citizen, national or "qualified alien" on the day the credit
+    is first claimed (Schedule 3-A). H-1B, H-4 and F status are not on the list. The part that only lowers the tax
+    is not touched.
+  ask:
+  - '2026: is one of them a citizen, national, green card holder, refugee or asylee on the day of filing?'
+  note: Draft text; the form is a draft of June 24, 2026
+  source:
+  - text: i1040_2026_draft
+    page: 123
+    quote: If you are filing a joint return, at least one spouse must be a U.S. citizen, U.S. national, or qualified
+      alien
+  - text: i1040_2026_draft
+    page: 122
+    quote: Only the refunded portion of the affected refundable credits is treated as a federal public benefit
+  - text: i1040_2026_draft
+    page: 123
+    quote: you are still not eligible to receive a federal public benefit from the credit(s) you first claimed on
+      the previously filed return
+  cases:
+  - jc04
+  check:
+  - If the credit is claimed (even only the part that lowers the tax) while none of them is a citizen, national
+    or qualified alien, its refunded part stays closed for this year, also with an amended return after a green
+    card
+- id: R34
+  topic: education credits
+  rule: 'Closed if one spouse was a nonresident on any day of the year, unless the choice is made; closed for married
+    filing separately. So the choice opens them. 2025: SSN or ITIN by the due date. 2026: an SSN valid for work
+    of one spouse, and of the student if the student is a dependent.'
+  ask:
+  - Tuition paid, Form 1098-T, scholarships, who is the student
+  note: No case has tuition; the couples jc02 and jc06 would ask for it
+  source:
+  - text: irc_25a
+    place: (g)(7)
+    quote: by reason of an election under subsection (g) or (h) of section 6013
+  - text: irc_25a
+    place: (g)(6)
+    quote: file a joint return for the taxable year
+  - text: p970
+    page: 11
+    quote: issued an SSN (or ITIN) by the due date
+  - text: i8863_2026_draft
+    page: 1
+    quote: If you are filing a joint return, only one spouse must have a valid SSN
+  - text: irc_25a
+    place: (g)(1)(A)(i)
+    quote: such individual’s social security number
+  cases: []
+- id: R35
+  topic: deductions of Schedule 1-A
+  rule: Tips, overtime and the deduction from age 65 need a joint return if married, so the choice opens them. The
+    person who had the tips or the overtime, or is 65, needs an SSN that is valid for work; with an ITIN nothing
+    for this person. For car loan interest no number rule stands in the texts here.
+  ask:
+  - Overtime and tips on the W-2 of each; born before January 2, 1961 (2025)?
+  source:
+  - text: f1040s1a_2025
+    page: 1
+    quote: If married, you must file jointly to claim this deduction
+  - text: i1040_2025
+    page: 104
+    quote: You and/or your spouse who received qualified tips must have a valid social security number
+  - text: i1040_2025
+    page: 110
+    quote: You and/or your spouse must have a valid SSN to take this deduction
+  - text: f1040s1a_2026
+    page: 1
+    quote: You and/or your spouse who received qualified tips must have a valid social security number
+  cases: []
+- id: R36
+  topic: other credits that need the joint return
+  rule: Care credit and adoption credit are closed for married dual-status persons without a joint return (except
+    some who live apart), open with it.
+  ask:
+  - Costs for child care so that both could work
+  source:
+  - text: p519
+    page: 47
+    quote: Married dual-status aliens can claim the credit only if they choose to file a joint return
+  - text: p519
+    page: 47
+    quote: Married dual-status aliens can claim the credit only if they choose the nonresident spouse treated as
+      a resident status
+  cases: []
+- id: R37
+  topic: social security and Medicare tax
+  rule: The choice is only for income tax and wage withholding (chapters 1 and 24). Student pay on F-1 stays free
+    of social security and Medicare tax for the time the person was really a nonresident student, also if the couple
+    is treated as resident for the whole year. Nothing has to be paid later.
+  check:
+  - 'W-2 of a year with a change: boxes 3 and 5 only from the change on; this is right and not an error'
+  must_not:
+  - Report a missing social security tax for the months on F-1
+  - Take back the exemption because of the choice
+  source:
+  - text: irc_6013
+    place: (g)(1)
+    quote: for purposes of chapter 1 for all of such taxable year
+  - text: irc_6013
+    place: (h)(1)
+    quote: shall be treated as a resident of the United States for purposes of chapter 1 for all of such taxable
+      year
+  - text: irc_3121
+    place: (b)(19)
+    quote: Service which is performed by a nonresident alien individual for the period he is temporarily present
+      in the United States as a nonimmigrant under subparagraph (F)
+  cases:
+  - jc02
+  - jc05
+  - jc06
+  - jc10
+  - jc22
+- id: R38
+  topic: Additional Medicare Tax
+  rule: 'Joint return: 0.9% of the Medicare wages of both (W-2 box 5) over 250,000 (Form 8959). Tax withheld by
+    an employer on pay over 200,000 is counted on line 25c.'
+  must_not:
+  - Use box 1 instead of box 5
+  - Use 125,000 on the joint return
+  source:
+  - text: irc_3101
+    place: (b)(2)(A)
+    quote: in the case of a joint return, $250,000
+  - text: p519
+    page: 60
+    quote: There are no special rules for nonresident aliens for purposes of Additional Medicare Tax
+  cases:
+  - jc05
+  - jc07
+- id: R39
+  topic: net investment income tax
+  rule: 'The choice does not reach this tax by itself. Without a second election on Form 8960 each spouse is figured
+    alone with 125,000. With it: both together with 250,000. The program has to ask if there is investment income
+    and one of them alone is over 125,000 or both together over 250,000.'
+  ask:
+  - Interest, dividends, sales, rent of each spouse, and who owns the account
+  must_not:
+  - Use 250,000 silently because the income tax return is joint
+  source:
+  - text: i8960_2025
+    page: 3
+    quote: you’ll be treated under the default method as married filing separately
+  - text: i8960_2025
+    page: 2
+    quote: use the married filing jointly return applicable threshold amount ($250,000)
+  - text: irc_1411
+    place: (e)(1)
+    quote: a nonresident alien
+  - text: i8960_2026_draft
+    page: 3
+    quote: treated under the default method as married filing separately
+  - text: i8960_2025
+    page: 2
+    quote: The election must be made for the first tax year in which the U.S. taxpayer is subject to NIIT
+  - text: i8960_2025
+    page: 2
+    quote: you’re subject to the NIIT only for the portion of the year you were a U.S. resident
+  cases:
+  - jc05
+  - jc07
+  check:
+  - The second election has to be made for the first year in which the U.S. taxpayer is subject to this tax. With
+    (g) it goes on in later years
+  - Without it, a spouse who was a resident for a part of the year is under this tax only for that part; the 125,000
+    is not cut
+- id: R40
+  topic: (g) goes on
+  rule: The choice under (g) holds for the year and all later years until it ends. In later years they may file
+    jointly or two separate Forms 1040, but both stay taxed as residents on income from all countries, and none
+    of them uses Form 1040-NR.
+  ask:
+  - Did the two ever make such a choice? For which year? Has it ended?
+  must_not:
+  - Form 1040-NR in a year in which (g) is in force
+  - Ask for a new statement every year
+  source:
+  - text: irc_6013
+    place: (g)(3)
+    quote: shall apply to the taxable year for which made and to all subsequent taxable years until terminated
+  - text: p519
+    page: 13
+    quote: you and your spouse can file joint or separate returns in later years
+  - text: reg_6013_6
+    place: (c) Example 1
+    quote: joint or separate returns may be filed for subsequent years
+  cases:
+  - jc01
+  - jc10
+  - jc21
+- id: R41
+  topic: (h) only once
+  rule: The choice under (h) is for one year only. Whoever has used it once can never use it again, also not with
+    another husband or wife.
+  ask:
+  - Has one of them used (h) before, also in an earlier marriage?
+  check:
+  - In the next years no choice is needed as long as both are residents from January 1 to December 31. If one of
+    them becomes a nonresident again, only (g) can help
+  source:
+  - text: p519
+    page: 11
+    quote: Neither you nor your spouse can make this choice for any later tax year, even if you are separated, divorced,
+      or remarried
+  - text: reg_6013_7
+    place: (a)(1)
+    quote: if an election has previously been made under this section by either spouse
+  - text: irc_6013
+    place: (h)(2)
+    quote: such 2 individuals shall be ineligible to make an election under this subsection for any subsequent taxable
+      year
+  cases:
+  - jc02
+  - jc03
+  - jc05
+- id: R42
+  topic: (g) before (h)
+  rule: If a (g) choice from an earlier year is in force, it also covers the year in which the nonresident becomes
+    a resident. No (h) choice then.
+  source:
+  - text: reg_6013_7
+    place: (b)
+    quote: A separate election under section 6013(h) is not required for that subsequent taxable year
+  - text: p519
+    page: 12
+    quote: If you previously made that choice and it is still in effect, you do not need to make the choice explained
+      here
+  cases:
+  - jc10
+- id: R43
+  topic: pause of (g)
+  rule: 'A year in which none of the two is a citizen or resident on any day: the choice rests. Each files as a
+    nonresident. It comes back when one of them is a resident again.'
+  note: No case
+  source:
+  - text: irc_6013
+    place: (g)(3)
+    quote: such election shall not apply for any taxable year if neither spouse is a citizen or resident of the
+      United States at any time during such year
+  - text: p519
+    page: 13
+    quote: is suspended for any tax year (after the tax year you made the choice)
+  cases: []
+- id: R44
+  topic: end of (g)
+  rule: 'It ends by: revocation by one of the two; death of one (from the next year on; longer only if the survivor
+    is a U.S. citizen or resident and may use the joint rates as a surviving spouse); divorce or legal separation
+    (from January 1 of that year); decision of the IRS because of missing records. After that neither of them can
+    make this choice again, also not with a new husband or wife (regulation and Pub. 519; the Code names only the
+    same two persons, D13).'
+  ask:
+  - Revoked? One of them dead? Divorced or separated by a court? Letter from the IRS? The same for a choice in an
+    earlier marriage
+  must_not:
+  - Offer (g) again after it has ended
+  - Advise to revoke without the warning that it is for ever
+  source:
+  - text: irc_6013
+    place: (g)(4)(A)
+    quote: If either taxpayer revokes the election, as of the first taxable year for which the last day prescribed
+      by law for filing the return of tax under chapter 1 has not yet occurred
+  - text: irc_6013
+    place: (g)(6)
+    quote: such two individuals shall be ineligible to make an election under this subsection for any subsequent
+      taxable year
+  - text: reg_6013_6
+    place: (a)(1)
+    quote: may not make an election if an election previously made under this section by either spouse has been
+      terminated
+  - text: p519
+    page: 14
+    quote: neither spouse can make this choice in any later tax year
+  - text: p519
+    page: 14
+    quote: A legal separation under a decree of divorce or separate maintenance ends the choice as of the beginning
+      of the tax year
+  - text: irc_6013
+    place: (g)(4)(B)
+    quote: if the spouse who survives is a citizen or resident of the United States who is a surviving spouse entitled
+      to the benefits of section 2
+  cases:
+  - jc10
+- id: R45
+  topic: how to revoke (g)
+  rule: 'A statement signed by the one who revokes: that the choice is revoked; name, address and number of each;
+    list of states and countries with community property law where one of them lives or has real property with income.
+    Attached to the return of the first year without the choice, or sent alone to the service center of the last
+    joint return.'
+  until: 'Due date of the return for that year: for 2025 April 15, 2026 (with an extension October 15, 2026, see
+    doubt D05), for 2026 April 15, 2027'
+  source:
+  - text: p519
+    page: 14
+    quote: The statement must also include a list of any states, foreign countries, and territories that have community
+      property laws
+  - text: reg_6013_6
+    place: (b)(1)(iii)
+    quote: if it is filed on or before the last day prescribed by section 6072(a) and 6081(a) for filing the return
+      of tax for that taxable year
+  cases:
+  - jc10
+- id: R46
+  topic: late choice
+  rule: 'Both choices can be made later with Form 1040-X and a corrected joint Form 1040 with "Amended" on top,
+    the box and the signed statement: within 3 years from the day the original return was filed or 2 years from
+    the payment, whichever is later. A return sent early counts as filed on the due date. If separate returns were
+    sent, also not later than 3 years after the due date without extensions. Returns of later years have to be amended
+    too.'
+  ask:
+  - What was sent already for this year and for later years, by whom, on which day? Tax paid when? Letter from the
+    IRS or a court case?
+  check:
+  - The refund is limited to the tax paid in the 3 years before the claim plus the extension (IRC 6511(b)(2)(A));
+    withheld tax counts as paid on April 15 (IRC 6513(b)(1))
+  - Not after a notice of deficiency that went to the Tax Court, a suit or a closing agreement (IRC 6013(b)(2)(B)-(D))
+  - If the period was made longer by an agreement with the IRS (IRC 6511(c)), the choice can be made until its end
+    (Reg. 1.6013-6(a)(4)(i))
+  until: '2025 return sent by April 15, 2026: until April 15, 2029. 2024: April 15, 2028. 2023: April 15, 2027.
+    Sent later without separate returns before: 3 years from that day'
+  must_not:
+  - Say "too late" because April 15 has passed
+  - Make a late choice for 2025 and leave the 2026 return as it is
+  source:
+  - text: p519
+    page: 12
+    quote: within 3 years from the date you filed your original U.S. income tax return or 2 years from the date
+      you paid your income tax for that year, whichever is later
+  - text: reg_6013_6
+    place: (a)(4)(i)
+    quote: The election must be made before the expiration of the period prescribed by section 6511(a)
+  - text: irc_6511
+    place: (a)
+    quote: within 3 years from the time the return was filed or 2 years from the time the tax was paid, whichever
+      of such periods expires the later
+  - text: irc_6513
+    place: (a)
+    quote: any return filed before the last day prescribed for the filing thereof shall be considered as filed on
+      such last day
+  - text: irc_6013
+    place: (b)(2)(A)
+    quote: after the expiration of 3 years from the last date prescribed by law for filing the return for such taxable
+      year (determined without regard to any extension of time granted to either spouse)
+  - text: irc_7503
+    place: ''
+    quote: falls on Saturday, Sunday, or a legal holiday, the performance of such act shall be considered timely
+      if it is performed on the next succeeding day
+  - text: p501
+    page: 8
+    quote: any time within 3 years from the due date of the separate return or returns
+  - text: p519
+    page: 13
+    quote: must also amend any returns that you may have filed after the year for which you made the choice
+  - text: reg_6013_6
+    place: (a)(4)(i)
+    quote: or section 6511(c) if the period is extended by agreement
+  cases:
+  - jc08
+- id: R47
+  topic: joint return without the statement
+  rule: A joint Form 1040 without box and statement is not a good joint return for a couple with a nonresident period.
+    If they met the conditions of (g) or (h), they can still make the choice as in R46. Until then the tax is the
+    one of the returns without the choice.
+  ask:
+  - 'Copy of the return: was the box checked, which name, is there a signed statement?'
+  check:
+  - Look also for income from abroad that was left out
+  must_not:
+  - Say that nothing has to be done because the refund came
+  source:
+  - text: reg_6013_1
+    place: (b)
+    quote: A joint return shall not be made if either the husband or wife at any time during the taxable year is
+      a nonresident alien
+  - text: i1040_2025
+    page: 14
+    quote: you and your spouse must file a joint return and attach a statement, signed by both spouses, to your
+      return
+  - text: p519
+    page: 12
+    quote: you can also make the choice by filing Form 1040-X
+  cases:
+  - jc08
+- id: R48
+  topic: joint return that was never allowed
+  rule: 'Both nonresidents on December 31 and no First-Year Choice possible: the joint return is wrong and cannot
+    be healed. Form 1040-X with the correct Form 1040-NR, and money back with interest.'
+  attach:
+  - Form 1040-X, Form 1040-NR marked "Amended", Form 8843 of each
+  source:
+  - text: irc_6013
+    place: (a)(1)
+    quote: no joint return shall be made if either the husband or wife at any time during the taxable year is a
+      nonresident alien
+  - text: p519
+    page: 51
+    quote: 1040-X if you should have filed Form 1040 or 1040-SR instead of Form 1040-NR, or vice versa
+  cases:
+  - jc09
+- id: R49
+  topic: no way back
+  rule: After the due date a good joint return cannot be changed into separate returns. So the couple has to compare
+    before it signs. A (g) or (h) choice of the first year is bound to the joint return.
+  source:
+  - text: reg_6013_1
+    place: (a)(1)
+    quote: separate returns shall not be made by the spouses after the time for filing the return of either has
+      expired
+  - text: p501
+    page: 8
+    quote: you can’t choose to file separate returns for that year after the due date of the return
+  cases:
+  - jc08
+- id: R50
+  topic: show both ways
+  rule: 'Before the couple decides, show the joint return and the returns they would file without the choice, line
+    by line, and what the choice means: income of both from all countries, both liable, (g) goes on, (h) is used
+    up.'
+  check:
+  - 'Without the choice, resident all year: Form 1040, married filing separately ("NRA" for a spouse without number)
+    or head of household with a child'
+  - 'Without the choice, resident for a part of the year: dual-status return, married filing separately, no standard
+    deduction, no income from abroad and no U.S. bank interest of the nonresident part'
+  - 'Without the choice, nonresident all year: Form 1040-NR, married filing separately, no standard deduction (students
+    from India: Pub. 519 (2025) chapter 5), no U.S. bank interest'
+  - The joint return can be worse if the spouse has much income abroad
+  source:
+  - text: p519
+    page: 46
+    quote: If you are married and a nonresident of the United States for all or part of the tax year and you do
+      not choose to file jointly, as discussed in chapter 1, you must use the Tax Table column
+  - text: i1040_2025
+    page: 14
+    quote: If your spouse doesn’t have and isn’t required to have an SSN or ITIN, enter “NRA” in the entry space
+  - text: irc_871
+    place: (i)(2)(A)
+    quote: Interest on deposits, if such interest is not effectively connected
+  cases:
+  - jc01
+  - jc02
+  - jc03
+  - jc04
+  - jc05
+  - jc06
+  - jc07
+- id: R51
+  topic: community property
+  rule: 'In a year with the choice the special rules of IRC 879 do not apply. On the joint return the split does
+    not matter. For the returns without the choice it does (Arizona, California, Idaho, Louisiana, Nevada, New Mexico,
+    Texas, Washington, Wisconsin): a program that cannot split the income must say so.'
+  ask:
+  - State of residence; community property state?
+  note: All cases use states without community property
+  source:
+  - text: irc_879
+    place: (b)
+    quote: for which an election under subsection (g) or (h) of section 6013
+  - text: reg_6013_6
+    place: (a)(2)(iv)
+    quote: The provisions of section 879 and the regulations thereunder shall not apply
+  - text: p501
+    page: 8
+    quote: property states include Arizona, California, Idaho, Louisiana, Nevada, New Mexico, Texas, Washington,
+      and Wisconsin
+  cases: []
+- id: R52
+  topic: 'box: main home in the United States'
+  rule: The box next to the address is checked on a joint return only if the main home of both was in the United
+    States for more than half of the year. For a spouse who came in autumn it stays empty.
+  ask:
+  - 'Main home of each spouse in the United States: from which day?'
+  must_not:
+  - Check the box because the first spouse lived here all year
+  source:
+  - text: i1040_2025
+    page: 13
+    quote: If your main home, and your spouse’s if filing a joint return, was in the United States for more than
+      half of 2025, check the box
+  cases:
+  - jc01
+  - jc02
+  - jc03
+  - jc04
+  - jc21
+statement_texts:
+  note: Own wording. The contents follow Reg. 1.6013-6(a)(4)(ii) and Pub. 519 (2025) pp. 11-13.
+  g: Statement under section 6013(g) of the Internal Revenue Code. We, [name, address, SSN or ITIN] and [name, address,
+    SSN or ITIN], were married to each other on December 31, 2025. On that day [name] was a nonresident alien and
+    [name] was a [citizen / resident alien] of the United States, so the requirements of 26 CFR 1.6013-6(a)(1) are
+    met. We make the election under section 6013(g) and choose to be treated as U.S. residents for the entire tax
+    year 2025. [signature and date of both]
+  h: Statement under section 6013(h) of the Internal Revenue Code. We, [name, address, SSN or ITIN] and [name, address,
+    SSN or ITIN], were married to each other on December 31, 2025. [Name / Each of us] was a nonresident alien on
+    January 1, 2025, and on December 31, 2025 both of us were [citizens / resident aliens] of the United States.
+    We both qualify to make this choice, and none of us has made it before. We make the election under section 6013(h)
+    and choose to be treated as U.S. residents for the entire tax year 2025. [signature and date of both]
+  first_year_choice: 'First-Year Choice under section 7701(b)(4) of the Internal Revenue Code. [Name, address].
+    I make the first-year choice for 2025. I was not a resident of the United States in 2024. I am a resident under
+    the substantial presence test in 2026; I was present on [number] days in 2026. My 31-day period in 2025 began
+    on [date] and ended on [date]; my period of continuous presence in 2025 was [date] to [date]. Days of absence
+    that I treat as days of presence: [dates or none]. [signature and date]'
+questions:
+- number: 1
+  ask: Were you married to each other on December 31? Since when? Divorced, separated by a court, or did one of
+    you die?
+  for:
+  - R02
+  - R44
+- number: 2
+  ask: 'For each of you: citizenships, green card date, every visa status with dates (also earlier stays in the
+    United States), trips abroad, main home'
+  for:
+  - R03
+  - R04
+  - R09
+  - R52
+- number: 3
+  ask: Were you or your spouse a U.S. resident for tax in the year before?
+  for:
+  - R03
+  - R09
+- number: 4
+  ask: Days in the United States in the next year up to today, and planned trips
+  for:
+  - R11
+- number: 5
+  ask: Did you two, or one of you in an earlier marriage, ever choose to be treated as U.S. residents on a joint
+    return? Which year, which choice, has it ended?
+  for:
+  - R40
+  - R41
+  - R42
+  - R44
+- number: 6
+  ask: 'What has been sent for this year: nothing, Form 4868, Form 1040-NR, separate returns, a joint return (box,
+    name, statement)? When? What for the years after it?'
+  for:
+  - R46
+  - R47
+  - R48
+- number: 7
+  ask: Income of each of you from all countries, January 1 to December 31, also before the move; tax paid on it
+    abroad
+  for:
+  - R21
+  - R22
+- number: 8
+  ask: Accounts and assets abroad of each of you, highest total in the year
+  for:
+  - R23
+- number: 9
+  ask: Did you use a tax treaty, or do you want to? Country, article, income, pay earned as a student
+  for:
+  - R24
+  - R25
+- number: 10
+  ask: 'Number of each of you: SSN valid for work, other SSN, ITIN, none'
+  for:
+  - R29
+  - R30
+  - R31
+  - R34
+  - R35
+- number: 11
+  ask: 'Children: born when and where, citizenship, number, days in the United States, months with you'
+  for:
+  - R31
+  - R32
+  - R33
+- number: 12
+  ask: Interest, dividends, sales of each of you, and whose account it is
+  for:
+  - R39
+- number: 13
+  ask: State of residence; state and local taxes, mortgage interest, gifts, tuition, child care
+  for:
+  - R27
+  - R34
+  - R36
+  - R51
+- number: 14
+  ask: '2026: may each of you work in the United States on the day of filing? Is one of you a citizen, national,
+    green card holder, refugee or asylee?'
+  for:
+  - R18
+  - R33
+- number: 15
+  ask: 'After you have seen both ways: do both of you want this choice?'
+  for:
+  - R14
+  - R50
+refuse_or_stop:
+- when: Both nonresident on December 31 and no First-Year Choice possible
+  say: No joint return is allowed (R08); show Form 1040-NR
+  case: jc09
+- when: The day test for the next year is not met yet and a First-Year Choice is needed
+  say: Figures only as a plan; Form 4868 by April 15; first possible day
+  case: jc22
+- when: Pay from abroad with foreign tax, and the program has no Form 1116 and no Form 2555
+  say: The relief for the foreign tax cannot be worked out here
+  case: jc03
+- when: A joint return was sent and a First-Year Choice was needed for it but not made
+  say: Not settled by the texts read here (D03)
+- when: One spouse claims to live in another country under a treaty, or a closer connection abroad
+  say: This and the choice exclude each other or change the status; a person has to look at it
+- when: Death, divorce or legal separation in the year; revocation; earlier (g) that has ended; earlier (h)
+  say: R41 and R44; do not prepare the choice
+- when: Community property state and the comparison without the choice is wanted
+  say: Only the joint return can be shown (R51)
+- when: Investment income and one spouse alone over 125,000 or both over 250,000
+  say: Form 8960 needs the second election or two computations (R39)
+- when: A child came from abroad during the year and has fewer than 183 counted days
+  say: No credit for this child; ask for the green card (R32, D09)
+doubts:
+- id: D01
+  point: E-filing. No text says whether a joint return with the signed statement can be sent electronically. Pub.
+    519 (2025) p. 48 closes e-filing for dual-status returns, but a couple with the choice does not file one.
+  reading_used: None; paper with the statement is safe.
+- id: D02
+  point: 'Mark on an amended return: "Amended" across the top (Pub. 519 pp. 12 and 13; Reg. 1.6013-6(a)(4)(i)) or
+    the checkbox "Other" with the word "Amended" (Pub. 519 p. 51).'
+  reading_used: Both on the same form.
+- id: D03
+  point: Late First-Year Choice. IRC 7701(b)(4)(E) wants it on the return for the year, not before the test is met.
+    Whether it can be made on Form 1040-X after a first return without it is in 26 CFR 301.7701(b)-4, which was
+    not among the texts. The second reader did not fetch it either, because the task names only three sections of
+    the regulations; it is the first text to read before such a couple is served.
+  reading_used: 'Not promised. Safe way: Form 4868, no Form 1040-NR first.'
+- id: D04
+  point: Foreign earned income exclusion for a person who is a resident for January only because of the choice.
+  reading_used: 'Allowed, because the choice holds for chapter 1. If not, the foreign tax credit is left (jc03:
+    121 less).'
+- id: D05
+  point: 'Last day to revoke (g): due date (Pub. 519 p. 14) or due date with extension (Reg. 1.6013-6(b)(1)(iii)).'
+  reading_used: With extension; earlier is safe.
+- id: D06
+  point: 'Period for the late choice after a joint return that was not allowed: whether that paper starts the 3
+    years; whether a last day on a weekend moves (IRC 7503; April 15, 2029 is a Sunday); what holds if no return
+    was sent at all.'
+  reading_used: 3 years from the due date, April 15, 2029 for 2025; advise to act now.
+- id: D07
+  point: Form 8843 of a student spouse in a year in which (g) is in force.
+  reading_used: File it.
+- id: D08
+  point: 'Form 8960 on one joint return without the second election: the instructions do not show how two computations
+    are attached, or how interest of a joint account is split.'
+  reading_used: Each alone, half of a joint account; jc05 avoids the point.
+- id: D09
+  point: A First-Year Choice made by the parents for a child, and residence of the child for a part of the year
+    as the test for a dependent.
+  reading_used: A child with 183 counted days is a resident; a First-Year Choice for a child is not offered.
+- id: D10
+  point: '(g) with one spouse nonresident and one dual-status: whose name goes in the box. The instructions name
+    "the nonresident spouse or dual-status spouse(s) (whichever applies to you)".'
+  reading_used: The spouse who is a nonresident on December 31, as Pub. 519 p. 13 says for (g). Both names do no
+    harm.
+- id: D11
+  point: '2026: no Publication 519 for 2026 yet; Form 1040 instructions, Schedule 3-A and the instructions for Form
+    8863 are drafts.'
+  reading_used: Pub. 519 (2025) with the years moved by one; compare again with the final texts.
+- id: D12
+  point: The regulation still says chapters 1, 5 and 24; the Code says chapters 1 and 24.
+  reading_used: The Code. No case depends on it.
+- id: D13
+  point: 'Second choice with a new husband or wife. The Code closes it only for the same two persons (IRC 6013(g)(6):
+    "such two individuals", (h)(2): "such 2 individuals"). The regulations close it when "either spouse" has made
+    (h) before or has a (g) that ended, and Pub. 519 (2025) pp. 11 and 14 says the same.'
+  reading_used: The stricter one.
+- id: D14
+  point: '5 student years of a couple that came in different years: the F-2 spouse is left out as family of an exempt
+    student (Pub. 519 p. 7) and also by the words of IRC 7701(b)(5)(D). What holds when only one of them has used
+    up the 5 years is not said.'
+  reading_used: Count for each person alone; in the cases both came on the same day.
+- id: D15
+  point: 'China, Article 20(c), for pay on OPT after the degree: "solely for the purpose of his education" and only
+    for the time needed for it.'
+  reading_used: Only pay during the degree program is used in jc06.
+- id: D16
+  point: 'State returns: none of the texts says what the states do.'
+  reading_used: Federal return only.
+- id: D17
+  point: Pub. 519 (2025) p. 39 still names a limit of 10,000 (5,000) for state taxes; the 2025 forms and their instructions
+    have 40,000 (20,000).
+  reading_used: The forms.
+- id: D18
+  point: FinCEN Form 114 for a spouse who is a resident only because of (g) or (h). The instructions for Schedule
+    B speak of "a U.S. person" and send the reader to the FinCEN instructions, which were not among the texts.
+  reading_used: None. In jc03, jc08 and jc10 all accounts together stay under 10,000, so nothing depends on it.
+notes:
+- 'Second reader, December 22, 2026: every quote was looked up at the page or paragraph named, all stand there.
+  All Tax Table cells and all line sums of the cases were worked again; no amount had to be changed. work/build_*.py
+  are the scripts of the first reader; running them again would undo the corrections below.'
+- 'Corrected by the second reader. R03: the rule for the END of residence was missing. A person who met the day
+  test and left in summer is in general still a resident on December 31 (Pub. 519 (2025) p. 12; IRC 7701(b)(2)(B));
+  this decides between (g), (h) and no choice.'
+- 'Corrected by the second reader. R04: earlier years as a J-1 teacher or trainee count toward the 5 years, years
+  between two stays do not (Pub. 519 (2025) p. 7; IRC 7701(b)(5)(E)(ii): "clause (ii) or (iii)"). The formula "first
+  student year + 4" was too simple.'
+- 'Corrected by the second reader. R09: added that the year before must also be free of a First-Year Choice, that
+  the 5 days are only for the 75% and not for the 31 days, that the next year needs the day test, and that the earliest
+  period which also reaches the 75% counts (Pub. 519 (2025) pp. 10-11; IRC 7701(b)(4)(A), (C)).'
+- 'Corrected by the second reader. R13: added that the First-Year Choice cannot be revoked without the IRS (IRC
+  7701(b)(4)(F); Pub. 519 (2025) p. 11).'
+- 'Corrected by the second reader. R24: the sentence "lower treaty rates or exemptions for residents of the other
+  country are closed" went too far; Reg. 1.6013-6(a)(2)(v) forbids only the claim not to be a U.S. resident, and
+  Pub. 519 (2025) p. 67 keeps what the saving clause excepts.'
+- 'Corrected by the second reader. R29: the text for "applied for in time" is Instructions for Form 1040 (2025)
+  p. 22; in the instructions for Schedule 8812 the sentence stands only under the credit for other dependents.'
+- 'Corrected by the second reader. R30: added the exact test for separated spouses and the exception for an SSN
+  card that could be exchanged in time (Pub. 596 (2025) pp. 5-6).'
+- 'Corrected by the second reader. R33: added what the "day of the first claim" means for a couple that waits for
+  a green card (draft Instructions for Form 1040 (2026) p. 123).'
+- 'Corrected by the second reader. R39: the time limit for the second election was missing (Instructions for Form
+  8960 (2025) p. 2).'
+- 'Corrected by the second reader. R44: the longer time after a death holds only for a survivor who is a U.S. citizen
+  or resident (IRC 6013(g)(4)(B)).'
+- 'Corrected by the second reader. R46: added the extension by agreement.'
+- 'Corrected by the second reader. R18: "due date" is the one with extensions (draft Instructions for Form 1040
+  (2026) p. 19). R20: Form 8843 also for J-1 teachers and trainees (Pub. 519 (2025) p. 8). R25: the time limit and
+  the other conditions of the article added (Pub. 519 (2025) p. 67).'

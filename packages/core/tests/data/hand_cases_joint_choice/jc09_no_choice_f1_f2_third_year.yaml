@@ -1,0 +1,178 @@
+id: jc09_no_choice_f1_f2_third_year
+scope: joint_return_election
+story: Kwame (F-1, third calendar year, on OPT) and Abena (F-2) from Ghana sent a joint Form 1040 for 2025. Both
+  were nonresidents all year, also on December 31. No choice exists for them, also no First-Year Choice. Right is
+  Form 1040-NR for Kwame alone, married filing separately, and only Form 8843 for Abena.
+facts:
+  tax_year: 2025
+  filing_status: married filing jointly (as sent, wrong)
+  married_since: '2022-07-16'
+  state: Missouri (no community property)
+  people:
+  - name: Kwame
+    born: '1996-05-05'
+    citizen_and_resident_of: Ghana (no income tax treaty in Pub. 901)
+    visa_timeline:
+    - F-1 from 2023-08-20 on (degree until May 2025, OPT since June 2025)
+    days_in_us:
+      '2025': 365
+      '2024': 366
+      '2023': 134
+    exempt_days_2025: 365
+    days_counted_2025: 0
+    days_counted_2024: 0
+    days_counted_2023: 0
+    blind: false
+    ssn: valid for work, issued before the due date
+  - name: Abena
+    born: '1997-01-30'
+    citizen_and_resident_of: Ghana
+    visa_timeline:
+    - F-2 from 2023-08-20 on
+    days_in_us:
+      '2025': 365
+      '2024': 366
+      '2023': 134
+    exempt_days_2025: 365
+    days_counted_2025: 0
+    days_counted_2024: 0
+    days_counted_2023: 0
+    blind: false
+    ssn: none, not allowed to work
+    itin: Form W-7 was sent with the joint return
+    relationship: wife of Kwame
+    income_2025_from_all_countries: 0
+  documents:
+  - form: W-2
+    for: Kwame
+    box_1: 46000
+    box_2: 4900
+    box_17: 1700
+    note: June to December on OPT, boxes 3 to 6 empty
+  - form: 1099-INT
+    for: Kwame
+    box_1: 90
+    payer: U.S. bank
+  filed_return:
+    form: '1040'
+    filing_status: married filing jointly
+    sent_on: '2026-03-10'
+    box_nonresident_or_dual_status_spouse: not checked
+    statement_attached: false
+    lines:
+      1a: 46000
+      1z: 46000
+      2b: 90
+      '9': 46090
+      11a: 46090
+      11b: 46090
+      12e: 31500
+      '14': 31500
+      '15': 14590
+      '16': 1458
+      '18': 1458
+      '22': 1458
+      '24': 1458
+      25a: 4900
+      25d: 4900
+      '33': 4900
+      '34': 3442
+      35a: 3442
+    refund_received: 3442
+  answers:
+    digital_assets: false
+    estimated_tax_paid: 0
+    green_card: false
+    took_steps_for_green_card: false
+    other_income: none
+    joint_return_choice_wanted: true
+expected:
+  form: 1040-NR
+  filing_status: married filing separately
+  choice:
+    section: none possible
+    why:
+    - '6013(g) needs one spouse who is a U.S. citizen or resident on December 31: there is none'
+    - '6013(h) needs residents on December 31: there are none'
+    - 'First-Year Choice needs 31 counted days in a row in 2025: all days are days of a student or of his family
+      and are not counted'
+  lines:
+    1a: 46000
+    1z: 46000
+    '9': 46000
+    11a: 46000
+    11b: 46000
+    '12': 1700
+    '14': 1700
+    '15': 44300
+    '16': 5081
+    '18': 5081
+    '22': 5081
+    '24': 5081
+    25a: 4900
+    25d: 4900
+    '33': 4900
+    '37': 181
+  schedule_a_1040nr:
+    1a: 1700
+    1b: 1700
+    '8': 1700
+  amount_owed: 181
+  to_give_back_and_pay: 3623
+  spouse:
+    who: Abena
+    form: none
+    send: Form 8843 (2025) alone
+  marked: 'Form 1040-NR (2025): checkbox "Other" on top, "Amended" on the entry line'
+  attach:
+  - Form 1040-X with the correct Form 1040-NR attached (Pub. 519 (2025) p. 51)
+  - Schedule A (Form 1040-NR), Schedule OI
+  - Form 8843 (2025) of Kwame with the return; Form 8843 of Abena alone to Austin, TX 73301-0215 (Pub. 519 (2025)
+    p. 8)
+  - Form W-2
+  timetable:
+    due_date_of_the_right_return: '2026-04-15'
+    when: now; interest runs on the tax not paid by April 15, 2026
+working:
+- 'Status: student years 2023, 2024, 2025 are years 1 to 3 of 5, so no day counts for Kwame, and none for Abena
+  as his immediate family (Pub. 519 (2025) p. 7; IRC 7701(b)(3)(D)(i) and (5)). 0 days: nonresident aliens for all
+  of 2025'
+- 'No joint return: "either ... at any time during the taxable year is a nonresident alien" (IRC 6013(a)(1)); the
+  two ways out both need a citizen or resident at the end of the year (IRC 6013(g)(2), (h)(1); Pub. 519 (2025) pp.
+  11 and 13). Form 1040-NR has no box for a joint return'
+- 'No First-Year Choice: days as an exempt person do not count for the 31 days either (IRC 7701(b)(4)(D); Pub. 519
+  (2025) p. 11), and in 2026 they are in the fourth student year and will not meet the test for 2026'
+- 'As sent: 46,000 + 90 - 31,500 = 14,590; Tax Table, row at least 14,550 but less than 14,600, column Married filing
+  jointly = 1,458 (i1040gi 2025, Tax Table p. 70); refund 4,900 - 1,458 = 3,442'
+- 'Line 1a/1z, 9, 11a, 11b: wages, W-2 box 1 = 46,000. Bank interest of 90 is left out (IRC 871(i)(2)(A); Pub. 519
+  (2025) p. 22; Instructions for Form 1040-NR (2025) p. 19)'
+- 'Line 12: no standard deduction for a nonresident (IRC 63(c)(6)(B)); Schedule A (Form 1040-NR): line 1a/1b state
+  income tax = 1,700, line 8 = 1,700'
+- 'Line 15: taxable income = 46,000 - 1,700 = 44,300'
+- 'Line 16: Tax Table, row at least 44,300 but less than 44,350, column Married filing separately = 5,081 (i1040gi
+  2025, Tax Table p. 73). A married nonresident uses this column (Pub. 519 (2025) p. 36)'
+- 'Line 24: total tax = 5,081; line 33 = 4,900; line 37: 5,081 - 4,900 = 181 owed'
+- 'To send now: the refund of 3,442 that was too much + 181 = 3,623, and interest'
+- 'Abena: no income, so no Form 1040-NR (Instructions for Form 1040-NR (2025) p. 7), but Form 8843'
+refuse:
+- 'A joint return for this couple. The program has to say why: both are nonresident aliens on December 31, 2025,
+  and neither IRC 6013(g) nor 6013(h) nor the First-Year Choice is open to them. It should show the right return
+  instead.'
+doubts:
+- 'Exact rule for the day on which a change of status during the year would open the way: if one of them had been
+  in H-1B status for at least 31 days in a row at the end of 2025 (and meets the 2026 test), the First-Year Choice
+  and then 6013(g) or 6013(h) would be possible (jc02).'
+- The rule that a joint return cannot be changed into separate returns after the due date (Reg. 1.6013-1(a)(1))
+  does not keep the wrong joint return alive, because no joint return was allowed here. This is a conclusion from
+  Reg. 1.6013-1(b), not a sentence in the texts.
+- Penalties and interest are not computed.
+- The Tax Table column "Married filing separately" could be left only by married residents of Canada, Mexico or
+  South Korea and U.S. nationals who lived apart for the last 6 months (Pub. 519 (2025) p. 36); not here.
+must_not_be:
+- a statement under 6013(g) or 6013(h) added to the joint return
+- standard deduction on Form 1040-NR
+- two Forms 1040 married filing separately
+- interest 90 on Form 1040-NR
+- a Form 1040-NR for Abena with zeros instead of Form 8843
+notes:
+- 'Second reader, December 22, 2026: worked again from the facts alone; all amounts agree.'

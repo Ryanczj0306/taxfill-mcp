@@ -2102,7 +2102,7 @@ def test_jt5f_schedule_3a_is_a_new_form_key_with_its_unconditional_legs():
                                    "4 == sched_2.20"}
     radios = [(pf.line, pf.on_state) for pf in new.fields if pf.group in ("line6", "line7", "line8")]
     assert radios == [("6.yes", "/1"), ("6.no", "/2"), ("7.yes", "/1"), ("7.no", "/2"), ("8.yes", "/1"), ("8.no", "/2")]
-    # No pack before 2026 — the schedule is new with REG-119882-25 (P-023).
+    # No pack before 2026 — the schedule is new that year, and so is its rule, T.D. 10064 (P-023).
     assert not (REPO_ROOT / "formpacks/federal/2025/sched_3a").exists()
 
 

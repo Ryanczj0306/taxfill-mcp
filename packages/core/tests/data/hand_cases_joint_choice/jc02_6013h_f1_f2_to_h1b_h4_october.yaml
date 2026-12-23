@@ -1,0 +1,247 @@
+id: jc02_6013h_f1_f2_to_h1b_h4_october
+scope: joint_return_election
+story: Bikash (F-1) and Sunita (F-2) are here since August 2022. On October 1, 2025 they changed to H-1B and H-4.
+  They were in the country all year. Both make the First-Year Choice and are residents from October 1; then both
+  choose to be treated as residents for all of 2025 (IRC 6013(h)) and send one joint Form 1040. One W-2 for the
+  whole year, with social security tax only from October.
+facts:
+  tax_year: 2025
+  filing_status: married filing jointly
+  married_since: '2021-12-03'
+  state: Georgia (no community property)
+  people:
+  - name: Bikash
+    born: '1994-03-21'
+    citizen_and_resident_of: Nepal (no income tax treaty in Pub. 901)
+    visa_timeline:
+    - F-1 from 2022-08-12 through 2025-09-30 (degree, then OPT and STEM OPT)
+    - H-1B from 2025-10-01 on, same employer
+    days_in_us:
+      '2025': 365
+      '2024': 366
+      '2023': 365
+      '2022': 142
+    exempt_days_2025: 273
+    days_counted_2025: 92
+    days_counted_2024: 0
+    days_counted_2023: 0
+    blind: false
+    ssn: valid for work, issued before the due date
+  - name: Sunita
+    born: '1996-11-09'
+    citizen_and_resident_of: Nepal
+    visa_timeline:
+    - F-2 from 2022-08-12 through 2025-09-30
+    - H-4 from 2025-10-01 on
+    days_in_us:
+      '2025': 365
+      '2024': 366
+      '2023': 365
+      '2022': 142
+    exempt_days_2025: 273
+    days_counted_2025: 92
+    days_counted_2024: 0
+    days_counted_2023: 0
+    blind: false
+    ssn: none, not allowed to work
+    itin: none yet; Form W-7 goes with the return
+    relationship: wife of Bikash
+    income_2025_from_all_countries: 0
+  documents:
+  - form: W-2
+    for: Bikash
+    box_1: 96000
+    box_2: 15300
+    box_3: 24000
+    box_4: 1488.0
+    box_5: 24000
+    box_6: 348.0
+    box_17: 4300
+    note: pay 8,000 a month; boxes 3 and 5 cover October to December only
+  - form: 1099-INT
+    for: joint account
+    box_1: 240
+    payer: U.S. bank, credited 20 a month
+  answers:
+    can_be_claimed_as_dependent: false
+    digital_assets: false
+    foreign_accounts: false
+    main_home_in_us_more_than_half_of_2025: true
+    spouse_itemizes_separately: false
+    estimated_tax_paid: 0
+    green_card: false
+    income_from_abroad_of_either_spouse_in_2025: 0
+    other_income: none
+    itemize: standard deduction is larger
+    first_year_choice_wanted:
+      Bikash: true
+      Sunita: true
+    was_a_resident_in_2024:
+      Bikash: false
+      Sunita: false
+    meets_substantial_presence_test_2026:
+      Bikash: true
+      Sunita: true
+    days_abroad_in_2026_before_the_test_is_met: 0
+    joint_return_choice_wanted: true
+    earlier_choice_6013g_or_6013h_by_either_spouse: false
+expected:
+  form: '1040'
+  filing_status: married filing jointly
+  choice:
+    section: 6013(h)
+    status_on_january_1:
+      Bikash: nonresident alien
+      Sunita: nonresident alien
+    status_on_december_31:
+      Bikash: resident alien by First-Year Choice
+      Sunita: resident alien by First-Year Choice
+    first_year_choice_needed:
+    - Bikash
+    - Sunita
+    residency_starting_date: '2025-10-01'
+    name_in_the_box: Bikash and Sunita
+    stays_in_force_after_2025: false
+  lines:
+    1a: 96000
+    1z: 96000
+    2b: 240
+    '9': 96240
+    11a: 96240
+    11b: 96240
+    12e: 31500
+    '14': 31500
+    '15': 64740
+    '16': 7290
+    '18': 7290
+    '22': 7290
+    '24': 7290
+    25a: 15300
+    25d: 15300
+    '33': 15300
+    '34': 8010
+    35a: 8010
+  refund: 8010
+  marked: 'Box in the Filing Status section of Form 1040 (2025) checked, names entered: Bikash and Sunita. Not marked
+    "Dual-Status Return"'
+  attach:
+  - 'First-Year Choice statement of Bikash: name, address, choice for 2025, not a resident in 2024, resident by
+    the substantial presence test in 2026, number of days in the U.S. in 2026, the 31-day period and the period
+    of continuous presence in 2025 (October 1 to December 31), days of absence counted as presence: none (Pub. 519
+    (2025) p. 11)'
+  - First-Year Choice statement of Sunita with the same points
+  - 'Statement for the choice under IRC 6013(h), signed by both: (1) declaration that both qualify to make the choice
+    and choose to be treated as U.S. residents for the entire tax year; (2) name, address and SSN or ITIN of each
+    (Pub. 519 (2025) p. 12; Reg. 1.6013-7(a)(3) with 1.6013-6(a)(4)(ii))'
+  - Form 8843 (2025) of Bikash and of Sunita for the days until September 30 that are not counted (Pub. 519 (2025)
+    p. 8)
+  - Form W-7 for the ITIN of Sunita (Instructions for Form 1040 (2025) p. 13)
+  - Form W-2
+  - Signatures of both spouses on the joint return (Reg. 1.6013-1(a)(2); Pub. 501 (2025) p. 7)
+  timetable:
+    form_4868_by: '2026-04-15'
+    pay_with_form_4868: 0
+    first_day_the_joint_return_can_be_sent: '2026-06-02'
+    last_day: '2026-10-15'
+  without_choice:
+    returns:
+    - who: Bikash
+      form: 1040-NR
+      filing_status: married filing separately
+      lines:
+        1a: 96000
+        1z: 96000
+        '9': 96000
+        11a: 96000
+        11b: 96000
+        '12': 4300
+        '14': 4300
+        '15': 91700
+        '16': 15094
+        '18': 15094
+        '22': 15094
+        '24': 15094
+        25a: 15300
+        25d: 15300
+        '33': 15300
+        '34': 206
+        35a: 206
+      schedule_a_1040nr:
+        1a: 4300
+        1b: 4300
+        '8': 4300
+      refund: 206
+      due: '2026-04-15'
+    - who: Sunita
+      form: none
+      why: no income; only Form 8843, by the due date to Austin, TX 73301-0215 (Pub. 519 (2025) p. 8)
+    total_tax: 15094
+    choice_saves: 7804
+working:
+- 'Status without any choice: F-1 and F-2 days are not counted in the first 5 calendar years; 2022 to 2025 are years
+  1 to 4 (Pub. 519 (2025) p. 7; IRC 7701(b)(5)(E)(ii)). Counted in 2025: October 31 + November 30 + December 31
+  = 92 days, less than 183. Both are nonresidents for all of 2025'
+- 'First-Year Choice (Pub. 519 (2025) pp. 10-11; IRC 7701(b)(4)), asked for each spouse: not a resident in 2024:
+  yes; 31 counted days in a row in 2025: yes, from October 1; at least 75% of the days from October 1 to December
+  31: 92 of 92 = 100%; meets the test for 2026: yes, later. Residence starts October 1, 2025'
+- 'When the 2026 test is met: 92 / 3 = 30.67; 152 + 30.67 = 182.67 is too few, 153 + 30.67 = 183.67 is enough; the
+  153rd day of 2026 is June 2 (31 + 28 + 31 + 30 + 31 = 151 through May 31). Before that day neither Form 1040 nor
+  the statement can be filed (Pub. 519 (2025) p. 11)'
+- 'Both were nonresidents on January 1 and are residents on December 31, and they are married to each other: IRC
+  6013(h) fits (Reg. 1.6013-7(a)(1): two nonresidents who are both residents on the last day qualify; Pub. 519 (2025)
+  p. 11)'
+- 'Line 1a/1z: wages, W-2 box 1 = 96,000 (the whole year, not only October to December)'
+- 'Line 2b: taxable interest, 1099-INT box 1 = 240, also the 180 from before October, because both are treated as
+  residents for the whole year (Pub. 519 (2025) p. 11). Not over 1,500 and no foreign account, so no Schedule B
+  (f1040sb 2025, note at line 4)'
+- 'Line 9: total income = 96,240; lines 11a/11b: AGI = 96,240'
+- 'Line 12e: standard deduction for married filing jointly printed on Form 1040 (2025) p. 2 = 31,500. The restrictions
+  for dual-status years do not apply (Pub. 519 (2025) p. 12)'
+- 'Line 14 = 31,500; line 15: taxable income = 96,240 - 31,500 = 64,740'
+- 'Line 16: Tax Table, row at least 64,700 but less than 64,750, column Married filing jointly = 7,290 (i1040gi
+  2025, Tax Table p. 75)'
+- 'Line 22 = 7,290; line 24: total tax = 7,290'
+- 'Line 25d: withholding = 15,300 (W-2 box 2)'
+- 'Line 33 = 15,300; line 34/35a: 15,300 - 7,290 = 8,010 refund'
+- 'Without the choice: Form 1040-NR of Bikash, married filing separately. Bank interest is left out (Pub. 519 (2025)
+  p. 22; IRC 871(i)(2)(A)). No standard deduction; state income tax 4,300 on Schedule A (Form 1040-NR) lines 1a,
+  1b and 8, below the limit of 20,000. 96,000 - 4,300 = 91,700; Tax Table, row at least 91,700 but less than 91,750,
+  column Married filing separately = 15,094 (i1040gi 2025, Tax Table p. 78); refund 15,300 - 15,094 = 206'
+- The choice saves 15,094 - 7,290 = 7,804 (refund 8,010 instead of 206)
+- 'Form 4868 by April 15, 2026: the tax is figured as if each were a nonresident alien the entire year (Pub. 519
+  (2025) p. 11) = 15,094, less than the 15,300 withheld, so nothing has to be paid with it'
+- 'Social security and Medicare tax: nothing for January to September stays right, although they are treated as
+  residents for the income tax of the whole year. The student exemption looks at the real status (IRC 3121(b)(19)),
+  and the choice is for chapters 1 and 24 only (IRC 6013(h)(1)). Check of the W-2: 24,000 x 6.2% = 1,488.00; 24,000
+  x 1.45% = 348.00'
+refuse: []
+doubts:
+- 'A second way gives the same 2025 figures: only one spouse makes the First-Year Choice and both use IRC 6013(g),
+  because then one is a resident and the other a nonresident on December 31 (Pub. 519 (2025) p. 13). That choice
+  would stay in force for later years. Used here: both First-Year Choices and 6013(h), as it is for one year only.'
+- 'If Bikash already sent Form 1040-NR in April: a joint Form 1040-X is possible for the choice under 6013(h) within
+  the time limits (Pub. 519 (2025) p. 12), but the texts here do not say that a First-Year Choice can still be made
+  after a first return without it. IRC 7701(b)(4)(E) says "on the individual''s tax return for the election year",
+  and Pub. 519 p. 11 treats a person who did not follow the procedure as a nonresident all year, unless he shows
+  by clear and convincing evidence that he took reasonable steps. 26 CFR 301.7701(b)-4 has to be read before a program
+  offers this. So the safe advice is: do not send Form 1040-NR first, send Form 4868.'
+- Every day abroad in 2026 moves June 2 to a later date. The program has to ask for the days of 2026.
+- 'Days in transit and the day of the change of status: October 1 counts as an H-1B/H-4 day here.'
+- 'Whether a joint return with the signed statement may be sent electronically is not said in the texts. Pub. 519
+  (2025) p. 48 says that dual-status taxpayers cannot e-file, but this stands in chapters 6 and 7 for dual-status
+  returns, and p. 12 and p. 13 take couples who make the choice out of the chapter 6 rules. Reading used: none;
+  a paper return with the statement is always safe.'
+- 'State return: none of the texts says whether the state follows the federal choice. The key covers the federal
+  return only.'
+must_not_be:
+- refund 206 shown as the only result
+- line 1a = 24,000 (only the H-1B months)
+- line 2b = 60 (only the interest from October)
+- line 12e = 4,300 or line 12c "dual-status alien" checked
+- a joint return dated before June 2, 2026
+- extra social security or Medicare tax for January to September
+- only one First-Year Choice statement together with 6013(h)
+notes:
+- 'Second reader, December 22, 2026: worked again from the facts alone; all amounts agree.'
+- 'Corrected: page in the doubt about electronic filing, p. 12 and not p. 11 (the sentence about chapter 6 stands
+  on top of p. 12).'

@@ -1,0 +1,114 @@
+id: e19b_f1_2022_to_h1b_2026
+scope: residence_test
+story: 'Came as an F-1 student in August 2022, H-1B from October 1, 2026. 2026 is the fifth student year, so only
+  the 92 H-1B days count: nonresident for all of 2026, Form 1040-NR.'
+facts:
+  tax_year: 2026
+  filing_status: single
+  people:
+  - name: Luana
+    born: '2000-07-23'
+    citizen_and_resident_of: Brazil
+    visa_timeline:
+    - F-1 from 2022-08-15 through 2026-09-30 (degree, then OPT and STEM OPT)
+    - H-1B from 2026-10-01 on, same employer
+    days_in_us:
+      '2026': 365
+      '2025': 365
+      '2024': 366
+      '2023': 365
+      '2022': 139
+    blind: false
+    exempt_days_2026: 273
+    days_counted_2026: 92
+    days_counted_2025: 0
+    days_counted_2024: 0
+  documents: []
+  answers:
+    green_card: false
+    took_steps_for_green_card: false
+    earlier_f_j_m_q_visits: none
+    first_year_choice_wanted: false
+    wages_with_withholding_in_2026: true
+expected:
+  form: 1040-NR
+  residence_2026: nonresident alien for the whole year
+  dual_status: false
+  substantial_presence_test:
+    student_years_not_counted:
+    - 2022
+    - 2023
+    - 2024
+    - 2025
+    - 2026
+    days_excluded_2026: 273
+    days_counted_2026: 92
+    days_counted_2025: 0
+    days_counted_2024: 0
+    testing_days: 92
+    needed: 183
+    met: false
+  form_8843_with_the_2026_return: true
+  due: '2027-04-15'
+  cells_by_pack_key:
+    f8843:
+      1a: F-1, August 15, 2022
+      1b: 'H-1B; changed October 1, 2026; before: F-1'
+      '2': Brazil
+      3a: Brazil
+      4a.2026: 365
+      4a.2025: 365
+      4a.2024: 366
+      4b: 273
+      '11.2022': F
+      '11.2023': F
+      '11.2024': F
+      '11.2025': F
+      12.no: true
+      13.no: true
+    sched_oi:
+      a: Brazil
+      b: Brazil
+      c.no: true
+      d1.no: true
+      d2.no: true
+      e: H-1B
+      f.yes: true
+      f.details: 'October 1, 2026: F-1 to H-1B'
+      h.2024: 366
+      h.2025: 365
+      h.2026: 365
+working:
+- 'Student years: 2022 (139 days), 2023, 2024, 2025 and 2026 are 5 calendar years, not more than 5, so the F-1 days
+  of 2026 do not count (IRC 7701(b)(5)(E)(ii); draft Instructions for Form 1040-NR (2026) p. 13; Publication 519 (2025)
+  p. 7)'
+- 'F-1 days January 1 to September 30, 2026: 31 + 28 + 31 + 30 + 31 + 30 + 31 + 31 + 30 = 273, excluded'
+- 'H-1B days October 1 to December 31, 2026: 31 + 30 + 31 = 92, counted'
+- 'Test for 2026: 92 x 1 + 0 x 1/3 + 0 x 1/6 = 92, less than 183: not met. No green card. Nonresident for all of 2026'
+- 'Return: Form 1040-NR with Schedule OI (item F: change from F-1 to H-1B on 10/01/2026) and Form 8843 (line 4b =
+  273); due April 15, 2027, because there were wages with withholding (draft Instructions for Form 1040-NR (2026)
+  p. 13)'
+- Social security and Medicare tax is due from October 1, 2026, the first day in H-1B status (IRC 3121(b)(19) covers
+  only F, J, M and Q)
+- '2027: with 92 days in 2026 (92/3 = 30.67) the test for 2027 is met on day 153 of 2027, June 2, 2027, if the person
+  stays; then she is a resident from January 1, 2027'
+refuse: []
+doubts:
+- 'First-Year Choice (IRC 7701(b)(4); Publication 519 (2025) pp. 10-11): she could choose to be a resident from October
+  1, 2026, and 2026 would be a dual-status year (Form 1040 marked "Dual-Status Return" with a Form 1040-NR statement,
+  no standard deduction). It can be made only after the 2027 test is met, about June 2, 2027, so with Form 4868. It
+  is the filer''s choice; without it the answer is nonresident.'
+- Publication 519 for 2026 is not out yet; the residence rules are taken from the Code and the 2025 edition.
+must_not_be:
+- resident for 2026 because 365 days were spent in the United States
+- dual status from October 1, 2026 without a First-Year Choice
+- Form 1040
+basis:
+  final:
+  - IRC 7701(b)(1) to (5), 3121(b)(19) (uscode.house.gov)
+  - Publication 519 (2025), the latest edition on irs.gov on 2026-12-22 (no 2026 edition yet) pp. 7 and 9-11
+  - Form 1040-NR (2026), final, created 12/1/26 (irs-prior/f1040nr--2026.pdf)
+  - Schedule OI (Form 1040-NR) (2026), final, created 6/9/26
+  - Form 8843 (2026), final, created 5/11/26
+  draft:
+  - Instructions for Form 1040-NR (2026), DRAFT of Dec 10, 2026 (irs-dft/i1040nr--dft.pdf) pp. 12-15

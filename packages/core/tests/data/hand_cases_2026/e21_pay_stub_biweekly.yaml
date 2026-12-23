@@ -1,0 +1,129 @@
+id: e21_pay_stub_biweekly
+scope: pay_stub_estimate
+story: Estimate on December 22, 2026 from a pay stub. Paid every two weeks on Friday; the latest stub is dated December
+  11, so one check (December 25) is still to come in 2026. She had a raise in July, so the average of the year is
+  not the amount of the last check. Single, no other income.
+facts:
+  tax_year: 2026
+  as_of: '2026-12-22'
+  filing_status: single
+  people:
+  - name: Abby
+    born: '1996-03-29'
+    status: U.S. citizen, in the U.S. all of 2026
+    ssn: valid for work, issued before the due date
+    blind: false
+  residency: U.S. citizen(s) or full-year resident(s) as stated under people
+  documents:
+  - form: pay stub
+    for: Abby
+    pay_date: '2026-12-11'
+    pay_frequency: every two weeks, on Friday
+    same_employer_all_year: true
+    this_period:
+      gross: 3300
+      federal_income_tax: 372
+      pretax_401k: 165
+      section_125_premiums: 60
+    year_to_date:
+      gross: 79900
+      federal_income_tax: 8754
+      pretax_401k: 3995
+      section_125_premiums: 1500
+  answers:
+    can_be_claimed_as_dependent: false
+    digital_assets: false
+    foreign_accounts: false
+    main_home_in_us_more_than_half_of_2026: true
+    citizen_or_work_authorized_when_filing: true
+    spouse_itemizes_separately: false
+    estimated_tax_paid: 0
+    other_income: none
+    itemize: standard deduction is larger
+    state_income_tax: not given
+expected:
+  form: '1040'
+  pay_dates_left_in_2026:
+  - '2026-12-25'
+  projected_w2:
+    box_1: 77480
+    box_2: 9126
+    box_3: 81640
+    box_4: 5061.68
+    box_5: 81640
+    box_6: 1183.78
+    box_12:
+    - code: D
+      amount: 4160
+  lines:
+    1a: 77480
+    1z: 77480
+    '9': 77480
+    11a: 77480
+    11b: 77480
+    12e: 16100
+    '14': 16100
+    '15': 61380
+    '16': 8215
+    '18': 8215
+    '22': 8215
+    24a: 8215
+    24c: 8215
+    25a: 9126
+    25d: 9126
+    '33': 9126
+    '34': 911
+    35a: 911
+  refund: 911
+  cells_by_pack_key:
+    f1040:
+      main_home_in_us: true
+      filing_status.single: true
+      digital_assets.no: true
+      citizen_or_work_authorized.you.yes: true
+working:
+- 'Pay days of 2026, every 14 days back from December 11: January 9 to December 11 = 25; then December 25 = the 26th.
+  The next one, January 8, 2027, is 2027 pay'
+- 'Wages count in the year they are paid, not the year they are earned: "Calendar year basis" (Instructions for Forms
+  W-2 and W-3 (2026) p. 16; the example there: work from December 13 to 26, 2026, paid on January 1, 2027, belongs
+  to the 2027 Form W-2)'
+- 'How the year to date came about: 13 checks of 3,100 (January 9 to June 26) and 12 of 3,300 (July 10 to December
+  11): 40,300 + 39,600 = 79,900; federal tax 13 x 330 + 12 x 372 = 8,754; 401(k) 13 x 155 + 12 x 165 = 3,995; premiums
+  25 x 60 = 1,500'
+- 'One more check like the last one. Full year: gross 79,900 + 3,300 = 83,200; federal tax 8,754 + 372 = 9,126; 401(k)
+  3,995 + 165 = 4,160; section 125 premiums 1,500 + 60 = 1,560'
+- 'Box 1 = gross pay less the 401(k) deferral and less the section 125 premiums (Instructions for Forms W-2 and W-3
+  (2026) pp. 17-18: elective deferrals are not in box 1; Publication 15-B (2026) pp. 4-5: cafeteria plan benefits):
+  83,200 - 4,160 - 1,560 = 77,480'
+- 'Boxes 3 and 5 = gross pay less only the section 125 premiums: the 401(k) deferral stays in social security and
+  Medicare wages (Instructions for Forms W-2 and W-3 (2026) pp. 18-19; Publication 15 (2026) p. 51): 83,200 - 1,560
+  = 81,640'
+- 'Box 4: 81,640 x 6.2% = 5,061.68; box 6: 81,640 x 1.45% = 1,183.78; box 2 = 9,126'
+- 'Line 15: 77,480 - 16,100 = 61,380'
+- 'Line 16: Tax Table, row at least 61,350 but less than 61,400, column Single = 8,215 (Publication 1040 (2026) p.
+  9). Check: 5,800 + 22% x (61,375 - 50,400) = 8,214.50'
+- 'Line 24a = line 24c = 8,215; line 33 = 9,126; line 34/35a: 911 refund'
+refuse: []
+doubts:
+- 'An estimate: the remaining check is taken to be the same as the last one. A bonus, unpaid leave, a new Form W-4
+  or a year-end correction changes it. Only the Form W-2 (due February 1, 2027) is final.'
+- Box 1 can be higher than this if the employer adds taxable benefits at year-end that the stub does not show (for
+  example group-term life insurance over 50,000).
+- The task gave only the pay rhythm and the date of this stub; the amounts are invented here.
+- December 25, 2026 is a federal holiday. A payment moved to the day before (December 24) is still 2026 pay. A pay
+  day that falls on January 1, 2027 but is paid on December 31, 2026 would count for 2026.
+must_not_be:
+- 26 x 3,300 = 85,800 or 79,900 / 25 x 26 = 83,096 as the gross pay
+- two more checks (January 8, 2027 is 2027 pay)
+- no more checks (December 11 taken as the last one)
+- boxes 3 and 5 = 77,480
+basis:
+  final:
+  - Instructions for Forms W-2 and W-3 (2026), Jan 29, 2026 (irs-prior/iw2w3--2026.pdf) pp. 16-19 and 21
+  - Publication 15 (2026) p. 51; Publication 15-B (2026) pp. 4-5
+  - Form 1040 (2026), final, created 11/17/26 (irs-prior/f1040--2026.pdf)
+  - Rev. Proc. 2025-32 (irs-drop/rp-25-32.pdf) sec. 4.01 and 4.14
+  - 'Publication 1040 (2026), Aug 28, 2026: Tax Table pp. 2-13, Tax Computation Worksheet pp. 14-15, EIC Table pp.
+    16-27 (irs-prior/p1040--2026.pdf)'
+  - Form 1040-ES (2026), Feb 12, 2026 (irs-prior/f1040es--2026.pdf) p. 2 (184,500)
+  draft: []

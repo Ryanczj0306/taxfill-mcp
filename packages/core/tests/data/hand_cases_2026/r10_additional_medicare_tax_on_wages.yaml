@@ -1,0 +1,168 @@
+id: r10_additional_medicare_tax_on_wages
+scope: resident_common
+story: 'It can happen: high Medicare wages, low income, and refundable credits. An H-1B engineer cut her hours; 170,000
+  of deferred pay vested in 2026 and is taxed for Medicare now but for income tax only when it is paid. Box 5 is 212,000,
+  box 1 is 42,000. The Additional Medicare Tax of 108 is not a tax of subtitle A, so it does not lower the refunded part.'
+facts:
+  tax_year: 2026
+  filing_status: head of household
+  people:
+  - name: Ingrid
+    born: '1984-12-01'
+    status: 'citizen of Norway, H-1B, in the U.S. since 2019: resident alien for the whole year'
+    ssn: valid for work with DHS authorization, issued before the due date
+    blind: false
+  - name: Nils
+    born: '2019-11-11'
+    relationship: child, dependent, lived with the filer(s) in the U.S. 12 months, U.S. citizen, SSN valid for work
+    income: 0
+  residency: resident alien(s) for the whole year under the green card or substantial presence test, as stated under people
+  documents:
+  - form: W-2
+    for: Ingrid
+    box_1: 42000
+    box_2: 1800
+    box_3: 184500
+    box_4: 11439.0
+    box_5: 212000
+    box_6: 3182.0
+  answers:
+    can_be_claimed_as_dependent: false
+    digital_assets: false
+    foreign_accounts: false
+    main_home_in_us_more_than_half_of_2026: true
+    citizen_or_work_authorized_when_filing: true
+    spouse_itemizes_separately: false
+    estimated_tax_paid: 0
+    other_income: none
+    itemize: standard deduction is larger
+    investment_income: 0
+    paid_more_than_half_of_the_home: true
+    wants_eic: true
+    status_when_filing: H-1B; none of the groups of 8 U.S.C. 1641
+    wants_federal_public_benefit: true
+expected:
+  form: '1040'
+  lines:
+    1a: 42000
+    1z: 42000
+    '9': 42000
+    11a: 42000
+    11b: 42000
+    12e: 24150
+    '14': 24150
+    '15': 17850
+    '16': 1791
+    '18': 1791
+    '19': 1791
+    '21': 1791
+    '22': 0
+    '23': 108
+    24a: 108
+    24c: 108
+    25a: 1800
+    25c: 108
+    25d: 1908
+    27a: 1529
+    '28': 409
+    32a: 1938
+    32b: 1938
+    32c: 0
+    '33': 1908
+    '34': 1800
+    35a: 1800
+  form_8959:
+    '1': 212000
+    '4': 212000
+    '5': 200000
+    '6': 12000
+    '7': 108
+    '12': 108
+    '19': 3182
+    '20': 212000
+    '21': 3074
+    '22': 108
+    '24': 108
+  schedule_2:
+    '15': 0
+    17b: 108
+    17d: 108
+    '20': 108
+    '21': 108
+  schedule_8812:
+    '1': 42000
+    '3': 42000
+    '4': 1
+    '5': 2200
+    '8': 2200
+    '9': 200000
+    '10': 0
+    '11': 0
+    '12': 2200
+    '13': 1791
+    '14': 1791
+    16a: 409
+    16b: 1700
+    '17': 409
+    18a: 42000
+    '19': 39500
+    '20': 5925
+    '27': 409
+  schedule_3a:
+    1a: 1938
+    1b: 0
+    '2': 1938
+    '3': 108
+    '4': 108
+    '5': 0
+    '6': 1938
+    '7': 'Yes'
+    '8': 1938
+  refund: 1800
+  refund_without_rule: 3738
+  refunded_part: 1938
+  by_status:
+    citizen_national_or_qualified_alien:
+      refund: 3738
+    all_recorded_as_not_qualified:
+      refund: 1800
+    one_spouse_qualified: does not apply, not a joint return
+    t_status:
+      refund: 3738
+    not_recorded:
+      count_on:
+        refund: 1800
+      at_most:
+        refund: 3738
+      ask: true
+working:
+- 'Line 15: 42,000 - 24,150 = 17,850; line 16: Tax Table row 17,850-17,900, Head of household = 1,791 (p. 4)'
+- 'Schedule 8812: line 14 = 1,791; line 16a = 409; line 20 = 15% x 39,500 = 5,925; line 27 = 409'
+- 'Line 27a: earned income counts only pay that is in income (IRC 32(c)(2)(A)(i)): 42,000. EIC Table row 42,000-42,050,
+  not joint, 1 child = 1,529 (p. 22). Check: 4,427 - 15.98% x (42,025 - 23,890) = 1,529.03'
+- 'Form 8959: 0.9% x (212,000 - 200,000) = 108 -> Schedule 2 line 17b -> line 20 -> line 21 -> Form 1040 line 23. Withheld:
+  3,182 - 1.45% x 212,000 = 108 -> line 25c'
+- 'Schedule 3-A: line 3 = 108; line 4 = 108; line 5 = 0; refunded part 1,529 + 409 = 1,938'
+- 'Without the rule: 1,908 + 1,938 - 108 = 3,738. With it: 1,908 - 108 = 1,800'
+refuse: []
+doubts:
+- Schedule 3-A and its instructions are drafts older than the final rule. The amounts follow the regulation; the line numbers
+  follow the draft.
+- A second way to the same result is a large business loss of one spouse beside high wages of the other. It needs more inputs
+  (loss limits of IRC 461(l), 465 and 469) and is not worked out here.
+must_not_be:
+- 1,908 (Schedule 2 line 20 not taken off, refunded part 1,830)
+- 3,738 as the only figure
+basis:
+  final:
+  - T.D. 10064 (FR Doc. 2026-26208), 26 CFR 1.24-3(c), (d), 1.32-4(c), (d) and 1.32-4(b)
+  - IRC 3101(b)(2) (subtitle C) and 3121(v)(2)
+  - Form 1040 (2026), final, created 11/17/26
+  - Form 8959 (2026), final, created 5/27/26
+  - Schedule 2 (Form 1040) (2026), final, created 4/27/26
+  - Schedule 8812 (Form 1040) (2026), final, created 8/18/26
+  - 'Rev. Proc. 2025-32 sec. 4 (pp. 13-18): standard deduction, child tax credit, earned income credit, adoption credit'
+  - 'Publication 1040 (2026), Aug 28, 2026: Tax Table pp. 2-13, Tax Computation Worksheet pp. 14-15, EIC Table pp. 16-27'
+  draft:
+  - Schedule 3-A (Form 1040) (2026), DRAFT created 6/24/26
+  - Instructions for Form 1040 (2026), DRAFT of Nov 24, 2026, pp. 44-52, 65 and 122-124
