@@ -4,6 +4,7 @@ worked by hand beside its test, from the official text that is named there, befo
 from __future__ import annotations
 
 from datetime import date
+from decimal import Decimal
 
 import pytest
 import yaml
@@ -720,3 +721,72 @@ def test_the_earned_income_credit_comes_off_the_payroll_tax():
     assert (_amount(est, "eitc"), _amount(est, "actc_refundable")) == (-4_511, -1_609) and est.point == est.low == 6_120
     slots = [line.slot for line in est.composition]
     assert slots.index("actc_refundable") < slots.index("eitc")
+
+
+# ── open amounts in the range: Form 8863 line 7 (IRC 25A(i), 1(g)), the foreign tax credit without Form 1116 (IRC 904(j)) ──
+
+
+@pytest.mark.parametrize("year,born,wages,low,point,words", [
+    # Instructions for Form 8863 (2025), line 7: no refunded part for a filer who was "Over age 18 and under age 24 at the end of
+    # 2025 and a full-time student" with earned income "less than one-half of your support", a parent alive, no joint return.
+    # Single, 1,000 withheld, 4,000 of expenses: credit 2,500, 1,000 of it refunded. 20,000 - 15,750 = 4,250, tax 428, paid by the
+    # rest: 2,000. Without the refunded part: 1,000.
+    (2025, "2002-06-01", 20_000, 1_000, 2_000, "you were a full-time student, you earned less than half"),
+    # Instructions for Form 8615 (2025): born on January 1, 2002 counts as 24 at the end of 2025.
+    (2025, "2002-01-02", 20_000, 1_000, 2_000, "you were a full-time student"), (2025, "2002-01-01", 20_000, 2_000, 2_000, None),
+    # At 18 nobody asks for a full-time student, under 18 nobody for the support.
+    (2025, "2007-06-01", 20_000, 1_000, 2_000, "It is not refunded if you earned less than half of your own support and a parent"),
+    (2025, "2008-01-02", 20_000, 1_000, 2_000, "It is not refunded if a parent of yours was alive"),
+    # 2019: 20,000 - 12,200 = 7,800, tax 783, less than 1,500: the same figures. 2026: 3,900, tax 393.
+    (2019, "1996-06-01", 20_000, 1_000, 2_000, "full-time student"), (2019, "1996-01-01", 20_000, 2_000, 2_000, None),
+    (2026, "2003-06-01", 20_000, 1_000, 2_000, "full-time student"),
+    # 40,000 - 15,750 = 24,250, tax 2,675: the whole credit of 2,500 lowers the tax, refunded or not. 1,000 - 175 = 825.
+    (2025, "2002-06-01", 40_000, 825, 825, None),
+])
+def test_the_refunded_education_credit_of_a_filer_under_24_is_open(year, born, wages, low, point, words):
+    income = IncomeSnapshot(wages=wages, federal_withholding=1_000, aotc_qualified_expenses=[4_000], aotc_students_ssn_ok=[True])
+    est = estimate_refund(_filer(born=born, tax_id=SSN), year, income)
+    assert (est.low, est.point, est.high) == (low, point, point)
+    assert _says(est, "Form 8863, line 7") == (words is not None) and (words is None or _says(est, words))
+    assert not words or _says(est, "the result is $1,000 lower")
+
+
+def test_the_refunded_education_credit_on_a_joint_return_and_without_a_date_of_birth():
+    # Joint, 36,000 - 31,500 = 4,500, tax 453: 2,000 whatever the age ("You're not filing a joint return" is a condition).
+    income = IncomeSnapshot(wages=36_000, federal_withholding=1_000, aotc_qualified_expenses=[4_000])
+    couple = _filer(JOINT, born="2003-06-01", spouse=_spouse(dob=_ans(date(2003, 7, 1))))
+    est = estimate_refund(couple, 2025, income)
+    assert (est.low, est.point, est.high) == (2_000,) * 3 and not _says(est, "line 7")
+    # Nobody recorded the age: single, 20,000 as above, and 65 or older would change nothing but the tax the credit pays.
+    est = estimate_refund(_filer(born=None), 2025, income.model_copy(update={"wages": 20_000}))
+    assert (est.low, est.point) == (1_000, 2_000) and _says(est, "(record identity.dob)")
+
+
+@pytest.mark.parametrize("year,status,paid,by", [
+    # Instructions for Form 1040 (2025), Schedule 3 line 1: no Form 1116 if "The total of your foreign taxes wasn't more than $300
+    # (not more than $600 if married filing jointly)" and the other conditions are met; "the smaller of (a) your total foreign
+    # taxes, or (b)" the tax. IRC 904(j)(2)(B), the same in every year.
+    (2025, "single", "120", 120), (2025, "single", "300", 300), (2025, "single", "300.40", 0), (2025, JOINT, "600", 600),
+    (2025, JOINT, "601", 0), (2019, "single", "120", 120), (2026, "single", "300", 300),
+])
+def test_a_small_foreign_tax_is_in_the_high_end(year, status, paid, by):
+    couple = {"spouse": _spouse()} if status == JOINT else {}
+    income = IncomeSnapshot(wages=60_000, dividends=3_000, federal_withholding=6_000)
+    plain = estimate_refund(_filer(status, **couple), year, income).point
+    est = estimate_refund(_filer(status, **couple), year, income.model_copy(update={"foreign_tax_paid": Decimal(paid)}))
+    assert (est.low, est.point, est.high) == (plain, plain, plain + by)
+    assert _says(est, f"needs no Form 1116 and the result is ${by:,} higher") == bool(by)
+    assert _says(est, "NOT ESTIMATED — the foreign tax credit") == (not by)
+    if (year, status) == (2025, "single"):   # 63,000 - 15,750 = 47,250, tax 5,435
+        assert plain == 6_000 - 5_435
+
+
+def test_the_foreign_tax_credit_comes_before_the_child_tax_credit():
+    # Schedule 8812, Credit Limit Worksheet A takes Schedule 3 line 1 off the tax. 2025, head of household, one child, 30,000 of pay:
+    # tax 638; 1,562 refunded, with 100 of foreign tax 1,662, still under 1,700. EIC 4,328 - 15.98% x (30,025 - 23,350) = 3,261.
+    income = IncomeSnapshot(wages=30_000, federal_withholding=500, foreign_tax_paid=Decimal(100))
+    est = estimate_refund(_filer(HOH, CHILD), 2025, income)
+    assert (est.low, est.point, est.high) == (5_323, 5_323, 5_423) and 5_323 == 500 + 1_562 + 3_261
+    # No tax, no credit: 10,000 of pay, single at 35 with the EIC of 649 (EIC Table).
+    est = estimate_refund(_filer(), 2025, IncomeSnapshot(wages=10_000, foreign_tax_paid=Decimal(100)))
+    assert (est.low, est.point, est.high) == (649,) * 3 and _says(est, "$100 of foreign tax that you entered does not change")

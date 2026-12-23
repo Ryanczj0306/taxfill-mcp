@@ -379,7 +379,7 @@ def test_1d_an_entry_appears_only_with_its_input():
     assert "threshold (not carried here for 2022)" in _entry(older, "Likely: Schedule B")
 
 
-def test_1d_foreign_tax_is_named_in_the_roadmap_and_never_priced():
+def test_1d_foreign_tax_is_named_in_the_roadmap_and_not_in_the_point():
     profile = Profile(identity=Identity(us_person=_ans(True)),
                       household=Household(marital_status=_ans("unmarried"), filing_status=_ans("single")))
     base = {"wages": 60_000, "federal_withholding": 7_000, "dividends": 2_400}
@@ -388,8 +388,9 @@ def test_1d_foreign_tax_is_named_in_the_roadmap_and_never_priced():
     assert _entry(plain, "Likely: Schedule 3") is None
     entry = _entry(est, "Likely: Schedule 3 (Form 1040), the foreign tax credit")
     assert "$42 of foreign tax" in entry and "Form 1116" in entry
-    assert (est.low, est.point, est.high) == (plain.low, plain.point, plain.high)   # no credit is priced
-    note = next(a for a in est.assumptions if a.startswith("NOT ESTIMATED — the foreign tax credit"))
+    # Up to $300 the credit may need no Form 1116 (Instructions for Form 1040, Schedule 3 line 1): the high end has it.
+    assert (est.low, est.point, est.high) == (plain.low, plain.point, plain.high + 42)
+    note = next(a for a in est.assumptions if "the foreign tax credit needs no Form 1116 and the result is $42 higher" in a)
     assert note in est.what_would_change_it
     couple = IncomeSnapshot(wages=1, foreign_tax_paid=10, spouse=IncomeSnapshot(wages=2, foreign_tax_paid="5.25"))
     assert couple.combined_with_spouse().foreign_tax_paid == Decimal("15.25")

@@ -702,9 +702,9 @@ class IncomeSnapshot(BaseModel):
     foreign_tax_paid: PrintedMoney | None = Field(
         default=None,
         description=(
-            "JW2a: foreign income tax paid, as printed (Form 1099-DIV box 7, or a payer's statement). NOT priced: "
-            "the foreign tax credit is not in this estimate — the roadmap names Schedule 3 and Form 1116, "
-            "and the assumptions say the credit is not estimated. None = not collected."
+            "JW2a: foreign income tax paid, as printed (Form 1099-DIV box 7, or a payer's statement). The point counts "
+            "no foreign tax credit; up to $300 ($600 on a joint return), where the credit may need no Form 1116, the "
+            "high end of the range does. The roadmap names Schedule 3 and Form 1116. None = not collected."
         ),
     )
     spouse: "IncomeSnapshot | None" = Field(
@@ -1105,6 +1105,7 @@ _LEDGER_SLOTS: dict[str, str] = {
     "bottom_line": _SUBTOTAL,
     # operands (effect = -amount unless overridden)
     "income_tax": _OPERAND,
+    "foreign_tax_credit": _OPERAND,   # in the high end only: no fact on the profile settles it
     "education_credits_nonrefundable": _OPERAND,
     "dependent_care_credit_nonrefundable": _OPERAND,
     "odc_nonrefundable": _OPERAND,
@@ -3503,6 +3504,13 @@ _OPEN_FACTS = {
     "age_65":
         "No date of birth is recorded for {whom}, so this estimate takes the amounts for people under 65. If {born} before "
         "January 2, {birth_year}{number}, the result is {by}.",
+    "aotc_refundable":
+        "The refunded part of the American opportunity credit is counted. It is not refunded if {aotc_if} (Form 8863, line 7). "
+        "In that case the result is {by}.",
+    "foreign_tax":
+        "You entered foreign tax, and this estimate counts no credit for it. If all of it was taken from interest and dividends "
+        "that Forms 1099 report to you, and you meet the other conditions that the Form 1040 instructions list for Schedule 3, "
+        "line 1, the foreign tax credit needs no Form 1116 and the result is {by}.",
     "payroll_tax":
         "With three or more children the refunded part of the child tax credit can also rest on the Social Security and Medicare "
         "tax taken from your pay. That tax (W-2 boxes 4 and 6) is not recorded, so this estimate uses 15% of the earned income "
@@ -5159,6 +5167,20 @@ def _price(
 
     # ── Nonrefundable credits (limited by the income tax and the repayment, floor 0) ──
     remaining_tax = income_tax + ptc_repayment
+
+    # Foreign tax credit, before the others (Schedule 3 line 1): a small amount on interest and dividends needs no Form 1116
+    # (IRC 904(j)). Nothing on the profile tells whether the conditions are met: not at the point, and in the high end.
+    ftc_cfg = getattr(credits_block, "foreign_tax_credit", None) if credits_block is not None else None
+    if income.foreign_tax_paid and ftc_cfg and not nonresident and not dual_status:
+        small = ftc_cfg["de_minimis_election"]["creditable_foreign_taxes_limit"]["joint_return" if status == _MFJ else "other"]
+        if notes is not None:
+            notes.add("foreign_tax_small" if income.foreign_tax_paid <= small else "foreign_tax_over")
+        if income.foreign_tax_paid <= small:
+            open_facts.add("foreign_tax")
+            if "foreign_tax" in other_way:
+                used_ftc = min(irs_round(income.foreign_tax_paid), remaining_tax)
+                remaining_tax -= used_ftc
+                comp.append(_line("foreign_tax_credit", label="Less: foreign tax credit (without Form 1116)", amount=-used_ftc))
     earned = max(0, sum(own_earned) + care.taxed)
 
     # Education credits first — the Schedule 8812 credit-limit worksheet subtracts
@@ -5204,7 +5226,13 @@ def _price(
         if edu.total_credit:
             citations.append(edu.citation)
         aotc_refundable = edu.aotc_refundable
-        used_edu = min(edu.total_credit - edu.aotc_refundable, remaining_tax)
+        # Form 8863 line 7 (IRC 25A(i)): some filers under 24 get no refunded part. Born on January 1 counts as a year older
+        # (Instructions for Form 8615).
+        if aotc_refundable and status != _MFJ and (dobs[0] is None or dobs[0] > date(year - 23, 1, 1)):
+            open_facts.add("aotc_refundable")
+            if "aotc_refundable" in other_way:
+                aotc_refundable = 0
+        used_edu = min(edu.total_credit - aotc_refundable, remaining_tax)
         if used_edu:
             remaining_tax -= used_edu
             comp.append(_line("education_credits_nonrefundable", label="Less: education credits (nonrefundable part)", amount=-used_edu))
@@ -6431,14 +6459,20 @@ def estimate_refund(
                 block="tax.salt_cap", item="the itemizing comparison from the state and local tax already known",
                 direction="understates_refund",
             ))
+    # Up to the limit without Form 1116 the credit is an open fact of the range (_OPEN_FACTS); here is what is not in it.
     foreign_tax_note: str | None = None
     foreign_tax = _foreign_tax_paid(income if spouse_split else income.model_copy(update={"spouse": None}))
-    if foreign_tax:
+    foreign_tax_priced = any("foreign_tax" in r.open_facts for r in outcomes.values())
+    if foreign_tax and not foreign_tax_priced and "foreign_tax_small" in notes and "foreign_tax_over" not in notes:
+        assumptions.append(
+            f"The ${foreign_tax:,} of foreign tax that you entered does not change this result: the foreign tax credit only "
+            f"lowers the tax, and here there is no tax left that it could lower.")
+    elif foreign_tax and (not foreign_tax_priced or "foreign_tax_over" in notes and spouse_split and primary != _MFJ):
         foreign_tax_note = (
             f"NOT ESTIMATED — the foreign tax credit: ${foreign_tax:,} of foreign tax was given "
             f"(foreign_tax_paid) and no credit for it is in this estimate, so the refund is understated (or the "
             f"amount owed overstated) by up to that amount — the credit is claimed on Schedule 3 (Form 1040), "
-            f"with Form 1116 unless the exception in the Form 1040 instructions applies."
+            f"with Form 1116{'' if 'foreign_tax_over' in notes else ' unless the exception in the Form 1040 instructions applies'}."
         )
         assumptions.append(foreign_tax_note)
     salt_not_deducted: str | None = None
@@ -6879,9 +6913,16 @@ def estimate_refund(
     numbers = (income.education_ssn_taxpayer, income.education_ssn_spouse)
     number = (f" and {have} a Social Security number valid for work"
               if senior_years and statuses != [_MFS] and any(numbers[i] is None for i in no_dob) else "")
+    aotc_age = born[0] and year - born[0].year + (born[0].month == born[0].day == 1)
+    support, parent = "you earned less than half of your own support", "a parent of yours was alive at the end of the year"
+    aotc_if = (
+        f"you were under 24 at the end of the year (record identity.dob), {parent}, and {support}; from 19 on only if you were "
+        f"also a full-time student" if aotc_age is None else
+        parent if aotc_age < 18 else f"{support} and {parent}" if aotc_age == 18 else
+        f"you were a full-time student, {support}, and {parent}")
     open_notes = [
         _OPEN_FACTS[f].format(by=f"${abs(by):,} {'lower' if by < 0 else 'higher'}", whom=whom, born=born_words,
-                              birth_year=year - 64, number=number) for f, by in open_facts.items()]
+                              birth_year=year - 64, number=number, aotc_if=aotc_if) for f, by in open_facts.items()]
     assumptions.extend(open_notes)
     if income.spouse is not None and not spouse_split:
         # Never infer 'married' from income data: the spouse snapshot is IGNORED until
@@ -7008,11 +7049,6 @@ def estimate_refund(
         assumptions.append(
             "The earned income credit is never counted on the married-filing-separately return here; the exception for "
             "separated spouses with a child (IRC 32(d)(2)(B), from tax year 2021) is not modeled."
-        )
-    if "American opportunity credit" in labels:
-        assumptions.append(
-            "American opportunity credit: 40% treated as refundable — the Form 8863 line 7 "
-            "under-age-24 exception (which makes the whole credit nonrefundable) is not evaluated."
         )
     # Dependent-care credit (Form 2441) disclosures — the credit is never silently
     # computed or silently dropped.

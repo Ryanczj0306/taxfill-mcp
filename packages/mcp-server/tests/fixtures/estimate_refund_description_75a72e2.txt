@@ -35,14 +35,16 @@ rejected):
   above-the-line), treaty_exempt_income (1042-S box 2 — agent-confirmed treaty amount; the
   assumption names where it is reported for the profile's residency: Schedule OI for a
   nonresident, in parentheses on Schedule 1's other-income line for a resident alien),
-  itemized_deductions? (only if itemizing; else standard deduction — NRAs itemize only),
+  itemized_deductions? (only if itemizing; else standard deduction — NRAs itemize only; from 2026 the total
+  BEFORE the limit at the 37% bracket, which the estimate works itself),
   other_state_local_taxes? (JW2a: state and local taxes paid beyond W-2 box 17 — box 14 disability or
   family leave, box 19, state estimated payments, real estate tax, a value-based vehicle fee; never priced
-  alone), foreign_tax_paid? (1099-DIV box 7; named in the roadmap, the credit is NOT estimated)
+  alone), foreign_tax_paid? (1099-DIV box 7; the point has no credit for it, the
+  high end has up to $300, $600 on a joint return, the most that may need no Form 1116)
 - Schedule 1-A (JF7, P.L. 119-21, TY2025-2028 — BELOW AGI, after the deduction; never pre_agi_adjustments
   or itemized_deductions): qualified_tips, qualified_overtime_premium (the FLSA premium half only),
-  car_loan_interest; the senior deduction is derived from the profile's date of birth and SSN
-  (senior_taxpayer / senior_spouse override it). MFS forfeits tips, overtime and the senior deduction,
+  car_loan_interest; the senior deduction is derived from the profile's date of birth; a recorded
+  tax_id that is no SSN ends it (senior_taxpayer / senior_spouse override it). MFS forfeits tips, overtime and the senior deduction,
   not car-loan interest; a year whose pack lacks the block reports it in missing_blocks
 - w2s (JT4a): each Form W-2 as printed, cents allowed {employer?, box1..box7, box10, box12: [{code,
   amount}], box14b?, box17? (state income tax)} — the
