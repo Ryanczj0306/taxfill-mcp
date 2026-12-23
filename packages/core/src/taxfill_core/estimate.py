@@ -60,6 +60,7 @@ from __future__ import annotations
 import re
 from datetime import date
 from decimal import Decimal
+from functools import cache
 from pathlib import Path
 from typing import Annotated, Any, Literal, NamedTuple
 
@@ -86,6 +87,7 @@ from taxfill_core.calc import (
     taxable_social_security,
     treaty_benefit,
 )
+from taxfill_core.compute.w2 import same_name
 from taxfill_core.knowledge import (
     Citation,
     form_line,
@@ -120,9 +122,26 @@ _LABEL = "ESTIMATE"
 # converge to a filed number, and fill/verify refuse the year outright".
 _PROJECTION_LABEL = "PROJECTION"
 
-# One dependent as threaded into the per-status computation: (age at the end of
-# the tax year, or None when the date of birth is unknown; has_ssn as answered).
-_DepInfo = tuple[int | None, bool | None]
+class _Dep(NamedTuple):
+    """One dependent, as the credits see them."""
+
+    age: int | None  # at December 31, None without a date of birth, below zero when born after the year
+    ssn: bool | None  # a Social Security number valid for work
+    child: bool = True  # False: the recorded relationship cannot make a qualifying child
+    housemate: bool = False  # a dependent only as a member of the household all year
+
+
+# The recorded relationship, one word by itself (same_name takes out spaces and signs). None of these people can be a
+# qualifying child (IRC 152(c)(2): a child, a brother or sister, or a descendant of one), so they bring the credit for other
+# dependents only. A relative of the first group may live elsewhere (152(d)(2)(C), (D), (F), (G)); the others are dependents
+# only as members of the household (152(d)(2)(H)). A word that is not here decides nothing.
+_RELATIVES = frozenset(map(same_name, (
+    "parent", "mother", "father", "mom", "mum", "dad", "stepparent", "stepmother", "stepfather", "grandparent", "grandmother",
+    "grandfather", "grandma", "grandpa", "great-grandparent", "great-grandmother", "great-grandfather", "aunt", "uncle",
+    "parent-in-law", "mother-in-law", "father-in-law", "son-in-law", "daughter-in-law", "brother-in-law", "sister-in-law")))
+_HOUSEMATES = frozenset(map(same_name, (
+    "cousin", "friend", "partner", "unmarried partner", "domestic partner", "life partner", "girlfriend", "boyfriend", "fiance",
+    "fiancee", "fiancé", "significant other", "roommate", "housemate", "flatmate", "foster parent")))
 
 
 # The IncomeSnapshot fields its validator checks against each other (JF1b.6): a subset and
@@ -259,7 +278,11 @@ class W2Facts(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    employer: str = Field(default="", description="Which W-2 (employer name), for the assumptions.")
+    employer: str = Field(
+        default="",
+        description="The employer's name as printed. Forms with one name count as one employer for the excess social "
+                    "security credit, which only different employers can bring.",
+    )
     box1: PrintedMoney = Field(default=Decimal(0), description="Wages, tips, other compensation.")
     box2: PrintedMoney = Field(default=Decimal(0), description="Federal income tax withheld.")
     box3: PrintedMoney = Field(default=Decimal(0), description="Social security wages.")
@@ -294,12 +317,76 @@ def _coded_total(w2s: list[W2Facts], *codes: str) -> int:
     return _whole(e.amount for w in w2s for e in w.box12 if e.code.strip().upper() in codes)
 
 
+class _Employer(NamedTuple):
+    name: str  # as the form prints it, blank when it was not given
+    withheld: Decimal  # box 4 of all its forms
+    forms: int = 1
+
+
+def _employers(person: "IncomeSnapshot", *, nameless_as_one: bool = False) -> list[_Employer]:
+    """Who withheld this person's social security tax. The excess credit is for "wages from more than one employer" (IRC
+    6413(c)(1)), so the forms with one name count together. A form without a name is an employer of its own or, with
+    ``nameless_as_one``, from the employer that withheld the most. A given list has one entry per employer already."""
+    if not person.w2s:
+        return [_Employer("", Decimal(v)) for v in person.ss_withheld_by_employer]
+    found: dict[Any, _Employer] = {}
+    for i, w in enumerate(person.w2s):
+        name = w.employer.strip()
+        key = same_name(name) or name or i
+        before = found.get(key, _Employer(name, Decimal(0), 0))
+        found[key] = _Employer(before.name, before.withheld + w.box4, before.forms + 1)
+    employers = sorted((e for e in found.values() if e.withheld), key=lambda e: (not e.name, -e.withheld))
+    if nameless_as_one and employers:
+        first, *rest = employers
+        more = sum(e.withheld for e in rest if not e.name)
+        employers = [first._replace(withheld=first.withheld + more), *(e for e in rest if e.name)]
+    return employers
+
+
+class _Care(NamedTuple):
+    """Form 2441 Part III on one return: what employers paid for dependent care (W-2 box 10)."""
+
+    received: int = 0  # line 15
+    untaxed: int = 0  # lines 24 and 25, which lower the credit's expense limit
+    why: str = ""  # what the rest, line 26, is over
+
+    @property
+    def taxed(self) -> int:
+        return self.received - self.untaxed
+
+
+def _care_received(person: "IncomeSnapshot", plan_limit: int) -> int:
+    """One person's box 10. What a form shows above the limit of a plan is not counted again: "don't include amounts reported
+    in box 10 that exceed your plan's exclusion and are therefore reported as wages in box 1" (Form 2441, line 12)."""
+    own = person.dependent_care_benefits
+    return min(own, _whole(min(w.box10, Decimal(plan_limit)) for w in person.w2s)) if person.w2s else own
+
+
+def _care_exclusion(received: int, limit: int, costs: int, earned: list[int]) -> _Care:
+    """Form 2441 lines 15 to 26: "the smallest of" the benefits, the care costs, each spouse's earned income and the limit
+    stays out of income, and the rest is taxed."""
+    lowest = max(0, min(earned))
+    untaxed, why = min(
+        (received, ""),
+        (limit, f"at most ${limit:,} a year can stay untaxed on this return, or less if your plan allows less"),
+        (costs, f"the care cost ${costs:,}"),
+        (lowest, f"the spouse who earned less earned ${lowest:,}" if len(earned) > 1 else f"you earned ${lowest:,}"),
+        key=lambda bound: bound[0])
+    return _Care(received, untaxed, why)
+
+
+def _same_total(given: Any, per_form: Any) -> bool:
+    """A list typed beside the forms may have an entry per form or per employer: its total has to agree, up to rounding."""
+    return isinstance(per_form, list) and isinstance(given, list) and all(isinstance(v, (int, float)) for v in given) and (
+        abs(sum(given) - sum(per_form)) <= len(per_form))
+
+
 def _w2_aggregates(w2s: list[W2Facts]) -> dict[str, Any]:
     return {
         "wages": _whole(w.box1 for w in w2s),
         "ss_wages": _whole(w.box3 + w.box7 for w in w2s),
         "medicare_wages": _whole(w.box5 for w in w2s),
-        # One entry per employer, each its own printed amount rounded.
+        # One entry per form, each its own printed amount rounded: _employers puts the forms of one employer together.
         "ss_withheld_by_employer": [r for w in w2s if (r := irs_round(w.box4))],
         "medicare_tax_withheld": [r for w in w2s if (r := irs_round(w.box6))],
         "dependent_care_benefits": _whole(w.box10 for w in w2s),
@@ -520,7 +607,7 @@ class IncomeSnapshot(BaseModel):
     senior_taxpayer: bool | None = Field(
         default=None,
         description="Schedule 1-A Part V: this snapshot's filer is 65 or older at year end with a valid SSN. None = "
-                    "derived by estimate_refund from the profile's date of birth and tax ID.",
+                    "derived by estimate_refund from the profile's date of birth; a recorded tax ID that is no SSN ends it.",
     )
     senior_spouse: bool | None = Field(
         default=None,
@@ -528,7 +615,8 @@ class IncomeSnapshot(BaseModel):
     )
     ss_withheld_by_employer: list[int] = Field(
         default_factory=list,
-        description="W-2 box 4 Social Security tax withheld, ONE ENTRY PER EMPLOYER (excess-SS credit needs 2+).",
+        description="W-2 box 4 Social Security tax withheld, ONE ENTRY PER EMPLOYER (excess-SS credit needs 2+). With w2s "
+                    "it holds one entry per form, and the names of the employers decide which belong together.",
     )
     # JF3 (pitfall P-019, box1-standin): box 1 leaves out the 401(k)/403(b) deferrals that boxes 3
     # and 5 keep, and an exempt F/J student's boxes 3 and 5 are $0 — so neither Form 8959 nor
@@ -572,7 +660,8 @@ class IncomeSnapshot(BaseModel):
         default=None,
         description="JT1e: this snapshot's filer holds a valid SSN issued before the due date. None = derived by "
                     "estimate_refund from the profile's tax ID (an ITIN starts with 9); still None = not known. The "
-                    "earned income credit and, from 2025, the child tax credit ask for the same number: False = none.",
+                    "earned income credit and, from 2025, the child tax credit and the deductions for tips and overtime "
+                    "ask for the same number: False = none.",
     )
     education_ssn_spouse: bool | None = Field(
         default=None, description="The same for the spouse, counted on a joint return only. None = derived.",
@@ -594,7 +683,10 @@ class IncomeSnapshot(BaseModel):
     aca_premiums: int = Field(default=0, ge=0, description="Form 1095-A line 33A — annual enrollment premiums.")
     aca_slcsp: int = Field(default=0, ge=0, description="Form 1095-A line 33B — annual SLCSP premiums.")
     aca_aptc: int = Field(default=0, ge=0, description="Form 1095-A line 33C — annual advance PTC paid.")
-    itemized_deductions: int | None = Field(default=None, ge=0, description="Total itemized deductions, if itemizing.")
+    itemized_deductions: int | None = Field(
+        default=None, ge=0,
+        description="Total itemized deductions, if itemizing. From 2026: the total BEFORE the limit at the 37% bracket (IRC 68; "
+                    "Schedule A's last worksheet) — the estimate works that limit itself.")
     other_state_local_taxes: PrintedMoney | None = Field(
         default=None,
         description=(
@@ -610,9 +702,9 @@ class IncomeSnapshot(BaseModel):
     foreign_tax_paid: PrintedMoney | None = Field(
         default=None,
         description=(
-            "JW2a: foreign income tax paid, as printed (Form 1099-DIV box 7, or a payer's statement). NOT priced: "
-            "the foreign tax credit is not in this estimate — the roadmap names Schedule 3 and Form 1116, "
-            "and the assumptions say the credit is not estimated. None = not collected."
+            "JW2a: foreign income tax paid, as printed (Form 1099-DIV box 7, or a payer's statement). The point counts "
+            "no foreign tax credit; up to $300 ($600 on a joint return), where the credit may need no Form 1116, the "
+            "high end of the range does. The roadmap names Schedule 3 and Form 1116. None = not collected."
         ),
     )
     spouse: "IncomeSnapshot | None" = Field(
@@ -630,8 +722,10 @@ class IncomeSnapshot(BaseModel):
     )
     dependent_care_benefits: int = Field(
         default=0, ge=0,
-        description="W-2 box 10 employer-provided dependent care benefits (Form 2441 Part III) — they reduce the "
-                    "dependent care credit's expense limit.",
+        description="W-2 box 10 employer-provided dependent care benefits, without what is also in box 1. Form 2441 Part III "
+                    "decides which part is income (over the year's limit, the care costs or the lower earned income); the "
+                    "rest reduces the dependent care credit's expense limit. With w2s it may be less than their box 10 "
+                    "total: what was really received, without what was forfeited or carried to the next year.",
     )
 
     @model_validator(mode="before")
@@ -645,12 +739,11 @@ class IncomeSnapshot(BaseModel):
         mismatches = []
         for key, value in derived.items():
             given = out.get(key)
-            if given in (None, [], 0) and key not in ("ss_withheld_by_employer", "medicare_tax_withheld"):
+            if key == "dependent_care_benefits" and isinstance(given, int) and 0 < given < value:
+                continue  # what was received: the rest was forfeited or carried to the next year (Form 2441 line 14)
+            if given in (None, [], 0) or given == value or _same_total(given, value):
                 out[key] = value
-            elif key in ("ss_withheld_by_employer", "medicare_tax_withheld") and not given:
-                out[key] = value
-            elif (sorted(given) if isinstance(given, list) else given) != (
-                    sorted(value) if isinstance(value, list) else value):
+            else:
                 mismatches.append(f"{key} {given!r} vs the W-2s' {value!r}")
         box2 = _whole(w.box2 for w in w2s)
         if out.get("federal_withholding") in (None, 0):
@@ -726,7 +819,7 @@ class IncomeSnapshot(BaseModel):
         if self.spouse is None:
             return self
         s = self.spouse
-        return IncomeSnapshot(
+        joint = IncomeSnapshot(
             **{
                 f: getattr(self, f) + getattr(s, f)
                 for f in (
@@ -740,7 +833,6 @@ class IncomeSnapshot(BaseModel):
                     "dependent_care_benefits",
                 )
             },
-            w2s=[*self.w2s, *s.w2s],
             **_joint_retirement(self, s),
             traditional_ira_excess=_capped_excess(self, "traditional") + _capped_excess(s, "traditional"),
             roth_ira_excess=_capped_excess(self, "roth") + _capped_excess(s, "roth"),
@@ -773,6 +865,13 @@ class IncomeSnapshot(BaseModel):
                 else (self.foreign_tax_paid or Decimal(0)) + (s.foreign_tax_paid or Decimal(0))
             ),
         )
+        # The forms come last, past the check of typed totals: one spouse may have given amounts only. With forms of both,
+        # "include cents when adding the amounts and round off only the total" (Instructions for Form 1040, Rounding Off).
+        forms = [*self.w2s, *s.w2s]
+        exact = {} if not (self.w2s and s.w2s) else {
+            **_w2_aggregates(forms), "federal_withholding": max(joint.federal_withholding, _whole(w.box2 for w in forms)),
+            "dependent_care_benefits": joint.dependent_care_benefits}
+        return joint.model_copy(update={"w2s": forms, **exact})
 
 
 def _pooled(item: RetirementDistribution) -> bool:
@@ -991,6 +1090,7 @@ _LEDGER_SLOTS: dict[str, str] = {
     "taxable_social_security": _EXPLANATORY,
     "treaty_exempt_exclusion": _EXPLANATORY,
     "deposit_interest_exclusion": _EXPLANATORY,
+    "taxed_care_benefits": _EXPLANATORY,
     "half_se_adjustment": _EXPLANATORY,
     "student_loan_interest_deduction": _EXPLANATORY,
     "other_adjustments": _EXPLANATORY,
@@ -1005,6 +1105,7 @@ _LEDGER_SLOTS: dict[str, str] = {
     "bottom_line": _SUBTOTAL,
     # operands (effect = -amount unless overridden)
     "income_tax": _OPERAND,
+    "foreign_tax_credit": _OPERAND,   # in the high end only: no fact on the profile settles it
     "education_credits_nonrefundable": _OPERAND,
     "dependent_care_credit_nonrefundable": _OPERAND,
     "odc_nonrefundable": _OPERAND,
@@ -1096,6 +1197,16 @@ class BottomLineResult(BaseModel):
                     "counts it, the low end does not.")
     outside_tax: int = Field(
         default=0, ge=0, description="Tax in the total that these credits cannot pay (outside subtitle A).")
+    care: tuple[_Care, ...] = Field(default=(), description="Form 2441 Part III of this return, or of each of two separate ones.")
+    itemized_cut: tuple[int, ...] = Field(
+        default=(), description="What IRC 68 takes off the itemized deductions of this return, or of each of two separate ones.")
+    open_facts: dict[str, int] = Field(
+        default_factory=dict,
+        description="Facts that are not recorded and move ``bottom``: how far the other reading of each alone moves it.")
+    low: int = Field(
+        default=0, description="The lowest result of the open facts' readings, ``public_benefit_open`` left out.")
+    high: int = Field(
+        default=0, description="The highest one, ``public_benefit_possible`` counted.")
 
 
 class MissingBlock(BaseModel):
@@ -1435,6 +1546,11 @@ def _candidate_statuses(
 ) -> tuple[list[str], bool]:
     """Return (ordered candidate statuses, status_assumed). Primary (headline) is first.
 
+    A dependent keeps head of household in the range only when the recorded relationship allows it: not for somebody who is a
+    dependent only as a member of the household (IRC 2(b)(3)(B)(i)), and not for a relative recorded as neither a citizen,
+    national nor resident, who is no dependent (Pub 501, Table 4: a qualifying child counts "whether or not the child meets
+    the citizen or resident test").
+
     ``classification`` is the computed federal residency result ('resident' /
     'nonresident' / 'dual_status_candidate' / None). A confirmed NONRESIDENT
     alien files Form 1040-NR, which cannot use married_filing_jointly or
@@ -1467,6 +1583,9 @@ def _candidate_statuses(
     """
     hh = profile.household
     restricted = classification in ("nonresident", "dual_status_candidate")
+    words = [(same_name(d.relationship or ""), d.is_us_citizen_national_or_resident) for d in hh.dependents] if hh else []
+    child_listed = any(word not in _RELATIVES | _HOUSEMATES for word, _ in words)
+    home_for = child_listed or any(word in _RELATIVES and us is not False for word, us in words)
     if hh is not None and hh.filing_status is not None and hh.filing_status.value:
         confirmed = str(hh.filing_status.value)
         if confirmed == "head_of_household" and restricted:
@@ -1490,7 +1609,7 @@ def _candidate_statuses(
             return ["married_filing_separately", *(["married_filing_jointly"] if election_candidate else [])], True
         if no_joint or nra_spouse_hoh:
             hoh_qp = hh.hoh_qualifying_person
-            hoh = _confirmed_true(hoh_qp) or (bool(hh.dependents) and not (hoh_qp is not None and hoh_qp.value is False))
+            hoh = _confirmed_true(hoh_qp) or (home_for and not (hoh_qp is not None and hoh_qp.value is False))
             first = [] if no_joint else ["married_filing_jointly"]
             return [*first, "married_filing_separately", *(["head_of_household"] if hoh else [])], True
         return ["married_filing_jointly", "married_filing_separately"], True
@@ -1505,7 +1624,7 @@ def _candidate_statuses(
         if _qss_window_open(hh, year):
             if _confirmed_true(hh.maintained_home_for_dependent_child):
                 return ["qualifying_surviving_spouse", "single"], True
-            if hh.maintained_home_for_dependent_child is None and hh.dependents:
+            if hh.maintained_home_for_dependent_child is None and child_listed:
                 return ["single", "qualifying_surviving_spouse"], True
         return ["single"], True
     # Unmarried. Head of household is offered only as the PRIMARY (headline) when the
@@ -1515,7 +1634,7 @@ def _candidate_statuses(
     # all, and a dual-status-year filer generally cannot either (Pub 519).
     if hh is not None and not restricted and _confirmed_true(hh.hoh_qualifying_person):
         return ["head_of_household", "single"], True
-    if hh is not None and not restricted and hh.dependents:
+    if not restricted and home_for:
         return ["single", "head_of_household"], True
     return ["single"], True
 
@@ -3183,8 +3302,8 @@ def _niit_separate_priced_text(priced: _NiitPriced, *, joint: bool) -> str:
 # JF1b.10 (P-018): the rules a head of household on the nonresident-spouse route still meets as a
 # MARRIED individual — IRC 2(b)(2)(B) makes the filer unmarried only "For purposes of this
 # subsection" (26 U.S.C. 21, 25A, 36B, 86, 221, 1211, 3101, Treas. Reg. 1.1211-1, 1.1411-2 and the
-# 2025 Form 8863 and 8962 instructions, read 2026-09-27). Keyed by the _bottom_line(married_7703=True)
-# note that fired.
+# 2025 Form 8863 and 8962 instructions, read 2026-09-27; 224, 225 and 151(d)(5)(C), read 2026-12-23). Keyed by the
+# _bottom_line(married_7703=True) note that fired.
 _MARRIED_7703_RULES = {
     "m7703_education": (
         "no education credit — IRC 25A(g)(6): \"If the taxpayer is a married individual (within the meaning of "
@@ -3203,6 +3322,11 @@ _MARRIED_7703_RULES = {
         "taxable year, the deduction shall be allowed under subsection (a) only if the taxpayer and the taxpayer's "
         "spouse file a joint return for the taxable year.\" ((e)(3): \"Marital status shall be determined in "
         "accordance with section 7703.\")"
+    ),
+    "m7703_schedule_1a": (
+        "no deduction for tips, overtime or people of 65 and older (Schedule 1-A) — IRC 224(f): \"If the taxpayer is a "
+        "married individual (within the meaning of section 7703), this section shall apply only if the taxpayer and the "
+        "taxpayer's spouse file a joint return for the taxable year.\" (225(e) and 151(d)(5)(C)(v) have the same rule)"
     ),
     "m7703_capital_loss": (
         "the capital-loss deduction is limited to $1,500 — IRC 1211(b)(1): \"$3,000 ($1,500 in the case of a "
@@ -3321,6 +3445,84 @@ def _addmed_box_note(
             "box 6 in medicare_tax_withheld — not in federal_withholding."
         )
     return text
+
+
+def _overwithheld_notes(
+    people: list[tuple[str, IncomeSnapshot]], year: int, knowledge_dir, *, couple_in_one: bool,
+) -> list[str]:
+    """One employer that withheld more social security tax than one person can owe: "you can't claim the excess on your
+    return. The employer should adjust the tax for you. If the employer doesn't adjust the overcollection, you can file a
+    claim for refund using Form 843" (Instructions for Form 1040, Schedule 3, excess social security tax withheld)."""
+    rule = load_knowledge("federal", year, base_dir=knowledge_dir).tax.employee_social_security
+    if rule is None:
+        return []
+    notes = []
+    for whose, person in people:
+        for e in _employers(person):
+            over = irs_round(e.withheld - rule.max_withholding)
+            if over > 0 and not (couple_in_one and e.forms > 1):  # two forms with one name can be two people's
+                notes.append(
+                    f"{e.name or 'One employer'} withheld ${over:,} more of {whose} Social Security tax (W-2 box 4) than the "
+                    f"{year} limit of ${rule.max_withholding:,.2f} for one person. That money is not in this estimate, "
+                    f"because the tax return does not pay back the mistake of one employer: ask {e.name or 'the employer'} "
+                    f"for it, and if it does not pay, claim it with Form 843 (Instructions for Form 1040, Schedule 3 line "
+                    f"{form_line(year, 'sched3.excess_ss', base_dir=knowledge_dir)}).")
+    return notes
+
+
+# A fact that nobody recorded and that moves the result: what this estimate takes for it, the effect of the other answer
+# ({by}), and the field that settles it. The keys are those of BottomLineResult.open_facts.
+_OPEN_FACTS = {
+    "employer_names":
+        "The credit for too much Social Security tax takes every Form W-2 without an employer's name as another employer. "
+        "Only different employers can bring this credit: if one employer gave you several of these forms, the result is {by}. "
+        "Record the employer of each form (w2s: employer).",
+    "whose_forms":
+        "The credit for too much Social Security tax takes all of these employers as ONE person's employers. The limit is per "
+        "person: if some of the forms are your spouse's, the result is up to {by}. Give each spouse's own amounts "
+        "(income.spouse).",
+    "household_member":
+        "A cousin, friend, partner or roommate is your dependent only if the person lived with you all year as a member of your "
+        "household (IRC 152(d)(2)(H)). This estimate takes it that yours did. If not, the result is {by}: take the person out "
+        "of the dependents.",
+    "tips_overtime_earner":
+        "Tips and overtime are deducted only for the spouse who earned them, and only if that spouse has a Social Security "
+        "number valid for work (IRC 224(e) and 225(d)). One of you has none. This estimate takes it that the other one earned "
+        "them all; if not, the result is up to {by}. Give each spouse's own amounts (income.spouse).",
+    "care_costs":
+        "What your employers paid for dependent care (W-2 box 10) stays untaxed only up to what the care cost, and no cost is "
+        "recorded. This estimate takes it that the care cost at least as much; if there was no such cost, the result is {by}. "
+        "Record the cost of the year (dependent_care_expenses) and for how many people it was (dependent_care_persons).",
+    "care_unused":
+        "If you did not receive the part of the dependent care benefits (W-2 box 10) that is above the care cost, because it "
+        "was forfeited or is kept for next year, that part is not income and the result is {by}: record only what you received "
+        "(dependent_care_benefits).",
+    "care_earners":
+        "The dependent care figures take it that BOTH spouses have earned income of at least the cost of the care, because the "
+        "lower of the two limits the credit and the untaxed benefits (Form 2441). If one spouse earned nothing, the result is "
+        "{by}. Give each spouse's own amounts (income.spouse).",
+    "age_65":
+        "No date of birth is recorded for {whom}, so this estimate takes the amounts for people under 65. If {born} before "
+        "January 2, {birth_year}{number}, the result is {by}.",
+    "aotc_refundable":
+        "The refunded part of the American opportunity credit is counted. It is not refunded if {aotc_if} (Form 8863, line 7). "
+        "In that case the result is {by}.",
+    "foreign_tax":
+        "You entered foreign tax, and this estimate counts no credit for it. If all of it was taken from interest and dividends "
+        "that Forms 1099 report to you, and you meet the other conditions that the Form 1040 instructions list for Schedule 3, "
+        "line 1, the foreign tax credit needs no Form 1116 and the result is {by}.",
+    "payroll_tax":
+        "With three or more children the refunded part of the child tax credit can also rest on the Social Security and Medicare "
+        "tax taken from your pay. That tax (W-2 boxes 4 and 6) is not recorded, so this estimate uses 15% of the earned income "
+        "over $2,500. If the usual 7.65% was taken, the result is {by}. Give the Forms W-2 (w2s).",
+    "spouse_died":
+        "Your spouse died in the year of the 65th birthday. A person counts as 65 from the day before that birthday on. This "
+        "estimate takes it that your spouse died earlier; if not, the result is {by}.",
+    "spouse_box":
+        "On a separate return your spouse's age raises your standard deduction only if your spouse had no income, files no "
+        "return and nobody can claim your spouse as a dependent. This estimate does not count it; if all three are true, the "
+        "result is {by}. Give your spouse's own amounts (income.spouse), also when there are none.",
+}
 
 
 def _married_7703_note(keys: set[str]) -> str:
@@ -4191,19 +4393,17 @@ def _build_roadmap(
 # ---------------------------------------------------------------------------
 
 
-def _dependent_infos(profile: Profile, year: int) -> list[_DepInfo]:
-    """(age at Dec 31 of ``year``, has_ssn) per dependent; age None when DOB unknown.
-
-    A DOB after the tax year yields a NEGATIVE age — downstream logic excludes
-    such a dependent from every credit without triggering the provide-DOB nudge.
-    """
-    hh = profile.household
-    if hh is None:
-        return []
-    return [
-        ((year - d.dob.year) if d.dob is not None else None, d.has_ssn)
-        for d in hh.dependents
-    ]
+def _dependent_infos(profile: Profile, year: int) -> list[_Dep]:
+    """The dependents of the credits. Somebody who is not a U.S. citizen, national or resident is none (IRC 152(b)(3)), and
+    who lives in Canada or Mexico, and can be one, brings no credit either (Instructions for Schedule 8812). A date of birth
+    after the year gives an age below zero: no credit, and no question for the date."""
+    out = []
+    for d in profile.household.dependents if profile.household is not None else []:
+        if d.is_us_citizen_national_or_resident is not False:
+            word = same_name(d.relationship or "")
+            out.append(_Dep(year - d.dob.year if d.dob is not None else None, d.has_ssn,
+                            child=word not in _RELATIVES | _HOUSEMATES, housemate=word in _HOUSEMATES))
+    return out
 
 
 def _phaseout_reduction(magi: int, threshold: int) -> int:
@@ -4213,16 +4413,15 @@ def _phaseout_reduction(magi: int, threshold: int) -> int:
     return 50 * -(-excess // 1000)
 
 
-def _earned_income_proxy(income: IncomeSnapshot) -> Decimal:
-    """Earned income for EITC/ACTC, approximated as W-2 wages + 92.35% of positive
-    self-employment profit (Schedule SE net earnings). The formal worksheet also
-    subtracts the ½-SE-tax deduction and handles more categories — disclosed as
-    an assumption wherever this proxy feeds a credit."""
-    se_earnings = max(Decimal(0), Decimal("0.9235") * Decimal(max(0, income.self_employment_net)))
-    return Decimal(income.wages) + se_earnings
+def _earned_income(person: IncomeSnapshot, half_se: int) -> int:
+    """One person's earned income for the EITC, the additional child tax credit and Form 2441: the pay that is in gross
+    income, so without its treaty-exempt part (IRC 32(c)(2)(A)(i)), plus the business profit or less the loss (Treas. Reg.
+    1.32-2(c)(2)), less the deductible half of the self-employment tax (EIC Worksheet B, line 1d). Below zero when the
+    loss is larger: a joint return adds up both spouses first (Worksheet B), Form 2441 looks at each of them."""
+    return person.wages - min(person.treaty_exempt_income, person.wages) + person.self_employment_net - half_se
 
 
-def _eitc_amount(cfg: dict, status: str, agi: int, earned: Decimal, n_qc: int) -> int:
+def _eitc_amount(cfg: dict, status: str, agi: int, earned: int, n_qc: int) -> int:
     """EITC: the EIC Table's figure (calc.eic_table_credit) when the pack carries its eic_table; otherwise the
     ratio approximation — phase-in at max_credit/earned_income_amount, phase-out (on the GREATER of AGI or earned
     income) at max_credit/(complete-begin)."""
@@ -4244,22 +4443,90 @@ def _eitc_amount(cfg: dict, status: str, agi: int, earned: Decimal, n_qc: int) -
     return irs_round(max(Decimal(0), credit))
 
 
+def _payroll_tax(people: tuple[IncomeSnapshot, ...], pack_tax: Any, fill_in: bool) -> tuple[int, bool]:
+    """The social security and Medicare tax withheld from these people's pay (W-2 boxes 4 and 6, Schedule 8812 line 21), and
+    whether somebody's boxes are not given. ``fill_in``: such a box counts as what the law asks of the pay (IRC 3101)."""
+    total, missing = Decimal(0), False
+    ess = pack_tax.employee_social_security
+    for person in people:
+        if person.w2s:
+            total += sum(w.box4 + w.box6 for w in person.w2s)
+            continue
+        total += sum(person.ss_withheld_by_employer) + sum(person.medicare_tax_withheld)
+        ss_pay, medicare_pay = (person.wages if box is None else box for box in (person.ss_wages, person.medicare_wages))
+        for given, tax in (
+            (person.ss_withheld_by_employer, ess.rate * min(ss_pay, ess.ss_wage_base)),
+            (person.medicare_tax_withheld, pack_tax.se_tax.medicare_rate / 2 * medicare_pay),
+        ):
+            if tax and not given:
+                missing = True
+                total += tax if fill_in else 0
+    return irs_round(total), missing
+
+
+def _after_the_itemized_limit(rule: Any, itemized: int, agi: int, status: str) -> int:
+    """The itemized deductions after IRC 68 (from 2026), as the Itemized Deduction Worksheet of Schedule A works it; Schedule A
+    (Form 1040-NR) has the same one. Its line 3 also takes the Schedule 1-A and business income deductions off the AGI: at
+    these incomes the first are phased out and the second is not taken here."""
+    if not isinstance(rule, dict):
+        return itemized
+    over = max(0, agi - int(rule["bracket_starts_over"][status]))
+    return itemized - irs_round(min(itemized, over) * Decimal(str(rule["worksheet_rate"])))
+
+
 def _schedule_1a_engaged(income: IncomeSnapshot, seniors: int) -> bool:
     return bool(income.qualified_tips or income.qualified_overtime_premium or income.car_loan_interest or seniors)
 
 
-def _senior(dob_answer, tax_id_answer, year: int) -> bool | None:
-    """Schedule 1-A Part V for one person: 65 or older at the end of ``year`` (born before January 2 of year - 64,
-    IRC 151(d)(5)(C)(ii)'s "attained age 65 before the close of the taxable year" — the knowledge pack's
-    senior_deduction.born_before, test-pinned to this rule) with a valid SSN. None when the date of birth
-    is unknown."""
-    dob = getattr(dob_answer, "value", None)
-    if dob is None:
-        return None
-    if dob >= date(year - 64, 1, 2):
-        return False
-    tax_id = str(getattr(tax_id_answer, "value", "") or "").replace("-", "").strip()
-    return bool(tax_id) and len(tax_id) == 9 and tax_id.isdigit() and not tax_id.startswith("9")   # an ITIN starts with 9
+def _tips_and_overtime(people: tuple[IncomeSnapshot, ...], status: str, take_out: bool) -> tuple[int, int, set[str]]:
+    """The tips and the overtime that count on this return, and what has to be said about them. IRC 224(e), 225(d): no
+    deduction without a Social Security number, and "the spouse who received" them is the one who needs it (Instructions for
+    Schedule 1-A). ``take_out``: the reading in which the spouse without a number earned what a couple gave as one amount."""
+    tips = overtime = 0
+    said: set[str] = set()
+    for i, person in enumerate(people):
+        if not (person.qualified_tips or person.qualified_overtime_premium):
+            continue
+        ssn = {person.education_ssn_taxpayer}
+        if status == _MFJ and len(people) == 1:
+            ssn.add(person.education_ssn_spouse)
+        if False in ssn:
+            said.add(f"tips_overtime_no_ssn_{i}" if ssn == {False} else "tips_overtime_earner")
+            if ssn == {False} or take_out:
+                continue
+        elif None in ssn:
+            said.add("tips_overtime_ssn_open")
+        tips += person.qualified_tips
+        overtime += person.qualified_overtime_premium
+    return tips, overtime, said
+
+
+def _aged(profile: Profile, year: int, income: IncomeSnapshot) -> tuple[bool | str, bool | str]:
+    """Whether you and your spouse were 65 or older at the end of ``year``: born before January 2 of year - 64 (Form 1040 line
+    12d; IRC 63(f)(1); the pack's senior_deduction.born_before is test-pinned to it), or what the caller said (senior_taxpayer,
+    senior_spouse). Where nothing says it, the key of the open fact. A spouse who died in the year counts only if 65 was reached,
+    "on the day before the person's 65th birthday", and the profile has no day of death."""
+    household = profile.household
+    spouse = household.spouse if household is not None else None
+    died = getattr(getattr(household, "spouse_death_year", None), "value", None)
+
+    def aged(person, said: bool | None) -> bool | str:
+        dob = getattr(getattr(person, "dob", None), "value", None)
+        if dob is None:
+            return "age_65" if said is None else said
+        if person is spouse and died == year and date(year - 65, 1, 2) < dob < date(year - 64, 1, 2):
+            return "spouse_died"
+        return dob < date(year - 64, 1, 2)
+
+    return aged(profile.identity, income.senior_taxpayer), aged(
+        spouse, income.senior_spouse if income.spouse is None else income.spouse.senior_taxpayer)
+
+
+def _idle(snap: IncomeSnapshot) -> bool:
+    """No income and nothing to file for. The age of that spouse counts on the other one's separate return (Form 1040 line 12d:
+    "if your spouse had no income, isn't filing a return, and can't be claimed as a dependent"; IRC 63(f)(1)(B))."""
+    return not any((snap.total_income(), snap.capital_gain_long, snap.capital_gain_short, snap.social_security_benefits,
+                    snap.federal_withholding, snap.estimated_payments))
 
 
 def _valid_ssn(tax_id_answer) -> bool | None:
@@ -4315,32 +4582,35 @@ def _with_education_ssn(profile: Profile, income: IncomeSnapshot) -> IncomeSnaps
     return income.model_copy(update=update)
 
 
-def _with_senior_flags(profile: Profile, year: int, income: IncomeSnapshot) -> IncomeSnapshot:
-    """JF7: fill each snapshot's Schedule 1-A senior flags from the profile when the caller left them None."""
-    ident = profile.identity
-    spouse = profile.household.spouse if profile.household is not None else None
-    tp = _senior(getattr(ident, "dob", None), getattr(ident, "tax_id", None), year) if ident is not None else None
-    sp = _senior(getattr(spouse, "dob", None), getattr(spouse, "tax_id", None), year) if spouse is not None else None
-    update: dict[str, Any] = {}
-    if income.senior_taxpayer is None:
-        update["senior_taxpayer"] = bool(tp)
-    if income.senior_spouse is None:
-        update["senior_spouse"] = bool(sp)
-    if income.spouse is not None and income.spouse.senior_taxpayer is None:
-        update["spouse"] = income.spouse.model_copy(update={"senior_taxpayer": bool(sp), "senior_spouse": bool(tp)})
-    return income.model_copy(update=update) if update else income
+def _bottom_line(income: IncomeSnapshot, status: str, year: int, knowledge_dir, **how) -> BottomLineResult:
+    """One return's figure (_price) with its range: _price names the facts that are not recorded and takes one reading of
+    each, and here the figure is worked again with the other one. Two facts can move it the other way together than each
+    alone (taxed care benefits raise the tax, and the child credit that is refunded), so every reading counts for both ends."""
+    result = _price(income, status, year, knowledge_dir, **how)
+    how["notes"] = None
+
+    @cache
+    def reread(facts: frozenset[str]) -> BottomLineResult:
+        return _price(income, status, year, knowledge_dir, other_way=facts, **how) if facts else result
+
+    moves = {fact: reread(frozenset({fact})).bottom - result.bottom for fact in result.open_facts}
+    readings = [result, reread(frozenset(moves)), *(reread(frozenset({fact})) for fact in moves),
+                *(reread(frozenset(f for f, by in moves.items() if by * sign > 0)) for sign in (-1, 1))]
+    return result.model_copy(update={
+        "open_facts": {f: by for f, by in moves.items() if by},
+        "low": min(r.bottom - r.public_benefit_open for r in readings),
+        "high": max(r.bottom + r.public_benefit_possible for r in readings)})
 
 
-def _bottom_line(
+def _price(
     income: IncomeSnapshot,
     status: str,
     year: int,
     knowledge_dir,
     *,
     nonresident: bool = False,
-    deps: list[_DepInfo] | tuple[_DepInfo, ...] = (),
-    ss_withheld_groups: list[list[int]] | None = None,
-    se_persons: list[tuple[int, int]] | None = None,
+    deps: list[_Dep] | tuple[_Dep, ...] = (),
+    people: tuple[IncomeSnapshot, ...] = (),
     notes: set[str] | None = None,
     deduction_mode: str | None = None,
     married_for_eitc: bool = False,
@@ -4350,18 +4620,19 @@ def _bottom_line(
     married_7703: bool = False,
     married_separate: bool = False,
     spouses_apart_all_year: bool = False,
-    se_ss_wages: list[int | None] | None = None,
-    medicare_withheld_groups: list[tuple[list[int], int]] | None = None,
     benefit_kind: str = "unknown",
     dobs: tuple[date | None, ...] = (None,),
-):
+    aged: tuple[bool | str, bool | str] = (False, False),
+    other: IncomeSnapshot | None = None,
+    other_way: frozenset[str] = frozenset(),
+) -> BottomLineResult:
     """Compute the signed bottom line for one filing status. Returns (value, composition, citations).
 
     Pipeline: income (capital-loss limit, taxable Social Security) -> above-the-line
     adjustments (½ SE tax, student-loan interest) -> deduction -> tax (preferential
-    rates when qualified dividends / net capital gain are present) -> nonrefundable
-    credits (education, CTC/ODC) -> other taxes (SE, 8959, 8960, excess-APTC
-    repayment) -> payments and refundable credits (withholding, excess-SS, ACTC,
+    rates when qualified dividends / net capital gain are present) and excess-APTC
+    repayment -> nonrefundable credits (education, CTC/ODC) -> other taxes (SE,
+    8959, 8960) -> payments and refundable credits (withholding, excess-SS, ACTC,
     EITC, refundable AOTC, net PTC).
 
     ``nonresident`` skips NIIT (Form 8960 does not apply to nonresident aliens),
@@ -4382,13 +4653,11 @@ def _bottom_line(
     is the dependents' (age at year end, has_ssn) list — the profile itself is
     never needed here.
 
-    Per-person taxes/credits on a COMBINED (joint) snapshot: both the excess-SS
-    credit and Schedule SE are per person, so the MFJ spouse-split path passes
-    ``ss_withheld_groups`` (one box-4 list per spouse — each computed
-    independently with its own 2+-employer gate) and ``se_persons`` (one
-    ``(se_net, own_wages)`` tuple per spouse — each spouse's own W-2 wages
-    consume only their own SS wage base). When None, the snapshot is treated
-    as one person's amounts (the single/no-split behavior).
+    ``people``: each filer's OWN snapshot when ``income`` is a couple's combined (joint)
+    one. Schedule SE (own W-2 wages consume only the own SS wage base), earned income, the
+    excess-SS credit (its own 2+-employer gate) and Form 8959's withholding are worked per
+    person. Empty: ``income`` is treated as one person's amounts (the single/no-split
+    behavior).
 
     ``notes`` is an optional accumulator of disclosure keys the caller turns
     into assumptions (e.g. the below-100%-FPL PTC eligibility caveat, read off
@@ -4434,7 +4703,8 @@ def _bottom_line(
     taxable year his spouse is a nonresident alien". The head-of-household rates and standard
     deduction stay; every provision that asks whether a married individual files a joint or a
     separate return reads this one as filing separately: no education credit (IRC 25A(g)(6)),
-    no dependent care credit (21(e)(2)), no student loan interest deduction (221(e)(2)-(3)),
+    no dependent care credit (21(e)(2)), no student loan interest deduction (221(e)(2)-(3)), no deduction
+    for tips, overtime or seniors (224(f), 225(e), 151(d)(5)(C)(v)),
     the $1,500 capital-loss limit (1211(b)(1); Treas. Reg. 1.1211-1(b)(7)(i)), no premium tax
     credit (36B(c)(1)(C)), the married-filing-separately NIIT threshold (Treas. Reg.
     1.1411-2(a)(2)(iii)(A) with (d)(1)(ii)) and Additional Medicare Tax threshold (IRC
@@ -4453,11 +4723,10 @@ def _bottom_line(
     amount is the $25,000 of IRC 86(c)(1)(A), not the $0 of 86(c)(1)(C).
 
     JF3 (pitfall P-019): Form 8959 prices ``income.medicare_wages`` (W-2 box 5; box 1 stands in when
-    None); Schedule SE subtracts each person's ``ss_wages`` (boxes 3 + 7) from the wage base —
-    ``se_ss_wages`` aligns with ``se_persons`` (None entries fall back to that person's box 1); and
-    ``medicare_withheld_groups`` — one (box 6 list, box 5) per person who gave box 6, default this
-    snapshot's own — prices the Additional Medicare Tax withholding credit (box 6 less 1.45% of box 5,
-    the rate from the pack's employee_social_security block).
+    None); Schedule SE subtracts each person's ``ss_wages`` (boxes 3 + 7; box 1 when None) from the
+    wage base; and boxes 6 and 5 of each person who gave box 6 price the Additional Medicare Tax
+    withholding credit (box 6 less 1.45% of box 5, the rate from the pack's employee_social_security
+    block).
 
     ``benefit_kind`` (P-023): Schedule 3-A's answer for THIS return, a ``BenefitStatus.kind``. 'not_listed' and 'doubtful' take
     the refunded part of the credits out of the bottom line, and 'doubtful' reports it as ``public_benefit_possible``,
@@ -4466,8 +4735,16 @@ def _bottom_line(
     never promises the money.
 
     ``dobs``: the dates of birth of the filers of THIS return, for the age test of the earned income credit without a
-    qualifying child (_childless_age).
+    qualifying child (_childless_age). ``aged``: whether the filer and the spouse count as 65 or older on THIS return, for the
+    higher standard deduction and the senior deduction; the key of an open fact where that is not recorded (_aged).
+
+    ``other``: on one of two separate returns, the other spouse's own snapshot (Form 2441 line 19 asks for that spouse's
+    earned income).
+
+    ``other_way``: the facts, by their key in ``open_facts``, that this run reads the other way. A rule that needs a fact
+    nobody recorded puts its key into ``open_facts`` and takes one reading; _bottom_line runs the other one for the range.
     """
+    open_facts: set[str] = set()
     citations: list[Citation] = []
     comp: list[CompositionLine] = []
     pack = load_knowledge("federal", year, base_dir=knowledge_dir)
@@ -4478,6 +4755,9 @@ def _bottom_line(
     # head of household still married under IRC 7703 (the nonresident-spouse route).
     separate = mfs or married_7703
     sep_status = _MFS if married_7703 else status  # the status each married-separately rule keys on
+    open_facts.update(a for a in aged if isinstance(a, str))
+    is_65 = [a in other_way if isinstance(a, str) else a for a in aged]
+    dobs = tuple(date(year - 65, 1, 1) if dob is None and old else dob for dob, old in zip(dobs, is_65))
 
     # ── Income ──────────────────────────────────────────────────────────────
     base = income.total_income()
@@ -4521,24 +4801,62 @@ def _bottom_line(
 
     half_se = 0
     se_amount = 0
-    # Schedule SE is PER PERSON: the MFJ spouse-split path passes each spouse's own
-    # (se_net, own_wages) so one spouse's W-2 wages never absorb the other spouse's
+    # Schedule SE is PER PERSON: one spouse's W-2 wages never absorb the other spouse's
     # SE wage base; without a split the snapshot is one person's amounts.
     se_citation = None
-    persons = se_persons if se_persons is not None else [(income.self_employment_net, income.wages)]
-    ss_boxes = se_ss_wages if se_ss_wages is not None else [income.ss_wages]
-    for (se_net, own_wages), own_ss in zip(persons, [*ss_boxes, *[None] * (len(persons) - len(ss_boxes))]):
-        if se_net >= 400:
+    people = people or (income,)
+    se_profit = 0  # Form 8959, the line for self-employment income: only the profits that owe the tax, no loss
+    own_earned: list[int] = []  # each person's earned income, a loss included
+    for person in people:
+        own_half = 0
+        if person.self_employment_net >= 400:
             # Schedule SE: the W-2 social security wages (boxes 3 + 7) consume the wage base first;
             # box 1 stands in only when the box is not given — disclosed (JF3, P-019).
-            if own_ss is None and own_wages and notes is not None:
+            if person.ss_wages is None and person.wages and notes is not None:
                 notes.add("se_box1_standin")
-            se = se_tax(se_net, year, knowledge_dir, w2_ss_wages=own_wages if own_ss is None else own_ss)
+            se = se_tax(person.self_employment_net, year, knowledge_dir,
+                        w2_ss_wages=person.wages if person.ss_wages is None else person.ss_wages)
+            own_half = se.deduction_half
+            if se.se_tax:
+                se_profit += person.self_employment_net
             se_amount += se.se_tax
-            half_se += se.deduction_half
+            half_se += own_half
             se_citation = se.citation
+        own_earned.append(_earned_income(person, own_half))
     if se_citation is not None:
         citations.append(se_citation)
+
+    # Dependent care benefits (W-2 box 10), Form 2441 Part III: what may not stay out of income goes on Form 1040 line 1e.
+    # A pack without the year's limit leaves them all out, and the caller names it.
+    care = _Care()
+    in_care: list[int] = []  # each person's benefits
+    if pack_tax.dependent_care is not None:
+        rule = pack_tax.dependent_care.dependent_care_benefits
+        in_care = [_care_received(person, rule.exclusion_max) for person in people]
+    if received := sum(in_care):
+        costs = income.dependent_care_expenses
+        earners = list(own_earned)
+        if separate and other is not None:
+            costs += other.dependent_care_expenses
+            other_se = other.self_employment_net
+            earners.append(_earned_income(other, 0 if other_se < 400 else se_tax(
+                other_se, year, knowledge_dir, w2_ss_wages=other.wages).deduction_half))
+        elif separate or status == _MFJ and len(people) == 1:  # nobody recorded what the spouse earned
+            open_facts.add("care_earners")
+            if "care_earners" in other_way:
+                earners.append(0)
+        if not costs:
+            open_facts.add("care_costs")
+            costs = 0 if "care_costs" in other_way else received
+        elif costs < received:
+            open_facts.add("care_unused")
+            if "care_unused" in other_way:
+                received = costs
+        care = _care_exclusion(received, rule.exclusion_max_mfs if separate else rule.exclusion_max, costs, earners)
+        citations.append(pack_tax.dependent_care.citation)
+    if care.taxed:
+        base += care.taxed
+        comp.append(_line("taxed_care_benefits", label="Taxable dependent care benefits (Form 2441 line 26)", amount=care.taxed))
 
     # Capital gains/losses: short + long combined; a net LOSS is deductible only up
     # to $3,000 per year ($1,500 MFS) — the disallowed remainder carries forward.
@@ -4648,6 +4966,8 @@ def _bottom_line(
 
     # ── Deduction and taxable income ────────────────────────────────────────
     nonitemizer = 0   # JF9: IRC 170(p), set on the standard-deduction path below
+    limit_rule = getattr(pack_tax, "itemized_limitation", None)
+    itemized = _after_the_itemized_limit(limit_rule, income.itemized_deductions or 0, agi, status)
     if nonresident:
         # The Form 1040-NR itemized line (2025 line 12, 2026 12a) is ITEMIZED-ONLY (typically state/local income tax
         # withheld): a nonresident alien cannot take the standard deduction (Pub 519;
@@ -4660,7 +4980,7 @@ def _bottom_line(
                 "the standard deduction: IRC 63(c)(6)(A))"
             )
         else:
-            deduction = income.itemized_deductions or 0
+            deduction = itemized
             label = "Less: itemized deductions (1040-NR — nonresidents cannot take the standard deduction)"
     elif dual_status:
         # Pub 519 ch. 6, Restrictions for Dual-Status Taxpayers: "You cannot use the standard
@@ -4675,18 +4995,20 @@ def _bottom_line(
                 "keeps the standard deduction: IRC 63(c)(6)(A))"
             )
         else:
-            deduction = income.itemized_deductions or 0
+            deduction = itemized
             label = "Less: itemized deductions (dual-status year — no standard deduction: Pub 519 ch. 6)"
     else:
-        sd = standard_deduction(status, year, knowledge_dir=knowledge_dir)
+        sd = standard_deduction(status, year, age_65_plus=sum(is_65), knowledge_dir=knowledge_dir)
         citations.append(sd.citation)
+        if notes is not None and any(is_65):
+            notes.add("age_65_counted")
         # JF9: IRC 170(p) rides with the standard deduction, so the method comparison is itemized vs
         # standard + the capped non-itemizer amount.
         cc = pack.charitable_contributions
         nonitemizer_cap = (min(income.charitable_cash_nonitemizer, cc.nonitemizer.cap.for_status(status))
                            if cc is not None and income.charitable_cash_nonitemizer else 0)
         if deduction_mode == "itemize":
-            deduction = income.itemized_deductions or 0
+            deduction = itemized
             label = (
                 "Less: itemized deductions (married filing separately — the couple itemizes, so the standard "
                 "deduction is zero: IRC 63(c)(6)(A))"
@@ -4697,8 +5019,8 @@ def _bottom_line(
             deduction, label = sd.amount, "Less: standard deduction"
             nonitemizer = nonitemizer_cap
         elif income.itemized_deductions is not None:
-            if income.itemized_deductions > sd.amount + nonitemizer_cap:
-                deduction, label = income.itemized_deductions, "Less: itemized deductions"
+            if itemized > sd.amount + nonitemizer_cap:
+                deduction, label = itemized, "Less: itemized deductions"
             else:
                 deduction, label = sd.amount, "Less: standard deduction"
                 nonitemizer = nonitemizer_cap
@@ -4708,6 +5030,11 @@ def _bottom_line(
         if notes is not None and income.charitable_cash_nonitemizer and cc is not None:
             notes.add("charitable_nonitemizer" if nonitemizer else "charitable_itemized_won")
     comp.append(_line("deduction", label=label, amount=-deduction))
+    itemized_cut = 0
+    if label.startswith("Less: itemized deductions") and deduction == itemized:
+        itemized_cut = (income.itemized_deductions or 0) - itemized
+    if itemized_cut:
+        citations.append(Citation(**limit_rule["worksheet_citation"]))
     if nonitemizer:
         comp.append(_line(
             "nonitemizer_charitable_deduction", amount=-nonitemizer,
@@ -4717,19 +5044,32 @@ def _bottom_line(
     # JF7: the Schedule 1-A deductions, below AGI and after the deduction (P.L. 119-21). MAGI is AGI: the
     # estimator models none of Schedule 1-A Part I's add-backs (Puerto Rico, Form 2555, Form 4563).
     sched1a_total = 0
-    seniors = int(bool(income.senior_taxpayer)) + int(bool(income.senior_spouse) and status == "married_filing_jointly")
+    # Part V, for each filer of the return: 65 or older, and no recorded tax ID that is no Social Security number (IRC
+    # 151(d)(5)(C)(ii) and (iv)). A number that is not recorded is assumed, and said.
+    numbers = (income.education_ssn_taxpayer, income.education_ssn_spouse)
+    senior = [old and ssn is not False if said is None else said
+              for old, ssn, said in zip(is_65, numbers, (income.senior_taxpayer, income.senior_spouse))]
+    seniors = sum(senior if status == _MFJ else senior[:1])
     if _schedule_1a_engaged(income, seniors) and pack_tax.obbba_schedule_1a is not None:
+        tips, overtime, said = income.qualified_tips, income.qualified_overtime_premium, set()
+        if not separate:  # a married person's separate return forfeits them, with a number or without
+            tips, overtime, said = _tips_and_overtime(people, status, "tips_overtime_earner" in other_way)
+        open_facts.update(said & _OPEN_FACTS.keys())
         s1a = schedule_1a_deductions(
-            magi=agi, filing_status=status, year=year, qualified_tips=income.qualified_tips,
-            qualified_overtime=income.qualified_overtime_premium, car_loan_interest=income.car_loan_interest,
-            seniors_qualifying=seniors, knowledge_dir=knowledge_dir,
+            magi=agi, filing_status=sep_status, year=year, qualified_tips=tips, qualified_overtime=overtime,
+            car_loan_interest=income.car_loan_interest, seniors_qualifying=seniors, knowledge_dir=knowledge_dir,
         )
         sched1a_total = s1a.total_deduction
         citations.append(s1a.citation)
         if notes is not None:
-            notes.add("schedule_1a")
+            notes.update(said)
+            if s1a.parts:
+                notes.add("schedule_1a")
             if any(p.forfeited_reason for p in s1a.parts):
-                notes.add("schedule_1a_forfeit")
+                notes.add("m7703_schedule_1a" if married_7703 else "schedule_1a_forfeit")
+            if (agi > deduction + nonitemizer and None in numbers[:2 if status == _MFJ else 1]
+                    and any(p.part == "V" and p.deduction for p in s1a.parts)):
+                notes.add("senior_ssn_open")
         if sched1a_total:
             where = (f"Form 1040-NR line {form_line(year, 'f1040nr.sched_1a', base_dir=knowledge_dir)}" if nonresident
                      else f"Form 1040 line {form_line(year, 'f1040.sched_1a', base_dir=knowledge_dir)}")
@@ -4785,9 +5125,64 @@ def _bottom_line(
         citations.append(tax_res.citation)
         comp.append(_line("income_tax", label="Income tax", amount=income_tax))
 
-    # ── Nonrefundable credits (limited by the income tax, floor 0) ──────────
-    remaining_tax = income_tax
-    earned = _earned_income_proxy(income)
+    if any(d.housemate for d in deps):
+        open_facts.add("household_member")
+        if "household_member" in other_way:
+            deps = [d for d in deps if not d.housemate]
+
+    # Premium tax credit reconciliation (Form 8962, annual method). Household income
+    # is approximated as AGI + the NONTAXABLE part of Social Security (the 8962 MAGI
+    # add-back); household size counts the filer, the spouse on a joint return, and
+    # every dependent. The contiguous-48 table is used ('other') — AK/HI differ. An excess advance payment is part of
+    # the tax that the credits below pay: Schedule 2 Part I -> Form 1040 line 18 "Add lines 16 and 17" (2019: line 12b).
+    net_ptc = 0
+    ptc_repayment = 0
+    if (income.aca_slcsp > 0 or income.aca_aptc > 0) and pack_tax.ptc is not None:
+        household_income = max(0, agi + (income.social_security_benefits - taxable_ss))
+        household_size = 1 + (1 if status == _MFJ else 0) + len(deps)
+        ptc_res = ptc_annual(
+            household_income,
+            household_size,
+            income.aca_premiums,
+            income.aca_slcsp,
+            income.aca_aptc,
+            filing_status=sep_status,
+            year=year,
+            state="other",
+            knowledge_dir=knowledge_dir,
+        )
+        if married_7703 and notes is not None:
+            notes.add("m7703_ptc")
+        citations.append(ptc_res.citation)
+        net_ptc, ptc_repayment = ptc_res.net_ptc, ptc_res.repayment
+        if notes is not None and ptc_res.fpl_pct < 100:
+            # Below-100%-FPL applicable-taxpayer floor — surfaced as an assumption upstream.
+            notes.add("ptc_below_100_fpl_with_aptc" if income.aca_aptc > 0 else "ptc_below_100_fpl_no_aptc")
+        if ptc_repayment:
+            comp.append(
+                _line("aptc_repayment", 
+                    label="Plus: excess advance premium tax credit repayment (Form 8962)",
+                    amount=ptc_repayment,
+                )
+            )
+
+    # ── Nonrefundable credits (limited by the income tax and the repayment, floor 0) ──
+    remaining_tax = income_tax + ptc_repayment
+
+    # Foreign tax credit, before the others (Schedule 3 line 1): a small amount on interest and dividends needs no Form 1116
+    # (IRC 904(j)). Nothing on the profile tells whether the conditions are met: not at the point, and in the high end.
+    ftc_cfg = getattr(credits_block, "foreign_tax_credit", None) if credits_block is not None else None
+    if income.foreign_tax_paid and ftc_cfg and not nonresident and not dual_status:
+        small = ftc_cfg["de_minimis_election"]["creditable_foreign_taxes_limit"]["joint_return" if status == _MFJ else "other"]
+        if notes is not None:
+            notes.add("foreign_tax_small" if income.foreign_tax_paid <= small else "foreign_tax_over")
+        if income.foreign_tax_paid <= small:
+            open_facts.add("foreign_tax")
+            if "foreign_tax" in other_way:
+                used_ftc = min(irs_round(income.foreign_tax_paid), remaining_tax)
+                remaining_tax -= used_ftc
+                comp.append(_line("foreign_tax_credit", label="Less: foreign tax credit (without Form 1116)", amount=-used_ftc))
+    earned = max(0, sum(own_earned) + care.taxed)
 
     # Education credits first — the Schedule 8812 credit-limit worksheet subtracts
     # Schedule 3 credits before the CTC gets what is left. A nonresident alien
@@ -4832,16 +5227,22 @@ def _bottom_line(
         if edu.total_credit:
             citations.append(edu.citation)
         aotc_refundable = edu.aotc_refundable
-        used_edu = min(edu.total_credit - edu.aotc_refundable, remaining_tax)
+        # Form 8863 line 7 (IRC 25A(i)): some filers under 24 get no refunded part. Born on January 1 counts as a year older
+        # (Instructions for Form 8615).
+        if aotc_refundable and status != _MFJ and (dobs[0] is None or dobs[0] > date(year - 23, 1, 1)):
+            open_facts.add("aotc_refundable")
+            if "aotc_refundable" in other_way:
+                aotc_refundable = 0
+        used_edu = min(edu.total_credit - aotc_refundable, remaining_tax)
         if used_edu:
             remaining_tax -= used_edu
             comp.append(_line("education_credits_nonrefundable", label="Less: education credits (nonrefundable part)", amount=-used_edu))
 
     # Child and dependent care credit (Form 2441 -> Schedule 3 line 2), when the
     # expenses and qualifying-person count are supplied. Per-spouse earned income
-    # comes from the spouse split (se_persons) when available; a combined MFJ
-    # snapshot assumes both spouses earn at least the allowed expenses — disclosed
-    # upstream. MFS gets $0 by rule inside the op (also disclosed). 2021 (ARPA):
+    # comes from the spouse split (people) when available; a combined MFJ
+    # snapshot assumes both spouses earn at least the allowed expenses — an open
+    # fact. MFS gets $0 by rule inside the op (also disclosed). 2021 (ARPA):
     # refundable per the pack flag — it joins the payments, not this bucket.
     dc_refundable = 0
     if (
@@ -4854,18 +5255,16 @@ def _bottom_line(
                 notes.add("m7703_dependent_care" if married_7703 else "dependent_care_mfs")
         else:
             if status == _MFJ:
-                if se_persons is not None and len(se_persons) >= 2:
-                    per_spouse_earned = [
-                        Decimal(w) + max(Decimal(0), Decimal("0.9235") * Decimal(max(0, se)))
-                        for se, w in se_persons
-                    ]
-                    dc_earned, dc_spouse_earned = per_spouse_earned[0], per_spouse_earned[1]
+                if len(own_earned) > 1:
+                    # Line 1z, which lines 4 and 5 start from, holds the taxed benefits: each spouse's share by box 10.
+                    dc_earned, dc_spouse_earned = (
+                        max(0, e + (care.taxed * b // sum(in_care) if care.taxed else 0)) for e, b in zip(own_earned, in_care))
                 else:
                     # Combined amounts cannot split earned income per spouse: assume
-                    # both spouses clear the limitation (disclosed as an assumption).
-                    dc_earned = dc_spouse_earned = earned
-                    if notes is not None:
-                        notes.add("dependent_care_mfj_combined")
+                    # both spouses clear the limitation.
+                    open_facts.add("care_earners")
+                    dc_earned = earned
+                    dc_spouse_earned = 0 if "care_earners" in other_way else earned
             else:
                 dc_earned, dc_spouse_earned = earned, None
             dc = dependent_care_credit(
@@ -4876,7 +5275,7 @@ def _bottom_line(
                 agi=max(0, agi),
                 filing_status=status,
                 year=year,
-                employer_benefits=income.dependent_care_benefits,   # JT4a: W-2 box 10
+                employer_benefits=care.untaxed,   # W-2 box 10: line 28 takes lines 24 and 25
                 knowledge_dir=knowledge_dir,
             )
             if dc.credit:
@@ -4904,17 +5303,19 @@ def _bottom_line(
                 else:
                     notes.add("dependent_care_zero")
 
-    # Child tax credit / credit for other dependents. Qualifying child = DOB known,
-    # age at year end under the year's limit (17; 18 in 2021), and a work-eligible
-    # SSN; every other dependent WITH a known DOB gets the $500 ODC. Dependents
-    # without a DOB are excluded entirely (surfaced as an assumption upstream).
-    known_deps = [(a, s) for a, s in deps if a is not None and a >= 0]
+    # Child tax credit / credit for other dependents. Qualifying child = a relationship
+    # that allows it, DOB known, age at year end under the year's limit (17; 18 in 2021),
+    # and a work-eligible SSN; every other dependent gets the $500 ODC. Somebody who may be
+    # a child but has no DOB is excluded entirely (surfaced as an assumption upstream).
+    known_deps = [d for d in deps if (0 <= d.age if d.age is not None else not d.child)]
+    children = [d for d in known_deps if d.child]
     ctc_cfg = getattr(credits_block, "child_tax_credit", None) if credits_block is not None else None
-    actc = 0
+    actc = actc_room = 0
+    qc_ages: list[int] = []
     rctc = 0
     if ctc_cfg and known_deps:
         child_age_limit = int(ctc_cfg.get("child_under_age", 17))
-        qc_ages = [a for a, s in known_deps if a < child_age_limit and s is True]
+        qc_ages = [d.age for d in children if d.age < child_age_limit and d.ssn is True]
         # IRC 24(h)(7)(A)(i), from tax year 2025: the filer's SSN, on a joint return one spouse's. Without it a qualifying
         # child counts as any other dependent ((h)(4)(C)).
         if qc_ages and ctc_cfg.get("taxpayer_ssn_requirement") and _ssn_missing(income, status)[1]:
@@ -4975,7 +5376,8 @@ def _bottom_line(
                 # per-child cap bounds any leftover the way Schedule 8812 does.
                 actc_cap = int(ctc_cfg["additional_ctc_refundable_cap_per_child"]) * len(qc_ages)
                 ei_limit = irs_round(max(Decimal(0), Decimal("0.15") * (earned - 2500)))
-                actc = max(0, min(after_phaseout - used_ctc, actc_cap, ei_limit))
+                actc_room = max(0, min(after_phaseout - used_ctc, actc_cap))
+                actc = min(actc_room, ei_limit)   # three or more children: also Part II-B, once the EITC is known
 
     income_tax_after_credits = remaining_tax
 
@@ -4988,9 +5390,9 @@ def _bottom_line(
     # JF3 (P-019): Form 8959 prices W-2 box 5, never box 1 when box 5 is known — an exempt F/J
     # student's box 5 is $0, and a 401(k) deferrer's box 5 is above box 1.
     medicare_wages = income.wages if income.medicare_wages is None else income.medicare_wages
-    if (medicare_wages or income.self_employment_net) and pack_tax.additional_medicare_tax is not None:
+    if (medicare_wages or se_profit) and pack_tax.additional_medicare_tax is not None:
         addmed = additional_medicare_tax(
-            medicare_wages, sep_status, year, se_net_profit=income.self_employment_net, knowledge_dir=knowledge_dir
+            medicare_wages, sep_status, year, se_net_profit=se_profit, knowledge_dir=knowledge_dir
         )
         if addmed.additional_medicare_tax:
             if married_7703 and notes is not None:
@@ -5029,41 +5431,6 @@ def _bottom_line(
                 )
             )
 
-    # Premium tax credit reconciliation (Form 8962, annual method). Household income
-    # is approximated as AGI + the NONTAXABLE part of Social Security (the 8962 MAGI
-    # add-back); household size counts the filer, the spouse on a joint return, and
-    # every dependent. The contiguous-48 table is used ('other') — AK/HI differ.
-    net_ptc = 0
-    ptc_repayment = 0
-    if (income.aca_slcsp > 0 or income.aca_aptc > 0) and pack_tax.ptc is not None:
-        household_income = max(0, agi + (income.social_security_benefits - taxable_ss))
-        household_size = 1 + (1 if status == _MFJ else 0) + len(deps)
-        ptc_res = ptc_annual(
-            household_income,
-            household_size,
-            income.aca_premiums,
-            income.aca_slcsp,
-            income.aca_aptc,
-            filing_status=sep_status,
-            year=year,
-            state="other",
-            knowledge_dir=knowledge_dir,
-        )
-        if married_7703 and notes is not None:
-            notes.add("m7703_ptc")
-        citations.append(ptc_res.citation)
-        net_ptc, ptc_repayment = ptc_res.net_ptc, ptc_res.repayment
-        if notes is not None and ptc_res.fpl_pct < 100:
-            # Below-100%-FPL applicable-taxpayer floor — surfaced as an assumption upstream.
-            notes.add("ptc_below_100_fpl_with_aptc" if income.aca_aptc > 0 else "ptc_below_100_fpl_no_aptc")
-        if ptc_repayment:
-            comp.append(
-                _line("aptc_repayment", 
-                    label="Plus: excess advance premium tax credit repayment (Form 8962)",
-                    amount=ptc_repayment,
-                )
-            )
-
     # JR3c: Form 5329 -> Schedule 2 — the 72(t) additional tax and the 4973 excise.
     early_tax, early_keys = _early_distribution_tax(income.retirement_distributions)
     if notes is not None:
@@ -5087,8 +5454,7 @@ def _bottom_line(
                 (income.traditional_ira_excess and income.traditional_ira_dec31_value is None)
                 or (income.roth_ira_excess and income.roth_ira_dec31_value is None)):
             notes.add("excise_uncapped")
-    total_tax = (income_tax_after_credits + se_amount + addmed_amount + niit_amount + ptc_repayment
-                 + early_tax + excise)
+    total_tax = (income_tax_after_credits + se_amount + addmed_amount + niit_amount + early_tax + excise)
     comp.append(_line("total_tax", label="Total tax", amount=total_tax))
 
     # ── Payments and refundable credits ─────────────────────────────────────
@@ -5108,11 +5474,9 @@ def _bottom_line(
     # JF3: Additional Medicare Tax withholding — box 6 less "your regular Medicare tax withholding on
     # Medicare wages" (1.45% of box 5); "If zero or less, enter -0-" (Form 8959, 2025). It goes with
     # federal income tax withholding on the 1040. Only the people who gave box 6 are in it.
-    groups = medicare_withheld_groups if medicare_withheld_groups is not None else (
-        [(list(income.medicare_tax_withheld), income.medicare_wages)]
-        if income.medicare_tax_withheld and income.medicare_wages is not None else []
-    )
-    if groups:
+    addmed_withheld = 0
+    gave_box6 = [p for p in people if p.medicare_tax_withheld and p.medicare_wages is not None]
+    if gave_box6:
         ess = pack_tax.employee_social_security
         rate = ess.medicare_rate if ess is not None else None
         if rate is None and pack_tax.additional_medicare_tax is not None:
@@ -5123,8 +5487,10 @@ def _bottom_line(
             if notes is not None:
                 notes.add("addmed_withholding_not_priced")
         else:
-            box6 = sum(sum(g[0]) for g in groups)
-            box5 = sum(g[1] for g in groups)
+            # "include cents when adding the amounts and round off only the total" (Instructions for Form 1040)
+            box6 = sum(w.box6 for p in gave_box6 for w in p.w2s) + sum(
+                sum(p.medicare_tax_withheld) for p in gave_box6 if not p.w2s)
+            box5 = sum(w.box5 for p in gave_box6 for w in p.w2s) + sum(p.medicare_wages for p in gave_box6 if not p.w2s)
             # Form 8959 Part V line by line, as calc op form_8959 fills it: line 19 (box 6) and line 20 (box 5) are
             # whole dollars, line 21 is the rate times line 20 rounded, line 22 the difference, never below zero.
             regular = irs_round(Decimal(irs_round(Decimal(box5))) * rate)
@@ -5146,15 +5512,22 @@ def _bottom_line(
     # its own 2+-employer gate — and the credits are summed. Two or more employers
     # can over-withhold Social Security; a single employer's over-withholding is
     # an employer error, never a return credit.
+    xss_credit = 0
     if pack_tax.employee_social_security is not None:
-        xss_credit = 0
         xss_citation = None
-        for group in (ss_withheld_groups if ss_withheld_groups is not None else [list(income.ss_withheld_by_employer)]):
-            if len(group) >= 2:
-                xss = excess_ss(list(group), year, knowledge_dir)
-                if xss.credit:
-                    xss_credit += xss.credit
-                    xss_citation = xss.citation
+        for person in people:
+            employers = _employers(person, nameless_as_one="employer_names" in other_way)
+            xss = excess_ss([e.withheld for e in employers], year, knowledge_dir)
+            if not xss.credit:
+                continue
+            if person.w2s and not all(e.name for e in employers):
+                open_facts.add("employer_names")
+            if status == _MFJ and len(people) == 1:  # a couple's amounts in one: some of the forms may be the spouse's
+                open_facts.add("whose_forms")
+                if "whose_forms" in other_way:
+                    continue
+            xss_credit += xss.credit
+            xss_citation = xss.citation
         if xss_credit:
             payments += xss_credit
             citations.append(xss_citation)
@@ -5165,9 +5538,7 @@ def _bottom_line(
                 )
             )
 
-    if actc:
-        payments += actc
-        comp.append(_line("actc_refundable", label="Less: additional child tax credit (refundable)", amount=-actc))
+    actc_at = len(comp)   # its line stands here, its amount waits for the EITC
     if rctc:
         payments += rctc
         comp.append(_line("ctc_refundable_2021", label="Less: child tax credit (2021 — fully refundable)", amount=-rctc))
@@ -5190,6 +5561,7 @@ def _bottom_line(
     # not include any individual who is a nonresident alien individual for any portion of the
     # taxable year" absent the §6013(g)/(h) election.
     eitc_cfg = getattr(credits_block, "earned_income_tax_credit", None) if credits_block is not None else None
+    eitc = 0
     if eitc_cfg and not nonresident and not dual_status and not mfs and not married_for_eitc and earned > 0:
         # Pub 596 Worksheet 1: investment income uses the NET capital gain (Form 1040
         # line 7, floored at 0) — the loss-limited `capital` figure — never the gross
@@ -5199,13 +5571,13 @@ def _bottom_line(
             # EITC qualifying child: DOB known, under 19 at year end, with an SSN.
             # (19-23 full-time students and disabled children of any age are NOT
             # modeled — disclosed upstream.)
-            n_qc_eitc = sum(1 for a, s in known_deps if a < 19 and s is True)
+            n_qc_eitc = sum(1 for d in children if d.age < 19 and d.ssn is True)
             eitc = _eitc_amount(eitc_cfg, status, agi, earned, n_qc_eitc)
             # IRC 32(c)(1)(E) and 32(m): the filer's SSN and, on a joint return, the spouse's too.
             no_ssn = _ssn_missing(income, status)[0]
             of_age = True if n_qc_eitc else _childless_age(eitc_cfg, year, dobs)
             if notes is not None:
-                older = sum(1 for a, s in known_deps if a >= 19 and s is not False)
+                older = sum(1 for d in children if d.age >= 19 and d.ssn is not False)
                 if not no_ssn and older and _eitc_amount(eitc_cfg, status, agi, earned, n_qc_eitc + older) > (
                         eitc if of_age is not False else 0):
                     notes.add("eitc_older_child")
@@ -5223,6 +5595,20 @@ def _bottom_line(
                         amount=-eitc,
                     )
                 )
+
+    # Schedule 8812 Part II-B (2019 and 2020: Part II), IRC 24(d)(1)(B)(ii): with three or more children the refundable part
+    # may rest on the payroll tax and half of the self-employment tax, less the EITC and the excess credit, if that is more.
+    # Additional Medicare Tax as the instructions' worksheet for line 21 takes it. Tier 1 railroad tax is not modeled.
+    if len(qc_ages) >= 3 and actc < actc_room and pack_tax.employee_social_security is not None:
+        withheld, boxes_open = _payroll_tax(people, pack_tax, "payroll_tax" in other_way)
+        if boxes_open:
+            open_facts.add("payroll_tax")
+        addmed_part = addmed_wage - addmed_withheld + irs_round(Decimal(addmed_amount - addmed_wage) / 2)
+        actc = min(actc_room, max(actc, withheld + addmed_part + half_se - eitc - xss_credit))
+    if actc:
+        payments += actc
+        comp.insert(actc_at, _line(
+            "actc_refundable", label="Less: additional child tax credit (refundable)", amount=-actc))
 
     if aotc_refundable:
         payments += aotc_refundable
@@ -5258,6 +5644,7 @@ def _bottom_line(
         bottom=bottom, lines=comp, citations=citations, federal_public_benefit=fpb, public_benefit_held=held,
         public_benefit_possible=held if benefit_kind == "doubtful" else 0,
         public_benefit_open=fpb if benefit_kind in ("unknown", "agency_decides") else 0, outside_tax=outside_tax,
+        open_facts=dict.fromkeys(sorted(open_facts), 0), care=(care,), itemized_cut=(itemized_cut,),
     )
 
 
@@ -5457,7 +5844,7 @@ def estimate_refund(
         # the facts refuse — it is priced married-filing-separately, named FIRST below.
         statuses = [_MFS]
     deps = _dependent_infos(profile, year)
-    income = _with_senior_flags(profile, year, income)   # JF7: Schedule 1-A Part V, from DOB and tax ID
+    aged = _aged(profile, year, income)
     income = _with_education_ssn(profile, income)        # JT1e: the 2026 education-credit SSN rule
     # JR3b: each person's 2b-checked IRA items priced through Form 8606 Part I with THEIR OWN pool, before any
     # joint view can concatenate them.
@@ -5516,7 +5903,7 @@ def estimate_refund(
     # filer is still married outside the filing-status subsection (IRC 2(b)(2)(B): "For purposes of
     # this subsection"), so the return carries _bottom_line(married_7703=True).
     hoh_spouse_nra = spouse_nra_reading or nra_hoh_candidate
-    eitc_qualifying_child = any(a is not None and 0 <= a < 19 and ssn is True for a, ssn in deps)
+    eitc_qualifying_child = any(d.child and d.age is not None and 0 <= d.age < 19 and d.ssn is True for d in deps)
     # The separated-spouse rule (IRC 32(d)(2)) starts in TY2021; before it a lived-apart HOH was
     # unmarried for the EITC under IRC 7703(b), so the qualifying-child gate is year-bound.
     lived_apart_no_eitc = year >= 2021 and not eitc_qualifying_child
@@ -5583,13 +5970,13 @@ def estimate_refund(
                 deduction_mode=self_mode, married_for_eitc=married_for_eitc, dual_status=self_dual,
                 niit_override=_NIIT_ZERO if 0 in niit_zero else None, married_7703=married_7703,
                 married_separate=True, spouses_apart_all_year=apart_all_year, benefit_kind=benefit_tp.kind,
-                dobs=born[:1],
+                dobs=born[:1], aged=(aged[0], self_status == _MFS and _idle(income.spouse) and aged[1]), other=income.spouse,
             )
             rp = _bottom_line(
                 income.spouse, _MFS, year, knowledge_dir, nonresident=spouse_nra, deps=[], notes=local,
                 deduction_mode=spouse_mode, nonresident_period_deposit=spouse_period, dual_status=spouse_dual,
                 niit_override=_NIIT_ZERO if 1 in niit_zero else None, spouses_apart_all_year=apart_all_year,
-                benefit_kind=benefit_sp.kind,
+                benefit_kind=benefit_sp.kind, aged=(aged[1], _idle(self_income) and aged[0]), other=self_income,
             )
             return rs, rp, local
 
@@ -5633,6 +6020,11 @@ def estimate_refund(
             federal_public_benefit=res_self.federal_public_benefit + res_spouse.federal_public_benefit,
             public_benefit_held=paid - total, public_benefit_possible=possible - total,
             public_benefit_open=total - unpaid, outside_tax=res_self.outside_tax,
+            care=res_self.care + res_spouse.care, itemized_cut=res_self.itemized_cut + res_spouse.itemized_cut,
+            open_facts={f: res_self.open_facts.get(f, 0) + res_spouse.open_facts.get(f, 0)
+                        for f in (*res_self.open_facts, *res_spouse.open_facts)},
+            low=max(sum(r.low for r in run[:2]) for run in runs.values()),
+            high=max(sum(r.high for r in run[:2]) for run in runs.values()),
         )
         return result, method, local
 
@@ -5675,26 +6067,13 @@ def estimate_refund(
                     notes.update(local)
                     mfs_method["hoh_method"] = method
                 return result
-            # Combined (joint) return: income is summed, but the per-PERSON pieces —
-            # the excess-SS credit and Schedule SE — are computed per spouse. (A dual-status
-            # year has no joint return without the election, so self_dual is False here.)
+            # Combined (joint) return: income is summed, but the per-PERSON pieces are worked on
+            # each spouse's own snapshot. (A dual-status year has no joint return without the
+            # election, so self_dual is False here.)
             return _bottom_line(
                 income.combined_with_spouse(), status, year, knowledge_dir, nonresident=self_nra, deps=deps,
-                dual_status=self_dual, niit_override=niit_override,
-                ss_withheld_groups=[
-                    list(income.ss_withheld_by_employer),
-                    list(income.spouse.ss_withheld_by_employer),
-                ],
-                se_persons=[
-                    (income.self_employment_net, income.wages),
-                    (income.spouse.self_employment_net, income.spouse.wages),
-                ],
-                se_ss_wages=[income.ss_wages, income.spouse.ss_wages],
-                medicare_withheld_groups=[
-                    (list(p.medicare_tax_withheld), p.medicare_wages)
-                    for p in (income, income.spouse) if p.medicare_tax_withheld and p.medicare_wages is not None
-                ],
-                notes=sink, benefit_kind=benefit_answer(status, benefit_tp, benefit_sp), dobs=born,
+                dual_status=self_dual, niit_override=niit_override, people=(income, income.spouse),
+                notes=sink, benefit_kind=benefit_answer(status, benefit_tp, benefit_sp), dobs=born, aged=aged,
             )
         # A married head of household with no spouse snapshot: the same EITC rule (above).
         married_hoh = status == "head_of_household" and married and not election
@@ -5704,6 +6083,7 @@ def estimate_refund(
             married_7703=married_hoh and hoh_spouse_nra, married_separate=married_hoh,
             spouses_apart_all_year=married and apart_all_year,
             benefit_kind=benefit_answer(status, benefit_tp, benefit_sp), dobs=born if status == _MFJ else born[:1],
+            aged=aged if status == _MFJ else (aged[0], statuses == [_MFS] and aged[1] is True and "spouse_box"),
         )
 
     # The ELECTION posture: every figure under the election, or the joint candidate of a
@@ -5830,7 +6210,7 @@ def estimate_refund(
                 income, "head_of_household", year, knowledge_dir, nonresident=nonresident, deps=deps,
                 married_for_eitc=alt_nra or lived_apart_no_eitc, married_7703=alt_nra, married_separate=True,
                 spouses_apart_all_year=apart_all_year, benefit_kind=benefit_tp.kind,
-                dobs=born[:1],
+                dobs=born[:1], aged=(aged[0], False),
             ))
     # JF5b (items 1 and 6): a nonresident answer that is not settled — one that rests on a
     # missing lookback year real presence could flip (classify's nonresident_may_flip, its
@@ -5947,7 +6327,7 @@ def estimate_refund(
                 income = kept
 
         pair_primary = spouse_split and primary in (_MFS, "head_of_household")
-        standard = standard_deduction(primary, year, knowledge_dir=knowledge_dir).amount
+        standard = next(-ln.amount for ln in outcomes[primary].lines if ln.slot == "deduction")
         box17 = _whole(w.box17 for w in income.w2s)
         own_paid = _state_local_tax_paid(income)
         if spouse_split and not pair_primary:
@@ -6017,9 +6397,9 @@ def estimate_refund(
                     standard_deduction=standard, itemized_bottom_line=salt_alternatives.get(primary),
                     other_statuses=others, collect=list(_ITEMS_TO_COLLECT), message=text,
                 )
-    low = min(r.bottom - r.public_benefit_open for r in figures)
-    high = max(r.bottom + r.public_benefit_possible for r in figures)
+    low, high = min(r.low for r in figures), max(r.high for r in figures)
     public_benefit_bracketed = any(r.public_benefit_open or r.public_benefit_possible for r in figures)
+    fact_bracketed = any(r.open_facts for r in figures)
 
     comparison = _build_comparison(priced)
     roadmap = _build_roadmap(
@@ -6055,6 +6435,7 @@ def estimate_refund(
             ("the NIIT default under the §6013 election (its note)", niit_bracketed),
             ("the Schedule 3-A federal public benefit (its note)", public_benefit_bracketed),
             ("the itemizing comparison (its note)", bool(salt_alternatives)),
+            ("a fact that is not recorded (its note)", fact_bracketed),
         ) if on)
         assumptions.append(
             f"Filing status not confirmed — showing the range across {', '.join(statuses)}. "
@@ -6070,7 +6451,8 @@ def estimate_refund(
         assumptions.append(f"Filing status: {primary}.")
     if income.itemized_deductions is None and not nonresident and not dual:
         # A dual-status point takes none (Pub 519 ch. 6 — the dual-status caveat says so).
-        assumptions.append("Standard deduction assumed (no itemizing, and no age-65+/blind adjustment).")
+        older = "with the additional amount for age 65 or older, " if "age_65_counted" in notes else ""
+        assumptions.append(f"Standard deduction assumed (no itemizing, {older}no additional amount for blindness).")
     if salt_comparison is not None:
         assumptions.append(salt_comparison.message)   # JW2a: never a silent standard deduction beside known state tax
         if salt_comparison.verdict == "not_estimated":
@@ -6078,14 +6460,20 @@ def estimate_refund(
                 block="tax.salt_cap", item="the itemizing comparison from the state and local tax already known",
                 direction="understates_refund",
             ))
+    # Up to the limit without Form 1116 the credit is an open fact of the range (_OPEN_FACTS); here is what is not in it.
     foreign_tax_note: str | None = None
     foreign_tax = _foreign_tax_paid(income if spouse_split else income.model_copy(update={"spouse": None}))
-    if foreign_tax:
+    foreign_tax_priced = any("foreign_tax" in r.open_facts for r in outcomes.values())
+    if foreign_tax and not foreign_tax_priced and "foreign_tax_small" in notes and "foreign_tax_over" not in notes:
+        assumptions.append(
+            f"The ${foreign_tax:,} of foreign tax that you entered does not change this result: the foreign tax credit only "
+            f"lowers the tax, and here there is no tax left that it could lower.")
+    elif foreign_tax and (not foreign_tax_priced or "foreign_tax_over" in notes and spouse_split and primary != _MFJ):
         foreign_tax_note = (
             f"NOT ESTIMATED — the foreign tax credit: ${foreign_tax:,} of foreign tax was given "
             f"(foreign_tax_paid) and no credit for it is in this estimate, so the refund is understated (or the "
             f"amount owed overstated) by up to that amount — the credit is claimed on Schedule 3 (Form 1040), "
-            f"with Form 1116 unless the exception in the Form 1040 instructions applies."
+            f"with Form 1116{'' if 'foreign_tax_over' in notes else ' unless the exception in the Form 1040 instructions applies'}."
         )
         assumptions.append(foreign_tax_note)
     salt_not_deducted: str | None = None
@@ -6508,13 +6896,35 @@ def estimate_refund(
                 "For the MFS split, ALL dependents were allocated to the primary taxpayer's return; "
                 "reallocating dependents between the spouses could change the comparison."
             )
-    if married and not spouse_split and len(income.ss_withheld_by_employer) >= 2:
-        assumptions.append(
-            "The excess-Social-Security credit treats every ss_withheld_by_employer entry as ONE "
-            "person's employers — on a joint return the per-person cap applies to each spouse "
-            "separately. If these entries mix both spouses' W-2s, provide each spouse's own amounts "
-            "(the spouse snapshot) for a per-spouse computation."
-        )
+    assumptions.extend(_overwithheld_notes(
+        [("your", income), *([("your spouse's", income.spouse)] if spouse_split else [])], year, knowledge_dir,
+        couple_in_one=married and not spouse_split))
+    joint_shown = _MFJ in statuses
+    # The headline's amount for each open fact, or another status's where only that one has it.
+    open_facts: dict[str, int] = {}
+    for r in outcomes.values():
+        open_facts = {**r.open_facts, **open_facts}
+    no_dob = [i for i in range(2 if joint_shown or spouse_split else 1) if aged[i] == "age_65"]
+    whom, born_words, have = {
+        (0,): ("you (identity.dob)", "you were born", "have"),
+        (1,): ("your spouse (household.spouse.dob)", "your spouse was born", "has"),
+        (0, 1): ("you and your spouse (identity.dob, household.spouse.dob)", "both of you were born", "have"),
+    }.get(tuple(no_dob), ("", "", ""))
+    senior_years = 2025 <= year <= 2028   # IRC 151(d)(5)(C)(i), P.L. 119-21
+    numbers = (income.education_ssn_taxpayer, income.education_ssn_spouse)
+    number = (f" and {have} a Social Security number valid for work"
+              if senior_years and statuses != [_MFS] and any(numbers[i] is None for i in no_dob) else "")
+    aotc_age = born[0] and year - born[0].year + (born[0].month == born[0].day == 1)
+    support, parent = "you earned less than half of your own support", "a parent of yours was alive at the end of the year"
+    aotc_if = (
+        f"you were under 24 at the end of the year (record identity.dob), {parent}, and {support}; from 19 on only if you were "
+        f"also a full-time student" if aotc_age is None else
+        parent if aotc_age < 18 else f"{support} and {parent}" if aotc_age == 18 else
+        f"you were a full-time student, {support}, and {parent}")
+    open_notes = [
+        _OPEN_FACTS[f].format(by=f"${abs(by):,} {'lower' if by < 0 else 'higher'}", whom=whom, born=born_words,
+                              birth_year=year - 64, number=number, aotc_if=aotc_if) for f, by in open_facts.items()]
+    assumptions.extend(open_notes)
     if income.spouse is not None and not spouse_split:
         # Never infer 'married' from income data: the spouse snapshot is IGNORED until
         # the marital-status fact is confirmed — disclosed loudly, never silently.
@@ -6525,7 +6935,17 @@ def estimate_refund(
         )
 
     # Dependent-credit disclosures.
-    n_no_dob = sum(1 for a, _s in deps if a is None)
+    if n_not_us := len(profile.household.dependents if profile.household is not None else []) - len(deps):
+        who, them = ("One dependent is", "that person") if n_not_us == 1 else (f"{n_not_us} dependents are", "them")
+        left_out, back_in = (
+            f"counted for {them}, and the premium tax credit's household is worked without {them}",
+            " and in that household") if income.aca_slcsp or income.aca_aptc else (f"counted for {them}", "")
+        assumptions.append(
+            f"{who} recorded as not a U.S. citizen, national or resident, so no credit is {left_out} (IRC 152(b)(3)). Somebody "
+            f"who lives in Canada or Mexico can still be your dependent{back_in}, but brings none of the credits for "
+            f"dependents either."
+        )
+    n_no_dob = sum(1 for d in deps if d.child and d.age is None)
     if n_no_dob:
         assumptions.append(
             f"{n_no_dob} dependent(s) have no date of birth on file and were EXCLUDED from the Child "
@@ -6537,12 +6957,13 @@ def estimate_refund(
     # conservative, but never silently: name the count and the dollar path.
     ssn_demotion_msg: str | None = None
     dep_ctc_cfg = None
-    if any(a is not None and a >= 0 and s is None for a, s in deps):
+    unconfirmed = [d.age for d in deps if d.child and d.age is not None and d.age >= 0 and d.ssn is None]
+    if unconfirmed:
         dep_credits = load_knowledge("federal", year, base_dir=knowledge_dir).credits
         dep_ctc_cfg = getattr(dep_credits, "child_tax_credit", None) if dep_credits is not None else None
     if dep_ctc_cfg:
         child_age_limit = int(dep_ctc_cfg.get("child_under_age", 17))
-        n_ssn_unconfirmed = sum(1 for a, s in deps if a is not None and 0 <= a < child_age_limit and s is None)
+        n_ssn_unconfirmed = sum(1 for age in unconfirmed if age < child_age_limit)
         if n_ssn_unconfirmed:
             odc = int(dep_ctc_cfg["credit_for_other_dependents"])
             per_child = int(dep_ctc_cfg["per_qualifying_child"])
@@ -6562,19 +6983,12 @@ def estimate_refund(
             "half of 2021, and advance CTC payments already received (Letter 6419) are NOT reconciled "
             "here; they would reduce the credit left to claim."
         )
-    if "additional child tax credit" in labels or "earned income tax credit" in labels:
-        assumptions.append(
-            "Earned income for the EITC / additional CTC is approximated as W-2 wages + 92.35% of "
-            "self-employment profit; the official worksheets subtract the ½-SE-tax deduction and "
-            "handle more categories."
-        )
     if "earned income tax credit (refundable, formula approximation)" in labels:
         assumptions.append(
             "EITC approximated by the formula (this year's pack carries no EIC Table rule); the official EIC "
             "table uses $50 income bands, so the filed amount can differ by a few dollars."
         )
     # Who may take the two family credits (IRC 32(c), 24(h)(7)), said with the credit and never with the way it is worked.
-    joint_shown = _MFJ in statuses
     filers = {"identity.tax_id": income.education_ssn_taxpayer}
     if joint_shown:
         filers["household.spouse.tax_id"] = income.education_ssn_spouse
@@ -6594,12 +7008,15 @@ def estimate_refund(
             f"${int(ctc_rule['credit_for_other_dependents']):,} credit for other dependents instead (IRC 24(h)(4)(C))."
         )
     child_credit = bool(ctc_rule.get("taxpayer_ssn_requirement")) and "child tax credit" in labels and any(
-        a is not None and 0 <= a < int(ctc_rule.get("child_under_age", 17)) and s is True for a, s in deps)
+        d.child and d.age is not None and 0 <= d.age < int(ctc_rule.get("child_under_age", 17)) and d.ssn is True for d in deps)
     assumed = [name for name, on in (
         ("the earned income credit (on a joint return of both spouses; IRC 32(c)(1)(E) and 32(m))",
          "earned income tax credit" in labels),
         ("the child tax credit (on a joint return of one spouse; IRC 24(h)(7), from tax year 2025)",
          child_credit and True not in filers.values()),
+        ("the deduction for tips and overtime (of the person who earned them; IRC 224(e) and 225(d))",
+         "tips_overtime_ssn_open" in notes),
+        ("the deduction for people of 65 or older (of that person; IRC 151(d)(5)(C)(iv))", "senior_ssn_open" in notes),
     ) if on]
     if assumed and None in filers.values():
         assumptions.append(
@@ -6634,11 +7051,6 @@ def estimate_refund(
             "The earned income credit is never counted on the married-filing-separately return here; the exception for "
             "separated spouses with a child (IRC 32(d)(2)(B), from tax year 2021) is not modeled."
         )
-    if "American opportunity credit" in labels:
-        assumptions.append(
-            "American opportunity credit: 40% treated as refundable — the Form 8863 line 7 "
-            "under-age-24 exception (which makes the whole credit nonrefundable) is not evaluated."
-        )
     # Dependent-care credit (Form 2441) disclosures — the credit is never silently
     # computed or silently dropped.
     if "child and dependent care credit" in labels:
@@ -6647,9 +7059,9 @@ def estimate_refund(
             "qualifying-person count supplied. Not verified here: that the care let you (and your "
             "spouse) work, the qualifying-person tests, and each provider's name/address/TIN — "
             "Form 2441 Part I requires the provider TIN or the credit can be denied. "
-            + (f"Employer-provided dependent care benefits (W-2 box 10, ${income.combined_with_spouse().dependent_care_benefits:,}) "
+            + (f"Employer-provided dependent care benefits (W-2 box 10, ${care_untaxed:,} of it untaxed) "
                f"reduce the expense limit (Form 2441 Part III). "
-               if income.combined_with_spouse().dependent_care_benefits else
+               if (care_untaxed := outcomes[primary].care[0].untaxed) else
                "Employer-provided dependent care benefits (W-2 box 10) REDUCE the credit — none were given; pass "
                "dependent_care_benefits (or the W-2s) if box 10 is nonzero. ")
             + "The deemed $250/$500-per-month income rule for a full-time-student or disabled spouse is not applied."
@@ -6666,14 +7078,11 @@ def estimate_refund(
             "are generally INELIGIBLE (Form 2441); the narrow treated-as-unmarried exception (lived "
             "apart the last 6 months + kept up the qualifying person's main home) is not modeled."
         )
-    if "dependent_care_mfj_combined" in notes:
-        assumptions.append(
-            "The MFJ dependent-care credit assumed BOTH spouses have earned income of at least the "
-            "allowed expenses — couple-combined amounts cannot split earned income per spouse, and "
-            "the credit is limited by the LOWER-earning spouse's earned income (a spouse with no "
-            "earned income makes it $0 absent the student/disabled deemed-income rule). Provide each "
-            "spouse's own amounts (the spouse snapshot) for the real limitation."
-        )
+    for whose, care in zip(("", "On your spouse's separate return, "), outcomes[primary].care):
+        if care.taxed:
+            assumptions.append(
+                f"{whose}${care.taxed:,} of the ${care.received:,} that employers paid for dependent care (W-2 box 10) is taxed "
+                f"as income: {care.why} (Form 2441 Part III).")
     if "dependent_care_squeezed" in notes:
         assumptions.append(
             "The Form 2441 dependent-care credit computed a positive amount but earlier nonrefundable "
@@ -6793,19 +7202,27 @@ def estimate_refund(
                 "nonresident or dual-status return awaits the 2026 instructions (IRC 873, a nonresident's "
                 "deductions, not read) — this estimate may OVERSTATE the tax by up to its value."
             )
+    if no_ssn := [whose for i, whose in enumerate(("your", "your spouse's")) if f"tips_overtime_no_ssn_{i}" in notes]:
+        assumptions.append(
+            f"No deduction for {' and '.join(no_ssn)} tips or overtime: the person who earned them needs a Social Security "
+            f"number valid for work, issued by the due date of the return (IRC 224(e) and 225(d)). The recorded tax ID is not "
+            f"one; an ITIN never is."
+        )
     s1a_view = income.combined_with_spouse()
-    if _schedule_1a_engaged(s1a_view, int(bool(s1a_view.senior_taxpayer)) + int(bool(s1a_view.senior_spouse))):
+    if _schedule_1a_engaged(s1a_view, bool(s1a_view.senior_taxpayer or s1a_view.senior_spouse or senior_years and True in aged)):
         s1a_pack = load_knowledge("federal", year, base_dir=knowledge_dir)
         if s1a_pack.tax.obbba_schedule_1a is not None:
-            assumptions.append(
-                "Schedule 1-A deductions (P.L. 119-21) were priced below AGI, after the deduction, with calc op "
-                "schedule_1a_deductions: MAGI is taken as AGI (the Puerto Rico / Form 2555 / Form 4563 add-backs "
-                "are not modeled), and each part's eligibility — a tipped occupation, the FLSA overtime premium, a "
-                "new US-assembled vehicle with its VIN, 65 by year end with a valid SSN — is the caller's judgment."
-                + (" On married filing separately tips, overtime and the senior deduction are FORFEITED; car-loan "
-                   "interest is not." if "schedule_1a_forfeit" in notes else "")
-            )
-        elif 2025 <= year <= 2028:
+            if "schedule_1a" in notes:
+                assumptions.append(
+                    "Schedule 1-A deductions (P.L. 119-21) were priced below AGI, after the deduction, with calc op "
+                    "schedule_1a_deductions: MAGI is taken as AGI (the Puerto Rico / Form 2555 / Form 4563 add-backs "
+                    "are not modeled)"
+                    + (", and each part's eligibility — a tipped occupation, the FLSA overtime premium, a new US-assembled "
+                       "vehicle with its VIN — is the caller's judgment." if _schedule_1a_engaged(s1a_view, 0) else ".")
+                    + (" On married filing separately tips, overtime and the senior deduction are FORFEITED; car-loan "
+                       "interest is not." if "schedule_1a_forfeit" in notes else "")
+                )
+        elif senior_years:
             missing_blocks.append(MissingBlock(
                 block="tax.obbba_schedule_1a",
                 item="Schedule 1-A deductions (tips, overtime, car-loan interest, senior)",
@@ -6827,9 +7244,8 @@ def estimate_refund(
             "earned-income and expense-cap limitations — the inputs were evaluated, not dropped; "
             "see the calc op dependent_care_credit for the line-by-line work."
         )
-    if income.dependent_care_expenses > 0:
-        pack = load_knowledge("federal", year, base_dir=knowledge_dir)
-        if pack.tax.dependent_care is None:
+    if load_knowledge("federal", year, base_dir=knowledge_dir).tax.dependent_care is None:
+        if income.dependent_care_expenses > 0:
             missing_blocks.append(MissingBlock(
                 block="tax.dependent_care",
                 item="child and dependent care credit (Form 2441)",
@@ -6839,6 +7255,17 @@ def estimate_refund(
                 f"Dependent-care expenses were provided but the child and dependent care credit is "
                 f"NOT computed for {year} (no Form 2441 parameters in the knowledge pack) — resolve "
                 f"it separately; it could change the bottom line."
+            )
+        if income.dependent_care_benefits or spouse_split and income.spouse.dependent_care_benefits:
+            missing_blocks.append(MissingBlock(
+                block="tax.dependent_care",
+                item="taxable part of the dependent care benefits (W-2 box 10, Form 2441)",
+                direction="overstates_refund",
+            ))
+            assumptions.append(
+                f"The dependent care benefits in W-2 box 10 are left out of income in full, because the {year} knowledge pack "
+                f"carries no limit for them (Form 2441 Part III): what is over the limit, the care cost or the lower earned "
+                f"income is taxed, and the refund is then smaller."
             )
     if "(Form 8962)" in labels:
         assumptions.append(
@@ -6881,7 +7308,7 @@ def estimate_refund(
     # (excess-SS / Additional Medicare Tax / NIIT ship in every current pack —
     # instrumenting those gates lands with H4's ledger, not here.)
     pack_for_gaps = load_knowledge("federal", year, base_dir=knowledge_dir)
-    known_dep_count = sum(1 for a, s in deps if a is not None and a >= 0)
+    known_dep_count = sum(1 for d in deps if (0 <= d.age if d.age is not None else not d.child))
     if known_dep_count and (
         pack_for_gaps.credits is None or getattr(pack_for_gaps.credits, "child_tax_credit", None) is None
     ):
@@ -6949,21 +7376,15 @@ def estimate_refund(
                 f"given — code W is employer money AND cafeteria-plan deferrals, already out of box 1, so it is "
                 f"NEVER also deducted (Form 8889: it goes on the employer-contributions line, which reduces the "
                 f"room). Only direct contributions reach Schedule 1 (calc op hsa_deduction).")
-    # JT2a: the 2026 overall limitation on itemized deductions (IRC 68), disclosed at the Schedule A screen.
-    limitation = getattr(pack_for_gaps.tax, "itemized_limitation", None)
-    if isinstance(limitation, dict) and income.itemized_deductions:
-        slots = {ln.slot: ln.amount for ln in outcomes[primary].lines}
-        screen_income = slots.get("agi", 0) - abs(slots.get("schedule_1a_deductions", 0))
-        itemizing = any(ln.slot == "deduction" and ln.label.startswith("Less: itemized deductions")
-                        for ln in outcomes[primary].lines)
-        if itemizing and screen_income > int(limitation["schedule_a_screen_over"]):
+    # JT2a: the limit on itemized deductions from 2026 (IRC 68), said only where it takes something off.
+    for whose, cut, s in zip(("Your", "On the separate return your spouse's"), outcomes[primary].itemized_cut, (primary, _MFS)):
+        if cut:
+            limitation = pack_for_gaps.tax.itemized_limitation
             assumptions.append(
-                f"Your itemized deductions may be LIMITED: from {year} IRC 68 reduces them \"by 2/37 of the lesser "
-                f"of\" the deductions or the taxable income over the start of the 37% bracket, and Schedule A "
-                f"(the draft {year} form) asks whether AGI less the Schedule 1-A and QBI deductions is \"more than "
-                f"${int(limitation['schedule_a_screen_over']):,}\" (${screen_income:,} here). Its worksheet is not "
-                f"posted, so this estimate takes the itemized deductions in full — it OVERSTATES them if the "
-                f"reduction applies.")
+                f"{whose} itemized deductions count ${cut:,} less than you entered: from 2026 a return with an adjusted gross "
+                f"income over ${int(limitation['bracket_starts_over'][s]):,} (the amount for {s.replace('_', ' ')}) loses "
+                f"{Decimal(str(limitation['worksheet_rate'])) * 100:.1f}% of the deductions, or of the income over that amount "
+                f"if that is less (IRC 68; the Itemized Deduction Worksheet in the instructions for Schedule A).")
     # JT1e (P-024): the 2026 SSN rule, disclosed from the candidates' notes.
     edu_rule = pack_for_gaps.tax.education_credits.ssn_requirement if pack_for_gaps.tax.education_credits else None
     if edu_rule is not None:
@@ -7423,8 +7844,11 @@ def estimate_refund(
             "Confirming your filing status narrows the range (the Schedule 3-A reading keeps a range of its own)."
             if public_benefit_bracketed else
             "Confirming your filing status narrows the range (the itemizing comparison keeps a range of its own)."
-            if salt_alternatives else "Confirming your filing status collapses the range to one number."
+            if salt_alternatives else
+            "Confirming your filing status narrows the range (a fact that is not recorded keeps a range of its own)."
+            if fact_bracketed else "Confirming your filing status collapses the range to one number."
         )
+    changes.extend(open_notes)
     changes.extend(_benefit_changes(
         primary, outcomes[primary], figures, benefit_tp, benefit_sp, joint=_MFJ in priced))
 

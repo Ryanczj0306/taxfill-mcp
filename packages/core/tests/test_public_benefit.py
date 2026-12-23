@@ -46,6 +46,10 @@ def _ans(v):
     return Answer(value=v, provenance=US)
 
 
+# Without a date of birth the range also holds the figure of a person of 65.
+_BORN = _ans(date(1990, 6, 1))
+
+
 def _kids():
     return [Dependent(name=f"Child {i}", relationship="child", dob=date(2018 + i, 3, 1), has_ssn=True, provenance=US)
             for i in (1, 2)]
@@ -70,7 +74,7 @@ def _single_parent(*, us_person=False, status: str = "H-1B", answer: str | None 
     imm, rf = _resident_visa(status)
     return Profile(
         household=Household(marital_status=_ans("unmarried"), filing_status=_ans("single"), dependents=_kids()),
-        identity=Identity(us_person=_ans(us_person),
+        identity=Identity(us_person=_ans(us_person), dob=_BORN,
                           qualified_alien_status=_ans(answer) if answer is not None else None),
         immigration=None if us_person else imm,
         residency_facts=None if us_person else rf,
@@ -83,12 +87,12 @@ def _couple(spouse: Spouse | None, status: str | None = "married_filing_jointly"
     return Profile(
         household=Household(marital_status=_ans("married"), filing_status=_ans(status) if status else None,
                             dependents=_kids(), spouse=spouse),
-        identity=Identity(**{"us_person": _ans(False), **identity}), immigration=imm, residency_facts=rf)
+        identity=Identity(**{"us_person": _ans(False), "dob": _BORN, **identity}), immigration=imm, residency_facts=rf)
 
 
 def _visa_spouse() -> Spouse:
     imm, rf = _resident_visa()
-    return Spouse(us_person=_ans(False), immigration=imm, residency_facts=rf)
+    return Spouse(us_person=_ans(False), dob=_BORN, immigration=imm, residency_facts=rf)
 
 
 _INCOME = IncomeSnapshot(wages=30_000, federal_withholding=1_500)
@@ -312,8 +316,10 @@ def test_p023_every_status_in_the_range_follows_its_own_answer():
 
 
 def _nothing_recorded(status: str | None = None) -> Profile:
-    return Profile(household=Household(marital_status=_ans("married"), filing_status=_ans(status) if status else None,
-                                       dependents=_kids(), spouse=Spouse()))
+    return Profile(
+        identity=Identity(dob=_BORN),
+        household=Household(marital_status=_ans("married"), filing_status=_ans(status) if status else None,
+                            dependents=_kids(), spouse=Spouse(dob=_BORN)))
 
 
 def test_p023_an_open_answer_lowers_every_figure_of_the_range():
@@ -651,7 +657,7 @@ def test_p023_before_2026_nothing_changes(year):
     def dump(answer: str | None) -> str:
         profile = Profile(
             household=Household(marital_status=_ans("unmarried"), filing_status=_ans("single"), dependents=_kids()),
-            identity=Identity(us_person=_ans(False), qualified_alien_status=_ans(answer) if answer else None),
+            identity=Identity(us_person=_ans(False), dob=_BORN, qualified_alien_status=_ans(answer) if answer else None),
             immigration=imm, residency_facts=rf)
         est = estimate_refund(profile, year, _INCOME)
         assert _amount(est, "eitc") < 0 and est.low == est.point == est.high

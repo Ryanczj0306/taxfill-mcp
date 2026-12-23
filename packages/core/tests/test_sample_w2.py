@@ -187,7 +187,7 @@ _USER = {"kind": "user_stated"}
 PROFILE = Profile.model_validate({
     "household": {"marital_status": {"value": "unmarried", "provenance": _USER},
                   "filing_status": {"value": "single", "provenance": _USER}},
-    "identity": {"us_person": {"value": True, "provenance": _USER}},
+    "identity": {"us_person": {"value": True, "provenance": _USER}, "dob": {"value": "1999-05-01", "provenance": _USER}},
     "state_footprint": {2025: {
         "lived": [{"state": "WA", "start": "2025-01-01", "end": "2025-12-31", "provenance": _USER}],
         "worked": [{"state": "WA", "start": "2025-01-01", "end": "2025-12-31", "provenance": _USER}]}},

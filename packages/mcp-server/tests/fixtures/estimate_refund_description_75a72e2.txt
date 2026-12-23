@@ -35,19 +35,22 @@ rejected):
   above-the-line), treaty_exempt_income (1042-S box 2 — agent-confirmed treaty amount; the
   assumption names where it is reported for the profile's residency: Schedule OI for a
   nonresident, in parentheses on Schedule 1's other-income line for a resident alien),
-  itemized_deductions? (only if itemizing; else standard deduction — NRAs itemize only),
+  itemized_deductions? (only if itemizing; else standard deduction — NRAs itemize only; from 2026 the total
+  BEFORE the limit at the 37% bracket, which the estimate works itself),
   other_state_local_taxes? (JW2a: state and local taxes paid beyond W-2 box 17 — box 14 disability or
   family leave, box 19, state estimated payments, real estate tax, a value-based vehicle fee; never priced
-  alone), foreign_tax_paid? (1099-DIV box 7; named in the roadmap, the credit is NOT estimated)
+  alone), foreign_tax_paid? (1099-DIV box 7; the point has no credit for it, the
+  high end has up to $300, $600 on a joint return, the most that may need no Form 1116)
 - Schedule 1-A (JF7, P.L. 119-21, TY2025-2028 — BELOW AGI, after the deduction; never pre_agi_adjustments
   or itemized_deductions): qualified_tips, qualified_overtime_premium (the FLSA premium half only),
-  car_loan_interest; the senior deduction is derived from the profile's date of birth and SSN
-  (senior_taxpayer / senior_spouse override it). MFS forfeits tips, overtime and the senior deduction,
+  car_loan_interest; the senior deduction is derived from the profile's date of birth; a recorded
+  tax_id that is no SSN ends it (senior_taxpayer / senior_spouse override it). MFS forfeits tips, overtime and the senior deduction,
   not car-loan interest; a year whose pack lacks the block reports it in missing_blocks
 - w2s (JT4a): each Form W-2 as printed, cents allowed {employer?, box1..box7, box10, box12: [{code,
   amount}], box14b?, box17? (state income tax)} — the
   aggregates (wages, ss_wages, medicare_wages, the box 4 / box 6 lists, dependent_care_benefits from box 10,
-  qualified_overtime_premium from code TT) derive from them, and an aggregate also given must agree; the
+  qualified_overtime_premium from code TT) derive from them, and an aggregate also given must agree (only
+  dependent_care_benefits may be less: what was received, without what was forfeited); the
   assumptions flag a 402(g) excess across employers and a code W figure deducted again
 - W-2 boxes beyond box 1 (JF3): medicare_wages (box 5 total — what Form 8959 prices; box 1 stands in
   when omitted), ss_wages (boxes 3 + 7 total — what Schedule SE subtracts from the wage base),
@@ -85,6 +88,9 @@ Who may take the EIC and the child credits: the tax_id and dob of identity and h
 ITIN (it starts with 9) ends the EIC, on a joint return either spouse's, and from 2025 the child tax credit
 when no filer has an SSN ($500 per child instead). Without a qualifying child the EIC needs a filer aged 25
 to 64. Not recorded: the credit is counted and the assumptions say so.
+
+Age 65: the same dates of birth decide the higher standard deduction, in every year. One that is not
+recorded: the point is the figure of a person under 65, and the range holds the other one too.
 
 Residency (P-018): record the §6013(g)/(h) election as profile residency_facts.section_6013_election
 (true = elected or still in effect) — it makes both spouses residents for the whole year, so the

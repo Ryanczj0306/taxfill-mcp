@@ -94,7 +94,8 @@ def test_eval_j_estimate_brackets_and_tightens():
 
     # Confirmed single: the range tightens to one number that equals the calc refund.
     confirmed = estimate_refund(
-        Profile(household=Household(marital_status=_ans("unmarried"), filing_status=_ans("single"))), 2023, income
+        Profile(identity=Identity(dob=_ans(date(1990, 6, 1))),
+                household=Household(marital_status=_ans("unmarried"), filing_status=_ans("single"))), 2023, income
     )
     assert confirmed.low == confirmed.high == confirmed.point == final
     # Tightening: the confirmed band is no wider than the early one.
@@ -525,8 +526,7 @@ def test_eval_n_family_with_children_ctc_and_eitc():
     # A head-of-household parent with two young kids (DOBs + SSNs on file) and one
     # W-2. The estimator must fold in the Child Tax Credit (nonrefundable part +
     # refundable ACTC) and the EITC — cross-checked against independent calc calls
-    # and the cited knowledge-pack parameters — while disclosing the formula
-    # approximations instead of presenting table-exact precision.
+    # and the cited knowledge-pack parameters.
     wages, withholding = 28_000, 1_000
     profile = Profile(
         identity=Identity(us_person=_ans(True)),
@@ -568,10 +568,9 @@ def test_eval_n_family_with_children_ctc_and_eitc():
     # Bottom line = withholding + refundable credits (income tax fully offset).
     assert est.point == withholding + expected_actc + expected_eitc
     assert est.point > 0
-    # Honesty: the approximations are disclosed, never silent — and the EITC is the printed table's figure, so
-    # it carries no $50-band caveat.
-    assert not any("$50 income bands" in a for a in est.assumptions)
-    assert any("92.35%" in a for a in est.assumptions)
+    # Honesty: the EITC is the printed table's figure and the earned income the worksheet's, so neither carries a
+    # caveat about an approximation.
+    assert not any("$50 income bands" in a or "approximated as W-2 wages" in a for a in est.assumptions)
 
 
 # ── (o) US-citizen + NRA-spouse couple: the §6013(g)/(h) election end-to-end ───

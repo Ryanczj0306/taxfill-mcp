@@ -321,7 +321,15 @@ class Dependent(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     name: str
-    relationship: str | None = None
+    relationship: str | None = Field(
+        default=None,
+        description=(
+            "To the filer, in a word: child, stepchild, foster_child, grandchild, sibling, niece, nephew, parent, "
+            "grandparent, aunt, uncle, cousin, friend, partner, roommate, other_relative, other. The refund estimate "
+            "gives a parent, grandparent, aunt, uncle or in-law the credit for other dependents only, and a cousin, "
+            "friend, partner or roommate too, as a member of the household; other words decide nothing."
+        ),
+    )
     dob: date | None = None
     has_ssn: bool | None = Field(
         default=None,
@@ -337,8 +345,11 @@ class Dependent(BaseModel):
             "The §152(b)(3) gate: a dependent must be a U.S. citizen, national or resident (or a "
             "resident of Canada/Mexico) — an NRA partner or relative abroad CANNOT be claimed no "
             "matter how much support was paid, which is exactly the mistake a no-experience filer "
-            "makes after reading 'qualifying relative'. False = fails the gate (excluded from every "
-            "credit with a disclosure); None = not asked (counted as before)."
+            "makes after reading 'qualifying relative'. False = none of the three (excluded from every "
+            "credit with a disclosure; a resident of Canada/Mexico brings neither the child tax credit nor the "
+            "credit for other dependents, Instructions for Schedule 8812, so False too). True also for an adopted "
+            "child who lived all year in the household of a U.S. citizen or national (§152(b)(3)(B)); None = not "
+            "asked (counted as before)."
         ),
     )
     provenance: Provenance
