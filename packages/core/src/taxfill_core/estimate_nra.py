@@ -94,6 +94,7 @@ class Reading(NamedTuple):
     gains: Decimal = STATUTORY_RATE
     exempt_elsewhere: int = 0  # how much of the treaty-exempt pay no income field contains, beyond what is recorded
     no_se_tax: tuple[int, ...] = ()  # which persons of the return owe no self-employment tax, by their place on it
+    standard_by_treaty: bool = False  # an itemized amount that equals the standard deduction is that of a student from India
     as_nonresident: tuple[str, ...] = ()  # the kinds of a split year's investments that were all paid while a nonresident
 
 
@@ -538,7 +539,9 @@ def nonresident_readings(
     benefits = _benefits(profile, person) if income.social_security_benefits else (_BENEFITS_TAXED,) * 3
     rates = _rates(profile, year, person, knowledge_dir)
     invested = (rates[kind] if amount else (STATUTORY_RATE,) * 3 for kind, amount in _invested(income).items())
-    return tuple(Reading(*facts, no_se_tax=(0,)) for facts in zip(dependents, benefits, *invested))
+    from_india = person == 0 and country_key(profile) in (None, "india")
+    return tuple(Reading(*facts, no_se_tax=(0,), standard_by_treaty=from_india)
+                 for facts in zip(dependents, benefits, *invested))
 
 
 def _flat_tax(columns: Iterable[tuple[Decimal, int]]) -> int:

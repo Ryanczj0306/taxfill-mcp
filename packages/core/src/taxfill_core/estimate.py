@@ -555,8 +555,8 @@ class IncomeSnapshot(BaseModel):
         default=0, ge=0,
         description="Cash gifts that count for the non-itemizer deduction (IRC 170(p)): to a 170(b)(1)(A) "
                     "organization, not a 509(a)(3) supporting organization and not a donor advised fund — calc op "
-                    "charitable_deduction checks each gift. Capped per return and used only when the standard "
-                    "deduction wins; 2026 onward.",
+                    "charitable_deduction checks each gift. Capped per return and used only where itemizing does "
+                    "not win, on a nonresident's return too; 2026 onward.",
     )
     senior_taxpayer: bool | None = Field(
         default=None,
@@ -4795,7 +4795,10 @@ def _bottom_line(
     comp.append(_line("agi", label="Adjusted gross income (AGI)", amount=agi))
 
     # ── Deduction and taxable income ────────────────────────────────────────
-    nonitemizer = 0   # JF9: IRC 170(p), set on the standard-deduction path below
+    cc = pack.charitable_contributions
+    nonitemizer = 0   # JF9: IRC 170(p), for who does not itemize
+    nonitemizer_cap = (min(income.charitable_cash_nonitemizer, cc.nonitemizer.cap.for_status(status))
+                       if cc is not None and income.charitable_cash_nonitemizer else 0)
     if nonresident:
         # The Form 1040-NR itemized line (2025 line 12, 2026 12a) is ITEMIZED-ONLY (typically state/local income tax
         # withheld): a nonresident alien cannot take the standard deduction (Pub 519;
@@ -4830,9 +4833,6 @@ def _bottom_line(
         citations.append(sd.citation)
         # JF9: IRC 170(p) rides with the standard deduction, so the method comparison is itemized vs
         # standard + the capped non-itemizer amount.
-        cc = pack.charitable_contributions
-        nonitemizer_cap = (min(income.charitable_cash_nonitemizer, cc.nonitemizer.cap.for_status(status))
-                           if cc is not None and income.charitable_cash_nonitemizer else 0)
         if deduction_mode == "itemize":
             deduction = income.itemized_deductions or 0
             label = (
@@ -4853,14 +4853,25 @@ def _bottom_line(
         else:
             deduction, label = sd.amount, "Less: standard deduction"
             nonitemizer = nonitemizer_cap
-        if notes is not None and income.charitable_cash_nonitemizer and cc is not None:
-            notes.add("charitable_nonitemizer" if nonitemizer else "charitable_itemized_won")
+    if (nonresident or dual_status) and nonitemizer_cap:
+        # IRC 170(p) asks only that the individual "does not elect to itemize deductions", and IRC 873(b)(2) allows a
+        # nonresident "the deduction for charitable contributions and gifts allowed by section 170". The restrictions of a
+        # split year do not name it. Beside the standard deduction a student from India may take, it comes on top.
+        on_top = reading.standard_by_treaty and deduction == standard_deduction(
+            status, year, knowledge_dir=knowledge_dir).amount
+        if on_top or nonitemizer_cap > deduction:
+            nonitemizer, deduction = nonitemizer_cap, deduction if on_top else 0
+    if notes is not None and nonitemizer_cap:
+        notes.add("charitable_itemized_won" if not nonitemizer else
+                  "charitable_without_standard" if nonresident or dual_status else "charitable_nonitemizer")
     comp.append(_line("deduction", label=label, amount=-deduction))
     if nonitemizer:
+        where = [f"{form} line {form_line(year, slot, base_dir=knowledge_dir)}" for form, slot, here in (
+            ("Form 1040", "f1040.charitable_nonitemizer", not nonresident),
+            ("Form 1040-NR", "f1040nr.charitable_nonitemizer", nonresident or dual_status)) if here]
         comp.append(_line(
             "nonitemizer_charitable_deduction", amount=-nonitemizer,
-            label=f"Less: charitable contribution deduction for non-itemizers (Form 1040 line "
-                  f"{form_line(year, 'f1040.charitable_nonitemizer', base_dir=knowledge_dir)}; IRC 170(p))"))
+            label=f"Less: charitable contribution deduction for non-itemizers ({' or '.join(where)}; IRC 170(p))"))
 
     # JF7: the Schedule 1-A deductions, below AGI and after the deduction (P.L. 119-21). MAGI is AGI: the
     # estimator models none of Schedule 1-A Part I's add-backs (Puerto Rico, Form 2555, Form 4563).
@@ -7012,7 +7023,14 @@ def estimate_refund(
                     f"beginning after December 31, 2025 (P.L. 119-21 §70424). For {year} a charitable gift counts "
                     f"only on Schedule A."
                 )
-        elif "charitable_nonitemizer" in notes:
+        if "charitable_without_standard" in notes:
+            assumptions.append(
+                f"Cash gifts are deducted without itemizing on the return of a nonresident or of a split year, up to "
+                f"${cc_pack.charitable_contributions.nonitemizer.cap.for_status('single'):,} (IRC 170(p) and 873(b)(2)). They count only "
+                f"if they went to a public charity (IRC 170(b)(1)(A)), not to a supporting organization or a donor advised "
+                f"fund. Form 1040-NR for {year} is final and has the line for them. Its instructions are still a draft and "
+                f"allow the same.")
+        if "charitable_nonitemizer" in notes:
             assumptions.append(
                 "IRC 170(p) was taken with the standard deduction: charitable_cash_nonitemizer, capped at $1,000 "
                 "($2,000 on a joint return), is taken as your cash gifts to 170(b)(1)(A) organizations — not a "
@@ -7024,14 +7042,6 @@ def estimate_refund(
                 "Itemizing won, so charitable_cash_nonitemizer is not used: IRC 170(p) applies only \"if the "
                 "individual does not elect to itemize deductions\". Your itemized_deductions figure must already "
                 "count only the gifts above 0.5% of AGI (IRC 170(b)(1)(I), 2026 onward)."
-            )
-        else:
-            # Only the resident path prices it; a 1040-NR or dual-status return never reached it.
-            assumptions.append(
-                "The non-itemizer charitable deduction is NOT ESTIMATED on this return: the draft 2026 Form 1040-NR "
-                "adds a \"Charitable contribution deduction for non-itemizers\" line, but who may take it on a "
-                "nonresident or dual-status return awaits the 2026 instructions (IRC 873, a nonresident's "
-                "deductions, not read) — this estimate may OVERSTATE the tax by up to its value."
             )
     s1a_view = income.combined_with_spouse()
     if _schedule_1a_engaged(s1a_view, int(bool(s1a_view.senior_taxpayer)) + int(bool(s1a_view.senior_spouse))):

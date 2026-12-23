@@ -1805,7 +1805,8 @@ pitfalls:
       applies the $1,000 / $2,000 cap and, for an itemizer, the 0.5% floor, and
       names the better path. It refuses a year before 2026. The estimator takes
       the capped charitable_cash_nonitemizer only when the standard deduction
-      wins (slot nonitemizer_charitable_deduction). Tests: test_p022_* in
+      wins, or when a nonresident or a split-year filer does not itemize (slot
+      nonitemizer_charitable_deduction). Tests: test_p022_* in
       packages/core/tests/test_charitable_deduction.py.
   - id: P-023
     incident: >-

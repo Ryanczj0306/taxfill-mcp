@@ -971,3 +971,63 @@ def test_the_same_for_a_spouse():
     assert "Record the spouse's days in the U.S. in 2022 (household.spouse.residency_facts.days_in_us) to settle it." in note(
         est, "The spouse's own residency is not settled")
     assert silent(est, "the spouse's visa timeline and days in the US")
+
+
+# ── B11: gifts without itemizing on Form 1040-NR ─────────────────────────────
+# IRC 170(p), from 2026: "if the individual does not elect to itemize deductions", cash gifts up to $1,000 ($2,000 on a joint
+# return). IRC 873(b)(2): a nonresident has "the deduction for charitable contributions and gifts allowed by section 170". Draft
+# Instructions for Form 1040-NR (2026), December 10, 2026, p. 22, line 12b: "If you are a nonresident alien, you may qualify to
+# deduct up to $1,000 of qualifying cash contributions". Wages 60,000, 8,000 withheld; 1,240 + 4,560 of tax on the first 50,400:
+@pytest.mark.parametrize("country,gifts,itemized,right,gift_line", [
+    ("Brazil", 0, None, 82, 0),            # 22% of 9,625 = 2,117.50: 7,918
+    ("Brazil", 600, None, 214, -600),      # 59,400: 22% of 9,025 = 1,985.50: 7,786
+    ("Brazil", 1_500, None, 302, -1_000),  # 59,000: 22% of 8,625 = 1,897.50: 7,698
+    ("Brazil", 600, 300, 214, -600),       # 600 is more than 300 of state tax
+    ("Brazil", 600, 4_300, 1_028, 0),      # 55,700: 22% of 5,325 = 1,171.50: 6,972. Who itemizes has no line 12b
+    # The standard deduction by the treaty with India: 60,000 - 16,100 = 43,900, 1,240 + 12% of 31,525 = 5,023. With the gift
+    # 43,300: 1,240 + 12% of 30,925 = 4,951.
+    ("India", 0, 16_100, 2_977, 0),
+    ("India", 600, 16_100, 3_049, -600),
+])
+def test_a_nonresident_deducts_gifts_without_itemizing(country, gifts, itemized, right, gift_line):
+    income = IncomeSnapshot(wages=60_000, federal_withholding=8_000, charitable_cash_nonitemizer=gifts,
+                            itemized_deductions=itemized)
+    est = estimate_refund(nonresident(country, year=2026), 2026, income)
+    assert ends(est) == (right,) * 3
+    assert amount(est, "nonitemizer_charitable_deduction") == gift_line
+    if gift_line:
+        text = note(est, "Cash gifts are deducted without itemizing")
+        assert "up to $1,000" in text and "Form 1040-NR for 2026 is final" in text
+        assert any("(Form 1040-NR line 12b; IRC 170(p))" in line.label for line in est.composition)
+    else:
+        assert silent(est, "Cash gifts are deducted")
+    assert silent(est, "NOT ESTIMATED on this return") and silent(est, "awaits the 2026 instructions")
+
+
+def test_before_2026_a_nonresidents_gift_counts_only_on_schedule_a():
+    # 2025: 60,000 taxed: 1,192.50 + 4,386 + 22% of 11,550 = 8,119.50, so 8,120: 120 owed with or without the gift.
+    est = estimate_refund(nonresident("Brazil"), 2025, IncomeSnapshot(
+        wages=60_000, federal_withholding=8_000, charitable_cash_nonitemizer=600))
+    assert ends(est) == (-120,) * 3 and note(est, "charitable_cash_nonitemizer is ignored for 2025")
+
+
+def test_a_split_year_has_the_same_deduction():
+    # The restrictions of such a year (the same draft, p. 15) name the standard deduction, not this one. Came in May 2026.
+    came = Profile.model_validate({
+        "identity": {"us_person": a(False), "dob": a("1989-04-19")}, "immigration": periods(("H-1B", "2026-05-01", None)),
+        "household": {"marital_status": a("unmarried"), "filing_status": a("single")},
+        "residency_facts": in_us(y2024=0, y2025=0, y2026=245)})
+    est = estimate_refund(came, 2026, IncomeSnapshot(
+        wages=60_000, federal_withholding=8_000, charitable_cash_nonitemizer=600))
+    assert ends(est) == (214,) * 3
+    assert any("(Form 1040 line 12f or Form 1040-NR line 12b; IRC 170(p))" in line.label for line in est.composition)
+
+
+def test_a_nonresident_couple_has_one_limit_each():
+    # Two separate returns: 302 as above, and the spouse's 20,000 less 600 = 19,400: 1,240 + 12% of 7,025 = 2,083, 2,500 - 2,083.
+    f2 = {**F2, "residency_facts": in_us(y2024=140, y2025=365, y2026=365)}
+    f2["immigration"] = periods(("F-2", "2024-08-14", None))
+    est = estimate_refund(nonresident("Brazil", year=2026, spouse=f2), 2026, IncomeSnapshot(
+        wages=60_000, federal_withholding=8_000, charitable_cash_nonitemizer=1_500, spouse=IncomeSnapshot(
+            wages=20_000, federal_withholding=2_500, charitable_cash_nonitemizer=600)))
+    assert ends(est) == (302 + 417,) * 3
