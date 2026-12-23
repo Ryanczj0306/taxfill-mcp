@@ -414,7 +414,7 @@ LineBox:       line, type, page, rects [LineRect(pdf (x0, y0, x1, y1), left, top
 checkup(filed, facts: ReturnFacts | CheckupFacts, history: FilingHistory | None = None, *, today=None) -> Checkup
 checkup_facts(ws, *, today=None) -> CheckupFacts     # use this, not facts_from_workspace: it survives a refusal
 amendment_draft(result: Checkup, filed, history=None) -> AmendmentDraft       # only when the person asks for one
-FilingHistory: filed_on, extended, payments [TaxPayment(kind "with_return"|"after_filing", amount, paid_on, interest: of
+FilingHistory: filed_on, extended, abroad (two more months to file, Form 1040 only; no page asks for it yet), payments [TaxPayment(kind "with_return"|"after_filing", amount, paid_on, interest: of
                the amount, interest and penalties, None = not answered; .tax is the rest)],
                refund_received, refund_difference, irs_changed, irs_adjusted, amended_before, spouse_filed,
                joint_statement, fica_parts {document_id: FicaPart(social_security, medicare)}, fica_repaid {document_id:

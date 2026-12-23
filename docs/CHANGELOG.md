@@ -368,6 +368,13 @@ person checks, signs and files.
   reads the PDF a tax program saved, in memory and without keeping it. It compares them with the documents, works out the
   tax again where its rules cover the facts and otherwise says why there is no figure, gives reasons and IRS sources, and
   drafts what Form 1040-X would say. Federal tax only.
+- **Refund and IRA deadlines for two groups are right.** `file_and_pay` and `filing_summary` name June 15 as the start
+  of the refund window for a Form 1040-NR without wages subject to withholding, and no longer call it closed two months
+  early. For 2019 and 2020 they say that a return filed by April 15 counts from April 15, and that only the reach to
+  the tax withheld follows the postponed due date (Notice 2023-21). `calc` `ira_recharacterization` takes
+  `nonresident_without_wages`: due June 15, six months to December 15 (Pub. 519 (2025) p. 50).
+- **The explanation from `amend_1040nr` says what is owed or refunded now** where the corrected return's own last lines
+  show another amount, because the first refund goes back or tax was already paid.
 
 ### Not in this release
 
