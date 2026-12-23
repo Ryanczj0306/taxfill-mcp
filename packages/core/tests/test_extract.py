@@ -242,6 +242,8 @@ def test_5498_sa_box_numbers_are_not_what_they_look_like():
     # Box 2 counts by the day of payment ("Include any contribution made in 2025 for 2024", Instructions for Forms
     # 1099-SA and 5498-SA (2025)), line 2 by the year the money is for ("include amounts contributed for 2025 made in
     # 2026", Instructions for Form 8889 (2025)). The note used to leave out both ends.
+    # The note is read for a paper of any year, so its quotation is the one without years (Rev. December 2026).
+    assert "'Include any contribution made in the calendar year for the prior year'" in note and "2025 for 2024" not in note
     for step in ("Line 2 = box 2,", "MINUS the part of box 2 paid for the year before", "PLUS box 3,",
                  "MINUS the employer's part for this year", "MINUS any qualified HSA funding distribution"):
         assert step in note, step
@@ -300,6 +302,9 @@ def test_3922_box_layout_matches_the_printed_form():
         "3": "$185.1234567", "4": "1,023.4", "5": "20", "6": "12.3456",
     })
     assert {f.key: f.value for f in frac.fields if f.key in "346"} == {"3": "185.1234567", "4": "1023.4", "6": "12.3456"}
+    # A price passed as a JSON number: Python writes 0.00001 as "1e-05".
+    tiny = extract_document("documents/3922.pdf", "3922", {"3": 0.00001, "4": 24.5735, "6": 100}, echo_all=False)
+    assert {f.key: f.value for f in tiny.fields if f.key in "346"} == {"3": "0.00001", "4": "24.5735", "6": "100"}
     # What is no plain number is a misread: a sign, an exponent, a decimal comma.
     for wrong in ("-5", "1e3", "12,5", "NaN", "$", "100 shares"):
         bad = extract_document("documents/3922.pdf", "3922", {"6": wrong}, echo_all=False)
@@ -330,14 +335,16 @@ def test_3921_box_layout_matches_the_printed_form():
     assert by["4"].label == "Box 4 — Fair market value per share on exercise date"
     assert by["5"].label == "Box 5 — No. of shares transferred"
     assert by["6"].label.startswith("Box 6 — If other than TRANSFEROR")
-    assert by["5"].value == 100 and r.gaps == [] and by["3"].type == by["4"].type == "number"
+    assert by["5"].value == "100" and r.gaps == [] and {by[box].type for box in "345"} == {"number"}
     assert "7" not in by and "8" not in by      # Form 3922's boxes, not this form's
-    # An ISO is exercised for whole shares, so a fractional box 5 is a misread.
+    # Pub. 1220, Payee "B" Record for Form 3921, Number of Shares Transferred: "Report whole numbers only, using standard
+    # rounding rules as necessary". The company rounds in its file to the IRS; the employee's copy can have a fraction.
     frac = extract_document("documents/3921.pdf", "3921", {
         "employee_tin": "999887777", "1": "2023-03-12", "2": "2024-01-07",
-        "3": "10", "4": "12", "5": "100.5",
+        "3": "0.0042", "4": "$24.5735", "5": "12.3456",
     })
-    assert {f.key: f for f in frac.fields}["5"].status == "invalid"
+    assert [(f.key, f.value) for f in frac.fields if f.key in "345"] == [("3", "0.0042"), ("4", "24.5735"), ("5", "12.3456")]
+    assert frac.gaps == []
 
 
 def test_3921_status_note_keeps_the_iso_rules_apart_from_the_espp_ones():
@@ -1608,6 +1615,8 @@ def test_a_number_of_another_box_is_not_taken_for_ours(kind, number, first, last
         assert finding.boxes == [number, *([there] if there else [])]       # both numbers, when the paper has the box
         caption = next(b.label for b in DOC_SPECS[kind].boxes if b.key == ours).split(" — ", 1)[1]
         assert caption in finding.message and str(year) in finding.message
+        # A right reading of a box that the list leaves out gives the same finding, so it says that too.
+        assert f"If the paper prints {number} beside it, that is right" in finding.message
 
 
 def test_the_2021_1099_div_of_a_bond_fund():
@@ -1625,6 +1634,16 @@ def test_the_2021_1099_div_of_a_bond_fund():
     # A box left blank says nothing, and a number that never moved needs no year.
     assert extract_document("d.pdf", "1099-DIV", {"1a": "5", "12": "", "11": None}).findings == []
     assert extract_document("d.pdf", "1099-DIV", {"1a": "5", "7": "1"}).findings == []
+
+
+def test_an_empty_box_is_filed_by_the_number_of_its_year_too():
+    # Form 1099-R for 2019 prints box 12 on "State tax withheld", which is box 14 from 2020; the list has box 12 of today,
+    # the FATCA box, under "12". Nothing was read there, so there is nothing to say about it.
+    for kind, year, number, key in (("1099-R", 2019, "12", "14"), ("1099-DIV", 2021, "11", "12"), ("1099-K", 2024, "6", "8")):
+        for empty in ("", "  ", None):
+            r = extract_document("d.pdf", kind, {number: empty}, tax_year=year, echo_all=False)
+            assert [f.key for f in r.fields if f.key not in r.gaps] == [key], (kind, number)
+            assert r.unexpected == r.findings == []
 
 
 def test_a_box_that_years_paper_does_not_have_is_kept_and_asked_about():

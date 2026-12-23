@@ -175,7 +175,7 @@ _SPECS: list[DocSpec] = [
             _b("payer_name", "Payer's name/address", "text"),
             _b("1", "Box 1a (before 2026: box 1) — Nonemployee compensation", "money", required=True, aliases=("1a",)),
             _b("1b", "Box 1b (2026 onward) — Cash tips", "money"),
-            _b("1c", "Box 1c (2026 onward) — Treasury Tipped Occupation Code(s)", "text"),
+            _b("1c", "Box 1c (2026 onward) — TTOC (Treasury Tipped Occupation Code(s))", "text"),
             _b("1d", "Box 1d (2026 onward) — Overtime compensation", "money"),
             _b("4", "Box 4 — Federal income tax withheld", "money"),
             _b("5", "Box 5 — State tax withheld", "money"),
@@ -299,7 +299,7 @@ _SPECS: list[DocSpec] = [
             _b("3", "Box 3 — Other income", "money"),
             _b("4", "Box 4 — Federal income tax withheld", "money"),
             _b("13a", "Box 13a (2026 onward) — Cash tips", "money"),
-            _b("13b", "Box 13b (2026 onward) — Treasury Tipped Occupation Code(s)", "text"),
+            _b("13b", "Box 13b (2026 onward) — TTOC (Treasury Tipped Occupation Code(s))", "text"),
             _b("14", "Box 14 (2026 onward) — Overtime compensation", "money"),
         ],
     ),
@@ -555,9 +555,9 @@ _SPECS: list[DocSpec] = [
             "contributions made in the calendar year', and box 2 sweeps in EVERYTHING paid in during that "
             "calendar year: your own direct contributions, your employer's, your cafeteria-plan payroll "
             "deferrals, qualified HSA funding distributions from an IRA, and what was paid in January to "
-            "April FOR THE YEAR BEFORE ('Include any contribution made in 2025 for 2024', Instructions for "
-            "Forms 1099-SA and 5498-SA). Box 2 is therefore not Form 8889 line 2, which counts the money FOR "
-            "the year whenever it was paid. Line 2 = box 2, MINUS the part of box 2 paid for the year before "
+            "April FOR THE YEAR BEFORE ('Include any contribution made in the calendar year for the prior year', "
+            "Instructions for Forms 1099-SA and 5498-SA (Rev. 12-2026)). Box 2 is therefore not Form 8889 line 2, which "
+            "counts the money FOR the year whenever it was paid. Line 2 = box 2, MINUS the part of box 2 paid for the year before "
             "(this form does not show it apart: ask; it is box 3 of the Form 5498-SA for the year before), "
             "PLUS box 3, MINUS the employer's part for this year (Form 8889 line 9: W-2 box 12 code W, moved "
             "by the Employer Contribution Worksheet when the employer paid across a year end), MINUS any "
@@ -655,9 +655,9 @@ _SPECS: list[DocSpec] = [
             _b("2", "Box 2 — Date option exercised", "text", required=True),
             _b("3", "Box 3 — Exercise price per share", "number", required=True),
             _b("4", "Box 4 — Fair market value per share on exercise date", "number", required=True),
-            # "int" here, unlike Form 3922 box 6: an ISO is exercised for whole
-            # shares, so a fractional reading is a misread worth surfacing.
-            _b("5", "Box 5 — No. of shares transferred", "int", required=True),
+            # "number" as in box 6 of Form 3922. Only in its file to the IRS does the company round: "Report whole numbers
+            # only, using standard rounding rules as necessary" (Pub. 1220, Payee "B" Record for Form 3921).
+            _b("5", "Box 5 — No. of shares transferred", "number", required=True),
             _b("6", "Box 6 — If other than TRANSFEROR, name, address, and TIN of corporation whose stock is being transferred", "text"),
         ],
     ),
@@ -1622,7 +1622,8 @@ def _coerce(value: Any, type_: FieldType) -> tuple[Any, bool]:
             return str(dec), True
         if type_ == "number":
             # Forms 3921 and 3922 print "$" beside a price per share, so a reading may carry it; the value never does.
-            typed = _NUMBER_RE.fullmatch(re.sub(r"\s", "", str(value)))
+            text = format(Decimal(str(value)), "f") if isinstance(value, float) else str(value)  # 0.00001, not 1e-05
+            typed = _NUMBER_RE.fullmatch(re.sub(r"\s", "", text))
             if typed is None or len(typed[1]) > 40:
                 return value, False
             return format(Decimal(typed[1].replace(",", "")), "f"), True
@@ -2239,22 +2240,27 @@ def _by_box(
         return f"\"{caption}\" ({place})"
 
     for name, value in fields.items():
-        key = names.get(name)
         ours = [b for b in spec.boxes if name in _numbers(b.label)]
-        if _blank(value):
-            pass
-        elif name in shared and year is None:
-            undated.append(name)
-        elif name in shared:
+        key = names.get(name)
+        if name in shared and year is not None:
             key = next((b.key for b in ours if printed_number(b.label, year) == name), None)
-            if key is None:
-                there = printed_number(ours[0].label, year)
-                add("warning", [name, there] if there else [name], (
-                    f"box {name} of the {year} {spec.kind} is not {said(ours[0])}: "
-                    + (f"that is box {there} there" if there else "the paper of that year has no box for it")
-                    + ". The reading was not used; it is in `unexpected`. Pass each value under the number printed beside "
-                      "it."))
-            elif names.get(name) != key:
+        if key is None:
+            unexpected.append(name)
+        else:
+            readings.setdefault(key, {})[name] = value
+        if _blank(value):
+            continue  # nothing was read there, so there is nothing to say
+        if name in shared and year is None:
+            undated.append(name)
+        elif name in shared and key is None:
+            there = printed_number(ours[0].label, year)
+            add("warning", [name, there] if there else [name], (
+                f"box {name} of the {year} {spec.kind} is not {said(ours[0])}: "
+                + (f"that is box {there} there" if there else "the paper of that year has no box for it")
+                + f". The reading was not used; it is in `unexpected`. If the paper prints {name} beside it, that is right: "
+                  "this list leaves that box out. If not, pass it under the number that the paper prints."))
+        elif name in shared:
+            if names.get(name) != key:
                 renumbered[name] = key
         elif key is None and ours:
             add("warning", [name], f"box {name} has {len(ours)} fields here, so the reading was not used; pass each under "
@@ -2263,10 +2269,6 @@ def _by_box(
             # Box 14b of the W-2 has its own rule, V23.
             add("warning", [name], f"the {year} {spec.kind} has no box for {said(boxes[key])}: check the year and the "
                 f"number printed beside the value.")
-        if key is None:
-            unexpected.append(name)
-        else:
-            readings.setdefault(key, {})[name] = value
     if undated:
         moved = "; ".join(b.label for b in spec.boxes if _numbers(b.label) & {*undated})
         add("warning", sorted(undated, key=lambda n: (len(n), n)), (

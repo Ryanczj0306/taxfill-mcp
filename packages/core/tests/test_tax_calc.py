@@ -3323,6 +3323,11 @@ def test_hsa_line_2_counts_the_year_the_money_is_for_not_the_day_it_was_paid():
                  "less the employer's part for this year (line 9)", "less any qualified HSA funding distribution"):
         assert step in r.work, step
     assert "less the code-W amount" not in r.work
+    # Its work names no year of its own: "made in 2025 for 2024" stood in the work of a 2026 return.
+    for year in (2025, 2026):
+        work = hsa_deduction("self_only", year=year, knowledge_dir=KNOWLEDGE_DIR).work
+        said = work[work.index("LINE 2 IS NOT FORM 5498-SA BOX 2"):work.index("So line 2 = box 2")]
+        assert "also when it was for the year before" in said and "20" not in said, year
     assert "Employer Contribution Worksheet" in r.work
     assert "amounts contributed for 2025 made in 2026" in next(c.source for c in r.citations if "i8889" in (c.url or ""))
     # The input that the worksheet moves says so where it is described.

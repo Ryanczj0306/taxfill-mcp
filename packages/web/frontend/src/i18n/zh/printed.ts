@@ -51,6 +51,7 @@ const NAMES: Record<string, string> = {
   "Third-party sick pay": "第三方支付的病假工资",
   Other: "其他",
   "Treasury Tipped Occupation Code(s)": "财政部小费职业代码",
+  "TTOC (Treasury Tipped Occupation Code(s))": "财政部小费职业代码",
   State: "州",
   "State wages, tips, etc.": "州工资、小费等",
   "State income tax": "已预扣的州所得税",

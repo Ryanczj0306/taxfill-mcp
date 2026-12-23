@@ -1434,7 +1434,7 @@
     },
     {
      "key": "1c",
-     "label": "Box 1c (2026 onward) — Treasury Tipped Occupation Code(s)",
+     "label": "Box 1c (2026 onward) — TTOC (Treasury Tipped Occupation Code(s))",
      "type": "text",
      "required": false
     },
@@ -1568,7 +1568,7 @@
     },
     {
      "key": "13b",
-     "label": "Box 13b (2026 onward) — Treasury Tipped Occupation Code(s)",
+     "label": "Box 13b (2026 onward) — TTOC (Treasury Tipped Occupation Code(s))",
      "type": "text",
      "required": false
     },
@@ -2214,7 +2214,7 @@
     {
      "key": "5",
      "label": "Box 5 — No. of shares transferred",
-     "type": "int",
+     "type": "number",
      "required": true
     },
     {
