@@ -1634,7 +1634,7 @@ _NONRESIDENT_CONDITIONAL_CAVEAT = (
     "If your residency result is nonresident alien, you file Form 1040-NR and this figure — priced on resident "
     "rules until your residency is known — changes: Pub 519 ch. 5, \"Nonresident aliens cannot claim the standard "
     "deduction\", and \"You cannot file as head of household if you are a nonresident alien at any time during "
-    "the tax year.\" Record your visa timeline and days in the U.S. (the residency tool) to tighten this."
+    "the tax year.\""
 )
 
 # The OTHER direction of the same election (H1 follow-up): the PRIMARY filer is a US
@@ -1914,8 +1914,8 @@ def _spouse_separate_return_note(
         why = (
             "the spouse's own residency is not established (no visa timeline and day counts that classify them) — "
             "if the spouse is a nonresident alien, their Form 1040-NR takes no standard deduction (\"Nonresident "
-            "aliens cannot claim the standard deduction\", Pub 519 ch. 5), so record the spouse's visa timeline "
-            "and days in the US and rerun"
+            "aliens cannot claim the standard deduction\", Pub 519 ch. 5), so record "
+            f"{_residency_ask(profile, year, spouse=True)} and rerun"
         )
     deduction = (
         "their own itemized deductions — the couple itemizes, so the standard deduction is zero on both returns "
@@ -2175,13 +2175,24 @@ def _facts_in_words(questions: Iterable[str], *, spouse: bool = False) -> str:
     whose, at = ("the spouse's", "household.spouse.") if spouse else ("your", "")
     asked = list(dict.fromkeys(questions))
     years = [q.rsplit(".", 1)[1] for q in asked if q.startswith("residency.days_in_us.")]
-    facts = [f"{whose} days in the U.S. in {' and '.join(years)} ({at}residency_facts.days_in_us)"] if years else []
+    listed = " and ".join([", ".join(years[:-1]), years[-1]] if len(years) > 1 else years)
+    facts = [f"{whose} days in the U.S. in {listed} ({at}residency_facts.days_in_us)"] if years else []
     if "immigration.first_us_entry" in asked:
         facts.append(f"{whose} first entry into the U.S. ({at}immigration.first_us_entry)")
     if "immigration.visa_timeline" in asked:
         facts.append(f"every U.S. status {'the spouse has' if spouse else 'you have'} held, with its dates "
                      f"({at}immigration.visa_timeline)")
     return " and ".join(facts)
+
+
+def _residency_ask(profile: Profile, year: int, *, spouse: bool = False) -> str:
+    """What to record so that your residency, or your spouse's, can be judged: the facts that are missing, no others."""
+    person = profile.household.spouse if spouse and profile.household is not None else None if spouse else profile
+    asks = residency_profile.unrecorded(
+        getattr(person, "immigration", None), getattr(person, "residency_facts", None), year)
+    return _facts_in_words(asks, spouse=spouse) or (
+        f"what is wrong or left out in {'the spouse' if spouse else 'your'}{chr(39) + 's' if spouse else ''} visa timeline and "
+        "days in the U.S.")
 
 
 def _year_before(profile: Profile, year: int, *, spouse: bool = False) -> tuple[bool, str]:
@@ -2657,7 +2668,7 @@ def _section_6013_caveat_in_effect(
 
 def _section_6013_no_joint_caveat(
     *, joint_blocked: bool, precondition_unmet: bool, recorded: bool, spouse_unknown: bool = False,
-    unavailable: bool = False, two_nonresidents: tuple[bool, str] = (False, ""),
+    unavailable: bool = False, two_nonresidents: tuple[bool, str] = (False, ""), spouse_ask: str = "",
 ) -> str:
     """The caveat when the facts rule out a joint return (P-018): a recorded DECLINE with a
     nonresident in the couple, or an election that cannot apply because neither spouse is
@@ -2716,8 +2727,8 @@ def _section_6013_no_joint_caveat(
             f"jointly is not a candidate here. {residency.SECTION_6013_NO_JOINT}"
         )
     unknown = (
-        " If your spouse is in fact a U.S. resident (they pass the substantial presence test), no election is "
-        "needed and a joint return is open: record the spouse's visa timeline and days in the US and rerun."
+        f" If your spouse is in fact a U.S. resident (they pass the substantial presence test), no election is "
+        f"needed and a joint return is open: record {spouse_ask} and rerun."
         if spouse_unknown else ""
     )
     return f"{lead} {residency.SECTION_6013_DECLINE}{unknown}"
@@ -3458,20 +3469,20 @@ def _married_7703_note(keys: set[str]) -> str:
 def _hoh_pair_note(
     *, spouse_nra: bool, weighed: bool, unsettled: bool, alternative: int | None, snapshot: bool = True,
     taxpayer_nonresident: bool = False, eitc_child: bool = True, spouse_dual: bool = False,
-    candidate: bool = False,
+    candidate: bool = False, ask: str = "",
 ) -> str:
     """What a married filer's head-of-household figure is, by route (P-018; Pub 501 and Pub 519).
     ``spouse_dual`` (JF5b part 3b): the spouse's separate return inside it runs under Pub 519 ch. 6's
     dual-status restrictions on either route — the route changes only your return. ``candidate``
     (JF1b.10): the figure is a candidate with no §6013(g)/(h) election recorded, so it exists only
-    without one."""
+    without one. ``ask``: what to record on the spouse's residency."""
     if taxpayer_nonresident:
         return (
             "The head-of-household figure prices the confirmed status as given — the residency caveat explains why "
             "a nonresident alien cannot use it (Pub 519 ch. 5)."
             + (" The spouse's separate return inside it is priced on "
                + ("Pub 519 ch. 6's dual-status rules" if spouse_dual else "resident rules")
-               + ", and the spouse's residency is not settled — record the spouse's visa timeline and days in the US."
+               + f", and the spouse's residency is not settled — record {ask}."
                if unsettled and snapshot else "")
         )
     text = (
@@ -3537,15 +3548,14 @@ def _hoh_pair_note(
                 else "head of household through the nonresident-spouse rule, no EITC") + ")"
         text += (
             f" Your spouse's residency is not settled, so the range also prices {priced}: "
-            f"{'+' if alternative >= 0 else '-'}${abs(alternative):,}. Record the spouse's visa timeline and days "
-            "in the US to settle it."
+            f"{'+' if alternative >= 0 else '-'}${abs(alternative):,}. Record {ask} to settle it."
         )
     elif unsettled:
         text += (
             " Your spouse's residency is not settled: if the spouse is a U.S. resident, head of household would "
-            "instead need the living-apart test — record the spouse's visa timeline and days in the US to settle it."
+            f"instead need the living-apart test — record {ask} to settle it."
             if spouse_nra else
-            " Your spouse's residency is not settled — record the spouse's visa timeline and days in the US."
+            f" Your spouse's residency is not settled — record {ask}."
         )
     return text
 
@@ -3947,14 +3957,13 @@ def _unsettled_residency_notes(
             f"your recorded visa history does not classify {year} (whether a green-card holder's {year} is a "
             f"resident year from January 1 or a dual-status year turns on the U.S. time before the card)"
             if _us_person_for_year(profile, year) is True else
-            f"you are not a U.S. person in {year} and no visa timeline and day counts classify it"
+            f"you are not a U.S. person in {year}, and the facts recorded do not settle your residency"
         )
         notes.append(
             f"RESIDENCY NOT DETERMINED (federal return: undetermined) — {who}, so this is either a Form 1040 (resident alien) or a Form "
             f"1040-NR (nonresident alien) year, or a dual-status one. The point prices Form 1040 rules; the range "
             f"ALSO prices Form 1040-NR rules ({other_status}: {_signed_dollars(other_reading)}, + refund / - owed). "
-            f"Record the visa timeline, the first U.S. entry and the days present in {year} and the two years before "
-            f"it (the residency tool) to settle it."
+            f"Record {_residency_ask(profile, year)} to settle it."
         )
     if spouse_flip_reason is not None and spouse_result is not None:
         sp = profile.household.spouse if profile.household is not None else None
@@ -4286,7 +4295,8 @@ def _build_roadmap(
             forms, form_1040 = ["Form 1040"], True
         elif us_for_year is False:
             # JR1 (P-043): a declared non-U.S. person with no residency answer is not routed to Form 1040-NR.
-            forms = [_undetermined_return_entry(["immigration.visa_timeline", "residency.days_in_us"]),
+            forms = [_undetermined_return_entry(
+                residency_profile.unrecorded(profile.immigration, profile.residency_facts, year)),
                      *_form_8843_entry(profile, year, None)]
     if form_1040 and income is not None:
         forms = [*forms, *_likely_forms(income, year, lines or [], itemizing)]
@@ -6380,6 +6390,7 @@ def estimate_refund(
             unsettled=spouse_direction == "conditional", alternative=hoh_alternative, snapshot=spouse_split,
             taxpayer_nonresident=classification in ("nonresident", "dual_status_candidate"),
             eitc_child=not lived_apart_no_eitc, spouse_dual=spouse_dual_point, candidate=nra_hoh_candidate,
+            ask=_residency_ask(profile, year, spouse=True),
         ))
     if spouse_mfs_return and (nonresident != spouse_nonresident or spouse_dual_point):
         # P-018: the spouse's separate return ran under the spouse's OWN rules — say which (a
@@ -6438,7 +6449,7 @@ def estimate_refund(
             f"dual-status year), so the spouse's separate return was computed under {reading}: "
             "married-filing-separately would then total "
             f"{'+' if spouse_nra_alternative >= 0 else '-'}${abs(spouse_nra_alternative):,} (+ refund / - owed). "
-            "Record the spouse's visa timeline and days in the US to settle it."
+            f"Record {_residency_ask(profile, year, spouse=True)} to settle it."
         )
     # The nonresident-income disclosures name only amounts that sit on a NONRESIDENT's
     # return (P-018): the primary's when the primary classifies nonresident, and the
@@ -6521,8 +6532,7 @@ def estimate_refund(
             f"bank_deposit_interest was NOT excluded: the IRC 871(i)(2)(A) exclusion belongs to a "
             f"NONRESIDENT payee, and the spouse's own facts do not classify them as a nonresident "
             f"alien (a US citizen or resident spouse is taxed on it on their Form 1040). If the "
-            f"spouse is a nonresident, record the spouse's visa timeline and days in the US and "
-            f"rerun."
+            f"spouse is a nonresident, record {_residency_ask(profile, year, spouse=True)} and rerun."
         )
     if joint_posture and joint_deposit > 0:
         lead = (
@@ -6572,8 +6582,7 @@ def estimate_refund(
                 f"${entered_deposit:,} of bank_deposit_interest was taxed as ordinary interest: the IRC "
                 f"871(i)(2)(A) deposit-interest exclusion applies to a NONRESIDENT alien (in a dual-status year, "
                 f"to the part received before the residency starting date — bank_deposit_interest_nonresident_period), "
-                f"and this profile's residency is not established (record the visa timeline and days in the US "
-                f"to classify it)."
+                f"and this profile's residency is not established (record {_residency_ask(profile, year)})."
             )
     # JF5b.3 (P-013, P-018): a dual-status payee's deposit interest splits at the residency
     # starting date (Treas. Reg. 1.871-13(a)(1)) — the note names the dollars excluded and
@@ -7475,6 +7484,7 @@ def estimate_refund(
                 "nonresident", "dual_status_candidate"),
             unavailable=state.unavailable,
             two_nonresidents=two_nonresidents,
+            spouse_ask=_residency_ask(profile, year, spouse=True),
         )
         if dual_caveat is not None:
             residency_caveat += " " + dual_caveat

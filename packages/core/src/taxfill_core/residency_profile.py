@@ -43,6 +43,7 @@ __all__ = [
     "prior_year_resident",
     "settled_nonresident",
     "two_nonresidents",
+    "unrecorded",
     "us_person_for_year",
 ]
 
@@ -230,6 +231,15 @@ def missing_day_counts(imm: Any, rf: Any, year: int) -> list[int]:
         for y in range(p.start.year, min(year, p.end.year if p.end is not None else year) + 1)
         if y >= year - 2 or residency.is_exempt_category_status(p.status)}
     return sorted(needed - set(days_by_year(rf)))
+
+
+def unrecorded(imm: Any, rf: Any, year: int) -> list[str]:
+    """The intake questions on the facts classify needs for ``year`` and does not find. Without a visa timeline: that, and the
+    days of the three years the substantial presence test counts (IRC 7701(b)(3)(A)(ii))."""
+    if imm is None or not imm.visa_timeline:
+        days = days_by_year(rf)
+        return ["immigration.visa_timeline", *(f"residency.days_in_us.{y}" for y in (year - 2, year - 1, year) if y not in days)]
+    return [f"residency.days_in_us.{y}" for y in missing_day_counts(imm, rf, year)]
 
 
 def settled_nonresident(imm: Any, rf: Any, year: int, *, person: Any = None) -> tuple[bool, list[str]]:

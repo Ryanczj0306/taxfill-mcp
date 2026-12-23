@@ -929,3 +929,45 @@ def test_the_intake_and_the_scenarios_say_the_same():
     assert "unless one of you makes the First-Year Choice" in said
     said = " ".join(compare_scenarios(two(2025, spouse_changes=False, i_change=False), 2025, JC02, specs).assumptions)
     assert "First-Year Choice" not in said and "so no joint return exists for this couple." in said
+
+
+# ── B10: a residency that is not determined ──────────────────────────────────
+# IRC 7701(b)(3)(A)(ii) counts the days of the year and of the two before it, and (5)(E)(ii) ends a student's exemption after
+# the fifth calendar year, so every year since the first F-1 day matters. nw01 of the hand cases: a student since August 2022,
+# wages 46,000, 4,700 withheld, 1,900 of state tax. Nonresident: 44,100, tax 1,192.50 + 12% of 32,200 = 5,056.50, so 5,057:
+# 357 owed. Resident: 46,000 - 15,750 = 30,250, tax 1,192.50 + 12% of 18,350 = 3,394.50, so 3,395: 1,305 back.
+NW01 = IncomeSnapshot(wages=46_000, federal_withholding=4_700, itemized_deductions=1_900)
+SINCE_2022 = periods(("F-1", "2022-08-10", None))
+NO_STATUS = {"visa_timeline": []}
+
+
+@pytest.mark.parametrize("immigration,days,asks", [
+    (SINCE_2022, in_us(y2023=365, y2024=366, y2025=365), "Record your days in the U.S. in 2022 (residency_facts.days_in_us)"),
+    (SINCE_2022, in_us(y2022=144, y2025=365), "Record your days in the U.S. in 2023 and 2024 (residency_facts.days_in_us)"),
+    (SINCE_2022, in_us(), "Record your days in the U.S. in 2022, 2023, 2024 and 2025 (residency_facts.days_in_us)"),
+    (NO_STATUS, in_us(y2023=365, y2024=366, y2025=365),
+     "Record every U.S. status you have held, with its dates (immigration.visa_timeline)"),
+    (NO_STATUS, in_us(y2025=365), "Record your days in the U.S. in 2023 and 2024 (residency_facts.days_in_us) and every U.S. "
+     "status you have held, with its dates (immigration.visa_timeline)"),
+])
+def test_an_undetermined_residency_asks_for_what_is_missing_and_nothing_else(immigration, days, asks):
+    est = estimate_refund(arrival(immigration, days), 2025, NW01)
+    assert ends(est) == (-357, 1_305, 1_305)
+    assert asks + " to settle it." in note(est, "RESIDENCY NOT DETERMINED")
+    assert silent(est, "the first U.S. entry") and silent(est, "Record your visa timeline")
+    entry = next(form for form in est.roadmap.returns_and_forms if form.startswith("Undetermined"))
+    assert ("immigration.visa_timeline" in entry) == (immigration is NO_STATUS)
+    assert ("residency.days_in_us.2022" in entry) == ("2022" in asks) and "residency.days_in_us," not in entry
+
+
+def test_with_all_years_recorded_nothing_is_asked():
+    est = estimate_refund(arrival(SINCE_2022, in_us(y2022=144, y2023=365, y2024=366, y2025=365)), 2025, NW01)
+    assert ends(est) == (-357, -357, -357) and silent(est, "RESIDENCY NOT DETERMINED")
+
+
+def test_the_same_for_a_spouse():
+    income = IncomeSnapshot(wages=90_000, spouse=NW01)
+    est = estimate_refund(arrival(SINCE_2022, in_us(y2023=365, y2024=366, y2025=365), married=True), 2025, income)
+    assert "Record the spouse's days in the U.S. in 2022 (household.spouse.residency_facts.days_in_us) to settle it." in note(
+        est, "The spouse's own residency is not settled")
+    assert silent(est, "the spouse's visa timeline and days in the US")
