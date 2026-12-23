@@ -1,0 +1,215 @@
+"""estimate_refund and the facts about the people on a return that no document shows (read 2026-12-23).
+
+Every household is worked by hand first; the comment beside it is that working, from the Instructions for Form 1040 of its
+year ("i1040gi"), the IRS publications and the Code. The Tax Table prints the tax at the middle of each row of $50 (rows of
+$25 below $3,000), and the EIC Table the credit at the middle of each row of $50."""
+from __future__ import annotations
+
+from datetime import date
+
+import pytest
+
+from taxfill_core.estimate import IncomeSnapshot, estimate_refund
+from taxfill_core.knowledge import load_knowledge
+from taxfill_core.schemas.profile import Answer, Dependent, Household, Identity, Profile, Provenance, Spouse
+
+US = Provenance.user_stated()
+
+
+def _ans(v):
+    return Answer(value=v, provenance=US)
+
+
+def _given(facts):
+    return {k: _ans(v) for k, v in facts.items()}
+
+
+def _child(born, ssn=True, **more):
+    return Dependent(name="Kid", relationship="child", dob=date.fromisoformat(born), has_ssn=ssn, provenance=US, **more)
+
+
+def _spouse(born="1990-06-01", **more):
+    return Spouse(name=_ans("Sam Test"), us_person=_ans(True), dob=_ans(date.fromisoformat(born)),
+                  tax_id=_ans("123-45-6780"), **_given(more))
+
+
+def _filer(status, *children, born="1990-06-01", spouse=None, me=(), **household):
+    """A U.S. citizen with an SSN; ``me`` is what the profile says about the filer, ``household`` about the household."""
+    return Profile(
+        identity=Identity(name=_ans("Dec Test"), dob=_ans(date.fromisoformat(born)), us_person=_ans(True),
+                          tax_id=_ans("123-45-6789"), **_given(dict(me))),
+        household=Household(filing_status=_ans(status) if status else None, dependents=list(children), spouse=spouse,
+                            **_given({"marital_status": "married" if spouse else "unmarried"} | household)))
+
+
+def _estimate(profile, year, **income):
+    return estimate_refund(profile, year, IncomeSnapshot(**income))
+
+
+def _figures(est):
+    return est.low, est.point, est.high
+
+
+def _amount(est, slot):
+    return sum(line.amount for line in est.composition if line.slot == slot)
+
+
+def _says(est, *words):
+    return any(all(w in text for w in words) for text in [*est.assumptions, *est.what_would_change_it])
+
+
+CLAIMABLE = {"claimed_as_dependent": True}
+
+
+# ── C1: somebody else can claim the filer ────────────────────────────────────
+def test_every_year_has_the_deduction_of_a_dependent_and_the_amount_of_form_8615():
+    """Rev. Procs. 2018-57 to 2025-32, sec. 3 or 4, "Dependent", and line 2 of each year's Form 8615, which is twice the least
+    deduction (IRC 1(g)(4)(A)(ii))."""
+    amounts = {}
+    for year in range(2019, 2027):
+        credits = load_knowledge("federal", year).credits
+        rule = credits.dependent_standard_deduction
+        amounts[year] = (rule["least"], rule["added_to_earned_income"])
+        assert credits.child_unearned_income["over"] == 2 * rule["least"]
+    assert amounts == {2019: (1100, 350), 2020: (1100, 350), 2021: (1100, 350), 2022: (1150, 400), 2023: (1250, 400),
+                       2024: (1300, 450), 2025: (1350, 450), 2026: (1350, 450)}
+
+
+@pytest.mark.parametrize("year, born, income, deduction, refund", [
+    # Hand case rw08: 19 years old, wages 5,200, 260 withheld. 5,200 + 450 = 5,650; no tax; no EIC at 19. 260 back.
+    (2025, "2006-08-08", dict(wages=5_200, federal_withholding=260), 5_650, 260),
+    # Hand case rw09: 17, wages 850, 40 withheld. 850 + 450 = 1,300 is less than the least amount of 1,350. 40 back.
+    (2025, "2008-02-25", dict(wages=850, federal_withholding=40), 1_350, 40),
+    # Hand case rw11: 19, wages 6,000, interest 1,100, 180 withheld. 6,450; taxable 650; tax 66 (row 650-675). 114 back.
+    (2025, "2006-05-29", dict(wages=6_000, interest=1_100, federal_withholding=180), 6_450, 114),
+    # Hand case e13: 19, wages 6,200, interest 700, 180 withheld. 6,650; taxable 250; tax 26 (row 250-275). 154 back.
+    (2026, "2007-06-10", dict(wages=6_200, interest=700, federal_withholding=180), 6_650, 154),
+    # Pub. 501 (2025), p. 24, Example 1: 16, interest 780, wages 150: deduction 1,350, so no tax on 930.
+    (2025, "2009-01-15", dict(wages=150, interest=780), 1_350, 0),
+    # Before 2025 with that year's amounts: 19 in 2022, wages 3,000, interest 900. 3,000 + 400 = 3,400; taxable 500; tax 51
+    # (row 500-525: 512.50 x 10%). 200 withheld, 149 back.
+    (2022, "2003-02-01", dict(wages=3_000, interest=900, federal_withholding=200), 3_400, 149),
+])
+def test_a_filer_somebody_can_claim_takes_the_deduction_of_a_dependent(year, born, income, deduction, refund):
+    est = _estimate(_filer("single", born=born, me=CLAIMABLE), year, **income)
+    assert _figures(est) == (refund, refund, refund)
+    assert _amount(est, "deduction") == -deduction and _amount(est, "eitc") == 0
+
+
+def test_on_two_separate_returns_each_person_has_their_own_answer():
+    """Pub. 501 (2025), p. 24, Example 2: 22 years old, married, separate return, interest 1,500, wages 3,800: a deduction of
+    4,250. Taxable 1,050, tax 106 (row 1,050-1,075). The spouse: wages 20,000 less 15,750, taxable 4,250, tax 428, 900
+    withheld, 472 back. Together 366. With the answer about the spouse instead: 5,300 less 15,750 is no tax, and 20,000 +
+    450 is more than 15,750, so nothing changes for the spouse: 472."""
+    income = dict(wages=3_800, interest=1_500, spouse=IncomeSnapshot(wages=20_000, federal_withholding=900))
+    mine = _estimate(_filer("married_filing_separately", born="2003-03-15", spouse=_spouse("2003-05-01"), me=CLAIMABLE),
+                     2025, **income)
+    assert mine.point == 366 and _amount(mine, "deduction") == -4_250
+    theirs = _estimate(_filer("married_filing_separately", spouse=_spouse("2003-05-01", **CLAIMABLE)), 2025, **income)
+    assert theirs.point == 472 and _amount(theirs, "deduction") == -15_750
+
+
+@pytest.mark.parametrize("year, born, income, low, point, words", [
+    # Hand case e13 without the answer: 16,100 leaves no tax, 180 back; as a dependent 154 (above).
+    (2026, "2007-06-10", dict(wages=6_200, interest=700, federal_withholding=180), 154, 180, "$6,650 instead of $16,100"),
+    # 2021: 20 years old, wages 9,000, interest 1,000, 300 withheld. The EIC without a child starts at 19 that year: 9,025 x
+    # 15.3% = 1,381, so 1,681 back. A dependent has none: 10,000 less 9,350 is 650, tax 66, 234 back.
+    (2021, "2001-03-15", dict(wages=9_000, interest=1_000, federal_withholding=300), 234, 1_681,
+     "$9,350 instead of $12,550 and you cannot take the earned income credit"),
+])
+def test_a_young_filer_without_the_answer_gets_both_figures(year, born, income, low, point, words):
+    est = _estimate(_filer("single", born=born), year, **income)
+    assert _figures(est) == (low, point, point)
+    assert _says(est, "claim you as a dependent", "identity.claimed_as_dependent", words, f"a refund of about ${low:,}")
+
+
+@pytest.mark.parametrize("profile", [
+    _filer("single", born="2001-12-31"),                                            # 24 at the end of 2025
+    _filer("single", born="2005-03-15", me={"claimed_as_dependent": False}),        # nobody can
+    _filer("head_of_household", _child("2024-05-05"), born="2005-03-15"),           # a child of one's own
+])
+def test_nobody_else_is_asked_whether_they_can_be_claimed(profile):
+    est = _estimate(profile, 2025, wages=6_000, interest=1_100, federal_withholding=180)
+    assert est.low == est.point == est.high and not _says(est, "claimed_as_dependent")
+
+
+def test_only_somebody_who_is_claimed_loses_the_education_credit_and_the_student_loan_interest():
+    """Hand case rw10: 20 years old, wages 21,400, 900 withheld, 600 of student loan interest, 9,000 of tuition. The deduction
+    is 15,750 either way (21,400 + 450 is more). Claimed by her parents: taxable 5,650, tax 568, 332 back. Not claimed: AGI
+    20,800, taxable 5,050, tax 508, paid by the credit, so all 900 come back before any refundable part."""
+    est = _estimate(_filer("single", born="2005-03-15", me=CLAIMABLE), 2025, wages=21_400, federal_withholding=900,
+                    student_loan_interest_paid=600, aotc_qualified_expenses=[4_000])
+    assert est.low == 332 and est.point >= 900 and _amount(est, "income_tax") == 508
+    assert _says(est, "somebody does claim you", "the student loan interest deduction or the education credit",
+                 "a refund of about $332")
+
+
+def test_a_claimed_student_of_2026_has_no_education_credit_either():
+    """2026, with the Social Security numbers that IRC 25A(g)(1) asks for since that year. 20 years old, wages 21,400, 900
+    withheld, 4,000 of tuition. 21,400 - 16,100 = 5,300, tax 533 (row 5,300-5,350). Claimed: 367 back."""
+    est = _estimate(_filer("single", born="2006-03-15", me=CLAIMABLE), 2026, wages=21_400, federal_withholding=900,
+                    aotc_qualified_expenses=[4_000], aotc_students_ssn_ok=[True])
+    assert est.low == 367 and est.point >= 900 and _says(est, "you cannot take the education credit", "about $367")
+
+
+@pytest.mark.parametrize("me, point, first", [
+    # 20 years old, interest 10,000, no pay. As a dependent: 10,000 - 1,350 = 8,650, tax 868 (row 8,650-8,700). Form 8615
+    # (2025) with parents at 37%: line 5 is 10,000 - 2,700 = 7,300, taxed 2,701; the other 1,350 at the own rate 136; 2,837.
+    (CLAIMABLE, -868, "The point uses your own rate"),
+    # Without the answer the point has the whole deduction and no tax; the low end has both, a dependent and the parents' rate.
+    ({}, 0, "owing about $868"),
+])
+def test_investment_income_of_a_young_filer_can_follow_the_parents_rate(me, point, first):
+    est = _estimate(_filer("single", born="2005-03-15", me=me), 2025, interest=10_000)
+    assert _figures(est) == (-2_837, point, point)
+    assert _says(est, first) and _says(est, "Form 8615", "$2,700", "full-time student", "owing about $2,837")
+
+
+def test_the_parents_rate_goes_for_everybody_under_18_and_for_nobody_from_24_on():
+    """17 years old, not a dependent, wages 20,000, qualified dividends 6,000, 900 withheld. Taxable 10,250, of which 4,250
+    is ordinary: 428; the dividends at 0%. 472 back. With parents in the highest bracket 3,300 of the dividends are taxed at
+    20%, 660: owing 188. Born on January 1, 2002, a person counts as 24 at the end of 2025 (Instructions for Form 8615)."""
+    income = dict(wages=20_000, dividends=6_000, qualified_dividends=6_000, federal_withholding=900)
+    young = _estimate(_filer("single", born="2008-03-15", me={"claimed_as_dependent": False}), 2025, **income)
+    assert _figures(young) == (-188, 472, 472) and _says(young, "Form 8615", "everybody under 18")
+    grown = _estimate(_filer("single", born="2002-01-01", me={"claimed_as_dependent": False}), 2025, **income)
+    assert _figures(grown) == (472, 472, 472) and not _says(grown, "Form 8615")
+
+
+def test_somebody_who_can_be_claimed_has_no_credit_for_dependents_of_their_own():
+    """A mother of 17 who lives with her parents, a child of 10 months, wages 8,000, 100 withheld (i1040gi 2025 pp. 19 and
+    41). Her deduction is 8,450; no tax; 100 back. If her parents had no return to file, the child would count: EIC with one
+    child 2,729 (row 8,000-8,050) and the refundable child tax credit, (8,000 - 2,500) x 15% = 825. 3,654."""
+    est = _estimate(_filer("head_of_household", _child("2025-02-01"), born="2008-03-01", me=CLAIMABLE), 2025,
+                    wages=8_000, federal_withholding=100)
+    assert _figures(est) == (100, 100, 3_654)
+    assert _says(est, "no earned income credit and no credit for your own dependents", "does not have to file a 2025 return",
+                 "a refund of about $3,654")
+
+
+def test_a_taxable_scholarship_raises_the_deduction_of_a_dependent():
+    """20 years old, wages 5,000, other income 6,000, 300 withheld. As income beyond pay: 5,450 off, taxable 5,550, tax 558,
+    258 owed. As a taxable scholarship it is earned (the worksheet's footnote): 11,450 off, no tax, 300 back."""
+    est = _estimate(_filer("single", born="2005-03-15", me=CLAIMABLE), 2025, wages=5_000, other_income=6_000,
+                    federal_withholding=300)
+    assert (est.point, est.high) == (-258, 300) and _says(est, "$6,000 is a taxable scholarship", "a refund of about $300")
+
+
+def test_nobody_can_claim_a_person_who_files_a_joint_return():
+    """i1040gi (2025) line 12a: a person on a joint return can be claimed only "if you file the joint return only to claim a
+    refund of withheld income tax". Wages 9,000, interest 3,000, 400 withheld: 31,500 off, 400 back. On such a return 9,450
+    off, taxable 2,550, tax 256 (row 2,550-2,575), 144 back."""
+    est = _estimate(_filer("married_filing_jointly", born="2003-03-15", spouse=_spouse("2003-05-01"), me=CLAIMABLE), 2025,
+                    wages=9_000, interest=3_000, federal_withholding=400)
+    assert _figures(est) == (144, 400, 400) and _amount(est, "deduction") == -31_500
+    assert _says(est, "Nobody can once you file a joint return", "a refund of about $144")
+
+
+def test_a_person_somebody_can_claim_gets_no_premium_tax_credit():
+    """Instructions for Form 8962 (2025), Who Can Take the PTC. 20 years old, wages 20,000, 600 withheld, advance payments
+    3,000: tax 428 and 375 paid back (Table 5, single, below 200% of the poverty line): 203 owed. Claimed by a parent, whose
+    Form 8962 settles the plan: 172 back."""
+    est = _estimate(_filer("single", born="2005-03-15", me=CLAIMABLE), 2025, wages=20_000, federal_withholding=600,
+                    aca_premiums=5_000, aca_slcsp=5_200, aca_aptc=3_000)
+    assert _figures(est) == (-203, -203, 172) and _amount(est, "net_ptc") == 0
+    assert _says(est, "Marketplace", "no premium tax credit") and _says(est, "settled on that person's return")

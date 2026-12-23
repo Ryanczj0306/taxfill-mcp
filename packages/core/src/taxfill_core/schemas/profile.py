@@ -305,6 +305,15 @@ class Identity(BaseModel):
         ),
     )
     qualified_alien_status: Answer[QualifiedAlienStatus] | None = Field(default=None, description=_QUALIFIED_ALIEN_DOC)
+    claimed_as_dependent: Answer[bool] | None = Field(
+        default=None,
+        description=(
+            "True when another person, a parent for example, CAN claim you as a dependent for the tax year, whether "
+            "they do or not (Form 1040: 'Someone can claim you as a dependent'). The standard deduction is then "
+            "limited (IRC 63(c)(5)), and there is no earned income credit without a child and no credit for "
+            "dependents of your own. None = not recorded."
+        ),
+    )
     mailing_address: Answer[str] | None = Field(
         default=None,
         description=(
@@ -385,6 +394,14 @@ class Spouse(BaseModel):
     )
     qualified_alien_status: Answer[QualifiedAlienStatus] | None = Field(
         default=None, description="The spouse's own answer; mirrors Identity.qualified_alien_status. " + _QUALIFIED_ALIEN_DOC
+    )
+    claimed_as_dependent: Answer[bool] | None = Field(
+        default=None,
+        description=(
+            "The spouse's own answer; mirrors Identity.claimed_as_dependent. It limits the spouse's separate return. "
+            "Nobody can claim a person who files a joint return, unless that return is filed only to get withheld or "
+            "estimated tax back (Instructions for Form 1040, line 12a)."
+        ),
     )
     residency_facts: ResidencyFacts | None = None
 

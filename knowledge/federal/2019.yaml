@@ -422,6 +422,23 @@ credits:
       phaseout_from: unrounded_maximum
       verified: "8904 cells, Instructions for Form 1040 (2019), 2026-09-27"
       source_url: "https://www.irs.gov/pub/irs-prior/i1040gi--2019.pdf"
+  # The tax on a young person's investment income and the standard deduction of someone another person can claim (read
+  # 2026-12-23).
+  child_unearned_income:
+    citation:
+      source: "Instructions for Form 1040 (2019), Line 12a, Form 8615, p. 31: 'You had more than $2,200 of unearned income'"
+      url: "https://www.irs.gov/pub/irs-prior/i1040gi--2019.pdf"
+    over: 2200
+  dependent_standard_deduction:
+    citation:
+      source: >-
+        Rev. Proc. 2018-57, sec. 3.16(2), p. 16: "the greater of (1) $1,100, or (2) the sum of $350 and the
+        individual's earned income"; Instructions for Form 1040 (2019), Standard Deduction Worksheet for Dependents,
+        Line 9, p. 30 ("Is your earned income more than $750?"), and not more than the amount for the filing
+        status
+      url: "https://www.irs.gov/pub/irs-drop/rp-18-57.pdf"
+    least: 1100
+    added_to_earned_income: 350
 
 effective_law_changes: []
 

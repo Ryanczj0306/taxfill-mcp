@@ -86,6 +86,15 @@ ITIN (it starts with 9) ends the EIC, on a joint return either spouse's, and fro
 when no filer has an SSN ($500 per child instead). Without a qualifying child the EIC needs a filer aged 25
 to 64. Not recorded: the credit is counted and the assumptions say so.
 
+Facts about the people that no document shows (all optional, None = not recorded):
+- identity.claimed_as_dependent: CAN somebody else, a parent for example, claim the filer, whether they do or
+  not? Ask every filer under 24. True: the smaller standard deduction for dependents, no EIC without a child,
+  nothing for dependents of the filer's own, no premium tax credit; the range also holds the return of a filer
+  who IS claimed (no education credit, no student loan interest). Not recorded, for a filer under 24 without
+  spouse and children: the low end is that figure. Form 8615 (income beyond pay taxed at the parents' rate) is
+  in the low end for every filer under 24 over the year's amount. household.spouse.claimed_as_dependent does
+  the same for the spouse's separate return; nobody can claim a person who files a joint return.
+
 Residency (P-018): record the §6013(g)/(h) election as profile residency_facts.section_6013_election
 (true = elected or still in effect) — it makes both spouses residents for the whole year, so the
 standard deduction, preferential rates and NIIT apply and the deposit exclusion is off, while
