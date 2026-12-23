@@ -538,8 +538,9 @@ STATE_COMPUTED_READONLY: tuple[StateComputed, ...] = (
         "21, 27, 28 in both columns (FEDERAL / DELAWARE SOURCE); 30a and 30b; 34, 36, 40, 41; line 42's Box A / Box B "
         "copies of 30a / 30b and its prorated amount; 43a's 'x $110 =' amount, '( x ___ )' proration copy and line amount; "
         "43b's boxes-checked count, 'x $110 =' amount, proration copy and line amount; 46, 47, 53, 54, 55, 59, 60; and "
-        "amended 61, 63, 66, 67, 68. /Ff 8388609, each with its own /AA /C calculate script and a seat in the 41-entry "
-        "/CO (these 40 plus ln37ColA, which is not ReadOnly); no blank /V. The ReadOnly machPrintID margin id is NOT mapped",
+        "amended 61, 63, 66, 67, 68. /Ff 12582913, each with its own /AA /C calculate script and a seat in the 41-entry "
+        "/CO (these 40 plus ln37ColA, which is not ReadOnly); no blank /V. Re-measured 2026-12-23 on the October 2026 "
+        "re-issue: the same 40 cells, and the unmapped ReadOnly machPrintID margin id is gone",
     ),
     StateComputed(
         "states/ga/2023/ga500/pack.yaml",

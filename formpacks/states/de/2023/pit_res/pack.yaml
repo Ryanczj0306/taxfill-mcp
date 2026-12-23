@@ -10,6 +10,21 @@
 # printed_year_verified = 2023. pdf_sha256 pinned to the exact cached file
 # (golden test verifies it).
 #
+# RE-ISSUED OCTOBER 2026, RE-MAPPED 2026-12-23. Delaware replaced the file at the
+# same address (/ModDate 2026-10-14; this pack pinned 448045f09af6... before). The
+# printed form did not change: same words and amounts, the footers still say "Revision
+# 20231113"; rendered at 200 dpi, pages 2 and 3 are identical and page 1 differs only
+# in how the letter edges of two captions are smoothed (filing statuses 3 and 5, 430
+# pixels). The AcroForm did change:
+#   * the 8 radio fields are now 19 check boxes of their own in the same places,
+#     every on-state /On (list below). The number at the end of a field name is NOT
+#     the number printed beside the box, and PIT-NON 2023 numbers its boxes another
+#     way: bind by the caption beside the box only.
+#   * line 6 "Column B if You had a Military Pension" (ln06SelfMP) now answers to
+#     /Yes instead of /X; its spouse twin kept /X. 'machPrintID' is gone.
+#   * page 3 is no longer hidden; most text boxes are 1.7 pt taller.
+# Line keys, groups and every other binding are as before.
+#
 # Layout / what is FILED. Single 3-page PDF; ALL THREE PAGES ARE THE FILED RETURN
 # (no instruction/worksheet pages in this file). Every dollar line has TWO printed
 # columns: COLUMN A (spouse, Filing Status 4 -- Married & Filing Combined Separate
@@ -22,53 +37,49 @@
 #             for you + spouse; home address + apartment merged into one street
 #             box; city/state/zip; fiscal-year begin/end; Amended flag; Form
 #             PIT-UND attached flag; Claimed-as-dependent flag; part-year residency
-#             start/end dates), FILING STATUS lines 1-5 (ONE /Btn radio
-#             "filingStatusRadio", 5 distinct on_states), SECTION A additions
+#             start/end dates), FILING STATUS lines 1-5 (five check boxes
+#             "filingStatusRadio-1" to "-5"), SECTION A additions
 #             lines 1-4, SECTION B subtractions 5-12 (line 6 military-pension
 #             spouse/self flags; line 8b 529/ABLE spouse/self flags), SECTION C
-#             deductions 13-21 (line 19 standard/itemized election ONE /Btn
-#             "ln19DeductionType"; line 20 age65/blind flags spouse/self), SECTION
-#             D calculations 22-24.
+#             deductions 13-21 (line 19 standard/itemized election, two check
+#             boxes; line 20 age65/blind flags spouse/self), SECTION D
+#             calculations 22-24.
 #   page 2 -- SECTION D continued lines 25-46 (26a exemption count + per-column
 #             counts; 26b 60-or-over flags spouse/self + boxes-checked count; 28
 #             volunteer-firefighter company # spouse/self; line 33 EITC refundable
-#             /non-refundable ONE /Btn "eitcRefundable"). Lines 42-46 and 43 are
+#             /non-refundable, two check boxes). Lines 42-46 and 43 are
 #             COLUMN B only (no Column A widget). SECTION E direct deposit (account
-#             type checking/savings ONE /Btn; routing; account; outside-US Yes/No
-#             ONE /Btn "foreignAccount"); DMV State ID; signature block (you/spouse
-#             sign dates, home/business phone, email); Paid Preparer block.
+#             type checking/savings; routing; account; outside-US Yes/No); DMV
+#             State ID; signature block (you/spouse sign dates, home/business
+#             phone, email); Paid Preparer block.
 #   page 3 -- FOR AMENDED RETURNS ONLY: lines 47-58 (47-54 have Column A + B; 55-58
 #             Column B only); line 59 amended-federal Yes/No + detail; line 60
 #             audit-advised Yes/No; line 61 protective-claim Yes/No + detail.
 #
 # AcroForm. FLAT form: acroform_root = '' . Every widget /T is the raw flat id the
-# form ships with (descriptive: fiscalStart, ln01ColA, filingStatusRadio, ...). No
-# /Parent chain. 190 widget entries reported. EXCLUDED: 'resetForm' + 'printForm'
+# form ships with (descriptive: fiscalStart, ln01ColA, filingStatusRadio-1, ...). No
+# /Parent chain. 189 widgets, one per field. EXCLUDED: 'resetForm' + 'printForm'
 # (JavaScript RESET/PRINT pushbuttons, page 1, their "on_states" are just XObject
-# dict keys /BBox /Filter /Matrix /Resources /Subtype, not real states) and
-# 'machPrintID' (a 7pt machine-print scan id in the page-1 margin, not a fillable
-# taxpayer field). All other widgets are mapped.
+# dict keys /BBox /Filter /Matrix /Resources /Subtype, not real states). All other
+# widgets are mapped.
 #
-# Shared /Btn radios (ONE AcroForm field, many physical kid widgets; mapped once
-# per physical box with distinct on_state, sharing one group per CONVENTIONS):
-#   * "filingStatusRadio" -- FILING STATUS lines 1-5, mapped by PHYSICAL position
-#     verified against the render: 1 Single/Divorced/Widow(er) (/SINGLE), 2 Joint
-#     (/JOINT), 3 Married & Filing Separate Forms (/MFS), 4 Married & Filing
-#     Combined Separate on this form (/MFC), 5 Head of Household (/HOH).
-#   * "ln19DeductionType" -- line 19 election: 19a Standard (/STANDARD) / 19b
-#     Itemized (/ITEMIZED). (Two widget copies share this one field.)
-#   * "eitcRefundable" -- line 33 EITC: Refundable (/REFUNDABLE) / Non-refundable
-#     (/NONREFUNDABLE).
-#   * "directDepositType" -- Section E account type: Checking (/CHECKING) /
-#     Savings (/SAVINGS).
-#   * "foreignAccount" -- Section E "account located outside the US?" Yes (/YES) /
-#     No (/NO).
-#   * "amendedFederal" (line 59) / "auditAdvised" (line 60) / "protectiveClaim"
-#     (line 61) -- each ONE /Btn with Yes (/YES) / No (/NO).
+# One question, several check boxes (each box a field of its own, on-state /On; the
+# options share one group per CONVENTIONS, because outside Acrobat only the group
+# keeps them exclusive). Bound by PHYSICAL position, verified against the render:
+#   * FILING STATUS lines 1-5, "filingStatusRadio-N": 1 Single/Divorced/Widow(er)
+#     is -5, 2 Joint -1, 3 Married & Filing Separate Forms -2, 4 Married & Filing
+#     Combined Separate on this form -3, 5 Head of Household -4.
+#   * line 19 election, "ln19DeductionType-N": 19a Standard is -2, 19b Itemized -1.
+#   * line 33 EITC, "eitcRefundable-N": Refundable is -1, Non-refundable -2.
+#   * Section E account type, "directDepositType-N": Checking is -1, Savings -2.
+#   * Section E "account located outside the US?", "foreignAccount-N": Yes is -1,
+#     No -2.
+#   * lines 59 / 60 / 61, "amendedFederal-N" / "auditAdvised-N" /
+#     "protectiveClaim-N": Yes is -1, No -2.
 # Every OTHER checkbox is its own independent single-state /Btn: Amended flag
 # (/Yes), PIT-UND attached (/X), Claimed-as-dependent (/X), line 6 military
-# pension spouse/self (/X), line 8b 529/ABLE spouse/self (/X), line 20 age65/blind
-# spouse/self (/Yes), line 26b 60-or-over spouse/self (/Yes).
+# pension spouse (/X) and self (/Yes), line 8b 529/ABLE spouse/self (/X), line 20
+# age65/blind spouse/self (/Yes), line 26b 60-or-over spouse/self (/Yes).
 #
 # Money vs text. Every numbered dollar line prints a "$ ... .00" whole-dollar cell
 # and is mapped `money` (lines 1-58, split a/b where both columns exist). The
@@ -88,7 +99,8 @@
 #   16 "SUBTOTAL - Add Line 13 through Line 15"   -> 16b == 13b + 14b + 15b
 #   21 "TOTAL DEDUCTIONS - Add Line 19 and 20"    -> 21b == 19b + 20b
 #   25 "TOTAL TAX - Add Line 23 and Line 24"      -> 25b == 23b + 24b
-# Line 9 ("Add Lines 5 through 8b") OMITTED: operands 8a/8b use dotted column ids.
+# Line 9 ("Add Lines 5 through 8b") is not declared: relations did not accept its dotted
+# operands 8a.b / 8b.b when this pack was made (they do since Phase J JP5c).
 #
 # Cross_form. SECTION A line 1 "FEDERAL AGI AMOUNT FROM FEDERAL FORM 1040" ==
 # federal AGI Form 1040 line 11 (Column B, used by all non-status-4 filers).
@@ -96,7 +108,7 @@ form: "PIT-RES"
 jurisdiction: states/de
 tax_year: 2023
 source_url: https://revenuefiles.delaware.gov/2023/PIT-RES_2023-01_PaperInteractive.pdf
-pdf_sha256: "448045f09af6c9b329978a0efb347b6a1f736736bb80e5b54c8ed1d92b434b1d"
+pdf_sha256: "b7221f24f83f19696e8da0ab933977ded0db924997ba444582d47a0653eb7d94"
 acroform_root: ''
 fields:
   # ============================================ page 1 -- header
@@ -177,31 +189,31 @@ fields:
     field: partYearEnd
     type: text
 
-  # ---- Filing Status lines 1-5 (ONE /Btn "filingStatusRadio", physical position)
+  # ---- Filing Status lines 1-5 (five check boxes, physical position; the field's number is not the printed one)
   - line: filing_status.single           # 1 Single, Divorced, Widow(er)
-    field: filingStatusRadio
+    field: filingStatusRadio-5
     type: checkbox
-    on_state: /SINGLE
+    on_state: /On
     group: filing_status
   - line: filing_status.joint            # 2 Joint
-    field: filingStatusRadio
+    field: filingStatusRadio-1
     type: checkbox
-    on_state: /JOINT
+    on_state: /On
     group: filing_status
   - line: filing_status.married_filing_separate  # 3 Married & Filing Separate Forms
-    field: filingStatusRadio
+    field: filingStatusRadio-2
     type: checkbox
-    on_state: /MFS
+    on_state: /On
     group: filing_status
   - line: filing_status.married_filing_combined_separate  # 4 Married & Filing Combined Separate on this form
-    field: filingStatusRadio
+    field: filingStatusRadio-3
     type: checkbox
-    on_state: /MFC
+    on_state: /On
     group: filing_status
   - line: filing_status.head_of_household  # 5 Head of Household
-    field: filingStatusRadio
+    field: filingStatusRadio-4
     type: checkbox
-    on_state: /HOH
+    on_state: /On
     group: filing_status
 
   # ============================================ SECTION A -- ADDITIONS (lines 1-4)
@@ -244,7 +256,7 @@ fields:
   - line: 6.self_military_pension        # 6 "Column B if You had a Military Pension"
     field: ln06SelfMP
     type: checkbox
-    on_state: /X
+    on_state: /Yes
   - line: 6a                            # 6 PENSION/RETIREMENT EXCLUSIONS (Col A)
     field: ln06ColA
     type: money
@@ -348,14 +360,14 @@ fields:
     field: ln18ColB
     type: money
   - line: 19.standard                    # 19a "If you elect the DELAWARE STANDARD DEDUCTION check here"
-    field: ln19DeductionType
+    field: ln19DeductionType-2
     type: checkbox
-    on_state: /STANDARD
+    on_state: /On
     group: deduction_type
   - line: 19.itemized                    # 19b "If you elect DELAWARE ITEMIZED DEDUCTIONS check here"
-    field: ln19DeductionType
+    field: ln19DeductionType-1
     type: checkbox
-    on_state: /ITEMIZED
+    on_state: /On
     group: deduction_type
   - line: 19a                           # 19 deduction amount (Col A)
     field: ln19ColA
@@ -445,7 +457,7 @@ fields:
     field: ln26bChkBoxSelfOver65
     type: checkbox
     on_state: /Yes
-  - line: 26b.boxes_checked              # 26b "Enter number of boxes checked on Line 26b" (x $110)
+  - line: 26b.boxes_checked              # 26b "Enter number of boxes checked on Line 26b" (x $110; ships holding /V "0")
     field: ln26bnumberBoxesChecked
     type: text
     maxlen: 2
@@ -500,14 +512,14 @@ fields:
     field: ln32ColB
     type: money
   - line: 33.refundable                  # 33 EARNED INCOME TAX CREDIT - REFUNDABLE
-    field: eitcRefundable
+    field: eitcRefundable-1
     type: checkbox
-    on_state: /REFUNDABLE
+    on_state: /On
     group: eitc_type
   - line: 33.non_refundable              # 33 EARNED INCOME TAX CREDIT - NON-REFUNDABLE
-    field: eitcRefundable
+    field: eitcRefundable-2
     type: checkbox
-    on_state: /NONREFUNDABLE
+    on_state: /On
     group: eitc_type
   - line: 33a                           # 33 EARNED INCOME TAX CREDIT (Col A)
     field: ln33ColA
@@ -581,14 +593,14 @@ fields:
 
   # ---- SECTION E -- DIRECT DEPOSIT INFORMATION
   - line: direct_deposit.type.checking   # "ACCOUNT TYPE: CHECKING"
-    field: directDepositType
+    field: directDepositType-1
     type: checkbox
-    on_state: /CHECKING
+    on_state: /On
     group: account_type
   - line: direct_deposit.type.savings    # "ACCOUNT TYPE: SAVINGS"
-    field: directDepositType
+    field: directDepositType-2
     type: checkbox
-    on_state: /SAVINGS
+    on_state: /On
     group: account_type
   - line: direct_deposit.routing         # "ROUTING NUMBER"
     field: directDepositRoutingNum
@@ -599,14 +611,14 @@ fields:
     type: text
     maxlen: 17
   - line: direct_deposit.outside_us.yes  # "Is this refund going to ... an account located outside the United States? YES"
-    field: foreignAccount
+    field: foreignAccount-1
     type: checkbox
-    on_state: /YES
+    on_state: /On
     group: outside_us
   - line: direct_deposit.outside_us.no   # "... NO"
-    field: foreignAccount
+    field: foreignAccount-2
     type: checkbox
-    on_state: /NO
+    on_state: /On
     group: outside_us
 
   - line: dmv_state_id                   # "DMV STATE ID #"
@@ -723,37 +735,37 @@ fields:
     field: ln58ColB
     type: money
   - line: 59.yes                         # 59 "Is an amended Federal return being filed? Yes"
-    field: amendedFederal
+    field: amendedFederal-1
     type: checkbox
-    on_state: /YES
+    on_state: /On
     group: amended_federal
   - line: 59.no                          # 59 "... No"
-    field: amendedFederal
+    field: amendedFederal-2
     type: checkbox
-    on_state: /NO
+    on_state: /On
     group: amended_federal
   - line: 59.detail                      # 59 "If no, please explain..." free-text
     field: ln59Detail
     type: text
   - line: 60.yes                         # 60 "Has the DE Division of Revenue advised you your original return is being audited? Yes"
-    field: auditAdvised
+    field: auditAdvised-1
     type: checkbox
-    on_state: /YES
+    on_state: /On
     group: audit_advised
   - line: 60.no                          # 60 "... No"
-    field: auditAdvised
+    field: auditAdvised-2
     type: checkbox
-    on_state: /NO
+    on_state: /On
     group: audit_advised
   - line: 61.yes                         # 61 "Is this amended return being filed as a protective claim? Yes"
-    field: protectiveClaim
+    field: protectiveClaim-1
     type: checkbox
-    on_state: /YES
+    on_state: /On
     group: protective_claim
   - line: 61.no                          # 61 "... No"
-    field: protectiveClaim
+    field: protectiveClaim-2
     type: checkbox
-    on_state: /NO
+    on_state: /On
     group: protective_claim
   - line: 61.detail                      # 61 detailed explanation free-text
     field: ln61Detail
@@ -763,9 +775,7 @@ relations:
   # Column-split lines use a single-letter suffix (Column A = <line>a, Column B =
   # <line>b) so they parse as digit+letter line ids. Relations declared for
   # Column B (used by every filing status). Line 9 ("Add Lines 5 through 8b") is
-  # OMITTED: two of its operands are printed lines 8a/8b whose column widgets are
-  # ids "8a.b"/"8b.b" (dotted, since the printed label already carries a letter)
-  # and the relation grammar accepts only undotted digit+letter ids.
+  # not declared (see the banner).
   - "4b == 1b + 2b + 3b"                 # 4 "TOTAL - Add Lines 1 through 3"
   - "16b == 13b + 14b + 15b"             # 16 "SUBTOTAL - Add Line 13 through Line 15"
   - "21b == 19b + 20b"                   # 21 "TOTAL DEDUCTIONS - Add Line 19 and Line 20"

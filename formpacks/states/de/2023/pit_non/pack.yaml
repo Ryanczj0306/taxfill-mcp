@@ -4,7 +4,7 @@
 # mailing-block, checkbox and column-key style; no binding was copied from it.
 #
 # Provenance / freshness. Blank downloaded twice from the official source_url
-# below; both copies hash to the pdf_sha256 pinned here (535,354 bytes, %PDF-1.7,
+# below; both copies hash to the pdf_sha256 pinned here (699,949 bytes, %PDF-1.7,
 # AcroForm, 3 pages, Adobe InDesign 19.0, created 2023-11-13). The text layer of
 # every page prints "DELAWARE / DIVISION OF REVENUE", the spaced "2 0 2 3", "PIT-NON",
 # the spaced "F O R M" and the title "DELAWARE INDIVIDUAL NON-RESIDENT INCOME TAX
@@ -12,6 +12,22 @@
 # footers print "DFPITNON2023019999V1 / Revision 20231113 / Page 1",
 # "DFPITNON2023029999V1 ... Page 2" and "DFPITNON2023039999V1 ... Page 3".
 # printed_year_verified = 2023.
+#
+# RE-ISSUED OCTOBER 2026, RE-MAPPED 2026-12-23. Delaware replaced the file at the
+# same address (/ModDate 2026-10-12; this pack pinned 0646ee65db62... before). The
+# printed form did not change: same words and amounts, the pages match when rendered
+# at 200 dpi, the footers still say "Revision 20231113". The AcroForm did:
+#   * the 7 radio fields are now 16 check boxes of their own in the same places,
+#     every on-state /On (list below). The number at the end of a field name is NOT
+#     the number printed beside the box, and PIT-RES 2023 numbers its boxes another
+#     way: bind by the caption beside the box only.
+#   * THE NEW TOOLTIPS (/TU) PARTLY DESCRIBE A LATER YEAR'S FORM: ln34ColA says "34.
+#     Active Labor Organization Dues" and ln35ColA "35. Total" where the face prints
+#     34 TOTAL and 35 FORM PIT-CRS TAX CREDIT ADJUSTMENT, and the boxes of 73 / 74 /
+#     75 say "74." / "75." / "76.". The face governs: never bind this blank by /TU.
+#   * 20 amount cells lost their /MaxLen ("Money vs text" below), the M.I. boxes
+#     gained one, and 'machPrintID' is gone.
+# Line keys, groups and every other binding are as before.
 #
 # Layout / what is FILED. All three pages are the filed return (no instruction
 # pages in this file).
@@ -35,13 +51,13 @@
 #             Tax Rate Table/ Schedule Amount", then the line-42 amount) and the
 #             two prorated credit rows 43a / 43b (count, "x $110 =", the "( x ___ )"
 #             proration-decimal copy, the line amount); line 38 standard /
-#             itemized election (ONE /Btn); line 39 spouse / you 65-or-over and
-#             blind flags; Section F direct deposit; signature block; paid
+#             itemized election (two check boxes); line 39 spouse / you 65-or-over
+#             and blind flags; Section F direct deposit; signature block; paid
 #             preparer block.
 #   page 3 -- FOR AMENDED RETURNS ONLY, lines 61-72 in one column under a printed
 #             "COLUMN B" header, then 73 / 74 / 75 Yes-No questions and the two
 #             free-text explanation boxes. Every page-3 widget carries the
-#             annotation Hidden flag (/F 134 or 6) for the form's script to show;
+#             annotation Hidden flag (/F 6) for the form's script to show;
 #             fill_form clears it on every widget it writes (CONVENTIONS P-027).
 #
 # Keys. Two-column lines 1-29 take a single-letter column suffix, <line>a
@@ -53,14 +69,12 @@
 # sub-boxes are dotted members of their line (42.box_a, 42.proration_decimal,
 # 43a.exemptions_amount, ...).
 #
-# AcroForm. FLAT form: acroform_root = '' . 186 widget annotations on 177
+# AcroForm. FLAT form: acroform_root = '' . 185 widget annotations on 185
 # fields; every field /T a raw flat id (taxpayerID, ln01ColA,
-# ln42ProrationWhole, ...); no /Parent name chain beyond the 16 radio kid
-# widgets (7 groups, below), which carry no /T of their own. EXCLUDED:
-# 'printForm' and 'resetForm' (PRINT / RESET pushbuttons, page 1 top) and
-# 'machPrintID' (a ReadOnly, Hidden 7.2 x 12 pt machine-print id
-# beside the page-1 header that the Taxpayer ID validate script un-hides -- not a
-# taxpayer line). Every other widget is mapped.
+# ln42ProrationWhole, ...); no /Parent name chain (the amended cells ln61ColB to
+# ln72ColB are fields with one kid widget each, which carries no /T of its own).
+# EXCLUDED: 'printForm' and 'resetForm' (PRINT / RESET pushbuttons, page 1 top).
+# Every other widget is mapped.
 #
 # ReadOnly (P-007). 40 mapped widgets carry /Ff bit 1, every one class 4 -- each
 # has its own /AA /C calculate script and a seat in the AcroForm /CO list (41
@@ -72,16 +86,16 @@
 # never runs the script, so each stays mapped and the engine writes it. No
 # widget on the blank carries a /V default.
 #
-# Shared /Btn radios (ONE AcroForm field, several kid widgets; one line per
-# kid with its own on_state re-dumped from this blank's /AP /N, one group):
-#   * "filingStatus" -- 1 Single, Divorced, Widow(er) (/fs1), 2 Joint (/fs2),
-#     3 Married & Filing Separate Forms (/fs3), 5 Head of Household (/fs5).
-#   * "ln38RadioDeduction" -- 38 a. STANDARD (/standard) / b. DELAWARE ITEMIZED
-#     (/itemized).
-#   * "directDepositAcctType" -- CHECKING (/checking) / SAVINGS (/savings).
-#   * "foreignAccount" -- refund to an account outside the United States YES
-#     (/YES) / NO (/NO).
-#   * "ln73Radio" (Yes /Yes, No /No), "ln74Radio" and "ln75Radio" (/YES, /NO).
+# One question, several check boxes (each box a field of its own, on-state /On; the
+# options share one group per CONVENTIONS, because outside Acrobat only the group
+# keeps them exclusive):
+#   * "filingStatus-N": 1 Single, Divorced, Widow(er) is -4, 2 Joint -1,
+#     3 Married & Filing Separate Forms -2, 5 Head of Household -3.
+#   * "ln38RadioDeduction-N": 38 a. STANDARD is -1, b. DELAWARE ITEMIZED -2.
+#   * "directDepositAcctType-N": CHECKING is -2, SAVINGS -1.
+#   * "foreignAccount-N": refund to an account outside the United States YES is -2,
+#     NO -1.
+#   * "ln73Radio-N", "ln74Radio-N", "ln75Radio-N": Yes is -1, No -2.
 # Every other checkbox is its own single-state /Btn: Amended (/Yes), PIT-UND
 # attached, Claimed as dependant, FULL-YEAR Non-Resident, line 23 spouse / you
 # military pension, line 26b Tuition / ABLE (all /X); line 39 spouse / you 65 or
@@ -100,15 +114,16 @@
 # "mm-dd-yyyy" beneath them and every date widget formats with
 # AFDate_FormatEx("mm-dd-yyyy"); they are plain boxes, not combs), routing / account
 # numbers, phones, emails, preparer fields and the 73 / 75 explanations are `text`.
-# A text maxlen equals the widget /MaxLen where one exists (IDs 9, state 2, zip 5,
-# routing 9, account 17, phones 10, line-44 state 2). Of the 112 money cells, the
-# 107 line-amount cells (Column A / Column B of lines 1-29, the 30a / 30b cells
-# and the right-hand line cells of 31-72) carry /MaxLen 9, which verify's MaxLen
-# check guards; the five line-42 / 43 sub-cells (42 Box A, 42 Box B, the 42
-# schedule amount and the two "x $110 =" cells of 43a / 43b) have no /MaxLen;
-# at their Helvetica 10 a digit advances 5.56 pt, so the 72 pt line-42 cells
-# hold 12 digits and the 36 pt "x $110 =" cells 6 (99 exemptions x $110 is
-# $10,890, five digits). The M.I. (1), suffix (4),
+# A text maxlen equals the widget /MaxLen where one exists (IDs 9, M.I. 1, state 2,
+# zip 5, routing 9, account 17, phones 10, line-44 state 2). Of the 112 money
+# cells, 87 line-amount cells (Column A / Column B of lines 1-21 and the right-hand
+# line cells of 31-72) carry /MaxLen 9, which verify's MaxLen check guards. 25 have
+# none, and verify's width check guards them (Helvetica 10, 5.56 pt a digit): the 20
+# cells of lines 22-29, 30a and 30b since the re-issue (57.6 pt: a probe fill prints
+# 10 digits whole, and an eleventh character would cut a minus sign, which verify
+# fails), and the five line-42 / 43 sub-cells -- 42 Box A, 42 Box B and the 42
+# schedule amount (72 pt, 12 digits) and the two "x $110 =" cells of 43a / 43b
+# (36 pt, 6 digits; 99 exemptions x $110 is $10,890, five digits). The suffix (4),
 # preparer ID (9), counts (2 / 1) and proration boxes (6) carry pack budgets on
 # widgets that have no /MaxLen.
 #
@@ -116,7 +131,7 @@ form: "PIT-NON"
 jurisdiction: states/de
 tax_year: 2023
 source_url: https://revenuefiles.delaware.gov/2023/PIT-NON_2023-01_PaperInteractive.pdf
-pdf_sha256: "0646ee65db626f71685e211f194725677ada60ba65fba01f5dfe1c85ced76a7f"
+pdf_sha256: "ff21526d4dd7887c05df3e1322ae0ec4b0152d94f0ea4713e6341c668c1a0f99"
 acroform_root: ''
 fields:
 
@@ -202,26 +217,26 @@ fields:
     field: partYearEnd
     type: text
 
-  # ---- Filing Status (ONE /Btn "filingStatus"; the face prints 1, 2, 3, 5 -- no status 4)
+  # ---- Filing Status (four check boxes; the face prints 1, 2, 3, 5 -- no status 4; the field's number is not the printed one)
   - line: filing_status.single              # 1. Single, Divorced, Widow(er)
-    field: filingStatus
+    field: filingStatus-4
     type: checkbox
-    on_state: /fs1
+    on_state: /On
     group: filing_status
   - line: filing_status.joint               # 2. Joint
-    field: filingStatus
+    field: filingStatus-1
     type: checkbox
-    on_state: /fs2
+    on_state: /On
     group: filing_status
   - line: filing_status.married_filing_separate # 3. Married & Filing Separate Forms
-    field: filingStatus
+    field: filingStatus-2
     type: checkbox
-    on_state: /fs3
+    on_state: /On
     group: filing_status
   - line: filing_status.head_of_household   # 5. Head of Household
-    field: filingStatus
+    field: filingStatus-3
     type: checkbox
-    on_state: /fs5
+    on_state: /On
     group: filing_status
 
   # ============================================ SECTION A -- INCOME AND ADJUSTMENTS FROM FEDERAL RETURN (1-17)
@@ -463,14 +478,14 @@ fields:
     field: ln37ColA
     type: money
   - line: 38.standard                       # 38 "If you elect the STANDARD DEDUCTION check here a."
-    field: ln38RadioDeduction
+    field: ln38RadioDeduction-1
     type: checkbox
-    on_state: /standard
+    on_state: /On
     group: deduction_type
   - line: 38.itemized                       # 38 "If you elect the DELAWARE ITEMIZED DEDUCTIONS check here b."
-    field: ln38RadioDeduction
+    field: ln38RadioDeduction-2
     type: checkbox
-    on_state: /itemized
+    on_state: /On
     group: deduction_type
   - line: "38"                              # 38 "Filing Statuses 1, 3, & 5 enter $3250; Filing Status 2 enter $6500; / Enter amount from Line 36."
     field: ln38ColA
@@ -610,14 +625,14 @@ fields:
 
   # ---- SECTION F -- DIRECT DEPOSIT INFORMATION
   - line: direct_deposit.type.checking      # "ACCOUNT TYPE: CHECKING"
-    field: directDepositAcctType
+    field: directDepositAcctType-2
     type: checkbox
-    on_state: /checking
+    on_state: /On
     group: account_type
   - line: direct_deposit.type.savings       # "ACCOUNT TYPE: SAVINGS"
-    field: directDepositAcctType
+    field: directDepositAcctType-1
     type: checkbox
-    on_state: /savings
+    on_state: /On
     group: account_type
   - line: direct_deposit.routing            # "ROUTING NUMBER" (9-cell comb, /MaxLen 9)
     field: directDepositRouting
@@ -628,14 +643,14 @@ fields:
     type: text
     maxlen: 17
   - line: direct_deposit.outside_us.yes     # "Is this refund going to or through an account that is located outside of the United States? YES"
-    field: foreignAccount
+    field: foreignAccount-2
     type: checkbox
-    on_state: /YES
+    on_state: /On
     group: outside_us
   - line: direct_deposit.outside_us.no      # "... NO"
-    field: foreignAccount
+    field: foreignAccount-1
     type: checkbox
-    on_state: /NO
+    on_state: /On
     group: outside_us
 
   # ---- signature block
@@ -724,43 +739,43 @@ fields:
     field: ln72ColB
     type: money
   - line: 73.yes                            # 73 "Is an amended Federal return being filed? Yes"
-    field: ln73Radio
+    field: ln73Radio-1
     type: checkbox
-    on_state: /Yes
+    on_state: /On
     group: amended_federal
   - line: 73.no                             # 73 "... No"
-    field: ln73Radio
+    field: ln73Radio-2
     type: checkbox
-    on_state: /No
+    on_state: /On
     group: amended_federal
   - line: 73.detail                         # 73 "If no, please explain. If the changes pertain to the Delaware return only, list the line numbers being amended." (multiline)
     field: ln73Detail
     type: text
   - line: 74.yes                            # 74 "Has the Delaware Division of Revenue advised you your original return is being audited? Yes"
-    field: ln74Radio
+    field: ln74Radio-1
     type: checkbox
-    on_state: /YES
+    on_state: /On
     group: audit_advised
   - line: 74.no                             # 74 "... No"
-    field: ln74Radio
+    field: ln74Radio-2
     type: checkbox
-    on_state: /NO
+    on_state: /On
     group: audit_advised
   - line: 75.yes                            # 75 "Is this amended return being filed as a protective claim? Yes"
-    field: ln75Radio
+    field: ln75Radio-1
     type: checkbox
-    on_state: /YES
+    on_state: /On
     group: protective_claim
   - line: 75.no                             # 75 "... No"
-    field: ln75Radio
+    field: ln75Radio-2
     type: checkbox
-    on_state: /NO
+    on_state: /On
     group: protective_claim
   - line: 75.detail                         # 75 "A detailed explanation of all changes must be provided in this space." (multiline)
     field: ln75Detail
     type: text
 
-# Relations (on-face arithmetic, unconditional, every operand a mapped money line;
+# Relations (on-face arithmetic, unconditional; every operand is a mapped money line,
 # both columns of the two-column table). The ALLOCATION lines are declared as
 # printed: 30a / 30b (Column B / Column A "Subtract Line 29 from Line 28"), 37
 # ("Enter amount from Line 30b here") and the two proration boxes of line 42
@@ -768,11 +783,11 @@ fields:
 # fails verify. NOT declared:
 #   * 42 (= proration decimal x schedule amount) and 43a / 43b (= amount x
 #     "( x ___ )" decimal). The decimal is text (a 4-place ratio a whole-dollar
-#     money line cannot hold), so verify cannot read it from disk; and the
-#     2023 PIT-NON instructions (Line 42) round it ("Carry out the computation to four decimal places,
-#     rounding off the fourth position"; "may not exceed 1.0000 or be less than
-#     zero"), so a relation over the exact quotient 42.box_a / 42.box_b would FAIL
-#     a correctly rounded return whenever the two products straddle a half dollar.
+#     money line cannot hold), and the 2023 PIT-NON instructions (Line 42) round it
+#     ("Carry out the computation to four decimal places, rounding off the fourth
+#     position"; "may not exceed 1.0000 or be less than zero"), so a relation over
+#     the exact quotient 42.box_a / 42.box_b would FAIL a correctly rounded return
+#     whenever the two products straddle a half dollar.
 #   * conditional / branch lines: 38 (standard amount or line 36 by election), 47
 #     (floored at 0), 54 / 55 and 67 / 68 (balance-due vs overpayment), 59 / 60
 #     and 71 / 72 (net lines whose operands depend on that branch), and 61 ("From
@@ -780,7 +795,9 @@ fields:
 #   * 43a / 43b "x $110 =" (the count is a text cell).
 # The face, not the form's script, is transcribed: ln66ColB's calculate script
 # computes 63 - (64 - 65) while the face prints "Subtract Line 64 and Line 65
-# from Line 63"; the relation follows the face.
+# from Line 63"; since the re-issue ln28ColA / ln28ColB's scripts write 0 when line
+# 27 exceeds line 21, a floor printed neither on the face nor in the 2023 PIT-NON
+# instructions (read 2026-12-23). The relations follow the face.
 relations:
   - "15a == 1a + 2a + 3a + 4a + 5a + 6a + 7a.a + 7b.a + 8a + 9a + 10a + 11a + 12a + 13a + 14a"  # 15 "TOTAL INCOME - Add Line 1 through Line 14" (Col A)
   - "15b == 1b + 2b + 3b + 4b + 5b + 6b + 7a.b + 7b.b + 8b + 9b + 10b + 11b + 12b + 13b + 14b"  # 15 (Col B)

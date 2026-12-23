@@ -488,8 +488,10 @@ families:
       - {pack: federal/2026/sched_2, field: "form1[0].Page1[0].Line1e_ReadOrder[0].c1_1[0]", widget: 0, line: "1e", anchor: "1i"}  # 1e.i
       - {pack: federal/2026/sched_2, field: "form1[0].Page1[0].Line1f_ReadOrder[0].c1_2[0]", widget: 0, line: "1f", anchor: "1i"}  # 1f.i
       - {pack: federal/2026/sched_c, field: "topmostSubform[0].Page1[0].Line30_ReadOrder[0].f1_49[0]", widget: 0, line: "30", anchor: "30b"}  # 30.business_sqft
-      - {pack: states/de/2023/pit_res, field: "ln19DeductionType", widget: 0, line: "19", anchor: "19b"}  # 19.itemized
-      - {pack: states/de/2023/pit_res, field: "ln19DeductionType", widget: 1, line: "19", anchor: "19a"}  # 19.standard
+      # states/de/2023/pit_res: re-keyed 2026-12-23, the October 2026 re-issue gives each of the two boxes its own field
+      # (same boxes, same printed "a." / "b."; read again on a fill of each option).
+      - {pack: states/de/2023/pit_res, field: "ln19DeductionType-1", widget: 0, line: "19", anchor: "19b"}  # 19.itemized
+      - {pack: states/de/2023/pit_res, field: "ln19DeductionType-2", widget: 0, line: "19", anchor: "19a"}  # 19.standard
       - {pack: states/de/2024/pit_res, field: "ln20DeductionType", widget: 0, line: "20", anchor: "20a"}  # 20.standard
       - {pack: states/de/2024/pit_res, field: "ln20DeductionType", widget: 1, line: "20", anchor: "20b"}  # 20.itemized
       - {pack: states/de/2025/pit_res, field: "ln20DeductionType", widget: 0, line: "20", anchor: "20a"}  # 20.standard
