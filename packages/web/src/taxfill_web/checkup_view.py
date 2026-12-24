@@ -25,6 +25,7 @@ from taxfill_core.checkup import (
     Totals,
     Unable,
 )
+from taxfill_core.compute.engine import law
 from taxfill_core.compute.models import STATUS_OF_BOX, ComputedReturn, Note, Problem, Ref, Source
 from taxfill_core.compute.years import RETURN_YEARS
 from taxfill_core.filed_return import ADJUSTED_LINES, FiledRecord, SavedReturn, from_reading, to_confirm
@@ -162,8 +163,9 @@ def _lines(saved: SavedReturn) -> dict[str, Any]:
     return {**saved.model_dump(mode="json"), "to_confirm": [{"form": f, "line": n} for f, n in to_confirm(saved)]}
 
 
-def filed(record: FiledRecord, likely: Container[tuple[str, str]] = ()) -> dict[str, Any]:
+def filed(record: FiledRecord, year: int, likely: Container[tuple[str, str]] = ()) -> dict[str, Any]:
     return {"revision": record.revision, "filed": None if record.filed is None else _lines(record.filed),
+            "due": law(year).deadlines.filing_due_date,
             "history": record.history.model_dump(mode="json"), "key_lines": key_lines(likely), "count_lines": count_lines(),
             "adjusted_lines": list(ADJUSTED_LINES), "filing_statuses": filing_statuses()}
 

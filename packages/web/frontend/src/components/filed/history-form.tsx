@@ -74,6 +74,8 @@ export function HistoryForm({ id, year, record, onRecord, reload, back }: HalfPr
   const askWhy =
     Boolean(received) &&
     (wanted || (expected.length === 0 ? draft.refund_difference !== "" : expected.every((amount) => !isZero(subtract(received!, amount!) ?? "0"))));
+  // Whoever sent a Form 1040 in time, or had asked for more time, needs no other reason.
+  const askAbroad = draft.abroad !== null || (record.filed?.form !== "1040-NR" && draft.filed_on > record.due && draft.extended !== true);
   // Nothing on this page shows what was typed about a document that is gone, so it cannot stand in the way either.
   const known = view && new Set(view.documents.map((d) => d.id));
   const fica = Object.fromEntries(Object.entries(draft.fica).filter(([doc]) => !known || known.has(doc)));
@@ -140,7 +142,7 @@ export function HistoryForm({ id, year, record, onRecord, reload, back }: HalfPr
   const money = (field: string, value: string, onValue: (value: string) => void, label: string, hint?: string) => (
     <MoneyField key={field} field={field} label={label} hint={hint} value={value} onValue={onValue} problem={problem(field)} />
   );
-  const yesNo = (field: "extended" | "irs_changed" | "amended_before" | "spouse_filed" | "joint_statement", label: string, help?: string) => (
+  const yesNo = (field: "extended" | "abroad" | "irs_changed" | "amended_before" | "spouse_filed" | "joint_statement", label: string, help?: string) => (
     <Asked label={label} help={help}>
       {(labelledBy) => <YesNo labelledBy={labelledBy} value={draft[field]} onPick={(value) => set({ [field]: value })} />}
     </Asked>
@@ -157,7 +159,7 @@ export function HistoryForm({ id, year, record, onRecord, reload, back }: HalfPr
             <Alert tone="error" role="alert">
               <p className="font-semibold">{t("history.conflict.title")}</p>
               <p>{t("doc.conflict.body")}</p>
-              <OtherHistory draft={draft} saved={saved} />
+              <OtherHistory draft={draft} saved={saved} due={record.due} />
               <Button variant="outline" className="mt-3" onClick={discard}>
                 {t("interview.conflict.theirs")}
               </Button>
@@ -181,6 +183,7 @@ export function HistoryForm({ id, year, record, onRecord, reload, back }: HalfPr
             onChange={(filed_on) => set({ filed_on })}
           />
           {yesNo("extended", t("history.extended"))}
+          {askAbroad && yesNo("abroad", t("history.abroad", { due: formatDate(record.due, locale) }), t("history.abroad_help"))}
         </Card>
 
         {(view?.form_check.statement || draft.joint_statement !== null) && (
@@ -452,7 +455,7 @@ function MoneyField({
 }
 
 /** What the other version says where it differs. */
-function OtherHistory({ draft, saved }: { draft: HistoryDraft; saved: HistoryDraft }) {
+function OtherHistory({ draft, saved, due }: { draft: HistoryDraft; saved: HistoryDraft; due: string }) {
   const { t, locale } = useI18n();
   const [mine, theirs] = [toHistory(draft).history, toHistory(saved).history];
   const differs = <K extends keyof typeof mine>(key: K) => JSON.stringify(mine[key]) !== JSON.stringify(theirs[key]);
@@ -461,6 +464,7 @@ function OtherHistory({ draft, saved }: { draft: HistoryDraft; saved: HistoryDra
   const rows: [string, string][] = [
     ...(differs("filed_on") ? [[t("history.filed_on"), theirs.filed_on ? formatDate(theirs.filed_on, locale) : t("history.not_answered")] as [string, string]] : []),
     ...(differs("extended") ? [[t("history.extended"), yes(theirs.extended)] as [string, string]] : []),
+    ...(differs("abroad") ? [[t("history.abroad", { due: formatDate(due, locale) }), yes(theirs.abroad)] as [string, string]] : []),
     ...(differs("payments")
       ? [[
           t("history.paid"),

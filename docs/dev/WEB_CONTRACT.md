@@ -1063,7 +1063,7 @@ Two addresses are for a page that needs one thing from another (`lib/router.tsx`
 
 | Route | Result |
 |---|---|
-| `GET /api/returns/{id}/filed` | `{"revision", "filed": Filed or null, "history": History, "key_lines": {"1040": [...], "1040-NR": [...], "sched_1": [...], ...}, "count_lines": {"sched_8812": ["4", ...], ...}, "adjusted_lines": [...], "filing_statuses": {"1040": [...], ...}}`; a row is `{form, line, label, first}`, and `first` are the lines every return has and those where this person's facts make an amount likely (`likely_lines`); `count_lines` hold a number and no money; `adjusted_lines` are `ADJUSTED_LINES`; the statuses are those the form has a box for |
+| `GET /api/returns/{id}/filed` | `{"revision", "filed": Filed or null, "due", "history": History, "key_lines": {"1040": [...], "1040-NR": [...], "sched_1": [...], ...}, "count_lines": {"sched_8812": ["4", ...], ...}, "adjusted_lines": [...], "filing_statuses": {"1040": [...], ...}}`; a row is `{form, line, label, first}`, and `first` are the lines every return has and those where this person's facts make an amount likely (`likely_lines`); `count_lines` hold a number and no money; `adjusted_lines` are `ADJUSTED_LINES`; `due` is the last day to send a Form 1040 of the year without having asked for more time; the statuses are those the form has a box for |
 | `POST /api/returns/{id}/filed/import` (multipart, one part named `file`, 20 MB) | `Preview`; saves nothing |
 | `PUT /api/returns/{id}/filed` `{form, filing_status?, lines, boxes?, copies?, confirmed?, revision}` | as GET; replaces all lines, keeps the history |
 | `DELETE /api/returns/{id}/filed` | 204 |
@@ -1087,11 +1087,12 @@ would read is a link, and 409 `answers_damaged` when the answers or `meta.json` 
   "typed" and needs no confirming.
 - `Preview` is `Filed` with `confirmed` empty, `year` and `notices` `[{code, params}]` (the reader's); it can be sent back
   as it is. `form` is null when the file holds schedules only.
-- `History`: `{filed_on, extended, payments: [{kind: "with_return" | "after_filing", amount, paid_on, interest}], refund_received,
+- `History`: `{filed_on, extended, abroad, payments: [{kind: "with_return" | "after_filing", amount, paid_on, interest}], refund_received,
   refund_difference: "treasury_offset" | "not_yet_issued", irs_changed, irs_adjusted: {total_tax, total_payments, overpaid,
   owed, columns}, amended_before, spouse_filed, joint_statement, fica_parts: {document id: {social_security, medicare}},
   fica_repaid: {document id: amount}}`. Money is a string; null is "not answered", an empty `payments` is "none". It can be
-  saved before the lines. `interest` is the part of a payment that was interest and penalties, never more than its amount;
+  saved before the lines. `abroad` is asked only about a Form 1040 sent after `due` without an extension: a citizen or resident
+  who lived and worked outside the United States on that day had two more months (26 CFR 1.6081-5). `interest` is the part of a payment that was interest and penalties, never more than its amount;
   the page asks for it of one after filing, and of one with a late return. `columns` counts only with all of `ADJUSTED_LINES` (column A of Form
   1040-X, lines 1 to 15).
   A payment is dated from January 1 after the tax year to today; another date is 422 `invalid_request` with the field

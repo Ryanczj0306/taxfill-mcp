@@ -605,6 +605,9 @@ export const returnCheck = {
   "history.filed_on_help":
     "For an electronic return, the day it was sent: the confirmation from the tax program shows it as the electronic postmark. It can be some days before the IRS accepted it. For paper, the day you mailed it.",
   "history.extended": "Did you ask for more time to file (Form 4868)?",
+  "history.abroad": "Were you living and working outside the United States on {due}?",
+  "history.abroad_help":
+    "This means that your home and your main place of work were both outside the United States and Puerto Rico, or that you were on military duty there. A trip does not count. Such a person has two more months to send the return and attaches a statement that says so. For a joint return it is enough if this was true for one of you.",
   "history.joint_statement": "Did your joint return have the signed statement?",
   "history.joint_statement_help":
     "A couple in which one spouse is not a US citizen or tax resident can file together only with a statement that both sign. It says that both choose to be treated as US residents (section 6013).",

@@ -184,6 +184,8 @@ export type Adjusted = {
 export type FilingHistory = {
   filed_on: string | null;
   extended: boolean | null;
+  /** Lived and worked outside the United States on the due date: two more months without asking. */
+  abroad: boolean | null;
   payments: Payment[] | null;
   refund_received: string | null;
   refund_difference: "treasury_offset" | "not_yet_issued" | null;
@@ -199,6 +201,8 @@ export type FilingHistory = {
 export type FiledRecord = {
   revision: string;
   filed: Filed | null;
+  /** The last day to send a Form 1040 of the year for somebody who did not ask for more time. */
+  due: string;
   history: FilingHistory;
   /** What to ask for when a return is typed: by main form, and by form key for each schedule. */
   key_lines: Record<string, KeyLine[]>;

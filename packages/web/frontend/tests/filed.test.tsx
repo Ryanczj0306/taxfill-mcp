@@ -671,6 +671,36 @@ test("the page does not ask why a refund differs from one that is not known, and
   expect(screen.getByText(say("history.refund_on_return", { amount: "$300" }))).toBeVisible();
 });
 
+test("whether somebody lived abroad is asked only about a Form 1040 sent after its day without an extension", async () => {
+  await open("/returns/r_1/filed/history");
+  await screen.findByRole("radiogroup", { name: say("history.extended") });
+  const label = say("history.abroad", { due: "Apr 15, 2026" });
+  const asked = () => screen.queryByRole("radiogroup", { name: label });
+  const sentOn = (day: string) => fireEvent.change(screen.getByLabelText(say("history.filed_on")), { target: { value: day } });
+  const extended = within(screen.getByRole("radiogroup", { name: say("history.extended") }));
+  expect(asked()).toBeNull();
+  sentOn("2026-04-15");
+  expect(asked()).toBeNull();
+  sentOn("2026-04-16");
+  expect(asked()).toBeVisible();
+  await userEvent.click(extended.getByRole("radio", { name: say("yes") }));
+  expect(asked()).toBeNull();
+  await userEvent.click(extended.getByRole("radio", { name: say("no") }));
+  await userEvent.click(within(asked()!).getByRole("radio", { name: say("yes") }));
+  // What was answered stays in sight, also where it no longer matters.
+  sentOn("2026-04-10");
+  expect(asked()).toBeVisible();
+  await userEvent.click(button("history.save"));
+  await waitFor(() => expect(filed.history.abroad).toBe(true));
+
+  filed.change({ filed: { ...ROUTES.filed.filed!, form: "1040-NR" }, history: { ...filed.history, abroad: null, filed_on: "2026-05-20" } });
+  go("/returns/r_1/filed");
+  await screen.findByRole("link", { name: say("filed.lines.go") });
+  go("/returns/r_1/filed/history");
+  await screen.findByRole("radiogroup", { name: say("history.extended") });
+  expect(asked()).toBeNull();
+});
+
 test("the history keeps no answer apart from no, and asks why the refund differs only when it does", async () => {
   withLines({ "34": null });
   await open("/returns/r_1/filed/history");

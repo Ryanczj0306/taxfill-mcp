@@ -488,6 +488,9 @@ export const returnCheck: Record<keyof typeof english, string> = {
   "history.filed_on": "你是哪天提交报税表的？",
   "history.filed_on_help": "网上报税填发送的那天：报税软件的确认信息里有“电子邮戳”（Electronic postmark）日期，它可能比国税局接受的日期早几天。纸质的填寄出的那天。",
   "history.extended": "你有没有申请过延期报税（Form 4868）？",
+  "history.abroad": "{due}那天，你是不是在美国以外生活和工作？",
+  "history.abroad_help":
+    "指住处和主要工作地点都在美国和波多黎各以外，或者在那里服兵役。只是出国旅行不算。这样的人可以晚两个月提交报税表，并要附上一份说明。夫妻合报的，有一方符合就可以。",
   "history.joint_statement": "你们合报时，有没有附上签名的声明？",
   "history.joint_statement_help": "夫妻中有一位不是美国公民或税务居民时，要附上一份双方签名的声明，才能合报。声明里写明两个人都选择按美国税务居民处理（税法第 6013 条）。",
   "history.paid": "提交时或之后，你有没有向国税局交过钱？",

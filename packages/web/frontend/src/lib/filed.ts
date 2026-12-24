@@ -234,6 +234,7 @@ export type PaymentDraft = { kind: "with_return" | "after_filing" | ""; amount: 
 export type HistoryDraft = {
   filed_on: string;
   extended: boolean | null;
+  abroad: boolean | null;
   paid: boolean | null;
   payments: PaymentDraft[];
   refund_received: string;
@@ -257,6 +258,7 @@ export function historyDraft(history: FilingHistory): HistoryDraft {
   return {
     filed_on: history.filed_on ?? "",
     extended: history.extended,
+    abroad: history.abroad,
     paid: history.payments && history.payments.length > 0,
     payments: (history.payments ?? []).map((p) => ({ ...p, amount: printMoney(p.amount), interest: shown(p.interest) })),
     refund_received: shown(history.refund_received),
@@ -320,6 +322,7 @@ export function toHistory(draft: HistoryDraft, days?: { min: string; max: string
   const history: FilingHistory = {
     filed_on: day("filed_on", draft.filed_on),
     extended: draft.extended,
+    abroad: draft.abroad,
     payments: draft.paid === null ? null : payments,
     refund_received: money("refund_received", draft.refund_received),
     refund_difference: draft.refund_difference || null,
