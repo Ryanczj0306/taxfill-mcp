@@ -190,7 +190,7 @@ year pack, budgeting needs ops that do not exist:
   (the deposit subset of `interest`) is excluded for a nonresident before Total income
   (ledger slot `deposit_interest_exclusion`) with the amount and the 871(i)(1)-(3) / Pub 519
   ch. 3 / 1040-NR line 2b Exception 3 pinpoints disclosed; interest entered without that
-  character is taxed and said to be; an MFJ (election) figure taxes it and says the
+  character is taxed at the flat or treaty rate and free at the high end (portfolio interest); an MFJ (election) figure taxes it and says the
   election, not the marriage, ended the exclusion. `intake_checklist` asks
   `income_documents.interest_character` for a confirmed nonresident with a 1099-INT, the
   1099-INT DocSpec note names the field, and `get_sources` routes "871(i)" to
@@ -334,4 +334,18 @@ that failed and where the fix lives — never a person's facts.
   total landed in the energy-deduction box. Found by a one-off audit comparing every numeric key
   with the line number printed beside its widget (2023–2026 federal packs; no other real hit). Fix:
   the pair rebound, with a regression test pinning both years.
-
+- **An open fact is two answers, not one.** The estimate took one reading of what nobody had recorded (a
+  child's studies, an employer's name, pay on Form 1042-S) and said nothing or added a sentence without
+  an amount. Fix: one reading at the point, the other in the range, and one sentence with the field and
+  the figure. With several open facts the range needs every combination: two facts together can move the
+  result the other way than each alone, and the low end once lay above the point.
+- **Several lists of the same people.** The credits, the household of the premium tax credit, the care
+  credit and the filing status each decided for themselves who a dependent is, and named people by
+  position in lists that had dropped different ones. Fix: one list (`filer_facts.dependents_of`) and one
+  relationship test for all of them.
+- **Corrections that are right alone and wrong together.** Three branches corrected the estimator at the
+  same time, each with its own hand cases. Earned income without treaty-exempt pay, exempt pay that is
+  not in box 1, and the deduction of a dependent, which starts from earned income, met only in a
+  household that has all three. Fix: hand-worked households that need two corrections at once
+  (`test_estimate_joined_dec23.py`), and a comparison of old and new code on 12,000 random households
+  where every kind of difference has to have a name.

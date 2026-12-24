@@ -252,11 +252,70 @@ person checks, signs and files.
   - Without a qualifying child the EIC needs a filer, or a spouse on a joint return, of 25 to 64 at the end of the year
     (IRC 32(c)(1)(A)(ii)(II); for 2021 from 19, a student from 24, with no upper age). A recorded age outside ends it.
   - What the profile does not say is said in the answer, with the amount: no tax ID or date of birth recorded, a child of
-    19 to 23 in school (a larger credit), a separated spouse. These sentences hung on a label that no year has printed
+    19 to 23 in school (a larger credit), a separated spouse (the last two can be recorded now, see below). These sentences hung on a label that no year has printed
     since the packs carry the IRS's EIC Table, so nobody saw them.
 - **Corrected: the qualified business income deduction in `estimate_refund`.** For 2025 the estimate now takes it as Form
   8995 does, up to the income threshold; above it, and for the years whose pack has no Form 8995 figures (2019 to 2024 and
   2026), the answer names the deduction as missing. It was left out without a word.
+- **Corrected: `estimate_refund` for families, students, low incomes and small businesses.** Refund or balance due before
+  and now, for 2025 unless another year is named; every figure was worked by hand from the official text first.
+  - *Earned income* follows EIC Worksheet B and Schedule 8812: a business loss lowers it, half of the self-employment tax
+    comes off, treaty-exempt pay does not count. Head of household, one child, wages 14,000, loss 6,000: 6,328, now 3,854
+    (IRC 32(c)(2), 24(d)(1)(B)(i)).
+  - *Who is a dependent.* Somebody without U.S. status brings no credit; a parent, in-law, cousin or friend brings only the
+    500 credit, a cousin, friend or partner only as a member of the household. A cousin of 13, wages 30,000: 6,986, now
+    2,025 (IRC 152(b)(3), (c)(2), (d)(2)). An unmarried filer who said that nobody qualifies them as head of household no
+    longer gets it at the high end of the range.
+  - *A filer whom somebody can claim* (`identity.claimed_as_dependent`, also the spouse's) has the smaller standard
+    deduction, no EIC and no credits for dependents. Age 19, wages 6,000, interest 1,100, 180 withheld: 180, now 114
+    (IRC 63(c)(5), 32(c)(1)(A)(ii)(III), 152(b)(1), 36B(d)(1)).
+  - *Where a child lived and studied* (`household.dependents[]`: `lived_with_you`, `full_time_student`,
+    `permanently_disabled`). A child who lives with the other parent brings no EIC: wages 30,000, 1,000 withheld, 4,986,
+    now 1,725, and 475 owed without Form 8332. A student under 24 does: head of household, wages 25,000, 500 withheld:
+    500, now 4,560 (IRC 32(c)(3), 152(c)(3), 152(e)).
+  - *Separated spouses* get the EIC from 2021 on with `household.spouses_lived_apart_all_year` and a child at home: wages
+    25,000, 500 withheld, 1,772, now 5,832 (IRC 32(d)(2)(B)).
+  - *Age 65 and blindness* (`identity.blind`, also the spouse's) raise the standard deduction. Born 1955, pay 60,000, 6,000
+    withheld: 1,645, now 1,885 (IRC 63(f)). The senior deduction no longer vanishes when no tax ID is recorded.
+  - *Tips and overtime* need the Social Security number of whoever earned them. ITIN, wages 60,000, 5,000 of overtime
+    premium: 1,525, now 925 (IRC 224(e), 225(d)). Tips on a W-2 that nobody claimed are named and stand at the high end.
+  - *Two Forms W-2 of one employer* bring no excess social security credit. 7,000 in box 4 of each: 3,801, now 719 (IRC
+    6413(c)(1)). Medicare tax withheld is added up with its cents, so no dollar of extra withholding appears.
+  - *Dependent care benefits* (W-2 box 10) above their limit are income. Joint, 5,000 from each employer, care of 12,000:
+    1,902, now 1,002 (IRC 129(a)(2), Form 2441 Part III).
+  - *Refunded child tax credit of three or more children* also by the payroll tax method. 4,000 of pay, 12,300 of interest:
+    225, now 306 (Schedule 8812 Part II-B).
+  - *The credits also pay a repayment of advance premium credit.* Head of household with a parent, 27,000 of pay, 750 to
+    repay: 250, now 412 (Schedule 2 Part I).
+  - *Additional Medicare Tax*: one spouse's loss no longer hides the other's profit. Profit 300,000, loss 100,000: owed
+    46,726, now 46,969 (Form 8959 line 8).
+  - *2026: the limit on itemized deductions* is worked for each filing status. Joint, 900,000 of pay, 60,000 itemized: tax
+    238,815, now 240,013 (IRC 68; the Schedule A worksheet is a draft, Pub. 505 (2026) is final).
+  - *The last band of the EIC Table* (also `calc` op `eitc`, 2019 to 2026) ends where the credit ends. One child, 50,433 of
+    pay: a credit of 1, now 3; from 50,434 on none (the footnotes of the printed table).
+  - A couple with the W-2s of one spouse and a plain `wages` amount of the other gets an estimate and not an error.
+- **Corrected: `estimate_refund` for nonresidents, new arrivals and people who left.**
+  - *Child credits on Form 1040-NR* only for U.S. nationals and residents of Canada and Mexico, within limits for South Korea
+    and India. Student from China, one child, wages 60,000, 8,000 withheld: a refund of 2,080, now 120 owed (IRC 873(b)(3),
+    Instructions for Form 1040-NR line 19).
+  - *Dividends, interest, gains and U.S. social security* are taxed at the flat or treaty rate of Schedule NEC, on ledger
+    lines of their own. Student from Brazil, wages 20,000 (2,200 withheld), dividends 1,000 (300 withheld): 215, now 35.
+    Pensioner in the Philippines, benefits 12,000, 3,060 withheld: 3,060, now 0 (IRC 871(a)).
+  - *Pay that a treaty exempts and Form 1042-S reports* (`treaty_exempt_on_1042s`) is not in W-2 box 1 and is no longer
+    subtracted from it. Student from China, W-2 27,000, 5,000 on Form 1042-S: a refund of 321, now 279 owed.
+  - *No self-employment tax* for a nonresident. Student from China, wages 15,000, contract work 4,000: 1,484 owed, now 949
+    (IRC 1402(b)).
+  - *Year of arrival*: fewer than 31 days in the year before and no green card settle the split year, so the range no longer
+    holds a full-year resident's refund. *Year of departure*: the range holds the split year as well. Left on June 30,
+    wages 60,000: 3,191, now 608 to 3,191 (IRC 7701(b)).
+  - *2026: cash gifts without itemizing* also on Form 1040-NR, up to 1,000. Wages 60,000, gifts 600: 82, now 214 (IRC
+    170(p); the instructions are a draft).
+  - Words only: which part of a spouse's social security tax can come back, what opens a joint return to two nonresidents
+    through the First-Year Choice, and exactly which days or statuses are missing when residency is not determined.
+- **`estimate_refund`: open facts and the words around the figure.** A fact that is not recorded and can move the result is in
+  the range, with a sentence that names the field and the amount: dates of birth, a child's number or studies, tuition
+  under 24, foreign tax up to 300 (600 joint), W-2s without an employer's name. The list of likely forms follows the lines
+  of the figure, and sentences that do not concern the person are gone.
 - **Corrected: `compare_scenarios` with `income_overrides` on the first scenario.** The attribution walked from the income
   without them, which gave steps for changes that were none, or an error instead of an answer.
 - **The finals watch reads the knowledge pack.** `scripts/check_finals.py` stops re-alerting a publication whose

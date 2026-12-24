@@ -31,7 +31,7 @@ plan for what is **not yet done**, as of **2026-10-09** (re-planned 2026-10-09 �
 
 ## Where we are (verified)
 
-Done and on `main` (**20,238 tests** — offline 16,508 + live-.gov 3730; derived
+Done and on `main` (**20,682 tests** — offline 16,952 + live-.gov 3730; derived
 by `scripts/sync_test_count.py --write` at every Phase J commit). The offline layer is green in CI and locally
 (Python 3.11, matching CI, since J0). The weekly network layer has been **RED since
 2026-08-17** — 6 of 6 freshness runs failed through run 35621846216 (2026-09-21) — on
@@ -562,6 +562,17 @@ An agent given only the installed wheel's 23 tools and skills/claude/SKILL.md pr
   - P2: the identity questionnaire with the engine's residency answer, trips to day counts, typed-in documents, saved progress; one person's whole story is tested in both languages with the server killed twice. It computes no return.
   - Open: P3 to P5 in WEB_PROGRESS.md. Before the first tag the user adds a third PyPI publisher, `taxfill-web` (PUBLISHING.md step 0).
   - **Acceptance:** each phase passes its gate in WEB_PROGRESS.md; the MCP tool count stays 23 and both golden checks stay byte-identical.
+
+### K-E — After the freeze: what the estimator corrections of 2026-12-23 left (fires 2027-04-16, KG8 ends)
+
+- [ ] **JK36 — Ask for the new facts and close the gaps that need a field or pack data** (L; KG8 ends)
+  - **Intake questions.** The estimate reads these facts, the interview does not ask for them: `identity.claimed_as_dependent` (first for filers under 24), `identity.blind`, the same two of the spouse, `household.dependents[].lived_with_you` for every child, `full_time_student` and `permanently_disabled` from 19 on, each dependent's U.S. status and the relationship words, `spouses_lived_apart_all_year` for a couple with a child, `treaty_exempt_on_1042s`, and the days of the next year for a First-Year Choice.
+  - **Pack data.** Form 8995 for 2019-2024 (2026: see JT6): a business owner who owes income tax gets too low a figure there, named as NOT ESTIMATED. IRS Tax Treaty Table 1 for countries without a treaty file.
+  - **New fields.** Royalties, prizes and rents of a nonresident; the spouse's country; the last six months apart; the First-Year Choice as a recorded decision; the parents' income for Form 8615; when dividends of a split year were paid.
+  - **Not modeled.** The saver's credit; the foreign tax credit above 300 (600 joint) with Form 1116; railroad retirement tax; a dependent's own income and support; whether a Social Security number is valid for work; "other_relative", which can be a niece or a cousin; a plan that keeps the 5,000 care limit in 2026.
+  - **calc.** When `schedule_a_deductions` opens for 2026, its total is the one after the IRC 68 limit and the estimate wants the one before: give both.
+  - **Speed.** Every reading of an open fact parses the knowledge pack again; keep the parsed pack in memory.
+  - **Acceptance:** every fact the range rests on has an intake question whose answer closes the range; the hand cases of the 2026-12-23 sweeps that need a new field come out right.
 
 ### Deferred (on demand, Phase K re-plan)
 
@@ -1428,7 +1439,7 @@ line items sum to the headline delta.
 - AMT / Form 6251.
 - ISO, §83(b) and RSU vesting. JP1c's supplemental path covers RSU-vest withholding for TY2027 planning.
 - Wash sales.
-- The separated-spouse EITC rule (IRC 32(d)(2)(B)) on the nonresident-spouse head-of-household route (JF2.5(c)): it needs a last-6-months principal-abode fact — the one the lived-apart route also rests on — that the profile does not record. Disclosed in the head-of-household route note.
+- The separated-spouse EITC rule (IRC 32(d)(2)(B)) for the last six months apart, or a decree with separate homes at year end: the estimate applies it only when `household.spouses_lived_apart_all_year` is recorded (also on the nonresident-spouse head-of-household route), and names the shorter conditions with the amount.
 - Past-year (2019-2024) employee Medicare rate and 402(g) limit (JF3): the packs carry neither, so the Form 8959 box-6 credit is NOT ESTIMATED there and the box-1-for-box-5 note keys only on a priced Form 8959; add them with each year's Pub 15 / COLA-notice citation when a past-year return needs them.
 - DEV_PLAN's I-94 / I-20 / IRS-transcript DocSpecs and perceptual-hash snapshots; JD1 records them as deviations.
 
