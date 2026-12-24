@@ -1066,8 +1066,7 @@ def _federal_return(item: FilingManifestItem, knowledge_dir, today: date | None 
             # TY2025 audit (docs/dev/TY2025_AUDIT.md F1): anchor the window the same way the Form 1040-X path does —
             # an early or on-time original "is considered filed on the due date (generally April 15)" (Form 1040-X
             # instructions, When To File). A weekend/holiday-shifted due date (TY2021/TY2022: April 18) does not move
-            # the anchor; a postponement (TY2019/TY2020) does. Before this, the original-return checklist printed
-            # e.g. 2026-04-18 for TY2022 while the 1040-X checklist printed 2026-04-15 for the same window.
+            # the anchor: TY2022 ends on 2026-04-15, not 2026-04-18.
             expiry = _refund_window_expiry(item.tax_year, d.filing_due_date, sol.years_from_filing)
             years_from_payment = getattr(sol, "years_from_payment", None)
             later_of = (
@@ -1075,13 +1074,21 @@ def _federal_return(item: FilingManifestItem, knowledge_dir, today: date | None 
                 if years_from_payment is not None
                 else f"{sol.years_from_filing} years from filing"
             )
-            line = (
-                f"Refund statute of limitations ({sol.authority}): claim within {later_of}. The {expiry} expiry shown "
-                f"assumes on-time filing — a return filed early or on time is treated as filed on April 15 (IRC 6513(a): the "
-                f"last day prescribed, which a weekend or holiday shift of the due date does not move; a postponed due "
-                f"date does), and an expiry on a weekend or legal holiday moves to the next business day (IRC 7503). "
-                f"File before then or the refund is forfeited."
+            postponed = _was_postponed(item.tax_year, d.filing_due_date)
+            line = f"Refund statute of limitations ({sol.authority}): claim within {later_of}. " + (
+                f"The {expiry} expiry shown is {sol.years_from_filing} years after the postponed due date "
+                f"{d.filing_due_date}: a claim by then still reaches the tax withheld (Notice 2023-21). A return filed by "
+                f"April 15, {item.tax_year + 1} counts from April 15 all the same (IRC 6513(a)), so its own window ended on "
+                f"{_refund_window_expiry(item.tax_year, None, sol.years_from_filing)}." if postponed else
+                f"The {expiry} expiry shown assumes on-time filing — a return filed early or on time is treated as filed on April 15 (IRC 6513(a): the "
+                f"last day prescribed, which a weekend or holiday shift of the due date does not move), and an expiry on a "
+                f"weekend or legal holiday moves to the next business day (IRC 7503). File before then or the refund is "
+                f"forfeited."
             )
+            june = _june_window_expiry(item.tax_year, d, sol.years_from_filing) if _is_nr_form(item.form) else None
+            if june:
+                line += (f" With no wages subject to U.S. withholding the return is due on June 15 instead, and the window "
+                         f"runs to {june}.")
             note = getattr(sol, "note", None)
             if note:
                 line += f" Note: {note}"
@@ -1765,9 +1772,11 @@ _F1040X_BY_STATE: dict[str, str] = {
 
 def _refund_window_anchor(year: int, due: str | None) -> str:
     """When an early or on-time original "is considered filed" (Form 1040-X instructions, When To File: "on the due
-    date (generally April 15)"). A weekend or holiday moves the due date a day or three, not the anchor; a postponement
-    (TY2019 to 2020-07-15, TY2020 to 2021-05-17) moves the due date itself, and the packs record the window moving with
-    it."""
+    date (generally April 15)"). A weekend or holiday moves the due date a day or three, not the anchor.
+
+    A postponement (TY2019 to 2020-07-15, TY2020 to 2021-05-17) moves how far a claim reaches back for the tax withheld:
+    Notice 2023-21. It does not move the day an early return counts as filed, which stays April 15 (IRC 6513(a), 26 CFR
+    301.7508A-1(b)(4)); for that day pass no ``due``."""
     april_15 = date(year + 1, 4, 15)
     if due and date.fromisoformat(due) > date(year + 1, 4, 18):
         return due
@@ -1783,6 +1792,41 @@ def _refund_window_expiry(year: int, due: str | None, years: int) -> str:
     from taxfill_core.calc import _roll_7503  # local: calc is the heavy module, file_and_pay stays light to import
 
     return _roll_7503(date.fromisoformat(_plus_years(_refund_window_anchor(year, due), years))).isoformat()
+
+
+def _was_postponed(year: int, due: str | None) -> bool:
+    return _refund_window_anchor(year, due) != f"{year + 1}-04-15"
+
+
+def _june_window_expiry(year: int, deadlines, years: int) -> str | None:
+    """The same day for a Form 1040-NR without wages subject to withholding: due, and counted as filed, on June 15 (IRC
+    6072(c)). None where the pack has no such date."""
+    from taxfill_core.calc import _roll_7503  # local, as above
+
+    if not getattr(deadlines, "nonwage_1040nr_due_date", None):
+        return None
+    return _roll_7503(date(year + 1 + years, 6, 15)).isoformat()
+
+
+def _amended_window(year: int, deadlines, corrected: str | None) -> tuple[str, str, str]:
+    """For a Form 1040-X that claims a refund: the last day for an original filed by April 15, the last day there is for
+    any original filed by its due date, and the words for what lies between the two.
+
+    ``corrected`` is the return behind the Form 1040-X. June 15 is only for a nonresident without wages subject to
+    withholding (IRC 6072(c)): a corrected Form 1040 never gets it, and without a name it is only the exception."""
+    due = deadlines.filing_due_date if deadlines is not None else None
+    first = _refund_window_expiry(year, None, 3)
+    june = _june_window_expiry(year, deadlines, 3) if corrected is None or _is_nr_form(corrected) else None
+    last, more = first, ""
+    if _was_postponed(year, due):
+        last = _refund_window_expiry(year, due, 3)
+        more += (f" An original filed after April 15 and by the postponed due date {due} counts from the day it was filed: "
+                 f"to {last} at the latest.")
+    if june:
+        last = max(last, june)
+        more += (f" For a Form 1040-NR with no wages subject to U.S. withholding, which was due on June 15, the 3 years run "
+                 f"to {june}.")
+    return first, last, more
 
 
 def _form_name(name: str) -> str:
@@ -2072,15 +2116,20 @@ def _form_1040x_return(item: FilingManifestItem, pack, notes: list[str], today: 
     ]
 
     if refund:
+        first, last, more = _amended_window(y, pack.deadlines if pack is not None else None, corrected)
+        passed = ""
+        if first < today.isoformat():
+            passed = (f" That date ({first}) has passed: outside what is just named, the refund survives only if the "
+                      "original was filed later or tax was paid within the last 2 years." if last >= today.isoformat() else
+                      " That date has passed" + (", and so has the later one" if more else "") + ": the refund survives "
+                      "only if the original was filed later or tax was paid within the last 2 years.")
         deadlines.append(
             "Refund claim window: \"Generally, for a credit or refund, you must file Form 1040-X within 3 years "
             "(including extensions) after the date you filed your original return or within 2 years after the date "
             "you paid the tax, whichever is later\" (When To File, p. 3). An original filed early or on time \"is "
             f"considered filed on the due date (generally April 15)\", so for it the 3 years run to "
-            f"{_refund_window_expiry(y, due, 3)} (IRC 7503 moves a weekend or holiday end to the next business day); "
-            f"an original filed later, or tax paid later, moves the date later."
-            + (" That date has passed: the refund survives only if the original was filed later or tax was paid "
-               "within the last 2 years." if _refund_window_expiry(y, due, 3) < today.isoformat() else "")
+            f"{first} (IRC 7503 moves a weekend or holiday end to the next business day); "
+            f"an original filed later, or tax paid later, moves the date later." + more + passed
         )
         deadlines.append(
             "Filing limits due to lookback period: \"The amount of a credit or refund on your amended return is "
@@ -2089,7 +2138,10 @@ def _form_1040x_return(item: FilingManifestItem, pack, notes: list[str], today: 
             "return, the lookback period is equal to 3 years plus the period of any 'extension' of time for filing "
             "the return. Otherwise, the lookback period is the 2 years immediately preceding the filing of the claim "
             "for credit or refund. Income tax withheld and estimated tax are considered paid on the due date of the "
-            "return (generally April 15th for calendar-year taxpayers).\" (When To File, p. 3)"
+            "return (generally April 15th for calendar-year taxpayers).\" (When To File, p. 3) For a claim filed after "
+            "December 26, 2025, a postponement of the due date because of a federally declared disaster (or a qualified "
+            "State-declared disaster, a significant fire, or terroristic or military action) counts as such an extension: "
+            "\"the lookback period is equal to 3 years plus the period of that postponement\" (the same page)."
         )
     elif owes:
         deadlines.append(

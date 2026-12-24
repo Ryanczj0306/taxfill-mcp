@@ -5,6 +5,7 @@
   "history": {
    "filed_on": null,
    "extended": null,
+   "abroad": null,
    "payments": null,
    "refund_received": null,
    "refund_difference": null,
@@ -1072,6 +1073,7 @@
   "history": {
    "filed_on": "2026-04-10",
    "extended": false,
+   "abroad": null,
    "payments": [
     {
      "kind": "with_return",

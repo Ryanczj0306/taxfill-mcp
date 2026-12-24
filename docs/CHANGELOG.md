@@ -368,6 +368,13 @@ person checks, signs and files.
   reads the PDF a tax program saved, in memory and without keeping it. It compares them with the documents, works out the
   tax again where its rules cover the facts and otherwise says why there is no figure, gives reasons and IRS sources, and
   drafts what Form 1040-X would say. Federal tax only.
+- **Refund and IRA deadlines for two groups are right.** `file_and_pay` and `filing_summary` name June 15 as the start
+  of the refund window for a Form 1040-NR without wages subject to withholding, and no longer call it closed two months
+  early. For 2019 and 2020 they say that a return filed by April 15 counts from April 15, and that only the reach to
+  the tax withheld follows the postponed due date (Notice 2023-21). `calc` `ira_recharacterization` takes
+  `nonresident_without_wages`: due June 15, six months to December 15 (Pub. 519 (2025) p. 50).
+  The checklist of a Form 1040-X also says that a disaster postponement lengthens the lookback period for claims filed
+  after December 26, 2025.
 - **Every paper form is read as its own year prints it.** On 2026-12-23 the boxes that `extract_document` and the web
   app know were compared, one by one, with the official forms of 2019 to 2026. What was wrong, and for whom:
   - *Boxes that changed numbers.* An amount could land in the wrong box without a word on a Form 1099-DIV for 2019 to

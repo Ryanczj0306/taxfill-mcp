@@ -323,10 +323,14 @@ def test_form_names_are_not_prefixed_twice():
 
 
 def test_a_postponed_due_date_moves_the_refund_window():
-    # TY2020's due date was postponed to 2021-05-17 (the pack records the window moving with it); a weekend shift
-    # (TY2022, 2023-04-18) does not move it.
+    # TY2020's due date was postponed to 2021-05-17. An original filed by April 15 still counts as filed on April 15 (IRC
+    # 6513(a); 26 CFR 301.7508A-1(b)(4)); one filed between the two days counts from the day it came in.
     ret = _one(form="1040-X", tax_year=2020, bottom_line=300, state="CA", attached_forms=["1040"])
-    assert any("run to 2024-05-17" in d for d in ret.deadlines), ret.deadlines
+    assert any("run to 2024-04-15 " in d and "to 2024-05-17 at the latest" in d for d in ret.deadlines), ret.deadlines
+    # TY2022's weekend shift to 2023-04-18 moves nothing. Without wages a Form 1040-NR was due on June 15.
+    ret = _one(form="1040-X", tax_year=2022, bottom_line=300, state="CA", attached_forms=["1040-NR"])
+    claim = next(d for d in ret.deadlines if d.startswith("Refund claim window"))
+    assert "run to 2026-04-15 " in claim and "the 3 years run to 2026-06-15." in claim and "2026-04-18" not in claim
 
 
 def test_an_old_year_is_amended_on_paper_and_says_its_window_has_passed():

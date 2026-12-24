@@ -339,6 +339,7 @@ class History(_Model):
 
     filed_on: Day | None = None
     extended: bool | None = None
+    abroad: bool | None = None
     payments: list[_Payment] | None = Field(default=None, max_length=100)
     refund_received: Money | None = None
     refund_difference: Literal["treasury_offset", "not_yet_issued"] | None = None
@@ -364,7 +365,7 @@ class History(_Model):
         changed = self.irs_adjusted
         columns = changed.columns if changed is not None else None
         return FilingHistory(
-            filed_on=self.filed_on and date.fromisoformat(self.filed_on), extended=self.extended,
+            filed_on=self.filed_on and date.fromisoformat(self.filed_on), extended=self.extended, abroad=self.abroad,
             payments=None if self.payments is None else [paid(p) for p in self.payments if whole(p.amount)],
             refund_received=whole(self.refund_received), refund_difference=self.refund_difference, irs_changed=self.irs_changed,
             irs_adjusted=None if changed is None else IrsAdjusted(

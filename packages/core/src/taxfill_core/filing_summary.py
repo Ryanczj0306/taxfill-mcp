@@ -33,6 +33,8 @@ from taxfill_core.file_and_pay import (
     _is_standalone_8843,
     _pack_address_entry,
     _amended_pointer_citations,
+    _amended_window,
+    _june_window_expiry,
     _refund_window_expiry,
     _STATE_REVENUE_SITES,
 )
@@ -164,19 +166,28 @@ def _federal_item(item: FilingManifestItem, today: date, knowledge_dir) -> Filin
         due = d.filing_due_date
         if refund:
             sol = d.refund_statute_of_limitations
-            # TY2025 audit F1: the same anchor as the Form 1040-X item below (April 15 unless a postponement
-            # moved the due date) — a weekend-shifted April 18 due date no longer keeps the window "open" 3 days late.
+            # TY2025 audit F1: April 15, or the day a postponement moved the due date to; a weekend moves nothing.
             expiry = _refund_window_expiry(item.tax_year, due, sol.years_from_filing)
+            june = _june_window_expiry(item.tax_year, d, sol.years_from_filing) if _is_nr_form(item.form) else None
             if today.isoformat() <= expiry:
                 deadline_status = (
                     f"Original due date {due}. Refund claim window is open until ~{expiry} "
                     f"({sol.years_from_filing}-year statute of limitations); file before then or the refund is forfeited."
                 )
+            elif june and today.isoformat() <= june:
+                deadline_status = (
+                    f"⚠ Refund claim window ended ~{expiry} if you had wages subject to U.S. withholding; without them the "
+                    f"return was due on June 15 and the window is open until ~{june} ({sol.authority})."
+                )
+                june = None
             else:
+                expiry, june = june or expiry, None
                 deadline_status = (
                     f"⚠ Refund statute of limitations CLOSED ~{expiry} ({sol.authority}); a refund for "
                     f"{item.tax_year} is likely forfeited — confirm before relying on it."
                 )
+            if june:
+                deadline_status += f" With no wages subject to U.S. withholding (due June 15) it is open until ~{june}."
         else:
             if today.isoformat() <= due:
                 deadline_status = f"Due {due}."
@@ -247,15 +258,21 @@ def _amended_federal_item(item: FilingManifestItem, today: date, pack) -> Filing
             "after the tax was paid, whichever is later (Form 1040-X instructions, When To File)."
         )
         # An original filed early or on time "is considered filed on the due date (generally April 15)" (Form
-        # 1040-X instructions, When To File): April 15, unless a postponement moved the due date itself.
-        expiry = _refund_window_expiry(y, due, 3)
-        if today.isoformat() <= expiry:
-            deadline_status += f" For an original filed on time that is ~{expiry}."
+        # 1040-X instructions, When To File).
+        corrected = next((a for a in item.attached_forms if _is_individual_return(a)), None)
+        if corrected is None and _is_individual_return(item.form):
+            corrected = item.form
+        expiry, last, more = _amended_window(y, pack.deadlines if pack is not None else None, corrected)
+        if today.isoformat() <= last:
+            deadline_status += f" For an original filed by April 15 that is ~{expiry}.{more}"
+            if today.isoformat() > expiry:
+                deadline_status = (f"⚠ The 3-year window closed ~{expiry} for an original filed by April 15, outside "
+                                   f"what is named below. {deadline_status}")
         else:
             deadline_status = (
-                f"⚠ For an original filed on time the 3-year window closed ~{expiry}; the refund survives only "
+                f"⚠ For an original filed by April 15 the 3-year window closed ~{expiry}; the refund survives only "
                 f"if the original was filed later or the tax was paid within the last 2 years — confirm before "
-                f"relying on it. " + deadline_status
+                f"relying on it.{more} " + deadline_status
             )
     elif owed:
         headline = f"Federal {y}, amended (Form 1040-X): you owe {_money(owed)} more"
