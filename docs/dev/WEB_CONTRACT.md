@@ -753,8 +753,9 @@ Rules
   than its parts (`itemized_deductions`). One of the two boxes of line 18 is always ticked.
   Beside an income below zero Schedule A is worked unless medical costs or gifts are on it: `itemized_deductions_not_covered`,
   because no text says how their share of the income is taken then.
-- **Corrections 2025 does not have yet**: `years.corrected` names them. They change some 2025 answers by $1 to $3, open a refusal, or
-  leave a box empty, so 2025 waits for a decision of its own.
+- **Four rules came with 2026 and hold for 2025 too**, whose texts say the same: the last row of the EIC Table with its note (in
+  `calc.eic_table_amount`), the cents of a couple's excess Social Security tax, the box about the main home (every filer has to say
+  yes; while somebody has not answered, the note is `main_home_not_answered {questions}`), and Schedule A beside an income below zero.
 - **Tips and overtime** count as Form W-2 box 12 shows them (and box 14b, which is read too), each employer on a line of its own
   (Schedule 1-A lines 4a to 4e and 16a to 16e, the names in `entries.sched_1a`). Code TT is the overtime, so nobody is asked. Code
   TP is every tip, so `qualified_tips` still is: more than the code shows is `tips_beyond_code_tp_not_covered {person}`. More than

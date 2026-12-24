@@ -16,14 +16,14 @@ from taxfill_core.compute.engine import Check, law, money, source
 from taxfill_core.compute.models import FactDocument, Note, Outcome, ReturnFacts
 from taxfill_core.compute.questions import SAME_PAPER, is_none
 from taxfill_core.compute.sheet import Sheet, answer, box, line
-from taxfill_core.compute.years import ESTIMATE_YEARS, corrected
+from taxfill_core.compute.years import ESTIMATE_YEARS
 from taxfill_core.form_8959 import form_8959
 from taxfill_core.knowledge import Citation, list_treaty_countries, load_treaty, normalize_treaty_country
 from taxfill_core.schedule_a import ScheduleAParams, _year_rules  # Private in core: 2025's and 2026's are kept in two places.
 
 __all__ = [
     "NO_FIGURES", "PAYMENTS", "SAME_DOCUMENT", "ask_for_w2", "born_65", "boxes", "check_box14_told", "check_documents", "check_payments",
-    "check_paystubs", "check_savers_credit", "check_words", "earned_income_credit", "eic_age", "eic_in_reach", "entered", "excess_social_security", "foreign_accounts",
+    "check_paystubs", "check_savers_credit", "check_words", "eic_age", "eic_in_reach", "entered", "excess_social_security", "foreign_accounts",
     "main_home_in_us", "refund_or_owed", "refundable_credits", "sale_day", "schedule_a_figures", "senior_deduction", "standard_deduction",
     "state_tax_boxes", "student_time",
     "taxes_on_wages", "work_authorization",
@@ -178,29 +178,6 @@ def eic_in_reach(year: int, earned: int, agi: int, children: int, *, joint: bool
     return 0 < earned < top and agi < top and invested <= rule["investment_income_limit"]
 
 
-def earned_income_credit(
-    year: int, earned: int, agi: int, children: int, status: str, invested: int = 0,
-) -> tuple[int, Citation]:
-    """``calc.eitc``, but for the row of the EIC Table in which the credit ends. The table has no figure there, only a note:
-    "If the amount you are looking up from the worksheet is at least $19,500 but less than $19,540, ... your credit is $2"
-    (Publication 1040 (2026), p. 19). That is the middle of the part of the row before the end, and there is no credit from
-    the end on. It gives all 16 notes of 2025 and 2026."""
-    done = calc.eitc(earned, agi, children, status, year, invested)
-    rule = law(year).credits.earned_income_tax_credit
-    row, column = rule["by_qualifying_children"]["3+" if children > 2 else str(children)], (
-        "mfj" if status == "married_filing_jointly" else "other")
-    end, begin = row[f"phaseout_complete_{column}"], row[f"phaseout_begins_{column}"]
-    first, top = end - end % rule["eic_table"]["band_width"], max(earned, agi)
-    if done.disqualified_reason or top < first or not corrected(year):
-        return done.eitc, done.citation
-    if top >= end:
-        return 0, done.citation
-    credit = calc.irs_round(row["max_credit"] - Decimal(str(row["phaseout_rate"])) * (Decimal(first + end) / 2 - begin))
-    if earned < first:  # EIC Worksheet A: the smaller of the two that the table has for the earned income and for the AGI
-        credit = min(credit, calc.eitc(earned, earned, children, status, year, invested).eitc)
-    return credit, done.citation
-
-
 def eic_age(year: int, born: date | None) -> bool:
     """The age a filer without a qualifying child needs: Step 4."""
     age = law(year).credits.earned_income_tax_credit["childless_age"]
@@ -324,9 +301,7 @@ def work_authorization(s: Sheet, form: str, check: Check, people: Iterable[str])
 
 def main_home_in_us(check: Check, people: Iterable[str]) -> bool:
     """The box beside the address on page 1: "Check here if your main home, and your spouse's if filing a joint return, was in the
-    U.S. for more than half of 2026." No amount hangs on the box, so it may stay open."""
-    if not corrected(check.facts.year):
-        return bool(_says(check.facts, "main_home_in_us"))
+    U.S. for more than half of 2025." No amount hangs on the box, so it may stay open."""
     return all([check.offer("main_home_in_us", p) for p in people])  # a list: each of them is offered
 
 
@@ -432,7 +407,7 @@ def excess_social_security(s: Sheet, facts: ReturnFacts, documents: list[FactDoc
     employer took too much is the employer's to give back (Instructions for Form 1040, p. 117) and only a note.
 
     "If you have to add two or more amounts to figure the amount to enter on a line, include cents when adding the amounts and
-    round off only the total" (Instructions for Form 1040 (2026), draft, p. 26)."""
+    round off only the total" (Instructions for Form 1040 (2025), p. 23)."""
     total, read, cited, notes = Decimal(0), [], [], []
     for person in people:
         groups = w2.by_employer([d for d in documents if d.owner == person])
@@ -443,8 +418,6 @@ def excess_social_security(s: Sheet, facts: ReturnFacts, documents: list[FactDoc
         notes += [Note(code="one_employer_withheld_too_much_social_security", params={"document_id": group[0].id})
                   for name, group in groups.items() if taxed[name] > done.max_withholding]
         excess = max(Decimal(0), done.counted_total - done.max_withholding) if len(taxed) > 1 else Decimal(0)
-        if not corrected(facts.year):
-            excess = Decimal(done.credit)
         if excess:
             total += excess
             read += [box(*key) for group in groups.values() for key in boxes(group, "4")]

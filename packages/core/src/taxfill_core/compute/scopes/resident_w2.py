@@ -235,11 +235,11 @@ def _credits(s: Sheet, facts: ReturnFacts, documents: list[FactDocument], notes:
             s.blank(f, ["27a"], [*income, *(answer(f"{ME}.{k}") for k in ("claimed_as_dependent", "claimant_has_to_file"))])
         elif valid and home and not child:
             earned = s.amount(f, "1z")
-            credit, cited = shared.earned_income_credit(facts.year, earned, s.amount(f, "11b"), 0, STATUS)
-            if credit:
-                s.put(f, "27a", credit, "law", "eic_table",
+            done = calc.eitc(earned, s.amount(f, "11b"), 0, STATUS, facts.year)
+            if done.eitc:
+                s.put(f, "27a", done.eitc, "law", "eic_table",
                       [line(f, "1z"), line(f, "11b"), *(answer(f"{ME}.{k}") for k in ("birth_date", *keys))],
-                      [cited, source(facts.year, "earned_income_credit")])
+                      [done.citation, source(facts.year, "earned_income_credit")])
         else:
             s.tick(f, "27c")
             s.blank(f, ["27a"], [*income, *(answer(f"{ME}.{k}") for k in keys)])

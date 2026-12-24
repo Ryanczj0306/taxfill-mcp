@@ -1439,7 +1439,7 @@ credits:
     # 32(b)(1) percentages, the phase-in capped at the
     # printed maximum and the phase-out taken from the printed (rounded) maximum;
     # a band that holds the earned income amount or the phase-out threshold prints the
-    # maximum. The band in which the credit ends has a note in place of a figure (compute/shared.py, earned_income_credit).
+    # maximum. The band in which the credit ends has a note in place of a figure (calc.eic_table_amount).
     # All 11,176 cells with a figure of the DRAFT Pub 1040 (2026), Tax and Earned Income Credit Tables (Aug 28, 2026)'s EIC Table reproduce.
     eic_table:
       band_width: 50

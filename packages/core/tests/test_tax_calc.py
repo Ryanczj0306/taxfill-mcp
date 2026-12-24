@@ -4833,6 +4833,73 @@ def test_the_eitc_is_the_eic_table(year, lo, key, mfj, printed):
         assert eitc(amount, amount, n, status, year).eitc == printed, (year, lo, key, mfj, amount)
 
 
+# Under the table, for the band in which the credit ends — (children, MFJ column?, at least, but less than, credit): "If the
+# amount you are looking up from the worksheet is at least $50,400 but less than $50,434, ... your credit is $3. If the amount
+# ... is $50,434 or more, ... you can't take the credit." Instructions for Form 1040: 2019 pp. 48-54, 2020 pp. 51-56, 2021
+# pp. 50-56, 2022 pp. 48-55, 2023 pp. 49-57, 2024 pp. 49-56, 2025 pp. 52-60; Publication 1040 (2026) pp. 19-27. The table of
+# 2019 prints $0 for its other two such bands (46,700, two children; 55,950, three, joint) and has no note for them.
+_EIC_TABLE_NOTES = {
+    2019: [(0, False, 15_550, 15_570, 1), (0, True, 21_350, 21_370, 1), (1, False, 41_050, 41_094, 3),
+           (1, True, 46_850, 46_884, 3), (2, True, 52_450, 52_493, 5), (3, False, 50_150, 50_162, 1)],
+    2020: [(0, False, 15_800, 15_820, 1), (0, True, 21_700, 21_710, 0), (1, False, 41_750, 41_756, 0),
+           (1, True, 47_600, 47_646, 4), (2, False, 47_400, 47_440, 4), (2, True, 53_300, 53_330, 3),
+           (3, False, 50_950, 50_954, 0), (3, True, 56_800, 56_844, 5)],
+    2021: [(0, False, 21_400, 21_430, 2), (0, True, 27_350, 27_380, 2), (1, False, 42_150, 42_158, 1),
+           (1, True, 48_100, 48_108, 1), (2, False, 47_900, 47_915, 2), (2, True, 53_850, 53_865, 2),
+           (3, False, 51_450, 51_464, 2), (3, True, 57_400, 57_414, 2)],
+    2022: [(0, False, 16_450, 16_480, 1), (0, True, 22_600, 22_610, 0), (1, False, 43_450, 43_492, 3),
+           (1, True, 49_600, 49_622, 2), (2, False, 49_350, 49_399, 5), (2, True, 55_500, 55_529, 3),
+           (3, False, 53_050, 53_057, 1), (3, True, 59_150, 59_187, 4)],
+    2023: [(0, False, 17_600, 17_640, 2), (0, True, 24_200, 24_210, 0), (1, False, 46_550, 46_560, 1),
+           (1, True, 53_100, 53_120, 2), (2, False, 52_900, 52_918, 2), (2, True, 59_450, 59_478, 3),
+           (3, False, 56_800, 56_838, 4), (3, True, 63_350, 63_398, 5)],
+    2024: [(0, False, 18_550, 18_591, 2), (0, True, 25_500, 25_511, 0), (1, False, 49_050, 49_084, 3),
+           (1, True, 56_000, 56_004, 0), (2, False, 55_750, 55_768, 2), (2, True, 62_650, 62_688, 4),
+           (3, False, 59_850, 59_899, 5), (3, True, 66_800, 66_819, 2)],
+    2025: [(0, False, 19_100, 19_104, 0), (0, True, 26_200, 26_214, 1), (1, False, 50_400, 50_434, 3),
+           (1, True, 57_550, 57_554, 0), (2, False, 57_300, 57_310, 1), (2, True, 64_400, 64_430, 3),
+           (3, False, 61_550, 61_555, 1), (3, True, 68_650, 68_675, 3)],
+    2026: [(0, False, 19_500, 19_540, 2), (0, True, 26_800, 26_820, 1), (1, False, 51_550, 51_593, 3),
+           (1, True, 58_850, 58_863, 1), (2, False, 58_600, 58_629, 3), (2, True, 65_850, 65_899, 5),
+           (3, False, 62_950, 62_974, 2), (3, True, 70_200, 70_244, 5)],
+}
+_NOTE_CASES = [(year, *note) for year, notes in _EIC_TABLE_NOTES.items() for note in notes]
+
+
+@pytest.mark.parametrize(("year", "n", "mfj", "first", "end", "credit"), _NOTE_CASES)
+def test_the_band_in_which_the_credit_ends_gives_the_note(year, n, mfj, first, end, credit):
+    status = "married_filing_jointly" if mfj else "single"
+
+    def due(earned, agi=None):
+        return eitc(earned, earned if agi is None else agi, n, status, year)
+    assert [due(x).eitc for x in (first, end - 1, f"{end - 1}.99", end, end + 1, first + 49, first + 50)] == [credit] * 3 + [0] * 4
+    assert due(first - 1).eitc > credit
+    # EIC Worksheet A: the adjusted gross income is looked up too, and the smaller counts.
+    assert due(first - 3_000, first).eitc == credit and due(first - 3_000, end).eitc == 0
+    assert due(first, first - 3_000).eitc == credit
+    assert f"The credit ends at ${end:,}" in due(first).work and "The credit ends at" not in due(first - 1).work
+
+
+def test_the_estimate_reads_the_same_notes():
+    from taxfill_core.estimate import _eitc_amount  # noqa: PLC0415
+    from taxfill_core.knowledge import load_knowledge  # noqa: PLC0415
+
+    cfg = load_knowledge("federal", 2025).credits.earned_income_tax_credit
+    assert [_eitc_amount(cfg, "head_of_household", x, Decimal(x), 1) for x in (50_410, 50_434)] == [3, 0]
+
+
+def test_the_notes_are_all_there():
+    from taxfill_core.knowledge import load_knowledge  # noqa: PLC0415
+
+    ends = {(year, n, mfj, row[f"phaseout_complete_{'mfj' if mfj else 'other'}"])
+            for year in range(2019, 2027) for mfj in (False, True)
+            for n, row in enumerate(load_knowledge("federal", year).credits.earned_income_tax_credit["by_qualifying_children"].values())}
+    noted = {(year, n, mfj, end) for year, n, mfj, _, end, _ in _NOTE_CASES}
+    assert noted <= ends and ends - noted == {(2019, 2, False, 46_703), (2019, 3, True, 55_952)}
+    assert [eitc(x, x, 2, "single", 2019).eitc for x in (46_699, 46_700, 46_702, 46_703)] == [6, 0, 0, 0]
+    assert [eitc(x, x, 3, "married_filing_jointly", 2019).eitc for x in (55_949, 55_950, 55_951, 55_952)] == [6, 0, 0, 0]
+
+
 def test_every_year_carries_the_eic_table_rule():
     from taxfill_core.knowledge import load_knowledge  # noqa: PLC0415
 
@@ -4891,6 +4958,11 @@ def test_every_cell_of_the_printed_eic_table(year):
            for (key, mfj), printed in zip(columns, cells)
            if eic_table_amount(Decimal(lo), cfg["by_qualifying_children"][key], mfj, cfg["eic_table"]) != printed]
     assert bad == [], f"{len(bad)} cells differ, e.g. {bad[:5]}"
+    said = re.findall(r"at least \$([\d,]+) but less than \$([\d,]+), and you have (no|one|two|three) .*?your credit (?:is )?\$(\d+)",
+                      re.sub(r"\s+", " ", text))
+    printed_notes = {(("no", "one", "two", "three").index(n), *(int(x.replace(",", "")) for x in (first, end, credit)))
+                     for first, end, n, credit in said}
+    assert printed_notes == {(n, first, end, credit) for n, _, first, end, credit in _EIC_TABLE_NOTES[year]}
 
 
 # ── Phase J JT2a: the 2026 Tax Table pass, SALT, the §68 screen, student loan interest, taxable Social Security ──

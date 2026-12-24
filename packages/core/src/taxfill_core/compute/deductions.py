@@ -19,7 +19,6 @@ from taxfill_core.compute.household import can_be_claimed, claimed_elsewhere, co
 from taxfill_core.compute.investments import Sales
 from taxfill_core.compute.shared import born_65, boxes, schedule_a_figures, senior_deduction, standard_deduction
 from taxfill_core.compute.sheet import Sheet, answer, box, line
-from taxfill_core.compute.years import corrected
 from taxfill_core.schedule_a import salt_limit, work_schedule_a
 
 __all__ = ["adjustments", "alternative_minimum_tax", "child_rule", "deduction", "income_tax", "itemized_limit_box",
@@ -147,12 +146,10 @@ def _itemize(w: Work, items: dict[str, Decimal], w2s: list[Any], standard: int, 
     }
     if agi < 0:
         most = sum(items.values(), local - state["itemized_amounts"])
-        if not corrected(w.year):
-            most += other + gifts + state["itemized_amounts"]  # each a second time
         if most <= standard:
             return False
         # 7.5% of it is no floor for medical costs, and no text says what becomes of gifts. No other line reads the income.
-        if not corrected(w.year) or items.get("medical") or gifts:
+        if items.get("medical") or gifts:
             w.refuse("itemized_deductions_not_covered")
             return False
     left = gifts + other  # what ``given`` has no place for yet

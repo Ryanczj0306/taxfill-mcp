@@ -16,7 +16,7 @@ from taxfill_core.compute.common import SEPARATE, Work
 from taxfill_core.compute.deductions import child_rule
 from taxfill_core.compute.engine import money
 from taxfill_core.compute.household import Member, can_be_claimed, claimed_elsewhere, dependent_taxpayer, filer_ssn
-from taxfill_core.compute.shared import boxes, check_savers_credit, earned_income_credit as eic_of, eic_age, eic_in_reach
+from taxfill_core.compute.shared import boxes, check_savers_credit, eic_age, eic_in_reach
 from taxfill_core.compute.sheet import Sheet, answer, box, line
 
 __all__ = ["Care", "additional_child_credit", "care_benefits", "care_credit", "child_credit", "earned_income_credit",
@@ -547,16 +547,17 @@ def earned_income_credit(w: Work, members: list[Member], married: bool) -> dict[
     if w.need("eic_disallowed_before"):
         w.refuse("eic_after_disallowance_not_covered")  # Form 8862, p. 43
     # A separate return of spouses who live apart uses the column of every return that is not joint.
-    (credit, cited), *other = (eic_of(w.year, x, agi, count, "single" if w.status == SEPARATE else w.status, invested)
-                               for x in sorted(readings, reverse=True))
-    if any(x != credit for x, _ in other):
+    done, *other = (calc.eitc(x, agi, count, "single" if w.status == SEPARATE else w.status, w.year, invested)
+                    for x in sorted(readings, reverse=True))
+    credit = done.eitc
+    if any(x.eitc != credit for x in other):
         w.refuse("treaty_exempt_pay_not_settled", about="earned_income_credit")
     if not credit:
         return in_us
     asked = [answer(f"{p}.{q}") for p in w.people for q in ("birth_date", "ssn_valid_for_work")]
     s.put(f, "27a", credit, "law", "eic_table",
           [line(f, "1z"), line(f, "11b"), *(answer(f"{m.person}.lived_with_you_in_us") for m in children), *asked],
-          [cited, w.cite("earned_income_credit")])
+          [done.citation, w.cite("earned_income_credit")])
     if apart:
         s.tick(f, "mfs_hoh_lived_apart")
     if children:

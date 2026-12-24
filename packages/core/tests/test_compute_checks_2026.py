@@ -1,5 +1,5 @@
-"""What three independent checks of the 2026 calculator found, each worked by hand from the text it is quoted from. Where 2025 has
-the same rule and ``compute/years.py`` (``corrected``) keeps its answers as they are, the test says so too. All data is invented."""
+"""What three independent checks of the 2026 calculator found, each worked by hand from the text it is quoted from. Four of the
+rules hold for 2025 in the same words and are tested for it here too, on returns worked by hand. All data is invented."""
 
 import pytest
 import test_compute_abroad_2026 as abroad
@@ -15,7 +15,7 @@ from test_compute_return_2026 import computed as plain_return
 from test_compute_return_2026 import facts as plain_facts
 
 import hand_cases
-from taxfill_core.compute.shared import earned_income_credit
+from taxfill_core.calc import eitc
 from taxfill_core.compute_return import compute_return
 
 NOBODY_SAID = "main_home_not_answered"
@@ -32,6 +32,12 @@ def of_2025(given):
     return given.model_copy(update={"year": 2025})
 
 
+def computed_2025(*documents, **said):
+    done = compute_return(common.facts(*documents, **said))
+    hand_cases.check_inputs(done)
+    return done
+
+
 def ticked(done, form="f1040"):
     return "main_home_in_us" in done.boxes[form]
 
@@ -41,16 +47,16 @@ def ticked(done, form="f1040"):
     (True, True, True, False), (True, False, False, False), (False, True, False, False),
     (True, None, False, True), (None, True, False, True), (None, None, False, True)])
 def test_the_main_home_of_both(mine, spouse, box, open_):
-    # Form 1040 (2026), p. 1: "Check here if your main home, and your spouse's if filing a joint return, was in the U.S. for
-    # more than half of 2026."
+    # Form 1040 (2025) and (2026), p. 1: "Check here if your main home, and your spouse's if filing a joint return, was in the
+    # U.S. for more than half of" the year. The instructions of 2025 say so on pp. 6 and 13.
     given = facts(w2("60000", "5000"), w2("40000", "3000", "spouse"), status=JOINT,
                   **{"main_home_in_us": mine, "spouse.main_home_in_us": spouse})
-    done = compute_return(given)
-    assert ticked(done) is box and (NOBODY_SAID in {n.code for n in done.notes}) is open_
-    assert ticked(compute_return(of_2025(given))) is bool(mine)  # kept
+    for done in (compute_return(given), compute_return(of_2025(given))):
+        assert ticked(done) is box and (NOBODY_SAID in {n.code for n in done.notes}) is open_
 
 
-def test_a_child_says_it_for_a_single_parent_only():
+@pytest.mark.parametrize("computed", [computed, computed_2025])
+def test_a_child_says_it_for_a_single_parent_only(computed):
     here = {"kids": [child()], **of("each", 1, **HOME, lived_with_you_in_us=True), **common.NUMBERS, **common.EIC,
             "citizen_or_qualified_alien": True, "unlisted_child": False, "main_home_in_us": None}
     assert ticked(computed(w2("30000", "1000"), status=HEAD, married_at_year_end=False, **here))
@@ -66,6 +72,23 @@ def test_the_cents_of_a_couple_are_added_before_they_are_rounded():
         ("taxpayer", "184500", "184500", "11439.00"), ("taxpayer", "83250", "83250", "5161.50"),
         ("spouse", "172650", "172650", "10704.30"), ("spouse", "116537", "116537", "7225.29"))]
     assert some(computed(*papers, status=JOINT), "sched_3", "11") == (11652,)
+
+
+@pytest.mark.parametrize("second_job, tax, excess, owed", [
+    ("83250", "5161.50", 10323, 22125), ("40006.50", "2480.40", 4961, None)])
+def test_the_cents_of_a_couple_in_2025(second_job, tax, excess, owed):
+    # The most of 2025 is 10,918.20, and "figure this amount separately for you and your spouse" (Instructions for Form 1040
+    # (2025), p. 117). Each has it from one job, and the tax of the second job is too much: 2 x 5,161.50 = 10,323.00, not
+    # 2 x 5,162, and 2 x 2,480.40 = 4,960.80, not 2 x 2,480. Cents are added first (p. 23).
+    papers = [w2(wages, "20000", owner, b4=held) for owner in ("taxpayer", "spouse")
+              for wages, held in (("176100", "10918.20"), (second_job, tax))]
+    done = computed_2025(*papers, status=JOINT)
+    assert some(done, "sched_3", "11", "15") == (excess, excess)
+    if owed:
+        # Wages 518,700 less 31,500: 487,200. Tax 2,385 + 8,772 + 24,145 + 45,096 + 32% of 92,600 = 110,030. Additional
+        # Medicare Tax 0.9% of 268,700 = 2,418. 112,448 less 80,000 withheld and 10,323.
+        assert some(done, "f1040", "1a", "15", "16", "23", "24", "25d", "31", "33", "37") == (
+            518700, 487200, 110030, 2418, 112448, 80000, excess, 90323, owed)
 
 
 # ── gifts on Form 1040-NR above 20% of the income ────────────────────────────
@@ -92,7 +115,7 @@ def test_the_notes_under_the_eic_table(children, status, first, end, credit):
     # Publication 1040 (2026), pp. 19 and 24 to 27: "at least $19,500 but less than $19,540, ... your credit is $2. If the
     # amount ... is $19,540 or more, you can't take the credit."
     def due(earned, agi=None):
-        return earned_income_credit(2026, earned, agi or earned, children, status)[0]
+        return eitc(earned, agi or earned, children, status, 2026).eitc
     assert (due(first), due(end - 1), due(end), due(end + 5)) == (credit, credit, 0, 0) and due(first - 1) > credit
     # EIC Worksheet A, line 5: look up the adjusted gross income too, and take the smaller.
     assert due(first - 3000, first) == credit and due(first - 3000, end) == 0
@@ -103,6 +126,24 @@ def test_the_last_row_on_a_return():
             "citizen_or_qualified_alien": True}
     assert some(plain_return(("19510", "400"), **said), "f1040", "27a") == (2,)
     assert "27a" not in amounts(plain_return(("19540", "400"), **said))
+
+
+@pytest.mark.parametrize("wages, credit, refund", [("50399", 9, 2336), ("50410", 3, 2330), ("50433", 3, 2324), ("50434", None, 2321)])
+def test_the_last_row_on_a_return_of_2025(wages, credit, refund):
+    # A parent with one child, 3,000 withheld. "At least $50,400 but less than $50,434, and you have one qualifying child ...,
+    # your credit is $3. If the amount ... is $50,434 or more, ... you can't take the credit" (Instructions for Form 1040
+    # (2025), p. 57). Wages of 50,410 less 23,625: 26,785. Tax Table row 26,750, head of household: 1,700 + 12% of 9,775 =
+    # 2,873, less 2,200 for the child: 673. 3,000 + 3 - 673 = 2,330. The row before, p. 56: 9. From 50,425 on the tax is 679.
+    here = {"kids": [child()], **of("each", 1, **HOME, lived_with_you_in_us=True), **common.EIC, **NUMBER,
+            "credits_disallowed_before": False, "married_at_year_end": False}
+    done = computed_2025(w2(wages, "3000"), status=HEAD, **here)
+    assert some(done, "f1040", "27a") == (credit,) and done.outcome.amount == refund
+
+
+def test_the_last_row_without_a_child_in_2025():
+    # A couple, p. 53: "at least $26,200 but less than $26,214, ... your credit is $1". No tax below 31,500.
+    done = computed_2025(w2("26205", "300"), status=JOINT, **common.EIC, **common.NUMBERS, **{"spouse.main_home_in_us": True})
+    assert some(done, "f1040", "15", "27a", "33", "34") == (0, 1, 301, 301)
 
 
 # ── itemized deductions beside a negative income ─────────────────────────────
@@ -118,18 +159,23 @@ def test_a_negative_income_takes_nothing_from_state_tax_and_mortgage_interest():
     done = compute_return(facts(w2("2000", "100"), loss(), **said))
     assert some(done, "f1040", "11b", "12e", "15", "16") == (-1000, 20000, 0, 0)
     assert some(done, "sched_a", "8a", "10", "18") == (20000, 20000, 20000)
-    assert "itemized_deductions_not_covered" in codes(common.facts(w2("2000", "100"), loss(2025), **said))  # kept
+    # 2025: 20,000 is more than 15,750, and Schedule A ends on line 17. EIC Table row 2,000: 2,025 x 7.65% = 155 (p. 49).
+    done = computed_2025(w2("2000", "100"), loss(2025), **said)
+    assert some(done, "f1040", "7a", "11b", "12e", "15", "16", "27a", "33", "34") == (-3000, -1000, 20000, 0, 0, 155, 255, 255)
+    assert some(done, "sched_a", "8a", "8e", "10", "17") == (20000, 20000, 20000, 20000)
 
 
+@pytest.mark.parametrize("year, standard", [(2025, 15750), (2026, 16100)])
 @pytest.mark.parametrize("item, amount, refuses", [
     ("state_local_tax", 9000, False), ("charity", 9000, False), ("medical", 9000, False), ("charity", 17000, True),
     ("medical", 17000, True)])
-def test_each_item_counts_once_beside_the_standard_deduction(item, amount, refuses):
-    given = facts(w2("2000", "100"), loss(), **paid(**{item: amount}), **ALL_MONEY, **NUMBER, **SOLD)
+def test_each_item_counts_once_beside_the_standard_deduction(item, amount, refuses, year, standard):
+    given = facts(w2("2000", "100"), loss(year), **paid(**{item: amount}), **ALL_MONEY, **NUMBER, **SOLD).model_copy(
+        update={"year": year})
     if refuses:  # no text says what a negative income does to the floors of these two
         assert "itemized_deductions_not_covered" in codes(given)
     else:
-        assert some(compute_return(given), "f1040", "12e", "15") == (16100, 0)
+        assert some(compute_return(given), "f1040", "12e", "15") == (standard, 0)
 
 
 # ── before the employers send the forms ──────────────────────────────────────

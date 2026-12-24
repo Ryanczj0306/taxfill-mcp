@@ -398,8 +398,20 @@ person checks, signs and files.
     adoption, a spouse treated as a resident by choice).
   - The last row of the EIC Table gives the credit in the table's own note, and none from the end on. The cents of a couple's
     excess Social Security tax are added before rounding. The box about the main home in the U.S. needs a yes from both
-    spouses. A negative income no longer stops an itemized deduction without medical costs or gifts. These four hold from
-    2026 on; the answers for 2025 are unchanged.
+    spouses. A negative income no longer stops an itemized deduction without medical costs or gifts. These four hold for
+    2025 too, see the next two entries.
+- **Corrected for 2019 to 2026: the end of the earned income credit, in `calc` `eitc`, `estimate_refund` and
+  `compare_scenarios`.** In the last $50 before the income limit the IRS's EIC Table has a note in place of a figure. Somebody
+  whose earned income or adjusted gross income was in that row got a figure up to $3 too low, or up to $5 too high from the
+  limit on, where there is no credit. In 2025, a parent with one child and wages of $50,410 got $1, and the note says $3.
+  All 62 notes in the tables of the eight years are tested at both ends.
+- **Corrected for 2025, in the return calculator and the checkup of a filed return.** Wrong until now were:
+  - the same last row of the EIC Table;
+  - the excess Social Security tax of a couple who both had too much withheld, by $1, when the cents of the two add up
+    differently than the rounded amounts;
+  - the box about the main home on a joint return, checked although only one of the spouses had said yes. When somebody has not
+    answered, a note now says so and the box stays empty;
+  - a return with an income below zero and itemized deductions without medical costs or gifts, refused although it can be worked.
 
 ### Not in this release
 

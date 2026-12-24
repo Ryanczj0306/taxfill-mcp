@@ -94,7 +94,8 @@ def some(done, name, *lines):
 
 
 def notes(done):
-    return [n.code for n in done.notes]
+    """Without the one about the box beside the address, which most cases here leave open (test_compute_checks_2026.py)."""
+    return [n.code for n in done.notes if n.code != "main_home_not_answered"]
 
 
 def refused(given):
