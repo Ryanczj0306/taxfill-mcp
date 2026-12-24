@@ -215,7 +215,7 @@ export type ReturnQuestion = {
   id: string;
   /** Sent back as it is: a person, `dependent_2`, a document's id, or two ids joined by "+". */
   person: string;
-  control: "yes_no" | "money" | "choice" | "items" | "amounts";
+  control: "yes_no" | "money" | "choice" | "items" | "amounts" | "date";
   options: string[];
   state: "open" | "answered" | "unknown";
   value: unknown;

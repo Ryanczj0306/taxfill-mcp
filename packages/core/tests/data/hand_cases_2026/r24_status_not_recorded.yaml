@@ -1,0 +1,138 @@
+id: r24_status_not_recorded
+scope: resident_common
+story: 'The pay and the child of e04c, but the program does not know the status: only "resident alien for tax" and a Social
+  Security number valid for work are on record. Neither answers the question. There are two possible refunds, 400 and 5,946.'
+facts:
+  tax_year: 2026
+  filing_status: head of household
+  people:
+  - name: Nadia
+    born: '1994-10-08'
+    status: not recorded; resident alien for tax for the whole year
+    ssn: valid for work with DHS authorization, issued before the due date
+    blind: false
+  - name: Rami
+    born: '2020-03-02'
+    relationship: child, dependent, lived with the filer(s) in the U.S. 12 months, U.S. citizen, SSN valid for work
+    income: 0
+  residency: resident alien for the whole year
+  documents:
+  - form: W-2
+    for: Nadia
+    box_1: 27500
+    box_2: 400
+    box_3: 27500
+    box_4: 1705.0
+    box_5: 27500
+    box_6: 398.75
+  answers:
+    can_be_claimed_as_dependent: false
+    digital_assets: false
+    foreign_accounts: false
+    main_home_in_us_more_than_half_of_2026: true
+    citizen_or_work_authorized_when_filing: true
+    spouse_itemizes_separately: false
+    estimated_tax_paid: 0
+    other_income: none
+    itemize: standard deduction is larger
+    investment_income: 0
+    paid_more_than_half_of_the_home: true
+    wants_eic: true
+    status_when_filing: not recorded
+    wants_federal_public_benefit: true
+expected:
+  form: '1040'
+  lines:
+    1a: 27500
+    1z: 27500
+    '9': 27500
+    11a: 27500
+    11b: 27500
+    12e: 24150
+    '14': 24150
+    '15': 3350
+    '16': 338
+    '18': 338
+    '19': 338
+    '21': 338
+    '22': 0
+    24a: 0
+    24c: 0
+    25a: 400
+    25d: 400
+    27a: 3846
+    '28': 1700
+    32a: 5546
+    32b: 5546 or 0
+    32c: 0 or 5546
+    '33': 400 or 5946
+    '34': 400 or 5946
+  schedule_8812:
+    '1': 27500
+    '3': 27500
+    '4': 1
+    '5': 2200
+    '8': 2200
+    '9': 200000
+    '10': 0
+    '11': 0
+    '12': 2200
+    '13': 338
+    '14': 338
+    16a: 1862
+    16b: 1700
+    '17': 1700
+    18a: 27500
+    '19': 25000
+    '20': 3750
+    '27': 1700
+  schedule_3a:
+    1a: 5546
+    1b: 0
+    '2': 5546
+    '3': 0
+    '4': 0
+    '5': 0
+    '6': 5546
+    '7': open
+    '8': open
+  refund: count on 400; 5,946 only if a citizen, national or qualified alien on the day of filing
+  refund_without_rule: 5946
+  refunded_part: 5546
+  by_status:
+    citizen_national_or_qualified_alien:
+      refund: 5946
+    all_recorded_as_not_qualified:
+      refund: 400
+    one_spouse_qualified: does not apply, not a joint return
+    t_status:
+      refund: 5946
+    not_recorded:
+      count_on:
+        refund: 400
+      at_most:
+        refund: 5946
+      ask: true
+working:
+- 'Lines 1a to 28 as in e04b and e04c: line 16 = 338; line 27a = 3,846; line 28 = 1,700'
+- 'Refunded part: 3,846 + 1,700 - 0 = 5,546'
+- With no answer to line 8 the money is not paid (preamble p. 41), so 400 is the figure to count on. 5,946 needs a Yes
+refuse: []
+doubts:
+- Schedule 3-A and its instructions are drafts older than the final rule. The amounts follow the regulation; the line numbers
+  follow the draft.
+must_not_be:
+- 5,946 as the only figure
+- 400 as the only figure without saying what it depends on
+- a Yes or No taken from the tax residency, the Social Security number or the work permit
+basis:
+  final:
+  - T.D. 10064 (FR Doc. 2026-26208), 26 CFR 1.24-3(d), (e), 1.32-4(d), (e) and 1.32-4(b)
+  - T.D. 10064 preamble pp. 16-17, 40-41, 45
+  - Form 1040 (2026), final, created 11/17/26
+  - Schedule 8812 (Form 1040) (2026), final, created 8/18/26
+  - 'Rev. Proc. 2025-32 sec. 4 (pp. 13-18): standard deduction, child tax credit, earned income credit, adoption credit'
+  - 'Publication 1040 (2026), Aug 28, 2026: Tax Table pp. 2-13, Tax Computation Worksheet pp. 14-15, EIC Table pp. 16-27'
+  draft:
+  - Schedule 3-A (Form 1040) (2026), DRAFT created 6/24/26
+  - Instructions for Form 1040 (2026), DRAFT of Nov 24, 2026, pp. 44-52, 65 and 122-124

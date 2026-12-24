@@ -1,0 +1,142 @@
+id: e15_f1_state_tax
+scope: nonresident_wages
+story: F-1 doctoral student from Brazil, paid as a research assistant since January 2026, one Form W-2 with state
+  tax. Nonresident all year; no treaty; the state tax is the only deduction.
+facts:
+  tax_year: 2026
+  filing_status: single
+  people:
+  - name: Rafael
+    born: '1998-02-14'
+    citizen_and_resident_of: Brazil
+    visa_timeline:
+    - F-1 from 2024-08-15 through 2026-12-31 (full-time doctoral student); first time in the U.S.
+    days_in_us:
+      '2026': 365
+      '2025': 365
+      '2024': 139
+    blind: false
+    exempt_days_2026: 365
+    days_counted_2026: 0
+    days_counted_2025: 0
+    days_counted_2024: 0
+  documents:
+  - form: W-2
+    for: Rafael
+    box_1: 42000
+    box_2: 4900
+    box_16: 42000
+    box_17: 1650
+  answers:
+    digital_assets: false
+    citizen_or_work_authorized_when_filing: true
+    estimated_tax_paid: 0
+    green_card: false
+    took_steps_for_green_card: false
+    other_income: none
+    filed_us_tax_return_before: false
+    entered_or_left_the_us_in_2026: 'no'
+    can_be_claimed_as_dependent: false
+expected:
+  form: 1040-NR
+  lines:
+    1a: 42000
+    1z: 42000
+    '9': 42000
+    11a: 42000
+    11b: 42000
+    12a: 1650
+    '14': 1650
+    '15': 40350
+    '16': 4597
+    '18': 4597
+    '22': 4597
+    24a: 4597
+    24c: 4597
+    25a: 4900
+    25d: 4900
+    '33': 4900
+    '34': 303
+    35a: 303
+  schedule_a_1040nr:
+    1a: 1650
+    1b: 1650
+    '9': 1650
+  refund: 303
+  cells_by_pack_key:
+    f1040nr:
+      filing_status.single: true
+      digital_assets.no: true
+      citizen_or_work_authorized.yes: true
+    sched_a_nr:
+      9.not_limited: true
+    sched_oi:
+      a: Brazil
+      b: Brazil
+      c.no: true
+      d1.no: true
+      d2.no: true
+      e: F-1
+      f.no: true
+      h.2024: 139
+      h.2025: 365
+      h.2026: 365
+      i.no: true
+      j.no: true
+      k.no: true
+    f8843:
+      1a: F-1, August 15, 2024
+      1b: F-1
+      '2': Brazil
+      3a: Brazil
+      4a.2026: 365
+      4a.2025: 365
+      4a.2024: 139
+      4b: 365
+      '11.2024': F
+      '11.2025': F
+      12.no: true
+      13.no: true
+working:
+- 'F-1 since August 2024: 2024, 2025 and 2026 are calendar years 1 to 3 as a student, not more than 5, so no day counts
+  for the substantial presence test and the filer is a nonresident for all of 2026 (IRC 7701(b)(5)(A)(iii) and (E)(ii);
+  draft Instructions for Form 1040-NR (2026) pp. 12-13; Publication 519 (2025) p. 7)'
+- 'Line 1a/1z/9/11a/11b: 42,000'
+- 'W-2 boxes 3 to 6 are blank: an F-1 student who is a nonresident pays no social security or Medicare tax on work
+  allowed by the visa (IRC 3121(b)(19))'
+- 'No treaty: Publication 901 (Rev. Sept. 2024) lists none with Brazil'
+- 'Schedule A (Form 1040-NR), draft: line 1a = 1,650 (W-2 box 17); line 1b = smaller of 1,650 and 40,400 = 1,650;
+  line 9: 42,000 is not more than 384,350, so "No" = 1,650 -> Form 1040-NR line 12a (in 2025: line 8 -> line 12)'
+- No standard deduction for a nonresident (IRC 63(c)(6)(B))
+- 'Line 15: 42,000 - 1,650 = 40,350'
+- 'Line 16: Tax Table, row at least 40,350 but less than 40,400, column Single = 4,597 (Publication 1040 (2026) p.
+  7)'
+- Line 22 = 4,597; line 23d blank; line 24a = line 24c = 4,597
+- 'Line 25a/25d = 4,900; line 33 = 4,900; line 34/35a: 303 refund'
+- 'Form 8843 goes with the return: 365 days of 2026 are excluded (line 4b); lines 9 and 10 need the school and the
+  program director from the filer'
+- Due April 15, 2027, because there were wages with withholding (draft Instructions for Form 1040-NR (2026) p. 13)
+refuse: []
+doubts:
+- Schedule A (Form 1040-NR) is a draft; its limit 40,400 is final law (IRC 164(b)(7)).
+- '"Citizen or work authorized" is answered as of the day of filing. The draft Instructions for Form 1040 (2026) p.
+  19 say Yes for a person who has a Social Security number valid for employment; an F-1 student with a campus job
+  has one. The final instructions should be checked.'
+- Publication 519 for 2026 is not out yet; the residence rules are taken from the Code and the 2025 edition.
+must_not_be:
+- line 12a = 16,100 (standard deduction)
+- Form 1040
+- the deduction on a line 12 (2025 number)
+basis:
+  final:
+  - Form 1040-NR (2026), final, created 12/1/26 (irs-prior/f1040nr--2026.pdf)
+  - Schedule OI (Form 1040-NR) (2026), final, created 6/9/26
+  - Form 8843 (2026), final, created 5/11/26
+  - 'Publication 1040 (2026), Aug 28, 2026: Tax Table pp. 2-13, Tax Computation Worksheet pp. 14-15, EIC Table pp.
+    16-27 (irs-prior/p1040--2026.pdf)'
+  - IRC 63(c)(6)(B), 164(b)(7), 873, 3121(b)(19), 7701(b) (uscode.house.gov)
+  - Publication 519 (2025), the latest edition on irs.gov on 2026-12-22 (no 2026 edition yet)
+  - Publication 901 (Rev. Sept. 2024)
+  draft:
+  - Schedule A (Form 1040-NR) (2026), DRAFT created 5/18/26 (irs-dft/f1040nra--dft.pdf)
+  - Instructions for Form 1040-NR (2026), DRAFT of Dec 10, 2026 (irs-dft/i1040nr--dft.pdf) pp. 2, 12-13, 22 and 42

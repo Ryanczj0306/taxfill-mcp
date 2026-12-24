@@ -1401,8 +1401,8 @@ federal:
           of those credits: "This is your federal public benefit". Line 8: "Are you or your spouse a U.S. citizen, U.S.
           national, or qualified alien? See instructions." On No: "Enter the
           amount from line 6 here and on Form 1040, 1040-SR, or 1040-NR, line
-          32b." The Schedule 3-A instructions are not posted (404 on
-          2026-09-27).
+          32b." Its instructions are pages 122-124 of the DRAFT Instructions for
+          Form 1040 (Nov 24, 2026), irs.gov/pub/irs-dft/i1040gi--dft.pdf.
         cadence: draft; the final schedule and its instructions post with the 2026 return forms
       - url: https://uscode.house.gov/us/usc/t8/s1641/
         answers: >-
@@ -1417,18 +1417,20 @@ federal:
           alien who has been granted nonimmigrant status under section
           101(a)(15)(T)" — the only nonimmigrant status the section names.
         cadence: statute (changes only by act of Congress)
-      - url: https://www.federalregister.gov/documents/2026/08/20/2026-16985/application-of-the-personal-responsibility-and-work-opportunity-reconciliation-act-of-1996-to-the
+      - url: https://public-inspection.federalregister.gov/2026-26208.pdf
         answers: >-
-          REG-119882-25, the PROPOSED rule behind Schedule 3-A that applies
-          PRWORA to refundable credits (91 FR 53812, Aug. 20, 2026): the refunded portion of the adoption credit, the
-          CTC, the AOTC and the EIC "is a Federal public benefit"; it is the
-          sum of those credits over "the tax imposed on the taxpayer by
-          subtitle A of the Code (reduced by credits allowable under subparts
-          A, B, D, and G"; status is judged "on the date the taxpayer files the
-          taxpayer's return"; on a joint return one spouse who qualifies is
-          enough. It is proposed "to apply for taxable years ending on or after
-          the date these regulations are published as final regulations".
-        cadence: proposed rule; watch the Federal Register for the final rule (TY2026 is reached only if it publishes by 2026-12-31)
+          T.D. 10064, the FINAL rule behind Schedule 3-A that applies PRWORA to
+          refundable credits (FR Doc. 2026-26208, filed Dec. 21, 2026; it
+          replaces the proposal REG-119882-25): the refunded portion of the
+          adoption credit, the CTC, the AOTC and the EIC "is a Federal public
+          benefit"; it is the sum of those credits over "the tax imposed on the
+          taxpayer by subtitle A of the Code (reduced by credits allowable under
+          subparts A, B, D, and G"; a qualified alien is all of 8 U.S.C. 1641,
+          (c) included; status is judged "on the date the taxpayer files the
+          taxpayer's return" that first claims the credit; on a joint return one
+          spouse who qualifies is enough. It "applies to taxable years ending on
+          or after" its publication, so to calendar year 2026.
+        cadence: final rule, scheduled for publication Dec. 23, 2026, then at federalregister.gov/d/2026-26208
       - url: https://uscode.house.gov/us/usc/t8/s1611/
         answers: >-
           8 U.S.C. 1611(a): an alien who is not a qualified alien under 1641

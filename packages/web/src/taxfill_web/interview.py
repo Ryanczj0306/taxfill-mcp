@@ -17,7 +17,7 @@ from pydantic import ValidationError
 
 from taxfill_core.entered_documents import entered_boxes
 from taxfill_core.intake import _deductions_payments_questions, intake_checklist
-from taxfill_core.presence import PresenceError, PresenceNote, PresenceResult, count_presence
+from taxfill_core.presence import PresenceError, PresenceNote, PresenceResult, count_presence, stays_onward
 from taxfill_core.return_answers import without_dependents
 from taxfill_core.schemas.profile import Profile
 from taxfill_core.workspace import Workspace, WorkspaceConflictError, WorkspaceVersionError
@@ -112,6 +112,13 @@ def count_days(f: Facts, p: Person) -> tuple[PresenceResult | None, dict[str, di
         f.value(*at(p, "immigration", "first_us_entry")), typed.trips if typed is not None else (), tax_year=f.year,
         today=f.today, no_trips=typed.no_trips if typed is not None else False, stated=stated, years=counted,
     ), recorded
+
+
+def days_onward(f: Facts, p: Person) -> list[tuple[date, date]]:
+    typed = f.extra.presence.get(p)
+    return stays_onward(
+        f.value(*at(p, "immigration", "first_us_entry")), typed.trips if typed is not None else (), tax_year=f.year, today=f.today,
+        no_trips=typed.no_trips if typed is not None else False)
 
 
 def write_days(f: Facts, p: Person) -> None:
@@ -252,12 +259,14 @@ def interview(ws: Workspace, today: date) -> dict[str, Any]:
 def _computed(f: Facts, p: Person) -> dict[int, dict[str, Any]]:
     """The rows of the day table, by year. Also keeps the stays the trips give, for the conclusion."""
     f.stays.pop(p, None)
+    f.onward.pop(p, None)
     try:
         result, recorded = count_days(f, p)
     except PresenceError:
         result, recorded = None, {"days_in_us": f.get(*at(p, "residency_facts", "days_in_us")) or {}}
     if result is not None and result.stays:
         f.stays[p] = result.stays
+        f.onward[p] = days_onward(f, p)
     typed = f.extra.presence.get(p)
     out: dict[int, dict[str, Any]] = {}
     for year in counted_years(f, p):

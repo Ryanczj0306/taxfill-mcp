@@ -6,12 +6,13 @@
 # When the final posts at irs-prior/f1040s3a--2026.pdf, re-pin source_url, pdf_sha256 and source_status
 # final, drop draft_created, and re-read the face. TY2026 is planning-only (rehearsal mode only).
 #
-# The schedule is the form face of REG-119882-25 (91 FR 53812; proposed), the PRWORA "federal public
-# benefit" reading of the refundable credits — the JT1c knowledge block federal_public_benefit and pitfall
-# P-023 carry the law; the estimator already prices it (BottomLineResult.federal_public_benefit). Its own
+# The schedule is the form face of T.D. 10064 (Treas. Reg. 1.32-4 and its three siblings; final), the PRWORA
+# "federal public benefit" reading of the refundable credits — the JT1c knowledge block federal_public_benefit
+# and pitfall P-023 carry the law; the estimator prices it (ledger slot public_benefit_held_back). Its own
 # caution: "Complete Schedule 3-A (Form 1040) only if you are claiming the earned income credit (EIC),
 # additional child tax credit (ACTC), refundable American opportunity credit, or refundable adoption credit."
-# "Attach to Form 1040, 1040-SR, 1040-NR, or 1040-SS." The instructions are not posted.
+# "Attach to Form 1040, 1040-SR, 1040-NR, or 1040-SS." The instructions are pages 122-124 of the DRAFT
+# Instructions for Form 1040 (Nov 24, 2026).
 #
 # 16 widgets, all mapped; none ReadOnly. Every binding read off the draft face:
 #   Part I — 1a "Enter the amount from Form 1040 or 1040-SR, line 32a. If you are filing Form 1040-NR or

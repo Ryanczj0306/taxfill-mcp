@@ -1,0 +1,369 @@
+# The refunded part of the four refundable credits, tax year 2026 and later. Written from the official texts
+# before any program of TaxFill was opened. "td p." is the page of td.pdf (T.D. 10064 as filed for public inspection).
+id: refunded_part_of_refundable_credits
+applies_to: federal individual returns for tax years that end on or after the day of publication (calendar year 2026 and later)
+in_one_line: >-
+  refunded part = the larger of 0 and [Form 1040 lines 27a + 28 + 29 + 30] - [line 24a - Schedule 2 line 20]. A filer
+  who is not a U.S. citizen, U.S. national or qualified alien on the day of filing does not get it; the rest of the
+  return stays as it is.
+
+points:
+- id: R01
+  title: Which years
+  rule: >-
+    Taxable years ending on or after the day of publication in the Federal Register. A calendar-year 2026 return is in,
+    if the rule is published by December 31, 2026. A 2025 return is never in, also when it is filed late or amended in
+    2027 by a person who is not a qualified alien: the tax year decides, not the day of filing. The regulation takes
+    effect only 60 days after publication (February 21, 2027 if that is December 23, 2026), but paragraph (g) and the forms
+    make no difference between 2026 returns filed before and after that day. So a program treats all 2026 returns alike.
+  place: 26 CFR 1.23-2(g), 1.24-3(g), 1.25A-7(g), 1.32-4(g) (td pp. 66, 71, 76, 82); td p. 1 (Dates); preamble pp. 45-46; IR-2026-153
+    ("applies starting in tax year 2026"); draft Instructions for Form 1040 (2026) p. 123 ("Beginning in tax year 2026")
+- id: R02
+  title: Which credits
+  rule: >-
+    Four, and of each only the refundable amount. Earned income credit, all of it (Form 1040 line 27a). Additional child
+    tax credit (line 28). Refundable American opportunity credit, the 40 percent (line 29, Form 8863 line 8). Refundable
+    adoption credit (line 30, Form 8839 line 13). The child tax credit and the credit for other dependents on line 19,
+    the other 60 percent of the American opportunity credit, the lifetime learning credit and the nonrefundable adoption
+    credit are never part of it.
+  place: 1.23-2(a), (c)(1); 1.24-3(a), (c)(1); 1.25A-7(a), (c)(1); 1.32-4(a), (c)(1) (td pp. 62, 67, 72, 77); preamble
+    p. 13; IRC 23(a)(4), 24(d), 25A(i), 32(a); Schedule 3-A (2026 draft) lines 1a to 2
+- id: R03
+  title: What stays outside on the side of the credits
+  rule: >-
+    Withholding (lines 25a to 25d), estimated tax (line 26) and everything on Schedule 3 line 15 (Form 1040 line 31): net
+    premium tax credit, amount paid with an extension, excess social security tax, fuel credit, the credits of lines
+    13a to 13z. All of it is paid to any filer. The premium tax credit has its own immigration rule (section 36B(e)).
+    The Saver's Match (section 6433) gets its own regulations. State credits are not dealt with.
+  place: Example 8 of each section (td pp. 66, 71, 76, 81); preamble pp. 13, 17-18 (premium tax credit), 13 (Saver's
+    Match), 29 (state credits); Schedule 3-A line 1b
+- id: R04
+  title: The measure
+  rule: >-
+    First add up the refundable amounts of all four credits that are claimed. Then take off the tax imposed by subtitle A
+    of the Code after the nonrefundable credits (subparts A, B, D and G). What is left, if more than zero, is the refunded
+    part. One sum for the whole return, not credit by credit. Equal amounts give zero. Forms: Schedule 3-A line 2 =
+    line 32a - line 31; line 5 = line 24a - Schedule 2 line 20; line 6 = line 2 - line 5, "is line 2 more than line 5?"
+  place: 1.23-2(c), 1.24-3(c), 1.25A-7(c), 1.32-4(c) (td pp. 62-63, 67, 72, 77-78); preamble pp. 4 (note 2), 6, 35;
+    Schedule 3-A lines 1a to 6
+- id: R05
+  title: No order and no shares among refundable credits
+  rule: >-
+    The tax is set against the four credits alone. Withholding, estimated tax or the premium tax credit are not used up
+    first, and nothing is split pro rata. So the refunded part does not depend on how much was withheld, and it is not
+    "the smaller of the refund and the credits".
+  place: preamble pp. 35-36; also p. 21 (not the same as the overpayment of section 6401(b)(1))
+- id: R06
+  title: Tax that counts (subtitle A)
+  rule: >-
+    Form 1040 line 22 (income tax, alternative minimum tax and the additions of Schedule 2 lines 1a to 1y, less
+    nonrefundable credits, not below zero) and Schedule 2 line 15 (lines 4 to 11 and 13a to 13z). So these make the
+    refunded part smaller -
+    repayment of excess advance premium tax credit, self-employment tax, the 10 percent tax on early distributions, net
+    investment income tax, Additional Medicare Tax on self-employment income, the HSA tax and the recaptures of line 13.
+    On Form 1040-NR also line 23a (30 percent or treaty-rate tax on income not connected with a U.S. business) and
+    line 23c.
+  place: preamble p. 6 (excess advance payments and "the tax on self-employment income" by name); IRC 36B(f)(2), 55, 72(t),
+    871(a) and 223(f) (chapter 1), 1401 (chapter 2), 1411 (chapter 2A), all in subtitle A; Schedule 2 (2026) Part I and
+    Section A; Schedule 3-A lines 3 to 5
+- id: R07
+  title: Tax that does not count
+  rule: >-
+    Schedule 2 line 20: social security and Medicare tax on unreported tips (16a) and on wages without withholding (16b,
+    Form 8919), household employment taxes (17a), Additional Medicare Tax on wages (17b), uncollected tax of Form W-2 box
+    12 (17c), the excise taxes on excess contributions and on missed distributions (18), interest of section 1291 (19c).
+    The four credits cannot pay this tax for a filer who does not qualify. It has to come out of the withholding, so such
+    a filer can owe although the credits are larger than the tax.
+  place: "\"tax imposed ... by subtitle A\" in paragraph (c) of each section; paragraph (d) (\"or have it credited against
+    the taxpayer's unpaid tax liabilities\"); IRC 3101 (subtitle C, chapter 21), 4973 and 4974 (subtitle D, chapter 43);
+    Schedule 2 (2026) Section B; Schedule 3-A line 4"
+- id: R08
+  title: The credits themselves do not change
+  rule: >-
+    Eligibility for and size of each credit follow the Code alone (Social Security number, residence, income). The part
+    that only lowers the tax is allowed to everybody who meets the Code. A program keeps lines 27a to 30 as they are and
+    takes the refunded part off on line 32b. It does not blank out the credits.
+  place: preamble pp. 23-24, 32-33, 51, 53; draft Instructions for Form 1040 (2026) p. 122
+- id: R09
+  title: Who gets the refunded part
+  rule: >-
+    A U.S. citizen, a U.S. national (8 U.S.C. 1101(a)(22), e.g. born in American Samoa) or a qualified alien, meaning all
+    of 8 U.S.C. 1641, subsection (c) included. See status_list below.
+  place: 1.32-4(b)(4), (b)(5) and (d) (td pp. 77-78), used by the other three sections through their paragraph (b); preamble
+    pp. 31-32; 8 U.S.C. 1611(a), 1641
+- id: R10
+  title: What does not make a person a qualified alien
+  rule: >-
+    Being a resident alien for tax, having a Social Security number valid for work, a work permit, or being lawfully
+    present. H-1B is named in the preamble as the example of a tax resident who is not a qualified alien. So a program
+    may never derive the answer from the residency result, the SSN answer or the box about work authorization on page 1 of
+    Form 1040.
+  place: preamble pp. 16-17; draft Instructions for Form 1040 (2026) p. 123 (caution)
+- id: R11
+  title: Parole
+  rule: >-
+    Parole under section 212(d)(5) counts if it was given for at least one year. Shorter periods do not count, also when a
+    work permit and a Social Security number were issued, and shorter periods are not added together.
+  place: 8 U.S.C. 1641(b)(4); preamble p. 16; Department of Justice guidance, 62 FR 61344 at 61365 (Nov 17, 1997)
+- id: R12
+  title: Battered persons
+  rule: >-
+    A person (or a parent or child of one) who was battered or treated with extreme cruelty in the U.S. by a spouse or
+    parent, or by a member of that person's family in the household, qualifies if a petition is approved or pending with a
+    prima facie case, if the battery has a substantial connection with the need for the benefit, and if the person no
+    longer lives with the one who did it. The proposed rule left this group out; the final rule has it. A program cannot
+    judge the connection. It asks the person and takes the answer.
+  place: 1.32-4(b)(4); preamble pp. 31-32, 25, 51; 8 U.S.C. 1641(c)(1) to (3) and the sentence after (4)
+- id: R13
+  title: T status
+  rule: >-
+    A person in T status (victim of trafficking), or with a pending T application that sets out a prima facie case, is a
+    qualified alien, although T is a nonimmigrant status. U status is not on the list.
+  place: 8 U.S.C. 1641(c)(4), reached through 1.32-4(b)(4) ("8 U.S.C. 1641") and preamble p. 32. Neither the preamble nor the
+    draft instructions name T status
+- id: R14
+  title: Compact of Free Association
+  rule: >-
+    Citizens of Micronesia, the Marshall Islands and Palau who lawfully live in the United States under the Compact are
+    qualified aliens. They have no green card and are often recorded as nonimmigrants.
+  place: 8 U.S.C. 1641(b)(8) with 1612(b)(2)(G); preamble pp. 3, 50; draft Instructions for Form 1040 (2026) p. 123
+- id: R15
+  title: Joint return
+  rule: >-
+    One spouse who is a citizen, national or qualified alien is enough for the whole refunded part, whichever spouse earned
+    the money. The other spouse is treated as a qualified alien. If neither is, the whole refunded part is held back.
+  place: 1.32-4(b)(4) (td p. 77); preamble pp. 38-39, 55; Schedule 3-A line 8; draft Instructions for Form 1040 (2026)
+    p. 123 (Married Filing Joint Returns)
+- id: R16
+  title: Separate return and all other filing statuses
+  rule: >-
+    Only the filer's own status counts. A spouse with a green card does not help a filer who files separately or as head
+    of household, although line 8 of Schedule 3-A says "you or your spouse".
+  place: preamble p. 39 ("in the case of married individuals filing separately ..."); draft Instructions for Form 1040 (2026)
+    p. 122 ("or your spouse if filing jointly")
+- id: R17
+  title: Election to be treated as a resident, section 6013(g) or (h)
+  rule: >-
+    It allows a joint return with a nonresident spouse. It does not change anybody's immigration status and makes nobody a
+    qualified alien. The joint return then follows R15.
+  place: preamble p. 40
+- id: R18
+  title: Children, students and dependents
+  rule: >-
+    Their citizenship or status plays no part. The filer is the one who receives the money. A child who is a U.S. citizen
+    does not save the refunded part of a parent who does not qualify, and nothing is allocated to the child. Nor does a
+    child without status harm a parent who qualifies.
+  place: preamble pp. 24-25
+- id: R19
+  title: The day that counts
+  rule: >-
+    The day on which the return that first claims the credit for that year is really filed. Not December 31, not the due
+    date, not the day of the refund. A return sent early in February counts on that day in February. Each credit has its
+    own first claim. Claiming any part, also only the nonrefundable part, is a claim; the child tax credit and the
+    additional child tax credit are one credit; a carryforward of the adoption credit from an earlier year is not a claim.
+  place: 1.23-2(e), 1.24-3(e), 1.25A-7(e), 1.32-4(e) and Examples 1 to 3 (td pp. 63-64, 68-69, 73-74, 78-79); preamble pp.
+    36-37; draft Instructions for Form 1040 (2026) p. 123
+- id: R20
+  title: Amended returns
+  rule: >-
+    A green card or asylum received after the first claim does not bring the money back through an amended return. A credit
+    that was not on the first return and is claimed for the first time on an amended return is judged on the day of the
+    amended return.
+  place: Examples 4 and 5 of each section (td pp. 64-65, 69-70, 74-75, 79-80); draft Instructions for Form 1040 (2026) pp.
+    123-124
+- id: R21
+  title: What happens to the money
+  rule: >-
+    For a filer who does not qualify it is not refunded, not credited against unpaid tax of this or any other year, not
+    set off against other debts, and not available for next year's estimated tax. The overpayment itself is reduced by
+    it. So it never shortens a balance due.
+  place: 1.23-2(d), 1.24-3(d), 1.25A-7(d), 1.32-4(d) (td pp. 63, 67-68, 72-73, 78); preamble pp. 34, 36, 46, 51
+- id: R22
+  title: Declaration
+  rule: >-
+    The status is declared under penalty of perjury on Schedule 3-A. Without the declaration the refunded part is not paid.
+    A filer may also decline it (line 7, No), with the same money result. The statement is the person's own. A program
+    never answers line 8 on its own.
+  place: paragraph (d) of each section; preamble pp. 26, 28, 40-41 (no declaration, not eligible), 41 (may forgo), 42
+    (18 U.S.C. 1015(e), 1001; IRC 7206)
+- id: R23
+  title: When the form is needed and when the question may be asked
+  rule: >-
+    Schedule 3-A goes with every return that has an amount on line 27a, 28, 29 or 30, also when nothing is held back. The
+    status question (line 8) comes only when line 6 is above zero. With no refunded part, the status changes nothing and
+    need not be asked.
+  place: Schedule 3-A caution, lines 6 to 8; draft Instructions for Form 1040 (2026) p. 122; Publication 596 (2026) p. 3;
+    preamble pp. 41, 54
+- id: R24
+  title: Form 1040-NR
+  rule: >-
+    Only lines 28 and 30 can hold an affected credit; a nonresident has no earned income credit and no American
+    opportunity credit. The additional child tax credit is open to U.S. nationals and to residents of Canada or Mexico as
+    to anybody else (South Korea and India with limits). Line 29 of this form is a payment (Form 1040-C) and stays outside.
+    Schedule 3-A line 2 = lines 28 + 30; line 5 = line 24a -
+    Schedule 2 line 20, so the tax of line 23a counts. There is no joint return, so only the filer's own status counts. A
+    U.S. national, a refugee who has just arrived or a Compact citizen can be a nonresident for tax and still qualify.
+  place: Form 1040-NR (2026) lines 22 to 32c and the note beside line 32b; Schedule 3-A lines 1a to 3; draft Instructions for
+    Form 1040-NR (2026) pp. 18, 24; IRC 25A(g)(7), 32(c)(1)(D); preamble p. 17 (refugee)
+- id: R25
+  title: Form 1040-SS
+  rule: "The same measure: line 10 (additional child tax credit) less (line 7 - line 6e); held back on line 12b."
+  place: Schedule 3-A lines 2 to 8; Form 1040-SS (2026 draft of Sept 22, 2026) Part I
+- id: R26
+  title: What the estimate may say when the status is not known
+  rule: >-
+    The estimate is made before the day that counts. With a refunded part above zero and no status on record there is no
+    single right figure. Show the sure amount (without the refunded part) as the figure to count on, name the refunded
+    part, say it comes only if the filer, or on a joint return one spouse, is a citizen, national or qualified alien on
+    the day of filing, and ask. Never show the higher figure alone. A status on record is a status of today; say so.
+  place: follows from paragraphs (d) and (e) of each section; preamble pp. 40-41 and 45 (the filing date is "the earliest
+    date on which a taxpayer's status ... is potentially relevant")
+- id: R27
+  title: Withholding for the coming year
+  rule: >-
+    Whoever counts refundable credits when filling in Form W-4 has to leave out the refunded part if they do not qualify.
+    The Form W-4 instructions and Publication 505 are going to be changed; the copies of today do not have it.
+  place: preamble p. 27
+
+formula:
+  refundable: line_27a + line_28 + line_29 + line_30            # Schedule 3-A line 2; Form 1040-NR: line_28 + line_30 only
+  subtitle_a_tax: line_24a - schedule_2_line_20                 # Schedule 3-A line 5
+  refunded_part: max(0, refundable - subtitle_a_tax)            # Schedule 3-A line 6, the federal public benefit
+  held_back: refunded_part if the filer does not qualify or declines, else 0      # Form 1040 line 32b
+  balance: line_25d + line_26 + (line_32a - held_back) - line_24c                 # above 0 a refund, below 0 an amount owed;
+                                                                # Form 1040-NR: also line_25e + line_25f + line_25g
+
+controls:                       # hold for every return; good assertions
+- balance(not qualified) = balance(qualified) - refunded_part, always
+- if refunded_part is above 0, balance(not qualified) = line 25d + line 26 + line 31 - Schedule 2 line 20 (- line 24b)
+- if refunded_part is above 0 and Schedule 2 line 20 is 0, a filer who does not qualify gets back exactly what was paid in
+  (withholding, estimated tax, line 31), no more and no less
+- the refunded part does not change when withholding, estimated tax or line 31 change
+- if refunded_part is 0, the balance is the same for every status
+- for 2025 and earlier the balance is the same for every status
+- the refunded part is never more than lines 27a + 28 + 29 + 30
+
+# Schedule 2 (2026), line by line: "in" makes the refunded part smaller, "out" does not.
+schedule_2:
+  '1a': {counts: in, what: repayment of excess advance premium tax credit, law: IRC 36B(f)(2)}
+  '1b to 1y': {counts: in, what: other additions to tax, law: Schedule 2 Part I}
+  '2': {counts: in, what: alternative minimum tax, law: IRC 55}
+  '4': {counts: in, what: self-employment tax, law: IRC 1401(a) and (b)(1)}
+  '5': {counts: in, what: additional tax on early or wrong distributions, law: IRC 72(t)}
+  '6': {counts: in, what: net investment income tax, law: IRC 1411}
+  '7 to 10': {counts: in, what: interest on installment sales and recaptures, law: Schedule 2 Section A}
+  '11': {counts: in, what: Additional Medicare Tax on self-employment income, law: IRC 1401(b)(2)}
+  '12': {counts: neither, what: section 965 installment. It is shown on the form but not added on line 15, law: 'Schedule 2 line 15 ("lines 4 through 11 and line 14")'}
+  '13a to 13z': {counts: in, what: 'HSA tax, recaptures, section 409A tax and other additional income taxes', law: Schedule 2 Section A}
+  '16a': {counts: out, what: social security and Medicare tax on unreported tips (Form 4137), law: 'IRC 3101, 3121(q)'}
+  '16b': {counts: out, what: uncollected social security and Medicare tax on wages (Form 8919), law: IRC 3101}
+  '17a': {counts: out, what: household employment taxes (Schedule H), law: 'IRC 3101, 3111, 3301'}
+  '17b': {counts: out, what: Additional Medicare Tax on wages and RRTA pay, law: IRC 3101(b)(2)}
+  '17c': {counts: out, what: uncollected tax from Form W-2 box 12, law: IRC 3101}
+  '18': {counts: out, what: excise tax on excess contributions and missed distributions, law: 'IRC 4973, 4974'}
+  '19a, 19b': {counts: out, what: interest on section 1291 funds (line 19c), law: Schedule 2 Section B}
+additional_medicare_tax: >-
+  It is one form (Form 8959) with two results. The part on wages (line 12) is outside, the part on self-employment income
+  (line 18) is inside. Withheld Additional Medicare Tax is withholding (line 25c) and stays with the filer.
+can_it_meet_a_refundable_credit: >-
+  On wages yes, when Medicare wages are high and income is low (deferred pay that vests, a large business loss); see
+  r10. On self-employment income hardly ever, because the self-employment tax itself counts and is by then larger than the
+  four credits. Net investment income tax starts above 125,000, 200,000 or 250,000 of modified adjusted gross
+  income, where only the adoption credit (up to 305,080) or a tax wiped out by the foreign tax credit leaves room.
+
+# What the filer (or either spouse on a joint return) can be on the day of filing.
+status_list:
+- {status: 'U.S. citizen, by birth or naturalized by the day of filing', qualifies: 'yes', place: 'paragraph (d)'}
+- {status: U.S. national, qualifies: 'yes', place: '1.32-4(b)(5); 8 U.S.C. 1101(a)(22)'}
+- {status: 'lawful permanent resident (green card), also a conditional one for two years', qualifies: 'yes', place: '1641(b)(1)'}
+- {status: asylum granted, qualifies: 'yes', place: '1641(b)(2)'}
+- {status: refugee, qualifies: 'yes', place: '1641(b)(3)'}
+- {status: parole of at least 1 year, qualifies: 'yes', place: '1641(b)(4)'}
+- {status: withholding of deportation or removal, qualifies: 'yes', place: '1641(b)(5)'}
+- {status: conditional entrant before April 1 1980, qualifies: 'yes', place: '1641(b)(6)'}
+- {status: Cuban or Haitian entrant, qualifies: 'yes', place: '1641(b)(7)'}
+- {status: 'citizen of Micronesia, the Marshall Islands or Palau living in the U.S. under the Compact', qualifies: 'yes', place: '1641(b)(8)'}
+- {status: 'battered person, or parent or child of one, under 1641(c)(1) to (3)', qualifies: 'if the conditions of R12 are met', place: '1641(c)(1) to (3)'}
+- {status: 'T status, or a pending T application with a prima facie case', qualifies: 'yes', place: '1641(c)(4)'}
+- {status: H-1B, qualifies: 'no', place: 'preamble p. 17 ("solely in H-1B status")'}
+- {status: 'H-4, L-1, L-2, F-1 with or without OPT, F-2, J-1, J-2, O-1, O-3, TN, TD, E-1, E-2, E-3, R-1, K-1, B, A, G', qualifies: 'no', place: 'not in 8 U.S.C. 1641'}
+- {status: U status, qualifies: 'no', place: 'not in 8 U.S.C. 1641'}
+- {status: Temporary Protected Status, qualifies: 'no', place: 'not in 1641; comments answered without an exception, preamble pp. 22-23'}
+- {status: DACA, qualifies: 'no', place: 'the same'}
+- {status: 'asylum applied for but not granted, with or without a work permit', qualifies: 'no', place: '1641(b)(2) "is granted"; preamble pp. 22-23'}
+- {status: 'green card applied for (I-485 pending, I-140 or I-130 approved)', qualifies: 'no', place: '1641(b)(1) "is lawfully admitted"'}
+- {status: parole of less than 1 year, qualifies: 'no', place: 'preamble p. 16'}
+- {status: no lawful status, qualifies: 'no', place: '8 U.S.C. 1611(a)'}
+status_note: >-
+  "No" means that this status alone does not do it. A person can hold it together with one that does (H-1B and an approved
+  battered-spouse petition). So the question to ask is the list of 8 U.S.C. 1641, not the visa.
+status_correction: >-
+  Added on 2026-12-23, after the other cases were run. Two rows are no "no" for a national of Cuba or Haiti without a final
+  order of removal: asylum applied for, and parole of less than 1 year. 1641(b)(7) cites section 501(e) of Pub. L. 96-422,
+  which counts as a Cuban and Haitian entrant "any other national of Cuba or Haiti" who "was paroled into the United States
+  and has not acquired any other status", is in exclusion or deportation proceedings, or "has an application for asylum
+  pending". It names no shortest time of parole (94 Stat. 1810, read on govinfo.gov).
+
+answers:                         # what the recorded answers mean for the amount
+  single, head of household, surviving spouse, separate, 1040-NR:
+    own status qualifies: all
+    own status recorded as not qualified: without the refunded part
+    own status not recorded: both amounts, the lower one as the figure to count on
+    spouse's status: not used
+  joint:
+    at least one spouse qualifies: all
+    both recorded as not qualified: without the refunded part
+    one recorded as not qualified, the other not recorded: both amounts
+    neither recorded: both amounts
+
+published:
+  looked_first: "2026-12-23 02:11 CST (03:11 EST): federalregister.gov had the document on public inspection only (filed
+    2026-12-21 16:15, publication date 2026-12-23); api/v1/documents/2026-26208 answered 404, not yet published"
+  looked_again: "2026-12-23 02:39 and 02:43 CST (03:39 and 03:43 EST): the same. api/v1/documents/2026-26208 answers 404; the
+    list of documents published on 12/23/2026 has 0 entries, that of 12/22/2026 has 114. So the issue of December 23 was not
+    online yet. The document on public inspection is unchanged (same sha256)"
+  looked_last: "2026-12-23 09:04 CST (10:04 EST): still not published. The same 404 and 0 entries; the newest issue on
+    federalregister.gov and on govinfo.gov is that of December 22. The document on public inspection is unchanged"
+  still_to_do: >-
+    Look once more after the issue of December 23 is online. It then has an FR citation, and the date in paragraph (g) is
+    filled in. For tax year 2026 any day up to December 31, 2026 gives the same result.
+
+doubts:
+- Schedule 3-A (created June 24, 2026) and its instructions (Nov 24, 2026) are drafts older than the final rule. The chart
+  of eligible statuses says "(Reserved)" and does not name T status. The final schedule was not on irs.gov on 2026-12-23
+  (irs-pdf/f1040s3a.pdf 404).
+- 8 U.S.C. 1613(a) bars most new green-card holders and parolees from "Federal means-tested public benefits" for five
+  years. Neither T.D. 10064 nor Schedule 3-A mentions it, and the rule rests on section 1611 only. It is not applied here.
+- Schedule 2 puts the golden parachute tax (13k, IRC 4999) and the insider stock tax (13m, IRC 4985) in Section A, although
+  those sections stand in subtitle D, and the section 1291 interest in Section B. The form is followed.
+- '"Files" is not explained further. Day of mailing or of the IRS receiving it, and a second return sent before the due
+  date, are open.'
+- Two credits first claimed on different days with a different status (child tax credit in February on H-1B, earned income
+  credit in July with a green card). The rule judges each credit on its own day but measures one refunded part for all, and
+  Schedule 3-A has a single Yes or No. How to split the amount then is not said. A program should not give one figure here.
+- The regulation takes effect 60 days after publication (td p. 1), paragraph (g) goes by the tax year. A 2026 return filed
+  before that day is not dealt with. The draft forms and IR-2026-153 apply the rule to all of tax year 2026; followed here.
+- A joint return for a year in which the only qualified spouse died before the return is filed. Neither the rule nor the
+  draft instructions speak of it.
+- Treaty nondiscrimination clauses (preamble p. 31) and 8 U.S.C. 1611(c)(2)(B) (benefits owed to work-authorized
+  nonimmigrants under reciprocal treaties, as the Attorney General determines) are left open by the rule.
+- A 2026 tax year that ended before the day of publication (a person who died earlier in 2026 and similar short years) is
+  outside by the wording of paragraph (g). Schedule 3-A does not mention it.
+- Some groups were given refugee-like access to benefits by other laws (Afghan and Ukrainian parolees). The rule does not
+  speak of them; their parole of a year or more is what counts here.
+
+sources:
+  final:
+  - 'T.D. 10064, FR Doc. 2026-26208, as filed for public inspection (public-inspection.federalregister.gov/2026-26208.pdf), 82
+    pages, sha256 75c7f225f0f89be24fdc128c01a101fb4577d559a11a71af545c0f2afc322826'
+  - 8 U.S.C. 1101, 1611, 1612, 1613, 1614, 1641 (uscode.house.gov, read 2026-12-23)
+  - IRC 23, 24, 25A, 26, 32, 36B, 72, 1401, 1411, 3101, 4973, 4974, 6013, 6401, 6402 (uscode.house.gov, read 2026-12-23)
+  - Form 1040 (2026) created 11/17/26, Form 1040-NR (2026) created 12/1/26, Schedule 2 and Schedule 3 (2026) created 4/27/26
+  - 'IR-2026-153 (Dec 21, 2026)'
+  - Department of Justice, Interim Guidance on Verification of Citizenship, Qualified Alien Status and Eligibility, 62 FR
+    61344 (Nov 17, 1997)
+  draft:
+  - Schedule 3-A (Form 1040) (2026), DRAFT created 6/24/26
+  - Instructions for Form 1040 (2026), DRAFT of Nov 24, 2026, pp. 65 and 122-124
+  - Instructions for Form 1040-NR (2026), DRAFT, pp. 18 and 24
+  - Form 1040-SS (2026), DRAFT of Sept 22, 2026

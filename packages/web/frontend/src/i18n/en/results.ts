@@ -5,6 +5,7 @@ export const results = {
   "results.more": "{list}, and {count} more",
   "results.paper": "{kind} from {payer}",
   "results.box": "{document}, box {box}",
+  "results.box.named": "{document}, “{box}”",
   "results.load_failed": "The results could not be loaded",
 
   // What was typed on another page and waits there

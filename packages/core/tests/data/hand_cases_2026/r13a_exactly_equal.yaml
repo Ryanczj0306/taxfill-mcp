@@ -1,0 +1,176 @@
+id: r13a_exactly_equal
+scope: resident_common
+story: Married couple, both with an asylum case pending, he drives for an app with a net profit of 38,310, one child. The
+  credits, 3,713 + 1,700 = 5,413, are exactly the self-employment tax of 5,413. Equal is not more, so nothing is held back.
+facts:
+  tax_year: 2026
+  filing_status: married filing jointly
+  people:
+  - name: Amir
+    born: '1992-09-02'
+    status: 'citizen of Iran, asylum application pending, work permit, in the U.S. all of 2024, 2025 and 2026: resident
+      alien for the whole year'
+    ssn: valid for work with DHS authorization, issued before the due date
+    blind: false
+  - name: Laleh
+    born: '1994-11-23'
+    status: the same
+    ssn: valid for work with DHS authorization, issued before the due date
+    blind: false
+  - name: Sara
+    born: '2024-02-10'
+    relationship: child, dependent, lived with the filer(s) in the U.S. 12 months, U.S. citizen, SSN valid for work
+    income: 0
+  residency: resident alien(s) for the whole year under the green card or substantial presence test, as stated under people
+  documents:
+  - form: Schedule C
+    for: Amir
+    net_profit: 38310
+    materially_participated: true
+  answers:
+    can_be_claimed_as_dependent: false
+    digital_assets: false
+    foreign_accounts: false
+    main_home_in_us_more_than_half_of_2026: true
+    citizen_or_work_authorized_when_filing: true
+    spouse_itemizes_separately: false
+    estimated_tax_paid: 500
+    other_income: self-employment only
+    itemize: standard deduction is larger
+    investment_income: 0
+    wants_eic: true
+    status_when_filing: asylum pending for both; none of the groups of 8 U.S.C. 1641
+    wants_federal_public_benefit: true
+expected:
+  form: '1040'
+  lines:
+    '8': 38310
+    '9': 38310
+    '10': 2707
+    11a: 35603
+    11b: 35603
+    12e: 32200
+    13b: 681
+    '14': 32881
+    '15': 2722
+    '16': 271
+    '18': 271
+    '19': 271
+    '21': 271
+    '22': 0
+    '23': 5413
+    24a: 5413
+    24c: 5413
+    '26': 500
+    27a: 3713
+    '28': 1700
+    32a: 5413
+    32b: 0
+    32c: 5413
+    '33': 5913
+    '34': 500
+    35a: 500
+  schedule_se:
+    '2': 38310
+    '3': 38310
+    4a: 35379
+    4c: 35379
+    '6': 35379
+    '7': 184500
+    '9': 184500
+    '10': 4387
+    '11': 1026
+    '12': 5413
+    '13': 2707
+  form_8995:
+    '2': 35603
+    '4': 35603
+    '5': 7121
+    '10': 7121
+    '11': 3403
+    '13': 3403
+    '14': 681
+    '15': 681
+    '16': 400
+    '17': 681
+  schedule_2:
+    '4': 5413
+    '15': 5413
+    '20': 0
+    '21': 5413
+  schedule_8812:
+    '1': 35603
+    '3': 35603
+    '4': 1
+    '5': 2200
+    '8': 2200
+    '9': 400000
+    '10': 0
+    '11': 0
+    '12': 2200
+    '13': 271
+    '14': 271
+    16a: 1929
+    16b: 1700
+    '17': 1700
+    18a: 35603
+    '19': 33103
+    '20': 4965
+    '27': 1700
+  schedule_3a:
+    1a: 5413
+    1b: 0
+    '2': 5413
+    '3': 5413
+    '4': 0
+    '5': 5413
+    '6': 0
+  refund: 500
+  refund_without_rule: 500
+  refunded_part: 0
+  by_status:
+    citizen_national_or_qualified_alien:
+      refund: 500
+    all_recorded_as_not_qualified:
+      refund: 500
+    one_spouse_qualified:
+      refund: 500
+    t_status:
+      refund: 500
+    not_recorded:
+      count_on:
+        refund: 500
+      at_most:
+        refund: 500
+      ask: false
+working:
+- 'Schedule SE: 38,310 x 0.9235 = 35,379.29; 4,387 + 1,026 = 5,413 (with cents 5,413.03); half = 2,707; line 11: 38,310
+  - 2,707 = 35,603'
+- 'Line 13b (Form 8995): 20% x 35,603 = 7,121; limit 20% x (35,603 - 32,200) = 681'
+- 'Line 15: 35,603 - 32,200 - 681 = 2,722; line 16: Tax Table row 2,700-2,725, joint = 271 (p. 2)'
+- 'Schedule 8812: line 14 = 271; line 16a = 1,929; line 16b = 1,700; line 20 = 15% x 33,103 = 4,965; line 27 = 1,700'
+- 'Line 27a: earned income 35,603: EIC Table row 35,600-35,650, joint, 1 child = 3,713 (p. 21). Check: 4,427 - 15.98% x
+  (35,625 - 31,160) = 3,713.49'
+- 'Schedule 3-A line 6: is 5,413 more than 5,413? No. Line 32b = 0'
+- Refund 500 + 5,413 - 5,413 = 500, the estimated tax, for every status
+refuse: []
+doubts:
+- Schedule 3-A and its instructions are drafts older than the final rule. The amounts follow the regulation; the line numbers
+  follow the draft.
+- Form 8995 (2026) is a draft; the result does not depend on it.
+must_not_be:
+- a question about the immigration status for this figure
+- owes 4,913 (all credits held back)
+basis:
+  final:
+  - T.D. 10064 (FR Doc. 2026-26208), 26 CFR 1.24-3(c), 1.32-4(c) and 1.32-4(b) ("exceeds")
+  - Form 1040 (2026), final, created 11/17/26
+  - Schedule SE (Form 1040) (2026), final, created 4/27/26
+  - Schedule 2 (Form 1040) (2026), final, created 4/27/26
+  - Schedule 8812 (Form 1040) (2026), final, created 8/18/26
+  - 'Rev. Proc. 2025-32 sec. 4 (pp. 13-18): standard deduction, child tax credit, earned income credit, adoption credit'
+  - 'Publication 1040 (2026), Aug 28, 2026: Tax Table pp. 2-13, Tax Computation Worksheet pp. 14-15, EIC Table pp. 16-27'
+  draft:
+  - Schedule 3-A (Form 1040) (2026), DRAFT created 6/24/26
+  - Instructions for Form 1040 (2026), DRAFT of Nov 24, 2026, pp. 44-52, 65 and 122-124
+  - Form 8995 (2026), DRAFT created 5/1/26, and its instructions, DRAFT of Nov 24, 2026

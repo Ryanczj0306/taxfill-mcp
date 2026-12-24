@@ -1,0 +1,159 @@
+id: e04c_hoh_h1b_refunded_part_held_back
+scope: resident_common
+story: The same family and the same pay as e04b, but the parent is in H-1B status when the return is filed. H-1B is
+  not one of the "qualified alien" groups, so the paid-out part of the earned income credit and of the child tax credit
+  is taken off on line 32b. The part that offsets tax stays.
+facts:
+  tax_year: 2026
+  filing_status: head of household
+  people:
+  - name: Ines
+    born: '1994-10-08'
+    status: 'citizen of Brazil, H-1B since 2020-10-01 (part-time job), in the U.S. all of 2024, 2025 and 2026: resident
+      alien for the whole year'
+    ssn: valid for work with DHS authorization, issued before the due date
+    blind: false
+  - name: Joao
+    born: '2020-03-02'
+    relationship: child, dependent, lived with the filer(s) in the U.S. 12 months, U.S. citizen, SSN valid for work
+    income: 0
+  residency: U.S. citizen(s) or full-year resident(s) as stated under people
+  documents:
+  - form: W-2
+    for: Ines
+    box_1: 27500
+    box_2: 400
+    box_3: 27500
+    box_4: 1705.0
+    box_5: 27500
+    box_6: 398.75
+  answers:
+    can_be_claimed_as_dependent: false
+    digital_assets: false
+    foreign_accounts: false
+    main_home_in_us_more_than_half_of_2026: true
+    citizen_or_work_authorized_when_filing: true
+    spouse_itemizes_separately: false
+    estimated_tax_paid: 0
+    other_income: none
+    itemize: standard deduction is larger
+    paid_more_than_half_of_the_home: true
+    investment_income: 0
+    wants_eic: true
+    status_when_filing: H-1B; no green card, asylum, refugee or parole status
+    wants_federal_public_benefit: true
+expected:
+  form: '1040'
+  lines:
+    1a: 27500
+    1z: 27500
+    '9': 27500
+    11a: 27500
+    11b: 27500
+    12e: 24150
+    '14': 24150
+    '15': 3350
+    '16': 338
+    '18': 338
+    '19': 338
+    '21': 338
+    '22': 0
+    24a: 0
+    24c: 0
+    25a: 400
+    25d: 400
+    27a: 3846
+    '28': 1700
+    32a: 5546
+    32b: 5546
+    32c: 0
+    '33': 400
+    '34': 400
+    35a: 400
+  schedule_8812:
+    '1': 27500
+    '3': 27500
+    '4': 1
+    '5': 2200
+    '8': 2200
+    '9': 200000
+    '10': 0
+    '11': 0
+    '12': 2200
+    '13': 338
+    '14': 338
+    16a: 1862
+    16b: 1700
+    '17': 1700
+    18a: 27500
+    '19': 25000
+    '20': 3750
+    '27': 1700
+  schedule_3a:
+    1a: 5546
+    1b: 0
+    '2': 5546
+    '3': 0
+    '4': 0
+    '5': 0
+    '6': 5546
+    '7': 'Yes'
+    '8': 5546
+  refund: 400
+  cells_by_pack_key:
+    f1040:
+      main_home_in_us: true
+      filing_status.hoh: true
+      digital_assets.no: true
+      citizen_or_work_authorized.you.yes: true
+      dependent_1.lived_with_you: true
+      dependent_1.lived_with_you_in_us: true
+      dependent_1.child_tax_credit: true
+    sched_8812:
+      12.yes: true
+      16b.num_children: 1
+      19.yes: true
+      20.next.no: true
+    sched_3a:
+      6.yes: true
+      7.yes: true
+      8.no: true
+working:
+- 'Lines 1a to 28 are the same as in e04b: a resident alien with a Social Security number valid for work meets the
+  Code rules for both credits (IRC 24(h)(7) and 32(m))'
+- 'Schedule 3-A line 6 = 5,546: line 2 (5,546) is more than line 5 (0)'
+- 'Schedule 3-A line 8 "Are you or your spouse a U.S. citizen, U.S. national, or qualified alien?" = No. The groups
+  are: green card, asylum, refugee, parole of at least 1 year, withholding of removal, conditional entry before April
+  1, 1980, Cuban and Haitian entrants, Compact of Free Association, certain battered immigrants (8 U.S.C. 1641(b)
+  quoted in 2026-38 I.R.B. 355; draft Instructions for Form 1040 (2026) p. 123). H-1B is not among them'
+- Line 32b = line 8 of Schedule 3-A = 5,546; line 32c = 5,546 - 5,546 = 0
+- Line 33 = withholding 400 + 0 = 400; line 34/35a = 400 - 0 = 400 refund
+refuse: []
+doubts:
+- The status counts on the day the return that first claims the credit is filed. A green card received before that
+  day changes line 8 to Yes; one received later does not help an amended return (examples 4 and 5 of proposed sec.
+  1.24-3 and 1.32-4, 2026-38 I.R.B. 355; confirmed in IR-2026-153).
+- Schedule 3-A and its instructions are drafts, and the status chart in the instructions still says "(Reserved)".
+  The text of the final regulations of Dec 21, 2026 was not on govinfo.gov or irs.gov on 2026-12-22; only the IRS
+  news release was read. Read later that
+  day (T.D. 10064, public-inspection.federalregister.gov/2026-26208.pdf), it confirms the case.
+- 'The box "alien lawfully authorized to work" on page 1 of Form 1040 is a different question: here the answer is
+  Yes, and it does not make a person a qualified alien.'
+must_not_be:
+- refund 5,946
+- lines 27a and 28 left blank (the credits are still figured; only the paid-out part is held back)
+- line 8 = Yes because the person may work lawfully
+basis:
+  final:
+  - Form 1040 (2026), final, created 11/17/26 (irs-prior/f1040--2026.pdf)
+  - Schedule 8812 (Form 1040) (2026), final, created 8/18/26
+  - Rev. Proc. 2025-32 (irs-drop/rp-25-32.pdf) sec. 4.01, 4.05, 4.06 and 4.14
+  - 'Publication 1040 (2026), Aug 28, 2026: Tax Table pp. 2-13, Tax Computation Worksheet pp. 14-15, EIC Table pp.
+    16-27 (irs-prior/p1040--2026.pdf)'
+  - 'IR-2026-153 (Dec 21, 2026): final regulations on the refunded part of the EIC, ACTC, AOTC and adoption credit,
+    "applies starting in tax year 2026"'
+  - IRC 24(h)(7) and 32(m) (uscode.house.gov)
+  draft:
+  - Schedule 3-A (Form 1040) (2026), DRAFT created 6/24/26 (irs-dft/f1040s3a--dft.pdf)
+  - Instructions for Form 1040 (2026), DRAFT of Nov 24, 2026 (irs-dft/i1040gi--dft.pdf) pp. 122-124
+  - REG-119882-25, proposed regulations, 2026-38 I.R.B. 355 (Sept 14, 2026)

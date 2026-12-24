@@ -1,0 +1,153 @@
+id: e32_f1_korea_wages_scholarship_dividends
+scope: nonresident_income
+story: 'Student from South Korea: wages with the treaty''s 2,000, a scholarship exempt by the treaty, dividends at the
+  treaty''s 15%, state tax and a gift. The state follows the treaty and taxed only 12,000 of the wages.'
+facts:
+  tax_year: 2026
+  filing_status: single
+  people:
+  - name: Min
+    born: '2000-02-02'
+    citizen_and_resident_of: South Korea
+    visa_timeline:
+    - F-1 from 2024-08-10 through 2026-12-31 (student); first time in the U.S.
+    days_in_us:
+      '2026': 365
+      '2025': 365
+      '2024': 144
+    blind: false
+    exempt_days_2026: 365
+    days_counted_2026: 0
+    days_counted_2025: 0
+    days_counted_2024: 0
+  documents:
+  - form: W-2
+    for: Min
+    box_1: 14000
+    box_2: 900
+    box_16: 12000
+    box_17: 300
+  - form: 1042-S
+    for: Min
+    box_1_income_code: '16'
+    box_2: 9000
+    box_3b: '0.00'
+    box_7a: 0
+    box_10: 0
+    exemption: by treaty
+  - form: 1042-S
+    for: Min
+    box_1_income_code: '06'
+    box_2: 800
+    box_3b: '15.00'
+    box_7a: 120
+    box_10: 120
+  answers:
+    digital_assets: false
+    citizen_or_work_authorized_when_filing: true
+    estimated_tax_paid: 0
+    green_card: false
+    took_steps_for_green_card: false
+    other_income: none
+    filed_us_tax_return_before: false
+    entered_or_left_the_us_in_2026: 'no'
+    can_be_claimed_as_dependent: false
+    claims_korea_article_21: true
+    cash_gifts_to_us_charity_with_receipts: 400
+expected:
+  form: 1040-NR
+  lines:
+    1a: 12000
+    1k: 11000
+    1z: 12000
+    '9': 12000
+    11a: 12000
+    11b: 12000
+    12a: 640
+    '14': 640
+    '15': 11360
+    '16': 1138
+    '18': 1138
+    '22': 1138
+    23a: 120
+    23d: 120
+    24a: 1258
+    24c: 1258
+    25a: 900
+    25d: 900
+    25g: 120
+    '33': 1020
+    '37': 238
+  schedule_a_1040nr:
+    1a: 300
+    1b: 300
+    '2': 400
+    '4': 340
+    '6': 340
+    '9': 640
+  schedule_oi:
+    L.1(e): 11000
+  schedule_nec:
+    1a(b): 800
+    13(b): 800
+    14(b): 120
+    '15': 120
+  amount_owed: 238
+  cells_by_pack_key:
+    f1040nr:
+      filing_status.single: true
+      digital_assets.no: true
+      citizen_or_work_authorized.yes: true
+    sched_a_nr:
+      9.not_limited: true
+    sched_oi:
+      a: South Korea
+      b: South Korea
+      c.no: true
+      d1.no: true
+      d2.no: true
+      e: F-1
+      f.no: true
+      h.2024: 144
+      h.2025: 365
+      h.2026: 365
+      i.no: true
+      j.no: true
+      k.no: true
+      1e: 11000
+      l2.no: true
+      l3.no: true
+    f8843:
+      1a: F-1, August 10, 2024
+      1b: F-1
+      '2': South Korea
+      3a: South Korea
+      4a.2026: 365
+      4a.2025: 365
+      4a.2024: 144
+      4b: 365
+      12.no: true
+      13.no: true
+working:
+- 'Line 1a: 14,000 - 2,000 = 12,000; line 1k: 2,000 + 9,000 = 11,000'
+- 'Schedule A: 300 + (400 - 0.5% x 12,000) = 640, more than the 400 of line 12b'
+- 'Line 16: Tax Table, row at least 11,350 but less than 11,400, column Single = 1,138'
+- 'Schedule NEC: 800 x 15% = 120'
+- 'Line 37: 1,258 - 1,020 = 238'
+refuse: []
+doubts:
+- 'The hand working had 14,000 in box 16 and deducted all of the 300. With 14,000 there a part of the state tax belongs
+  to exempt pay (IRC 265(a)(1), 26 CFR 1.265-1(c)), and no text gives the method, so box 16 is 12,000 here: then all
+  of it counts by either reading.'
+must_not_be:
+- line 1a = 14,000
+- dividends taxed on line 16
+basis:
+  final:
+  - Form 1040-NR (2026), final, created 12/1/26 (irs-prior/f1040nr--2026.pdf)
+  - 'Publication 1040 (2026), Aug 28, 2026: Tax Table pp. 2-13, Tax Computation Worksheet pp. 14-15, EIC Table pp. 16-27
+    (irs-prior/p1040--2026.pdf)'
+  - U.S.-Korea convention, Arts. 12 and 21
+  draft:
+  - Schedule A (Form 1040-NR) (2026), DRAFT created 5/18/26 (irs-dft/f1040nra--dft.pdf)
+  - Instructions for Form 1040-NR (2026), DRAFT of Dec 10, 2026 (irs-dft/i1040nr--dft.pdf)

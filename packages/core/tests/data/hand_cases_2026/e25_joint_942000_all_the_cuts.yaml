@@ -1,0 +1,168 @@
+id: e25_joint_942000_all_the_cuts
+scope: resident_common
+story: 'Couple with 942,000: the state tax limit is down to 10,000, the gifts lose 0.5% of the income, the 37% bracket
+  cuts all itemized deductions, and Forms 8959 and 8960 add tax.'
+facts:
+  tax_year: 2026
+  filing_status: married filing jointly
+  people:
+  - name: Edda
+    born: '1984-01-02'
+    status: U.S. citizen, in the U.S. all of 2026
+    ssn: valid for work, issued before the due date
+    blind: false
+  - name: Finn
+    born: '1985-02-03'
+    status: U.S. citizen, in the U.S. all of 2026
+    ssn: valid for work, issued before the due date
+    blind: false
+  residency: U.S. citizen(s) or full-year resident(s) as stated under people
+  documents:
+  - form: W-2
+    for: Edda
+    box_1: 620000
+    box_2: 170000
+    box_3: 184500
+    box_4: 11439.0
+    box_5: 620000
+    box_6: 12770.0
+    box_16: 620000
+    box_17: 40000
+  - form: W-2
+    for: Finn
+    box_1: 310000
+    box_2: 75000
+    box_3: 184500
+    box_4: 11439.0
+    box_5: 310000
+    box_6: 5485.0
+    box_16: 310000
+    box_17: 22000
+  - form: 1099-INT
+    for: Edda
+    box_1: 12000
+  - form: '1098'
+    for: Edda and Finn
+    box_1: 28000
+    box_2: 400000
+    note: one loan, used only to buy the main home, taken out in 2021
+  - form: receipts for gifts of money to public charities in 2026
+    for: Edda and Finn
+    amount: 50000
+    note: bank records and acknowledgments kept; no donor-advised fund, no supporting organization
+  answers:
+    can_be_claimed_as_dependent: false
+    digital_assets: false
+    foreign_accounts: false
+    main_home_in_us_more_than_half_of_2026: true
+    citizen_or_work_authorized_when_filing: true
+    spouse_itemizes_separately: false
+    estimated_tax_paid: 0
+    other_income: none
+    itemize: itemized deductions are larger
+expected:
+  form: '1040'
+  lines:
+    1a: 930000
+    1z: 930000
+    2b: 12000
+    '9': 942000
+    11a: 942000
+    11b: 942000
+    12e: 78792
+    '14': 78792
+    '15': 863208
+    '16': 241551
+    '18': 241551
+    '22': 241551
+    '23': 6576
+    24a: 248127
+    24c: 248127
+    25a: 245000
+    25c: 4770
+    25d: 249770
+    '33': 249770
+    '34': 1643
+    35a: 1643
+  schedule_a:
+    5a: 62000
+    5d: 62000
+    5e: 10000
+    '7': 10000
+    8a: 28000
+    8e: 28000
+    '10': 28000
+    '11': 50000
+    '15': 45290
+    '18': 78792
+  schedule_b:
+    '1': 12000
+    '2': 12000
+    '4': 12000
+  schedule_2:
+    '6': 456
+    '15': 456
+    17b: 6120
+    17d: 6120
+    '20': 6120
+    '21': 6576
+  form_8960:
+    '1': 12000
+    '8': 12000
+    '12': 12000
+    '13': 942000
+    '14': 250000
+    '15': 692000
+    '16': 12000
+    '17': 456
+  form_8959:
+    '1': 930000
+    '4': 930000
+    '5': 250000
+    '6': 680000
+    '7': 6120
+    '12': 6120
+    '19': 18255
+    '20': 930000
+    '21': 13485
+    '22': 4770
+    '24': 4770
+  refund: 1643
+  cells_by_pack_key:
+    f1040:
+      main_home_in_us: true
+      filing_status.mfj: true
+      digital_assets.no: true
+      citizen_or_work_authorized.you.yes: true
+      citizen_or_work_authorized.spouse.yes: true
+    sched_a:
+      18.may_be_limited: true
+    sched_b:
+      7a.no: true
+      8.no: true
+working:
+- 'Schedule A line 5e: 40,400 - 30% x (942,000 - 505,000) is below 10,000, so 10,000'
+- 'Line 15: 50,000 - 4,710 = 45,290'
+- 'Line 18, worksheet: 10,000 + 28,000 + 45,290 = 83,290; income over 768,700: 173,300; 5.4% of the smaller, 83,290 =
+  4,497.66 -> 4,498; 83,290 - 4,498 = 78,792'
+- 'Line 16: 863,208 x 37% = 319,386.96 less 77,835.50 = 241,551.46'
+- 'Form 8960: 3.8% x the smaller of 12,000 and 692,000 = 456. The state tax on the interest may be deducted there; this
+  return does not'
+- 'Form 8959: 680,000 x 0.9% = 6,120; withheld 18,255 less 13,485 = 4,770'
+- 'Line 34: 249,770 - 248,127 = 1,643'
+refuse: []
+doubts:
+- Schedule A and its worksheets are drafts.
+must_not_be:
+- line 12e = 83,290 (no cut)
+- line 5e = 40,400
+basis:
+  final:
+  - Form 1040 (2026), final, created 11/17/26 (irs-prior/f1040--2026.pdf)
+  - Forms 8959 and 8960 (2026), Schedules 2 and B (2026), final
+  - Rev. Proc. 2025-32 (irs-drop/rp-25-32.pdf) sec. 4
+  - 'Publication 1040 (2026), Aug 28, 2026: Tax Table pp. 2-13, Tax Computation Worksheet pp. 14-15, EIC Table pp. 16-27
+    (irs-prior/p1040--2026.pdf)'
+  - IRC 68, 164(b)(7), 170(b)(1)(I), 1411
+  draft:
+  - Schedule A (Form 1040) (2026) and its instructions, DRAFTS of Dec 9 and Dec 8, 2026

@@ -230,6 +230,40 @@ person checks, signs and files.
   - Not final yet: Forms 1040-X, 2210, 8949 and 8995, Schedules 3-A, A and A (Form 1040-NR), the 2026
     Instructions for Form 1040 and 1040-NR (posted as drafts; no address or filing threshold is taken from a draft)
     and Pub 501.
+- **Corrected for TY2026: who is paid the refunded part of the EIC, the ACTC and the AOTC.** The rule behind the draft
+  Schedule 3-A is final (T.D. 10064, Treas. Reg. 1.32-4, filed December 21, 2026, scheduled for publication on December
+  23, 2026) and covers calendar year 2026. That part, the credits over the tax, is paid only with a U.S. citizen, a U.S.
+  national or a qualified alien (8 U.S.C. 1641) on the return on the day it is filed. An H-1B or F-1 holder is none of
+  these, also when they are a resident for tax.
+  - `estimate_refund` used to count that money in its point and to leave it out of the low end only. When the filer, on a
+    joint return both spouses, is recorded as not qualified, every figure now leaves it out (point, range, each filing
+    status and `compare_scenarios`), on a ledger line of its own, `public_benefit_held_back`. The credits keep their full
+    lines, also as inputs of the estimated tax safe harbor (IRC 6654(f)(4)). Two separate returns take the deduction
+    method that is better with the money that is paid.
+  - The status that counts is the one in force on the day the return can be filed: a visa that has ended or has not
+    begun settles nothing, and "green card pending" is no green card. What the profile leaves in doubt is not counted on:
+    only the high end has the money. With nothing recorded, or a battered alien whose case the IRS has to decide, only
+    the low end leaves it out. Either way the result names the refunded part, the figure to count on and the fact to
+    record, and `compare_scenarios` prints each scenario's other figure and says when the best one depends on it.
+  - T status counts as qualified: the final definition cites all of 8 U.S.C. 1641, the proposed one cited 1641(b) only.
+  - The 6% excise on excess IRA contributions no longer counts as tax that the credits pay: the 2026 Schedule 2 lists
+    it in Section B, which Schedule 3-A leaves out.
+  - The rule changes no year before 2026.
+- **Corrected for every year: who gets the EIC and the child tax credit in `estimate_refund`.** The estimate counted both
+  for any filer, so a parent with an ITIN could be shown thousands of dollars too much.
+  - A recorded tax ID that is an ITIN, the filer's or on a joint return the spouse's, now ends the EIC (IRC 32(c)(1)(E)
+    and 32(m)). From 2025, when no filer has a Social Security number, a child counts for the $500 credit for other
+    dependents instead of the child tax credit (IRC 24(h)(7)).
+  - Without a qualifying child the EIC needs a filer, or a spouse on a joint return, of 25 to 64 at the end of the year
+    (IRC 32(c)(1)(A)(ii)(II); for 2021 from 19, a student from 24, with no upper age). A recorded age outside ends it.
+  - What the profile does not say is said in the answer, with the amount: no tax ID or date of birth recorded, a child of
+    19 to 23 in school (a larger credit), a separated spouse. These sentences hung on a label that no year has printed
+    since the packs carry the IRS's EIC Table, so nobody saw them.
+- **Corrected: the qualified business income deduction in `estimate_refund`.** For 2025 the estimate now takes it as Form
+  8995 does, up to the income threshold; above it, and for the years whose pack has no Form 8995 figures (2019 to 2024 and
+  2026), the answer names the deduction as missing. It was left out without a word.
+- **Corrected: `compare_scenarios` with `income_overrides` on the first scenario.** The attribution walked from the income
+  without them, which gave steps for changes that were none, or an error instead of an answer.
 - **The finals watch reads the knowledge pack.** `scripts/check_finals.py` stops re-alerting a publication whose
   final the year's knowledge already records (Pub 1040 (2026) was re-alerted on every run). It watches the finals of
   the irs-dft drafts the knowledge cites by URL and files them in their own `ty<year>-finals: re-verify knowledge`
@@ -425,6 +459,34 @@ person checks, signs and files.
   return whose instructions were not read gets a warning instead. `filing_summary` follows.
 - **A rehearsal fill of a final 2026 form no longer calls the form a draft.** Its stamp reads "REHEARSAL — PLANNING ONLY —
   NOT FOR FILING", and the warning says that the form is final and the year is open for planning only.
+- **The return calculator in core works tax year 2026, as an estimate.** `compute_return` works a whole Form 1040 or 1040-NR
+  from the saved answers and typed documents, line by line with the source of every figure: residents, nonresidents, and years
+  with a change of status. No tool answer changes.
+  - New in 2026: gifts of money without itemizing, the 0.5% floor on itemized gifts, mortgage insurance, the cut in the 37%
+    bracket, tips and overtime as Form W-2 box 12 shows them, a Social Security number valid for work for the education credits,
+    and Schedule 3-A, which holds back refunded credits from somebody who does not qualify.
+  - Before the W-2 comes, the latest pay stub of each job stands in for it, with the pay days still to come in the year.
+  - Every figure that rests on a draft form or draft instructions is named in a note.
+  - Checked against returns of 2026 worked by hand from the official texts by people who had not seen the calculator: 34 whole
+    returns and 21 about the refunded credits agree on every line, but for one text cell of Schedule OI. Nine more refuse, because
+    they need something that is not covered in 2025 either (self-employment, Marketplace insurance, Forms 1099-NEC and 1099-R,
+    adoption, a spouse treated as a resident by choice).
+  - The last row of the EIC Table gives the credit in the table's own note, and none from the end on. The cents of a couple's
+    excess Social Security tax are added before rounding. The box about the main home in the U.S. needs a yes from both
+    spouses. A negative income no longer stops an itemized deduction without medical costs or gifts. These four hold for
+    2025 too, see the next two entries.
+- **Corrected for 2019 to 2026: the end of the earned income credit, in `calc` `eitc`, `estimate_refund` and
+  `compare_scenarios`.** In the last $50 before the income limit the IRS's EIC Table has a note in place of a figure. Somebody
+  whose earned income or adjusted gross income was in that row got a figure up to $3 too low, or up to $5 too high from the
+  limit on, where there is no credit. In 2025, a parent with one child and wages of $50,410 got $1, and the note says $3.
+  All 62 notes in the tables of the eight years are tested at both ends.
+- **Corrected for 2025, in the return calculator and the checkup of a filed return.** Wrong until now were:
+  - the same last row of the EIC Table;
+  - the excess Social Security tax of a couple who both had too much withheld, by $1, when the cents of the two add up
+    differently than the rounded amounts;
+  - the box about the main home on a joint return, checked although only one of the spouses had said yes. When somebody has not
+    answered, a note now says so and the box stays empty;
+  - a return with an income below zero and itemized deductions without medical costs or gifts, refused although it can be worked.
 
 ### Not in this release
 

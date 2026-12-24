@@ -63,9 +63,10 @@ from decimal import Decimal
 from pathlib import Path
 from typing import Annotated, Any, Literal, NamedTuple
 
-from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, model_validator
+from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, PrivateAttr, model_validator
 
 from taxfill_core import dual_status, residency, residency_profile
+from taxfill_core.benefit_status import BenefitStatus, benefit_answer, benefit_people, benefit_view, refunded_part
 from taxfill_core.calc import (
     FICA_STATUS_CHANGE,
     fica_status_change,
@@ -570,7 +571,8 @@ class IncomeSnapshot(BaseModel):
     education_ssn_taxpayer: bool | None = Field(
         default=None,
         description="JT1e: this snapshot's filer holds a valid SSN issued before the due date. None = derived by "
-                    "estimate_refund from the profile's tax ID (an ITIN starts with 9); still None = not known.",
+                    "estimate_refund from the profile's tax ID (an ITIN starts with 9); still None = not known. The "
+                    "earned income credit and, from 2025, the child tax credit ask for the same number: False = none.",
     )
     education_ssn_spouse: bool | None = Field(
         default=None, description="The same for the spouse, counted on a joint return only. None = derived.",
@@ -993,6 +995,7 @@ _LEDGER_SLOTS: dict[str, str] = {
     "student_loan_interest_deduction": _EXPLANATORY,
     "other_adjustments": _EXPLANATORY,
     "deduction": _EXPLANATORY,
+    "qbi_deduction": _EXPLANATORY,
     "schedule_1a_deductions": _EXPLANATORY,
     "nonitemizer_charitable_deduction": _EXPLANATORY,
     "total_income": _SUBTOTAL,
@@ -1021,6 +1024,7 @@ _LEDGER_SLOTS: dict[str, str] = {
     "dependent_care_credit_refundable_2021": _OPERAND,
     "eitc": _OPERAND,
     "aotc_refundable": _OPERAND,
+    "public_benefit_held_back": _OPERAND,   # P-023: the refunded part of the credits above that is not paid
     "net_ptc": _OPERAND,
     # the true-two-return MFS path folds the spouse's whole return into one row;
     # its effect is +amount (the spouse's bottom line adds directly), the one
@@ -1079,9 +1083,19 @@ class BottomLineResult(BaseModel):
     citations: list[Citation]
     federal_public_benefit: int = Field(
         default=0, ge=0,
-        description="JT1c: Schedule 3-A's federal public benefit on this return (0 in a year without the block).")
-    spouse_federal_public_benefit: int = Field(
-        default=0, ge=0, description="JT1c: the same on the spouse's separate return of a two-return MFS pair.")
+        description="P-023: the refunded part of the credits in this figure, Schedule 3-A's federal public benefit "
+                    "(both returns of a two-return pair; 0 in a year without the block).")
+    public_benefit_held: int = Field(
+        default=0, ge=0,
+        description="How far ``bottom`` rises if it is paid, where the answer is no or doubtful: ``bottom`` leaves it out.")
+    public_benefit_possible: int = Field(
+        default=0, ge=0, description="``public_benefit_held`` where the answer is only doubtful: the high end counts it.")
+    public_benefit_open: int = Field(
+        default=0, ge=0,
+        description="How far ``bottom`` falls if it is not paid, where nothing is recorded or the IRS decides: ``bottom`` "
+                    "counts it, the low end does not.")
+    outside_tax: int = Field(
+        default=0, ge=0, description="Tax in the total that these credits cannot pay (outside subtitle A).")
 
 
 class MissingBlock(BaseModel):
@@ -1296,6 +1310,9 @@ class RefundEstimate(BaseModel):
             "'undetermined' (residency not settled or not known: never routed to Form 1040-NR by default)."
         ),
     )
+    # P-023: how far ``point`` moves if the open Schedule 3-A answer goes the other way (+ when it leaves the money out,
+    # - when it counts it). Not in the output: compare_scenarios shows no range, so it names the other figure in words.
+    _benefit_swing: int = PrivateAttr(default=0)
 
 
 def _marital(profile: Profile) -> str | None:
@@ -2381,6 +2398,12 @@ def _dual_status_credits_note(
             "open on these facts) the same inputs would claim "
         )
         parts.append(where + " and ".join(claimed) + " (Pub 519 ch. 6 Caution).")
+        if unrestricted.public_benefit_possible:   # P-023: claimed is not paid
+            parts.append(
+                f"Schedule 3-A may hold back ${unrestricted.public_benefit_possible:,} of them, and that figure leaves it out.")
+        elif unrestricted.public_benefit_held:
+            parts.append(
+                f"Schedule 3-A lowers that figure by ${unrestricted.public_benefit_held:,}: the refunded part is not paid.")
     return " ".join(parts)
 
 
@@ -3218,7 +3241,9 @@ _MARRIED_7703_RULES = {
 
 
 # The refundable credits IRC 6654(f)(4) takes off the tax: the part IV credits other than section 31's
-# (the excess social security credit is section 31(b), withholding — its own input).
+# (the excess social security credit is section 31(b), withholding — its own input). In full, also where Schedule 3-A
+# holds the refunded part back: that rule changes who is paid, not the credit (T.D. 10064: "PRWORA does not alter how
+# those credits are calculated under the Code"), so public_benefit_held_back is not netted here.
 _REFUNDABLE_CREDIT_SLOTS = (
     "actc_refundable", "ctc_refundable_2021", "dependent_care_credit_refundable_2021", "eitc", "aotc_refundable",
     "net_ptc",
@@ -3968,6 +3993,8 @@ def _likely_forms(
         out.append("Likely: Schedule C (Form 1040) — self-employment income or loss was given"
                    + ("; and Schedule SE — self-employment tax is in this estimate."
                       if slots.get("se_tax") is not None and slots["se_tax"].amount else "."))
+        if "qbi_deduction" in slots:
+            out.append("Likely: Form 8995 (the qualified business income deduction in this estimate).")
     return out
 
 
@@ -4236,13 +4263,37 @@ def _senior(dob_answer, tax_id_answer, year: int) -> bool | None:
 
 
 def _valid_ssn(tax_id_answer) -> bool | None:
-    """A recorded tax ID read as the SSN the 2026 education-credit rule needs: True for an SSN, False for an ITIN
-    (it starts with 9), None when none is recorded (JT1e). Whether an SSN is 'valid for employment' is not on the
+    """A recorded tax ID read as the SSN the credits need (education from 2026, the earned income credit, the child tax
+    credit from 2025): True for an SSN, False for an ITIN (it starts with 9) or words such as 'NRA', None when none is
+    recorded or the number is masked or cut short (JT1e). Whether an SSN is 'valid for employment' is not on the
     profile — disclosed."""
-    tax_id = str(getattr(tax_id_answer, "value", "") or "").replace("-", "").strip()
-    if not tax_id:
-        return None
-    return len(tax_id) == 9 and tax_id.isdigit() and not tax_id.startswith("9")
+    tax_id = re.sub(r"[\s-]", "", str(getattr(tax_id_answer, "value", "") or ""))
+    if len(tax_id) == 9 and tax_id.startswith("9"):
+        return False
+    if tax_id.isdigit() and len(tax_id) == 9:
+        return True
+    return None if not tax_id or re.search(r"[\d*#]", tax_id) else False
+
+
+def _ssn_missing(income: "IncomeSnapshot", status: str) -> tuple[bool, bool]:
+    """(some filer, every filer) of this return is known to have no SSN: a joint return has two filers."""
+    people = [income.education_ssn_taxpayer is False]
+    if status == _MFJ:
+        people.append(income.education_ssn_spouse is False)
+    return any(people), all(people)
+
+
+def _childless_age(cfg: dict, year: int, dobs: tuple[date | None, ...]) -> bool | None:
+    """IRC 32(c)(1)(A)(ii)(II): without a qualifying child the filer "(or, if the individual is married, either the
+    individual or the individual's spouse) has attained age 25 but not attained age 65 before the close of the taxable
+    year". The packs from 2025 on carry the two printed dates. 2021 alone (32(n)): no upper age, 24 for a student and 19
+    for anybody else. None when that, or a date of birth that could decide, is not recorded."""
+    ages = cfg.get("childless_age") or {}
+    after = date.min if year == 2021 else date.fromisoformat(ages.get("born_after", f"{year - 65}-12-31"))
+    before = date.fromisoformat(ages.get("born_before", f"{year - (23 if year == 2021 else 24)}-01-02"))
+    if any(d is not None and after < d < before for d in dobs):
+        return True
+    return None if any(d is None or (year == 2021 and d < date(2003, 1, 2)) for d in dobs) else False
 
 
 def _ssn_oks(snap: "IncomeSnapshot") -> list[bool | None]:
@@ -4253,18 +4304,15 @@ def _ssn_oks(snap: "IncomeSnapshot") -> list[bool | None]:
 
 def _with_education_ssn(profile: Profile, income: IncomeSnapshot) -> IncomeSnapshot:
     """JT1e: fill each snapshot's education SSN facts from the profile's tax IDs when the caller left them None."""
-    ident = profile.identity
-    spouse = profile.household.spouse if profile.household is not None else None
-    tp = _valid_ssn(getattr(ident, "tax_id", None)) if ident is not None else None
-    sp = _valid_ssn(getattr(spouse, "tax_id", None)) if spouse is not None else None
-    update: dict[str, Any] = {}
-    if income.education_ssn_taxpayer is None and tp is not None:
-        update["education_ssn_taxpayer"] = tp
-    if income.education_ssn_spouse is None and sp is not None:
-        update["education_ssn_spouse"] = sp
-    if income.spouse is not None and income.spouse.education_ssn_taxpayer is None and sp is not None:
+    def known(flag: bool | None, person) -> bool | None:
+        return flag if flag is not None else _valid_ssn(getattr(person, "tax_id", None))
+
+    tp = known(income.education_ssn_taxpayer, profile.identity)
+    sp = known(income.education_ssn_spouse, profile.household.spouse if profile.household is not None else None)
+    update: dict[str, Any] = {"education_ssn_taxpayer": tp, "education_ssn_spouse": sp}
+    if income.spouse is not None and income.spouse.education_ssn_taxpayer is None:   # the joint view reads it from there
         update["spouse"] = income.spouse.model_copy(update={"education_ssn_taxpayer": sp, "education_ssn_spouse": tp})
-    return income.model_copy(update=update) if update else income
+    return income.model_copy(update=update)
 
 
 def _with_senior_flags(profile: Profile, year: int, income: IncomeSnapshot) -> IncomeSnapshot:
@@ -4304,6 +4352,8 @@ def _bottom_line(
     spouses_apart_all_year: bool = False,
     se_ss_wages: list[int | None] | None = None,
     medicare_withheld_groups: list[tuple[list[int], int]] | None = None,
+    benefit_kind: str = "unknown",
+    dobs: tuple[date | None, ...] = (None,),
 ):
     """Compute the signed bottom line for one filing status. Returns (value, composition, citations).
 
@@ -4408,6 +4458,15 @@ def _bottom_line(
     ``medicare_withheld_groups`` — one (box 6 list, box 5) per person who gave box 6, default this
     snapshot's own — prices the Additional Medicare Tax withholding credit (box 6 less 1.45% of box 5,
     the rate from the pack's employee_social_security block).
+
+    ``benefit_kind`` (P-023): Schedule 3-A's answer for THIS return, a ``BenefitStatus.kind``. 'not_listed' and 'doubtful' take
+    the refunded part of the credits out of the bottom line, and 'doubtful' reports it as ``public_benefit_possible``,
+    which only the high end counts; 'unknown' and 'agency_decides' leave it in and report it as ``public_benefit_open``,
+    which the low end leaves out; 'qualified' pays it. The default is the open answer, so a caller that says nothing
+    never promises the money.
+
+    ``dobs``: the dates of birth of the filers of THIS return, for the age test of the earned income credit without a
+    qualifying child (_childless_age).
     """
     citations: list[Citation] = []
     comp: list[CompositionLine] = []
@@ -4678,13 +4737,32 @@ def _bottom_line(
                               amount=-sched1a_total))
 
     taxable = max(0, agi - deduction - sched1a_total - nonitemizer)
+    net_gain_preferential = max(0, lt + min(st, 0))  # Schedule D 'smaller of 15/16, floor 0'
+    # IRC 199A as Form 8995 works it: 20% of the business profit less half the self-employment tax, within 20% of the
+    # taxable income over the net capital gain. Above the year's threshold, or in a year whose pack carries no block, it
+    # is named and not taken.
+    qbi_profit = income.self_employment_net - half_se
+    if qbi_profit > 0 and taxable:
+        qbi_rule = pack_tax.qbi_deduction
+        if qbi_rule is not None and taxable <= qbi_rule.thresholds[status]:
+            gain = income.qualified_dividends + net_gain_preferential
+            qbi = min(irs_round(qbi_rule.rate * qbi_profit), irs_round(qbi_rule.rate * max(0, taxable - gain)))
+            taxable -= qbi
+            citations.append(qbi_rule.citation)
+            qbi_form = "f1040nr" if nonresident else "f1040"
+            comp.append(_line(
+                "qbi_deduction", amount=-qbi,
+                label=f"Less: qualified business income deduction (Form {'1040-NR' if nonresident else '1040'} line "
+                      f"{form_line(year, f'{qbi_form}.qbi_deduction', base_dir=knowledge_dir)}; IRC 199A)"))
+        if notes is not None:
+            notes.add("qbi_absent" if qbi_rule is None else
+                      "qbi_taken" if comp[-1].slot == "qbi_deduction" else "qbi_above_threshold")
     comp.append(_line("taxable_income", label="Taxable income", amount=taxable))
 
     # ── Income tax (preferential rates when QD / net capital gain present) ──
     # Residents only: preferential rates never apply to a nonresident's non-ECI
     # investment income (FDAP is flat 30%/treaty-rate on Schedule NEC — not modeled,
     # disclosed upstream), so the NRA path stays on ordinary rates.
-    net_gain_preferential = max(0, lt + min(st, 0))  # Schedule D 'smaller of 15/16, floor 0'
     if (
         (income.qualified_dividends + net_gain_preferential) > 0
         and not nonresident
@@ -4837,6 +4915,12 @@ def _bottom_line(
     if ctc_cfg and known_deps:
         child_age_limit = int(ctc_cfg.get("child_under_age", 17))
         qc_ages = [a for a, s in known_deps if a < child_age_limit and s is True]
+        # IRC 24(h)(7)(A)(i), from tax year 2025: the filer's SSN, on a joint return one spouse's. Without it a qualifying
+        # child counts as any other dependent ((h)(4)(C)).
+        if qc_ages and ctc_cfg.get("taxpayer_ssn_requirement") and _ssn_missing(income, status)[1]:
+            qc_ages = []
+            if notes is not None:
+                notes.add("ctc_no_ssn")
         n_odc = len(known_deps) - len(qc_ages)
         odc_total = int(ctc_cfg["credit_for_other_dependents"]) * n_odc
         if qc_ages or n_odc:
@@ -5117,6 +5201,18 @@ def _bottom_line(
             # modeled — disclosed upstream.)
             n_qc_eitc = sum(1 for a, s in known_deps if a < 19 and s is True)
             eitc = _eitc_amount(eitc_cfg, status, agi, earned, n_qc_eitc)
+            # IRC 32(c)(1)(E) and 32(m): the filer's SSN and, on a joint return, the spouse's too.
+            no_ssn = _ssn_missing(income, status)[0]
+            of_age = True if n_qc_eitc else _childless_age(eitc_cfg, year, dobs)
+            if notes is not None:
+                older = sum(1 for a, s in known_deps if a >= 19 and s is not False)
+                if not no_ssn and older and _eitc_amount(eitc_cfg, status, agi, earned, n_qc_eitc + older) > (
+                        eitc if of_age is not False else 0):
+                    notes.add("eitc_older_child")
+                if eitc and (no_ssn or not of_age):
+                    notes.add("eitc_no_ssn" if no_ssn else "eitc_age_open" if of_age is None else "eitc_age")
+            if no_ssn or of_age is False:
+                eitc = 0
             if eitc:
                 payments += eitc
                 citations.append(Citation(**eitc_cfg["citation"]))
@@ -5137,104 +5233,138 @@ def _bottom_line(
         payments += net_ptc
         comp.append(_line("net_ptc", label="Less: net premium tax credit (Form 8962)", amount=-net_ptc))
 
-    # JT1c (P-023): Schedule 3-A (2026 draft) — the affected refundable credits over the total tax less
-    # Schedule 2 Section B, the employment taxes outside subtitle A (here, the wage part of the Additional
-    # Medicare Tax). Proposed Treas. Reg. 1.32-4(c)(2) sums the credits first, then takes the excess.
-    fpb = 0
+    # P-023: Schedule 3-A. Two taxes in the total are outside subtitle A, and Schedule 2 (2026) puts both in Section B,
+    # which Schedule 3-A leaves out: the wage part of the Additional Medicare Tax (subtitle C) and the excise on excess
+    # IRA contributions (subtitle D). The credits keep their full lines, as on the form; what is not paid is a line of
+    # its own.
+    fpb = held = 0
+    outside_tax = addmed_wage + excise
     fpb_cfg = pack.federal_public_benefit
     if fpb_cfg is not None:
         affected = -sum(ln.amount for ln in comp if ln.slot in fpb_cfg.affected_credits)
-        fpb = max(0, affected - max(0, total_tax - addmed_wage))
+        fpb = refunded_part(affected, total_tax, outside_tax)
+    if fpb:
+        citations.append(fpb_cfg.citation)
+        if benefit_kind in ("not_listed", "doubtful"):
+            held = fpb
+            payments -= held
+            comp.append(_line("public_benefit_held_back", amount=held,
+                              label="Plus: refunded part of the credits, held back (Schedule 3-A)"))
 
     bottom = payments - total_tax
     comp.append(_line("bottom_line", label=_BOTTOM_LINE_LABEL, amount=bottom))
     _reconcile(bottom, comp)
-    return BottomLineResult(bottom=bottom, lines=comp, citations=citations, federal_public_benefit=fpb)
+    return BottomLineResult(
+        bottom=bottom, lines=comp, citations=citations, federal_public_benefit=fpb, public_benefit_held=held,
+        public_benefit_possible=held if benefit_kind == "doubtful" else 0,
+        public_benefit_open=fpb if benefit_kind in ("unknown", "agency_decides") else 0, outside_tax=outside_tax,
+    )
 
 
-# JT1c (P-023): the status answer, read off the profile. A recorded qualified_alien_status decides; otherwise
-# us_person True (a citizen or green-card holder, its own definition) is a Yes, and the latest visa-timeline
-# status is read against 8 U.S.C. 1641 — a T status is 1641(c)(4), any other nonimmigrant class is on neither list.
-_PRWORA_QUALIFIED = frozenset({
-    "us_citizen", "us_national", "lpr", "asylee", "refugee", "parolee_1yr", "deportation_withheld",
-    "conditional_entrant", "cuban_haitian_entrant", "cofa_resident"})
-_PRWORA_1641C = frozenset({"battered_alien", "t_nonimmigrant"})
-_T_STATUS_RE = re.compile(r"^T-?[1-6]\b")
-_NONIMMIGRANT_RE = re.compile(r"^(?:[A-SUV]-?\d|TN\b|TD\b)")
-_LPR_STATUS_RE = re.compile(r"^(?:LPR\b|GREEN[ _-]?CARD|(?:LAWFUL[ _])?PERMANENT[ _]RESIDENT)")
+# How the Schedule 3-A rows start (compare_scenarios finds them by it).
+BENEFIT_HELD, BENEFIT_OPEN = "Schedule 3-A lowers this estimate by $", "Schedule 3-A may hold back $"
+BENEFIT_RULE = "The rule behind Schedule 3-A"
 
 
-class _Prwora(BaseModel):
-    """One person's Schedule 3-A answer as the profile reads (JT1c). kind: qualified / c_only (a 1641(c)
-    category) / not_listed (a status on neither list) / unknown."""
-
-    kind: Literal["qualified", "c_only", "not_listed", "unknown"]
-    why: str
-
-
-def _prwora_person(answer, us_person, immigration, pos: str) -> _Prwora:
-    """``pos`` is the possessive the disclosure uses ('your' / "your spouse's")."""
-    if answer is not None and answer.value is not None:
-        value = str(answer.value)
-        if value in _PRWORA_QUALIFIED:
-            return _Prwora(kind="qualified", why=f"{pos} qualified_alien_status is '{value}'")
-        if value in _PRWORA_1641C:
-            return _Prwora(kind="c_only", why=(
-                f"{pos} qualified_alien_status is '{value}', an 8 U.S.C. 1641(c) category — the statute counts it "
-                f"(\"For purposes of this chapter, the term 'qualified alien' includes\"), but the proposed rule's "
-                f"definition cites 1641(b) only, and the Schedule 3-A instructions are not posted"))
-        return _Prwora(kind="not_listed", why=f"{pos} qualified_alien_status is 'none_of_these'")
-    if us_person is not None and us_person.value is True:
-        return _Prwora(kind="qualified", why=f"{pos} us_person answer is True (a U.S. citizen or green-card holder)")
-    periods = list(immigration.visa_timeline) if immigration is not None else []
-    if periods:
-        latest = max(periods, key=lambda p: p.start).status.strip().upper()
-        if _LPR_STATUS_RE.match(latest):
-            return _Prwora(kind="qualified", why=f"{pos} latest recorded status is '{latest}' (8 U.S.C. 1641(b)(1))")
-        if _T_STATUS_RE.match(latest):
-            return _Prwora(kind="c_only", why=(
-                f"{pos} latest recorded status is '{latest}', T nonimmigrant status — 8 U.S.C. 1641(c)(4) counts it, "
-                f"but the proposed rule's definition cites 1641(b) only"))
-        if _NONIMMIGRANT_RE.match(latest):
-            return _Prwora(kind="not_listed", why=(
-                f"{pos} latest recorded status is '{latest}', a nonimmigrant status on neither 8 U.S.C. 1641(b) "
-                f"nor (c) — unless it changes before you file"))
-    return _Prwora(kind="unknown", why=f"{pos} status as a U.S. citizen, U.S. national or qualified alien is not recorded")
-
-
-def _prwora_view(profile: Profile) -> tuple[_Prwora, _Prwora | None]:
-    """(taxpayer, spouse) — the spouse only when the profile records one."""
-    ident = profile.identity
-    tp = _prwora_person(
-        ident.qualified_alien_status if ident is not None else None,
-        ident.us_person if ident is not None else None, profile.immigration, "your")
-    spouse = profile.household.spouse if profile.household is not None else None
-    sp = None if spouse is None else _prwora_person(
-        spouse.qualified_alien_status, spouse.us_person, spouse.immigration, "your spouse's")
-    return tp, sp
-
-
-def _public_benefit_lost(status: str, result: BottomLineResult, tp: _Prwora, sp: _Prwora | None) -> tuple[int, str]:
-    """(the Schedule 3-A amount this reading of the profile forfeits on one candidate, the answer it rests on)
-    (JT1c). A joint return keeps it when EITHER spouse qualifies (proposed 1.32-4(b)(4)); a separate return is
-    its own filer's; the two-return MFS pair adds the spouse's separate return with the spouse's own answer.
-    The answer is 'unknown' when any forfeiting person is unrecorded, else 'c_only', else 'not_listed'."""
-    if status == _MFJ:
-        people = [p for p in (tp, sp) if p is not None]
-        if any(p.kind == "qualified" for p in people):
-            return 0, "qualified"
-        forfeiting = [(result.federal_public_benefit, people)]
+def _benefit_notes(
+    status: str, headline: BottomLineResult, figures: list[BottomLineResult], tp: BenefitStatus, sp: BenefitStatus, rule,
+) -> list[str]:
+    """What Schedule 3-A does to this estimate, then its rule, in words (P-023). Empty when the headline has no refunded
+    part of the credits and no other figure in the range loses one. The sentences name no low end: compare_scenarios
+    prints them beside a figure without a range."""
+    people = benefit_people(status, tp, sp)
+    why = "; ".join([p.why for p in people if p.kind == "qualified"] or [p.why for p in people])
+    refunded, elsewhere = headline.federal_public_benefit, max(r.public_benefit_held + r.public_benefit_open for r in figures)
+    other = (
+        f" On another filing status or reading in this range up to ${elsewhere:,} of the refundable credits is left out "
+        f"or still open, because nobody on that return is recorded as a U.S. citizen, a U.S. national or a qualified "
+        f"alien." if elsewhere else "")
+    may = f"{BENEFIT_OPEN}{refunded:,} of the refundable credits: {why}."
+    # Two separate returns can do better with the other deduction method once the money is gone.
+    other_method = " and with the other deduction method, then the better one for your two separate returns,"
+    if headline.public_benefit_possible:
+        finding = (
+            f"{may} This estimate leaves that money out. With it"
+            f"{other_method if headline.public_benefit_possible != refunded else ''} the result is "
+            f"{_phrase(headline.bottom + headline.public_benefit_possible)}: count on that only once your status is settled.")
+    elif headline.public_benefit_held:
+        finding = (
+            f"{BENEFIT_HELD}{headline.public_benefit_held:,}: the refunded part of the credits is not paid, because {why}."
+            + (" Without that money your two separate returns do better with the other deduction method, which is used here."
+               if headline.public_benefit_held != refunded else ""))
+    elif headline.public_benefit_open:
+        settled = "the IRS has decided" if benefit_answer(status, tp, sp) == "agency_decides" else "your status is recorded"
+        finding = (
+            f"{may} This estimate counts that money. Without it"
+            f"{other_method if headline.public_benefit_open != refunded else ''} the result is "
+            f"{_phrase(headline.bottom - headline.public_benefit_open)}: count on that figure until {settled}.")
+    elif refunded:
+        finding = (
+            f"Schedule 3-A holds nothing back: {why}. The refunded part of the credits, ${refunded:,}, is paid.{other}")
+    elif elsewhere:
+        finding = f"Schedule 3-A does not touch the headline figure.{other}"
     else:
-        forfeiting = [(result.federal_public_benefit, [tp])]
-        if sp is not None:
-            forfeiting.append((result.spouse_federal_public_benefit, [sp]))
-    lost, kinds = 0, set()
-    for amount, people in forfeiting:
-        if amount and all(p.kind != "qualified" for p in people):
-            lost += amount
-            kinds.update(p.kind for p in people)
-    kind = next((k for k in ("unknown", "c_only", "not_listed") if k in kinds), "qualified")
-    return lost, kind
+        return []
+    if headline.public_benefit_held or headline.public_benefit_open:
+        credits_ = -sum(ln.amount for ln in headline.lines if ln.slot in rule.affected_credits)
+        if credits_ > refunded:
+            finding += " The part of the credits that pays your own tax stays."
+        if headline.outside_tax:
+            finding += (
+                " These credits cannot pay the Additional Medicare Tax on wages or the 6% tax on excess IRA "
+                "contributions, so that part comes out of your withholding or is owed.")
+    return [finding, (
+        f"{BENEFIT_RULE} is final (T.D. 10064, Treas. Reg. 1.32-4): the part of the earned income credit, the additional "
+        f"child tax credit and the refundable American opportunity credit that is more than your tax is paid only to a "
+        f"U.S. citizen, a U.S. national or a qualified alien. The list of 8 U.S.C. 1641 has green-card holders, people "
+        f"granted asylum, refugees, people paroled into the U.S. for at least one year, people whose removal is withheld, "
+        f"conditional entrants, Cuban and Haitian entrants, citizens of Micronesia, the Marshall Islands and Palau living "
+        f"here under the Compact, people with T status and some battered family members. An application for asylum or for a "
+        f"green card is not enough. {rule.applicability} Your status on the day you file the return that first claims the "
+        f"credit counts, so a green card that comes before that day brings the money back. After it, an amended return "
+        f"does not, except for a credit that return claims for the first time. On a joint return one spouse is enough. Tax "
+        f"residency is not the test: on an H-1B or F-1 visa you can be a resident for tax and still not qualify. You "
+        f"declare your status on Schedule 3-A, which is still a draft. The refundable adoption credit falls under the "
+        f"rule too, but is not modeled."
+    )]
+
+
+def _benefit_changes(
+    status: str, headline: BottomLineResult, figures: list[BottomLineResult], tp: BenefitStatus, sp: BenefitStatus,
+    *, joint: bool,
+) -> list[str]:
+    """What would move the Schedule 3-A money (P-023). ``joint``: the range holds a joint figure, the only one the
+    spouse's answer counts on (the spouse's separate return is priced without dependents, so without these credits).
+    A row names only what the point itself gains or loses: the other figures have amounts of their own."""
+    mine, spouses = "identity.qualified_alien_status", "household.spouse.qualified_alien_status"
+    rows: list[str] = []
+    held, possible, counted = headline.public_benefit_held, headline.public_benefit_possible, headline.public_benefit_open
+    if held and not possible:
+        who, field = ("you or your spouse is", f"{mine} or {spouses}") if status == _MFJ else ("you are", mine)
+        rows.append(
+            f"This estimate rises by ${held:,} if {who} a U.S. citizen, a U.S. national or a qualified alien on the day you "
+            f"file the return that first claims these credits. A green card that comes before that day counts: record it "
+            f"as {field}. One that comes later does not bring back a credit you have already claimed.")
+    if any(r.public_benefit_open or r.public_benefit_possible for r in figures):
+        people = [(tp, mine), (sp, spouses)] if joint else [(tp, mine)]
+        ask = [field for p, field in people if p.kind in ("unknown", "doubtful")]
+        decide = [field for p, field in people if p.kind == "agency_decides"]
+        if ask:
+            effect = ""
+            if possible:
+                effect = (f" If {'one of you qualifies' if status == _MFJ else 'you qualify'}, this estimate rises by "
+                          f"${possible:,}.")
+            elif counted and not decide:
+                effect = f" With 'none_of_these'{' for both' if len(ask) > 1 else ''} this estimate falls by ${counted:,}."
+            rows.append(
+                f"Record {' and '.join(ask)}, as it will be on the day you file: the refunded part of the credits is paid "
+                f"only to a U.S. citizen, a U.S. national or a qualified alien"
+                f"{' (one spouse is enough on a joint return)' if joint else ''}.{effect}")
+        else:
+            rows.append(
+                f"The IRS decides whether a battered alien's case counts, so this money is not certain. Another status on "
+                f"the list, such as a green card or asylum, settles it without that: record it as {' or '.join(decide)}.")
+    return rows
 
 
 def estimate_refund(
@@ -5243,6 +5373,7 @@ def estimate_refund(
     income: IncomeSnapshot,
     *,
     knowledge_dir: str | Path | None = None,
+    today: date | None = None,
 ) -> RefundEstimate:
     """Compute a preliminary refund/owed RANGE from a partial profile + confirmed income.
 
@@ -5265,6 +5396,8 @@ def estimate_refund(
         year: tax year.
         income: confirmed dollar amounts from extracted-and-confirmed documents.
         knowledge_dir: override the knowledge directory (installed-wheel use).
+        today: the day the estimate is made (default: today). A status in the profile counts for Schedule 3-A on the
+            day the return is filed, so one that has ended, or has not begun, does not count yet (P-023).
 
     Returns:
         A :class:`RefundEstimate` with low/high/point (signed: + refund, - owed),
@@ -5392,6 +5525,10 @@ def estimate_refund(
         profile.household.spouses_lived_apart_all_year)
     notes: set[str] = set()  # disclosure keys accumulated across every candidate status
     mfs_method: dict[str, str | None] = {}  # the couple's deduction method on the two-return MFS pair
+    # P-023: who is paid the refunded part of the credits (Schedule 3-A), read once for every figure below.
+    benefit_tp, benefit_sp = benefit_view(profile, year, today or date.today())
+    people = (profile.identity, profile.household.spouse if profile.household is not None else None)
+    born = tuple(p.dob.value if p is not None and p.dob is not None else None for p in people)
 
     def _mfs_pair(
         spouse_nra: bool, self_status: str = _MFS, *, lived_apart_hoh: bool = False, married_for_eitc: bool = False,
@@ -5445,12 +5582,14 @@ def estimate_refund(
                 self_income, self_status, year, knowledge_dir, nonresident=self_nra, deps=deps, notes=local,
                 deduction_mode=self_mode, married_for_eitc=married_for_eitc, dual_status=self_dual,
                 niit_override=_NIIT_ZERO if 0 in niit_zero else None, married_7703=married_7703,
-                married_separate=True, spouses_apart_all_year=apart_all_year,
+                married_separate=True, spouses_apart_all_year=apart_all_year, benefit_kind=benefit_tp.kind,
+                dobs=born[:1],
             )
             rp = _bottom_line(
                 income.spouse, _MFS, year, knowledge_dir, nonresident=spouse_nra, deps=[], notes=local,
                 deduction_mode=spouse_mode, nonresident_period_deposit=spouse_period, dual_status=spouse_dual,
                 niit_override=_NIIT_ZERO if 1 in niit_zero else None, spouses_apart_all_year=apart_all_year,
+                benefit_kind=benefit_sp.kind,
             )
             return rs, rp, local
 
@@ -5470,6 +5609,11 @@ def estimate_refund(
             runs = {None: _run(None, None)}
         res_self, res_spouse, local = runs[method]
         total = res_self.bottom + res_spouse.bottom
+        # P-023: the couple takes the method that is better with the money it gets, so what the rule costs is measured
+        # between best totals: if all of the refunded part were paid, if the doubtful part were, if the open part is not.
+        paid = max(sum(r.bottom + r.public_benefit_held for r in run[:2]) for run in runs.values())
+        possible = max(sum(r.bottom + r.public_benefit_possible for r in run[:2]) for run in runs.values())
+        unpaid = max(sum(r.bottom - r.public_benefit_open for r in run[:2]) for run in runs.values())
         comp = [
             *res_self.lines[:-1],  # drop the per-return bottom line (a zero-effect subtotal)
             # The spouse's whole return folds into ONE operand row; its bottom
@@ -5486,8 +5630,9 @@ def estimate_refund(
         _reconcile(total, comp)
         result = BottomLineResult(
             bottom=total, lines=comp, citations=[*res_self.citations, *res_spouse.citations],
-            federal_public_benefit=res_self.federal_public_benefit,
-            spouse_federal_public_benefit=res_spouse.federal_public_benefit,
+            federal_public_benefit=res_self.federal_public_benefit + res_spouse.federal_public_benefit,
+            public_benefit_held=paid - total, public_benefit_possible=possible - total,
+            public_benefit_open=total - unpaid, outside_tax=res_self.outside_tax,
         )
         return result, method, local
 
@@ -5549,7 +5694,7 @@ def estimate_refund(
                     (list(p.medicare_tax_withheld), p.medicare_wages)
                     for p in (income, income.spouse) if p.medicare_tax_withheld and p.medicare_wages is not None
                 ],
-                notes=sink,
+                notes=sink, benefit_kind=benefit_answer(status, benefit_tp, benefit_sp), dobs=born,
             )
         # A married head of household with no spouse snapshot: the same EITC rule (above).
         married_hoh = status == "head_of_household" and married and not election
@@ -5558,6 +5703,7 @@ def estimate_refund(
             married_for_eitc=married_hoh and (hoh_spouse_nra or lived_apart_no_eitc), dual_status=self_dual,
             married_7703=married_hoh and hoh_spouse_nra, married_separate=married_hoh,
             spouses_apart_all_year=married and apart_all_year,
+            benefit_kind=benefit_answer(status, benefit_tp, benefit_sp), dobs=born if status == _MFJ else born[:1],
         )
 
     # The ELECTION posture: every figure under the election, or the joint candidate of a
@@ -5623,7 +5769,15 @@ def estimate_refund(
         s: r for s, r in outcomes.items()
         if not (election and state.kind == "h" and s == _MFS and s != primary)
     }
-    values = [r.bottom for r in priced.values()]
+    # Every figure the range holds, each with the refunded credits whose answer is not settled (P-023): the low end leaves
+    # those out and the high end counts them, on every reading alike. A settled answer is in the figure itself.
+    figures: list[BottomLineResult] = list(priced.values())
+
+    def _reading(result: BottomLineResult) -> int:
+        """Put one more reading into the range; its bottom line."""
+        figures.append(result)
+        return result.bottom
+
     # JF5b part 3a: every other NIIT amount a reading of the §6013 default can reach bounds the
     # range — on the joint figure (the second election's combined-income figure, the default's
     # ends) and on the separate returns (the spouse who is a nonresident without the election at
@@ -5632,17 +5786,16 @@ def estimate_refund(
     if niit_priced is not None:
         if _MFJ in priced:
             niit_alternatives.extend(
-                (_MFJ, _outcome(_MFJ, niit_override=_joint_niit(x), record=False).bottom)
+                (_MFJ, _reading(_outcome(_MFJ, niit_override=_joint_niit(x), record=False)))
                 for x in niit_priced.reach if x != niit_priced.point
             )
         if _MFS in priced and niit_priced.separate_zero:
-            niit_alternatives.append((_MFS, _outcome(_MFS, record=False).bottom))
+            niit_alternatives.append((_MFS, _reading(_outcome(_MFS, record=False))))
         if _MFS in priced:
             niit_alternatives.extend(
-                (_MFS, _outcome(_MFS, niit_zero=(side,), record=False).bottom)
+                (_MFS, _reading(_outcome(_MFS, niit_zero=(side,), record=False)))
                 for side in niit_priced.separate_bracket
             )
-        values.extend(v for _, v in niit_alternatives)
     # A spouse whose residency is not settled (a declared non-US person with no facts
     # that classify them, or a dual-status year) has the separate return computed under
     # RESIDENT rules — never the taxpayer's borrowed flag — and the range brackets the
@@ -5653,12 +5806,10 @@ def estimate_refund(
         # JF5b part 3b: the point is the spouse's dual-status return (Pub 519 ch. 6); the range prices the
         # full-year resident reading (a resident from January 1 — the spouse's prior year is not recorded) and
         # the full-year nonresident one (Form 1040-NR — the timeline's dates wrong).
-        spouse_resident_alternative = _mfs_pair(False, spouse_dual=False, spouse_period=False)[0].bottom
-        spouse_nra_alternative = _mfs_pair(True, spouse_dual=False)[0].bottom
-        values.extend((spouse_resident_alternative, spouse_nra_alternative))
+        spouse_resident_alternative = _reading(_mfs_pair(False, spouse_dual=False, spouse_period=False)[0])
+        spouse_nra_alternative = _reading(_mfs_pair(True, spouse_dual=False)[0])
     elif spouse_mfs_return and spouse_direction == "conditional":
-        spouse_nra_alternative = _mfs_pair(not spouse_nonresident)[0].bottom
-        values.append(spouse_nra_alternative)
+        spouse_nra_alternative = _reading(_mfs_pair(not spouse_nonresident)[0])
     # The same for a CONFIRMED head-of-household figure: the other route (P-018, above). An
     # unconfirmed candidate's lived-apart reading rests on an unrecorded fact, so the note
     # names it without widening the range.
@@ -5670,17 +5821,17 @@ def estimate_refund(
     ):
         alt_nra = not hoh_spouse_nra
         if spouse_split:
-            hoh_alternative = _mfs_pair(
+            hoh_alternative = _reading(_mfs_pair(
                 alt_nra, "head_of_household", lived_apart_hoh=not alt_nra,
                 married_for_eitc=alt_nra or lived_apart_no_eitc, married_7703=alt_nra,
-            )[0].bottom
+            )[0])
         else:
-            hoh_alternative = _bottom_line(
+            hoh_alternative = _reading(_bottom_line(
                 income, "head_of_household", year, knowledge_dir, nonresident=nonresident, deps=deps,
                 married_for_eitc=alt_nra or lived_apart_no_eitc, married_7703=alt_nra, married_separate=True,
-                spouses_apart_all_year=apart_all_year,
-            ).bottom
-        values.append(hoh_alternative)
+                spouses_apart_all_year=apart_all_year, benefit_kind=benefit_tp.kind,
+                dobs=born[:1],
+            ))
     # JF5b (items 1 and 6): a nonresident answer that is not settled — one that rests on a
     # missing lookback year real presence could flip (classify's nonresident_may_flip, its
     # "may be WRONG" reason), or one that contradicts a recorded prior-year residency (the
@@ -5696,8 +5847,7 @@ def estimate_refund(
     tp_unsettled = residency_result is not None and not election and not residency_result.definitive
     resident_reading: int | None = None
     if nonresident and (tp_contradiction is not None or tp_flip_reason is not None or tp_unsettled):
-        resident_reading = _outcome(primary, self_nra=False, record=False).bottom
-        values.append(resident_reading)
+        resident_reading = _reading(_outcome(primary, self_nra=False, record=False))
     # JR1 (P-043): the other reading of a RESIDENT answer that is not definitive — a nonresident year when the
     # recount near the 183-day line is open, else a dual-status year (the residency starting date inside the
     # year) — and of a declared non-U.S. person whose residency cannot be computed at all (the point is priced
@@ -5716,13 +5866,11 @@ def estimate_refund(
     if classification == "resident" and tp_unsettled:
         recount = any(q == f"residency.days_in_us.{year}" for q in residency_result.open_questions)
         other_reading_kind = "nonresident" if recount else "dual_status"
-        other_reading = _outcome(
-            other_status, self_nra=recount, self_dual=not recount, record=False).bottom
-        values.append(other_reading)
+        other_reading = _reading(_outcome(
+            other_status, self_nra=recount, self_dual=not recount, record=False))
     elif tp_gated_unknown:
         other_reading_kind = "unknown"
-        other_reading = _outcome(other_status, self_nra=True, self_dual=False, record=False).bottom
-        values.append(other_reading)
+        other_reading = _reading(_outcome(other_status, self_nra=True, self_dual=False, record=False))
     # The same for the SPOUSE's own nonresident answer that may flip (the spouse has no
     # prior-year fact): the two-return MFS pair also prices the spouse's separate return
     # under resident rules. A spouse whose residency is not settled at all is bracketed
@@ -5731,8 +5879,7 @@ def estimate_refund(
     spouse_flip_reason = residency.may_flip_reason(spouse_result) if spouse_result is not None else None
     spouse_flip_alternative: int | None = None
     if spouse_flip_reason is not None and spouse_mfs_return and spouse_nonresident:
-        spouse_flip_alternative = _mfs_pair(False)[0].bottom
-        values.append(spouse_flip_alternative)
+        spouse_flip_alternative = _reading(_mfs_pair(False)[0])
     # JF5b.2 (P-018): a dual-status year's point prices Pub 519 ch. 6's restrictions; the same
     # inputs under resident rules for the whole year (the standard deduction and the credits)
     # are the range's other end — only where a route could make that figure lawful
@@ -5745,23 +5892,12 @@ def estimate_refund(
     dual_unrestricted = _outcome(primary, self_dual=False, record=False) if dual else None
     dual_resident_reading: int | None = None
     if dual_routes is not None and dual_routes.resident_figure_open(joint_candidate=election_candidate):
-        dual_resident_reading = dual_unrestricted.bottom
-        values.append(dual_resident_reading)
+        dual_resident_reading = _reading(dual_unrestricted)
         # Every candidate status's full-year-resident figure bounds the range, not only the primary's.
         # ...except the MFJ election candidate: it is already priced on resident rules, with its
         # NIIT default (route (ii) is its own figure).
-        values.extend(_outcome(s, self_dual=False, record=False).bottom for s in statuses
-                      if s != primary and not (s == _MFJ and election_candidate))
-    # JT1c (P-023): Schedule 3-A — the refunded portion a household that is not a U.S. citizen, U.S. national or
-    # qualified alien may not receive bounds the LOW end: the rule is proposed, and the answer is the one on the
-    # date the return is filed.
-    prwora_tp, prwora_sp = _prwora_view(profile)
-    public_benefit: dict[str, tuple[int, str]] = {}
-    for s, res in priced.items():
-        if res.federal_public_benefit or res.spouse_federal_public_benefit:
-            public_benefit[s] = _public_benefit_lost(s, res, prwora_tp, prwora_sp)
-    public_benefit_bracketed = any(lost for lost, _ in public_benefit.values())
-    values.extend(priced[s].bottom - lost for s, (lost, _) in public_benefit.items() if lost)
+        figures.extend(_outcome(s, self_dual=False, record=False) for s in statuses
+                       if s != primary and not (s == _MFJ and election_candidate))
 
     # JW2a (walkthrough P1-07): the state and local tax the inputs already show (W-2 box 17 plus
     # other_state_local_taxes), weighed against the standard deduction when no itemized total was given.
@@ -5801,12 +5937,12 @@ def estimate_refund(
             limit, reduced = _salt_limit(salt_block, _agi_of(outcomes[s]), s)
             return income.model_copy(update={"itemized_deductions": min(paid, limit)}), paid, limit, min(paid, limit), reduced
 
-        def _priced_with(snapshot: IncomeSnapshot, s: str) -> int:
+        def _priced_with(snapshot: IncomeSnapshot, s: str) -> BottomLineResult:
             """Status ``s`` at its point on ``snapshot`` in place of the income, with no side effects."""
             nonlocal income
             kept, income = income, snapshot
             try:
-                return _point_outcome(s, record=False).bottom
+                return _point_outcome(s, record=False)
             finally:
                 income = kept
 
@@ -5836,10 +5972,9 @@ def estimate_refund(
         else:
             cases = {s: _salt_case(s) for s in priced}
             for s, case in cases.items():
-                alternative = _priced_with(case[0], s)
-                if alternative != outcomes[s].bottom:
-                    salt_alternatives[s] = alternative
-            values.extend(salt_alternatives.values())
+                itemized = _reading(_priced_with(case[0], s))   # an equal one too: what Schedule 3-A may hold back can differ
+                if itemized != outcomes[s].bottom:
+                    salt_alternatives[s] = itemized
             _, paid, limit, deductible, reduced = cases[primary]
             limited = (
                 f"${deductible:,} after the {year} limit of ${limit:,} (Schedule A's state and local taxes line"
@@ -5882,7 +6017,9 @@ def estimate_refund(
                     standard_deduction=standard, itemized_bottom_line=salt_alternatives.get(primary),
                     other_statuses=others, collect=list(_ITEMS_TO_COLLECT), message=text,
                 )
-    low, high = min(values), max(values)
+    low = min(r.bottom - r.public_benefit_open for r in figures)
+    high = max(r.bottom + r.public_benefit_possible for r in figures)
+    public_benefit_bracketed = any(r.public_benefit_open or r.public_benefit_possible for r in figures)
 
     comparison = _build_comparison(priced)
     roadmap = _build_roadmap(
@@ -6436,23 +6573,67 @@ def estimate_refund(
             "EITC approximated by the formula (this year's pack carries no EIC Table rule); the official EIC "
             "table uses $50 income bands, so the filed amount can differ by a few dollars."
         )
+    # Who may take the two family credits (IRC 32(c), 24(h)(7)), said with the credit and never with the way it is worked.
+    joint_shown = _MFJ in statuses
+    filers = {"identity.tax_id": income.education_ssn_taxpayer}
+    if joint_shown:
+        filers["household.spouse.tax_id"] = income.education_ssn_spouse
+    if "eitc_no_ssn" in notes:
+        own = income.education_ssn_taxpayer is False
         assumptions.append(
-            "EITC qualifying children counted from dates of birth (under 19 at year end, with an SSN); "
-            "19-23-year-old full-time students and permanently disabled children of any age are NOT "
-            "counted here — tell us about them to raise the credit."
+            f"No earned income credit{'' if own else ' on the joint return'}: it needs a Social Security number valid for "
+            f"work, issued by the due date of the return, of you and, on a joint return, of your spouse too (IRC "
+            f"32(c)(1)(E) and 32(m)). {'Your' if own else 'The'} recorded tax ID{'' if own else ' of your spouse'} is not "
+            f"one; an ITIN never is."
         )
-        eitc_qc = sum(1 for a, s in deps if a is not None and 0 <= a < 19 and s is True)
-        if eitc_qc == 0:
-            assumptions.append(
-                "The childless EITC also requires the filer (and spouse, if any) to be age 25-64 "
-                "(2021: 19 or older) — your date of birth is not in this snapshot, so confirm the "
-                "age test before counting on it."
-            )
-        if _MFS in statuses:
-            assumptions.append(
-                "EITC is never computed for the married-filing-separately candidate here; the narrow "
-                "post-2021 separated-spouse exception (IRC 32(d)) is not modeled."
-            )
+    ctc_rule = getattr(load_knowledge("federal", year, base_dir=knowledge_dir).credits, "child_tax_credit", None) or {}
+    if "ctc_no_ssn" in notes:
+        assumptions.append(
+            f"No child tax credit on a return where no filer has a Social Security number valid for work (IRC 24(h)(7), "
+            f"from tax year 2025; on a joint return one spouse's is enough). An ITIN is not one. Each child counts for the "
+            f"${int(ctc_rule['credit_for_other_dependents']):,} credit for other dependents instead (IRC 24(h)(4)(C))."
+        )
+    child_credit = bool(ctc_rule.get("taxpayer_ssn_requirement")) and "child tax credit" in labels and any(
+        a is not None and 0 <= a < int(ctc_rule.get("child_under_age", 17)) and s is True for a, s in deps)
+    assumed = [name for name, on in (
+        ("the earned income credit (on a joint return of both spouses; IRC 32(c)(1)(E) and 32(m))",
+         "earned income tax credit" in labels),
+        ("the child tax credit (on a joint return of one spouse; IRC 24(h)(7), from tax year 2025)",
+         child_credit and True not in filers.values()),
+    ) if on]
+    if assumed and None in filers.values():
+        assumptions.append(
+            f"No tax ID is recorded ({' and '.join(k for k, v in filers.items() if v is None)}), so this estimate assumes "
+            f"Social Security numbers valid for work. They are needed for {' and for '.join(assumed)}. With an ITIN "
+            f"instead the refund is smaller."
+        )
+    age_rule = (
+        "without a qualifying child the 2021 credit starts at age 19, for a student of five months or more at 24, for "
+        "someone who was in foster care or homeless at 18 (IRC 32(n))" if year == 2021 else
+        f"without a qualifying child it is only for filers aged 25 to 64 at the end of {year}, on a joint return one spouse "
+        f"(IRC 32(c)(1)(A)(ii)(II))")
+    if "eitc_age" in notes:
+        assumptions.append(f"No earned income credit: {age_rule}. No recorded date of birth is within those ages.")
+    if "eitc_age_open" in notes:
+        counted = next((-ln.amount for ln in outcomes[primary].lines if ln.slot == "eitc"), 0)
+        blank = [k for k, d in zip(("identity.dob", "household.spouse.dob"), born[:2 if joint_shown else 1]) if d is None]
+        assumptions.append(
+            f"The earned income credit{f' (${counted:,} here)' if counted else ''} is counted, but {age_rule}. "
+            + (f"Record {' and '.join(blank)} before you count on it." if blank else
+               "At 19 to 23 do not count on it if you were a student.")
+        )
+    if "eitc_older_child" in notes:
+        assumptions.append(
+            "For the earned income credit this estimate counts children under 19 only. A dependent child, stepchild, "
+            "foster child, brother, sister or a descendant of one counts too when a full-time student in five months of "
+            "the year and under 24, or permanently and totally disabled at any age (IRC 32(c)(3), 152(c)(3)). If one of "
+            "your dependents is, the credit is larger than here."
+        )
+    if "earned income tax credit" in labels and _MFS in statuses:
+        assumptions.append(
+            "The earned income credit is never counted on the married-filing-separately return here; the exception for "
+            "separated spouses with a child (IRC 32(d)(2)(B), from tax year 2021) is not modeled."
+        )
     if "American opportunity credit" in labels:
         assumptions.append(
             "American opportunity credit: 40% treated as refundable — the Form 8863 line 7 "
@@ -6506,6 +6687,30 @@ def estimate_refund(
             "disabled, the deemed $250/$500-per-month income rule can restore the credit (agent "
             "judgment; recompute with calc op dependent_care_credit using the deemed amount)."
         )
+    if "qbi_taken" in notes:
+        assumptions.append(
+            "The qualified business income deduction (IRC 199A) is 20% of the business profit after half of the "
+            "self-employment tax, at most 20% of the taxable income over net capital gain (Form 8995). It is for a business "
+            "carried on in the United States. Your own health insurance and retirement plan contributions as a "
+            "self-employed person, and a business loss carried from an earlier year, make it smaller."
+        )
+    if "qbi_above_threshold" in notes:
+        assumptions.append(
+            "The qualified business income deduction (IRC 199A) is NOT in this estimate: at this taxable income it depends "
+            "on the wages and property of the business and on its kind (Form 8995-A), which are not modeled. This bottom "
+            "line can UNDERSTATE your refund."
+        )
+    if "qbi_absent" in notes:
+        missing_blocks.append(MissingBlock(
+            block="tax.qbi_deduction",
+            item="qualified business income deduction (Form 8995, IRC 199A)",
+            direction="understates_refund",
+        ))
+        assumptions.append(
+            f"NOT ESTIMATED: the qualified business income deduction (IRC 199A), up to 20% of the business profit after half "
+            f"of the self-employment tax. The {year} pack carries no Form 8995 figures, so the deduction was $0. This "
+            f"bottom line likely UNDERSTATES your refund."
+        )
     if "early_corrective" in notes:
         assumptions.append(
             "A corrective distribution (box 7 code 8 with J or 1) owes NO 10% additional tax on its earnings: IRC "
@@ -6519,30 +6724,10 @@ def estimate_refund(
         assumptions.append(
             "The 6% excise on an IRA excess contribution was charged on the whole excess: IRC 4973(a) caps it at 6% of "
             "the account's value at year end — pass traditional_ira_dec31_value / roth_ira_dec31_value for the cap.")
-    # JT1c (P-023): Schedule 3-A, disclosed on the headline status.
-    if primary in public_benefit:
-        lost, kind = public_benefit[primary]
-        fpb_cfg = load_knowledge("federal", year, base_dir=knowledge_dir).federal_public_benefit
-        figure = outcomes[primary].federal_public_benefit + outcomes[primary].spouse_federal_public_benefit
-        rule = (
-            f"Schedule 3-A (the draft {year} schedule) and proposed Treas. Reg. 1.32-4 (REG-119882-25): the refunded "
-            f"portion of the EIC, the additional child tax credit and the refundable AOTC — the part over the "
-            f"subtitle A tax, ${figure:,} here — is a \"Federal public benefit\" that an alien who is not a qualified "
-            f"alien (8 U.S.C. 1641) may not receive. Status counts on the date the return is filed, and on a joint "
-            f"return one spouse who is a U.S. citizen, U.S. national or qualified alien is enough. Tax residency is "
-            f"not the test: a resident alien on a visa is not on 1641(b)'s list."
-        )
-        answers = "; ".join(p.why for p in (prwora_tp, prwora_sp) if p is not None)
-        if not lost:
-            assumptions.append(f"{rule} Nothing is held back here — {answers}.")
-        else:
-            assumptions.append(
-                f"{rule} {answers[0].upper() + answers[1:]}. The LOW end of the range holds the ${lost:,} back; the "
-                f"point keeps it because the rule is {fpb_cfg.rule_status if fpb_cfg is not None else 'proposed'}: "
-                f"\"proposed to apply for taxable years ending on or after the date these regulations are "
-                f"published as final regulations\"."
-                + (" The adoption credit is not modeled." if fpb_cfg is not None
-                   and "adoption_refundable" in fpb_cfg.affected_credits else ""))
+    benefit_rule = load_knowledge("federal", year, base_dir=knowledge_dir).federal_public_benefit
+    if benefit_rule is not None:
+        assumptions.extend(_benefit_notes(
+            primary, outcomes[primary], figures, benefit_tp, benefit_sp, benefit_rule))
     retirement_view = income.combined_with_spouse()
     for item in retirement_view.retirement_distributions:
         name = item.label or f"the 1099-R with box 7 {item.codes or '(blank)'}"
@@ -7240,11 +7425,8 @@ def estimate_refund(
             "Confirming your filing status narrows the range (the itemizing comparison keeps a range of its own)."
             if salt_alternatives else "Confirming your filing status collapses the range to one number."
         )
-    if public_benefit.get(primary, (0, ""))[1] == "unknown" and public_benefit[primary][0]:
-        changes.append(
-            f"Record identity.qualified_alien_status (and the spouse's): on the date you file, a U.S. citizen, U.S. "
-            f"national or qualified alien keeps the ${public_benefit[primary][0]:,} Schedule 3-A would otherwise "
-            f"hold back — the low end of this range assumes it is held back.")
+    changes.extend(_benefit_changes(
+        primary, outcomes[primary], figures, benefit_tp, benefit_sp, joint=_MFJ in priced))
 
     # JR1 (P-043): which federal return, and whether the residency answer behind it is settled.
     # JR1 review (TR-2, TR-6): the per-year view, and the gate intake applies — a green card that started after the
@@ -7297,7 +7479,7 @@ def estimate_refund(
         ]
         headline = f"PROJECTION (not filing-grade) — {headline}"
 
-    return RefundEstimate(
+    estimate = RefundEstimate(
         label=_PROJECTION_LABEL if provisional is not None else _LABEL,
         year=year,
         filing_status_used=primary,
@@ -7319,3 +7501,5 @@ def estimate_refund(
         residency_definitive=residency_definitive,
         federal_return=federal_return,
     )
+    estimate._benefit_swing = outcomes[primary].public_benefit_possible - outcomes[primary].public_benefit_open
+    return estimate

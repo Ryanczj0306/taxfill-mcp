@@ -1,0 +1,97 @@
+id: e11_gift_without_itemizing
+scope: resident_common
+story: 'Single, takes the standard deduction and gave 1,400 of money to a food bank. New for 2026: up to 1,000 of
+  it is deducted on the new line 12f.'
+facts:
+  tax_year: 2026
+  filing_status: single
+  people:
+  - name: Tess
+    born: '1995-12-01'
+    status: U.S. citizen, in the U.S. all of 2026
+    ssn: valid for work, issued before the due date
+    blind: false
+  residency: U.S. citizen(s) or full-year resident(s) as stated under people
+  documents:
+  - form: W-2
+    for: Tess
+    box_1: 61000
+    box_2: 5400
+    box_3: 61000
+    box_4: 3782.0
+    box_5: 61000
+    box_6: 884.5
+  - form: receipts for gifts of money to a public charity in 2026
+    for: Tess
+    amount: 1400
+    note: paid by bank transfer; written acknowledgment kept; not a donor-advised fund and not a supporting organization
+  answers:
+    can_be_claimed_as_dependent: false
+    digital_assets: false
+    foreign_accounts: false
+    main_home_in_us_more_than_half_of_2026: true
+    citizen_or_work_authorized_when_filing: true
+    spouse_itemizes_separately: false
+    estimated_tax_paid: 0
+    other_income: none
+    itemize: standard deduction is larger
+expected:
+  form: '1040'
+  lines:
+    1a: 61000
+    1z: 61000
+    '9': 61000
+    11a: 61000
+    11b: 61000
+    12e: 16100
+    12f: 1000
+    '14': 17100
+    '15': 43900
+    '16': 5023
+    '18': 5023
+    '22': 5023
+    24a: 5023
+    24c: 5023
+    25a: 5400
+    25d: 5400
+    '33': 5400
+    '34': 377
+    35a: 377
+  refund: 377
+  cells_by_pack_key:
+    f1040:
+      main_home_in_us: true
+      filing_status.single: true
+      digital_assets.no: true
+      citizen_or_work_authorized.you.yes: true
+working:
+- 'Line 1a/1z/9/11a/11b: 61,000'
+- 'Itemizing would give 1,400 - 305 (0.5% x 61,000) = 1,095, far below 16,100, so the standard deduction: line 12e
+  = 16,100'
+- 'Line 12f: gifts of money 1,400, not more than 1,000 for a single filer = 1,000 (IRC 170(p) as amended by Public
+  Law 119-21 sec. 70424; Form 1040-ES (2026) p. 3; Publication 6196 (10-2026))'
+- 'The 0.5% floor does not apply to line 12f: IRC 170(p) is figured "without regard to subsections (b)(1)(G)(ii),
+  (b)(1)(I), and (d)(1)"'
+- 'The part over 1,000 (400) is lost: no carryover (IRC 170(p), without regard to subsection (d)(1))'
+- 'Line 14: 16,100 + 1,000 = 17,100; line 15: 61,000 - 17,100 = 43,900'
+- 'Line 16: Tax Table, row at least 43,900 but less than 43,950, column Single = 5,023 (Publication 1040 (2026) p.
+  7)'
+- 'Line 24a = line 24c = 5,023; line 33 = 5,400; line 34/35a: 377 refund'
+refuse: []
+doubts: []
+must_not_be:
+- line 12f = 1,400 (no limit), 1,095 (0.5% floor taken off) or blank (2025)
+- a lower line 11a (it is not an adjustment to income)
+- a Schedule A
+basis:
+  final:
+  - Form 1040 (2026), final, created 11/17/26 (irs-prior/f1040--2026.pdf)
+  - Rev. Proc. 2025-32 (irs-drop/rp-25-32.pdf) sec. 4.01 and 4.14
+  - 'Publication 1040 (2026), Aug 28, 2026: Tax Table pp. 2-13, Tax Computation Worksheet pp. 14-15, EIC Table pp.
+    16-27 (irs-prior/p1040--2026.pdf)'
+  - IRC 170(p) (uscode.house.gov); Public Law 119-21 sec. 70424 and 70425(a)(3)
+  - Form 1040-ES (2026), Feb 12, 2026 (irs-prior/f1040es--2026.pdf) p. 3
+  - Publication 505 (2026), final, Mar 31, 2026 (irs-prior/p505--2026.pdf) p. 2
+  - Publication 6196 (10-2026); IR-2026-135 (Nov 10, 2026)
+  draft:
+  - Instructions for Form 1040 (2026), DRAFT of Nov 24, 2026 (irs-dft/i1040gi--dft.pdf) p. 37 (line 12f)

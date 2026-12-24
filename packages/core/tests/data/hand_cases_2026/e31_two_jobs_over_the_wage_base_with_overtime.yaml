@@ -1,0 +1,138 @@
+id: e31_two_jobs_over_the_wage_base_with_overtime
+scope: resident_common
+story: Two employers, together over the Social Security wage base, each with overtime under code TT. The income lowers
+  the overtime deduction, and Form 8959 adds tax with nothing withheld for it.
+facts:
+  tax_year: 2026
+  filing_status: single
+  people:
+  - name: Lena
+    born: '1989-04-04'
+    status: U.S. citizen, in the U.S. all of 2026
+    ssn: valid for work, issued before the due date
+    blind: false
+  residency: U.S. citizen(s) or full-year resident(s) as stated under people
+  documents:
+  - form: W-2
+    for: Lena
+    employer: Pine Street Labs (invented)
+    box_1: 120000
+    box_2: 20000
+    box_3: 120000
+    box_4: 7440.0
+    box_5: 120000
+    box_6: 1740.0
+    box_12:
+    - code: TT
+      amount: 5000
+  - form: W-2
+    for: Lena
+    employer: Quarry Road Foods (invented)
+    box_1: 85400
+    box_2: 16000
+    box_3: 85400
+    box_4: 5294.8
+    box_5: 85400
+    box_6: 1238.3
+    box_12:
+    - code: TT
+      amount: 4000
+  answers:
+    can_be_claimed_as_dependent: false
+    digital_assets: false
+    foreign_accounts: false
+    main_home_in_us_more_than_half_of_2026: true
+    citizen_or_work_authorized_when_filing: true
+    spouse_itemizes_separately: false
+    estimated_tax_paid: 0
+    other_income: none
+    itemize: standard deduction is larger
+expected:
+  form: '1040'
+  lines:
+    1a: 205400
+    1z: 205400
+    '9': 205400
+    11a: 205400
+    11b: 205400
+    12e: 16100
+    13a: 3500
+    '14': 19600
+    '15': 185800
+    '16': 37190
+    '18': 37190
+    '22': 37190
+    '23': 49
+    24a: 37239
+    24c: 37239
+    25a: 36000
+    25d: 36000
+    '31': 1296
+    32a: 1296
+    32c: 1296
+    '33': 37296
+    '34': 57
+    35a: 57
+  schedule_1a:
+    '1': 205400
+    '3': 205400
+    16a(iii): 5000
+    16b(iii): 4000
+    '17': 9000
+    '20': 9000
+    '21': 9000
+    '22': 205400
+    '23': 150000
+    '24': 55400
+    '25': 55
+    '26': 5500
+    '27': 3500
+    '44': 3500
+  schedule_2:
+    17b: 49
+    17d: 49
+    '20': 49
+    '21': 49
+  schedule_3:
+    '11': 1296
+    '15': 1296
+  form_8959:
+    '1': 205400
+    '4': 205400
+    '5': 200000
+    '6': 5400
+    '7': 49
+    '12': 49
+    '19': 2978
+    '20': 205400
+    '21': 2978
+  refund: 57
+  cells_by_pack_key:
+    f1040:
+      main_home_in_us: true
+      filing_status.single: true
+      digital_assets.no: true
+      citizen_or_work_authorized.you.yes: true
+    sched_1a:
+      16a.i: Pine Street Labs
+      16b.i: Quarry Road Foods
+working:
+- 'Schedule 1-A: 9,000; 205,400 - 150,000 = 55,400, 55 x 100 = 5,500; 3,500'
+- 'Line 16: 185,800 x 24% = 44,592 less 7,402 = 37,190'
+- 'Schedule 3 line 11: 7,440 + 5,294.80 - 11,439 = 1,295.80 -> 1,296'
+- 'Form 8959: 5,400 x 0.9% = 48.60 -> 49; 2,978.30 withheld is 1.45% of 205,400'
+- 'Line 34: 37,296 - 37,239 = 57'
+refuse: []
+doubts:
+- 'Line 32b stays empty: line 32a is a payment of Schedule 3 and no refundable credit of the four.'
+must_not_be:
+- line 13a = 9,000
+- Schedule 3 line 11 = 0
+basis:
+  final:
+  - Form 1040 (2026), final, created 11/17/26 (irs-prior/f1040--2026.pdf)
+  - Schedules 1-A, 2 and 3 and Form 8959 (2026), final
+  - 'Publication 1040 (2026), Aug 28, 2026: Tax Table pp. 2-13, Tax Computation Worksheet pp. 14-15, EIC Table pp. 16-27
+    (irs-prior/p1040--2026.pdf)'
+  draft:
+  - Instructions for Form 1040 (2026), DRAFT of Nov 24, 2026 (irs-dft/i1040gi--dft.pdf) pp. 109-110 and 120

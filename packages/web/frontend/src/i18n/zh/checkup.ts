@@ -62,17 +62,31 @@ export const checkup: Record<keyof typeof english, string> = {
   "problem.box_not_readable": "{document_id}第 {box} 格填的内容用不了。请对照原件重新填写。",
   "problem.box_not_readable.1099-B.applicable_8949_checkbox":
     "{document_id}上填的 Form 8949 字母用不了。它应该是 A、B、D 或 E；券商不知道你持有了多久时是 X。请对照原件重新填写。",
+  "problem.document_box_missing.named": "{document_id}的“{box}”在这里是空的。请看原件并填上。",
+  "problem.document_box_missing.current":
+    "{document_id}的“{box}”在这里是空的。请看原件并填上。如果这一期没有这笔钱，就填 0。",
+  "problem.document_box_missing.ytd":
+    "{document_id}的“{box}”在这里是空的。请看原件并填上。如果今年没有这笔钱，就填 0。如果原件上没有全年累计，请把今年所有工资单上的数字加起来。",
+  "problem.box_not_readable.named": "{document_id}的“{box}”填的内容用不了。请对照原件重新填写。",
 
   // Why there is no figure: TaxFill does not cover it
   "problem.document_kind_not_covered": "TaxFill 可以保存 {document_kind} 表，但目前还不能用它来计算报税表。",
   "problem.box_not_covered":
     "{document_id}第 {box} 格有金额，而 TaxFill 不计算这一项。请核对原件上是不是也写在这一格。",
+  "problem.box_not_covered.named":
+    "{document_id}的“{box}”有金额，而 TaxFill 不计算这一项。请核对原件上是不是也写在这个位置。",
   "problem.document_owner_not_covered":
     "{document_id}属于{owner}。这份报税表只包括你自己，所以不能算进去。如果是分开报税，请从这里删除它。",
   "problem.w2_code_not_covered":
     "{document_id}第 {box} 格有代码 {w2_code}，TaxFill 不计算它带来的影响。W-2 背面有代码的说明。",
   "problem.box_14_not_covered": "{document_id}第 {box} 格有 TaxFill 不认识的内容。请对照原件，或者问雇主它代表什么。",
   "problem.negative_amount": "{document_id}第 {box} 格是负数，TaxFill 不计算这种情况。请核对原件。",
+  "problem.negative_amount.named": "{document_id}的“{box}”是负数，TaxFill 不计算这种情况。请核对原件。",
+  "problem.paystub_of_another_year": "{document_id}上的发薪日期不在 {year} 年。请核对原件，或者输入 {year} 年的工资单。",
+  "problem.paystub_does_not_show":
+    "这份报税表需要 W-2 第 {box} 格的内容，而工资单上没有（{document_id}）。输入 W-2 以后，TaxFill 就可以继续。",
+  "problem.pay_schedule_not_covered":
+    "发薪日固定时，TaxFill 才能算出还没有发的工资（{document_id}）。输入 W-2 以后就可以继续。",
   "problem.income_code_not_covered":
     "{document_id}第 1 格的收入代码（Income code）是 {income_code}，TaxFill 不计算这种收入。",
   "problem.item_not_covered": "你说这一年有这种情况：{item}。TaxFill 目前还不计算它，所以不显示数字，以免漏掉这一项。",
@@ -81,7 +95,9 @@ export const checkup: Record<keyof typeof english, string> = {
   "problem.residency_not_settled":
     "还没有确定你是税务居民还是非税务居民，而这决定了用哪种表。“税务居民身份”页面会说明还缺什么。",
   "problem.residency_not_covered": "你这一年的税务身份是：{residency}。这个计算不支持这种情况。",
-  "problem.pay_without_w2_not_covered": "没有 W-2 的非税务居民（比如所有收入都在 Form 1042-S 上），TaxFill 不计算这种报税表。",
+  "problem.pay_without_w2_not_covered": "没有雇主发的、写在 W-2 上的工资时（比如所有收入都在 Form 1042-S 上），TaxFill 无法计算这份报税表。",
+  "problem.pay_paper_missing":
+    "你在 {year} 年有工作，但这里还没有工资的数字。请输入 W-2 表；如果还没收到，就输入最新一份工资单。",
   "problem.left_before_year_end":
     "你在美国的时间似乎到{last_day}就结束了。税务居民身份也可能在那时结束，这一年就要分成两段。TaxFill 不计算这种情况，可以请专业报税人士帮忙。",
   "problem.section_6013_election_not_covered": "按这里填的内容，你们夫妻选择了把非税务居民的一方当作税务居民（税法第 6013 条）。TaxFill 不计算作了这个选择的报税表。",
@@ -119,6 +135,8 @@ export const checkup: Record<keyof typeof english, string> = {
     "你的州税和地方税超过了可以扣除的上限，或者收入较高使上限降低了。TaxFill 在这种报税表上不计算这种情况。",
   "problem.excess_deferral_possible":
     "W-2 上存进 401(k) 等计划的钱，似乎超过了每年的上限。请对照原件看第 12 格。如果数字和原件一样，请尽快问计划的管理方怎样取出多存的部分。",
+  "problem.trump_account_contributions_over_limit":
+    "W-2 上，雇主存进 Trump account 的钱（第 12 格，代码 TA）超过了每年的上限。超出的部分要交税，TaxFill 不计算这种情况。",
   "problem.excess_social_security_not_covered":
     "几个雇主预扣的社会安全税加起来超过了全年上限。对分成两段的年度，TaxFill 不计算怎样拿回多出的部分。",
   "problem.savers_credit_may_be_due":
@@ -127,6 +145,8 @@ export const checkup: Record<keyof typeof english, string> = {
     "国税局曾经拒绝过你的低收入工作者抵免（EIC）。再次申请需要 Form 8862，TaxFill 不支持这张表。",
   "problem.credit_after_disallowance_not_covered":
     "国税局曾经拒绝过你的子女抵免或教育抵免。再次申请需要 Form 8862，TaxFill 不支持这张表。",
+  "problem.federal_public_benefit_undecided":
+    "你的抵免中有 {amount} 超过了这份报税表上的所得税。只有你（合报时你的配偶也可以）是美国公民、美国国民或“合格外国人”（Qualified alien，例如绿卡持有人），国税局才会付这部分。先确定这一点，TaxFill 才显示数字。",
   "problem.alternative_minimum_tax_not_covered":
     "可能还要按另一种方法算税，叫替代性最低税（Alternative minimum tax，Form 6251）。TaxFill 不计算它。",
   "problem.child_unearned_income_tax_not_covered":
@@ -153,6 +173,10 @@ export const checkup: Record<keyof typeof english, string> = {
     "你的外国税收抵免（Foreign tax credit）需要 Form 1116，TaxFill 不支持这张表。如果不申请这项抵免，TaxFill 可以继续计算，由你决定。",
   "problem.tips_beyond_box_7_not_covered":
     "{person}的小费超过了 W-2 第 7 格的数字。超出的部分需要另外的记录或表格，TaxFill 不支持。",
+  "problem.tips_beyond_code_tp_not_covered":
+    "{person}的小费超过了 W-2 第 12 格代码 TP 的数字。超出的部分需要另外的记录或表格，TaxFill 不支持。",
+  "problem.too_many_employers_not_covered":
+    "Schedule 1-A 上只能写五个雇主，而这一项的雇主更多：{item}。TaxFill 不生成需要另附的那一页。",
   "problem.tips_over_wage_base_not_covered":
     "{person}的工资超过了社会安全税的全年上限，W-2 第 7 格可能没有包括全部小费。TaxFill 不计算这种情况。",
   "problem.care_benefits_on_separate_return_not_covered":
@@ -199,6 +223,19 @@ export const checkup: Record<keyof typeof english, string> = {
     "你需要补交 1000 美元或以上，可能还有平时交税太少的罚款（第 38 行，Form 2210）。TaxFill 不计算它。国税局可以自己算出来，再寄账单给你。",
   "note.one_employer_withheld_too_much_social_security":
     "有一个雇主预扣的社会安全税超过了全年上限（{document_id}）。这笔钱不能通过报税表拿回来，请向雇主要。",
+  "note.year_not_over_yet":
+    "这一年到 {until} 才结束，所以这里的数字是估算。估算时假设你填的情况不再变化。如果你今天在美国，就假设你会一直待到年底，你填写的行程除外。",
+  "note.projected_from_paystub":
+    "还没有 W-2，所以这里用的是{documents}：今年到现在的工资和税，再加上剩下每个发薪日同样的数字。收到 W-2 后请输入，它会代替工资单。",
+  "note.newer_paystub_exists":
+    "{documents}上的发薪日期之后，又有过发薪日。改用最新一份工资单的数字，估算会更接近实际。",
+  "note.drafts_used": "国税局这一年的表格和说明还没有全部定稿。{forms} 上的数字用到了草稿，以后还可能变化。",
+  "note.work_authorization_not_answered":
+    "报税表第 1 页问你是不是美国公民、美国国民，或者可以在美国合法工作。这里还没有回答，所以 TaxFill 没有勾选那一格。它不影响金额。",
+  "note.main_home_not_answered":
+    "报税表第 1 页有一格：如果这一年一半以上的时间，你的主要住处（合报时还有你配偶的）在美国，就要勾选。这里还没有回答，所以 TaxFill 没有勾选。它不影响这里的金额。",
+  "note.federal_public_benefit_not_paid":
+    "抵免中有 {amount} 没有算进来（Schedule 3-A）。它超过了你的所得税，只有你（合报时你的配偶也可以）是美国公民、美国国民或“合格外国人”（Qualified alien，例如绿卡持有人），国税局才会付这部分。以你第一次申请这些抵免的那天为准。之后身份再改变，这一年的这笔钱也补不回来。",
   "note.treaty_exemption_not_claimed":
     "你的国家和美国有税收协定，可能适用于你的部分收入。这里的数字没有用到它。要不要申请，由你决定。",
   "note.treaty_not_checked":
@@ -218,6 +255,10 @@ export const checkup: Record<keyof typeof english, string> = {
     "你的收入超过了子女税收抵免（Child tax credit）和其他受抚养人抵免的范围，所以这里是 0。",
   "note.dependents_statement_needed": "表上只能写四位受抚养人，其他人要写在另附的说明里。",
   "note.education_credits_income_too_high": "你的收入超过了教育抵免（Education credits）的范围，所以这里是 0。",
+  "note.education_credits_need_a_work_number":
+    "从 2026 年起，要有可以用来工作的社会安全号（Social Security number）才能用教育抵免。按你的回答没有这样的号码，所以这里是 0。夫妻合报时，有一位有就够了。",
+  "note.student_needs_a_work_number":
+    "从 2026 年起，受抚养人本人要有可以用来工作的社会安全号，学费才能带来抵免。按你的回答，{person}没有这样的号码，所以没有算进来。",
   "note.education_credits_not_for_a_dependent":
     "有人把你报成了受抚养人，所以你不能用教育抵免。报你的那个人可能可以用。",
   "note.education_credits_not_on_separate_return": "夫妻分报时不能用教育抵免。",
@@ -243,7 +284,21 @@ export const checkup: Record<keyof typeof english, string> = {
   "note.student_loan_interest_not_allowed":
     "你税表上的学生贷款利息在这里没有扣除，因为这份报税表不允许。非税务居民要有美国的工资才能扣除，已婚的人则不能扣除。",
   "note.tips_and_overtime_not_on_separate_return": "夫妻分报时不能扣除小费和加班费，所以这里是 0。",
-  "note.vehicle_number_needed": "扣除车贷利息，还需要在 Schedule 1-A 第 22 行填写车辆识别号（VIN）。",
+  "note.tips_not_on_the_w2":
+    "有些小费没有扣除，因为这里只算 W-2 第 12 格用代码 TP 写明的小费。如果 W-2 上漏写了，请向雇主要更正的 W-2。",
+  "note.tips_on_the_w2_to_come":
+    "小费可能会让税变少。能扣除多少，要看 W-2 第 12 格代码 TP 的金额。工资单上没有这个数字，所以输入 W-2 之前，估算里没有这项扣除。",
+  "note.tips_occupation_not_listed":
+    "{person}的 W-2 第 14b 格只有职业代码 000，表示这种工作的小费不能扣除，所以没有算进来。",
+  "note.tips_by_employer_needed":
+    "Schedule 1-A 的第 4 行要按雇主分别写小费。TaxFill 只知道总数，所以只填了第 5 行，第 4 行是空的，请自己填写。",
+  "note.overtime_not_on_the_w2":
+    "有些加班费没有扣除。从 2026 年起，只有 W-2 第 12 格用代码 TT 写明的金额才能扣除。如果 W-2 上漏写了，请向雇主要更正的 W-2。",
+  "note.overtime_on_the_w2_to_come":
+    "加班费可能会让税变少。能扣除多少，要看 W-2 第 12 格代码 TT 的金额。工资单上没有这个数字，所以输入 W-2 之前，估算里没有这项扣除。",
+  "note.employer_number_needed":
+    "{form} 还要写每个雇主的名称和税号（EIN），W-2 上都有。这几处 TaxFill 没有填：{lines}。请自己补上。",
+  "note.vehicle_number_needed": "扣除车贷利息，还需要在 Schedule 1-A 的 Part IV 填写车辆识别号（VIN）。",
   "note.schedule_oi_open":
     "Schedule OI（Other Information，其他信息）和 Form 1040-NR 一起交，问的是你个人的情况。这几项 TaxFill 没有替你填：{items}。请自己回答，空着并不等于“否”。",
   "note.form_8843_goes_with_it": "这份报税表要附上 Form 8843，说明在美国的哪些天不计入。它不影响税额。",
@@ -268,6 +323,8 @@ export const checkup: Record<keyof typeof english, string> = {
     "卖出投资的收益是特意没有算进去的。按你的回答，你税务上的家（Tax home）在美国以外，所以这些收益不算美国收入。",
   "note.no_net_gain": "你卖出投资总的来说没有赚钱。非税务居民不能用这笔亏损抵减其他收入。",
   "note.itemized_larger_than_standard": "你的分项扣除，会比你选择的美印协定标准扣除更多。你可以比较一下两者。",
+  "note.gifts_without_itemizing":
+    "你捐出的钱没有用分项扣除，而是直接扣除，因为这样扣得至少一样多。这种方式最多算 1,000 美元，而且不能同时扣除州所得税。",
   "note.deductions_not_allowed_for_nonresident": "你填的支出里有几项没有扣除，因为非税务居民不能扣除它们。",
   "note.dependents_not_allowed_for_nonresident":
     "你列出的受抚养人对这份报税表没有影响。大多数非税务居民不能申报受抚养人。",
@@ -297,6 +354,7 @@ export const checkup: Record<keyof typeof english, string> = {
   "op.multiply": "相乘",
   "op.calculate": "根据前面各行算出",
   "op.sum_boxes": "把你的文件上各格的数字相加",
+  "op.projected_from_paystub": "来自工资单：今年到现在的金额，加上剩下的发薪日",
   "op.entered": "来自你的回答",
   "op.tax_table": "查国税局的税额表（Tax Table）",
   "op.tax_schedule": "按国税局适用于较高收入的税率算出（Tax Rate Schedules）",
@@ -305,6 +363,7 @@ export const checkup: Record<keyof typeof english, string> = {
   "op.excess_social_security": "超过全年上限的社会安全税",
   "op.eic_table": "查国税局的低收入工作者抵免表（EIC Table）",
   "op.fixed_amount": "法律规定的固定数额",
+  "op.federal_public_benefit": "抵免中只付给公民和“合格外国人”的部分",
   "op.treaty_exemption": "按你申请的税收协定不用交税的部分",
   "op.wages_less_treaty_exemption": "工资减去按协定不用交税的部分",
   "op.state_tax_on_taxed_wages": "州税，只算要交税的那部分工资",
@@ -317,6 +376,8 @@ export const checkup: Record<keyof typeof english, string> = {
     "按长期收益和合格股息的较低税率算出（Qualified Dividends and Capital Gain Tax Worksheet）",
   "op.capital_loss_limit": "亏损，最多到一年允许的数额",
   "op.itemized_deductions": "分项扣除，已经考虑上限",
+  "op.mortgage_insurance_phaseout": "房贷保险费，收入越高能扣的越少",
+  "op.gifts_floor": "捐款，先减去收入的 0.5%",
   "op.net_investment_income_tax": "净投资收入税（Net investment income tax），较高收入的人为投资收入多交的税",
   "op.student_loan_phaseout": "学生贷款利息，收入越高能扣的越少",
   "op.credit_phaseout": "抵免，收入越高能用的越少",

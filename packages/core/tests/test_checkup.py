@@ -1348,6 +1348,15 @@ def test_a_workspace_that_cannot_be_computed_is_still_checked(tmp_path):
     assert result.fica.findings[0].document_id == doc.id and result.computed is None and result.problems
 
 
+def test_a_year_that_is_only_an_estimate_is_not_compared(tmp_path):
+    """The calculator works 2026 too, on forms that are drafts in part. A filed return is not judged by it."""
+    for given in (checkup_facts(Workspace.open(tmp_path, 2026), today=TODAY), facts().model_copy(update={"year": 2026})):
+        result = run(filed(l1a=68000), given)
+        assert [(p.code, p.params) for p in result.problems] == [("year_not_covered", {"year": 2026})]
+        assert unable(result) == {"year_differs", "not_recomputed"}
+        assert (result.computed, result.line_diffs, result.deadlines, result.totals.difference) == (None, [], [], None)
+
+
 # ── the codes ────────────────────────────────────────────────────────────────
 def test_every_code_is_declared_and_used():
     source = open(module.__file__).read()

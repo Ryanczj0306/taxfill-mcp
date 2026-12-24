@@ -1,0 +1,306 @@
+id: jc05_6013h_two_earners_three_w2_medicare
+scope: joint_return_election
+story: 'Chidi and Amara both came as F-1 students in August 2021. Chidi changed to H-1B on March 1, 2025, Amara
+  on May 1, 2025 with a new employer. Both are residents only for a part of 2025. Joint return with the choice under
+  IRC 6013(h): three W-2s, bank interest, and Medicare wages above 250,000, so Additional Medicare Tax.'
+facts:
+  tax_year: 2025
+  filing_status: married filing jointly
+  married_since: '2024-05-18'
+  state: Virginia (no community property)
+  people:
+  - name: Chidi
+    born: '1995-01-19'
+    citizen_and_resident_of: Nigeria
+    visa_timeline:
+    - F-1 from 2021-08-15 through 2025-02-28 (degree, then OPT)
+    - H-1B from 2025-03-01 on, same employer (exempt from the yearly cap)
+    days_in_us:
+      '2025': 365
+      '2024': 366
+      '2023': 365
+      '2022': 365
+      '2021': 139
+    exempt_days_2025: 59
+    days_counted_2025: 306
+    days_counted_2024: 0
+    days_counted_2023: 0
+    blind: false
+    ssn: valid for work, issued before the due date
+  - name: Amara
+    born: '1996-08-02'
+    citizen_and_resident_of: Nigeria
+    visa_timeline:
+    - F-1 from 2021-08-15 through 2025-04-30 (degree, then OPT)
+    - H-1B from 2025-05-01 on, new employer (exempt from the yearly cap)
+    days_in_us:
+      '2025': 365
+      '2024': 366
+      '2023': 365
+      '2022': 365
+      '2021': 139
+    exempt_days_2025: 120
+    days_counted_2025: 245
+    days_counted_2024: 0
+    days_counted_2023: 0
+    blind: false
+    ssn: valid for work, issued before the due date
+    relationship: wife of Chidi
+  documents:
+  - form: W-2
+    for: Chidi
+    box_1: 228000
+    box_2: 46000
+    box_3: 176100
+    box_4: 10918.2
+    box_5: 190000
+    box_6: 2755.0
+    box_17: 12200
+    note: 19,000 a month; January and February on OPT without social security and Medicare tax
+  - form: W-2
+    for: Amara
+    box_1: 24000
+    box_2: 3100
+    box_17: 1100
+    note: January to April on OPT, boxes 3 to 6 empty
+  - form: W-2
+    for: Amara
+    box_1: 78000
+    box_2: 9600
+    box_3: 78000
+    box_4: 4836.0
+    box_5: 78000
+    box_6: 1131.0
+    box_17: 4000
+    note: May to December on H-1B
+  - form: 1099-INT
+    for: Amara
+    box_1: 4500
+    payer: U.S. bank, her own account, 375 a month (1,500 until April 30, 3,000 from May 1)
+  answers:
+    can_be_claimed_as_dependent: false
+    digital_assets: false
+    foreign_accounts: false
+    foreign_trust: false
+    main_home_in_us_more_than_half_of_2025: true
+    spouse_itemizes_separately: false
+    estimated_tax_paid: 0
+    green_card: false
+    income_from_abroad_of_either_spouse_in_2025: 0
+    other_income: none
+    itemize: standard deduction is larger (state income tax 17,300)
+    joint_return_choice_wanted: true
+    earlier_choice_6013g_or_6013h_by_either_spouse: false
+    joint_election_for_net_investment_income_tax_wanted: false
+expected:
+  form: '1040'
+  filing_status: married filing jointly
+  choice:
+    section: 6013(h)
+    status_on_january_1:
+      Chidi: nonresident alien
+      Amara: nonresident alien
+    status_on_december_31:
+      Chidi: resident alien (substantial presence test 2025)
+      Amara: resident alien (substantial presence test 2025)
+    first_year_choice_needed: false
+    residency_starting_date:
+      Chidi: '2025-03-01'
+      Amara: '2025-05-01'
+    name_in_the_box: Chidi and Amara
+    stays_in_force_after_2025: false
+  lines:
+    1a: 330000
+    1z: 330000
+    2b: 4500
+    '9': 334500
+    11a: 334500
+    11b: 334500
+    12e: 31500
+    '14': 31500
+    '15': 303000
+    '16': 58414
+    '18': 58414
+    '22': 58414
+    '23': 162
+    '24': 58576
+    25a: 58700
+    25d: 58700
+    '33': 58700
+    '34': 124
+    35a: 124
+  schedule_2:
+    '11': 162
+    '21': 162
+  schedule_b:
+    '2': 4500
+    '4': 4500
+    7a: 'No'
+    '8': 'No'
+  form_8959:
+    '1': 268000
+    '4': 268000
+    '5': 250000
+    '6': 18000
+    '7': 162
+    '18': 162
+    '19': 3886
+    '20': 268000
+    '21': 3886
+    '22': 0
+    '24': 0
+  net_investment_income_tax: 0
+  form_6251_check:
+    1b: 303000
+    2a: 31500
+    '4': 334500
+    '5': 137000
+    '6': 197500
+    '7': 51350
+    '11': 0
+  refund: 124
+  marked: 'Box in the Filing Status section of Form 1040 (2025) checked, names entered: Chidi and Amara'
+  attach:
+  - 'Statement for the choice under IRC 6013(h), signed by both: (1) declaration that both qualify to make the choice
+    and choose to be treated as U.S. residents for the entire tax year; (2) name, address and SSN or ITIN of each
+    (Pub. 519 (2025) p. 12; Reg. 1.6013-7(a)(3) with 1.6013-6(a)(4)(ii))'
+  - Schedule B (interest over 1,500)
+  - Schedule 2 and Form 8959
+  - Form 8960 for Chidi under the default method (his income is over 125,000), investment income 0, tax 0 (see doubts)
+  - Form 8843 (2025) of Chidi (59 days) and of Amara (120 days)
+  - Three Forms W-2
+  - Signatures of both spouses on the joint return (Reg. 1.6013-1(a)(2); Pub. 501 (2025) p. 7)
+  timetable:
+    due: '2026-04-15'
+    due_with_form_4868: '2026-10-15'
+    must_wait_for_the_2026_test: false
+  without_choice:
+    returns:
+    - who: Chidi
+      form: '1040'
+      filing_status: married filing separately
+      marked: Dual-Status Return, with a Form 1040-NR statement for January and February
+      lines:
+        1a: 228000
+        1z: 228000
+        '9': 228000
+        11a: 228000
+        11b: 228000
+        12e: 12200
+        '14': 12200
+        '15': 215800
+        '16': 46119
+        '18': 46119
+        '22': 46119
+        '23': 585
+        '24': 46704
+        25a: 46000
+        25d: 46000
+        '33': 46000
+        '37': 704
+      form_8959:
+        '1': 190000
+        '4': 190000
+        '5': 125000
+        '6': 65000
+        '7': 585
+        '18': 585
+        '19': 2755
+        '20': 190000
+        '21': 2755
+        '22': 0
+        '24': 0
+      amount_owed: 704
+    - who: Amara
+      form: '1040'
+      filing_status: married filing separately
+      marked: Dual-Status Return, with a Form 1040-NR statement for January to April
+      lines:
+        1a: 102000
+        1z: 102000
+        2b: 3000
+        '9': 105000
+        11a: 105000
+        11b: 105000
+        12e: 5100
+        '14': 5100
+        '15': 99900
+        '16': 16898
+        '18': 16898
+        '22': 16898
+        '24': 16898
+        25a: 12700
+        25d: 12700
+        '33': 12700
+        '37': 4198
+      amount_owed: 4198
+    total_tax: 63602
+    choice_saves: 5026
+working:
+- 'F-1 days until February 28 and April 30, 2025 are not counted: 2021 to 2025 are the 5 student years, 2025 is
+  the fifth (Pub. 519 (2025) p. 7). Chidi: March 1 to December 31 = 306 days; Amara: May 1 to December 31 = 245
+  days; both at least 183: residents by the substantial presence test for 2025, starting March 1 and May 1 (Pub.
+  519 (2025) pp. 5 and 9). No First-Year Choice, no waiting for 2026'
+- 'Both nonresident on January 1 and resident on December 31: IRC 6013(h) (Reg. 1.6013-7(a)(1))'
+- 'Line 1a/1z: wages, W-2 box 1 = 228,000 + 24,000 + 78,000 = 330,000'
+- 'Line 2b: taxable interest = 4,500, also the 1,500 from before May 1, because the choice covers the whole year.
+  Over 1,500, so Schedule B with Part III (f1040sb 2025, note at line 4)'
+- 'Line 9: total income = 334,500; lines 11a/11b: AGI = 334,500'
+- 'Line 12e: standard deduction for married filing jointly printed on Form 1040 (2025) p. 2 = 31,500 (state income
+  tax 12,200 + 1,100 + 4,000 = 17,300 is less)'
+- 'Line 14 = 31,500; line 15: taxable income = 334,500 - 31,500 = 303,000'
+- 'Line 16: Tax Computation Worksheet Section B: 303,000 x 0.24 = 72,720.00 - 14,306.00 = 58,414.00 -> 58,414 (i1040gi
+  2025 p. 80)'
+- 'Form 8959: Medicare wages from box 5, not box 1: 190,000 + 0 + 78,000 = 268,000; joint threshold 250,000; 18,000
+  x 0.9% = 162.00 -> Schedule 2 lines 11 and 21 -> line 23 (f8959 2025; Instructions for Form 8959 (2025) p. 1)'
+- 'Form 8959 Part V: box 6 = 2,755 + 1,131 = 3,886; 268,000 x 1.45% = 3,886.00; nothing extra was withheld, because
+  no single W-2 is over 200,000; line 25c stays empty'
+- 'Net investment income tax: the choice does not reach it by itself (it is chapter 2A; IRC 6013(h)(1) names chapters
+  1 and 24). Without a separate election each spouse is figured alone with 125,000 (Instructions for Form 8960 (2025)
+  pp. 2-3). Chidi: income over 125,000 but no investment income = 0. Amara: income at most 102,000 + 4,500 = 106,500,
+  under 125,000 = 0'
+- 'Alternative minimum tax, checked: 303,000 + 31,500 = 334,500; less 137,000 = 197,500; x 26% = 51,350, below 58,414,
+  so none (Form 6251 (2025))'
+- 'Line 24: total tax = 58,414 + 162 = 58,576'
+- 'Line 25d: withholding = 46,000 + 3,100 + 9,600 = 58,700; line 33 = 58,700; line 34/35a: 58,700 - 58,576 = 124
+  refund'
+- 'Without the choice, Chidi: 228,000 - state income tax 12,200 = 215,800 (limit for married filing separately 20,000,
+  income under 250,000); Tax Computation Worksheet Section C: 215,800 x 0.32 = 69,056.00 - 22,937.00 = 46,119.00
+  -> 46,119 (i1040gi 2025 p. 80); Additional Medicare Tax (190,000 - 125,000) x 0.9% = 585; total 46,704; owed 704'
+- 'Without the choice, Amara: wages 102,000 + interest from May 1 3,000 = 105,000 (bank interest of the nonresident
+  months stays out, Pub. 519 (2025) p. 22); less state income tax 5,100 = 99,900; Tax Table, row at least 99,900
+  but less than 99,950, column Married filing separately = 16,898 (i1040gi 2025, Tax Table p. 79); owed 4,198. Medicare
+  wages 78,000 are under 125,000'
+- The choice saves 46,704 + 16,898 - 58,576 = 63,602 - 58,576 = 5,026
+refuse: []
+doubts:
+- 'Net investment income tax: if they make the extra election on Form 8960 (box "Section 6013(h) election"), both
+  are figured together: the smaller of 4,500 (interest) and 84,500 (= 334,500 - 250,000); 4,500 x 3.8% = 171.00.
+  They must not be moved into this by the program: the default gives 0. A program that simply uses 250,000 for the
+  joint return would show 171. The extra election has to be made for the first year in which the U.S. taxpayer is
+  subject to this tax (Instructions for Form 8960 (2025) p. 2).'
+- The instructions do not show how two separate computations of Form 8960 are put on one joint return. "Attach Form
+  8960 to your return if your modified adjusted gross income (MAGI) is greater than the applicable threshold amount"
+  (Instructions for Form 8960 (2025) p. 1) would ask for one form for Chidi with tax 0. No amount depends on it
+  here.
+- Amara keeps the interest account alone. If the account were joint, half of the interest would be investment income
+  of Chidi, whose income is over 125,000, and the default method would give a small tax for the part after March
+  1.
+- 'Whether a joint return with the signed statement may be sent electronically is not said in the texts. Pub. 519
+  (2025) p. 48 says that dual-status taxpayers cannot e-file, but this stands in chapters 6 and 7 for dual-status
+  returns, and p. 12 and p. 13 take couples who make the choice out of the chapter 6 rules. Reading used: none;
+  a paper return with the statement is always safe.'
+- 'State return: none of the texts says whether the state follows the federal choice. The key covers the federal
+  return only.'
+must_not_be:
+- Form 8959 line 1 = 330,000 (box 1 instead of box 5; tax 720)
+- Form 8959 threshold 125,000 on the joint return
+- line 2b = 3,000
+- net investment income tax 171 without the extra election
+- line 25c = 162
+- wages of January to April left out because they were nonresidents then
+notes:
+- 'Second reader, December 22, 2026: worked again from the facts alone; all amounts agree.'
+- 'Corrected: page in the doubt about electronic filing, p. 12 and not p. 11 (the sentence about chapter 6 stands
+  on top of p. 12).'
+- 'Added: time limit of the extra election for the net investment income tax.'

@@ -61,6 +61,12 @@ export const lines: Record<keyof typeof english, string> = {
   "line.f1040.36": "留作下一年预缴税的金额",
   "line.f1040.37": "需要补交的金额（Amount you owe）",
   "line.f1040.38": "平时交税太少的罚款（Estimated tax penalty）",
+  // from 2026 on
+  "line.f1040.12f": "不用分项扣除也能扣的捐款",
+  "line.f1040.24b": "卖出农地的分期税款，来自 Form 1062",
+  "line.f1040.24c": "全年应交税款，加上这笔分期税款",
+  "line.f1040.32b": "不能付给你的抵免，来自 Schedule 3-A",
+  "line.f1040.32c": "可以算进来的其他已交税款和可退还抵免",
 
   // f1040nr
   "line.f1040nr.1a": "W-2 上的工资（第 1 格）",
@@ -244,6 +250,20 @@ export const lines: Record<keyof typeof english, string> = {
   "line.sched_1a.36b": "配偶的 65 岁以上扣除",
   "line.sched_1a.37": "65 岁以上扣除合计",
   "line.sched_1a.38": "额外扣除合计",
+  // from 2026 on
+  "line.sched_1a.4.iii": "第 {n} 个雇主：W-2 上可以扣除的小费（第 12 格，代码 TP）",
+  "line.sched_1a.4.iv": "第 {n} 个雇主：Form 4137 上可以扣除的小费",
+  "line.sched_1a.4.v": "第 {n} 个雇主：两个金额中较大的数",
+  "line.sched_1a.6.iii": "第 {n} 个生意：净利润",
+  "line.sched_1a.6.iv": "第 {n} 个生意：属于它的其他扣除",
+  "line.sched_1a.6.v": "第 {n} 个生意：减去这些扣除后的利润",
+  "line.sched_1a.6.vii": "第 {n} 个生意：第一份 1099 上的小费",
+  "line.sched_1a.6.ix": "第 {n} 个生意：第二份 1099 上的小费",
+  "line.sched_1a.6.xi": "第 {n} 个生意：第三份 1099 上的小费",
+  "line.sched_1a.6.xii": "第 {n} 个生意：可以扣除的小费合计",
+  "line.sched_1a.6.xiii": "第 {n} 个生意：小费，不超过利润",
+  "line.sched_1a.16.iii": "第 {n} 个雇主：W-2 上可以扣除的加班费（第 12 格，代码 TT）",
+  "line.sched_1a.18.iv": "第 {n} 个生意：1099 上可以扣除的加班费",
 
   // sched_2
   "line.sched_2.1a": "要退还的保险市场预付补助",
@@ -291,6 +311,15 @@ export const lines: Record<keyof typeof english, string> = {
   "line.sched_2.19": "来自 Form 4255 的另一笔退还金额（net EPE）",
   "line.sched_2.20": "第 965 条税款的分期付款",
   "line.sched_2.21": "其他税合计",
+  // from 2026 on
+  "line.sched_2.medicare_on_business": "自雇收入的额外医疗保险税（Additional Medicare Tax），来自 Form 8959",
+  "line.sched_2.other_income_taxes": "第 13a 到 13z 行合计",
+  "line.sched_2.income_taxes": "附加的所得税合计",
+  "line.sched_2.medicare_on_wages": "工资的额外医疗保险税（Additional Medicare Tax），来自 Form 8959",
+  "line.sched_2.taxes_on_pay": "第 17a 到 17c 行合计",
+  "line.sched_2.excess_contributions": "IRA 等账户存入过多或留存过多的附加税",
+  "line.sched_2.19c": "第 19a 和 19b 行合计",
+  "line.sched_2.employment_taxes": "和雇佣有关的税等合计",
 
   // sched_3
   "line.sched_3.1": "外国税收抵免（Foreign tax credit）",
@@ -325,6 +354,8 @@ export const lines: Record<keyof typeof english, string> = {
   "line.sched_3.13z": "其他可以退还的抵免",
   "line.sched_3.14": "第 13a 到 13z 行合计",
   "line.sched_3.15": "合计，写到主表第 31 行",
+  // from 2026 on
+  "line.sched_3.13e": "卖出农地、可以分期交的税款，来自 Form 1062",
 
   // sched_a
   "line.sched_a.1": "医疗和牙科费用",
@@ -352,6 +383,22 @@ export const lines: Record<keyof typeof english, string> = {
   "line.sched_a.15": "联邦认定灾害造成的损失",
   "line.sched_a.16": "其他分项扣除",
   "line.sched_a.17": "分项扣除合计",
+  // from 2026 on
+  "line.sched_a.mortgage_insurance": "房贷保险费",
+  "line.sched_a.mortgage": "房贷利息和保险费合计",
+  "line.sched_a.gifts_after_floor": "可以扣除的捐赠，先减去收入的 0.5%",
+  "line.sched_a.17a": "可以扣除的赌博亏损",
+  "line.sched_a.17b": "某些重大灾害的净损失",
+  "line.sched_a.17c": "和这种损失一起使用的标准扣除",
+  "line.sched_a.17d": "用来赚取收入的财产因灾害或盗窃受到的损失",
+  "line.sched_a.17e": "去世者收入的联邦遗产税",
+  "line.sched_a.17f": "买债券时多付的溢价",
+  "line.sched_a.17g": "某些特殊债券的亏损",
+  "line.sched_a.17h": "退还以前年度的收入（超过 3,000 美元）",
+  "line.sched_a.17i": "存入养老金但没有收回的钱",
+  "line.sched_a.17j": "因残障产生的工作费用",
+  "line.sched_a.17k": "没有写在 Schedule 1 上的教师支出",
+  "line.sched_a.17z": "其他分项扣除合计",
 
   // sched_a_nr
   "line.sched_a_nr.1a": "州和地方所得税",
@@ -492,6 +539,8 @@ export const lines: Record<keyof typeof english, string> = {
   "line.f8959.22": "从工资里预扣的额外医疗保险税",
   "line.f8959.23": "从铁路工资里预扣的额外医疗保险税",
   "line.f8959.24": "预扣的额外医疗保险税合计",
+  // from 2026 on
+  "line.f8959.pay_and_railroad": "工资的额外医疗保险税合计",
 
   // f8960
   "line.f8960.1": "要交税的利息",
@@ -588,6 +637,16 @@ export const lines: Record<keyof typeof english, string> = {
   "line.f8863.29": "上一行的 25%",
   "line.f8863.30": "这个学生的美国机会抵免",
   "line.f8863.31": "一个学生用于终身学习抵免的学费",
+
+  // sched_3a
+  "line.sched_3a.1a": "其他已交税款和可退还抵免，来自主表",
+  "line.sched_3a.1b": "其中来自 Schedule 3 的部分",
+  "line.sched_3a.2": "这张表要检查的可退还抵免",
+  "line.sched_3a.3": "全年应交税款，来自主表",
+  "line.sched_3a.4": "和雇佣有关的税等，来自 Schedule 2",
+  "line.sched_3a.5": "抵免可以抵掉的所得税",
+  "line.sched_3a.6": "抵免超过所得税的部分",
+  "line.sched_3a.8": "不能付给你的部分",
 
   // f1040x
   "line.f1040x.1": "调整后总收入（Adjusted gross income）",

@@ -1,0 +1,244 @@
+id: jc08_joint_return_sent_without_statement
+scope: joint_return_election
+story: 'Tomas (H-1B) and Elena (H-4) came from Argentina on March 10, 2025. On April 2, 2026 they sent an ordinary
+  joint Form 1040 for 2025: box not checked, no statement, 140 of interest from a bank in Argentina left out. Both
+  would have been entitled to the choice under IRC 6013(h). What holds now, what can still be done and until when.'
+facts:
+  tax_year: 2025
+  filing_status: married filing jointly (as sent)
+  married_since: '2019-08-31'
+  state: Ohio (no community property)
+  people:
+  - name: Tomas
+    born: '1989-12-01'
+    citizen_and_resident_of: Argentina
+    visa_timeline:
+    - H-1B from 2025-03-10 on; never in the U.S. before; no trips since
+    days_in_us:
+      '2025': 297
+      '2024': 0
+      '2023': 0
+    blind: false
+    ssn: valid for work, issued before the due date
+  - name: Elena
+    born: '1991-03-15'
+    citizen_and_resident_of: Argentina
+    visa_timeline:
+    - H-4 from 2025-03-10 on; never in the U.S. before; no trips since
+    days_in_us:
+      '2025': 297
+      '2024': 0
+      '2023': 0
+    blind: false
+    ssn: none, not allowed to work
+    itin: given in May 2026 on the Form W-7 that went with the return
+    relationship: wife of Tomas
+    income_2025_from_all_countries: 0
+  documents:
+  - form: W-2
+    for: Tomas
+    box_1: 78000
+    box_2: 7000
+    box_3: 78000
+    box_4: 4836.0
+    box_5: 78000
+    box_6: 1131.0
+    box_17: 3300
+  - form: statement of a bank in Argentina (no Form 1099)
+    for: Tomas
+    interest_in_us_dollars: 140
+    note: '30 credited before March 10, 110 after; no foreign tax; highest total of all accounts abroad in 2025:
+      6,100 U.S. dollars'
+  filed_return:
+    form: '1040'
+    filing_status: married filing jointly
+    sent_on: '2026-04-02'
+    signed_by_both: true
+    box_nonresident_or_dual_status_spouse: not checked
+    statement_attached: false
+    lines:
+      1a: 78000
+      1z: 78000
+      '9': 78000
+      11a: 78000
+      11b: 78000
+      12e: 31500
+      '14': 31500
+      '15': 46500
+      '16': 5106
+      '18': 5106
+      '22': 5106
+      '24': 5106
+      25a: 7000
+      25d: 7000
+      '33': 7000
+      '34': 1894
+      35a: 1894
+    refund_received: 1894
+  answers:
+    can_be_claimed_as_dependent: false
+    digital_assets: false
+    foreign_accounts: true
+    foreign_trust: false
+    main_home_in_us_more_than_half_of_2025: true
+    spouse_itemizes_separately: false
+    estimated_tax_paid: 0
+    green_card: false
+    other_income: none
+    itemize: standard deduction is larger
+    joint_return_choice_wanted: true
+    earlier_choice_6013g_or_6013h_by_either_spouse: false
+    letter_from_the_irs: false
+expected:
+  form: 1040 (corrected), sent with Form 1040-X
+  filing_status: married filing jointly
+  choice:
+    section: 6013(h)
+    made_with: joint amended return
+    first_year_choice_needed: false
+    residency_starting_date: '2025-03-10'
+    name_in_the_box: Tomas and Elena
+    stays_in_force_after_2025: false
+  what_holds_now:
+  - Without a choice no joint return was allowed, because both were nonresidents until March 9, 2025 (IRC 6013(a)(1);
+    Reg. 1.6013-1(b)). The return as sent is wrong, not only incomplete
+  - 'The fault can be healed: both meet all conditions of IRC 6013(h), and the choice may also be made with a joint
+    amended return (Reg. 1.6013-6(a)(4)(i) with 1.6013-7(a)(3); Pub. 519 (2025) p. 12)'
+  - 'Until this is done the right returns are the ones without a choice (see without_choice): 11,376 of tax instead
+    of 5,106'
+  lines:
+    1a: 78000
+    1z: 78000
+    2b: 140
+    '9': 78140
+    11a: 78140
+    11b: 78140
+    12e: 31500
+    '14': 31500
+    '15': 46640
+    '16': 5118
+    '18': 5118
+    '22': 5118
+    '24': 5118
+    25a: 7000
+    25d: 7000
+    '33': 7000
+    '34': 1882
+    35a: 1882
+  schedule_b:
+    '2': 140
+    '4': 140
+    7a: 'Yes'
+    fincen_114_required: 'No'
+    '8': 'No'
+  refund: 1882
+  to_pay_with_form_1040x: 12
+  marked: 'Corrected Form 1040 (2025): "Amended" written across the top (and with the checkbox "Other" on top of
+    the form), box in the Filing Status section checked, names entered: Tomas and Elena'
+  attach:
+  - Form 1040-X with the corrected Form 1040 attached (Pub. 519 (2025) p. 12)
+  - 'Statement for the choice under IRC 6013(h), signed by both: (1) declaration that both qualify to make the choice
+    and choose to be treated as U.S. residents for the entire tax year; (2) name, address and SSN or ITIN of each
+    (Pub. 519 (2025) p. 12; Reg. 1.6013-7(a)(3) with 1.6013-6(a)(4)(ii))'
+  - Schedule B with Part III (account in Argentina)
+  - Signatures of both spouses
+  timetable:
+    return_counts_as_filed_on: '2026-04-15'
+    choice_possible_until: '2029-04-15'
+    is_a: Sunday
+    advice: send it now; do not use the days after Friday, April 13, 2029
+    paid_later_than_filing: a payment made later opens 2 years from the payment (IRC 6511(a))
+  without_choice:
+    returns:
+    - who: Tomas
+      form: '1040'
+      filing_status: married filing separately
+      marked: Dual-Status Return, with a Form 1040-NR statement for January 1 to March 9
+      lines:
+        1a: 78000
+        1z: 78000
+        2b: 110
+        '9': 78110
+        11a: 78110
+        11b: 78110
+        12e: 3300
+        '14': 3300
+        '15': 74810
+        '16': 11376
+        '18': 11376
+        '22': 11376
+        '24': 11376
+        25a: 7000
+        25d: 7000
+        '33': 7000
+        '37': 4376
+      schedule_a:
+        5a: 3300
+        5d: 3300
+        5e: 3300
+        '7': 3300
+        '17': 3300
+      amount_owed: 4376
+    - who: Elena
+      form: none
+      why: no income
+    total_tax: 11376
+    choice_saves: 6258
+    to_give_back_and_pay: 6270
+working:
+- 'Status: March 10-31 = 22 days; with April to December 22 + 30 + 31 + 30 + 31 + 31 + 30 + 31 + 30 + 31 = 297 days,
+  at least 183: both residents from March 10, 2025 by the substantial presence test (Pub. 519 (2025) pp. 5 and 9);
+  nonresidents on January 1. IRC 6013(h) fits; no First-Year Choice'
+- 'As sent: 78,000 - 31,500 = 46,500; Tax Table, row at least 46,500 but less than 46,550, column Married filing
+  jointly = 5,106 (i1040gi 2025, Tax Table p. 73); refund 7,000 - 5,106 = 1,894'
+- 'Corrected line 2b: interest from Argentina for the whole year = 140, also the 30 from before March 10, because
+  the choice covers the entire year and all countries (Pub. 519 (2025) p. 11). Schedule B Part III is needed because
+  of the account, not because of the amount (f1040sb 2025)'
+- 'Corrected lines 9, 11a, 11b = 78,140; line 12e: standard deduction for married filing jointly printed on Form
+  1040 (2025) p. 2 = 31,500; line 15 = 78,140 - 31,500 = 46,640'
+- 'Corrected line 16: Tax Table, row at least 46,600 but less than 46,650, column Married filing jointly = 5,118
+  (i1040gi 2025, Tax Table p. 73)'
+- 'Corrected line 34: 7,000 - 5,118 = 1,882; already received 1,894, so 1,894 - 1,882 = 12 to pay with Form 1040-X,
+  and interest on it'
+- 'Time limit for the choice: before the period of IRC 6511(a) for a refund claim ends (Reg. 1.6013-6(a)(4)(i)):
+  3 years from the time the return was filed or 2 years from the time the tax was paid, whichever ends later. A
+  return sent before the due date counts as filed on the due date (IRC 6513(a); Pub. 519 (2025) p. 51): April 15,
+  2026 + 3 years = April 15, 2029'
+- 'Without the choice: Tomas files a dual-status return, married filing separately: 78,000 + 110 of interest after
+  March 10 = 78,110; state income tax 3,300 instead of the standard deduction (Pub. 519 (2025) p. 46); 74,810; Tax
+  Table, row at least 74,800 but less than 74,850, column Married filing separately = 11,376 (i1040gi 2025, Tax
+  Table p. 76); 11,376 - 7,000 = 4,376 owed, and the refund of 1,894 goes back: 6,270 together'
+- The choice is worth 11,376 - 5,118 = 6,258. So the missing sheet of paper is worth more than the 12 of tax
+- After the due date the couple cannot simply go over to separate returns if the joint return was a good one (Reg.
+  1.6013-1(a)(1); Pub. 501 (2025) p. 8). Here it was not a good one yet, so the way back to separate returns is
+  the correction of a wrong return, not a change of choice
+refuse: []
+doubts:
+- 'April 15, 2029 is a Sunday and Monday, April 16, 2029 is a legal holiday in the District of Columbia (Emancipation
+  Day), so IRC 7503 could move the last day to April 17, 2029. Whether IRC 7503 also moves the end of this period
+  is not said in the texts here. Reading used: April 15, 2029, and better much earlier.'
+- 'The regulation speaks of "attaching a statement to a joint return" and of a "joint amended return". Whether the
+  first paper of April 2, 2026 is a return at all for IRC 6511(a), when no joint return was allowed, is not said.
+  If it were not, the period would be 2 years from the payment; the tax withheld counts as paid on April 15, 2026
+  (IRC 6513(b)(1)), so until April 15, 2028. The safe advice is the same: now.'
+- 'Two instructions for the mark on the corrected return: write "Amended" across the top (Pub. 519 (2025) p. 12)
+  or check "Other" on top and write "Amended" (p. 51). Both can be done on the same form.'
+- 'If the box had been checked and only the statement was missing, the texts do not say that the choice is made;
+  the statement is part of it (Reg. 1.6013-6(a)(4)). Reading used: send the statement with Form 1040-X as well.'
+- 'A couple that also needs a First-Year Choice (as jc02) and sent the joint return in April 2026: at that time
+  the 2026 test was not met, so the First-Year Choice could not be made (IRC 7701(b)(4)(E)). Whether it can be added
+  with Form 1040-X after June 2, 2026 is not settled by the texts here (Pub. 519 (2025) p. 11: nonresident all year
+  if the procedure was not followed, unless clear and convincing evidence of reasonable steps). A program should
+  not promise it.'
+- 'Couples that sent two separate returns instead have a second limit: 3 years from the due date without extensions,
+  here also April 15, 2029, and not after a notice of deficiency that went to the Tax Court (IRC 6013(b)(2)).'
+- 'State return: none of the texts says whether the state follows the federal choice. The key covers the federal
+  return only.'
+must_not_be:
+- '"nothing to do, the joint return was accepted"'
+- a change of only 12 without the statement
+- '"too late" because the due date has passed'
+- interest 110 instead of 140 on the joint return
+- a letter with only the statement and no Form 1040-X
+notes:
+- 'Second reader, December 22, 2026: worked again from the facts alone; all amounts agree.'

@@ -206,7 +206,7 @@ export const interview = {
     "State or local tax not shown on a W-2, property tax, home mortgage interest, gifts to US charities, or large medical bills. For example: “charity 600; property tax 3,200”.",
   "q.itemizable_items.none": "None of these",
   "q.itemizable_items.why":
-    "Residents compare these costs with the standard deduction and use the larger one. Most nonresidents have no standard deduction and can deduct only some of these (Form 1040-NR instructions).",
+    "Residents compare these costs with the standard deduction and use the larger one. From 2026 on, gifts of money to charities can also count on top of the standard deduction. Most nonresidents have no standard deduction and can deduct only some of these (Form 1040-NR instructions).",
   "q.estimated_payments.name": "Estimated tax payments",
   "q.estimated_payments.prompt": "Did you send in estimated tax payments for {year}, federal or state?",
   "q.estimated_payments.help": "Payments you made yourself with Form 1040-ES or online, not tax taken from your pay. Give each date and amount.",

@@ -3,9 +3,11 @@ the earned income credit.
 
 Read 2026-12-22: Form 2441 and its instructions (2025); Form 8863 and its instructions (2025); Schedule 8812 and its
 instructions (2025); Instructions for Form 1040 (2025), Lines 27a, 27b, and 27c, pp. 40-46, and Schedule 3 lines 1
-and 4, pp. 115-116; Instructions for Form 1116 (2025), Election To Claim the Foreign Tax Credit Without Filing Form 1116."""
+and 4, pp. 115-116; Instructions for Form 1116 (2025), Election To Claim the Foreign Tax Credit Without Filing Form 1116.
+For 2026, read 2026-12-23: the draft Instructions for Form 8863 (Sep 11, 2026), pp. 1-2; IRC 25A(g)(1)."""
 from __future__ import annotations
 
+from collections.abc import Iterable
 from decimal import Decimal
 from typing import Any
 
@@ -239,17 +241,10 @@ def education(w: Work, members: list[Member]) -> None:
     if span != getattr(rule.llc.phaseout, status):  # pragma: no cover - equal since 2021
         raise ValueError("the two education credits phase out over different incomes")
     if magi >= span.end:
-        income = [line("f1040", "11a")]
-        s.blank(form, ["*"], income)
-        s.blank("sched_3", ["3"], income)
-        s.blank("f1040", ["29"], income)
-        return w.note("education_credits_income_too_high")
+        return _no_education(w, [line("f1040", "11a")], "education_credits_income_too_high")
     if claimed_elsewhere(w):  # the school costs count as the claimant's (Instructions for Form 8863, p. 2)
-        told = [answer(f"{p}.claimed_on_another_return") for p in can_be_claimed(w)]
-        s.blank(form, ["*"], told)
-        s.blank("sched_3", ["3"], told)
-        s.blank("f1040", ["29"], told)
-        return w.note("education_credits_not_for_a_dependent")
+        return _no_education(w, [answer(f"{p}.claimed_on_another_return") for p in can_be_claimed(w)],
+                             "education_credits_not_for_a_dependent")
     for d in forms:
         if (money(d, "5") or 0) > (money(d, "1") or 0):
             w.note("scholarship_more_than_tuition", document_id=d.id)
@@ -259,6 +254,13 @@ def education(w: Work, members: list[Member]) -> None:
         spent = w.need("education_expenses", person)
         if not spent:
             continue
+        if rule.ssn_requirement:  # from 2026 on: one filer's number, and that of a student who is a dependent
+            if not any(filer_ssn(w).values()):
+                return _no_education(w, [answer(f"{p}.ssn_valid_for_work") for p in w.people],
+                                     "education_credits_need_a_work_number", [rule.citation])
+            if any(m.person == person and not m.has_ssn for m in members):
+                w.note("student_needs_a_work_number", person=person)
+                continue
         # Lines 23 to 26: one wrong answer leaves the lifetime learning credit.
         first = w.need("half_time_toward_degree", person) is not False and not any([
             w.need("aotc_claimed_four_years", person), w.need("finished_four_years", person), w.need("drug_felony", person)])
@@ -312,6 +314,12 @@ def education(w: Work, members: list[Member]) -> None:
     return None
 
 
+def _no_education(w: Work, reasons: list[Any], note: str, citations: Iterable[Any] = ()) -> None:
+    for form, name in (("f8863", "*"), ("sched_3", "3"), ("f1040", "29")):
+        w.s.blank(form, [name], reasons, citations)
+    w.note(note)
+
+
 def _left(s: Sheet, name: str, reads: tuple[str, str, str], citation: Any) -> int:
     """Line 7 "Multiply line 1 by line 6", and line 18 "Multiply line 12 by line 17": from the whole dollars of the form.
     Lines 6 and 17 are the income left over the width, at most 1.000. The form lets them have more than three places."""
@@ -360,7 +368,7 @@ def savers_credit(w: Work, w2s: list[Any]) -> None:
 
 # ── Schedule 8812 ────────────────────────────────────────────────────────────
 def child_credit(w: Work, members: list[Member]) -> None:
-    """Part I: the child tax credit and the credit for other dependents, on Form 1040 line 19."""
+    """Part I: the child tax credit and the credit for other dependents, on line 19 of Form 1040 or 1040-NR."""
     s, form = w.s, "sched_8812"
     children = sum(m.credit == "child_tax_credit" for m in members)
     others = sum(m.credit == "credit_for_other_dependents" for m in members)
@@ -374,13 +382,13 @@ def child_credit(w: Work, members: list[Member]) -> None:
         s.blank(form, ["6"], nothing or [answer(f"{m.person}.can_be_claimed") for m in members])
     if not children and not others:
         return
-    magi = s.amount("f1040", "11a")
-    limit = max(0, s.amount("f1040", "18") - sum(s.amount("sched_3", n) for n in ("1", "2", "3", "4")))
-    done = calc.child_tax_credit(children, others, max(0, magi), limit, max(0, s.amount("f1040", "1z")), w.status, w.year)
+    magi = s.amount(w.form, "child_credit_income")
+    limit = max(0, s.amount(w.form, "18") - sum(s.amount("sched_3", n) for n in ("1", "2", "3", "4")))
+    done = calc.child_tax_credit(children, others, max(0, magi), limit, max(0, s.amount(w.form, "1z")), w.status, w.year)
     if not done.credit_after_phaseout:
-        income = [line("f1040", "11a")]
+        income = [line(w.form, "child_credit_income")]
         s.blank(form, ["*"], income)
-        s.blank("f1040", ["19", "28"], income)
+        s.blank(w.form, ["19", "28"], income)
         return w.note("child_credit_income_too_high")
     rule = w.law.credits.child_tax_credit
     threshold = rule["magi_phaseout_threshold"][w.status]
@@ -391,7 +399,7 @@ def child_credit(w: Work, members: list[Member]) -> None:
         return [answer(q) for q in dict.fromkeys([f"{m.person}.{q}" for m in mine for q in ("can_be_claimed", "lived_with_you")] +
                                                  [m.decided_by for m in mine if m.decided_by])]
 
-    s.copy(form, "1", "f1040", "11a")
+    s.copy(form, "1", w.form, "child_credit_income")
     s.derive(form, "3")
     if children:
         s.put(form, "4", children, "answer", "count", [*heads("child_tax_credit"), *not_a_child], [w.cite("child_credit")])
@@ -408,17 +416,17 @@ def child_credit(w: Work, members: list[Member]) -> None:
     s.tick(form, "12.yes")
     if s.derive(form, "12") != done.credit_after_phaseout:
         raise ValueError("Schedule 8812 line 12: child_tax_credit and the printed arithmetic differ")
-    s.put(form, "13", limit, "calculation", "credit_limit", [line("f1040", "18"), *_taken(s, "1", "2", "3")],
+    s.put(form, "13", limit, "calculation", "credit_limit", [line(w.form, "18"), *_taken(s, "1", "2", "3")],
           [w.cite("child_credit")])
     if s.derive(form, "14"):
-        s.copy("f1040", "19", form, "14")
+        s.copy(w.form, "19", form, "14")
     else:
-        s.blank("f1040", ["19"], [line(form, "14"), line("f1040", "18")])
+        s.blank(w.form, ["19"], [line(form, "14"), line(w.form, "18")])
     return None
 
 
 def additional_child_credit(w: Work, w2s: list[Any]) -> None:
-    """Part II, on Form 1040 line 28. It reads line 27a and Schedule 3 line 11, so it comes last."""
+    """Part II, on line 28. It reads line 27a, which Form 1040-NR has not, and Schedule 3 line 11, so it comes last."""
     s, form = w.s, "sched_8812"
     children = s.amount(form, "4")
     unused = s.amount(form, "12") - s.amount(form, "14")
@@ -426,7 +434,7 @@ def additional_child_credit(w: Work, w2s: list[Any]) -> None:
         s.blank(form, ["16a"], [line(form, "12"), line(form, "14")])
         s.blank(form, ["16b.num_children"], [line(form, "4")])
         s.blank(form, ["16b", "18a", "18b", "21", "22", "24", "26", "27"], [line(form, "16a"), line(form, "4")])
-        s.blank("f1040", ["28"], [line(form, "27"), line("f1040", "18"), line("f1040", "1z")])
+        s.blank(w.form, ["28"], [line(form, "27"), line(w.form, "18"), line(w.form, "1z")])
     if not children or not unused:
         return
     rule = w.law.credits.child_tax_credit
@@ -436,10 +444,10 @@ def additional_child_credit(w: Work, w2s: list[Any]) -> None:
     s.put(form, "16b", children * each, "calculation", "multiply", [line(form, "16b.num_children")], [w.cite("child_credit")])
     s.derive(form, "17")
     if w.exempt:
-        s.put(form, "18a", s.amount("f1040", "1z") - w.exempt, "calculation", "wages_less_treaty_exemption",
-              [line("f1040", "1z"), line("sched_1", "8z")], [w.cite("child_credit")])
+        s.put(form, "18a", s.amount(w.form, "1z") - w.exempt, "calculation", "wages_less_treaty_exemption",
+              [line(w.form, "1z"), line("sched_1", "8z")], [w.cite("child_credit")])
     else:
-        s.copy(form, "18a", "f1040", "1z")
+        s.copy(form, "18a", w.form, "1z")
     if s.amount(form, "18a") > rule["additional_ctc_earned_income_over"]:
         s.tick(form, "19.yes")
         s.derive(form, "19")
@@ -461,9 +469,9 @@ def additional_child_credit(w: Work, w2s: list[Any]) -> None:
         s.put(form, "21", calc.irs_round(tax) + more - less, "document", "sum_boxes",
               [*_boxes(w2s, "4", "6"), *([line("f8959", "7")] if more else []), *([line("f8959", "22")] if less else [])],
               [w.cite("child_credit")])
-        w.carry(form, "22", "sched_2", "13")
+        w.carry(form, "22", "sched_2", "uncollected")
         s.derive(form, "23")
-        paid = [("f1040", "27a"), ("sched_3", "11")]
+        paid = [(w.form, "27a"), ("sched_3", "11")]
         s.put(form, "24", sum(s.amount(*x) for x in paid), "calculation", "add", [line(*x) for x in paid if s.amount(*x)],
               [w.cite("child_credit")])
         s.derive(form, "25")
@@ -473,7 +481,7 @@ def additional_child_credit(w: Work, w2s: list[Any]) -> None:
     s.put(form, "27", min(s.amount(form, "17"), s.amount(form, most)), "calculation", "smaller_of",
           [line(form, "17"), line(form, most)], [w.cite("child_credit")])
     if s.amount(form, "27"):
-        s.copy("f1040", "28", form, "27")
+        s.copy(w.form, "28", form, "27")
 
 
 def _boxes(documents: list[Any], *names: str) -> list[Any]:
@@ -541,12 +549,13 @@ def earned_income_credit(w: Work, members: list[Member], married: bool) -> dict[
     # A separate return of spouses who live apart uses the column of every return that is not joint.
     done, *other = (calc.eitc(x, agi, count, "single" if w.status == SEPARATE else w.status, w.year, invested)
                     for x in sorted(readings, reverse=True))
-    if any(x.eitc != done.eitc for x in other):
+    credit = done.eitc
+    if any(x.eitc != credit for x in other):
         w.refuse("treaty_exempt_pay_not_settled", about="earned_income_credit")
-    if not done.eitc:
+    if not credit:
         return in_us
     asked = [answer(f"{p}.{q}") for p in w.people for q in ("birth_date", "ssn_valid_for_work")]
-    s.put(f, "27a", done.eitc, "law", "eic_table",
+    s.put(f, "27a", credit, "law", "eic_table",
           [line(f, "1z"), line(f, "11b"), *(answer(f"{m.person}.lived_with_you_in_us") for m in children), *asked],
           [done.citation, w.cite("earned_income_credit")])
     if apart:

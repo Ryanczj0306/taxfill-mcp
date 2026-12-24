@@ -1,0 +1,83 @@
+id: e01_single_68000
+scope: resident_w2
+story: Single engineer, one job, no children, wages 68,000 and 6,800 withheld. The 2026 twin of rw01.
+facts:
+  tax_year: 2026
+  filing_status: single
+  people:
+  - name: Ana
+    born: '1990-04-12'
+    status: U.S. citizen, in the U.S. all of 2026
+    ssn: valid for work, issued before the due date
+    blind: false
+  residency: U.S. citizen(s) or full-year resident(s) as stated under people
+  documents:
+  - form: W-2
+    for: Ana
+    box_1: 68000
+    box_2: 6800
+    box_3: 68000
+    box_4: 4216.0
+    box_5: 68000
+    box_6: 986.0
+  answers:
+    can_be_claimed_as_dependent: false
+    digital_assets: false
+    foreign_accounts: false
+    main_home_in_us_more_than_half_of_2026: true
+    citizen_or_work_authorized_when_filing: true
+    spouse_itemizes_separately: false
+    estimated_tax_paid: 0
+    other_income: none
+    itemize: standard deduction is larger
+expected:
+  form: '1040'
+  lines:
+    1a: 68000
+    1z: 68000
+    '9': 68000
+    11a: 68000
+    11b: 68000
+    12e: 16100
+    '14': 16100
+    '15': 51900
+    '16': 6136
+    '18': 6136
+    '22': 6136
+    24a: 6136
+    24c: 6136
+    25a: 6800
+    25d: 6800
+    '33': 6800
+    '34': 664
+    35a: 664
+  refund: 664
+  cells_by_pack_key:
+    f1040:
+      main_home_in_us: true
+      filing_status.single: true
+      digital_assets.no: true
+      citizen_or_work_authorized.you.yes: true
+working:
+- 'Line 1a/1z: wages, W-2 box 1 = 68,000'
+- 'Line 9: total income = 68,000; lines 11a/11b: AGI = 68,000'
+- 'Line 12e: standard deduction for single printed on Form 1040 (2026) p. 2 = 16,100 (also Rev. Proc. 2025-32 sec.
+  4.14, p. 18)'
+- 'Line 14: lines 12e + 12f + 13a + 13b = 16,100; line 15: taxable income = 68,000 - 16,100 = 51,900'
+- 'Line 16: Tax Table, row at least 51,900 but less than 51,950, column Single = 6,136 (Publication 1040 (2026) p.
+  8). Check: 5,800 + 22% x (51,925 - 50,400) = 6,135.50'
+- 'Line 22 = 6,136; line 24a: total tax = 6,136; line 24b (Form 1062) is blank, so line 24c = 6,136'
+- 'Line 25d: withholding = 6,800 (W-2 box 2)'
+- 'Lines 32a to 32c stay blank: nothing on lines 27a to 31, so no Schedule 3-A'
+- 'Line 33 = 6,800; line 34/35a: line 33 - line 24c = 6,800 - 6,136 = 664 refund'
+refuse: []
+doubts: []
+must_not_be:
+- 'refund 385 (the 2025 amounts: standard deduction 15,750, tax 6,415)'
+basis:
+  final:
+  - Form 1040 (2026), final, created 11/17/26 (irs-prior/f1040--2026.pdf)
+  - Rev. Proc. 2025-32 (irs-drop/rp-25-32.pdf) sec. 4.01 and 4.14
+  - 'Publication 1040 (2026), Aug 28, 2026: Tax Table pp. 2-13, Tax Computation Worksheet pp. 14-15, EIC Table pp.
+    16-27 (irs-prior/p1040--2026.pdf)'
+  draft: []

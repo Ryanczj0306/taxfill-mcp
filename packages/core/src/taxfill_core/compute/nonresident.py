@@ -1,7 +1,8 @@
-"""Form 1040-NR for one person who was a nonresident all of 2025: the rules shared by ``nonresident_wages`` and
+"""Form 1040-NR for one person who was a nonresident all of the year: the rules shared by ``nonresident_wages`` and
 ``nonresident_income``.
 
-Read 2026-12-22. "i1040nr" is the Instructions for Form 1040-NR (2025).
+Read 2026-12-22. "i1040nr" is the Instructions for Form 1040-NR (2025). The draft for 2026 (Dec 10, 2026), read 2026-12-23,
+keeps these rules; what it adds is under "From 2026 on".
 
 * Wages: i1040nr pp. 17-18, line 1a. Wages a treaty exempts are left off line 1a and go on line 1k and Schedule OI item L
   (p. 19), with the part on Form 1042-S first (Example 1) and the rest taken out of Form W-2, box 1 (Example 2).
@@ -13,7 +14,7 @@ Read 2026-12-22. "i1040nr" is the Instructions for Form 1040-NR (2025).
   on lines 3b and 7a. The payer used a 1099 because it took the person for a U.S. person; that changes neither the source
   nor the kind of the income. The tax is a flat rate on the gross dividend, qualified or not.
 * Bank interest and portfolio interest are not taxed (i1040nr p. 43, Lines 2a Through 2c, Exceptions).
-* Gains are taxed only when the person was in the U.S. at least 183 days in 2025 (i1040nr p. 43, category 4; IRC
+* Gains are taxed only when the person was in the U.S. at least 183 days in the year (i1040nr p. 43, category 4; IRC
   871(a)(2)). Every day of presence counts, also the days of a student that the residency test leaves out: a student can be
   a nonresident with 365 days. And the gain must be from U.S. sources, which for securities depends on the seller's tax
   home (Pub. 519 (2025) p. 20; IRC 865(g)). Losses count against gains and nothing is carried over.
@@ -28,41 +29,51 @@ Read 2026-12-22. "i1040nr" is the Instructions for Form 1040-NR (2025).
   is alike. So only the pay for work done as a student counts toward the yearly limit, and only the person knows it.
   Neither the treaties nor Pub. 901 say whether optional practical training counts: that is the person's position, and a
   note. No source says how India's standard deduction works in such a year, so that claim refuses.
+* From 2026 on, gifts of money have two ways (Public Law 119-21; the draft for 2026, line 12b, p. 22, and pp. 44-47): in
+  Schedule A, less 0.5% of the income, or on line 12b without Schedule A, up to $1,000 and beside India's standard
+  deduction. The return takes the way that deducts more. Schedule A's total is cut for an income in the 37% bracket.
+* From 2026 on, codes 02 and 04 in box 3a of Form 1042-S also stand beside a rate that is only reduced, so box 3b says
+  whether a payment was exempt (Instructions for Form 1042-S (2026), pp. 1 and 27-28).
+* Dependents, and with them the child tax credit, belong to residents of Canada and Mexico as on Form 1040 (the draft for
+  2026, pp. 18, 23 and 24). They are worked for the forms from 2026 on. Residents of South Korea and
+  students from India have them on narrower terms (Pub. 519 (2025), ch. 5), which refuse; everybody else has none.
 
 Alternative minimum tax is not figured because it cannot apply here: the only add-back is state tax within its limit, and
 the regular tax is higher everywhere in reach (test_compute_nonresident.py scans it)."""
 from __future__ import annotations
 
+import math
 from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import date
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 from fractions import Fraction
 from typing import Any
 
 from pydantic import BaseModel, ConfigDict
 
 from taxfill_core import calc
-from taxfill_core.compute import shared, w2
-from taxfill_core.compute.engine import ANY_BOX, Check, law, money, source
-from taxfill_core.compute.models import ComputedReturn, FactDocument, Note, Problem, Ref, ReturnFacts
+from taxfill_core.compute import common, credits, household, shared, w2
+from taxfill_core.compute.engine import ANY_BOX, Check, block, law, money, source
+from taxfill_core.compute.lines import printed
+from taxfill_core.compute.models import ComputedReturn, FactDocument, Note, Outcome, Problem, Ref, ReturnFacts
 from taxfill_core.compute.questions import Question
 from taxfill_core.compute.shared import PAYMENTS, boxes, check_words, entered
 from taxfill_core.compute.sheet import Sheet, answer, box, line
 from taxfill_core.knowledge import Citation, list_treaty_countries, load_treaty, normalize_treaty_country
-from taxfill_core.schedule_a import salt_limit
+from taxfill_core.schedule_a import salt_limit, work_schedule_a
 
 __all__ = [
     "ANSWERS", "INCOME_DOCUMENTS", "ON_W2", "QUESTIONS", "STUDENT_WAGES", "WAGE_DOCUMENTS", "as_student", "ask_arrival", "check", "check_investments",
     "SCHOOL_ANSWERS", "SCHOOL_COSTS", "SCHOOL_FORM", "compute", "has_investments", "investment_rates", "is_nonresident_return", "offer",
-    "schedule_nec", "school_notes", "slip_kind", "statuses",
+    "schedule_nec", "school_notes", "slip_kind", "statuses", "total_itemized",
 ]
 
 ME = "taxpayer"
 F, NEC, OI, SA = "f1040nr", "sched_nec", "sched_oi", "sched_a_nr"
 STATUSES = ("single", "married_filing_separately")
 
-# Form 1042-S, box 1 (income) and box 3a (chapter 3 exemption), 2025 form.
+# Form 1042-S, box 1 (income) and box 3a (chapter 3 exemption), 2025 and 2026.
 _NEC_CODES = {"01": "interest", "06": "dividends", "10": "royalties_industrial", "11": "royalties_film_tv",
               "12": "royalties_copyright"}
 _WAGE_CODES = ("18", "20")  # dependent personal services; studying and training
@@ -100,8 +111,9 @@ QUESTIONS = (
     Question(STUDENT_WAGES, "money", (Decimal("0.00"),)),
     Question(ON_W2, "money", (Decimal("0.00"),)),       # of that, the part in box 1 of one Form W-2; the person is its id
     Question("treaty_standard_deduction", "choice", ("do_not_claim",), _CHOICE, without="treaty_not_claimed"),
-    Question("spouse_itemizes", "yes_no"),               # also asked by resident_common, as is the next one
+    Question("spouse_itemizes", "yes_no"),               # also asked by resident_common, as are the next two
     Question("charity_not_cash", "money", (Decimal("0.00"),)),
+    Question("charity_not_public", "money", (Decimal("0.00"),)),  # of the gifts, what line 12b leaves out: IRC 170(p)
     Question("treaty_investment_rates", "choice", ("do_not_claim",), _CHOICE, without="treaty_not_claimed"),
     Question("dividends_from_us_companies", "yes_no", (True, False)),
     Question("interest_from_bank_deposits", "yes_no", (True, False)),
@@ -118,10 +130,10 @@ _OF_THE_CHOICE = (
     "nonresident_period_interest", "nonresident_period_dividends", "nonresident_period_qualified_dividends",
     "nonresident_period_other_withholding")
 ANSWERS = frozenset({
-    "any_w2", "birth_date", "blind", "claimed_as_dependent", "other_items", "marketplace_insurance", "foreign_accounts",
+    "any_job", "any_w2", "birth_date", "blind", "claimed_as_dependent", "other_items", "marketplace_insurance", "foreign_accounts",
     "itemizable_items", "itemized_amounts", *PAYMENTS, *PAYMENTS.values(), "w2_box14", "full_time_student",
     "treaty_exemption", *(q.id for q in QUESTIONS), "student_arrival_in_time", "ssn_valid_for_work", "main_home_in_us", "eic_child_of_another",
-    "eic_disallowed_before", *_OF_THE_CHOICE, *SCHOOL_ANSWERS,
+    "eic_disallowed_before", "citizen_or_work_authorized", "citizen_or_qualified_alien", *_OF_THE_CHOICE, *SCHOOL_ANSWERS,
 })
 
 
@@ -172,7 +184,17 @@ def _sum(amounts: Iterable[Decimal]) -> Decimal:
 
 
 def _rule(facts: ReturnFacts) -> dict[str, Any]:
-    return (law(facts.year).tax.model_extra or {})["nonresident_income"]
+    return block(facts.year, "nonresident_income")
+
+
+def _new_list(facts: ReturnFacts, key: str, name: str) -> list[str]:
+    """What a rule covers that the forms of 2025 do not have. Empty for that year."""
+    return [] if printed(F, "gifts", facts.year) is None else block(facts.year, "nonresident_new_rules")[key][name]
+
+
+def _new_source(year: int, key: str) -> Citation:
+    """Where a rule is printed that the forms of 2025 have no line for."""
+    return Citation.model_validate(block(year, "nonresident_new_rules")[key])
 
 
 def _statutory(facts: ReturnFacts) -> Decimal:
@@ -215,22 +237,52 @@ def _changed_status(facts: ReturnFacts) -> bool:
     return any(not as_student(s) for s in statuses(facts))
 
 
-def slip_kind(document: FactDocument) -> str | None:
+def _two_digits(document: FactDocument, name: str) -> str:
+    return str(document.boxes.get(name) or "").strip().zfill(2)
+
+
+def _withheld_at(document: FactDocument) -> Decimal | None:
+    """Form 1042-S, box 3b, in percent. None when it is blank or no number."""
+    try:
+        rate = Decimal(str(document.boxes.get("3b") or "").strip().rstrip("% "))
+    except InvalidOperation:
+        return None
+    return rate if rate.is_finite() else None
+
+
+def _exemption(facts: ReturnFacts, document: FactDocument) -> str:
+    """Form 1042-S, box 3a. "" when the payment was not exempt: no code, or one that the year's form also has beside a
+    reduced rate."""
+    code = _two_digits(document, "3a")
+    reduced = code in _codes_beside_a_rate(facts) and (_withheld_at(document) or 0) > 0
+    return "" if code == "00" or reduced else code
+
+
+def _codes_beside_a_rate(facts: ReturnFacts) -> list[str]:
+    return _new_list(facts, "exemption_codes_beside_a_rate", "codes")
+
+
+def _exempt_or_reduced(facts: ReturnFacts, document: FactDocument) -> bool:
+    """Whether box 3a leaves open what the payer did, because it needs box 3b and that is blank or no number."""
+    return _two_digits(document, "1") in _NEC_CODES and _exemption(facts, document) == "04" and (
+        "04" in _codes_beside_a_rate(facts) and _withheld_at(document) is None)
+
+
+def slip_kind(facts: ReturnFacts, document: FactDocument) -> str | None:
     """What a Form 1042-S reports: 'wages' or 'scholarship' (exempt by treaty), 'untaxed' interest, a Schedule NEC kind, or
     None for a combination with no rule here (income connected with a U.S. business, teaching, prizes, pensions)."""
-    code, exemption = (str(document.boxes.get(b) or "").strip().zfill(2) for b in ("1", "3a"))
-    exemption = "" if exemption == "00" else exemption
+    code, exemption = _two_digits(document, "1"), _exemption(facts, document)
     if exemption == "04" and (code in _WAGE_CODES or code == "16"):
         return "scholarship" if code == "16" else "wages"
     if exemption in ("02", "05") and code in ("01", "29"):
         return "untaxed"
-    if exemption == "" or exemption == "04" and code != "06":
+    if exemption == "" or exemption == "04" and (code != "06" or _exempt_or_reduced(facts, document)):
         return _NEC_CODES.get(code)
     return None
 
 
 def _slips(facts: ReturnFacts, kind: str) -> list[FactDocument]:
-    return [d for d in _of(facts, "1042-S") if slip_kind(d) == kind]
+    return [d for d in _of(facts, "1042-S") if slip_kind(facts, d) == kind]
 
 
 def school_notes(facts: ReturnFacts) -> list[Note]:
@@ -246,7 +298,7 @@ def school_notes(facts: ReturnFacts) -> list[Note]:
 
 def has_investments(facts: ReturnFacts) -> bool:
     return bool(_of(facts, *_INVESTMENTS)) or any(
-        slip_kind(d) in ("untaxed", *_NEC_CODES.values()) for d in _of(facts, "1042-S"))
+        slip_kind(facts, d) in ("untaxed", *_NEC_CODES.values()) for d in _of(facts, "1042-S"))
 
 
 def _w2_wages(facts: ReturnFacts) -> Decimal:
@@ -408,7 +460,7 @@ def _rows(facts: ReturnFacts) -> list[_Row]:
     if royalty:
         out += [_Row(royalty, d, "2", money(d, "2") or Decimal(0)) for d in _of(facts, "1099-MISC")]
     for d in _of(facts, "1042-S"):
-        kind = slip_kind(d)
+        kind = slip_kind(facts, d)
         if kind in _NEC_CODES.values():
             out.append(_Row(kind, d, "2", money(d, "2") or Decimal(0)))
     return [r for r in out if r.amount]
@@ -470,6 +522,9 @@ def check(c: Check, *, investments: bool) -> None:
             c.refuse("document_owner_not_covered", document_id=d.id, owner=d.owner)
     if facts.residency.country is None:
         c.need("citizenship")
+    elif _claims_dependents(facts):
+        c.need("claimed_as_dependent")
+        household.dependents(_work(facts, c))
     elif facts.dependents and _shipped(facts) in ("canada", "mexico", "korea", "india"):
         c.refuse("dependents_not_covered")  # p. 17: only for these residents, and U.S. nationals
     if not documents and not _slips(facts, "wages") and not _slips(facts, "scholarship") and not investments:
@@ -488,6 +543,7 @@ def check(c: Check, *, investments: bool) -> None:
             c.refuse("item_not_covered", item=item)
     shared.check_payments(c)
     shared.check_box14_told(c, documents)
+    shared.work_authorization(Sheet(facts.year), F, c, (ME,))
     if documents and worked_abroad(c):
         c.refuse("answer_not_covered", question="worked_outside_us", person=ME)
     for d in _of(facts, "1098-E"):
@@ -528,8 +584,13 @@ def _check_slips(c: Check, investments: bool) -> None:
     for d in _of(c.facts, "1042-S"):
         if not d.boxes.get("1"):
             c.need_box(d, "1")
-        elif slip_kind(d) is None or not investments and slip_kind(d) not in ("wages", "scholarship"):
+        elif (kind := slip_kind(c.facts, d)) is None or not investments and kind not in ("wages", "scholarship"):
             c.refuse("income_code_not_covered", document_id=d.id, income_code=str(d.boxes["1"]))
+        elif _exempt_or_reduced(c.facts, d):
+            if d.boxes.get("3b"):
+                c.add("missing", "box_not_readable", document_id=d.id, box="3b")
+            else:
+                c.need_box(d, "3b")
         for name in ("2", "10"):
             if money(d, name) is None:
                 c.need_box(d, name)
@@ -643,8 +704,8 @@ def check_investments(c: Check) -> None:
         return
     rates = investment_rates(country)
     if any(getattr(rates, kind).rate != _statutory(facts) for kind in kinds):
-        exempt = [slip_kind(d) for d in _of(facts, "1042-S")
-                  if slip_kind(d) in kinds and str(d.boxes.get("3a") or "").strip().zfill(2) == "04"]
+        exempt = [slip_kind(facts, d) for d in _of(facts, "1042-S")
+                  if slip_kind(facts, d) in kinds and _exemption(facts, d) == "04" and not _exempt_or_reduced(facts, d)]
         said = (c.need if exempt else c.offer)("treaty_investment_rates")
         if said == "claim":
             for kind in kinds:
@@ -685,16 +746,29 @@ def _check_figures(c: Check, items: dict[str, Decimal]) -> None:
         for d in documents:
             if not money(d, "16") and any(key[0] == d.id for key in _state_boxes(facts)):
                 c.need_box(d, "16")
-    # Schedule A line 1b prints $40,000. The $20,000 of a separate return and the reduction over $500,000 of income are
-    # not in the form's own arithmetic.
+    # Schedule A line 1b prints the limit of a single return. The half of it for a separate return and the reduction for a
+    # high income are not in the form's own arithmetic.
     limit, reduced, _ = salt_limit(law(facts.year).tax.salt_cap, agi, status)
     if (reduced or status != "single") and _state_tax(facts) > limit:
         c.refuse("state_tax_limit_not_covered")
-    # Pub. 526 has further limits above 20% of income.
-    if items.get("charity", 0) > Decimal(str(law(facts.year).tax.schedule_a.charitable_lowest_limit_rate)) * max(0, agi):
-        c.refuse("charity_limit_not_covered")
+    if items.get("charity"):
+        form = Sheet(facts.year)
+        # Pub. 526 has further limits above 20% of income, for Schedule A. Line 12b has the one of 60% alone.
+        over = items["charity"] > shared.schedule_a_figures(facts.year).charitable_lowest_limit_rate * max(0, agi)
+        if over and not form.prints(F, "gifts"):
+            c.refuse("charity_limit_not_covered")
+        else:
+            itemized, not_public = _schedule_a(form, facts), Decimal(0)
+            if _way(form, facts, itemized, not_public).gifts:
+                not_public = c.need("charity_not_public") or not_public
+                if not_public > items["charity"]:
+                    c.add("missing", "facts_contradict", questions=["itemized_amounts", "charity_not_public"])
+            if over and form.amount(SA, "2") and _way(form, facts, itemized, not_public).itemizes:
+                c.refuse("charity_limit_not_covered")
     if agi > 0:
         shared.check_savers_credit(c, documents, ME, agi)
+    if _claims_dependents(facts) and not c.problems:
+        _fill(_work(facts, c))  # what Schedule 3-A asks depends on the amounts
 
 
 # ── the forms ────────────────────────────────────────────────────────────────
@@ -706,11 +780,31 @@ class _TreatyItem:
     citations: list[Citation]
 
 
+def _claims_dependents(facts: ReturnFacts) -> bool:
+    return bool(facts.dependents) and _shipped(facts) in _new_list(facts, "dependents_as_on_form_1040", "countries")
+
+
+def _work(facts: ReturnFacts, check: Check) -> common.Work:
+    w = common.Work(facts)
+    w.check = check
+    return w
+
+
 def compute(facts: ReturnFacts, scope_id: str) -> ComputedReturn:
-    s, notes, entries = Sheet(facts.year), [], {}
+    w = _work(facts, Check(facts))
+    outcome = _fill(w)
+    return ComputedReturn(
+        year=facts.year, form="1040-NR", filing_status=facts.filing_status, scope_id=scope_id, forms=w.s.forms,
+        boxes=w.s.boxes, entries=w.entries, not_due=w.s.not_due, notes=w.notes, outcome=outcome)
+
+
+def _fill(w: common.Work) -> Outcome:
+    facts, s, notes, entries = w.facts, w.s, w.notes, w.entries
     documents, exempt = _of(facts, "W-2"), _exempt_wages(facts)
+    members = household.dependents(w) if _claims_dependents(facts) else []
     s.tick(F, f"filing_status.{facts.filing_status}")
     s.tick(F, "digital_assets.no")
+    shared.work_authorization(s, F, w.check, (ME,))
     s.forms[F] = {}
 
     # income connected with work in the U.S.
@@ -751,8 +845,12 @@ def compute(facts: ReturnFacts, scope_id: str) -> ComputedReturn:
         tax = calc.tax_from_taxable_income(s.amount(F, "15"), facts.filing_status, facts.year)
         s.put(F, "16", tax.tax, "law", "tax_table" if tax.method == "tax_table" else "tax_schedule", [line(F, "15")],
               [tax.citation])
-        for name in ("18", "22"):
-            s.derive(F, name)
+        s.derive(F, "18")
+        if members:
+            credits.child_credit(w, members)
+            if s.amount(F, "19"):
+                s.derive(F, "21")
+        s.derive(F, "22")
 
     # other taxes
     medicare_withheld = shared.taxes_on_wages(s, facts, documents)
@@ -763,9 +861,13 @@ def compute(facts: ReturnFacts, scope_id: str) -> ComputedReturn:
     _not_on_the_front(s, facts)
     if s.amount(F, "23a") or s.amount(F, "23b"):
         s.derive(F, "23d")
-    s.derive(F, "24")
+    s.derive(F, "total_tax")
 
     _payments(s, facts, documents, medicare_withheld, notes)
+    if members:
+        credits.additional_child_credit(w, documents)
+        household.tick_dependents(w, members)
+    shared.refundable_credits(s, F, w.check, notes)
     s.derive(F, "33")
     outcome = shared.refund_or_owed(s, F)
     _schedule_oi(s, facts, treaty, entries, notes)
@@ -776,9 +878,7 @@ def compute(facts: ReturnFacts, scope_id: str) -> ComputedReturn:
             raise ValueError(f"{form} has no text line {sorted(set(texts) - known)}")
 
     _more_notes(facts, outcome.amount if outcome.kind == "owed" else 0, notes)
-    return ComputedReturn(
-        year=facts.year, form="1040-NR", filing_status=facts.filing_status, scope_id=scope_id, forms=s.forms,
-        boxes=s.boxes, entries=entries, not_due=s.not_due, notes=notes, outcome=outcome)
+    return outcome
 
 
 def _treaty_items(facts: ReturnFacts, exempt: _Exempt) -> list[_TreatyItem]:
@@ -809,38 +909,110 @@ def _treaty_items(facts: ReturnFacts, exempt: _Exempt) -> list[_TreatyItem]:
     return out
 
 
-def _deductions(s: Sheet, facts: ReturnFacts, notes: list[Note]) -> None:
-    items = _says(facts, "itemized_amounts") or {}
-    state, left_out = _state_boxes(facts), state_tax_left_out(facts)
+def _schedule_a(s: Sheet, facts: ReturnFacts) -> int:
+    """Schedule A (Form 1040-NR): state tax and gifts of money. Its total, or 0 when there is nothing to put on it."""
+    year, state, gifts = facts.year, _state_boxes(facts), (_says(facts, "itemized_amounts") or {}).get("charity")
     if state and _state_tax(facts):
-        if not left_out:
+        if not state_tax_left_out(facts):
             s.add_boxes(SA, "1a", state)
-            s.forms[SA]["1a"].source.citations.append(source(facts.year, "nonresident_state_tax"))
+            s.forms[SA]["1a"].source.citations.append(source(year, "nonresident_state_tax"))
         else:
             s.put(SA, "1a", _state_tax(facts), "calculation", "state_tax_on_taxed_wages",
                   [*(box(*key) for key in state), *(box(*key) for key in boxes(_of(facts, "W-2"), "16")), line(F, "1a"),
-                   line(OI, "1e"), *(answer(key) for key in facts.answers if key.endswith(f".{ON_W2}"))], [source(facts.year, "nonresident_state_tax")])
+                   line(OI, "1e"), *(answer(key) for key in facts.answers if key.endswith(f".{ON_W2}"))], [source(year, "nonresident_state_tax")])
         s.derive(SA, "1b")
-    if left_out:
+    if gifts and s.prints(F, "gifts"):  # above 60% of the income nothing counts, and above 20% the most it could be is worked
+        gifts = min(gifts, Decimal(math.floor(_most_gifts(facts))))  # here, to compare: ``_check_figures`` lets no such schedule go out
+    if gifts:
+        s.put(SA, "2", calc.irs_round(gifts), "answer", "entered", [answer(f"{ME}.itemized_amounts")], [source(year, "nonresident_gifts")])
+    return total_itemized(s, facts.filing_status, _agi(facts)) if SA in s.forms else 0
+
+
+def _most_gifts(facts: ReturnFacts) -> Decimal:
+    """60% of the income, the limit for money given to public charities: IRC 170(b)(1)(G)(i)."""
+    return shared.schedule_a_figures(facts.year).charitable_cash_limit_rate * max(0, _agi(facts))
+
+
+def total_itemized(s: Sheet, status: str, income: int) -> int:
+    """Schedule A (Form 1040-NR) from the gifts on: its total. ``income``: Form 1040-NR line 11b.
+
+    From 2026 on worksheets of the instructions give lines 4 and 9, the same ones as for Schedule A (Form 1040): gifts less
+    0.5% of the income, and the cut in the 37% bracket. Lines 13a to 13c of the return are not covered, so 0."""
+    gifts = s.amount(SA, "2")
+    if not s.prints(SA, "8z"):
+        if gifts:
+            s.derive(SA, "gifts")
+        return s.derive(SA, "total")
+    done = work_schedule_a(
+        law(s.year), income, status, state_local_income_taxes=s.amount(SA, "1b"), gifts_cash=gifts,
+        cash_gifts_all_to_60_percent_organizations=True,  # not asked: ``_check_figures`` refuses above the lowest limit
+        standard_deduction_amount=0, schedule_1a_deduction=0, qbi_deduction=0)
+    if gifts:
+        s.put(SA, "4", done.lines.get(printed("sched_a", "gifts", s.year), 0), "law", "gifts_floor",
+              [line(SA, "2"), line(F, "11b")], [source(s.year, "nonresident_gifts")])
+        s.derive(SA, "gifts")
+    limited = done.lines.get(f"{printed('sched_a', 'total', s.year)}.may_be_limited", False)
+    s.tick(SA, "9.may_be_limited" if limited else "9.not_limited")
+    parts = [line(SA, name) for name in ("1b", "gifts") if s.number(SA, name) in s.forms[SA]]
+    if done.itemized_total < sum(s.amount(SA, name) for name in ("1b", "gifts")):
+        return s.put(SA, "total", done.itemized_total, "law", "itemized_deductions", [*parts, line(F, "11b")],
+                     [_new_source(s.year, "itemized_limit")])
+    return s.put(SA, "total", done.itemized_total, "calculation", "add" if len(parts) > 1 else "copy", parts)
+
+
+@dataclass(frozen=True)
+class _Way:
+    """How the return deducts: Schedule A, or without it the standard deduction of a student from India and, from 2026 on,
+    gifts of money on line 12b."""
+    itemizes: bool
+    standard: calc.StandardDeductionResult | None = None  # claimed, also when Schedule A is larger
+    gifts: int = 0
+
+
+def _way(s: Sheet, facts: ReturnFacts, itemized: int, not_public: Decimal) -> _Way:
+    """One or the other (i1040nr p. 21; IRC 170(p)): the one that deducts more. ``not_public``: gifts that line 12b leaves
+    out. The 0.5% does not come off there, but the limit of 60% of the income holds."""
+    standard, gifts = None, 0
+    if offer(facts) == "standard" and _says(facts, "treaty_standard_deduction") == "claim":
+        standard = calc.standard_deduction(facts.filing_status, facts.year, 0, int(bool(_says(facts, "blind"))))
+    if s.prints(F, "gifts"):
+        given = calc.irs_round((_says(facts, "itemized_amounts") or {}).get("charity", Decimal(0)) - not_public)
+        gifts = min(given, law(facts.year).charitable_contributions.nonitemizer.cap.for_status(facts.filing_status),
+                    calc.irs_round(_most_gifts(facts)))
+    elif standard is None:
+        return _Way(itemizes=True)
+    if (standard.amount if standard else 0) + gifts < itemized:
+        return _Way(itemizes=True, standard=standard)
+    return _Way(itemizes=False, standard=standard, gifts=gifts)
+
+
+def _deductions(s: Sheet, facts: ReturnFacts, notes: list[Note]) -> None:
+    itemized = _schedule_a(s, facts)
+    way = _way(s, facts, itemized, _says(facts, "charity_not_public") or Decimal(0))
+    if state_tax_left_out(facts) and (way.itemizes or not itemized):
         notes.append(Note(code="state_tax_on_exempt_wages_left_out"))
-    if items.get("charity"):
-        s.put(SA, "2", calc.irs_round(items["charity"]), "answer", "entered", [answer(f"{ME}.itemized_amounts")], [source(facts.year, "nonresident_gifts")])
-        s.derive(SA, "5")
-    itemized = s.derive(SA, "8") if SA in s.forms else 0
+    items = _says(facts, "itemized_amounts") or {}
     if any(items.get(k) for k in ("real_estate_tax", "personal_property_tax", "mortgage_interest", "medical")):
         notes.append(Note(code="deductions_not_allowed_for_nonresident"))
-    if offer(facts) == "standard" and _says(facts, "treaty_standard_deduction") == "claim":
-        blind = bool(_says(facts, "blind"))
-        standard = calc.standard_deduction(facts.filing_status, facts.year, 0, int(blind))
-        if standard.amount >= itemized:  # one or the other (p. 21)
-            s.forms.pop(SA, None)
-            s.put(F, "12", standard.amount, "law", "standard_deduction",
-                  [answer(f"{ME}.{q}") for q in ("treaty_standard_deduction", "birth_date", "blind")],
-                  [standard.citation, source(facts.year, "nonresident_india")])
-            return
-        notes.append(Note(code="itemized_larger_than_standard"))
-    if itemized:
-        s.copy(F, "12", SA, "8")
+    if way.itemizes:
+        if way.standard:
+            notes.append(Note(code="itemized_larger_than_standard"))
+        if itemized:
+            s.copy(F, "deduction", SA, "total")
+        return
+    if way.gifts and s.amount(SA, "1b") + s.amount(SA, "2") > way.gifts:
+        notes.append(Note(code="gifts_without_itemizing"))
+    s.forms.pop(SA, None)
+    s.boxes.pop(SA, None)
+    if way.standard:
+        s.put(F, "deduction", way.standard.amount, "law", "standard_deduction",
+              [answer(f"{ME}.{q}") for q in ("treaty_standard_deduction", "birth_date", "blind")],
+              [way.standard.citation, source(facts.year, "nonresident_india")])
+    if way.gifts:
+        income = [line(F, "11b")] if way.gifts == calc.irs_round(_most_gifts(facts)) else []
+        s.put(F, "gifts", way.gifts, "law", "smaller_of",
+              [*(answer(f"{ME}.{q}") for q in ("itemized_amounts", "charity_not_public")), *income],
+              [law(facts.year).charitable_contributions.citation, _new_source(facts.year, "gifts_without_itemizing")])
 
 
 def schedule_nec(s: Sheet, facts: ReturnFacts, entries: dict[str, dict[str, str]], notes: list[Note]) -> None:
@@ -945,12 +1117,13 @@ def _payments(
     if "sched_3" in s.forms:
         s.derive("sched_3", "15")
         s.copy(F, "31", "sched_3", "15")
-        s.derive(F, "32")
 
 
 # ── Schedule OI ──────────────────────────────────────────────────────────────
-def _us_date(iso: str) -> str:
-    return date.fromisoformat(iso).strftime("%m/%d/%y")
+def _us_date(s: Sheet, iso: str) -> str:
+    """As item G asks for it: mm/dd/yy in the eight places of 2025's form, mm/dd/yyyy in the ten of 2026's."""
+    places = next(f.maxlen for f in s.pack(OI).fields if f.line == "g.visit_1.entered")
+    return date.fromisoformat(iso).strftime("%m/%d/%Y" if places == 10 else "%m/%d/%y")
 
 
 # What the note ``schedule_oi_open`` can name. A treaty's own item comes as "treaty_1.months_claimed".
@@ -976,7 +1149,7 @@ def _schedule_oi(
     changes = [(a["status"], b["status"], str(b["start"])) for a, b in zip(periods, periods[1:]) if a["status"] != b["status"]]
     if changes:
         s.tick(OI, "f.yes")
-        out["f.details"] = "; ".join(f"Changed status from {a} to {b} on {_us_date(day)}" for a, b, day in changes)
+        out["f.details"] = "; ".join(f"Changed status from {a} to {b} on {_us_date(s, day)}" for a, b, day in changes)
     elif periods:
         s.tick(OI, "f.no")
     else:
@@ -985,9 +1158,9 @@ def _schedule_oi(
              if str(a) <= f"{year}-12-31" and str(b) >= f"{year}-01-01"]
     if stays and len(stays) <= 8:
         for i, (arrived, left) in enumerate(stays, 1):
-            out[f"g.visit_{i}.entered"] = _us_date(arrived)
+            out[f"g.visit_{i}.entered"] = _us_date(s, arrived)
             if left < f"{year}-12-31":
-                out[f"g.visit_{i}.departed"] = _us_date(left)
+                out[f"g.visit_{i}.departed"] = _us_date(s, left)
     else:
         still_open.append("g")
     days = {y: _days(facts, y) for y in (year - 2, year - 1, year)}
@@ -1044,7 +1217,7 @@ def _more_notes(facts: ReturnFacts, owed: int, notes: list[Note]) -> None:
             facts.residency.next_year or "", "payer_form_depends_on_status"))
     if _of(facts, "1099-INT") or _slips(facts, "untaxed"):
         add("interest_not_taxed")
-    if facts.dependents:
+    if facts.dependents and not _claims_dependents(facts):
         add("dependents_not_allowed_for_nonresident")
     notes += school_notes(facts)
     choice = (facts.residency.result or {}).get("first_year_choice") or {}

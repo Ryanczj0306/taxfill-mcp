@@ -5,20 +5,25 @@ and "I don't know" is reported as that."""
 from __future__ import annotations
 
 import re
+from collections import Counter
 from collections.abc import Mapping
 from datetime import date
 from typing import Any
 
 from taxfill_core import residency_profile
-from taxfill_core.compute import residence, shared
+from taxfill_core.benefit_status import benefit_answer, benefit_view
+from taxfill_core.compute import paystubs, residence, shared
 from taxfill_core.compute.engine import YEARS, all_questions, checked, law, money
+from taxfill_core.compute.lines import printed
 from taxfill_core.compute.models import Dependent, FactDocument, FactsResult, Note, Problem, ReturnFacts
-from taxfill_core.compute.questions import ABOUT_DOCUMENTS, SAME_PAPER, is_none, read_answer
+from taxfill_core.compute.questions import ABOUT_DOCUMENTS, ABOUT_PAIRS, is_none, read_answer
 from taxfill_core.compute.resident_treaty import treaty_state
+from taxfill_core.compute.years import ESTIMATE_YEARS, RETURN_YEARS
 from taxfill_core.extract import DOC_SPECS
 from taxfill_core.entered_documents import EnteredDocumentError, list_documents
 # Private in core: which free-text rows record an answer, and who counts as married for the year.
 from taxfill_core.intake import _married_for_year, _mentions_1095a, _mentions_dependent_care, _mentions_foreign_account
+from taxfill_core.presence import counted_to
 from taxfill_core.schemas.profile import Profile
 from taxfill_core.workspace import Workspace
 
@@ -45,11 +50,11 @@ _USUALLY_ON = {
 }
 _ITEMS_USUALLY_ON = {
     "interest_or_dividends": ("2b", "3b"), "investment_sales": ("7a",), "self_employment": ("8", "23"),
-    "unemployment": ("8", "sched_1.7"), "overtime_pay": ("13b",), "tip_income": ("13b",), "car_loan_interest": ("13b",),
+    "unemployment": ("8", "sched_1.7"), "overtime_pay": ("schedule_1a",), "tip_income": ("schedule_1a",), "car_loan_interest": ("schedule_1a",),
     "student_loan_interest": ("10", "sched_1.21"), "ira_contribution": ("10", "sched_1.20"),
     "education_costs": ("20", "29", "sched_3.3"), "foreign_tax_paid": ("20", "sched_3.1"),
 }
-_NONRESIDENT_TOO = {"8": "8", "10": "10", "13b": "13c", "19": "19", "23": "23b", "25b": "25b", "26": "26"}
+_NONRESIDENT_TOO = {"8": "8", "10": "10", "schedule_1a": "schedule_1a", "19": "19", "23": "23b", "25b": "25b", "26": "26"}
 
 
 def _missing(code: str, **params: Any) -> Problem:
@@ -79,9 +84,11 @@ def facts_from_workspace(
     year = ws.year
     if year not in YEARS:
         return FactsResult(problems=[_out("year_not_covered", year=year)])
-    if today <= date(year, 12, 31):
+    running = today <= date(year, 12, 31)
+    if running and year not in ESTIMATE_YEARS:
         return FactsResult(problems=[_out("year_not_over", year=year)])
     problems: list[Problem] = []
+    notes = [Note(code="year_not_over_yet", params={"until": f"{year}-12-31"})] if running else []
     damaged = False
     with ws.locked():
         profile = Profile.model_validate(ws.load_profile() or {})
@@ -93,16 +100,24 @@ def facts_from_workspace(
             problems += [_missing(p.code, **p.params) for p in exc.problems]
     files = {f"documents/entered/{d.id}.json" for d in documents}
     answers, unknown = _answers(profile, interview, year, problems, {d.id for d in documents})
+    if year in ESTIMATE_YEARS:
+        documents, open_, more_notes = paystubs.stand_in(profile, documents, answers, unknown, year, today)
+        problems += open_
+        notes += more_notes
     if not damaged:
-        problems += _inventory(profile, files) + _employers(profile, documents, year)
-    residency, open_, notes = residence.settle(profile, interview, year, today)
+        problems += _inventory(profile, files, documents) + _employers(profile, documents, year)
+    residency, open_, more_notes = residence.settle(profile, interview, year, counted_to(year, today))
     problems += open_
+    notes += more_notes
     choice = residence.choice_sent(residency, answers.get(CHOICE), *(sent or (None, None)))
     joint = residence.joint_return(
         residency, residence.spouse_residency(profile, interview, year), residence.choice_left(answers.get(CHOICE), choice))
     status, more = _filing_status(profile, interview, year, joint, residency is not None and residency.status != "resident")
     problems += more
     dependents = _dependents(profile, interview, problems)
+    if status is not None and printed("f1040", "credits_held_back", year):  # the forms from 2026 on
+        answers |= _on_the_filing_day(profile, status, year, today)
+        unknown = [k for k in unknown if k not in answers]
     if residency is None or open_ or status is None or damaged:  # without every document no scope can be judged
         return FactsResult(problems=_unique(problems), first_year_choice=choice)
     facts = ReturnFacts(
@@ -115,7 +130,7 @@ def facts_from_workspace(
         choice = "not_open"  # by the days of the year itself, which only that scope counts
         facts = without_choice(facts, choice)
         scope, inside = checked(facts)
-    problems = _unique([*problems, *inside.problems])
+    problems = _unique([*problems, *(paystubs.on_the_paystub(p, documents) for p in inside.problems)])
     return FactsResult(facts=None if problems else facts, problems=problems, scope_id=scope.id, offered=inside.offered,
                        first_year_choice=choice)
 
@@ -128,7 +143,7 @@ def likely_lines(ws: Workspace, *, today: date | None = None) -> frozenset[tuple
     """The lines (form, line) of a return as typed that the facts on record make likely to have an amount, beside those every
     return has: to ask for them first. Nothing is worked out, so open questions do not matter. What cannot be read names none."""
     year = ws.year
-    if year not in YEARS:
+    if year not in RETURN_YEARS:
         return frozenset()
     with ws.locked():
         profile, interview = Profile.model_validate(ws.load_profile() or {}), ws.load_interview() or {}
@@ -153,20 +168,21 @@ def likely_lines(ws: Workspace, *, today: date | None = None) -> frozenset[tuple
     if answers.get("taxpayer.child_care"):
         names.add("20")
     if any(shared.born_65(year, answers.get(f"{who}.birth_date")) for who in ("taxpayer", "spouse")):
-        names.add("13b")
+        names.add("schedule_1a")
     if any((said := answers.get(f"taxpayer.{q}")) and not is_none(said) for q in ("estimated_payments", "prior_year_overpayment_applied")):
         names.add("26")
     tax = law(year).tax
     if any((money(d, "5") or 0) > tax.additional_medicare_tax.single_w2_filing_trigger for d in documents if d.kind == "W-2"):
-        names.update(("23", "sched_2.11"))
+        names.update(("23", "sched_2.medicare_on_wages"))
         if {"2b", "3b", "7a"} & names:
-            names.add("sched_2.12")
+            names.add("sched_2.net_investment")
     residency, *_ = residence.settle(profile, interview, year, today or date.today())
     if residency is not None and residency.status == "resident" and treaty_state(ReturnFacts(
             year=year, form="1040", filing_status="single", residency=residency, documents=documents, answers=answers)) == "student":
         names.update(("8", "sched_1.8z"))
     out = {tuple(name.split(".")) if "." in name else ("f1040", name) for name in names}
-    return frozenset(out | {("f1040nr", _NONRESIDENT_TOO[name]) for name in names if name in _NONRESIDENT_TOO})
+    out |= {("f1040nr", _NONRESIDENT_TOO[name]) for name in names if name in _NONRESIDENT_TOO}
+    return frozenset((form, printed(form, name, year)) for form, name in out)
 
 
 def _unique(problems: list[Problem]) -> list[Problem]:
@@ -198,7 +214,7 @@ def _answers(
     def about(person: str, id_: str) -> list[str]:
         """The documents a key names, as many as its question is about; else none."""
         named = person.split("+") if id_ in ABOUT_DOCUMENTS and person not in people else []
-        return named if len(named) == (2 if id_ == SAME_PAPER else 1) else []
+        return named if len(named) == (2 if id_ in ABOUT_PAIRS else 1) else []
 
     def deleted(person: str, id_: str) -> bool:
         return not set(about(person, id_)) <= ids
@@ -246,6 +262,21 @@ def _answers(
     return out, unknown
 
 
+def _on_the_filing_day(profile: Profile, status: str, year: int, today: date) -> dict[str, bool]:
+    """What the profile settles of the two questions about the status on the day the return is filed. A citizen or green card
+    holder may work. benefit_status.py reads who is a citizen, a national or a qualified alien; its other answers are open."""
+    def card_or_citizen(person: Any) -> bool:
+        since = getattr(person, "lpr_start", None)
+        return person is not None and residency_profile.answered(person.us_person) and person.us_person.value and (
+            not residency_profile.answered(since) or since.value <= today)
+
+    spouse = profile.household.spouse if profile.household is not None else None
+    out = {f"{name}.citizen_or_work_authorized": True
+           for name, person in (("taxpayer", profile.identity), ("spouse", spouse)) if card_or_citizen(person)}
+    paid = {"qualified": True, "not_listed": False}.get(benefit_answer(status, *benefit_view(profile, year, today)))
+    return out if paid is None else {**out, "taxpayer.citizen_or_qualified_alien": paid}
+
+
 def _main_home(profile: Profile, year: int) -> bool | None:
     """Whether the homes on record were in the 50 states or DC for more than half the year; None when they leave it
     open. Instructions for Form 1040 (2025), line 27a: "United States" is the 50 states and the District of Columbia."""
@@ -266,11 +297,14 @@ def _main_home(profile: Profile, year: int) -> bool | None:
     return False if len(abroad - here) >= half else None
 
 
-def _inventory(profile: Profile, entered: set[str]) -> list[Problem]:
+def _inventory(profile: Profile, entered: set[str], documents: list[FactDocument]) -> list[Problem]:
     """Documents the profile names and nobody typed in."""
-    out = []
+    out, projected = [], Counter(d.owner for d in documents if d.projected)
     for row in profile.income_documents:
         if row.status == "not_applicable" or row.file in entered or any(m(row.kind) for m in _MARKERS.values()):
+            continue
+        if projected[row.owner] and _names("W-2", row.kind.casefold()):  # a pay stub stands in for it
+            projected[row.owner] -= 1
             continue
         if _is_another_form(row.kind):  # nothing the person could type in would answer this
             out.append(_out("document_kind_not_covered", document_kind=row.kind, owner=row.owner))
@@ -287,9 +321,11 @@ def _is_another_form(kind: str) -> bool:
     """Whether a row names an information return that cannot be typed in here (1099-LTC, 1098). A row is free text: "W-2
     from the library" and "broker's 1099" are documents still to be entered."""
     said = kind.casefold()
-    if any(re.search(rf"(?<![0-9a-z]){re.escape(k.casefold())}(?![0-9a-z-])", said) for k in DOC_SPECS):
-        return False
-    return _FORM_NAME.search(said) is not None
+    return not any(_names(k, said) for k in DOC_SPECS) and _FORM_NAME.search(said) is not None
+
+
+def _names(kind: str, said: str) -> bool:
+    return re.search(rf"(?<![0-9a-z]){re.escape(kind.casefold())}(?![0-9a-z-])", said) is not None
 
 
 def _employers(profile: Profile, documents: list[FactDocument], year: int) -> list[Problem]:

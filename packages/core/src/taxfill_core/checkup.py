@@ -34,7 +34,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from taxfill_core import calc
 from taxfill_core.calc import fica_principal_status, irs_round
 from taxfill_core.compute import nonresident, residence
-from taxfill_core.compute.engine import YEARS, compute_return, law, money
+from taxfill_core.compute.engine import compute_return, law, money
 from taxfill_core.compute.facts import CHOICE, facts_from_workspace, without_choice
 from taxfill_core.compute.models import (
     STATUS_OF_BOX,
@@ -53,6 +53,7 @@ from taxfill_core.compute.models import (
 from taxfill_core.compute.shared import state_tax_boxes
 from taxfill_core.compute.sheet import Sheet
 from taxfill_core.compute.w2 import same_name
+from taxfill_core.compute.years import RETURN_YEARS
 from taxfill_core.discovery import load_form_pack
 from taxfill_core.entered_documents import EnteredDocumentError, list_documents
 from taxfill_core.extract import DOC_SPECS
@@ -62,6 +63,7 @@ from taxfill_core.form_1040x import form_1040x
 from taxfill_core.form_1040x_nr import amend_1040nr
 from taxfill_core.intake import _married_for_year  # private in core: who counts as married for the year
 from taxfill_core.knowledge import Citation
+from taxfill_core.presence import counted_to
 from taxfill_core.read_return import COUNT_LINES, KEY_LINES, PARENTHESES_LINES, FiledForm, FiledReturn
 from taxfill_core.residency_profile import answered
 from taxfill_core.schemas.formpack import split_relation_guard
@@ -77,7 +79,7 @@ __all__ = [
     "AmendmentDraft", "ArithmeticCheck", "Checkup", "CheckupFacts", "Deadline", "DocumentCheck", "FicaCheck", "FicaFinding", "FicaPart",
     "FilingHistory", "FormCheck", "IrsAdjusted", "LineDiff", "NotCompared", "Reason", "ReturnTotals", "TaxPayment", "Totals", "Unable",
     "WithTreaty",
-    "amendment_draft", "checkup", "checkup_facts", "claims_on",
+    "amendment_draft", "checkup", "checkup_facts", "claims_on", "known_facts",
 ]
 
 # ── codes ────────────────────────────────────────────────────────────────────
@@ -719,18 +721,29 @@ class _Unables(list):
 
 
 # ── the facts of a workspace ─────────────────────────────────────────────────
+def _not_this_year(year: int) -> Problem:
+    return Problem(code="year_not_covered", params={"year": year}, kind="out_of_scope")
+
+
 def checkup_facts(ws: Workspace, *, today: date | None = None) -> CheckupFacts:
-    """:func:`facts_from_workspace`, and beside it everything a check can use when the return cannot be computed."""
+    """:func:`known_facts` for a check, which only a year with final law and forms has."""
+    if ws.year not in RETURN_YEARS:
+        return CheckupFacts(year=ws.year, problems=[_not_this_year(ws.year)])
+    return known_facts(ws, today=today)
+
+
+def known_facts(ws: Workspace, *, today: date | None = None) -> CheckupFacts:
+    """:func:`facts_from_workspace`, and beside it everything a check or a question can use when the return cannot be computed."""
     today = today or date.today()
     with ws.locked():
         result = facts_from_workspace(ws, today=today, sent=_sent(ws))
         out = CheckupFacts(year=ws.year, facts=result.facts, problems=result.problems, offered=result.offered,
                            choice_sent=result.first_year_choice)
-        if ws.year not in YEARS or today <= date(ws.year, 12, 31):
+        if any(p.code in ("year_not_covered", "year_not_over") for p in result.problems):
             return out
         profile = Profile.model_validate(ws.load_profile() or {})
         interview = ws.load_interview() or {}
-        out.residency, out.residency_problems, _ = residence.settle(profile, interview, ws.year, today)
+        out.residency, out.residency_problems, _ = residence.settle(profile, interview, ws.year, counted_to(ws.year, today))
         out.spouse = residence.spouse_residency(profile, interview, ws.year)
         out.choice_continues = residence.choice_continues(profile, interview, ws.year, out.residency)
         marital = profile.household.marital_status if profile.household is not None else None
@@ -1643,7 +1656,7 @@ def _standard_amounts(year: int) -> frozenset[int]:
 def claims_on(filed: FiledReturn) -> frozenset[str]:
     """The treaty questions that this return answers itself with a claim: a standard deduction on Form 1040-NR, pay taken out
     as exempt, and income in a column of Schedule NEC below 30%."""
-    if not filed.ok or filed.year not in YEARS:
+    if not filed.ok or filed.year not in RETURN_YEARS:
         return frozenset()
     lines = _Filed(filed, filed.year)
     found = {
@@ -2685,7 +2698,7 @@ def checkup(filed: FiledReturn, facts: ReturnFacts | CheckupFacts, history: Fili
     given, history, today = _given(facts), history or FilingHistory(), today or date.today()
     unable = _Unables()
     year = given.year
-    readable = filed.ok and filed.year == year and year in YEARS
+    readable = filed.ok and filed.year == year and year in RETURN_YEARS
     if not filed.ok:
         unable.say("filed_return_not_read", codes=[p.code for p in filed.problems if p.blocking])
     elif not readable:
@@ -2701,7 +2714,7 @@ def checkup(filed: FiledReturn, facts: ReturnFacts | CheckupFacts, history: Fili
     compared = filed if readable else FiledReturn(ok=False)
     given = _as_sent(given, compared, history)
     computed, problems = None, list(given.problems)
-    stopped = _not_judged(compared, given, history)
+    stopped = _not_judged(compared, given, history) if year in RETURN_YEARS else _not_this_year(year)
     if stopped is not None:
         problems = [stopped]
     elif given.facts is not None:
@@ -2711,7 +2724,7 @@ def checkup(filed: FiledReturn, facts: ReturnFacts | CheckupFacts, history: Fili
             problems = exc.problems
     if computed is None:
         unable.say("not_recomputed")
-    history, twice = _counted_once(lines, computed, history, year) if year in YEARS else (history, 0)
+    history, twice = _counted_once(lines, computed, history, year) if year in RETURN_YEARS else (history, 0)
     not_compared: list[NotCompared] = []
     if computed is not None and form is not None:
         computed, not_compared = _carried(computed, lines, form)
@@ -2734,10 +2747,10 @@ def checkup(filed: FiledReturn, facts: ReturnFacts | CheckupFacts, history: Fili
         undecided = trace.undecided(diffs)
     on_return = bool(lines.get("sched_3", "11"))
     arithmetic, checked = _arithmetic(lines)
-    fica = _fica(given, history, on_return, unable) if year in YEARS else FicaCheck()
+    fica = _fica(given, history, on_return, unable) if year in RETURN_YEARS else FicaCheck()
     undated = _Unables()
-    dates = _deadlines(lines, form, history, fica, year, today, undated) if year in YEARS else []
-    claimable = _claimable(dates, history, year, today) if year in YEARS else None
+    dates = _deadlines(lines, form, history, fica, year, today, undated) if year in RETURN_YEARS else []
+    claimable = _claimable(dates, history, year, today) if year in RETURN_YEARS else None
     others = _others(status, computed.filing_status if computed is not None else None, history)
     totals, back = _totals(lines, form, computed, history, claimable, unable, undecided, others)
     with_treaty = None if trace is None else _with_treaty(trace, form, checks, history, claimable, others)
@@ -2778,7 +2791,7 @@ def amendment_draft(result: Checkup, filed: FiledReturn, history: FilingHistory 
     a difference alone never leads here."""
     history, out, missing = history or FilingHistory(), AmendmentDraft(), _Unables()
     computed = result.computed
-    if result.year in YEARS:
+    if result.year in RETURN_YEARS:
         history, _ = _counted_once(_Filed(filed, result.year), computed, history, result.year)
     if not filed.ok or filed.form is None or filed.year != result.year:
         missing.say("filed_return_not_read")

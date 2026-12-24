@@ -1,10 +1,10 @@
 """``resident_common``: a U.S. resident all year, any filing status, with wages, interest, dividends and simple stock sales.
 
 Beside what ``resident_w2`` works: a spouse, dependents, Schedule B, Form 8949 and Schedule D with a loss carried in,
-qualified dividends and long-term gains at their own rates, student loan interest, Schedule A when it is larger,
-Schedule 1-A, foreign tax that needs no Form 1116, the child tax credit and Schedule 8812, Form 2441, Form 8863, the
-earned income credit with children, Form 8960, and the pay a treaty exempts for someone who came to study
-(:mod:`taxfill_core.compute.resident_treaty`). Anything else refuses by code.
+qualified dividends and long-term gains at their own rates, student loan interest, Schedule A when it is larger, gifts of
+money without it (from 2026 on), Schedule 1-A, foreign tax that needs no Form 1116, the child tax credit and Schedule 8812,
+Form 2441, Form 8863, the earned income credit with children, Form 8960, and the pay a treaty exempts for someone who came
+to study (:mod:`taxfill_core.compute.resident_treaty`). Anything else refuses by code.
 
 The return is worked once, in the order of the forms, by the parts in ``compute/``. A part asks for a fact when a line
 depends on it, so the reasons come from the same pass that gives the figures. With any reason there is no figure.
@@ -48,7 +48,8 @@ def _start(w: Work, w2s: list[Any]) -> dict[str, Decimal]:
     shared.check_documents(check)
     shared.check_paystubs(check)
     for person in w.people:
-        w2.check_w2s(check, [d for d in w2s if d.owner == person], w.says("birth_date", person), w2.OVERTIME)
+        w2.check_w2s(check, [d for d in w2s if d.owner == person], w.says("birth_date", person), w2.OVERTIME,
+                     frozenset({"TT", "TP"}))  # qualified overtime and tips, for Schedule 1-A
     _both_medicare(w, w2s)
     if w.need("marketplace_insurance"):
         w.refuse("answer_not_covered", question="marketplace_insurance", person="taxpayer")
@@ -83,6 +84,7 @@ def _work(facts: ReturnFacts) -> Work:
     members = household.dependents(w)
     s.tick(f, f"filing_status.{_BOX[w.status]}")
     s.tick(f, "digital_assets.no")
+    shared.work_authorization(s, f, w.check, w.people)
 
     # income
     w.exempt = resident_treaty.exempt_pay(w)
@@ -99,6 +101,7 @@ def _work(facts: ReturnFacts) -> Work:
     # deductions and tax
     deductions.deduction(w, items, w2s)
     deductions.schedule_1a(w, w2s)
+    deductions.itemized_limit_box(w)
     s.derive(f, "14")
     s.derive(f, "15")
     deductions.income_tax(w, sold)
@@ -118,18 +121,18 @@ def _work(facts: ReturnFacts) -> Work:
         s.derive(f, "21")
     s.derive(f, "22")
     withheld_medicare = _other_taxes(w, w2s)
-    s.derive(f, "24")
+    s.derive(f, "total_tax")
 
     # payments
     _payments(w, w2s, withheld_medicare)
     in_us = credits.earned_income_credit(w, members, married)
     _schedule_3_payments(w, w2s)
     credits.additional_child_credit(w, w2s)
-    if any(s.amount(f, n) for n in ("27a", "28", "29", "31")):
-        s.derive(f, "32")
+    shared.refundable_credits(s, f, w.check, w.notes)
     s.derive(f, "33")
-    household.tick_dependents(w, members, in_us)
-    if w.says("main_home_in_us") or any(in_us.values()):
+    household.tick_dependents(w, members)
+    # A child who lived here with the filer says it for the filer alone.
+    if any(in_us.values()) and not w.joint or shared.main_home_in_us(w.check, w.people):
         s.tick(f, "main_home_in_us")
     return w
 
@@ -209,7 +212,7 @@ def _compute(facts: ReturnFacts) -> ComputedReturn:
 SCOPE = Scope(
     id="resident_common", order=20, matches=_matches, check=_check, compute=_compute,
     documents={
-        "W-2": w2.BOXES | {"7", "10"}, "1095-B": ANY_BOX, "1095-C": ANY_BOX, "paystub": ANY_BOX, **investments.DOCUMENTS,
+        "W-2": w2.BOXES | {"7", "10", "14b"}, "1095-B": ANY_BOX, "1095-C": ANY_BOX, "paystub": ANY_BOX, **investments.DOCUMENTS,
         "1098-E": frozenset({"lender_name", "1"}), "1098-T": frozenset({"filer_name", "1", "5", "7"}),
     },
     answers=base.SCOPE.answers | ANSWERS | {"child_care"}, questions=QUESTIONS,

@@ -19,7 +19,6 @@ from types import SimpleNamespace
 from typing import Any
 
 from taxfill_core import dual_status, residency, residency_profile
-from taxfill_core.calc import presence_days_by_year
 from taxfill_core.compute import residence
 from taxfill_core.compute.models import Residency
 # Private in core, imported so that the page and intake agree on when an election is in effect or not available.
@@ -258,30 +257,6 @@ def _staying(f: Facts, p: Person, last: date) -> list[tuple[date, date]]:
     return [*known, (f.today + timedelta(days=1), last)] if known and f.today < last else known
 
 
-def _left_in_year(f: Facts, p: Person, result: residency.ClassificationResult) -> date | None:
-    """The last day here, when the trips end the time in the US before December 31. None for someone who comes back and
-    is a resident for some part of the next year: Pub 519 (2025) ch. 1, Last Year of Residency, lets residency end early
-    only for one who is "not a U.S. resident during any part of 2026". Someone here today is taken to stay."""
-    stays, year = f.stays.get(p) or [], result.target_year
-    jan1, dec31 = date(year, 1, 1), date(year, 12, 31)
-    here = [min(b, dec31) for a, b in stays if a <= dec31 and b >= jan1]
-    if not here or max(here) in (dec31, f.today):
-        return None
-    until = date(year + 1, 12, 31)
-    after = _staying(f, p, until) if stays[-1][1] == f.today else stays
-    days = presence_days_by_year(after).get(year + 1, 0)
-    if days:
-        try:
-            following = residency.classify(
-                result.inputs["visa_periods"], {**result.inputs["days_by_year"], year + 1: days}, year + 1,
-                first_us_entry=result.inputs["first_us_entry"], stays=after)
-        except ValueError:
-            return max(here)
-        if following.classification != "nonresident":
-            return None
-    return max(here)
-
-
 def _starts_late(out: Conclusion, here: date | None, periods: list[Any]) -> bool:
     """The time in the US begins before the visa history does: say so with the two dates."""
     if here is None or not periods or here >= (visa := min(x.start for x in periods)):
@@ -424,7 +399,7 @@ def _explain(
     exempt_now = any(r.year == year and r.exempt for r in result.exempt_years.records)
     if resident and changed and spt.meets_spt:
         out.say("exempt_time_after_start" if exempt_now else "status_change_does_not_split")
-    left = _left_in_year(f, p, result) if spt.meets_spt and not result.is_lawful_permanent_resident else None
+    left = residence.last_day_here(result, f.onward.get(p) or []) if spt.meets_spt and not result.is_lawful_permanent_resident else None
     ended = spt.meets_spt and not result.is_lawful_permanent_resident and bool(periods) and all(
         x.end is not None and x.end < date(year, 12, 31) for x in periods)
     if left is not None:

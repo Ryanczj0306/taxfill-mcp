@@ -1,0 +1,162 @@
+id: e04b_hoh_one_child_refundable
+scope: resident_common
+story: Unmarried parent, U.S. citizen, wages 27,500, one child of 6. Most of the child tax credit and the whole earned
+  income credit are paid out, so the new Schedule 3-A and the new lines 32a to 32c are used.
+facts:
+  tax_year: 2026
+  filing_status: head of household
+  people:
+  - name: Gail
+    born: '1994-10-08'
+    status: U.S. citizen, in the U.S. all of 2026
+    ssn: valid for work, issued before the due date
+    blind: false
+  - name: Hugo
+    born: '2020-03-02'
+    relationship: child, dependent, lived with the filer(s) in the U.S. 12 months, U.S. citizen, SSN valid for work
+    income: 0
+  residency: U.S. citizen(s) or full-year resident(s) as stated under people
+  documents:
+  - form: W-2
+    for: Gail
+    box_1: 27500
+    box_2: 400
+    box_3: 27500
+    box_4: 1705.0
+    box_5: 27500
+    box_6: 398.75
+  answers:
+    can_be_claimed_as_dependent: false
+    digital_assets: false
+    foreign_accounts: false
+    main_home_in_us_more_than_half_of_2026: true
+    citizen_or_work_authorized_when_filing: true
+    spouse_itemizes_separately: false
+    estimated_tax_paid: 0
+    other_income: none
+    itemize: standard deduction is larger
+    paid_more_than_half_of_the_home: true
+    investment_income: 0
+    wants_eic: true
+    status_when_filing: U.S. citizen
+    wants_federal_public_benefit: true
+expected:
+  form: '1040'
+  lines:
+    1a: 27500
+    1z: 27500
+    '9': 27500
+    11a: 27500
+    11b: 27500
+    12e: 24150
+    '14': 24150
+    '15': 3350
+    '16': 338
+    '18': 338
+    '19': 338
+    '21': 338
+    '22': 0
+    24a: 0
+    24c: 0
+    25a: 400
+    25d: 400
+    27a: 3846
+    '28': 1700
+    32a: 5546
+    32b: 0
+    32c: 5546
+    '33': 5946
+    '34': 5946
+    35a: 5946
+  schedule_8812:
+    '1': 27500
+    '3': 27500
+    '4': 1
+    '5': 2200
+    '8': 2200
+    '9': 200000
+    '10': 0
+    '11': 0
+    '12': 2200
+    '13': 338
+    '14': 338
+    16a: 1862
+    16b: 1700
+    '17': 1700
+    18a: 27500
+    '19': 25000
+    '20': 3750
+    '27': 1700
+  schedule_3a:
+    1a: 5546
+    1b: 0
+    '2': 5546
+    '3': 0
+    '4': 0
+    '5': 0
+    '6': 5546
+    '7': 'Yes'
+    '8': 0
+  refund: 5946
+  cells_by_pack_key:
+    f1040:
+      main_home_in_us: true
+      filing_status.hoh: true
+      digital_assets.no: true
+      citizen_or_work_authorized.you.yes: true
+      dependent_1.lived_with_you: true
+      dependent_1.lived_with_you_in_us: true
+      dependent_1.child_tax_credit: true
+    sched_8812:
+      12.yes: true
+      16b.num_children: 1
+      19.yes: true
+      20.next.no: true
+    sched_3a:
+      6.yes: true
+      7.yes: true
+      8.yes: true
+working:
+- 'Line 1a/1z/9/11a/11b: 27,500; line 12e: 24,150; line 15: 3,350'
+- 'Line 16: Tax Table, row at least 3,350 but less than 3,400, column Head of a household = 338 (Publication 1040
+  (2026) p. 3)'
+- 'Schedule 8812 Part I: line 12 = 2,200; line 13 = 338; line 14 = 338 -> Form 1040 line 19; line 22 = 0; line 24a
+  = line 24c = 0'
+- 'Line 27a: Worksheet A (draft Instructions for Form 1040 (2026) p. 50): earned income 27,500, EIC Table row 27,500-27,550,
+  not joint, 1 child = 3,846 (Publication 1040 (2026) p. 20); AGI is the same amount. Check: 4,427 - 15.98% x (27,525
+  - 23,890) = 3,846.13'
+- 'Schedule 8812 Part II-A: 16a = 2,200 - 338 = 1,862; 16b = 1 x 1,700 = 1,700; 17 = 1,700; 19 = 27,500 - 2,500 =
+  25,000; 20 = 15% = 3,750; 16b is under 5,100, so line 27 = smaller of 17 and 20 = 1,700 -> Form 1040 line 28'
+- 'Line 32a: 3,846 + 1,700 = 5,546'
+- 'Schedule 3-A (needed because lines 27a and 28 have amounts): 1a = 5,546; 1b = line 31 = 0; 2 = 5,546; 3 = line
+  24a = 0; 4 = Schedule 2 line 20 = 0; 5 = 0; 6 = 5,546 (the federal public benefit); 7 = Yes; 8 = Yes, a U.S. citizen:
+  -0- here and on Form 1040 line 32b'
+- 'Line 32c: 5,546 - 0 = 5,546; line 33: 400 + 5,546 = 5,946; line 34/35a: 5,946 - 0 = 5,946 refund'
+- A Schedule EIC with the child goes with the return (Form 1040 (2026) p. 2, note beside line 27a)
+- Schedule 3-A is needed with every earned income credit (Publication 596 (2026) p. 3). The IRS may not pay the refund
+  before mid-February 2027 (same publication p. 26)
+refuse: []
+doubts:
+- Schedule 3-A and its instructions are drafts. The rule behind them is final since Dec 21, 2026 (IR-2026-153). The
+  text of the final regulations was not on govinfo.gov or irs.gov on 2026-12-22, so only the IRS news release was
+  read. Read later that
+  day (T.D. 10064, public-inspection.federalregister.gov/2026-26208.pdf), it confirms the case.
+must_not_be:
+- line 32 as one line (2025)
+- a return without Schedule 3-A
+- an earned income credit of 3,661 (the 2025 table)
+basis:
+  final:
+  - Form 1040 (2026), final, created 11/17/26 (irs-prior/f1040--2026.pdf)
+  - Schedule 8812 (Form 1040) (2026), final, created 8/18/26
+  - Rev. Proc. 2025-32 (irs-drop/rp-25-32.pdf) sec. 4.01, 4.05, 4.06 and 4.14
+  - 'Publication 1040 (2026), Aug 28, 2026: Tax Table pp. 2-13, Tax Computation Worksheet pp. 14-15, EIC Table pp.
+    16-27 (irs-prior/p1040--2026.pdf)'
+  - Schedule EIC (Form 1040) (2026), final
+  - Publication 596 (2026), final, Nov 13, 2026 (irs-prior/p596--2026.pdf) pp. 3 and 26
+  - 'IR-2026-153 (Dec 21, 2026): final regulations on the refunded part of the EIC, ACTC, AOTC and adoption credit,
+    "applies starting in tax year 2026"'
+  draft:
+  - Schedule 3-A (Form 1040) (2026), DRAFT created 6/24/26 (irs-dft/f1040s3a--dft.pdf)
+  - Instructions for Form 1040 (2026), DRAFT of Nov 24, 2026 (irs-dft/i1040gi--dft.pdf) pp. 44-51, 65 and 122-124
+  - Instructions for Schedule 8812 (2026), DRAFT of Aug 18, 2026 (irs-dft/i1040s8--dft.pdf) p. 4

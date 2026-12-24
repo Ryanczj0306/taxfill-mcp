@@ -1,0 +1,184 @@
+id: jc01_6013g_spouse_came_in_november
+scope: joint_return_election
+story: Rafael works in the United States on H-1B and is a resident for all of 2025. His wife Livia came on H-4 on
+  November 8, 2025. She has no income and is still a nonresident on December 31. They choose to be treated as U.S.
+  residents for all of 2025 (IRC 6013(g)) and send one joint Form 1040.
+facts:
+  tax_year: 2025
+  filing_status: married filing jointly
+  married_since: '2021-06-12'
+  state: Virginia (no community property)
+  people:
+  - name: Rafael
+    born: '1990-05-17'
+    citizen_and_resident_of: Brazil
+    visa_timeline:
+    - H-1B from 2022-10-01 on
+    days_in_us:
+      '2025': 365
+      '2024': 366
+      '2023': 365
+    blind: false
+    ssn: valid for work, issued before the due date
+  - name: Livia
+    born: '1992-09-03'
+    citizen_and_resident_of: Brazil
+    visa_timeline:
+    - H-4 from 2025-11-08 on; never in the U.S. before
+    days_in_us:
+      '2025': 54
+      '2024': 0
+      '2023': 0
+    blind: false
+    ssn: none, not allowed to work
+    itin: none yet; Form W-7 goes with the return
+    relationship: wife of Rafael
+    income_2025_from_all_countries: 0
+  documents:
+  - form: W-2
+    for: Rafael
+    box_1: 92000
+    box_2: 10800
+    box_3: 92000
+    box_4: 5704.0
+    box_5: 92000
+    box_6: 1334.0
+    box_17: 4100
+  answers:
+    can_be_claimed_as_dependent: false
+    digital_assets: false
+    foreign_accounts: false
+    main_home_in_us_more_than_half_of_2025: false
+    spouse_itemizes_separately: false
+    estimated_tax_paid: 0
+    green_card: false
+    income_from_abroad_of_either_spouse_in_2025: 0
+    other_income: none
+    itemize: standard deduction is larger
+    joint_return_choice_wanted: true
+    earlier_choice_6013g_or_6013h_by_either_spouse: false
+expected:
+  form: '1040'
+  filing_status: married filing jointly
+  choice:
+    section: 6013(g)
+    status_on_december_31:
+      Rafael: resident alien
+      Livia: nonresident alien
+    first_year_choice_needed: false
+    name_in_the_box: Livia
+    stays_in_force_after_2025: true
+  lines:
+    1a: 92000
+    1z: 92000
+    '9': 92000
+    11a: 92000
+    11b: 92000
+    12e: 31500
+    '14': 31500
+    '15': 60500
+    '16': 6786
+    '18': 6786
+    '22': 6786
+    '24': 6786
+    25a: 10800
+    25d: 10800
+    '33': 10800
+    '34': 4014
+    35a: 4014
+  refund: 4014
+  marked: 'Box in the Filing Status section of Form 1040 (2025) checked ("If treating a nonresident alien or dual-status
+    alien spouse as a U.S. resident for the entire tax year"), name entered: Livia'
+  attach:
+  - 'Statement for the choice under IRC 6013(g), signed by both: (1) declaration that on December 31, 2025 one spouse
+    was a nonresident alien and the other a U.S. citizen or resident alien, and that they choose to be treated as
+    U.S. residents for the entire tax year; (2) name, address and SSN or ITIN of each (Pub. 519 (2025) p. 13; Reg.
+    1.6013-6(a)(4)(ii))'
+  - 'Form W-7 for the ITIN of Livia (Instructions for Form 1040 (2025) p. 13: a nonresident spouse on a joint return
+    needs an SSN or an ITIN)'
+  - Form W-2
+  - Signatures of both spouses on the joint return (Reg. 1.6013-1(a)(2); Pub. 501 (2025) p. 7)
+  timetable:
+    due: '2026-04-15'
+    due_with_form_4868: '2026-10-15'
+    must_wait_for_the_2026_test: false
+  without_choice:
+    returns:
+    - who: Rafael
+      form: '1040'
+      filing_status: married filing separately, "NRA" in the entry space for the spouse
+      lines:
+        1a: 92000
+        1z: 92000
+        '9': 92000
+        11a: 92000
+        11b: 92000
+        12e: 15750
+        '14': 15750
+        '15': 76250
+        '16': 11695
+        '18': 11695
+        '22': 11695
+        '24': 11695
+        25a: 10800
+        25d: 10800
+        '33': 10800
+        '37': 895
+      amount_owed: 895
+    - who: Livia
+      form: none
+      why: no income
+    total_tax: 11695
+    choice_saves: 4909
+working:
+- 'Status of Rafael: 365 days in 2025, H-1B days all count, so he is a resident alien for all of 2025 (Pub. 519
+  (2025) p. 5; resident also in 2024, so from January 1, p. 10)'
+- 'Status of Livia: November 8-30 = 23 days, December = 31, together 54. Substantial presence: 54 + 0 + 0 = 54,
+  less than 183, so she is a nonresident alien on December 31, 2025 (Pub. 519 (2025) p. 5)'
+- 'One resident and one nonresident at the end of the year: IRC 6013(g)(2) is the right choice (Pub. 519 (2025)
+  p. 13). No First-Year Choice and no waiting for 2026'
+- Both are taxed on income from all countries for the whole year, also on what Livia had in Brazil before November
+  (Pub. 519 (2025) p. 13). Here that is 0
+- 'Line 1a/1z: wages, W-2 box 1 = 92,000'
+- 'Line 9: total income = 92,000; lines 11a/11b: AGI = 92,000'
+- 'Line 12e: standard deduction for married filing jointly printed on Form 1040 (2025) p. 2 = 31,500. It is allowed,
+  because both are treated as residents (Pub. 501 (2025) p. 23; Pub. 519 (2025) p. 13: the restrictions of chapter
+  6 do not apply)'
+- 'Line 14 = 31,500; line 15: taxable income = 92,000 - 31,500 = 60,500'
+- 'Line 16: Tax Table, row at least 60,500 but less than 60,550, column Married filing jointly = 6,786 (i1040gi
+  2025, Tax Table p. 75)'
+- 'Line 22 = 6,786; line 24: total tax = 6,786'
+- 'Line 25d: withholding = 10,800 (W-2 box 2)'
+- 'Line 33 = 10,800; line 34/35a: 10,800 - 6,786 = 4,014 refund'
+- 'Without the choice (Rafael alone, married filing separately): 92,000 - 15,750 = 76,250; Tax Table, row at least
+  76,250 but less than 76,300, column Married filing separately = 11,695 (i1040gi 2025, Tax Table p. 77); 11,695
+  - 10,800 = 895 owed. "NRA" goes in the entry space if Livia has no SSN or ITIN and needs none (Instructions for
+  Form 1040 (2025) p. 14)'
+- 'The choice saves 11,695 - 6,786 = 4,909: a refund of 4,014 instead of 895 to pay'
+- 'Social security and Medicare tax stay as on the W-2: 92,000 x 6.2% = 5,704.00 and 92,000 x 1.45% = 1,334.00 (the
+  choice is for chapters 1 and 24 only, IRC 6013(g)(1))'
+- 'Box next to the address (main home in the U.S. for more than half of 2025): not checked, because on a joint return
+  it speaks for both and the home of Livia was in Brazil until November (Form 1040 (2025) p. 1; Instructions p.
+  13)'
+refuse: []
+doubts:
+- 'The choice stays in force for 2026 and later until it ends (IRC 6013(g)(3)). A couple that does not want this
+  can wait: Livia has 31 days in a row in 2025 and will meet the 2026 test (54 / 3 = 18, so on her 165th day in
+  2026, June 14, 2026 if she never leaves), then she can make the First-Year Choice and both can use IRC 6013(h),
+  which is for one year only. The figures for 2025 are the same. The program should say so and let them decide.'
+- 'Whether a joint return with the signed statement may be sent electronically is not said in the texts. Pub. 519
+  (2025) p. 48 says that dual-status taxpayers cannot e-file, but this stands in chapters 6 and 7 for dual-status
+  returns, and p. 12 and p. 13 take couples who make the choice out of the chapter 6 rules. Reading used: none;
+  a paper return with the statement is always safe.'
+- 'State return: none of the texts says whether the state follows the federal choice. The key covers the federal
+  return only.'
+must_not_be:
+- filing status head of household or married filing separately on the same return as the choice
+- line 12e = 15,750
+- a First-Year Choice statement (not needed here)
+- the box checked but no signed statement attached
+- an earned income credit or an education credit counted for Livia without looking at her tax number
+notes:
+- 'Second reader, December 22, 2026: worked again from the facts alone; all amounts agree.'
+- 'Corrected: page in the doubt about electronic filing, p. 12 and not p. 11 (the sentence about chapter 6 stands
+  on top of p. 12).'

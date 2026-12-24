@@ -2,7 +2,7 @@ import { CircleAlert, CircleCheck } from "lucide-react";
 import { useId, type ReactNode } from "react";
 import type { Words } from "@/components/checkup/words";
 import { Sources } from "@/components/common";
-import { Choices, Field, MoneyInput, More, Problem } from "@/components/fields";
+import { Choices, DateInput, Field, MoneyInput, More, Problem } from "@/components/fields";
 import { ConflictNote, questionAnchor, UnknownNote } from "@/components/interview/question-card";
 import { ItemList } from "@/components/return-questions/item-list";
 import { Badge } from "@/components/ui/badge";
@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { keyOr, useI18n, type MessageKey, type Params } from "@/i18n";
 import type { ApiError, ReturnQuestion, ReturnQuestions } from "@/lib/api";
 import { useCardFocus } from "@/lib/card-focus";
-import { formatMoney } from "@/lib/format";
+import { formatDate, formatMoney } from "@/lib/format";
 import { keyOf, type AnswerStore } from "@/lib/interview-store";
 import { countries } from "@/lib/places";
 import { amountProblem, isElection, isReadable, type AmountsDraft, type ItemsDraft } from "@/lib/return-questions";
@@ -100,7 +100,7 @@ export function ReturnQuestionCard({
     >
       <div className="flex items-start justify-between gap-3">
         <h3 id={`${id}-prompt`} className="text-lead font-semibold">
-          {question.control === "money" && question.state !== "unknown" ? <label htmlFor={`${id}-control`}>{prompt}</label> : prompt}
+          {["money", "date"].includes(question.control) && question.state !== "unknown" ? <label htmlFor={`${id}-control`}>{prompt}</label> : prompt}
         </h3>
         {question.optional && question.state === "open" && !editing && <Badge className="mt-1">{t("questions.can_skip")}</Badge>}
         {question.state === "answered" && !editing && (
@@ -138,7 +138,7 @@ export function ReturnQuestionCard({
 
       {conflict && (
         <ConflictNote
-          other={describe(t, question, named)}
+          other={describe(t, locale, question, named)}
           onMine={() => store.settle(question, "mine")}
           onTheirs={() => store.settle(question, "theirs")}
         />
@@ -190,7 +190,7 @@ export function ReturnQuestionCard({
 }
 
 /** A saved answer in one line. */
-export function describe(t: T, { control, state, value }: ReturnQuestion, option: (code: string) => string): string {
+export function describe(t: T, locale: string, { control, state, value }: ReturnQuestion, option: (code: string) => string): string {
   if (state === "unknown") return t("interview.dont_know");
   if (state === "open" || value === null) return t("answer.none");
   switch (control) {
@@ -200,6 +200,8 @@ export function describe(t: T, { control, state, value }: ReturnQuestion, option
       return option(String(value));
     case "money":
       return formatMoney(String(value));
+    case "date":
+      return formatDate(String(value), locale);
     case "items":
       return (value as string[]).length === 0 ? t("questions.none_of_these") : (value as string[]).map(option).join(t("answer.separator"));
     case "amounts": {
@@ -262,6 +264,12 @@ function ControlFor({
       return (
         <span className="block max-w-72">
           <MoneyInput id={inputId} value={draft as string} onValue={(typed) => onChange(typed)} {...about} />
+        </span>
+      );
+    case "date":
+      return (
+        <span className="block max-w-72">
+          <DateInput id={inputId} value={draft as string} onValue={(typed) => onChange(typed)} {...about} />
         </span>
       );
     case "items": {

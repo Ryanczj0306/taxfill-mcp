@@ -2651,21 +2651,29 @@ def child_tax_credit(
 
 
 def eic_table_amount(amount: Decimal, row: dict, mfj: bool, table: dict) -> int:
-    """The EIC Table's credit for the band holding ``amount`` — every cell of the 2019-2026 tables reproduces.
+    """The EIC Table's credit for the band holding ``amount`` — every cell with a figure of the 2019-2026 tables reproduces.
 
     The table prices each ``band_width`` band at its midpoint (the first band starts at $1) with the IRC 32(b)(1)
     percentages: the credit rate times the midpoint, capped at the printed maximum, and past the phase-out
     threshold the phase-out rate times the midpoint's excess taken from the maximum — the printed one or, in the
     2019-2023 tables, the unrounded one (credit rate x earned income amount): ``phaseout_from``. A band that holds
     the earned income amount or the threshold prints the maximum. Rounded to whole dollars.
+
+    The band in which the credit ends (``phaseout_complete_*``) has a note in place of a figure: "at least $50,400 but
+    less than $50,434, ... your credit is $3. If the amount ... is $50,434 or more, ... you can't take the credit"
+    (Instructions for Form 1040 (2025), p. 57). That is the midpoint of the part before the end, and nothing from the end
+    on: all 62 notes of 2019-2026 reproduce, and the two such bands of 2019 that print $0.
     """
     width = Decimal(table["band_width"])
     maximum = Decimal(row["max_credit"])
     ei_amount = Decimal(row["earned_income_amount"])
     begin = Decimal(row["phaseout_begins_mfj" if mfj else "phaseout_begins_other"])
     credit_rate, phaseout_rate = Decimal(str(row["credit_rate"])), Decimal(str(row["phaseout_rate"]))
+    end = Decimal(row["phaseout_complete_mfj" if mfj else "phaseout_complete_other"])
+    if amount >= end:
+        return 0
     lo = (amount // width) * width
-    hi = lo + width
+    hi = min(lo + width, end)
     if lo < ei_amount < hi or lo < begin < hi:
         return int(maximum)
     mid = (max(lo, Decimal(1)) + hi) / 2
@@ -2738,8 +2746,8 @@ def eitc(
     * the EIC Table (:func:`eic_table_amount`), the figure a filer copies: each
       $50 band priced at its midpoint with the IRC 32(b)(1) percentages, a
       kink band printing the maximum, and each year's phase-out base
-      (``eic_table.phaseout_from``) — every cell of the 2019-2026 tables
-      reproduces. EIC Worksheet A: the table on earned income, and the smaller
+      (``eic_table.phaseout_from``) — every cell with a figure of the
+      2019-2026 tables and every note under them reproduce. EIC Worksheet A: the table on earned income, and the smaller
       of that and the table on AGI when AGI differs and is at or over the
       phase-out threshold (the MFJ column's thresholds are higher than every
       other status's — a qualifying surviving spouse uses the OTHER column).
@@ -2883,13 +2891,21 @@ def _eitc_from_table(earned, agi_d, row, mfj, table, *, year, status, key, inv, 
         f"({_dollars(on_agi)}) is also read and the smaller kept (EIC Worksheet A)"
         if on_agi is not None else ""
     )
+    end = int(row["phaseout_complete_mfj" if mfj else "phaseout_complete_other"])
+    last = end - end % width
+    looked_up = [earned, *([agi_d] if on_agi is not None else [])]
+    note_text = (
+        f" The credit ends at {_dollars(end)}: from {_dollars(last)} the table has a note in place of the band's figure, "
+        f"priced at the midpoint of {_dollars(last)}-{_dollars(end)}, and from {_dollars(end)} on there is no credit."
+        if max(looked_up) >= last else ""
+    )
     work = (
         f"EITC ({year}, {status}, {key} qualifying children): investment income {_money(inv)} is within the "
         f"{_dollars(inv_limit)} limit. The EIC Table's {column} column, the ${lo:,}-${lo + width:,} band holding "
         f"earned income {_money(earned)}: {_dollars(on_earned)}{agi_text}; credit = {_dollars(credit)} (Form 1040 "
         f"line {form_line(pack, 'f1040.eic')}), '{phase}' region. The table prices each ${width} band at its "
         f"midpoint with the IRC 32(b)(1) percentages (credit {row['credit_rate']}, phase-out {row['phaseout_rate']}; "
-        f"maximum {_dollars(maximum)}, threshold {_dollars(begin)}); {table['verified']}. Qualifying-child and "
+        f"maximum {_dollars(maximum)}, threshold {_dollars(begin)}); {table['verified']}.{note_text} Qualifying-child and "
         f"taxpayer-level eligibility tests are caller judgment."
     )
     return EitcResult(eitc=credit, phase=phase, disqualified_reason=None, inputs=inputs, work=work, citation=citation)

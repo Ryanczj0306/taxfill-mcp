@@ -1,0 +1,159 @@
+id: e06b_joint_itemized_state_tax_below_limit
+scope: resident_common
+story: 'The same couple with a lower real estate tax: state taxes of 40,250 are above the 2025 limit of 40,000 but
+  under the 2026 limit of 40,400, so all of it counts.'
+facts:
+  tax_year: 2026
+  filing_status: married filing jointly
+  people:
+  - name: Kira
+    born: '1984-01-25'
+    status: U.S. citizen, in the U.S. all of 2026
+    ssn: valid for work, issued before the due date
+    blind: false
+  - name: Leo
+    born: '1983-07-09'
+    status: U.S. citizen, in the U.S. all of 2026
+    ssn: valid for work, issued before the due date
+    blind: false
+  residency: U.S. citizen(s) or full-year resident(s) as stated under people
+  documents:
+  - form: W-2
+    for: Kira
+    box_1: 140000
+    box_2: 18900
+    box_3: 140000
+    box_4: 8680.0
+    box_5: 140000
+    box_6: 2030.0
+    box_16: 140000
+    box_17: 9800
+  - form: W-2
+    for: Leo
+    box_1: 105000
+    box_2: 12100
+    box_3: 105000
+    box_4: 6510.0
+    box_5: 105000
+    box_6: 1522.5
+    box_16: 105000
+    box_17: 6900
+  - form: real estate tax bill, main home, paid in 2026
+    for: Kira and Leo
+    amount: 23550
+  - form: '1098'
+    for: Kira and Leo
+    box_1: 14275
+    box_2: 420000
+    note: one loan, used only to buy the main home, taken out in 2021
+  - form: receipts for gifts of money to public charities in 2026
+    for: Kira and Leo
+    amount: 6400
+    note: bank records kept; written acknowledgment for each gift of 250 or more
+  answers:
+    can_be_claimed_as_dependent: false
+    digital_assets: false
+    foreign_accounts: false
+    main_home_in_us_more_than_half_of_2026: true
+    citizen_or_work_authorized_when_filing: true
+    spouse_itemizes_separately: false
+    estimated_tax_paid: 0
+    other_income: none
+    itemize: itemized deductions are larger
+expected:
+  form: '1040'
+  lines:
+    1a: 245000
+    1z: 245000
+    '9': 245000
+    11a: 245000
+    11b: 245000
+    12e: 59700
+    '14': 59700
+    '15': 185300
+    '16': 30190
+    '18': 30190
+    '22': 30190
+    24a: 30190
+    24c: 30190
+    25a: 31000
+    25d: 31000
+    '33': 31000
+    '34': 810
+    35a: 810
+  schedule_a:
+    5a: 16700
+    5b: 23550
+    5d: 40250
+    5e: 40250
+    '7': 40250
+    8a: 14275
+    8e: 14275
+    '10': 14275
+    '11': 6400
+    '15': 5175
+    '18': 59700
+  charitable_contribution_limitation_worksheet:
+    '1': 6400
+    '2': 0
+    '3': 0
+    '4': 6400
+    '5': 245000
+    '6': 1225
+    '7': 5175
+  refund: 810
+  cells_by_pack_key:
+    f1040:
+      main_home_in_us: true
+      filing_status.mfj: true
+      digital_assets.no: true
+      citizen_or_work_authorized.you.yes: true
+      citizen_or_work_authorized.spouse.yes: true
+    sched_a:
+      18.not_limited: true
+working:
+- 'Line 1a/1z/9/11a/11b: 140,000 + 105,000 = 245,000'
+- 'Schedule A line 5a: state income tax, W-2 box 17: 9,800 + 6,900 = 16,700; line 5b: real estate tax 23,550; line
+  5d = 40,250'
+- 'Schedule A line 5e: smaller of 40,250 and 40,400 = 40,250; AGI 245,000 is not over 505,000 (IRC 164(b)(7)); line
+  7 = 40,250'
+- 'Source of the 40,400 and the 505,000: IRC 164(b)(7)(A)(ii) and (B)(ii)(II), Publication 505 (2026) p. 3 and Form
+  W-4 (2026) p. 4 line 6b, all final. The final Form 1040-ES (2026) p. 4 still prints the 2025 amounts, 40,000 and
+  500,000: do not use them'
+- 'Schedule A lines 8a, 8e and 10: Form 1098 box 1 = 14,275; the loan is under 750,000 (IRC 163(h)(3)(F))'
+- 'Schedule A line 11: gifts of money 6,400; line 15, Charitable Contribution Limitation Worksheet: 0.5% x 245,000
+  = 1,225.00; 6,400 - 1,225 = 5,175 (IRC 170(b)(1)(I); Publication 505 (2026) p. 36, Worksheet 2-5; draft Instructions
+  for Schedule A p. 13)'
+- 'Schedule A line 18: line 11b less lines 13a and 13b is 245,000, not more than 384,350, so "No": 40,250 + 14,275
+  + 5,175 = 59,700 -> Form 1040 line 12e. The standard deduction would be 32,200'
+- 'Line 15: 245,000 - 59,700 = 185,300'
+- 'Line 16: Tax Computation Worksheet, Section B (Married filing jointly), over 100,800 but not over 211,400: 185,300
+  x 22% = 40,766.00 less 10,576.00 = 30,190.00 (Publication 1040 (2026) p. 14)'
+- 'Line 24a = line 24c = 30,190; line 25d: 18,900 + 12,100 = 31,000; line 34/35a: 31,000 - 30,190 = 810 refund'
+- 'No Additional Medicare Tax: Medicare wages together 245,000, under 250,000, and each employer paid under 200,000,
+  so nothing extra was withheld (Form 8959 (2026) line 5)'
+- 'Alternative minimum tax, check only: 185,300 + 40,250 (state taxes added back) = 225,550; less the exemption 140,200
+  = 85,350; x 26% = 22,191, less than 30,190, so none (Rev. Proc. 2025-32 sec. 4.10, p. 16)'
+refuse: []
+doubts:
+- Schedule A and its worksheets are still drafts (December 2026). The amounts are final; the line numbers have to
+  be checked once the final Schedule A is out.
+- 'What the 0.5% floor takes away (1,225): the final Form 1040-ES (2026) p. 3 says it is added to a carryover; the
+  draft Schedule A instructions p. 13 and IRC 170(d)(1)(C) say it is lost unless another gift limit is exceeded this
+  year. No other limit is exceeded here, so nothing is carried to 2027.'
+must_not_be:
+- line 5e = 40,000 (the 2025 limit)
+- line 5e = 40,400 (the limit instead of the smaller amount)
+- line 15 of Schedule A = 6,400 (no floor)
+basis:
+  final:
+  - Form 1040 (2026), final, created 11/17/26 (irs-prior/f1040--2026.pdf)
+  - Rev. Proc. 2025-32 (irs-drop/rp-25-32.pdf) sec. 4.01, 4.10 and 4.14
+  - 'Publication 1040 (2026), Aug 28, 2026: Tax Table pp. 2-13, Tax Computation Worksheet pp. 14-15, EIC Table pp.
+    16-27 (irs-prior/p1040--2026.pdf)'
+  - Publication 505 (2026), final, Mar 31, 2026 (irs-prior/p505--2026.pdf) pp. 2, 3 and 36
+  - Form W-4 (2026), final, created 12/8/25 (irs-prior/fw4--2026.pdf) p. 4
+  - IRC 164(b)(6) and (7), 170(b)(1)(I), 163(h)(3)(F) (uscode.house.gov); Public Law 119-21 sec. 70120 and 70425
+  draft:
+  - Schedule A (Form 1040) (2026), DRAFT created 12/9/26 (irs-dft/f1040sa--dft.pdf)
+  - Instructions for Schedule A (Form 1040) (2026), DRAFT of Dec 8, 2026 (irs-dft/i1040sca--dft.pdf) pp. 7-8 and 13-14
