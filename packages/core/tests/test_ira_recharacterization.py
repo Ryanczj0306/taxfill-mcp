@@ -121,23 +121,6 @@ def test_p021_the_deadline_status_after_the_due_date():
     assert planning.deadline_status == "open" and "code N" in planning.work and "code R" in planning.work
 
 
-def test_the_deadline_of_a_nonresident_without_wages():
-    """Due June 15 by law, with six months to December 15: Pub. 519 (2025) p. 50, IRC 6072(c). No postponement, whose
-    extension would still end on October 15."""
-    def at(day, **more):
-        return ira_recharacterization(**{**_TRAD_EXAMPLE, "transfer_date": day}, **more)
-
-    assert at("2026-06-15", nonresident_without_wages=True).deadline_status == "timely"
-    assert at("2026-12-15", nonresident_without_wages=True, extension_filed=True).deadline_status == "timely"
-    assert at("2026-12-15", nonresident_without_wages=True, extension_filed=False,
-              return_filed_date="2026-06-10").deadline_status == "late_301_9100_2"
-    assert at("2026-12-16", nonresident_without_wages=True, extension_filed=True).deadline_status == "too_late"
-    assert at("2026-11-02", extension_filed=True).deadline_status == "too_late"
-    # The day alone reads as a postponement, and says what else it can be.
-    postponed = at("2026-11-02", due_date_override="2026-06-15", extension_filed=True)
-    assert postponed.deadline_status == "too_late" and any("nonresident_without_wages" in c for c in postponed.choices)
-
-
 # ── the second IRA's side ────────────────────────────────────────────────────
 
 

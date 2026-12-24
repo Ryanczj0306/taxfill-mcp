@@ -66,31 +66,21 @@ def test_calc_upfront_keeps_every_op_and_the_provisional_rule():
     assert 'calc(op="describe", args={"op": "<name>"})' in desc
 
 
-# Arguments that an op got after the bullets were written: the words, taken out before the comparison.
-WORDS_SINCE = {"ira_recharacterization": (
-    "due_date_override? (a due date a notice postponed),\n"
-    "  nonresident_without_wages? (a Form 1040-NR due June 15: its 6 months end December 15), ",)}
-
-
 def test_the_registry_is_the_dispatch_and_the_old_bullets_verbatim():
     assert not ADDED_SINCE & set(OLD_BULLETS)
     assert set(server._CALC_OP_DOCS) == _dispatch_ops() == set(OLD_BULLETS) | ADDED_SINCE
     for op, bullet in OLD_BULLETS.items():
-        now = server._CALC_OP_DOCS[op]
-        for words in WORDS_SINCE.get(op, ()):
-            assert now.count(words) == 1, op
-            now = now.replace(words, "")
-        assert now == bullet, op                                # byte-exact against the 75a72e2 docstring
+        assert server._CALC_OP_DOCS[op] == bullet, op           # byte-exact against the 75a72e2 docstring
 
 
-@pytest.mark.parametrize("op", sorted(OLD_BULLETS.keys() - WORDS_SINCE.keys()))
+@pytest.mark.parametrize("op", sorted(OLD_BULLETS))
 def test_describe_returns_the_whole_former_bullet(op):
     out = calc("describe", {"op": op})
     assert out["op"] == op and _flat(OLD_BULLETS[op]) in _flat(out["text"])   # whitespace-normalized
     assert out["args"] and out["args"].startswith("{") and out["args"] in _flat(OLD_BULLETS[op])
 
 
-@pytest.mark.parametrize("op", sorted(ADDED_SINCE | WORDS_SINCE.keys()))
+@pytest.mark.parametrize("op", sorted(ADDED_SINCE))
 def test_describe_returns_an_added_ops_notes(op):
     out = calc("describe", {"op": op})
     assert out["op"] == op and _flat(server._CALC_OP_DOCS[op]) == _flat(out["text"])
