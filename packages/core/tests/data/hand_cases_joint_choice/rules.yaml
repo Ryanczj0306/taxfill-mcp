@@ -9,155 +9,107 @@ about: 'Joint Form 1040 of a married couple of whom at least one was a nonreside
 texts:
   irc_6013:
     title: Internal Revenue Code section 6013
-    file: jointchoice/src_usc/s6013.txt
   irc_7701:
     title: Internal Revenue Code section 7701(b)
-    file: jointchoice/src_usc/s7701.txt
   irc_2:
     title: Internal Revenue Code section 2
-    file: jointchoice/src_usc/s2.txt
   irc_24:
     title: Internal Revenue Code section 24
-    file: jointchoice/src_usc/s24.txt
   irc_25a:
     title: Internal Revenue Code section 25A
-    file: jointchoice/src_usc/s25A.txt
   irc_32:
     title: Internal Revenue Code section 32
-    file: jointchoice/src_usc/s32.txt
   irc_63:
     title: Internal Revenue Code section 63
-    file: jointchoice/src_usc/s63.txt
   irc_152:
     title: Internal Revenue Code section 152
-    file: jointchoice/src_usc/s152.txt
   irc_862:
     title: Internal Revenue Code section 862
-    file: jointchoice/src_usc2/s862.txt
   irc_871:
     title: Internal Revenue Code section 871
-    file: jointchoice/src_usc3/s871.txt
   irc_879:
     title: Internal Revenue Code section 879
-    file: jointchoice/src_usc/s879.txt
   irc_901:
     title: Internal Revenue Code section 901
-    file: jointchoice/src_usc/s901.txt
   irc_904:
     title: Internal Revenue Code section 904
-    file: jointchoice/src_usc/s904.txt
   irc_911:
     title: Internal Revenue Code section 911
-    file: jointchoice/src_usc/s911.txt
   irc_1411:
     title: Internal Revenue Code section 1411
-    file: jointchoice/src_usc2/s1411.txt
   irc_3101:
     title: Internal Revenue Code section 3101
-    file: jointchoice/src_usc/s3101.txt
   irc_3121:
     title: Internal Revenue Code section 3121
-    file: jointchoice/src_usc/s3121.txt
   irc_6511:
     title: Internal Revenue Code section 6511
-    file: jointchoice/src_usc/s6511.txt
   irc_6513:
     title: Internal Revenue Code section 6513
-    file: jointchoice/src_usc3/s6513.txt
   irc_7503:
     title: Internal Revenue Code section 7503
-    file: jointchoice/src_usc2/s7503.txt
   reg_6013_1:
     title: 26 CFR 1.6013-1
-    file: jointchoice/src_ecfr/1.6013-1.txt
   reg_6013_6:
     title: 26 CFR 1.6013-6
-    file: jointchoice/src_ecfr/1.6013-6.txt
   reg_6013_7:
     title: 26 CFR 1.6013-7
-    file: jointchoice/src_ecfr/1.6013-7.txt
   p519:
     title: Publication 519 (2025)
-    file: irs_src/prior/p519--2025.pdf
   i1040_2025:
     title: Instructions for Form 1040 (2025)
-    file: irs_src/prior/i1040gi--2025.pdf
   f1040_2025:
     title: Form 1040 (2025)
-    file: irs_src/prior/f1040--2025.pdf
   f1040sb_2025:
     title: Schedule B (Form 1040) (2025)
-    file: irs_src/prior/f1040sb--2025.pdf
   i1040sb_2025:
     title: Instructions for Schedule B (2025)
-    file: irs_src/prior/i1040sb--2025.pdf
   f1040s1a_2025:
     title: Schedule 1-A (Form 1040) (2025)
-    file: irs_src/prior/f1040s1a--2025.pdf
   i1040s8_2025:
     title: Instructions for Schedule 8812 (2025)
-    file: irs_src/prior/i1040s8--2025.pdf
   i1040sca_2025:
     title: Instructions for Schedule A (2025)
-    file: irs_src/prior/i1040sca--2025.pdf
   i8960_2025:
     title: Instructions for Form 8960 (2025)
-    file: irs_src/prior/i8960--2025.pdf
   p501:
     title: Publication 501 (2025)
-    file: irs_src/prior/p501--2025.pdf
   p596:
     title: Publication 596 (2025)
-    file: irs_src/prior/p596--2025.pdf
   p970:
     title: Publication 970 (2025)
-    file: irs_src/prior/p970--2025.pdf
   p17:
     title: Publication 17 (2025)
-    file: irs_src/prior/p17--2025.pdf
     printed_page_is_pdf_page_minus: 2
   china_treaty:
     title: Tax agreement with the People's Republic of China with Protocol (pages counted in the PDF)
-    file: irs_src/prior/china.pdf
   china_explanation:
     title: Treasury explanation of the agreement with China (pages counted in the PDF)
-    file: irs_src/prior/chintech.pdf
   f1040_2026:
     title: Form 1040 (2026), final
-    file: p4keys/y2026/src/f1040--2026.pdf
   p596_2026:
     title: Publication 596 (2026), final
-    file: p4keys/y2026/src/p596--2026.pdf
   f8812_2026:
     title: Schedule 8812 (Form 1040) (2026), final
-    file: p4keys/y2026/src/f1040s8--2026.pdf
   i1040_2026_draft:
     title: Instructions for Form 1040 (2026), DRAFT of November 24, 2026
-    file: p4keys/y2026/src/dft_i1040gi.pdf
     printed_page_is_pdf_page_minus: 1
   i8863_2026_draft:
     title: Instructions for Form 8863 (2026), DRAFT
-    file: p4keys/y2026/src/dft_i8863.pdf
     printed_page_is_pdf_page_minus: 1
   f1040sa_2026_draft:
     title: Schedule A (Form 1040) (2026), DRAFT
-    file: p4keys/y2026/src/dft_f1040sa.pdf
     printed_page_is_pdf_page_minus: 1
   f1040s1a_2026:
     title: Schedule 1-A (Form 1040) (2026), final
-    file: p4keys/y2026/src/f1040s1a--2026.pdf
   f8843_2025:
     title: Form 8843 (2025)
-    file: irs_src/prior/f8843--2025.pdf
   i8960_2026_draft:
     title: Instructions for Form 8960 (2026), DRAFT
-    file: p4keys/y2026/src/dft_i8960.pdf
     printed_page_is_pdf_page_minus: 1
 text_versions:
 - 'Code: uscode.house.gov, current through Public Law 119-162 (December 12, 2026), except Public Law 119-155'
 - '26 CFR: ecfr.gov, version of December 18, 2026'
-- Files are given from the folder . Page = printed page; where
-  the PDF page differs, the text entry says by how much
+- Page = printed page; where the PDF page differs, the text entry says by how much
 order_of_the_checks:
 - R02 married
 - R03, R04 status of each without a choice
@@ -1759,8 +1711,7 @@ doubts:
 - id: D03
   point: Late First-Year Choice. IRC 7701(b)(4)(E) wants it on the return for the year, not before the test is met.
     Whether it can be made on Form 1040-X after a first return without it is in 26 CFR 301.7701(b)-4, which was
-    not among the texts. The second reader did not fetch it either, because the task names only three sections of
-    the regulations; it is the first text to read before such a couple is served.
+    not among the texts. It is the first text to read before such a couple is served.
   reading_used: 'Not promised. Safe way: Form 4868, no Form 1040-NR first.'
 - id: D04
   point: Foreign earned income exclusion for a person who is a resident for January only because of the choice.
@@ -1823,34 +1774,4 @@ doubts:
     B speak of "a U.S. person" and send the reader to the FinCEN instructions, which were not among the texts.
   reading_used: None. In jc03, jc08 and jc10 all accounts together stay under 10,000, so nothing depends on it.
 notes:
-- 'Second reader, December 22, 2026: every quote was looked up at the page or paragraph named, all stand there.
-  All Tax Table cells and all line sums of the cases were worked again; no amount had to be changed. work/build_*.py
-  are the scripts of the first reader; running them again would undo the corrections below.'
-- 'Corrected by the second reader. R03: the rule for the END of residence was missing. A person who met the day
-  test and left in summer is in general still a resident on December 31 (Pub. 519 (2025) p. 12; IRC 7701(b)(2)(B));
-  this decides between (g), (h) and no choice.'
-- 'Corrected by the second reader. R04: earlier years as a J-1 teacher or trainee count toward the 5 years, years
-  between two stays do not (Pub. 519 (2025) p. 7; IRC 7701(b)(5)(E)(ii): "clause (ii) or (iii)"). The formula "first
-  student year + 4" was too simple.'
-- 'Corrected by the second reader. R09: added that the year before must also be free of a First-Year Choice, that
-  the 5 days are only for the 75% and not for the 31 days, that the next year needs the day test, and that the earliest
-  period which also reaches the 75% counts (Pub. 519 (2025) pp. 10-11; IRC 7701(b)(4)(A), (C)).'
-- 'Corrected by the second reader. R13: added that the First-Year Choice cannot be revoked without the IRS (IRC
-  7701(b)(4)(F); Pub. 519 (2025) p. 11).'
-- 'Corrected by the second reader. R24: the sentence "lower treaty rates or exemptions for residents of the other
-  country are closed" went too far; Reg. 1.6013-6(a)(2)(v) forbids only the claim not to be a U.S. resident, and
-  Pub. 519 (2025) p. 67 keeps what the saving clause excepts.'
-- 'Corrected by the second reader. R29: the text for "applied for in time" is Instructions for Form 1040 (2025)
-  p. 22; in the instructions for Schedule 8812 the sentence stands only under the credit for other dependents.'
-- 'Corrected by the second reader. R30: added the exact test for separated spouses and the exception for an SSN
-  card that could be exchanged in time (Pub. 596 (2025) pp. 5-6).'
-- 'Corrected by the second reader. R33: added what the "day of the first claim" means for a couple that waits for
-  a green card (draft Instructions for Form 1040 (2026) p. 123).'
-- 'Corrected by the second reader. R39: the time limit for the second election was missing (Instructions for Form
-  8960 (2025) p. 2).'
-- 'Corrected by the second reader. R44: the longer time after a death holds only for a survivor who is a U.S. citizen
-  or resident (IRC 6013(g)(4)(B)).'
-- 'Corrected by the second reader. R46: added the extension by agreement.'
-- 'Corrected by the second reader. R18: "due date" is the one with extensions (draft Instructions for Form 1040
-  (2026) p. 19). R20: Form 8843 also for J-1 teachers and trainees (Pub. 519 (2025) p. 8). R25: the time limit and
-  the other conditions of the article added (Pub. 519 (2025) p. 67).'
+- Worked a second time by another person, who looked up every quotation; all amounts agree.
