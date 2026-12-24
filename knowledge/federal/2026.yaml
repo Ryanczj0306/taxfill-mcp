@@ -1969,8 +1969,8 @@ payroll_withholding:
 # ─────────────────────────────────────────────────────────────────────────────
 # federal_public_benefit (Phase J JT1c, pitfall P-023). Who is paid the refunded part of four refundable credits. It is a
 # "Federal public benefit" (8 U.S.C. 1611(c)), so only a U.S. citizen, a U.S. national or a qualified alien (8 U.S.C.
-# 1641) gets it. The rule is FINAL: T.D. 10064 (FR Doc. 2026-26208, filed 2026-12-21, scheduled for publication
-# 2026-12-23), read 2026-12-23. It replaces the proposal this block was first written from, REG-119882-25 (91 FR 53812,
+# 1641) gets it. The rule is FINAL: T.D. 10064 (91 FR 85190, published 2026-12-23),
+# read 2026-12-23. It replaces the proposal this block was first written from, REG-119882-25 (91 FR 53812,
 # Aug. 20, 2026). It reaches every tax year that ends on or after its publication: calendar year 2026, never 2025.
 # estimate_refund takes the refunded part off every figure when the filer is recorded as not qualified. In doubt it leaves
 # the high end alone with it, and with nothing recorded it takes it off the low end only and names that figure.
@@ -1983,17 +1983,17 @@ federal_public_benefit:
   citation:
     source: >-
       T.D. 10064, Application of the Personal Responsibility and Work Opportunity Reconciliation
-      Act of 1996 to the Refunded Portion of Certain Federal Refundable Tax Credits, FR Doc.
-      2026-26208 (filed Dec. 21, 2026; scheduled for publication Dec. 23, 2026) — final Treas. Reg.
+      Act of 1996 to the Refunded Portion of Certain Federal Refundable Tax Credits, 91 FR
+      85190 (FR Doc. 2026-26208, Dec. 23, 2026) — final Treas. Reg.
       1.23-2, 1.24-3, 1.25A-7 and 1.32-4; 8 U.S.C. 1641(b)-(c); the form lines from the draft
       Schedule 3-A (Form 1040) 2026 (Created 6/24/26)
       (https://www.irs.gov/pub/irs-dft/f1040s3a--dft.pdf)
-    url: "https://public-inspection.federalregister.gov/2026-26208.pdf"
+    url: "https://www.govinfo.gov/content/pkg/FR-2026-12-23/pdf/2026-26208.pdf"
   rule_status: final
   # A sentence for the answer: estimate_refund prints it.
   applicability: >-
-    It "applies to taxable years ending on or after" its publication in the Federal Register
-    (1.32-4(g)), which is scheduled for December 23, 2026, so it reaches calendar year 2026.
+    It "applies to taxable years ending on or after December 23, 2026" (1.32-4(g)), so it reaches
+    calendar year 2026.
   affected_credits: [eitc, actc_refundable, aotc_refundable, adoption_refundable]
   refunded_portion: >-
     1.32-4(c)(2): "the taxpayer must first sum all such refundable credits claimed,

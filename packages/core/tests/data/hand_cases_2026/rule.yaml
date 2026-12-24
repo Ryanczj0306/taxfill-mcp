@@ -11,10 +11,10 @@ points:
 - id: R01
   title: Which years
   rule: >-
-    Taxable years ending on or after the day of publication in the Federal Register. A calendar-year 2026 return is in,
-    if the rule is published by December 31, 2026. A 2025 return is never in, also when it is filed late or amended in
+    Taxable years ending on or after December 23, 2026, the day of publication in the Federal Register. A calendar-year
+    2026 return is in. A 2025 return is never in, also when it is filed late or amended in
     2027 by a person who is not a qualified alien: the tax year decides, not the day of filing. The regulation takes
-    effect only 60 days after publication (February 21, 2027 if that is December 23, 2026), but paragraph (g) and the forms
+    effect only on February 22, 2027, but paragraph (g) and the forms
     make no difference between 2026 returns filed before and after that day. So a program treats all 2026 returns alike.
   place: 26 CFR 1.23-2(g), 1.24-3(g), 1.25A-7(g), 1.32-4(g) (td pp. 66, 71, 76, 82); td p. 1 (Dates); preamble pp. 45-46; IR-2026-153
     ("applies starting in tax year 2026"); draft Instructions for Form 1040 (2026) p. 123 ("Beginning in tax year 2026")
@@ -317,16 +317,11 @@ answers:                         # what the recorded answers mean for the amount
     neither recorded: both amounts
 
 published:
-  looked_first: "2026-12-23 02:11 CST (03:11 EST): federalregister.gov had the document on public inspection only (filed
-    2026-12-21 16:15, publication date 2026-12-23); api/v1/documents/2026-26208 answered 404, not yet published"
-  looked_again: "2026-12-23 02:39 and 02:43 CST (03:39 and 03:43 EST): the same. api/v1/documents/2026-26208 answers 404; the
-    list of documents published on 12/23/2026 has 0 entries, that of 12/22/2026 has 114. So the issue of December 23 was not
-    online yet. The document on public inspection is unchanged (same sha256)"
-  looked_last: "2026-12-23 09:04 CST (10:04 EST): still not published. The same 404 and 0 entries; the newest issue on
-    federalregister.gov and on govinfo.gov is that of December 22. The document on public inspection is unchanged"
-  still_to_do: >-
-    Look once more after the issue of December 23 is online. It then has an FR citation, and the date in paragraph (g) is
-    filled in. For tax year 2026 any day up to December 31, 2026 gives the same result.
+  where: "91 FR 85190 to 85212, December 23, 2026 (FR Doc. 2026-26208); read 2026-12-23, sha256 a65055bb02ef560a7130419022395d1428e269cb3c5a83cda4dbf472cb036d0b"
+  compared: >-
+    The text of the four sections is that of the document on public inspection, word for word; only paragraph (g) has its
+    date now, "This section applies to taxable years ending on or after December 23, 2026."
+  effective: "February 22, 2027"
 
 doubts:
 - Schedule 3-A (created June 24, 2026) and its instructions (Nov 24, 2026) are drafts older than the final rule. The chart

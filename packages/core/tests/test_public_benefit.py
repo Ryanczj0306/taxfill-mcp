@@ -134,13 +134,14 @@ def test_p023_the_2026_block_reads_its_sources():
     # Was: rule_status 'proposed', the proposal's applicability and a definition that cited 1641(b) only.
     block = load_knowledge("federal", 2026).federal_public_benefit
     assert block is not None and block.rule_status == "final"
-    assert '"applies to taxable years ending on or after"' in block.applicability
+    assert '"applies to taxable years ending on or after December 23, 2026"' in block.applicability
     assert "calendar year 2026" in block.applicability
     assert block.affected_credits == ["eitc", "actc_refundable", "aotc_refundable", "adoption_refundable"]
     assert "subtitle A of the Code" in block.refunded_portion
     assert "one spouse" in block.joint_return_rule and "on the date the taxpayer files" in block.status_date_rule
     assert "8 U.S.C. 1641" in block.qualified_alien_definition and "1641(b)" not in block.qualified_alien_definition
-    assert "federalregister.gov/2026-26208" in block.citation.url and "T.D. 10064" in block.citation.source
+    assert block.citation.url.endswith("/FR-2026-12-23/pdf/2026-26208.pdf") and "T.D. 10064" in block.citation.source
+    assert "91 FR 85190" in block.citation.source
     # The profile's answers are the block's categories, plus the three that are not 1641 categories.
     categories = {c.id for c in (*block.qualified_categories, *block.statute_also_includes)}
     assert categories | {"us_citizen", "us_national", "none_of_these"} == set(typing.get_args(QualifiedAlienStatus))

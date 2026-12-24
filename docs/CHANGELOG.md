@@ -226,8 +226,8 @@ person checks, signs and files.
     Instructions for Form 1040 and 1040-NR (posted as drafts; no address or filing threshold is taken from a draft)
     and Pub 501.
 - **Corrected for TY2026: who is paid the refunded part of the EIC, the ACTC and the AOTC.** The rule behind the draft
-  Schedule 3-A is final (T.D. 10064, Treas. Reg. 1.32-4, filed December 21, 2026, scheduled for publication on December
-  23, 2026) and covers calendar year 2026. That part, the credits over the tax, is paid only with a U.S. citizen, a U.S.
+  Schedule 3-A is final (T.D. 10064, Treas. Reg. 1.32-4, 91 FR 85190, December 23, 2026) and covers calendar year
+  2026. That part, the credits over the tax, is paid only with a U.S. citizen, a U.S.
   national or a qualified alien (8 U.S.C. 1641) on the return on the day it is filed. An H-1B or F-1 holder is none of
   these, also when they are a resident for tax.
   - `estimate_refund` used to count that money in its point and to leave it out of the low end only. When the filer, on a
