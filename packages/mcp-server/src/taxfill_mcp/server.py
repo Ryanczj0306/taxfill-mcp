@@ -2255,9 +2255,9 @@ def estimate_refund(profile: dict, year: int, income: dict) -> dict:
     1099-R as read, priced per box 7 code; never both; a traditional-IRA 1099-R with box 2b checked needs that
     person's ira_pool, Form 8606 Part I), social_security_benefits, other_income; student_loan_interest_paid,
     pre_agi_adjustments, treaty_exempt_income (Schedule OI for a nonresident, in parentheses on Schedule 1's
-    other-income line for a resident alien), itemized_deductions (only if itemizing; NRAs itemize only),
-    other_state_local_taxes (state and local taxes beyond W-2 box 17), foreign_tax_paid (the credit is NOT
-    estimated); qualified_tips, qualified_overtime_premium (the FLSA premium half only), car_loan_interest
+    other-income line for a resident alien), treaty_exempt_on_1042s (its Form 1042-S part, not subtracted),
+    itemized_deductions (NRAs itemize only; 2026: BEFORE the income limit), other_state_local_taxes (beyond W-2
+    box 17), foreign_tax_paid (a credit only at the HIGH end); qualified_tips, qualified_overtime_premium (the FLSA premium half only), car_loan_interest
     (Schedule 1-A: BELOW AGI, never in pre_agi_adjustments or itemized_deductions; MFS forfeits all but
     car-loan interest); w2s [{employer?, box1..box7, box10, box12:
     [{code, amount}], box14b?, box17?}] (the aggregates derive from them; one also given must agree);
@@ -2266,12 +2266,13 @@ def estimate_refund(profile: dict, year: int, income: dict) -> dict:
     dependent_care_persons, aca_premiums, aca_slcsp, aca_aptc; spouse (the spouse's OWN amounts, same fields —
     a true two-return MFS comparison; otherwise amounts are couple-combined).
 
-    Itemizing (JW2a): with no itemized_deductions, result.itemizing_comparison weighs the state and local tax
-    given (box 17 + other_state_local_taxes, after the year's limit) against the standard deduction — over it,
-    the range includes the itemized outcome; at least half of it, the result lists what else to collect.
-    result.roadmap.returns_and_forms lists the LIKELY schedules and forms the inputs imply (not exhaustive) and
-    the state return(s) the state footprint requires; every dollar figure is the federal return only. An
-    income document the profile records as not_applicable is an answer, not a gap.
+    People: ask whether somebody can claim the filer (identity.claimed_as_dependent) and whether each child
+    lived with them (dependents[].lived_with_you; from 19 full_time_student, permanently_disabled);
+    record dob, tax_id, blind; for a nonresident citizenship_country and days_in_us.
+
+    With no itemized_deductions, result.itemizing_comparison weighs the state and local tax given against
+    the standard deduction. result.roadmap.returns_and_forms lists the LIKELY forms and
+    the state return(s); every dollar figure is the federal return only.
 
     Residency (P-018): record the §6013(g)/(h) election as profile residency_facts.section_6013_election (true =
     elected or still in effect, false = declined) and each prior-year return in prior_filings.return_forms; the

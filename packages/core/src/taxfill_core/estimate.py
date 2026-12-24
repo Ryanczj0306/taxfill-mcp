@@ -3652,8 +3652,8 @@ _OPEN_FACTS = {
         "In that case the result is {by}.",
     "foreign_tax":
         "You entered foreign tax, and this estimate counts no credit for it. If all of it was taken from interest and dividends "
-        "that Forms 1099 report to you, and you meet the other conditions that the Form 1040 instructions list for Schedule 3, "
-        "line 1, the foreign tax credit needs no Form 1116 and the result is {by}.",
+        "that Forms 1099 report to you, and you meet the other conditions that the Form 1040 instructions list for "
+        "Schedule 3, the foreign tax credit needs no Form 1116 and the result is {by}.",
     "payroll_tax":
         "With three or more children the refunded part of the child tax credit can also rest on the Social Security and Medicare "
         "tax taken from your pay. That tax (W-2 boxes 4 and 6) is not recorded, so this estimate uses 15% of the earned income "
