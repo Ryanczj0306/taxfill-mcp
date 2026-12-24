@@ -39,7 +39,9 @@ def rows(root):
 def test_the_kinds_come_without_tax_ids(answers):
     kinds = answers.client.get("/api/document-kinds").json()
     assert [k["kind"] for k in kinds[:5]] == ["W-2", "1042-S", "1099-INT", "1099-DIV", "1099-B"]
-    assert set(kinds[0]) == {"kind", "title", "source_url", "owners", "boxes"}
+    assert set(kinds[0]) == {"kind", "title", "source_url", "owners", "more_boxes", "boxes"}
+    # Whether the paper has boxes with amounts that the list leaves out. The W-2's second state line has its own hint.
+    assert [k["more_boxes"] for k in kinds[:5]] == [False, True, True, True, True]
 
 
 def test_enter_change_and_delete(answers, root):

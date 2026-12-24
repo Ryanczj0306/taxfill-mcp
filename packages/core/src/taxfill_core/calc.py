@@ -784,7 +784,7 @@ class AdditionalMedicareTaxResult(BaseModel):
 
     additional_medicare_tax: int = Field(
         description="Form 8959's total, rounded to whole dollars (to Schedule 2 — the lines are named in the work "
-                    "from form_lines; the 2026 drafts split wages and self-employment)."
+                    "from form_lines; the 2026 forms split wages and self-employment)."
     )
     wage_portion: Decimal = Field(description="Part I tax on Medicare wages above the threshold: Form 8959's wage "
                                               "tax line, rounded to whole dollars.")
@@ -1954,7 +1954,7 @@ def _ptc_settle(
         return ptc_amount, 0, repayment, line24_text, (
             f"APTC {_dollars(aptc_whole)} exceeds PTC {_dollars(ptc_amount)} by {_dollars(repayment)}; there is NO "
             f"repayment limitation at any income — OBBBA §71305 removes IRC 36B(f)(2)(B) for taxable years beginning "
-            f"after December 31, 2025 (Rev. Proc. 2025-32 §2.04), and the draft 2026 Form 8962 reserves lines 28-29 "
+            f"after December 31, 2025 (Rev. Proc. 2025-32 §2.04), and the 2026 Form 8962 reserves lines 28-29 "
             f"— repay the full {_dollars(repayment)} (Schedule 2)."
         )
     if diff >= 0:
@@ -4769,7 +4769,8 @@ def _roll_7503(d: date) -> date:
     return d
 
 
-def _return_due_date(year: int, knowledge_dir: str | Path | None = None, override: date | str | None = None):
+def _return_due_date(year: int, knowledge_dir: str | Path | None = None, override: date | str | None = None,
+                     june: bool = False):
     """(due date, extended due date, source, assumed) for a calendar-year individual's return (JR2a).
 
     The pack's deadlines block when it has one; otherwise April 15 of year + 1 — IRC 6072(a): "returns made on
@@ -4780,12 +4781,18 @@ def _return_due_date(year: int, knowledge_dir: str | Path | None = None, overrid
     return"), so October 15, rolled the same way. ``override`` replaces the due date (a postponement, a disaster
     relief notice). A postponement leaves the extended date where it is, unless it reaches past it: Treas. Reg.
     301.7508A-1(b)(4), "the postponement period will not change the due date of the return"; Notice 2020-23 of the
-    postponement to July 15, 2020, "that extension will only be to October 15, 2020"; Pub 590-A (2020) p. 30,
+    postponement to July 15, 2020, "that extension will only be to October 15, 2020"; Pub 590-A (2020) p. 29,
     "For returns due April 15, 2021, this period ends on October 15, 2021" (postponed to May 17).
+
+    ``june``: a nonresident alien without wages subject to withholding. June 15 is the day the law names for that return
+    (IRC 6072(c)), no postponement, and its six months end on December 15: Pub 519 (2025) ch. 7, Extensions of time to file.
     """
     if override is not None:
         due = date.fromisoformat(override) if isinstance(override, str) else override
         source, assumed = "the caller's override", False
+    elif june:
+        due, source, assumed = _roll_7503(date(year + 1, 6, 15)), (
+            "IRC 6072(c): June 15 for a nonresident alien without wages subject to withholding"), False
     else:
         pack = _load_federal(year, knowledge_dir) if _pack_exists(year, knowledge_dir) else None
         deadlines = pack.deadlines if pack is not None else None
@@ -4796,7 +4803,7 @@ def _return_due_date(year: int, knowledge_dir: str | Path | None = None, overrid
             source = ("ASSUMED: the " + str(year) + " pack has no deadlines block, so the date is IRC 6072(a)'s April 15 "
                       "rolled by IRC 7503 — confirm against the year's Form 1040 instructions")
             assumed = True
-    return due, max(due, _roll_7503(date(year + 1, 10, 15))), source, assumed
+    return due, max(due, _roll_7503(date(year + 1, 12 if june else 10, 15))), source, assumed
 
 
 def _pack_exists(year: int, knowledge_dir: str | Path | None) -> bool:
@@ -4976,6 +4983,7 @@ def ira_recharacterization(
     extension_filed: bool | None = None,
     return_filed_date: date | str | None = None,
     due_date_override: date | str | None = None,
+    nonresident_without_wages: bool = False,
     magi: int | float | Decimal | str | None = None,
     filing_status: str = "single",
     age_50_plus: bool = False,
@@ -5001,6 +5009,9 @@ def ira_recharacterization(
     ``contribution_date``. It refuses what cannot be recharacterized: a conversion or plan rollover to a Roth
     IRA (408A(d)(6)(B)(iii)), a tax-free transfer or rollover (A-4), SEP/SIMPLE employer money (A-5) and a
     deducted amount (408A(d)(6)(B)(ii)).
+
+    ``due_date_override`` is a due date that a notice postponed. ``nonresident_without_wages`` is for a Form 1040-NR
+    without wages subject to withholding, which the law itself makes due on June 15, with six months to December 15.
 
     It returns the net income (the NIA inputs, via ira_net_income_attributable), the deadline status for
     ``transfer_date`` against the contribution year's due date, the 1099-R code (N when the transfer is in the
@@ -5045,9 +5056,15 @@ def ira_recharacterization(
         raise ValueError("contribution_date is needed: the day the contribution reached the first IRA")
     t_date = _rechar_date(transfer_date, "transfer_date")
     filed = _rechar_date(return_filed_date, "return_filed_date")
-    due, extended, due_source, due_assumed = _return_due_date(contribution_year, knowledge_dir, due_date_override)
-    unextended = due if due_date_override is None else _roll_7503(date(contribution_year + 1, 4, 15))
-    postponed = due > _roll_7503(date(contribution_year + 1, 4, 15))
+    due, extended, due_source, due_assumed = _return_due_date(
+        contribution_year, knowledge_dir, due_date_override, nonresident_without_wages)
+    lawful = _roll_7503(date(contribution_year + 1, 6 if nonresident_without_wages else 4, 15))
+    unextended = due if due_date_override is None else lawful
+    postponed = due > lawful
+    # June 15 is also the due date that the law gives a nonresident without wages: never close their window without a word.
+    june = "" if nonresident_without_wages or due != _roll_7503(date(contribution_year + 1, 6, 15)) else (
+        "Is June 15 no postponement, but the due date of a Form 1040-NR without wages subject to withholding? Then its 6 "
+        "months end on December 15: pass nonresident_without_wages")
     if not date(contribution_year, 1, 1) <= c_date <= max(due, unextended):
         raise ValueError(
             f"a contribution for {contribution_year} is made between January 1, {contribution_year} and the due date "
@@ -5106,11 +5123,13 @@ def ira_recharacterization(
         choices.append(
             f"the postponement of the due date to {_rechar_day(due)} does not move the 6 months of an extension or of "
             f"301.9100-2, which end on {_rechar_day(extended)}: Treas. Reg. 301.7508A-1(b)(4), \"the postponement period "
-            "will not change the due date of the return\"")
+            "will not change the due date of the return\""
+            + (f". {june}" if june else ""))
     if status == "too_late":
         work.append("TOO LATE: the recharacterization — and a 408(d)(4) return — needed the transfer by the due date "
                     "(including an extension actually filed) or, after a timely return, within 6 months of it. What is "
-                    "left: correct an excess by a later withdrawal, paying IRC 4973's 6% for each year it stayed in.")
+                    "left: correct an excess by a later withdrawal, paying IRC 4973's 6% for each year it stayed in."
+                    + (f" {june}." if june else ""))
     if status != "open":
         work.append(f"Deadline: {_rechar_day(due)} ({due_source}), {_rechar_day(extended)} extended; the transfer on "
                     f"{t_date.isoformat()} is {_RECHAR_STATUS_WORDS[status]}"
@@ -7185,7 +7204,10 @@ _I8889_CITATION = Citation(
         "most individuals). You are then subject to a \"testing period\".' Testing period: "
         "'begins with the last month of your tax year and ends on the last day of the 12th "
         "month following that month (for example, December 1, 2025 - December 31, 2026)'. "
-        "Line 2: 'Do not include employer contributions (see line 9) ... Payroll contributions "
+        "Line 2: 'Include on line 2 only those amounts you, or others on your behalf, contributed "
+        "to your HSA for 2025. Also, include amounts contributed for 2025 made in 2026 by the "
+        "unextended deadline for filing your 2025 federal income tax return, April 15, 2026 ... "
+        "Do not include employer contributions (see line 9) ... Payroll contributions "
         "through a salary reduction agreement elected by an employee (a cafeteria plan) are "
         "treated as employer contributions and are not included on line 2.' Line 3 rules "
         "1-6 and the LINE 3 LIMITATION CHART AND WORKSHEET (per month: -0- for a Medicare "
@@ -7198,7 +7220,9 @@ _I8889_CITATION = Citation(
         "married filer who 'had family coverage at any time during the year' figures the "
         "additional amount on line 7 and NOT on line 3. Line 9: 'Employer contributions "
         "(including employee payroll contributions through a cafeteria plan) ... should be "
-        "shown on Form W-2, box 12, code W.' Line 13: 'Generally, enter the smaller of line 2 "
+        "shown on Form W-2, box 12, code W', and the Employer Contribution Worksheet: code W, "
+        "less 'employer contributions made in 2025 for tax year 2024', plus 'employer "
+        "contributions made in 2026 for tax year 2025'. Line 13: 'Generally, enter the smaller of line 2 "
         "or line 12 on line 13 and on Schedule 1' (its HSA-deduction line). Excess "
         "Contributions You Make / Excess Employer Contributions (the excess is over the line 8 "
         "limitation, reduced first by any line 10 funding distribution) and the withdrawal "
@@ -7319,7 +7343,9 @@ class HsaDeductionResult(BaseModel):
     )
     employer_contributions_excluded: int = Field(
         description="Form 8889's employer contributions (f8889.employer_contributions) — W-2 box 12 code W, "
-                    "employer money AND cafeteria-plan payroll deferrals. Already out of box 1: NOT deductible again."
+                    "employer money AND cafeteria-plan payroll deferrals. Already out of box 1: NOT deductible again. "
+                    "When the employer paid across a year end the Employer Contribution Worksheet moves the figure: "
+                    "less what was paid this year for last year, plus what is paid next year for this one."
     )
     excess_personal_contributions: int = Field(description="Line 2 - line 13: your own excess (Form 5329 Part VII).")
     excess_employer_contributions: int = Field(description="Line 9 over the line 8 limitation (reduced first by line 10).")
@@ -7404,7 +7430,11 @@ def hsa_deduction(
        it SUBTRACTS from the room on line 12 — only DIRECT contributions (line 2)
        reach Schedule 1. Deducting box 12 code W again is the most common HSA
        filing error, and it is why ``personal_contributions`` and
-       ``employer_contributions`` are separate arguments.
+       ``employer_contributions`` are separate arguments. Both are the money FOR
+       the year, whenever it was paid: Form 5498-SA box 2 and code W count by the
+       day of payment, so what was paid this year for last year comes off and what
+       is paid next year for this one goes on (i8889 Line 2 and the Employer
+       Contribution Worksheet).
     4. **A general-purpose health FSA — including a SPOUSE's — is
        disqualifying coverage.** Rev. Rul. 2004-45 holds a health FSA or HRA that
        reimburses section 213(d) expenses is "other coverage" under
@@ -7940,9 +7970,20 @@ def hsa_deduction(
         "cafeteria plan) are treated as employer contributions and are not included on line 2'. That "
         "whole amount is already excluded from box 1 wages under section 106(d) — 223(b)(4)(B) reduces "
         "the limit by it '(and such amount shall not be allowed as a deduction under subsection (a))'. "
-        "So box 12 code W belongs on line 9, where it SUBTRACTS room; only DIRECT contributions (line 2, "
-        "from 5498-SA box 2 less the code-W amount) reach Schedule 1. Deducting code W as well is the "
-        "most common HSA filing error and it overstates the deduction by the whole payroll amount."
+        "So box 12 code W belongs on line 9, where it SUBTRACTS room; only DIRECT contributions (line 2) "
+        "reach Schedule 1. Deducting code W as well is the most common HSA filing error and it overstates "
+        "the deduction by the whole payroll amount."
+    )
+    work_lines.append(
+        "LINE 2 IS NOT FORM 5498-SA BOX 2: the box counts what was paid in during the calendar year, also when it was "
+        "for the year before (Instructions for Forms 1099-SA and 5498-SA, Box 2); the line counts what was paid FOR the "
+        "year, also when it was paid in the next year by the due date of the return without extensions (Instructions for "
+        "Form 8889: 'by the unextended deadline'). So line 2 = box 2, less the part of box 2 "
+        "paid this year for last year (by anyone; the form does not show it apart, so ask: it is box 3 of last "
+        "year's Form 5498-SA), plus box 3, less the employer's part for this year (line 9), less any qualified HSA "
+        "funding distribution (line 10). Rollovers (box 4) are in neither box. Line 9 is code W, unless the "
+        "employer paid across a year end: then the Employer Contribution Worksheet takes off what the employer "
+        "paid this year for last year and adds what it pays next year for this one."
     )
     if dependent_note:
         work_lines.append(dependent_note)
@@ -9926,7 +9967,7 @@ class ForeignTaxCreditElectionResult(BaseModel):
         default=None,
         description=(
             "The form pack that files the credit the long way, for the year asked about — or None "
-            "when that year ships no f1116 pack (2023-2025, plus the 2026 draft), because naming a path that "
+            "when that year ships no f1116 pack (it ships for 2023-2026), because naming a path that "
             "does not exist sends the caller into a FileNotFoundError."
         ),
     )
@@ -10003,7 +10044,8 @@ def foreign_tax_credit_election(
        individual" (a term 904(j)(3)(C) takes from section 6724(d)(2)). The
        Instructions name the qualifying statements: "Form 1099-DIV, Form 1099-INT,
        Schedule K-1 (Form 1041), Schedule K-3 (Form 1065), Schedule K-3 (Form
-       1120-S), or similar substitute statements". Foreign tax on a foreign bank
+       1120-S), or similar substitute statements" (for 2019 and 2020, before
+       Schedule K-3, Schedules K-1 of all three). Foreign tax on a foreign bank
        account with no US information return is exactly what this condition
        excludes.
     3. ``elect`` — 904(j)(2)(C) makes the election the taxpayer's own act
@@ -10073,6 +10115,9 @@ def foreign_tax_credit_election(
             ``filing_status``/``entity``, a negative amount, or a year whose pack
             has no de-minimis block — every message says what to do next.
     """
+    # What a partner or a shareholder gets: "Schedule K-1 (Form 1065), Schedule K-1 (Form 1120-S)" in the Instructions for
+    # Form 1116 of 2019 and 2020, Schedule K-3 of both forms from 2021 on.
+    schedule = "K-1" if year in (2019, 2020) else "K-3"
     if all_foreign_income_passive is None:
         raise ValueError(
             "all_foreign_income_passive is required — IRC 904(j)(2)(A) needs 'the ENTIRE amount "
@@ -10091,8 +10136,8 @@ def foreign_tax_credit_election(
             "all_reported_on_payee_statement is required — IRC 904(j)(3)(A) and (B) both require "
             "the income AND the foreign tax to be 'shown on a payee statement furnished to the "
             "individual' (section 6724(d)(2)). The Instructions for Form 1116 name the qualifying "
-            "statements: Form 1099-DIV, Form 1099-INT, Schedule K-1 (Form 1041), Schedule K-3 "
-            "(Form 1065), Schedule K-3 (Form 1120-S), or similar substitute statements. Foreign "
+            f"statements: Form 1099-DIV, Form 1099-INT, Schedule K-1 (Form 1041), Schedule {schedule} "
+            f"(Form 1065), Schedule {schedule} (Form 1120-S), or similar substitute statements. Foreign "
             "tax withheld on a foreign brokerage or bank account that sends no US information "
             "return is exactly what this condition excludes, so pass False for it — the "
             "$300/$600 test is then irrelevant and Form 1116 is required."
@@ -10173,7 +10218,7 @@ def foreign_tax_credit_election(
             met=bool(all_reported_on_payee_statement),
             detail=(
                 "caller confirmed a qualified payee statement (1099-DIV / 1099-INT / K-1 (1041) / "
-                "K-3 (1065) / K-3 (1120-S) or substitute) covers all of it"
+                f"{schedule} (1065) / {schedule} (1120-S) or substitute) covers all of it"
                 if all_reported_on_payee_statement
                 else "caller reported foreign income or tax NOT shown on a payee statement — "
                 "904(j)(3)(A)/(B) exclude it from qualified passive income and creditable taxes"
@@ -10389,7 +10434,7 @@ def foreign_tax_credit_election(
         election_costs=costs,
         form_1116_category_box=None if election_made else category_box,
         # None rather than a path that does not exist: f1116 ships for 2023-2025
-        # and the 2026 draft (JT5e), and a caller following an invented key hits FileNotFoundError
+        # and 2026 (JT5e), and a caller following an invented key hits FileNotFoundError
         # (found 2026-08-27 by the adversarial review, which walked 2019-2022).
         form_1116_pack_key=(
             f"formpacks/federal/{year}/f1116"

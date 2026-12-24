@@ -28,7 +28,7 @@ from taxfill_core.checkup import FilingHistory, TaxPayment, amendment_draft
 from taxfill_core.compute import engine
 from taxfill_core.compute_return import compute_return
 from taxfill_core.fetch import cached_blank_path
-from taxfill_core.filler import REHEARSAL_STAMP
+from taxfill_core.filler import PLANNING_STAMP, REHEARSAL_STAMP
 from taxfill_core.line_boxes import federal_pack
 from taxfill_core.overlay import _overlay_page
 from taxfill_core.packet import build_packet
@@ -48,7 +48,7 @@ from taxfill_core.packet_models import (
     Sheet,
     Statement,
 )
-from taxfill_core.packet_pdf import COMPARISON_STAMP, DRAFT_STAMP, bind, clear_work, page_png, unprintable
+from taxfill_core.packet_pdf import COMPARISON_STAMP, DRAFT_STAMP, bind, clear_work, page_png, stamp_of, unprintable
 from taxfill_core.stamp import stamp_check
 from taxfill_core.textfit import BORDER_PT
 from taxfill_core.workspace import Workspace, WorkspaceMissingError
@@ -1155,11 +1155,11 @@ def test_a_page_without_its_stamp_is_refused(printed, monkeypatch):
     assert refused(bind, given, stamp=DRAFT_STAMP) == ("stamp_failed", {"form": "f1040", "page": 2})
 
 
-@pytest.mark.parametrize("goal, own", [("compare", COMPARISON_STAMP), ("estimate", REHEARSAL_STAMP)])
+@pytest.mark.parametrize("goal, own", [("compare", COMPARISON_STAMP), ("estimate", PLANNING_STAMP)])
 def test_a_comparison_and_an_estimate_never_leave_without_their_stamp(goal, own, printed):
     given = printed(packet_of(computed("rw01_single_68000"), goal=goal))
     for stamp in (None, DRAFT_STAMP):
-        assert stamp_check(bind(given, stamp=stamp), own)["ok"]
+        assert stamp_of(given, stamp) == own and stamp_check(bind(given, stamp=stamp), own)["ok"]
 
 
 def everything(key, year):
@@ -1186,11 +1186,27 @@ def test_every_line_of_a_form_at_once(key, year, pages, printed):
     draft. A form of a year that is planning-only has the engine's stamp, whatever is asked for."""
     given = printed(Packet(goal="file", year=year, sheets=[sheet(key, everything(key, year), year=year)]), None)
     data = bind(given, stamp=DRAFT_STAMP)
+    own = DRAFT_STAMP if year == 2025 else REHEARSAL_STAMP if federal_pack(key, year).source_status == "draft" else PLANNING_STAMP
     assert given.sheets[key].pages == len(PdfReader(io.BytesIO(data)).pages) == pages
-    assert stamp_check(data, REHEARSAL_STAMP if year == 2026 else DRAFT_STAMP)["ok"]
+    assert stamp_check(data, own)["ok"]
     assert {box.page for box in given.sheets[key].boxes.values()} == set(range(1, pages + 1))
     if year == 2026:
-        assert stamp_check(bind(given, stamp=None), REHEARSAL_STAMP)["ok"]
+        assert stamp_check(bind(given, stamp=None), own)["ok"]
+
+
+def test_a_draft_form_is_called_one_beside_final_forms(printed, monkeypatch):
+    """A packet of a planning-only year: each sheet has the filler's words, and what TaxFill adds has the packet's."""
+    status = {"f1040": "final", "sched_a": "draft"}
+    real = packet_pdf.federal_pack
+    monkeypatch.setattr(packet_pdf, "federal_pack",
+                        lambda key, year: real(key, year).model_copy(update={"source_status": status[key]}))
+    packet = Packet(goal="estimate", year=2026, sheets=[sheet(key, everything(key, 2026), year=2026) for key in status],
+                    statements=[Statement(code="note", title="Note", text=["Text."])])
+    given = printed(packet, None)
+    data = bind(given, stamp=None)
+    assert [sheet.stamped for sheet in given.sheets.values()] == [True, True]
+    found = {stamp: [page["ok"] for page in stamp_check(data, stamp)["pages"]] for stamp in (PLANNING_STAMP, REHEARSAL_STAMP)}
+    assert found == {PLANNING_STAMP: [True, True, False, False, True], REHEARSAL_STAMP: [False, False, True, True, False]}
 
 
 # ── an amended return ────────────────────────────────────────────────────────

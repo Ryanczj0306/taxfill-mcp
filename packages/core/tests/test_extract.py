@@ -6,9 +6,12 @@ provenance to every value, never invent a missing box, surface invalid values
 """
 from __future__ import annotations
 
+import re
+
 import pytest
 
-from taxfill_core.extract import DOC_SPECS, extract_document, list_document_kinds
+from taxfill_core.extract import DOC_SPECS, extract_document, list_document_kinds, printed_number
+from taxfill_core.knowledge import load_knowledge
 
 
 def test_supported_kinds_are_cited_to_gov():
@@ -72,21 +75,23 @@ def test_unexpected_keys_are_reported():
 
 def test_1042s_nra_required_boxes():
     # The NRA/treaty document: income code + gross income are required.
-    doc = extract_document("documents/1042s.png", "1042-S", {"1": "20", "2": "15000", "7a": "0"})
+    doc = extract_document("documents/1042s.png", "1042-S", {"1": "20", "2": "15000", "7a": "0", "10": "0"})
     by = {f.key: f for f in doc.fields}
     assert by["1"].value == "20" and by["2"].value == "15000"
     assert by["7a"].value == "0"
     assert doc.gaps == []
+    # Box 10 is the credit of Form 1040-NR line 25g, so a reading without it has a gap.
+    assert extract_document("documents/1042s.png", "1042-S", {"1": "20", "2": "15000", "7a": "0"}).gaps == ["10"]
 
 
 def test_1042s_names_the_recipient_boxes_as_the_form_prints_them():
-    # Forms 1042-S for 2023, 2024 and 2025, Copy A: "13b Recipient's country code", "13e Recipient's U.S. TIN, if any",
+    # Forms 1042-S for 2019 to 2025, Copy A: "13b Recipient's country code", "13e Recipient's U.S. TIN, if any",
     # "13i Recipient's foreign tax identification number", "13l Recipient's date of birth". Form 1042-S for 2026: "13b
     # Recipient's country code", "13e City or town", "13i Recipient's U.S. TIN, if any", "13l Recipient's GIIN".
     boxes = {b.key: b for b in DOC_SPECS["1042-S"].boxes}
     assert (boxes["13b"].label, boxes["13b"].type) == ("Box 13b — Recipient's country code", "text")
-    assert (boxes["13e"].label, boxes["13e"].type) == ("Box 13e (2026: 13i) — Recipient's U.S. TIN", "tin")
-    # 13i is another number on another year's form, so it never fills the U.S. TIN; 13l is not the country in any year.
+    assert (boxes["13e"].label, boxes["13e"].type) == ("Box 13i (before 2026: box 13e) — Recipient's U.S. TIN", "tin")
+    # 13i is another number through 2025, so without the year it never fills the U.S. TIN; 13l is the country in no year.
     assert boxes["13e"].aliases == [] and "13l" not in boxes
     doc = extract_document("documents/1042s.png", "1042-S", {"1": "20", "2": "15000", "13b": "CH", "13e": "999-88-7777", "13i": "F123"})
     by = {f.key: f for f in doc.fields}
@@ -236,9 +241,19 @@ def test_5498_sa_box_numbers_are_not_what_they_look_like():
     note = DOC_SPECS["5498-SA"].status_note
     # Box 1 is Archer-only; the HSA figure is box 2 and it is NOT Form 8889 line 2.
     assert "Box 1 is ARCHER" in note and "the HSA figure is BOX 2" in note
-    assert "MINUS the W-2 box 12 code W amount" in note
-    # Box 3 runs forward (Jan 1 - Apr 15 of the NEXT year), not back.
+    # Box 2 counts by the day of payment ("Include any contribution made in 2025 for 2024", Instructions for Forms
+    # 1099-SA and 5498-SA (2025)), line 2 by the year the money is for ("include amounts contributed for 2025 made in
+    # 2026", Instructions for Form 8889 (2025)). The note used to leave out both ends.
+    # The note is read for a paper of any year, so its quotation is the one without years (Rev. December 2026).
+    assert "'Include any contribution made in the calendar year for the prior year'" in note and "2025 for 2024" not in note
+    for step in ("Line 2 = box 2,", "MINUS the part of box 2 paid for the year before", "PLUS box 3,",
+                 "MINUS the employer's part for this year", "MINUS any qualified HSA funding distribution"):
+        assert step in note, step
+    assert "box 3 of the Form 5498-SA for the year before" in note      # where that part can be read
+    assert "W-2 box 12 code W" in note and "Employer Contribution Worksheet" in note
+    # Box 3 runs forward (Jan 1 - Apr 15 of the NEXT year), not back, and it counts for this form's year.
     assert "Box 3 runs FORWARD" in note
+    assert "cannot show a prior year's late contribution" not in note   # box 2 holds it
     # Box 5 is what the IRC 4973(a) cap is measured against.
     assert "4973(a) cap" in note
 
@@ -276,6 +291,8 @@ def test_3922_box_layout_matches_the_printed_form():
     assert by["7"].label == "Box 7 — Date legal title transferred"
     assert by["8"].label.startswith("Box 8 — Exercise price per share determined as if")
     assert by["3"].value == "22.00" and by["5"].value == "20.00"
+    # Prices per share and share counts are no amounts of money: any number of decimals.
+    assert {by[k].type for k in "34568"} == {"number"}
     # A blank box 8 is the FIXED-price case, so it is reported as a gap-free
     # missing box, not a required one.
     assert by["8"].value is None and by["8"].status == "missing"
@@ -284,9 +301,16 @@ def test_3922_box_layout_matches_the_printed_form():
     # a share price), so box 6 must not be an int box.
     frac = extract_document("documents/3922.pdf", "3922", {
         "employee_tin": "999887777", "1": "2022-03-01", "2": "2023-09-01",
-        "3": "22", "4": "23", "5": "20", "6": "12.3456",
+        "3": "$185.1234567", "4": "1,023.4", "5": "20", "6": "12.3456",
     })
-    assert {f.key: f for f in frac.fields}["6"].value == "12.3456"
+    assert {f.key: f.value for f in frac.fields if f.key in "346"} == {"3": "185.1234567", "4": "1023.4", "6": "12.3456"}
+    # A price passed as a JSON number: Python writes 0.00001 as "1e-05".
+    tiny = extract_document("documents/3922.pdf", "3922", {"3": 0.00001, "4": 24.5735, "6": 100}, echo_all=False)
+    assert {f.key: f.value for f in tiny.fields if f.key in "346"} == {"3": "0.00001", "4": "24.5735", "6": "100"}
+    # What is no plain number is a misread: a sign, an exponent, a decimal comma.
+    for wrong in ("-5", "1e3", "12,5", "NaN", "$", "100 shares"):
+        bad = extract_document("documents/3922.pdf", "3922", {"6": wrong}, echo_all=False)
+        assert {f.key: f.status for f in bad.fields}["6"] == "invalid", wrong
 
 
 def test_3922_status_note_routes_box_8_and_warns_about_the_broker_basis():
@@ -313,14 +337,16 @@ def test_3921_box_layout_matches_the_printed_form():
     assert by["4"].label == "Box 4 — Fair market value per share on exercise date"
     assert by["5"].label == "Box 5 — No. of shares transferred"
     assert by["6"].label.startswith("Box 6 — If other than TRANSFEROR")
-    assert by["5"].value == 100 and r.gaps == []
+    assert by["5"].value == "100" and r.gaps == [] and {by[box].type for box in "345"} == {"number"}
     assert "7" not in by and "8" not in by      # Form 3922's boxes, not this form's
-    # An ISO is exercised for whole shares, so a fractional box 5 is a misread.
+    # Pub. 1220, Payee "B" Record for Form 3921, Number of Shares Transferred: "Report whole numbers only, using standard
+    # rounding rules as necessary". The company rounds in its file to the IRS; the employee's copy can have a fraction.
     frac = extract_document("documents/3921.pdf", "3921", {
         "employee_tin": "999887777", "1": "2023-03-12", "2": "2024-01-07",
-        "3": "10", "4": "12", "5": "100.5",
+        "3": "0.0042", "4": "$24.5735", "5": "12.3456",
     })
-    assert {f.key: f for f in frac.fields}["5"].status == "invalid"
+    assert [(f.key, f.value) for f in frac.fields if f.key in "345"] == [("3", "0.0042"), ("4", "24.5735"), ("5", "12.3456")]
+    assert frac.gaps == []
 
 
 def test_3921_status_note_keeps_the_iso_rules_apart_from_the_espp_ones():
@@ -350,7 +376,7 @@ def test_1099k_box_layout_matches_the_printed_form():
     by = {f.key: f for f in r.fields}
     assert by["1a"].label == "Box 1a — Gross amount of payment card/third party network transactions"
     assert by["1b"].label == "Box 1b — Card Not Present transactions"
-    assert by["1c"].label == "Box 1c — Cash tips"
+    assert by["1c"].label == "Box 1c (2026 onward) — Cash tips"
     assert by["2"].label == "Box 2 — Merchant category code"
     assert by["3"].label == "Box 3 — Number of payment transactions"
     assert by["4"].label == "Box 4 — Federal income tax withheld"
@@ -388,18 +414,21 @@ def test_1099k_transaction_count_is_an_int_box():
     assert {f.key: f for f in r.fields}["3"].status == "invalid"
 
 
-def test_1099k_wrong_revision_state_boxes_fail_loudly_rather_than_swap():
-    """Boxes 6 and 8 SWAPPED between revisions: Rev. 12-2026 has 6 = state income
-    tax withheld and 8 = State, Rev. 3-2024 the reverse. The spec carries the
-    current numbering, and the TYPES make a reading off the older printing
-    surface as `invalid` instead of silently landing withholding in the state
-    code (or a state code where dollars belong)."""
-    r = extract_document("documents/1099k_2024.pdf", "1099-K", {
-        "payee_tin": "123456789", "1a": "30000", "6": "CA", "8": "412.55",
-    })
+def test_1099k_state_boxes_are_read_as_that_years_paper_prints_them():
+    """Rev. December 2026 prints 6 State income tax withheld, 7 State identification no., 8 State. Every printing before
+    it (2019, 2020, 2021, Rev. January 2022, Rev. March 2024) has 6 State and 8 State income tax withheld."""
+    reading = {"payee_tin": "123456789", "1a": "30000", "6": "CA", "8": "412.55"}
+    r = extract_document("documents/1099k_2024.pdf", "1099-K", reading, tax_year=2024)
     by = {f.key: f for f in r.fields}
-    assert by["6"].status == "invalid" and by["6"].raw == "CA"
-    assert by["8"].status == "invalid" and by["8"].raw == "412.55"
+    assert (by["8"].value, by["8"].status) == ("CA", "ok") and by["8"].label.endswith("State (first of two state lines)")
+    assert (by["6"].value, by["6"].status) == ("412.55", "ok")
+    assert [(f.rule_id, f.severity) for f in r.findings] == [("V32", "info")]       # says which box each number is
+    # Without the year, the reading is taken as on today's form: the types say no, and a finding asks for the year.
+    r = extract_document("documents/1099k_2024.pdf", "1099-K", reading)
+    by = {f.key: f for f in r.fields}
+    assert by["6"].status == by["8"].status == "invalid" and by["6"].raw == "CA" and by["8"].raw == "412.55"
+    assert [(f.rule_id, f.severity, f.boxes) for f in r.findings] == [("V32", "warning", ["6", "8"])]
+    assert "tax_year" in r.findings[0].message
 
 
 def test_1099k_status_note_refuses_to_treat_the_threshold_as_taxability():
@@ -420,6 +449,8 @@ def test_1099k_status_note_refuses_to_treat_the_threshold_as_taxability():
     assert "DOUBLE COUNTING" in note
     # The revision traps.
     assert "BOXES 6 AND 8 SWAPPED" in note
+    # Instructions for Form 1099-K (Rev. 12-2026), Boxes 6 Through 8, still have the old order, against the form of that date.
+    assert "you may enter it in box 8. In box 6, enter the abbreviated name of the state" in note
     assert "BOXES 1c AND 1d ARE NEW" in note and "P.L. 119-21, section 70201" in note
     assert "SUBSET of box 1a" in note and "Schedule 1-A" in note
     assert "Code of 000" in note and "do not use the amount reported in box 1c" in note
@@ -436,11 +467,11 @@ def test_1099q_box_layout_matches_the_printed_form():
     assert by["1"].label == "Box 1 — Gross distribution"
     assert by["2"].label == "Box 2 — Earnings"
     assert by["3"].label == "Box 3 — Basis"
-    assert by["4a"].label == "Box 4a — Type of transfer: Trustee-to-trustee"
-    assert by["4b"].label == "Box 4b — Type of transfer: QTP to Roth IRA"
-    assert by["5a"].label == "Box 5a — Distribution is from: Private QTP"
-    assert by["5b"].label == "Box 5b — Distribution is from: State QTP"
-    assert by["5c"].label == "Box 5c — Distribution is from: Coverdell ESA"
+    assert by["4a"].label == "Box 4a (before 2025: box 4) — Type of transfer: Trustee-to-trustee"
+    assert by["4b"].label == "Box 4b (2025 onward) — Type of transfer: QTP to Roth IRA"
+    assert by["5a"].label == "Box 5a (before 2025: box 5) — Distribution is from: Private QTP"
+    assert by["5b"].label == "Box 5b (before 2025: box 5) — Distribution is from: State QTP"
+    assert by["5c"].label == "Box 5c (before 2025: box 5) — Distribution is from: Coverdell ESA"
     assert by["6"].label == "Box 6 — Check if the recipient is not the designated beneficiary"
     assert by["5b"].value is True and by["5a"].status == "missing"
     # Box 1 = box 2 + box 3, per the filer instructions ("box 3 must equal box 1
@@ -652,7 +683,7 @@ def test_1095c_part_ii_is_a_four_line_grid_with_an_all_12_months_column():
     assert by["15_jan"].label == "Part II line 15 (Employee Required Contribution) — Jan"
     assert by["16_all_12_months"].label.startswith(
         "Part II line 16 (Section 4980H Safe Harbor and Other Relief")
-    assert by["17_dec"].label == "Part II line 17 (ZIP Code) — Dec"
+    assert by["17_dec"].label == "Part II line 17 (ZIP Code; 2020 onward) — Dec"
     # The month labels are as PRINTED on this form.
     assert by["14_june"].label.endswith("— June")
     assert by["14_july"].label.endswith("— July")
@@ -762,6 +793,102 @@ def test_1095c_status_note_carries_both_code_series_and_the_ptc_consequence():
     # Two employers, two forms; and the 13-row overflow.
     assert "MULTIPLE EMPLOYERS MEAN MULTIPLE FORMS" in note
     assert "THIRTEEN rows (lines 18-30)" in note
+    # Form 1095-C (2026), Instructions for Recipient, code 1R: "Individual coverage HRA that is NOT affordable".
+    assert "1R an individual coverage HRA \"that is NOT affordable\"" in note and "1S" in note
+
+
+def test_1095c_says_what_the_2019_form_prints_instead():
+    """f1095c--2019.pdf: Part II ends with line 16 and has no age. Part III has rows 17 to 22 on page 1 ("Part III. Covered
+    Individuals, Lines 17-22") and 23 to 34 on its continuation sheet. From 2020: "17 ZIP Code", rows 18 to 30."""
+    spec = DOC_SPECS["1095-C"]
+    labels = {b.key: b.label for b in spec.boxes}
+    assert labels["employee_age_jan_1"] == "Part II (2020 onward) — Employee's Age on January 1"
+    assert all("2020 onward" in label for key, label in labels.items() if key.startswith("17_"))
+    assert "On the form for 2019 line 17 is the first covered individual" in spec.status_note
+    assert "17 to 22" in spec.status_note and "23 to 34" in spec.status_note
+
+
+def test_a_void_1095a_is_not_read_like_a_valid_one():
+    """f1095a.pdf (2019 to 2026), Instructions for Recipient: VOID, "Don't use the information on this or the previously
+    received Form 1095-A to figure your premium tax credit on Form 8962"; CORRECTED, "use the information on this Form
+    1095-A ... Don't use the information on the original Form 1095-A"."""
+    read = {"marketplace_state": "California", "33a": "6,000.00", "33b": "7,200.00", "33c": "3,000.00"}
+    plain = extract_document("d.pdf", "1095-A", read, tax_year=2025)
+    by = {f.key: f for f in plain.fields}
+    assert by["void"].label == "Header — VOID" and by["corrected"].label == "Header — CORRECTED"
+    # Instructions for Form 1095-A, line 1: "Enter the Marketplace state name or abbreviation."
+    assert by["marketplace_state"].label == "Part I line 1 — Marketplace identifier (state name or abbreviation)"
+    assert (by["marketplace_state"].value, by["marketplace_state"].status) == ("California", "ok")
+    assert plain.findings == plain.gaps == []
+    assert "neither this form nor the earlier one" in plain.caveat and "leave column B blank" in plain.caveat
+    void = extract_document("d.pdf", "1095-A", {**read, "void": "X"}, tax_year=2025)
+    assert [(f.rule_id, f.severity, f.boxes) for f in void.findings] == [("V34", "error", ["void"])]
+    assert "to figure your premium tax credit" in void.findings[0].message
+    corrected = extract_document("d.pdf", "1095-A", {**read, "corrected": "X", "void": "unchecked"}, tax_year=2025)
+    assert [(f.rule_id, f.severity, f.boxes) for f in corrected.findings] == [("V34", "info", ["corrected"])]
+
+
+def test_form_ssa_1042s_is_another_form_with_the_same_title():
+    """Pub. 915 (2025), pp. 20 and 23: Form SSA-1099, "Box 6. Voluntary Federal Income Tax Withheld"; Form SSA-1042S, "Box
+    6. Rate of Tax", "Box 7. Amount of Tax Withheld", "Box 8. Amount of Tax Refunded", "Box 9. Net Tax Withheld"."""
+    note = DOC_SPECS["SSA-1099"].status_note
+    assert "SSA-1042S" in note and "box 6 is the rate of tax" in note and "box 9" in note
+
+
+def test_a_roth_sep_ira_is_a_roth_ira():
+    """Instructions for Form 8606 (2025): "The term 'Roth IRA' includes Roth SEP IRAs and Roth SIMPLE IRAs." Form 8606 line 6
+    asks for traditional IRAs only, and dec31_total_value_from_statements adds every "sep" and "simple" to it."""
+    label = next(b.label for b in DOC_SPECS["IRA custodian statement"].boxes if b.key == "account_type")
+    assert label == "Account type: traditional | roth (also a Roth SEP or Roth SIMPLE IRA) | sep | simple"
+    r = extract_document("d.pdf", "IRA custodian statement", {
+        "statement_type": "year_end_fmv", "account_type": "Roth SEP", "fmv": "50,000", "fmv_date": "2025-12-31"})
+    assert any(f.rule_id == "V16" and "Roth SEP or Roth SIMPLE IRA is \"roth\"" in f.message for f in r.findings)
+
+
+# Whose number each TIN box holds. The filer of a form may not cut its own; a payee's may be cut on the copies the payee
+# gets (26 CFR 301.6109-4(b)), except on Form W-2G ("The payee's TIN may not be truncated on Form W2-G", Pub. 1099 (2026)).
+FILERS_OWN = {
+    ("W-2", "employer_ein"), ("1099-NEC", "payer_tin"), ("1099-R", "payer_tin"), ("1099-B", "payer_tin"), ("1099-SA", "payer_tin"),
+    ("1099-Q", "payer_tin"), ("W-2G", "payer_tin"), ("1098-VLI", "lender_tin"), ("1042-S", "12a"), ("5498", "trustee_tin"),
+    ("5498-SA", "trustee_tin"), ("3922", "corporation_ein"), ("3921", "transferor_tin"), ("1099-K", "filer_tin"),
+    ("K-1", "partnership_ein"), ("K-1 (1120-S)", "corporation_ein"), ("K-1 (1041)", "estate_trust_ein"), ("1095-B", "17"),
+    ("1095-C", "8"),
+}
+
+
+def test_a_number_cut_to_its_last_four_digits_is_a_correct_reading():
+    ids = {(kind, b.key): b for kind, spec in DOC_SPECS.items() for b in spec.boxes if b.type in ("ssn", "tin", "ein")}
+    assert FILERS_OWN <= set(ids)
+    for (kind, key), box in ids.items():
+        r = extract_document("d.pdf", kind, {key: "***-**-1234"}, tax_year=2025, echo_all=False)
+        (field,) = [f for f in r.fields if f.key == key]
+        cut = [f for f in r.findings if f.rule_id == "V33"]
+        if (kind, key) in FILERS_OWN or (kind, key) == ("W-2G", "9"):
+            assert field.status == "invalid" and cut == [], (kind, key)
+            continue
+        shown = "XX-XXX1234" if box.type == "ein" else "XXX-XX-1234"
+        assert (field.value, field.raw, field.status) == (shown, "***-**-1234", "ok"), (kind, key)
+        assert key not in r.gaps and [(f.severity, f.boxes) for f in cut] == [("info", [key])], (kind, key)
+        assert "misread" not in cut[0].message.replace("not a misread", "")
+
+
+def test_what_a_cut_number_looks_like_and_where_the_full_one_comes_from():
+    def read(value, kind="1099-DIV", key="recipient_tin"):
+        r = extract_document("d.pdf", kind, {key: value}, tax_year=2025)
+        return next((f.value, f.status) for f in r.fields if f.key == key), [f for f in r.findings if f.rule_id == "V33"]
+
+    # 26 CFR 301.6109-4(a): "XXX-XX-1234 when replacing an SSN, or XX-XXX1234 when replacing an EIN".
+    for printed, value in (("XXX-XX-1234", "XXX-XX-1234"), ("xxx-xx-1234", "XXX-XX-1234"), ("*****1234", "XXX-XX-1234"),
+                           ("*** ** 1234", "XXX-XX-1234"), ("XX-XXX1234", "XX-XXX1234"), ("**-***1234", "XX-XXX1234")):
+        (got, status), found = read(printed)
+        assert (got, status) == (value, "ok") and len(found) == 1, printed
+    for printed in ("1234", "XXX-XX-123", "XXXX-XX-1234", "XXX-45-1234", "XXX-XX-12345", "X"):
+        assert read(printed) == ((printed, "invalid"), []), printed
+    _, (finding,) = read("XXX-XX-1234")
+    assert "first five digits" in finding.message and "Social Security card" in finding.message
+    assert "301.6109-4" in finding.citation
+    both = extract_document("d.pdf", "1095-B", {"2": "***-**-1234", "23b": "***-**-1234", "8": "C"}, tax_year=2025)
+    assert [f.boxes for f in both.findings if f.rule_id == "V33"] == [["2", "23b"]] and both.gaps == []
 
 
 def test_5498_and_5498_sa_are_separate_kinds_that_do_not_collide():
@@ -888,10 +1015,10 @@ def test_the_bare_k1_kind_still_means_form_1065_and_is_unchanged():
     assert kinds["K-1"]["title"].startswith("Schedule K-1 (Form 1065)")
     assert kinds["K-1"]["source_url"] == "https://www.irs.gov/forms-pubs/about-schedule-k-1-form-1065"
     # The 1065 spec's own boxes are untouched: box 14 is still SE earnings and
-    # box 16 is still the K-3 flag there.
+    # box 16 is still the K-3 flag there (from 2021).
     p = {f.key: f for f in extract_document("k1.pdf", "K-1", {}).fields}
-    assert p["14"].label == "Box 14 — Self-employment earnings (loss)"
-    assert p["16"].label == "Box 16 — Schedule K-3 is attached if checked"
+    assert p["14"].label == "Box 14 — Self-employment earnings (loss), code A only"
+    assert p["16"].label == "Box 16 (2021 onward) — Schedule K-3 is attached if checked"
 
 
 def test_k1_1120s_box_numbers_collide_with_the_1065_layout_and_mean_other_things():
@@ -899,7 +1026,7 @@ def test_k1_1120s_box_numbers_collide_with_the_1065_layout_and_mean_other_things
     meaning between the two forms, so a shared spec would mislabel both."""
     p = {f.key: f for f in extract_document("k1.pdf", "K-1", {}).fields}
     s = {f.key: f for f in extract_document("k1s.pdf", "K-1 (1120-S)", {}).fields}
-    assert s["14"].label == "Box 14 — Schedule K-3 is attached if checked"
+    assert s["14"].label == "Box 14 (2021 onward) — Schedule K-3 is attached if checked"
     assert s["14"].type == "checkbox" and p["14"].type == "money"
     assert s["16"].label.startswith("Box 16 — Items affecting shareholder basis")
     assert p["16"].type == "checkbox" and s["16"].type == "text"
@@ -919,7 +1046,7 @@ def test_k1_1120s_box_layout_matches_the_printed_form():
         "8a": "4,000", "11": "2,500", "14": True,
         "16": "D 25,000", "g_allocation_percentage": "33.333333",
         "i_loans_end": "50,000", "h_shares_end": "100", "18": "X",
-    }, page=1)
+    }, page=1, tax_year=2025)
     by = {f.key: f for f in r.fields}
     assert by["1"].label == "Box 1 — Ordinary business income (loss)"
     assert by["2"].label == "Box 2 — Net rental real estate income (loss)"
@@ -946,12 +1073,13 @@ def test_k1_1120s_box_layout_matches_the_printed_form():
     assert by["14"].value is True and by["18"].value is True
     # The allocation percentage is a percentage, kept verbatim like 1042-S box 3b.
     assert by["g_allocation_percentage"].value == "33.333333"
-    # Share counts must not be int boxes — fractional shares are possible.
-    assert by["h_shares_end"].type == "money"
+    # Share counts must not be int boxes — fractional shares are possible — and they are no dollars.
+    assert {by[k].type for k in ("d_shares_beginning", "d_shares_end", "h_shares_beginning", "h_shares_end")} == {"number"}
+    assert by["i_loans_end"].type == "money"                    # the form prints "$" only here
     frac = extract_document("documents/k1_1120s.pdf", "K-1 (1120-S)", {
         "corporation_ein": "123456789", "shareholder_tin": "999001234",
-        "h_shares_end": "33.5"})
-    assert {f.key: f for f in frac.fields}["h_shares_end"].value == "33.5"
+        "h_shares_end": "1,033.3333333"})
+    assert {f.key: f for f in frac.fields}["h_shares_end"].value == "1033.3333333"
     assert r.gaps == []
 
 
@@ -971,7 +1099,7 @@ def test_k1_1120s_status_note_refuses_the_se_tax_error():
     assert "Form 6198" in note and "passive activity" in note
     assert "code D distributions REDUCE that basis" in note
     # Codes, the K-3 flag, the aggregation warning, and NIIT on a stock sale.
-    assert "MINUS SIGN" in note and "never total them blind" in note
+    assert "MINUS SIGN" in note and "never total the codes blind" in note
     assert "Schedule K-3" in note
     assert "AGGREGATES of separate activities" in note
     assert "section 1411" in note and "Form 8960" in note
@@ -1025,9 +1153,9 @@ def test_all_three_k1_kinds_disagree_on_what_box_1_and_box_14_mean():
     assert p["1"].label == "Box 1 — Ordinary business income (loss)"
     assert s["1"].label == "Box 1 — Ordinary business income (loss)"
     assert t["1"].label == "Box 1 — Interest income"          # the trust form differs
-    assert p["14"].label == "Box 14 — Self-employment earnings (loss)"
-    assert s["14"].label == "Box 14 — Schedule K-3 is attached if checked"
-    assert t["14"].label == "Box 14 — Other information (code letters)"
+    assert p["14"].label == "Box 14 — Self-employment earnings (loss), code A only"
+    assert s["14"].label == "Box 14 (2021 onward) — Schedule K-3 is attached if checked"
+    assert t["14"].label == "Box 14 — Other information (code and amount; * or STMT: see the attached statement)"
     # Each names its own entity in the title, so a confirm-table cannot hide which
     # form was read.
     assert "Form 1065" in DOC_SPECS["K-1"].title
@@ -1060,6 +1188,12 @@ def test_k1_1041_status_note_carries_the_final_year_and_payment_traps():
                  "E net operating loss carryover - regular tax",
                  "F net operating loss carryover - minimum tax"):
         assert code in note, code
+    # Page 2 of the 2019 form has one letter less: "A Excess deductions", "B Short-term capital loss carryover" (Schedule
+    # D, line 5), "C Long-term capital loss carryover" (line 12), "D" and "E" the net operating loss.
+    assert "(2020 onward)" in note and "2019: A excess deductions, B short-term and C long-term capital loss carryover" in note
+    assert "D net operating loss carryover - regular tax, E net operating loss carryover - minimum tax" in note
+    # The final 2026 form prints "10. Estate tax deduction Schedule A, line 17e".
+    assert "line 17e" in note and "draft" not in note
     assert "lost for good" in note
     # And the attached-statement warning printed on the form's own face.
     assert "A statement must be attached showing the beneficiary's share of income" in note
@@ -1085,6 +1219,68 @@ I5_KINDS = {
     # so the layout is cited to the instructions themselves.
     "K-1 (1041)": "https://www.irs.gov/instructions/i1041sk1",
 }
+
+
+# The code boxes of each Schedule K-1. Partner's instructions 2025: "In box 11, boxes 13 through 15, and boxes 17 through
+# 20, the partnership will identify each item by entering a code in the column to the left of the dollar amount entry
+# space"; shareholder's: "In boxes 10, 12, 13, and 15 through 17"; beneficiary's: "In box 9 and boxes 11 through 14". All
+# three: "For those ... items that can't be reported as a single dollar amount, the partnership will enter an asterisk (*)
+# in the left column and enter "STMT" in the dollar amount entry space".
+CODE_BOXES = {"K-1": "11 13 15 17 18 19 20", "K-1 (1120-S)": "10 12 13 15 16 17", "K-1 (1041)": "9 11 12 13 14"}
+
+
+def test_a_k1_code_box_takes_the_code_with_its_amount():
+    """"(code letters; amounts on the attached statement)" sent the reader away from the amount beside the letter, and
+    box 19 of the partnership's K-1 refused "A 5,000"."""
+    for kind, keys in CODE_BOXES.items():
+        boxes = {b.key: b for b in DOC_SPECS[kind].boxes}
+        for key in keys.split():
+            assert "(code and amount; " in boxes[key].label and boxes[key].type == "text", f"{kind} {key}"
+            r = extract_document("k1.pdf", kind, {key: "A 5,000; C 1,200 *"}, tax_year=2025, echo_all=False)
+            assert [f.value for f in r.fields if f.key == key] == ["A 5,000; C 1,200 *"], f"{kind} {key}"
+        assert not [b.label for b in boxes.values() if "code letters" in b.label]
+        note = DOC_SPECS[kind].status_note
+        assert "with its amount beside it" in note and "STMT" in note and "CODE LETTERS whose" not in note, kind
+    # Box 14 of the partnership's K-1 is one amount: code B is gross farming or fishing income and C gross nonfarm income,
+    # for the optional methods only (Schedule SE, line 2: "Schedule K-1 (Form 1065), box 14, code A").
+    note = DOC_SPECS["K-1"].status_note
+    assert "beside code A" in note and "never pass them to se_tax" in note
+
+
+def test_the_foreign_boxes_of_a_2019_or_2020_k1():
+    # Schedule K-1 (Form 1065) for 2019 and 2020: "16 Foreign transactions", codes "P Total foreign taxes paid" and "Q
+    # Total foreign taxes accrued", and 21 is "More than one activity for at-risk purposes"; Form 1120-S: box 14.
+    for kind, number in (("K-1", "16"), ("K-1 (1120-S)", "14")):
+        old = extract_document("k1.pdf", kind, {number: "P 210"}, tax_year=2020, echo_all=False)
+        assert [(f.key, f.value) for f in old.fields if f.value] == [(f"{number}_foreign_transactions", "P 210")]
+        new = extract_document("k1.pdf", kind, {number: "X"}, tax_year=2021, echo_all=False)
+        assert [(f.key, f.value) for f in new.fields if f.value] == [(number, True)] and new.findings == []
+        note = DOC_SPECS[kind].status_note
+        assert "From 2021 a checked box" in note and "P foreign taxes paid, Q accrued" in note
+    # Box 21 of those two years is "More than one activity for at-risk purposes": the paper has a box 21, but not this one.
+    r = extract_document("d.pdf", "K-1", {"21": "X"}, tax_year=2020)
+    assert r.unexpected == ["21"] and [f.boxes for f in r.findings if f.rule_id == "V32"] == [["21"]]
+    assert "the paper of that year has no box for it" in r.findings[0].message
+
+
+# Part I and II of Schedule K-1 (Form 1120-S), as printed: 2019 "D Shareholder's identifying number", "E Shareholder's
+# name ...", "F Shareholder's percentage of stock ownership for tax year"; 2020 "F Current year allocation percentage",
+# "G Shareholder's number of shares", "H Loans from shareholder"; 2021 "D Corporation's total number of shares", "E" the
+# number, "F" the name, G, H, I; from 2024 F1, F2, F3.
+ITEMS_1120S = {
+    "d_shares_end": "Part I item D (2021 onward)",
+    "shareholder_tin": "Part II item E (2019-2020: item D)",
+    "shareholder_name": "Part II item F1 (2021-2023: item F; 2019-2020: item E)",
+    "f2_responsible_tin": "Part II item F2 (2024 onward)", "f3_entity_type": "Part II item F3 (2024 onward)",
+    "g_allocation_percentage": "Part II item G (2019-2020: item F)",
+    "h_shares_end": "Part II item H (2021 onward; 2020: item G)",
+    "i_loans_end": "Part II item I (2021 onward; 2020: item H)",
+}
+
+
+def test_the_items_of_the_1120s_k1_say_their_letter_of_each_year():
+    labels = {b.key: b.label for b in DOC_SPECS["K-1 (1120-S)"].boxes}
+    assert {key: labels[key].split(" — ")[0] for key in ITEMS_1120S} == ITEMS_1120S
 
 
 def test_i5_kinds_are_all_registered_and_cited():
@@ -1130,7 +1326,7 @@ def test_i5_specs_round_trip_every_box(kind):
     sample = {
         "money": "1,234.56", "int": "7", "text": "as printed", "code": "A",
         "ein": "12-3456789", "ssn": "123-45-6789", "tin": "123-45-6789",
-        "state": "CA", "checkbox": "X",
+        "state": "CA", "checkbox": "X", "number": "1,234.5678",
     }
     full = extract_document("documents/x.pdf", kind, {b.key: sample[b.type] for b in spec.boxes})
     bad = [(f.key, f.type, f.raw) for f in full.fields if f.status != "ok"]
@@ -1256,3 +1452,260 @@ def test_jt4b_contradictions_are_flagged():
     assert any(f.rule_id == "V27" and "applicable Form 8949 checkbox" in f.message
                for f in _b(applicable_8949_checkbox="B").findings)
     assert not [f for f in _b(applicable_8949_checkbox="D").findings if f.rule_id == "V27"]
+
+
+def test_code_x_of_a_1099_b_is_box_b_or_e_by_the_holding_period():
+    """Instructions for Form 1099-B (2019 to 2026), "Applicable Checkbox on Form 8949": "Code X. Use this code to report a
+    transaction if you cannot determine whether the recipient should check box B or box E on Form 8949 because the holding
+    period is unknown."""
+    label = next(b.label for b in DOC_SPECS["1099-B"].boxes if b.key == "applicable_8949_checkbox")
+    assert label == "Applicable checkbox on Form 8949 (A, B, D, E, or X if the holding period is unknown)"
+    unknown = {"applicable_8949_checkbox": "X", "2_long_term": False, "12": False, "5": True}
+    (note,) = _b(**unknown).findings
+    assert (note.rule_id, note.severity, note.boxes) == ("V26", "info", ["applicable_8949_checkbox"])
+    assert "box B" in note.message and "box E" in note.message and "more than one year" in note.message
+    # The term is known after all: no contradiction. Basis reported to the IRS is one: that would be A or D.
+    assert not [f for f in _b(**{**unknown, "2_long_term": True}).findings if f.rule_id == "V27"]
+    for over in ({**unknown, "12": True, "5": False}, {**unknown, "12": True, "5": False, "2_long_term": True}):
+        assert ["applicable_8949_checkbox"] in [f.boxes for f in _b(**over).findings if f.rule_id == "V27"]
+
+
+def test_the_1099_b_says_which_boxes_with_amounts_it_leaves_out():
+    """f1099b (2019 to 2026), Instructions for Recipient, Box 11: "Boxes 8, 9, and 10 are all used to figure the aggregate
+    profit or (loss) on regulated futures, foreign currency, or Section 1256 option contracts for the year. Include this
+    amount on your 2025 Form 6781." Boxes 14-16: "Show state(s)/local income tax information."""
+    note = DOC_SPECS["1099-B"].status_note
+    assert "8 to 11" in note and "Form 6781" in note and "14 to 16" in note
+    r = _b(**{"11": "1,250.00"})
+    assert r.unexpected == ["11"] and "Form 6781" in r.caveat
+
+
+def test_the_1042_s_says_which_box_is_the_credit():
+    """f1042s (2019 to 2026): "7a Federal tax withheld", "8 Tax withheld by other agents", "9 Overwithheld tax repaid to recipient
+    pursuant to adjustment procedures", "10 Total withholding credit (combine boxes 7a, 8, and 9)". Instructions for Form
+    1040-NR (2025), line 25g: "The withholding credit should be shown in box 10 of your Form(s) 1042-S"."""
+    r = extract_document("d.pdf", "1042-S", {"1": "06", "2": "2,000", "7a": "600", "10": "200"}, tax_year=2025)
+    by = {f.key: f for f in r.fields}
+    assert (by["7a"].value, by["10"].value, r.unexpected) == ("600", "200", [])
+    assert by["10"].label == "Box 10 — Total withholding credit (combine boxes 7a, 8, and 9)"
+    assert "line 25g takes box 10, not box 7a" in r.caveat and "box 9" in r.caveat
+
+
+# The kinds whose paper prints boxes with amounts that the list leaves out (the faces of 2019 to 2026): 1099-NEC box 3 (from
+# 2025); 1099-INT 5, 9 to 13, 17; 1099-DIV 2b to 2f, 6, 9, 10, 13, 16; 1099-G 5 to 7, 9; 1099-MISC 5, 6, 8 to 12, 15, 16, 18; 1098-T
+# 10; 1042-S 5, 6, 8, 9, 11, 17a; 1099-B 8 to 11 and 16; the partner's K-1, items K1, L and N; and the line for a second state
+# on Forms 1099-R (14 to 19) and 1099-K. The page has a sentence of its own for the second state line of a W-2.
+MORE_BOXES = {"1099-NEC", "1099-INT", "1099-DIV", "1099-G", "1099-MISC", "1098-T", "1042-S", "1099-B", "1099-R", "1099-K", "K-1"}
+
+
+def test_the_kinds_that_leave_out_boxes_with_amounts():
+    assert {kind for kind, spec in DOC_SPECS.items() if spec.more_boxes} == MORE_BOXES
+    assert not any("more_boxes" in kind for kind in list_document_kinds())     # no new key in a tool answer
+
+
+def test_the_second_line_for_a_state_is_named():
+    """f1099r (2019 to 2026): boxes 14 to 19 have two lines each. The list has the first, as for boxes 6 to 8 of the 1099-K."""
+    for kind, keys, words in (("1099-R", ("14", "15", "16", "17", "18", "19"), "(first of two lines)"),
+                              ("1099-K", ("6", "7", "8"), "(first of two state lines)")):
+        labels = {b.key: b.label for b in DOC_SPECS[kind].boxes}
+        assert all(labels[key].endswith(words) for key in keys), kind
+
+
+# ── the number of a box, year by year ────────────────────────────────────────
+# Read off the printed faces on irs.gov/pub/irs-prior on 2026-12-23, never off our labels: Forms W-2, 1042-S, 1099-DIV,
+# 1099-G, 1099-K, 1099-MISC, 1099-NEC, 1099-Q and 1099-R, and Schedules K-1, in every printing of 2019 to 2026. A
+# continuous-use form serves the years from its revision on: 1099-DIV Rev. January 2022 ("box numbers 11 through 15 have
+# been renumbered 12 through 16", its instructions); 1099-G Rev. December 2026 ("state information boxes 10a, 10b, and 11
+# on Form 1099-G have been renumbered as 11a, 11b, and 12 ... Use the December 2026 revision ... to file 2026
+# information"); 1099-Q Rev. November 2019 through 2024 and Rev. April 2025 from 2025.
+# kind -> box key -> (first year, last year, the printed number, "" when it is printed without one). A year that is not
+# there: that year's paper has no such box.
+PRINTED = {
+    "W-2": {"14a": [(2019, 2025, "14"), (2026, 2026, "14a")], "14b": [(2026, 2026, "14b")]},
+    "K-1": {
+        "16": [(2021, 2026, "16")], "16_foreign_transactions": [(2019, 2020, "16")], "21": [(2021, 2026, "21")]},
+    "K-1 (1120-S)": {"14": [(2021, 2026, "14")], "14_foreign_transactions": [(2019, 2020, "14")]},
+    "1042-S": {"13e": [(2019, 2025, "13e"), (2026, 2026, "13i")]},
+    "1099-NEC": {                                                                       # no Form 1099-NEC before 2020
+        "1": [(2020, 2025, "1"), (2026, 2026, "1a")],
+        "1b": [(2026, 2026, "1b")], "1c": [(2026, 2026, "1c")], "1d": [(2026, 2026, "1d")]},
+    "1099-MISC": {"13a": [(2026, 2026, "13a")], "13b": [(2026, 2026, "13b")], "14": [(2026, 2026, "14")]},
+    "1099-DIV": {"12": [(2019, 2021, "11"), (2022, 2026, "12")]},
+    "1099-G": {"10": [(2026, 2026, "10")], "11": [(2019, 2025, "11"), (2026, 2026, "12")]},
+    "1099-R": {
+        "7": [(2019, 2025, "7"), (2026, 2026, "7a")], "7_ira_sep_simple": [(2019, 2025, "7"), (2026, 2026, "7b")],
+        "7c": [(2026, 2026, "7c")], "7d": [(2026, 2026, "7d")],
+        "8": [(2019, 2025, "8"), (2026, 2026, "8a")], "8b": [(2019, 2025, "8"), (2026, 2026, "8b")],
+        "12": [(2019, 2019, ""), (2020, 2026, "12")], "13": [(2019, 2019, ""), (2020, 2026, "13")],
+        "14": [(2019, 2019, "12"), (2020, 2026, "14")], "15": [(2019, 2019, "13"), (2020, 2026, "15")],
+        "16": [(2019, 2019, "14"), (2020, 2026, "16")], "17": [(2019, 2019, "15"), (2020, 2026, "17")],
+        "18": [(2019, 2019, "16"), (2020, 2026, "18")], "19": [(2019, 2019, "17"), (2020, 2026, "19")]},
+    "1099-K": {
+        "1c": [(2026, 2026, "1c")], "1d_ttoc_1": [(2026, 2026, "1d")], "1d_ttoc_2": [(2026, 2026, "1d")],
+        "6": [(2019, 2025, "8"), (2026, 2026, "6")], "8": [(2019, 2025, "6"), (2026, 2026, "8")]},
+    "1099-Q": {
+        "4a": [(2019, 2024, "4"), (2025, 2026, "4a")], "4b": [(2025, 2026, "4b")],
+        "5a": [(2019, 2024, "5"), (2025, 2026, "5a")], "5b": [(2019, 2024, "5"), (2025, 2026, "5b")],
+        "5c": [(2019, 2024, "5"), (2025, 2026, "5c")], "7": [(2019, 2024, ""), (2025, 2026, "7")]},
+}
+# The numbers that must not be taken for a box of the list in these years, and what the paper prints there.
+NOT_THAT_BOX = [
+    ("1042-S", "13i", 2019, 2025, "Recipient's foreign tax identification number"),
+    ("1042-S", "13e", 2026, 2026, "City or town"),
+    ("K-1", "21", 2019, 2020, "More than one activity for at-risk purposes"),
+    ("1099-DIV", "12", 2019, 2021, "Specified private activity bond interest dividends"),
+    ("1099-DIV", "11", 2022, 2026, "FATCA filing requirement"),
+    ("1099-G", "12", 2019, 2025, None), ("1099-G", "11", 2026, 2026, None),              # 11a and 11b, no 11
+    ("1099-G", "10", 2019, 2025, None),                                                  # 10a State, 10b its number
+    ("1099-MISC", "14", 2019, 2019, "Gross proceeds paid to an attorney"),
+    ("1099-MISC", "14", 2020, 2021, "Nonqualified deferred compensation"),
+    ("1099-MISC", "14", 2022, 2024, "Excess golden parachute payments"), ("1099-MISC", "14", 2025, 2025, None),
+    ("1099-R", "18", 2019, 2019, None), ("1099-R", "19", 2019, 2019, None),              # the 2019 form ends at 17
+]
+
+
+def _printed(kind: str, key: str, year: int) -> str | None:
+    return next((n for first, last, n in PRINTED[kind][key] if first <= year <= last), None)
+
+
+def test_each_label_says_the_number_that_years_paper_prints():
+    for kind, boxes in PRINTED.items():
+        labels = {b.key: b.label for b in DOC_SPECS[kind].boxes}
+        first = 2020 if kind == "1099-NEC" else 2019
+        for key in boxes:
+            said = {year: printed_number(labels[key], year) for year in range(first, 2027)}
+            assert said == {year: _printed(kind, key, year) for year in said}, f"{kind} box {key}: {labels[key]}"
+    # A label with a year in it has its row above, and a wording that nobody can read is a mistake.
+    for spec in DOC_SPECS.values():
+        for box in spec.boxes:
+            years = {printed_number(box.label, y) for y in range(2019, 2027)}
+            if re.match(r"Box \w+ \([^)]*\b20\d\d\b", box.label):
+                assert len(years) > 1, f"{spec.kind}: {box.label}"
+            assert len(years) == 1 or box.key in PRINTED.get(spec.kind, {}), f"{spec.kind}: {box.label}"
+
+
+@pytest.mark.parametrize("kind", sorted(PRINTED))
+def test_a_printed_number_is_read_as_that_years_paper_prints_it(kind):
+    sample = {"money": "1,234.56", "text": "as printed", "code": "A", "tin": "999-88-1234", "state": "CA", "checkbox": "X"}
+    types = {b.key: b.type for b in DOC_SPECS[kind].boxes}
+    for year in range(2020 if kind == "1099-NEC" else 2019, 2027):
+        numbers: dict[str, list[str]] = {}
+        for key in PRINTED[kind]:
+            if number := _printed(kind, key, year):
+                numbers.setdefault(number, []).append(key)
+        for number, keys in numbers.items():
+            if len(keys) > 1:
+                continue                      # one printed box with two fields: a number alone does not say which
+            r = extract_document("d.pdf", kind, {number: sample[types[keys[0]]]}, tax_year=year, echo_all=False)
+            read = {f.key: f for f in r.fields if f.status != "missing"}
+            assert list(read) == keys and read[keys[0]].status == "ok", f"{year} box {number}"
+            assert r.unexpected == [], f"{year} box {number}"
+            # When the list keeps the box under another key than the number (or its alias), a finding says so.
+            moved = not {number} & {keys[0], *next(b.aliases for b in DOC_SPECS[kind].boxes if b.key == keys[0])}
+            assert [(f.rule_id, f.severity) for f in r.findings if f.rule_id == "V32"] == [("V32", "info")] * moved
+
+
+@pytest.mark.parametrize(("kind", "number", "first", "last", "printed_there"), NOT_THAT_BOX)
+def test_a_number_of_another_box_is_not_taken_for_ours(kind, number, first, last, printed_there):
+    """The 2021 Form 1099-DIV of a municipal bond fund: box 11 900 and box 12 150 used to give 150 of exempt-interest
+    dividends, and the 900 went to `unexpected` without a word."""
+    for year in range(first, last + 1):
+        r = extract_document("d.pdf", kind, {number: "150.00"}, tax_year=year, echo_all=False)
+        assert r.unexpected == [number] and all(f.value is None for f in r.fields), year
+        [finding] = r.findings
+        assert (finding.rule_id, finding.severity) == ("V32", "warning")
+        ours = next(k for k in PRINTED[kind] if number in {n for *_, n in PRINTED[kind][k]} and _printed(kind, k, year) != number)
+        there = _printed(kind, ours, year)
+        assert finding.boxes == [number, *([there] if there else [])]       # both numbers, when the paper has the box
+        caption = next(b.label for b in DOC_SPECS[kind].boxes if b.key == ours).split(" — ", 1)[1]
+        assert caption in finding.message and str(year) in finding.message
+        # A right reading of a box that the list leaves out gives the same finding, so it says that too.
+        assert f"If the paper prints {number} beside it, that is right" in finding.message
+
+
+def test_the_2021_1099_div_of_a_bond_fund():
+    reading = {"1a": "1,200.00", "11": "900.00", "12": "150.00"}
+    r = extract_document("documents/1099div_2021.pdf", "1099-DIV", reading, tax_year=2021)
+    assert {f.key: f.value for f in r.fields if f.value is not None} == {"1a": "1200.00", "12": "900.00"}
+    assert r.unexpected == ["12"]
+    assert sorted((f.severity, f.boxes) for f in r.findings) == [("info", ["11"]), ("warning", ["12", "11"])]
+    # The same reading without the year is taken as on today's form, and a finding asks for the year.
+    r = extract_document("documents/1099div_2021.pdf", "1099-DIV", reading)
+    assert {f.key: f.value for f in r.fields if f.value is not None} == {"1a": "1200.00", "12": "150.00"}
+    assert r.unexpected == ["11"]
+    assert [(f.rule_id, f.severity, f.boxes) for f in r.findings] == [("V32", "warning", ["11", "12"])]
+    assert "tax_year" in r.findings[0].message and "2 findings" not in r.caveat and "1 findings (0 errors)" in r.caveat
+    # A box left blank says nothing, and a number that never moved needs no year.
+    assert extract_document("d.pdf", "1099-DIV", {"1a": "5", "12": "", "11": None}).findings == []
+    assert extract_document("d.pdf", "1099-DIV", {"1a": "5", "7": "1"}).findings == []
+
+
+def test_an_empty_box_is_filed_by_the_number_of_its_year_too():
+    # Form 1099-R for 2019 prints box 12 on "State tax withheld", which is box 14 from 2020; the list has box 12 of today,
+    # the FATCA box, under "12". Nothing was read there, so there is nothing to say about it.
+    for kind, year, number, key in (("1099-R", 2019, "12", "14"), ("1099-DIV", 2021, "11", "12"), ("1099-K", 2024, "6", "8")):
+        for empty in ("", "  ", None):
+            r = extract_document("d.pdf", kind, {number: empty}, tax_year=year, echo_all=False)
+            assert [f.key for f in r.fields if f.key not in r.gaps] == [key], (kind, number)
+            assert r.unexpected == r.findings == []
+
+
+def test_a_box_that_years_paper_does_not_have_is_kept_and_asked_about():
+    for kind, key, value in (("1099-K", "1c", "500.00"), ("1099-R", "7d", "12.00"), ("1099-K", "1d_ttoc_1", "101")):
+        old = extract_document("d.pdf", kind, {key: value}, tax_year=2024, echo_all=False)
+        assert [f.value for f in old.fields if f.key == key] == [value]
+        assert [(f.rule_id, f.severity, f.boxes) for f in old.findings] == [("V32", "warning", [key])], key
+        assert "2026 onward" in old.findings[0].message and "2024" in old.findings[0].message
+        assert extract_document("d.pdf", kind, {key: value}, tax_year=2026).findings == []
+    # Box 14b of a 2025 W-2 has said so all along, once.
+    w2 = extract_document("d.pdf", "W-2", {"14b": "101"}, tax_year=2025)
+    assert [f.rule_id for f in w2.findings if "2026" in f.message] == ["V23"]
+
+
+def test_one_printed_box_with_several_fields_says_which_to_pass():
+    # Form 1099-Q (Rev. November 2019), box 5 "Distribution is from": three check boxes under one number.
+    r = extract_document("d.pdf", "1099-Q", {"5": "State"}, tax_year=2023, echo_all=False)
+    assert r.unexpected == ["5"] and [(f.rule_id, f.severity, f.boxes) for f in r.findings] == [("V32", "warning", ["5"])]
+    assert all(f"{key} = " in r.findings[0].message for key in ("5a", "5b", "5c"))
+
+
+def test_the_2026_boxes_for_tips_overtime_and_family_leave():
+    # Form 1099-NEC (Rev. December 2026), boxes 1b and 1d: "This amount has been included in the amount reported in box
+    # 1a"; Form 1099-MISC, boxes 13a and 14: "... in box 3". Form 1099-G, box 10: "Shows the amount paid to you from a
+    # governmental paid family leave program".
+    nec = extract_document("d.pdf", "1099-NEC", {
+        "recipient_tin": "999-88-1234", "1a": "5,000.00", "1b": "800.00", "1c": "101", "1d": "250.00"}, tax_year=2026)
+    assert {f.key: f.value for f in nec.fields if f.key in ("1", "1b", "1c", "1d")} == {
+        "1": "5000.00", "1b": "800.00", "1c": "101", "1d": "250.00"}
+    assert nec.gaps == nec.unexpected == nec.findings == []
+    misc = extract_document("d.pdf", "1099-MISC", {"3": "900.00", "13a": "100.00", "13b": "000", "14": "50.00"}, tax_year=2026)
+    assert {f.key: f.value for f in misc.fields if f.value is not None} == {
+        "3": "900.00", "13a": "100.00", "13b": "000", "14": "50.00"} and misc.unexpected == []
+    leave = extract_document("d.pdf", "1099-G", {"10": "19,200.00", "12": "300.00"}, tax_year=2026)
+    assert {f.key: f.value for f in leave.fields if f.value is not None} == {"10": "19200.00", "11": "300.00"}
+    for doc, whole in ((nec, "box 1a"), (misc, "box 3")):
+        assert f"included in the amount reported in {whole}" in doc.caveat and "never add them" in doc.caveat
+    # Nonemployee compensation of 2019 is on the other form.
+    assert "2019" in misc.caveat and "box 7" in misc.caveat and "1099-NEC" in misc.caveat
+
+
+def test_the_year_files_name_the_box_of_their_years_1099_div():
+    # Instructions for Schedule B, line 1, on exempt-interest dividends: "This amount should be shown in box 11 of Form
+    # 1099-DIV" (2019, 2020, 2021); "... in box 12 of Form 1099-DIV" (2022 to 2026).
+    for year in range(2019, 2027):
+        note = load_knowledge("federal", year).form_lines["f1040.tax_exempt_interest"].note
+        assert f"Form 1099-DIV box {_printed('1099-DIV', '12', year)})" in note, year
+        # The same page, 2019 to 2026: "for a tax-exempt OID bond, in box 2 of Form 1099-OID, and your tax-exempt OID should be
+        # shown in box 11 of Form 1099-OID. Enter the total on line 2a".
+        assert "Form 1099-OID boxes 2 and 11" in note, year
+
+
+def test_a_letter_added_to_a_number_was_never_another_box():
+    # "7a" on a 2024 Form 1099-R, "14a" on a 2024 W-2 and "1a" on a 2024 Form 1099-NEC can only be the box itself.
+    for kind, number, key in (("1099-R", "7a", "7"), ("W-2", "14a", "14a"), ("1099-NEC", "1a", "1"), ("1099-Q", "4a", "4a")):
+        r = extract_document("d.pdf", kind, {number: "X"}, tax_year=2024, echo_all=False)
+        assert key in {f.key for f in r.fields if f.status != "missing"} and r.unexpected == []
+        assert not [f for f in r.findings if f.rule_id == "V32"]
+    # The account value of a 2023 Form 1099-Q has no printed number, so its key is the only name it has.
+    r = extract_document("d.pdf", "1099-Q", {"7": "FMV 18,250"}, tax_year=2023, echo_all=False)
+    assert [f.value for f in r.fields if f.key == "7"] == ["FMV 18,250"] and r.findings == []

@@ -121,7 +121,15 @@ export type AnswerChange = {
 
 export type Owner = "taxpayer" | "spouse" | "joint";
 export type BoxSpec = { key: string; label: string; type: string; required: boolean };
-export type DocumentKind = { kind: string; title: string; source_url: string; owners: Owner[]; boxes: BoxSpec[] };
+/** `more_boxes`: the paper has boxes with amounts that are not in `boxes`. */
+export type DocumentKind = {
+  kind: string;
+  title: string;
+  source_url: string;
+  owners: Owner[];
+  more_boxes: boolean;
+  boxes: BoxSpec[];
+};
 export type BoxValues = Record<string, string | boolean>;
 export type DocumentCheck = { code: string; boxes: string[]; params: Record<string, unknown> };
 export type TaxDocument = {

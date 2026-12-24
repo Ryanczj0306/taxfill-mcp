@@ -32,6 +32,8 @@ DOCUMENTS = {
 }
 _REQUIRED = {"1099-INT": ("1",), "1099-DIV": ("1a",), "1099-B": ("1d", "1e")}
 _TERM_OF_BOX = {"A": "short", "B": "short", "D": "long", "E": "long"}  # printed on a Form 1099-B
+# Code X is box B or E: "the holding period is unknown" to the broker (Instructions for Form 1099-B). The dates tell it.
+_NOT_REPORTED = ("B", "E", "X")
 _ROW_OF_BOX = {"A": "1b", "B": "2", "C": "3", "D": "8b", "E": "9", "F": "10"}
 _CARRYOVER = ("capital_loss_carryover_short", "capital_loss_carryover_long")
 
@@ -269,9 +271,9 @@ def _basis_reported(w: Work, d: FactDocument) -> bool | None:
         said.add(bool(d.boxes["12"]))
     if letter in ("A", "D"):
         said.add(True)
-    if letter in ("B", "E") or d.boxes.get("5"):
+    if letter in _NOT_REPORTED or d.boxes.get("5"):
         said.add(False)
-    if letter and letter not in ("A", "B", "D", "E"):
+    if letter and letter not in ("A", "D", *_NOT_REPORTED):
         w.check.add("missing", "box_not_readable", document_id=d.id, box="applicable_8949_checkbox")
     if len(said) == 2:
         w.check.add("missing", "facts_contradict", document_id=d.id, boxes=["12", "5", "applicable_8949_checkbox"])

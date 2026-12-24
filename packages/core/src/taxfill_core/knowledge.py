@@ -938,11 +938,11 @@ class PtcParams(BaseModel):
     repayment_limitation: list[PtcRepaymentLimitationRow] = Field(
         description="Form 8962 Table 5. EMPTY = no limitation at any FPL: for taxable years beginning after "
                     "December 31, 2025 OBBBA §71305 removes IRC 36B(f)(2)(B) (Rev. Proc. 2025-32 §2.04), and the "
-                    "draft 2026 Form 8962 prints lines 28 and 29 'Reserved for future use'.",
+                    "2026 Form 8962 prints lines 28 and 29 'Reserved for future use'.",
     )
     no_400_pct_cliff: bool = Field(
         description="True (2023-2025): the top band is open. False (2026): the top band is bounded and household "
-                    "income over 400% of the FPL is not eligible (the draft 2026 Form 8962 line 6: 'Did you enter "
+                    "income over 400% of the FPL is not eligible (the 2026 Form 8962 line 6: 'Did you enter "
                     "401% on line 5?' — 'Yes. You are not eligible to take the PTC').",
     )
 

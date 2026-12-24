@@ -164,3 +164,20 @@ def test_state_tax_shape_is_data_not_a_hardcoded_roster() -> None:
     assert f23 != f24 or f24 != f25, "the flat/graduated split is expected to vary by year"
     assert "ga" in f24 - f23, "GA's 2024 flat conversion is the canonical example"
     assert {"ia", "la"} <= f25 - f24, "IA and LA converted to flat rates for 2025"
+
+
+def test_form_8889_line_2_is_told_whole_wherever_it_is_told() -> None:
+    """The rule for Form 8889 line 2 used to stop at "5498-SA box 2 minus code W". Box 2 counts by the day of payment
+    ("Include any contribution made in 2025 for 2024", Instructions for Forms 1099-SA and 5498-SA (2025)), line 2 by the
+    year the money is for ("include amounts contributed for 2025 made in 2026", Instructions for Form 8889 (2025)).
+    """
+    from taxfill_mcp.server import calc
+
+    texts = {"calc describe": calc("describe", {"op": "hsa_deduction"})["text"]} | {
+        name: path.read_text() for name, path in SKILL_FILES.items()}
+    told = {name: " ".join(text.split()) for name, text in texts.items() if "line 2 =" in " ".join(text.split())}
+    assert {"calc describe", "claude"} <= set(told)
+    for name, text in told.items():
+        rule = text[text.index("line 2 ="):][:420]
+        for step in ("5498-SA box 2", "paid this year for last year", "box 3", "(line 9)", "funding distribution"):
+            assert step in rule, f"{name}: {step!r} is not in {rule!r}"

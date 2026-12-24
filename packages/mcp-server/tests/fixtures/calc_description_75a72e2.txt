@@ -180,9 +180,9 @@ return: fill_form and verify_form refuse that year outright.
   remaining_pay_dates?} (JP3b: the stub's YTD actuals plus the checks still to be PAID on or before
   December 31 — "The entries on Form W-2 must be based on wages paid during the calendar year", so a check
   paid January 1 is next year's; an ended job adds nothing, nothing is annualized. Box 1 = gross - pre-tax
-  401(k) - the cafeteria-plan reductions (IRC 125 premiums, HSA code W, health and dependent care FSA,
+  401(k) and 403(b) - the cafeteria-plan reductions (IRC 125 premiums, HSA code W, health and dependent care FSA,
   132(f)); boxes 3/5 exclude only the cafeteria-plan reductions, box 3 capped at the wage base; boxes 4/6
-  at this employer's own rates; box 10; box 12 D/AA/W. Returns w2 ready for estimate_refund's
+  at this employer's own rates; box 10; box 12 D/E/AA/BB/W. Returns w2 ready for estimate_refund's
   IncomeSnapshot.w2s)
 - claim_of_right_repayment: args {repaid, year, prior_year, taxable_income (this year, WITHOUT the
   deduction), prior_taxable_income (as filed, WITH the item), filing_status?, prior_filing_status?,
@@ -320,9 +320,13 @@ return: fill_form and verify_form refuse that year outright.
   before anyone contributes the bigger number. (3) EMPLOYER MONEY IS NOT A SECOND DEDUCTION: W-2
   box 12 code W is the employer's contributions AND the employee's own cafeteria-plan payroll
   deferrals, all already excluded from box 1 — it goes in employer_contributions (line 9), where
-  it SUBTRACTS room; only DIRECT contributions (line 2 = 5498-SA box 2 minus code W minus any
-  funding distribution) reach Schedule 1's HSA-deduction line. Deducting code W as well is the most
-  common HSA filing error. (4) A GENERAL-PURPOSE HEALTH FSA — INCLUDING ONE FROM THE SPOUSE'S
+  it SUBTRACTS room; only DIRECT contributions (line 2) reach Schedule 1's HSA-deduction line.
+  Deducting code W as well is the most common HSA filing error. Both lines count the money FOR the
+  year: line 2 = 5498-SA box 2, minus the part of box 2 paid this year for last year (the form does
+  not show it apart: ask, or read box 3 of last year's form), plus box 3 (paid next year for this
+  one), minus the employer's part (line 9), minus any funding distribution; line 9 = code W, moved
+  the same way when the employer paid across a year end (Employer Contribution Worksheet, i8889).
+  (4) A GENERAL-PURPOSE HEALTH FSA — INCLUDING ONE FROM THE SPOUSE'S
   EMPLOYER (Rev. Rul. 2004-45) — is disqualifying coverage; health_fsa='general_purpose' is
   REFUSED with the fix, while 'limited_purpose' (dental/vision) and 'post_deductible' are fine.
   Also: 223(b)(7) zeroes every month from the first month of Medicare entitlement onward
@@ -396,8 +400,8 @@ return: fill_form and verify_form refuse that year outright.
   gross income to be qualified passive income — one dollar of foreign wages, foreign
   self-employment income, foreign rent or a 951A inclusion ends it for the WHOLE YEAR no matter
   how small the tax); all_reported_on_payee_statement (904(j)(3)(A)/(B) need the income AND the
-  tax shown on a payee statement — 1099-DIV, 1099-INT, Schedule K-1 (1041), Schedule K-3 (1065),
-  Schedule K-3 (1120-S) or a substitute; foreign tax on a foreign bank account with no US
+  tax shown on a payee statement — 1099-DIV, 1099-INT, Schedule K-1 (1041), Schedule K-3 (1065 or
+  1120-S; for 2019 and 2020 their K-1) or a substitute; foreign tax on a foreign bank account with no US
   information return fails it); and `elect` (904(j)(2)(C) is the taxpayer's own act, so
   election_available and election_made are reported SEPARATELY — a filer who qualifies may still
   prefer Form 1116). ESTATES AND TRUSTS ARE EXCLUDED OUTRIGHT (904(j)(3)(D)). QUOTE THE COST, it

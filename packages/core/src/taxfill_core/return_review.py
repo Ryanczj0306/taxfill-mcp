@@ -46,7 +46,7 @@ from taxfill_core.compute.models import Dependent, Ref, ReturnFacts
 from taxfill_core.compute.sheet import _COPY  # private in core: f8949_2 is the second copy of f8949
 from taxfill_core.compute.years import RETURN_YEARS
 from taxfill_core.entered_documents import looks_like_tax_id
-from taxfill_core.filler import REHEARSAL_STAMP
+from taxfill_core.filler import PLANNING_STAMP
 from taxfill_core.line_boxes import federal_pack
 from taxfill_core.packet import CELL_RULES, STATEMENT_CODES
 from taxfill_core.packet_models import (
@@ -646,7 +646,7 @@ def note_export(ws: Workspace, entry: Mapping[str, Any], *, now: str = "") -> Re
     # Asked only here: the log of a version that has more forms, or words its stamp in another way, is not damaged.
     packs = CELL_RULES.get(ws.year, {})
     ours = {"sheets": all(_COPY.sub(r"\1", key) in packs or key in STATEMENT_CODES for key in made.sheets),
-            "stamp": made.stamp in (None, DRAFT_STAMP, COMPARISON_STAMP, REHEARSAL_STAMP)}
+            "stamp": made.stamp in (None, DRAFT_STAMP, COMPARISON_STAMP, PLANNING_STAMP)}
     if not all(ours.values()):
         raise ReviewError(("invalid", {"fields": [name for name, is_ours in ours.items() if not is_ours]}))
     with ws._writing():

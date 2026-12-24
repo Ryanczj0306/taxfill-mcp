@@ -24,6 +24,8 @@ from taxfill_core.file_and_pay import (
     FilingManifestItem,
     _as_list,
     _deadline_citation,
+    _form_1040es_checklist,
+    _form_4868_checklist,
     _is_1040x,
     _is_amended,
     _is_individual_return,
@@ -31,9 +33,12 @@ from taxfill_core.file_and_pay import (
     _is_standalone_8843,
     _pack_address_entry,
     _amended_pointer_citations,
+    _amended_window,
+    _june_window_expiry,
     _refund_window_expiry,
     _STATE_REVENUE_SITES,
 )
+from taxfill_core.form_names import federal_form, state_form
 from taxfill_core.knowledge import Citation, load_knowledge, load_state_knowledge, state_planning_note
 
 __all__ = ["FilingSummaryItem", "FilingSummary", "filing_summary"]
@@ -83,7 +88,45 @@ def _money(n: int) -> str:
     return f"${abs(n):,}"
 
 
+def _payment_form_item(item: FilingManifestItem, known: str | None, today: date, knowledge_dir) -> FilingSummaryItem:
+    """Form 4868, a Form 1040-ES voucher, or a federal form name on no list: no return, so no refund, no "withholding
+    did not cover your tax" and no late-filing line. Dates and citations are those of the ``file_and_pay`` checklist."""
+    owed = -item.bottom_line if item.bottom_line < 0 else 0
+    if known is None:
+        return FilingSummaryItem(
+            form=item.form, jurisdiction="federal", tax_year=item.tax_year,
+            headline=f"Federal {item.tax_year}: '{item.form}' is not a form this summary knows",
+            plain_explanation="This summary covers returns; it cannot say what this form pays, claims or changes.",
+            deadline_status="Not known: read the due date in the form's own instructions "
+                            "(https://www.irs.gov/forms-instructions).",
+            notes=[f"The manifest gives it a bottom line of {_signed(item.bottom_line)}."] if item.bottom_line else [],
+        )
+    if known == "4868":
+        checklist = _form_4868_checklist(item, knowledge_dir)
+        headline = f"Federal {item.tax_year}: Form 4868, more time to file" + (
+            f", with a payment of {_money(owed)}" if owed else ", no payment")
+        when = [*checklist.deadlines[:1], *checklist.deadlines[1:][-1:]]
+        plain = "It moves the date to file the return, not the date to pay the tax."
+    else:
+        checklist = _form_1040es_checklist(item, known, today)
+        headline = f"Federal {item.tax_year}: Form {known}, estimated tax payment" + (
+            f" of {_money(owed)}" if owed else "")
+        when = [d for d in checklist.deadlines if d.startswith(("With", "All ", "The next"))]
+        plain = f"A payment toward your {item.tax_year} tax before the return is due; the return counts it as paid."
+    conflicts = [n for n in checklist.notes if n.startswith(("The form name", "taxfill has not read"))]
+    paid = ["Already paid online — keep the confirmation number."] if owed and item.paid_online else []
+    return FilingSummaryItem(
+        form=item.form, jurisdiction="federal", tax_year=item.tax_year, headline=headline, owed=owed,
+        plain_explanation=plain,
+        deadline_status=" ".join(when) or "Not known: read the due dates on the form of that year.",
+        citations=checklist.citations, notes=[*conflicts, *paid],
+    )
+
+
 def _federal_item(item: FilingManifestItem, today: date, knowledge_dir) -> FilingSummaryItem:
+    known = federal_form(item.form)
+    if known in (None, "4868", "1040-ES", "1040-ES (NR)"):
+        return _payment_form_item(item, known, today, knowledge_dir)
     try:
         pack = load_knowledge("federal", item.tax_year, knowledge_dir)
     except FileNotFoundError:
@@ -123,19 +166,28 @@ def _federal_item(item: FilingManifestItem, today: date, knowledge_dir) -> Filin
         due = d.filing_due_date
         if refund:
             sol = d.refund_statute_of_limitations
-            # TY2025 audit F1: the same anchor as the Form 1040-X item below (April 15 unless a postponement
-            # moved the due date) — a weekend-shifted April 18 due date no longer keeps the window "open" 3 days late.
+            # TY2025 audit F1: April 15, or the day a postponement moved the due date to; a weekend moves nothing.
             expiry = _refund_window_expiry(item.tax_year, due, sol.years_from_filing)
+            june = _june_window_expiry(item.tax_year, d, sol.years_from_filing) if _is_nr_form(item.form) else None
             if today.isoformat() <= expiry:
                 deadline_status = (
                     f"Original due date {due}. Refund claim window is open until ~{expiry} "
                     f"({sol.years_from_filing}-year statute of limitations); file before then or the refund is forfeited."
                 )
+            elif june and today.isoformat() <= june:
+                deadline_status = (
+                    f"⚠ Refund claim window ended ~{expiry} if you had wages subject to U.S. withholding; without them the "
+                    f"return was due on June 15 and the window is open until ~{june} ({sol.authority})."
+                )
+                june = None
             else:
+                expiry, june = june or expiry, None
                 deadline_status = (
                     f"⚠ Refund statute of limitations CLOSED ~{expiry} ({sol.authority}); a refund for "
                     f"{item.tax_year} is likely forfeited — confirm before relying on it."
                 )
+            if june:
+                deadline_status += f" With no wages subject to U.S. withholding (due June 15) it is open until ~{june}."
         else:
             if today.isoformat() <= due:
                 deadline_status = f"Due {due}."
@@ -206,15 +258,21 @@ def _amended_federal_item(item: FilingManifestItem, today: date, pack) -> Filing
             "after the tax was paid, whichever is later (Form 1040-X instructions, When To File)."
         )
         # An original filed early or on time "is considered filed on the due date (generally April 15)" (Form
-        # 1040-X instructions, When To File): April 15, unless a postponement moved the due date itself.
-        expiry = _refund_window_expiry(y, due, 3)
-        if today.isoformat() <= expiry:
-            deadline_status += f" For an original filed on time that is ~{expiry}."
+        # 1040-X instructions, When To File).
+        corrected = next((a for a in item.attached_forms if _is_individual_return(a)), None)
+        if corrected is None and _is_individual_return(item.form):
+            corrected = item.form
+        expiry, last, more = _amended_window(y, pack.deadlines if pack is not None else None, corrected)
+        if today.isoformat() <= last:
+            deadline_status += f" For an original filed by April 15 that is ~{expiry}.{more}"
+            if today.isoformat() > expiry:
+                deadline_status = (f"⚠ The 3-year window closed ~{expiry} for an original filed by April 15, outside "
+                                   f"what is named below. {deadline_status}")
         else:
             deadline_status = (
-                f"⚠ For an original filed on time the 3-year window closed ~{expiry}; the refund survives only "
+                f"⚠ For an original filed by April 15 the 3-year window closed ~{expiry}; the refund survives only "
                 f"if the original was filed later or the tax was paid within the last 2 years — confirm before "
-                f"relying on it. " + deadline_status
+                f"relying on it.{more} " + deadline_status
             )
     elif owed:
         headline = f"Federal {y}, amended (Form 1040-X): you owe {_money(owed)} more"
@@ -402,13 +460,23 @@ def _state_item(item: FilingManifestItem, knowledge_dir) -> FilingSummaryItem:
             for raw in [am.get("citation"), *(am.get("citations") or [])]:
                 if isinstance(raw, dict):
                     citations.append(Citation(**raw))
+        kind, other = ("resident", None) if amended else state_form(state, item.form, getattr(sk, "forms", None))
+        if kind == "unknown":
+            head = f"{state} {item.tax_year}, {item.form}: " + (
+                f"a payment of {_money(owed)}" if owed else f"{_signed(item.bottom_line)} in the manifest")
+            notes.append(f"'{item.form}' is not a {state} income tax return this summary knows; see file_and_pay.")
+        if other is not None and other.refund_only:
+            dl = {}
+            deadline_status = f"{state} {other.label} prints no due date: confirm the refund-claim limit at the state DOR."
         if dl.get("filing_due_date"):
-            deadline_status = f"Due {dl['filing_due_date']}."
+            deadline_status = (f"Due {dl['filing_due_date']}." if kind != "unknown" else
+                               f"The {state} income tax return is due {dl['filing_due_date']}; this form prints its own "
+                               f"date.")
             if dl.get("verification"):
                 notes.append(f"Deadline: {dl['verification']}")
             if dl.get("citation"):
                 citations.append(Citation(**dl["citation"]))
-        if not sk.conforms_to_federal_treaties:
+        if kind != "unknown" and not sk.conforms_to_federal_treaties:
             notes.append(f"If any income was exempt from federal tax under a treaty: {state} does not conform to "
                          f"federal tax treaties — that income is still taxable to {state}.")
     except FileNotFoundError:
