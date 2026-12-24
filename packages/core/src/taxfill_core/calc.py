@@ -2650,13 +2650,16 @@ def child_tax_credit(
 
 
 def eic_table_amount(amount: Decimal, row: dict, mfj: bool, table: dict) -> int:
-    """The EIC Table's credit for the band holding ``amount`` — every cell of the 2019-2026 tables reproduces.
+    """The EIC Table's credit for the band holding ``amount`` — every cell with a figure of the 2019-2026 tables reproduces.
 
     The table prices each ``band_width`` band at its midpoint (the first band starts at $1) with the IRC 32(b)(1)
     percentages: the credit rate times the midpoint, capped at the printed maximum, and past the phase-out
     threshold the phase-out rate times the midpoint's excess taken from the maximum — the printed one or, in the
     2019-2023 tables, the unrounded one (credit rate x earned income amount): ``phaseout_from``. A band that holds
     the earned income amount or the threshold prints the maximum. Rounded to whole dollars.
+
+    The band in which the credit ends has no figure in the table but a note, and can be $1 to $5 off here: the return
+    calculator has that band in compute/shared.py, ``earned_income_credit``.
     """
     width = Decimal(table["band_width"])
     maximum = Decimal(row["max_credit"])
@@ -2737,8 +2740,8 @@ def eitc(
     * the EIC Table (:func:`eic_table_amount`), the figure a filer copies: each
       $50 band priced at its midpoint with the IRC 32(b)(1) percentages, a
       kink band printing the maximum, and each year's phase-out base
-      (``eic_table.phaseout_from``) — every cell of the 2019-2026 tables
-      reproduces. EIC Worksheet A: the table on earned income, and the smaller
+      (``eic_table.phaseout_from``) — every cell with a figure of the
+      2019-2026 tables reproduces. EIC Worksheet A: the table on earned income, and the smaller
       of that and the table on AGI when AGI differs and is at or over the
       phase-out threshold (the MFJ column's thresholds are higher than every
       other status's — a qualifying surviving spouse uses the OTHER column).

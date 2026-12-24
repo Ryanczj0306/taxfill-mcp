@@ -93,7 +93,9 @@ export const checkup = {
     "It is not settled yet whether you were a tax resident or a nonresident. That decides the form. The page “Tax residency” shows what is still open.",
   "problem.residency_not_covered": "Your tax status for the year is: {residency}. This calculation does not cover it.",
   "problem.pay_without_w2_not_covered":
-    "TaxFill does not work out a return for a nonresident who had no Form W-2, for example when all pay is on Form 1042-S.",
+    "TaxFill cannot work out this return without pay from an employer that is on a Form W-2, for example when all pay is on Form 1042-S.",
+  "problem.pay_paper_missing":
+    "You had a job in {year}, but its pay is not here yet. Enter the Form W-2. If it has not come, enter your latest pay stub.",
   "problem.left_before_year_end":
     "Your time in the US seems to end on {last_day}. Your tax residency may have ended then too, which splits the year. TaxFill does not work that out. A tax professional can help.",
   "problem.section_6013_election_not_covered":
@@ -244,6 +246,8 @@ export const checkup = {
     "The IRS has not finished all forms and instructions for this year. The figures on {forms} use drafts, so they can still change.",
   "note.work_authorization_not_answered":
     "Page 1 of the return asks whether you are a US citizen, a US national or allowed to work in the US. That is not answered here, so TaxFill left the box empty. It changes no amount.",
+  "note.main_home_not_answered":
+    "Page 1 of the return has a box to check if your main home, and your spouse’s on a joint return, was in the US for more than half of the year. That is not answered here, so TaxFill left the box empty. It changes no amount here.",
   "note.federal_public_benefit_not_paid":
     "{amount} of your credits is left out (Schedule 3-A). It is more than your income tax, and the IRS pays that part only if you, or your spouse on a joint return, are a US citizen, a US national or a “qualified alien”, such as a green card holder. What counts is the day you first claim these credits. A change of status after that day does not bring the amount back for this year.",
   "note.treaty_exemption_not_claimed":
@@ -303,12 +307,16 @@ export const checkup = {
     "The deductions for tips and overtime are not allowed on a separate return of a married person, so they are 0 here.",
   "note.tips_not_on_the_w2":
     "Some tips are left out of the deduction, because only tips that a W-2 shows in box 12 with code TP count here. If your W-2 leaves them out, ask the employer for a corrected W-2.",
+  "note.tips_on_the_w2_to_come":
+    "Tips can lower the tax. How much counts will be in box 12 of the W-2, with code TP. A pay stub does not show it, so the estimate leaves the deduction out until you enter the W-2.",
   "note.tips_occupation_not_listed":
     "Box 14b of the W-2 has only the occupation code 000 ({person}). It stands for work whose tips cannot be deducted, so the figures leave them out.",
   "note.tips_by_employer_needed":
     "Schedule 1-A lists the tips of each employer on line 4. TaxFill knows only your total, so it filled in line 5 and left line 4 empty. Fill in line 4 yourself.",
   "note.overtime_not_on_the_w2":
     "Some overtime pay is left out of the deduction. From 2026 on only the amount that a W-2 shows in box 12 with code TT counts. If your W-2 leaves it out, ask the employer for a corrected W-2.",
+  "note.overtime_on_the_w2_to_come":
+    "Overtime can lower the tax. How much counts will be in box 12 of the W-2, with code TT. A pay stub does not show it, so the estimate leaves the deduction out until you enter the W-2.",
   "note.employer_number_needed":
     "{form} also asks for each employer’s name and number (EIN), which are on the W-2. TaxFill left these places empty: {lines}. Fill them in yourself.",
   "note.vehicle_number_needed":

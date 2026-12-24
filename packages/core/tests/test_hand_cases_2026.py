@@ -1,5 +1,5 @@
 """The calculator against the whole returns of 2026 worked by hand by someone who had not seen it (ADR-0003, verification
-rule): e01 to e21 of ``data/hand_cases_2026/``, on the forms of 2026, some of them drafts.
+rule): e01 to e32 of ``data/hand_cases_2026/``, on the forms of 2026, some of them drafts.
 
 Every line of every form is compared, both ways, and every checkbox, text and refusal the case names. Not compared, because
 the calculator has no place for them: the lines of a worksheet but the last, which stands on a form, the cells of Form
@@ -23,7 +23,7 @@ def _read_the_law_once(monkeypatch):
 
 
 def test_every_whole_return_is_here():
-    assert len(CASES) == 25
+    assert len(CASES) == 36
     assert not any(case["refuse"] for case in CASES.values())
 
 

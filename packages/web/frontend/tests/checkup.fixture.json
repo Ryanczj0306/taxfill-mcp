@@ -113,6 +113,9 @@
    "no_investment_income": [],
    "nondividend_over_basis_not_covered": [],
    "other_itemized_not_covered": [],
+   "pay_paper_missing": [
+    "year"
+   ],
    "pay_schedule_not_covered": [
     "document_id"
    ],
@@ -248,6 +251,7 @@
    "gifts_without_itemizing": [],
    "interest_not_taxed": [],
    "itemized_larger_than_standard": [],
+   "main_home_not_answered": [],
    "newer_paystub_exists": [
     "documents"
    ],
@@ -257,6 +261,7 @@
     "document_id"
    ],
    "overtime_not_on_the_w2": [],
+   "overtime_on_the_w2_to_come": [],
    "payer_form_depends_on_status": [],
    "payer_form_fits_now": [],
    "payer_treated_as_us_person": [],
@@ -290,6 +295,7 @@
    "tips_occupation_not_listed": [
     "person"
    ],
+   "tips_on_the_w2_to_come": [],
    "treaty_exemption_not_claimed": [],
    "treaty_green_card_not_checked": [],
    "treaty_not_checked": [],
@@ -1021,6 +1027,12 @@
   "not_taxed"
  ],
  "questions": [
+  {
+   "id": "any_job",
+   "control": "yes_no",
+   "options": [],
+   "stored": true
+  },
   {
    "id": "any_w2",
    "control": "yes_no",

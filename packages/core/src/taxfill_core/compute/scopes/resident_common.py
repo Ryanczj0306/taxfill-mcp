@@ -21,6 +21,7 @@ from taxfill_core.compute.shared import boxes
 from taxfill_core.compute.engine import ANY_BOX, Check, Scope, money
 from taxfill_core.compute.models import STATUS_OF_BOX, ComputedReturn, OutOfScope, Problem, ReturnFacts
 from taxfill_core.compute.scopes import resident_w2 as base
+from taxfill_core.compute.years import corrected
 from taxfill_core.datadir import knowledge_dir
 
 __all__ = ["SCOPE"]
@@ -131,7 +132,8 @@ def _work(facts: ReturnFacts) -> Work:
     shared.refundable_credits(s, f, w.check, w.notes)
     s.derive(f, "33")
     household.tick_dependents(w, members)
-    if w.says("main_home_in_us") or any(in_us.values()):
+    # A child who lived here with the filer says it for the filer alone.
+    if any(in_us.values()) and not (w.joint and corrected(w.year)) or shared.main_home_in_us(w.check, w.people):
         s.tick(f, "main_home_in_us")
     return w
 

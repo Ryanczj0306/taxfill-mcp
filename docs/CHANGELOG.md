@@ -392,10 +392,14 @@ person checks, signs and files.
     and Schedule 3-A, which holds back refunded credits from somebody who does not qualify.
   - Before the W-2 comes, the latest pay stub of each job stands in for it, with the pay days still to come in the year.
   - Every figure that rests on a draft form or draft instructions is named in a note.
-  - Checked against returns of 2026 worked by hand from the official texts by someone who had not seen the calculator: 23 whole
+  - Checked against returns of 2026 worked by hand from the official texts by people who had not seen the calculator: 34 whole
     returns and 21 about the refunded credits agree on every line, but for one text cell of Schedule OI. Nine more refuse, because
     they need something that is not covered in 2025 either (self-employment, Marketplace insurance, Forms 1099-NEC and 1099-R,
     adoption, a spouse treated as a resident by choice).
+  - The last row of the EIC Table gives the credit in the table's own note, and none from the end on. The cents of a couple's
+    excess Social Security tax are added before rounding. The box about the main home in the U.S. needs a yes from both
+    spouses. A negative income no longer stops an itemized deduction without medical costs or gifts. These four hold from
+    2026 on; the answers for 2025 are unchanged.
 
 ### Not in this release
 

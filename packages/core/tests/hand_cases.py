@@ -1,4 +1,4 @@
-"""The hand-worked returns of ``data/hand_cases/`` (2025) and the whole returns of ``data/hand_cases_2026/`` (e01 to e21, and r01
+"""The hand-worked returns of ``data/hand_cases/`` (2025) and the whole returns of ``data/hand_cases_2026/`` (e01 to e32, and r01
 to r25 about the refunded credits), put into a workspace the way the app does it, and the comparison with what the
 calculator gives.
 
@@ -300,6 +300,10 @@ class _Case:
                 out["taxpayer.charity_not_cash"] = 0
             elif name == "mortgage_used_to_buy_home":
                 out["taxpayer.mortgage_fully_deductible"] = value
+            elif name == "mortgage_insurance_premiums_paid":
+                out["taxpayer.mortgage_insurance_premiums"] = value
+            elif name == "tips_customers_chose_to_give":  # in an occupation on the list
+                out["taxpayer.qualified_tips"] = value
             elif name == "car_loan_interest_paid":
                 self.items.append("car_loan_interest")
                 out["taxpayer.car_loan_interest"] = value
@@ -393,6 +397,8 @@ class _Case:
         interview: dict[str, Any] = {
             "us_status": {"taxpayer": "citizen" if citizen else "neither"}, "no_dependents": not self.children,
             "unknown": self.unknown, "return_answers": self.answers}
+        if "ITIN" in self.me.get("ssn", ""):
+            profile["identity"]["tax_id"] = _a("999-88-0001")
         if not citizen:
             self._stay(profile, interview)
         if self.green_card:
@@ -434,7 +440,7 @@ def _reach(case: _Case) -> set[str]:
     wages = any(k == "W-2" for k, _ in kinds)
     out = {"treaty_standard_deduction"} if country == "India" and wages else set()
     if country == "South Korea":
-        out |= {"treaty_exemption"}
+        out |= {"treaty_exemption"} | ({"treaty_investment_rates"} if ("1042-S", "06") in kinds else set())
     if country == "China":
         out |= {"treaty_exemption"} if wages else {"treaty_investment_rates"}
     return out
@@ -489,7 +495,7 @@ FORMS = {
     "schedule_1": "sched_1", "schedule_1a": "sched_1a", "schedule_2": "sched_2", "schedule_3": "sched_3",
     "schedule_a": "sched_a", "schedule_a_1040nr": "sched_a_nr", "schedule_b": "sched_b", "schedule_d": "sched_d",
     "schedule_8812": "sched_8812", "schedule_nec": "sched_nec", "schedule_oi": "sched_oi", "form_8949": "f8949",
-    "form_8959": "f8959", "schedule_3a": "sched_3a", "form_8863": "f8863",
+    "form_8959": "f8959", "schedule_3a": "sched_3a", "form_8863": "f8863", "form_8960": "f8960",
 }
 MAIN = {"1040": "f1040", "1040-NR": "f1040nr"}
 WORKSHEET = "qualified_dividends_and_capital_gain_tax_worksheet"
@@ -498,7 +504,7 @@ _BESIDE = re.compile(r"form|lines|refund|amount_owed|marked|separate_claim|state
                      r"cells_by_pack_key|.*worksheet.*|refund_without_rule|refunded_part|by_status|projected_w2|pay_dates_left_in_2026")
 # Lines the keys give in another way: rows behind a total, a printed count, the sale prices behind a gain.
 _DETAIL = re.compile(r"sched_b\.(interest|dividend)_\d+\.amount|sched_8812\.16b\.num_children|"
-                     r"sched_nec\.16\.row\d\.[defg]|sched_oi\.treaty_1\.exempt_amount")
+                     r"sched_nec\.16\.row\d\.[defg]|sched_oi\.treaty_\d\.exempt_amount")
 # Printed inside ( ), so the form takes the size where a key may write the sign.
 _BRACKETS = {"sched_d.21", "sched_nec.17f"}
 

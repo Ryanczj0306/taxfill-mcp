@@ -542,7 +542,7 @@ SCOPE = Scope(
         nonresident.SCHOOL_FORM: ANY_BOX,
     },
     answers=frozenset({
-        "any_w2", "birth_date", "blind", "claimed_as_dependent", "other_items", "marketplace_insurance", "foreign_accounts",
+        "any_job", "any_w2", "birth_date", "blind", "claimed_as_dependent", "other_items", "marketplace_insurance", "foreign_accounts",
         "itemizable_items", "itemized_amounts", *PAYMENTS, *PAYMENTS.values(), "w2_box14", "full_time_student",
         "citizen_or_work_authorized", "citizen_or_qualified_alien",
         "treaty_exemption", "treaty_standard_deduction", *_ON_1040, *(q.id for q in QUESTIONS),

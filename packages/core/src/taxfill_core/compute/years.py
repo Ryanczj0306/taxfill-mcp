@@ -7,7 +7,16 @@ moves from the second list to the first when the IRS has posted the rest.
 
 A new year needs its form packs, its ``knowledge/federal/<year>.yaml`` with ``return_sources``, its column in lines.py, and
 hand-worked cases (ADR-0003)."""
-__all__ = ["ESTIMATE_YEARS", "RETURN_YEARS"]
+__all__ = ["ESTIMATE_YEARS", "RETURN_YEARS", "corrected"]
 
 RETURN_YEARS = (2025,)
 ESTIMATE_YEARS = (2026,)
+_KEPT = (2025,)
+
+
+def corrected(year: int) -> bool:
+    """Whether a year has the corrections that would move answers already given for 2025: the last row of the EIC Table
+    (shared.earned_income_credit), the cents of two excesses of Social Security tax (shared.excess_social_security), a couple's
+    main home (scopes/resident_common.py) and deductions beside a negative income (deductions._itemize). The texts of 2025 say
+    the same, so with ``_KEPT`` empty this function can go."""
+    return year not in _KEPT

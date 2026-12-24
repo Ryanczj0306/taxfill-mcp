@@ -175,7 +175,7 @@ def test_a_couple_has_the_limit_and_the_question_on_page_1_twice():
     hand_cases.check_inputs(done)
     assert (amounts(done)["15"], amounts(done)["16"], done.outcome.amount) == (67800, 7643, 357)
     assert [name for name in done.boxes["f1040"] if name.startswith(WORK)] == [f"{WORK}.you.yes", f"{WORK}.spouse.no"]
-    assert [code for code, _ in noted(done)] == ["drafts_used"]
+    assert [code for code, _ in noted(done)] == ["main_home_not_answered", "drafts_used"]
 
 
 @pytest.mark.parametrize("boxes,problem", [

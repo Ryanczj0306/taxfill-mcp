@@ -19,6 +19,7 @@ from taxfill_core.compute.household import can_be_claimed, claimed_elsewhere, co
 from taxfill_core.compute.investments import Sales
 from taxfill_core.compute.shared import born_65, boxes, schedule_a_figures, senior_deduction, standard_deduction
 from taxfill_core.compute.sheet import Sheet, answer, box, line
+from taxfill_core.compute.years import corrected
 from taxfill_core.schedule_a import salt_limit, work_schedule_a
 
 __all__ = ["adjustments", "alternative_minimum_tax", "child_rule", "deduction", "income_tax", "itemized_limit_box",
@@ -145,9 +146,15 @@ def _itemize(w: Work, items: dict[str, Decimal], w2s: list[Any], standard: int, 
         "mortgage_all_for_home": True,
     }
     if agi < 0:
-        if other + gifts + sum(items.values(), local) > standard:
+        most = sum(items.values(), local - state["itemized_amounts"])
+        if not corrected(w.year):
+            most += other + gifts + state["itemized_amounts"]  # each a second time
+        if most <= standard:
+            return False
+        # 7.5% of it is no floor for medical costs, and no text says what becomes of gifts. No other line reads the income.
+        if not corrected(w.year) or items.get("medical") or gifts:
             w.refuse("itemized_deductions_not_covered")
-        return False
+            return False
     left = gifts + other  # what ``given`` has no place for yet
     newer = s.prints(form, "8d")
     if newer:
@@ -383,17 +390,21 @@ def _coded_pay(w: Work, w2s: list[Any]) -> tuple[dict[str, Decimal], dict[str, D
     """Whole dollars, employer by employer as the lines have them. Code TT is the overtime that counts. Code TP is every tip in
     cash, so the person says how much of it customers chose to give, in an occupation on the list."""
     signs = {
-        "TP": ("tip_income", [d for d in w2s if money(d, "7")], "tips_not_on_the_w2"),
-        "TT": ("overtime_pay", [d for d in w2s if w2.box14_labels(d) & w2.OVERTIME], "overtime_not_on_the_w2"),
+        "TP": ("tip_income", [d for d in w2s if money(d, "7")], "tips_not_on_the_w2", "tips_on_the_w2_to_come"),
+        "TT": ("overtime_pay", [d for d in w2s if w2.box14_labels(d) & w2.OVERTIME], "overtime_not_on_the_w2",
+               "overtime_on_the_w2_to_come"),
     }
     with_code = {code: [d for d in w2s if w2.box12_amounts([d], frozenset({code}))] for code in signs}
     if w.status == SEPARATE:
-        if any(with_code[code] or shown or w.ticked(item) for code, (item, shown, _) in signs.items()):
+        if any(with_code[code] or shown or w.ticked(item) for code, (item, shown, *_) in signs.items()):
             w.note("tips_and_overtime_not_on_separate_return")
         return {}, {}
-    for code, (item, shown, note) in signs.items():
-        if any(d not in with_code[code] for d in shown) or w.ticked(item) and not with_code[code]:
-            w.note(note)
+    to_come = any(d.projected for d in w2s)  # a pay stub shows no such code
+    for code, (item, shown, left_out, later) in signs.items():
+        if any(d not in with_code[code] for d in shown) or w.ticked(item) and not with_code[code] and not to_come:
+            w.note(left_out)
+        if w.ticked(item) and to_come:
+            w.note(later)
     tips, overtime = {}, {}
     for p in w.people:
         if amount := sum(_dollars(_paid(w2s, p, "TT"))):

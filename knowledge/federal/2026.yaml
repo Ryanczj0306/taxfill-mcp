@@ -1351,7 +1351,7 @@ mailing_addresses:
 # (irs-prior/f1040s8--2026.pdf, Created 8/18/26, posted 11/09/26) prints the same
 # figures on the same lines, word for word; its instructions are not final yet
 # (irs-prior/i1040s8--2026.pdf answers 404). The EITC figures' second source is the draft Pub 1040 (2026), Tax
-# and Earned Income Credit Tables (Aug 28, 2026): all 11,176 cells of its 2026 EIC
+# and Earned Income Credit Tables (Aug 28, 2026): all 11,176 cells with a figure of its 2026 EIC
 # Table reproduce from this block's figures with the IRC 32(b)(1) percentages
 # (checked 2026-09-27). Each maximum credit also equals its earned income amount
 # times the credit percentage, rounded, and each completed phaseout amount the
@@ -1439,7 +1439,8 @@ credits:
     # 32(b)(1) percentages, the phase-in capped at the
     # printed maximum and the phase-out taken from the printed (rounded) maximum;
     # a band that holds the earned income amount or the phase-out threshold prints the
-    # maximum. All 11,176 cells of the DRAFT Pub 1040 (2026), Tax and Earned Income Credit Tables (Aug 28, 2026)'s EIC Table reproduce.
+    # maximum. The band in which the credit ends has a note in place of a figure (compute/shared.py, earned_income_credit).
+    # All 11,176 cells with a figure of the DRAFT Pub 1040 (2026), Tax and Earned Income Credit Tables (Aug 28, 2026)'s EIC Table reproduce.
     eic_table:
       band_width: 50
       phaseout_from: rounded_maximum

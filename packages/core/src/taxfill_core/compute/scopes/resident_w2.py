@@ -144,7 +144,7 @@ def _work(facts: ReturnFacts, check: Check) -> tuple[Sheet, list[Note]]:
     s.tick(f, "filing_status.single")
     s.tick(f, "digital_assets.no")
     shared.work_authorization(s, f, check, (ME,))
-    if _says(facts, "main_home_in_us"):
+    if shared.main_home_in_us(check, (ME,)):
         s.tick(f, "main_home_in_us")
 
     # income
@@ -235,11 +235,11 @@ def _credits(s: Sheet, facts: ReturnFacts, documents: list[FactDocument], notes:
             s.blank(f, ["27a"], [*income, *(answer(f"{ME}.{k}") for k in ("claimed_as_dependent", "claimant_has_to_file"))])
         elif valid and home and not child:
             earned = s.amount(f, "1z")
-            credit = calc.eitc(earned, s.amount(f, "11b"), 0, STATUS, facts.year)
-            if credit.eitc:
-                s.put(f, "27a", credit.eitc, "law", "eic_table",
+            credit, cited = shared.earned_income_credit(facts.year, earned, s.amount(f, "11b"), 0, STATUS)
+            if credit:
+                s.put(f, "27a", credit, "law", "eic_table",
                       [line(f, "1z"), line(f, "11b"), *(answer(f"{ME}.{k}") for k in ("birth_date", *keys))],
-                      [credit.citation, source(facts.year, "earned_income_credit")])
+                      [cited, source(facts.year, "earned_income_credit")])
         else:
             s.tick(f, "27c")
             s.blank(f, ["27a"], [*income, *(answer(f"{ME}.{k}") for k in keys)])
@@ -255,7 +255,7 @@ SCOPE = Scope(
     id="resident_w2", order=10, matches=_matches, check=_check, compute=_compute,
     documents={"W-2": w2.BOXES, "1095-B": ANY_BOX, "1095-C": ANY_BOX, "paystub": ANY_BOX},
     answers=frozenset({
-        "any_w2", "birth_date", "blind", "claimed_as_dependent", "claimed_on_another_return", "claimant_has_to_file", "other_items",
+        "any_job", "any_w2", "birth_date", "blind", "claimed_as_dependent", "claimed_on_another_return", "claimant_has_to_file", "other_items",
         "marketplace_insurance", "foreign_accounts",
         "itemizable_items", "itemized_amounts", *shared.PAYMENTS, *shared.PAYMENTS.values(), "w2_box14", "ssn_valid_for_work",
         "main_home_in_us", "eic_child_of_another", "eic_disallowed_before", "full_time_student", "citizen_or_work_authorized",

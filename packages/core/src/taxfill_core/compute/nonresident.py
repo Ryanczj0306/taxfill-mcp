@@ -42,6 +42,7 @@ Alternative minimum tax is not figured because it cannot apply here: the only ad
 the regular tax is higher everywhere in reach (test_compute_nonresident.py scans it)."""
 from __future__ import annotations
 
+import math
 from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import date
@@ -129,7 +130,7 @@ _OF_THE_CHOICE = (
     "nonresident_period_interest", "nonresident_period_dividends", "nonresident_period_qualified_dividends",
     "nonresident_period_other_withholding")
 ANSWERS = frozenset({
-    "any_w2", "birth_date", "blind", "claimed_as_dependent", "other_items", "marketplace_insurance", "foreign_accounts",
+    "any_job", "any_w2", "birth_date", "blind", "claimed_as_dependent", "other_items", "marketplace_insurance", "foreign_accounts",
     "itemizable_items", "itemized_amounts", *PAYMENTS, *PAYMENTS.values(), "w2_box14", "full_time_student",
     "treaty_exemption", *(q.id for q in QUESTIONS), "student_arrival_in_time", "ssn_valid_for_work", "main_home_in_us", "eic_child_of_another",
     "eic_disallowed_before", "citizen_or_work_authorized", "citizen_or_qualified_alien", *_OF_THE_CHOICE, *SCHOOL_ANSWERS,
@@ -749,14 +750,20 @@ def _check_figures(c: Check, items: dict[str, Decimal]) -> None:
     limit, reduced, _ = salt_limit(law(facts.year).tax.salt_cap, agi, status)
     if (reduced or status != "single") and _state_tax(facts) > limit:
         c.refuse("state_tax_limit_not_covered")
-    # Pub. 526 has further limits above 20% of income.
-    if items.get("charity", 0) > shared.schedule_a_figures(facts.year).charitable_lowest_limit_rate * max(0, agi):
-        c.refuse("charity_limit_not_covered")
-    elif items.get("charity"):
+    if items.get("charity"):
         form = Sheet(facts.year)
-        if _way(form, facts, _schedule_a(form, facts), Decimal(0)).gifts and (
-                c.need("charity_not_public") or 0) > items["charity"]:
-            c.add("missing", "facts_contradict", questions=["itemized_amounts", "charity_not_public"])
+        # Pub. 526 has further limits above 20% of income, for Schedule A. Line 12b has the one of 60% alone.
+        over = items["charity"] > shared.schedule_a_figures(facts.year).charitable_lowest_limit_rate * max(0, agi)
+        if over and not form.prints(F, "gifts"):
+            c.refuse("charity_limit_not_covered")
+        else:
+            itemized, not_public = _schedule_a(form, facts), Decimal(0)
+            if _way(form, facts, itemized, not_public).gifts:
+                not_public = c.need("charity_not_public") or not_public
+                if not_public > items["charity"]:
+                    c.add("missing", "facts_contradict", questions=["itemized_amounts", "charity_not_public"])
+            if over and form.amount(SA, "2") and _way(form, facts, itemized, not_public).itemizes:
+                c.refuse("charity_limit_not_covered")
     if agi > 0:
         shared.check_savers_credit(c, documents, ME, agi)
     if _claims_dependents(facts) and not c.problems:
@@ -913,9 +920,16 @@ def _schedule_a(s: Sheet, facts: ReturnFacts) -> int:
                   [*(box(*key) for key in state), *(box(*key) for key in boxes(_of(facts, "W-2"), "16")), line(F, "1a"),
                    line(OI, "1e"), *(answer(key) for key in facts.answers if key.endswith(f".{ON_W2}"))], [source(year, "nonresident_state_tax")])
         s.derive(SA, "1b")
+    if gifts and s.prints(F, "gifts"):  # above 60% of the income nothing counts, and above 20% the most it could be is worked
+        gifts = min(gifts, Decimal(math.floor(_most_gifts(facts))))  # here, to compare: ``_check_figures`` lets no such schedule go out
     if gifts:
         s.put(SA, "2", calc.irs_round(gifts), "answer", "entered", [answer(f"{ME}.itemized_amounts")], [source(year, "nonresident_gifts")])
     return total_itemized(s, facts.filing_status, _agi(facts)) if SA in s.forms else 0
+
+
+def _most_gifts(facts: ReturnFacts) -> Decimal:
+    """60% of the income, the limit for money given to public charities: IRC 170(b)(1)(G)(i)."""
+    return shared.schedule_a_figures(facts.year).charitable_cash_limit_rate * max(0, _agi(facts))
 
 
 def total_itemized(s: Sheet, status: str, income: int) -> int:
@@ -956,13 +970,14 @@ class _Way:
 
 def _way(s: Sheet, facts: ReturnFacts, itemized: int, not_public: Decimal) -> _Way:
     """One or the other (i1040nr p. 21; IRC 170(p)): the one that deducts more. ``not_public``: gifts that line 12b leaves
-    out. The 0.5% does not come off there, and its limit of 60% of the income is out of reach (``_check_figures``)."""
+    out. The 0.5% does not come off there, but the limit of 60% of the income holds."""
     standard, gifts = None, 0
     if offer(facts) == "standard" and _says(facts, "treaty_standard_deduction") == "claim":
         standard = calc.standard_deduction(facts.filing_status, facts.year, 0, int(bool(_says(facts, "blind"))))
     if s.prints(F, "gifts"):
         given = calc.irs_round((_says(facts, "itemized_amounts") or {}).get("charity", Decimal(0)) - not_public)
-        gifts = min(given, law(facts.year).charitable_contributions.nonitemizer.cap.for_status(facts.filing_status))
+        gifts = min(given, law(facts.year).charitable_contributions.nonitemizer.cap.for_status(facts.filing_status),
+                    calc.irs_round(_most_gifts(facts)))
     elif standard is None:
         return _Way(itemizes=True)
     if (standard.amount if standard else 0) + gifts < itemized:
@@ -993,7 +1008,9 @@ def _deductions(s: Sheet, facts: ReturnFacts, notes: list[Note]) -> None:
               [answer(f"{ME}.{q}") for q in ("treaty_standard_deduction", "birth_date", "blind")],
               [way.standard.citation, source(facts.year, "nonresident_india")])
     if way.gifts:
-        s.put(F, "gifts", way.gifts, "law", "smaller_of", [answer(f"{ME}.{q}") for q in ("itemized_amounts", "charity_not_public")],
+        income = [line(F, "11b")] if way.gifts == calc.irs_round(_most_gifts(facts)) else []
+        s.put(F, "gifts", way.gifts, "law", "smaller_of",
+              [*(answer(f"{ME}.{q}") for q in ("itemized_amounts", "charity_not_public")), *income],
               [law(facts.year).charitable_contributions.citation, _new_source(facts.year, "gifts_without_itemizing")])
 
 

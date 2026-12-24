@@ -28,13 +28,13 @@ export const returnQuestions: Record<keyof typeof english, string> = {
   "q.claimant_has_to_file.help": "如果那个人不必报税，而且没有报，或者报税只是为了拿回预扣或预缴的税，就选“否”。",
   "q.claimant_has_to_file.why": "如果选“否”，在某些抵免上你就不算别人的受抚养人。",
   "q.ssn_valid_for_work.name": "可以用来工作的社会安全号",
-  "q.ssn_valid_for_work.prompt": "到 {year} 年报税表的截止日期为止，你有没有可以用来工作的社会安全号（SSN）？",
+  "q.ssn_valid_for_work.prompt": "你有没有在 {year} 年报税表截止日期之前签发的、可以用来工作的社会安全号（SSN）？",
   "q.ssn_valid_for_work.prompt.spouse":
-    "到 {year} 年报税表的截止日期为止，你的配偶有没有可以用来工作的社会安全号（SSN）？",
+    "你的配偶有没有在 {year} 年报税表截止日期之前签发的、可以用来工作的社会安全号（SSN）？",
   "q.ssn_valid_for_work.prompt.dependent":
-    "到 {year} 年报税表的截止日期为止，{name}有没有可以用来工作的社会安全号（SSN）？",
+    "{name}有没有在 {year} 年报税表截止日期之前签发的、可以用来工作的社会安全号（SSN）？",
   "q.ssn_valid_for_work.help":
-    "卡上写着“Valid for work only with DHS authorization”的，在工作许可有效期间算“有”。写着“Not valid for employment”的不算。不要在这里填写号码。",
+    "卡上写着“Valid for work only with DHS authorization”的，在工作许可有效期间算“有”。写着“Not valid for employment”的不算。如果号码还没有下来，只有能在 {next} 年 4 月的截止日期之前签发时才选“有”；申请延期后，这个日期会推后。不要在这里填写号码。",
   "q.ssn_valid_for_work.why": "有几项抵免和扣除必须有这样的号码，只有个人报税识别号（ITIN）不行。",
   "q.has_ssn.name": "受抚养人的社会安全号",
   "q.has_ssn.prompt": "{name}有没有社会安全号（SSN）？",
@@ -51,7 +51,7 @@ export const returnQuestions: Record<keyof typeof english, string> = {
   "q.main_home_in_us.prompt": "{year} 年有没有一半以上的时间，你的主要住处在美国？",
   "q.main_home_in_us.prompt.spouse": "{year} 年有没有一半以上的时间，你的配偶的主要住处在美国？",
   "q.main_home_in_us.help": "只算 50 个州和华盛顿特区。波多黎各等属地在这里不算。",
-  "q.main_home_in_us.why": "低收入工作者抵免（Earned income credit，EIC）要看这一点。",
+  "q.main_home_in_us.why": "报税表第 1 页要填这一点，低收入工作者抵免（Earned income credit，EIC）也要看它。",
   "q.citizen_or_work_authorized.name": "可以在美国合法工作",
   "q.citizen_or_work_authorized.prompt": "到你报税的那天，你会不会是美国公民、美国国民，或者可以在美国合法工作的人？",
   "q.citizen_or_work_authorized.prompt.spouse":
@@ -543,6 +543,11 @@ export const returnQuestions: Record<keyof typeof english, string> = {
   "q.first_year_choice_last_year.help":
     "这叫“首年选择”（First-Year Choice），那份报税表会附一份签名的声明。如果你从来没听说过，多半是“否”。",
   "q.first_year_choice_last_year.why": "如果选过，{year} 年 1 月 1 日你就已经是税务居民了。",
+  "q.any_job.name": "{year} 年的工作",
+  "q.any_job.prompt": "{year} 年你有没有受雇工作？",
+  "q.any_job.help":
+    "只要是雇主发工资的工作都算，已经结束的也算。{year} 年的 W-2 表要到 {next} 年一月才寄出，在那之前用最新一份工资单就可以。",
+  "q.any_job.why": "这里还没有 W-2 表，也没有工资单，而大多数报税表都要从工资算起。",
   "q.any_w2.name": "{year} 年的 W-2 表",
   "q.any_w2.prompt": "你有没有收到 {year} 年的 W-2 表？",
   "q.any_w2.help": "雇主会在第二年一月寄出，上面写着全年的工资。按税收协定免税的工资，以及很多奖学金，写在 Form 1042-S 上。",

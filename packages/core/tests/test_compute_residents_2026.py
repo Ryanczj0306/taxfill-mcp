@@ -43,7 +43,7 @@ def paid(**items):
 
 def noted(done):
     """Beside what every return of 2026 says."""
-    return [(n.code, n.params) for n in done.notes if n.code not in ("drafts_used", "work_authorization_not_answered")]
+    return [(n.code, n.params) for n in done.notes if n.code not in ("drafts_used", "work_authorization_not_answered", "main_home_not_answered")]
 
 
 def step(done, name, line):

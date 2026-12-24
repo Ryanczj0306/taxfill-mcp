@@ -79,6 +79,7 @@ QUESTIONS: tuple[Question, ...] = (
     # From the profile's retirement_contributions, which the questionnaire does not ask.
     *(_known(name, "money", (0,)) for name in ("traditional_ira", "roth_ira", "hsa")),
     Question("any_w2", "yes_no", (True, False)),  # only when no Form W-2 is entered: is one missing, or was there none?
+    Question("any_job", "yes_no", (True, False)),  # in its place until the employers send the forms
     Question("blind", "yes_no"),
     Question("claimed_as_dependent", "yes_no"),
     # Only of someone who can be claimed, and only when a line depends on it.
@@ -92,7 +93,7 @@ QUESTIONS: tuple[Question, ...] = (
     Question("itemized_amounts", "amounts", ({},), ITEMIZED),
     # Asked only when a credit or deduction is within reach.
     Question("ssn_valid_for_work", "yes_no", (True, False)),
-    Question("main_home_in_us", "yes_no", (True, False)),
+    Question("main_home_in_us", "yes_no", (True, False), without="main_home_not_answered"),  # also a box on page 1
     # The status on the day the return is filed, on the forms from 2026 on. facts.py answers what the profile settles.
     Question("citizen_or_work_authorized", "yes_no", (True, False), without="work_authorization_not_answered"),
     Question("citizen_or_qualified_alien", "yes_no", (True, False)),  # either spouse on a joint return: Schedule 3-A line 8

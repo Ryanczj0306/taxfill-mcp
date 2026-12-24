@@ -505,7 +505,8 @@ Rules
   a pair of documents), only when a line depends on it. Always: `birth_date`, `blind`, `claimed_as_dependent`, `other_items`
   (a checklist, `[]` = none of them), Marketplace insurance, foreign accounts, the items to deduct and the three payments.
   Only when no document says what the person was paid: `any_w2`. "Yes" is a missing document, "no" the refusal
-  `pay_without_w2_not_covered`: TaxFill does not guess that a paper is missing.
+  `pay_without_w2_not_covered`: TaxFill does not guess that a paper is missing. In a year in `ESTIMATE_YEARS` nobody may have
+  the form yet, so `any_job` stands in its place; "yes" is `pay_paper_missing {year}`, a Form W-2 or the latest pay stub.
   Within reach only: `ssn_valid_for_work`, `main_home_in_us` (read from the state periods when they settle it),
   `eic_child_of_another`, `eic_disallowed_before`, `full_time_student`, `treaty_exemption`, `student_arrival_in_time`,
   `taught_or_researched` (H-1B or O-1, from a country whose treaty can exempt the pay of a teacher or researcher).
@@ -735,7 +736,8 @@ Rules
   draft instructions. It follows the packs' `source_status` and the citations, so it ends by itself.
 - **The status on the day of filing.** What the profile settles is not asked (a citizen, a green card, `benefit_status.py`).
   `citizen_or_work_authorized`, of each filer, is the new question on page 1. No amount hangs on it, so it may stay open:
-  `work_authorization_not_answered {questions}`, and the box stays empty. `citizen_or_qualified_alien`, once for the return and yes
+  `work_authorization_not_answered {questions}`, and the box stays empty. The box for the main home beside the address is the same:
+  `main_home_in_us` of each filer (a child who lived there with an unmarried filer answers it), or `main_home_not_answered {questions}`. `citizen_or_qualified_alien`, once for the return and yes
   when it is true of either spouse, is line 8 of Schedule 3-A. It is asked last, with nothing else open, and only when part of the
   earned income credit, the additional child tax credit or the American opportunity credit would be paid out. "No" takes that part
   off on line 32b, with `federal_public_benefit_not_paid {amount}`. "I don't know" gives no figure: beside `question_unknown`
@@ -749,17 +751,23 @@ Rules
 - **Schedule A.** With mortgage interest `mortgage_insurance_premiums` is asked (line 8d, `mortgage_insurance_phaseout`), until the
   income leaves nothing of them. The gifts lose 0.5% of the income (line 15, `gifts_floor`), and in the 37% bracket line 18 is less
   than its parts (`itemized_deductions`). One of the two boxes of line 18 is always ticked.
+  Beside an income below zero Schedule A is worked unless medical costs or gifts are on it: `itemized_deductions_not_covered`,
+  because no text says how their share of the income is taken then.
+- **Corrections 2025 does not have yet**: `years.corrected` names them. They change some 2025 answers by $1 to $3, open a refusal, or
+  leave a box empty, so 2025 waits for a decision of its own.
 - **Tips and overtime** count as Form W-2 box 12 shows them (and box 14b, which is read too), each employer on a line of its own
   (Schedule 1-A lines 4a to 4e and 16a to 16e, the names in `entries.sched_1a`). Code TT is the overtime, so nobody is asked. Code
   TP is every tip, so `qualified_tips` still is: more than the code shows is `tips_beyond_code_tp_not_covered {person}`. More than
-  five employers are `too_many_employers_not_covered {item}`. Notes: `tips_not_on_the_w2`, `overtime_not_on_the_w2`,
+  five employers are `too_many_employers_not_covered {item}`. Notes: `tips_not_on_the_w2`, `overtime_not_on_the_w2`, or
+  `tips_on_the_w2_to_come`, `overtime_on_the_w2_to_come` while a pay stub stands in for a W-2,
   `tips_occupation_not_listed {person}` (box 14b has only 000), `tips_by_employer_needed` (not all tips of several employers count,
   so line 4 stays empty), `employer_number_needed {form, lines}` (an EIN is not kept).
 - **Education credits** need a Social Security number that is valid for work: of one filer, `education_credits_need_a_work_number`,
   and of a student who is a dependent, `student_needs_a_work_number {person}`.
 - **Form 1040-NR: gifts of money** go the way that deducts more. One is Schedule A (Form 1040-NR), less 0.5% of the income. The other is
-  line 12b, up to $1,000, without state tax and also beside the standard deduction of a student from India; the note
+  line 12b, up to $1,000 and 60% of the income, without state tax and also beside the standard deduction of a student from India; the note
   `gifts_without_itemizing` says so when that leaves something out. `charity_not_public` is asked only when line 12b would win.
+  Above 20% of the income `charity_limit_not_covered` stands only where Schedule A could be the larger one.
   One of the two boxes of Schedule A line 9 is always ticked, and in the 37% bracket the line is less than its parts.
 - **Dependents on Form 1040-NR**: residents of Canada and Mexico have them, and the child tax credit, as on Form 1040. Lines 1a and 1b
   of Schedule 3-A are then 0. Residents of South Korea and India stay `dependents_not_covered`, and so does 2025.
@@ -783,7 +791,7 @@ Rules
 - A key changes only where a source proves it wrong; `corrections` in the file says what, why and where it is printed.
   `calculator.refuses` marks a case that must refuse. Two of those have a hand-worked answer but are outside what is
   built: a year of departure, and Form 1042-S in a dual-status year.
-- `hand_cases_2026/e*.yaml`: 25 returns of 2026, also with every checkbox. `test_hand_cases_2026.py` compares them the same way,
+- `hand_cases_2026/e*.yaml`: 36 returns of 2026, also with every checkbox. `test_hand_cases_2026.py` compares them the same way,
   and `test_compute_paystubs.py` the two Forms W-2 that were worked from a pay stub.
 - `hand_cases_2026/r*.yaml`: 33 cases about the credits that are paid out (T.D. 10064). `test_hand_cases_2026_refunds.py` compares the 20
   that are a whole Form 1040 within reach, with every answer to `citizen_or_qualified_alien`, and shows that nine others refuse.

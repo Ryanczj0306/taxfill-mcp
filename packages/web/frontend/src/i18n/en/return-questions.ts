@@ -33,13 +33,13 @@ export const returnQuestions = {
   "q.claimant_has_to_file.why": "If the answer is no, you are not treated as a dependent for some credits.",
   "q.ssn_valid_for_work.name": "Social Security number for work",
   "q.ssn_valid_for_work.prompt":
-    "Did you have a Social Security number that is valid for work by the due date of the {year} return?",
+    "Do you have a Social Security number that is valid for work, issued before the due date of the {year} return?",
   "q.ssn_valid_for_work.prompt.spouse":
-    "Did your spouse have a Social Security number that is valid for work by the due date of the {year} return?",
+    "Does your spouse have a Social Security number that is valid for work, issued before the due date of the {year} return?",
   "q.ssn_valid_for_work.prompt.dependent":
-    "Did {name} have a Social Security number that is valid for work by the due date of the {year} return?",
+    "Does {name} have a Social Security number that is valid for work, issued before the due date of the {year} return?",
   "q.ssn_valid_for_work.help":
-    "A card marked “Valid for work only with DHS authorization” counts while the work permission lasts. A card marked “Not valid for employment” does not. Do not enter the number itself.",
+    "A card marked “Valid for work only with DHS authorization” counts while the work permission lasts. A card marked “Not valid for employment” does not. If the number is still on its way, answer yes only if it will be issued before the due date in April {next}. An extension moves that date. Do not enter the number itself.",
   "q.ssn_valid_for_work.why": "Several credits and deductions need such a number. An ITIN is not enough for them.",
   "q.has_ssn.name": "Social Security number of a dependent",
   "q.has_ssn.prompt": "Does {name} have a Social Security number?",
@@ -58,7 +58,7 @@ export const returnQuestions = {
   "q.main_home_in_us.help":
     "Count the 50 states and the District of Columbia. Puerto Rico and other territories do not count here.",
   "q.main_home_in_us.why":
-    "The earned income credit (EIC), a credit for people who work and earn little, depends on it.",
+    "Page 1 of the return asks for it, and the earned income credit (EIC), a credit for people who work and earn little, depends on it.",
   "q.citizen_or_work_authorized.name": "Permission to work in the US",
   "q.citizen_or_work_authorized.prompt":
     "On the day you file, will you be a US citizen, a US national, or someone who is allowed to work in the US?",
@@ -628,6 +628,11 @@ export const returnQuestions = {
   "q.first_year_choice_last_year.help":
     "This is called the First-Year Choice. That return had a signed statement about it. If you never heard of it, the answer is probably no.",
   "q.first_year_choice_last_year.why": "If you made it, you were already a tax resident on January 1, {year}.",
+  "q.any_job.name": "A job in {year}",
+  "q.any_job.prompt": "Did you have a job with an employer in {year}?",
+  "q.any_job.help":
+    "Count every job with a paycheck, also one that has ended. The Form W-2 for {year} comes in January {next}. Until then the latest pay stub is enough.",
+  "q.any_job.why": "No Form W-2 or pay stub is entered here, and the pay from a job is where most returns start.",
   "q.any_w2.name": "Form W-2 for {year}",
   "q.any_w2.prompt": "Did you get a Form W-2 for {year}?",
   "q.any_w2.help":

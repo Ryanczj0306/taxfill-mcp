@@ -1,0 +1,118 @@
+id: e26_f1_india_gift_beside_standard_deduction
+scope: nonresident_income
+story: Student from India on OPT with wages and bank interest. The standard deduction by the treaty, and a gift of 300
+  on line 12b beside it. Interest on a bank deposit is not taxed.
+facts:
+  tax_year: 2026
+  filing_status: single
+  people:
+  - name: Gita
+    born: '1999-09-09'
+    citizen_and_resident_of: India
+    visa_timeline:
+    - F-1 from 2024-08-10 through 2026-12-31 (student); first time in the U.S.
+    days_in_us:
+      '2026': 365
+      '2025': 365
+      '2024': 144
+    blind: false
+    exempt_days_2026: 365
+    days_counted_2026: 0
+    days_counted_2025: 0
+    days_counted_2024: 0
+  documents:
+  - form: W-2
+    for: Gita
+    box_1: 48000
+    box_2: 5000
+    box_16: 48000
+    box_17: 2000
+  - form: 1099-INT
+    for: Gita
+    box_1: 320
+  answers:
+    digital_assets: false
+    citizen_or_work_authorized_when_filing: true
+    estimated_tax_paid: 0
+    green_card: false
+    took_steps_for_green_card: false
+    other_income: none
+    filed_us_tax_return_before: false
+    entered_or_left_the_us_in_2026: 'no'
+    can_be_claimed_as_dependent: false
+    claims_india_article_21_2: true
+    resident_of_india_right_before_coming: true
+    cash_gifts_to_us_charity_with_receipts: 300
+    itemize: standard deduction by treaty is larger
+expected:
+  form: 1040-NR
+  lines:
+    1a: 48000
+    1z: 48000
+    '9': 48000
+    11a: 48000
+    11b: 48000
+    12a: 16100
+    12b: 300
+    '14': 16400
+    '15': 31600
+    '16': 3547
+    '18': 3547
+    '22': 3547
+    24a: 3547
+    24c: 3547
+    25a: 5000
+    25d: 5000
+    '33': 5000
+    '34': 1453
+    35a: 1453
+  refund: 1453
+  cells_by_pack_key:
+    f1040nr:
+      filing_status.single: true
+      digital_assets.no: true
+      citizen_or_work_authorized.yes: true
+    sched_oi:
+      a: India
+      b: India
+      c.no: true
+      d1.no: true
+      d2.no: true
+      e: F-1
+      f.no: true
+      h.2024: 144
+      h.2025: 365
+      h.2026: 365
+      i.no: true
+      j.no: true
+      k.no: true
+    f8843:
+      1a: F-1, August 10, 2024
+      1b: F-1
+      '2': India
+      3a: India
+      4a.2026: 365
+      4a.2025: 365
+      4a.2024: 144
+      4b: 365
+      12.no: true
+      13.no: true
+working:
+- Schedule A would have 2,000 + (300 - 240) = 2,060, less than 16,100 + 300
+- 'Line 12b: 300, under 1,000'
+- 'Line 16: Tax Table, row at least 31,600 but less than 31,650, column Single = 3,547'
+- 'Bank interest of a nonresident: IRC 871(i)(2)(A)'
+refuse: []
+doubts: []
+must_not_be:
+- interest on line 2b
+- line 12b = 60 (the 0.5% floor does not apply there)
+basis:
+  final:
+  - Form 1040-NR (2026), final, created 12/1/26 (irs-prior/f1040nr--2026.pdf)
+  - 'Publication 1040 (2026), Aug 28, 2026: Tax Table pp. 2-13, Tax Computation Worksheet pp. 14-15, EIC Table pp. 16-27
+    (irs-prior/p1040--2026.pdf)'
+  - U.S.-India convention, Art. 21(2)
+  - IRC 170(p), 871(i)(2)(A)
+  draft:
+  - Instructions for Form 1040-NR (2026), DRAFT of Dec 10, 2026 (irs-dft/i1040nr--dft.pdf) p. 22

@@ -83,7 +83,9 @@ export const checkup: Record<keyof typeof english, string> = {
   "problem.residency_not_settled":
     "还没有确定你是税务居民还是非税务居民，而这决定了用哪种表。“税务居民身份”页面会说明还缺什么。",
   "problem.residency_not_covered": "你这一年的税务身份是：{residency}。这个计算不支持这种情况。",
-  "problem.pay_without_w2_not_covered": "没有 W-2 的非税务居民（比如所有收入都在 Form 1042-S 上），TaxFill 不计算这种报税表。",
+  "problem.pay_without_w2_not_covered": "没有雇主发的、写在 W-2 上的工资时（比如所有收入都在 Form 1042-S 上），TaxFill 无法计算这份报税表。",
+  "problem.pay_paper_missing":
+    "你在 {year} 年有工作，但这里还没有工资的数字。请输入 W-2 表；如果还没收到，就输入最新一份工资单。",
   "problem.left_before_year_end":
     "你在美国的时间似乎到{last_day}就结束了。税务居民身份也可能在那时结束，这一年就要分成两段。TaxFill 不计算这种情况，可以请专业报税人士帮忙。",
   "problem.section_6013_election_not_covered": "按这里填的内容，你们夫妻选择了把非税务居民的一方当作税务居民（税法第 6013 条）。TaxFill 不计算作了这个选择的报税表。",
@@ -218,6 +220,8 @@ export const checkup: Record<keyof typeof english, string> = {
   "note.drafts_used": "国税局这一年的表格和说明还没有全部定稿。{forms} 上的数字用到了草稿，以后还可能变化。",
   "note.work_authorization_not_answered":
     "报税表第 1 页问你是不是美国公民、美国国民，或者可以在美国合法工作。这里还没有回答，所以 TaxFill 没有勾选那一格。它不影响金额。",
+  "note.main_home_not_answered":
+    "报税表第 1 页有一格：如果这一年一半以上的时间，你的主要住处（合报时还有你配偶的）在美国，就要勾选。这里还没有回答，所以 TaxFill 没有勾选。它不影响这里的金额。",
   "note.federal_public_benefit_not_paid":
     "抵免中有 {amount} 没有算进来（Schedule 3-A）。它超过了你的所得税，只有你（合报时你的配偶也可以）是美国公民、美国国民或“合格外国人”（Qualified alien，例如绿卡持有人），国税局才会付这部分。以你第一次申请这些抵免的那天为准。之后身份再改变，这一年的这笔钱也补不回来。",
   "note.treaty_exemption_not_claimed":
@@ -270,12 +274,16 @@ export const checkup: Record<keyof typeof english, string> = {
   "note.tips_and_overtime_not_on_separate_return": "夫妻分报时不能扣除小费和加班费，所以这里是 0。",
   "note.tips_not_on_the_w2":
     "有些小费没有扣除，因为这里只算 W-2 第 12 格用代码 TP 写明的小费。如果 W-2 上漏写了，请向雇主要更正的 W-2。",
+  "note.tips_on_the_w2_to_come":
+    "小费可能会让税变少。能扣除多少，要看 W-2 第 12 格代码 TP 的金额。工资单上没有这个数字，所以输入 W-2 之前，估算里没有这项扣除。",
   "note.tips_occupation_not_listed":
     "{person}的 W-2 第 14b 格只有职业代码 000，表示这种工作的小费不能扣除，所以没有算进来。",
   "note.tips_by_employer_needed":
     "Schedule 1-A 的第 4 行要按雇主分别写小费。TaxFill 只知道总数，所以只填了第 5 行，第 4 行是空的，请自己填写。",
   "note.overtime_not_on_the_w2":
     "有些加班费没有扣除。从 2026 年起，只有 W-2 第 12 格用代码 TT 写明的金额才能扣除。如果 W-2 上漏写了，请向雇主要更正的 W-2。",
+  "note.overtime_on_the_w2_to_come":
+    "加班费可能会让税变少。能扣除多少，要看 W-2 第 12 格代码 TT 的金额。工资单上没有这个数字，所以输入 W-2 之前，估算里没有这项扣除。",
   "note.employer_number_needed":
     "{form} 还要写每个雇主的名称和税号（EIN），W-2 上都有。这几处 TaxFill 没有填：{lines}。请自己补上。",
   "note.vehicle_number_needed": "扣除车贷利息，还需要在 Schedule 1-A 的 Part IV 填写车辆识别号（VIN）。",
