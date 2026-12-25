@@ -331,17 +331,19 @@ person checks, signs and files.
     pay: 3,054 back, now 925, in a range from 2,120 owed (if the spouse itemizes) to 3,054 back.
   - *Married to a nonresident, the choice declined.* Without the choice a citizen or resident with a home for a child is head of
     household, and that is now the estimate; the separate return is the low end. It is also the estimate where the spouse's
-    residency is not recorded, because the declined choice already counts the spouse as a nonresident. 60,000 of pay, 6,000
+    residency is not recorded, because the declined choice already counts the spouse as a nonresident, and where nobody recorded
+    your own status either (75,000 of pay, 7,000 withheld, a child: 1,245 back, now 3,375). 60,000 of pay, 6,000
     withheld, a child of 7: 3,125 back, now 4,175; 90,000 of pay, 9,000 withheld: 55 owed, now 3,422 back (IRC 2(b)(2)(B)). A
     status you confirmed stays.
   - *A spouse without a recorded number.* The answer asks for the Social Security number or ITIN first. An ITIN (Form W-7) is only
-    for a spouse who has neither and cannot get a Social Security number (Pub. 519). No amount changes.
+    for a spouse who has neither and cannot get a Social Security number (Pub. 519). The question of `intake_checklist` about that
+    number says so too. No amount changes.
   - *Residency.* A stay of fewer than 31 days in the year, or too few days in three years, settles a nonresident year without any
     visa history. A J-1 student is read as a student. J-1, J-2 or Q-1 without a word on the program is settled in the first two
     calendar years, in which no day counts, for a student, a teacher or a trainee: from Spain, J-1 since August
     2024, 60,000 of pay, 6,000 withheld: 925 back, now 2,120 owed. From China the range also holds pay that the treaty leaves
     untaxed for a researcher. From the third year on it stays open (IRC 7701(b)(5)); somebody in J-2 or Q-3 status is asked
-    about the program of the person whose family they are, with examples of their own status. A status that the tool cannot
+    about the program of the person whose family they are, with examples of their own status, by the `residency` tool too. A status that the tool cannot
     read, and a year without one, are named. A count of days that is missing is in the range where it matters: in H-1B status
     since 2020, 60,000 of pay, the days of 2025 not recorded: 2,120 owed, now 2,120 owed to 925 back. Whoever recorded a foreign
     citizenship and did not say whether they are a U.S. person sees both results. 30,000 of pay: 1,525 back, now 365 owed to
@@ -377,8 +379,7 @@ person checks, signs and files.
     nothing is recorded about it: a student from China, 15,000 of pay: 565 owed, now 565 to 3 owed.
   - *Forms W-2 and 1099 with a box missing.* No box 4 or 6: the usual tax is in the range (jobs of 150,000 and 90,000: 3,823 owed, now
     4,183 to 221 owed). Box 6 without box 5 gives no credit for tax withheld in excess: 60,000 in box 1, 80,000 in
-    box 3, 1,160 in box 6: 2,085 back, now 925. Where box 6 stands for more than 200,000 from one employer, the credit is the high
-    end of the range (IRC 3102(f)(1)). Dividends without box 1b: 10,000 of them, 855 owed, now 855 owed to 40
+    box 3, 1,160 in box 6: 2,085 back, now 925. Dividends without box 1b: 10,000 of them, 855 owed, now 855 owed to 40
     back. A Form 1095-A with an empty column: 1,325 back, now 1,325 to 8,525. Money from a Roth IRA with box 2a blank: 1,681 owed,
     now 1,681 owed to 79 back (2023). No box 2 at all is said.
   - *Medicare tax.* What an employer withheld above 1.45% is credited in 2019 to 2022 too: 2019, one job of 230,000, 3,694 owed, now
@@ -390,7 +391,11 @@ person checks, signs and files.
     1,066 back, now 463. One person, jobs of 110,000 and 95,000, 20,000 and 3,000 in a 401(k), 36,900 withheld: 1,367 owed, now
     1,619. If boxes 3 and 7 show less than box 1, that result is in the range too. With a profit of 50,000 beside such a job
     (140,000 in box 1, 23,500 in a 401(k), boxes 3 and 7 not given) the self-employment tax is lower: 7,065, now 2,901 (IRC
-    3121(v)(1)(A)).
+    3121(v)(1)(A)). A total of box 5 that you type with those deferrals is no longer refused when it lifts one form above 200,000.
+  - *More than 200,000 from one employer, box 5 not given.* That employer withholds the 0.9% on the pay above 200,000 itself (IRC
+    3102(f)(1)), so the estimate no longer counts it as still owed. One job of 240,000, 50,000 withheld: 817 back, now 1,177. A
+    couple with 223,000 and 124,000 in box 1 and 20,000 in the second 401(k), 67,000 withheld: 4,533 back, now 4,740. What to do:
+    enter boxes 5 and 6 of every form, then nothing is taken for granted.
   - *Premium tax credit.* Alaska and Hawaii have their own poverty line: 2026, Alaska, 70,000 of pay: 3,576 owed, now 1,952 back.
     Below the poverty line the range holds the result without the credit. For 2026 the answer no longer promises a limit on what
     goes back, because there is none (P.L. 119-21, sec. 71305).

@@ -1104,12 +1104,16 @@ def _categorize_status(status: str, *, index: int) -> ExemptCategory | None:
             return "student"
         if any(keyword in normalized for keyword in _TEACHER_TRAINEE_KEYWORDS):
             return "teacher_trainee"
+        # J-2 is the family of a J-1 visitor and Q-3 that of a Q-2 one: the visitor's program counts, under the own status.
+        own, holder = {"j2": ("J-2", "J-1"), "q3": ("Q-3", "Q-2")}.get(
+            normalized[:3].replace("-", "")[:2], (f"{normalized[0].upper()}-1", None))
+        whose = f" of the {holder} holder whose family member this is" if holder else ""
         raise ValueError(
             f"visa_periods[{index}] status {status!r} is ambiguous for the exempt-individual rules: J and Q "
             f"visas can be students (up to 5 exempt calendar years, lifetime) or teachers/trainees (the "
-            f"2-of-6-preceding-years rule) — IRS Pub. 519. Resubmit with the program category, e.g. "
-            f"'J-1 student' or 'J-1 researcher' / 'J-1 teacher' / 'J-1 trainee' "
-            f"(printed in box 4 of Form DS-2019)."
+            f"2-of-6-preceding-years rule) — IRS Pub. 519. Resubmit with the program category{whose}, e.g. "
+            f"'{own} student' or '{own} researcher' / '{own} teacher' / '{own} trainee'"
+            + (" (printed in box 4 of Form DS-2019)." if normalized[0] == "j" else ".")
         )
     ag = _AG_STATUS_RE.match(normalized)
     if ag:

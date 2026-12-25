@@ -368,10 +368,10 @@ class W2Facts(BaseModel):
 
     @property
     def medicare_pay(self) -> Decimal:
-        """The pay that the Additional Medicare Tax counts. What ``medicare_shown`` has beyond box 1 above $200,000 is left out:
-        its 0.9% is owed and withheld alike, and without boxes 5 and 6 nothing withheld is credited."""
+        """The pay that the Additional Medicare Tax counts. Without box 5 what one form shows above $200,000 is left out: the
+        employer withholds its 0.9%, and without box 5 nothing withheld is credited. So it is owed and withheld alike."""
         shown = self.medicare_shown
-        return shown if "box5" in self.model_fields_set else max(self.box1, min(shown, Decimal(_EMPLOYER_TAKES_OVER)))
+        return shown if "box5" in self.model_fields_set else min(shown, Decimal(_EMPLOYER_TAKES_OVER))
 
     @property
     def box5_missing(self) -> bool:
@@ -487,9 +487,9 @@ def _box1_stands_in(person: "IncomeSnapshot", total: str, *boxes: str) -> bool:
 
 def _untold_box6(people: Iterable["IncomeSnapshot"], rate: Decimal) -> list[tuple[Decimal, Decimal]]:
     """The forms with box 6 and without box 5 whose box 6 is more than ``rate`` of the Medicare wages that their other boxes
-    show, each as (box 6, those wages). A dollar of difference is rounding."""
+    show, each as (box 6, those wages). A dollar of difference is rounding, and of a pay above $200,000 box 6 has the 0.9% too."""
     shown = [(w.box6, w.medicare_shown) for p in people for w in p.w2s if w.box5_missing]
-    return [(box6, pay) for box6, pay in shown if box6 - rate * pay > 1]
+    return [(box6, pay) for box6, pay in shown if box6 - rate * pay > 1 and pay <= _EMPLOYER_TAKES_OVER]
 
 
 def _with_box5_from_box6(person: "IncomeSnapshot", rule: Any) -> "IncomeSnapshot":
@@ -935,19 +935,21 @@ class IncomeSnapshot(BaseModel):
             return data
         w2s = [w if isinstance(w, W2Facts) else W2Facts.model_validate(w) for w in data["w2s"]]
         derived = _w2_aggregates(w2s)
-        # A total typed with box 1 in place of a box that was not given is no other figure, only a poorer stand-in.
+        # A total typed with box 1 in place of a box that was not given is no other figure, only a poorer stand-in; and the
+        # total of box 5 as the forms show it is right, though ``medicare_pay`` counts less of it.
         box1_for = {"ss_wages": _whole(w.ss_pay if w.model_fields_set & {"box3", "box7"} else w.box1 for w in w2s),
                     "medicare_wages": _whole(w.box5 if "box5" in w.model_fields_set else w.box1 for w in w2s)}
+        shown = {"medicare_wages": _whole(w.medicare_shown for w in w2s)}
         out = dict(data)
         mismatches = []
         for key, value in derived.items():
             given = out.get(key)
             if key == "dependent_care_benefits" and isinstance(given, int) and 0 < given < value:
                 continue  # what was received: the rest was forfeited or carried to the next year (Form 2441 line 14)
-            if given in (None, [], 0) or given == value or _same_total(given, value) or given == box1_for.get(key):
+            if given in (None, [], 0) or given == value or _same_total(given, value) or given in (box1_for.get(key), shown.get(key)):
                 out[key] = value
             else:
-                mismatches.append(f"{key} {given!r} vs the W-2s' {value!r}")
+                mismatches.append(f"{key} {given!r} vs the W-2s' {shown.get(key, value)!r}")
         box2 = _whole(w.box2 for w in w2s)
         if out.get("federal_withholding") in (None, 0):
             out["federal_withholding"] = box2
@@ -2702,7 +2704,7 @@ def _dual_status_scope(profile: Profile, year: int, income: "IncomeSnapshot") ->
     scope = dual_status.profile_scope(profile, year, other_income=other)
     status = _confirmed_status(profile)
     limit = {"single": 200_000, "married_filing_separately": 125_000}.get(status or "single", 200_000)
-    medicare = income.medicare_wages or income.wages
+    medicare = (_whole(w.medicare_shown for w in income.w2s) if income.w2s else income.medicare_wages) or income.wages
     if medicare and medicare > limit:
         scope.failed.append(f"Medicare wages {medicare:,} over {limit:,}: the Additional Medicare Tax (Form 8959) for "
                             f"a dual-status year is not worked")
@@ -3830,7 +3832,8 @@ def _addmed_box_note(
               or not p.w2s and p.medicare_pay > p.wages]
     unseen = len(standin) - len(raised)
     reach = unseen > 0 and limit is not None and box5 < threshold <= box5 + limit * unseen
-    if not (taxed or box6_given or reach):
+    cut = any(w.medicare_shown > w.medicare_pay for p in standin for w in p.w2s)
+    if not (taxed or box6_given or reach or cut and threshold <= box5):
         return None
     text = (
         "Additional Medicare Tax (Form 8959): 0.9% of Medicare wages (W-2 box 5) and self-employment earnings "
@@ -3844,10 +3847,6 @@ def _addmed_box_note(
             f"deferrals of box 12 that it leaves out (codes {', '.join(_NOT_IN_BOX_1[:-1])} and {_NOT_IN_BOX_1[-1]}), or boxes 3 "
             "and 7 where they show more. An exempt F/J student's box 5 is $0. Enter "
             + ("box 5 of every form (w2s)." if raised[0].w2s else "medicare_wages (W-2 box 5)."))
-        if any(w.medicare_shown > w.medicare_pay for p in raised for w in p.w2s):
-            text += (
-                f" Deferrals are not counted where they lift one form above ${_EMPLOYER_TAKES_OVER:,}: the employer itself withholds "
-                "the 0.9% on that part (IRC 3102(f)(1)), so nothing more is owed for it.")
     elif standin:
         who = "" if len(people) == 1 else (" for both spouses" if len(standin) == 2 else (
             " for you" if standin[0] is income else " for your spouse"))
@@ -3856,6 +3855,10 @@ def _addmed_box_note(
             "an exempt F/J student's box 5 is $0, so enter "
             + ("box 5 of every form (w2s)." if standin[0].w2s else "medicare_wages (W-2 box 5).")
         )
+    if cut:
+        text += (
+            f" What one form shows above ${_EMPLOYER_TAKES_OVER:,} is not counted: the employer itself withholds the 0.9% on that "
+            "part (IRC 3102(f)(1)), so nothing more is owed for it.")
     if reach:
         text += (
             f" {'That pay' if raised else 'Box 1'} is under the ${threshold:,} threshold, but {'it' if raised else 'box 1'} plus "
@@ -6825,10 +6828,11 @@ def estimate_refund(
     spouse_direction = _spouse_nra_direction(profile, year) if married and not election else None
     # The spouse's own facts settle a nonresident for all or part of the year.
     spouse_settled_nra = spouse_direction is not None and _spouse_own_classification(profile, year) is not None
-    # A recorded decline rests on a nonresident in the couple: where that is not you, it is your spouse.
-    taxpayer_not_nra = own_classification == "resident" or (
-        _us_person_for_year(profile, year) is True
-        and own_classification not in ("nonresident", "dual_status_candidate")
+    # A recorded decline rests on a nonresident in the couple: where that is not you, it is your spouse. Without any word on
+    # your own status the estimate is that of a citizen or resident, so it is your spouse then too.
+    taxpayer_not_nra = own_classification not in ("nonresident", "dual_status_candidate") and (
+        own_classification == "resident" or _us_person_for_year(profile, year) is True
+        or _us_person_for_year(profile, year) is None and not _foreign_citizen(profile)
     )
     spouse_nra_assumed = state.no_joint and spouse_direction == "conditional" and taxpayer_not_nra
     # A filer the residency gate covers whose answer cannot be computed (tp_gated_unknown, below).

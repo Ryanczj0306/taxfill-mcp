@@ -58,6 +58,18 @@ def test_after_a_decline_a_spouse_of_unknown_residency_is_the_nonresident_for_yo
     assert _says(est, "If your spouse is in fact a U.S. resident")
 
 
+def test_the_same_where_nobody_recorded_your_own_status():
+    # The estimate is that of a citizen or resident, so the declined choice makes the spouse the nonresident. 75,000 - 23,625 =
+    # 51,375: 1,700 + 12% x 34,375 = 5,825 less 2,200, of 7,000 withheld. Separately 59,250: 5,578.50 + 22% x 10,800 = 7,955.
+    for spouse in (_alien_spouse(), _abroad()):
+        profile = _choice(False, spouse, hoh_qualifying_person=True)
+        profile = profile.model_copy(update={"identity": profile.identity.model_copy(update={"us_person": None})})
+        est = _estimate(profile, 2025, wages=75_000, federal_withholding=7_000)
+        assert (est.point, est.filing_status_used) == (3_375, "head_of_household")
+        assert {c.status: c.bottom_line for c in est.comparison.candidates}["married_filing_separately"] == 1_245
+        assert _says(est, "identity.us_person", "This is the result of a citizen or resident")
+
+
 @pytest.mark.parametrize("facts, status", [
     ({}, "married_filing_separately"), ({"hoh_qualifying_person": False}, "married_filing_separately"),
     ({"hoh_qualifying_person": True, "status": "married_filing_separately"}, "married_filing_separately"),
@@ -119,14 +131,36 @@ def test_two_jobs_of_one_person_and_every_code_of_a_deferral(code, tax):
 
 def test_a_deferral_above_200_000_at_one_employer_adds_no_tax():
     # 194,250 at 17,651 + 24% x 90,900 = 39,467, of 40,000 withheld: 533 back, because the employer withholds what is owed above
-    # 200,000. Without boxes 5 and 6 only box 1 is counted there, 0.9% x 10,000 = 90, and the high end has the usual box 6.
+    # 200,000. Without boxes 5 and 6 the pay above 200,000 is therefore not counted at all.
     form = _w2("First Test Co", 210_000, 40_000, 23_000)
     est = _estimate(_filer("single"), 2025, w2s=[form])
-    assert _figures(est) == (443, 443, 533) and _says(est, ASKS, "the employer itself withholds")
+    assert _figures(est) == (533,) * 3 and _says(est, ASKS, "the employer itself withholds")
     assert _figures(_estimate(_filer("single"), 2025, w2s=[form | dict(box5=233_000, box6=3_675.50)])) == (533,) * 3
-    # A couple: 208,500 at 35,302 + 24% x 1,800 = 35,734, of 43,200 withheld. Owed 0.9% x 13,000 = 117, withheld 0.9% x 63,000 = 567.
+    # A couple: 208,500 at 35,302 + 24% x 1,800 = 35,734, of 43,200 withheld. Owed 0.9% x 13,000 = 117, withheld 0.9% x 63,000 =
+    # 567: the 450 that come back are the high end.
     est = _estimate(_joint(), 2025, w2s=[_w2("First Test Co", 240_000, 43_200, 23_000)], spouse=IncomeSnapshot())
     assert (est.point, est.high) == (7_466, 7_466 + 450)
+
+
+def test_what_an_employer_withheld_above_200_000_is_not_owed_again_beside_other_forms():
+    # A couple of 2025: 315,500 at 35,302 + 24% x 108,800 = 61,414, of 67,000 withheld. Medicare wages 223,000 and 144,000: owed
+    # 0.9% x (367,000 - 250,000) = 1,053, of which the first employer withheld 0.9% x 23,000 = 207 (IRC 3102(f)(1)). 5,586 - 846.
+    first = _w2("First Test Co", 223_000, 45_000, box3=176_100, box4=10_918.20)
+    second = _w2("Second Test Co", 124_000, 22_000, 20_000, box3=144_000, box4=8_928)
+    full = [first | dict(box5=223_000, box6=3_440.50), second | dict(box5=144_000, box6=2_088)]
+    for mine, theirs in ([first, second], full):
+        est = _estimate(_joint(), 2025, w2s=[mine], spouse=IncomeSnapshot(w2s=[theirs]))
+        assert _figures(est) == (4_740,) * 3
+        assert _says(est, "What one form shows above $200,000 is not counted") == (mine is first)
+
+
+def test_the_right_total_of_box_5_is_taken():
+    # Box 5 has the 23,500 that went into a 401(k): 190,500 + 23,500 (IRC 3121(v)(1)(A)). 174,750 at 17,651 + 24% x 71,400 = 34,787.
+    form = _w2("Test Co", 190_500, 40_000, 23_500)
+    for typed in ({}, dict(medicare_wages=214_000)):
+        assert _figures(_estimate(_filer("single"), 2025, w2s=[form], **typed)) == (5_213,) * 3
+    with pytest.raises(ValueError, match="medicare_wages 240000 vs the W-2s' 214000"):
+        IncomeSnapshot(w2s=[form], medicare_wages=240_000)
 
 
 def test_boxes_3_and_7_that_show_less_are_in_the_range():

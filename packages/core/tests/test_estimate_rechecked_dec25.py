@@ -110,13 +110,13 @@ def test_medicare_tax_on_pay_that_box_1_leaves_out_does_not_come_back(year, refu
     assert _figures(_estimate(_filer("single"), year, w2s=[_job(box5=80_000, box6=1_160, **boxes)])) == (refund,) * 3
 
 
-def test_what_box_6_tells_of_a_pay_above_200_000_is_in_the_range():
+def test_the_tax_that_box_6_shows_of_a_pay_above_200_000_is_not_owed_again():
     # 230,000 of pay, 50,000 withheld: 214,250 at 40,199 + 32% x 16,950 = 45,623, and 0.9% x 30,000 = 270. Box 6 of 3,605 is
     # 1.45% x 230,000 = 3,335 and those 270, which the employer had to withhold (IRC 3102(f)(1)). Of 245,000 it is 3,957.50.
     for box5, box6 in ((230_000, 3_605), (245_000, 3_957.50)):
         form = _job(box1=230_000, box2=50_000, box6=box6)
         est = _estimate(_filer("single"), 2025, w2s=[form])
-        assert _figures(est) == (4_107, 4_107, 4_377) and _says(est, "is given without box 5", "$270 higher")
+        assert _figures(est) == (4_377,) * 3 and _says(est, "the employer itself withholds")
         assert not _says(est, NOT_CREDITED) and _amount(est, "additional_medicare_withholding") == 0
         assert _figures(_estimate(_filer("single"), 2025, w2s=[form | dict(box5=box5)])) == (4_377,) * 3
 

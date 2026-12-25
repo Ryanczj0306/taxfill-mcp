@@ -745,7 +745,9 @@ def _household_questions(
                                   "box (P-026)."
                                   if no_joint else
                                   "If your spouse has NEITHER an SSN nor an ITIN: filing jointly (the "
-                                  "§6013(g)/(h) election) requires applying for an ITIN — Form W-7 is "
+                                  "§6013(g)/(h) election) needs one of them. A spouse who can get an SSN applies "
+                                  "for that. Only a spouse who cannot get an SSN applies for an ITIN (Pub 519, "
+                                  "Frequently Asked Questions) — Form W-7 is "
                                   "filed WITH the return, and the whole package (return, Form W-7, and "
                                   "the applicant's identity documents) mails to the IRS ITIN Operation "
                                   "in Austin, TX, not the normal where-to-file address. On a married-"

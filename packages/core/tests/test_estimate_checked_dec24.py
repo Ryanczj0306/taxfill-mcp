@@ -968,7 +968,8 @@ def test_the_medicare_tax_of_a_high_pay_may_be_withheld():
     # IRC 3102(f): the employer takes 0.9% of what it pays above 200,000. 240,000 with 50,000 withheld: 48,823 and 360.
     form = dict(box1=240_000, box2=50_000)
     est = _estimate(_filer("single"), 2025, w2s=[form])
-    assert _figures(est) == (817, 817, 1_177) and _says(est, BOXES, "$360 higher")
+    assert _figures(est) == (1_177,) * 3 and _says(est, "the employer itself withholds the 0.9%")
+    # A total without forms can be the pay of several employers.
     est = _estimate(_filer("single"), 2025, wages=240_000, federal_withholding=50_000)
     assert _figures(est) == (817, 817, 1_177) and _says(est, BOXES, "one employer gave you all this pay", "$360 higher")
     full = form | dict(box3=176_100, box4=10_918.20, box5=240_000, box6=3_840)
