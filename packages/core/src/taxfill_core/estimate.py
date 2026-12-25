@@ -3953,8 +3953,8 @@ _OPEN_FACTS = {
         "Work out the taxed part on that form and record it (retirement_distributions: taxable_override).",
     "spouse_itemizes":
         "This estimate takes the standard deduction. You cannot take it if your spouse itemizes deductions on a separate return "
-        "(IRC 63(c)(6)(A)). Then only your own itemized deductions count ({own_itemized}), and the result is {by}. Give your "
-        "spouse's own amounts (income.spouse), also when there are none.",
+        "(IRC 63(c)(6)(A)){itemize_head}. Then only your own itemized deductions count ({own_itemized}), and the result is {by}. "
+        "Give your spouse's own amounts (income.spouse), also when there are none.",
     "home":
         "No home is recorded for {year}, so the premium tax credit takes the federal poverty line of the 48 states and DC. "
         "Alaska and Hawaii have a higher one: with a home in Alaska the result is {by}. Record where you lived "
@@ -4058,14 +4058,21 @@ def _married_7703_note(keys: set[str], apart: bool | None) -> str:
 def _hoh_pair_note(
     *, spouse_nra: bool, weighed: bool, unsettled: bool, alternative: int | None, snapshot: bool = True,
     taxpayer_nonresident: bool = False, eitc_child: bool = True, spouse_dual: bool = False,
-    candidate: bool = False, ask: str = "", separated: bool = False,
+    candidate: bool = False, ask: str = "", separated: bool = False, apart: bool = False, by_the_form: int | None = None,
 ) -> str:
     """What a married filer's head-of-household figure is, by route (P-018; Pub 501 and Pub 519).
     ``spouse_dual`` (JF5b part 3b): the spouse's separate return inside it runs under Pub 519 ch. 6's
     dual-status restrictions on either route — the route changes only your return. ``candidate``
     (JF1b.10): the figure is a candidate with no §6013(g)/(h) election recorded, so it exists only
     without one. ``ask``: what to record on the spouse's residency. ``separated``: recorded as living apart with a child at
-    home (IRC 32(d)(2)(B))."""
+    home (IRC 32(d)(2)(B)); ``apart``: the same for section 7703. ``by_the_form``: the figure with the standard deduction
+    beside a spouse who itemizes."""
+    free = (
+        " You may take the standard deduction even if your spouse itemizes (Pub 501: \"The head of "
+        "household filing status allows you to choose the standard deduction even if your spouse chooses "
+        "to itemize deductions.\"), so the better combination is used; the spouse's separate return "
+        "itemizes whenever you do (IRC 63(c)(6)(A))."
+    )
     if taxpayer_nonresident:
         return (
             "The head-of-household figure prices the confirmed status as given — the residency caveat explains why "
@@ -4103,12 +4110,16 @@ def _hoh_pair_note(
                 " No §6013(g)/(h) election is recorded, so this figure exists only if you and your spouse do NOT make "
                 "it — the married-filing-jointly figure is the one under the election."
             )
-        if weighed:
+        if weighed and apart:
+            text += free
+        elif weighed:
             text += (
-                " The couple's one deduction method is used, as on the married-filing-separately pair — the lower "
-                "reading: IRC 63(c)(6)(A) zeroes the standard deduction of \"a married individual filing a separate "
-                "return where either spouse itemizes deductions\", and whether it reaches this return is not "
-                "settled here."
+                " Both of you use the same method for the deductions, as on the married-filing-separately pair: the standard "
+                "deduction is zero for \"a married individual filing a separate return where either spouse itemizes "
+                "deductions\", and section 7703 decides who is married there (IRC 63(c)(6)(A) and (g))."
+                + (" Form 1040 has the box for a spouse who itemizes only for the status married filing separately. By its "
+                   f"words you keep the standard deduction beside your spouse's itemized deductions: then the result is "
+                   f"{_phrase(by_the_form)}. The range holds that figure too." if by_the_form is not None else "")
             )
     else:
         text += (
@@ -4123,12 +4134,7 @@ def _hoh_pair_note(
                 "and the separated-spouse rule for the EIC needs a qualifying child."
             )
         if weighed:
-            text += (
-                " You may take the standard deduction even if your spouse itemizes (Pub 501: \"The head of "
-                "household filing status allows you to choose the standard deduction even if your spouse chooses "
-                "to itemize deductions.\"), so the better combination is used; the spouse's separate return "
-                "itemizes whenever you do (IRC 63(c)(6)(A))."
-            )
+            text += free
     if unsettled and alternative is not None:
         no_eitc = "" if separated else ", no EITC"
         if snapshot and not spouse_dual:
@@ -5699,7 +5705,9 @@ def _price(
     if isinstance(facts.spouse_blind, str):
         open_facts.add(facts.spouse_blind)
     is_blind = facts.spouse_blind in other_way if isinstance(facts.spouse_blind, str) else facts.spouse_blind
-    if deduction_mode == "open":
+    if deduction_mode == "open" and not separate:   # not married under section 7703: no spouse's choice reaches this return
+        deduction_mode = None
+    elif deduction_mode == "open":
         open_facts.add("spouse_itemizes")
         deduction_mode = "itemize" if "spouse_itemizes" in other_way else None
 
@@ -7177,7 +7185,7 @@ def estimate_refund(
                 # combines two people's income): your head-of-household return plus the
                 # spouse's separate one, on the route hoh_spouse_nra names (above).
                 result, method, local = _mfs_pair(
-                    hoh_spouse_nra, "head_of_household", lived_apart_hoh=not hoh_spouse_nra,
+                    hoh_spouse_nra, "head_of_household", lived_apart_hoh=not hoh_spouse_nra or facts.apart is True,
                     married_for_eitc=hoh_spouse_nra or _apart_without_eitc(facts), self_nra=self_nra, self_dual=self_dual,
                     married_7703=hoh_spouse_nra, self_reading=self_reading, spouse_dual=spouse_dual,
                     spouse_reading=spouse_reading, facts=facts,
@@ -7215,7 +7223,8 @@ def estimate_refund(
             spouses_apart_all_year=married and apart_all_year,
             benefit_kind=benefit_answer(status, benefit_tp, benefit_sp), dobs=born if status == _MFJ else born[:1],
             aged=aged if status == _MFJ else (aged[0], aged[1] is True and box),
-            facts=facts._replace(spouse_blind=blind[1] and box), deduction_mode="open" if alone else None,
+            facts=facts._replace(spouse_blind=blind[1] and box),
+            deduction_mode="open" if alone or married_hoh and hoh_spouse_nra else None,
         )
 
     def _joint_after_first_year_choice() -> str:
@@ -7357,7 +7366,7 @@ def estimate_refund(
         alt_nra = not hoh_spouse_nra
         if spouse_split:
             hoh_alternative = _reading(_mfs_pair(
-                alt_nra, "head_of_household", lived_apart_hoh=not alt_nra,
+                alt_nra, "head_of_household", lived_apart_hoh=not alt_nra or hoh_facts.apart is True,
                 married_for_eitc=alt_nra or _apart_without_eitc(hoh_facts), married_7703=alt_nra,
             )[0])
         else:
@@ -7365,8 +7374,16 @@ def estimate_refund(
                 income, "head_of_household", nonresident=nonresident, deps=deps,
                 married_for_eitc=alt_nra or _apart_without_eitc(hoh_facts), married_7703=alt_nra, married_separate=True,
                 spouses_apart_all_year=apart_all_year, benefit_kind=benefit_tp.kind,
-                dobs=born[:1], aged=(aged[0], False), facts=hoh_facts,
+                dobs=born[:1], aged=(aged[0], False), facts=hoh_facts, deduction_mode="open" if alt_nra else None,
             ))
+    # Beside a nonresident spouse who itemizes, a head of household has no standard deduction (IRC 63(c)(6)(A) and (g)). The
+    # words of Form 1040 leave it.
+    hoh_by_the_form: int | None = None
+    if (spouse_split and "head_of_household" in priced and hoh_spouse_nra and not election and hoh_facts.apart is not True
+            and (income.spouse.itemized_deductions or 0) > 0):
+        beside = _mfs_pair(True, "head_of_household", lived_apart_hoh=True, married_for_eitc=True, married_7703=True)[0]
+        if beside.bottom > outcomes["head_of_household"].bottom:
+            hoh_by_the_form = _reading(beside)
     # JF5b (items 1 and 6): a nonresident answer that is not settled — one that rests on a
     # missing lookback year real presence could flip (classify's nonresident_may_flip, its
     # "may be WRONG" reason), or one that contradicts a recorded prior-year residency (the
@@ -7871,7 +7888,7 @@ def estimate_refund(
             taxpayer_nonresident=classification in ("nonresident", "dual_status_candidate"),
             eitc_child=not _apart_without_eitc(hoh_facts), spouse_dual=spouse_dual_point,
             candidate=nra_hoh_candidate, ask=_residency_ask(profile, year, spouse=True),
-            separated=hoh_facts.separated or hoh_facts.apart is True,
+            separated=hoh_facts.separated or hoh_facts.apart is True, apart=hoh_facts.apart is True, by_the_form=hoh_by_the_form,
         ))
     if spouse_mfs_return and (nonresident != spouse_nonresident or spouse_dual_point):
         # P-018: the spouse's separate return ran under the spouse's OWN rules — say which (a
@@ -8279,6 +8296,8 @@ def estimate_refund(
     year_pack = load_knowledge("federal", year, base_dir=knowledge_dir)
     own_itemized = (f"${income.itemized_deductions:,} recorded" if income.itemized_deductions and 0 not in by_treaty else
                     "none are recorded")
+    itemize_head = (", also as head of household while you are still married (63(g)), although Form 1040 has that box only for "
+                    "married filing separately") if "head_of_household" in outcomes else ""
     w2_why, w2_if = _w2_tax_words(joint_snapshots, year_pack.tax.employee_social_security,
                                   couple_in_one=joint_shown and not spouse_split)
     ptc_gap, ptc_most = (
@@ -8291,7 +8310,7 @@ def estimate_refund(
     open_notes = [_OPEN_FACTS[fact].format(
         by=f"${abs(by):,} {'lower' if by < 0 else 'higher'}", year=year, whom=whom, born=born_words, birth_year=year - 64,
         number=number, aotc_if=aotc_if, ptc_alien=ptc_alien, ptc_gap=ptc_gap, ptc_most=ptc_most, own_itemized=own_itemized,
-        w2_if=w2_if, w2_why=w2_why, treaty_pay=untold_pay[0].text if untold_pay[0] is not None else "",
+        w2_if=w2_if, w2_why=w2_why, itemize_head=itemize_head, treaty_pay=untold_pay[0].text if untold_pay[0] is not None else "",
     ) for fact, by in open_facts.items()]
     open_notes += [pay.text for pay in untold_pay if pay is not None and not pay.amount]
     # Rules that no figure here holds, with what they can bring; and whether a refund can still be claimed at all.

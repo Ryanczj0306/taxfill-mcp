@@ -363,24 +363,27 @@ def _f2_spouse(year):
         "residency_facts": {"days_in_us": {str(year - 1): {"value": 139} | day, str(year): {"value": 365} | day}}})
 
 
-@pytest.mark.parametrize("year, born, amounts, married, unmarried", [
+@pytest.mark.parametrize("year, born, amounts, low, married, unmarried", [
     # IRC 7703(b): who files separately with a child at home for more than half of the year, and whose spouse was not in that
     # home in its last six months, "shall not be considered as married". 2025, wages 60,000, 6,000 withheld: 36,375 taxable,
     # 4,025, less 2,200 for the child: 4,175. Overtime of 5,000 (IRC 225(e) asks 7703): 31,375, 3,425: 4,775.
-    (2025, 1985, {"qualified_overtime_premium": 5_000}, 4_175, 4_775),
+    (2025, 1985, {"qualified_overtime_premium": 5_000}, 1_337, 4_175, 4_775),
     # 70 years old: 2,000 more of standard deduction, 34,375, 3,785: 4,415. The 6,000 of IRC 151(d)(5): 28,375, 3,065: 5,135.
-    (2025, 1955, {}, 4_415, 5_135),
+    (2025, 1955, {}, 1_337, 4_415, 5_135),
     # Care: 20% of 3,000 = 600 (IRC 21(e)(4)). Student loan interest: 2,000 x 12% = 240 (IRC 221(e)(3)).
-    (2025, 1985, {"dependent_care_expenses": 3_000, "dependent_care_persons": 1}, 4_175, 4_775),
-    (2025, 1985, {"student_loan_interest_paid": 2_000}, 4_175, 4_415),
+    (2025, 1985, {"dependent_care_expenses": 3_000, "dependent_care_persons": 1}, 1_337, 4_175, 4_775),
+    (2025, 1985, {"student_loan_interest_paid": 2_000}, 1_337, 4_175, 4_415),
     # 166,375 taxable: 15,912 + 24% x 63,025 = 31,038; 0.9% above 125,000 = 585, and above 200,000 nothing (IRC 3101(b)(2)).
-    (2025, 1985, {"wages": 190_000, "federal_withholding": 40_000}, 10_577, 11_162),
+    (2025, 1985, {"wages": 190_000, "federal_withholding": 40_000}, 4_907, 10_577, 11_162),
     # The earned income credit before 2021 asked 7703 too (IRC 32(d) as it read then). 2019: 6,650 taxable, 668; the child
     # brings 668 and 1,332; EIC 3,526 - 15.98% x (25,025 - 19,030) = 2,568. 2020: 3,584 - 15.98% x (25,025 - 19,330) = 2,674.
-    (2019, 1985, {"wages": 25_000, "federal_withholding": 1_000}, 2_332, 4_900),
-    (2020, 1985, {"wages": 25_000, "federal_withholding": 1_000}, 2_362, 5_036),
+    (2019, 1985, {"wages": 25_000, "federal_withholding": 1_000}, 274, 2_332, 4_900),
+    (2020, 1985, {"wages": 25_000, "federal_withholding": 1_000}, 279, 2_362, 5_036),
+    # The low end while married: no standard deduction if the spouse itemizes (IRC 63(c)(6)(A) and (g)). 60,000: 6,863, less
+    # 2,200, 1,337 back. 190,000: 36,708, less 2,200, and 585: 4,907 back. 25,000: 2,726 less 2,000 (2019), 2,721 less 2,000.
 ])
-def test_apart_from_a_nonresident_spouse_a_parent_is_unmarried_where_section_7703_decides(year, born, amounts, married, unmarried):
+def test_apart_from_a_nonresident_spouse_a_parent_is_unmarried_where_section_7703_decides(
+        year, born, amounts, low, married, unmarried):
     def ask(relationship="child", home=True, **household):
         child = Dependent(name="Kid", relationship=relationship, dob=date(year - 7, 5, 5), has_ssn=True, provenance=US,
                           lived_with_you=home)
@@ -390,10 +393,10 @@ def test_apart_from_a_nonresident_spouse_a_parent_is_unmarried_where_section_770
     assert _figures(apart) == (unmarried,) * 3 and not _says(apart, "still read you as filing separately")
     # Not recorded, or only that they did not live apart the whole year: both figures, and what decides.
     for est in (ask(), ask(home=None, spouses_lived_apart_all_year=True), ask(spouses_lived_apart_all_year=False)):
-        assert _figures(est) == (married, married, unmarried)
+        assert _figures(est) == (low, married, unmarried)
         assert _says(est, "did not live in your home in the last six months", f"${unmarried - married:,} higher")
     # A nephew is no child in the meaning of that rule (IRC 152(f)(1)); but the earned income credit has its own from 2021.
-    assert _figures(ask("nephew", spouses_lived_apart_all_year=True)) == (married,) * 3
+    assert _figures(ask("nephew", spouses_lived_apart_all_year=True)) == (low, married, married)
 
 
 def test_the_nonresident_spouse_ends_the_education_credit_also_for_who_lives_apart():

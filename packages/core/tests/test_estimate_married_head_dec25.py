@@ -12,6 +12,7 @@ from datetime import date
 import pytest
 from test_estimate_facts_dec23 import _amount, _ans, _child, _estimate, _figures, _filer, _nonresident_spouse, _says, _spouse
 
+from taxfill_core.estimate import IncomeSnapshot
 from taxfill_core.schemas.profile import ResidencyFacts, Spouse
 
 HOH = "head_of_household"
@@ -19,6 +20,7 @@ HOME = {"lived_with_you": True, "is_us_citizen_national_or_resident": True}
 TOGETHER = {"apart_last_six_months": False}
 APART = {"apart_last_six_months": True, "paid_home_cost": True}
 AT_WORK = dict(wages=60_000, federal_withholding=6_000)
+IDLE = IncomeSnapshot()  # a spouse without income
 
 
 def _abroad(**facts):
@@ -49,7 +51,8 @@ def _head(year, *people, spouse=None, status=HOH, born="1985-06-01", me=(), **ho
     (2025, dict(APART, spouse=_spouse()), 5_762, 6_812, "$20,000", "$40,000"),
 ])
 def test_half_the_limit_for_state_and_local_taxes(year, facts, point, high, half, whole):
-    est = _estimate(_head(year, **facts), year, wages=150_000, federal_withholding=25_000, other_state_local_taxes=28_000)
+    est = _estimate(_head(year, **facts), year, wages=150_000, federal_withholding=25_000, other_state_local_taxes=28_000,
+                    spouse=IDLE)
     assert _figures(est) == (point, point, high) and est.filing_status_used == HOH
     found = est.itemizing_comparison
     assert (found.deductible, found.limit) == (int(half[1:].replace(",", "")),) * 2
@@ -70,3 +73,34 @@ def test_an_itemized_total_comes_with_the_two_half_limits(spouse, said):
     est = _estimate(profile, 2025, **AT_WORK, itemized_deductions=45_000)
     assert _amount(est, "deduction") == -45_000 and est.point == 6_697
     assert _says(est, "$20,000 for 2025", "$375,000", "163(h)(3)", "$40,000 for you") == said
+
+
+# ── the standard deduction beside a spouse who itemizes ──────────────────────
+@pytest.mark.parametrize("year, facts, low, point", [
+    # IRC 63(c)(6)(A): zero for "a married individual filing a separate return where either spouse itemizes deductions", and 63(g)
+    # sends to section 7703. All of 60,000 taxed: 1,700 + 12% x 43,025 = 6,863 (row 60,000 to 60,050), less 2,200: 1,337 back.
+    (2025, {}, 1_337, 4_175),
+    # 2026: 1,770 + 12% x 42,325 = 6,849, less 2,200.
+    (2026, {}, 1_351, 4_249),
+    # Six months apart with an own child at home: not married there. Pub. 501 (2025), p. 8: the standard deduction stays.
+    (2025, APART, 4_175, 4_175), (2025, dict(APART, spouse=_spouse()), 4_175, 4_175),
+])
+def test_nobody_said_whether_the_spouse_of_a_head_of_household_itemizes(year, facts, low, point):
+    est = _estimate(_head(year, **facts), year, **AT_WORK)
+    assert _figures(est) == (low, point, point)
+    assert _says(est, "IRC 63(c)(6)(A)", "as head of household while you are still married", f"${point - low:,} lower") == (low != point)
+    # The spouse's own amounts settle it.
+    assert _figures(_estimate(_head(year, **facts), year, **AT_WORK, spouse=IDLE)) == (point,) * 3
+
+
+@pytest.mark.parametrize("facts, figures, words", [
+    # The spouse, here on an F-2 visa, has wages of 5,000 on a Form 1040-NR, which has no standard deduction: 503 owed. With 4,000 itemized,
+    # 1,000 is taxed: 101. If both itemize: 1,337 - 101 = 1,236. If neither does: 4,175 - 503 = 3,672, the better one. By the
+    # words of Form 1040, whose box asks only a married person filing separately, 4,175 - 101 = 4,074.
+    ({}, (3_672, 3_672, 4_074), ("IRC 63(c)(6)(A) and (g)", "By its words you keep the standard deduction", "about $4,074")),
+    (APART, (4_074,) * 3, ("You may take the standard deduction even if your spouse itemizes",)),
+])
+def test_a_spouse_who_itemizes_on_an_own_return(facts, figures, words):
+    est = _estimate(_head(2025, spouse=_nonresident_spouse(), **facts), 2025, **AT_WORK,
+                    spouse=IncomeSnapshot(wages=5_000, itemized_deductions=4_000))
+    assert _figures(est) == figures and _says(est, *words)
