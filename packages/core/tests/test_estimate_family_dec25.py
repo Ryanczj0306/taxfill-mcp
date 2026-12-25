@@ -175,6 +175,28 @@ def test_the_earned_income_credit_of_a_child_who_is_no_dependent():
     assert _figures(_estimate(_filer("single", _kid(can_be_claimed=False)), 2025, **pay)) == (-475,) * 3
 
 
+@pytest.mark.parametrize("status, without, credit", [
+    # 30,000 of pay, 1,000 withheld: 6,375 at 638 as head of household, 14,250 at 1,475 as single. The credit is 3,261.
+    (HOH, 1_000 - 638, 3_261), ("single", 1_000 - 1_475, 3_261),
+])
+def test_a_child_who_is_only_a_resident_of_canada_or_mexico_brings_no_earned_income_credit(status, without, credit):
+    # p. 41, Step 3: "Who lived with you in the United States for more than half of 2025" (IRC 32(c)(3)(C)). Who did so is as a rule
+    # a resident of the United States (IRC 7701(b)(3)), so the record speaks against it; the range and a sentence keep the case.
+    pay = dict(wages=30_000, federal_withholding=1_000)
+    for born in ("2015-05-05", "2004-05-05"):   # a child of 10, and a student of 21
+        child = _kid(born, only_resident_of_canada_or_mexico=True, full_time_student=True, supports_self=False, joint_return=False)
+        est = _estimate(_filer(status, child), 2025, **pay)
+        assert _figures(est) == (without, without, without + credit) and _amount(est, "eitc") == 0
+        assert _says(est, "in the United States for more than half of 2025", "only_resident_of_canada_or_mexico", f"${without + credit:,}")
+    # Without a number for work it is settled, and so it is with a home elsewhere.
+    for settled in (_kid(only_resident_of_canada_or_mexico=True).model_copy(update={"has_ssn": False}),
+                    _kid(only_resident_of_canada_or_mexico=True, **AWAY)):
+        assert _figures(_estimate(_filer("single", settled), 2025, **pay)) == (-475,) * 3
+    # A disabled child of 30 likewise.
+    child = _kid("1995-05-05", only_resident_of_canada_or_mexico=True, permanently_disabled=True)
+    assert _estimate(_filer(status, child), 2025, **pay).point == without
+
+
 def test_the_care_of_a_child_released_to_the_other_parent():
     # IRC 21(e)(5): the credit is that of the parent with whom the child lived longer. 20% x 3,000 = 600.
     care = dict(dependent_care_expenses=3_000, dependent_care_persons=1)

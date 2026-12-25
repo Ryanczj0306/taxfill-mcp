@@ -421,7 +421,9 @@ person checks, signs and files.
   for one that is not recorded. "Back" is a refund, for 2025. A single person earns 60,000 with 6,000 withheld where nothing
   else is said. What to do: record the facts named here and run the estimate again.
   - *A dependent who only lives in Canada or Mexico* (`only_resident_of_canada_or_mexico`) brings no credit but opens head of
-    household: with a child, 4,175 back, now 1,975 (Instructions for Schedule 8812).
+    household: with a child, 4,175 back, now 1,975 (Instructions for Schedule 8812). The earned income credit needs a home with you
+    in the United States, so it is no longer in the estimate, only in the range with a sentence: head of household, 30,000 of
+    pay, 1,000 withheld, 3,623 back, now 362 (Instructions for Form 1040 (2025), p. 41, Step 3; IRC 32(c)(3)(C)).
   - *A child of parents who live apart.* With Form 8332 for the other parent (`released_to_other_parent`) the child tax credit is
     gone, and head of household, the earned income credit and the child care credit stay: 4,175 back, now 1,975. Without the form
     the rules decide who claims the child, not who listed the child first (`can_be_claimed`, `who_comes_first`; IRC 152(c)(4), (e)).

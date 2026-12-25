@@ -149,14 +149,15 @@ def idle(snap: Any) -> bool:
 def _qualifies_for_the_eic(member: Member, year: int, filers: Sequence[date | None]) -> bool | None:
     """A qualifying child of the earned income credit (IRC 32(c)(3)(A), 152(c)), with or without a Social Security number: a
     home with the filer, no other person who claims the child by right, no joint return, and either permanently and totally disabled, or younger than a filer of the return and under 19 or a
-    full-time student under 24. None: a person of 19 to 23 for whom the profile leaves that open, and one who is no U.S.
-    resident and of whom no home with the filer in the United States is recorded. Who pays for the child does not matter here
+    full-time student under 24. None: a person of 19 to 23 for whom the profile leaves that open, one who is no U.S.
+    resident and of whom no home with the filer in the United States is recorded, and one who is recorded as a resident of Canada or
+    Mexico only: who lived here for more than half of the year is as a rule a U.S. resident (32(c)(3)(C), 7701(b)(3)). Who pays for the child does not matter here
     (IRC 32(c)(3)(A) leaves out 152(c)(1)(D) and 152(e))."""
     d = member.row
     age = _age(d, year)
     if age < 0 or not can_be_a_child(d) or d.lived_with_you is False or member.taken or d.joint_return and age >= 18:
         return False
-    here = d.lived_with_you or d.is_us_citizen_national_or_resident is not False or None
+    here = None if d.only_resident_of_canada_or_mexico else d.lived_with_you or d.is_us_citizen_national_or_resident is not False or None
     if d.permanently_disabled:
         return here
     if age >= 24 or not any(born is None or d.dob > born for born in filers):
@@ -549,8 +550,16 @@ class FilerView:
                    "Nobody recorded here is such a person, so this estimate has no child and dependent care credit"
                    + ", and what an employer paid for care (W-2 box 10) is taxed" * any(c.taxed for c in point.care) + "."))
         possible = self._eic(status, ssns=True)
+        beyond = [on for d, on in zip(self.listed, possible) if d.only_resident_of_canada_or_mexico and on is not False]
+        moved = with_more(len(beyond))
+        if moved != point.bottom:
+            notes.append(
+                "The earned income credit counts a child only if the child lived with you in the United States for more than half of "
+                f"{year} (IRC 32(c)(3)(C)). For a child recorded as a resident of Canada or Mexico only (household.dependents, "
+                "only_resident_of_canada_or_mexico) this estimate counts none. A child who lived here that long is as a rule a U.S. "
+                f"resident: then correct the record. With that credit the estimate comes to {say(moved)}. {_HELD}")
         foreign = [on for d, on, may in zip(self.listed, counted, possible)
-                   if may is not False and d.is_us_citizen_national_or_resident is False]
+                   if may is not False and d.is_us_citizen_national_or_resident is False and not d.only_resident_of_canada_or_mexico]
         moved = with_more(len(foreign) - foreign.count(True))
         if eic and any(foreign) or moved != point.bottom:
             notes.append(
@@ -560,6 +569,7 @@ class FilerView:
                 + (" If both are true of your child (household.dependents, lived_with_you and has_ssn), the estimate comes to "
                    f"{say(moved)}. {_HELD}") * (moved != point.bottom))
         grown = [(d, on) for d, on in zip(self.listed, possible) if _age(d, year) >= 19 and can_be_a_child(d) and (
+            not d.only_resident_of_canada_or_mexico) and (
             on is None or on is False and (
                 d.permanently_disabled is None and d.has_ssn is not False and d.lived_with_you is not False))]
         if grown and with_more(len(grown)) != point.bottom:
