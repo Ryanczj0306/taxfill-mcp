@@ -45,7 +45,8 @@ def ticked(done, form="f1040"):
 # ── the box beside the address ───────────────────────────────────────────────
 @pytest.mark.parametrize("mine, spouse, box, open_", [
     (True, True, True, False), (True, False, False, False), (False, True, False, False),
-    (True, None, False, True), (None, True, False, True), (None, None, False, True)])
+    (True, None, False, True), (None, True, False, True), (None, None, False, True),
+    (False, None, False, False), (None, False, False, False)])  # one "no" settles it, whatever the other would say
 def test_the_main_home_of_both(mine, spouse, box, open_):
     # Form 1040 (2025) and (2026), p. 1: "Check here if your main home, and your spouse's if filing a joint return, was in the
     # U.S. for more than half of" the year. The instructions of 2025 say so on pp. 6 and 13.
@@ -53,6 +54,18 @@ def test_the_main_home_of_both(mine, spouse, box, open_):
                   **{"main_home_in_us": mine, "spouse.main_home_in_us": spouse})
     for done in (compute_return(given), compute_return(of_2025(given))):
         assert ticked(done) is box and (NOBODY_SAID in {n.code for n in done.notes}) is open_
+
+
+@pytest.mark.parametrize("papers", [(w2("68000", "6800"),), (w2("68000", "6800"), form("1099-INT", b1="60"))])
+@pytest.mark.parametrize("said, box, open_", [(True, True, False), (False, False, False), (None, False, True)])
+def test_the_main_home_of_one(said, box, open_, papers):
+    # The box is not only for somebody with a credit in reach: "If your main home ... was in the U.S. for over half of 2025, check
+    # the box on the front of Form 1040" (Instructions for Form 1040 (2025), p. 6).
+    given = facts(*papers, main_home_in_us=said, interest_adjustments=False)
+    for done in (compute_return(given), compute_return(of_2025(given))):
+        assert done.scope_id == ("resident_w2" if len(papers) == 1 else "resident_common")
+        told = [n.params for n in done.notes if n.code == NOBODY_SAID]
+        assert ticked(done) is box and told == ([{"questions": ["taxpayer.main_home_in_us"]}] if open_ else [])
 
 
 @pytest.mark.parametrize("computed", [computed, computed_2025])
@@ -146,6 +159,24 @@ def test_the_last_row_without_a_child_in_2025():
     assert some(done, "f1040", "15", "27a", "33", "34") == (0, 1, 301, 301)
 
 
+@pytest.mark.parametrize("wages, interest, status, credit, box", [
+    ("19099", None, "single", 2, False), ("19100", None, "single", None, True), ("19103", None, "single", None, True),
+    ("19104", None, "single", None, False), ("19101", "1", "single", None, True), ("15000", "4100", "single", None, False),
+    ("57549", None, JOINT, 5, False), ("57550", None, JOINT, None, True), ("57553", None, JOINT, None, True),
+    ("57554", None, JOINT, None, False), ("50000", "7550", JOINT, None, False)])
+def test_a_note_of_0_dollars_checks_line_27c(wages, interest, status, credit, box):
+    # EIC Worksheet A of 2025, line 2, the table on the earned income: "If line 2 is zero, ... You can't take the credit. Check the
+    # box on Form 1040 or 1040-SR, line 27c" (p. 46). Two notes say $0: "at least $19,100 but less than $19,104", no child
+    # (p. 52), and "at least $57,550 but less than $57,554", a couple with one child (p. 58). The rows before them:
+    # 649 - 7.65% x (19,075 - 10,620) = 2 and 4,328 - 15.98% x (57,525 - 30,470) = 5. From the end on, Step 1 (p. 40) names no
+    # box. Nor does line 5, the table on the adjusted gross income: 15,000 of wages have 312 on line 2, and 50,000 have 1,203.
+    kids = {"kids": [child()], **of("each", 1, **HOME, lived_with_you_in_us=True), **common.NUMBERS,
+            "spouse.main_home_in_us": True} if status == JOINT else NUMBER
+    papers = [w2(wages, "500"), *([form("1099-INT", b1=interest)] if interest else [])]
+    done = computed_2025(*papers, status=status, interest_adjustments=False, foreign_trust=False, **common.EIC, **kids)
+    assert some(done, "f1040", "27a") == (credit,) and ("27c" in done.boxes["f1040"]) is box
+
+
 # ── itemized deductions beside a negative income ─────────────────────────────
 def loss(year=2026):
     """9,000 lost on shares held a short time. 3,000 of it counts."""
@@ -172,7 +203,7 @@ def test_a_negative_income_takes_nothing_from_state_tax_and_mortgage_interest():
 def test_each_item_counts_once_beside_the_standard_deduction(item, amount, refuses, year, standard):
     given = facts(w2("2000", "100"), loss(year), **paid(**{item: amount}), **ALL_MONEY, **NUMBER, **SOLD).model_copy(
         update={"year": year})
-    if refuses:  # no text says what a negative income does to the floors of these two
+    if refuses:  # 7.5% of it is no floor for medical costs, and Pub 526 (2025), p. 27, sends all of the gifts to later years
         assert "itemized_deductions_not_covered" in codes(given)
     else:
         assert some(compute_return(given), "f1040", "12e", "15") == (standard, 0)

@@ -2894,8 +2894,8 @@ def _eitc_from_table(earned, agi_d, row, mfj, table, *, year, status, key, inv, 
     last = end - end % width
     looked_up = [earned, *([agi_d] if on_agi is not None else [])]
     note_text = (
-        f" The credit ends at {_dollars(end)}: from {_dollars(last)} the table has a note in place of the band's figure, "
-        f"priced at the midpoint of {_dollars(last)}-{_dollars(end)}, and from {_dollars(end)} on there is no credit."
+        f" The credit ends at {_dollars(end)}: the last band, {_dollars(last)}-{_dollars(end)}, is priced at its midpoint too (the "
+        f"table gives it in a note, or as $0), and from {_dollars(end)} on there is no credit."
         if max(looked_up) >= last else ""
     )
     work = (

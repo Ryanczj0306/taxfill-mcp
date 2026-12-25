@@ -3435,6 +3435,17 @@
   "revision": "0000000000000000000000000000000000000000000000000000000000000001",
   "questions": [
    {
+    "id": "main_home_in_us",
+    "person": "taxpayer",
+    "control": "yes_no",
+    "options": [],
+    "state": "open",
+    "value": null,
+    "needed": false,
+    "optional": true,
+    "documents": []
+   },
+   {
     "id": "blind",
     "person": "taxpayer",
     "control": "yes_no",
@@ -4248,7 +4259,16 @@
      }
     ]
    },
-   "notes": []
+   "notes": [
+    {
+     "code": "main_home_not_answered",
+     "params": {
+      "questions": [
+       "taxpayer.main_home_in_us"
+      ]
+     }
+    }
+   ]
   },
   "count_lines": {
    "sched_1a": [
@@ -4773,7 +4793,16 @@
      }
     ]
    },
-   "notes": []
+   "notes": [
+    {
+     "code": "main_home_not_answered",
+     "params": {
+      "questions": [
+       "taxpayer.main_home_in_us"
+      ]
+     }
+    }
+   ]
   },
   "count_lines": {
    "sched_1a": [
@@ -5813,7 +5842,16 @@
      }
     ]
    },
-   "notes": []
+   "notes": [
+    {
+     "code": "main_home_not_answered",
+     "params": {
+      "questions": [
+       "taxpayer.main_home_in_us"
+      ]
+     }
+    }
+   ]
   },
   "count_lines": {
    "sched_1a": [
@@ -7649,6 +7687,14 @@
    },
    "notes": [
     {
+     "code": "main_home_not_answered",
+     "params": {
+      "questions": [
+       "taxpayer.main_home_in_us"
+      ]
+     }
+    },
+    {
      "code": "dual_status_paper_only",
      "params": {}
     },
@@ -8763,6 +8809,17 @@
     "value": null,
     "needed": true,
     "optional": false,
+    "documents": []
+   },
+   {
+    "id": "main_home_in_us",
+    "person": "taxpayer",
+    "control": "yes_no",
+    "options": [],
+    "state": "open",
+    "value": null,
+    "needed": false,
+    "optional": true,
     "documents": []
    }
   ],
@@ -10853,6 +10910,14 @@
    },
    "notes": [
     {
+     "code": "main_home_not_answered",
+     "params": {
+      "questions": [
+       "taxpayer.main_home_in_us"
+      ]
+     }
+    },
+    {
      "code": "underpayment_penalty_not_figured",
      "params": {}
     }
@@ -12251,6 +12316,14 @@
    },
    "notes": [
     {
+     "code": "main_home_not_answered",
+     "params": {
+      "questions": [
+       "taxpayer.main_home_in_us"
+      ]
+     }
+    },
+    {
      "code": "underpayment_penalty_not_figured",
      "params": {}
     }
@@ -13113,7 +13186,16 @@
      }
     ]
    },
-   "notes": []
+   "notes": [
+    {
+     "code": "main_home_not_answered",
+     "params": {
+      "questions": [
+       "taxpayer.main_home_in_us"
+      ]
+     }
+    }
+   ]
   },
   "count_lines": {
    "sched_1a": [
@@ -14422,6 +14504,14 @@
     ]
    },
    "notes": [
+    {
+     "code": "main_home_not_answered",
+     "params": {
+      "questions": [
+       "taxpayer.main_home_in_us"
+      ]
+     }
+    },
     {
      "code": "dual_status_paper_only",
      "params": {}
@@ -19376,6 +19466,14 @@
    },
    "notes": [
     {
+     "code": "main_home_not_answered",
+     "params": {
+      "questions": [
+       "taxpayer.main_home_in_us"
+      ]
+     }
+    },
+    {
      "code": "underpayment_penalty_not_figured",
      "params": {}
     }
@@ -20514,6 +20612,14 @@
    },
    "notes": [
     {
+     "code": "main_home_not_answered",
+     "params": {
+      "questions": [
+       "taxpayer.main_home_in_us"
+      ]
+     }
+    },
+    {
      "code": "underpayment_penalty_not_figured",
      "params": {}
     }
@@ -21067,7 +21173,16 @@
      }
     ]
    },
-   "notes": []
+   "notes": [
+    {
+     "code": "main_home_not_answered",
+     "params": {
+      "questions": [
+       "taxpayer.main_home_in_us"
+      ]
+     }
+    }
+   ]
   },
   "count_lines": {
    "sched_1a": [
@@ -21930,7 +22045,16 @@
      }
     ]
    },
-   "notes": []
+   "notes": [
+    {
+     "code": "main_home_not_answered",
+     "params": {
+      "questions": [
+       "taxpayer.main_home_in_us"
+      ]
+     }
+    }
+   ]
   },
   "count_lines": {
    "sched_1a": [
@@ -23713,7 +23837,16 @@
      }
     ]
    },
-   "notes": []
+   "notes": [
+    {
+     "code": "main_home_not_answered",
+     "params": {
+      "questions": [
+       "taxpayer.main_home_in_us"
+      ]
+     }
+    }
+   ]
   },
   "count_lines": {
    "sched_1a": [

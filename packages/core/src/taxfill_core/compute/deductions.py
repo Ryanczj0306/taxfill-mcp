@@ -148,7 +148,8 @@ def _itemize(w: Work, items: dict[str, Decimal], w2s: list[Any], standard: int, 
         most = sum(items.values(), local - state["itemized_amounts"])
         if most <= standard:
             return False
-        # 7.5% of it is no floor for medical costs, and no text says what becomes of gifts. No other line reads the income.
+        # 7.5% of it is no floor for medical costs, and gifts are over every limit (Pub 526 (2025), p. 27: "if any result is zero
+        # or less, enter -0-"), so they go to later years, which is not covered. No other line reads the income.
         if items.get("medical") or gifts:
             w.refuse("itemized_deductions_not_covered")
             return False

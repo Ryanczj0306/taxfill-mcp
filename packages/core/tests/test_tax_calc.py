@@ -4877,7 +4877,8 @@ def test_the_band_in_which_the_credit_ends_gives_the_note(year, n, mfj, first, e
     # EIC Worksheet A: the adjusted gross income is looked up too, and the smaller counts.
     assert due(first - 3_000, first).eitc == credit and due(first - 3_000, end).eitc == 0
     assert due(first, first - 3_000).eitc == credit
-    assert f"The credit ends at ${end:,}" in due(first).work and "The credit ends at" not in due(first - 1).work
+    told = f"The credit ends at ${end:,}: the last band, ${first:,}-${end:,}, is priced at its midpoint too"
+    assert told in due(first).work and "The credit ends at" not in due(first - 1).work
 
 
 def test_the_estimate_reads_the_same_notes():
@@ -4898,6 +4899,7 @@ def test_the_notes_are_all_there():
     assert noted <= ends and ends - noted == {(2019, 2, False, 46_703), (2019, 3, True, 55_952)}
     assert [eitc(x, x, 2, "single", 2019).eitc for x in (46_699, 46_700, 46_702, 46_703)] == [6, 0, 0, 0]
     assert [eitc(x, x, 3, "married_filing_jointly", 2019).eitc for x in (55_949, 55_950, 55_951, 55_952)] == [6, 0, 0, 0]
+    assert "(the table gives it in a note, or as $0)" in eitc(46_700, 46_700, 2, "single", 2019).work
 
 
 def test_every_year_carries_the_eic_table_rule():

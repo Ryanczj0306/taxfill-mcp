@@ -301,7 +301,10 @@ def work_authorization(s: Sheet, form: str, check: Check, people: Iterable[str])
 
 def main_home_in_us(check: Check, people: Iterable[str]) -> bool:
     """The box beside the address on page 1: "Check here if your main home, and your spouse's if filing a joint return, was in the
-    U.S. for more than half of 2025." No amount hangs on the box, so it may stay open."""
+    U.S. for more than half of 2025." No amount hangs on the box, so it may stay open. One "no" settles it for both."""
+    people = list(people)
+    if any(check.facts.answers.get(f"{p}.main_home_in_us") is False for p in people):
+        return False
     return all([check.offer("main_home_in_us", p) for p in people])  # a list: each of them is offered
 
 

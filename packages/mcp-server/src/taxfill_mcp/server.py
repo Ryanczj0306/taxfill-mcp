@@ -799,10 +799,10 @@ _CALC_OP_DOCS: dict[str, str] = {
     ),
     "eitc": (
         "args {earned_income, agi, qualifying_children, filing_status, year, investment_income?}\n"
-        "  (the EIC Table's figure: every cell of the printed 2019-2026 tables reproduces)\n"
-        "  (earned income credit for 1040 line 27 by the Rev. Proc. formula; investment-income and MFS\n"
-        "  gates; phases out on the GREATER of AGI or earned income; the printed EIC table's $50 bands can\n"
-        "  differ by ~$27)"
+        "  (the EIC Table's figure: every cell of the printed 2019-2026 tables reproduces, and every note\n"
+        "  on the band in which the credit ends)\n"
+        "  (earned income credit for 1040 line 27; investment-income and MFS gates; EIC Worksheet A: the\n"
+        "  table on earned income and, from the phase-out threshold on, on AGI, and the smaller counts)"
     ),
     "dependent_care_credit": (
         "args {expenses, qualifying_persons, earned_income, spouse_earned_income?,\n"

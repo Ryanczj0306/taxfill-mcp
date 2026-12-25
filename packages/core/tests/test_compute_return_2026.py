@@ -6,7 +6,7 @@ from decimal import Decimal
 
 import pytest
 import test_compute_common as common
-from test_compute_return import EIC, amounts, asked, codes, only_resident_w2, refused  # noqa: F401 - a fixture
+from test_compute_return import EIC, MAIN_HOME, amounts, asked, codes, noted, only_resident_w2, refused  # noqa: F401 - a fixture
 from test_compute_return import facts as facts_of_2025
 
 import hand_cases
@@ -33,10 +33,6 @@ def computed(*w2s, **said):
     return done
 
 
-def noted(done):
-    return [(n.code, n.params) for n in done.notes]
-
-
 # ── the forms ────────────────────────────────────────────────────────────────
 def test_68000_of_wages_whole_form():
     # 68,000 - 16,100 = 51,900. Tax Table row 51,900-51,950, single: 6,136. Withheld 6,800: 664 back.
@@ -48,8 +44,8 @@ def test_68000_of_wages_whole_form():
     assert (done.outcome.kind, done.outcome.amount, done.scope_id) == ("refund", 664, "resident_w2")
     assert list(done.forms) == ["f1040"] and done.boxes == {"f1040": ["filing_status.single", "digital_assets.no"]}
     # The instructions for line 1a are a draft. Nothing of 2025 is.
-    assert noted(done) == [NOT_ANSWERED, ("drafts_used", {"forms": ["f1040"]})]
-    assert compute_return(facts_of_2025(("68000.00", "6800.00"))).notes == []
+    assert noted(done) == [NOT_ANSWERED, MAIN_HOME, ("drafts_used", {"forms": ["f1040"]})]
+    assert noted(compute_return(facts_of_2025(("68000.00", "6800.00")))) == [MAIN_HOME]
 
 
 def test_two_employers_over_every_threshold():
@@ -144,7 +140,7 @@ def test_the_answer_is_needed_only_when_a_part_is_paid_out():
 # ── the question on page 1 ───────────────────────────────────────────────────
 @pytest.mark.parametrize("said,box", [(True, "yes"), (False, "no")])
 def test_the_work_question_changes_no_amount(said, box):
-    done = computed(("68000", "6800"), **{WORK: said})
+    done = computed(("68000", "6800"), main_home_in_us=True, **{WORK: said})
     assert [name for name in done.boxes["f1040"] if name.startswith(WORK)] == [f"{WORK}.you.{box}"]
     assert done.outcome.amount == 664 and [code for code, _ in noted(done)] == ["drafts_used"]
 
@@ -152,7 +148,7 @@ def test_the_work_question_changes_no_amount(said, box):
 def test_the_work_question_may_stay_open():
     for given in (facts(("68000", "6800")), facts(("68000", "6800"), unknown=[WORK])):
         assert noted(compute_return(given))[0] == NOT_ANSWERED
-    old = compute_return(facts_of_2025(("68000", "6800"), **{WORK: False}))  # the form of 2025 does not ask
+    old = compute_return(facts_of_2025(("68000", "6800"), main_home_in_us=True, **{WORK: False}))  # the form of 2025 does not ask
     assert old.notes == [] and not any(name.startswith(WORK) for name in old.boxes["f1040"])
 
 

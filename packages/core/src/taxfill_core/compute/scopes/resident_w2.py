@@ -98,6 +98,7 @@ def _check(check: Check) -> None:
     resident_treaty.check_treaty(check, worked=False)
     s = Sheet(facts.year)
     shared.work_authorization(s, "f1040", check, (ME,))
+    shared.main_home_in_us(check, (ME,))  # offered here, so that a note says when nobody has answered
     items = shared.check_words(check, "itemizable_items", "itemized_amounts") or {}
     if items.get("charity") and s.prints("f1040", "gifts"):
         check.refuse("itemized_deductions_not_covered")
@@ -240,6 +241,8 @@ def _credits(s: Sheet, facts: ReturnFacts, documents: list[FactDocument], notes:
                 s.put(f, "27a", done.eitc, "law", "eic_table",
                       [line(f, "1z"), line(f, "11b"), *(answer(f"{ME}.{k}") for k in ("birth_date", *keys))],
                       [done.citation, source(facts.year, "earned_income_credit")])
+            else:  # EIC Worksheet A, p. 46: "If line 2 is zero, ... Check the box on Form 1040 or 1040-SR, line 27c."
+                s.tick(f, "27c")
         else:
             s.tick(f, "27c")
             s.blank(f, ["27a"], [*income, *(answer(f"{ME}.{k}") for k in keys)])
