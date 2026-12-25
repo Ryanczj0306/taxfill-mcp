@@ -8760,6 +8760,129 @@
    }
   ]
  },
+ "questions_family": {
+  "revision": "0000000000000000000000000000000000000000000000000000000000000001",
+  "questions": [
+   {
+    "id": "can_be_claimed",
+    "person": "dependent_1",
+    "control": "yes_no",
+    "options": [],
+    "state": "open",
+    "value": null,
+    "needed": true,
+    "optional": false,
+    "documents": [],
+    "variant": "own_child"
+   },
+   {
+    "id": "income_under_limit",
+    "person": "dependent_2",
+    "control": "yes_no",
+    "options": [],
+    "state": "open",
+    "value": null,
+    "needed": true,
+    "optional": false,
+    "documents": [],
+    "amount": "5200.00"
+   },
+   {
+    "id": "income_under_limit",
+    "person": "dependent_3",
+    "control": "yes_no",
+    "options": [],
+    "state": "open",
+    "value": null,
+    "needed": true,
+    "optional": false,
+    "documents": [],
+    "amount": "5200.00"
+   },
+   {
+    "id": "lived_with_you",
+    "person": "dependent_1",
+    "control": "yes_no",
+    "options": [],
+    "state": "answered",
+    "value": true,
+    "needed": false,
+    "optional": false,
+    "documents": []
+   },
+   {
+    "id": "lived_with_you",
+    "person": "dependent_2",
+    "control": "yes_no",
+    "options": [],
+    "state": "answered",
+    "value": true,
+    "needed": false,
+    "optional": false,
+    "documents": []
+   },
+   {
+    "id": "full_time_student",
+    "person": "dependent_2",
+    "control": "yes_no",
+    "options": [],
+    "state": "answered",
+    "value": false,
+    "needed": false,
+    "optional": false,
+    "documents": []
+   },
+   {
+    "id": "permanently_disabled",
+    "person": "dependent_2",
+    "control": "yes_no",
+    "options": [],
+    "state": "answered",
+    "value": false,
+    "needed": false,
+    "optional": false,
+    "documents": []
+   },
+   {
+    "id": "lived_with_you",
+    "person": "dependent_3",
+    "control": "yes_no",
+    "options": [],
+    "state": "answered",
+    "value": true,
+    "needed": false,
+    "optional": false,
+    "documents": []
+   }
+  ],
+  "elsewhere": [],
+  "problems": [
+   {
+    "code": "question_open",
+    "params": {
+     "question": "can_be_claimed",
+     "person": "dependent_1"
+    },
+    "kind": "missing"
+   },
+   {
+    "code": "question_open",
+    "params": {
+     "question": "income_under_limit",
+     "person": "dependent_2"
+    },
+    "kind": "missing"
+   },
+   {
+    "code": "question_open",
+    "params": {
+     "question": "income_under_limit",
+     "person": "dependent_3"
+    },
+    "kind": "missing"
+   }
+  ]
+ },
  "questions_without_w2": {
   "revision": "0000000000000000000000000000000000000000000000000000000000000001",
   "questions": [

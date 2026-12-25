@@ -596,6 +596,14 @@ test("values are read back as they were sent", () => {
   expect(toValue(question({ control: "money" }), "")).toBeNull();
 });
 
+test("the questions about a grown son show with the limit that the server sends", async () => {
+  fake.checkup.sheet = structuredClone(ROUTES.questions_family);
+  await open();
+  const cards = screen.getAllByRole("heading", { level: 3 }).map((heading) => heading.textContent);
+  expect(cards.filter((text) => text?.includes("less than $5,200"))).toHaveLength(2);
+  await clean();
+});
+
 test("every question the calculator can ask has complete words for each kind of person", () => {
   const ids = codeList.questions.filter((q) => q.stored).map((q) => q.id);
   for (const lang of LANGUAGES) {

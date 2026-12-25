@@ -95,7 +95,7 @@ class ReturnQuestion(_Model):
         default=None, description="Other words: the spouse died in the year, or a joint return counts what both spouses have. "
                                   "The last four, of a dependent: which rule says who can list the person (people.CLAIMS); "
                                   "own_child also where the home of a child decides about a surviving spouse.")
-    amount: int | None = Field(default=None, description="The dollars the question names: the year's income limit.")
+    amount: str | None = Field(default=None, description="The dollars the question names, as '5200.00': the year's income limit.")
     documents: list[str] = Field(default_factory=list, description="The documents it is about.")
     year: int | None = None
     treaty: TreatyOffer | None = None
@@ -220,7 +220,7 @@ class _Asked:
             note=more.pop("note", None) or (
                 self.joint if question is FILING_STATUS and residence.married_for_year(self.profile, self.year) else None),
             variant=self.variant(question.id, person),
-            amount=people.income_limit(self.year) if question.id == "income_under_limit" else None,
+            amount=f"{people.income_limit(self.year)}.00" if question.id == "income_under_limit" else None,
             year=more.pop("year", None) or (self.arrival_year() if question.id == _ARRIVAL else None),
             **{**({} if readable else {"problem": "answer_not_readable"}), **more})
 

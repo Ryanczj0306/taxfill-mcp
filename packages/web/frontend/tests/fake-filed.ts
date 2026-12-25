@@ -7,7 +7,7 @@ export type Refusal = { error: { code: string; params: Record<string, unknown> }
 export const ROUTES = routes as unknown as {
   filed_empty: FiledRecord; filed: FiledRecord; import_preview: Preview; lines_refused: Refusal;
   questions_round: ReturnQuestions; questions_elsewhere: ReturnQuestions; questions_first_year_choice: ReturnQuestions;
-  questions_answered: ReturnQuestions; questions_filing_status: ReturnQuestions; questions_without_w2: ReturnQuestions;
+  questions_answered: ReturnQuestions; questions_filing_status: ReturnQuestions; questions_without_w2: ReturnQuestions; questions_family: ReturnQuestions;
   checkup_differences: CheckupView;
 };
 export const refuse = (status: number, code: string, params: object = {}): Reply => ({ status, body: { error: { code, params } } });
