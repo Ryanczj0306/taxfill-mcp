@@ -492,6 +492,12 @@ def _shown_dependent(row: Mapping[str, Any]) -> dict[str, Any]:
             "us_status": "no" if us is False else None if us is None or only is None else "canada_mexico" if only else "us"}
 
 
+def dependent_notes(f: Facts) -> list[dict[str, Any]]:
+    """The rows whose yes about citizenship or residency is from when the question held two in one."""
+    return [{"code": "us_status_split", "params": {"row": i}} for i, row in enumerate(f.get("household", "dependents") or [])
+            if row.get("is_us_citizen_national_or_resident") and row.get("only_resident_of_canada_or_mexico") is None]
+
+
 def _read_dependents(f: Facts, p: Person) -> Any:
     rows = f.get("household", "dependents")
     return [_shown_dependent(r) for r in rows] if rows else [] if f.extra.no_dependents else None

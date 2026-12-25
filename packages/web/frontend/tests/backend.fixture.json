@@ -809,6 +809,7 @@
   "trips_not_answered",
   "trips_overlap",
   "unknown_box",
+  "us_status_split",
   "year_not_over",
   "year_not_started"
  ],

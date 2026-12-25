@@ -18481,14 +18481,6 @@
      "person": "taxpayer"
     },
     "kind": "missing"
-   },
-   {
-    "code": "question_open",
-    "params": {
-     "question": "dependents",
-     "person": "taxpayer"
-    },
-    "kind": "missing"
    }
   ],
   "computed": null,

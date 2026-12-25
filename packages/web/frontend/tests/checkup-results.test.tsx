@@ -6,11 +6,11 @@ import { AppProvider } from "../src/app-context";
 import { byCause, cardId } from "../src/components/checkup/difference";
 import { cause, headline } from "../src/components/checkup/headline";
 import type { AmendmentView, CheckupView, LineDiff } from "../src/components/checkup/types";
-import { makeWords, placeOf, rulesOut } from "../src/components/checkup/words";
+import { makeWords, placeOf, problemList, rulesOut } from "../src/components/checkup/words";
 import { LanguageProvider, translate, type MessageKey, type Params } from "../src/i18n";
 import { en as texts } from "../src/i18n/en";
 import { zh as zhTexts } from "../src/i18n/zh";
-import type { DocumentKind, Language } from "../src/lib/api";
+import type { DocumentKind, Interview, Language } from "../src/lib/api";
 import { DRAFT, filedDrafts, type FiledDraft } from "../src/lib/filed";
 import { interviewStore } from "../src/lib/interview-store";
 import { boxNumber, kindForYear, splitLabel } from "../src/lib/paper";
@@ -987,6 +987,24 @@ test("a long source is named by its title and page, not by its quotation", async
 
 const inWords = (view: CheckupView, language: Language = "en") =>
   makeWords(say(language), language, { id: "r_1", year: 2025, documents: view.documents, counts: view.count_lines });
+
+test("a fact in the list of dependents goes by its name there, and leads to the list", () => {
+  const household = { step: "household", id: "dependents", person: "taxpayer" };
+  const interview = { questions: [household] } as unknown as Interview;
+  for (const language of ["en", "zh"] as const) {
+    const t = say(language);
+    const words = makeWords(t, language, { id: "r_1", year: 2025, documents: [], interview });
+    const asked = (question: string) => problemList(words, [{ code: "question_open", kind: "missing", params: { question, person: "dependent_1" } }])[0]!;
+    const { text, go } = asked("us_status");
+    expect(text).toContain(t("dependents.us_status"));
+    expect(text).toContain(t("dependents.why.us_status"));
+    expect(text).not.toContain(t("q.us_status.name"));
+    expect(asked("birth_date").text).toContain(t("dependents.why.birth_date"));
+    expect(go).toEqual({ to: "/returns/r_1/identity/household/taxpayer.dependents", text: t("questions.place.named", { question: t("q.dependents.name") }) });
+    // The other questions about a person are on the page of the questions.
+    expect(asked("lived_with_you").go!.to).toContain("/questions/dependent_1.lived_with_you");
+  }
+});
 
 test("the headline is the weightiest cause, in words, for every kind of result", () => {
   const said = (name: string, language: Language = "en") => headline(inWords(fixture[name]!, language), fixture[name]!).first;

@@ -538,6 +538,9 @@ person checks, signs and files.
     widow who had a baby in January 2025 could lose the rates of a couple ($1,079 on $64,000 of wages).
   - *A typing mistake in the list of dependents:* putting one letter of a name right deleted the answers about everybody on
     the list. They now stay with the person, and go only with somebody who leaves the list or is replaced.
+  - *A dependent's citizenship or tax residency* was named on the results page by the words for the person's own visa status.
+    It now goes by its own name with its own reason, the link leads to the list, and an answer from before the question was
+    split says that it has to be chosen again.
   - *Married to a nonresident, and head of household:* the deductions for tips, overtime and seniors, and the credits for care,
     education and low income, were given although the law still sees a married person.
   - *A spouse who died before turning 65* counted as 65, by the year of birth alone. The day is now asked for when it decides.

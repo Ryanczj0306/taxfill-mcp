@@ -381,6 +381,9 @@ export const interview: Record<keyof typeof english, string> = {
   "dependents.us_status": "公民或税务居民身份",
   "dependents.us_status.help":
     "持 H-4 签证的孩子，在美国待够天数后往往是税务居民；持 F-2 或 J-2 签证的孩子通常不是。如果你是美国公民或国民，你收养的、全年和你同住的孩子按公民算。",
+  "dependents.us_status.chosen": "已选：{name}",
+  "dependents.why.us_status": "这个人能不能算受抚养人、能带来哪些抵免，也要看是不是美国公民或税务居民。",
+  "dependents.why.birth_date": "有些规则和抵免要看这个人的年龄。",
   "dependents.us_status.us": "美国公民、美国国民或美国税务居民",
   "dependents.us_status.canada_mexico": "都不是，但住在加拿大或墨西哥",
   "dependents.us_status.no": "都不是",

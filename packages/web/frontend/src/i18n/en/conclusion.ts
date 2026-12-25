@@ -183,6 +183,7 @@ export const conclusion = {
   "code.stated_differs_from_trips": "For {year}, the trips give {from_trips} days and your own count is {stated}. Your count is used.",
   "code.stated_counts_future_days": "Your count for {year} includes days that are still to come.",
   "code.first_day_unknown": "The first day in the US in {year} cannot be worked out from these answers.",
+  "code.us_status_split": "This question was split in two. Please choose again.",
   "code.recorded_elsewhere": "The days for {year} were recorded by another program and are kept. Enter your own count to replace them.",
   "code.periods_overlap": "Periods {period} and {other} overlap. Only one status can apply on a day.",
   "code.open_period_not_last": "Period {period} has no last day, but period {other} starts later.",

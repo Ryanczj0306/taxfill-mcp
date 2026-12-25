@@ -176,6 +176,7 @@ export const conclusion: Record<keyof typeof english, string> = {
   "code.stated_differs_from_trips": "{year} 年，按行程算是 {from_trips} 天，你自己填的是 {stated} 天。以你填的为准。",
   "code.stated_counts_future_days": "你填的 {year} 年天数里，包含了还没到的日子。",
   "code.first_day_unknown": "根据这些回答，算不出 {year} 年在美国的第一天。",
+  "code.us_status_split": "这道题现在分得更细了，请重新选一次。",
   "code.recorded_elsewhere": "{year} 年的天数由另一个程序记录，已经保留。想换掉的话，请自己填一个天数。",
   "code.periods_overlap": "第 {period} 段和第 {other} 段重叠了。同一天只能有一种身份。",
   "code.open_period_not_last": "第 {period} 段没有结束日期，但第 {other} 段开始得更晚。",

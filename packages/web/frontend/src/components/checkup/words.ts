@@ -20,6 +20,8 @@ const MONEY = new Set(["amount", "limit", "short_term", "long_term", "expected",
   "other_amount", "used", "education_credit", "bill", "state_tax", "wages", "state_wages"]);
 /** Names in a sentence before "and N more". */
 const SHOWN = 5;
+/** What the list of dependents says of each person. */
+const LISTED: ReadonlySet<string> = new Set(["birth_date", "has_ssn", "us_status"]);
 /** So many lines of a schedule still have their numbers in a sentence. */
 const FEW = 3;
 /** Texts whose lines come with their forms, which a sentence names once each. */
@@ -86,9 +88,12 @@ export function makeWords(t: T, locale: string, { id, year, documents, interview
     const [, owner = who, name = String(key)] = /^([^.]+)\.(.+)$/.exec(String(key)) ?? [];
     return { id: name, owner };
   };
+  /** A fact of a dependent that stands in the list of dependents, not among the questions. */
+  const inList = (name: string, owner: string) => owner.startsWith("dependent_") && LISTED.has(name);
   const question = (key: unknown, who?: string) => {
     const { id: name, owner } = split(key, who);
-    const text = questionText(t, { id: name, person: owner === "spouse" ? "spouse" : "taxpayer" }, "name", year);
+    // The question of this name is about the visa of the person who files.
+    const text = name === "us_status" && inList(name, owner) ? t("dependents.us_status") : questionText(t, { id: name, person: owner === "spouse" ? "spouse" : "taxpayer" }, "name", year);
     if (owner === "taxpayer" || name === "resident_all_year") return text; // that one is about the spouse by its name
     return owner === "spouse" ? t("conclusion.spouse_fact", { name: text }) : t("answer.pair", { name: person(owner), value: text });
   };
@@ -96,7 +101,7 @@ export function makeWords(t: T, locale: string, { id, year, documents, interview
   /** What the answer decides, in a sentence. */
   const why = (key: unknown, who?: string) => {
     const { id: name, owner } = split(key, who);
-    const own = keyOr(`head.why.${name}`, "q.other.prompt");
+    const own = keyOr(inList(name, owner) ? `dependents.why.${name}` : `head.why.${name}`, "q.other.prompt");
     return own === "q.other.prompt" ? questionText(t, { id: name, person: owner === "spouse" ? "spouse" : "taxpayer" }, "why", year) : t(own);
   };
 
@@ -330,7 +335,8 @@ export function makeWords(t: T, locale: string, { id, year, documents, interview
   /** The page with just these lines, or with all of them. */
   const linesLink = (lines: LineRef[]) => link("lines", lines.length > 0 ? from(linesPath(id, lines)) : to.lines);
   const questionLink = (key: unknown, who?: string) => {
-    const { id: name, owner } = split(key, who);
+    const given = split(key, who);
+    const { id: name, owner } = inList(given.id, given.owner) ? { id: "dependents", owner: "taxpayer" } : given;
     const asked = interview?.questions.find((q) => q.id === name && q.person === owner);
     const at = `${owner}.${name}`;
     return { to: asked ? from(identityPath(id, asked.step, at)) : questionsPath(id, at), text: t("questions.place.named", { question: question(at) }) };

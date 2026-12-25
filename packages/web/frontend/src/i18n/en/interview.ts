@@ -388,6 +388,9 @@ export const interview = {
   "dependents.us_status": "Citizenship or tax residency",
   "dependents.us_status.help":
     "A child on an H-4 visa is often a tax resident after enough days in the US. A child on an F-2 or J-2 visa is usually not. A child whom you adopted, and who lived with you all year, counts like a citizen if you are a US citizen or national.",
+  "dependents.us_status.chosen": "Chosen: {name}",
+  "dependents.why.us_status": "Whether this person can be a dependent, and which credits that brings, also depends on citizenship or tax residency.",
+  "dependents.why.birth_date": "Some rules and credits depend on this person’s age.",
   "dependents.us_status.us": "US citizen, US national or US tax resident",
   "dependents.us_status.canada_mexico": "None of these, but lives in Canada or Mexico",
   "dependents.us_status.no": "None of these",

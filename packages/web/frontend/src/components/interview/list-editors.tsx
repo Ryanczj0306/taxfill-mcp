@@ -1,5 +1,5 @@
 import { Plus } from "lucide-react";
-import { useId, useRef } from "react";
+import { useId, useRef, type ReactNode } from "react";
 import { Checkbox, Choices, DateField, Field, Input, RowCard, Select, Suggestion } from "@/components/fields";
 import { focusDate, useNewRow, type EditorProps } from "@/components/interview/editor";
 import { Button } from "@/components/ui/button";
@@ -259,7 +259,7 @@ export function DependentsEditor({ question, draft, onChange, showProblems, labe
     field: "relationship" | "has_ssn" | "us_status",
     options: readonly string[],
     name: (code: string) => string,
-    hint?: string,
+    hint?: ReactNode,
   ) => (
     <Field label={t(`dependents.${field}`)} hint={hint}>
       {(ids) => (
@@ -274,6 +274,9 @@ export function DependentsEditor({ question, draft, onChange, showProblems, labe
       )}
     </Field>
   );
+  const usStatus = (code: string) => t(keyOr(`dependents.us_status.${code}`, "dependents.not_sure"));
+  /** The rows with a yes from when the question held two in one. */
+  const split = new Set((question.notes ?? []).flatMap(({ code, params }) => (code === "us_status_split" ? [params.row] : [])));
   const relationships = (stored: string) => [...new Set([...(question.options ?? []), ...(stored ? [stored] : [])])];
   const relationshipName = (code: string) => {
     const key = keyOr(`dependents.relationship.${code}`, "choose");
@@ -330,7 +333,18 @@ export function DependentsEditor({ question, draft, onChange, showProblems, labe
                       />
                       {pick(at, "has_ssn", ["yes", "no"], (code) => t(code as "yes"))}
                       <div className="sm:col-span-2">
-                        {pick(at, "us_status", ["us", "canada_mexico", "no"], (code) => t(`dependents.us_status.${code as "us"}`), t("dependents.us_status.help"))}
+                        {pick(
+                          at,
+                          "us_status",
+                          ["us", "canada_mexico", "no"],
+                          usStatus,
+                          <>
+                            {/* A phone cuts the long names in the closed list. */}
+                            {row.us_status && <span className="block text-ink">{t("dependents.us_status.chosen", { name: usStatus(row.us_status) })}</span>}
+                            {row.us_status === "" && split.has(at) && <span className="block text-ink">{t("code.us_status_split")}</span>}
+                            {t("dependents.us_status.help")}
+                          </>,
+                        )}
                       </div>
                     </div>
                   </RowCard>

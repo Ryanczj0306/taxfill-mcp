@@ -608,6 +608,24 @@ test("the longest name of an earlier form is also written out below its list", a
   expect(list).not.toHaveAccessibleDescription();
 });
 
+test("an old answer about a dependent that was split in two is asked again, and the choice is written out below its list", async () => {
+  fake.write("taxpayer.dependents", [{ name: "Ana Example", us_status: null }, { name: "Leo Example", us_status: null }]);
+  const real = fake.interview.bind(fake);
+  fake.interview = () => {
+    const now = real();
+    now.questions.find((q) => q.id === "dependents")!.notes = [{ code: "us_status_split", params: { row: 1 } }];
+    return now;
+  };
+  await open("/returns/r_1/identity/household");
+  const [ana, leo] = await screen.findAllByLabelText(en["dependents.us_status"]);
+  expect(ana).not.toHaveAccessibleDescription(new RegExp(en["code.us_status_split"]));
+  expect(leo).toHaveAccessibleDescription(new RegExp(en["code.us_status_split"]));
+  const name = en["dependents.us_status.us"];
+  await userEvent.selectOptions(leo!, name);
+  expect(leo).toHaveAccessibleDescription(new RegExp(`^Chosen: ${name}`));
+  expect(leo).not.toHaveAccessibleDescription(new RegExp(en["code.us_status_split"]));
+});
+
 test("a question can come in other words, in a year that is still running", async () => {
   const real = fake.interview.bind(fake);
   fake.interview = () => {

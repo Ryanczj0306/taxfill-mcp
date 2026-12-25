@@ -38,6 +38,7 @@ from taxfill_web.questions import (
     Question,
     at,
     counted_years,
+    dependent_notes,
     engine_id,
     following_year,
     form_years,
@@ -354,6 +355,8 @@ def _question(
     if q.control == "visa_periods":
         out["activities"] = ACTIVITIES
         out["notes"] = period_notes(value or [], f.value(*at(p, "immigration", "first_us_entry")))
+    if q.control == "dependents":
+        out["notes"] = dependent_notes(f)
     if q.id in OF_BOTH and may_file_jointly(f):
         out["variant"] = "couple"
     if q.control == "filed_forms":

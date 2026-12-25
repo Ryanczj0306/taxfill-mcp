@@ -507,7 +507,8 @@ def _has_dependents(profile: Profile) -> bool:
 
 def _dependents(profile: Profile, interview: Mapping[str, Any], problems: list[Problem]) -> list[Dependent]:
     if not _has_dependents(profile):
-        if not interview.get("no_dependents"):
+        # The questionnaire asks for the list once the marital status is known, and until then that question is the open one.
+        if not interview.get("no_dependents") and _of_household(profile, "marital_status") is not None:
             known = "taxpayer.dependents" not in (interview.get("unknown") or [])
             problems.append(Problem(
                 code="question_open" if known else "question_unknown", kind="missing" if known else "unknown",

@@ -91,7 +91,14 @@ def test_a_whole_return_from_a_workspace(save):
 def test_an_empty_workspace_asks_and_never_assumes(save):
     result = save({}, {})
     assert {p.kind for p in result.problems} == {"missing"}
-    assert {"us_status", "marital_status", "dependents"} <= open_questions(result)
+    assert {"us_status", "marital_status"} <= open_questions(result)
+    assert "dependents" not in open_questions(result)  # the questionnaire has the list once the marital status is known
+
+
+def test_the_list_of_dependents_is_open_once_the_marital_status_is_known(save):
+    profile, interview = plain()
+    del interview["no_dependents"]
+    assert "dependents" in open_questions(save(profile, interview, W2))
 
 
 def test_everything_open_is_listed_at_once(save):

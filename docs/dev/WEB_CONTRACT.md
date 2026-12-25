@@ -247,7 +247,7 @@ list (visa periods, trips, states, dependents) sets the rows aside in `interview
 | `visa_periods` | `[{"status": "F-1", "activity": "student" or null, "start": date, "end": date or null}]` |
 | `presence` | `{"trips": [{"left": date, "returned": date or null}], "no_trips": bool, "day_counts": {"2024": 300}}`; `computed`: `{"2025": {"days": 351 or null, "first_day": date or null, "source": "trips", "stated", "recorded", "before_entry" or null, "from_trips": 351 or null, "through": date or null}}` |
 | `state_periods` | `{"lived": [{"state", "start", "end"}], "worked": [{"state", "start", "end", "remote", "employer_state"}], "no_us_home": bool, "no_us_work": bool}` |
-| `dependents` | `[{"name", "relationship", "born", "has_ssn", "us_status"}]`, `[]` for none; `us_status` is `us`, `canada_mexico`, `no` or null. An old yes that did not say which reads as null |
+| `dependents` | `[{"name", "relationship", "born", "has_ssn", "us_status"}]`, `[]` for none; `us_status` is `us`, `canada_mexico`, `no` or null. An old yes that did not say which reads as null, with the note `us_status_split` (`row`) |
 | `filed_forms` | `{"2024": "1040" or "1040-NR" or "dual_status" or "1040_with_6013_election" or "not_filed" or "unknown"}` |
 
 Presence: from the first entry onward a person is in the US except for the trips. The day of leaving and the day of
