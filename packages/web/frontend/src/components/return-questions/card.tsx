@@ -245,6 +245,7 @@ function ControlFor({
         <Choices
           inline
           labelledBy={labelledBy}
+          describedBy={about["aria-describedby"]}
           value={draft === null ? null : draft ? "yes" : "no"}
           onPick={(value) => onChange(value === "yes", true)}
           options={[
@@ -257,6 +258,7 @@ function ControlFor({
       return (
         <Choices
           labelledBy={labelledBy}
+          describedBy={about["aria-describedby"]}
           value={(draft as string) || null}
           onPick={(value) => onChange(value, true)}
           options={question.options.map((code) => ({ value: code, text: option(code), hint: hint(code) }))}

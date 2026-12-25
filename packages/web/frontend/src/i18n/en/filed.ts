@@ -172,6 +172,8 @@ export const filed = {
   "questions.all_answered": "All questions here are answered",
   "questions.open": "{count} questions are open",
   "questions.open_one": "1 question is open",
+  "questions.added": "{count} new questions after your change",
+  "questions.added_one": "1 new question after your change",
   "questions.before": "{count} questions answered before",
   "questions.before_one": "1 question answered before",
   "return.filed.start": "Enter the return",

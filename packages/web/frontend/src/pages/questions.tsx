@@ -1,7 +1,7 @@
 import { ChevronDown } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useApp } from "@/app-context";
-import { SaidList } from "@/components/checkup/parts";
+import { LINK, SaidList } from "@/components/checkup/parts";
 import type { Problem } from "@/components/checkup/types";
 import { makeWords, problemList, type Said, type Words } from "@/components/checkup/words";
 import { ArrowText, ErrorNote, LoadingText, PageHeader, useAfterDraw, useGoTo } from "@/components/common";
@@ -100,10 +100,16 @@ function Round({
   const [order, setOrder] = useState<string[]>([]);
   /** Those that came while the person changed an answer given before: that list stands under the open questions. */
   const [later, setLater] = useState<string[]>([]);
+  /** The card the person was in last, and the one whose answer brought the first of those. */
+  const [touched, setTouched] = useState<string>();
+  const [cause, setCause] = useState<string>();
   const placed = [...order, ...later];
   const asked = sheet.questions.filter((q) => q.state !== "answered" || q.problem !== undefined).map(keyOf);
   const fresh = asked.filter((key) => !placed.includes(key) && !store.isTyping(key));
-  if (fresh.length > 0) opened ? setLater([...later, ...fresh]) : setOrder([...order, ...fresh]);
+  if (fresh.length > 0 && opened) {
+    setLater([...later, ...fresh]);
+    setCause(touched);
+  } else if (fresh.length > 0) setOrder([...order, ...fresh]);
   const seen = useRef(false);
   useEffect(() => {
     if (placed.length === 0) return;
@@ -117,6 +123,8 @@ function Round({
 
   const stuck = heldBack(store);
   const open = openQuestions(sheet).length;
+  // The changed card can itself have come down there, with an answer that no longer fits.
+  const added = openQuestions(sheet).filter((q) => later.includes(keyOf(q)) && keyOf(q) !== cause);
   const unknown = unknownAnswers(sheet).length > 0;
   const optional = [...shown, ...below].filter((q) => q.optional && q.state === "open").length;
   const outside = sheet.problems.filter((p) => p.kind === "out_of_scope");
@@ -135,8 +143,20 @@ function Round({
     </Card>
   );
   const card = (q: (typeof shown)[number]) => (
+    <div key={keyOf(q)} onFocusCapture={() => setTouched(keyOf(q))}>
+      {single(q)}
+      {cause === keyOf(q) && added[0] && (
+        <div className="mt-2 rounded-xl bg-accent-soft px-4 py-2 text-small">
+          <p>{t("questions.new")}</p>
+          <button type="button" className={LINK} onClick={() => document.getElementById(questionAnchor(keyOf(added[0]!)))?.focus()}>
+            {sayQuestion(t, words, added[0]).prompt}
+          </button>
+        </div>
+      )}
+    </div>
+  );
+  const single = (q: (typeof shown)[number]) => (
     <ReturnQuestionCard
-      key={keyOf(q)}
       question={q}
       store={store}
       words={words}
@@ -165,8 +185,8 @@ function Round({
       return after(() => summary.current?.focus());
     }
     // What was saved just now can have brought new questions: the results would only send the person back for them.
-    const added = openQuestions(store.get().sheet ?? sheet).find((q) => !known.includes(keyOf(q)));
-    if (added) after(() => document.getElementById(questionAnchor(keyOf(added)))?.focus());
+    const next = openQuestions(store.get().sheet ?? sheet).find((q) => !known.includes(keyOf(q)));
+    if (next) after(() => document.getElementById(questionAnchor(keyOf(next)))?.focus());
     else navigate(checkupPath(id));
   };
 
@@ -246,7 +266,14 @@ function Round({
             <div className="space-y-4 pt-3">{before.map(card)}</div>
           </details>
         )}
-        {below.length > 0 && <div className="space-y-4">{below.map(card)}</div>}
+        {below.length > 0 && (
+          <div className="space-y-4">
+            {added.length > 0 && (
+              <h2 className="text-heading font-semibold">{t(added.length === 1 ? "questions.added_one" : "questions.added", { count: added.length })}</h2>
+            )}
+            {below.map(card)}
+          </div>
+        )}
         <div className="flex border-t border-line pt-6">
           <Button className="ml-auto" onClick={() => void goOn()}>
             <ArrowText>

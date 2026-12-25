@@ -259,6 +259,38 @@ test("a card that somebody types in changes lists only when they leave the field
   await waitFor(() => expect(sent.at(-1)).toMatchObject({ value: "15000.00" }));
 });
 
+test("a changed answer that brings a question says so on its card, leads there, and the question stands under a heading", async () => {
+  for (language of LANGUAGES) {
+    fake.checkup.sheet = { revision: "", elsewhere: [], problems: [],
+      questions: [question({ id: "worked_outside_us", state: "answered", value: false, needed: false })] };
+    fake.checkup.round = (sheet) => {
+      if (!sheet.questions.some((q) => q.id === "blind")) sheet.questions.push(question({ id: "blind" }));
+    };
+    await open();
+    await userEvent.click(screen.getByText(say("questions.before_one")));
+    const changed = await card("q.worked_outside_us.prompt");
+    await userEvent.click(within(changed).getByRole("radio", { name: say("yes") }));
+    const added = await card("q.blind.prompt");
+    expect(screen.getByRole("heading", { level: 2, name: say("questions.added_one") })).toBeVisible();
+    const said = within(changed.parentElement!);
+    expect(said.getByText(say("questions.new"))).toBeVisible();
+    await userEvent.click(said.getByRole("button", { name: say("q.blind.prompt", { year: 2025 }) }));
+    expect(added).toHaveFocus();
+    await clean();
+    await userEvent.click(within(added).getByRole("radio", { name: say("no") }));
+    await waitFor(() => expect(screen.queryByText(say("questions.new"), { selector: "p:not([aria-live])" })).toBeNull());
+    cleanup();
+    forgetReturnQuestions();
+  }
+});
+
+test("the help of a question with choices is read out with it", async () => {
+  only({ id: "claimed_as_dependent", control: "yes_no" });
+  await open();
+  const help = say("q.claimed_as_dependent.help");
+  expect(within(await card("q.claimed_as_dependent.prompt")).getByRole("radiogroup")).toHaveAccessibleDescription(help);
+});
+
 test("yes or no is saved at once; a list only with its button; what comes next is added below", async () => {
   fake.checkup.round = (sheet) => {
     if (!sheet.questions.some((q) => q.id === "blind")) sheet.questions.splice(0, 0, question({ id: "blind" }));

@@ -152,6 +152,8 @@ export const filed: Record<keyof typeof english, string> = {
   "questions.all_answered": "这里的问题都回答了",
   "questions.open": "还有 {count} 个问题没有回答",
   "questions.open_one": "还有 1 个问题没有回答",
+  "questions.added": "改了回答以后，多了 {count} 个问题",
+  "questions.added_one": "改了回答以后，多了 1 个问题",
   "questions.before": "之前回答过的 {count} 个问题",
   "questions.before_one": "之前回答过的 1 个问题",
   "return.filed.start": "输入报税表",
