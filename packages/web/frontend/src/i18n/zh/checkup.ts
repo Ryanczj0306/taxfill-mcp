@@ -59,6 +59,10 @@ export const checkup: Record<keyof typeof english, string> = {
     "{document_id}的第 12 格在这里没有勾选。原件上勾选了，就在这里也勾选。原件上没有勾选，说明券商没有把成本报给 IRS，请填 Form 8949 的字母：持有不超过一年填 B，超过一年填 E。",
   "problem.document_box_missing.1042-S.10":
     "{document_id}的第 10 格在这里是空的。这是算作你已经交了的税，请照原件填写。如果原件上也是空的，就用第 7a 格加第 8 格，再减去第 9 格。",
+  "problem.document_box_missing.W-2.15_state":
+    "{document_id}的第 15 格在这里是空的。“Other”那一格里的缩写（比如 DI 或 PFML）代表什么，要看是哪个州。请照原件填写。如果原件上也是空的，就填你工作的那个州。",
+  "problem.document_box_missing.W-2.20":
+    "{document_id}的第 20 格在这里是空的。在加州，第 19 格可能是州残障保险（SDI），算州税；也可能是雇主自己的保险计划（VPDI），不算。请填原件上印的名称。如果原件上没有，请看工资单上写的是哪一种。",
   "problem.box_not_readable": "{document_id}第 {box} 格填的内容用不了。请对照原件重新填写。",
   "problem.box_not_readable.1099-B.applicable_8949_checkbox":
     "{document_id}上填的 Form 8949 字母用不了。它应该是 A、B、D 或 E；券商不知道你持有了多久时是 X。请对照原件重新填写。",
@@ -79,7 +83,8 @@ export const checkup: Record<keyof typeof english, string> = {
     "{document_id}属于{owner}。这份报税表只包括你自己，所以不能算进去。如果是分开报税，请从这里删除它。",
   "problem.w2_code_not_covered":
     "{document_id}第 {box} 格有代码 {w2_code}，TaxFill 不计算它带来的影响。W-2 背面有代码的说明。",
-  "problem.box_14_not_covered": "{document_id}第 {box} 格有 TaxFill 不认识的内容。请对照原件，或者问雇主它代表什么。",
+  "problem.box_14_not_covered":
+    "{document_id}第 {box} 格有 TaxFill 不认识的内容。请对照原件，或者问雇主它代表什么。如果它不属于第 15 格的那个州，请把州名的缩写写在前面，比如“NJ DI”。",
   "problem.negative_amount": "{document_id}第 {box} 格是负数，TaxFill 不计算这种情况。请核对原件。",
   "problem.negative_amount.named": "{document_id}的“{box}”是负数，TaxFill 不计算这种情况。请核对原件。",
   "problem.paystub_of_another_year": "{document_id}上的发薪日期不在 {year} 年。请核对原件，或者输入 {year} 年的工资单。",
@@ -308,6 +313,14 @@ export const checkup: Record<keyof typeof english, string> = {
     "这里的数字把 OPT 期间的工作当作税收协定里的学生工作。协定和国税局第 901 号出版物（Publication 901）都没有明确这样说。这是你自己的立场，请保存能支持它的材料，国税局可能有不同看法。",
   "note.state_tax_on_exempt_wages_left_out":
     "协定免税的那部分工资所交的州税，没有算进扣除，按 W-2 第 16 格的比例分摊。怎样分摊只是对规则的一种理解，所以这是你自己的立场。",
+  "note.voluntary_plan_not_deducted":
+    "{document_id}的第 {box} 格有 {amount} 交给了自愿或私人的保险计划，比如加州的 VPDI 或夏威夷的 TDI。按国税局第 17 号出版物（Publication 17）第 11 章，这种钱不能扣除，所以没有算进去。",
+  "note.flat_local_tax_not_deducted":
+    "{document_id}的第 {box} 格有 {amount} 是在当地工作就要交的固定金额的地方税，比如宾州的 LST。它和收入多少无关，不算所得税，所以没有扣除。",
+  "note.new_york_insurance_not_deducted":
+    "{document_id}的第 {box} 格有 {amount} 是纽约州残障保险或带薪家事假保险的钱。W-2 上没有写由谁承保，所以没有扣除。只有由州政府自己的保险机构 New York State Insurance Fund（NYSIF）承保时，它才确定算州税。工作场所张贴的保险通知上有承保方的名称，也可以问雇主。如果是 NYSIF，请在这里那一格的末尾加上“; NYSIF”。",
+  "note.wa_cares_not_deducted":
+    "{document_id}的第 {box} 格有 {amount} 是 WA Cares 的保费。国税局的出版物没有说明它算不算州税，所以没有扣除。如果要扣除，那是你自己的立场。",
   "note.treaty_rates_not_claimed":
     "你的国家的税收协定，对其中一些收入可能有更低的税率。因为没有申请协定税率，这里按 30% 计算。要不要申请，由你决定。",
   "note.payer_treated_as_us_person":

@@ -1,0 +1,75 @@
+id: nw16_pennsylvania_local_services_tax
+scope: nonresident_wages
+story: F-1 graduate on OPT in Pennsylvania, single, no treaty. The township takes 1% of the pay as earned income tax, which is an
+  income tax, and 52 a year as local services tax (LST), which is not. The contribution to the state unemployment fund counts.
+facts:
+  tax_year: 2025
+  filing_status: single
+  people:
+  - name: Piotr
+    born: '1997-06-21'
+    citizen_and_resident_of: Brazil
+    visa_timeline:
+    - F-1 from 2022-08-20 through 2025-12-31
+    days_in_us:
+      '2025': 365
+    blind: false
+    exempt_days_2025: 365
+    days_counted_2025: 0
+  documents:
+  - form: W-2
+    for: Piotr
+    box_1: 75000
+    box_2: 11300
+    box_14: SUI 52.50; LST 52.00
+    box_15: PA
+    box_17: 2302.50
+    box_19: 750
+    box_20: EXAMPLE TWP
+  answers:
+    digital_assets: false
+    estimated_tax_paid: 0
+    green_card: false
+    took_steps_for_green_card: false
+    other_income: none
+expected:
+  form: 1040-NR
+  lines:
+    1a: 75000
+    1z: 75000
+    '9': 75000
+    11a: 75000
+    11b: 75000
+    '12': 3105
+    '14': 3105
+    '15': 71895
+    '16': 10727
+    '18': 10727
+    '22': 10727
+    '24': 10727
+    25a: 11300
+    25d: 11300
+    '33': 11300
+    '34': 573
+    35a: 573
+  schedule_a_1040nr:
+    1a: 3105
+    1b: 3105
+    '8': 3105
+  refund: 573
+working:
+- 'SUI 52.50 = .07% of 75,000, withheld from every employee: "Pennsylvania Unemployment Compensation Fund" (Pub. 17 (2025) p. 97)'
+- 'LST: a fixed 52 a year for working in the municipality (Act 7 of 2007). "You can deduct an occupational tax charged at a flat
+  rate by a locality for the privilege of working ... you can''t claim them as a deduction for taxes elsewhere on your return"
+  (Pub. 529 (2017) p. 5), and an employee''s miscellaneous deductions ended with 2017'
+- 'Schedule A (Form 1040-NR) line 1a: 2,302.50 + 750.00 + 52.50 = 3,105.00; lines 1b and 8 = 3,105 -> line 12'
+- 'Line 15: 75,000 - 3,105 = 71,895'
+- 'Line 16: Tax Table, row at least 71,850 but less than 71,900, column Single = 10,727 (i1040gi 2025, Tax Table pp. 68-79)'
+- 'Line 34: 11,300 - 10,727 = 573 refund'
+refuse: []
+doubts:
+- Worked by the one who wrote this part, from the texts quoted here and before the calculator ran.
+- 'Second person: the reviewer of this part worked the same facts by hand and has the same tax, 10,727, and refund, 573.'
+must_not_be:
+- Schedule A line 1a = 3,157 (with the LST)
+- line 34 = 584

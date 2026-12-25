@@ -823,6 +823,113 @@ def test_state_tax_on_wages_that_a_treaty_exempts():
     assert "only_a_reading" not in {n.code for n in both.totals.notes} and both.totals.still_open == 195
 
 
+PLAN = {"kinds": ["voluntary_plan"], "boxes": ["14a"]}
+
+
+def test_a_voluntary_plan_deducted_as_state_tax():
+    # Pub. 17 (2025) p. 97: contributions to a voluntary plan aren't deductible. 40,000 - 1,000 = 39,000, middle 39,025: 4,444.50 ->
+    # 4,445. The return took 480 more: 38,520, middle 38,525: 1,192.50 + 12% x 26,600 = 4,384.50 -> 4,385. 60 too little.
+    given = abroad.facts("Brazil", w2(b1="40000", b2="4500", b14a="VPDI 480.00", b15_state="CA", b17="1000"))
+    whole = {"1a": 1480, "1b": 1480, "8": 1480}
+    main = {"12": 1480, "14": 1480, "15": 38520, "16": 4385, "18": 4385, "22": 4385, "24": 4385, "34": 115, "35a": 115}
+    sent = sent_with(given, sched_a_nr=whole, f1040nr=main)
+    paid = FilingHistory(filed_on=date(2026, 4, 1), refund_received=115, irs_changed=False, amended_before=False, payments=[])
+    found = run(sent, given, paid)
+    told = [("not_state_tax", {"amount": 480, "documents": ["w0"], **PLAN})]
+    assert causes(found) == {"sched_a_nr.1a": told} and money(found) == (4445, 4500, -60)
+    assert found.totals.still_open == -60 and "only_a_reading" not in {n.code for n in found.totals.notes}
+    draft = amendment_draft(found, sent, paid)
+    assert draft.missing == [] and (
+        "The original return deducted $480 for a voluntary or private insurance plan as state income tax. It is not deductible."
+        in draft.explanation)
+    # Only the main form was typed.
+    alone = filed(form="1040-NR", **{f"l{n}": a for n, a in {**abroad.amounts(compute_return(given)), **main}.items()})
+    assert causes(run(alone, given))["f1040nr.12"] == told
+    # The return as it should have been, and one that is off by something else.
+    assert run(sent_with(given), given).line_diffs == []
+    other = run(sent_with(given, sched_a_nr={"1a": 1300, "1b": 1300, "8": 1300}, f1040nr={"12": 1300}), given)
+    assert [code for code, _ in causes(other)["sched_a_nr.1a"]] == ["documents_differ"]
+
+
+def test_a_flat_tax_and_a_plan_on_schedule_a():
+    # Box 17 3,000 and SUI 42; beside them LST 52 in box 14 and 48 in a box 19 that is LST too. Line 5a is 3,042.
+    paid = common.w2("60000", "7000", b14a="SUI 42.00; LST 52.00", b15_state="PA", b17="3000", b19="48", b20="LST")
+    given = common.facts(paid, itemizable_items="yes", mortgage_fully_deductible=True, itemized_amounts={"mortgage_interest": D(14000)})
+    assert compute_return(given).forms["f1040"]["12e"].amount == 17042
+    flat = lambda amount, *boxes: ("not_state_tax", {  # noqa: E731
+        "amount": amount, "documents": ["d0"], "boxes": list(boxes), "kinds": ["flat_local_tax"]})
+    for more, told in ((100, flat(100, "19", "14a")), (52, flat(52, "14a")), (48, flat(48, "19"))):
+        five, whole = 3042 + more, 17042 + more
+        lines = {"5a": five, "5d": five, "5e": five, "7": five, "17": whole}
+        assert causes(run(sent_with(given, sched_a=lines, f1040={"12e": whole}), given))["sched_a.5a"] == [told]
+        alone = filed(**{f"l{n}": a for n, a in {**common.amounts(compute_return(given)), "12e": whole}.items()})
+        assert causes(run(alone, given))["f1040.12e"] == [told]
+
+
+def test_a_plan_that_made_schedule_a_the_larger_one():
+    # 1,700 + 100 + 14,000 = 15,800 on the return. Without the plan 15,700, so the standard deduction of 15,750 is the larger one.
+    given = common.facts(common.w2("70000", "9000", b14a="VPDI 100.00", b17="1700"), itemizable_items="yes",
+                         mortgage_fully_deductible=True, itemized_amounts={"mortgage_interest": D(14000)})
+    lines = {"5a": 1800, "5d": 1800, "5e": 1800, "7": 1800, "8a": 14000, "8e": 14000, "10": 14000, "17": 15800}
+    found = causes(run(sent_with(given, sched_a=lines, f1040={"12e": 15800}), given))
+    assert found["f1040.12e"] == [("not_state_tax", {"amount": 100, "documents": ["d0"], **PLAN}), ("itemized_on_return", {})]
+
+
+def test_wa_cares_is_a_reading():
+    # 263 for paid leave counts: 40,000 - 263 = 39,737, middle 39,725: 1,192.50 + 12% x 27,800 = 4,528.50 -> 4,529. Nobody has
+    # said what the 232 for WA Cares are. The return deducted them: 39,505, middle 39,525: 4,504.50 -> 4,505. No debt, no draft.
+    given = abroad.facts("Brazil", w2(b1="40000", b2="4600", b14a="WA PFML 263.00; WA CARES FUND 232.00"))
+    whole = {"1a": 495, "1b": 495, "8": 495}
+    sent = sent_with(given, sched_a_nr=whole, f1040nr={
+        "12": 495, "14": 495, "15": 39505, **dict.fromkeys(("16", "18", "22", "24"), 4505), "34": 95, "35a": 95})
+    paid = FilingHistory(filed_on=date(2026, 4, 1), refund_received=95, irs_changed=False, amended_before=False, payments=[])
+    found = run(sent, given, paid)
+    assert causes(found) == {"sched_a_nr.1a": [("wa_cares_deducted", {"amount": 232, "documents": ["w0"], "boxes": ["14a"]})]}
+    assert [n.code for n in found.totals.notes] == ["only_a_reading"] and money(found)[2] == -24
+    draft = amendment_draft(found, sent, paid)
+    assert [m.code for m in draft.missing] == ["only_a_reading"] and draft.result is None
+
+
+def test_new_yorks_insurance_is_open():
+    # 40,000 - 1,000 = 39,000: 4,445. The return deducted 385.73 more: 1,386, 38,614, middle 38,625: 1,192.50 + 12% x 26,700 =
+    # 4,396.50 -> 4,397. The form does not name the insurer, so nobody can say that the 48 are owed.
+    paid = dict(b1="40000", b2="4500", b14a="NYSDI 31.20; NYPFL 354.53", b15_state="NY", b17="1000")
+    given = abroad.facts("Brazil", w2(**paid))
+    whole = {"1a": 1386, "1b": 1386, "8": 1386}
+    sent = sent_with(given, sched_a_nr=whole, f1040nr={
+        "12": 1386, "14": 1386, "15": 38614, **dict.fromkeys(("16", "18", "22", "24"), 4397), "34": 103, "35a": 103})
+    history = FilingHistory(filed_on=date(2026, 4, 1), refund_received=103, irs_changed=False, amended_before=False, payments=[])
+    found = run(sent, given, history)
+    assert causes(found) == {"sched_a_nr.1a": [(
+        "new_york_insurance_deducted", {"amount": 386, "documents": ["w0"], "boxes": ["14a"]})]}
+    assert [n.code for n in found.totals.notes] == ["only_a_reading"] and money(found)[2] == -48
+    draft = amendment_draft(found, sent, history)
+    assert [m.code for m in draft.missing] == ["only_a_reading"] and draft.result is None
+    # Only the part for disability on it: 31.
+    part = sent_with(given, sched_a_nr={"1a": 1031, "1b": 1031, "8": 1031}, f1040nr={"12": 1031})
+    assert causes(run(part, given))["sched_a_nr.1a"] == [(
+        "new_york_insurance_deducted", {"amount": 31, "documents": ["w0"], "boxes": ["14a"]})]
+    # With the insurer's name the return is right.
+    assert run(sent, abroad.facts("Brazil", w2(**paid | {"b14a": paid["b14a"] + "; NYSIF"})), history).line_diffs == []
+
+
+def test_a_plan_beside_the_share_of_a_treaty():
+    # 5,000 of 30,000 is exempt: 750 of the 900 in box 17 count. The return deducted all of it, and the 360 for the plan.
+    given = abroad.facts("China", w2(b1="30000", b2="2000", b14a="VPDI 360.00", b16="30000", b17="900"), **abroad.CHINA)
+    share = ("state_tax_on_exempt_wages", {"state_tax": 900, "expected": 750, "wages": 25000, "state_wages": 30000})
+    plan = ("not_state_tax", {"amount": 360, "documents": ["w0"], **PLAN})
+    for amount, told in ((900, [share]), (1260, [share, plan]), (1110, [plan])):
+        sent = sent_with(given, sched_a_nr={"1a": amount, "1b": amount, "8": amount}, f1040nr={"12": amount})
+        assert causes(run(sent, given))["sched_a_nr.1a"] == told
+
+
+def test_a_plan_in_a_split_year():
+    # 1,500 on Schedule A of the return, 500 on the statement's; the return has the 720 of the plan on its own.
+    given = split.facts(w2(b1="60000", b2="6000", b14a="VPDI 720.00", b17="2000"), nonresident_period_state_tax=D(500))
+    sent = sent_with(given, "f1040nr", sched_a={"5a": 2220, "5d": 2220, "5e": 2220, "7": 2220, "17": 2220}, f1040={"12e": 2720})
+    assert causes(run(sent, given))["sched_a.5a"] == [("not_state_tax", {"amount": 720, "documents": ["w0"], **PLAN})]
+
+
 def test_a_tax_that_only_another_filing_status_brings():
     # Forms 8959 and 8960: over 250,000 on a joint return, over 125,000 on a separate one. One of the two earns 132,000: 0.9%
     # of 7,000 = 63. The joint return owes none of it, so it left nothing out.

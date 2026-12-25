@@ -61,6 +61,10 @@ export const checkup = {
     "Box 12 of {document_id} is not checked here. Check it if it is checked on the paper. If it is not, the broker did not report the cost to the IRS: enter the letter for Form 8949, B if you held it for one year or less, E if longer.",
   "problem.document_box_missing.1042-S.10":
     "Box 10 of {document_id} is empty here. It is the tax that counts as already paid for you. Copy it from the paper. If it is blank there, add boxes 7a and 8 and take off box 9.",
+  "problem.document_box_missing.W-2.15_state":
+    "Box 15 of {document_id} is empty here. The state decides what a label in the box “Other” stands for, such as DI or PFML. Enter it from the paper. If it is blank there too, enter the state you worked in.",
+  "problem.document_box_missing.W-2.20":
+    "Box 20 of {document_id} is empty here. In California, box 19 can be state disability insurance (SDI), which counts as state tax, or your employer’s own plan (VPDI), which does not. Enter the name printed there. If there is none, your pay stub shows which one it was.",
   "problem.box_not_readable":
     "What is entered in box {box} of {document_id} cannot be used. Compare it with the paper and enter it again.",
   "problem.box_not_readable.1099-B.applicable_8949_checkbox":
@@ -85,7 +89,7 @@ export const checkup = {
   "problem.w2_code_not_covered":
     "Box {box} of {document_id} has the code {w2_code}. TaxFill does not work out what follows from it. The back of the W-2 explains the code.",
   "problem.box_14_not_covered":
-    "Box {box} of {document_id} has an entry that TaxFill does not know. Compare it with the paper, or ask the employer what it stands for.",
+    "Box {box} of {document_id} has an entry that TaxFill does not know. Compare it with the paper, or ask the employer what it stands for. If it belongs to another state than the one in box 15, write that state first, for example “NJ DI”.",
   "problem.negative_amount":
     "Box {box} of {document_id} has a minus amount. TaxFill does not work out returns with one. Check the paper.",
   "problem.negative_amount.named":
@@ -344,6 +348,14 @@ export const checkup = {
     "The figures treat work on OPT as a student’s work under the treaty. Neither the treaty nor IRS Publication 901 says so plainly. This is your own position, so keep papers that support it. The IRS may see it differently.",
   "note.state_tax_on_exempt_wages_left_out":
     "State tax on pay that the treaty makes exempt was left out of the deductions, in proportion to box 16. How to share it out is one reading of the rules, and so your own position.",
+  "note.voluntary_plan_not_deducted":
+    "Box {box} of {document_id} shows {amount} for a voluntary or private insurance plan, such as VPDI in California or TDI in Hawaii. It is not deducted, because IRS Publication 17, chapter 11, does not allow that.",
+  "note.flat_local_tax_not_deducted":
+    "Box {box} of {document_id} shows {amount} of a flat local tax for having a job there, such as LST in Pennsylvania. It is not deducted, because it does not depend on what you earn. So it is not an income tax.",
+  "note.new_york_insurance_not_deducted":
+    "Box {box} of {document_id} shows {amount} for New York’s disability or family leave insurance. It is not deducted, because the W-2 does not say who the insurer is. It counts as state tax for certain only if the insurer is the state’s own, the New York State Insurance Fund (NYSIF). A notice at your workplace names the insurer, and your employer can tell you. If it is NYSIF, add “; NYSIF” at the end of that box here.",
+  "note.wa_cares_not_deducted":
+    "Box {box} of {document_id} shows {amount} for WA Cares. It is not deducted, because the IRS publications do not say whether it counts as state tax. Deducting it would be your own position.",
   "note.treaty_rates_not_claimed":
     "Your country’s treaty may have a lower rate for some of this income. The figures use 30%, because no treaty rate was claimed. That is your decision.",
   "note.payer_treated_as_us_person":

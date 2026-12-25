@@ -240,6 +240,11 @@
    "first_year_choice_available": [],
    "first_year_choice_closed": [],
    "first_year_choice_statement_needed": [],
+   "flat_local_tax_not_deducted": [
+    "amount",
+    "box",
+    "document_id"
+   ],
    "foreign_tax_credit_not_claimed": [],
    "foreign_tax_over_the_tax_is_lost": [
     "amount"
@@ -252,6 +257,11 @@
    "interest_not_taxed": [],
    "itemized_larger_than_standard": [],
    "main_home_not_answered": [],
+   "new_york_insurance_not_deducted": [
+    "amount",
+    "box",
+    "document_id"
+   ],
    "newer_paystub_exists": [
     "documents"
    ],
@@ -308,6 +318,16 @@
    "treaty_teacher_not_checked": [],
    "underpayment_penalty_not_figured": [],
    "vehicle_number_needed": [],
+   "voluntary_plan_not_deducted": [
+    "amount",
+    "box",
+    "document_id"
+   ],
+   "wa_cares_not_deducted": [
+    "amount",
+    "box",
+    "document_id"
+   ],
    "work_authorization_not_answered": [],
    "year_not_over_yet": [
     "until"
@@ -459,6 +479,11 @@
     "amount",
     "threshold"
    ],
+   "new_york_insurance_deducted": [
+    "amount",
+    "boxes",
+    "documents"
+   ],
    "no_standard_deduction_nonresident": [],
    "no_standard_deduction_split_year": [],
    "not_carried": [
@@ -467,6 +492,12 @@
     "line"
    ],
    "not_in_facts": [],
+   "not_state_tax": [
+    "amount",
+    "boxes",
+    "documents",
+    "kinds"
+   ],
    "not_taxed_here": [
     "boxes",
     "documents"
@@ -564,6 +595,11 @@
    "treaty_standard_deduction_not_used": [
     "expected",
     "itemized"
+   ],
+   "wa_cares_deducted": [
+    "amount",
+    "boxes",
+    "documents"
    ]
   },
   "fica": {

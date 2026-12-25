@@ -1688,8 +1688,14 @@ def _deductions_payments_questions(profile: Profile, out: list[IntakeQuestion], 
         schedule = "dual"
     else:   # nonresident, or a visa filer whose residency is not settled yet
         schedule = "1040nr"
-    nr_items = (f"state or local income tax beyond the state income tax withheld on a W-2 (local income tax, state "
-                f"estimated payments made during {yr}); gifts to U.S. charities")
+    # A contribution to a state's fund is state income tax on that line 1a too: "employee payments of State income tax"
+    # (Rev. Rul. 2025-4, holding 1). What of box 14 is none: compute/w2.py.
+    nr_items = (f"state or local income tax beyond the state income tax withheld on a W-2 (a state disability or family "
+                f"leave contribution in W-2 {box14}, local income tax, state estimated payments made during {yr}); gifts "
+                f"to U.S. charities")
+    not_counted = ("A voluntary or private plan (VPDI in California) and a flat local tax (LST in Pennsylvania) are "
+                   "not state income tax. New York's NYSDI and NYPFL are state income tax for certain only when the "
+                   "insurer is the state's own, NYSIF.")
     priced_as_itemized = ("estimate_refund deducts nothing on this return unless itemized_deductions (the itemized "
                           "total) is given; W-2 box 17 and other_state_local_taxes are recorded, not deducted.")
     if schedule == "1040":
@@ -1718,9 +1724,8 @@ def _deductions_payments_questions(profile: Profile, out: list[IntakeQuestion], 
     else:
         ask("itemizable_items",
             f"For {yr}, did you pay any of these, and how much: {nr_items}; and, for the part of {yr} you were a "
-            f"resident, other state and local taxes (a state disability or family leave amount in W-2 {box14}, the "
-            f"value-based part of a yearly vehicle licence fee), real estate tax, home mortgage interest and large "
-            f"medical or dental costs?",
+            f"resident, the value-based part of a yearly vehicle licence fee, real estate tax, home mortgage interest "
+            f"and large medical or dental costs?",
             "A dual-status year takes no standard deduction (Pub 519 ch. 6), so each allowable itemized deduction "
             "counts: for the period of residence the Schedule A (Form 1040) items, \"including medical expenses, "
             "real property taxes, and certain interest\" (Instructions for Form 1040-NR), and for the period of "
@@ -1750,9 +1755,9 @@ def _deductions_payments_questions(profile: Profile, out: list[IntakeQuestion], 
             f"insurance (SDI) or paid family leave contribution.",
             "A mandatory state disability or family leave contribution is a state and local tax on Schedule A "
             "(its instructions for state and local income taxes list the funds that count) and can decide "
-            "itemizing." if schedule == "1040" else
-            "Box 14 can show a state disability or family leave contribution and other amounts the state return "
-            "asks about; whether this return deducts one follows the Schedule A items asked above.",
+            f"itemizing. {not_counted}" if schedule == "1040" else
+            "A mandatory state disability or family leave contribution is a state income tax on Schedule A (Form "
+            f"1040-NR) too. {not_counted} Box 14 can also show amounts the state return asks about.",
             "Pass a qualifying amount in estimate_refund's other_state_local_taxes." if schedule == "1040" else "")
         ask("hsa_coverage",
             f"Does any W-2 show box 12 code W (employer contributions to a health savings account)? If so, for "
