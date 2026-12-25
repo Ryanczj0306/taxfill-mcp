@@ -43,7 +43,13 @@ from typing import TYPE_CHECKING, Literal, NamedTuple
 from taxfill_core import residency_profile
 from taxfill_core.calc import fica_principal_status, irs_round
 from taxfill_core.compute.nonresident import InvestmentIncome, investment_rates
-from taxfill_core.knowledge import Citation, list_treaty_countries, load_treaty, normalize_treaty_country
+from taxfill_core.knowledge import (
+    Citation,
+    TreatyTeacherArticle,
+    list_treaty_countries,
+    load_treaty,
+    normalize_treaty_country,
+)
 from taxfill_core.schemas.profile import Profile, Spouse, VisaPeriod
 
 if TYPE_CHECKING:
@@ -53,7 +59,7 @@ __all__ = [
     "FLAT_TAX_SOURCE", "DependentsRule", "ExemptPay", "Reading", "benefits_note", "country_key", "country_name", "departure_note",
     "departure_readings", "dependents_note", "dependents_rule", "dividends_before_arrival", "exempt_pay", "exempt_pay_notes",
     "flat_rate_part", "investment_notes", "nonresident_readings", "nonresidents_by_end", "resident_readings",
-    "self_employment_notes", "single_while_married", "split_year_dividends_note", "student_from_india", "untold_exempt_pay",
+    "self_employment_notes", "single_while_married", "split_year_dividends_note", "student_from_india", "teachers_exemption_note", "untold_exempt_pay",
 ]
 
 # How a citizenship can be written beside the names normalize_treaty_country knows: ISO codes and the word for a citizen.
@@ -489,6 +495,35 @@ class ExemptPay(NamedTuple):
     text: str
 
 
+def _within_the_teachers_years(teaching: list[VisaPeriod], teacher: TreatyTeacherArticle, year: int) -> bool:
+    """Whether the treaty's time for teachers and researchers still runs in ``year``."""
+    start, end = teaching[0].start, max(p.end or date.max for p in teaching)
+    last = start.replace(year=start.year + teacher.years, day=min(start.day, 28))
+    # India: "If the individual's visit to the United States exceeds 2 years, the exemption is lost for the entire visit."
+    return last >= (min(end, date(year, 12, 31)) if teacher.retroactive_loss else date(year, 1, 1))
+
+
+def teachers_exemption_note(profile: Profile, year: int, amount: int, knowledge_dir) -> str | None:
+    """The treaty-exempt ``amount`` of somebody recorded as a teacher or researcher only, beside the treaty's own article for
+    them. None for everybody else, and where no treaty file has such an article."""
+    studies, teaching = _own_stays(profile, 0, year)
+    country = country_key(profile)
+    if studies or not teaching or country not in list_treaty_countries(knowledge_dir):
+        return None
+    teacher = load_treaty(country, base_dir=knowledge_dir).teacher_researcher
+    if teacher is None:
+        return None
+    article, name = _article(teacher.article), country_name(profile)
+    rule = (f"Under the tax treaty with {name} the pay of a teacher or researcher is not taxed for up to {teacher.years} years, "
+            f"for work at a university or another recognized institution, and for research only in the public interest ({article})."
+            + (" Whoever stays longer loses this for the whole time." if teacher.retroactive_loss else ""))
+    if _within_the_teachers_years(teaching, teacher, year):
+        return f"${amount:,} is entered as treaty-exempt. {rule} Check that your work was of that kind."
+    began = teaching[0].start
+    return (f"${amount:,} is entered as treaty-exempt, but the time for it seems to be over. {rule} Your {teaching[0].status} status "
+            f"began on {began:%B} {began.day}, {began.year}. If nothing else exempts the pay, enter 0 in treaty_exempt_income.")
+
+
 def exempt_pay(
     profile: Profile, year: int, person: int, income: IncomeSnapshot, knowledge_dir, *, nonresident: bool,
 ) -> ExemptPay | None:
@@ -510,10 +545,7 @@ def exempt_pay(
                 f"{by_treaty} the pay of somebody who lives there is not taxed here in a year when it is at most ${small.amount:,} "
                 f"in all ({_article(small.article)})."))
         if teaching and teacher is not None and income.wages:
-            start, end = teaching[0].start, max(p.end or date.max for p in teaching)
-            last = start.replace(year=start.year + teacher.years, day=min(start.day, 28))
-            # India: "If the individual's visit to the United States exceeds 2 years, the exemption is lost for the entire visit."
-            if last >= (min(end, date(year, 12, 31)) if teacher.retroactive_loss else date(year, 1, 1)):
+            if _within_the_teachers_years(teaching, teacher, year):
                 return ExemptPay(income.wages, (
                     f"{by_treaty} the pay of a teacher or researcher who came from there is not taxed for up to {teacher.years} "
                     f"years, for work at a university or another recognized institution ({_article(teacher.article)})."

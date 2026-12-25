@@ -111,6 +111,7 @@ from taxfill_core.estimate_nra import (
     single_while_married,
     split_year_dividends_note,
     student_from_india,
+    teachers_exemption_note,
     untold_exempt_pay,
 )
 from taxfill_core.filer_facts import (
@@ -4406,16 +4407,30 @@ def _unsettled_residency_notes(
             f"could bring the weighted 3-year total to 183 and FLIP the spouse to resident (IRS Pub. 519, "
             f"substantial presence test)."
         )
+        presence = f"real presence in {years}"
+        ask = f"the spouse's days in the U.S. for {years} (0 is a valid answer)"
+        left_out = re.search(r"provably incomplete — (.+?)\. Earlier U\.S\. time", spouse_flip_reason)
+        if left_out is not None:   # not a count is missing, but the time before the first recorded status
+            presence = "the earlier U.S. time"
+            evidence = re.sub(r", and USCIS.*", ", a permission to work that only follows studies here",
+                              left_out.group(1).replace("your first", "the first"))
+            ask = ("every U.S. status the spouse held since the first entry, with its dates (household.spouse.immigration."
+                   "visa_timeline), and the days of each year in it (household.spouse.residency_facts.days_in_us)")
+            text = (
+                "The SPOUSE's own nonresident classification may be WRONG: the spouse's visa timeline leaves out earlier U.S. "
+                f"time. In it {evidence}. A student's days stay uncounted for five "
+                "calendar years at most (IRC 7701(b)(5)(E)(ii)). If the time left out has used them up, the days of "
+                f"{year} count, and the spouse can be a resident.")
         if spouse_flip_alternative is not None:
             text += (
                 f" The spouse's separate return was priced on Form 1040-NR rules for the point; the range ALSO prices "
                 f"it under RESIDENT rules for the whole year — married filing separately would then total "
-                f"{_signed_dollars(spouse_flip_alternative)} (+ refund / - owed) — if real presence in {years} meets "
+                f"{_signed_dollars(spouse_flip_alternative)} (+ refund / - owed) — if {presence} meets "
                 f"the substantial presence test, the spouse's residency would then start on the first day of "
                 f"presence in {year} (January 1 if the spouse was also a U.S. resident during {year - 1}, which real "
                 f"presence in {year - 1} can itself establish), so this full-year figure is the favorable bound."
             )
-        text += f" Record the spouse's days in the U.S. for {years} (0 is a valid answer) and rerun."
+        text += f" Record {ask} and rerun."
         notes.append(text)
     return notes
 
@@ -7691,7 +7706,7 @@ def estimate_refund(
         treaty_country = country_name(profile)
         if treaty_country is not None:
             total_wages = income.wages + (income.spouse.wages if income.spouse is not None else 0)
-            cross_check = _treaty_cross_check(
+            cross_check = teachers_exemption_note(profile, year, treaty_amount, knowledge_dir) or _treaty_cross_check(
                 treaty_country, treaty_amount, year, knowledge_dir, total_wages=total_wages
             )
             if cross_check is not None:
@@ -8470,6 +8485,23 @@ def estimate_refund(
             for p in imm.visa_timeline
         )
 
+    def _since_the_change(imm, whose: str, place: str) -> str | None:
+        """The other way round: a status with the exemption that began in the year, after one without it. Only the tax on work
+        since then was wrong. None where the year has no such change."""
+        stays = sorted((p for p in imm.visa_timeline if p.start.year <= year and (p.end is None or p.end.year >= year)),
+                       key=lambda p: p.start)
+        for before, after in zip(stays, stays[1:]):
+            if fica_principal_status(after.status) and not fica_principal_status(before.status) and (
+                    after.start > date(year, 1, 1)) and not re.match(r"[bw]", before.status.strip().lower()):
+                return (
+                    f"was withheld. The tax on pay for work in {before.status} status was owed. Only since {whose} change to "
+                    f"{after.status} on {after.start.isoformat()} can it have been withheld in error: a nonresident alien in F, "
+                    "J, M or Q status is generally FICA-EXEMPT (IRC 3121(b)(19)). Split each W-2 at that date (calc op "
+                    "employee_fica takes per-period wage segments). The later part of box 4 + box 6 is recovered from the "
+                    f"EMPLOYER first, otherwise with Form 843 + Form 8316 — a separate claim, {place}. This estimate does not "
+                    "include it.")
+        return None
+
     def _before_the_change(change: tuple[str, str, date], whose: str, place: str) -> str:
         """A year with a change to a status without the exemption (JR1, P-046): only the tax on earlier work was wrong."""
         before, after, start = change
@@ -8486,9 +8518,11 @@ def estimate_refund(
         fica_status_change(profile.immigration.visa_timeline, year) if profile.immigration is not None else None
     )
     fica_taken, fica_claim = _payroll_tax_words(income)
-    if fica_nonresident and fica_taken and _exempt_category_in_year(profile.immigration):
+    # In a dual-status year the time as a nonresident has the exemption too (Pub 519 (2025) p. 61).
+    fica_split_year = own_classification == "dual_status_candidate"
+    if (fica_nonresident or fica_split_year) and fica_taken and _exempt_category_in_year(profile.immigration):
         venue = (
-            "Form 1040" if election else
+            "Form 1040" if election else "return for this year" if fica_split_year else
             "1040-NR, nor on the joint Form 1040 of the married-filing-jointly candidate if you make the "
             "§6013(g)/(h) election — it does not reach FICA" if election_candidate else "1040-NR"
         )
@@ -8500,6 +8534,8 @@ def estimate_refund(
                 + _before_the_change(fica_change, "your", f"NOT on the {venue}")
                 + (f" {residency.SECTION_6013_FICA}" if election else "")
             )
+        elif (since := _since_the_change(profile.immigration, "your", f"NOT on the {venue}")) is not None:
+            nra_fica_msg = lead + f"{fica_taken} {since}" + (f" {residency.SECTION_6013_FICA}" if election else "")
         else:
             nra_fica_msg = (
                 lead + f"{fica_taken} was "
@@ -8507,7 +8543,9 @@ def estimate_refund(
                 f"3121(b)(19)): Social Security/Medicare withheld in error is recovered from the "
                 f"EMPLOYER first, otherwise with Form 843 + Form 8316 — a separate claim, NOT on the "
                 + venue
-                + f". This estimate does not include it. The claim would recover {fica_claim}"
+                + ". This estimate does not include it. The claim would recover "
+                + ("only what was withheld for work before your residency began (box 4 + box 6): after it the tax is owed (Pub "
+                   "519 (2025) p. 61)." if fica_split_year else fica_claim)
                 + (f" {residency.SECTION_6013_FICA}" if election else "")
             )
         assumptions.append(nra_fica_msg)
@@ -8525,6 +8563,7 @@ def estimate_refund(
         spouse_dual_year = spouse_fica_class == "dual_status_candidate"
         spouse_fica_msg = f"Your spouse's {spouse_taken} " + (
             _before_the_change(spouse_change, "your spouse's", "not on any return here") if spouse_change is not None else
+            _since_the_change(sp_fica.immigration, "your spouse's", "not on any return here") or
             "was withheld, but a nonresident alien in F, J, M or Q status is generally FICA-EXEMPT (IRC 3121(b)(19))"
             + (" for the nonresident part of a dual-status year" if spouse_dual_year else "")
             + ": Social Security/Medicare withheld in error is recovered from the spouse's EMPLOYER first, otherwise "

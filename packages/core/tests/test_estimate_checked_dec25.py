@@ -10,7 +10,7 @@ from datetime import date
 import pytest
 from test_estimate_facts_dec23 import US, _ans, _child, _estimate, _figures, _filer, _says, _spouse
 
-from taxfill_core.estimate import IncomeSnapshot
+from taxfill_core.estimate import IncomeSnapshot, W2Facts
 from taxfill_core.estimate_nra import single_while_married
 from taxfill_core.schemas.profile import Immigration, ResidencyFacts, Spouse, VisaPeriod
 
@@ -153,3 +153,48 @@ def test_from_which_year_a_married_student_from_india_can_be_single():
     me = _alien("India", _stay("F-1", "2018-08-20"))
     assert [single_while_married(me, year, split_year=False) for year in (2019, 2020, 2026)] == [False, True, True]
     assert not single_while_married(me, 2025, split_year=True)
+
+
+# ── words for students and exchange visitors ─────────────────────────────────
+F5 = _days(y2020=0, y2021=0, y2022=130, y2023=365, y2024=366, y2025=365)
+
+
+def _w2(pay):
+    return W2Facts(employer="Lab", box1=pay, box2=0, box3=pay, box4=pay * 62 / 1000, box5=pay, box6=pay * 145 / 10_000)
+
+
+def test_a_spouse_whose_history_begins_with_a_work_permission_is_asked_for_the_time_before_it():
+    spouse = _alien_spouse(_stay("F-1", "2023-06-20", doing="opt"), days=_days(y2023=195, y2024=366, y2025=365))
+    me = _alien("Brazil", _stay("F-1", "2022-08-20", doing="student"), days=F5, status=None, spouse=spouse)
+    est = _estimate(me, 2025, wages=60_000, federal_withholding=7_000, spouse=IncomeSnapshot(wages=45_000), **NO_TREATY)
+    assert _says(est, "The SPOUSE's own nonresident classification may be WRONG", "leaves out earlier U.S. time",
+                 "a permission to work that only follows studies here", "household.spouse.immigration.visa_timeline")
+    assert not _says(est, "have no entry")   # every count is there
+
+
+@pytest.mark.parametrize("stays, days, yes, no", [
+    # H-1B until April, a student after it: only the tax since May was wrong (IRC 3121(b)(19)).
+    ([_stay("H-1B", "2025-01-02", "2025-04-30"), _stay("F-1", "2025-05-01")], _days(y2023=0, y2024=0, y2025=360),
+     ("The tax on pay for work in H-1B status was owed", "since your change to F-1 on 2025-05-01"), "The claim would recover"),
+    # A student until June, H-1B after it, a resident from July: the time as a nonresident has the exemption (Pub. 519, p. 61).
+    ([_stay("F-1", "2022-08-20", "2025-06-30"), _stay("H-1B", "2025-07-01")], F5,
+     ("only for the F-1 part of 2025", "after your change to H-1B on 2025-07-01 is OWED"), "The claim would recover"),
+    # A student all year: all of it.
+    ([_stay("F-1", "2022-08-20")], F5, ("The claim would recover the $2,295",), "was owed"),
+])
+def test_social_security_tax_was_wrong_only_for_the_time_with_the_exemption(stays, days, yes, no):
+    est = _estimate(_alien("Kenya", *stays, days=days), 2025, w2s=[_w2(30_000)], **NO_TREATY)
+    assert _says(est, *yes) and not _says(est, "FICA-EXEMPT", no)
+
+
+def test_a_teachers_exempt_pay_is_held_to_the_article_for_teachers():
+    # The treaty with China, Art. 19: three years, no limit of an amount. The 5,000 a year of Art. 20(c) are a student's.
+    income = dict(wages=12_000, treaty_exempt_income=38_000, treaty_exempt_on_1042s=38_000)
+    teacher = _alien("China", _stay("J-1 researcher", "2024-02-10"), days=_days(y2023=0, y2024=325, y2025=365))
+    est = _estimate(teacher, 2025, **income)
+    assert _says(est, "$38,000 is entered as treaty-exempt", "up to 3 years", "Art. 19") and not _says(est, "student-wage limit")
+    # The fourth year of the stay: the time is over.
+    late = _alien("China", _stay("J-1 researcher", "2021-02-10"), days=_days(y2021=325, y2022=365, y2023=365, y2024=366, y2025=365))
+    assert _says(_estimate(late, 2025, **income), "seems to be over", "February 10, 2021")
+    student = _alien("China", _stay("F-1", "2024-02-10"), days=_days(y2023=0, y2024=325, y2025=365))
+    assert _says(_estimate(student, 2025, **income), "EXCEEDS the china student-wage limit")
