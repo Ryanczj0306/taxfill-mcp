@@ -303,7 +303,7 @@ export const checkup = {
   "note.education_credits_not_on_separate_return":
     "Education credits are not allowed on a separate return of a married person.",
   "note.care_credit_needs_a_joint_return":
-    "The child care credit is only for unmarried people and for couples on a joint return. Your spouse was a nonresident. That can open the filing status Head of household, but not this credit, so it is left out.",
+    "The child care credit is only for unmarried people and for couples on a joint return. Your spouse was a nonresident. That can open the filing status Head of household, but not this credit, so it is left out. After six months apart it is open only to someone who paid more than half of the cost of the home in which the person cared for lived.",
   "note.care_costs_left_out":
     "What you paid for care brings no credit here. It counts only for a dependent child under 13 or for someone who lived with you and cannot care for themselves, and not when it was paid to your spouse, the child’s other parent, your own child under 19, or somebody who can be your dependent.",
   "note.education_credits_need_a_joint_return":

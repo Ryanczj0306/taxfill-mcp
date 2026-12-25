@@ -751,6 +751,27 @@ def test_the_cost_of_the_own_home_decides_whether_somebody_is_unmarried(tmp_path
     assert compute_return(facts_from_workspace(ws, today=DAY[year]).facts).forms["f1040"]["12e"].amount == 0
 
 
+@pytest.mark.parametrize("year,without,credit", [(2025, 2975, 600), (2026, 3049, 1050)])
+def test_care_in_a_home_somebody_else_pays_for(tmp_path, year, without, credit):
+    # "Furnishes over half of the cost of maintaining such household": IRC 21(e)(4)(A)(ii); Instructions for Form 2441 (2025), Married
+    # Persons Filing Separately. 20% (2026: 35%) of 3,000 for a brother who cannot look after themselves, supported by several.
+    kin = row("sibling", f"{year - 30}-05-05")
+    says = {**SEVERAL, "taxpayer.spouse_itemizes": False, "dependent_1.unable_to_care_for_self": True}
+    done, got, seen = worked(tmp_path / "yes", through_a_parent(year, kin, says=says, care=3000))
+    assert got == without + credit and "taxpayer.paid_home_cost" in seen
+    done, got, _ = worked(tmp_path / "no", through_a_parent(year, kin, says={**says, "taxpayer.paid_home_cost": False}, care=3000))
+    assert got == without and "care_credit_needs_a_joint_return" in notes(done)
+
+
+@both(4675, 4749)
+def test_care_for_a_young_child_in_a_home_somebody_else_pays_for(tmp_path, year, back):
+    # The same with a child of 9: 4,025 (3,951) less 2,200 and 500, and no credit for care.
+    says = {"taxpayer.paid_home_cost": False, "taxpayer.spouse_itemizes": False}
+    done, got, _ = worked(tmp_path, through_a_parent(year, row("child", f"{year - 9}-05-05"), says=says, care=3000))
+    assert (done.filing_status, got) == ("head_of_household", back)
+    assert "care_credit_needs_a_joint_return" in notes(done) and "f2441" not in done.forms
+
+
 ALONE = {"taxpayer.spouse_no_income_not_filing": True, "spouse.claimed_as_dependent": False}
 
 

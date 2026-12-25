@@ -91,8 +91,8 @@ def care_benefits(w: Work, members: list[Member], w2s: list[Any]) -> Care:
             w.refuse("separated_spouse_care_not_covered")
         return care
     # A head of household by a nonresident spouse alone is married for this credit, but not after six months apart: IRC 21(e)(4)
-    # wants a home for "a qualifying individual", who need not be an own child as in 7703(b).
-    if still_married(w) and not w.need("apart_last_six_months"):
+    # wants a home for "a qualifying individual", who need not be an own child as in 7703(b), and "over half of the cost" of it.
+    if still_married(w) and not (w.need("apart_last_six_months") and w.need("paid_home_cost")):
         if received:
             w.refuse("care_benefits_on_separate_return_not_covered")
         w.note("care_credit_needs_a_joint_return")

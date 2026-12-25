@@ -741,6 +741,8 @@ person checks, signs and files.
     spouse who itemizes the page took a yes for granted: $2,975 back for 2025, and $137 after a no.
   - *Child care after six months apart* counts for any person whose care brings the credit, for example a grandchild, also beside a
     nonresident spouse (IRC 21(e)(4)). It wanted an own child: $600 more back with $60,000 of wages and $3,000 of care for 2025.
+    More than half of the cost of that home has to be paid (IRC 21(e)(4)(A)(ii)). Who is head of household through a parent got the
+    credit also after a no: $5,275 back with a child of 9, and now $4,675.
   What to do: open the check again. If your case is here, look at the line that is named, also on a return you have sent.
 - **The checkup of a return that was sent gives the right reason for a deduction.** It said that itemized deductions "come to more"
   also where they are less, for example $6,000 against a standard deduction of $23,625 that is not open because the spouse itemizes
