@@ -601,10 +601,10 @@ test("what is no state income tax is named with its paper, its box and what it i
     en: [/^Box 14 of W-2 from Example LLC shows \$480 for a voluntary or private insurance plan/, /^Box 15 of W-2 from Example LLC is empty here\. The state decides/,
       /includes \$532 .+: a voluntary or private insurance plan, a flat local tax for having a job there\. It is in box 14, 19 of W-2 from Example LLC/,
       // What it hangs on, who can tell, and what to do then.
-      /^Box 14 of W-2 from Example LLC shows \$386 for New York’s .+ only if the insurer is .+\(NYSIF\)\. .+ your employer can tell you\. .+ add “; NYSIF” at the end of box 14 here\.$/],
+      /^Box 14 of W-2 from Example LLC shows \$386 for New York’s .+ only if the insurer is .+\(NYSIF\)\. .+ your employer can tell you\. .+ add “; NYSIF” at the end of that box here\.$/],
     zh: [/^W-2（Example LLC）的第 14 格有 \$480 交给了自愿或私人的保险计划/, /^W-2（Example LLC）的第 15 格在这里是空的。.+要看是哪个州/,
       /有 \$532 不算州所得税：自愿或私人的保险计划、在当地工作就要交的固定金额的地方税。它写在 ?W-2（Example LLC）的第 14、19 格/,
-      /^W-2（Example LLC）的第 14 格有 \$386 是纽约州.+只有由.+（NYSIF）承保时.+也可以问雇主。如果是 NYSIF，请在这里的第 14 格末尾加上“; NYSIF”。$/],
+      /^W-2（Example LLC）的第 14 格有 \$386 是纽约州.+只有由.+（NYSIF）承保时.+也可以问雇主。如果是 NYSIF，请在这里那一格的末尾加上“; NYSIF”。$/],
   };
   for (const language of ["en", "zh"] as const) {
     const words = makeWords(say(language), language, { id: "r_1", year: 2025, documents });
@@ -617,6 +617,15 @@ test("what is no state income tax is named with its paper, its box and what it i
     expect(said).toHaveLength(expected[language].length);
     said.forEach((text, i) => expect(text).toMatch(expected[language][i]!));
     expect(said[1]).not.toMatch(/enter 0|填 0/);
+    // The form of 2026 calls the box 14a, and no sentence has the old number.
+    const later = makeWords(say(language), language, { id: "r_1", year: 2026, documents });
+    const box = { en: /^Box 14a of W-2/, zh: /的第 14a 格有/ }[language];
+    for (const code of ["voluntary_plan_not_deducted", "flat_local_tax_not_deducted", "wa_cares_not_deducted", "new_york_insurance_not_deducted"]) {
+      const text = later.say("note", { code, params: { ...at, amount: "386" } });
+      expect(text, code).toMatch(box);
+      expect(text, code).not.toMatch(/box 14\b(?!a)|第 14 格/i);
+    }
+    expect(later.say("problem", { code: "document_box_missing", params: { ...at, box: "15_state" } })).not.toMatch(/box 14\b|第 14 格/i);
   }
 });
 
