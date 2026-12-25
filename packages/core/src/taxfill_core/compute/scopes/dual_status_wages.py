@@ -130,6 +130,7 @@ def _check(c: Check) -> None:
     shared.check_payments(c)
     shared.check_box14_told(c, documents)
     shared.work_authorization(Sheet(facts.year), R, c, (ME,))
+    shared.main_home_in_us(c, (ME,))  # offered here, so that a note says when nobody has answered
     if _says(facts, "extension_paid"):
         c.refuse("answer_not_covered", question="extension_paid", person=ME)
     for item, amount in (check_words(c, "itemizable_items", "itemized_amounts") or {}).items():
@@ -417,10 +418,17 @@ def _compute(facts: ReturnFacts) -> ComputedReturn:
 
     # the return: the whole year
     shared.work_authorization(s, R, Check(facts), (ME,))
+    if shared.main_home_in_us(Check(facts), (ME,)):
+        s.tick(R, "main_home_in_us")
     s.add_boxes(R, "1a", boxes(documents, "1"))
     s.forms[R]["1a"].source.citations.append(source(facts.year, "wages"))
     for name in ("1z", "9", "11a", "11b"):
         s.derive(R, name)
+    # Steps to the earned income credit: with an income below its limit the next stop is "Were you or your spouse a nonresident
+    # alien for any part of 2025?", and there: "Otherwise, stop; you can't take the EIC. Check the box on line 27c." (Instructions
+    # for Form 1040 (2025), Step 1, questions 1 and 4, p. 40, and Nonresident aliens, p. 44; the draft for 2026 says the same.)
+    if shared.eic_in_reach(facts.year, 1, s.amount(R, "11b"), 0):
+        s.tick(R, "27c")
     if state:
         _schedules_a(resident, facts, done)
     s.derive(R, "14")
@@ -544,7 +552,7 @@ SCOPE = Scope(
     answers=frozenset({
         "any_job", "any_w2", "birth_date", "blind", "claimed_as_dependent", "other_items", "marketplace_insurance", "foreign_accounts",
         "itemizable_items", "itemized_amounts", *PAYMENTS, *PAYMENTS.values(), "w2_box14", "full_time_student",
-        "citizen_or_work_authorized", "citizen_or_qualified_alien",
+        "citizen_or_work_authorized", "citizen_or_qualified_alien", "main_home_in_us",
         "treaty_exemption", "treaty_standard_deduction", *_ON_1040, *(q.id for q in QUESTIONS),
         # Left from a treaty claim that was taken back (a claim that stands refuses). They change nothing here: no pay is
         # exempt, and there is no standard deduction for a spouse's itemizing to take away.

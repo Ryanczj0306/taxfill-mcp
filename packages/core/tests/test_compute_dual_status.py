@@ -74,6 +74,37 @@ def test_both_forms():
     assert {"dual_status_paper_only", "dual_status_statement_withholding", "form_8843_goes_with_it"} <= noted(done)
 
 
+@pytest.mark.parametrize("said, box, open_", [(True, True, False), (False, False, False), (None, False, True), ("unknown", False, True)])
+def test_the_box_about_the_main_home(said, box, open_):
+    # Form 1040 (2025), p. 1: "Check here if your main home, and your spouse's if filing a joint return, was in the U.S. for more
+    # than half of 2025." The instructions (pp. 6 and 13) leave no return out. No amount hangs on it, so it may stay open.
+    given = facts(PAID, nonresident_period_state_tax=Decimal(500), main_home_in_us=said if isinstance(said, bool) else None)
+    if said == "unknown":
+        given.unknown.append("taxpayer.main_home_in_us")
+    done = compute_return(given)
+    assert done.outcome.amount == 1680 and ("main_home_in_us" in done.boxes["f1040"]) is box  # the amount of test_both_forms
+    assert "main_home_in_us" not in done.boxes.get("f1040nr", [])
+    assert [n.params for n in done.notes if n.code == "main_home_not_answered"] == (
+        [{"questions": ["taxpayer.main_home_in_us"]}] if open_ else [])
+
+
+@pytest.mark.parametrize("wages, bank, box", [
+    ("19103", None, True), ("19104", None, False), ("15000", "4103", True), ("15000", "4104", False), ("60000", None, False)])
+@pytest.mark.parametrize("status", ["single", "married_filing_separately"])
+def test_below_the_income_limit_the_box_against_the_earned_income_credit(wages, bank, box, status):
+    # Instructions for Form 1040 (2025), Step 1, question 1 (p. 40): without a child "is the amount on Form 1040 or 1040-SR, line
+    # 11b, less than $19,104"? "No. STOP" names no box. Below it question 4 asks about a nonresident for any part of the year, and
+    # p. 44 says: "Otherwise, stop; you can't take the EIC. Check the box on line 27c." That comes before the filing status.
+    papers = [w2(b1=wages, b2="1500"), *([interest(b1=bank)] if bank else [])]
+    spouse = {"spouse_itemizes": False, "community_property_state": False} if status != "single" else {}
+    said = {"nonresident_period_wages": Decimal(5000), "nonresident_period_withholding": Decimal(500), **spouse,
+            **({"nonresident_period_interest": Decimal(0), "nonresident_period_other_withholding": Decimal(0),
+                "interest_adjustments": False, "foreign_trust": False} if bank else {})}
+    done = compute_return(facts(*papers, status=status, **said))
+    assert ("27c" in done.boxes["f1040"]) is box and not amounts(done, "f1040").get("27a")
+    assert "27c" not in done.boxes.get("f1040nr", [])
+
+
 def test_the_split_is_asked():
     assert codes(facts(PAID, nonresident_period_wages=None, nonresident_period_withholding=None)) == {
         "nonresident_period_wages", "nonresident_period_withholding", "nonresident_period_state_tax"}
@@ -239,7 +270,7 @@ def test_all_of_it_before_the_starting_date():
     # Withheld 6,000 and 240 by the broker: 1,540 owed.
     who = arrival().model_copy(update={"country": "China"})
     docs = PAID, interest(b1="400"), dividends(b1a="1000", b1b="600", b4="240")
-    said = {**ORDINARY, **part(interest=400, dividends=1000)}
+    said = {**ORDINARY, **part(interest=400, dividends=1000), "main_home_in_us": True}
     done = compute_return(facts(*docs, who=who, **said))  # not decided: 30%, as without the claim
     assert some(done, "f1040", "23") == (300,) and left_open(done) == {"treaty_not_claimed": ["taxpayer.treaty_investment_rates"]}
     done = compute_return(facts(*docs, who=who, treaty_investment_rates="claim", **said))

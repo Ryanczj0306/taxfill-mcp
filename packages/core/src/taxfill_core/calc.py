@@ -34,7 +34,7 @@ Contents:
 * Family credit ops: ``child_tax_credit`` (Schedule 8812 — nonrefundable
   CTC/ODC for the Form 1040 child-tax-credit line plus the refundable ACTC for its line,
   including the 2021 ARPA expanded fully-refundable rules) and ``eitc``
-  (the earned income credit by the Rev. Proc. formula, with the
+  (the earned income credit as the EIC Table prints it, with the
   investment-income and married-filing-separately gates).
 * ``dependent_care_credit`` (Phase G) — the Form 2441 child & dependent
   care credit line flow (to Schedule 3's dependent-care line): expense caps by qualifying-
@@ -2646,7 +2646,7 @@ def child_tax_credit(
 
 
 # ---------------------------------------------------------------------------
-# Earned income tax credit (Rev. Proc. formula -> Form 1040 line 27)
+# Earned income tax credit (the EIC Table -> Form 1040 line 27)
 # ---------------------------------------------------------------------------
 
 
@@ -2895,8 +2895,8 @@ def _eitc_from_table(earned, agi_d, row, mfj, table, *, year, status, key, inv, 
     last = end - end % width
     looked_up = [earned, *([agi_d] if on_agi is not None else [])]
     note_text = (
-        f" The credit ends at {_dollars(end)}: from {_dollars(last)} the table has a note in place of the band's figure, "
-        f"priced at the midpoint of {_dollars(last)}-{_dollars(end)}, and from {_dollars(end)} on there is no credit."
+        f" The credit ends at {_dollars(end)}: the last band, {_dollars(last)}-{_dollars(end)}, is priced at its midpoint too (the "
+        f"table gives it in a note, or as $0), and from {_dollars(end)} on there is no credit."
         if max(looked_up) >= last else ""
     )
     work = (

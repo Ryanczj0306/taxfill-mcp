@@ -168,7 +168,7 @@ test("the focus stays with the question when its buttons change", async () => {
 test("an answer taken back among those given before moves, and the focus goes with it", async () => {
   fake.checkup.sheet = structuredClone(ROUTES.questions_answered);
   await open();
-  const [first] = ROUTES.questions_answered.questions;
+  const first = ROUTES.questions_answered.questions.find((q) => q.state === "answered");
   const at = () => document.getElementById(`question-${first!.person}.${first!.id}`)!;
   expect(at().closest("details")).not.toBeNull();
   await userEvent.click(within(at()).getByText(say("interview.dont_know")));

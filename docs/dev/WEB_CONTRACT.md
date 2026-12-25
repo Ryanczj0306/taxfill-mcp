@@ -498,8 +498,9 @@ Rules
   nothing: the return is worked without it, and `Question.without` is the note that says what that leaves out, with the keys
   in `questions`. These are the treaty claims (worked as if not claimed, `treaty_not_claimed`), unless a Form 1042-S shows
   income as exempt by treaty already; `foreign_accounts` after "I don't know" and `foreign_accounts_over_10000`, which change
-  no tax (`fbar_not_decided`; line 7a of Schedule B stays open); and `taught_or_researched`. Such a note stands only beside a
-  question that was offered to this person.
+  no tax (`fbar_not_decided`; line 7a of Schedule B stays open); `taught_or_researched`; and `main_home_in_us` where no credit
+  hangs on it, for the box beside the address on page 1 (`main_home_not_answered`). Such a note stands only beside a question that
+  was offered to this person.
 - **Answers** are keyed as in the questionnaire. What the profile and the questionnaire have no field for is stored in
   `interview.json` as `return_answers: {"taxpayer.blind": false}`; "I don't know" goes into its `unknown` list. The
   questions are `all_questions()` (control, options); a scope may add its own. Money is a string or a whole number, below
@@ -742,12 +743,14 @@ Rules
   draft instructions. It follows the packs' `source_status` and the citations, so it ends by itself.
 - **The status on the day of filing.** What the profile settles is not asked (a citizen, a green card, `benefit_status.py`).
   `citizen_or_work_authorized`, of each filer, is the new question on page 1. No amount hangs on it, so it may stay open:
-  `work_authorization_not_answered {questions}`, and the box stays empty. The box for the main home beside the address is the same:
-  `main_home_in_us` of each filer (a child who lived there with an unmarried filer answers it), or `main_home_not_answered {questions}`. `citizen_or_qualified_alien`, once for the return and yes
-  when it is true of either spouse, is line 8 of Schedule 3-A. It is asked last, with nothing else open, and only when part of the
-  earned income credit, the additional child tax credit or the American opportunity credit would be paid out. "No" takes that part
-  off on line 32b, with `federal_public_benefit_not_paid {amount}`. "I don't know" gives no figure: beside `question_unknown`
-  stands `federal_public_benefit_undecided {amount}`, what the answer decides.
+  `work_authorization_not_answered {questions}`, and the box stays empty. The box for the main home beside the address is the
+  same: `main_home_in_us` of each filer (a child who lived there with an unmarried filer answers it, and one "no" settles it for
+  both spouses), or `main_home_not_answered {questions}`, on every Form 1040, that of a dual-status year too.
+  `citizen_or_qualified_alien`, once for the return and yes when it is true of either spouse, is line 8 of Schedule 3-A. It is
+  asked last, with nothing else open, and only when part of the earned income credit, the additional child tax credit or the
+  American opportunity credit would be paid out. "No" takes that part off on line 32b, with `federal_public_benefit_not_paid
+  {amount}`. "I don't know" gives no figure: beside `question_unknown` stands `federal_public_benefit_undecided {amount}`, what
+  the answer decides.
 - Form W-2 box 12 code TA (employer money for a Trump account) needs nothing up to the yearly limit of one person and is
   `trump_account_contributions_over_limit` above it.
 - **Gifts of money without Schedule A**, Form 1040 line 12f, up to $1,000 or $2,000 on a joint return (IRC 170(p)). After
@@ -758,10 +761,11 @@ Rules
   income leaves nothing of them. The gifts lose 0.5% of the income (line 15, `gifts_floor`), and in the 37% bracket line 18 is less
   than its parts (`itemized_deductions`). One of the two boxes of line 18 is always ticked.
   Beside an income below zero Schedule A is worked unless medical costs or gifts are on it: `itemized_deductions_not_covered`,
-  because no text says how their share of the income is taken then.
+  because 7.5% of such an income is no floor for medical costs, and gifts are over every limit then and go to later years.
 - **Four rules came with 2026 and hold for 2025 too**, whose texts say the same: the last row of the EIC Table with its note (in
-  `calc.eic_table_amount`), the cents of a couple's excess Social Security tax, the box about the main home (every filer has to say
-  yes; while somebody has not answered, the note is `main_home_not_answered {questions}`), and Schedule A beside an income below zero.
+  `calc.eic_table_amount`; when the table gives nothing for the earned income, line 27c is checked), the cents of a couple's excess
+  Social Security tax, the box about the main home (every filer has to say yes; while somebody has not answered and nobody has said
+  no, the note is `main_home_not_answered {questions}`), and Schedule A beside an income below zero.
 - **Tips and overtime** count as Form W-2 box 12 shows them (and box 14b, which is read too), each employer on a line of its own
   (Schedule 1-A lines 4a to 4e and 16a to 16e, the names in `entries.sched_1a`). Code TT is the overtime, so nobody is asked. Code
   TP is every tip, so `qualified_tips` still is: more than the code shows is `tips_beyond_code_tp_not_covered {person}`. More than

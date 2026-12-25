@@ -120,10 +120,12 @@ def test_accounts_abroad_that_nobody_is_sure_of_do_not_stop_the_figures(save):
     assert open_questions(result) == {"foreign_accounts"}  # never asked yet is something else than "I don't know"
     interview["unknown"] = ["taxpayer.foreign_accounts"]
     result = save(profile, interview)
-    assert result.problems == [] and result.offered == ["taxpayer.foreign_accounts"]
+    assert result.problems == [] and result.offered == ["taxpayer.foreign_accounts", "taxpayer.main_home_in_us"]
     done = compute_return(result.facts)
     assert done.outcome.amount == 385  # as in test_a_whole_return_from_a_workspace
-    assert [(n.code, n.params) for n in done.notes] == [("fbar_not_decided", {"questions": ["taxpayer.foreign_accounts"]})]
+    assert [(n.code, n.params) for n in done.notes] == [
+        ("fbar_not_decided", {"questions": ["taxpayer.foreign_accounts"]}),
+        ("main_home_not_answered", {"questions": ["taxpayer.main_home_in_us"]})]
 
 
 def test_answers_that_change_the_return_are_noticed(save, tmp_path):
@@ -425,7 +427,7 @@ def test_an_f1_student_who_has_become_a_resident(save):
     alien(profile, interview, [("F-1", "student", "2019-08-15", "2024-05-31"), ("F-1", "opt", "2024-06-01", None)])
     result = save(profile, interview, W2)
     assert result.facts.residency.status == "resident" and result.facts.residency.statuses_in_year == ["F-1"]
-    assert [n.code for n in compute_return(result.facts).notes] == ["treaty_not_checked"]
+    assert [n.code for n in compute_return(result.facts).notes] == ["main_home_not_answered", "treaty_not_checked"]
 
 
 def test_an_f1_student_in_the_exempt_years_is_a_nonresident(save):
