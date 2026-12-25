@@ -3541,11 +3541,11 @@ def safe_harbor_inputs_from_estimate(estimate: "RefundEstimate") -> dict[str, in
 
 
 def _addmed_box_note(
-    income: IncomeSnapshot, year: int, knowledge_dir, statuses: list[str], *, form_8959: bool, withheld: bool,
+    income: IncomeSnapshot, year: int, knowledge_dir, statuses: list[str], *, taxed: list[str], primary: str, withheld: bool,
 ) -> str | None:
     """The Form 8959 disclosure (JF3, pitfall P-019): what was priced, whether box 1 stood in for box 5,
-    and the box-6 credit. It fires when a figure carries Form 8959, when box 6 was given, or when box 1
-    stood in and box 1 plus the year's 402(g) deferral limit reaches the lowest threshold priced — a
+    and the box-6 credit. It fires when the tax is in a figure (``taxed``: the statuses that have it), when box 6 was
+    given, or when box 1 stood in and box 1 plus the year's 402(g) deferral limit reaches the lowest threshold priced — a
     deferrer's box 5 can cross it while box 1 does not, and the loss would otherwise be silent."""
     people = [income, *([income.spouse] if income.spouse is not None else [])]
     standin = [p for p in people if p.medicare_wages is None and p.wages > 0]
@@ -3559,11 +3559,13 @@ def _addmed_box_note(
     limit = limits.elective_deferral_402g.limit if limits is not None else None
     box5 = sum(p.wages if p.medicare_wages is None else p.medicare_wages for p in people)
     reach = bool(standin) and limit is not None and box5 < threshold <= box5 + limit * len(standin)
-    if not (form_8959 or box6_given or reach):
+    if not (taxed or box6_given or reach):
         return None
     text = (
         "Additional Medicare Tax (Form 8959): 0.9% of Medicare wages (W-2 box 5) and self-employment earnings "
-        "over the status threshold" + (" is in this figure." if form_8959 else " is $0 on these amounts.")
+        "over the status threshold" + (" is in this figure." if primary in taxed else
+                                       " is $0 here, and it is in the figure of another filing status of the range." if taxed else
+                                       " is $0 on these amounts.")
     )
     if standin:
         who = "" if len(people) == 1 else (" for both spouses" if len(standin) == 2 else (
@@ -3582,7 +3584,7 @@ def _addmed_box_note(
             " The Additional Medicare Tax your employers withheld — W-2 box 6 above \"your regular Medicare tax "
             "withholding on Medicare wages\" (1.45% of box 5) — is credited with your federal withholding."
         )
-    elif not box6_given and form_8959:
+    elif not box6_given and taxed:
         text += (
             " If an employer withheld extra Medicare tax (W-2 box 6 above 1.45% of box 5), enter each employer's "
             "box 6 in medicare_tax_withheld — not in federal_withholding."
@@ -5625,10 +5627,12 @@ def _price(
     # JF3 (P-019): Form 8959 prices W-2 box 5, never box 1 when box 5 is known — an exempt F/J
     # student's box 5 is $0, and a 401(k) deferrer's box 5 is above box 1.
     medicare_wages = income.wages if income.medicare_wages is None else income.medicare_wages
+    needs_8959 = False
     if (medicare_wages or se_profit) and pack_tax.additional_medicare_tax is not None:
         addmed = additional_medicare_tax(
             medicare_wages, sep_status, year, se_net_profit=se_profit, knowledge_dir=knowledge_dir
         )
+        needs_8959 = bool(addmed.additional_medicare_tax) or medicare_wages > addmed.threshold
         if addmed.additional_medicare_tax:
             if married_7703 and notes is not None:
                 notes.add("m7703_addmed")
@@ -5721,7 +5725,7 @@ def _price(
         rate = ess.medicare_rate if ess is not None else None
         if rate is None and pack_tax.additional_medicare_tax is not None:
             # P1-09 review: 2023 and 2024 carry no employee_social_security.medicare_rate (adding one would arm the
-            # employee_fica guard), but every year 2023-2026 carries Form 8959 line 21's own rate.
+            # employee_fica guard), but every year from 2019 on carries Form 8959 line 21's own rate.
             rate = pack_tax.additional_medicare_tax.regular_medicare_withholding_rate
         if rate is None:
             if notes is not None:
@@ -5735,6 +5739,13 @@ def _price(
             # whole dollars, line 21 is the rate times line 20 rounded, line 22 the difference, never below zero.
             regular = irs_round(Decimal(irs_round(Decimal(box5))) * rate)
             addmed_withheld = max(0, irs_round(Decimal(box6)) - regular)
+            # Who need not file the form (its instructions, Who Must File: one box 5 over the trigger, or the total over the
+            # threshold) claims only what an employer withheld on top. The rounding of lines 19 and 21 alone is no such tax.
+            rule = pack_tax.additional_medicare_tax
+            trigger = rule.single_w2_filing_trigger if rule is not None else None
+            needs_8959 = needs_8959 or trigger is not None and any(w.box5 > trigger for p in gave_box6 for w in p.w2s)
+            if not needs_8959 and Decimal(box6) - Decimal(box5) * rate <= 1:
+                addmed_withheld = 0
             if addmed_withheld:
                 payments += addmed_withheld
                 comp.append(_line(
@@ -7212,7 +7223,9 @@ def estimate_refund(
     # Disclose a surtax whenever ANY candidate status includes it (the MFS low end can
     # trigger Form 8959 while the MFJ headline does not).
     addmed_note = _addmed_box_note(income if spouse_split else income.model_copy(update={"spouse": None}),
-                                   year, knowledge_dir, statuses, form_8959="Form 8959" in labels,
+                                   year, knowledge_dir, statuses, primary=primary,
+                                   taxed=[s for s, r in outcomes.items()
+                                          if any(ln.slot == "additional_medicare_tax" for ln in r.lines)],
                                    withheld="additional_medicare_withholding" in {
                                        ln.slot for r in outcomes.values() for ln in r.lines})
     if addmed_note is not None:

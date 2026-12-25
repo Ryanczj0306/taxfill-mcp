@@ -49,3 +49,30 @@ def test_the_child_tax_credit_and_the_medicare_credit_of_2021():
     est = _estimate(_filer("head_of_household", _child("2012-02-02", lived_with_you=True)), 2021,
                     w2s=[_w2(232_000, 45_000, box6=3_652)])
     assert _figures(est) == (-2_315,) * 3
+
+
+def test_the_rounding_of_box_6_alone_is_no_medicare_tax_withheld_above_the_rate():
+    # Single, 68,724 with 996.50 in box 6: 1.45% is 996.498. Line 19 rounds to 997 and line 21 to 996, but nobody withheld a
+    # dollar more, and nobody under $200,000 has to file the form. 68,724 - 15,750 = 52,974, row 52,950-53,000: 5,578.50 + 22%
+    # x 4,500 = 6,568.50, so 6,569. 5,497 withheld.
+    est = _estimate(_filer("single"), 2025, w2s=[_w2(68_724, 5_497, box6=996.50)])
+    assert _figures(est) == (-1_072,) * 3
+    assert "Form 8959" not in _forms(est) and _says(est, "Form 8959", "is $0 on these amounts.")
+    # Two forms, 580.30 + 290.40 = 870.70 for 870.00: the same. 60,000 - 15,750 = 44,250: 5,075. 5,000 withheld.
+    two = _estimate(_filer("single"), 2025, w2s=[_w2(40_000, 3_000, box6=580.30), _w2(20_000, 2_000, box6=290.40, employer="Dock")])
+    assert _figures(two) == (-75,) * 3 and "Form 8959" not in _forms(two)
+    # An employer that withheld too much is claimed on the form: 996.50 + 13.50 is 1,010, less 996.
+    more = _estimate(_filer("single"), 2025, w2s=[_w2(68_724, 5_497, box6=1_010)])
+    assert _figures(more) == (-1_058,) * 3 and "Form 8959" in _forms(more)
+
+
+def test_a_couple_under_its_threshold_is_not_told_that_it_owes_additional_medicare_tax():
+    # 2025, joint, one job of 212,300: under 250,000, so no additional tax; 0.9% x 12,300 = 110.70 was withheld. Line 19:
+    # 3,189.05, so 3,189, less 3,078 (3,078.35) is 111. 212,300 - 31,500 = 180,800: 11,157 + 22% x 83,850 = 29,604. 30,000
+    # withheld.
+    joint = _filer("married_filing_jointly", spouse=_spouse())
+    est = _estimate(joint, 2025, w2s=[_w2(212_300, 30_000, box6=3_189.05)])
+    assert _figures(est) == (507,) * 3
+    assert _says(est, "Form 8959", "is $0 on these amounts.", "is credited with your federal withholding")
+    # Over the threshold the tax is in the figure, and the sentence says so.
+    assert _says(_estimate(joint, 2025, w2s=[_w2(262_300, 50_000, box6=4_364.05)]), "Form 8959", "is in this figure.")
