@@ -991,3 +991,44 @@ def test_box_1_takes_up_the_wage_base_of_a_profit():
 def test_the_forms_of_a_couple_may_be_one_person_s():
     est = _estimate(_filer("married_filing_jointly", spouse=_spouse()), 2025, w2s=_two_jobs())
     assert est.high == est.point + 3_962 and _says(est, BOXES, "from different employers of one person", "$3,962 higher")
+
+
+# ── Form 1095-A without the second lowest cost silver plan (Form 8962) ───────
+GAP = "The premium tax credit needs columns A and B of Form 1095-A"
+
+
+@pytest.mark.parametrize("year, amounts, figures, words", [
+    # Single, 40,000, 4,000 withheld. 2025: tax on 24,250 2,675; of 4,000 paid in advance the table lets 975 be repaid (265% of the
+    # poverty line). The credit is never more than the premium of one's own plan (Form 8962 line 11e).
+    (2025, dict(aca_premiums=7_200, aca_aptc=4_000), (350, 350, 1_325 + 7_200 - 4_000), "silver plan (column B, aca_slcsp) is not"),
+    (2025, dict(aca_premiums=7_200), (1_325, 1_325, 1_325 + 7_200), "silver plan (column B, aca_slcsp) is not"),
+    # The advance payments alone: a credit of the same amount repays nothing.
+    (2025, dict(aca_aptc=4_000), (350, 350, 1_325), "are not recorded"),
+    # The silver plan alone: 7,800 less 4.6% of 40,000, 1,840.
+    (2025, dict(aca_slcsp=7_800), (1_325, 1_325, 1_325 + 5_960), "your own premium (column A, aca_premiums) is not"),
+    # 2026 repays everything: tax on 23,900 2,623. 2024: tax on 25,400 2,819.
+    (2026, dict(aca_premiums=7_200, aca_aptc=4_000), (-2_623, -2_623, 1_377 + 3_200), "silver plan (column B, aca_slcsp) is not"),
+    (2024, dict(aca_premiums=7_200), (1_181, 1_181, 1_181 + 7_200), "silver plan (column B, aca_slcsp) is not"),
+])
+def test_a_missing_column_of_form_1095a_leaves_the_credit_open(year, amounts, figures, words):
+    est = _past(_living_in(_filer("single"), year, "CA"), year, today=date(year + 1, 3, 1), wages=40_000,
+                federal_withholding=4_000, **amounts)
+    assert _figures(est) == figures and _says(est, GAP, words, f"${figures[2] - figures[1]:,} higher")
+    assert not _says(est, "Premium tax credit reconciled with")
+
+
+def test_nobody_else_is_asked_for_the_columns_of_form_1095a():
+    income = dict(wages=40_000, federal_withholding=4_000)
+
+    def ask(profile, **more):
+        return _estimate(_living_in(profile, 2025, "CA"), 2025, **income, **more)
+
+    # Everything given, 7,800 - 1,840 = 5,960 of credit, 1,960 above the advance payments.
+    est = ask(_filer("single"), aca_premiums=7_200, aca_slcsp=7_800, aca_aptc=4_000)
+    assert _figures(est) == (3_285,) * 3 and not _says(est, GAP) and _says(est, "Premium tax credit reconciled with")
+    # No credit on a separate return, and none for somebody whom another person can claim.
+    est = ask(_filer("married_filing_separately", spouse=_spouse()), aca_premiums=7_200, spouse=IncomeSnapshot())
+    assert not _says(est, GAP) and _says(est, "MFS filers are generally not eligible for the premium tax credit")
+    assert not _says(ask(_filer("single", me=CLAIMABLE), aca_premiums=7_200), GAP)
+    # Years without the figures of the form say so for a premium alone too.
+    assert _says(_past(_filer("single"), 2022, aca_premiums=7_200, **income), "the premium tax credit is NOT computed for 2022")

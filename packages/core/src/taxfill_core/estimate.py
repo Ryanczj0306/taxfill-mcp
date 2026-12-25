@@ -3696,6 +3696,10 @@ def _overwithheld_notes(
 # A fact that nobody recorded and that moves the result: what this estimate takes for it, the effect of the other answer
 # ({by}), and the field that settles it. The keys are those of BottomLineResult.open_facts.
 _OPEN_FACTS = {
+    "ptc_gap":
+        "The premium tax credit needs columns A and B of Form 1095-A, and {ptc_gap} So this estimate counts no credit. {ptc_most}, "
+        "the result is {by}. If column B is blank or 0 on the form, find the amount with HealthCare.gov/Tax-Tool or Pub. 974 "
+        "(Instructions for Form 8962).",
     "ptc_expected":
         "Your household income is below 100% of the federal poverty line. A premium tax credit then needs this: when the "
         "Marketplace granted the advance payments, it expected an income of at least 100% of that line, and you had told it what "
@@ -5669,8 +5673,13 @@ def _price(
     ptc_repayment = 0
     # A filer somebody can claim gets no credit (IRC 36B(d)(1)); on the return of one who is claimed there is no Form 8962.
     premiums, slcsp = (0, 0) if facts.claim else (income.aca_premiums, income.aca_slcsp)
-    if (slcsp > 0 or income.aca_aptc > 0) and facts.claim < CLAIMED and pack_tax.ptc is not None:
+    if (premiums > 0 or slcsp > 0 or income.aca_aptc > 0) and facts.claim < CLAIMED and pack_tax.ptc is not None:
         household_income = max(0, agi + (income.social_security_benefits - taxable_ss))
+        if not (premiums and slcsp or facts.claim):   # no credit without both, and the other way the most that it can be
+            open_facts.add("ptc_gap")
+            if "ptc_gap" in other_way:
+                premiums = premiums or slcsp or income.aca_aptc
+                slcsp = slcsp or premiums + household_income
         household_size = 1 + (1 if status == _MFJ else 0) + (len(deps) if facts.claim < CLAIMABLE else 0)
         if facts.home is None:
             open_facts.add("home")
@@ -7672,8 +7681,15 @@ def estimate_refund(
                     "none are recorded")
     w2_why, w2_if = _w2_tax_words(joint_snapshots, year_pack.tax.employee_social_security,
                                   couple_in_one=joint_shown and not spouse_split)
+    ptc_gap, ptc_most = (
+        ("the premium of the second lowest cost silver plan (column B, aca_slcsp) is not recorded.",
+         "If the credit is at its limit, your own premium") if any(snap.aca_premiums for snap in joint_snapshots) else
+        ("your own premium (column A, aca_premiums) is not recorded.",
+         "If your plan cost as much as that silver plan") if any(snap.aca_slcsp for snap in joint_snapshots) else
+        ("your own premium (column A, aca_premiums) and that of the second lowest cost silver plan (column B, aca_slcsp) are not "
+         "recorded.", "If the credit is as high as your advance payments"))
     open_notes = [
-        _OPEN_FACTS[f].format(ptc_alien=ptc_alien, own_itemized=own_itemized, w2_if=w2_if, w2_why=w2_why, by=f"${abs(by):,} {'lower' if by < 0 else 'higher'}", whom=whom, born=born_words,
+        _OPEN_FACTS[f].format(ptc_alien=ptc_alien, ptc_gap=ptc_gap, ptc_most=ptc_most, own_itemized=own_itemized, w2_if=w2_if, w2_why=w2_why, by=f"${abs(by):,} {'lower' if by < 0 else 'higher'}", whom=whom, born=born_words,
                               birth_year=year - 64, number=number, aotc_if=aotc_if, year=year) for f, by in open_facts.items()]
     # Rules that no figure here holds, with what they can bring; and whether a refund can still be claimed at all.
     past_notes = past_years.notes(
@@ -8010,7 +8026,7 @@ def estimate_refund(
                 f"carries no limit for them (Form 2441 Part III): what is over the limit, the care cost or the lower earned "
                 f"income is taxed, and the refund is then smaller."
             )
-    if "(Form 8962)" in labels:
+    if "(Form 8962)" in labels and "ptc_gap" not in open_facts:
         lived = homes(profile, year)
         assumptions.append(
             "Premium tax credit reconciled with the Form 8962 ANNUAL method, with the federal poverty line of "
@@ -8024,7 +8040,7 @@ def estimate_refund(
             "that result on the return; shared policies and the alternative marriage-year computation "
             "remain out of scope."
         )
-    if (income.aca_slcsp > 0 or income.aca_aptc > 0):
+    if income.aca_premiums or income.aca_slcsp or income.aca_aptc:
         pack = load_knowledge("federal", year, base_dir=knowledge_dir)
         if pack.tax.ptc is None:
             missing_blocks.append(MissingBlock(
@@ -8610,7 +8626,7 @@ def estimate_refund(
          "Form 1098-T expenses, if somebody on the return studied"),
         (may_pay_care and not any(p.dependent_care_expenses for p in snapshots),
          "what you paid for the care of a child under 13 while you worked (dependent_care_expenses, dependent_care_persons)"),
-        (not _ruled_out(profile, "1095A") and not any(p.aca_slcsp or p.aca_aptc for p in snapshots),
+        (not _ruled_out(profile, "1095A") and not any(p.aca_premiums or p.aca_slcsp or p.aca_aptc for p in snapshots),
          "Form 1095-A amounts, if you had health insurance from the Marketplace"),
         ("eitc_age_open" in notes and blank, f"a date of birth for the earned income credit ({' and '.join(blank)})"),
     ) if is_open]
