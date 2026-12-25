@@ -2617,6 +2617,19 @@ def _filing_status(item: FilingItem, fields: Mapping[str, str]) -> str | None:
     return selected[0] if len(selected) == 1 else None
 
 
+def _of_one_of_several(
+    check: CrossFormCheck, returns: list[list[FilingItem]] | None, items: Sequence[FilingItem],
+) -> CrossFormCheck:
+    """A failure in a filing with several federal returns of one year is none: 'f8949_2' is the second page of one person or
+    the form of the other one, and the keys do not tell which."""
+    mains = [(i.pack.tax_year, _form_code(i.pack)) for i in items if _form_code(i.pack) in (_F1040_CODE, _F1040NR_CODE)]
+    if check.status != FAIL or returns is not None and len(set(mains)) == len(mains):
+        return check
+    return check.model_copy(update={"status": SKIPPED, "detail": (
+        f"{check.form_key}: not checked, because this filing has several federal returns and the form_keys do not tell for sure "
+        f"which forms belong together. Verify each federal return in a call of its own. Read as one return: {check.detail}")})
+
+
 def _investment_checks(
     items: Sequence[FilingItem],
     fields_by_key: Mapping[str, Mapping[str, str]],
@@ -4929,7 +4942,7 @@ def verify_filing(
             light a filing built on projection-grade numbers while the
             single-form gate refused.
     """
-    from taxfill_core.cross_form import pack_rule_checks  # noqa: PLC0415 - it reads the models of this module
+    from taxfill_core.cross_form import pack_rule_checks, returns_apart  # noqa: PLC0415 - it reads the models of this module
 
     filing_items = [item if isinstance(item, FilingItem) else FilingItem.model_validate(item) for item in items]
     if not filing_items:
@@ -5026,7 +5039,10 @@ def verify_filing(
     cross_form_checks.extend(pack_rule_checks(filing_items, fields_by_key, values_by_key))
     # P1-09b: Form 8949 -> Schedule D -> Form 1040, engine checks no '<ref> == <ref>' pack rule can express (every
     # Form 8949 page is its own item, and line 16 or line 21 feeds the 1040 by the sign of line 16).
-    cross_form_checks.extend(_investment_checks(filing_items, fields_by_key, values_by_key))
+    apart = returns_apart(filing_items)
+    for one_return in apart or [filing_items]:
+        cross_form_checks.extend(_of_one_of_several(check, apart, filing_items) for check in _investment_checks(
+            one_return, fields_by_key, values_by_key))
     # JX1 (P-042): each Form 1040-X against the corrected return it attaches, and its header.
     cross_form_checks.extend(_amended_return_checks(filing_items, fields_by_key, values_by_key))
     # P-045: the 2025 'Other' entry line — dual-status labels, and "Amended" on a paper 1040-X's corrected 1040-NR.

@@ -565,6 +565,82 @@ def test_two_forms_that_a_rule_can_mean_are_not_guessed():
     assert check.status == "SKIPPED" and "give the one that belongs to 'f1040' the form_key 'sched_2'" in check.detail
 
 
+def _two_persons(year: int, first: str = "", second: str = "_2", status: str = "separate") -> dict[str, tuple[str, dict[str, object]]]:
+    """Two spouses with a federal return each. One has a business with 5,000 and an income of 60,000, the other one a business
+    with 9,000 and an income of 40,000. The keys end as given."""
+    def one(ending, profit, income):
+        return {f"f1040{ending}": ("f1040", {**FEDERAL[status], "8": profit, **_agi(year, income)}),
+                f"sched_1{ending}": ("sched_1", {"3": profit, "10": profit}), f"sched_c{ending}": ("sched_c", {"31": profit})}
+
+    return one(first, 5000, 60_000) | one(second, 9000, 40_000)
+
+
+def _by_key(year: int, forms: dict[str, tuple[str, dict[str, object]]], *more: FilingItem) -> dict[tuple[str, str], object]:
+    items = [_item(year, form, lines).model_copy(update={"form_key": key}) for key, (form, lines) in forms.items()]
+    return {(c.form_key, c.relation): c for c in _checks([*items, *more])}
+
+
+@pytest.mark.parametrize("year", YEARS)
+@pytest.mark.parametrize("endings", [("", "_2"), ("_a", "_b")])
+def test_two_federal_returns_of_one_year_keep_their_schedules(year, endings):
+    """Each Schedule C goes with the Schedule 1 of its own person (line 31: "include on Schedule 1 (Form 1040), line 3")."""
+    forms = _two_persons(year, *endings)
+    rules = [(f"{key}{ending}", rule) for ending in endings for key, rule in (("f1040", "8 == sched_1.10"), ("sched_c", "31 == sched_1.3"))]
+    right = _by_key(year, forms)
+    assert [right[rule].status for rule in rules] == ["PASS"] * 4
+    wrong = {**forms, f"sched_1{endings[1]}": ("sched_1", {"3": 8000, "10": 9000})}
+    assert [_by_key(year, wrong)[rule].status for rule in rules] == ["PASS", "PASS", "PASS", "FAIL"]
+    # Everything on the Schedule 1 of one person is wrong as well.
+    wrong = {**forms, f"sched_1{endings[0]}": ("sched_1", {"3": 14_000, "10": 14_000})}
+    assert [_by_key(year, wrong)[rule].status for rule in rules] == ["FAIL", "FAIL", "PASS", "PASS"]
+
+
+def test_a_second_business_can_have_the_ending_of_the_other_return():
+    """One person has two businesses (3,000 and 2,000), the other one has one (9,000). 'sched_c_2' then tells nothing."""
+    forms = _two_persons(2025) | {"sched_c": ("sched_c", {"31": 3000}), "sched_c_2": ("sched_c", {"31": 2000}),
+                                  "sched_c_3": ("sched_c", {"31": 9000})}
+    found = _by_key(2025, forms)
+    for key in ("sched_c", "sched_c_2", "sched_c_3"):
+        check = found[key, "31 == sched_1.3"]
+        assert check.status == "SKIPPED" and "Verify each federal return in a call of its own" in check.detail
+    # No way to share them out gives 5,000 and 9,000.
+    forms["sched_c_2"] = ("sched_c", {"31": 1000})
+    assert _by_key(2025, forms)["sched_c", "31 == sched_1.3"].status == "FAIL"
+
+
+def test_the_schedule_a_of_one_of_two_persons():
+    """16,000 is the deduction of the second person; the key does not have to say so."""
+    forms = _two_persons(2025)
+    forms["f1040_2"][1]["12e"] = 16_000
+    found = _by_key(2025, {**forms, "sched_a": ("sched_a", {"5a": 16_000, "5e": 16_000, "17": 16_000})})
+    assert found["sched_a", "sched_a.17 == f1040_2.12e"].status == "PASS"
+
+
+@pytest.mark.parametrize("year", (2024, 2025))
+def test_two_federal_returns_have_a_schedule_d_each(year):
+    """A gain of 700 on one return and of 900 on the other. Two Schedules D belong to one return never, and to two always."""
+    line = "7a" if year >= 2025 else "7"
+    forms = _two_persons(year)
+    for ending, gain in (("", 700), ("_2", 900)):
+        forms[f"f1040{ending}"][1][line] = gain
+        forms[f"sched_d{ending}"] = ("sched_d", {"16": gain})
+    assert not [c for c in _by_key(year, forms).values() if c.status == "FAIL"]
+    forms["sched_d_2"] = ("sched_d", {"16": 800})
+    unsure = [c for c in _by_key(year, forms).values() if "Read as one return" in c.detail]
+    assert [c.status for c in unsure] == ["SKIPPED"]
+    both_on_one = [_item(year, "f1040", {line: 700}), _item(year, "sched_d", {"16": 700}), _item(year, "sched_d__2", {"16": 900})]
+    assert [c.status for c in _checks(both_on_one) if c.relation == "one Schedule D per return"] == ["FAIL"]
+
+
+def test_the_returns_of_two_years_have_a_schedule_d_each():
+    items = [_item(year, form, lines).model_copy(update={"form_key": f"{form}{ending}"})
+             for year, ending, line, gain in ((2025, "", "7a", 700), (2024, "_2024", "7", 900))
+             for form, lines in (("f1040", {line: gain}), ("sched_d", {"16": gain}))]
+    assert not [c for c in _checks(items) if c.status == "FAIL"]
+    items[-1] = _item(2024, "sched_d", {"16": 800}).model_copy(update={"form_key": "sched_d_2024"})
+    assert len([c for c in _checks(items) if c.status == "FAIL"]) == 1
+
+
 # ---------------------------------------------------------------------------
 # The federal income on a state's form
 # ---------------------------------------------------------------------------
@@ -691,6 +767,51 @@ def test_one_state_return_for_two_federal_returns(form, federal, year):
     check = _state(year, state, form, {**joint, line: 100_000}, {**FEDERAL[federal], **_agi(year, 60_000)}, line)
     assert check.status == "SKIPPED"
     assert f"Add line {AGI[year]} of both federal returns" in check.detail
+
+
+@pytest.mark.parametrize(("form", "federal"), [
+    ("az140", "separate"), ("d40", "separate"), ("wi_form1", "separate"), ("form540", "single"), ("d40", "single"),
+])
+@pytest.mark.parametrize("year", THREE)
+@pytest.mark.parametrize("endings", [("", "_2"), ("_a", "_b")])
+def test_one_state_return_beside_both_federal_returns(form, federal, year, endings):
+    """"combine their individual AGIs from their federal tax returns" (California): 60,000 + 40,000."""
+    state, _, line, joint, alone = COUPLES[form]
+    persons = _two_persons(year, *endings, status=federal)
+
+    def result(boxes, amount):
+        found = _by_key(year, persons, _item(year, form, {**boxes, line: amount}, f"states/{state}"))
+        return next(c for (key, relation), c in found.items() if key == form and relation.startswith(f"{line} == f1040."))
+
+    both = result(joint, 100_000)
+    assert (both.status, both.rhs) == ("PASS", 100_000) and "together" in both.detail
+    assert [result(joint, amount).status for amount in (60_000, 40_000, 0)] == ["FAIL"] * 3
+    adjusted = result(joint, 97_000)
+    assert adjusted.status == "SKIPPED" and "together is 100000, and line" in adjusted.detail
+    # The return of one person takes the income of that person, whatever the key.
+    if federal == "separate":
+        assert [result(alone, amount).status for amount in (60_000, 40_000)] == ["PASS", "PASS"]
+        assert result(alone, 50_000).status == ("FAIL" if endings[0] == "" else "SKIPPED")
+
+
+def test_two_columns_beside_both_federal_returns():
+    """Kentucky, filing status 2: each column has the income of its own federal return."""
+    def result(spouse, own):
+        boxes = {"filing_status.married_filing_separately_combined": True, "5.a": spouse, "5_b": own}
+        return _by_key(2025, _two_persons(2025), _item(2025, "form740", boxes, "states/ky"))["form740", "5_b == f1040.11a"].status
+
+    assert (result(40_000, 60_000), result(0, 60_000), result(30_000, 60_000)) == ("PASS", "FAIL", "FAIL")
+
+
+def test_two_separate_state_returns_beside_both_federal_returns():
+    """60,000 on both Arizona returns: one of them has the income of the wrong person."""
+    def results(second):
+        forms = [_item(2025, "az140", {"6_filing_status::mfs": True, "12": amount}, "states/az").model_copy(update={"form_key": key})
+                 for key, amount in (("az140", 60_000), ("az140_2", second))]
+        found = _by_key(2025, _two_persons(2025), *forms)
+        return [found[key, "12 == f1040.11a"].status for key in ("az140", "az140_2")]
+
+    assert (results(40_000), results(60_000)) == (["PASS", "PASS"], ["PASS", "FAIL"])
 
 
 @pytest.mark.parametrize("year", THREE)

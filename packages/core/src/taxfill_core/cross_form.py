@@ -15,6 +15,7 @@ import re
 from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
 from decimal import Decimal
 from functools import cached_property
+from itertools import product
 from typing import NamedTuple
 
 from taxfill_core.schemas.formpack import FormPack
@@ -33,7 +34,7 @@ from taxfill_core.verify import (
     irs_round,
 )
 
-__all__ = ["of_two_returns", "pack_rule_checks", "usual_key"]
+__all__ = ["of_two_returns", "pack_rule_checks", "returns_apart", "usual_key"]
 
 _OTHER_MAIN = {"f1040": "f1040nr", "f1040nr": "f1040"}
 _NAME = {"f1040": "Form 1040", "f1040nr": "Form 1040-NR"}
@@ -83,6 +84,9 @@ class _Form:
     ) -> None:
         self.key, self.pack, self.year = item.form_key, item.pack, item.pack.tax_year
         self.usual = usual_key(item.pack)
+        self.federal = item.pack.jurisdiction == "federal"
+        # What the caller added to the usual key: '_2' in 'sched_c_2'. None: another name altogether.
+        self.ending = self.key.removeprefix(self.usual) if self.key.startswith(self.usual) else None
         self.fields, self.values = fields, values
 
     def amount(self, line: str) -> Decimal:
@@ -206,12 +210,21 @@ class _Filing:
 
     def __init__(self, forms: Sequence[_Form]) -> None:
         self.forms = forms
+        # The years with several federal returns, as of two spouses who file apart, and those returns.
+        self.several: dict[int, list[_Form]] = {}
+        for year in {f.year for f in forms}:
+            mains = [f for f in forms if f.year == year and f.usual in _OTHER_MAIN]
+            if len(mains) > len({f.usual for f in mains}):
+                self.several[year] = mains
         self.roles = self._roles()
 
     def named(self, key: str, form: _Form) -> list[_Form]:
         """The forms that a rule of ``form`` can mean by ``key``. A return goes with the schedules of its own year. The key
         the caller gave comes first, then the usual one: a filing of two years has to call one Schedule 2 something else."""
         same_year = [f for f in self.forms if f.year == form.year]
+        if form.federal and form.year in self.several:
+            named = [f for f in same_year if key in (f.usual, f.key)]
+            return [f for f in named if f.ending == form.ending] if self.of_one_return(form) else named
         return [f for f in same_year if f.key == key] or [f for f in same_year if f.usual == key]
 
     def only(self, key: str, form: _Form) -> _Form | None:
@@ -220,8 +233,16 @@ class _Filing:
 
     def copies(self, form: _Form) -> list[_Form]:
         """The form and its further copies: a second business, the other spouse's schedule."""
-        return [f for f in self.forms
-                if (f.usual, f.pack.jurisdiction, f.year) == (form.usual, form.pack.jurisdiction, form.year)]
+        copies = [f for f in self.forms
+                  if (f.usual, f.pack.jurisdiction, f.year) == (form.usual, form.pack.jurisdiction, form.year)]
+        if form.federal and self.of_one_return(form):
+            return [f for f in copies if f.ending == form.ending]
+        return copies
+
+    def of_one_return(self, form: _Form) -> bool:
+        """Among several federal returns of one year: whether the ending of the key says to which one a form belongs, as
+        'sched_c_2' does beside 'f1040_2'."""
+        return form.ending is not None and form.ending in {f.ending for f in self.several.get(form.year, [])}
 
     def copy_with(self, form: _Form, *lines: str) -> _Form | None:
         """The copy that has an amount on one of the lines, when ``form`` leaves all of them blank."""
@@ -260,6 +281,13 @@ class _Filing:
     def check(self, form: _Form, text: str) -> CrossFormCheck:
         """One rule of a pack."""
         sides = _sides(text, form.key)
+        if form.year in self.several and sides[0][0] is None and sides[1][0] is not None:
+            rule = _Rule(text, sides[0][1], *sides[1])
+            if not form.federal and rule.other == "f1040":
+                if found := _beside_several_returns(self, form, rule):
+                    return found
+            elif form.federal and self.named(rule.other, form):
+                return self._of_several_returns(form, rule)
         owners = [form if key is None else self.only(key, form) for key, _ in sides]
         if sides[1][0] == "f1040" and form.pack.form in _ANY_FEDERAL_RETURN:
             owners[1] = self.nonresident_return(form) or owners[1]
@@ -268,6 +296,36 @@ class _Filing:
         if sides[0][0] is not None or sides[1][0] is None:
             return _plain(form, text, sides, owners)
         return self._of_one_part(form, _Rule(text, sides[0][1], *sides[1]), owners[1])
+
+    def _of_several_returns(self, form: _Form, rule: _Rule) -> CrossFormCheck:
+        """A schedule goes with its own return. The keys tell which one that is, but a further copy of one person's schedule
+        can have the same ending as the other person's return, so a failure that another order would explain is none."""
+        other = self.only(rule.other, form) if self.of_one_return(form) else None
+        check = other and self._of_one_part(form, rule, other)
+        if check and (check.status != FAIL or not self._fits_another_way(form, rule)):
+            return check
+        return _skip(form, rule.text, f"this filing has several federal returns of {form.year}, and the form_keys do not tell "
+                                      f"which forms belong together. Verify each federal return in a call of its own, with its "
+                                      f"own schedules")
+
+    def _fits_another_way(self, form: _Form, rule: _Rule) -> bool:
+        """Whether the amounts agree when the forms are given to the returns in some other way than the keys say."""
+        forms, others = ([f for f in self.forms if f.year == form.year and f.federal and f.usual == usual]
+                         for usual in (form.usual, rule.other))
+        forms = [f for f in forms if not f.blank(rule.line)]
+        added = _LINES.get((form.pack.form, rule.line)) is _sum_of_copies
+        if len(others) ** len(forms) > 5000:
+            return True
+
+        def agree(mine: Sequence[_Form], other: _Form) -> bool:
+            theirs = irs_round(other.amount(rule.theirs))
+            if not mine:  # a return without this schedule; the amount of a schedule has no other source
+                return other.usual in _OTHER_MAIN or not theirs
+            total = sum((f.amount(rule.line) for f in mine), Decimal(0))
+            return (added or len(mine) == 1) and abs(irs_round(total) - theirs) < len(mine)
+
+        return any(all(agree([f for f, owner in zip(forms, owners, strict=True) if owner is other], other) for other in others)
+                   for owners in product(others, repeat=len(forms)))
 
     def _of_one_part(self, form: _Form, rule: _Rule, other: _Form) -> CrossFormCheck:
         """In a year with two residencies, the rule holds for the return and not for its statement."""
@@ -310,6 +368,9 @@ class _Filing:
         """A form of the rule is not in the filing. A return leaves out the schedules it does not need, so this is no FAIL; an
         amount that usually comes from the missing form is named."""
         key = next(key for (key, _), owner in zip(sides, owners, strict=True) if owner is None and key)
+        if form.year in self.several and not form.federal and key == "f1040" and self.named(key, form):
+            return _skip(form, text, f"this filing has several federal returns of {form.year}. Compare line {sides[0][1]} with the "
+                                     f"one of the same person, or with both together if this return is for two people")
         if several := self.named(key, form):
             return _skip(form, text, f"{' and '.join(repr(f.key) for f in several)} can both be '{key}'; give the one that "
                                      f"belongs to '{form.key}' the form_key '{key}' and re-verify")
@@ -543,6 +604,36 @@ def _income_of_a_couple(filing: _Filing, form: _Form, rule: _Rule, other: _Form)
     return plain
 
 
+def _beside_several_returns(filing: _Filing, form: _Form, rule: _Rule) -> CrossFormCheck | None:
+    """A state's form beside the federal returns of two persons: it takes the income of both, or of the one it belongs to."""
+    mains = [f for f in filing.several[form.year]
+             if f.usual == "f1040" or f.usual == "f1040nr" and form.pack.form in _ANY_FEDERAL_RETURN]
+    state = _STATES.get(form.pack.jurisdiction, _State())
+    if len(mains) < 2 or any(form.says(line, entry) for line, entry, _ in state.elsewhere):
+        return None
+    mine, theirs = irs_round(form.amount(rule.line)), {f.key: irs_round(f.amount(rule.theirs)) for f in mains}
+    if form.status in ("joint", "columns"):
+        statuses = {f.status for f in mains} - {None}
+        if state.elsewhere or len(mains) > 2 or not (
+                state.together and statuses <= {"separate", "head"} or state.partners and statuses <= {"single", "head"}):
+            return None
+        two_columns = bool(state.spouse) and form.status == "columns"
+        if two_columns:
+            mine += irs_round(form.amount(state.spouse))
+        total = sum(theirs.values())
+        what = f"line {rule.theirs} of {' and '.join(repr(key) for key in theirs)} together"
+        if two_columns or abs(mine - total) <= 1 or mine in (0, *theirs.values()):
+            return _hold(form, rule.text, Decimal(mine), Decimal(total), what, slack=1)
+        return _skip(form, rule.text, f"this return is for two people. L{what[1:]} is {total}, and line {rule.line} has {mine}. "
+                                      f"Look up in the state's instructions whether anything else changes")
+    own = max((f for f in mains if f.ending is not None and form.key.endswith(f.ending)), key=lambda f: len(f.ending or ""), default=None)
+    if own is None or theirs[own.key] != mine:
+        # The key does not have to name the return: the amount of the other one is right too, unless a second state form has it.
+        elsewhere = [irs_round(f.amount(rule.line)) for f in filing.copies(form) if f is not form]
+        own = next((f for f in mains if theirs[f.key] == mine and mine not in elsewhere), own)
+    return filing._held(form, rule, own) if own else None
+
+
 def _two_columns(form: _Form, rule: _Rule, other: _Form, column: str) -> CrossFormCheck | None:
     """A couple that files apart on one form: the spouse's column belongs to the income as well."""
     spouse, mine, theirs = form.amount(column), form.amount(rule.line), other.amount(rule.theirs)
@@ -667,9 +758,18 @@ def _itemized_deductions(filing: _Filing, form: _Form) -> Iterable[CrossFormChec
     if form.blank("1", "2", total):
         return
     main = filing.only("f1040", form)
+    if form.year in filing.several:
+        # The amounts tell which of the returns it is when the key does not.
+        def agrees(f: _Form) -> bool:
+            pairs = [("2", f.number("11b", "11")), (total, f.number("12e", "12"))]
+            return all(irs_round(form.amount(mine)) == irs_round(f.amount(theirs)) for mine, theirs in pairs if not form.blank(mine))
+
+        main = next((f for f in filing.several[form.year] if f.usual == "f1040" and agrees(f)), main)
     if main is None:
+        why = ("this filing has several federal returns, and the form_keys do not tell which one it goes with"
+               if form.year in filing.several else "form_key 'f1040' is not part of this filing")
         yield _skip(form, f"{form.key}.{total} == f1040.{'12e' if form.year >= 2025 else '12'}",
-                    f"form_key 'f1040' is not part of this filing. Compare line 2 with the adjusted gross income on Form 1040 and "
+                    f"{why}. Compare line 2 with the adjusted gross income on Form 1040 and "
                     f"line {total} with the deduction there yourself")
         return
     income, deduction = main.number("11b", "11"), main.number("12e", "12")
@@ -889,6 +989,25 @@ _BESIDE: dict[str, Callable[[_Filing, _Form], Iterable[CrossFormCheck]]] = {
     "Schedule A (Form 1040-NR)": _state_tax_limit,
     "Schedule A (Form 1040)": _itemized_deductions,
 }
+
+
+def returns_apart(items: Sequence[FilingItem]) -> list[list[FilingItem]] | None:
+    """The federal forms of a filing by the return they belong to, for checks that know one return only. A year with one Form 1040
+    or 1040-NR (or both, with two residencies) is one return; among several of a year the ending of the form_key tells. None
+    when it does not."""
+    filing = _Filing([_Form(item, {}, {}) for item in items if item.pack.jurisdiction == "federal"])
+    by_key = {item.form_key: item for item in items}
+    returns: dict[tuple[int, str | None], list[FilingItem]] = {}
+    for main in (f for f in filing.forms if f.usual in _OTHER_MAIN):
+        returns.setdefault((main.year, main.ending if main.year in filing.several else None), []).append(by_key[main.key])
+    if len(returns) < 2:
+        return [list(items)]
+    for form in (f for f in filing.forms if f.usual not in _OTHER_MAIN):
+        key = (form.year, form.ending if form.year in filing.several else None)
+        if key not in returns:
+            return None
+        returns[key].append(by_key[form.key])
+    return list(returns.values())
 
 
 def pack_rule_checks(
