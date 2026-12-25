@@ -535,9 +535,10 @@ person checks, signs and files.
     a change of status the box was never checked, and "I don't know" about it stopped the whole return;
   - a return with an income below zero and itemized deductions without medical costs or gifts, refused although it can be worked.
 - **Losses of both terms can be carried over.** Until 2026-12-25 the web app stopped asking about losses from earlier years once
-  one amount was entered. Somebody with a short-term and a long-term loss could enter only one of them, and the tax came out
-  too high ($1,200 for $91,000 of pay, a gain of $20,000 and losses of $1,000 and $8,000). Whoever has both should open the
-  return again: the second amount is asked for now (Schedule D lines 6 and 14).
+  one amount above zero was entered. Somebody with a short-term and a long-term loss could then enter only that one, and the
+  tax came out too high: by $1,200 for $91,000 of pay, a long-term gain of $20,000, a short-term loss of $1,000 that was
+  entered and a long-term loss of $8,000 that was not. Whoever has both should open the return again: the second amount is
+  asked for now (Schedule D lines 6 and 14).
 - **Form 8863 line 23 is printed only with an answer.** For a student below half-time the web app put "No" at "claimed for any 4
   prior tax years" without having asked. No figure changes.
 - **Only income taxes and state funds are deducted as state income tax.** Until 2026-12-24 the web app's check of a filed 2025
