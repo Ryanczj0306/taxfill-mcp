@@ -12,7 +12,7 @@ from test_estimate_facts_dec23 import US, _amount, _ans, _child, _estimate, _fig
 
 from taxfill_core.estimate import IncomeSnapshot, W2Facts
 from taxfill_core.estimate_nra import single_while_married
-from taxfill_core.schemas.profile import Immigration, ResidencyFacts, Spouse, VisaPeriod
+from taxfill_core.schemas.profile import Dependent, Immigration, ResidencyFacts, Spouse, VisaPeriod
 
 
 def _stay(status, start, end=None, doing=None):
@@ -252,3 +252,217 @@ def test_no_schedule_1_a_where_nothing_is_connected_with_a_us_business():
     me = _alien("Philippines", days=_days(y2025=0), born="1955-03-03")
     est = _estimate(me, 2025, social_security_benefits=12_000, federal_withholding=3_060)
     assert _figures(est) == (0, 0, 0) and _amount(est, "schedule_1a_deductions") == 0 and not _says(est, "Schedule 1-A")
+
+
+# ── a confirmed status that the record speaks against ────────────────────────
+def _widowed(status, died, *children, **more):
+    return _filer(status, *children, born="1985-06-01", marital_status="widowed", spouse_death_year=died, **more)
+
+
+def _dependent(what, born, **more):
+    return Dependent(name="Dep", relationship=what, dob=date.fromisoformat(born), has_ssn=True, provenance=US, **more)
+
+
+HOME = {"lived_with_you": True}
+_AWAY = _dependent("child", "2014-03-01", lived_with_you=False)
+
+
+@pytest.mark.parametrize("profile, point, words", [
+    # 50,000 of pay, 3,000 withheld, 2025. Single: 34,250 at 1,192.50 + 12% x 22,350 = 3,874.50, so 3,875: 875 owed. Jointly:
+    # 18,500 at 1,853 (row 18,500-18,550: 10% x 18,525 = 1,852.50): 1,147 back.
+    (_filer("married_filing_jointly", born="1985-06-01"), 1_147, ("unmarried", "owing about $875 as single")),
+    (_filer("single", born="1985-06-01", marital_status="married"), -875, ("married", "$1,147 as married filing jointly")),
+    # A child of 11 who lived elsewhere: the credit of 2,200 with Form 8332, but no household status. Single: 1,325 back.
+    (_filer("head_of_household", _AWAY, born="1985-06-01"), None, ("nobody in your list", "$1,325 as single")),
+    (_filer("qualifying_surviving_spouse", _AWAY, born="1985-06-01", marital_status="widowed"), None,
+     ("is your child", "$1,325 as single")),
+    # A cousin opens no household status either (IRC 2(b)(3)(B)): single, with the 500 for a dependent: 375 owed.
+    (_filer("head_of_household", _dependent("cousin", "2014-03-01", **HOME), born="1985-06-01"), None,
+     ("nobody in your list", "owing about $375 as single")),
+    # A child of 7 at home, the spouse died in 2021: the two years after the death are over (IRC 2(a)(1)(A)). Head of household:
+    # 26,375 at 1,700 + 12% x 9,375 = 2,825 (row 26,350-26,400), less 2,200: 625, and an earned income credit of 65: 2,440.
+    # Single: 3,875 less 2,200: 1,325, and 65: 1,390.
+    (_widowed("qualifying_surviving_spouse", 2021, _child("2018-03-01", **HOME)), 3_412,
+     ("died in 2021", "$1,390 as single", "$2,440 as head of household")),
+    # She died in 2025: a joint return, 1,853 less 1,853, 347 of the child credit refunded, and an earned income credit of
+    # 1,203: 4,550.
+    (_widowed("qualifying_surviving_spouse", 2025, _child("2018-03-01", **HOME)), 3_412,
+     ("died in 2025", "$4,550 as married filing jointly")),
+])
+def test_a_confirmed_status_that_does_not_fit_the_record_is_named(profile, point, words):
+    est = _estimate(profile, 2025, wages=50_000, federal_withholding=3_000)
+    assert point is None or est.point == point
+    for notes in (est.assumptions, est.what_would_change_it):
+        assert notes[0].startswith("CHECK YOUR FILING STATUS") and all(w in notes[0] for w in words)
+
+
+@pytest.mark.parametrize("profile", [
+    _filer("head_of_household"),   # nobody is listed yet
+    _filer("head_of_household", _AWAY, hoh_qualifying_person=True),
+    _filer("head_of_household", _dependent("mother", "1950-01-01", lived_with_you=False)),   # a parent may live elsewhere
+    _filer("head_of_household", _child("2014-03-01"), spouse=_spouse()),   # living apart is not recorded
+    _filer("married_filing_jointly", marital_status="widowed"),   # the year of the death is not recorded
+    _widowed("married_filing_jointly", 2025),
+    _widowed("qualifying_surviving_spouse", 2024, _child("2018-03-01", **HOME)),
+    _alien("India", _stay("F-1", "2023-08-20"), days=_days(y2023=134, y2024=366, y2025=365), spouse=_spouse(),
+           children=[_child("2018-03-01", **HOME)], spouses_lived_apart_all_year=True, hoh_qualifying_person=True),
+])
+def test_what_is_only_not_recorded_speaks_against_no_status(profile):
+    assert not _says(_estimate(profile, 2025, wages=50_000, federal_withholding=3_000), "CHECK YOUR FILING STATUS")
+
+
+# ── what the dependent, or the filer, is to somebody ─────────────────────────
+@pytest.mark.parametrize("what", [None, "other_relative"])
+def test_a_dependent_of_whom_nobody_said_what_they_are(what):
+    # 14,000 of pay, 1,400 withheld, single, 12 years old, at home. A child: 15% x 11,500 = 1,725, at most 1,700, and an earned
+    # income credit of 4,328 (row 12,730 to the plateau's end): 7,428. A cousin: no tax to take 500 from, and the credit without
+    # a child: 7.65% x (19,104 - 14,025) = 389 (row 14,000-14,050): 1,789.
+    est = _estimate(_filer("single", _dependent(what, "2013-06-01", **HOME), born="1985-06-01"), 2025,
+                    wages=14_000, federal_withholding=1_400)
+    assert _figures(est) == (1_789, 7_428, 7_428) and _says(est, "household.dependents, relationship", "$1,789")
+    est = _estimate(_filer("single", _child("2013-06-01", **HOME), born="1985-06-01"), 2025, wages=14_000,
+                    federal_withholding=1_400)
+    assert _figures(est) == (7_428,) * 3
+
+
+def test_a_filer_without_a_birth_date_hears_what_a_parents_claim_would_do():
+    # 2022, interest of 3,000 and nothing else. As a dependent: 3,000 - 1,150 = 1,850 at 186 (row 1,850-1,875); 700 above
+    # 2,300 at 37% and 1,150 at 10% (row 1,150-1,175: 116) = 375.
+    est = _estimate(_filer("single", born=None), 2022, interest=3_000)
+    assert _figures(est) == (0, 0, 0)
+    assert any("identity.claimed_as_dependent" in t and "owing about $375" in t for t in est.what_would_change_it)
+    assert not _says(_estimate(_filer("single", born="1985-06-01"), 2022, interest=3_000), "claimed_as_dependent")
+    # Nor somebody with a child: nobody claims that person in the usual case.
+    assert not _says(_estimate(_filer("single", _child("2015-06-01", **HOME), born=None), 2022, interest=3_000),
+                     "claimed_as_dependent")
+    assert not _says(_estimate(_filer("single", born=None), 2022, wages=60_000, federal_withholding=9_000), "claimed_as_dependent")
+
+
+def test_a_citizen_of_another_country_who_did_not_answer_the_first_question():
+    # 30,000 of pay, 3,000 withheld. Resident: 14,250 at 1,475: 1,525. Nonresident: 30,000 at 3,365 (row 30,000-30,050): 365 owed.
+    def citizen_of(country):
+        me = _filer("single", me={"citizenship_country": country} if country else {})
+        return me.model_copy(update={"identity": me.identity.model_copy(update={"us_person": None})})
+
+    income = dict(wages=30_000, federal_withholding=3_000, **NO_TREATY)
+    est = _estimate(citizen_of("China"), 2025, **income)
+    assert (est.low, est.point) == (-365, 1_525) and est.federal_return == "undetermined"
+    assert _says(est, "citizen of another country", "Record identity.us_person")
+    for profile in (citizen_of("United States"), citizen_of("U.S.A."), citizen_of(None)):   # or no citizenship at all
+        est = _estimate(profile, 2025, **income)
+        assert _figures(est) == (1_525,) * 3 and est.federal_return == "undetermined"
+
+
+# ── Form 8615 for 2019 ───────────────────────────────────────────────────────
+@pytest.mark.parametrize("born, income, low, point", [
+    # Instructions for Form 8615 (Rev. 01-2020), 2019 Line 7 Tax Computation Worksheet. Interest of 6,000 at 16: deduction 1,100,
+    # taxable 4,900, of it 3,800 above 2,200 and 1,100 not. 10% up to 1,100 + 2,600 = 3,700: 370; 24% x 1,200 = 288: 658. The
+    # filer's own rate: 493 (row 4,900-4,950).
+    ("2003-06-01", dict(interest=6_000), -658, -493),
+    # Interest of 20,000: taxable 18,900, 1,100 of it below. 370; 24% x 6,700 = 1,608; 35% x 3,450 = 1,207.50; 37% x 5,050 =
+    # 1,868.50: 5,054. Own rate: 970 + 12% x 9,225 = 2,077.
+    ("2003-06-01", dict(interest=20_000), -5_054, -2_077),
+    # Qualified dividends of 6,000: 0% up to 1,100 + 2,650 = 3,750, then 15% x 1,150 = 172.50. Own rate: 0%.
+    ("2003-06-01", dict(dividends=6_000, qualified_dividends=6_000), -173, 0),
+])
+def test_in_2019_a_young_persons_income_is_taxed_like_a_trusts(born, income, low, point):
+    est = _estimate(_filer("single", born=born, me={"claimed_as_dependent": True}), 2019, **income)
+    assert _figures(est) == (low, point, point)
+    assert _says(est, "rates for estates and trusts", "You can choose your parents' rate")
+
+
+# ── forms, employers, and the list of what would change the answer ───────────
+def test_the_flat_tax_names_schedule_nec():
+    me = _alien("Brazil", _stay("F-1", "2023-08-20"), days=_days(y2023=134, y2024=366, y2025=365))
+    assert any("Schedule NEC" in f for f in _estimate(
+        me, 2025, wages=20_000, federal_withholding=2_200, dividends=1_000, **NO_TREATY).roadmap.returns_and_forms)
+    assert not any("Schedule NEC" in f for f in _estimate(
+        me, 2025, wages=20_000, federal_withholding=2_200, **NO_TREATY).roadmap.returns_and_forms)
+
+
+def test_two_forms_of_one_employer_can_be_two_peoples():
+    # 7,440 + 6,820 = 14,260, less 6.2% of 176,100 = 10,918.20: 3,341.80.
+    forms = [W2Facts(employer="Acme", box1=pay, box2=18_000, box3=pay, box4=tax, box5=pay, box6=pay * 145 // 10_000)
+             for pay, tax in ((120_000, 7_440), (110_000, 6_820))]
+    est = _estimate(_filer("married_filing_jointly", spouse=_spouse()), 2025, w2s=forms)
+    assert _says(est, "$3,342 more Social Security tax", "Form 843", "income.spouse") and _amount(est, "excess_social_security") == 0
+    est = _estimate(_filer("single"), 2025, w2s=forms)
+    assert _says(est, "Acme withheld $3,342 more of your") and not _says(est, "If they belong to both of you")
+
+
+def test_every_open_fact_of_the_range_is_in_the_list_of_changes():
+    waiter = W2Facts(employer="Blue Diner", box1=38_000, box2=3_200, box3=26_000, box4=2_356, box5=38_000, box6=551, box7=12_000)
+    est = _estimate(_filer("single"), 2025, w2s=[waiter])
+    assert est.high > est.point and any("cash tips (box 7)" in text for text in est.what_would_change_it)
+    est = _estimate(_filer("single", _AWAY, born="1985-06-01"), 2025, wages=50_000, federal_withholding=3_000)
+    assert est.low < est.point and any("Form 8332" in text for text in est.what_would_change_it)
+    me = _alien("Brazil", _stay("F-1", "2023-08-20"), days=_days(y2023=134, y2024=366, y2025=365))
+    est = _estimate(me, 2025, wages=20_000, federal_withholding=2_200, interest=300, **NO_TREATY)
+    assert est.high > est.point and any("bank_deposit_interest" in text for text in est.what_would_change_it)
+
+
+# ── places where a wrong line of code went unnoticed ─────────────────────────
+def test_the_age_of_a_spouse_without_income_counts_on_the_other_separate_return():
+    # You are 70 and had no income; your spouse, 35, earned 50,000, 4,000 withheld. IRC 63(f)(1)(B): 15,750 + 1,600; 32,650 at
+    # 1,192.50 + 12% x 20,750 = 3,682.50, so 3,683: 317. The other way round it is the same.
+    for me, spouse, pay in (("1955-06-01", "1985-06-01", "spouse"), ("1985-06-01", "1955-06-01", "me")):
+        job = dict(wages=50_000, federal_withholding=4_000)
+        income = dict(spouse=IncomeSnapshot(**job)) if pay == "spouse" else dict(spouse=IncomeSnapshot(), **job)
+        est = _estimate(_filer("married_filing_separately", born=me, spouse=_spouse(spouse)), 2025, **income)
+        assert _figures(est) == (317,) * 3
+    # With 200 withheld from the older one, that one files too, and the box is on that return: 34,250 at 3,875, so 125, and 200.
+    est = _estimate(_filer("married_filing_separately", born="1985-06-01", spouse=_spouse("1955-06-01")), 2025,
+                    wages=50_000, federal_withholding=4_000, spouse=IncomeSnapshot(federal_withholding=200))
+    assert _figures(est) == (325,) * 3
+
+
+@pytest.mark.parametrize("stays, days, high", [
+    # A student from India can have the standard deduction and the credits (Pub. 519, chapter 5). 20,000 of pay, 2,000 withheld:
+    # 165 owed. As such a student 4,250 at 428, covered by the credit, and 1,700 of it refunded: 3,700. It goes by the year in
+    # which the studies began, and not for somebody who left before the year.
+    ([_stay("F-1", "2025-08-15")], _days(y2023=0, y2024=0, y2025=130), 3_700),
+    ([_stay("F-1", "2021-08-15", "2024-06-30")], _days(y2021=130, y2022=350, y2023=350, y2024=170, y2025=0), -165),
+])
+def test_a_student_from_india_is_one_in_the_year_itself(stays, days, high):
+    me = _alien("India", *stays, days=days, children=[_child("2022-03-01", **HOME)])
+    assert _figures(_estimate(me, 2025, wages=20_000, federal_withholding=2_000, **NO_TREATY)) == (-165, -165, high)
+
+
+def test_the_limits_of_age_for_a_dependent():
+    # A brother born on the same day is not younger (IRC 152(c)(3)(A)): no earned income credit, and 500 withheld back.
+    brother = _dependent("brother", "2005-06-01", full_time_student=True, permanently_disabled=False, **HOME)
+    est = _estimate(_filer("head_of_household", brother, born="2005-06-01", me={"claimed_as_dependent": False}), 2025,
+                    wages=20_000, federal_withholding=500)
+    assert _figures(est) == (500,) * 3
+    # A child of 18 who lived with the other parent: 500 only with Form 8332. 14,250 at 1,475; 1,500 withheld.
+    est = _estimate(_filer("single", _dependent("child", "2007-03-01", lived_with_you=False), born="1980-06-01"), 2025,
+                    wages=30_000, federal_withholding=1_500)
+    assert _figures(est) == (25, 525, 525)
+
+
+def test_a_nonresident_is_not_asked_who_can_claim_them():
+    # IRC 152(b)(3): a nonresident is nobody's dependent. 20,000 less 900 of student loan interest: 19,100 at 2,057.
+    me = _alien("Brazil", _stay("F-1", "2023-08-20"), days=_days(y2023=134, y2024=340, y2025=350), born="2004-06-01")
+    est = _estimate(me, 2025, wages=20_000, federal_withholding=2_000, student_loan_interest_paid=900, **NO_TREATY)
+    assert _figures(est) == (-57,) * 3 and not _says(est, "claimed_as_dependent")
+
+
+def test_words_that_go_to_the_right_people_only():
+    # One status in the answer: its name is not repeated behind the figure for the tips.
+    waiter = W2Facts(employer="Blue Diner", box1=38_000, box2=3_200, box3=26_000, box4=2_356, box5=38_000, box6=551, box7=12_000)
+    est = _estimate(_filer("single"), 2025, w2s=[waiter])
+    assert not _says(est, "cash tips", "(single)")
+    # Somebody whom others can claim has no dependents, and is not asked for any.
+    est = _estimate(_filer(None, born="2005-06-01", me={"claimed_as_dependent": True}), 2025, wages=9_000, federal_withholding=400)
+    assert _figures(est) == (400,) * 3 and not _says(est, "your dependents, if you have any")
+    # Below the poverty line without advance payments: no word about advance payments that count as justified.
+    est = _estimate(_filer("single", born="1985-06-01"), 2025, wages=12_000, aca_premiums=6_000, aca_slcsp=6_500,
+                    federal_withholding=0)
+    assert _says(est, "you had no advance payments") and not _says(est, "when the Marketplace granted the advance payments")
+    # A single dollar of dividends is an amount too, for somebody who left for good in June.
+    me = _alien("Germany", _stay("L-1", "2021-03-10", "2025-06-30"), days=_days(y2021=290, y2022=350, y2023=350, y2024=350, y2025=181))
+    assert _says(_estimate(me, 2025, wages=60_000, federal_withholding=9_500, dividends=1), "after you left", "dividends at a flat")
+    # A gift is spoken of only where one was entered.
+    gift = dict(wages=60_000, federal_withholding=6_000)
+    assert _says(_estimate(_filer("single"), 2026, charitable_cash_nonitemizer=300, **gift), "charitable")
+    assert not _says(_estimate(_filer("single"), 2026, **gift), "charitable")

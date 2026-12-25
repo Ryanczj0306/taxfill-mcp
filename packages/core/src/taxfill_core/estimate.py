@@ -127,7 +127,9 @@ from taxfill_core.filer_facts import (
     homes,
     idle,
     is_housemate,
+    is_own_child,
     lives_elsewhere,
+    net_unearned,
     poverty_line_of,
     tax_at_the_parents_rate,
 )
@@ -3747,7 +3749,13 @@ def _overwithheld_notes(
     for whose, person in people:
         for e in _employers(person):
             over = irs_round(e.withheld - rule.max_withholding)
-            if over > 0 and not (couple_in_one and e.forms > 1):  # two forms with one name can be two people's
+            if over > 0 and couple_in_one and e.forms > 1:  # two forms with one name can be two people's
+                notes.append(
+                    f"The Forms W-2 of {e.name or 'one employer'} together show ${over:,} more Social Security tax (box 4) than the "
+                    f"{year} limit of ${rule.max_withholding:,.2f} for one person. If one of you had all of these forms, the "
+                    "employer owes that money back: ask for it, or claim it with Form 843. If they belong to both of you, each has "
+                    "a limit of their own: give each spouse's own forms (income.spouse).")
+            elif over > 0:
                 notes.append(
                     f"{e.name or 'One employer'} withheld ${over:,} more of {whose} Social Security tax (W-2 box 4) than the "
                     f"{year} limit of ${rule.max_withholding:,.2f} for one person. That money is not in this estimate, "
@@ -4294,6 +4302,13 @@ _RESIDENCIES = {
 }
 
 
+def _foreign_citizen(profile: Profile) -> bool:
+    """The recorded citizenship is that of another country."""
+    recorded = getattr(profile.identity, "citizenship_country", None)
+    country = str(recorded.value).strip().upper().replace(".", "") if recorded is not None and recorded.value else ""
+    return country not in ("", "US", "USA", "UNITED STATES", "UNITED STATES OF AMERICA", "THE UNITED STATES")
+
+
 def _open_residencies(profile: Profile, year: int, *, spouse: bool = False) -> tuple[str, ...]:
     """The answers that missing day counts leave open for you, or for your spouse; empty where they leave one, or where more
     than day counts is missing."""
@@ -4400,6 +4415,8 @@ def _unsettled_residency_notes(
             f"your recorded visa history does not classify {year} (whether a green-card holder's {year} is a "
             f"resident year from January 1 or a dual-status year turns on the U.S. time before the card)"
             if _us_person_for_year(profile, year) is True else
+            "you are recorded as a citizen of another country (identity.citizenship_country), and not whether you are also a U.S. "
+            "citizen or hold a green card (identity.us_person)" if _us_person_for_year(profile, year) is None else
             f"you are not a U.S. person in {year}, and the facts recorded do not settle your residency"
         )
         first, *_ = residencies
@@ -4408,7 +4425,8 @@ def _unsettled_residency_notes(
             f"{' or '.join(_RESIDENCIES[r][0] for r in residencies)} year. The point prices {_RESIDENCIES[first][1]}; the range "
             "ALSO prices " + " and ".join(
                 f"{_RESIDENCIES[r][1]} ({other_status}: {_signed_dollars(n)}, + refund / - owed)" for r, n in other_readings.items())
-            + f". Record {_residency_ask(profile, year)} to settle it."
+            + ". Record " + ("identity.us_person and, if the answer is no, " if _us_person_for_year(profile, year) is None else "")
+            + f"{_residency_ask(profile, year)} to settle it."
         )
     if spouse_flip_reason is not None and spouse_result is not None:
         sp = profile.household.spouse if profile.household is not None else None
@@ -4620,6 +4638,8 @@ def _forms_of_the_figure(
         (on & {"additional_medicare_tax", "additional_medicare_withholding"},
          "Form 8959 — Medicare wages or self-employment income are over the Additional Medicare Tax threshold for this "
          "filing status, or Medicare tax was withheld above the regular rate."),
+        (on & {"nonresident_investment_tax", "nonresident_social_security_tax"},
+         "Schedule NEC (Form 1040-NR) — for the income taxed at a flat rate, such as dividends or Social Security benefits."),
         ("niit" in on, "Form 8960 — net investment income tax is in this estimate."),
         (on & {"early_distribution_additional_tax", "ira_excess_contribution_excise"}
          or any(item.early_exception_amount for p in people for item in p.retirement_distributions),
@@ -5145,6 +5165,52 @@ def _can_be_head(profile: Profile, year: int, spouse_nra: bool) -> bool:
         return bool(kept_home) or any(can_be_a_child(d) and d.lived_with_you for d in household.dependents)
     # Not to every couple with a child: only where the profile speaks of living apart or of the home.
     return apart_with_a_child(profile) is not False and (kept_home or _confirmed_true(household.spouses_lived_apart_all_year))
+
+
+def _status_conflict(profile: Profile, year: int) -> str | None:
+    """What is recorded against the confirmed filing status, in words. A person or a fact that is merely not recorded says
+    nothing against it."""
+    status, household, marital = _confirmed_status(profile), profile.household, _marital(profile)
+    if status is None:
+        return None
+    died = household.spouse_death_year.value if household.spouse_death_year is not None else None
+    kept, home = (a.value if a is not None else None
+                  for a in (household.hoh_qualifying_person, household.maintained_home_for_dependent_child))
+    listed, wed = household.dependents, _married_for_year(profile, year)
+    nobody = "nobody in your list of dependents who lived with you (household.dependents) is"
+    if status in _MARRIED_STATUSES:
+        if marital == "unmarried":
+            return "you are recorded as unmarried (household.marital_status)"
+        return (f"your spouse died in {died} (household.spouse_death_year)"
+                if marital == "widowed" and died is not None and died < year else None)
+    if status == "single":
+        return None if not wed else (
+            "you are recorded as married (household.marital_status)" if marital == "married" else
+            f"your spouse died in {year}, and you count as married for that year (household.spouse_death_year)")
+    if status == "head_of_household":
+        if kept is not None:
+            return None if kept else "you recorded that you kept up no home for a qualifying person (household.hoh_qualifying_person)"
+        able = any(not lives_elsewhere(d, year) and (can_be_a_child(d) or not is_housemate(d) and (
+            d.is_us_citizen_national_or_resident is not False)) for d in listed)
+        return f"{nobody} a child or a relative who opens that status" if listed and not able else None
+    if marital not in (None, "widowed"):
+        return f"you are recorded as {marital}, not as widowed (household.marital_status)"
+    if died is not None and not _qss_window_open(household, year):
+        return (f"your spouse died in {died} (household.spouse_death_year), and the status is for the two years after the year of "
+                "the death")
+    if home is False:
+        return "you recorded that you kept up no home for a dependent child (household.maintained_home_for_dependent_child)"
+    if listed and not any(is_own_child(d) and not lives_elsewhere(d, year) for d in listed):
+        return f"{nobody} your child"
+    return None
+
+
+def _conflict_note(status: str, conflict: str, year: int, fitting: dict[str, BottomLineResult]) -> str:
+    """The confirmed status does not fit what is recorded: what fits, with the result."""
+    names = {s: s.replace("_", " ") for s in (status, *fitting)}
+    results = ", or to ".join(f"{_phrase(r.bottom)} as {names[s]}" for s, r in fitting.items())
+    return (f"CHECK YOUR FILING STATUS: you confirmed {names[status]} for {year}, but {conflict}. This estimate keeps the status you "
+            f"confirmed. If the record is right, the estimate comes to {results}. Correct one of the two.")
 
 
 def _head_note(year: int, spouse_nra: bool, result: BottomLineResult) -> str:
@@ -5812,13 +5878,15 @@ def _price(
         citations.append(tax_res.citation)
         comp.append(_line("income_tax", label="Income tax", amount=income_tax))
     if facts.parents_rate and not nonresident:   # a reading of the range, never the point: the ledger holds the point's
-        income_tax = tax_at_the_parents_rate(
-            income_tax, taxable, base + capital + taxable_ss - care.taxed - income.wages - income.self_employment_net,
-            income.qualified_dividends + net_gain_preferential, credits_block.child_unearned_income["over"],
-            status, year, knowledge_dir)
+        unearned = base + capital + taxable_ss - care.taxed - income.wages - income.self_employment_net
+        preferential, over = income.qualified_dividends + net_gain_preferential, credits_block.child_unearned_income["over"]
+        income_tax = past_years.tax_at_the_trust_rates(
+            income_tax, taxable, net_unearned(taxable, unearned, over), preferential, status, knowledge_dir,
+        ) if year == 2019 else tax_at_the_parents_rate(
+            income_tax, taxable, unearned, preferential, over, status, year, knowledge_dir)
         comp[-1] = _line("income_tax", label=f"{comp[-1].label} (Form 8615)", amount=income_tax)
 
-    deps = [d._replace(ssn=True) if d.ssn is None and facts.child_ssns else d
+    deps = [d._replace(ssn=True if d.ssn is None and facts.child_ssns else d.ssn, child=d.child and i not in facts.no_child)
             for i, d in enumerate(deps) if i not in facts.left_out]
     if any(d.housemate for d in deps):
         open_facts.add("household_member")
@@ -6778,7 +6846,7 @@ def estimate_refund(
                 niit_override=_NIIT_ZERO if 1 in niit_zero else None, spouses_apart_all_year=apart_all_year,
                 benefit_kind=benefit_sp.kind, aged=(aged[1], own_box and aged[0]),
                 facts=view.facts(_MFS, spouse=True)._replace(
-                    spouse_blind=own_box and blind[0], left_out=facts.left_out, child_ssns=facts.child_ssns, past=facts.past,
+                    spouse_blind=own_box and blind[0], left_out=facts.left_out, no_child=facts.no_child, child_ssns=facts.child_ssns, past=facts.past,
                     earned_2019=facts.earned_2019),
                 other=self_income, other_owes_se_tax=0 not in nonresidents[0],
             )
@@ -7088,7 +7156,7 @@ def estimate_refund(
     # is priced on resident rules at the point and on Form 1040-NR rules for the range, never settled.
     tp_us_for_year = _us_person_for_year(profile, year)
     tp_gated_unknown = residency_result is None and not election and (
-        tp_us_for_year is False or (tp_us_for_year is True and residency_profile.gate_applies(profile, year))
+        tp_us_for_year is False or tp_us_for_year is None and _foreign_citizen(profile) or (tp_us_for_year is True and residency_profile.gate_applies(profile, year))
     )
     # Day counts that are missing leave the answers of residency_profile.open_counts; without a visa history it is open.
     residencies = _open_residencies(profile, year) if tp_gated_unknown or tp_unsettled and dual else ()
@@ -7343,7 +7411,7 @@ def estimate_refund(
     else:
         assumptions.append(f"Filing status: {primary}.")
     citizen_note: str | None = None
-    if residency_result is None and not election and tp_us_for_year is None:
+    if residency_result is None and not election and tp_us_for_year is None and not tp_gated_unknown:
         # Nobody said who files: the figure is that of a citizen or resident.
         abroad = _reading(_outcome(other_status, self_nra=True, self_dual=False, record=False))
         citizen_note = (
@@ -7363,6 +7431,19 @@ def estimate_refund(
         apart = priced["single"] if "single" in priced else _point_outcome("single", record=False)
         if apart.bottom != point or primary == "single":
             head_note = _single_apart_note(year, apart, counted=primary == "single")
+    conflict_note: str | None = None
+    conflict = None if state.joint_blocked or primary != _confirmed_status(profile) or (
+        primary == "single" and (nonresident or dual) and single_while_married(profile, year, split_year=dual)) else _status_conflict(profile, year)
+    if conflict is not None:
+        open_status = profile.model_copy(update={"household": profile.household.model_copy(update={"filing_status": None})})
+        fitting, _ = _candidate_statuses(
+            open_status, classification, year, no_joint=state.no_joint,
+            nra_spouse_hoh=_spouse_nra_direction(profile, year) is not None,
+            spouse_settled_nra=_spouse_own_classification(profile, year) is not None)
+        conflict_note = _conflict_note(primary, conflict, year, {
+            s: _point_outcome(s, record=False) for s in fitting
+            if s != primary and (s != _MFJ or _married_for_year(profile, year))})
+    assumptions[:0] = [conflict_note] * (conflict_note is not None)
     assumptions.extend(note for note in (unmarried_note, widowed_note, head_note) if note is not None)
     # Pay without a word on the tax that was taken from it is no pay without withholding.
     untold = [whose for whose, snap in (("your", income), ("your spouse's", income.spouse if spouse_split else None))
@@ -7386,8 +7467,11 @@ def estimate_refund(
             assumptions.append(f"This estimate takes the standard deduction of ${-used.amount:,}, because it is not less than the "
                                f"itemized deductions of ${income.itemized_deductions:,} you entered.")
         assumptions.extend(view.blind_note(primary, outcomes[primary], partial(_with_facts, primary), _phrase))
+    range_notes: list[str] = []   # the sentences on open facts, which the list of changes repeats
     for s in dict.fromkeys([primary, *([_MFJ] if _MFJ in priced else [])]):
-        assumptions.extend(view.notes(s, outcomes[s], partial(_with_facts, s), _phrase))
+        about = view.notes(s, outcomes[s], partial(_with_facts, s), _phrase)
+        assumptions.extend(about)
+        range_notes.extend(filter(view.opens, about))
     if salt_comparison is not None:
         assumptions.append(salt_comparison.message)   # JW2a: never a silent standard deduction beside known state tax
         if salt_comparison.verdict == "not_estimated":
@@ -7574,7 +7658,9 @@ def estimate_refund(
         [(1, income.spouse)] if spouse_nra_return or (spouse_nra_alternative is not None and not spouse_dual_point) else [])
     on_1040nr = (nonresident, spouse_nra_return)   # at the point, not only in another reading of the range
     for person, snap in nra_people:
-        assumptions.extend(investment_notes(profile, year, person, snap, knowledge_dir, counted=on_1040nr[person]))
+        about = investment_notes(profile, year, person, snap, knowledge_dir, counted=on_1040nr[person])
+        assumptions.extend(about)
+        range_notes.extend(note for note in about if "high end" in note)
     assumptions.extend(self_employment_notes(
         own_residency, nonresidents, [income, *([income.spouse] if spouse_split else [])],
         on_1040nr={person for person, _ in nra_people}, election=election, joint=_MFJ in statuses))
@@ -7768,8 +7854,10 @@ def estimate_refund(
             "cannot see, that a LOW taxable income consumes less of the loss than it deducts and so "
             "leaves a LARGER carryover than 'loss minus $3,000'."
         )
-    assumptions.extend(benefits_note(profile, person, snap.social_security_benefits, counted=on_1040nr[person])
-                       for person, snap in nra_people if snap.social_security_benefits)
+    for person, snap in nra_people:
+        if snap.social_security_benefits:
+            assumptions.append(benefits_note(profile, person, snap.social_security_benefits, counted=on_1040nr[person]))
+            range_notes.extend(assumptions[-1:] * ("high end" in assumptions[-1]))
     if "ss_worksheet" in notes:
         assumptions.append(
             "Taxable Social Security is computed with the benefits worksheet using this snapshot's "
@@ -8044,8 +8132,10 @@ def estimate_refund(
             + (f"Record {' and '.join(blank)} before you count on it." if blank else
                "At 19 to 23 do not count on it if you were a student.") + " The range also holds the result without it."
         )
-    assumptions.extend(view.separated_note(separated, _phrase))
-    assumptions.extend(view.tips_note(priced, _with_facts, _phrase))
+    apart_tips = view.separated_note(separated, _phrase), view.tips_note(priced, _with_facts, _phrase)
+    for about in apart_tips:
+        assumptions.extend(about)
+        range_notes.extend(about)
     # Dependent-care credit (Form 2441) disclosures — the credit is never silently
     # computed or silently dropped.
     if "child and dependent care credit" in labels:
@@ -8850,7 +8940,7 @@ def estimate_refund(
         forwarded = [r for r in residency.material_reasons(residency_result) if r not in shown]
         assumptions.extend(forwarded)
 
-    changes: list[str] = [*residency_front, *([prior_year_check_note] if prior_year_check_note else [])]
+    changes: list[str] = [*[conflict_note] * (conflict_note is not None), *residency_front, *([prior_year_check_note] if prior_year_check_note else [])]
     if residency_caveat is not None:
         changes.append(residency_caveat)
     changes.extend(forwarded)
@@ -8915,6 +9005,7 @@ def estimate_refund(
         changes.append("Confirming your filing status narrows the range"
                        + (f" ({kept} may keep a range of its own)." if kept else " to one number."))
     changes.extend(open_notes)
+    changes.extend(range_notes)
     changes.extend(_benefit_changes(
         primary, outcomes[primary], figures, benefit_tp, benefit_sp, joint=_MFJ in priced,
         spouse_claims=nonresident and spouse_claims))

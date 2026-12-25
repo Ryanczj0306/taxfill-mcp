@@ -32,7 +32,8 @@ from taxfill_core.compute.w2 import same_name
 from taxfill_core.schemas.profile import Dependent, Profile
 
 __all__ = ["CLAIMABLE", "CLAIMED", "LIMITED", "NOBODY", "FilerFacts", "FilerView", "can_be_a_child", "dependent_deduction",
-           "dependents_of", "homes", "idle", "is_housemate", "lives_elsewhere", "poverty_line_of", "tax_at_the_parents_rate"]
+           "dependents_of", "homes", "idle", "is_housemate", "is_own_child", "lives_elsewhere", "net_unearned", "poverty_line_of",
+           "tax_at_the_parents_rate"]
 
 # How far somebody else's claim to the filer reaches; each step holds the one before it.
 NOBODY, LIMITED, CLAIMABLE, CLAIMED = range(4)
@@ -58,6 +59,10 @@ _KIN = frozenset(map(same_name, (
     "grandson", "granddaughter", "great-grandchild", "great-grandson", "great-granddaughter")))
 
 
+# Nothing recorded, or a word that leaves open whether it is one of those people.
+_UNTOLD = frozenset(("", *map(same_name, ("other", "relative", "other relative"))))
+
+
 class FilerFacts(NamedTuple):
     """The facts about the filer of ONE return; the defaults say that nothing is known."""
 
@@ -67,6 +72,7 @@ class FilerFacts(NamedTuple):
     eic_children: int = 0  # the children who count for the earned income credit
     unnumbered_child: bool = False  # none counts, but one would with a Social Security number
     wrong_age: bool = False  # an age that is not settled is taken as outside the limits of that credit without a child
+    no_child: tuple[int, ...] = ()  # the places of those taken as nobody who can be a qualifying child
     left_out: tuple[int, ...] = ()  # the places of the dependents whom this reading does not claim
     separated: bool = False  # apart from the spouse, with a child at home: the earned income credit without a joint return
     blind: int = 0  # the filers of the return who are blind: boxes on line 12d, a higher standard deduction
@@ -97,6 +103,11 @@ def dependent_deduction(whole: int, status: str, year: int, earned: int, rule: M
     return min(basic, max(rule["least"], earned + rule["added_to_earned_income"])) + whole - basic
 
 
+def net_unearned(taxable: int, unearned: int, over: int) -> int:
+    """Form 8615, lines 1 to 5: what is over the year's amount, not more than the taxable income."""
+    return min(max(0, unearned - over), taxable)
+
+
 def tax_at_the_parents_rate(
     own_tax: int, taxable: int, unearned: int, preferential: int, over: int, status: str, year: int, knowledge_dir=None,
 ) -> int:
@@ -105,7 +116,7 @@ def tax_at_the_parents_rate(
     Lines 1 to 5: what is over the year's amount, not more than the taxable income. Lines 8 to 13: the tax on it on top of
     the parents' income. Lines 14 to 18: the rest at the filer's own rate, and never less than the whole at that rate. The
     ``preferential`` income (qualified dividends and long-term gain) is spread evenly, as in the Line 5 Worksheets."""
-    net = min(max(0, unearned - over), taxable)
+    net = net_unearned(taxable, unearned, over)
     if not net:
         return own_tax
     shared = min(net, preferential * net // unearned)
@@ -134,6 +145,11 @@ def is_housemate(d: Dependent) -> bool:
 def can_be_a_child(d: Dependent) -> bool:
     """The recorded relationship allows a qualifying child."""
     return same_name(d.relationship or "") not in _RELATIVES | _HOUSEMATES
+
+
+def untold(d: Dependent) -> bool:
+    """What the person is to the filer is not recorded."""
+    return same_name(d.relationship or "") in _UNTOLD
 
 
 def is_own_child(d: Dependent) -> bool:
@@ -264,6 +280,21 @@ class FilerView:
         return tuple(i for i, d in enumerate(self.dependents) if lives_elsewhere(d, self.year))
 
     @property
+    def maybe_no_child(self) -> tuple[int, ...]:
+        """The places of the young dependents of whom nobody recorded what they are to you."""
+        return tuple(i for i, d in enumerate(self.dependents) if untold(d) and 0 <= _age(d, self.year) < 24)
+
+    def _with_no_child(self, facts: FilerFacts, status: str) -> FilerFacts:
+        """The same, and none of maybe_no_child is your child, brother, sister or a descendant of one."""
+        if not self.maybe_no_child:
+            return facts
+        known = [not untold(d) for d in self.listed]
+        home = any(on and sure for on, sure in zip(self._qualifies(status), known))
+        eic = sum(on is True and sure for on, sure in zip(self._eic(status), known))
+        return facts._replace(no_child=self.maybe_no_child, eic_children=eic, unnumbered_child=home and not eic,
+                              separated=facts.separated and home)
+
+    @property
     def maybe_foreign(self) -> tuple[int, ...]:
         """The places of the dependents who may be neither a U.S. citizen, national nor resident (IRC 152(b)(3)): it is not
         recorded, and nothing else speaks for it. A Social Security number valid for work does, and so does a home with you for
@@ -358,10 +389,12 @@ class FilerView:
 
     def _taxed_with_the_parents(self, result: Any) -> bool:
         """Form 8615 can apply: under 24, a birthday on January 1 counting in the old year (Instructions for Form 8615)."""
+        return self._unearned_over(result) and self.born is not None and considered_age(self.born, self.year) < 24
+
+    def _unearned_over(self, result: Any) -> bool:
         unearned = (_amounts(result)["total_income"] - self.income.wages - self.income.self_employment_net
                     - result.care[0].taxed)
-        return (self.over is not None and unearned > self.over
-                and self.born is not None and considered_age(self.born, self.year) < 24)
+        return self.over is not None and unearned > self.over
 
     def ends(self, status: str, point: Any) -> list[FilerFacts]:
         """The other readings of your return of ``status``, whose result is ``point``: all that the profile leaves open
@@ -369,6 +402,7 @@ class FilerView:
         facts = self.facts(status)
         worse = facts._replace(left_out=(*self.away, *self.maybe_foreign), wrong_age="eitc" in _amounts(point) and not facts.has_child(self.year) and (
             self.year == 2021 or any(_value(p, "dob") is None for p in self.people[:2 if status == _JOINT else 1])))
+        worse = self._with_no_child(worse, status)
         if self._care_shared(facts):
             worse = worse._replace(care_persons=0)
         better = self.facts(status, ssns=True, open_too=True)._replace(tips=self._tips(status))
@@ -382,6 +416,11 @@ class FilerView:
             if facts.claim == CLAIMABLE:
                 better = better._replace(claim=LIMITED, scholarship=self.income.other_income > 0)
         return [end for end in (worse, better) if end != facts]
+
+    @staticmethod
+    def opens(note: str) -> bool:
+        """The sentence is about a fact that can still move the result."""
+        return _HELD in note or "can go down to" in note
 
     def notes(self, status: str, point: Any, price: Callable[[FilerFacts], Any], say: Callable[[int], str]) -> list[str]:
         """One sentence for each open fact that moves the figure of ``status``. ``price`` is that return on other facts."""
@@ -429,6 +468,14 @@ class FilerView:
                 text.append("The credit for a child who lived with the other parent is yours only if that parent signs Form "
                             f"8332 for {year} (IRC 152(e)). Without the form the estimate comes to {say(without)}. {_HELD}")
             notes += [" ".join(text)] * bool(text)
+        without = price(self._with_no_child(facts, status)).bottom
+        if without != point.bottom:
+            who = "a dependent" if len(self.maybe_no_child) == 1 else f"{len(self.maybe_no_child)} dependents"
+            notes.append(
+                f"What {who} is to you is not recorded (household.dependents, relationship). This estimate counts a child, "
+                "stepchild, foster child, brother, sister or a descendant of one. Anybody else brings no child tax credit and no "
+                f"earned income credit (IRC 152(c)(2)). Then the estimate comes to {say(without)}. {_HELD}"
+                .replace("dependents is to", "dependents are to"))
         without = price(facts._replace(left_out=self.maybe_foreign)).bottom
         if without != point.bottom:
             who = "a dependent" if len(self.maybe_foreign) == 1 else f"{len(self.maybe_foreign)} dependents"
@@ -576,7 +623,24 @@ class FilerView:
                                + [f"you cannot take {lost}"] * bool(lost)
                                + ["your Marketplace insurance is settled on that person's return"] * marketplace)
                 + f": it then comes to {say(claimed.bottom)}. {_HELD}")
-        if self._taxed_with_the_parents(point):
+        if (self.born is None and _value(self.profile.identity, "claimed_as_dependent") is None and self.resident
+                and not self.married and not self.listed and hasattr(self.credits, "dependent_standard_deduction")):
+            least = price(facts._replace(claim=CLAIMED, parents_rate=self._unearned_over(point))).bottom
+            if least != point.bottom:
+                notes.append(
+                    "Your date of birth is not recorded, nor whether somebody can claim you as a dependent (identity.dob, "
+                    "identity.claimed_as_dependent). This estimate takes it that nobody can. If a parent can claim you, which is "
+                    f"usual only under 24, the estimate can go down to {say(least)}.")
+        if self._taxed_with_the_parents(point) and self.year == 2019:
+            trust = price(facts._replace(claim=CLAIMED if claimed is not point else facts.claim, parents_rate=True)).bottom
+            if trust != claimed.bottom:
+                notes.append(
+                    f"Form 8615: for {year}, income beyond pay (interest, dividends, gains, a taxable scholarship) above "
+                    f"${self.over:,} is taxed at the rates for estates and trusts, up to 37%. This goes for everybody under 18, for "
+                    "a person of 18 and for a full-time student under 24 whose pay did not cover more than half of their support, "
+                    f"with a parent alive at the end of the year. Then it comes to {say(trust)}. You can choose your parents' "
+                    f"rate instead where that is lower. The point uses your own rate, the least it can be. {_HELD}")
+        elif self._taxed_with_the_parents(point):
             both = price(facts._replace(claim=CLAIMED if claimed is not point else facts.claim, parents_rate=True)).bottom
             if both != claimed.bottom:
                 age = considered_age(self.born, year)

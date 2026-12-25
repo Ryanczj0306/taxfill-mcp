@@ -427,7 +427,8 @@ def test_1d_state_returns_follow_the_footprint_and_a_nonresident_gets_no_form_10
     )
     nra = estimate_refund(student, YEAR, IncomeSnapshot(wages=30_000, interest=5_000, capital_gain_long=900))
     assert nra.roadmap.returns_and_forms[:2] == ["Form 1040-NR", "Form 8843"]
-    assert not any(f.startswith("Likely:") for f in nra.roadmap.returns_and_forms)
+    # Only the schedule of the form itself, for the interest taxed at a flat rate; nothing from the Form 1040 list.
+    assert [f[:36] for f in nra.roadmap.returns_and_forms if f.startswith("Likely:")] == ["Likely: Schedule NEC (Form 1040-NR) "]
     assert any(f.startswith("State return: CA") for f in nra.roadmap.returns_and_forms)
 
 

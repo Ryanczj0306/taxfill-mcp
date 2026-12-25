@@ -22,8 +22,10 @@ from decimal import Decimal
 from typing import Any
 
 from taxfill_core.calc import irs_round
+from taxfill_core.knowledge import load_knowledge
 
-__all__ = ["BENEFITS", "REBATE", "UNEMPLOYMENT", "advance_note", "last_day", "notes", "recovery_rebate", "untaxed_unemployment"]
+__all__ = ["BENEFITS", "REBATE", "UNEMPLOYMENT", "advance_note", "last_day", "notes", "recovery_rebate", "tax_at_the_trust_rates",
+           "untaxed_unemployment"]
 
 REBATE, UNEMPLOYMENT, BENEFITS = "recovery_rebate", "unemployment", "earlier_benefits"
 
@@ -44,6 +46,25 @@ def recovery_rebate(year: int, status: str, agi: int, filers: int, persons: int)
     if year == 2021:
         return irs_round(Decimal(whole[0]) * max(0, span - over) / span)
     return sum(max(0, payment - irs_round(Decimal(over) / 20)) for payment in whole) if filers else 0
+
+
+def tax_at_the_trust_rates(own_tax: int, taxable: int, net: int, preferential: int, status: str, knowledge_dir=None) -> int:
+    """Form 8615 of 2019 without the choice of the parents' rate: "all net unearned income over a threshold amount of $2,200
+    for 2019 will be taxed using the brackets and rates for estates and trusts" (Instructions, Rev. 01-2020; IRC 1(j)(4),
+    repealed from 2020). The rest of the taxable income keeps the filer's own rates and moves every limit up (2019 Line 7 Tax
+    Computation Worksheet). ``net``: that income over the threshold."""
+    rest = taxable - net
+    ordinary = max(0, taxable - preferential)
+
+    low = min(ordinary, rest + 2_600)
+    own_rates = load_knowledge("federal", 2019, base_dir=knowledge_dir).tax.rate_schedules.schedules[status]
+    tax = sum((row.rate * max(0, min(low, row.but_not_over or low) - row.over) for row in own_rates), Decimal(0)) + sum(
+        Decimal(rate) * max(0, min(ordinary, rest + upper) - max(low, rest + lower))
+        for lower, upper, rate in ((2_600, 9_300, "0.24"), (9_300, 12_750, "0.35"), (12_750, _ANY_AMOUNT * 100, "0.37")))
+    # Qualified dividends and long-term gain on top: 0% up to 2,650, 15% up to 12,950, then 20%.
+    tax += sum(Decimal(rate) * max(0, min(taxable, rest + upper) - max(ordinary, rest + lower))
+               for lower, upper, rate in ((2_650, 12_950, "0.15"), (12_950, _ANY_AMOUNT * 100, "0.20")))
+    return max(own_tax, irs_round(tax))
 
 
 def untaxed_unemployment(agi: int, pay: Sequence[int], couple: bool) -> int:
