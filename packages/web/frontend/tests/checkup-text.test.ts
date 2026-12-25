@@ -75,6 +75,11 @@ test("a last day says that it counts itself, and an open one never that all is o
   }
 });
 
+test("the next working day after a weekend is no day to rely on for an amended return", () => {
+  expect(texts["deadline.later.weekend"]).toMatch(/only for a first return.*nothing about an amended return, so do not rely on/);
+  expect(chinese["deadline.later.weekend"]).toMatch(/只对.*第一次提交.*没有提到更正申报，所以不要依赖/);
+});
+
 test("every calculation step has a text", () => {
   for (const step of fixture.steps) expect(texts).toHaveProperty([`op.${step}`]);
   const known = [...fixture.steps, "other"];

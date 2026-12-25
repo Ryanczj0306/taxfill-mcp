@@ -429,7 +429,7 @@ export const returnCheck = {
     "The IRS gave the place where you live more time because of a disaster. How much later the day is depends on its notice.",
   "deadline.later.disaster_payment": "The notice about the disaster also gives more time to pay the tax.",
   "deadline.later.weekend":
-    "The next working day still counts, because this day falls on a weekend or a holiday. The IRS says so for returns that were sent late, not for amended ones.",
+    "The next working day may still count, because this day falls on a weekend or a holiday. The IRS says so only for a first return that is sent at the very end of the three years. It says nothing about an amended return, so do not rely on the later day.",
   "deadline.later.together": "More than one of these is true.",
 
   // The money

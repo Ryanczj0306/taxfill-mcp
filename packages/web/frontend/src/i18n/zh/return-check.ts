@@ -343,7 +343,7 @@ export const returnCheck: Record<keyof typeof english, string> = {
   "deadline.later.form_2350": "你是住在国外的美国公民或税务居民，而且国税局批准了你的 Form 2350（一种更长的延期）。会晚多少，要看批准的日期。",
   "deadline.later.disaster": "国税局因为灾害给了你所在的地方更多时间。会晚多少，要看它的通知。",
   "deadline.later.disaster_payment": "那份灾害通知也让人晚一些交税款。",
-  "deadline.later.weekend": "这一天是周末或节假日，下一个工作日也还算。国税局只对晚交的报税表这样说明，没有提到更正申报。",
+  "deadline.later.weekend": "这一天是周末或节假日，下一个工作日寄出可能也还算。国税局只对拖到这时才第一次提交的报税表这样说明，没有提到更正申报，所以不要依赖更晚的日期。",
   "deadline.later.together": "符合其中不止一条。",
 
   // The money

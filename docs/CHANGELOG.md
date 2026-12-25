@@ -542,7 +542,7 @@ person checks, signs and files.
     (until May 1, 2026): a return sent by that day was called late, and the last day to claim tax withheld came up to six and a
     half months too early. TaxFill does not know the places. The page asks for the day in the notice and links to the list.
   - *April 15, 2029 is a Sunday.* On April 16 and 17 tax withheld was called lost after a late return, although the IRS takes a
-    late return until the next working day. The page now says what is certain and what is not.
+    late return until the next working day. It has not said so for an amended return. The page now says what is certain and what is not.
 
   What to do: open the check again, and if you sent the return after April 15, 2026, answer the new questions under "What happened
   afterwards". If you meant to claim money back by a day in June 2029 and one of the first two points is yours, go by April 15, 2029.
