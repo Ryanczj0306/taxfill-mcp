@@ -407,7 +407,8 @@ person checks, signs and files.
   the note says $3. All 62 notes in the tables of the eight years are tested at both ends.
 - **Corrected for 2025, in the return calculator and the checkup of a filed return.** Wrong until now were:
   - the same last row of the EIC Table. Where its note gives $0 (a single person's wages of $19,100 to $19,103 without a child, a
-    couple's of $57,550 to $57,553 with one child), the box on line 27c is now checked too;
+    couple's of $57,550 to $57,553 with one child), the box on line 27c is now checked too. So it is on the return of a year with
+    a change of status, for an income below the credit's limit: nobody who was a nonresident for a part of the year can take it;
   - the excess Social Security tax of a couple who both had too much withheld, by $1, when the cents of the two add up
     differently than the rounded amounts;
   - the box about the main home on a joint return, checked although only one of the spouses had said yes. When somebody has not

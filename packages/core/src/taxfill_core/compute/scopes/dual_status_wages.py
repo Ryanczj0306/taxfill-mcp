@@ -424,6 +424,11 @@ def _compute(facts: ReturnFacts) -> ComputedReturn:
     s.forms[R]["1a"].source.citations.append(source(facts.year, "wages"))
     for name in ("1z", "9", "11a", "11b"):
         s.derive(R, name)
+    # Steps to the earned income credit: with an income below its limit the next stop is "Were you or your spouse a nonresident
+    # alien for any part of 2025?", and there: "Otherwise, stop; you can't take the EIC. Check the box on line 27c." (Instructions
+    # for Form 1040 (2025), Step 1, questions 1 and 4, p. 40, and Nonresident aliens, p. 44; the draft for 2026 says the same.)
+    if shared.eic_in_reach(facts.year, 1, s.amount(R, "11b"), 0):
+        s.tick(R, "27c")
     if state:
         _schedules_a(resident, facts, done)
     s.derive(R, "14")
