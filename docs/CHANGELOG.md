@@ -571,6 +571,10 @@ person checks, signs and files.
   - *New among the other items*: large gifts from people abroad, which need Form 3520, and a registered domestic partner in
     California, Nevada or Washington, where half of the pay of both can count.
   - *Overtime and tips of a nonresident* are worked out on Schedule 1-A. They stopped the return.
+  - *Forms 3922 and 5498* (shares bought through a plan at work, a Roth IRA) and foreign tax on a nonresident's dividends no longer
+    stop the return: they change nothing on it.
+  - *The standard deduction under the India treaty during OPT*: whether that work is a student's is not settled. The question and a
+    note say so now.
   - *Unlisted end of the questions entry*
 
 ### Not in this release

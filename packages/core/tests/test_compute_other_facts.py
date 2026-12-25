@@ -7,6 +7,9 @@ from test_compute_common import NUMBERS, amounts, asked, codes, facts, form, w2
 from taxfill_core.compute_return import compute_return
 
 
+OPT = abroad.person("India").model_copy(update={"practical_training": True})
+
+
 def on_opt(*documents, state=None, **answers):
     """From Brazil, on OPT all year, without a treaty: 90,000 of pay and 14,000 withheld."""
     return abroad.facts("Brazil", abroad.w2(b1="90000", b2="14000", **{f"b{k}": v for k, v in (state or {}).items()}), *documents,
@@ -140,3 +143,26 @@ def test_overtime_and_tips_of_a_nonresident():
     # A treaty exempts a part of the pay, and nobody can say which hours it was for.
     pay = abroad.w2(b1="24000", b2="1900")
     assert codes(abroad.facts("China", pay, treaty_exemption="claim", other_items=["overtime_pay"])) == {"item_not_covered"}
+
+
+# ── papers that only inform ──────────────────────────────────────────────────
+def test_papers_that_change_nothing():
+    bought = form("3922", **{"b3": "10", "b4": "20", "b5": "17"})
+    roth = form("5498", b5="7100", b10="7000")
+    done = compute_return(facts(WORKER, bought, roth))
+    assert done.outcome.amount == 655 and {"espp_purchase_not_taxed", "roth_ira_changes_nothing"} <= noted(done)
+    assert codes(facts(WORKER, form("5498", b1="7000", b5="7100"))) == {"box_not_covered"}
+
+
+def test_foreign_tax_on_the_dividends_of_a_nonresident():
+    # 14,720 and 30% of 50. The 3 of foreign tax bring no credit.
+    fund = abroad.FactDocument(id="f", kind="1099-DIV", payer="Example Fund", boxes={"1a": "50", "7": "3"})
+    done = compute_return(on_opt(fund, dividends_from_us_companies=True, foreign_status_certified=False))
+    assert done.outcome.amount == 735 and "foreign_tax_credit_not_for_nonresident" in noted(done)
+
+
+def test_the_indian_deduction_during_opt_is_the_persons_own_position():
+    # 90,000 - 15,750 = 74,250: 5,578.50 + 22% x (74,275 - 48,475) = 11,254.50.
+    pay = abroad.w2(b1="90000", b2="14000")
+    done = compute_return(abroad.facts("India", pay, residency=OPT, treaty_standard_deduction="claim", blind=False, claimed_as_dependent=False))
+    assert done.outcome.amount == 2745 and "treaty_student_work_is_your_position" in noted(done)

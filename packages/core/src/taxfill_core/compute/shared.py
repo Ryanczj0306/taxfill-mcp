@@ -12,7 +12,7 @@ from typing import Any
 
 from taxfill_core import calc
 from taxfill_core.compute import w2
-from taxfill_core.compute.engine import Check, law, money, source
+from taxfill_core.compute.engine import ANY_BOX, Check, law, money, source
 from taxfill_core.compute.models import FactDocument, Note, Outcome, ReturnFacts
 from taxfill_core.compute.questions import SAME_PAPER, is_none
 from taxfill_core.compute.sheet import Sheet, answer, box, line
@@ -62,7 +62,7 @@ SAME_DOCUMENT: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
     "1099-INT": (("1", "2", "3", "4", "8"), ()),
     "1099-MISC": (("2", "4"), ()),
 }
-NO_FIGURES = frozenset({"1095-B", "1095-C", "paystub"})  # nothing on the return comes from these
+NO_FIGURES = frozenset({"1095-B", "1095-C", "paystub", "3922", "5498"})  # nothing on the return comes from these
 # One income on two kinds of form: the income code of a Form 1042-S, and where a Form 1099 has the same income. Wages are
 # not here: Form 1042-S holds the treaty-exempt part and Form W-2 the rest, and the two can be equal.
 _ALSO_ON_A_1099 = {
@@ -197,6 +197,19 @@ def refuse_item(check: Check, item: str) -> None:
         check.refuse("item_not_covered", item=item)
 
 
+# "No income is recognized when you exercise an option under an employee stock purchase plan" (Form 3922), and a Form 5498 with
+# the value of the account and money put into a Roth IRA: "Do not deduct on your income tax return" (its box 10).
+INFORMING: dict[str, frozenset[str] | None] = {
+    "3922": ANY_BOX,
+    "5498": frozenset({"trustee_name", "participant_name", "account_number", "5", "7_ira", "7_roth_ira", "10"}),
+}
+
+
+def _roth_ira(facts: ReturnFacts) -> bool:
+    return "roth_ira_contribution" in (facts.answers.get(f"{ME}.other_items") or ()) or any(
+        money(d, "10") for d in facts.documents if d.kind == "5498")
+
+
 _HARMLESS = {"roth_ira_contribution": "roth_ira_changes_nothing", "gift_from_abroad": "form_3520_due"}
 
 
@@ -217,6 +230,8 @@ def item_notes(facts: ReturnFacts) -> list[Note]:
     3520 (Rev. December 2025), p. 2), of a U.S. person only."""
     ticked = facts.answers.get(f"{ME}.other_items") or ()
     out = [code for item, code in _HARMLESS.items() if item in ticked and (item != "gift_from_abroad" or facts.form == "1040")]
+    out += ["roth_ira_changes_nothing"] if _roth_ira(facts) and "roth_ira_changes_nothing" not in out else []
+    out += ["espp_purchase_not_taxed"] if any(d.kind == "3922" for d in facts.documents) else []
     out += ["state_refund_not_taxed"] if _state_refund(facts) else []
     return [Note(code=code) for code in out]
 
@@ -240,7 +255,7 @@ def child_of_another(check: Check) -> bool | None:
 def check_savers_credit(check: Check, documents: Iterable[FactDocument], person: str, agi: int) -> None:
     """Form 8880 is not worked: refuse when it would give a credit. The caller knows whether any tax is left for it."""
     rule, born = law(check.facts.year).credits.savers_credit, check.facts.answers.get(f"{person}.birth_date")
-    saved = "roth_ira_contribution" in (check.facts.answers.get(f"{ME}.other_items") or ()) or any((a or 0) > 0 for d in documents if d.owner == person for _, code, a in w2.box12(d) if code in w2.DEFERRALS)
+    saved = _roth_ira(check.facts) or any((a or 0) > 0 for d in documents if d.owner == person for _, code, a in w2.box12(d) if code in w2.DEFERRALS)
     if saved and born and agi <= rule["agi_limit"][check.facts.filing_status] and (
             born <= date.fromisoformat(rule["not_born_after"])):
         if check.need("full_time_student", person) is False:

@@ -86,7 +86,7 @@ _COLUMNS = {Decimal("0.10"): "a", Decimal("0.15"): "b", Decimal("0.30"): "c"}
 _SLIP = frozenset({"1", "2", "3a", "3b", "4a", "7a", "10", "13b"})
 WAGE_DOCUMENTS: dict[str, frozenset[str] | None] = {
     "W-2": w2.BOXES | {"7", "14b"}, "1042-S": _SLIP, "1098-E": frozenset({"lender_name", "1"}), "1095-B": ANY_BOX, "1095-C": ANY_BOX,
-    "paystub": ANY_BOX, "1098-T": ANY_BOX, "1099-G": frozenset({"payer_name", "2"}),
+    "paystub": ANY_BOX, "1098-T": ANY_BOX, **shared.INFORMING, "1099-G": frozenset({"payer_name", "2"}),
 }
 # What a nonresident, for all of the year or a part, tells about school in vain.
 SCHOOL_FORM, SCHOOL_COSTS = "1098-T", "education_costs"
@@ -94,7 +94,7 @@ SCHOOL_ANSWERS = frozenset({"education_expenses", "aotc_claimed_four_years", "ha
                             "drug_felony", "credits_disallowed_before"})
 # Left out, so a filled box refuses: capital gain distributions, returned capital, foreign tax, other boxes of a 1099.
 _INVESTMENTS: dict[str, frozenset[str] | None] = {
-    "1099-DIV": frozenset({"payer_name", "1a", "1b", "4", "5"}),
+    "1099-DIV": frozenset({"payer_name", "1a", "1b", "4", "5", "7"}),  # 7 brings no credit: Pub. 519 (2025), p. 42
     "1099-INT": frozenset({"payer_name", "1", "3", "4"}),
     "1099-MISC": frozenset({"payer_name", "2", "4"}),
     "1099-B": frozenset({"payer_name", "applicable_8949_checkbox", "1a", "1b", "1c", "1d", "1e", "2_short_term",
@@ -1259,7 +1259,8 @@ def _more_notes(facts: ReturnFacts, owed: int, notes: list[Note]) -> None:
     if found in ("wages", "teacher") and _says(facts, "treaty_exemption") == "do_not_claim" or (
             found == "standard" and _says(facts, "treaty_standard_deduction") == "do_not_claim"):
         add("treaty_exemption_not_claimed")
-    if facts.residency.practical_training and _by_student_article(facts) and _exempt_wages(facts).total:
+    if facts.residency.practical_training and (_by_student_article(facts) and _exempt_wages(facts).total or (
+            found == "standard" and _says(facts, "treaty_standard_deduction") == "claim")):
         add("treaty_student_work_is_your_position")
     if _rows(facts) and _says(facts, "treaty_investment_rates") == "do_not_claim":
         add("treaty_rates_not_claimed")
@@ -1273,6 +1274,8 @@ def _more_notes(facts: ReturnFacts, owed: int, notes: list[Note]) -> None:
     if facts.dependents and not _claims_dependents(facts):
         add("dependents_not_allowed_for_nonresident")
     notes += [*school_notes(facts), *shared.item_notes(facts)]
+    if any(money(d, "7") for d in _of(facts, "1099-DIV")):
+        add("foreign_tax_credit_not_for_nonresident")
     if "foreign_income" in (_says(facts, "other_items") or ()):
         add("foreign_income_not_taxed_here")
     choice = (facts.residency.result or {}).get("first_year_choice") or {}

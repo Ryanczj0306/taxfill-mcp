@@ -336,6 +336,10 @@ export const checkup = {
     "Someone claims you as a dependent, so you cannot deduct student loan interest.",
   "note.student_loan_of_another":
     "Interest on a student loan that is not in your name is left out here. The person who has to pay the loan back may be able to deduct it, as if they had paid it themselves.",
+  "note.espp_purchase_not_taxed":
+    "Buying shares through an employee stock purchase plan (Form 3922) is not taxed yet. Keep the form. You need it when you sell the shares.",
+  "note.foreign_tax_credit_not_for_nonresident":
+    "Foreign tax on your dividends (box 7) is left out. A nonresident cannot get a credit for it.",
   "note.roth_ira_changes_nothing":
     "Money you put into a Roth IRA is not deducted, so the figures stay the same. With a high income, less or nothing may be put in. TaxFill does not check that limit.",
   "note.form_3520_due":
@@ -373,7 +377,7 @@ export const checkup = {
   "note.treaty_statement_for_w2_wages":
     "The treaty exemption takes out pay that your W-2 counts as taxed. Attach a statement that names the treaty article and the amount.",
   "note.treaty_student_work_is_your_position":
-    "The figures treat work on OPT as a student’s work under the treaty. Neither the treaty nor IRS Publication 901 says so plainly. This is your own position, so keep papers that support it. The IRS may see it differently.",
+    "The figures treat you as a student under the treaty while you work on OPT. Neither the treaty nor the IRS publications say plainly that this counts. This is your own position, so keep papers that support it. The IRS may see it differently.",
   "note.state_tax_on_exempt_wages_left_out":
     "State tax on pay that the treaty makes exempt was left out of the deductions, in proportion to box 16. How to share it out is one reading of the rules, and so your own position.",
   "note.voluntary_plan_not_deducted":

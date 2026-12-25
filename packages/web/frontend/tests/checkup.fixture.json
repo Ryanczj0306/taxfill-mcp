@@ -236,6 +236,7 @@
     "form",
     "lines"
    ],
+   "espp_purchase_not_taxed": [],
    "fbar_due": [],
    "fbar_not_decided": [
     "questions"
@@ -253,6 +254,7 @@
    ],
    "foreign_income_not_taxed_here": [],
    "foreign_tax_credit_not_claimed": [],
+   "foreign_tax_credit_not_for_nonresident": [],
    "foreign_tax_over_the_tax_is_lost": [
     "amount"
    ],
@@ -4332,6 +4334,8 @@
   "1099-G",
   "1099-INT",
   "1099-MISC",
+  "3922",
+  "5498",
   "W-2",
   "paystub"
  ],

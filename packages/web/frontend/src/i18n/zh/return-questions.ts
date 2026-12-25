@@ -624,7 +624,7 @@ export const returnQuestions: Record<keyof typeof english, string> = {
   "q.treaty_standard_deduction.name": "美印税收协定的标准扣除",
   "q.treaty_standard_deduction.prompt": "你想不想按美印税收协定第 21 条第 2 款申请标准扣除（Standard deduction）？",
   "q.treaty_standard_deduction.help":
-    "非税务居民一般不能用标准扣除。这份协定允许来自印度的学生和商务学徒使用，前提是来美国之前是印度的居民。",
+    "非税务居民一般不能用标准扣除。这份协定允许来自印度的学生和商务学徒使用，前提是来美国之前是印度的居民。毕业后 OPT 期间的工作还算不算，协定和国税局的出版物都没有明确说明。",
   "q.treaty_standard_deduction.why": "标准扣除和分项扣除只能用一种。TaxFill 不替你选。",
   "q.treaty_standard_deduction.option.claim": "申请标准扣除",
   "q.treaty_standard_deduction.option.claim.hint":

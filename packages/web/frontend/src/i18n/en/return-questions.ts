@@ -730,7 +730,7 @@ export const returnQuestions = {
   "q.treaty_standard_deduction.prompt":
     "Do you want to claim the standard deduction under Article 21(2) of the India treaty?",
   "q.treaty_standard_deduction.help":
-    "Nonresidents usually cannot take the standard deduction. This treaty lets students and business apprentices from India take it. You need to have been a resident of India just before you came.",
+    "Nonresidents usually cannot take the standard deduction. This treaty lets students and business apprentices from India take it. You need to have been a resident of India just before you came. Whether work on OPT after graduation still counts is not settled by the treaty or by the IRS publications.",
   "q.treaty_standard_deduction.why":
     "You can have this or itemized deductions, not both. TaxFill does not choose for you.",
   "q.treaty_standard_deduction.option.claim": "Claim the standard deduction",

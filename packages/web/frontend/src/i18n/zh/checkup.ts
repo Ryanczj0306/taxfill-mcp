@@ -300,6 +300,9 @@ export const checkup: Record<keyof typeof english, string> = {
   "note.student_loan_interest_not_for_a_dependent": "有人把你报成了受抚养人，所以你不能扣除学生贷款利息。",
   "note.student_loan_of_another":
     "不在你名下的学生贷款，利息没有算进来。负责还贷款的那个人也许可以扣除，就像是自己付的一样。",
+  "note.espp_purchase_not_taxed":
+    "通过员工购股计划（ESPP）买股票，买的时候还不用交税。请保存 Form 3922，以后卖出时会用到。",
+  "note.foreign_tax_credit_not_for_nonresident": "股息在国外已交的税（第 7 格）没有算进来。非税务居民不能用这项抵免。",
   "note.roth_ira_changes_nothing":
     "存进 Roth IRA 的钱不能扣除，所以数字不变。收入高的人能存的数额会减少，甚至不能存。TaxFill 不检查这个上限。",
   "note.form_3520_due":
@@ -331,7 +334,7 @@ export const checkup: Record<keyof typeof english, string> = {
   "note.treaty_statement_for_w2_wages":
     "协定免税的这部分工资，在 W-2 上仍然算作要交税。请附一份说明，写明协定条款和金额。",
   "note.treaty_student_work_is_your_position":
-    "这里的数字把 OPT 期间的工作当作税收协定里的学生工作。协定和国税局第 901 号出版物（Publication 901）都没有明确这样说。这是你自己的立场，请保存能支持它的材料，国税局可能有不同看法。",
+    "这里的数字把 OPT 期间的你当作税收协定里的学生。协定和国税局的出版物都没有明确说可以这样算。这是你自己的立场，请保存能支持它的材料，国税局可能有不同看法。",
   "note.state_tax_on_exempt_wages_left_out":
     "协定免税的那部分工资所交的州税，没有算进扣除，按 W-2 第 16 格的比例分摊。怎样分摊只是对规则的一种理解，所以这是你自己的立场。",
   "note.voluntary_plan_not_deducted":

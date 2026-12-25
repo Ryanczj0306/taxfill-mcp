@@ -624,6 +624,8 @@ Rules
   `foreign_pay_for_us_work`, and a no brings `foreign_income_not_taxed_here`. `registered_partner` stops with
   `community_property_not_covered`.
 - **Overtime and tips on Form 1040-NR** are worked on Schedule 1-A as on Form 1040. Beside pay that a treaty exempts they refuse.
+- **Papers that only inform**: Form 3922 passes with the note `espp_purchase_not_taxed`, and Form 5498 with the value of the account
+  and Roth money (box 10) alone. Box 7 of a nonresident's Form 1099-DIV passes with `foreign_tax_credit_not_for_nonresident`.
 - **Employer stock**: with sales, `sold_employer_stock`, and after a yes `stock_pay_not_in_cost` of each Form 1099-B, kept under
   `"<document id>.stock_pay_not_in_cost"`: the pay on Form W-2 that box 1e leaves out. An answer in words that another program
   stored in `employer_stock_sales` settles the first.
