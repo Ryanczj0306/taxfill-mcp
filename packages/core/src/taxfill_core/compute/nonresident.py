@@ -105,6 +105,7 @@ INCOME_DOCUMENTS = {**WAGE_DOCUMENTS, **_INVESTMENTS}
 _CHOICE = ("claim", "do_not_claim")
 STUDENT_WAGES = "wages_while_student"
 ON_W2 = "student_wages_on_w2"
+HOMES = ("canada", "mexico", "korea", "india", "other")
 QUESTIONS = (
     Question("worked_outside_us", "yes_no"),            # any of these wages for work done outside the U.S.
     # In a year with a change of status: the part of W-2 box 1 and of Form 1042-S wages for work done while a student.
@@ -120,6 +121,8 @@ QUESTIONS = (
     Question("foreign_status_certified", "yes_no", (True, False)),   # Form W-8BEN given to the payer
     Question("royalty_type", "choice", (), (*_ROYALTIES, "other")),  # for use in the U.S.
     Question("tax_home_in_us", "yes_no", (True, False)),
+    # Only of somebody with dependents: where the home is, whatever the passport says. Pub. 519 (2025), ch. 5, Dependents.
+    Question("home_country", "choice", HOMES, HOMES),
     Question("first_year_choice", "choice", ("do_not_make",), ("make", "do_not_make")),
 )
 # Asked by dual_status_wages after the First-Year Choice. They only divide income that is on the documents, so once the
@@ -524,11 +527,12 @@ def check(c: Check, *, investments: bool) -> None:
             c.refuse("document_owner_not_covered", document_id=d.id, owner=d.owner)
     if facts.residency.country is None:
         c.need("citizenship")
-    elif _claims_dependents(facts):
-        c.need("claimed_as_dependent")
-        household.dependents(_work(facts, c))
-    elif facts.dependents and _shipped(facts) in ("canada", "mexico", "korea", "india"):
-        c.refuse("dependents_not_covered")  # p. 17: only for these residents, and U.S. nationals
+    elif facts.dependents and (home := c.need("home_country")) not in (None, "other"):
+        if _claims_dependents(facts):
+            c.need("claimed_as_dependent")
+            household.dependents(_work(facts, c))
+        else:
+            c.refuse("dependents_not_covered")  # p. 17: only for these residents, and U.S. nationals
     if not documents and not _slips(facts, "wages") and not _slips(facts, "scholarship") and not investments:
         if not _of(facts, "1042-S"):  # else the refusal of its income code says why
             shared.ask_for_w2(c)
@@ -784,7 +788,7 @@ class _TreatyItem:
 
 
 def _claims_dependents(facts: ReturnFacts) -> bool:
-    return bool(facts.dependents) and _shipped(facts) in _new_list(facts, "dependents_as_on_form_1040", "countries")
+    return bool(facts.dependents) and _says(facts, "home_country") in _new_list(facts, "dependents_as_on_form_1040", "countries")
 
 
 def _work(facts: ReturnFacts, check: Check) -> common.Work:

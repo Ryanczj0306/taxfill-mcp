@@ -122,7 +122,7 @@ export const checkup = {
   "problem.filing_status_not_covered":
     "TaxFill does not work out this return with the filing status “{filing_status}”. For a nonresident it covers only Single and Married filing separately.",
   "problem.dependents_not_covered":
-    "TaxFill does not work out dependents on this kind of return. For a nonresident they matter mainly for people from Canada, Mexico, South Korea and India.",
+    "TaxFill does not work out dependents on this kind of return. For a nonresident they matter mainly for people whose home is in Canada, Mexico, South Korea or India.",
   "problem.dependents_of_a_dependent_not_covered":
     "Someone can claim you as a dependent, so you cannot list dependents yourself. Look at both answers again.",
   "problem.claimed_as_dependent_not_covered":

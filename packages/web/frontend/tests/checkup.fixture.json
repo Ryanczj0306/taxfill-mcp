@@ -1408,6 +1408,18 @@
    "stored": true
   },
   {
+   "id": "home_country",
+   "control": "choice",
+   "options": [
+    "canada",
+    "mexico",
+    "korea",
+    "india",
+    "other"
+   ],
+   "stored": true
+  },
+  {
    "id": "hsa",
    "control": "money",
    "options": [],

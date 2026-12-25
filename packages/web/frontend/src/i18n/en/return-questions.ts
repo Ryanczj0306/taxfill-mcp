@@ -262,6 +262,16 @@ export const returnQuestions = {
   "q.has_itin_or_atin.help":
     "A Social Security number counts here even if it is not valid for work. So does an ITIN, the tax number for people who cannot get a Social Security number, and for a child being adopted an ATIN. Do not enter the number itself.",
   "q.has_itin_or_atin.why": "Without a number, some credits are lost.",
+  "q.home_country.name": "Country of your home",
+  "q.home_country.prompt": "In which country is your home when you are not in the US for school or work?",
+  "q.home_country.help":
+    "It is the country where you lived before you came and that you still belong to for taxes, not the one of your passport.",
+  "q.home_country.why": "A nonresident can list dependents only as a resident of some countries.",
+  "q.home_country.option.canada": "Canada",
+  "q.home_country.option.mexico": "Mexico",
+  "q.home_country.option.korea": "South Korea",
+  "q.home_country.option.india": "India",
+  "q.home_country.option.other": "Another country",
   "q.unlisted_child.name": "A child who is not on your list",
   "q.unlisted_child.prompt":
     "Did a child live with you for more than half of {year} who is not on your list of dependents?",

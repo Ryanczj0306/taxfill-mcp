@@ -444,10 +444,10 @@ def test_the_open_items_of_schedule_oi_are_the_listed_ones():
 def test_what_a_nonresident_cannot_deduct_is_said():
     done = compute_return(facts(
         "Brazil", w2(b1="30000", b2="2000"), itemizable_items="mortgage", itemized_amounts={"mortgage_interest": Decimal("9000")},
-        dependents=[Dependent(name="A")]))
+        dependents=[Dependent(name="A")], home_country="other"))
     assert "12" not in amounts(done)
     assert {"deductions_not_allowed_for_nonresident", "dependents_not_allowed_for_nonresident"} <= noted(done)
-    assert "dependents_not_covered" in codes(facts("Mexico", w2(b1="30000", b2="2000"), dependents=[Dependent(name="A")]))
+    assert "dependents_not_covered" in codes(facts("Mexico", w2(b1="30000", b2="2000"), dependents=[Dependent(name="A")], home_country="mexico"))
 
 
 def test_social_security_taken_from_a_student():

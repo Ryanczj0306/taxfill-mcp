@@ -545,6 +545,8 @@ person checks, signs and files.
     wages and a small child, living with her own mother, lost $4,328 in 2025.
   - *A spouse's green card that came after New Year* opens the refunded credits of a joint 2026 return that is filed after it.
     The page held them back, $9,691 for a couple with $36,000 of wages and two children.
+  - *Dependents of a nonresident* went by the passport. The rule goes by the country where the home is: a Mexican citizen who
+    lived in Spain gets no child tax credit ($2,200), a Chinese citizen with a home in Canada does.
   - *Unlisted end of the questions entry*
 
 ### Not in this release

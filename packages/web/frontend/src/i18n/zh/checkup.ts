@@ -110,7 +110,7 @@ export const checkup: Record<keyof typeof english, string> = {
   "problem.filing_status_not_covered":
     "报税身份是“{filing_status}”时，TaxFill 不计算这份报税表。非税务居民只支持单身（Single）和夫妻分报（Married filing separately）。",
   "problem.dependents_not_covered":
-    "TaxFill 在这种报税表上不计算受抚养人（Dependent）。对非税务居民来说，主要是来自加拿大、墨西哥、韩国和印度的人才会用到。",
+    "TaxFill 在这种报税表上不计算受抚养人（Dependent）。对非税务居民来说，主要是家在加拿大、墨西哥、韩国或印度的人才会用到。",
   "problem.dependents_of_a_dependent_not_covered":
     "别人可以把你报成受抚养人，所以你自己不能再列受抚养人。请再看一下这两个回答。",
   "problem.claimed_as_dependent_not_covered":
