@@ -3664,6 +3664,10 @@ _OPEN_FACTS = {
     "aotc_refundable":
         "The refunded part of the American opportunity credit is counted. It is not refunded if {aotc_if} (Form 8863, line 7). "
         "In that case the result is {by}.",
+    "eic_child_ssn":
+        "No Social Security number valid for work is recorded for your child. The earned income credit here is therefore the small "
+        "one for people without a child, as the IRS instructions for {year} allow. The law of {year} gave such a parent no credit "
+        "at all (IRC 32(c)(1)(F), in force until 2020). If the IRS follows the law, the result is {by}.",
     "foreign_tax":
         "You entered foreign tax, and this estimate counts no credit for it. If all of it was taken from interest and dividends "
         "that Forms 1099 report to you, and you meet the other conditions that the Form 1040 instructions list for "
@@ -4365,7 +4369,7 @@ def _likely_forms(
 # Draft Instructions for Form 1040 (2026), Schedule 3-A: complete it "only if you have" amounts of the EIC, the additional
 # child tax credit or the refundable American opportunity credit (or the adoption credit, not in this estimate).
 def _forms_of_the_figure(
-    income: IncomeSnapshot, year: int, lines: list[CompositionLine], eic_children: int,
+    income: IncomeSnapshot, year: int, lines: list[CompositionLine], eic_child: bool,
 ) -> list[str]:
     """The forms behind the credits and the additional taxes of a Form 1040 or 1040-NR figure."""
     on = {ln.slot for ln in lines if ln.amount}
@@ -4373,7 +4377,7 @@ def _forms_of_the_figure(
     child_credits = {"actc_refundable", "ctc_refundable_2021"} | (
         {"ctc_odc_nonrefundable", "odc_nonrefundable"} if year >= 2021 else set())
     entries = (
-        ("eitc" in on and eic_children, "Schedule EIC (Form 1040) — the earned income credit here counts a child."),
+        ("eitc" in on and eic_child, "Schedule EIC (Form 1040) — for the earned income credit of somebody with a child at home."),
         (on & child_credits, "Schedule 8812 (Form 1040) — the credit for children or other dependents is in this estimate."),
         (year >= 2026 and on & {"eitc", "actc_refundable", "aotc_refundable"},
          "Schedule 3-A (Form 1040) — new for 2026, for the earned income credit, the additional child tax credit and the "
@@ -4453,7 +4457,7 @@ def _form_8843_entry(profile: Profile, year: int, result) -> list[str]:
 
 def _build_roadmap(
     profile: Profile, year: int, result=None, *, kind: str = "either", income: IncomeSnapshot | None = None,
-    lines: list[CompositionLine] | None = None, itemizing: "ItemizingComparison | None" = None, eic_children: int = 0,
+    lines: list[CompositionLine] | None = None, itemizing: "ItemizingComparison | None" = None, eic_child: bool = False,
     knowledge_dir=None,
 ) -> Roadmap:
     """Returns/forms (from residency when computable, else us_person), missing docs, time.
@@ -4572,7 +4576,7 @@ def _build_roadmap(
     if form_1040 and income is not None:
         forms = [*forms, *_likely_forms(income, year, lines or [], itemizing)]
     if income is not None and (form_1040 or forms[:1] == ["Form 1040-NR"]):
-        forms = [*forms, *_forms_of_the_figure(income, year, lines or [], eic_children)]
+        forms = [*forms, *_forms_of_the_figure(income, year, lines or [], eic_child)]
     forms = [*forms, *_state_return_entries(profile, year, knowledge_dir)]
 
     # JW2a (P1-07): only 'missing' is a gap — 'not_applicable' records a NO (intake's 1095-A and
@@ -5934,8 +5938,9 @@ def _price(
     n_qc_eitc = facts.eic_children
     # Somebody who can be claimed has no credit without a child (IRC 32(c)(1)(A)(ii)(III)), and none with one while young
     # enough to be a parent's qualifying child (32(c)(1)(B)).
-    barred = facts.claim >= CLAIMABLE and not (n_qc_eitc and dobs[0] is not None and year - dobs[0].year >= 24)
-    married_here = (mfs or married_for_eitc) and not (facts.separated and n_qc_eitc)
+    own_child = facts.has_child(year)
+    barred = facts.claim >= CLAIMABLE and not (own_child and dobs[0] is not None and year - dobs[0].year >= 24)
+    married_here = (mfs or married_for_eitc) and not (facts.separated and own_child)
     if eitc_cfg and not nonresident and not dual_status and not married_here and not barred and earned > 0:
         # Pub 596 Worksheet 1: investment income uses the NET capital gain (Form 1040
         # line 7, floored at 0) — the loss-limited `capital` figure — never the gross
@@ -5945,11 +5950,14 @@ def _price(
             eitc = _eitc_amount(eitc_cfg, status, agi, earned, n_qc_eitc)
             # IRC 32(c)(1)(E) and 32(m): the filer's SSN and, on a joint return, the spouse's too.
             no_ssn = _ssn_missing(income, status)[0]
-            of_age = True if n_qc_eitc else _childless_age(eitc_cfg, year, dobs)
+            of_age = own_child or _childless_age(eitc_cfg, year, dobs)
             if notes is not None and eitc and (no_ssn or not of_age):
                 notes.add("eitc_no_ssn" if no_ssn else "eitc_age_open" if of_age is None else "eitc_age")
             if no_ssn or of_age is False or (of_age is None and facts.wrong_age):
                 eitc = 0
+            if eitc and facts.unnumbered_child and not own_child:   # 2019 and 2020: IRC 32(c)(1)(F) and the instructions differ
+                open_facts.add("eic_child_ssn")
+                eitc *= "eic_child_ssn" not in other_way
             if eitc:
                 payments += eitc
                 citations.append(Citation(**eitc_cfg["citation"]))
@@ -6323,7 +6331,7 @@ def estimate_refund(
     def _apart_without_eitc(facts: FilerFacts) -> bool:
         """The separated-spouse rule (IRC 32(d)(2)) starts in TY2021 and needs a qualifying child; before it a lived-apart
         head of household was unmarried for the EITC under IRC 7703(b)."""
-        return year >= 2021 and not facts.eic_children
+        return year >= 2021 and not facts.has_child(year)
 
     blind = tuple(getattr(getattr(p, "blind", None), "value", None) is True for p in people)
     # On a separate return the other spouse's age and blindness count only for one whom nobody can claim, among other things.
@@ -6884,7 +6892,7 @@ def estimate_refund(
     roadmap = _build_roadmap(
         profile, year, residency_result, kind=state.kind,
         income=income if spouse_split else income.model_copy(update={"spouse": None}),
-        lines=outcomes[primary].lines, itemizing=salt_comparison, eic_children=view.facts(primary).eic_children,
+        lines=outcomes[primary].lines, itemizing=salt_comparison, eic_child=view.facts(primary).has_child(year),
         knowledge_dir=knowledge_dir,
     )
 

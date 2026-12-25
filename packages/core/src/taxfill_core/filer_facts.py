@@ -59,6 +59,7 @@ class FilerFacts(NamedTuple):
     parents_rate: bool = False  # Form 8615 with parents in the highest bracket
     scholarship: bool = False  # the other income is a taxable scholarship: earned, for the deduction of a dependent
     eic_children: int = 0  # the children who count for the earned income credit
+    unnumbered_child: bool = False  # none counts, but one would with a Social Security number
     wrong_age: bool = False  # an age that is not settled is taken as outside the limits of that credit without a child
     left_out: tuple[int, ...] = ()  # the places of the dependents whom this reading does not claim
     separated: bool = False  # apart from the spouse, with a child at home: the earned income credit without a joint return
@@ -67,6 +68,12 @@ class FilerFacts(NamedTuple):
     tips: int = 0  # cash tips on the W-2s, all taken as qualified tips: a deduction on Schedule 1-A
     child_ssns: bool = False  # every dependent for whom that is not recorded has a Social Security number valid for work
     home: str | None = None  # whose federal poverty line the premium tax credit takes: alaska, hawaii, other; None: no home recorded
+
+    def has_child(self, year: int) -> bool:
+        """For the earned income credit a filer with a qualifying child: no limits of age, and an exception for separated
+        spouses (IRC 32(c)(1)(A)(i), (d)(2)). From 2021 on also when no child has a Social Security number; the credit is then
+        that of somebody without a child (Pub. L. 117-2, sec. 9622(a); Instructions for Form 1040 (2025), p. 41, Step 3)."""
+        return self.eic_children > 0 or self.unnumbered_child and year >= 2021
 
 
 # ── the figures ──────────────────────────────────────────────────────────────
@@ -150,13 +157,12 @@ def lives_elsewhere(d: Dependent, year: int) -> bool:
     return d.lived_with_you is False and 0 <= _age(d, year) < 19 and can_be_a_child(d)
 
 
-def _counts_for_the_eic(d: Dependent, year: int, filers: Sequence[date | None], ssns: bool = False) -> bool | None:
-    """A qualifying child of the earned income credit (IRC 32(c)(3), 152(c)): a Social Security number (``ssns``: also taken
-    for granted where it is not recorded), a home with the filer, and either permanently and totally disabled, or younger
-    than a filer of the return and under 19 or a full-time student under 24. None: a person of 19 to 23 for whom the profile
-    leaves that open."""
+def _qualifies_for_the_eic(d: Dependent, year: int, filers: Sequence[date | None]) -> bool | None:
+    """A qualifying child of the earned income credit (IRC 32(c)(3)(A), 152(c)), with or without a Social Security number: a
+    home with the filer, and either permanently and totally disabled, or younger than a filer of the return and under 19 or a
+    full-time student under 24. None: a person of 19 to 23 for whom the profile leaves that open."""
     age = _age(d, year)
-    if age < 0 or not can_be_a_child(d) or not (ssns if d.has_ssn is None else d.has_ssn) or d.lived_with_you is False:
+    if age < 0 or not can_be_a_child(d) or d.lived_with_you is False:
         return False
     if d.permanently_disabled:
         return True
@@ -220,11 +226,16 @@ class FilerView:
         """The places of the children who did not live with you."""
         return tuple(i for i, d in enumerate(self.dependents) if lives_elsewhere(d, self.year))
 
-    def _eic(self, status: str, ssns: bool = False) -> list[bool | None]:
-        """For each dependent: does it count for the earned income credit on your return of ``status``? ``ssns``: with a
-        Social Security number for each of whom that is not recorded."""
+    def _qualifies(self, status: str) -> list[bool | None]:
+        """For each dependent: is it a qualifying child of the earned income credit on your return of ``status``?"""
         filers = [_value(p, "dob") for p in self.people[:2 if status == _JOINT else 1]]
-        return [_counts_for_the_eic(d, self.year, filers, ssns) for d in self.dependents]
+        return [_qualifies_for_the_eic(d, self.year, filers) for d in self.dependents]
+
+    def _eic(self, status: str, ssns: bool = False) -> list[bool | None]:
+        """The same with the Social Security number that raises the credit (IRC 32(c)(3)(D)). ``ssns``: with one for each of
+        whom that is not recorded."""
+        return [on if (ssns if d.has_ssn is None else d.has_ssn) else False
+                for d, on in zip(self.dependents, self._qualifies(status))]
 
     def facts(self, status: str, *, spouse: bool = False, ssns: bool = False, students: bool = False) -> FilerFacts:
         """The point of the estimate, for your return of ``status`` or the spouse's separate one. ``ssns`` as in _eic;
@@ -235,11 +246,13 @@ class FilerView:
                            home=poverty_line_of(homes(self.profile, self.year)))
         if spouse or not self.dependents:   # the dependents are on your return
             return facts
-        counted = [on or on is None and students for on in self._eic(status, ssns)]
+        counted, at_home = ([on or on is None and students for on in found]
+                            for found in (self._eic(status, ssns), self._qualifies(status)))
         apart = self.year >= 2021 and _value(self.profile.household, "spouses_lived_apart_all_year") is True
         return facts._replace(
-            eic_children=counted.count(True), child_ssns=ssns and any(d.has_ssn is None for d in self.dependents),
-            separated=apart and any(on and d.lived_with_you for d, on in zip(self.dependents, counted)))
+            eic_children=counted.count(True), unnumbered_child=any(at_home) and not any(counted),
+            child_ssns=ssns and any(d.has_ssn is None for d in self.dependents),
+            separated=apart and any(on and d.lived_with_you for d, on in zip(self.dependents, at_home)))
 
     def _tips(self, status: str) -> int:
         """The cash tips on the W-2s of your return of ``status`` that may be deductible, and of which nobody has said so:
@@ -277,7 +290,7 @@ class FilerView:
         """The other readings of your return of ``status``, whose result is ``point``: all that the profile leaves open
         answered the worse way, and all of it the better way. (Spouses who lived apart are left to separated_note.)"""
         facts = self.facts(status)
-        worse = facts._replace(left_out=self.away, wrong_age="eitc" in _amounts(point) and not facts.eic_children and (
+        worse = facts._replace(left_out=self.away, wrong_age="eitc" in _amounts(point) and not facts.has_child(self.year) and (
             self.year == 2021 or any(_value(p, "dob") is None for p in self.people[:2 if status == _JOINT else 1])))
         better = self.facts(status, ssns=True, students=True)._replace(tips=self._tips(status))
         if status == _JOINT:  # nobody can claim a person on a joint return, but for one filed to get withheld tax back
@@ -307,6 +320,16 @@ class FilerView:
             notes.append(f"The earned income credit (${eic:,} here) counts a child only if the child lived with you in the "
                          f"United States for more than half of {year}. That is not recorded (household.dependents, "
                          "lived_with_you).")
+        if eic and not facts.eic_children and facts.has_child(year) and (
+                price(facts._replace(unnumbered_child=False, separated=False)).bottom != point.bottom):
+            known = any(on and d.lived_with_you for d, on in zip(self.dependents, self._qualifies(status)))
+            apart = self.married and status != _JOINT
+            notes.append(f"The earned income credit (${eic:,} here) is the small one for people without a child, because no "
+                         "Social Security number valid for work is recorded for your child. You get it "
+                         f"{'without a joint return' if apart else 'at any age'} only because the child lived with you for more "
+                         f"than half of {year}{' and your spouse did not live with you' * apart} (IRC "
+                         f"{'32(d)(2)(B)' if apart else '32(c)(1)(A)(i)'})."
+                         + " Where the child lived is not recorded (household.dependents, lived_with_you)." * (not known))
         if self.away:
             without = price(facts._replace(left_out=self.away)).bottom
             text = [f"A child who did not live with you for more than half of {year} (lived_with_you) brings you no earned "
@@ -344,7 +367,7 @@ class FilerView:
         for status, point in priced.items():
             facts, counted = self.facts(status), self._eic(status)
             children = len(counted) - counted.count(False)
-            if (year >= 2021 and self.married and status != _JOINT and children
+            if (year >= 2021 and self.married and status != _JOINT and (children or facts.unnumbered_child)
                     and not self.facts(status, ssns=True, students=True).separated):
                 bottom = price(status, facts._replace(separated=True, eic_children=children)).bottom
                 if bottom != point.bottom:

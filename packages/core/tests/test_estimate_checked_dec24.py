@@ -236,3 +236,48 @@ def test_a_widowed_person_without_a_child_may_still_have_a_joint_return():
     mother = Dependent(name="Ma", relationship="mother", dob=date(1955, 3, 3), has_ssn=True, provenance=US)
     est = _estimate(_widowed(2025, mother, spouse_death_year=2019, maintained_home_for_dependent_child=False), 2025, **AT_WORK)
     assert _figures(est) == (925 + 500, 925 + 500, 1_975 + 500)
+
+
+# ── the earned income credit of a parent whose child has no Social Security number ─
+@pytest.mark.parametrize("born", [70, 23])
+@pytest.mark.parametrize("year, credit", [
+    # Until 2020 only from 25 to 64: Instructions for Form 1040 (2020), p. 42, Step 3 question 1 and Step 4 question 2.
+    (2020, 0),
+    # From 2021 whoever has a qualifying child skips Step 4, also when the child has no number: Instructions for Form 1040
+    # (2021), p. 39, and (2025), p. 41, Step 3; IRC 32(c)(1)(A)(i); Pub. L. 117-2, sec. 9622(a). The credit is that of somebody
+    # without a child: 15.3% x 8,025 = 1,227.83 in 2021; 560, the most in 2022; 7.65% x 8,025 = 613.91 in 2025.
+    (2021, 1_228), (2022, 560), (2025, 614),
+])
+def test_a_child_without_a_number_ends_the_age_limits_from_2021(born, year, credit):
+    child = _child(f"{year - 10}-05-05", ssn=False, lived_with_you=True)
+    est = _estimate(_filer("head_of_household", child, born=f"{year - born}-06-01"), year, wages=8_000)
+    assert _figures(est) == (credit,) * 3
+    assert ("Schedule EIC" in _forms(est)) == bool(credit)
+    assert _says(est, "at any age only because the child lived with you", f"${credit:,}") == (year > 2021)   # 2021: 19 or older
+
+
+@pytest.mark.parametrize("status", ["married_filing_separately", "head_of_household"])
+@pytest.mark.parametrize("year, credit", [(2021, 1_228), (2025, 614)])
+def test_separated_spouses_have_the_small_credit_with_such_a_child(status, year, credit):
+    # IRC 32(d)(2)(B) asks for a qualifying child at home, not for its number; Instructions for Form 1040 (2025), p. 41, Step 3,
+    # questions 3 to 6.
+    child = _child(f"{year - 10}-05-05", ssn=False, lived_with_you=True)
+    est = _estimate(_filer(status, child, spouse=_spouse(), spouses_lived_apart_all_year=True), year, wages=8_000)
+    assert _figures(est) == (credit,) * 3 and _says(est, "without a joint return only because", "IRC 32(d)(2)(B)")
+    # Not recorded where the child lived: the credit stays, and the answer asks.
+    child = _child(f"{year - 10}-05-05", ssn=False)
+    est = _estimate(_filer("head_of_household", child, spouse=_spouse()), year, wages=8_000)
+    assert _figures(est) == (credit,) * 3
+    assert _says(est, "without a joint return only because", "Where the child lived is not recorded", "lived_with_you")
+
+
+def test_before_2021_the_law_gave_a_parent_of_such_a_child_no_credit():
+    # EIC Table (2020), no children, 8,000-8,050: 538. IRC 32(c)(1)(F) as it read until 2020: "No credit shall be allowed ... to
+    # any eligible individual who has one or more qualifying children if no qualifying child ... is taken into account".
+    child = _child("2010-05-05", ssn=False, lived_with_you=True)
+    est = _estimate(_filer("head_of_household", child, born="1980-06-01"), 2020, wages=8_000)
+    assert _figures(est) == (0, 538, 538)
+    assert _says(est, "the IRS instructions for 2020 allow", "IRC 32(c)(1)(F)", "the result is $538 lower")
+    # With a number the child counts: 34% x 8,025 = 2,728.50 and 15% x 5,500 = 825.
+    est = _estimate(_filer("head_of_household", _child("2010-05-05", lived_with_you=True), born="1980-06-01"), 2020, wages=8_000)
+    assert _figures(est) == (2_729 + 825,) * 3 and not _says(est, "IRC 32(c)(1)(F)")

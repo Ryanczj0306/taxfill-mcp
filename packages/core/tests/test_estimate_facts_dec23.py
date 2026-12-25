@@ -747,11 +747,12 @@ def test_separated_spouses_with_a_child_whose_studies_are_open():
 def test_the_line_on_a_childs_ssn_names_only_the_credits_that_it_brings():
     # A brother can claim this filer of 35 (wages 5,000, less than 5,200: a qualifying relative). No credit for a dependent of
     # one's own then (IRC 152(b)(1)), so the child is not "counted for the $500 credit". The earned income credit with a child
-    # is open to a filer who is nobody's qualifying child (IRC 32(c)(1)(B)): row 5,000-5,050, 34% of 5,025 = 1,709. With 100
-    # withheld: 100, and 1,809 with the SSN. High, if the brother need not file: also 15% x 2,500 = 375 refunded, 2,184.
+    # is open to a filer who is nobody's qualifying child (IRC 32(c)(1)(B)): row 5,000-5,050, 34% of 5,025 = 1,709. Without the
+    # number it is the credit without a child, 7.65% of 5,025 = 384 (Instructions for Form 1040 (2025), p. 41, Step 3 question
+    # 6). With 100 withheld: 484, and 1,809 with the SSN. High, if the brother need not file: also 15% x 2,500 = 375, 2,184.
     est = _estimate(_filer("single", _child("2024-06-15", ssn=None), born="1990-06-01", me={"claimed_as_dependent": True}),
                     2025, wages=5_000, federal_withholding=100)
-    assert _figures(est) == (100, 100, 2_184)
+    assert _figures(est) == (484, 484, 2_184)
     line, = _changes(est, "has_ssn")
     assert "The earned income credit counts a child only" in line and "$1,809" in line and "Other Dependents" not in line
 
