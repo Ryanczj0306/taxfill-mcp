@@ -52,6 +52,12 @@ _HOUSEMATES = frozenset(map(same_name, (
     "fiancee", "fiancé", "significant other", "roommate", "housemate", "flatmate", "foster parent")))
 
 
+# Of those who can be a qualifying child, who is no son or daughter: IRC 7703(b)(1) asks for a child of 152(f)(1).
+_KIN = frozenset(map(same_name, (
+    "sibling", "brother", "sister", "half-brother", "half-sister", "stepbrother", "stepsister", "nephew", "niece", "grandchild",
+    "grandson", "granddaughter", "great-grandchild", "great-grandson", "great-granddaughter")))
+
+
 class FilerFacts(NamedTuple):
     """The facts about the filer of ONE return; the defaults say that nothing is known."""
 
@@ -68,6 +74,7 @@ class FilerFacts(NamedTuple):
     tips: int = 0  # cash tips on the W-2s, all taken as qualified tips: a deduction on Schedule 1-A
     child_ssns: bool = False  # every dependent for whom that is not recorded has a Social Security number valid for work
     home: str | None = None  # whose federal poverty line the premium tax credit takes: alaska, hawaii, other; None: no home recorded
+    apart: bool | None = False  # a child at home and the spouse not: unmarried wherever section 7703 decides; None: not recorded
     care_persons: int | None = None  # how many qualifying persons for care the profile leaves; None: it speaks against nobody
 
     def has_child(self, year: int) -> bool:
@@ -122,6 +129,11 @@ def is_housemate(d: Dependent) -> bool:
 def can_be_a_child(d: Dependent) -> bool:
     """The recorded relationship allows a qualifying child."""
     return same_name(d.relationship or "") not in _RELATIVES | _HOUSEMATES
+
+
+def is_own_child(d: Dependent) -> bool:
+    """A son, a daughter, a stepchild or a foster child, as far as the recorded relationship tells (IRC 152(f)(1))."""
+    return can_be_a_child(d) and same_name(d.relationship or "") not in _KIN
 
 
 def dependents_of(profile: Profile) -> list[Dependent]:
@@ -249,6 +261,14 @@ class FilerView:
         return sum(d.lived_with_you is not False and (bool(d.permanently_disabled) or _age(d, year) <= 13 or not can_be_a_child(d))
                    for d in self.dependents)
 
+    @property
+    def apart(self) -> bool | None:
+        """IRC 7703(b), for somebody who is married: a dependent child lived with the filer for more than half of the year, and
+        the spouse did not in its last six months. None: one of the two is not recorded."""
+        at_home = {d.lived_with_you for d in self.dependents if is_own_child(d)} - {False}
+        apart = _value(self.profile.household, "spouses_lived_apart_all_year")
+        return bool(at_home) and (True if apart and True in at_home else None)
+
     def _care_shared(self, facts: FilerFacts) -> bool:
         """The recorded cost of care was also for a child who does not count, and nobody said how much of it."""
         return 0 < (facts.care_persons or 0) < self.income.dependent_care_persons
@@ -278,7 +298,7 @@ class FilerView:
         apart = self.year >= 2021 and _value(self.profile.household, "spouses_lived_apart_all_year") is True
         return facts._replace(
             eic_children=counted.count(True), unnumbered_child=any(at_home) and not any(counted),
-            child_ssns=ssns and any(d.has_ssn is None for d in self.dependents),
+            child_ssns=ssns and any(d.has_ssn is None for d in self.dependents), apart=self.apart,
             separated=apart and any(on and d.lived_with_you for d, on in zip(self.listed, at_home)))
 
     def _tips(self, status: str) -> int:
@@ -410,20 +430,23 @@ class FilerView:
                    "one of your dependents, the credit is larger than here."))
         return notes
 
-    def separated_note(
-        self, priced: Mapping[str, Any], price: Callable[[str, FilerFacts], Any], say: Callable[[int], str],
-    ) -> list[str]:
-        """The earned income credit that the separate or head-of-household return of a married filer has only when the
-        spouses lived apart, where that is open."""
-        apart, year = {}, self.year
+    def separated(self, priced: Mapping[str, Any], price: Callable[[str, FilerFacts], Any]) -> dict[str, int]:
+        """The result of each separate or head-of-household return of a married filer with the earned income credit that it
+        has only when the spouses lived apart, where that is open."""
+        apart = {}
         for status, point in priced.items():
             facts, counted = self.facts(status), self._eic(status)
             children = len(counted) - counted.count(False)
-            if (year >= 2021 and self.married and status != _JOINT and (children or facts.unnumbered_child)
+            if (self.year >= 2021 and self.married and status != _JOINT and (children or facts.unnumbered_child)
                     and not self.facts(status, ssns=True, open_too=True).separated):
                 bottom = price(status, facts._replace(separated=True, eic_children=children)).bottom
                 if bottom != point.bottom:
-                    apart[status.replace("_", "-")] = say(bottom)
+                    apart[status] = bottom
+        return apart
+
+    def separated_note(self, bottoms: Mapping[str, int], say: Callable[[int], str]) -> list[str]:
+        """What ``separated`` found, in words."""
+        apart, year = {status.replace("_", "-"): say(bottom) for status, bottom in bottoms.items()}, self.year
         several = len(apart) > 1
         return [
             f"The earned income credit is not counted on the {' and '.join(apart)} {'returns' if several else 'return'} here. "

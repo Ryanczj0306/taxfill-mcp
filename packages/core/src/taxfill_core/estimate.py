@@ -3457,11 +3457,9 @@ def _niit_separate_priced_text(priced: _NiitPriced, *, joint: bool) -> str:
 # _bottom_line(married_7703=True) note that fired.
 _MARRIED_7703_RULES = {
     "m7703_education": (
-        "no education credit — IRC 25A(g)(6): \"If the taxpayer is a married individual (within the meaning of "
-        "section 7703), this section shall apply only if the taxpayer and the taxpayer's spouse file a joint return "
-        "for the taxable year.\" (the 2025 Form 8863 instructions, Who cannot claim a credit: \"You (or your "
-        "spouse) were a nonresident alien for any part of 2025 and didn't elect to be treated as a resident alien "
-        "for tax purposes.\")"
+        "no education credit — Treas. Reg. 1.25A-1(h): \"If a taxpayer or the taxpayer's spouse is a nonresident alien for "
+        "any portion of the taxable year, no education tax credit is allowed unless the nonresident alien is treated as a "
+        "resident alien by reason of an election under section 6013(g) or (h)\" (see also IRC 25A(g)(6))"
     ),
     "m7703_dependent_care": (
         "no child and dependent care credit — IRC 21(e)(2): \"If the taxpayer is married at the close of the "
@@ -3661,6 +3659,11 @@ _OPEN_FACTS = {
     "age_65":
         "No date of birth is recorded for {whom}, so this estimate takes the amounts for people under 65. If {born} before "
         "January 2, {birth_year}{number}, the result is {by}.",
+    "apart_7703":
+        "You can be head of household because your spouse is a nonresident alien. Many other rules still take you as married and "
+        "filing separately. That changes if your spouse did not live in your home in the last six months of {year} and your child "
+        "lived there for more than half of the year (IRC 7703(b)): the head-of-household result is then {by}. Record "
+        "household.spouses_lived_apart_all_year if you lived apart all year, and the child's lived_with_you.",
     "aotc_refundable":
         "The refunded part of the American opportunity credit is counted. It is not refunded if {aotc_if} (Form 8863, line 7). "
         "In that case the result is {by}.",
@@ -3686,10 +3689,14 @@ _OPEN_FACTS = {
 }
 
 
-def _married_7703_note(keys: set[str]) -> str:
-    """The married-filing-separately rules a nonresident-spouse-route head-of-household figure met (JF1b.10)."""
+def _married_7703_note(keys: set[str], apart: bool | None) -> str:
+    """The married-filing-separately rules a nonresident-spouse-route head-of-household figure met (JF1b.10). ``apart``: the
+    filer is not married under section 7703 (7703(b)), and only the rules that go by the nonresident spouse are left."""
     rules = [text for key, text in _MARRIED_7703_RULES.items() if key in keys]
     return (
+        "You and your spouse lived apart and your child lived with you, so on the head-of-household return you do not count "
+        "as married (IRC 7703(b)). What goes by the nonresident spouse stays: " + "; ".join(rules) + "."
+        if apart else
         "Head of household on the nonresident-spouse route makes you unmarried ONLY for the filing status — IRC "
         "2(b)(2)(B) reads \"For purposes of this subsection— ... a taxpayer shall be considered as not married at "
         "the close of his taxable year if at any time during the taxable year his spouse is a nonresident alien\" — "
@@ -5107,6 +5114,14 @@ def _price(
     pack_tax = pack.tax
     credits_block = pack.credits
     mfs = status == _MFS
+    # With a child at home and the spouse living elsewhere the head of household on the nonresident-spouse route is not married
+    # under IRC 7703 either (7703(b)). Two rules go by the nonresident spouse and stay (nra_status): the education credits
+    # (Treas. Reg. 1.25A-1(h)) and the net investment income tax (Treas. Reg. 1.1411-2(a)(2)(iii)(A)).
+    nra_spouse, nra_status = married_7703, _MFS if married_7703 else status
+    if nra_spouse and facts.apart is None:
+        open_facts.add("apart_7703")
+    if nra_spouse and (facts.apart or "apart_7703" in other_way):
+        married_7703 = married_for_eitc = False
     # JF1b.10: a married individual's SEPARATE return — married filing separately, or a
     # head of household still married under IRC 7703 (the nonresident-spouse route).
     separate = mfs or married_7703
@@ -5579,10 +5594,10 @@ def _price(
         and pack_tax.education_credits is not None
     ):
         edu = education_credits(
-            edu_expenses, 0, magi=agi, filing_status=sep_status, year=year,
+            edu_expenses, 0, magi=agi, filing_status=nra_status, year=year,
             knowledge_dir=knowledge_dir,
         )
-        if married_7703 and notes is not None:
+        if nra_spouse and notes is not None:
             notes.add("m7703_education")
         if edu.total_credit:
             citations.append(edu.citation)
@@ -5783,9 +5798,9 @@ def _price(
             citations.extend(niit_override.citations)
             comp.append(_line("niit", label=niit_override.label, amount=niit_amount))
     elif investment_income > 0 and not nonresident and pack_tax.niit is not None:
-        niit_res = niit(investment_income, agi, sep_status, year, knowledge_dir=knowledge_dir)
+        niit_res = niit(investment_income, agi, nra_status, year, knowledge_dir=knowledge_dir)
         if niit_res.niit:
-            if married_7703 and notes is not None:
+            if nra_spouse and notes is not None:
                 notes.add("m7703_niit")
             niit_amount = niit_res.niit
             citations.append(niit_res.citation)
@@ -6660,13 +6675,13 @@ def estimate_refund(
     # unconfirmed candidate's lived-apart reading rests on an unrecorded fact, so the note
     # names it without widening the range.
     hoh_alternative: int | None = None
+    hoh_facts = view.facts("head_of_household")
     if (
         "head_of_household" in priced and married and not election and spouse_direction == "conditional"
         and _confirmed_status(profile) == "head_of_household"
         and classification not in ("nonresident", "dual_status_candidate")  # priced as given (JF1b.12)
     ):
         alt_nra = not hoh_spouse_nra
-        hoh_facts = view.facts("head_of_household")
         if spouse_split:
             hoh_alternative = _reading(_mfs_pair(
                 alt_nra, "head_of_household", lived_apart_hoh=not alt_nra,
@@ -7060,9 +7075,9 @@ def estimate_refund(
             spouse_nra=hoh_spouse_nra, weighed=mfs_method.get("hoh_method") is not None,
             unsettled=spouse_direction == "conditional", alternative=hoh_alternative, snapshot=spouse_split,
             taxpayer_nonresident=classification in ("nonresident", "dual_status_candidate"),
-            eitc_child=not _apart_without_eitc(view.facts("head_of_household")), spouse_dual=spouse_dual_point,
+            eitc_child=not _apart_without_eitc(hoh_facts), spouse_dual=spouse_dual_point,
             candidate=nra_hoh_candidate, ask=_residency_ask(profile, year, spouse=True),
-            separated=view.facts("head_of_household").separated,
+            separated=hoh_facts.separated or hoh_facts.apart is True,
         ))
     if spouse_mfs_return and (nonresident != spouse_nonresident or spouse_dual_point):
         # P-018: the spouse's separate return ran under the spouse's OWN rules — say which (a
@@ -7429,6 +7444,9 @@ def estimate_refund(
     open_facts: dict[str, int] = {}
     for r in outcomes.values():
         open_facts = {**r.open_facts, **open_facts}
+    separated = view.separated(priced, _with_facts)
+    if (hoh := "head_of_household") in separated and separated[hoh] - outcomes[hoh].bottom == open_facts.get("apart_7703"):
+        del open_facts["apart_7703"]   # only the earned income credit rests on it, and its own sentence says so
     no_dob = [i for i in range(2 if joint_shown or spouse_split else 1) if aged[i] == "age_65"]
     whom, born_words, have = {
         (0,): ("you (identity.dob)", "you were born", "have"),
@@ -7572,7 +7590,7 @@ def estimate_refund(
             + (f"Record {' and '.join(blank)} before you count on it." if blank else
                "At 19 to 23 do not count on it if you were a student.") + " The range also holds the result without it."
         )
-    assumptions.extend(view.separated_note(priced, _with_facts, _phrase))
+    assumptions.extend(view.separated_note(separated, _phrase))
     assumptions.extend(view.tips_note(priced, _with_facts, _phrase))
     # Dependent-care credit (Form 2441) disclosures — the credit is never silently
     # computed or silently dropped.
@@ -8009,7 +8027,7 @@ def estimate_refund(
     # married-filing-separately rule outside IRC 2(b) — one note names each that applied.
     married_7703_keys = {k for k in notes if k.startswith("m7703_")}
     if married_7703_keys:
-        assumptions.append(_married_7703_note(married_7703_keys))
+        assumptions.append(_married_7703_note(married_7703_keys, hoh_facts.apart))
     if "hoh_capital_loss_1211" in notes:
         # JF2.5: the lived-apart head of household is still married for IRC 1211(b)(1).
         assumptions.append(

@@ -12,7 +12,7 @@ from test_estimate_facts_dec23 import US, _amount, _child, _estimate, _figures, 
 from test_estimate_nonresidents_dec23 import nonresident
 
 from taxfill_core.estimate import IncomeSnapshot, W2Facts, estimate_refund
-from taxfill_core.schemas.profile import Dependent
+from taxfill_core.schemas.profile import Dependent, Spouse
 
 
 def _w2(pay, withheld=0, *, box6=None, box5=None, employer="Mill"):
@@ -347,3 +347,56 @@ def test_care_of_a_child_who_is_no_dependent_brings_no_credit():
     est = _estimate(_filer("single", child), 2025, wages=60_000, federal_withholding=6_000,
                     dependent_care_expenses=3_000, dependent_care_persons=1)
     assert _figures(est) == (925,) * 3 and _says(est, "Nobody recorded here is such a person")
+
+
+# ── a head of household who lives apart from a nonresident spouse ─
+def _f2_spouse(year):
+    """In F-2 status since August of the year before, so a nonresident all year."""
+    day = {"provenance": US}
+    return Spouse.model_validate({
+        "us_person": {"value": False} | day,
+        "immigration": {"visa_timeline": [{"status": "F-2", "start": f"{year - 1}-08-15"} | day]},
+        "residency_facts": {"days_in_us": {str(year - 1): {"value": 139} | day, str(year): {"value": 365} | day}}})
+
+
+@pytest.mark.parametrize("year, born, amounts, married, unmarried", [
+    # IRC 7703(b): who files separately with a child at home for more than half of the year, and whose spouse was not in that
+    # home in its last six months, "shall not be considered as married". 2025, wages 60,000, 6,000 withheld: 36,375 taxable,
+    # 4,025, less 2,200 for the child: 4,175. Overtime of 5,000 (IRC 225(e) asks 7703): 31,375, 3,425: 4,775.
+    (2025, 1985, {"qualified_overtime_premium": 5_000}, 4_175, 4_775),
+    # 70 years old: 2,000 more of standard deduction, 34,375, 3,785: 4,415. The 6,000 of IRC 151(d)(5): 28,375, 3,065: 5,135.
+    (2025, 1955, {}, 4_415, 5_135),
+    # Care: 20% of 3,000 = 600 (IRC 21(e)(4)). Student loan interest: 2,000 x 12% = 240 (IRC 221(e)(3)).
+    (2025, 1985, {"dependent_care_expenses": 3_000, "dependent_care_persons": 1}, 4_175, 4_775),
+    (2025, 1985, {"student_loan_interest_paid": 2_000}, 4_175, 4_415),
+    # 166,375 taxable: 15,912 + 24% x 63,025 = 31,038; 0.9% above 125,000 = 585, and above 200,000 nothing (IRC 3101(b)(2)).
+    (2025, 1985, {"wages": 190_000, "federal_withholding": 40_000}, 10_577, 11_162),
+    # The earned income credit before 2021 asked 7703 too (IRC 32(d) as it read then). 2019: 6,650 taxable, 668; the child
+    # brings 668 and 1,332; EIC 3,526 - 15.98% x (25,025 - 19,030) = 2,568. 2020: 3,584 - 15.98% x (25,025 - 19,330) = 2,674.
+    (2019, 1985, {"wages": 25_000, "federal_withholding": 1_000}, 2_332, 4_900),
+    (2020, 1985, {"wages": 25_000, "federal_withholding": 1_000}, 2_362, 5_036),
+])
+def test_apart_from_a_nonresident_spouse_a_parent_is_unmarried_where_section_7703_decides(year, born, amounts, married, unmarried):
+    def ask(relationship="child", home=True, **household):
+        child = Dependent(name="Kid", relationship=relationship, dob=date(year - 7, 5, 5), has_ssn=True, provenance=US,
+                          lived_with_you=home)
+        return _estimate(_filer("head_of_household", child, born=f"{born}-01-01", spouse=_f2_spouse(year), **household), year,
+                         **{"wages": 60_000, "federal_withholding": 6_000} | amounts)
+    apart = ask(spouses_lived_apart_all_year=True)
+    assert _figures(apart) == (unmarried,) * 3 and not _says(apart, "still read you as filing separately")
+    # Not recorded, or only that they did not live apart the whole year: both figures, and what decides.
+    for est in (ask(), ask(home=None, spouses_lived_apart_all_year=True), ask(spouses_lived_apart_all_year=False)):
+        assert _figures(est) == (married, married, unmarried)
+        assert _says(est, "did not live in your home in the last six months", f"${unmarried - married:,} higher")
+    # A nephew is no child in the meaning of that rule (IRC 152(f)(1)); but the earned income credit has its own from 2021.
+    assert _figures(ask("nephew", spouses_lived_apart_all_year=True)) == (married,) * 3
+
+
+def test_the_nonresident_spouse_ends_the_education_credit_also_for_who_lives_apart():
+    # Treas. Reg. 1.25A-1(h): "If a taxpayer or the taxpayer's spouse is a nonresident alien for any portion of the taxable year,
+    # no education tax credit is allowed" without an election.
+    child = _child("2018-05-05", lived_with_you=True)
+    est = _estimate(_filer("head_of_household", child, spouse=_f2_spouse(2025), spouses_lived_apart_all_year=True), 2025,
+                    wages=60_000, federal_withholding=6_000, aotc_qualified_expenses=[4_000])
+    assert _figures(est) == (4_175,) * 3
+    assert _says(est, "you do not count as married (IRC 7703(b))", "no education credit", "Treas. Reg. 1.25A-1(h)")
