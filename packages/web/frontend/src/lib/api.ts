@@ -208,6 +208,8 @@ export type FiledRecord = {
    *  somebody who lived abroad (null: the two more months are not for this person), and with Form 4868. */
   due: string;
   due_abroad: string | null;
+  /** Whether a yes to living abroad settles that day. For a resident by days, or an open residency, it stays only possible. */
+  due_abroad_sure: boolean;
   due_extended: string;
   history: FilingHistory;
   /** What to ask for when a return is typed: by main form, and by form key for each schedule. */

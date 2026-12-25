@@ -619,17 +619,17 @@ def test_a_payment_in_reach_for_the_two_months_as_well():
 
 
 # ── what the page about the return asks ──────────────────────────────────────
-@pytest.mark.parametrize("who, form, wages, status, spouse, due, two_months, longer", [
-    (CITIZEN, "1040", True, "single", {}, "2026-04-15", "2026-06-15", "2026-10-15"),
-    (RESIDENT, "1040-NR", False, "single", {}, "2026-04-15", "2026-06-15", "2026-10-15"),
-    (AWAY, "1040-NR", False, "single", {}, "2026-06-15", None, "2026-12-15"),
-    (AWAY, "1040-NR", True, "single", {}, "2026-04-15", None, "2026-10-15"),
-    (AWAY, "1040", False, "single", {}, "2026-04-15", None, "2026-10-15"),       # nobody knows whether June 15 holds
-    (OPEN, "1040-NR", False, "single", {}, "2026-04-15", "2026-06-15", "2026-10-15"),
-    (AWAY, "1040", True, "mfj", dict(spouse="resident", spouse_us_person=True), "2026-04-15", "2026-06-15", "2026-10-15"),
+@pytest.mark.parametrize("who, form, wages, status, spouse, due, two_months, sure, longer", [
+    (CITIZEN, "1040", True, "single", {}, "2026-04-15", "2026-06-15", True, "2026-10-15"),
+    (RESIDENT, "1040-NR", False, "single", {}, "2026-04-15", "2026-06-15", False, "2026-10-15"),
+    (AWAY, "1040-NR", False, "single", {}, "2026-06-15", None, False, "2026-12-15"),
+    (AWAY, "1040-NR", True, "single", {}, "2026-04-15", None, False, "2026-10-15"),
+    (AWAY, "1040", False, "single", {}, "2026-04-15", None, False, "2026-10-15"),       # nobody knows whether June 15 holds
+    (OPEN, "1040-NR", False, "single", {}, "2026-04-15", "2026-06-15", False, "2026-10-15"),
+    (AWAY, "1040", True, "mfj", dict(spouse="resident", spouse_us_person=True), "2026-04-15", "2026-06-15", True, "2026-10-15"),
 ])
-def test_the_days_that_the_questions_go_by(who, form, wages, status, spouse, due, two_months, longer):
+def test_the_days_that_the_questions_go_by(who, form, wages, status, spouse, due, two_months, sure, longer):
     sent = filed(status=status, form=form, **({"l1a": 100} if wages else {"l1a": 0, "l25a": 0}))
     # What was answered before does not move them.
     for said in (None, FilingHistory(filed_on=date(2026, 10, 1), extended=True, abroad=True, disaster=True)):
-        assert due_days(sent, CheckupFacts(year=2025, residency=who, **spouse), said) == (on(due), on(two_months), on(longer))
+        assert due_days(sent, CheckupFacts(year=2025, residency=who, **spouse), said) == (on(due), on(two_months), sure, on(longer))

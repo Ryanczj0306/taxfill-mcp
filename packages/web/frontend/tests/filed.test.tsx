@@ -738,6 +738,28 @@ test.each(LANGUAGES)("more time is asked about only behind a return that was sen
   expect(document.body).toHaveTextContent(say("history.disaster_help", { last: formatDate("2026-10-15", lang) }));
 });
 
+test("a yes to living abroad ends the questions where it makes the return one in time, and only there", async () => {
+  filed.days = { due_abroad_sure: true };
+  await open("/returns/r_1/filed/history");
+  await screen.findByRole("radiogroup", { name: say("history.extended") });
+  sentOn("2026-06-15");
+  expect(moreTime()).toEqual(["history.abroad", "history.disaster"]);
+  await pick("history.abroad", "yes", { due: "Apr 15, 2026" });
+  expect(moreTime()).toEqual(["history.abroad"]);
+  sentOn("2026-06-16");
+  expect(moreTime()).toEqual(["history.abroad", "history.disaster"]);
+  await userEvent.click(button("doc.discard"));
+  // For a resident by days June 15 is only possible, so a notice can still be what makes the return one in time.
+  filed.days = { due_abroad_sure: false };
+  filed.change({ history: { ...filed.history, filed_on: "2026-05-20", abroad: true } });
+  go("/returns/r_1/filed");
+  await screen.findByRole("link", { name: say("filed.typed.action") });
+  go("/returns/r_1/filed/history");
+  await screen.findByRole("radiogroup", { name: say("history.extended") });
+  expect(moreTime()).toEqual(["history.abroad", "history.disaster"]);
+  expect(document.body).toHaveTextContent("the last day you had for this return (Apr 15, 2026)");
+});
+
 test("a nonresident is not asked about living abroad, and an earlier answer says that it does not count", async () => {
   filed.days = { due: "2026-06-15", due_abroad: null, due_extended: "2026-12-15" };
   await open("/returns/r_1/filed/history");
@@ -765,6 +787,7 @@ test("a nonresident is not asked about living abroad, and an earlier answer says
 });
 
 test("the day of a notice about a disaster is one that a notice can give, and goes with a yes alone", async () => {
+  filed.days = { due_abroad_sure: true };
   await open("/returns/r_1/filed/history");
   await screen.findByRole("radiogroup", { name: say("history.extended") });
   sentOn("2026-10-01");

@@ -313,27 +313,27 @@ def test_the_days_that_the_questions_about_more_time_go_by(tmp_path):
     day the person had for certain, and about living abroad where the two months can be theirs."""
     def days(story):
         found = story.get("filed")
-        return found["due"], found["due_abroad"], found["due_extended"]
+        return found["due"], found["due_abroad"], found["due_abroad_sure"], found["due_extended"]
 
     citizen = gate(tmp_path / "citizen")
-    assert days(citizen) == ("2026-04-15", "2026-06-15", "2026-10-15")
+    assert days(citizen) == ("2026-04-15", "2026-06-15", True, "2026-10-15")
     # What was answered before does not move them.
     citizen.history(filed_on="2026-10-01", extended=True, abroad=True, disaster=True, disaster_until="2026-11-02")
-    assert days(citizen) == ("2026-04-15", "2026-06-15", "2026-10-15")
+    assert days(citizen) == ("2026-04-15", "2026-06-15", True, "2026-10-15")
     # A student, a nonresident for tax. Form 1040-NR without wages: June 15. With wages, or on Form 1040: April 15 is certain.
     student = begin(tmp_path / "student", {k: v for k, v in TWO_NONRESIDENTS.items() if not k.startswith("spouse.")})
-    assert days(student) == ("2026-04-15", None, "2026-10-15")
+    assert days(student) == ("2026-04-15", None, False, "2026-10-15")
     student.file({"24": "300", "25g": "300", "33": "300"}, form="1040-NR", status="married_filing_separately")
-    assert days(student) == ("2026-06-15", None, "2026-12-15")
+    assert days(student) == ("2026-06-15", None, False, "2026-12-15")
     student.file({"1a": "9000", "24": "300", "25g": "300", "33": "300"}, form="1040-NR", status="married_filing_separately")
-    assert days(student) == ("2026-04-15", None, "2026-10-15")
+    assert days(student) == ("2026-04-15", None, False, "2026-10-15")
     # Pub. 54 (12-2025), p. 6: on a joint return one of the two is enough. Here the spouse is the citizen.
     couple = begin(tmp_path / "couple", {**{k: v for k, v in TWO_NONRESIDENTS.items() if not k.startswith("spouse.")},
                                          "spouse.us_status": "citizen"})
     couple.file(GATE, status="married_filing_jointly")
-    assert days(couple) == ("2026-04-15", "2026-06-15", "2026-10-15")
+    assert days(couple) == ("2026-04-15", "2026-06-15", True, "2026-10-15")
     couple.file(GATE, status="married_filing_separately")
-    assert days(couple) == ("2026-04-15", None, "2026-10-15")
+    assert days(couple) == ("2026-04-15", None, False, "2026-10-15")
     # On H-1B since 2021: a resident by days, so asked as well.
     assert days(begin(tmp_path / "resident", ABROAD))[1] == "2026-06-15"
 
@@ -478,7 +478,7 @@ def test_the_pdfs_of_these_tests_hold_a_name_and_a_number(tmp_path):
 
 def test_the_page_gets_the_statuses_and_adjusted_lines_the_store_takes():
     """The page offers these; every one is accepted, and no other."""
-    shown = checkup_view.filed(FiledRecord(revision=""), DueDays(TODAY, None, TODAY))
+    shown = checkup_view.filed(FiledRecord(revision=""), DueDays(TODAY, None, False, TODAY))
     assert shown["adjusted_lines"] == list(ADJUSTED_LINES)
     lines = {"1040": "f1040", "1040-NR": "f1040nr"}
     for form, statuses in shown["filing_statuses"].items():

@@ -164,11 +164,12 @@ def _lines(saved: SavedReturn) -> dict[str, Any]:
 
 
 def filed(record: FiledRecord, days: DueDays, likely: Container[tuple[str, str]] = ()) -> dict[str, Any]:
-    """``due``, ``due_abroad`` and ``due_extended``: which questions about more time the day of sending raises."""
+    """``due`` to ``due_extended``: which questions about more time the day of sending raises."""
     return {"revision": record.revision, "filed": None if record.filed is None else _lines(record.filed),
             "history": record.history.model_dump(mode="json"), "key_lines": key_lines(likely), "count_lines": count_lines(),
             "adjusted_lines": list(ADJUSTED_LINES), "filing_statuses": filing_statuses(),
-            "due": _day(days.due), "due_abroad": _day(days.abroad), "due_extended": _day(days.extended)}
+            "due": _day(days.due), "due_abroad": _day(days.abroad), "due_abroad_sure": days.abroad_sure,
+            "due_extended": _day(days.extended)}
 
 
 def preview(read: FiledReturn) -> dict[str, Any]:

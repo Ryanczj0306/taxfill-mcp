@@ -940,6 +940,7 @@
   },
   "due": "2026-04-15",
   "due_abroad": "2026-06-15",
+  "due_abroad_sure": false,
   "due_extended": "2026-10-15"
  },
  "filed": {
@@ -2020,6 +2021,7 @@
   },
   "due": "2026-04-15",
   "due_abroad": "2026-06-15",
+  "due_abroad_sure": false,
   "due_extended": "2026-10-15"
  },
  "import_preview": {

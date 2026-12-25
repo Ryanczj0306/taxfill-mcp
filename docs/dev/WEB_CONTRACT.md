@@ -419,7 +419,7 @@ LineBox:       line, type, page, rects [LineRect(pdf (x0, y0, x1, y1), left, top
 checkup(filed, facts: ReturnFacts | CheckupFacts, history: FilingHistory | None = None, *, today=None) -> Checkup
 checkup_facts(ws, *, today=None) -> CheckupFacts     # use this, not facts_from_workspace: it survives a refusal
 amendment_draft(result: Checkup, filed, history=None) -> AmendmentDraft       # only when the person asks for one
-due_days(filed, facts: CheckupFacts, history=None) -> DueDays(due, abroad|None, extended)    # as far as they are certain
+due_days(filed, facts: CheckupFacts, history=None) -> DueDays(due, abroad|None, abroad_sure, extended)    # as far as they are certain
 FilingHistory: filed_on, extended, abroad, disaster, disaster_until, payments [TaxPayment(kind "with_return"|
                "after_filing", amount, paid_on, interest: of the amount, interest and penalties, None = not answered; .tax
                is the rest)],
@@ -1146,7 +1146,8 @@ Two addresses are for a page that needs one thing from another (`lib/router.tsx`
   dates of that share: a person reads it off pay stubs.
 - It asks about more time only behind a return that was sent after its last day (`due`, or `due_extended` with Form 4868): whether
   the person lived and worked abroad, unless `due_abroad` is null, and whether the IRS gave the place more time because of a
-  disaster, with the day of the notice and a link to the IRS list. An answer that is there stays in sight, and one about living
+  disaster, with the day of the notice and a link to the IRS list. A yes to living abroad makes `due_abroad` the last day for the
+  second question where `due_abroad_sure` says that it settles the day. An answer that is there stays in sight, and one about living
   abroad that does not count says so.
 - It asks "Did your joint return have the signed statement?" (`joint_statement`) when `form_check.statement` says that the
   return needed one, in neutral words and with nothing picked.
@@ -1210,7 +1211,7 @@ Two addresses are for a page that needs one thing from another (`lib/router.tsx`
 
 | Route | Result |
 |---|---|
-| `GET /api/returns/{id}/filed` | `{"revision", "filed": Filed or null, "history": History, "key_lines": {"1040": [...], "1040-NR": [...], "sched_1": [...], ...}, "count_lines": {"sched_8812": ["4", ...], ...}, "adjusted_lines": [...], "filing_statuses": {"1040": [...], ...}, "due", "due_abroad", "due_extended"}`; a row is `{form, line, label, first}`, and `first` are the lines every return has and those where this person's facts make an amount likely (`likely_lines`); `count_lines` hold a number and no money; `adjusted_lines` are `ADJUSTED_LINES`; the statuses are those the form has a box for; the last three are the last day to send the return as far as it is certain for this person: without more time, for somebody who lived abroad (null: not for a nonresident), and with Form 4868 |
+| `GET /api/returns/{id}/filed` | `{"revision", "filed": Filed or null, "history": History, "key_lines": {"1040": [...], "1040-NR": [...], "sched_1": [...], ...}, "count_lines": {"sched_8812": ["4", ...], ...}, "adjusted_lines": [...], "filing_statuses": {"1040": [...], ...}, "due", "due_abroad", "due_abroad_sure", "due_extended"}`; a row is `{form, line, label, first}`, and `first` are the lines every return has and those where this person's facts make an amount likely (`likely_lines`); `count_lines` hold a number and no money; `adjusted_lines` are `ADJUSTED_LINES`; the statuses are those the form has a box for; `due`, `due_abroad` and `due_extended` are the last day to send the return as far as it is certain for this person: without more time, for somebody who lived abroad (null: not for a nonresident), and with Form 4868; `due_abroad_sure` is false where the day abroad is only possible, for a resident by days alone or with an open residency |
 | `POST /api/returns/{id}/filed/import` (multipart, one part named `file`, 20 MB) | `Preview`; saves nothing |
 | `PUT /api/returns/{id}/filed` `{form, filing_status?, lines, boxes?, copies?, confirmed?, revision}` | as GET; replaces all lines, keeps the history |
 | `DELETE /api/returns/{id}/filed` | 204 |

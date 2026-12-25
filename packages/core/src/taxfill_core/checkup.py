@@ -2539,6 +2539,7 @@ class DueDays(NamedTuple):
 
     due: date
     abroad: date | None     # for somebody who lived abroad. None: the two months are not for this person
+    abroad_sure: bool       # they are, once the person says so: not where residency is open or by days alone
     extended: date          # with Form 4868
 
 
@@ -2549,7 +2550,7 @@ def due_days(filed: FiledReturn, facts: CheckupFacts, history: FilingHistory | N
     plain = history.model_copy(update={"extended": False, "abroad": False, "disaster": False})
     calendar = _Calendar(sent, _Filed(sent, year), given, plain, year, date.max)
     return DueDays(calendar.first.due, _days_of(calendar.known._replace(abroad=True), year).due if calendar.two_months != "no" else None,
-                   calendar.first.extended)
+                   calendar.two_months == "yes", calendar.first.extended)
 
 
 def _withheld_on_1099(lines: _Filed, form: str | None, computed: ComputedReturn | None) -> int | None:

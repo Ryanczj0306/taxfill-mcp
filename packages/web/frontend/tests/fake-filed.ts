@@ -25,7 +25,7 @@ export class FakeFiled {
   /** What the next PDFs lead to, one after the other. */
   imports: Reply[] = [];
   /** The last days of this person's return. */
-  days: Partial<Pick<FiledRecord, "due" | "due_abroad" | "due_extended">> = {};
+  days: Partial<Pick<FiledRecord, "due" | "due_abroad" | "due_abroad_sure" | "due_extended">> = {};
   /** Laid over the next answer to a save of the lines or the history. */
   next?: Reply;
   /** Called after a return answer is saved, to bring up the next round. */
