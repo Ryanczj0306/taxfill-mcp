@@ -9,6 +9,7 @@ import {
   daysAfter, DRAFT, draftFrom, EMPTY_PAYMENT, filedDrafts, historyDraft, historyDrafts, inOrder, lineNumber, replaced, saveBlank, ticksOf,
   toHistory, toInput, withPreview, type HistoryDraft,
 } from "../src/lib/filed";
+import { formatDate } from "../src/lib/format";
 import { openSession } from "../src/lib/session";
 import backend from "./backend.fixture.json";
 import { FakeFiled, refuse, ROUTES } from "./fake-filed";
@@ -704,6 +705,126 @@ test("the history keeps no answer apart from no, and asks why the refund differs
     extended: false, irs_changed: null, refund_received: "12.34", refund_difference: null,
     payments: [{ kind: "with_return", amount: "215.00", paid_on: "2026-04-10" }],
   });
+});
+
+/** The questions about more time, as far as the page asks them. */
+const moreTime = (lang: Language = "en", due = "2026-04-15") => {
+  const keys: [MessageKey, Params][] = [["history.abroad", { due: formatDate(due, lang) }], ["history.disaster", { year: 2025 }]];
+  return keys.flatMap(([key, params]) => (screen.queryByRole("radiogroup", { name: say(key, params) }) ? [key] : []));
+};
+const sentOn = (value: string) => fireEvent.change(screen.getByLabelText(say("history.filed_on")), { target: { value } });
+const pick = async (key: MessageKey, answer: MessageKey, params?: Params) =>
+  userEvent.click(within(await screen.findByRole("radiogroup", { name: say(key, params) })).getByRole("radio", { name: say(answer) }));
+
+test.each(LANGUAGES)("more time is asked about only behind a return that was sent after its last day, in %s", async (lang) => {
+  language = lang;
+  await open("/returns/r_1/filed/history");
+  await screen.findByRole("radiogroup", { name: say("history.extended") });
+  expect(moreTime(lang)).toEqual([]);
+  sentOn("2026-04-15");
+  expect(moreTime(lang)).toEqual([]);
+  sentOn("2026-04-16");
+  expect(moreTime(lang)).toEqual(["history.abroad", "history.disaster"]);
+  expect(document.body).toHaveTextContent(say("history.disaster_help", { last: formatDate("2026-04-15", lang) }));
+  expect(screen.getByRole("link", { name: /Tax relief in disaster situations/ })).toHaveAttribute(
+    "href", "https://www.irs.gov/newsroom/tax-relief-in-disaster-situations");
+  expect(screen.getByRole("link", { name: /Notice 2025-53/ })).toBeVisible();
+  await clean();
+  // With Form 4868 the last day is October 15. The two months add nothing to it, and what the IRS gives beyond it does.
+  await pick("history.extended", "yes");
+  expect(moreTime(lang)).toEqual([]);
+  sentOn("2026-10-16");
+  expect(moreTime(lang)).toEqual(["history.abroad", "history.disaster"]);
+  expect(document.body).toHaveTextContent(say("history.disaster_help", { last: formatDate("2026-10-15", lang) }));
+});
+
+test("a yes to living abroad ends the questions where it makes the return one in time, and only there", async () => {
+  filed.days = { due_abroad_sure: true };
+  await open("/returns/r_1/filed/history");
+  await screen.findByRole("radiogroup", { name: say("history.extended") });
+  sentOn("2026-06-15");
+  expect(moreTime()).toEqual(["history.abroad", "history.disaster"]);
+  await pick("history.abroad", "yes", { due: "Apr 15, 2026" });
+  expect(moreTime()).toEqual(["history.abroad"]);
+  sentOn("2026-06-16");
+  expect(moreTime()).toEqual(["history.abroad", "history.disaster"]);
+  await userEvent.click(button("doc.discard"));
+  // For a resident by days June 15 is only possible, so a notice can still be what makes the return one in time.
+  filed.days = { due_abroad_sure: false };
+  filed.change({ history: { ...filed.history, filed_on: "2026-05-20", abroad: true } });
+  go("/returns/r_1/filed");
+  await screen.findByRole("link", { name: say("filed.typed.action") });
+  go("/returns/r_1/filed/history");
+  await screen.findByRole("radiogroup", { name: say("history.extended") });
+  expect(moreTime()).toEqual(["history.abroad", "history.disaster"]);
+  expect(document.body).toHaveTextContent("the last day you had for this return (Apr 15, 2026)");
+});
+
+test("a nonresident is not asked about living abroad, and an earlier answer says that it does not count", async () => {
+  filed.days = { due: "2026-06-15", due_abroad: null, due_extended: "2026-12-15" };
+  await open("/returns/r_1/filed/history");
+  await screen.findByRole("radiogroup", { name: say("history.extended") });
+  sentOn("2026-06-15");
+  expect(moreTime("en", "2026-06-15")).toEqual([]);
+  sentOn("2026-06-16");
+  expect(moreTime("en", "2026-06-15")).toEqual(["history.disaster"]);
+  expect(screen.queryByText(say("history.abroad_not_counted"))).toBeNull();
+  await userEvent.click(button("doc.discard"));
+  filed.change({ history: { ...filed.history, filed_on: "2026-05-20", abroad: true } });
+  go("/returns/r_1/filed");
+  await screen.findByRole("link", { name: say("filed.typed.action") });
+  go("/returns/r_1/filed/history");
+  await screen.findByRole("radiogroup", { name: say("history.extended") });
+  // It stays in sight, so it can be taken back.
+  expect(moreTime("en", "2026-06-15")).toEqual(["history.abroad"]);
+  expect(screen.getByText(say("history.abroad_not_counted"))).toBeVisible();
+  await pick("history.abroad", "history.not_answered", { due: formatDate("2026-06-15", "en") });
+  expect(moreTime("en", "2026-06-15")).toEqual([]);
+  expect(screen.queryByText(say("history.abroad_not_counted"))).toBeNull();
+  await userEvent.click(button("history.save"));
+  await screen.findByText(say("history.saved"));
+  expect(lastPut().body).toMatchObject({ history: { filed_on: "2026-05-20", abroad: null } });
+});
+
+test("the day of a notice about a disaster is one that a notice can give, and goes with a yes alone", async () => {
+  filed.days = { due_abroad_sure: true };
+  await open("/returns/r_1/filed/history");
+  await screen.findByRole("radiogroup", { name: say("history.extended") });
+  sentOn("2026-10-01");
+  await pick("history.abroad", "yes", { due: "Apr 15, 2026" });
+  expect(screen.queryByText(say("history.abroad_not_counted"))).toBeNull();
+  // Somebody who lived abroad had until June 15, and the notice has to be about that day.
+  expect(document.body).toHaveTextContent("the last day you had for this return (Jun 15, 2026)");
+  expect(screen.queryByLabelText(say("history.disaster_until"))).toBeNull();
+  await pick("history.disaster", "yes", { year: 2025 });
+  const until = screen.getByLabelText(say("history.disaster_until"));
+  const before = sent.length;
+  for (const day of ["2026-04-15", "2028-01-01"]) {
+    fireEvent.change(until, { target: { value: day } });
+    await userEvent.click(button("history.save"));
+    expect(screen.getByText("The date has to be between April 16, 2026 and December 31, 2027.")).toBeVisible();
+  }
+  expect(sent).toHaveLength(before);
+  fireEvent.change(until, { target: { value: "2026-11-02" } });
+  await userEvent.click(button("history.save"));
+  await screen.findByText(say("history.saved"));
+  expect(lastPut().body).toMatchObject({ history: { abroad: true, disaster: true, disaster_until: "2026-11-02" } });
+  await pick("history.disaster", "no", { year: 2025 });
+  await userEvent.click(button("history.save"));
+  await screen.findByText(say("history.saved"));
+  expect(lastPut().body).toMatchObject({ history: { disaster: false, disaster_until: null } });
+});
+
+test("another window's answers about more time stand beside the draft", async () => {
+  await open("/returns/r_1/filed/history");
+  await screen.findByRole("radiogroup", { name: say("history.extended") });
+  sentOn("2026-10-01");
+  filed.change({ history: { ...filed.history, filed_on: "2026-10-01", abroad: false, disaster: true, disaster_until: "2026-11-02" } });
+  await userEvent.click(button("history.save"));
+  const alert = await screen.findByRole("alert");
+  expect(alert).toHaveTextContent(`${say("history.abroad", { due: "Apr 15, 2026" })}: ${say("no")}`);
+  expect(alert).toHaveTextContent(`${say("history.disaster", { year: 2025 })}: ${say("yes")}`);
+  expect(alert).toHaveTextContent(`${say("history.disaster_until")}: Nov 2, 2026`);
 });
 
 test("a payment that is taken back is no obstacle to saving, whatever its row says", async () => {

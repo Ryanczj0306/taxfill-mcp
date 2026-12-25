@@ -278,6 +278,8 @@ export const checkup: Record<keyof typeof english, string> = {
     "净投资收入税（Net investment income tax，Form 8960）的第 9b 行可以写上一部分州税，税会稍少一点。怎样分摊由你选择，所以 TaxFill 填的是 0。",
   "note.sales_tax_not_considered":
     "州销售税可以代替州所得税来扣除。TaxFill 没有比较这两者。如果你住在没有所得税的州，可能会有差别。",
+  "note.eic_spouse_was_nonresident":
+    "这份报税表里有低收入工作者抵免（EIC），而你的配偶这一年至少有一段时间是非税务居民。税法和国税局 Publication 596 只看你自己的居民身份，所以 TaxFill 算上了这项抵免。但 Form 1040 说明里的步骤也问到配偶，照那样就不能用这项抵免，还要勾选第 27c 行的方框。国税局可能会问起这一点。想稳妥的话，申请之前先问专业报税人士。",
   "note.schedule_eic_needed": "有孩子的低收入工作者抵免（EIC）还需要 Schedule EIC。TaxFill 目前还不生成这一页。",
   "note.scholarship_more_than_tuition":
     "{document_id}上，奖学金（第 5 格）比学费（第 1 格）多。用作生活费的部分可能要交税。请和你申报的内容对比。",

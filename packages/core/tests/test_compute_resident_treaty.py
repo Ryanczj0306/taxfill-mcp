@@ -76,7 +76,7 @@ def test_the_claim_is_offered_and_never_made():
 
 def test_pay_below_the_yearly_amount():
     # All of 4,200 is exempt, so nothing is left to tax and the 260 withheld comes back. Aged 24: no earned income credit.
-    done = compute_return(of_a(resident("F-1"), w2("4200", "260"), birth_date=date(2001, 6, 1), **CLAIM))
+    done = compute_return(of_a(resident("F-1"), w2("4200", "260"), birth_date=date(2001, 6, 1), ssn_valid_for_work=True, **CLAIM))
     assert some(done, "f1040", "1a", "8", "9", "15", "16", "24", "34") == (4200, -4200, 0, 0, 0, 0, 260)
 
 
@@ -213,7 +213,8 @@ def test_the_care_credit_and_state_tax():
 def test_a_dependents_deduction_counts_line_1z():
     # The worksheet for line 12e: earned income is "the total of the amount(s) you reported on Form 1040 or 1040-SR, line
     # 1z": 9,000 + 450 = 9,450. 9,000 - 5,000 leaves 4,000, and nothing to tax.
-    done = compute_return(of_a(resident("F-1"), w2("9000", "300"), birth_date=date(2005, 6, 1), claimed_as_dependent=True, **CLAIM))
+    done = compute_return(of_a(resident("F-1"), w2("9000", "300"), birth_date=date(2005, 6, 1), claimed_as_dependent=True,
+                               ssn_valid_for_work=True, **CLAIM))
     assert some(done, "f1040", "12e", "15", "16", "34") == (9450, 0, 0, 300)
 
 

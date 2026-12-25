@@ -226,6 +226,7 @@
    "education_credits_need_a_work_number": [],
    "education_credits_not_for_a_dependent": [],
    "education_credits_not_on_separate_return": [],
+   "eic_spouse_was_nonresident": [],
    "employer_number_needed": [
     "form",
     "lines"
@@ -658,11 +659,27 @@
    "refund_claim": [
     "counted_from"
    ],
+   "refund_claim_1099": [],
    "refund_claim_payment": [
     "counted_from"
    ],
    "refund_claim_prepaid": [],
    "return_due": []
+  },
+  "deadline.later": {
+   "abroad": [],
+   "abroad_left": [],
+   "abroad_letter": [],
+   "abroad_residency": [],
+   "disaster": [],
+   "disaster_payment": [],
+   "extension": [],
+   "form_2350": [],
+   "nonresident": [],
+   "other_form": [],
+   "together": [],
+   "wages": [],
+   "weekend": []
   },
   "total": {
    "in_the_irs_favour": [],
@@ -685,6 +702,7 @@
    "claim_limited": [
     "limit"
    ],
+   "claim_may_be_late": [],
    "claim_time_passed": [],
    "extension_payment_added": [
     "amount"
@@ -760,7 +778,10 @@
    "persons_choice": []
   },
   "unable": {
+   "abroad_not_counted": [],
+   "abroad_unknown": [],
    "adjusted_figures_missing": [],
+   "disaster_unknown": [],
    "document_kind_not_compared": [
     "document_id",
     "document_kind"
@@ -789,6 +810,10 @@
    "filed_return_not_read": [],
    "filing_status_unknown": [],
    "first_year_choice_late": [
+    "due",
+    "filed_on"
+   ],
+   "first_year_choice_may_be_late": [
     "due",
     "filed_on"
    ],

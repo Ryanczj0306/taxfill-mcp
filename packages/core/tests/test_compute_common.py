@@ -212,7 +212,8 @@ def test_schedule_b_adds_the_rows_as_printed():
     assert amounts(done, "sched_b") == {"interest_1.amount": 1000, "interest_2.amount": 1000, "2": 2000, "4": 2000}
     assert set(done.boxes["sched_b"]) == {"7a.no", "8.no"}
     assert some(done, "f1040", "2b", "10", "11a", "25b") == (2000, 30, 69970, 10)
-    assert asked(facts(form("1099-INT", b1="2000"))) == {("taxpayer", "interest_adjustments"), ("taxpayer", "foreign_trust")}
+    assert asked(facts(form("1099-INT", b1="2000"))) == {
+        ("taxpayer", "interest_adjustments"), ("taxpayer", "foreign_trust"), ("taxpayer", "ssn_valid_for_work")}
 
 
 def test_a_foreign_account_brings_schedule_b_at_any_amount():
@@ -565,6 +566,89 @@ def test_a_separate_return_and_the_earned_income_credit():
     assert amounts(apart)["27a"] == 4328 and "mfs_hoh_lived_apart" in apart.boxes["f1040"]  # the flat part, one child
     together = compute_return(facts(w2("20000", "0"), status=APART, separated_from_spouse=False, **kid))
     assert "27a" not in amounts(together)
+
+
+# Instructions for Form 1040 (2025), pp. 40-46, in their order: line 11b (no box), the number (box), the spouse's residency (box),
+# investment income (no box), a separate return and the age (no box), the home (box), the table on no earned income (box). The
+# draft for 2026 has the same steps. The limits: 19,104 without a child, 50,434 with one; for 2026 19,540.
+NO_NUMBER = {**NUMBERS, "ssn_valid_for_work": False}
+WAS_AWAY = {"spouse.resident_all_year": False}
+KID = {"kids": [child()], **of("each", 1, **HOME, lived_with_you_in_us=True)}
+YOUNG = {"birth_date": date(2003, 3, 1)}
+INTEREST = {"interest_adjustments": False, "foreign_trust": False}
+DEPENDENT = {"claimed_as_dependent": True, "claimant_has_to_file": True}
+BOTH_HERE = {"spouse.main_home_in_us": True}
+NEW = {"citizen_or_work_authorized": True, "citizen_or_qualified_alien": True}
+
+
+@pytest.mark.parametrize("papers, said, box", [
+    ([w2("15000")], {**NO_NUMBER, **YOUNG}, True),
+    ([w2("15000")], {**NUMBERS, **YOUNG}, False),
+    ([w2("15000")], {**NO_NUMBER, "status": APART, **SEPARATE}, True),
+    ([w2("15000")], {**NUMBERS, "status": APART, **SEPARATE}, False),
+    ([w2("15000")], {**NUMBERS, "status": APART, **SEPARATE, **WAS_AWAY}, True),
+    ([w2("19104")], {**NO_NUMBER, "status": APART, **SEPARATE, **WAS_AWAY}, False),     # the income comes first
+    ([w2("5000"), form("1099-INT", b1="12500")], {**NO_NUMBER, **INTEREST}, True),
+    ([w2("5000"), form("1099-INT", b1="12500")], {**NUMBERS, **INTEREST}, False),       # over 11,950
+    ([w2("20000")], {**NUMBERS, **YOUNG, "status": JOINT, "spouse.birth_date": date(2003, 5, 1), "spouse.ssn_valid_for_work": False}, True),
+    ([form("1099-INT", b1="10000")], {**NUMBERS, **EIC, **INTEREST}, True),
+    ([form("1099-INT", b1="10000")], {**NUMBERS, "birth_date": date(2001, 3, 1), **INTEREST}, False),          # stopped at the age, before the table
+    # Married, one child, not apart from the spouse for the last six months.
+    ([w2("30000")], {**NUMBERS, "status": APART, **SEPARATE, **KID, "separated_from_spouse": False}, False),
+    ([w2("30000")], {**NUMBERS, "status": APART, **SEPARATE, **KID, "separated_from_spouse": False, **WAS_AWAY}, True),
+    # One person alone, 40 unless it says otherwise.
+    ([w2("40000")], {**NUMBERS, **EIC}, False),
+    ([w2("19104")], NO_NUMBER, False),
+    ([w2("12000")], {**NO_NUMBER, "birth_date": date(1955, 3, 1)}, True),
+    ([w2("10000")], {**NUMBERS, **EIC, "main_home_in_us": False}, True),
+    ([w2("10000")], {**NUMBERS, **EIC, **YOUNG, "main_home_in_us": False}, False),      # the age comes before the home
+    ([w2("10000")], {**NUMBERS, **EIC, "eic_child_of_another": True}, True),
+    ([w2("10000")], {**NUMBERS, **EIC, **DEPENDENT}, False),
+    ([w2("10000")], {**NUMBERS, **EIC, **DEPENDENT, "main_home_in_us": False}, True),
+    ([w2("0")], {**NUMBERS, **EIC}, True),
+    # Interest and nothing earned.
+    ([form("1099-INT", b1="5000")], {**NUMBERS, **EIC, **INTEREST, **DEPENDENT}, False),
+    ([form("1099-INT", b1="5000")], {**NUMBERS, **EIC, **INTEREST, "main_home_in_us": False}, True),
+    ([form("1099-INT", b1="12500")], {**NUMBERS, **EIC, **INTEREST}, False),
+    ([form("1099-INT", b1="12500")], {**NO_NUMBER, **EIC, **INTEREST}, True),
+    ([form("1099-INT", b1="12500")], {**NUMBERS, **INTEREST, "status": APART, **SEPARATE, **WAS_AWAY}, True),
+    # A couple. The limit without a child is 26,214.
+    ([w2("26214")], {**NUMBERS, **EIC, **BOTH_HERE, "status": JOINT, "spouse.ssn_valid_for_work": False}, False),
+    ([w2("20000")], {**NUMBERS, **EIC, **BOTH_HERE, **YOUNG, "status": JOINT, "spouse.birth_date": date(2003, 5, 1)}, False),
+    ([w2("20000")], {**NUMBERS, **EIC, "status": JOINT, "spouse.main_home_in_us": False}, True),
+    # The head of a household: a child without a number brings no credit and no box, a child and nothing earned the box.
+    ([w2("25000")], {**NUMBERS, **EIC, **KID, "kids": [child(has_ssn=False)], "dependent_1.has_itin_or_atin": True, "status": HEAD,
+                     "married_at_year_end": False, "unlisted_child": False}, False),
+    ([form("1099-INT", b1="5000")], {**NUMBERS, **EIC, **INTEREST, **KID, "status": HEAD, "married_at_year_end": False}, True),
+])
+def test_the_box_on_line_27c_in_the_order_of_the_instructions(papers, said, box):
+    given = facts(*papers, **said)
+    done = compute_return(given)
+    assert ("27c" in done.boxes["f1040"]) is box and "27a" not in amounts(done)
+    assert done.boxes["f1040"].count("27c") <= 1
+
+
+def test_a_small_wage_brings_the_credit_and_no_box():
+    done = compute_return(facts(w2("10000"), **NUMBERS, **EIC))
+    assert amounts(done)["27a"] == 649 and "27c" not in done.boxes["f1040"]     # the largest without a child
+
+
+@pytest.mark.parametrize("wages, box", [("15000", True), ("19539", True), ("19540", False)])
+def test_the_same_order_in_the_draft_for_2026(monkeypatch, wages, box):
+    monkeypatch.setattr(calc, "_load_federal", lambda *a, **k: engine.law(2026))
+    given = facts(w2(wages), **NO_NUMBER, status=APART, **SEPARATE, **NEW).model_copy(update={"year": 2026})
+    assert ("27c" in compute_return(given).boxes["f1040"]) is box
+
+
+@pytest.mark.parametrize("status, more", [(APART, SEPARATE), (HEAD, {**SEPARATE, "married_at_year_end": True})])
+def test_a_separated_parent_whose_spouse_was_a_nonresident(status, more):
+    """IRC 32(c)(1)(D) and Pub. 596 (2025), Rule 4, ask about the filer's own residency; question 4 of the instructions names the
+    spouse as well. Wages 30,000, one child: 4,328 - 15.98% x (30,025 - 23,350) = 4,328 - 1,066.67 = 3,261.33 -> 3,261."""
+    given = {**NUMBERS, **EIC, **KID, **more, "status": status, "separated_from_spouse": True}
+    for away in (WAS_AWAY, {}, {"spouse.resident_all_year": True}):
+        done = compute_return(facts(w2("30000"), **given, **away))
+        assert amounts(done)["27a"] == 3261 and "27c" not in done.boxes["f1040"]
+        assert ("eic_spouse_was_nonresident" in notes(done)) is (away == WAS_AWAY)
 
 
 def test_too_much_investment_income():

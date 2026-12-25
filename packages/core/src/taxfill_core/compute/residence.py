@@ -24,7 +24,7 @@ from taxfill_core.presence import PresenceError, count_presence, presence_years,
 from taxfill_core.schemas.profile import Profile, ResidencyFacts
 
 __all__ = ["FirstYearChoice", "JointReturn", "choice_closed_by", "choice_continues", "choice_left", "choice_sent",
-           "joint_return", "settle", "spouse_residency"]
+           "joint_return", "settle", "spouse_residency", "spouse_us_person"]
 
 Interview = Mapping[str, Any]
 JointReturn = Literal["open", "needs_choice", "not_open"]
@@ -290,6 +290,16 @@ def spouse_residency(profile: Profile, interview: Interview, year: int) -> Liter
             return "dual_status"
     said = (interview.get("return_answers") or {}).get("spouse.resident_all_year")
     return None if said is None else "resident" if said else "dual_status"
+
+
+def spouse_us_person(profile: Profile, interview: Interview, year: int) -> bool | None:
+    """The spouse is a citizen, or had a green card by the end of ``year``. None: not married, or not answered."""
+    if not _married_for_year(profile, year):
+        return None
+    spouse = profile.household.spouse if profile.household is not None else None
+    us = _value(spouse.us_person) if spouse is not None else None
+    since = (interview.get("green_card_since") or {}).get("spouse")
+    return us and (since is None or since <= f"{year}-12-31")
 
 
 def joint_return(own: Residency | None, spouse: str | None, first_year_choice: str | None) -> JointReturn | None:

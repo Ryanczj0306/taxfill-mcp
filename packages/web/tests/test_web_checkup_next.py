@@ -96,15 +96,15 @@ UNABLE = {
                      "fica_not_settled"), None),
     **dict.fromkeys(("form_not_given", "totals_not_read", "filing_status_unknown", "due_date_depends_on_wages",
                      "document_line_not_read"), "confirm_lines"),
-    **dict.fromkeys(("filed_date_unknown", "filed_date_impossible", "extension_unknown", "payment_with_return_unknown",
-                     "refund_received_unknown", "refund_difference_unexplained", "refund_offset_unclear", "payment_date_impossible",
+    **dict.fromkeys(("filed_date_unknown", "filed_date_impossible", "extension_unknown", "abroad_unknown", "disaster_unknown",
+                     "first_year_choice_may_be_late", "payment_with_return_unknown", "refund_received_unknown", "refund_difference_unexplained", "refund_offset_unclear", "payment_date_impossible",
                      "adjusted_figures_missing", "later_changes_unknown", "spouse_return_unknown"), "add_history"),
     "scholarship_above_tuition": "check_scholarship", "first_year_choice_late": "ask_professional",
     # A part of the return that was not compared, and nothing to enter: the person can still look at it.
     **dict.fromkeys(("form_not_recomputed", "several_copies", "documents_incomplete"), "check_entries"),
     **dict.fromkeys(("statement_not_compared", "document_kind_not_compared", "income_code_not_compared", "statutory_wages_not_compared",
                      "nonresident_interest_not_compared", "dual_status_amounts_not_compared", "document_owner_not_compared",
-                     "fica_spouse_not_checked", "filed_just_after_due"), "keep_papers"),
+                     "fica_spouse_not_checked", "filed_just_after_due", "abroad_not_counted"), "keep_papers"),
 }
 NOTES = {
     "refund_not_arrived": ("wait_for_refund", "385.00"),
@@ -112,7 +112,7 @@ NOTES = {
     "bill_not_explained": ("check_entries",), "claim_time_passed": ("ask_professional",),
     **dict.fromkeys(("bill_includes_refund", "bill_includes_payments", "bill_includes_interest", "extension_payment_added",
                      "extension_payment_counted_once", "irs_sent_too_much", "only_a_reading",
-                     "already_changed_by_irs", "already_amended", "claim_limited",
+                     "already_changed_by_irs", "already_amended", "claim_limited", "claim_may_be_late",
                      # their step comes from a question, or from the draft
                      "treaty_claim_left_out", "separate_beside_joint", "spouse_return_left_out"), ("keep_papers",)),
 }
@@ -277,6 +277,8 @@ def test_a_difference():
         ("add_history",), ("check_entries",), ("read_draft",), ("pay_balance", "765.00")]
     late = {"totals": {"difference": 600, "still_open": 600}, "said": {"claim_time_passed": {}}}
     assert steps(**late) == [("check_entries",), ("ask_professional",)]       # a claim cannot bring it back
+    # Whether it still can is open: the draft stays on offer.
+    assert steps(**{**late, "said": {"claim_may_be_late": {}}}) == [("check_entries",), ("read_draft",)]
 
 
 def test_more_was_paid_than_the_return_asks_for():

@@ -95,7 +95,8 @@ def test_the_gifts_are_asked_about_only_while_the_line_can_change():
 def test_gifts_above_60_percent_of_the_income():
     # IRC 170(b)(1)(G)(i): 60% x 1,500 = 900. The standard deduction of a dependent without earned income is 1,350.
     done = computed(form("1099-INT", b1="1500"), **paid(charity=1000), **ALL_MONEY, interest_adjustments=False,
-                    claimed_as_dependent=True, claimed_on_another_return=True)
+                    claimed_as_dependent=True, claimed_on_another_return=True, claimant_has_to_file=True, **NUMBER,
+                    main_home_in_us=True, eic_child_of_another=False)
     assert some(done, "f1040", "11b", "12e", "12f", "14", "15") == (1500, 1350, 900, 2250, 0)
 
 
