@@ -93,11 +93,13 @@ def makes_a_surviving_spouse(d: Dependent) -> bool:
     return is_own_child(d) and not is_foster_child(d) and d.lived_all_year is not False and not _taken(d)
 
 
-def _taken(d: Dependent) -> bool:
+def _taken(d: Dependent, *, joint: bool = False) -> bool:
     """Somebody else claims this person, and by right. Of your own child alone two more answers count: the other parent has them by
-    Form 8332, which is another matter, or nobody comes first."""
+    Form 8332, which is another matter, or nobody comes first. The second is a parent's: a stepparent alone comes after the
+    child's parents (Instructions for Form 1040 (2025), p. 21), and on a ``joint`` return one of the two is a parent."""
     own = is_own_child(d) and not is_foster_child(d)
-    return d.can_be_claimed is False and not (own and (d.released_to_other_parent or d.who_comes_first == "neither"))
+    parent = own and (joint or _word(d) not in _STEP)
+    return d.can_be_claimed is False and not (own and d.released_to_other_parent or parent and d.who_comes_first == "neither")
 
 
 @dataclass(frozen=True)
@@ -107,6 +109,7 @@ class Member:
     row: Dependent
     seen: people.Person
     year: int
+    joint: bool = False
 
     @property
     def unborn(self) -> bool:
@@ -123,7 +126,7 @@ class Member:
 
     @property
     def taken(self) -> bool:
-        return _taken(self.row)
+        return _taken(self.row, joint=self.joint)
 
     @property
     def of_credit_age(self) -> bool:
@@ -157,7 +160,7 @@ def _look(place: int, d: Dependent, year: int, filers: list[date], joint: bool, 
             return False
         return _LIKELY.get(question, False) if said is None else said
 
-    return Member(d, people.look(year, str(place), row, filers, ask, for_home=True, joint=joint), year)
+    return Member(d, people.look(year, str(place), row, filers, ask, for_home=True, joint=joint), year, joint)
 
 
 def _filers(profile: Profile) -> tuple[list[date], bool]:

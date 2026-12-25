@@ -85,6 +85,9 @@ def test_who_comes_first_without_form_8332_is_a_question_about_your_own_child():
     pay = dict(wages=30_000, federal_withholding=1_000)
     sister = _filer("single", _person("sister", "2015-05-05", **taken))
     assert _figures(_estimate(sister, 2025, **pay)) == (1_000 - 1_475,) * 3   # and no earned income credit
+    # Nor for a stepchild on the return of a stepparent alone, who comes after the child's parents.
+    step = _person("stepchild", "2015-05-05", **taken)
+    assert _figures(_estimate(_filer("single", step), 2025, **pay)) == (-475,) * 3
     # On a joint return a stepchild is the child of one of the two: 28,500 at 2,946, less 2,200.
     couple = _filer("married_filing_jointly", _person("stepchild", "2015-05-05", **taken), spouse=_spouse())
     assert _figures(_estimate(couple, 2025, **AT_WORK)) == (6_000 - 746,) * 3
