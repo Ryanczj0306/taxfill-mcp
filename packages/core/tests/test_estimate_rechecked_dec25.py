@@ -127,3 +127,44 @@ def test_box_6_can_also_show_more_additional_medicare_tax():
     est = _estimate(_filer("single"), 2025, w2s=forms)
     assert _figures(est) == (9_867, 10_227, 10_227) and _says(est, "is given without box 5", "$360 lower")
     assert _figures(_estimate(_filer("single"), 2025, w2s=[f | dict(box5=170_000) for f in forms])) == (9_867,) * 3
+
+
+# ── a dependent counted as a U.S. citizen, national or resident ──────────────
+def _child_of_10(ssn=True, lived=True, us=None, what="child", born=date(2015, 5, 5)):
+    return Dependent(name="Kid", relationship=what, dob=born, has_ssn=ssn, lived_with_you=lived, provenance=US,
+                     is_us_citizen_national_or_resident=us)
+
+
+COUNTED = "as a U.S. citizen, national or resident, because"
+
+
+@pytest.mark.parametrize("person, more, point, without, why", [
+    # Head of household, 2025: 36,375 at 4,025. 2,200 for the child: 4,175 back, without it 1,975 (IRC 152(b)(3)(A)).
+    (dict(), {}, 4_175, 1_975, "a Social Security number valid for work"),
+    # Without a number 500, in the home of the filer.
+    (dict(ssn=False), {}, 2_475, 1_975, "a home with you for more than half of the year"),
+    (dict(ssn=False, what="mother", born=date(1950, 5, 5)), {}, 2_475, 1_975, "a home with you for more than half of the year"),
+    # 3,000 for the child's care bring 20%, 600. A child who is no dependent brings that credit neither (IRC 21(b)(1)(A)).
+    (dict(), dict(dependent_care_expenses=3_000, dependent_care_persons=1), 4_775, 1_975, "a Social Security number"),
+])
+def test_what_speaks_for_the_status_of_a_dependent_is_told(person, more, point, without, why):
+    est = _estimate(_filer("head_of_household", _child_of_10(**person)), 2025, **AT_WORK, **more)
+    assert _figures(est) == (point,) * 3 and _says(est, COUNTED, why, "is_us_citizen_national_or_resident", f"${without:,}")
+    assert any(COUNTED in text for text in est.what_would_change_it)
+    # The figure it names is the one with that answer, and with an answer nothing is taken for granted.
+    for us, figure in ((False, without), (True, point)):
+        est = _estimate(_filer("head_of_household", _child_of_10(**person, us=us)), 2025, **AT_WORK, **more)
+        assert est.point == figure and not _says(est, COUNTED)
+
+
+def test_the_earned_income_credit_stays_with_a_child_who_is_no_resident():
+    # 20,000 of pay, 500 withheld: no tax; 15% x 17,500 = 2,625, at most 1,700 refunded; 4,328 of earned income credit.
+    est = _estimate(_filer("head_of_household", _child_of_10()), 2025, wages=20_000, federal_withholding=500)
+    assert est.point == 6_528 and _says(est, COUNTED, "$4,828")
+
+
+def test_care_for_a_child_whose_status_is_open_is_in_the_range_both_ways():
+    # As above, and neither a number nor a home speaks for the child: 500 and 600, or nothing.
+    child = _child_of_10(ssn=False, lived=None)
+    est = _estimate(_filer("head_of_household", child), 2025, **AT_WORK, dependent_care_expenses=3_000, dependent_care_persons=1)
+    assert _figures(est) == (1_975, 3_075, 3_075) and _says(est, "For a dependent that is not recorded", "$1,975")

@@ -22,7 +22,7 @@ not live with only by Form 8332 (IRC 152(e)(2); pp. 20-21).
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date
 from typing import Any, NamedTuple
 
@@ -318,6 +318,26 @@ class FilerView:
                      and not d.has_ssn and (visitors or not d.lived_with_you))
 
     @property
+    def counted_here(self) -> tuple[int, ...]:
+        """The places of the other dependents of whom it is not recorded: a number or a home speaks for them, so they count."""
+        return tuple(i for i, d in enumerate(self.dependents)
+                     if d.is_us_citizen_national_or_resident is None and i not in self.maybe_foreign)
+
+    def _as_foreign(self, status: str, places: tuple[int, ...]) -> FilerFacts:
+        """The point of ``status`` if the dependents at these places are neither U.S. citizens, nationals nor residents: no
+        dependents, and no children for the rules that ask for one. The earned income credit asks no such status and stays."""
+        household, facts = self.profile.household, self.facts(status)
+        if not places:
+            return facts
+        them = [self.dependents[i] for i in places]
+        listed = [d.model_copy(update={"is_us_citizen_national_or_resident": False}) if any(d is one for one in them) else d
+                  for d in household.dependents]
+        view = replace(self, profile=self.profile.model_copy(update={
+            "household": household.model_copy(update={"dependents": listed})}))
+        return view.facts(status)._replace(left_out=places, eic_children=facts.eic_children,
+                                           unnumbered_child=facts.unnumbered_child, separated=facts.separated)
+
+    @property
     def care_persons(self) -> int | None:
         """Form 2441, where a young child is listed who is no qualifying person: one who lived with the other parent (IRC
         21(e)(5)), or who is no dependent for want of U.S. status (21(b)(1)(A), 152(b)(3)). Then the count of the others who
@@ -413,7 +433,8 @@ class FilerView:
         """The other readings of your return of ``status``, whose result is ``point``: all that the profile leaves open
         answered the worse way, and all of it the better way. (Spouses who lived apart are left to separated_note.)"""
         facts = self.facts(status)
-        worse = facts._replace(left_out=(*self.away, *self.maybe_foreign), wrong_age="eitc" in _amounts(point) and not facts.has_child(self.year) and (
+        worse = self._as_foreign(status, self.maybe_foreign)._replace(
+            left_out=(*self.away, *self.maybe_foreign), wrong_age="eitc" in _amounts(point) and not facts.has_child(self.year) and (
             self.year == 2021 or any(_value(p, "dob") is None for p in self.people[:2 if status == _JOINT else 1])))
         worse = self._with_no_child(worse, status)
         if self._care_shared(facts):
@@ -489,13 +510,24 @@ class FilerView:
                 "stepchild, foster child, brother, sister or a descendant of one. Anybody else brings no child tax credit and no "
                 f"earned income credit (IRC 152(c)(2)). Then the estimate comes to {say(without)}. {_HELD}"
                 .replace("dependents is to", "dependents are to"))
-        without = price(facts._replace(left_out=self.maybe_foreign)).bottom
+        without = price(self._as_foreign(status, self.maybe_foreign)).bottom
         if without != point.bottom:
             who = "a dependent" if len(self.maybe_foreign) == 1 else f"{len(self.maybe_foreign)} dependents"
             notes.append(
                 "Somebody who is neither a U.S. citizen, national nor resident, a parent or a child who lives abroad for example, "
                 f"brings you no credit (IRC 152(b)(3)). For {who} that is not recorded (household.dependents, "
                 f"is_us_citizen_national_or_resident). If it is so, the estimate comes to {say(without)}. {_HELD}")
+        without = price(self._as_foreign(status, self.counted_here)).bottom
+        if without != point.bottom:
+            here = [self.dependents[i] for i in self.counted_here]
+            one = len(here) == 1
+            why = " or ".join(["a Social Security number valid for work"] * any(d.has_ssn for d in here)
+                              + ["a home with you for more than half of the year"] * any(not d.has_ssn for d in here))
+            notes.append(
+                f"This estimate counts {'a dependent' if one else f'{len(here)} dependents'} as {'a ' * one}U.S. citizen{'s' * (not one)}, "
+                f"national{'s' * (not one)} or resident{'s' * (not one)}, because {why} is recorded. Whether it is so is not "
+                f"(household.dependents, is_us_citizen_national_or_resident). If not, {'that person brings' if one else 'they bring'} "
+                f"no credit for dependents (IRC 152(b)(3)), and the estimate can go down to {say(without)}.")
         numberless = tuple(i for i, d in enumerate(self.dependents) if d.has_ssn is False)
         without = price(facts._replace(left_out=numberless)).bottom
         if without != point.bottom:
