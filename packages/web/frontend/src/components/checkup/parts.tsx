@@ -2,7 +2,7 @@ import { ArrowRight, ChevronDown } from "lucide-react";
 import type { ReactNode } from "react";
 import { Link } from "@/lib/router";
 import { cn } from "@/lib/utils";
-import type { Ref } from "./types";
+import type { Deadline, Ref } from "./types";
 import type { GoTo, Said, Words } from "./words";
 
 /** Boxes and answers listed before "and N more". */
@@ -206,5 +206,22 @@ export function Trio({ cells }: { cells: { label: string; value: string }[] }) {
         </div>
       ))}
     </dl>
+  );
+}
+
+/** What is not known and would make a day later, each with the day then. */
+export function LaterDays({ words, later }: { words: Words; later: Deadline["later"] }) {
+  const { t } = words;
+  if (later.length === 0) return null;
+  return (
+    <>
+      <p>{t("results.dates.later")}</p>
+      <ul className="list-disc space-y-1 pl-5">
+        {later.map(({ why, until }) => {
+          const said = words.say("deadline.later", { code: why, params: {} });
+          return <li key={why}>{until ? t("answer.pair", { name: words.day(until), value: said }) : said}</li>;
+        })}
+      </ul>
+    </>
   );
 }

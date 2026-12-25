@@ -18,6 +18,7 @@ from taxfill_core.checkup import (
     AmendmentDraft,
     Checkup,
     CheckupFacts,
+    DueDays,
     LineDiff,
     Period,
     Reason,
@@ -25,7 +26,6 @@ from taxfill_core.checkup import (
     Totals,
     Unable,
 )
-from taxfill_core.compute.engine import law
 from taxfill_core.compute.lines import count_lines as counted
 from taxfill_core.compute.models import STATUS_OF_BOX, ComputedReturn, Note, Problem, Ref, Source
 from taxfill_core.compute.years import RETURN_YEARS
@@ -164,11 +164,13 @@ def _lines(saved: SavedReturn) -> dict[str, Any]:
     return {**saved.model_dump(mode="json"), "to_confirm": [{"form": f, "line": n} for f, n in to_confirm(saved)]}
 
 
-def filed(record: FiledRecord, year: int, likely: Container[tuple[str, str]] = ()) -> dict[str, Any]:
+def filed(record: FiledRecord, year: int, days: DueDays, likely: Container[tuple[str, str]] = ()) -> dict[str, Any]:
+    """``due`` to ``due_extended``: which questions about more time the day of sending raises."""
     return {"revision": record.revision, "filed": None if record.filed is None else _lines(record.filed),
-            "due": law(year).deadlines.filing_due_date,
             "history": record.history.model_dump(mode="json"), "key_lines": key_lines(likely), "count_lines": count_lines(year),
-            "adjusted_lines": list(ADJUSTED_LINES), "filing_statuses": filing_statuses()}
+            "adjusted_lines": list(ADJUSTED_LINES), "filing_statuses": filing_statuses(),
+            "due": _day(days.due), "due_abroad": _day(days.abroad), "due_abroad_sure": days.abroad_sure,
+            "due_extended": _day(days.extended)}
 
 
 def preview(read: FiledReturn) -> dict[str, Any]:
@@ -364,7 +366,8 @@ def _summary(result: Checkup, checked: list[dict[str, Any]], waiting: bool) -> s
 _LINES_OPEN = frozenset({"totals_not_read", "filing_status_unknown", "due_date_depends_on_wages"})
 _LINES_BESIDE = frozenset({"form_not_given", "document_line_not_read"})  # these change no amount here, and hold nothing back
 _HISTORY_OPEN = frozenset({
-    "filed_date_unknown", "filed_date_impossible", "extension_unknown", "payment_with_return_unknown", "refund_received_unknown",
+    "filed_date_unknown", "filed_date_impossible", "extension_unknown", "abroad_unknown", "disaster_unknown",
+    "first_year_choice_may_be_late", "payment_with_return_unknown", "refund_received_unknown",
     "refund_difference_unexplained", "refund_offset_unclear", "payment_date_impossible", "adjusted_figures_missing",
     "later_changes_unknown", "spouse_return_unknown"})
 _INTEREST_OPEN = frozenset({"payment_may_hold_interest", "interest_not_answered"})
@@ -517,7 +520,8 @@ def checkup(result: Checkup, record: FiledRecord, given: FiledReturn, facts: Che
         "arithmetic": [{"form": a.form, "line": a.line, "as_filed": money(a.as_filed), "expected": money(a.expected),
                         "relation": a.relation, "confirm": a.confirm} for a in result.arithmetic],
         "fica": _fica(result),
-        "deadlines": [{"code": d.code, "date": _day(d.date), "passed": d.passed, "params": _params(d.params),
+        "deadlines": [{"code": d.code, "date": _day(d.date), "passed": d.passed, "unsure": d.unsure,
+                       "later": [{"why": x.why, "until": _day(x.until)} for x in d.later], "params": _params(d.params),
                        "amount_limit": money(d.amount_limit), "citations": _cited(d.citations)} for d in result.deadlines],
         "unable": [_said(u) for u in result.unable],
         "problems": [problem(p) for p in result.problems],
@@ -527,7 +531,7 @@ def checkup(result: Checkup, record: FiledRecord, given: FiledReturn, facts: Che
 
 
 # ── an amendment draft ───────────────────────────────────────────────────────
-_DRAFT_NOTES = frozenset({"claim_time_passed", "claim_limited", "refund_not_arrived", "extension_payment_added",
+_DRAFT_NOTES = frozenset({"claim_time_passed", "claim_limited", "claim_may_be_late", "refund_not_arrived", "extension_payment_added",
                           "extension_payment_counted_once"})
 # What is still open about the figures that the draft is made from.
 _DRAFT_OPEN = ("first_year_choice_not_recorded", "first_year_choice_day_unknown")
@@ -618,7 +622,8 @@ def amendment(draft: AmendmentDraft, checked: Checkup, saved: SavedReturn | None
                 [{"code": "treaty_not_claimed", "params": {"questions": asked}}] if (asked := _treaty_open(checked)) else []),
             **_goes_with(draft, checked, saved, facts), "states": _state_returns(profile, checked.year),
             "count_lines": count_lines(checked.year),
-            "interest_from": None if interest is None else {"date": _day(interest.date), "passed": interest.passed}, "result": result}
+            "interest_from": None if interest is None else {
+                "date": _day(interest.date), "passed": interest.passed, "unsure": interest.unsure}, "result": result}
 
 
 __all__ = ["CHECKED_CODES", "FICA_SUMMARY_CODES", "FILING_STATUS", "MOST_STEPS", "NEXT_CODES", "PLACES", "READER_ERRORS",

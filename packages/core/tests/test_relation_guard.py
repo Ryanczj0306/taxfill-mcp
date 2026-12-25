@@ -106,7 +106,7 @@ def test_pack_load_refuses_a_bad_guard(relation, message):
 
 
 def test_pack_load_refuses_a_guard_in_cross_form():
-    # _cross_form_check would read 'f1040.15 unless alt_tax_method' as one line key of f1040, find nothing and
+    # verify_filing would read 'f1040.15 unless alt_tax_method' as one line key of f1040, find nothing and
     # compare against a silent 0 — so the schema refuses it instead.
     with pytest.raises(ValidationError, match="applies to `relations` only"):
         _pack([], cross_form=["7 == f1040.15 unless alt_tax_method"])

@@ -197,7 +197,7 @@ def spouse_itemizes():  # Form 1040, 12b
 def one_can_be_claimed():  # 12a and 12d of the spouse
     return common.facts(common.w2("6000", "100"), common.w2("4000", "0", "spouse"), status=common.JOINT, **{
         "birth_date": date(2004, 1, 5), "spouse.birth_date": date(2004, 6, 5), "spouse.claimed_as_dependent": True,
-        "spouse.blind": True})
+        "spouse.blind": True, "ssn_valid_for_work": True, "spouse.ssn_valid_for_work": True})
 
 
 def small_account_abroad():  # Form 1040, 7b, and the second "No" of Schedule B, 7a
@@ -2587,3 +2587,10 @@ def test_no_packet():
         same = build_packet(other, given, done, paper=PaperAnswers(), **{**arguments, "explanation": "Because."})
         assert (keys(same), same.explanation) == (["f1040"], None)
         assert same.model_dump() == {**alone_.model_dump(), "goal": other}
+
+
+def test_a_student_below_half_time_has_an_answer_on_line_23_too():
+    """Form 8863 (2025), p. 2: line 23 "No. Go to line 24", and there "No. Stop! Go to line 31 for this student"."""
+    ticked = [{name for name in s.cells if name[:2] in ("23", "24", "25", "26")} for s in packet("not_the_first_credit").sheets
+              if s.pack == "f8863"]
+    assert {"23.no", "24.no"} in ticked and {"23.yes"} in ticked and {"23.no", "24.yes", "25.no", "26.yes"} in ticked

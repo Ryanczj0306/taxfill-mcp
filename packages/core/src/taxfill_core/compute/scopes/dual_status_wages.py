@@ -428,7 +428,7 @@ def _compute(facts: ReturnFacts) -> ComputedReturn:
     # Steps to the earned income credit: with an income below its limit the next stop is "Were you or your spouse a nonresident
     # alien for any part of 2025?", and there: "Otherwise, stop; you can't take the EIC. Check the box on line 27c." (Instructions
     # for Form 1040 (2025), Step 1, questions 1 and 4, p. 40, and Nonresident aliens, p. 44; the draft for 2026 says the same.)
-    if shared.eic_in_reach(facts.year, 1, s.amount(R, "11b"), 0):
+    if shared.eic_income_below_limit(facts.year, s.amount(R, "11b"), 0):
         s.tick(R, "27c")
     if state:
         _schedules_a(resident, facts, done)
@@ -537,7 +537,7 @@ def _schedules_a(resident: Work, facts: ReturnFacts, done: DualStatusYear) -> No
             s.derive("sched_a", "total")
     if first:
         s.put("sched_a_nr", "1a", first, "answer", "period_share", read, cited)
-        s.derive("sched_a_nr", "1b")
+        nonresident.state_tax_within_limit(s, facts.filing_status, done.nonresident.taxable_wages)
         nonresident.total_itemized(s, facts.filing_status, done.nonresident.taxable_wages)
     s.put(R, "12e", first + second, "calculation", "add",
           [*([line("sched_a", "total")] if second else []), *([line("sched_a_nr", "total")] if first else [])], cited)

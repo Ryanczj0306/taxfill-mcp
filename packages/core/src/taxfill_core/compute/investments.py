@@ -157,10 +157,10 @@ def sales(w: Work) -> Sales:
     dividends = w.docs("1099-DIV")
     distributed = {k: a for k, a in boxes(dividends, "2a").items() if a}
     carried = {k: w.dollars(k) for k in _CARRYOVER}
-    if w.ticked("capital_loss_carryover") and not any(carried.values()):
-        for question in _CARRYOVER:
+    if w.ticked("capital_loss_carryover") or any(carried.values()):
+        for question in _CARRYOVER:  # always both: last year can leave a loss of each term, on lines 6 and 14
             w.need(question)
-        if all(w.says(q) is not None for q in _CARRYOVER):
+        if not any(carried.values()) and all(w.says(q) is not None for q in _CARRYOVER):
             w.check.add("missing", "facts_contradict", questions=["other_items", *_CARRYOVER])
     sold = w.docs("1099-B")
     if not sold and not any(carried.values()):

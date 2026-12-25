@@ -267,8 +267,15 @@ export const exporting = {
   "steps.state_amended": "If your state return changes too, that is a separate form of the state.",
   "steps.most_months": "With tax withheld on Form 1042-S it can take up to {months} months.",
   "steps.no_wages": "This is the later date for people without US wages.",
+  "steps.later": "When is this day later?",
+  "steps.weekend": "The three years end on a weekend or a holiday. For a first return, the next working day still counts.",
+  "steps.charges.extended": "With an extension of time to file, the penalty for a late return starts only after {extended}.",
+  "steps.charges.abroad":
+    "If you are a US citizen or tax resident and lived and worked outside the US and Puerto Rico on the due date, both penalties start only after {abroad}.",
+  "steps.charges.disaster": "Where the IRS gave more time because of a disaster, interest and penalties can start later.",
+  "paper_step.refund_claim_1099":
+    "Tax withheld on a Form 1099 (line 25b) can come back only if you ask by {date}, including that day. It counts as paid on April 15, also where the return was due in June.",
   "steps.if_on_time": "This holds if you sent the first return on time.",
-  "steps.unless_extended": "With an extension of time to file, it is later.",
   "steps.link": "Open the official page",
   "steps.range": "{from} to {to}",
   "steps.foot": "TaxFill, version {version}, {date}",
@@ -295,9 +302,9 @@ export const exporting = {
   "paper_step.cannot_pay_all":
     "If you cannot pay all of it: the official instructions say to file on time all the same, because filing late costs extra. You can ask the IRS for a payment plan.",
   "paper_step.late_charges":
-    "Late since {since}: for filing late {filing_percent}% of the unpaid tax a month, for paying late {payment_percent}% a month, each up to {most_percent}%, and interest. More than {minimum_after_days} days late, it is at least {minimum}, or all of the unpaid tax if that is less. The IRS works this out and sends a bill. TaxFill does not add it.",
+    "Interest runs from {since} on tax that is not paid. For paying after {pay_by}, the penalty is {payment_percent}% of the unpaid tax a month. For sending the return after {file_by}, it is {filing_percent}% a month. Each goes up to {most_percent}%. A return that is more than {minimum_after_days} days late costs at least {minimum}, or all of the unpaid tax if that is less. The IRS works this out and sends a bill. TaxFill does not add it.",
   "paper_step.amended_charges":
-    "Interest runs since {since} on tax that was not paid. The IRS works it out and sends a bill. If that bill is not paid within {days} days, a penalty of {payment_percent}% a month is added, up to {most_percent}%.",
+    "Interest runs from {since} on tax that was not paid. The IRS works it out and sends a bill. If that bill is not paid within {days} days, a penalty of {payment_percent}% a month is added, up to {most_percent}%.",
   "paper_step.refund_deposit": "Compare the bank numbers on the return with your bank’s, digit by digit. If the IRS agrees with the return, the refund goes to that account.",
   "paper_step.refund_no_account":
     "No bank account is on the return. The IRS then writes to you and asks for one. Without an answer within {days} days, it sends a check about {weeks} weeks later.",
@@ -328,17 +335,19 @@ export const exporting = {
   "paper_step.follow_refund": "About {weeks} weeks after mailing, the IRS website can show where your refund stands.",
   "paper_step.follow_amendment":
     "About {weeks} weeks after mailing, the IRS website can show where the amended return stands. Working on it usually takes {usual_weeks} weeks, sometimes {most_weeks}.",
-  "paper_step.return_due": "The return and the tax: {date}.",
-  "paper_step.extended_due": "With an extension that was asked for by {ask_by}: {date}. That is for the return only, not for the tax.",
+  "paper_step.return_due": "The return and the tax: by {date}, including that day.",
+  "paper_step.extended_due":
+    "With an extension that was asked for by {ask_by}: by {date}, including that day. That is for the return only, not for the tax.",
   "paper_step.abroad_extension":
-    "If you are a US citizen or tax resident and lived and worked outside the US and Puerto Rico on the due date: {date}, with a statement in the envelope. Interest runs all the same. With Form 4868, asked for by then: {later}.",
-  "paper_step.refund_claim": "The last day to ask for this refund: {date}. It is counted from {counted_from}.",
-  "paper_step.refund_claim_prepaid": "Tax that was withheld or paid ahead can come back only if you ask by {date}.",
-  "paper_step.refund_claim_payment": "After that and until {date}, at most {amount} can come back: what you paid on {counted_from}.",
+    "If you are a US citizen or tax resident and lived and worked outside the US and Puerto Rico on the due date: by {date}, including that day, with a statement in the envelope. Interest runs all the same. With Form 4868, asked for by then: {extended}.",
+  "paper_step.refund_claim": "The last day to ask for this refund: {date}, including that day. It is counted from {counted_from}.",
+  "paper_step.refund_claim_prepaid": "Tax that was withheld or paid ahead can come back only if you ask by {date}, including that day.",
+  "paper_step.refund_claim_payment":
+    "After that and until {date}, including that day, at most {amount} can come back: what you paid on {counted_from}.",
   "paper_step.deductions_last_day":
-    "Form 1040-NR has to arrive in time for its deductions to count: by {date}, and before the IRS writes that no return was filed. After that, only the tax withheld counts.",
+    "The deductions on Form 1040-NR count only if it is filed by {date}, including that day, and before the IRS writes that no return was filed. Mail it early enough to arrive by then. After that, only the tax withheld counts.",
   "paper_step.deductions_day_corrected":
-    "To be safe, mail it by {date}. The deductions on a Form 1040-NR count only if it is sent in within 16 months of its due date. The official texts do not say whether that also holds for somebody who had sent a Form 1040 in time.",
+    "The deductions on Form 1040-NR count only if it is filed within 16 months of its due date: by {date}, including that day. Mail it early enough to arrive by then. The official texts do not say whether this also holds for somebody who had sent a Form 1040 in time.",
 
   "step_value.people.taxpayer": "you",
   "step_value.people.spouse": "your spouse",

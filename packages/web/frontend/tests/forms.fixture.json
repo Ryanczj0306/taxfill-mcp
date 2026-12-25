@@ -1871,6 +1871,7 @@
   "education_credits_need_a_work_number",
   "education_credits_not_for_a_dependent",
   "education_credits_not_on_separate_return",
+  "eic_spouse_was_nonresident",
   "fbar_due",
   "fbar_not_decided",
   "federal_public_benefit_not_paid",
@@ -2029,6 +2030,12 @@
   ],
   "late_charges": [
    "since",
+   "pay_by",
+   "file_by",
+   "extended",
+   "abroad",
+   "later",
+   "disaster",
    "filing_percent",
    "payment_percent",
    "most_percent",
@@ -2037,6 +2044,8 @@
   ],
   "amended_charges": [
    "since",
+   "later",
+   "disaster",
    "payment_percent",
    "most_percent",
    "days"
@@ -2129,32 +2138,47 @@
   "return_due": [
    "date",
    "passed",
+   "unsure",
+   "later",
    "no_wages"
   ],
   "extended_due": [
    "date",
    "passed",
+   "unsure",
+   "later",
    "ask_by"
   ],
   "abroad_extension": [
    "date",
-   "passed",
-   "later"
+   "extended"
   ],
   "refund_claim": [
    "date",
    "passed",
+   "unsure",
+   "later",
    "counted_from",
-   "if_on_time"
+   "if_on_time",
+   "weekend"
   ],
   "refund_claim_prepaid": [
    "date",
    "passed",
-   "unless_extended"
+   "unsure",
+   "later"
+  ],
+  "refund_claim_1099": [
+   "date",
+   "passed",
+   "unsure",
+   "later"
   ],
   "refund_claim_payment": [
    "date",
    "passed",
+   "unsure",
+   "later",
    "counted_from",
    "amount"
   ],

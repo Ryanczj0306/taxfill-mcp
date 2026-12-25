@@ -4,7 +4,7 @@
                  deposit=True, today=today)
 
 :mod:`taxfill_core.file_and_pay` tells AI clients the same in English. Its addresses and dates, and those in ``knowledge/``,
-are used here; the days of an amended return are those of the checkup. Every other rule is the official text its step
+are used here; the days are those of the checkup's calendar. Every other rule is the official text its step
 cites. Where a text leaves something open, the step says what to look up. TaxFill never files, and a packet that is no
 return to file (``compare``, ``estimate``) has the one step that says so. The estimate of a year that nobody can file yet has
 what comes next as well: the last payment that still counts for that year, when much will be owed; the papers of that year,
@@ -27,7 +27,7 @@ Form 1040-ES (NR) (2026) pp. 1 and 3-5; Pub. 505 (2026) pp. 21-22; and three irs
 from __future__ import annotations
 
 import re
-from collections.abc import Iterator, Sequence
+from collections.abc import Iterable, Iterator, Sequence
 from dataclasses import dataclass
 from datetime import date
 from itertools import chain
@@ -40,17 +40,19 @@ from taxfill_core.checkup import (
     _I1040,
     _I1040NR,
     _P519,
+    CheckupFacts,
     Deadline,
-    FicaCheck,
     FilingHistory,
-    TaxPayment,
-    _deadlines,
+    Later,
+    _Calendar,
+    _days_of,
     _Filed,
+    _given,
     _pack,
-    _Unables,
+    days_of,
 )
 from taxfill_core.compute.engine import law
-from taxfill_core.compute.models import Outcome
+from taxfill_core.compute.models import STATUS_OF_BOX, Outcome
 from taxfill_core.compute.years import ESTIMATE_YEARS
 from taxfill_core.dual_status import RETURN_LABEL, STATEMENT_LABEL
 from taxfill_core.file_and_pay import (
@@ -65,10 +67,10 @@ from taxfill_core.file_and_pay import (
     _dual_status_row,
     _expand_state,
     _pack_address_entry,
-    _refund_window_expiry,
 )
 from taxfill_core.knowledge import Citation
 from taxfill_core.packet_models import STAMP_REASONS, Packet, Sheet, StampReason
+from taxfill_core.read_return import FiledForm, FiledLine, FiledReturn
 
 __all__ = ["STEP_CODES", "STEP_VALUES", "FilingSteps", "Step", "filing_steps", "pay_ahead_by", "return_due"]
 
@@ -95,9 +97,12 @@ STEP_CODES: dict[str, tuple[str, ...]] = {
     "voucher": ("year", "url"),                     # Form 1040-V
     "no_us_bank": ("url",),                         # a check has to be drawn on a U.S. bank; a wire from abroad
     "cannot_pay_all": ("url",),                     # file anyway, and ask for a payment plan
-    # Interest, late filing and late payment, in percent a month: the IRS works them out and sends a bill.
-    "late_charges": ("since", "filing_percent", "payment_percent", "most_percent", "minimum", "minimum_after_days"),
-    "amended_charges": ("since", "payment_percent", "most_percent", "days"),    # interest; a penalty only days after a bill
+    # Interest from since, a penalty for paying after pay_by and one for sending the return after file_by, in percent a month:
+    # the IRS works them out and sends a bill. extended: the later file_by, where nobody said whether there was an extension;
+    # abroad: that of both penalties for a citizen or resident who lived abroad. later and disaster: as for the last days.
+    "late_charges": ("since", "pay_by", "file_by", "extended", "abroad", "later", "disaster", "filing_percent", "payment_percent",
+                     "most_percent", "minimum", "minimum_after_days"),
+    "amended_charges": ("since", "later", "disaster", "payment_percent", "most_percent", "days"),    # a penalty only days after a bill
     "refund_deposit": (),                           # the numbers of an own account in the U.S.
     "refund_no_account": ("days", "weeks"),         # a letter asks for an account; without an answer a check, weeks later
     "refund_by_check": (),                          # a paper Form 1040-X cannot ask for a deposit
@@ -130,15 +135,17 @@ STEP_CODES: dict[str, tuple[str, ...]] = {
     "keep_copy": ("what", "years", "years_from_payment"),
     "follow_refund": ("weeks", "most_months", "url"),           # most_months: with tax withheld on Form 1042-S; else None
     "follow_amendment": ("weeks", "usual_weeks", "most_weeks", "url"),
-    # the last days; the names are those of checkup.DEADLINE_CODES where the day is the same
-    "return_due": ("date", "passed", "no_wages"),               # no_wages: June, no wages that tax is withheld from
-    "extended_due": ("date", "passed", "ask_by"),
-    # Two months more to file and pay, with a statement that says why. later: with Form 4868, asked for by then.
-    "abroad_extension": ("date", "passed", "later"),
-    "refund_claim": ("date", "passed", "counted_from", "if_on_time"),   # if_on_time: the first return's day is not known
-    # Tax withheld or paid ahead comes back until then only. unless_extended: nobody said whether an extension was in effect.
-    "refund_claim_prepaid": ("date", "passed", "unless_extended"),
-    "refund_claim_payment": ("date", "passed", "counted_from", "amount"),
+    # The last days, those of checkup.Deadline. passed: over in every reading; unsure: over, but not if one of later holds,
+    # [{why, until}] with why of LATER_CODES and only those that are still ahead.
+    "return_due": ("date", "passed", "unsure", "later", "no_wages"),    # no_wages: June, no wages that tax is withheld from
+    "extended_due": ("date", "passed", "unsure", "later", "ask_by"),
+    # Two months more to file and pay, with a statement that says why; extended: with Form 4868, asked for by then.
+    "abroad_extension": ("date", "extended"),
+    # if_on_time: the first return's day is not known. weekend: the three years end on one, and the next working day counts.
+    "refund_claim": ("date", "passed", "unsure", "later", "counted_from", "if_on_time", "weekend"),
+    "refund_claim_prepaid": ("date", "passed", "unsure", "later"),      # tax withheld or paid ahead comes back until then only
+    "refund_claim_1099": ("date", "passed", "unsure", "later"),         # and tax withheld on Forms 1099, of a return due in June
+    "refund_claim_payment": ("date", "passed", "unsure", "later", "counted_from", "amount"),
     # Form 1040-NR after this day, or after an IRS letter that none was filed: no deductions, no credit but the tax withheld.
     "deductions_last_day": ("date", "passed"),
     # The same day, for a corrected Form 1040-NR in place of a Form 1040. No official text says whether it also binds somebody
@@ -240,13 +247,6 @@ _P17 = "pub/irs-prior/p17--2025.pdf"
 _CITE_ON_TIME = _irs(
     'IRS Pub. 17 (2025), ch. 1, Filing paper returns on time, p. 11: "mailed in an envelope that is properly addressed, has '
     'enough postage, and is postmarked by the due date"; registered and certified mail as evidence of delivery', _P17)
-_CITE_NEVER_FILED = _irs(
-    'IRS Pub. 17 (2025), ch. 1, p. 11: "you must generally file within 3 years from the date the return was due (including '
-    'extensions) to get that refund"', _P17)
-_CITE_NEXT_DAY = _irs(
-    "Rev. Rul. 2003-41, I.R.B. 2003-17, pp. 814-816, and IR-2022-66: a claim whose own last day is a Saturday, Sunday or "
-    "legal holiday is in time on the next business day; a due date that a weekend moved adds no days",
-    "pub/irs-irbs/irb03-17.pdf")
 _CITE_ABROAD = _irs(
     "IRS Pub. 54 (Rev. December 2025), ch. 1, Automatic 2-month extension, p. 6: U.S. citizens and resident aliens who live "
     "and work outside the United States and Puerto Rico on the regular due date; a statement goes with the return; interest "
@@ -309,9 +309,9 @@ class _Case:
     deposit: bool
     extended: bool | None
     today: date
-    due: Deadline
-    extended_due: Deadline
-    claims: list[Deadline]  # refund_claim and the like, when the day of the first return is known
+    calendar: _Calendar
+    days: dict[str, Deadline]  # the days beside a claim
+    claims: list[Deadline]
 
     @property
     def amended(self) -> bool:
@@ -322,46 +322,50 @@ class _Case:
         return self.main.pack == "f1040nr"
 
     @property
+    def late(self) -> bool:
+        """After the day the return was due, by what is known."""
+        return self.today > self.days["return_due"].date
+
+    @property
     def by_check(self) -> bool:
         return self.outcome.kind == "owed" and not self.paid_online
 
 
-class _Lines:
-    """The packet's own sheets for ``checkup._deadlines``, which reads lines 1a and 25a: wages, and tax withheld from them.
-    A dual-status year can have them on either of its two forms."""
-
-    def __init__(self, *sheets: Sheet | None):
-        self.sheets = [sheet for sheet in sheets if sheet is not None]
-
-    def get(self, form: str, line: str) -> int:
-        return sum(int(sheet.cells[line].value) for sheet in self.sheets if line in sheet.cells)
+def _unsent(main: Sheet, statement: Sheet | None, year: int) -> FiledReturn:
+    """The packet's own return for the calendar, which reads lines 1a, 25a and 25b: wages, and tax withheld from them and on
+    Forms 1099. A dual-status year can have them on either of its two forms."""
+    sheets = [sheet for sheet in (main, statement) if sheet is not None]
+    lines = {line: sum(int(s.cells[line].value) for s in sheets if line in s.cells) for line in ("1a", "25a", "25b")}
+    box = next((name.partition(".")[2] for name in main.cells if name.startswith("filing_status.")), None)
+    box = {status: name for name, status in STATUS_OF_BOX.items()}.get(box, box)  # Form 1040-NR prints the long names
+    return FiledReturn(ok=True, form="1040-NR" if main.pack == "f1040nr" else "1040", year=year, filing_status=box, forms={
+        main.pack: FiledForm(lines={line: FiledLine(raw=str(amount), amount=amount, how="typed") for line, amount in lines.items()})})
 
 
 def filing_steps(packet: Packet, *, stamp: Sequence[StampReason], outcome: Outcome, state: str | None, foreign: bool,
-                 paid_online: bool, deposit: bool, filed_on: date | None = None, extended: bool | None = None,
-                 abroad: bool | None = None, payments: Sequence[TaxPayment] | None = None, today: date) -> FilingSteps:
+                 paid_online: bool, deposit: bool, facts: CheckupFacts | None = None, history: FilingHistory | None = None,
+                 today: date) -> FilingSteps:
     """``stamp``: ``Reviewed.stamp``, why the pages are stamped; empty when they are not.
     ``outcome``: what this packet brings or costs, so for an amended return the draft's ``bottom_line`` and not the
-    outcome of the return behind it. ``state``: two letters or the name; ``foreign``: the person lives abroad.
-    ``paid_online``: the balance is, or will be. For an amended return ``filed_on`` is the day the first one went out and
-    ``payments`` the tax paid beside withholding. ``extended``: an extension of time to file was in effect. ``abroad``: the
-    person lived and worked outside the United States when it was due, which moves the days of a claim (not the interest).
-    None is "not known" for all four.
+    outcome of the return behind it. ``state``: two letters or the name; ``foreign``: the person lives abroad now.
+    ``paid_online``: the balance is, or will be. ``facts`` and ``history``: what ``checkup`` was given, for the days of an
+    amended return; without ``facts``, those of the packet. Of a first return today is the day of sending.
 
     A packet without a return is a ValueError."""
     if packet.goal in ("compare", "estimate") and packet.year not in ESTIMATE_YEARS:
         return FilingSteps(mail=[_step("not_for_filing", goal=packet.goal)])
     by_role = {sheet.role: sheet for sheet in packet.sheets}
-    if "return" not in by_role:
-        raise ValueError("a packet without a return")
-    main, statement = by_role["return"], by_role.get("statement")
-    history = FilingHistory(filed_on=filed_on, extended=bool(extended), payments=payments)
-    due, extended_due, *_ = _dates_of(main, statement, history, packet.year, today)
-    others = _dates_of(main, statement, history.model_copy(update={"abroad": abroad}), packet.year, today)
-    case = _Case(packet=packet, lead=by_role.get("amended_return", main), main=main, statement=statement, outcome=outcome,
-                 state=(state or "").strip(), foreign=foreign, paid_online=paid_online, deposit=deposit, extended=extended,
-                 today=today, due=due, extended_due=extended_due,
-                 claims=[d for d in others if d.code.startswith("refund_claim")])
+    main, history = _returned(by_role), history or FilingHistory()
+    calendar, days = _calendar(packet, facts, history, today)
+    claims = [d for d in days if d.code.startswith("refund_claim")]
+    if "amended_return" in by_role and calendar.filed_on is None:   # the last day if the first return was sent in time
+        in_time = calendar.first.counted
+        _, others = _calendar(packet, facts, history.model_copy(update={"filed_on": in_time}), max(today, in_time))
+        claims = [d for d in others if d.code.startswith("refund_claim")]
+    case = _Case(packet=packet, lead=by_role.get("amended_return", main), main=main, statement=by_role.get("statement"),
+                 outcome=outcome, state=(state or "").strip(), foreign=foreign, paid_online=paid_online, deposit=deposit,
+                 extended=history.extended, today=today, calendar=calendar, days={d.code: d for d in days if d not in claims},
+                 claims=claims)
     if packet.year in ESTIMATE_YEARS:
         return FilingSteps(mail=list(_until_it_can_be_filed(case)), dates=[next(_dates(case))])  # the day the return is due
     if stamp:
@@ -372,13 +376,23 @@ def filing_steps(packet: Packet, *, stamp: Sequence[StampReason], outcome: Outco
 
 def return_due(packet: Packet, today: date) -> Deadline:
     """The day by which the return and its tax are due, of an estimate too."""
+    return next(d for d in _calendar(packet, None, FilingHistory(), today)[1] if d.code == "return_due")
+
+
+def _returned(by_role: dict[str, Sheet]) -> Sheet:
+    if "return" not in by_role:
+        raise ValueError("a packet without a return")
+    return by_role["return"]
+
+
+def _calendar(packet: Packet, facts: CheckupFacts | None, history: FilingHistory, today: date) -> tuple[_Calendar, list[Deadline]]:
     by_role = {sheet.role: sheet for sheet in packet.sheets}
-    return _dates_of(by_role["return"], by_role.get("statement"), FilingHistory(), packet.year, today)[0]
-
-
-def _dates_of(main: Sheet, statement: Sheet | None, history: FilingHistory, year: int, today: date) -> list[Deadline]:
-    form = "1040-NR" if main.pack == "f1040nr" else "1040"
-    return _deadlines(_Lines(main, statement), form, history, FicaCheck(), year, today, _Unables())
+    given = facts or (_given(packet.facts) if packet.facts is not None else CheckupFacts(year=packet.year))
+    unsent = "amended_return" not in by_role
+    filed = None if unsent else packet.filed
+    if filed is None:
+        filed = _unsent(_returned(by_role), by_role.get("statement"), packet.year)
+    return days_of(filed, given, history, today, packet.computed, unsent=unsent)
 
 
 # ── an estimate ──────────────────────────────────────────────────────────────
@@ -562,12 +576,16 @@ def _balance(c: _Case) -> Iterator[Step]:
     yield _step("cannot_pay_all", _i1040("What if You Can't Pay?, p. 64"), needed=False, url="https://www.irs.gov/opa")
     if c.foreign or c.nonresident:
         yield _step("no_us_bank", _i1040nr("Line 37, p. 23"), _CITE_WIRE, needed=False, url=_CITE_WIRE.url)
-    since = c.due.date.isoformat()
+    interest = c.days["interest_from"]
+    late |= {"since": interest.date.isoformat(), "later": _named(interest.later), "disaster": "disaster" in interest.params}
     if c.amended:
-        yield _step("amended_charges", _i1040x("Interest and Penalties, p. 3"), needed=False, since=since, days=21, **late)
+        yield _step("amended_charges", _i1040x("Interest and Penalties, p. 3"), *interest.citations, needed=False, days=21, **late)
     else:
-        yield _step("late_charges", _i1040("Interest and Penalties, p. 86"), _CITE_LATE, needed=False, since=since,
-                    filing_percent=5, minimum=525, minimum_after_days=60, **late)
+        days, abroad = c.calendar.first, _abroad(c)
+        yield _step("late_charges", _i1040("Interest and Penalties, p. 86"), _CITE_LATE, *interest.citations,
+                    *([_CITE_ABROAD] if abroad else []), needed=c.today > days.free, pay_by=max(days.due, days.free).isoformat(),
+                    file_by=days.last.isoformat(), extended=days.extended.isoformat() if c.extended is None else None,
+                    abroad=abroad and abroad.isoformat(), filing_percent=5, minimum=525, minimum_after_days=60, **late)
 
 
 # ── mail ─────────────────────────────────────────────────────────────────────
@@ -576,7 +594,7 @@ def _mail(c: _Case) -> Iterator[Step]:
     if c.amended and c.outcome.kind == "refund":
         yield _step("wait_for_first_refund", _CITE_WAIT, needed=False)
     yield from _address(c)
-    if c.amended or c.due.passed:
+    if c.amended or c.late:
         notice = _i1040x("Where To File, p. 12") if c.amended else _i1040("Past Due Returns, p. 83")
         yield _step("notice_address", notice, needed=False)
     itin, cite = _pack_address_entry(law(year), "itin_w7_with_return")
@@ -671,53 +689,46 @@ def _dates(c: _Case) -> Iterator[Step]:
         if c.nonresident and c.packet.filed is not None and c.packet.filed.form == "1040":
             yield _deductions_day(c, "deductions_day_corrected", needed=False)
         return
-    due, asked, year = c.due.date, c.extended_due.date, c.packet.year
-    no_wages = due != date.fromisoformat(law(year).deadlines.filing_due_date)
-    yield _day(c, "return_due", due, *c.due.citations, no_wages=no_wages)
-    if c.extended is not False:
-        yield _day(c, "extended_due", asked, _p519("ch. 7, Extensions of time to file, p. 50") if c.nonresident else
-                   _i1040("What if You Can't File on Time?, p. 8"), needed=bool(c.extended), ask_by=due.isoformat())
-    if c.foreign and not c.nonresident:
-        two_months = _roll_7503(date(year + 1, 6, 15))
-        yield _day(c, "abroad_extension", two_months, _CITE_ABROAD, needed=False, later=asked.isoformat())
+    due, asked = c.days["return_due"], c.days["extended_due"]
+    yield _day(c, due, no_wages=c.calendar.known.june)
+    # Without an answer it is an offer until the return is due. After that it stands among what would make that day later.
+    if c.extended or c.extended is None and not c.late:
+        cite = (_p519("ch. 7, Extensions of time to file, p. 50") if c.nonresident else
+                _i1040("What if You Can't File on Time?, p. 8"))
+        yield _day(c, asked, cite, needed=bool(c.extended), ask_by=c.calendar.first.due.isoformat())
+    if (abroad := _abroad(c)) and not c.extended and c.today <= abroad:
+        yield _step("abroad_extension", _CITE_ABROAD, needed=False, date=abroad.isoformat(), extended=asked.date.isoformat())
     if c.nonresident:
         yield _deductions_day(c, "deductions_last_day")
     if c.outcome.kind == "refund":
-        # A return brings back what was paid within three years, and the extension, before it (IRC 6511(b)(2)(A)); tax
-        # withheld counts as paid on the due date (6513(b)).
-        since = _fifteenth(c.extended_due if c.extended else c.due)
-        yield _day(c, "refund_claim", _three_years(c, since), _CITE_NEVER_FILED, _CITE_NEXT_DAY,
-                   counted_from=since.isoformat(), if_on_time=False)
+        yield from _claims(c)
+
+
+def _abroad(c: _Case) -> date | None:
+    """The last day with the two months of somebody who lives abroad. None: they are not for this person."""
+    if not c.foreign or c.calendar.two_months == "no":
+        return None
+    return _days_of(c.calendar.known._replace(abroad=True), c.packet.year).due
 
 
 def _deductions_day(c: _Case, code: str, *, needed: bool = True) -> Step:
     # Sixteen months to the calendar day, a Sunday or not: no official text moves this one to a Monday.
-    return _day(c, code, date(c.packet.year + 2, c.due.date.month + 4, 15),
-                _p519("ch. 7, When to file for deductions and credits, p. 50"), needed=needed)
+    when = date(c.packet.year + 2, c.calendar.first.counted.month + 4, 15)
+    return _step(code, _p519("ch. 7, When to file for deductions and credits, p. 50"), needed=needed, date=when.isoformat(),
+                 passed=c.today > when)
 
 
 def _claims(c: _Case) -> Iterator[Step]:
-    """As the checkup dates them. When the day of the first return is not known: the last day if that one was on time."""
-    more = {"refund_claim": {"if_on_time": False}, "refund_claim_prepaid": {"unless_extended": c.extended is None}}
+    more = {"refund_claim": {"if_on_time": c.amended and c.calendar.filed_on is None, "weekend": False}}
     for d in c.claims:
-        extra = more.get(d.code) or {"amount": d.amount_limit}
-        yield _day(c, d.code, d.date, *d.citations, needed=d.code != "refund_claim_payment", **d.params, **extra)
-    if not c.claims:
-        since = _fifteenth(c.due)
-        yield _day(c, "refund_claim", _three_years(c, since), _i1040x("When To File, p. 3"), _CITE_NEXT_DAY,
-                   counted_from=since.isoformat(), if_on_time=True)
+        extra = {"amount": d.amount_limit} if d.code == "refund_claim_payment" else more.get(d.code, {})
+        yield _day(c, d, needed=d.code != "refund_claim_payment", **extra | d.params)
 
 
-def _fifteenth(day: Deadline) -> date:
-    """A due date as the law has it, without the days a weekend adds, because the three years for a refund of tax withheld
-    count from the 15th (Rev. Rul. 2003-41)."""
-    return day.date.replace(day=15)
+def _day(c: _Case, d: Deadline, *citations: Citation, needed: bool = True, **params: Any) -> Step:
+    return _step(d.code, *citations, *d.citations, needed=needed, date=d.date.isoformat(), passed=d.passed, unsure=d.unsure,
+                 later=_named(item for item in d.later if item.until is None or item.until >= c.today), **params)
 
 
-def _three_years(c: _Case, since: date) -> date:
-    limit = law(c.packet.year).deadlines.refund_statute_of_limitations
-    return date.fromisoformat(_refund_window_expiry(c.packet.year, since.isoformat(), limit.years_from_filing))
-
-
-def _day(c: _Case, code: str, when: date, *citations: Citation, needed: bool = True, **params: Any) -> Step:
-    return _step(code, *citations, needed=needed, date=when.isoformat(), passed=c.today > when, **params)
+def _named(later: Iterable[Later]) -> list[dict[str, str | None]]:
+    return [{"why": item.why, "until": item.until and item.until.isoformat()} for item in later]

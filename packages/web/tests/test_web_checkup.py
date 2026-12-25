@@ -595,16 +595,19 @@ def test_too_large_a_refund_that_has_not_come_is_no_tax_to_pay(tmp_path):
     assert draft["notes"] == totals["notes"] == [{"code": "refund_not_arrived", "params": {"amount": "585.00"}}]
 
 
-@pytest.mark.parametrize(("sent", "note"), [
-    ("2026-04-10", {"code": "claim_time_passed", "params": {}}),
-    ("2026-08-20", {"code": "claim_limited", "params": {"limit": "215.00"}}),
+@pytest.mark.parametrize(("sent", "disaster", "note"), [
+    ("2026-04-10", None, {"code": "claim_time_passed", "params": {}}),
+    ("2026-08-20", False, {"code": "claim_limited", "params": {"limit": "215.00"}}),
+    ("2026-08-20", None, {"code": "claim_may_be_late", "params": {}}),
 ])
-def test_what_time_has_left_of_a_claim_is_on_both_pages(tmp_path, sent, note):
+def test_what_time_has_left_of_a_claim_is_on_both_pages(tmp_path, sent, disaster, note):
     """On June 1, 2029: the return of April 2026 can no longer be claimed on. One sent late, in August 2026, still can,
-    but the claim no longer reaches what was withheld, only the 215 paid with it."""
+    but the claim no longer reaches what was withheld, only the 215 paid with it. Where the IRS gave more time because of a
+    disaster, it can still reach all of it, so as long as nobody has said there was none that is not called over."""
     story = gate(tmp_path / "ws")
     story.client = client_for(tmp_path / "ws", today=lambda: date(2029, 6, 1))
-    story.history(**{**SENT, "filed_on": sent, "payments": [{"kind": "with_return", "amount": "215", "paid_on": sent}]})
+    story.history(**{**SENT, "filed_on": sent, "abroad": False, "disaster": disaster,
+                     "payments": [{"kind": "with_return", "amount": "215", "paid_on": sent}]})
     view, draft = story.get("checkup"), story.ok("POST", "checkup/amendment")
     assert view["totals"]["difference"] == "600.00" and view["totals"]["notes"] == [note] == draft["notes"]
     assert view["totals"]["direction"] == draft["direction"] == (None if note["code"] == "claim_time_passed" else "claim")

@@ -6,7 +6,7 @@ import json
 from contextlib import contextmanager
 
 import pytest
-from checkup_client import GATE, TODAY, W2
+from checkup_client import GATE, SENT, TODAY, W2
 from forms_client import Forms, filed_wrong, investing, items, student, working
 from web_client import WRITE, client_for, code
 
@@ -86,7 +86,28 @@ def test_a_new_return_from_the_figures_to_the_steps(root, printed):
     assert [entry["acknowledged"] for entry in after["by_hand"]] == [True]
     steps = story.steps("file").json()
     assert steps["stamp"] == [] and [s["code"] for s in steps["sign"]][:2] == ["print_one_side", "sign_by_hand"]
-    assert [s["params"]["passed"] for s in steps["dates"] if s["code"] == "return_due"] == [True]
+    (due,) = [s["params"] for s in steps["dates"] if s["code"] == "return_due"]
+    # December: over, but for a letter that only the person has.
+    assert (due["passed"], due["unsure"], [item["why"] for item in due["later"]]) == (False, True, ["form_2350", "disaster"])
+
+
+@pytest.mark.parametrize("said", [
+    {}, {"extended": True}, {"abroad": True}, {"disaster": True, "disaster_until": "2026-07-08"}, {"disaster": True}, {"filed_on": None},
+    {"extended": False, "abroad": False, "disaster": False}, {"filed_on": "2026-10-20", "abroad": True, "extended": True}])
+def test_the_steps_and_the_checkup_name_the_same_days(root, said):
+    """For the refund of an amended return, with everything that was answered about the first one."""
+    story = filed_wrong(root, "amend")
+    story.history(**{**SENT, "payments": [], "extended": None, "filed_on": "2026-05-20", **said})
+    forms(story)
+    there = {d["code"]: d for d in story.get("checkup")["deadlines"] if d["code"].startswith("refund_claim")}
+    mine = {s["code"]: s["params"] for s in story.steps("amend").json()["dates"]}
+    if said.get("filed_on", "") is None:    # the checkup names no day then, the steps that of a return sent in time
+        assert not there and mine["refund_claim"]["if_on_time"] and mine["refund_claim"]["date"] == "2029-04-17"
+        return
+    assert there and mine.keys() == there.keys()
+    for claim, day in there.items():
+        assert {name: mine[claim][name] for name in ("date", "passed", "unsure", "later")} == {
+            name: day[name] for name in ("date", "passed", "unsure", "later")}
 
 
 def test_what_is_checked_prints_nothing_again(root, printed):

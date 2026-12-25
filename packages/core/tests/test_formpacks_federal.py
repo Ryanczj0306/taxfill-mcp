@@ -532,20 +532,15 @@ def test_sched_e_declares_all_four_whole_line_combine_relations(pack_path: Path)
     """The pack's relation note promised every all-plain-operand combine; it now keeps it.
 
     26 ("Combine lines 24 and 25") and 41 ("Combine lines 26, 32, 37, 39, and
-    40") have all-plain mapped operands and are stated unconditionally on the
-    printed face, but only 32 and 37 were declared while the header claimed
-    those were the only two that qualified. Losses are submitted SIGNED
+    40") have all-plain mapped operands, but only 32 and 37 were declared while
+    the header claimed those were the only two that qualified. Losses are submitted SIGNED
     (filler._render_money never writes accountant parens), so the pre-printed
     "( )" on lines 25/31/36 does not change the arithmetic — 32 and 37 already
     depended on that, via 31 and 36.
     """
     pack = load_pack(pack_path)
-    expected = [
-        "26 == 24 + 25",
-        "32 == 30 + 31",
-        "37 == 35 + 36",
-        "41 == 26 + 32 + 37 + 39 + 40",
-    ]
+    total = "41 == (26 + 32 + 37 + 39 + 40) * min(1.0, max(41, -41, 32, -32, 37, -37, 39, -39, 40, -40))"
+    expected = ["26 == 24 + 25", "32 == 30 + 31", "37 == 35 + 36", total]
     assert sorted(pack.relations) == sorted(expected), (
         f"sched_e {pack.tax_year} declares {sorted(pack.relations)}; expected "
         f"{sorted(expected)} — if a printed line changed, re-read the blank and update "
@@ -562,7 +557,21 @@ def test_sched_e_declares_all_four_whole_line_combine_relations(pack_path: Path)
     # And a wrong total is caught, so the relations are not vacuous.
     broken = {**signed, "41": 615}
     statuses = {c.relation: c.status for c in relations(pack, broken)}
-    assert statuses["41 == 26 + 32 + 37 + 39 + 40"] == "FAIL", statuses
+    assert statuses[total] == "FAIL", statuses
+
+    # Line 26: "If Parts II, III, and IV, and line 40 ... do not apply to you, also enter this amount on Schedule 1".
+    def line_41(values):
+        (check,) = [c for c in relations(pack, values) if c.relation == total]
+        return check.status, check.rhs
+
+    for rentals in (10_000, -10_000):
+        assert line_41({"24": rentals, "26": rentals}) == ("PASS", 0)
+        assert line_41({"26": rentals, "41": rentals}) == ("PASS", rentals)
+        assert line_41({"26": rentals, "41": 9000}) == ("FAIL", rentals)
+        # With an amount in another part, line 41 has to be filled in. The two parts may cancel each other out.
+        for other in ("32", "37", "39", "40"):
+            assert line_41({"26": rentals, other: -3000}) == ("FAIL", rentals - 3000)
+            assert line_41({"26": rentals, other: -rentals}) == ("PASS", 0)
 
 
 # ---------------------------------------------------------------------------
@@ -1975,7 +1984,7 @@ def test_jt5c_the_8843_and_schedule_a_nr_drafts():
     assert {pf.line for pf in old.fields if pf.line.startswith("7.")} == {f"7.{y}" for y in range(2019, 2025)}
     sa = _fed_pack(2026, "sched_a_nr")
     assert draft_created(sa) == "5/18/26"
-    assert "1b == min(1a, 40400)" in sa.relations            # the draft's "$40,400" (2025: $40,000)
+    assert "1b == min(1b, 1a, 40400)" in sa.relations        # the draft's "$40,400" (2025: $40,000)
 
 
 def test_the_2025_schedule_c_27a_27b_keys_follow_the_printed_rows():

@@ -1,7 +1,9 @@
 import { useMemo } from "react";
 import { BulletList, OutsideLink, shortTitle } from "@/components/common";
-import { goTo, Section } from "@/components/checkup/parts";
+import { goTo, LaterDays, Section } from "@/components/checkup/parts";
+import type { Deadline } from "@/components/checkup/types";
 import type { Words } from "@/components/checkup/words";
+import { More as Folded } from "@/components/fields";
 import { keyOr, type MessageKey, type Params } from "@/i18n";
 import { formKey } from "@/i18n/lines";
 import type { Citation } from "@/lib/api";
@@ -140,9 +142,10 @@ function OneStep({ words, sources, step }: Show & { step: Step }) {
       <More words={words} step={step} />
       {remarks(step).map(([key, value]) => (
         <p key={key} className="text-small">
-          {t(key, value)}
+          {t(key, value ?? inWords(words, step))}
         </p>
       ))}
+      <MoreTime words={words} step={step} />
       {url && (
         <p className="text-small">
           <OutsideLink url={url}>{t("steps.link")}</OutsideLink>
@@ -157,16 +160,42 @@ function OneStep({ words, sources, step }: Show & { step: Step }) {
   );
 }
 
+/** A day that is over in the usual case says at once who still has time. One that is ahead is the day to act by, and the
+ *  others fold away. */
+function MoreTime({ words, step: { code, params } }: { words: Words; step: Step }) {
+  const { t } = words;
+  const later = (params.later ?? []) as Deadline["later"];
+  if (params.unsure === true) return <LaterDays words={words} later={later} />;
+  const charges = code === "late_charges" || code === "amended_charges";
+  const fold = later.filter(({ why }) => !charges || why !== "disaster");
+  // Before the return is due, the steps beside it name each day.
+  if (fold.length === 0 || !(charges || code.startsWith("refund_claim"))) return null;
+  return (
+    <div className="screen-only">
+      <Folded summary={t("steps.later")}>
+        <LaterDays words={words} later={fold} />
+      </Folded>
+    </div>
+  );
+}
+
 /** What follows from the params that only say yes or no. */
 function remarks({ code, params }: Step): [MessageKey, Params?][] {
   const said: [MessageKey, Params?][] = [];
   if (params.no_wages === true) said.push(["steps.no_wages"]);
   if (params.if_on_time === true) said.push(["steps.if_on_time"]);
-  if (params.unless_extended === true) said.push(["steps.unless_extended"]);
+  if (params.weekend === true) said.push(["steps.weekend"]);
   if (params.passed === true) said.push(["steps.passed"]);
+  if (params.unsure === true) said.push(["results.dates.unsure"]);
   if (params.with_payment === true) said.push(["steps.with_payment"]);
   if (params.post_only === true) said.push(["steps.post_only"]);
   if (typeof params.mailed_in === "number") said.push(["steps.mailed_in", { year: params.mailed_in }]);
+  if (code === "late_charges" || code === "amended_charges") {
+    if (typeof params.extended === "string") said.push(["steps.charges.extended"]);
+    if (typeof params.abroad === "string") said.push(["steps.charges.abroad"]);
+    if (params.disaster === true || (params.later as Deadline["later"]).some(({ why }) => why === "disaster"))
+      said.push([code === "late_charges" ? "steps.charges.disaster" : "deadline.interest_from.disaster"]);
+  }
   if (code === "envelope" && params.amended === true) said.push(["steps.one_envelope"]);
   if (code === "state_return" && params.amended === true) said.push(["steps.state_amended"]);
   if (code === "proof_of_mailing" && params.foreign === true) said.push(["steps.foreign_postmark"]);
@@ -174,7 +203,7 @@ function remarks({ code, params }: Step): [MessageKey, Params?][] {
   return said;
 }
 
-const DATES = new Set(["date", "by", "ask_by", "later", "counted_from", "since"]);
+const DATES = new Set(["date", "by", "ask_by", "extended", "abroad", "counted_from", "since", "pay_by", "file_by"]);
 const AMOUNTS = new Set(["amount", "minimum", "high_income"]);
 
 /** What comes with a step, its codes, days and amounts in words. */
@@ -186,6 +215,7 @@ function inWords(words: Words, { code, params }: Step): Params {
     if (name === "usual_weeks" && Array.isArray(value)) return t("steps.range", { from: value[0], to: value[1] });
     if (DATES.has(name)) return words.day(value);
     if (AMOUNTS.has(name)) return formatMoney(String(value));
+    if (name === "later") return "";
     const named = (item: string) => keyOr(`step_value.${code}.${name}.${item}`, keyOr(`step_value.${name}.${item}`, "code.other"));
     return words.join(strings(value).map((item) => (named(item) === "code.other" ? item : t(named(item)))));
   };

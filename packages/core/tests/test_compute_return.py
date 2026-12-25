@@ -202,7 +202,7 @@ def test_line_27c_says_the_credit_is_not_for_them(change):
 
 
 @pytest.mark.parametrize("wages,born,open_", [
-    ("19103", date(1995, 3, 1), True), ("19104", date(1995, 3, 1), False), ("0", date(1995, 3, 1), False),
+    ("19103", date(1995, 3, 1), True), ("19104", date(1995, 3, 1), False),
     ("9000", date(1961, 1, 1), True), ("9000", date(1960, 12, 31), False),
     ("9000", date(2001, 1, 1), True), ("9000", date(2001, 1, 2), False),
 ])
@@ -211,10 +211,19 @@ def test_the_credit_is_asked_about_only_when_it_is_in_reach(wages, born, open_):
     given = facts((wages, "0"), birth_date=born)
     if open_:
         assert set(EIC) <= asked(given)
-    elif born < date(1961, 1, 2):
-        assert asked(given) == {"ssn_valid_for_work"}  # for the deduction at 65
-    else:
-        assert "27a" not in amounts(compute_return(given))
+        return
+    if wages == "9000":  # below the limit the number comes before the age: Step 1, question 2 (p. 40)
+        assert asked(given) == {"ssn_valid_for_work"}
+        given = facts((wages, "0"), birth_date=born, ssn_valid_for_work=True)
+    done = compute_return(given)
+    assert "27a" not in amounts(done) and "27c" not in done.boxes["f1040"]
+
+
+def test_a_form_without_wages_has_the_box_on_line_27c():
+    # Worksheet A, line 2 (p. 46): the table gives nothing for no earned income, and "Check the box on ... line 27c."
+    assert asked(facts(("0", "0"))) == set(EIC) - {"eic_disallowed_before"}  # no credit, so Form 8862 is no matter
+    done = compute_return(facts(("0", "0"), **EIC))
+    assert "27a" not in amounts(done) and "27c" in done.boxes["f1040"]
 
 
 def test_other_payments():

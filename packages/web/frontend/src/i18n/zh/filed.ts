@@ -112,6 +112,7 @@ export const filed: Record<keyof typeof english, string> = {
   "history.problem.signed": "请输入金额，例如 1,250.00 或 -1,250.00。",
   "history.problem.date": "请填写完整的日期。",
   "history.problem.impossible_date": "日期要在 {year} 年 12 月 31 日之后，而且不能是将来。",
+  "history.problem.notice_date": "日期要在 {next} 年 4 月 16 日到 {after} 年 12 月 31 日之间。",
   "history.problem.kind": "请从两项里选一项。",
   "history.problem.both": "两个金额要么都填，要么都不填。",
   "history.problem.interest": "这比付款本身还多。请只填其中的利息和罚款。",

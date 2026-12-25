@@ -118,6 +118,10 @@ def facts_from_workspace(
     if status is not None and printed("f1040", "credits_held_back", year):  # the forms from 2026 on
         answers |= _on_the_filing_day(profile, status, year, today)
         unknown = [k for k in unknown if k not in answers]
+    if (residency is not None and residency.status == "resident" and status in ("married_filing_separately", "head_of_household")
+            and residence.spouse_residency(profile, interview, year) in ("dual_status", "nonresident")
+            and not residence.choice_continues(profile, interview, year, residency)):
+        answers["spouse.resident_all_year"] = False  # a joint return is asked about it, and a choice made for one still holds
     if residency is None or open_ or status is None or damaged:  # without every document no scope can be judged
         return FactsResult(problems=_unique(problems), first_year_choice=choice)
     facts = ReturnFacts(

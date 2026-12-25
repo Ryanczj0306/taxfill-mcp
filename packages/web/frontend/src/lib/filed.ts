@@ -235,6 +235,8 @@ export type HistoryDraft = {
   filed_on: string;
   extended: boolean | null;
   abroad: boolean | null;
+  disaster: boolean | null;
+  disaster_until: string;
   paid: boolean | null;
   payments: PaymentDraft[];
   refund_received: string;
@@ -259,6 +261,8 @@ export function historyDraft(history: FilingHistory): HistoryDraft {
     filed_on: history.filed_on ?? "",
     extended: history.extended,
     abroad: history.abroad,
+    disaster: history.disaster,
+    disaster_until: history.disaster_until ?? "",
     paid: history.payments && history.payments.length > 0,
     payments: (history.payments ?? []).map((p) => ({ ...p, amount: printMoney(p.amount), interest: shown(p.interest) })),
     refund_received: shown(history.refund_received),
@@ -283,11 +287,14 @@ export function historyDraft(history: FilingHistory): HistoryDraft {
   };
 }
 
-export type FieldProblem = "money" | "signed" | "date" | "impossible_date" | "kind" | "both" | "payments" | "interest";
+export type FieldProblem = "money" | "signed" | "date" | "impossible_date" | "notice_date" | "kind" | "both" | "payments" | "interest";
+type Span = { min: string; max: string };
 /** The days on which a return for `year` can have been sent, or paid with it or after it. */
-export const daysAfter = (year: number) => ({ min: `${year + 1}-01-01`, max: today() });
+export const daysAfter = (year: number): Span => ({ min: `${year + 1}-01-01`, max: today() });
+/** The days that a notice about a disaster can give for it: postponed_days() in checkup.py. */
+export const noticeDays = (year: number): Span => ({ min: `${year + 1}-04-16`, max: `${year + 2}-12-31` });
 /** The history to save, and the fields that cannot be read, by the names the server uses for them. */
-export function toHistory(draft: HistoryDraft, days?: { min: string; max: string }): { history: FilingHistory; bad: Record<string, FieldProblem> } {
+export function toHistory(draft: HistoryDraft, days?: Span, notice?: Span): { history: FilingHistory; bad: Record<string, FieldProblem> } {
   const bad: Record<string, FieldProblem> = {};
   /** `below`: an amount that can be less than zero. */
   const money = (field: string, typed: string, below = false): string | null => {
@@ -295,9 +302,9 @@ export function toHistory(draft: HistoryDraft, days?: { min: string; max: string
     if (amount === undefined || (!below && amount.startsWith("-"))) bad[field] = below ? "signed" : "money";
     return amount || null;
   };
-  const day = (field: string, typed: string) => {
+  const day = (field: string, typed: string, span = days, outside: FieldProblem = "impossible_date") => {
     if (typed !== "" && !isDay(typed)) bad[field] = "date";
-    else if (typed !== "" && days && (typed < days.min || typed > days.max)) bad[field] = "impossible_date";
+    else if (typed !== "" && span && (typed < span.min || typed > span.max)) bad[field] = outside;
     return typed || null;
   };
   // Another answer than "yes" hides the rows and keeps them for a slip: they are nothing to send or to check then.
@@ -323,6 +330,8 @@ export function toHistory(draft: HistoryDraft, days?: { min: string; max: string
     filed_on: day("filed_on", draft.filed_on),
     extended: draft.extended,
     abroad: draft.abroad,
+    disaster: draft.disaster,
+    disaster_until: draft.disaster ? day("disaster_until", draft.disaster_until, notice, "notice_date") : null,
     payments: draft.paid === null ? null : payments,
     refund_received: money("refund_received", draft.refund_received),
     refund_difference: draft.refund_difference || null,

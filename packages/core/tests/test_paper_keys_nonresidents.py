@@ -141,10 +141,11 @@ def person(name, own_words=None):
         said["treaty_months_claimed"] = [{"article": "20", "months": said["treaty_months_claimed"]}]
     paper = PaperAnswers(answers={
         f"taxpayer.{id_}": read_paper_answer(PAPER_QUESTIONS[id_], value) for id_, value in said.items()})
-    days = {"today": day, "extended": ALL[name]["paper_facts"].get("asked for more time to file", "no") != "no"}
+    extended = ALL[name]["paper_facts"].get("asked for more time to file", "no") != "no"
     if ALL[name]["goal"] == "file":
         done = compute_return(facts)
-        return build_packet("file", facts, done, paper=paper, profile=profile), done.outcome, days
+        return build_packet("file", facts, done, paper=paper, profile=profile), done.outcome, {
+            "today": day, "history": FilingHistory(extended=extended)}
     before = ALL[name]["facts"]["filed_before"]
     was = filed_before.filed(**{f"l{line}": amount for line, amount in FIRST_RETURN.items()})
     told = FilingHistory(**filed_before.PLAIN, filed_on=date.fromisoformat(before["filed_on"]),
@@ -156,7 +157,7 @@ def person(name, own_words=None):
     return (build_packet("amend", facts, checked.computed, paper=paper, profile=profile, amendment=draft, filed=was,
                          explanation=own_words),
             Outcome(kind="owed" if left < 0 else "refund", amount=abs(left)),
-            {**days, "filed_on": told.filed_on, "payments": []})
+            {"today": day, "history": told.model_copy(update={"extended": extended})})
 
 
 def details(name):
@@ -439,7 +440,7 @@ def _dates(name):
     key, found = ALL[name], steps(name, True)
     day = {code: found[code].params["date"] for code in ("return_due", "extended_due", "refund_claim")
            if code in found}
-    ours = {"due": day.get("refund_claim" if name == AMENDED else "extended_due" if person(name)[2]["extended"] else "return_due")}
+    ours = {"due": day.get("refund_claim" if name == AMENDED else "extended_due" if person(name)[2]["history"].extended else "return_due")}
     theirs = {"due": key["due"] and str(key["due"])}
     if "not_before" in key:
         theirs["not_before"], first = str(key["not_before"]), key["not_before"]

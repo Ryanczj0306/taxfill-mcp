@@ -67,7 +67,7 @@ def todo(name, packet, stamp):
     if name in AMENDED:
         told, line = AMENDED[name]()[2], material(name)[3]["amendment"].result.bottom_line
         outcome = Outcome(kind="refund" if line > 0 else "owed" if line < 0 else "even", amount=abs(line))
-        first = {"filed_on": told.filed_on, "extended": told.extended, "payments": told.payments}
+        first = {"history": told}
     return outcome, filing_steps(packet, stamp=stamp, outcome=outcome, state="NY", foreign=False, paid_online=False,
                                  deposit=True, today=date(2026, 12, 22) if first else date(2026, 3, 2), **first)
 

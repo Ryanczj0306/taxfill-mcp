@@ -2,11 +2,12 @@
  "filed_empty": {
   "revision": "",
   "filed": null,
-  "due": "2026-04-15",
   "history": {
    "filed_on": null,
    "extended": null,
    "abroad": null,
+   "disaster": null,
+   "disaster_until": null,
    "payments": null,
    "refund_received": null,
    "refund_difference": null,
@@ -936,7 +937,11 @@
     "married_filing_separately",
     "qualifying_surviving_spouse"
    ]
-  }
+  },
+  "due": "2026-04-15",
+  "due_abroad": "2026-06-15",
+  "due_abroad_sure": false,
+  "due_extended": "2026-10-15"
  },
  "filed": {
   "revision": "0000000000000000000000000000000000000000000000000000000000000001",
@@ -1071,11 +1076,12 @@
    "confirmed": {},
    "to_confirm": []
   },
-  "due": "2026-04-15",
   "history": {
    "filed_on": "2026-04-10",
    "extended": false,
    "abroad": null,
+   "disaster": null,
+   "disaster_until": null,
    "payments": [
     {
      "kind": "with_return",
@@ -2012,7 +2018,11 @@
     "married_filing_separately",
     "qualifying_surviving_spouse"
    ]
-  }
+  },
+  "due": "2026-04-15",
+  "due_abroad": "2026-06-15",
+  "due_abroad_sure": false,
+  "due_extended": "2026-10-15"
  },
  "import_preview": {
   "form": "1040",
@@ -3943,6 +3953,8 @@
     "code": "filed_on_time",
     "date": "2026-04-15",
     "passed": true,
+    "unsure": false,
+    "later": [],
     "params": {
      "filed_on": "2026-04-10"
     },
@@ -3958,6 +3970,8 @@
     "code": "refund_claim",
     "date": "2029-04-17",
     "passed": false,
+    "unsure": false,
+    "later": [],
     "params": {
      "counted_from": "2026-04-15"
     },
@@ -4492,6 +4506,8 @@
     "code": "filed_on_time",
     "date": "2026-04-15",
     "passed": true,
+    "unsure": false,
+    "later": [],
     "params": {
      "filed_on": "2026-04-10"
     },
@@ -5047,13 +5063,48 @@
    {
     "code": "return_due",
     "date": "2026-04-15",
-    "passed": true,
+    "passed": false,
+    "unsure": true,
+    "later": [
+     {
+      "why": "abroad",
+      "until": "2026-06-15"
+     },
+     {
+      "why": "extension",
+      "until": "2026-10-15"
+     },
+     {
+      "why": "abroad_letter",
+      "until": "2026-12-15"
+     },
+     {
+      "why": "form_2350",
+      "until": null
+     },
+     {
+      "why": "disaster",
+      "until": null
+     }
+    ],
     "params": {},
     "amount_limit": null,
     "citations": [
      {
       "title": "2025 Instructions for Form 1040 (\"Amount You Owe\"/installment and extension text, April 15, 2026); IRC 6511(a)",
       "url": "https://www.irs.gov/pub/irs-prior/i1040gi--2025.pdf"
+     },
+     {
+      "title": "26 CFR 1.6081-5, two more months abroad: for \"United States citizens or residents whose tax homes and abodes, in a real and substantial sense, are outside the United States and Puerto Rico\", with a statement attached to the return ((a)(5) and (b)); IRS Pub. 54 (12-2025), ch. 1, p. 6: \"If you file a joint return, either you or your spouse can qualify\"",
+      "url": "https://www.ecfr.gov/current/title-26/section-1.6081-5"
+     },
+     {
+      "title": "IRS Pub. 54 (12-2025), ch. 1, p. 6: \"In addition to the 6-month extension, taxpayers who are out of the country can request a discretionary 2-month additional extension of time to file their income tax return (to December 15 for calendar-year taxpayers)\", by letter, and \"Extension of time to meet residency tests\", with Form 2350; IRC 6081(a)",
+      "url": "https://www.irs.gov/pub/irs-prior/p54--2025.pdf"
+     },
+     {
+      "title": "IRS, Tax relief in disaster situations: the places and the new days; IRC 7508A(a) and (f), as added by Public Law 119-64, section 2(a): the time is \"treated as an extension of time for filing\" for the limit on a refund",
+      "url": "https://www.irs.gov/newsroom/tax-relief-in-disaster-situations"
      }
     ]
    }
@@ -5505,13 +5556,48 @@
    {
     "code": "return_due",
     "date": "2026-04-15",
-    "passed": true,
+    "passed": false,
+    "unsure": true,
+    "later": [
+     {
+      "why": "abroad",
+      "until": "2026-06-15"
+     },
+     {
+      "why": "extension",
+      "until": "2026-10-15"
+     },
+     {
+      "why": "abroad_letter",
+      "until": "2026-12-15"
+     },
+     {
+      "why": "form_2350",
+      "until": null
+     },
+     {
+      "why": "disaster",
+      "until": null
+     }
+    ],
     "params": {},
     "amount_limit": null,
     "citations": [
      {
       "title": "2025 Instructions for Form 1040 (\"Amount You Owe\"/installment and extension text, April 15, 2026); IRC 6511(a)",
       "url": "https://www.irs.gov/pub/irs-prior/i1040gi--2025.pdf"
+     },
+     {
+      "title": "26 CFR 1.6081-5, two more months abroad: for \"United States citizens or residents whose tax homes and abodes, in a real and substantial sense, are outside the United States and Puerto Rico\", with a statement attached to the return ((a)(5) and (b)); IRS Pub. 54 (12-2025), ch. 1, p. 6: \"If you file a joint return, either you or your spouse can qualify\"",
+      "url": "https://www.ecfr.gov/current/title-26/section-1.6081-5"
+     },
+     {
+      "title": "IRS Pub. 54 (12-2025), ch. 1, p. 6: \"In addition to the 6-month extension, taxpayers who are out of the country can request a discretionary 2-month additional extension of time to file their income tax return (to December 15 for calendar-year taxpayers)\", by letter, and \"Extension of time to meet residency tests\", with Form 2350; IRC 6081(a)",
+      "url": "https://www.irs.gov/pub/irs-prior/p54--2025.pdf"
+     },
+     {
+      "title": "IRS, Tax relief in disaster situations: the places and the new days; IRC 7508A(a) and (f), as added by Public Law 119-64, section 2(a): the time is \"treated as an extension of time for filing\" for the limit on a refund",
+      "url": "https://www.irs.gov/newsroom/tax-relief-in-disaster-situations"
      }
     ]
    }
@@ -6132,13 +6218,28 @@
    {
     "code": "return_due",
     "date": "2026-04-15",
-    "passed": true,
+    "passed": false,
+    "unsure": true,
+    "later": [
+     {
+      "why": "extension",
+      "until": "2026-10-15"
+     },
+     {
+      "why": "disaster",
+      "until": null
+     }
+    ],
     "params": {},
     "amount_limit": null,
     "citations": [
      {
       "title": "2025 Instructions for Form 1040 (\"Amount You Owe\"/installment and extension text, April 15, 2026); IRC 6511(a)",
       "url": "https://www.irs.gov/pub/irs-prior/i1040gi--2025.pdf"
+     },
+     {
+      "title": "IRS, Tax relief in disaster situations: the places and the new days; IRC 7508A(a) and (f), as added by Public Law 119-64, section 2(a): the time is \"treated as an extension of time for filing\" for the limit on a refund",
+      "url": "https://www.irs.gov/newsroom/tax-relief-in-disaster-situations"
      }
     ]
    },
@@ -6146,7 +6247,11 @@
     "code": "interest_from",
     "date": "2026-04-15",
     "passed": true,
-    "params": {},
+    "unsure": false,
+    "later": [],
+    "params": {
+     "disaster": "unknown"
+    },
     "amount_limit": null,
     "citations": [
      {
@@ -6732,13 +6837,28 @@
    {
     "code": "return_due",
     "date": "2026-04-15",
-    "passed": true,
+    "passed": false,
+    "unsure": true,
+    "later": [
+     {
+      "why": "extension",
+      "until": "2026-10-15"
+     },
+     {
+      "why": "disaster",
+      "until": null
+     }
+    ],
     "params": {},
     "amount_limit": null,
     "citations": [
      {
       "title": "2025 Instructions for Form 1040 (\"Amount You Owe\"/installment and extension text, April 15, 2026); IRC 6511(a)",
       "url": "https://www.irs.gov/pub/irs-prior/i1040gi--2025.pdf"
+     },
+     {
+      "title": "IRS, Tax relief in disaster situations: the places and the new days; IRC 7508A(a) and (f), as added by Public Law 119-64, section 2(a): the time is \"treated as an extension of time for filing\" for the limit on a refund",
+      "url": "https://www.irs.gov/newsroom/tax-relief-in-disaster-situations"
      }
     ]
    },
@@ -6746,7 +6866,11 @@
     "code": "interest_from",
     "date": "2026-04-15",
     "passed": true,
-    "params": {},
+    "unsure": false,
+    "later": [],
+    "params": {
+     "disaster": "unknown"
+    },
     "amount_limit": null,
     "citations": [
      {
@@ -6759,6 +6883,8 @@
     "code": "fica_claim",
     "date": "2029-04-17",
     "passed": false,
+    "unsure": false,
+    "later": [],
     "params": {},
     "amount_limit": null,
     "citations": [
@@ -7299,6 +7425,8 @@
     "code": "filed_on_time",
     "date": "2026-10-15",
     "passed": true,
+    "unsure": false,
+    "later": [],
     "params": {
      "filed_on": "2026-10-10"
     },
@@ -8192,7 +8320,8 @@
   },
   "interest_from": {
    "date": "2026-04-15",
-   "passed": true
+   "passed": true,
+   "unsure": false
   },
   "result": {
    "corrected": {
@@ -9059,13 +9188,48 @@
    {
     "code": "return_due",
     "date": "2026-04-15",
-    "passed": true,
+    "passed": false,
+    "unsure": true,
+    "later": [
+     {
+      "why": "abroad",
+      "until": "2026-06-15"
+     },
+     {
+      "why": "extension",
+      "until": "2026-10-15"
+     },
+     {
+      "why": "abroad_letter",
+      "until": "2026-12-15"
+     },
+     {
+      "why": "form_2350",
+      "until": null
+     },
+     {
+      "why": "disaster",
+      "until": null
+     }
+    ],
     "params": {},
     "amount_limit": null,
     "citations": [
      {
       "title": "2025 Instructions for Form 1040 (\"Amount You Owe\"/installment and extension text, April 15, 2026); IRC 6511(a)",
       "url": "https://www.irs.gov/pub/irs-prior/i1040gi--2025.pdf"
+     },
+     {
+      "title": "26 CFR 1.6081-5, two more months abroad: for \"United States citizens or residents whose tax homes and abodes, in a real and substantial sense, are outside the United States and Puerto Rico\", with a statement attached to the return ((a)(5) and (b)); IRS Pub. 54 (12-2025), ch. 1, p. 6: \"If you file a joint return, either you or your spouse can qualify\"",
+      "url": "https://www.ecfr.gov/current/title-26/section-1.6081-5"
+     },
+     {
+      "title": "IRS Pub. 54 (12-2025), ch. 1, p. 6: \"In addition to the 6-month extension, taxpayers who are out of the country can request a discretionary 2-month additional extension of time to file their income tax return (to December 15 for calendar-year taxpayers)\", by letter, and \"Extension of time to meet residency tests\", with Form 2350; IRC 6081(a)",
+      "url": "https://www.irs.gov/pub/irs-prior/p54--2025.pdf"
+     },
+     {
+      "title": "IRS, Tax relief in disaster situations: the places and the new days; IRC 7508A(a) and (f), as added by Public Law 119-64, section 2(a): the time is \"treated as an extension of time for filing\" for the limit on a refund",
+      "url": "https://www.irs.gov/newsroom/tax-relief-in-disaster-situations"
      }
     ]
    }
@@ -9375,6 +9539,8 @@
     "code": "filed_on_time",
     "date": "2026-04-15",
     "passed": true,
+    "unsure": false,
+    "later": [],
     "params": {
      "filed_on": "2026-04-10"
     },
@@ -10603,6 +10769,8 @@
     "code": "filed_on_time",
     "date": "2026-04-15",
     "passed": true,
+    "unsure": false,
+    "later": [],
     "params": {
      "filed_on": "2026-04-10"
     },
@@ -10618,7 +10786,11 @@
     "code": "interest_from",
     "date": "2026-04-15",
     "passed": true,
-    "params": {},
+    "unsure": false,
+    "later": [],
+    "params": {
+     "disaster": "unknown"
+    },
     "amount_limit": null,
     "citations": [
      {
@@ -11037,7 +11209,8 @@
   },
   "interest_from": {
    "date": "2026-04-15",
-   "passed": true
+   "passed": true,
+   "unsure": false
   },
   "result": {
    "columns": [
@@ -12022,6 +12195,8 @@
     "code": "filed_on_time",
     "date": "2026-04-15",
     "passed": true,
+    "unsure": false,
+    "later": [],
     "params": {
      "filed_on": "2026-04-10"
     },
@@ -12872,6 +13047,8 @@
     "code": "filed_on_time",
     "date": "2026-04-15",
     "passed": true,
+    "unsure": false,
+    "later": [],
     "params": {
      "filed_on": "2026-04-10"
     },
@@ -12887,6 +13064,8 @@
     "code": "refund_claim",
     "date": "2029-04-17",
     "passed": true,
+    "unsure": false,
+    "later": [],
     "params": {
      "counted_from": "2026-04-15"
     },
@@ -13287,6 +13466,1134 @@
    "notes": [
     {
      "code": "claim_time_passed",
+     "params": {}
+    }
+   ],
+   "citations": [
+    {
+     "title": "IRS Pub. 17 (2025), Amended Returns and Claims for Refund, p. 18: \"You should correct your return if, after you have filed it, you find that: 1. You didn't report some income, 2. You claimed deductions or credits you shouldn't have claimed, 3. You didn't claim deductions or credits you could have claimed, or 4. You should have claimed a different filing status.\"",
+     "url": "https://www.irs.gov/pub/irs-prior/p17--2025.pdf"
+    },
+    {
+     "title": "Instructions for Form 1040-X (Rev. December 2025), When To File, p. 3; IRC 6511(a) and (b)(2), 6513(a) and (b), 7503",
+     "url": "https://www.irs.gov/pub/irs-pdf/i1040x.pdf"
+    }
+   ]
+  },
+  "open": [],
+  "attach": [],
+  "papers": [
+   "W-2"
+  ],
+  "states": null,
+  "count_lines": {
+   "sched_1a": [
+    "11",
+    "19",
+    "28"
+   ],
+   "sched_8812": [
+    "16b.num_children",
+    "4",
+    "6"
+   ]
+  },
+  "interest_from": null,
+  "result": {
+   "columns": [
+    {
+     "line": "1",
+     "label": "Adjusted gross income",
+     "original": "68000.00",
+     "net_change": "0.00",
+     "correct": "68000.00"
+    },
+    {
+     "line": "2",
+     "label": "Itemized deductions or standard deduction",
+     "original": "15750.00",
+     "net_change": "0.00",
+     "correct": "15750.00"
+    },
+    {
+     "line": "3",
+     "label": "Subtract line 2 from line 1",
+     "original": "52250.00",
+     "net_change": "0.00",
+     "correct": "52250.00"
+    },
+    {
+     "line": "4a",
+     "label": "Qualified business income deduction",
+     "original": "0.00",
+     "net_change": "0.00",
+     "correct": "0.00"
+    },
+    {
+     "line": "4b",
+     "label": "Deductions for tips, overtime, car loan interest, and seniors from Schedule 1-A",
+     "original": "0.00",
+     "net_change": "0.00",
+     "correct": "0.00"
+    },
+    {
+     "line": "5",
+     "label": "Taxable income",
+     "original": "52250.00",
+     "net_change": "0.00",
+     "correct": "52250.00"
+    },
+    {
+     "line": "6",
+     "label": "Tax",
+     "original": "6415.00",
+     "net_change": "0.00",
+     "correct": "6415.00"
+    },
+    {
+     "line": "7",
+     "label": "Nonrefundable credits",
+     "original": "0.00",
+     "net_change": "0.00",
+     "correct": "0.00"
+    },
+    {
+     "line": "8",
+     "label": "Subtract line 7 from line 6",
+     "original": "6415.00",
+     "net_change": "0.00",
+     "correct": "6415.00"
+    },
+    {
+     "line": "10",
+     "label": "Other taxes",
+     "original": "0.00",
+     "net_change": "0.00",
+     "correct": "0.00"
+    },
+    {
+     "line": "11",
+     "label": "Total tax",
+     "original": "6415.00",
+     "net_change": "0.00",
+     "correct": "6415.00"
+    },
+    {
+     "line": "12",
+     "label": "Federal income tax withheld and excess social security and tier 1 RRTA tax withheld",
+     "original": "6200.00",
+     "net_change": "600.00",
+     "correct": "6800.00"
+    },
+    {
+     "line": "13",
+     "label": "Estimated tax payments, including amount applied from prior year's return",
+     "original": "0.00",
+     "net_change": "0.00",
+     "correct": "0.00"
+    },
+    {
+     "line": "14",
+     "label": "Earned income credit (EIC)",
+     "original": "0.00",
+     "net_change": "0.00",
+     "correct": "0.00"
+    },
+    {
+     "line": "15",
+     "label": "Refundable credits",
+     "original": "0.00",
+     "net_change": "0.00",
+     "correct": "0.00"
+    }
+   ],
+   "lines": [
+    {
+     "line": "16",
+     "amount": "215.00"
+    },
+    {
+     "line": "17",
+     "amount": "7015.00"
+    },
+    {
+     "line": "18",
+     "amount": "0.00"
+    },
+    {
+     "line": "19",
+     "amount": "7015.00"
+    },
+    {
+     "line": "20",
+     "amount": "0.00"
+    },
+    {
+     "line": "21",
+     "amount": "600.00"
+    },
+    {
+     "line": "22",
+     "amount": "600.00"
+    },
+    {
+     "line": "23",
+     "amount": "0.00"
+    }
+   ],
+   "bottom_line": "600.00",
+   "explanation": [
+    "Federal income tax withheld: $6,200 on the original return. My Form W-2 shows $6,800.",
+    "1040-X line 12 (Federal income tax withheld and excess social security and tier 1 RRTA tax withheld): $6,200 -> $6,800 (+$600)"
+   ],
+   "citations": [
+    {
+     "title": "Form 1040-X (Rev. December 2025), Amended U.S. Individual Income Tax Return, lines 1-23",
+     "url": "https://www.irs.gov/pub/irs-prior/f1040x--2025.pdf"
+    },
+    {
+     "title": "Instructions for Form 1040-X (Rev. December 2025): Resident and nonresident aliens (p. 2); Interest and Penalties (p. 3); Amended Return Filing Status (p. 6); Columns A Through C (p. 7); Lines 1-15 (pp. 7-9); Line 16 (p. 9); Lines 18-23 (p. 10)",
+     "url": "https://www.irs.gov/pub/irs-pdf/i1040x.pdf"
+    },
+    {
+     "title": "Instructions for Form 1040 (2025): Line 37 Amount You Owe; Line 38 Estimated Tax Penalty ('Lines 35a, 36, and 38 must equal line 34')",
+     "url": "https://www.irs.gov/pub/irs-prior/i1040gi--2025.pdf"
+    }
+   ]
+  }
+ },
+ "checkup_claim_may_be_late": {
+  "year": 2025,
+  "summary": {
+   "income_tax": "differences_found",
+   "fica": "not_checked"
+  },
+  "next": [
+   {
+    "code": "add_history",
+    "params": {}
+   },
+   {
+    "code": "check_entries",
+    "params": {}
+   },
+   {
+    "code": "read_draft",
+    "params": {}
+   }
+  ],
+  "checked": [
+   {
+    "code": "form"
+   },
+   {
+    "code": "documents",
+    "checks": [
+     "wages",
+     "withheld_w2"
+    ]
+   },
+   {
+    "code": "arithmetic",
+    "count": 16
+   },
+   {
+    "code": "lines",
+    "count": 58
+   }
+  ],
+  "filed": {
+   "form": "1040",
+   "filing_status": "single"
+  },
+  "to_confirm": [],
+  "unread": [],
+  "residency": {
+   "status": "resident",
+   "starting_date": null,
+   "first_year_choice": null
+  },
+  "documents": [
+   {
+    "id": "d_0000000000000001",
+    "kind": "W-2",
+    "payer": "Example Systems",
+    "owner": "taxpayer"
+   }
+  ],
+  "form_check": {
+   "code": "same_form",
+   "filed": "1040",
+   "expected": "1040",
+   "residency": "resident",
+   "conditions": [],
+   "filed_status": "single",
+   "expected_status": "single",
+   "statement": false,
+   "test_met_on": null,
+   "choice_closed": null,
+   "joint_choice_until": null,
+   "education_credit": null,
+   "problems": [],
+   "citations": [
+    {
+     "title": "IRS Pub. 519 (2025), chs. 1 and 6: residents file Form 1040, nonresidents Form 1040-NR, and a dual-status year that ends as a resident is a Form 1040 with a Form 1040-NR statement",
+     "url": "https://www.irs.gov/pub/irs-prior/p519--2025.pdf"
+    }
+   ]
+  },
+  "document_checks": [
+   {
+    "check": "wages",
+    "code": "matches",
+    "params": {},
+    "lines": [
+     {
+      "form": "f1040",
+      "line": "1a"
+     }
+    ],
+    "boxes": [
+     {
+      "document_id": "d_0000000000000001",
+      "box": "1"
+     }
+    ],
+    "not_entered": [],
+    "as_filed": "68000.00",
+    "documents": "68000.00",
+    "difference": "0.00",
+    "hints": [],
+    "confirm": false,
+    "citations": [
+     {
+      "title": "Instructions for Form 1040 (2025), Line 1a, pp. 23-24",
+      "url": "https://www.irs.gov/pub/irs-prior/i1040gi--2025.pdf"
+     }
+    ]
+   },
+   {
+    "check": "withheld_w2",
+    "code": "return_lower",
+    "params": {},
+    "lines": [
+     {
+      "form": "f1040",
+      "line": "25a"
+     }
+    ],
+    "boxes": [
+     {
+      "document_id": "d_0000000000000001",
+      "box": "2"
+     }
+    ],
+    "not_entered": [],
+    "as_filed": "6200.00",
+    "documents": "6800.00",
+    "difference": "600.00",
+    "hints": [],
+    "confirm": false,
+    "citations": [
+     {
+      "title": "Instructions for Form 1040 (2025), Line 25a, p. 39",
+      "url": "https://www.irs.gov/pub/irs-prior/i1040gi--2025.pdf"
+     }
+    ]
+   }
+  ],
+  "totals": {
+   "federal_only": true,
+   "assumed_blank": [],
+   "as_filed": {
+    "total_tax": "6415.00",
+    "total_payments": "6200.00",
+    "overpaid": "0.00",
+    "applied": "0.00",
+    "owed": "215.00",
+    "penalty": "0.00",
+    "outcome": {
+     "kind": "owed",
+     "amount": "215.00"
+    }
+   },
+   "irs_adjusted": null,
+   "recomputed": {
+    "total_tax": "6415.00",
+    "total_payments": "6800.00",
+    "overpaid": "385.00",
+    "applied": "0.00",
+    "owed": "0.00",
+    "penalty": "0.00",
+    "outcome": {
+     "kind": "refund",
+     "amount": "385.00"
+    }
+   },
+   "paid": "215.00",
+   "interest": "0.00",
+   "refund_received": null,
+   "refund_offset": "0.00",
+   "difference": "600.00",
+   "still_open": "600.00",
+   "code": "in_your_favour",
+   "direction": "claim",
+   "connection": [
+    {
+     "code": "paid",
+     "params": {
+      "amount": "215.00"
+     }
+    },
+    {
+     "code": "refund_more",
+     "params": {
+      "refund": "385.00",
+      "amount": "600.00"
+     }
+    }
+   ],
+   "notes": [
+    {
+     "code": "claim_may_be_late",
+     "params": {}
+    }
+   ],
+   "citations": [
+    {
+     "title": "IRS Pub. 17 (2025), Amended Returns and Claims for Refund, p. 18: \"You should correct your return if, after you have filed it, you find that: 1. You didn't report some income, 2. You claimed deductions or credits you shouldn't have claimed, 3. You didn't claim deductions or credits you could have claimed, or 4. You should have claimed a different filing status.\"",
+     "url": "https://www.irs.gov/pub/irs-prior/p17--2025.pdf"
+    },
+    {
+     "title": "Instructions for Form 1040-X (Rev. December 2025), When To File, p. 3; IRC 6511(a) and (b)(2), 6513(a) and (b), 7503",
+     "url": "https://www.irs.gov/pub/irs-pdf/i1040x.pdf"
+    }
+   ]
+  },
+  "with_treaty": null,
+  "line_diffs": [
+   {
+    "form": "f1040",
+    "line": "25a",
+    "as_filed": "6200.00",
+    "recomputed": "6800.00",
+    "difference": "600.00",
+    "root": true,
+    "reasons": [
+     {
+      "code": "documents_differ",
+      "params": {
+       "documents": [
+        "d_0000000000000001"
+       ],
+       "boxes": [
+        "2"
+       ]
+      },
+      "caused_by": []
+     }
+    ],
+    "source": {
+     "kind": "document",
+     "op": "sum_boxes",
+     "inputs": [
+      {
+       "document_id": "d_0000000000000001",
+       "box": "2"
+      }
+     ],
+     "citations": []
+    },
+    "confirm": false
+   },
+   {
+    "form": "f1040",
+    "line": "25d",
+    "as_filed": "6200.00",
+    "recomputed": "6800.00",
+    "difference": "600.00",
+    "root": false,
+    "reasons": [
+     {
+      "code": "follows",
+      "params": {},
+      "caused_by": [
+       {
+        "form": "f1040",
+        "line": "25a"
+       }
+      ]
+     }
+    ],
+    "source": {
+     "kind": "calculation",
+     "op": "copy",
+     "inputs": [
+      {
+       "form": "f1040",
+       "line": "25a"
+      }
+     ],
+     "citations": []
+    },
+    "confirm": false
+   },
+   {
+    "form": "f1040",
+    "line": "33",
+    "as_filed": "6200.00",
+    "recomputed": "6800.00",
+    "difference": "600.00",
+    "root": false,
+    "reasons": [
+     {
+      "code": "follows",
+      "params": {},
+      "caused_by": [
+       {
+        "form": "f1040",
+        "line": "25a"
+       }
+      ]
+     }
+    ],
+    "source": {
+     "kind": "calculation",
+     "op": "copy",
+     "inputs": [
+      {
+       "form": "f1040",
+       "line": "25d"
+      }
+     ],
+     "citations": []
+    },
+    "confirm": false
+   },
+   {
+    "form": "f1040",
+    "line": "34",
+    "as_filed": "0.00",
+    "recomputed": "385.00",
+    "difference": "385.00",
+    "root": false,
+    "reasons": [
+     {
+      "code": "follows",
+      "params": {},
+      "caused_by": [
+       {
+        "form": "f1040",
+        "line": "25a"
+       }
+      ]
+     }
+    ],
+    "source": {
+     "kind": "calculation",
+     "op": "subtract_not_below_zero",
+     "inputs": [
+      {
+       "form": "f1040",
+       "line": "33"
+      },
+      {
+       "form": "f1040",
+       "line": "24"
+      }
+     ],
+     "citations": []
+    },
+    "confirm": false
+   },
+   {
+    "form": "f1040",
+    "line": "35a",
+    "as_filed": "0.00",
+    "recomputed": "385.00",
+    "difference": "385.00",
+    "root": false,
+    "reasons": [
+     {
+      "code": "follows",
+      "params": {},
+      "caused_by": [
+       {
+        "form": "f1040",
+        "line": "25a"
+       }
+      ]
+     }
+    ],
+    "source": {
+     "kind": "calculation",
+     "op": "copy",
+     "inputs": [
+      {
+       "form": "f1040",
+       "line": "34"
+      }
+     ],
+     "citations": []
+    },
+    "confirm": false
+   },
+   {
+    "form": "f1040",
+    "line": "37",
+    "as_filed": "215.00",
+    "recomputed": "0.00",
+    "difference": "-215.00",
+    "root": false,
+    "reasons": [
+     {
+      "code": "follows",
+      "params": {},
+      "caused_by": [
+       {
+        "form": "f1040",
+        "line": "25a"
+       }
+      ]
+     }
+    ],
+    "source": null,
+    "confirm": false
+   }
+  ],
+  "not_compared": [],
+  "arithmetic": [],
+  "fica": {
+   "code": "no_such_visa",
+   "params": {},
+   "findings": [],
+   "withheld": null,
+   "repaid": null,
+   "amount": null,
+   "route": [],
+   "citations": [
+    {
+     "title": "IRS Pub. 519 (2025), ch. 8, Social Security and Medicare Taxes, Students and Exchange Visitors and Refund of Taxes Withheld in Error, pp. 60-62; IRC 3121(b)(10) and (19)",
+     "url": "https://www.irs.gov/pub/irs-prior/p519--2025.pdf"
+    }
+   ]
+  },
+  "deadlines": [
+   {
+    "code": "return_due",
+    "date": "2026-04-15",
+    "passed": false,
+    "unsure": true,
+    "later": [
+     {
+      "why": "abroad",
+      "until": "2026-06-15"
+     },
+     {
+      "why": "extension",
+      "until": "2026-10-15"
+     },
+     {
+      "why": "form_2350",
+      "until": null
+     },
+     {
+      "why": "disaster",
+      "until": null
+     }
+    ],
+    "params": {},
+    "amount_limit": null,
+    "citations": [
+     {
+      "title": "2025 Instructions for Form 1040 (\"Amount You Owe\"/installment and extension text, April 15, 2026); IRC 6511(a)",
+      "url": "https://www.irs.gov/pub/irs-prior/i1040gi--2025.pdf"
+     },
+     {
+      "title": "26 CFR 1.6081-5, two more months abroad: for \"United States citizens or residents whose tax homes and abodes, in a real and substantial sense, are outside the United States and Puerto Rico\", with a statement attached to the return ((a)(5) and (b)); IRS Pub. 54 (12-2025), ch. 1, p. 6: \"If you file a joint return, either you or your spouse can qualify\"",
+      "url": "https://www.ecfr.gov/current/title-26/section-1.6081-5"
+     },
+     {
+      "title": "IRS Pub. 54 (12-2025), ch. 1, p. 6: \"In addition to the 6-month extension, taxpayers who are out of the country can request a discretionary 2-month additional extension of time to file their income tax return (to December 15 for calendar-year taxpayers)\", by letter, and \"Extension of time to meet residency tests\", with Form 2350; IRC 6081(a)",
+      "url": "https://www.irs.gov/pub/irs-prior/p54--2025.pdf"
+     },
+     {
+      "title": "IRS, Tax relief in disaster situations: the places and the new days; IRC 7508A(a) and (f), as added by Public Law 119-64, section 2(a): the time is \"treated as an extension of time for filing\" for the limit on a refund",
+      "url": "https://www.irs.gov/newsroom/tax-relief-in-disaster-situations"
+     }
+    ]
+   },
+   {
+    "code": "refund_claim",
+    "date": "2029-08-20",
+    "passed": false,
+    "unsure": false,
+    "later": [],
+    "params": {
+     "counted_from": "2026-08-20"
+    },
+    "amount_limit": null,
+    "citations": [
+     {
+      "title": "Instructions for Form 1040-X (Rev. December 2025), When To File, p. 3; IRC 6511(a) and (b)(2), 6513(a) and (b), 7503",
+      "url": "https://www.irs.gov/pub/irs-pdf/i1040x.pdf"
+     }
+    ]
+   },
+   {
+    "code": "refund_claim_prepaid",
+    "date": "2029-04-15",
+    "passed": false,
+    "unsure": true,
+    "later": [
+     {
+      "why": "weekend",
+      "until": "2029-04-17"
+     },
+     {
+      "why": "abroad",
+      "until": "2029-06-15"
+     },
+     {
+      "why": "extension",
+      "until": "2029-08-20"
+     },
+     {
+      "why": "form_2350",
+      "until": null
+     },
+     {
+      "why": "disaster",
+      "until": null
+     }
+    ],
+    "params": {},
+    "amount_limit": null,
+    "citations": [
+     {
+      "title": "Instructions for Form 1040-X (Rev. December 2025), When To File, p. 3; IRC 6511(a) and (b)(2), 6513(a) and (b), 7503",
+      "url": "https://www.irs.gov/pub/irs-pdf/i1040x.pdf"
+     },
+     {
+      "title": "26 CFR 1.6081-5, two more months abroad: for \"United States citizens or residents whose tax homes and abodes, in a real and substantial sense, are outside the United States and Puerto Rico\", with a statement attached to the return ((a)(5) and (b)); IRS Pub. 54 (12-2025), ch. 1, p. 6: \"If you file a joint return, either you or your spouse can qualify\"",
+      "url": "https://www.ecfr.gov/current/title-26/section-1.6081-5"
+     },
+     {
+      "title": "IRS Pub. 54 (12-2025), ch. 1, p. 6: \"In addition to the 6-month extension, taxpayers who are out of the country can request a discretionary 2-month additional extension of time to file their income tax return (to December 15 for calendar-year taxpayers)\", by letter, and \"Extension of time to meet residency tests\", with Form 2350; IRC 6081(a)",
+      "url": "https://www.irs.gov/pub/irs-prior/p54--2025.pdf"
+     },
+     {
+      "title": "IRS, Tax relief in disaster situations: the places and the new days; IRC 7508A(a) and (f), as added by Public Law 119-64, section 2(a): the time is \"treated as an extension of time for filing\" for the limit on a refund",
+      "url": "https://www.irs.gov/newsroom/tax-relief-in-disaster-situations"
+     },
+     {
+      "title": "IRC 7503; IRM 25.6.1.8.5, on a late return: \"A postmark date is extended to the next business day if the normal RSED falls on a weekend or holiday\"",
+      "url": "https://www.irs.gov/irm/part25/irm_25-006-001r"
+     }
+    ]
+   }
+  ],
+  "unable": [
+   {
+    "code": "extension_unknown",
+    "params": {}
+   },
+   {
+    "code": "abroad_unknown",
+    "params": {}
+   },
+   {
+    "code": "disaster_unknown",
+    "params": {}
+   }
+  ],
+  "problems": [],
+  "computed": {
+   "form": "1040",
+   "filing_status": "single",
+   "outcome": {
+    "kind": "refund",
+    "amount": "385.00"
+   },
+   "forms": {
+    "f1040": [
+     {
+      "line": "1a",
+      "amount": "68000.00",
+      "source": {
+       "kind": "document",
+       "op": "sum_boxes",
+       "inputs": [
+        {
+         "document_id": "d_0000000000000001",
+         "box": "1"
+        }
+       ],
+       "citations": [
+        {
+         "title": "Instructions for Form 1040 (2025), Line 1a, pp. 23-24: Form W-2, box 1",
+         "url": "https://www.irs.gov/pub/irs-prior/i1040gi--2025.pdf"
+        }
+       ]
+      }
+     },
+     {
+      "line": "1z",
+      "amount": "68000.00",
+      "source": {
+       "kind": "calculation",
+       "op": "copy",
+       "inputs": [
+        {
+         "form": "f1040",
+         "line": "1a"
+        }
+       ],
+       "citations": []
+      }
+     },
+     {
+      "line": "9",
+      "amount": "68000.00",
+      "source": {
+       "kind": "calculation",
+       "op": "copy",
+       "inputs": [
+        {
+         "form": "f1040",
+         "line": "1z"
+        }
+       ],
+       "citations": []
+      }
+     },
+     {
+      "line": "11a",
+      "amount": "68000.00",
+      "source": {
+       "kind": "calculation",
+       "op": "copy",
+       "inputs": [
+        {
+         "form": "f1040",
+         "line": "9"
+        }
+       ],
+       "citations": []
+      }
+     },
+     {
+      "line": "11b",
+      "amount": "68000.00",
+      "source": {
+       "kind": "calculation",
+       "op": "copy",
+       "inputs": [
+        {
+         "form": "f1040",
+         "line": "11a"
+        }
+       ],
+       "citations": []
+      }
+     },
+     {
+      "line": "12e",
+      "amount": "15750.00",
+      "source": {
+       "kind": "law",
+       "op": "standard_deduction",
+       "inputs": [
+        {
+         "question": "taxpayer.birth_date"
+        },
+        {
+         "question": "taxpayer.blind"
+        }
+       ],
+       "citations": [
+        {
+         "title": "2025 Instructions for Form 1040, line 12e Standard Deduction charts and Standard Deduction Worksheet for Dependents (OBBBA, P.L. 119-21, amounts — supersede Rev. Proc. 2024-40, Section 2.15(1)); additional aged/blind amounts per Rev. Proc. 2024-40, Section 2.15(3)",
+         "url": "https://www.irs.gov/pub/irs-prior/i1040gi--2025.pdf"
+        }
+       ]
+      }
+     },
+     {
+      "line": "14",
+      "amount": "15750.00",
+      "source": {
+       "kind": "calculation",
+       "op": "copy",
+       "inputs": [
+        {
+         "form": "f1040",
+         "line": "12e"
+        }
+       ],
+       "citations": []
+      }
+     },
+     {
+      "line": "15",
+      "amount": "52250.00",
+      "source": {
+       "kind": "calculation",
+       "op": "subtract_not_below_zero",
+       "inputs": [
+        {
+         "form": "f1040",
+         "line": "11b"
+        },
+        {
+         "form": "f1040",
+         "line": "14"
+        }
+       ],
+       "citations": []
+      }
+     },
+     {
+      "line": "16",
+      "amount": "6415.00",
+      "source": {
+       "kind": "law",
+       "op": "tax_table",
+       "inputs": [
+        {
+         "form": "f1040",
+         "line": "15"
+        }
+       ],
+       "citations": [
+        {
+         "title": "2025 Tax Table, Publication 1040, \"TAX AND EARNED INCOME CREDIT TABLES\" (Cat. No. 46895T), extracted from the 2025 Instructions for Form 1040 (worked example: MFJ taxable income $25,300 -> $2,562)",
+         "url": "https://www.irs.gov/pub/irs-prior/p1040--2025.pdf"
+        }
+       ]
+      }
+     },
+     {
+      "line": "18",
+      "amount": "6415.00",
+      "source": {
+       "kind": "calculation",
+       "op": "copy",
+       "inputs": [
+        {
+         "form": "f1040",
+         "line": "16"
+        }
+       ],
+       "citations": []
+      }
+     },
+     {
+      "line": "22",
+      "amount": "6415.00",
+      "source": {
+       "kind": "calculation",
+       "op": "copy",
+       "inputs": [
+        {
+         "form": "f1040",
+         "line": "18"
+        }
+       ],
+       "citations": []
+      }
+     },
+     {
+      "line": "24",
+      "amount": "6415.00",
+      "source": {
+       "kind": "calculation",
+       "op": "copy",
+       "inputs": [
+        {
+         "form": "f1040",
+         "line": "22"
+        }
+       ],
+       "citations": []
+      }
+     },
+     {
+      "line": "25a",
+      "amount": "6800.00",
+      "source": {
+       "kind": "document",
+       "op": "sum_boxes",
+       "inputs": [
+        {
+         "document_id": "d_0000000000000001",
+         "box": "2"
+        }
+       ],
+       "citations": []
+      }
+     },
+     {
+      "line": "25d",
+      "amount": "6800.00",
+      "source": {
+       "kind": "calculation",
+       "op": "copy",
+       "inputs": [
+        {
+         "form": "f1040",
+         "line": "25a"
+        }
+       ],
+       "citations": []
+      }
+     },
+     {
+      "line": "33",
+      "amount": "6800.00",
+      "source": {
+       "kind": "calculation",
+       "op": "copy",
+       "inputs": [
+        {
+         "form": "f1040",
+         "line": "25d"
+        }
+       ],
+       "citations": []
+      }
+     },
+     {
+      "line": "34",
+      "amount": "385.00",
+      "source": {
+       "kind": "calculation",
+       "op": "subtract_not_below_zero",
+       "inputs": [
+        {
+         "form": "f1040",
+         "line": "33"
+        },
+        {
+         "form": "f1040",
+         "line": "24"
+        }
+       ],
+       "citations": []
+      }
+     },
+     {
+      "line": "35a",
+      "amount": "385.00",
+      "source": {
+       "kind": "calculation",
+       "op": "copy",
+       "inputs": [
+        {
+         "form": "f1040",
+         "line": "34"
+        }
+       ],
+       "citations": []
+      }
+     }
+    ]
+   },
+   "notes": [
+    {
+     "code": "main_home_not_answered",
+     "params": {
+      "questions": [
+       "taxpayer.main_home_in_us"
+      ]
+     }
+    }
+   ]
+  },
+  "count_lines": {
+   "sched_1a": [
+    "11",
+    "19",
+    "28"
+   ],
+   "sched_8812": [
+    "16b.num_children",
+    "4",
+    "6"
+   ]
+  }
+ },
+ "amendment_claim_may_be_late": {
+  "op": "form_1040x",
+  "form": "1040",
+  "switch": false,
+  "filed_status": "single",
+  "expected_status": "single",
+  "further": false,
+  "missing": [],
+  "open_lines": [],
+  "blank_fits": true,
+  "direction": "claim",
+  "notes": [
+   {
+    "code": "claim_may_be_late",
+    "params": {}
+   }
+  ],
+  "totals": {
+   "federal_only": true,
+   "assumed_blank": [],
+   "as_filed": {
+    "total_tax": "6415.00",
+    "total_payments": "6200.00",
+    "overpaid": "0.00",
+    "applied": "0.00",
+    "owed": "215.00",
+    "penalty": "0.00",
+    "outcome": {
+     "kind": "owed",
+     "amount": "215.00"
+    }
+   },
+   "irs_adjusted": null,
+   "recomputed": {
+    "total_tax": "6415.00",
+    "total_payments": "6800.00",
+    "overpaid": "385.00",
+    "applied": "0.00",
+    "owed": "0.00",
+    "penalty": "0.00",
+    "outcome": {
+     "kind": "refund",
+     "amount": "385.00"
+    }
+   },
+   "paid": "215.00",
+   "interest": "0.00",
+   "refund_received": null,
+   "refund_offset": "0.00",
+   "difference": "600.00",
+   "still_open": "600.00",
+   "code": "in_your_favour",
+   "direction": "claim",
+   "connection": [
+    {
+     "code": "paid",
+     "params": {
+      "amount": "215.00"
+     }
+    },
+    {
+     "code": "refund_more",
+     "params": {
+      "refund": "385.00",
+      "amount": "600.00"
+     }
+    }
+   ],
+   "notes": [
+    {
+     "code": "claim_may_be_late",
      "params": {}
     }
    ],
@@ -14047,6 +15354,8 @@
     "code": "filed_on_time",
     "date": "2026-04-15",
     "passed": true,
+    "unsure": false,
+    "later": [],
     "params": {
      "filed_on": "2026-03-10"
     },
@@ -14062,7 +15371,11 @@
     "code": "interest_from",
     "date": "2026-04-15",
     "passed": true,
-    "params": {},
+    "unsure": false,
+    "later": [],
+    "params": {
+     "disaster": "unknown"
+    },
     "amount_limit": null,
     "citations": [
      {
@@ -14075,6 +15388,8 @@
     "code": "fica_claim",
     "date": "2029-04-17",
     "passed": false,
+    "unsure": false,
+    "later": [],
     "params": {},
     "amount_limit": null,
     "citations": [
@@ -15382,13 +16697,28 @@
    {
     "code": "return_due",
     "date": "2026-04-15",
-    "passed": true,
+    "passed": false,
+    "unsure": true,
+    "later": [
+     {
+      "why": "extension",
+      "until": "2026-10-15"
+     },
+     {
+      "why": "disaster",
+      "until": null
+     }
+    ],
     "params": {},
     "amount_limit": null,
     "citations": [
      {
       "title": "2025 Instructions for Form 1040-NR (\"Due date of return\"/\"When and Where Should You File?\"); IRC 6511(a)",
       "url": "https://www.irs.gov/pub/irs-prior/i1040nr--2025.pdf"
+     },
+     {
+      "title": "IRS, Tax relief in disaster situations: the places and the new days; IRC 7508A(a) and (f), as added by Public Law 119-64, section 2(a): the time is \"treated as an extension of time for filing\" for the limit on a refund",
+      "url": "https://www.irs.gov/newsroom/tax-relief-in-disaster-situations"
      }
     ]
    }
@@ -16866,13 +18196,48 @@
    {
     "code": "return_due",
     "date": "2026-04-15",
-    "passed": true,
+    "passed": false,
+    "unsure": true,
+    "later": [
+     {
+      "why": "abroad",
+      "until": "2026-06-15"
+     },
+     {
+      "why": "extension",
+      "until": "2026-10-15"
+     },
+     {
+      "why": "abroad_letter",
+      "until": "2026-12-15"
+     },
+     {
+      "why": "form_2350",
+      "until": null
+     },
+     {
+      "why": "disaster",
+      "until": null
+     }
+    ],
     "params": {},
     "amount_limit": null,
     "citations": [
      {
       "title": "2025 Instructions for Form 1040 (\"Amount You Owe\"/installment and extension text, April 15, 2026); IRC 6511(a)",
       "url": "https://www.irs.gov/pub/irs-prior/i1040gi--2025.pdf"
+     },
+     {
+      "title": "26 CFR 1.6081-5, two more months abroad: for \"United States citizens or residents whose tax homes and abodes, in a real and substantial sense, are outside the United States and Puerto Rico\", with a statement attached to the return ((a)(5) and (b)); IRS Pub. 54 (12-2025), ch. 1, p. 6: \"If you file a joint return, either you or your spouse can qualify\"",
+      "url": "https://www.ecfr.gov/current/title-26/section-1.6081-5"
+     },
+     {
+      "title": "IRS Pub. 54 (12-2025), ch. 1, p. 6: \"In addition to the 6-month extension, taxpayers who are out of the country can request a discretionary 2-month additional extension of time to file their income tax return (to December 15 for calendar-year taxpayers)\", by letter, and \"Extension of time to meet residency tests\", with Form 2350; IRC 6081(a)",
+      "url": "https://www.irs.gov/pub/irs-prior/p54--2025.pdf"
+     },
+     {
+      "title": "IRS, Tax relief in disaster situations: the places and the new days; IRC 7508A(a) and (f), as added by Public Law 119-64, section 2(a): the time is \"treated as an extension of time for filing\" for the limit on a refund",
+      "url": "https://www.irs.gov/newsroom/tax-relief-in-disaster-situations"
      }
     ]
    },
@@ -16880,7 +18245,11 @@
     "code": "interest_from",
     "date": "2026-04-15",
     "passed": true,
-    "params": {},
+    "unsure": false,
+    "later": [],
+    "params": {
+     "disaster": "unknown"
+    },
     "amount_limit": null,
     "citations": [
      {
@@ -17841,6 +19210,8 @@
     "code": "filed_on_time",
     "date": "2026-04-15",
     "passed": true,
+    "unsure": false,
+    "later": [],
     "params": {
      "filed_on": "2026-04-10"
     },
@@ -17856,7 +19227,11 @@
     "code": "interest_from",
     "date": "2026-04-15",
     "passed": true,
-    "params": {},
+    "unsure": false,
+    "later": [],
+    "params": {
+     "disaster": "unknown"
+    },
     "amount_limit": null,
     "citations": [
      {
@@ -18274,13 +19649,60 @@
    {
     "code": "return_due",
     "date": "2026-04-15",
-    "passed": true,
+    "passed": false,
+    "unsure": true,
+    "later": [
+     {
+      "why": "nonresident",
+      "until": "2026-06-15"
+     },
+     {
+      "why": "abroad",
+      "until": "2026-06-15"
+     },
+     {
+      "why": "extension",
+      "until": "2026-10-15"
+     },
+     {
+      "why": "abroad_letter",
+      "until": "2026-12-15"
+     },
+     {
+      "why": "form_2350",
+      "until": null
+     },
+     {
+      "why": "disaster",
+      "until": null
+     },
+     {
+      "why": "together",
+      "until": "2026-12-15"
+     }
+    ],
     "params": {},
     "amount_limit": null,
     "citations": [
      {
       "title": "2025 Instructions for Form 1040 (\"Amount You Owe\"/installment and extension text, April 15, 2026); IRC 6511(a)",
       "url": "https://www.irs.gov/pub/irs-prior/i1040gi--2025.pdf"
+     },
+     {
+      "title": "IRC 6072(c) and 26 CFR 1.6072-1(c): June 15 for \"nonresident alien individuals (other than those whose wages are subject to withholding under chapter 24)\"; Instructions for Form 1040-NR (2025), When To File, p. 12; IRS Pub. 519 (2025), ch. 7, pp. 48-51",
+      "url": "https://uscode.house.gov/us/usc/t26/s6072/"
+     },
+     {
+      "title": "26 CFR 1.6081-5, two more months abroad: for \"United States citizens or residents whose tax homes and abodes, in a real and substantial sense, are outside the United States and Puerto Rico\", with a statement attached to the return ((a)(5) and (b)); IRS Pub. 54 (12-2025), ch. 1, p. 6: \"If you file a joint return, either you or your spouse can qualify\"",
+      "url": "https://www.ecfr.gov/current/title-26/section-1.6081-5"
+     },
+     {
+      "title": "IRS Pub. 54 (12-2025), ch. 1, p. 6: \"In addition to the 6-month extension, taxpayers who are out of the country can request a discretionary 2-month additional extension of time to file their income tax return (to December 15 for calendar-year taxpayers)\", by letter, and \"Extension of time to meet residency tests\", with Form 2350; IRC 6081(a)",
+      "url": "https://www.irs.gov/pub/irs-prior/p54--2025.pdf"
+     },
+     {
+      "title": "IRS, Tax relief in disaster situations: the places and the new days; IRC 7508A(a) and (f), as added by Public Law 119-64, section 2(a): the time is \"treated as an extension of time for filing\" for the limit on a refund",
+      "url": "https://www.irs.gov/newsroom/tax-relief-in-disaster-situations"
      }
     ]
    }
@@ -19159,6 +20581,8 @@
     "code": "filed_on_time",
     "date": "2026-04-15",
     "passed": true,
+    "unsure": false,
+    "later": [],
     "params": {
      "filed_on": "2026-04-10"
     },
@@ -19174,7 +20598,11 @@
     "code": "interest_from",
     "date": "2026-04-15",
     "passed": true,
-    "params": {},
+    "unsure": false,
+    "later": [],
+    "params": {
+     "disaster": "unknown"
+    },
     "amount_limit": null,
     "citations": [
      {
@@ -20318,6 +21746,8 @@
     "code": "filed_on_time",
     "date": "2026-04-15",
     "passed": true,
+    "unsure": false,
+    "later": [],
     "params": {
      "filed_on": "2026-04-10"
     },
@@ -20855,6 +22285,8 @@
     "code": "filed_on_time",
     "date": "2026-04-15",
     "passed": true,
+    "unsure": false,
+    "later": [],
     "params": {
      "filed_on": "2026-04-10"
     },
@@ -21676,6 +23108,8 @@
     "code": "filed_on_time",
     "date": "2026-10-15",
     "passed": true,
+    "unsure": false,
+    "later": [],
     "params": {
      "filed_on": "2026-04-10"
     },
@@ -22722,6 +24156,8 @@
     "code": "filed_on_time",
     "date": "2026-04-15",
     "passed": true,
+    "unsure": false,
+    "later": [],
     "params": {
      "filed_on": "2026-04-10"
     },
@@ -23525,6 +24961,8 @@
     "code": "filed_on_time",
     "date": "2026-04-15",
     "passed": true,
+    "unsure": false,
+    "later": [],
     "params": {
      "filed_on": "2026-04-10"
     },
@@ -23540,7 +24978,11 @@
     "code": "interest_from",
     "date": "2026-04-15",
     "passed": true,
-    "params": {},
+    "unsure": false,
+    "later": [],
+    "params": {
+     "disaster": "unknown"
+    },
     "amount_limit": null,
     "citations": [
      {
@@ -23962,7 +25404,8 @@
   },
   "interest_from": {
    "date": "2026-04-15",
-   "passed": true
+   "passed": true,
+   "unsure": false
   },
   "result": {
    "columns": [
@@ -24343,6 +25786,8 @@
     "code": "filed_on_time",
     "date": "2026-04-15",
     "passed": true,
+    "unsure": false,
+    "later": [],
     "params": {
      "filed_on": "2026-04-10"
     },
@@ -25920,6 +27365,8 @@
     "code": "filed_on_time",
     "date": "2026-04-15",
     "passed": true,
+    "unsure": false,
+    "later": [],
     "params": {
      "filed_on": "2026-04-10"
     },
@@ -25935,6 +27382,8 @@
     "code": "refund_claim",
     "date": "2029-04-17",
     "passed": false,
+    "unsure": false,
+    "later": [],
     "params": {
      "counted_from": "2026-04-15"
     },

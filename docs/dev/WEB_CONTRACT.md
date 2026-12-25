@@ -436,8 +436,10 @@ LineBox:       line, type, page, rects [LineRect(pdf (x0, y0, x1, y1), left, top
 checkup(filed, facts: ReturnFacts | CheckupFacts, history: FilingHistory | None = None, *, today=None) -> Checkup
 checkup_facts(ws, *, today=None) -> CheckupFacts     # use this, not facts_from_workspace: it survives a refusal
 amendment_draft(result: Checkup, filed, history=None) -> AmendmentDraft       # only when the person asks for one
-FilingHistory: filed_on, extended, abroad (two more months to file, for a Form 1040 of somebody who is no nonresident), payments [TaxPayment(kind "with_return"|"after_filing", amount, paid_on, interest: of
-               the amount, interest and penalties, None = not answered; .tax is the rest)],
+due_days(filed, facts: CheckupFacts, history=None) -> DueDays(due, abroad|None, abroad_sure, extended)    # as far as they are certain
+FilingHistory: filed_on, extended, abroad, disaster, disaster_until, payments [TaxPayment(kind "with_return"|
+               "after_filing", amount, paid_on, interest: of the amount, interest and penalties, None = not answered; .tax
+               is the rest)],
                refund_received, refund_difference, irs_changed, irs_adjusted, amended_before, spouse_filed,
                joint_statement, fica_parts {document_id: FicaPart(social_security, medicare)}, fica_repaid {document_id:
                amount}
@@ -457,10 +459,11 @@ FicaCheck:     code|None (why there is nothing to look at: FICA_NOT_CHECKED), pa
                repaid, amount (what is still open; the three are empty while a finding is), route, citations
 FicaFinding:   document_id, code, params, exempt [Period], due [Period] (the rest of the time worked), social_security,
                medicare, additional_medicare, withheld (in the exempt time), repaid, amount (still open), at_most, conditions
-CheckupFacts:  facts|None, problems, offered, residency, residency_problems, documents, statuses, jobs, spouse, married,
-               choice_continues, first_year_choice (as far as the return that was sent leaves it open), choice_sent "made"|
-               "closed"|"too_early"|"not_open"|"not_recorded"|None (what that return did about it)
-Deadline:      code, date, passed, params, amount_limit, citations
+CheckupFacts:  facts|None, problems, offered, residency, residency_problems, documents, statuses, jobs, spouse,
+               spouse_us_person (a citizen or a green card), married, choice_continues, first_year_choice (as far as the
+               return that was sent leaves it open), choice_sent "made"|"closed"|"too_early"|"not_open"|"not_recorded"|None
+               (what that return did about it)
+Deadline:      code, date, passed, unsure, later [Later(why, until|None)], params, amount_limit, citations
 Totals:        as_filed, irs_adjusted, recomputed (ReturnTotals each), paid, interest (of it, as far as known),
                refund_received, refund_offset (of the refund, used for another debt), difference, code, still_open,
                direction (which way an amendment would go: "pay" more tax, "claim" money in time, or null), connection
@@ -636,7 +639,8 @@ Rules
   {person}`, `tips_over_wage_base_not_covered {person}`, `too_many_payers_not_covered`, `unlisted_child_not_covered`.
 - More note codes: `capital_loss_left_for_next_year {short_term, long_term}`, `care_provider_needed`,
   `care_statement_needed`, `child_credit_income_too_high`, `dependents_statement_needed`,
-  `education_credits_income_too_high`, `education_credits_not_on_separate_return`, `fbar_due`, `form_8938_not_checked`,
+  `education_credits_income_too_high`, `education_credits_not_on_separate_return`,
+  `eic_spouse_was_nonresident`, `fbar_due`, `form_8938_not_checked`,
   `niit_state_tax_not_deducted`, `sales_tax_not_considered`, `schedule_eic_needed`, `scholarship_more_than_tuition
   {document_id}`, `school_details_needed`, `spouse_must_itemize_too`, `student_loan_interest_not_on_separate_return`,
   `tips_and_overtime_not_on_separate_return`, `treaty_green_card_not_checked`, `vehicle_number_needed`.
@@ -795,6 +799,13 @@ Rules
   `calc.eic_table_amount`; when the table gives nothing for the earned income, line 27c is checked), the cents of a couple's excess
   Social Security tax, the box about the main home (every filer has to say yes; while somebody has not answered and nobody has said
   no, the note is `main_home_not_answered {questions}`), and Schedule A beside an income below zero.
+- **The box on line 27c** follows the order of the instructions (Lines 27a, 27b, and 27c, Steps 1 to 6), because only some stops name
+  it: with line 11b below the limit, a filer without a number valid for work has it whatever the age, the status or the
+  investment income, and so has somebody without earned income who passes every step before Worksheet A. A spouse who was a
+  nonresident for a part of the year (`spouse.resident_all_year`, on a separate or head of household return filled from what is
+  known, never asked) ticks it where there is no credit anyway. A separated spouse with a child keeps the credit, which the law
+  gives by the filer's own residency (IRC 32(c)(1)(D)), with the note `eic_spouse_was_nonresident`: the instructions name the
+  spouse too.
 - **Tips and overtime** count as Form W-2 box 12 shows them (and box 14b, which is read too), each employer on a line of its own
   (Schedule 1-A lines 4a to 4e and 16a to 16e, the names in `entries.sched_1a`). Code TT is the overtime, so nobody is asked. Code
   TP is every tip, so `qualified_tips` still is: more than the code shows is `tips_beyond_code_tp_not_covered {person}`. More than
@@ -890,7 +901,8 @@ Rules
   {days, needed}` (the longest stay of the year, 31 are needed), `days_to_year_end {days, needed, window}` (from the first day of
   such a stay to December 31, 75% of `window`; up to 5 days abroad are counted in) or `next_year_test_not_met`.
   The choice is made on a return sent by its due date with extensions (26 CFR 301.7701(b)-4(c)(3)(v)), so one on a later return
-  is `first_year_choice_late {filed_on, due}` in `unable`: whether the IRS takes it is not for this page.
+  is `first_year_choice_late {filed_on, due}` in `unable`: whether the IRS takes it is not for this page. While something is
+  open that could still have given the return more time, it is `first_year_choice_may_be_late` with the same params.
 - `head_of_household_nonresident`: that status is not for somebody who was a nonresident at any time of the year.
 - `left_before_year_end` is the form code of a year that residency ends in (`problems`: `last_day`): no form is expected and
   nothing is compared line by line. `married_filed_single` is a condition of its own beside `other_filing_status`: "Single" by
@@ -979,12 +991,37 @@ Rules
 - Deadlines state the rule, not advice, and only what concerns this person. A return sent in time has `filed_on_time
   {filed_on}` (its date is the last day that was open) in place of `return_due` and `extended_due`; `extended_due` is there
   only with an extension, `interest_from` only while tax is still to be paid, and the days of a refund claim only while
-  something can be claimed. `refund_claim_prepaid` is the earlier day after which a claim no longer reaches withholding,
-  for a return filed late without an extension. The exceptions (disability, disaster, bad debts, foreign tax) are not
-  worked out: the page says so beside the day of the claim, and they are no gap of the checkup.
-  What counts is the day a return was sent: one dated up to five days after the due date is `filed_just_after_due`, because
-  the date can be the one it was accepted on. A payment before the year was over or after today is left out and named
-  (`payment_date_impossible`).
+  something can be claimed. `refund_claim_prepaid` is the earlier day after which a claim no longer reaches withholding and
+  estimated tax, for a return that was sent late. The exceptions (disability, bad debts, foreign tax, a disaster at the end of
+  the three years) are not worked out: the page says so beside the day of the claim, and they are no gap of the checkup.
+  What counts is the day a return was sent: one dated up to five days after its last day, also after the one that it had with
+  Form 4868, is `filed_just_after_due`, because the date can be the one it was accepted on. A payment before the year was over
+  or after today is left out and named (`payment_date_impossible`).
+- **The day follows the person, not the form that was sent.** June 15, and December 15 with Form 4868, only for a nonresident
+  without wages under withholding (IRC 6072(c); lines 1a and 25a of the form that was sent); April 15 and October 15 for
+  everybody else. Two more months for a citizen or tax resident who lived and worked abroad (26 CFR 1.6081-5(a)(5)), on a joint
+  return also when that is true for one of the two. For somebody it is not for, the answer is named: `abroad_not_counted`.
+  Tax withheld on a Form 1099 (line 25b) counts as paid on April 15 for a nonresident due in June as well (IRC 6513(b)(1)), so it
+  has an earlier day, `refund_claim_1099`. Interest runs from the 15th itself, also where that was a weekend; neither Form 4868
+  nor the months abroad move it.
+- **What is open is read each way.** `date` is the day by what is known, which is the earliest: the one to act by. `later` names
+  what would make it a later day, and until when (`LATER_CODES`): `nonresident` (residency is open), `wages` (lines 1a and 25a are
+  not known), `extension`, `abroad` and `disaster` (not answered), `abroad_residency` (lived abroad, and residency is open),
+  `abroad_letter` and `form_2350` (what the IRS can have given a citizen or resident abroad beyond these: two more months by letter
+  after Form 4868, and Form 2350, whose approval names the day; Pub. 54, ch. 1; only behind a return sent later than the other
+  extensions reach), and what no official text settles: `other_form` (a nonresident without wages sent Form 1040), `abroad_left`
+  (a resident by days alone, who may have been none any more in April), `disaster_payment` (whether a notice is about the tax as well) and `weekend` (whether the
+  end of the look-back moves to the next working day). `together`: more than one of them, where that is later still. `passed` means
+  over in every reading, `unsure` over by `date` and not in every one. **Late, too late or lost is said only with `passed`.**
+  `extension_unknown`, `abroad_unknown` and `disaster_unknown` in `unable` are there only for a return that was sent after its last
+  day by what is known, and not where there is nothing to claim; `disaster_unknown` also while tax is unpaid, for the interest.
+  A return sent in time raises no question about a disaster: `interest_from` then has `params.disaster` "unknown", and the page says
+  beside it that the interest can start later. After an answer that sentence is gone.
+- **More time after a disaster** (`disaster`, `disaster_until`): no list of the places is kept here, the page links to that of the
+  IRS, and a notice moves a day by a year at most (IRC 7508A(a)). Until it is answered, `later` has it with `until` null. The day of
+  the notice counts as an extension for sending the return, and for the look-back of a claim (IRC 7508A(f), Public Law 119-64, for
+  claims made after December 26, 2025). For a return due on April 15 it moves the interest too; after Form 4868 the notice can be
+  about the return alone (26 CFR 301.7508A-1(f), example 6), and that stays open.
 - **Lines 36 and 38** are nobody's to compare: how much stays with the IRS for the next year is the person's choice
   (`persons_choice`), and the penalty for estimated tax is the IRS's or the person's own figure (`penalty_not_figured`). Both
   are carried into the new figures as filed, lines 35a and 37 follow from them, and they stand in `not_compared`, never
@@ -1053,7 +1090,8 @@ Rules
   `nothing_moves`. When nothing was paid or refunded yet: `new_refund {refund}`, `lowers_what_is_owed` or
   `raises_what_is_owed {before, after}`. It is empty without a difference, and while `still_open` is.
 - What the time limit leaves of a difference in the person's favour (IRC 6511(b)(2)) is a note: `claim_time_passed`, or
-  `claim_limited {limit}`.
+  `claim_limited {limit}`, both by the latest of the readings. Where an earlier one leaves less, `claim_may_be_late` stands there,
+  alone or beside `claim_limited`: the claim is not called over, and its draft stays on offer.
 - `amendment_draft` returns the calc op's result or every missing fact. It does not cover a return that no scope works
   (`return_not_covered`; `not_recomputed` is for figures that an answer can still bring), a dual-status year (by the days or by
   the First-Year Choice, here and in the document checks alike), a second change of a Form 1040-NR, a joint return turned into
@@ -1125,6 +1163,11 @@ Two addresses are for a page that needs one thing from another (`lib/router.tsx`
 - The second main form of a split year cannot be added: TaxFill does not compare the statement, and it says so.
 - The history asks for the share of a W-2's Social Security and Medicare tax only where the results need it, and names the
   dates of that share: a person reads it off pay stubs.
+- It asks about more time only behind a return that was sent after its last day (`due`, or `due_extended` with Form 4868): whether
+  the person lived and worked abroad, unless `due_abroad` is null, and whether the IRS gave the place more time because of a
+  disaster, with the day of the notice and a link to the IRS list. A yes to living abroad makes `due_abroad` the last day for the
+  second question where `due_abroad_sure` says that it settles the day. An answer that is there stays in sight, and one about living
+  abroad that does not count says so.
 - It asks "Did your joint return have the signed statement?" (`joint_statement`) when `form_check.statement` says that the
   return needed one, in neutral words and with nothing picked.
 - After a change it asks for total tax and total payments first, and says that the amount to pay on that paper usually has
@@ -1187,7 +1230,7 @@ Two addresses are for a page that needs one thing from another (`lib/router.tsx`
 
 | Route | Result |
 |---|---|
-| `GET /api/returns/{id}/filed` | `{"revision", "filed": Filed or null, "due", "history": History, "key_lines": {"1040": [...], "1040-NR": [...], "sched_1": [...], ...}, "count_lines": {"sched_8812": ["4", ...], ...}, "adjusted_lines": [...], "filing_statuses": {"1040": [...], ...}}`; a row is `{form, line, label, first}`, and `first` are the lines every return has and those where this person's facts make an amount likely (`likely_lines`); `count_lines` hold a number and no money; `adjusted_lines` are `ADJUSTED_LINES`; `due` is the last day to send a Form 1040 of the year without having asked for more time; the statuses are those the form has a box for |
+| `GET /api/returns/{id}/filed` | `{"revision", "filed": Filed or null, "history": History, "key_lines": {"1040": [...], "1040-NR": [...], "sched_1": [...], ...}, "count_lines": {"sched_8812": ["4", ...], ...}, "adjusted_lines": [...], "filing_statuses": {"1040": [...], ...}, "due", "due_abroad", "due_abroad_sure", "due_extended"}`; a row is `{form, line, label, first}`, and `first` are the lines every return has and those where this person's facts make an amount likely (`likely_lines`); `count_lines` hold a number and no money; `adjusted_lines` are `ADJUSTED_LINES`; the statuses are those the form has a box for; `due`, `due_abroad` and `due_extended` are the last day to send the return as far as it is certain for this person: without more time, for somebody who lived abroad (null: not for a nonresident), and with Form 4868; `due_abroad_sure` is false where the day abroad is only possible, for a resident by days alone or with an open residency |
 | `POST /api/returns/{id}/filed/import` (multipart, one part named `file`, 20 MB) | `Preview`; saves nothing |
 | `PUT /api/returns/{id}/filed` `{form, filing_status?, lines, boxes?, copies?, confirmed?, revision}` | as GET; replaces all lines, keeps the history |
 | `DELETE /api/returns/{id}/filed` | 204 |
@@ -1211,16 +1254,17 @@ would read is a link, and 409 `answers_damaged` when the answers or `meta.json` 
   "typed" and needs no confirming.
 - `Preview` is `Filed` with `confirmed` empty, `year` and `notices` `[{code, params}]` (the reader's); it can be sent back
   as it is. `form` is null when the file holds schedules only.
-- `History`: `{filed_on, extended, abroad, payments: [{kind: "with_return" | "after_filing", amount, paid_on, interest}], refund_received,
-  refund_difference: "treasury_offset" | "not_yet_issued", irs_changed, irs_adjusted: {total_tax, total_payments, overpaid,
-  owed, columns}, amended_before, spouse_filed, joint_statement, fica_parts: {document id: {social_security, medicare}},
-  fica_repaid: {document id: amount}}`. Money is a string; null is "not answered", an empty `payments` is "none". It can be
-  saved before the lines. `abroad` is asked only about a Form 1040 sent after `due` without an extension: a citizen or resident
-  who lived and worked outside the United States on that day had two more months (26 CFR 1.6081-5). `interest` is the part of a payment that was interest and penalties, never more than its amount;
+- `History`: `{filed_on, extended, abroad, disaster, disaster_until, payments: [{kind: "with_return" | "after_filing", amount,
+  paid_on, interest}], refund_received, refund_difference: "treasury_offset" | "not_yet_issued", irs_changed, irs_adjusted:
+  {total_tax, total_payments, overpaid, owed, columns}, amended_before, spouse_filed, joint_statement, fica_parts: {document id:
+  {social_security, medicare}}, fica_repaid: {document id: amount}}`. Money is a string; null is "not answered", an empty `payments` is "none". It can be
+  saved before the lines. `interest` is the part of a payment that was interest and penalties, never more than its amount;
   the page asks for it of one after filing, and of one with a late return. `columns` counts only with all of `ADJUSTED_LINES` (column A of Form
   1040-X, lines 1 to 15).
   A payment is dated from January 1 after the tax year to today; another date is 422 `invalid_request` with the field
-  `body.history.payments.N.paid_on`. Amounts about a document that was deleted are dropped with it.
+  `body.history.payments.N.paid_on`. `disaster_until`, the day that a notice of the IRS gave, counts only with `disaster` true and
+  lies between April 16 after the tax year and December 31 of the year after that; another day is refused in the same way.
+  Amounts about a document that was deleted are dropped with it.
 - `ReturnQuestion`: `{id, person, control: "yes_no" | "money" | "choice" | "items" | "amounts" | "date", options, state: "open" |
   "unknown" | "answered", value, needed, optional, documents, year?, treaty?: {country, citations}, problem?:
   "facts_contradict" | "answer_not_readable", note?: "joint_return_needs_choice" | "joint_return_not_open" | "used_on_return"}`. `person` is sent
@@ -1281,6 +1325,9 @@ explanation of an amendment.
   never folded: a refund that has not come, what a bill includes, interest nobody named, a claim that is over or limited, a
   treaty claim that is left out, that the figures are of other people than the return, that the IRS sent too much, that a payment
   counts once, and that a difference is one reading alone.
+- `deadlines` `[{code, date, passed, unsure, later: [{why, until}], params, amount_limit, citations}]`. Each says
+  `deadline.<code>.passed`, `.unsure` or `.ahead`, and below it what would make it a later day. `filed_on_time`, `fica_claim` and
+  `refund_claim_payment` hang on nothing that can be open, so they are never `unsure`.
 - `not_compared` `[{form, line, code}]`: lines 36 and 38, when the filed return has them. One quiet sentence beside what
   could not be checked; it is not counted there and does not stand in the way of `none_found`.
 - `next` `[{code, params}]` (`NEXT_CODES`): one to four things the person can do now, in this order. While an answer, a day or a
@@ -1297,7 +1344,7 @@ explanation of an amendment.
   | `check_residency` | another main form is expected: the visas and the days alone decide it, so they are looked at first |
   | `enter_trips {year}` | the return made the First-Year Choice, and of the next year only a number of days is known, not the day the test was met: the questionnaire, days in the United States of that `year` |
   | `confirm_lines` | lines to confirm or unread (`to_confirm`, `unread`), totals or a filing status that are missing (`unable`), or a schedule that is not entered (`form_not_given` in `unable`, `schedule_not_given` among the reasons) |
-  | `add_history` | what is open, or the draft, depends on what happened after filing; also the interest in a payment, whether the spouse sent a return too, and the shares of a W-2 (`fica_parts`) |
+  | `add_history` | what is open, or the draft, depends on what happened after filing; also the interest in a payment, whether there was more time for a return sent after its last day, whether the spouse sent a return too, and the shares of a W-2 (`fica_parts`) |
   | `check_scholarship {amount}` | a scholarship was above the tuition and the return shows no taxable part (Schedule 1, line 8r) |
   | `check_extension_payment {on_return, expected}` | the return and the answers name different payments with Form 4868 |
   | `check_payments {amount}` | nothing differs, and so much more was paid than the return asks for. After a change of the return only what was paid too much once it was sent (`kind` `after_filing`) |
@@ -1322,7 +1369,8 @@ explanation of an amendment.
   "right" or "ready to file". A test bans those words in both languages on this page.
 - Each difference opens to: as filed, recomputed, reason, the documents and boxes behind it, the calculation steps, the
   official source.
-- A date that has passed says what is no longer possible and what still is. It never says that a refund is certain.
+- A date that has passed says what is no longer possible and what still is. It never says that a refund is certain. One that is
+  over only by what is known (`unsure`) says that it can still be in time, and with what.
 - **The first card**, in this order: one sentence with the cause or the outcome in words (`components/checkup/headline.ts`);
   the amounts side by side ("As filed", "After the change", "Worked out again"); where it stands now, or that the income tax
   is settled; what else the card has to say; then in one line each the form, what could not be checked if there is something, and "federal
@@ -1355,7 +1403,8 @@ explanation of an amendment.
 - **Two directions, two texts**, chosen by `direction`, never by a sign on the page: which way an amendment would go. "claim":
   whether to claim it is the person's decision, with the date limit. "pay": the IRS says to correct such a return (Pub. 17),
   and a professional can help. Neither is advice to send anything. Whether something is to be paid now is a sentence of its
-  own, chosen by `still_open`: interest runs from the due date (`deadline.interest_from`), and paying sooner costs less.
+  own, chosen by `still_open`: interest runs from the 15th (`deadline.interest_from`), and paying sooner costs less. While that day
+  is `unsure`, interest "may already be running", and no day to pay by is named.
   Both can stand there: "The correction lowers what you owe from $947 to $547. That is still unpaid, and interest is running."
   Too large a refund that has not come yet is "pay" with nothing to pay.
 - The line beside the folded notes names the forms that go with the return and asks whether they were in it (`GOES_WITH`: Form 8843,
@@ -1380,8 +1429,8 @@ open the forms (`/forms?goal=amend`), attach, pay or wait, look at the state ret
 `AmendmentView`: `{op: "form_1040x" | "amend_1040nr" or null, form: "1040" | "1040-NR" or null, switch, filed_status,
 expected_status, further, missing: [{code, params}], open_lines: [{form, line, state}], blank_fits, direction, notes:
 [{code, params}], open: [{code, params}], attach: [{form, lines: [{line, amount}]}], papers: ["W-2" | "1042-S"], states: ["CA"]
-or null, count_lines, totals, interest_from: {date, passed} or null, result or null}`. `direction` is that of the totals.
-`notes` are their `claim_time_passed`, `claim_limited`, `refund_not_arrived`, `extension_payment_added` and
+or null, count_lines, totals, interest_from: {date, passed, unsure} or null, result or null}`. `direction` is that of the totals.
+`notes` are their `claim_time_passed`, `claim_limited`, `claim_may_be_late`, `refund_not_arrived`, `extension_payment_added` and
 `extension_payment_counted_once`, shown at the
 bottom line, whose figure knows neither the time limit nor that a refund has not come (an amended return counts it as
 paid out, as on line 18 of Form 1040-X). `form` is the main form of the new figures, `switch` says that another one was
@@ -1472,12 +1521,20 @@ review(packet, checks, stored: Review) -> Reviewed   # states {sheet: {line: Cel
 forms_revision(ws, *, today) -> (revision, figures)
 
 # filing_steps.py: what to do with the paper, as codes
-filing_steps(packet, *, stamp: Reviewed.stamp, outcome, state, foreign, paid_online, deposit, filed_on=None, extended=None,
-             abroad=None, payments=None, today) -> FilingSteps      # STEP_CODES, STEP_VALUES
+filing_steps(packet, *, stamp: Reviewed.stamp, outcome, state, foreign, paid_online, deposit, facts: CheckupFacts=None,
+             history: FilingHistory=None, today) -> FilingSteps      # STEP_CODES, STEP_VALUES
+return_due(packet, today) -> Deadline;  checkup.days_of(filed, facts, history, today, computed, unsent=False) -> (calendar, [Deadline])
 ```
 
 Rules
 
+- **One calendar for every last day.** The steps take their days from that of the checkup (`checkup.days_of`), so the two pages
+  never differ. An amended return goes by what the checkup was given, `facts` and `history`; without the day the first return was
+  sent, by a return sent in time (`if_on_time`). A first return goes by the packet's facts, and today counts as the day it is sent:
+  what nobody was asked (an extension, living abroad, a disaster) is open. A step says `passed` only when the day is over in every
+  reading; `unsure` with `later` `[{why, until}]` is over but for the points named, those of `LATER_CODES` that are still ahead.
+  `extended_due` and `abroad_extension` are offers until the return is due, unless there was an extension; after that they stand
+  in `later`. Interest runs from the 15th, and the two penalties each from a day of their own (`since`, `pay_by`, `file_by`).
 - **Amounts come from `ComputedReturn` unchanged.** `packet.py` adds words and boxes, never an amount. For an amended
   return the cells of Form 1040-X are the calc op's own `lines`; nothing is worked out again.
 - `build_packet` raises `PacketError`: `year_not_covered` for a year whose cells have no rules (2025 and 2026 have them)
@@ -1760,7 +1817,7 @@ and `_PAGES`, the letters of the forms that are drafts now (`_SIZE`, `ROOM`), an
   | `items.group.<group>`; `treaty_when.<country>.<who>` | the groups of `other_items`; when a treaty usually applies |
   | `formcheck.`, `formcheck.condition.`, `formcheck.choice_closed.`, `doccheck.`, `doccheck.name.<check>`, `dochint.`, `diff.`, `fica.`, `fica.condition.`, `fica.not_checked.`, `fica.route.`, `total.`, `total.note.`, `total.connection.`, `not_compared.`, `next.`, `unable.` | `CheckupView`; `results.next.*` has the words of a step that has to name something, and its button; a hint among the reasons is `dochint.<code>`, `follows` with `checked: false` is `diff.follows.unchecked` |
   | `questions.note.<note>`; `about.<about>`; `oi_item.<item>` | the note of a question; what a schedule is for; an item of Schedule OI in words, never its code |
-  | `deadline.<code>`, `.passed`, `.ahead` | the name of the day, and what is still possible |
+  | `deadline.<code>`, `.passed`, `.unsure`, `.ahead`; `deadline.later.<why>` | the name of the day, and what is still possible; what would make it a later day |
   | `amend.<code>`, `amendment.role.<role>`, `amendment.settlement.<name>` | `AmendmentView`; its notes are `total.note.<code>`, but `amendment.note.refund_not_arrived`, which says how the form counts that refund |
   | `amendment.still_open.<code>`, `amendment.paper`, `amendment.attached` | what is open about a draft, a paper that goes with it, a schedule with its new amounts |
   | `head.<reason>`, `head.<reason>_answered`, `head.not_deducted`, `head.kind.<kind>`, `results.form.brief.<condition>`, `results.now.*`, `results.first.*`, `results.detail.*` | the first card and the lines beside the folded parts, in `results.ts`. A `head` text also has `{line}` ("Tax withheld on Forms W-2 (line 25a)"), `{was}` and `{now}` |

@@ -9,8 +9,8 @@ import { formatDate, isZero } from "@/lib/format";
 import { amendPath, Link } from "@/lib/router";
 import { cn } from "@/lib/utils";
 import { AllLines, keyOf } from "./difference";
-import { asideNotes, claimQuestion, claimWaits, differing, eitherWay, headline, interestOf, notesBeside, openNow, pending } from "./headline";
-import { Amounts, Disclosure, GoLink, Leaves, LINK, SaidList, Section, Steps, Trio } from "./parts";
+import { asideNotes, claimQuestion, claimWaits, differing, eitherWay, headline, interestOf, notesBeside, openNow, payBy, pending } from "./headline";
+import { Amounts, Disclosure, GoLink, LaterDays, Leaves, LINK, SaidList, Section, Steps, Trio } from "./parts";
 import type { CheckupView, FicaFinding, ReturnTotals } from "./types";
 import { type GoTo, isUnchecked, numbered, openLines, unableList, type Words } from "./words";
 
@@ -232,7 +232,8 @@ const OWN_WORDS: Record<string, (words: Words, view: CheckupView, step: Note) =>
         ? words.fill("results.next.pay_treaty", {}, { without: words.money(String(params.amount)), with: words.size(claim.still_open) })
         : words.fill("results.next.pay_without_treaty", params);
     if (interest === null && totals.notes.some((n) => n.code === "irs_sent_too_much")) return words.fill("results.next.pay_back", params);
-    return interest?.passed === false ? words.fill("results.next.pay_by", params, { date: words.day(interest.date) }) : undefined;
+    const day = payBy(interest);
+    return day ? words.fill("results.next.pay_by", params, { date: words.day(day) }) : interest?.unsure ? words.fill("results.next.pay_soon", params) : undefined;
   },
   wait_for_refund: (words, { totals }, { params }) =>
     totals.notes.some((n) => n.code === "already_amended") ? words.fill("results.next.wait_amended", params) : undefined,
@@ -667,14 +668,17 @@ export function Dates({ words, view }: Props) {
       <ul className="divide-y divide-line rounded-2xl border border-line bg-surface">
         {view.deadlines.map((d) => {
           const about = { ...d.params, amount_limit: d.amount_limit };
+          const state = d.passed ? "passed" : d.unsure ? "unsure" : "ahead";
           return (
             <li key={d.code + d.date} className="space-y-1.5 p-5 sm:p-6">
               <h3 className="text-small text-muted">{words.say("deadline", d, about)}</h3>
               <p className="flex flex-wrap items-center gap-2 font-semibold">
                 <time dateTime={d.date}>{formatDate(d.date, locale)}</time>
-                {d.passed && d.code !== "filed_on_time" && <Badge>{t("results.dates.passed")}</Badge>}
+                {state !== "ahead" && d.code !== "filed_on_time" && <Badge>{t(`results.dates.${state}`)}</Badge>}
               </p>
-              <p>{words.say("deadline", { code: `${d.code}.${d.passed ? "passed" : "ahead"}`, params: about })}</p>
+              <p>{words.say("deadline", { code: `${d.code}.${state}`, params: about })}</p>
+              {d.code === "interest_from" && d.params.disaster === "unknown" && <p>{t("deadline.interest_from.disaster")}</p>}
+              <LaterDays words={words} later={d.later} />
               <Sources citations={d.citations} />
             </li>
           );

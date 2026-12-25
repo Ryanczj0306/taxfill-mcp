@@ -158,7 +158,7 @@ def calculation(found: State, made: Made, today: date) -> dict[str, Any]:
         if made.goal == "estimate":
             ahead = pay_ahead_by(made.packet, made.computed.outcome, today)
     return {"revision": found.revision, "year": made.year, "goal": made.goal, "computed": computed,
-            "due": None if due is None else {"date": due.date.isoformat(), "passed": due.passed},
+            "due": None if due is None else {"date": due.date.isoformat(), "passed": due.passed or due.unsure},
             "pay_ahead": None if ahead is None else ahead.isoformat(),
             "questions_open": questions_open(made.packet) if made.packet is not None else 0,
             "documents": documents(made.documents), "count_lines": count_lines(made.year),

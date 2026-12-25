@@ -58,9 +58,9 @@ def _standard(facts: ReturnFacts, born: date) -> tuple[int, list[Citation]]:
         claimed=bool(_says(facts, "claimed_as_dependent")), earned=_wages(facts))
 
 
-def _eic_in_reach(facts: ReturnFacts, born: date) -> bool:
-    """Wages and age leave a credit possible: Instructions, Step 4 question 2 (p. 41) and Step 5 question 3 (p. 42)."""
-    return shared.eic_in_reach(facts.year, _wages(facts), _wages(facts), 0) and shared.eic_age(facts.year, born)
+def _eic_income(facts: ReturnFacts) -> bool:
+    """Step 1, question 1 (p. 40). Wages are the whole income here, so question 3 of Step 5 is the same one."""
+    return shared.eic_income_below_limit(facts.year, _wages(facts), 0)
 
 
 # ── what keeps the return out ────────────────────────────────────────────────
@@ -106,7 +106,7 @@ def _check(check: Check) -> None:
         return  # nothing below can be judged without these
     _check_itemizing(check, documents, born, items)
     _check_credits(check, documents, born)
-    if not check.problems and s.prints("f1040", "credits_held_back") and _eic_in_reach(facts, born):
+    if not check.problems and s.prints("f1040", "credits_held_back") and _eic_income(facts) and shared.eic_age(facts.year, born):
         _work(facts, check)  # only the finished lines tell whether a part of the credit is paid out: Schedule 3-A
 
 
@@ -125,15 +125,15 @@ def _check_itemizing(check: Check, documents: list[FactDocument], born: date, it
 
 def _check_credits(check: Check, documents: list[FactDocument], born: date) -> None:
     facts, wages = check.facts, _wages(check.facts)
-    eic = _eic_in_reach(facts, born)
+    eic = _eic_income(facts)
     if eic or _born_65(facts, born):
         valid = check.need("ssn_valid_for_work")
-        if eic and valid is not False:
+        if eic and valid is not False and shared.eic_age(facts.year, born):
             home, child = check.need("main_home_in_us"), check.need("eic_child_of_another")
             if home is not False and child is not True:
                 # Step 4, question 6 (p. 42): household.dependent_taxpayer has the rule and its exception.
                 claimed = _says(facts, "claimed_as_dependent") and check.need("claimant_has_to_file") is not False
-                if not claimed and check.need("eic_disallowed_before"):
+                if not claimed and wages and check.need("eic_disallowed_before"):
                     check.refuse("eic_after_disallowance_not_covered")  # Form 8862, p. 43
     if _standard(facts, born)[0] < wages:
         shared.check_savers_credit(check, documents, ME, wages)
@@ -227,16 +227,19 @@ def _senior(s: Sheet) -> None:
 
 def _credits(s: Sheet, facts: ReturnFacts, documents: list[FactDocument], notes: list[Note], born: date) -> None:
     f = "f1040"
-    # Earned income credit, no qualifying child
-    income = [line(f, "1z"), line(f, "11b")]
-    s.blank(f, ["27a"], income if shared.eic_age(facts.year, born) else [*income, answer(f"{ME}.birth_date")])
-    if _eic_in_reach(facts, born):
+    # Earned income credit, no qualifying child: the income, the number (Step 1), then the age (Step 4), as the instructions ask
+    income, aged = [line(f, "1z"), line(f, "11b")], shared.eic_age(facts.year, born)
+    s.blank(f, ["27a"], income if aged else [*income, answer(f"{ME}.birth_date")])
+    if _eic_income(facts) and not _says(facts, "ssn_valid_for_work"):
+        s.tick(f, "27c")
+        s.blank(f, ["27a"], [*income, answer(f"{ME}.ssn_valid_for_work")])
+    elif _eic_income(facts) and aged:
         keys = ("ssn_valid_for_work", "main_home_in_us", "eic_child_of_another")
-        valid, home, child = (_says(facts, k) for k in keys)
+        home, child = _says(facts, "main_home_in_us"), _says(facts, "eic_child_of_another")
         claimed = _says(facts, "claimed_as_dependent") and _says(facts, "claimant_has_to_file")
-        if valid and home and not child and claimed:
+        if home and not child and claimed:
             s.blank(f, ["27a"], [*income, *(answer(f"{ME}.{k}") for k in ("claimed_as_dependent", "claimant_has_to_file"))])
-        elif valid and home and not child:
+        elif home and not child:
             earned = s.amount(f, "1z")
             done = calc.eitc(earned, s.amount(f, "11b"), 0, STATUS, facts.year)
             if done.eitc:

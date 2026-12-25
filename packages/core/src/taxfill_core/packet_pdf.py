@@ -37,6 +37,7 @@ import pypdfium2 as pdfium
 import pypdfium2.raw as pdfium_c
 from pypdf import PageObject, PdfReader, PdfWriter
 
+from taxfill_core.cross_form import of_two_returns
 from taxfill_core.fetch import cached_blank_path, fetch_pack_blank
 from taxfill_core.filler import PLANNING_STAMP, fill_form, rehearsal_only, rehearsal_stamp
 from taxfill_core.line_boxes import LineBox, Rect, federal_pack, line_boxes
@@ -544,10 +545,11 @@ def _paper_checks(report: VerifyReport, packet: Packet, packs: Mapping[str, Form
         for values in same.values():
             add("identity", next(iter(values)), [check.field], "PASS" if len(set(values.values())) == 1 else "FAIL")
 
+    apart = {sheet.key for sheet in packet.sheets if sheet.role == "statement"}
     for check in report.cross_form:
         pack = packs[check.form_key]
         own = check.relation in pack.cross_form
-        if _of_two_returns(check.relation, check.form_key, packet) or (
+        if of_two_returns(check.relation, check.form_key, apart) or (
                 check.status == "SKIPPED" and _not_needed(check.relation, by_key[check.form_key], by_key)):
             continue
         lines = _lines_of(check.relation, pack) if own else _named(check.relation, check.form_key, pack)
@@ -568,15 +570,6 @@ def _named(relation: str, form: str, pack: FormPack) -> list[str]:
 
 def _forms_in(relation: str) -> set[str]:
     return set(re.findall(r"\b([a-z]\w*)\.\w", relation))
-
-
-def _of_two_returns(relation: str, form: str, packet: Packet) -> bool:
-    """Whether a relation holds a dual-status statement against a schedule of the return. The engine knows both main forms
-    and not whose a schedule is: line 10 of the statement would have to repeat the return's Schedule 1. A nonresident's own
-    three schedules go with the Form 1040-NR, whichever of the two that is."""
-    statement = {sheet.key for sheet in packet.sheets if sheet.role == "statement"}
-    forms = _forms_in(relation) | {form}
-    return bool(statement & forms and forms - {"f1040", "f1040nr", "sched_a_nr", "sched_nec", "sched_oi"})
 
 
 def _not_needed(relation: str, sheet: Sheet, by_key: Mapping[str, Sheet]) -> bool:

@@ -150,6 +150,9 @@ def checks_of(packet) -> list[PaperCheck]:
             if part.key == "sched_d" and any((i.form or "").startswith("f8949") for i in cell.source.inputs):
                 same = cell.value == sum(by_key[i.form][i.line] for i in cell.source.inputs)
                 out.append(PaperCheck(part="cross_form", form=part.key, lines=[name], status="PASS" if same else "FAIL"))
+            if (part.key, name) == ("sched_a_nr", "1b"):  # the limit of the year, a rule of the engine as well
+                same = cell.value <= by_key[part.key]["1a"]
+                out.append(PaperCheck(part="cross_form", form=part.key, lines=["1a", "1b"], status="PASS" if same else "FAIL"))
     return out
 
 

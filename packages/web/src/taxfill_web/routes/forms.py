@@ -248,13 +248,12 @@ async def post_steps(row_id: str, body: StepsIn, request: Request) -> dict:
 
 
 def _steps(body: StepsIn, stored: Review, made: Made, today: Any) -> dict:
-    outcome, history = made.computed.outcome, {}
+    outcome = made.computed.outcome
     if made.draft is not None:  # what it brings beside the refund that the first return brought already
         line = made.draft.result.bottom_line
         outcome = Outcome(kind="refund" if line > 0 else "owed" if line < 0 else "even", amount=abs(line))
-        told = made.record.history.facts()
-        history = {"filed_on": told.filed_on, "extended": told.extended, "abroad": told.abroad, "payments": told.payments}
     stamp = view.reviewed(made, stored).stamp
     found = filing_steps(made.typeset.packet, stamp=stamp, outcome=outcome, state=body.state, foreign=body.foreign,
-                         paid_online=body.paid_online, deposit=body.deposit, today=today, **history)
+                         paid_online=body.paid_online, deposit=body.deposit, facts=made.given,
+                         history=None if made.record is None else made.record.history.facts(), today=today)
     return view.steps(found, stamp, made)

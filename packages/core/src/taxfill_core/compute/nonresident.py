@@ -749,8 +749,7 @@ def _check_figures(c: Check, items: dict[str, Decimal]) -> None:
         for d in documents:
             if not money(d, "16") and any(key[0] == d.id for key in _state_boxes(facts)):
                 c.need_box(d, "16")
-    # Schedule A line 1b prints the limit of a single return. The half of it for a separate return and the reduction for a
-    # high income are not in the form's own arithmetic.
+    # Above the half limit of a separate return, or one that a high income lowers, the schedule is not worked here.
     limit, reduced, _ = salt_limit(law(facts.year).tax.salt_cap, agi, status)
     if (reduced or status != "single") and _state_tax(facts) > limit:
         c.refuse("state_tax_limit_not_covered")
@@ -923,7 +922,7 @@ def _schedule_a(s: Sheet, facts: ReturnFacts) -> int:
             s.put(SA, "1a", _state_tax(facts), "calculation", "state_tax_on_taxed_wages",
                   [*(box(*key) for key in state), *(box(*key) for key in boxes(_of(facts, "W-2"), "16")), line(F, "1a"),
                    line(OI, "1e"), *(answer(key) for key in facts.answers if key.endswith(f".{ON_W2}"))], [source(year, "nonresident_state_tax")])
-        s.derive(SA, "1b")
+        state_tax_within_limit(s, facts.filing_status, _agi(facts))
     if gifts and s.prints(F, "gifts"):  # above 60% of the income nothing counts, and above 20% the most it could be is worked
         gifts = min(gifts, Decimal(math.floor(_most_gifts(facts))))  # here, to compare: ``_check_figures`` lets no such schedule go out
     if gifts:
@@ -934,6 +933,13 @@ def _schedule_a(s: Sheet, facts: ReturnFacts) -> int:
 def _most_gifts(facts: ReturnFacts) -> Decimal:
     """60% of the income, the limit for money given to public charities: IRC 170(b)(1)(G)(i)."""
     return shared.schedule_a_figures(facts.year).charitable_cash_limit_rate * max(0, _agi(facts))
+
+
+def state_tax_within_limit(s: Sheet, status: str, income: int) -> int:
+    """Schedule A (Form 1040-NR) line 1b: "Enter the smaller of line 1a or" the limit of the year. ``income``: line 11b. The
+    pack's relation is an upper bound only, because the limit depends on the filing status and the income."""
+    paid, limit = s.amount(SA, "1a"), salt_limit(law(s.year).tax.salt_cap, income, status)[0]
+    return s.put(SA, "1b", min(paid, limit), "calculation", "copy" if paid <= limit else "smaller_of", [line(SA, "1a")])
 
 
 def total_itemized(s: Sheet, status: str, income: int) -> int:

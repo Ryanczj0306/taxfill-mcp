@@ -40,7 +40,7 @@ export const results = {
   "results.form.brief.first_year_choice_not_made":
     "You said that this return did not make the First-Year Choice. Without it, Form 1040 does not fit.",
   "results.form.joint_until":
-    "A couple can generally still send that statement, together with an amended return, until {date}: three years from filing, or two years from paying the tax if that is later.",
+    "A couple can generally still send that statement, together with an amended return, until {date}, including that day: three years from filing, or two years from paying the tax if that is later.",
 
   "results.documents.return": "On the return",
   "results.documents.papers": "On your documents",
@@ -135,7 +135,8 @@ export const results = {
   "results.now.back": "By these figures, {amount} would come back to you.",
   "results.now.too_late": "By these figures, you paid {amount} too much.",
   "results.now.interest": "Interest is running on it.",
-  "results.now.interest_from": "Interest runs on what is not paid by {date}.",
+  "results.now.interest_unsure": "Interest may already be running on it.",
+  "results.now.interest_from": "Interest runs on what is still unpaid after {date}.",
   "results.now.nothing": "By these figures, nothing is left to pay or to refund.",
   "results.now.paid_in_full":
     "Paid in full: the {paid} you paid covered {tax} of tax and the earlier refund of {refund}, which had to go back.",
@@ -147,6 +148,7 @@ export const results = {
   "results.now.part.back": "{amount} would come back to you",
   "results.now.part.even": "nothing left to pay or to refund",
   "results.now.interest_unpaid": "That is still unpaid, and interest is running.",
+  "results.now.interest_unpaid_unsure": "That is still unpaid, and interest may already be running.",
   "results.now.may_change": "The questions still open can change this.",
   "results.now.amended":
     "The IRS says that an amended return can take up to 16 weeks. You can follow it at irs.gov/wmar.",
@@ -173,7 +175,9 @@ export const results = {
   "results.next.wait_amended":
     "Wait for your refund of {amount}. If it comes from an amended return, it can take up to 16 weeks. You can follow it at irs.gov/wmar.",
   "results.next.pay_by":
-    "Pay the {amount} by {date}, for example at irs.gov/payments. The IRS adds interest to what is paid later.",
+    "Pay the {amount} by {date}, including that day, for example at irs.gov/payments. The IRS adds interest to what is paid later.",
+  "results.next.pay_soon":
+    "Pay the {amount} that is still open, for example at irs.gov/payments. Interest may already be running, so paying sooner can cost less.",
   "results.detail.title": "Details",
   "results.detail.none": "Nothing to compare yet",
   "results.detail.lines_one": "1 line differs",
@@ -247,11 +251,12 @@ export const results = {
     "Look at your state return too ({states}). If the federal figures change, it often has to be changed as well.",
   "amendment.step.attach_new": "Attach every form or schedule that belongs to it, and the papers behind the change.",
   "amendment.step.pay_by":
-    "Pay the {amount} by {date}, for example at irs.gov/payments. The IRS adds interest to what is paid later.",
+    "Pay the {amount} by {date}, including that day, for example at irs.gov/payments. The IRS adds interest to what is paid later.",
   "amendment.nothing": "By these figures, there is nothing to amend",
   "amendment.attached": "The amounts on {form}",
   "amendment.owed.ahead": "{amount} would have to be paid",
   "head.unpaid": "Tax of {amount} is still unpaid. Interest is running.",
+  "head.unpaid_unsure": "Tax of {amount} is still unpaid. Interest may already be running.",
   "head.unpaid_ahead": "Tax of {amount} is still to be paid.",
   "head.no_return": "Your return is not entered yet, so there is nothing to compare.",
   "head.left": "You seem to have left the US on {last_day}. TaxFill does not work out a year like this.",

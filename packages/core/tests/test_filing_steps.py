@@ -3,13 +3,14 @@ beside them, not from the code. Below, what ``file_and_pay`` says in English is 
 invented."""
 import re
 import sys
-from datetime import date
+from datetime import date, timedelta
 from itertools import product
 
 import pytest
 import test_checkup as filed_returns
 
 from hand_cases import load, settle
+from taxfill_core import checkup as home
 from taxfill_core import filing_steps as module
 from taxfill_core.checkup import CheckupFacts, FilingHistory, TaxPayment, _pack, amendment_draft
 from taxfill_core.compute import engine
@@ -75,9 +76,18 @@ CHOICE = Statement(
     citations=[Citation(source="IRS Pub. 519 (2025), ch. 1", url="https://www.irs.gov/pub/irs-prior/p519--2025.pdf")])
 
 
+def person(what, **more):
+    """Whose packet it is: a resident by days, one who came during the year, or a nonresident on December 31."""
+    status = "nonresident" if any(s.pack == "f1040nr" and s.role == "return" for s in what.sheets) else (
+        "dual_status" if any(s.role == "statement" for s in what.sheets) else "resident")
+    return CheckupFacts(year=what.year, residency=Residency(status=status, result={"is_lawful_permanent_resident": False}), **more)
+
+
 def steps(what, outcome=REFUND, **given):
-    return filing_steps(what, outcome=outcome, **{
-        "stamp": [], "state": "NY", "foreign": False, "paid_online": False, "deposit": True, "today": SEASON, **given})
+    history = FilingHistory(**{name: given.pop(name) for name in list(given) if name in FilingHistory.model_fields})
+    return filing_steps(what, outcome=outcome, history=history, **{
+        "stamp": [], "state": "NY", "foreign": False, "paid_online": False, "deposit": True, "today": SEASON,
+        "facts": person(what), **given})
 
 
 def every(done):
@@ -250,12 +260,29 @@ def test_a_balance_paid_online_leaves_no_check():
 def test_what_a_late_payment_costs():
     # Form 1040 instructions, p. 86: 5% and 1/2 of 1% a month, 25% at most, and $525 after 60 days.
     assert one(steps(SINGLE, OWED), "late_charges").params == {
-        "since": "2026-04-15", "filing_percent": 5, "payment_percent": 0.5, "most_percent": 25, "minimum": 525,
+        "since": "2026-04-15", "pay_by": "2026-04-15", "file_by": "2026-04-15", "extended": "2026-10-15", "abroad": None,
+        "later": [], "disaster": True, "filing_percent": 5, "payment_percent": 0.5, "most_percent": 25, "minimum": 525,
         "minimum_after_days": 60}
-    assert one(steps(NO_WAGES, OWED), "late_charges").params["since"] == "2026-06-15"
+
+    def when(what, **given):
+        params = one(steps(what, OWED, **given), "late_charges").params
+        return [params[name] for name in ("since", "pay_by", "file_by", "extended", "abroad")]
+    june, december = "2026-06-15", "2026-12-15"
+    assert when(NO_WAGES) == [june, june, june, december, None]
+    # Form 4868 is no more time to pay (Form 1040 instructions, p. 8); the two months abroad are, but for the interest (Pub. 54
+    # (12-2025), p. 6). A nonresident has no such months.
+    assert when(SINGLE, extended=True) == ["2026-04-15", "2026-04-15", "2026-10-15", None, None]
+    assert when(SINGLE, extended=False, foreign=True) == ["2026-04-15"] * 3 + [None, june]
+    assert when(NO_WAGES, extended=True, foreign=True) == [june, june, december, None, None]
+    # April 15, 2023 was a Saturday, and April 17 Emancipation Day: interest counts from the 15th, the penalties from the 18th.
+    assert when(NONRESIDENT.model_copy(update={"year": 2022}), today=date(2023, 3, 1))[:3] == ["2023-04-15", "2023-04-18", "2023-04-18"]
+    for day, late in ((15, False), (16, True)):
+        assert one(steps(SINGLE, OWED, today=date(2026, 4, day)), "late_charges").needed is late
     # Form 1040-X instructions, p. 3: interest from the first due date, the penalty 21 days after the bill.
     assert one(steps(AMENDED, OWED), "amended_charges").params == {
-        "since": "2026-04-15", "payment_percent": 0.5, "most_percent": 25, "days": 21}
+        "since": "2026-04-15", "later": [], "disaster": True, "payment_percent": 0.5, "most_percent": 25, "days": 21}
+    # A disaster is a question only while nobody has answered it.
+    assert not one(steps(AMENDED, OWED, disaster=False), "amended_charges").params["disaster"]
     assert "late_charges" not in codes(steps(AMENDED, OWED))
 
 
@@ -427,7 +454,9 @@ def days(done):
 @pytest.mark.parametrize("day, passed", [(14, False), (15, False), (16, True)])
 def test_the_due_date_counts_to_its_end(day, passed):
     done = steps(SINGLE, OWED, today=date(2026, 4, day))
-    assert one(done, "return_due").params == {"date": "2026-04-15", "passed": passed, "no_wages": False}
+    more = {"abroad": "2026-06-15", "extension": "2026-10-15", "disaster": None}   # what would make it later
+    assert one(done, "return_due").params == {"date": "2026-04-15", "passed": False, "unsure": passed, "no_wages": False,
+                                              "later": [{"why": why, "until": until} for why, until in more.items()]}
     assert ("notice_address" in codes(done)) is passed  # a past due return may answer a letter, an amended one at any time
     assert "notice_address" in codes(steps(AMENDED, today=date(2026, 4, day)))
 
@@ -435,7 +464,9 @@ def test_the_due_date_counts_to_its_end(day, passed):
 def test_the_due_date_alone_is_that_of_the_steps():
     # April 15, and June 15 for a nonresident without wages (Instructions for Form 1040-NR, p. 12).
     for what, day in ((SINGLE, date(2026, 4, 15)), (NONRESIDENT, date(2026, 4, 15)), (NO_WAGES, date(2026, 6, 15))):
-        assert [(d.code, d.date, d.passed) for d in (return_due(what, today) for today in (day, LATE))] == [
+        whose = ReturnFacts(year=2025, form="1040", filing_status="single", residency=person(what).residency)
+        given = what.model_copy(update={"facts": whose})
+        assert [(d.code, d.date, d.passed or d.unsure) for d in (return_due(given, today) for today in (day, LATE))] == [
             ("return_due", day, False), ("return_due", day, True)]
     # An estimate has no steps, but its day all the same.
     assert return_due(packet(sheet("f1040", "return", W2), goal="estimate"), SEASON).date == date(2026, 4, 15)
@@ -477,16 +508,17 @@ def test_a_weekend_moves_a_day_but_not_the_count(year, due, extended_due, deduct
     late = NO_WAGES.model_copy(update={"year": year})
     for extended, last in ((None, refund), (True, refund_if_extended)):
         done = steps(late, extended=extended, today=LATE)
-        assert days(done) == dict(
-            return_due=due, extended_due=extended_due, deductions_last_day=deductions, refund_claim=last)
+        asked = dict(extended_due=extended_due) if extended else {}     # nobody can ask for it any more
+        assert days(done) == dict(return_due=due, deductions_last_day=deductions, refund_claim=last) | asked
         assert one(done, "refund_claim").params["counted_from"][5:] == ("12-15" if extended else "06-15")
     unknown = AMENDED_NR.model_copy(update={"year": year, "sheets": [AMENDED_NR.sheets[0], *NO_WAGES.sheets]})
     assert days(steps(unknown, today=LATE)) == {"refund_claim": refund}
 
 
 def test_the_sixteen_months_of_a_corrected_form_1040nr():
-    """Pub. 519 (2025), p. 50. Only in place of a Form 1040: whoever had filed a Form 1040-NR in time has met it."""
-    for sheets, day in ((AMENDED_NR.sheets, "2027-08-15"), ([AMENDED_NR.sheets[0], *NO_WAGES.sheets], "2027-10-15")):
+    """Pub. 519 (2025), p. 50. Only in place of a Form 1040: whoever had filed a Form 1040-NR in time has met it. Without wages
+    too, because no text says that the day in June holds for a return on Form 1040."""
+    for sheets, day in ((AMENDED_NR.sheets, "2027-08-15"), ([AMENDED_NR.sheets[0], *NO_WAGES.sheets], "2027-08-15")):
         for form, outcome in product(("1040", "1040-NR"), (REFUND, OWED)):
             step = next((s for s in steps(corrected(form, sheets), outcome).dates if s.code == "deductions_day_corrected"), None)
             assert (step and (step.params["date"], step.needed)) == ((day, False) if form == "1040" else None)
@@ -500,11 +532,22 @@ def test_the_wages_of_either_part_of_a_split_year_count():
 
 
 def test_what_the_days_say_beside_the_date():
-    done = steps(SINGLE, foreign=True, today=date(2026, 6, 16))
-    assert one(done, "extended_due").params == {"date": "2026-10-15", "passed": False, "ask_by": "2026-04-15"}
-    assert one(done, "abroad_extension").params == {"date": "2026-06-15", "passed": True, "later": "2026-10-15"}
+    done = steps(SINGLE, foreign=True)
+    asked = one(done, "extended_due").params
+    assert [asked[name] for name in ("date", "passed", "unsure", "ask_by")] == ["2026-10-15", False, False, "2026-04-15"]
+    assert one(done, "abroad_extension").params == {"date": "2026-06-15", "extended": "2026-10-15"}
+    # 26 CFR 1.6081-5 and Form 4868 are more time to file, so the tax stays in reach for as much longer: IRC 6511(b)(2)(A).
     assert one(done, "refund_claim").params == {
-        "date": "2029-04-17", "passed": False, "counted_from": "2026-04-15", "if_on_time": False}
+        "date": "2029-04-17", "passed": False, "unsure": False, "counted_from": "2026-04-15", "if_on_time": False, "weekend": True,
+        "later": [{"why": "abroad", "until": "2029-06-15"}, {"why": "extension", "until": "2029-10-15"},
+                  {"why": "disaster", "until": None}]}
+    # Afterwards they are no offers any more, but may have been taken.
+    for today, left in ((date(2026, 6, 15), ["abroad", "extension", "disaster"]), (date(2026, 6, 16), ["extension", "form_2350", "disaster"]),
+                        (date(2026, 10, 16), ["abroad_letter", "form_2350", "disaster"]), (date(2026, 12, 16), ["form_2350", "disaster"])):
+        done = steps(SINGLE, foreign=True, today=today)
+        due = one(done, "return_due").params
+        assert ([item["why"] for item in due["later"]], due["passed"], due["unsure"]) == (left, False, True)
+        assert set(codes(done.dates)) == {"return_due", "refund_claim"} | ({"abroad_extension"} if today.day == 15 else set())
     assert [one(steps(SINGLE, extended=e), "extended_due").needed for e in (None, True)] == [False, True]
     for what, no_wages in ((NO_WAGES, True), (NONRESIDENT, False), (ARRIVAL, False)):
         assert one(steps(what), "return_due").params["no_wages"] is no_wages
@@ -516,9 +559,9 @@ def test_what_the_days_say_beside_the_date():
     (date(2026, 7, 1), True, [("refund_claim", "2029-07-02", "2026-07-01", False)]),  # July 1, 2029 is a Sunday
     # Late: three years from that day, but tax withheld counts as paid on April 15 (IRC 6511(b)(2)(A), 6513(b)).
     (date(2026, 8, 3), False, [("refund_claim", "2029-08-03", "2026-08-03", False),
-                               ("refund_claim_prepaid", "2029-04-15", False)]),
+                               ("refund_claim_prepaid", "2029-04-15")]),
     (date(2026, 8, 3), None, [("refund_claim", "2029-08-03", "2026-08-03", False),
-                              ("refund_claim_prepaid", "2029-04-15", True)]),
+                              ("refund_claim_prepaid", "2029-04-15")]),
     # Nobody said when, or a day that cannot be: the last day if it was on time.
     (None, None, [("refund_claim", "2029-04-17", "2026-04-15", True)]),
     (None, True, [("refund_claim", "2029-04-17", "2026-04-15", True)]),
@@ -527,7 +570,8 @@ def test_what_the_days_say_beside_the_date():
 ])
 def test_the_last_day_of_a_claim(filed_on, extended, expected):
     done = steps(AMENDED, filed_on=filed_on, extended=extended, today=LATE)
-    assert [(s.code, *(v for k, v in s.params.items() if k != "passed")) for s in done.dates] == expected
+    said = [[s.params[name] for name in ("date", "counted_from", "if_on_time") if name in s.params] for s in done.dates]
+    assert [(s.code, *params) for s, params in zip(done.dates, said, strict=True)] == expected
     assert not any(s.params["passed"] for s in done.dates)
     for outcome in (OWED, EVEN):  # nothing to claim; what is owed has no last day, only interest
         assert steps(AMENDED, outcome, filed_on=filed_on, extended=extended, today=LATE).dates == []
@@ -536,42 +580,136 @@ def test_the_last_day_of_a_claim(filed_on, extended, expected):
 def test_a_claim_after_the_day_has_passed():
     for today, passed in ((date(2029, 4, 17), False), (date(2029, 4, 18), True)):
         for what in (SINGLE, AMENDED):
-            assert one(steps(what, today=today), "refund_claim").params["passed"] is passed
+            said = one(steps(what, extended=False, abroad=False, disaster=False, today=today), "refund_claim").params
+            assert (said["passed"], said["unsure"]) == (passed, False)
+    # Nobody said whether there was more time: over for some only.
+    said = one(steps(SINGLE, today=date(2029, 4, 18)), "refund_claim").params
+    assert (said["passed"], said["unsure"]) == (False, True) and "extension" in [item["why"] for item in said["later"]]
     # Tax paid later opens two years of its own, for that amount: June 1, 2030 is a Saturday.
     paid = (TaxPayment(kind="with_return", amount=300, paid_on=date(2026, 4, 15)),
             TaxPayment(kind="after_filing", amount=200, paid_on=date(2028, 6, 1)))
     later = one(steps(AMENDED, filed_on=date(2026, 4, 1), payments=paid, today=date(2029, 5, 1)), "refund_claim_payment")
-    assert later.params == {"date": "2030-06-03", "passed": False, "counted_from": "2028-06-01", "amount": 200}
+    assert later.params == {"date": "2030-06-03", "passed": False, "unsure": False, "later": [], "counted_from": "2028-06-01", "amount": 200}
     assert not later.needed
 
 
-@pytest.mark.parametrize("form, lines, behind", [
-    ("1040", dict(l1a=100), AMENDED), ("1040-NR", dict(l1a=100), AMENDED_NR),
-    ("1040-NR", dict(l24=30), packet(AMENDED_NR.sheets[0], *NO_WAGES.sheets))])
-@pytest.mark.parametrize("filed_on, extended", [
-    (date(2026, 3, 1), None), (date(2026, 5, 4), False), (date(2026, 9, 9), True), (date(2026, 11, 2), True),
-    (date(2026, 12, 21), False)])
-def test_a_claim_ends_on_the_day_the_checkup_names(form, lines, behind, filed_on, extended):
-    paid = [TaxPayment(kind="after_filing", amount=90, paid_on=date(2026, 12, 22))]
-    history = FilingHistory(filed_on=filed_on, extended=extended, payments=paid)
-    result = filed_returns.run(filed_returns.filed(form=form, **lines), CheckupFacts(year=2025), history, today=LATE)
-    assert days(steps(behind, filed_on=filed_on, extended=extended, payments=paid, today=LATE)) == {
-        d.code: d.date.isoformat() for d in result.deadlines if d.code.startswith("refund_claim")}
+# ── one calendar for the checkup and the steps ───────────────────────────────
+def said(d):
+    """A day of the checkup as a step has it."""
+    later = [{"why": x.why, "until": x.until and x.until.isoformat()} for x in d.later]
+    return {"date": d.date.isoformat(), "passed": d.passed, "unsure": d.unsure, "later": later}
 
 
-def test_the_two_months_of_someone_abroad():
-    """26 CFR 1.6081-5(a)(5): an extension of time to file for citizens and residents, so the tax withheld stays in reach for
-    two more months. Interest runs from April 15 all the same."""
+def of_step(step, today):
+    """A step's own, and what the checkup says: the steps leave out what would be over as well."""
+    assert all(item["until"] is None or item["until"] >= today.isoformat() for item in step.params["later"]), step
+    return {name: step.params[name] for name in ("date", "passed", "unsure", "later")}
+
+
+def still_ahead(day, today):
+    return day | {"later": [item for item in day["later"] if item["until"] is None or item["until"] >= today.isoformat()]}
+
+
+BY_DAYS, GREEN_CARD = {"is_lawful_permanent_resident": False}, {"is_lawful_permanent_resident": True}
+CITIZEN = Residency(status="resident", citizen=True)
+IMMIGRANT, RESIDENT = (Residency(status="resident", result=result) for result in (GREEN_CARD, BY_DAYS))
+SPLIT, AWAY = (Residency(status=status, result=BY_DAYS) for status in ("dual_status", "nonresident"))
+WAGES, NONE, ON_1099 = {"1a": 100}, {"1a": 0, "25a": 0}, {"1a": 0, "25a": 0, "25b": 60}
+SPOUSE = dict(status="mfj", spouse="resident")
+# residency, the form that was sent, its lines, and more about a couple
+PEOPLE = {
+    "citizen": (CITIZEN, "1040", WAGES, {}), "citizen, no wages": (CITIZEN, "1040", NONE, {}),
+    "green card": (IMMIGRANT, "1040", WAGES, {}), "H-1B": (RESIDENT, "1040", WAGES, {}),
+    "came during the year": (SPLIT, "1040", WAGES, {}),
+    "F-1 with wages": (AWAY, "1040-NR", WAGES, {}), "F-1, scholarship only": (AWAY, "1040-NR", NONE, {}),
+    "F-1, a bank withheld": (AWAY, "1040-NR", ON_1099, {}),
+    "couple, H-1B": (RESIDENT, "1040", WAGES, SPOUSE), "couple, one a citizen": (RESIDENT, "1040", WAGES, SPOUSE | {"spouse_us_person": True}),
+    "F-1 on the wrong form": (AWAY, "1040", WAGES, {}), "F-1 on the wrong form, no wages": (AWAY, "1040", NONE, {}),
+    "H-1B on the wrong form": (RESIDENT, "1040-NR", NONE, {}), "residency open": (None, "1040-NR", ON_1099, {}),
+    "residency open, wages": (None, "1040", WAGES, {}),
+}
+RIGHT = [name for name, (who, form, _, _) in PEOPLE.items() if who and (form == "1040-NR") == (who.status == "nonresident")]
+SENT = [date(2026, 3, 10), date(2026, 4, 15), date(2026, 4, 16), date(2026, 5, 20), date(2026, 6, 15), date(2026, 6, 16), date(2026, 8, 3),
+        date(2026, 10, 15), date(2026, 10, 16), date(2026, 12, 15), date(2026, 12, 21)]
+TIME = [dict(extended=e, abroad=a, disaster=d, disaster_until=date(2026, 11, 2) if d else None)
+        for e, a, d in product((None, False, True), (None, False, True), (None, False, True))]
+
+
+def sent_by(name, **more):
+    who, form, lines, couple = PEOPLE[name]
+    couple = dict(couple)
+    first = filed_returns.filed(status=couple.pop("status", "single"), form=form, **{f"l{line}": n for line, n in ({"24": 30} | lines).items()})
+    return first, CheckupFacts(year=2025, residency=who, **couple, **more)
+
+
+@pytest.fixture
+def owing(monkeypatch):
+    """The checkup names the day of the interest only for a return that it has worked again. Here always."""
+    those = home._that_concern
+    monkeypatch.setattr(home, "_that_concern", lambda dates, history, claim, unpaid: those(dates, history, claim, unpaid=True))
+
+
+@pytest.mark.parametrize("name", PEOPLE)
+def test_an_amended_return_has_the_days_of_the_checkup(name, owing):
+    """Whatever was answered, whenever it was sent, and whichever form is right: each day, whether it is over, and what would make
+    it later."""
+    first, facts = sent_by(name)
     paid = [TaxPayment(kind="after_filing", amount=90, paid_on=date(2026, 12, 22))]
-    asked = dict(filed_on=date(2026, 8, 3), extended=False, payments=paid, today=LATE)
-    history = FilingHistory(filed_on=date(2026, 8, 3), extended=False, abroad=True, payments=paid)
-    for form, behind, last in (("1040", AMENDED, "2029-06-15"), ("1040-NR", AMENDED_NR, "2029-04-15")):
-        found = days(steps(behind, abroad=True, **asked))
-        assert found["refund_claim_prepaid"] == last
-        result = filed_returns.run(filed_returns.filed(form=form, l1a=100), CheckupFacts(year=2025), history, today=LATE)
-        assert found == {d.code: d.date.isoformat() for d in result.deadlines if d.code.startswith("refund_claim")}
-    owed = [one(steps(AMENDED, OWED, abroad=abroad, **asked), "amended_charges").params["since"] for abroad in (None, True)]
-    assert owed == ["2026-04-15", "2026-04-15"]
+    behind = AMENDED_NR if facts.residency and facts.residency.status == "nonresident" else AMENDED
+    given, seen = behind.model_copy(update={"filed": first}), set()
+    for n, (time, on) in enumerate(product(TIME, SENT)):    # each day of sending meets each of the three
+        today = (LATE, date(2029, 4, 16), date(2029, 11, 20))[n % 3]
+        history = FilingHistory(filed_on=on, payments=paid, **time)
+        there = {(d.code, d.date.isoformat()): d for d in filed_returns.run(first, facts, history, today=today).deadlines}
+        claim = steps(given, facts=facts, today=today, **history.model_dump())
+        mine = {(s.code, s.params["date"]): of_step(s, today) for s in claim.dates if s.code.startswith("refund_claim")}
+        assert mine == {key: still_ahead(said(d), today) for key, d in there.items() if key[0].startswith("refund_claim")}, (on, time)
+        (interest,) = [d for (code, _), d in there.items() if code == "interest_from"]
+        owed = one(steps(given, OWED, facts=facts, today=today, **history.model_dump()), "amended_charges").params
+        assert (owed["since"], owed["later"], owed["disaster"]) == (
+            interest.date.isoformat(), said(interest)["later"], "disaster" in interest.params)
+        seen |= {code for code, _ in mine}
+    assert seen >= {"refund_claim", "refund_claim_prepaid"}
+
+
+@pytest.mark.parametrize("name", RIGHT)
+def test_a_first_return_has_the_days_that_the_checkup_gives_once_it_was_sent_today(name, owing):
+    first, facts = sent_by(name)
+    form = "f1040nr" if first.form == "1040-NR" else "f1040"
+    box = {f"filing_status.{first.filing_status}": True}
+    what = packet(sheet(form, "return", PEOPLE[name][2] | box), signers=ME)
+    for today, time in product(SENT, TIME):
+        done = steps(what, OWED, facts=facts, today=today, **time)
+        there = {d.code: d for d in filed_returns.run(first, facts, FilingHistory(filed_on=today, **time), today=today).deadlines}
+        mine = {s.code: s for s in done.dates}
+        code = "extended_due" if time["extended"] else "return_due"
+        if in_time := there.get("filed_on_time"):
+            assert mine[code].params["date"] == in_time.date.isoformat() and not (mine[code].params["passed"] or mine[code].params["unsure"])
+        else:
+            assert of_step(mine[code], today) == still_ahead(said(there[code]), today), (today, time)
+        charges = one(done, "late_charges").params
+        assert (charges["since"], charges["later"]) == (there["interest_from"].date.isoformat(), said(there["interest_from"])["later"])
+        assert charges["file_by"] == (in_time or there[code]).date.isoformat()
+
+        # The refund: what was withheld is in reach as long as for somebody who sent it today and claims it later. At the end
+        # of the three years the next working day counts for a first return (IRM 25.6.1.8.5).
+        claim = {s.code: s.params for s in steps(what, facts=facts, today=today, **time).dates if s.code.startswith("refund_claim")}
+        if not in_time and "refund_claim_prepaid" in there:
+            theirs = there["refund_claim_prepaid"]
+            assert claim["refund_claim"]["date"] == _weekday(theirs.date).isoformat()
+            assert not claim["refund_claim"]["passed"] and not theirs.passed
+        assert ("refund_claim_1099" in claim) == (PEOPLE[name][2] is ON_1099)
+        if "refund_claim_1099" in claim:    # April 15, or October 15 with Form 4868, and not that of a claim made later
+            assert claim["refund_claim_1099"]["date"] == ("2029-10-15" if time["extended"] else "2029-04-17") or time["disaster"]
+        if "refund_claim_1099" in claim and "refund_claim_1099" in there and not in_time:
+            assert claim["refund_claim_1099"]["date"] == _weekday(there["refund_claim_1099"].date).isoformat()
+
+
+def _weekday(day):
+    """In 2029: April 16 is Emancipation Day and September 3 Labor Day."""
+    while day.weekday() > 4 or day in (date(2029, 4, 16), date(2029, 9, 3)):
+        day += timedelta(days=1)
+    return day
 
 
 # ── the same facts as file_and_pay ───────────────────────────────────────────
@@ -796,7 +934,7 @@ def test_the_page_behind_each_step(code, outcome, given, books):
 
 # Steps for a case that the person may not be in, and what is good to know. What is not here has to be done.
 IF_SO = set("""cannot_sign updated_return_signature ip_pin nothing_to_pay refund_by_check cannot_pay_all no_us_bank
-    late_charges amended_charges wait_for_first_refund notice_address with_form_w7 private_delivery proof_of_mailing
+    amended_charges wait_for_first_refund notice_address with_form_w7 private_delivery proof_of_mailing
     state_return efile_possible paper_only follow_refund follow_amendment abroad_extension refund_claim_payment
     deductions_day_corrected""".split())
 
@@ -809,12 +947,12 @@ def test_what_has_to_be_done_and_what_only_in_some_cases():
             (dict(state="NY"), dict(state="PR"), dict(state=None, foreign=True)), (True, False), (True, False, None)):
         for step in every(steps(what, outcome, paid_online=online, extended=extended, today=date(2028, 12, 1),
                                 filed_on=date(2026, 8, 3), payments=[paid], **place)):
-            needed = {"pay_online": online, "extended_due": extended is True,
+            needed = {"pay_online": online, "extended_due": extended is True, "late_charges": True,
                       "look_up_address": step.params.get("why") != "territory",
                       "attach_income_forms": what.goal == "file" and what is not interest}
             assert step.needed is needed.get(step.code, step.code not in IF_SO), (step.code, step.params, what.sheets[0].key)
             seen.add(step.code)
-    assert seen >= IF_SO
+    assert seen | {"abroad_extension"} >= IF_SO and not one(steps(SINGLE, foreign=True), "abroad_extension").needed
 
 
 def corrected(form, sheets):
@@ -824,7 +962,7 @@ def corrected(form, sheets):
 def estimate(*papers, form="f1040", cells=W2, drafts=("f1040",), status="single"):
     """The return of 2026 with these papers, each a kind and who sends it."""
     facts = ReturnFacts(year=2026, form={"f1040": "1040", "f1040nr": "1040-NR"}[form], filing_status=status,
-                        residency=Residency(status="resident"), documents=[
+                        residency=Residency(status="resident" if form == "f1040" else "nonresident"), documents=[
                             FactDocument(id=f"d{i}", kind=paper.split()[0], payer=paper.partition(" ")[2])
                             for i, paper in enumerate(papers)])
     return Packet(goal="estimate", year=2026, sheets=[sheet(form, "return", cells)], facts=facts,
@@ -854,7 +992,7 @@ def test_every_code_comes_up_as_declared():
         for step in every(done):
             seen.add(step.code)
             assert set(step.params) == set(STEP_CODES[step.code]), step.code
-            assert all(c.url.startswith("https://www.irs.gov/") for c in step.citations)
+            assert all(c.url.startswith(("https://www.irs.gov/", "https://www.ecfr.gov/", "https://www.govinfo.gov/", "https://uscode.house.gov/")) for c in step.citations), step.citations
             assert step.citations or step.code in ("not_for_filing", "finish_first", "look_again"), step.code
             for name, value in step.params.items():
                 name = f"{step.code}.{name}" if f"{step.code}.{name}" in STEP_VALUES else name
@@ -894,7 +1032,8 @@ def test_the_estimate_of_a_year_that_nobody_can_file_yet():
         "W-2": "2027-02-01", "1042-S": "2027-03-15", "1099-B": "2027-02-16", "1099-DIV": "2027-02-16",
         "1099-INT": "2027-02-01", "1099-MISC": "2027-02-01", "1098-T": "2027-02-01"}
     assert one(done, "wait_for_final_forms").params == {"forms": ["f1040", "sched_a"]}
-    assert one(done, "return_due").params == {"date": "2027-04-15", "passed": False, "no_wages": False}
+    due = one(done, "return_due").params
+    assert (due["date"], due["passed"], due["unsure"], due["no_wages"]) == ("2027-04-15", False, False, False)
 
     for day, passed in ((1, False), (2, True)):
         later = one(steps(estimate("W-2"), today=date(2027, 2, day)), "wait_for_documents").params["documents"]
@@ -902,7 +1041,8 @@ def test_the_estimate_of_a_year_that_nobody_can_file_yet():
     # Nothing on paper, and every form final. A nonresident without wages has until June (i1040nr (2026) p. 8).
     done = steps(estimate(form="f1040nr", cells={"25g": 600}, drafts=()))
     assert codes(done) == ["not_for_filing", "look_again", "return_due"]
-    assert one(done, "return_due").params == {"date": "2027-06-15", "passed": False, "no_wages": True}
+    due = one(done, "return_due").params
+    assert (due["date"], due["passed"], due["unsure"], due["no_wages"]) == ("2027-06-15", False, False, True)
 
 
 def test_a_last_payment_for_the_year_while_it_still_counts():

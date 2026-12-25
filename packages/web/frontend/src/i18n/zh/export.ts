@@ -260,8 +260,13 @@ export const exporting: Record<keyof typeof english, string> = {
   "steps.state_amended": "如果州税也要更正，用的是州里自己的表格。",
   "steps.most_months": "Form 1042-S 上有预扣税时，最多可能要 {months} 个月。",
   "steps.no_wages": "这是没有美国工资的人用的较晚的日期。",
+  "steps.later": "什么情况下会更晚？",
+  "steps.weekend": "满三年的那天是周末或节假日。第一次提交的报税表，下一个工作日寄出也算。",
+  "steps.charges.extended": "如果申请过延期报税，晚提交的罚款从{extended}之后才开始算。",
+  "steps.charges.abroad": "如果你是美国公民或税务居民，而且在截止日那天住在美国和波多黎各以外并在那里工作，两项罚款都从{abroad}之后才开始算。",
+  "steps.charges.disaster": "国税局因灾害给了更多时间的地方，利息和罚款可能从更晚的日期起算。",
+  "paper_step.refund_claim_1099": "Form 1099 上预扣的税（第 25b 行），只有在{date}之前（含当天）提出，才有可能退回。即使报税表 6 月才截止，这笔税也算作 4 月 15 日交的。",
   "steps.if_on_time": "前提是第一份报税表是按时提交的。",
-  "steps.unless_extended": "如果当时延期了，日期会更晚。",
   "steps.link": "打开官方页面",
   "steps.range": "{from} 到 {to}",
   "steps.foot": "TaxFill，版本 {version}，{date}",
@@ -287,7 +292,7 @@ export const exporting: Record<keyof typeof english, string> = {
   "paper_step.no_us_bank": "支票必须由美国的银行付款。如果用外国的银行，可以电汇。",
   "paper_step.cannot_pay_all": "如果一次交不清：官方说明要求仍然按时提交，因为晚提交要另外收费。你可以向国税局申请分期付款。",
   "paper_step.late_charges":
-    "从{since}起算逾期：晚提交，每个月按没交的税收 {filing_percent}%；晚交税，每个月收 {payment_percent}%。两项各自最多 {most_percent}%，另外还有利息。晚提交超过 {minimum_after_days} 天的，至少收 {minimum}；如果没交的税比这还少，就收和它一样多的金额。国税局会算好并寄来账单，TaxFill 没有把它算进去。",
+    "没交的税从{since}起计利息。{pay_by}之后才交税的，每个月罚没交的税的 {payment_percent}%；{file_by}之后才提交报税表的，每个月罚 {filing_percent}%。两项各自最多 {most_percent}%。晚提交超过 {minimum_after_days} 天的，至少罚 {minimum}；如果没交的税比这还少，就罚和它一样多的金额。国税局会算好并寄来账单，TaxFill 没有把它算进去。",
   "paper_step.amended_charges":
     "没交的税从{since}起计利息。国税局会算好并寄来账单。如果收到账单后 {days} 天内没有交，每个月再收 {payment_percent}% 的罚款，最多 {most_percent}%。",
   "paper_step.refund_deposit": "请把报税表上的银行号码和银行给的信息逐位核对。如果国税局认可这份报税表，退税会存进这个账户。",
@@ -317,17 +322,15 @@ export const exporting: Record<keyof typeof english, string> = {
   "paper_step.follow_refund": "寄出大约 {weeks} 周之后，可以在国税局网站上查退税的进度。",
   "paper_step.follow_amendment":
     "寄出大约 {weeks} 周之后，可以在国税局网站上查更正申报的进度。处理一般要 {usual_weeks} 周，有时要 {most_weeks} 周。",
-  "paper_step.return_due": "提交报税表和交税：{date}。",
-  "paper_step.extended_due": "如果在{ask_by}之前申请了延期：{date}。延期的只是报税表，交税的日期不变。",
-  "paper_step.abroad_extension":
-    "如果你是美国公民或税务居民，而且在截止日那天住在美国和波多黎各以外并在那里工作：{date}，信封里要附一份说明。利息照算。如果在那之前又提交了 Form 4868：{later}。",
-  "paper_step.refund_claim": "要求这笔退税的最后一天：{date}。从{counted_from}起算。",
-  "paper_step.refund_claim_prepaid": "预扣的税和提前交的税，只有在{date}之前提出，才有可能退回。",
-  "paper_step.refund_claim_payment": "在那之后，到{date}为止，最多能退 {amount}，也就是你在{counted_from}交的税。",
-  "paper_step.deductions_last_day":
-    "Form 1040-NR 要在{date}之前提交，而且要赶在国税局来信说没有收到报税表之前，上面的扣除才算数。在那之后，只有预扣的税还算数。",
+  "paper_step.return_due": "提交报税表和交税：最晚{date}（含当天）。",
+  "paper_step.extended_due": "如果在{ask_by}之前（含当天）申请了延期：最晚{date}（含当天）。延期的只是报税表，交税的日期不变。",
+  "paper_step.abroad_extension": "如果你是美国公民或税务居民，而且在截止日那天住在美国和波多黎各以外并在那里工作：最晚{date}（含当天），信封里要附一份说明。利息照算。如果在那之前又提交了 Form 4868：{extended}。",
+  "paper_step.refund_claim": "要求这笔退税的最后一天：{date}（含当天）。从{counted_from}起算。",
+  "paper_step.refund_claim_prepaid": "预扣的税和提前交的税，只有在{date}之前（含当天）提出，才有可能退回。",
+  "paper_step.refund_claim_payment": "在那之后，到{date}为止（含当天），最多能退 {amount}，也就是你在{counted_from}交的税。",
+  "paper_step.deductions_last_day": "Form 1040-NR 要在{date}之前（含当天）提交，而且要赶在国税局来信说没有收到报税表之前，上面的扣除才算数。请提早寄出，让它在这一天之前寄到。在那之后，只有预扣的税还算数。",
   "paper_step.deductions_day_corrected":
-    "为稳妥起见，请在{date}之前寄出。Form 1040-NR 要在截止日期后的 16 个月内提交，上面的扣除才算数。如果当初按时交过 Form 1040，是否也受这个限制，官方文件没有写明。",
+    "Form 1040-NR 要在截止日期后的 16 个月内提交，也就是{date}之前（含当天），上面的扣除才算数。请提早寄出，让它在这一天之前寄到。如果当初按时交过 Form 1040，是否也受这个限制，官方文件没有写明。",
 
   "step_value.people.taxpayer": "你",
   "step_value.people.spouse": "你的配偶",

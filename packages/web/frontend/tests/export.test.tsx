@@ -277,6 +277,15 @@ test("no address and no way to pay before the person has said where they live an
   await waitFor(() => expect(sent.at(-1)!.body).toMatchObject({ state: null, foreign: true }));
 });
 
+test("a day that is over in the usual case says at once who has longer, and one that is ahead folds that away", async () => {
+  steps = () => ({ status: 200, body: fixture.steps_refund });
+  show(<StepsPage id="r_1" goal="file" />);
+  expect(await screen.findByText(en("results.dates.unsure"))).toBeVisible();
+  expect(screen.queryByText(en("steps.passed"))).toBeNull();
+  expect(screen.getAllByText(en("steps.later")).length).toBeGreaterThan(0);
+  expect(screen.getByText(en("steps.weekend"))).toBeVisible();
+});
+
 test("a packet that is stamped has no steps for signing or mailing", async () => {
   steps = () => ({ status: 200, body: fixture.steps_stamped });
   show(<StepsPage id="r_1" goal="file" />);

@@ -77,6 +77,7 @@ class Made:
     packet: Packet | None = None
     record: FiledRecord | None = None
     filed: FiledReturn | None = None
+    given: CheckupFacts | None = None  # what the checkup was worked out from
     checked: Checkup | None = None
     draft: AmendmentDraft | None = None
     typeset: Typeset | None = None
@@ -209,7 +210,7 @@ def _names(profile: Profile) -> dict[str, str]:
 
 def work_out(kind: str, goal: str, year: int, given: Given, today: date) -> Made:
     made = Made(kind=kind, goal=goal, year=year, problems=[], elsewhere=[], documents=given.documents, names=_names(given.profile),
-                record=given.record)
+                record=given.record, given=given.checkup)
     facts, problems, more = given.facts, given.problems, {}
     if kind == "new":
         if facts is not None:

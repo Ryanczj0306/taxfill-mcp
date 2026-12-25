@@ -359,38 +359,79 @@ export const returnCheck = {
   "deadline.return_due": "Day the return was due",
   "deadline.return_due.passed":
     "This day is over. If the return was sent later without an extension, or not at all, penalties and interest can be added. A late return can still be sent.",
-  "deadline.return_due.ahead": "A return filed until this day is on time.",
+  "deadline.return_due.unsure":
+    "This day is over. A return sent later was on time only if one of the points below applies to you and it was sent by the day given there. Otherwise penalties and interest can be added.",
+  "deadline.return_due.ahead": "A return sent by this day, including that day, is on time.",
   "deadline.interest_from": "Interest on unpaid tax runs from",
   "deadline.interest_from.passed":
-    "If tax for the year is still unpaid, interest has been running since this day, also with an extension. Paying sooner costs less.",
-  "deadline.interest_from.ahead": "Tax that is paid after this day costs interest, also with an extension.",
+    "If tax for the year is still unpaid, interest is running, also with an extension. Paying sooner costs less.",
+  "deadline.interest_from.unsure":
+    "If tax for the year is still unpaid, interest may already be running, also with an extension. It starts later if one of the points below applies to you.",
+  "deadline.interest_from.ahead":
+    "Interest runs on tax that is paid after this day, also with an extension.",
+  "deadline.interest_from.disaster": "In places where the IRS gave more time because of a disaster, it can start later.",
   "deadline.extended_due": "Last day with an extension",
   "deadline.extended_due.passed": "This day is over. An extension gave more time to file, but not more time to pay.",
+  "deadline.extended_due.unsure":
+    "This day is over. A return sent later was on time only if one of the points below applies to you and it was sent by the day given there. An extension gives more time to file, but not more time to pay.",
   "deadline.extended_due.ahead":
-    "This holds only if you asked for an extension on time. It gives more time to file, but not more time to pay.",
+    "If you asked for the extension on time, a return sent by this day, including that day, is on time. It gives more time to file, but not more time to pay.",
   "deadline.refund_claim": "Last day to claim a refund, counted from {counted_from}",
   "deadline.refund_claim.passed":
     "The three years from filing are over, so a claim under this rule comes too late. If you paid tax later, the two-year rule may still leave time for that payment. In special cases, such as serious illness or a disaster, there can be more time.",
+  "deadline.refund_claim.unsure":
+    "This day is over. A claim is still in time only if one of the points below applies to you and the day given there is not over. If you paid tax later, the two-year rule may still leave time for that payment. In special cases, such as serious illness or a disaster, there can be more time.",
   "deadline.refund_claim.ahead":
-    "An amended return that asks for money back has to be sent by this day, three years from filing. A return filed early counts as filed on the due date. In special cases, such as serious illness or a disaster, there can be more time. Sending it does not mean that the IRS will agree.",
+    "An amended return that asks for money back has to be sent by this day at the latest, including that day: three years from filing. A return filed early counts as filed on the due date. In special cases, such as serious illness or a disaster, there can be more time. Sending it does not mean that the IRS will agree.",
   "deadline.refund_claim_prepaid": "Earlier day for tax that was withheld or prepaid",
   "deadline.refund_claim_prepaid.passed":
-    "This day is over. The return was filed late, so tax withheld from pay or prepaid can no longer come back. A claim can still reach tax that you paid later.",
+    "This day is over. By the general rules, tax withheld from pay or prepaid can no longer come back. A claim may still reach tax that you paid later.",
+  "deadline.refund_claim_prepaid.unsure":
+    "This day is over. Tax withheld from pay or prepaid can still come back only if one of the points below applies to you and the day given there is not over. A claim may still reach tax that you paid later.",
   "deadline.refund_claim_prepaid.ahead":
-    "The return was filed late. To reach tax withheld from pay or prepaid, a claim has to be sent by this day.",
+    "For a return that was sent late: to reach tax withheld from pay or prepaid, a claim has to be sent by this day at the latest, including that day.",
+  "deadline.refund_claim_1099": "Earlier day for tax withheld on a Form 1099",
+  "deadline.refund_claim_1099.passed":
+    "This day is over. By the general rules, tax withheld on a Form 1099 (line 25b) can no longer come back. For other tax, the other days in this list count.",
+  "deadline.refund_claim_1099.unsure":
+    "This day is over. Tax withheld on a Form 1099 (line 25b) can still come back only if one of the points below applies to you and the day given there is not over.",
+  "deadline.refund_claim_1099.ahead":
+    "Tax withheld on a Form 1099 (line 25b), for example by a bank or a broker, counts as paid on April 15, also where the return was due in June. To reach it, a claim has to be sent by this day at the latest, including that day.",
   "deadline.refund_claim_payment": "Last day to claim back a payment made on {counted_from}",
   "deadline.refund_claim_payment.passed":
     "The two years from this payment are over, so it can no longer be claimed back under this rule.",
   "deadline.refund_claim_payment.ahead":
-    "Two years from this payment. At most {amount_limit} can be claimed back under this rule.",
+    "A claim for this payment has to be sent by this day at the latest, including that day: two years after it was paid. At most {amount_limit} can be claimed back under this rule.",
   "deadline.fica_claim": "Last day to claim Social Security and Medicare tax back",
   "deadline.fica_claim.passed":
     "This day is over, so a claim to the IRS with Form 843 comes too late under the general rule. You can still ask the employer.",
   "deadline.fica_claim.ahead":
-    "Ask the employer first, and leave time for Form 843. This day does not depend on your tax return.",
+    "Ask the employer first, and leave time for Form 843. It has to be sent by this day at the latest, including that day. This day does not depend on your tax return.",
   "deadline.filed_on_time": "Last day to send the return",
   "deadline.filed_on_time.passed": "You sent it on {filed_on}, in time.",
   "deadline.filed_on_time.ahead": "You sent it on {filed_on}, in time.",
+  "deadline.later.nonresident":
+    "You were a nonresident for tax and had no wages that US income tax has to be withheld from.",
+  "deadline.later.wages": "You had no wages that US income tax has to be withheld from.",
+  "deadline.later.other_form":
+    "The June date for nonresidents without wages that US income tax has to be withheld from also holds when Form 1040 was sent instead of Form 1040-NR. No official text says whether it does.",
+  "deadline.later.extension": "You had asked for more time to file (Form 4868) by the day the return was due.",
+  "deadline.later.abroad":
+    "When the return was due, you were a US citizen or tax resident and lived and worked outside the United States and Puerto Rico.",
+  "deadline.later.abroad_residency":
+    "You were a US citizen or tax resident, so living abroad gave you two more months.",
+  "deadline.later.abroad_left":
+    "You still counted as a US tax resident when the return was due. No official text says whether that holds for somebody who had left the US for good by then.",
+  "deadline.later.abroad_letter":
+    "You were a US citizen or tax resident, lived and worked abroad, had asked for more time with Form 4868, and before that time was over asked the IRS by letter for two more months. The IRS answers such a letter only when it says no.",
+  "deadline.later.form_2350":
+    "You were a US citizen or tax resident abroad, and the IRS approved your Form 2350, which gives more time. How much later the day is depends on that approval.",
+  "deadline.later.disaster":
+    "The IRS gave the place where you live more time because of a disaster. How much later the day is depends on its notice.",
+  "deadline.later.disaster_payment": "The notice about the disaster also gives more time to pay the tax.",
+  "deadline.later.weekend":
+    "The next working day may still count, because this day falls on a weekend or a holiday. The IRS says so only for a first return that is sent at the very end of the three years. It says nothing about an amended return, so do not rely on the later day.",
+  "deadline.later.together": "More than one of these is true.",
 
   // The money
   "total.no_difference": "No difference in the federal totals.",
@@ -411,6 +452,8 @@ export const returnCheck = {
   "total.note.claim_time_passed": "By the general rules, the time to claim this back has passed.",
   "total.note.claim_limited":
     "By the general rules, at most {limit} of this can still be claimed back. The time for the rest has passed.",
+  "total.note.claim_may_be_late":
+    "By the earliest day, the time for this claim, or for part of it, is already over. Under “Dates” in the results you can see what would give you more time.",
   "total.note.payment_may_hold_interest":
     "You paid about {amount} more than the tax. That may have been interest or a penalty. Until you say how much, it is not counted as money due back.",
   "total.note.interest_not_answered":
@@ -488,11 +531,17 @@ export const returnCheck = {
   "unable.filed_date_impossible":
     "The filing date does not fit this year. It has to be after December 31 of the tax year, and not in the future.",
   "unable.filed_just_after_due":
-    "You entered {filed_on}, just after the due date ({due}). If that is the day the IRS accepted an electronic return, look up the day it was sent: the sending day decides whether it was on time.",
+    "You entered {filed_on}, just after {due}. If that is the day the IRS accepted an electronic return, look up the day it was sent: the sending day decides whether it was on time.",
   "unable.extension_unknown":
-    "It is not known whether you had an extension. For a return filed late, it can move the last day for a refund.",
+    "It is not known whether you had an extension. The dates here count without one. With one, the return may have been on time, and some days for a refund are later.",
+  "unable.abroad_unknown":
+    "It is not known whether you lived and worked outside the United States when the return was due. US citizens and tax residents then had two more months to send it, and could ask for still more.",
+  "unable.abroad_not_counted":
+    "You said that you lived and worked outside the United States when the return was due. The two more months for that are for US citizens and tax residents. By your answers you were a nonresident, so the dates here stay the same.",
+  "unable.disaster_unknown":
+    "It is not known whether the IRS gave the place where you live more time because of a disaster, or until when. With more time, the return may have been on time, and other days here can be later too.",
   "unable.due_date_depends_on_wages":
-    "The due date of Form 1040-NR depends on whether you had pay with tax withheld. Lines 1a and 25a are not known.",
+    "For a nonresident, the day the return was due depends on whether you had wages that US income tax has to be withheld from. Lines 1a and 25a are not known.",
   "unable.totals_not_read": "Line {lines} of the return is not known, so the refund or amount owed is missing here.",
   "unable.payment_with_return_unknown":
     "It is not known what you paid with the return. Without it, what is still open cannot be worked out.",
@@ -514,6 +563,8 @@ export const returnCheck = {
   "unable.document_line_not_read": "{check}: not compared, because this is not entered from your return: {lines}.",
   "unable.first_year_choice_late":
     "Your return was sent on {filed_on}, after its last day ({due}). Whether the First-Year Choice still counts then is a question for a tax professional.",
+  "unable.first_year_choice_may_be_late":
+    "By what is known here, your return was sent on {filed_on}, after its last day ({due}). It was on time only if you had more time, for example with an extension. If it was late, whether the First-Year Choice still counts is a question for a tax professional.",
   "unable.scholarship_above_tuition":
     "On {document_id}, your scholarship was {amount} more than your tuition. What paid for living costs is usually taxable, and TaxFill cannot see it on your return.",
 
@@ -616,7 +667,15 @@ export const returnCheck = {
   "history.extended": "Did you ask for more time to file (Form 4868)?",
   "history.abroad": "Were you living and working outside the United States on {due}?",
   "history.abroad_help":
-    "This means that your home and your main place of work were both outside the United States and Puerto Rico, or that you were on military duty there. A trip does not count. Such a person has two more months to send the return and attaches a statement that says so. For a joint return it is enough if this was true for one of you.",
+    "This means that your home and your main place of work were both outside the United States and Puerto Rico, or that you were on military duty there. A trip does not count. US citizens and tax residents then had two more months to send the return, with a statement attached that explains this, and could ask for still more time. For a joint return it is enough if this is true for one of you.",
+  "history.abroad_not_counted":
+    "The two more months are only for US citizens and tax residents. By your answers you were a nonresident, so this answer does not change any date.",
+  "history.disaster": "Did the IRS give people where you live more time for the {year} return, because of a disaster?",
+  "history.disaster_help":
+    "After a storm, a flood or a fire, the IRS gives some places more time. Its notices name the places, the returns and the new day. Answer yes if one of them covers the place where you live, or where your tax preparer or your papers are, and the last day you had for this return ({last}).",
+  "history.disaster_until": "The new day in that notice",
+  "history.disaster_until_help":
+    "The last day to send the return, as the notice gives it. Leave this blank if you do not know it.",
   "history.joint_statement": "Did your joint return have the signed statement?",
   "history.joint_statement_help":
     "A couple in which one spouse is not a US citizen or tax resident can file together only with a statement that both sign. It says that both choose to be treated as US residents (section 6013).",
@@ -738,6 +797,8 @@ export const returnCheck = {
   "results.dates.title": "Dates",
   "results.dates.rule": "These are the general rules. They do not say that a refund will be paid.",
   "results.dates.passed": "This day has passed",
+  "results.dates.unsure": "This day has passed, but see below",
+  "results.dates.later": "This day is later if one of these is true for you:",
   "results.unable.title": "What could not be checked",
   "results.unable.intro": "These parts are open. A difference could still be there.",
   "amendment.title": "Draft of an amendment",
@@ -800,7 +861,8 @@ export const returnCheck = {
   "next.enter_trips":
     "Enter the dates you were in the US in {year}. They tell from which day the First-Year Choice could count.",
   "next.confirm_lines": "Fill in or confirm the lines of your return that are still open. Have your copy at hand.",
-  "next.add_history": "Add what happened after you sent the return: payments, refunds, letters from the IRS.",
+  "next.add_history":
+    "Add what is still open about your return: payments, refunds, letters from the IRS, or whether you had more time to file.",
   "next.check_entries":
     "Compare the amounts here with your papers. A difference can also come from a typing mistake here.",
   "next.read_draft": "Read what an amended return would say. The draft is only for you and is not sent anywhere.",

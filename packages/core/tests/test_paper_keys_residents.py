@@ -113,7 +113,7 @@ def material(name):
         assert draft.missing == []
         packet = build_packet("amend", facts, result.computed, paper=paper, amendment=draft, filed=was, profile=profile)
         outcome = Outcome(kind="refund", amount=draft.result.bottom_line)
-        told = {"filed_on": history.filed_on, "extended": False, "payments": history.payments, "today": hand_cases.TODAY}
+        told = {"history": history, "today": hand_cases.TODAY}
     else:
         done = compute_return(facts)
         packet, outcome = build_packet("file", facts, done, paper=paper, profile=profile), done.outcome

@@ -204,6 +204,14 @@ def amendment_claim_over(root: Path) -> dict:
     return _in_june_2029(root).ok("POST", "checkup/amendment")
 
 
+def checkup_claim_may_be_late(root: Path) -> dict:
+    return _sent_in_august(root).get("checkup")
+
+
+def amendment_claim_may_be_late(root: Path) -> dict:
+    return _sent_in_august(root).ok("POST", "checkup/amendment")
+
+
 def checkup_split_year(root: Path) -> dict:
     """On F-1 until March 31, on H-1B from April 1, and the standard deduction taken all the same."""
     story = Checkup(root)
@@ -454,6 +462,16 @@ def _in_june_2029(root: Path) -> Checkup:
     return story
 
 
+def _sent_in_august(root: Path) -> Checkup:
+    """The gate story, sent on August 20, 2026, and nobody has said whether there was more time. On June 1, 2029 the 6,200 withheld
+    are out of reach since April 15, but with Form 4868 not before October 15."""
+    story = gate(root)
+    story.history(**{**FILED_LATE, "filed_on": "2026-08-20", "extended": None,
+                     "payments": [{"kind": "with_return", "amount": "215", "paid_on": "2026-08-20"}]})
+    story.client = client_for(root, today=lambda: date(2029, 6, 1))
+    return story
+
+
 def _arrived(root: Path) -> Checkup:
     story = Checkup(root)
     story.household()
@@ -468,7 +486,8 @@ STORIES = (
     checkup_fica_found, checkup_first_year_choice, amendment, amendment_missing, amendment_other_form, amendment_back_to_1040,
     questions_filing_status, questions_without_w2, checkup_statement_unknown, checkup_two_nonresidents,
     amendment_two_nonresidents, checkup_owed, amendment_owed, checkup_changed_by_irs, amendment_already_changed, checkup_claim_over,
-    amendment_claim_over, checkup_split_year, checkup_nonresident_investments, checkup_children, checkup_fica_repaid,
+    amendment_claim_over, checkup_claim_may_be_late, amendment_claim_may_be_late, checkup_split_year,
+    checkup_nonresident_investments, checkup_children, checkup_fica_repaid,
     checkup_nothing_entered, checkup_unpaid, checkup_interest_untold, checkup_kept_for_next_year, checkup_extension_added,
     checkup_treaty_undecided, amendment_treaty_undecided, checkup_refund_too_large, amendment_refund_too_large,
     checkup_other_status, amendment_other_status, amendment_open_lines, checkup_spouse_sent_one_too, amendment_spouse_sent_one_too)
@@ -501,6 +520,7 @@ STEPS = {
     "owed": "check_entries read_draft pay_balance",
     "changed_by_irs": "keep_papers",
     "claim_over": "check_entries ask_professional",
+    "claim_may_be_late": "add_history check_entries read_draft",
     "split_year": "add_history check_entries pay_balance ask_professional",     # the share of Social Security tax until March
     "nonresident_investments": "settle_treaty add_history check_entries",       # line 23a is blank, so there was no Schedule NEC
     "children": "add_history check_entries",                                    # nor a Schedule 1, by line 10
@@ -558,6 +578,14 @@ def test_the_fixtures_show_what_their_names_say():
     assert [m["code"] for m in saved["amendment_already_changed"]["missing"]] == ["already_changed"]
     assert {n["code"] for v in ("checkup_claim_over", "amendment_claim_over") for n in saved[v].get("notes", saved[v].get("totals", {}).get(
         "notes", []))} == {"claim_time_passed"}
+    # 600 too much. The 215 paid with the return can come back until August 20, 2029, the rest only with more time.
+    late = {d["code"]: (d["date"], d["passed"], d["unsure"], [x["why"] for x in d["later"]]) for d in saved["checkup_claim_may_be_late"]["deadlines"]}
+    assert late == {"return_due": ("2026-04-15", False, True, ["abroad", "extension", "form_2350", "disaster"]),
+                    "refund_claim": ("2029-08-20", False, False, []),
+                    "refund_claim_prepaid": ("2029-04-15", False, True, ["weekend", "abroad", "extension", "form_2350", "disaster"])}
+    assert [[n["code"] for n in notes] for notes in (
+        saved["checkup_claim_may_be_late"]["totals"]["notes"], saved["amendment_claim_may_be_late"]["notes"])] == [["claim_may_be_late"]] * 2
+    assert saved["amendment_claim_may_be_late"]["result"]["bottom_line"] == "600.00"
     assert reasons["checkup_split_year"]["12e"] == ["no_standard_deduction_split_year"]
     assert saved["checkup_split_year"]["fica"]["findings"][0]["params"]["periods"] == [{"start": "2025-01-01", "end": "2025-03-31"}]
     # What the calculator does not compare does not keep the checkup of a split year open for good.
