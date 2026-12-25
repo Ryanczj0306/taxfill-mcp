@@ -58,6 +58,7 @@ class Person:
     dependent: bool | None = None
     released: bool = False  # the other parent claims this child, by Form 8332
     taken: bool = False  # somebody else claims this person, and by right
+    shared: bool = False  # supported by several, none above half, who agreed in writing: a dependent, and no home for the status
     kept: bool = False  # somebody else listed this child, and not by right: it stays the filer's
     claim: str = ""  # which rule decides who can claim: CLAIMS. The words of "can_be_claimed" follow it
     why: str = ""  # the question whose answer keeps the person from being a dependent
@@ -136,6 +137,11 @@ def look(year: int, key: str, row: Dependent, filers: Sequence[date], ask: Ask, 
             said = ask(question, key)
             if said is None:
                 return p
+            if question == "paid_most_support" and not said:  # "Multiple support agreements", p. 21; Form 2120
+                said = agreed = ask("multiple_support", key)
+                if agreed is None:
+                    return p
+                p.shared = bool(agreed)
             if said is not wanted:
                 return no(question)
         if relation not in _RELATED and not p.lived:
@@ -173,8 +179,8 @@ def keeps_home_for(people: Iterable[Person], ask: Ask, *, own_child: bool = Fals
     open_ = False
     at_home, parents = False, []
     for p in people:
-        if own_child and p.relation is not None and p.relation not in OWN_CHILD:
-            continue
+        if p.shared or own_child and p.relation is not None and p.relation not in OWN_CHILD:
+            continue  # "any person you claimed as a dependent under a multiple support agreement": p. 14, Tests 1 and 2
         if p.relation is None:
             open_ = open_ or p.row.born is None or p.dependent is None or p.qualifying is None
             continue

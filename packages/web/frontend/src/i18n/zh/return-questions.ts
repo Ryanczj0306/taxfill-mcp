@@ -193,8 +193,13 @@ export const returnQuestions: Record<keyof typeof english, string> = {
   "q.paid_most_support.name": "这个人靠谁生活",
   "q.paid_most_support.prompt": "{year} 年，{name}一半以上的开销是由你负担的吗？",
   "q.paid_most_support.help":
-    "开销包括吃饭、住房、衣服、看病等。{name}自己出的钱、别人和政府给的帮助，也都要算进总数。如果几个人一起供养，谁都没有超过一半，只有在其他人书面同意由你申报时（Form 2120），才选“是”。",
+    "开销包括吃饭、住房、衣服、看病等。{name}自己出的钱、别人和政府给的帮助，也都要算进总数。如果几个人一起供养，谁都没有超过一半，就选“否”，接下来会问到这种情况。",
   "q.paid_most_support.why": "除了你自己的“符合条件的孩子”，受抚养人要主要靠你供养。",
+  "q.multiple_support.name": "和别人一起供养",
+  "q.multiple_support.prompt": "{year} 年，{name}是不是由你们几个人一起供养，而且其他人书面同意由你来报{name}？",
+  "q.multiple_support.help":
+    "下面几点都符合才选“是”：你们加起来负担了一半以上的开销，没有人单独负担超过一半，而且你负担了 10% 以上。其他负担超过 10%、本来也可以报{name}的人，都要签字说明自己不报。报税时要附上 Form 2120。",
+  "q.multiple_support.why": "这样{name}可以算你的受抚养人，但不能让你用“户主”（Head of household）身份。",
   "q.released_to_other_parent.name": "和另一位家长的约定",
   "q.released_to_other_parent.prompt": "{year} 年，你是不是用 Form 8332 或类似的签字声明，让另一位家长申报{name}？",
   "q.released_to_other_parent.help": "适用于已经离婚、分居，或者在这一年最后六个月一直分开住的父母。",

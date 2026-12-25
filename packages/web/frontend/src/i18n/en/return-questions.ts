@@ -225,8 +225,14 @@ export const returnQuestions = {
   "q.paid_most_support.name": "Who pays for the person",
   "q.paid_most_support.prompt": "Did you pay for more than half of {name}’s support in {year}?",
   "q.paid_most_support.help":
-    "Support is food, housing, clothing, medical care and the like. What {name} paid counts too, and so does help from others and from the state. If several of you share the support and nobody pays more than half, answer yes only if the others agree in writing that you list this person (Form 2120).",
+    "Support is food, housing, clothing, medical care and the like. What {name} paid counts too, and so does help from others and from the state. If several of you share the support and nobody pays more than half, answer no: that is asked next.",
   "q.paid_most_support.why": "Apart from your own qualifying child, a dependent is someone whom you mostly support.",
+  "q.multiple_support.name": "Support shared with others",
+  "q.multiple_support.prompt": "Did several of you share {name}’s support in {year}, and do the others agree in writing that you list {name}?",
+  "q.multiple_support.help":
+    "Answer yes only if all of this is true: together you paid for more than half of the support, nobody paid for more than half alone, and you paid for more than 10%. Everybody else who paid for more than 10% and could list {name} too has to sign that they will not. This goes with the return on Form 2120.",
+  "q.multiple_support.why":
+    "{name} can then be your dependent, but cannot give you the filing status Head of household.",
   "q.released_to_other_parent.name": "Agreement with the other parent",
   "q.released_to_other_parent.prompt":
     "Do you let the other parent list {name} for {year}, with Form 8332 or a similar signed statement?",

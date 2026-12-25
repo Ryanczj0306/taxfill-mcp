@@ -43,7 +43,7 @@ NOTE_CODES = frozenset({
     "education_credits_not_on_separate_return", "eic_spouse_was_nonresident", "employer_number_needed", "fbar_due", "fbar_not_decided",
     "federal_public_benefit_not_paid",
     "first_year_choice_available", "first_year_choice_closed", "first_year_choice_statement_needed", "flat_local_tax_not_deducted",
-    "foreign_tax_credit_not_claimed", "foreign_tax_over_the_tax_is_lost", "form_8843_goes_with_it", "form_8938_not_checked",
+    "foreign_tax_credit_not_claimed", "foreign_tax_over_the_tax_is_lost", "form_2120_needed", "form_8843_goes_with_it", "form_8938_not_checked",
     "gains_not_from_us_sources", "gains_not_taxed_under_183_days", "gifts_without_itemizing", "interest_not_taxed",
     "itemized_larger_than_standard", "main_home_not_answered", "new_york_insurance_not_deducted", "newer_paystub_exists",
     "niit_state_tax_not_deducted", "no_net_gain", "not_a_dependent",

@@ -532,6 +532,8 @@ person checks, signs and files.
   - *Who can list a child* goes by rules, not by who listed the child first. A mother whose former husband lists their son without
     her signed Form 8332 keeps the claim ($3,250 on $52,000 of wages), and so does a grandmother whose daughter does not list the
     grandchild and has less income.
+  - *A parent whom several people support* under a signed agreement (Form 2120) is a dependent and brings $500, but never Head of
+    household ($1,050 on $64,000 of wages). This is a question of its own now.
   - *Married to a nonresident, and head of household:* the deductions for tips, overtime and seniors, and the credits for care,
     education and low income, were given although the law still sees a married person.
   - *A spouse who died before turning 65* counted as 65, by the year of birth alone. The day is now asked for when it decides.

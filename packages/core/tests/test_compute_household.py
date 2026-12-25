@@ -25,7 +25,7 @@ from test_compute_facts import TOLD, a, alien, plain
 DAY = {2025: date(2026, 4, 1), 2026: date(2027, 2, 1)}
 MEXICO, HERE = "canada_mexico", "us"
 QUICK = {**ORDINARY, "lived_with_you": True, "can_be_claimed": True, "blind": False, "citizen_or_work_authorized": True, "citizen_or_qualified_alien": True, "has_itin_or_atin": True,
-         "full_time_student": False, "permanently_disabled": False, "income_under_limit": True, "paid_most_support": True,
+         "full_time_student": False, "permanently_disabled": False, "income_under_limit": True, "paid_most_support": True, "multiple_support": False,
          "released_to_other_parent": False, "who_comes_first": "neither", "separated_from_spouse": False, "apart_last_six_months": False,
          "resident_all_year": True, "unlisted_child": False, "lived_with_you_in_us": True, "placed_by_agency": True}
 
@@ -168,6 +168,28 @@ def test_three_who_fail_one_test_each(tmp_path, year, back):
     assert (done.filing_status, got) == ("single", back)
     assert [n.params["question"] for n in done.notes if n.code == "not_a_dependent"] == [
         "income_under_limit", "income_under_limit", "joint_return"]
+
+
+@both(945, 1021)
+@pytest.mark.parametrize("lives_here", [True, False])
+def test_a_mother_whom_brothers_and_sisters_support_together(tmp_path, year, back, lives_here):
+    # A dependent by Form 2120, for 500, and no home for the status (Instructions for Form 1040 (2025), p. 14, Test 1 and Test 2,
+    # 1c). 64,000 single: 48,250 -> 1,192.50 + 12% x 36,325 = 5,551.50, row 5,555; 5,055. 2026: 47,900 -> 1,240 + 12% x 35,500 =
+    # 5,500, row 5,503; 5,003. 6,000 withheld (2026: 6,024).
+    said = {"dependent_1.paid_most_support": False, "dependent_1.multiple_support": True, "dependent_1.lived_with_you": lives_here}
+    given = person(row("parent", "1950-01-02"), year=year, wages=64000, withheld=6000 if year == 2025 else 6024, says=said)
+    done, got, seen = worked(tmp_path, given)
+    assert (done.filing_status, got) == ("single", back) and "form_2120_needed" in notes(done)
+    assert not {q for q in seen if "home_cost" in q}
+
+
+@both(445, 521)
+def test_support_that_is_shared_without_a_paper(tmp_path, year, back):
+    given = person(row("parent", "1950-01-02"), year=year, wages=64000, withheld=6000 if year == 2025 else 6024, says={
+        "dependent_1.paid_most_support": False})
+    done, got, _ = worked(tmp_path, given)
+    assert (done.filing_status, got) == ("single", back)
+    assert ("not_a_dependent", {"person": "dependent_1", "question": "paid_most_support"}) in [(n.code, n.params) for n in done.notes]
 
 
 def test_a_young_child_at_home_brings_few_questions(tmp_path):

@@ -62,6 +62,7 @@ QUESTIONS: tuple[Question, ...] = (
     _q("joint_return"),                         # files one, and not only for a refund of withheld tax
     _q("income_under_limit"),
     _q("paid_most_support"),
+    _q("multiple_support"),                     # after a no: Form 2120, the others agreed in writing
     _q("released_to_other_parent"),             # Form 8332, or the like
     Question("who_comes_first", "choice", people.FIRST, people.FIRST),  # of an own child at home, after two times no
     _q("permanently_disabled"),

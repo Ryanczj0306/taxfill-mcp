@@ -261,6 +261,9 @@
    "foreign_tax_over_the_tax_is_lost": [
     "amount"
    ],
+   "form_2120_needed": [
+    "person"
+   ],
    "form_3520_due": [],
    "form_8843_goes_with_it": [],
    "form_8938_not_checked": [],
@@ -1568,6 +1571,12 @@
   {
    "id": "mortgage_insurance_premiums",
    "control": "money",
+   "options": [],
+   "stored": true
+  },
+  {
+   "id": "multiple_support",
+   "control": "yes_no",
    "options": [],
    "stored": true
   },

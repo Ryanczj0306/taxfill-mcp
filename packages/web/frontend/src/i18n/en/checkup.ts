@@ -314,6 +314,8 @@ export const checkup = {
     "By your answers, {person} is not your dependent this year and is left out of that list. The answer that decides it: {question}.",
   "note.claim_stays_with_you":
     "{person} counts for you here, although you answered that you cannot list {person}. {person} lived with you for more than half of the year, and you signed no Form 8332. Nothing you answered puts somebody else first. If someone else listed {person} too, the IRS may ask both of you for proof.",
+  "note.form_2120_needed":
+    "Several of you support {person}, so the return needs Form 2120, which names the others. Keep the statements they signed. TaxFill does not make this form. {person} does not count for the filing status Head of household.",
   "note.fbar_due":
     "Your accounts outside the US came to more than $10,000. Send the FBAR (FinCEN Form 114) online, separately from the return. The return also asks for the country (Schedule B, line 7b).",
   "note.form_8938_not_checked":

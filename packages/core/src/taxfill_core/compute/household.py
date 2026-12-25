@@ -138,6 +138,8 @@ def dependents(w: Work) -> list[Member]:
             w.refuse("child_elsewhere_not_covered", person=p.key)
         elif p.dependent:
             out.append(_member(w, p, sum(m.dependent for m in out) + 1))
+            if p.shared:
+                w.note("form_2120_needed", person=p.key)
             if p.kept:
                 w.note("claim_stays_with_you", person=p.key)
         elif p.dependent is False:
