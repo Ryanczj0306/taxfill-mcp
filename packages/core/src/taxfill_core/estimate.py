@@ -61,6 +61,7 @@ from collections.abc import Iterable
 from datetime import date
 from decimal import Decimal
 from functools import cache, partial
+from itertools import combinations
 from pathlib import Path
 from typing import Annotated, Any, Literal, NamedTuple
 
@@ -3656,6 +3657,10 @@ _OPEN_FACTS = {
         "you paid into Roth IRAs yourself comes out first and is not taxed (Form 8606, Part III). After age 59 1/2 nothing is "
         "taxed if your first payment into a Roth IRA was at least five years before. If nothing is taxed, the result is {by}. "
         "Work out the taxed part on that form and record it (retirement_distributions: taxable_override).",
+    "spouse_itemizes":
+        "This estimate takes the standard deduction. You cannot take it if your spouse itemizes deductions on a separate return "
+        "(IRC 63(c)(6)(A)). Then only your own itemized deductions count ({own_itemized}), and the result is {by}. Give your "
+        "spouse's own amounts (income.spouse), also when there are none.",
     "home":
         "No home is recorded for {year}, so the premium tax credit takes the federal poverty line of the 48 states and DC. "
         "Alaska and Hawaii have a higher one: with a home in Alaska the result is {by}. Record where you lived "
@@ -4833,13 +4838,15 @@ def _deduction(
         # The Form 1040-NR itemized line (2025 line 12, 2026 12a) is ITEMIZED-ONLY (typically state/local income tax
         # withheld): a nonresident alien cannot take the standard deduction (Pub 519), but for a student from India whose
         # spouse does not itemize. The max(itemized, standard) logic must never run here for anybody else.
-        if mode != "itemize" and (take_standard and itemized < standard.amount or treaty_standard and itemized == standard.amount):
+        entered = treaty_standard and itemized == standard.amount
+        if mode != "itemize" and (take_standard and itemized < standard.amount or entered):
             out = _Deduction(standard.amount, "Less: standard deduction (Form 1040-NR, tax treaty with India, Art. 21(2))")
         elif mode == "standard":
             out = _Deduction(0, "Less: itemized deductions (1040-NR — none claimed, so the spouse's separate return keeps "
                                 "the standard deduction: IRC 63(c)(6)(A))")
         else:
-            out = _Deduction(itemized, "Less: itemized deductions (1040-NR — nonresidents cannot take the standard deduction)")
+            out = _Deduction(0 if entered else itemized,
+                             "Less: itemized deductions (1040-NR — nonresidents cannot take the standard deduction)")
     elif dual_status:
         # Pub 519 ch. 6, Restrictions for Dual-Status Taxpayers: "You cannot use the standard
         # deduction allowed on Form 1040 or 1040-SR. However, you can itemize any allowable
@@ -4852,7 +4859,7 @@ def _deduction(
         else:
             out = _Deduction(itemized, "Less: itemized deductions (dual-status year — no standard deduction: Pub 519 ch. 6)")
     elif mode == "itemize":
-        return _Deduction(itemized, (
+        out = _Deduction(itemized, (
             "Less: itemized deductions (married filing separately — the couple itemizes, so the standard "
             "deduction is zero: IRC 63(c)(6)(A))"
             if mfs else
@@ -4865,7 +4872,8 @@ def _deduction(
         return standard._replace(gifts=gift)
     # IRC 170(p) asks only that the individual "does not elect to itemize deductions", and IRC 873(b)(2) allows a
     # nonresident "the deduction for charitable contributions and gifts allowed by section 170". The restrictions of a
-    # split year do not name it. Beside the standard deduction a student from India may take, it comes on top.
+    # split year do not name it. The same holds for somebody whose spouse itemizes on the other separate return. Beside the
+    # standard deduction a student from India may take, it comes on top.
     if treaty_standard and out.amount == standard.amount:
         return out._replace(gifts=gift)
     if gift > out.amount and not (nonresident and gift_with_standard_only):
@@ -5022,7 +5030,8 @@ def _with_education_ssn(profile: Profile, income: IncomeSnapshot) -> IncomeSnaps
 def _bottom_line(income: IncomeSnapshot, status: str, year: int, knowledge_dir, **how) -> BottomLineResult:
     """One return's figure (_price) with its range: _price names the facts that are not recorded and takes one reading of
     each, and here the figure is worked again with the other one. Two facts can move it the other way together than each
-    alone (taxed care benefits raise the tax, and the child credit that is refunded), so every reading counts for both ends."""
+    alone (taxed care benefits raise the tax, and the child credit that is refunded), so every reading counts for both ends:
+    all combinations of up to four facts; of more, each alone, all, and those that move it the same way."""
     result = _price(income, status, year, knowledge_dir, **how)
     how["notes"] = None
 
@@ -5031,7 +5040,8 @@ def _bottom_line(income: IncomeSnapshot, status: str, year: int, knowledge_dir, 
         return _price(income, status, year, knowledge_dir, other_way=facts, **how) if facts else result
 
     moves = {fact: reread(frozenset({fact})).bottom - result.bottom for fact in result.open_facts}
-    readings = [result, reread(frozenset(moves)), *(reread(frozenset({fact})) for fact in moves),
+    together = range(len(moves) + 1) if len(moves) < 5 else (0, 1, len(moves))
+    readings = [*(reread(frozenset(some)) for n in together for some in combinations(moves, n)),
                 *(reread(frozenset(f for f, by in moves.items() if by * sign > 0)) for sign in (-1, 1))]
     return result.model_copy(update={
         "open_facts": {f: by for f, by in moves.items() if by},
@@ -5109,7 +5119,8 @@ def _price(
     return deducts its own itemized amount (or $0), never the standard deduction;
     'standard' — this return takes the standard deduction, and a nonresident's
     Form 1040-NR claims no itemized deductions so the other spouse keeps theirs;
-    None — this return alone (the larger of the two for a resident).
+    None — this return alone (the larger of the two for a resident); 'open' — a separate return whose spouse's
+    method nobody recorded.
 
     ``dual_status`` (JF5b, P-018): THIS return is a dual-status year's (no §6013(g)/(h)
     election) and runs under Pub 519 ch. 6, Restrictions for Dual-Status Taxpayers —
@@ -5229,6 +5240,9 @@ def _price(
     if isinstance(facts.spouse_blind, str):
         open_facts.add(facts.spouse_blind)
     is_blind = facts.spouse_blind in other_way if isinstance(facts.spouse_blind, str) else facts.spouse_blind
+    if deduction_mode == "open":
+        open_facts.add("spouse_itemizes")
+        deduction_mode = "itemize" if "spouse_itemizes" in other_way else None
 
     # ── Income ──────────────────────────────────────────────────────────────
     base = income.total_income()
@@ -6655,15 +6669,16 @@ def estimate_refund(
             )
         # A married head of household with no spouse snapshot: the same EITC rule (above).
         married_hoh = status == "head_of_household" and married and not election
-        alone = statuses == [_MFS] and may_box[1]   # one snapshot: nobody said what the spouse has
+        alone = status == _MFS and _MFJ not in statuses   # your own amounts: nobody said what the spouse has
+        box = alone and may_box[1] and "spouse_box"
         return _priced_return(
             income, status, nonresident=self_nra, reading=self_reading, deps=deps, notes=sink,
             married_for_eitc=married_hoh and (hoh_spouse_nra or _apart_without_eitc(facts)), dual_status=self_dual,
             married_7703=married_hoh and hoh_spouse_nra, married_separate=married_hoh,
             spouses_apart_all_year=married and apart_all_year,
             benefit_kind=benefit_answer(status, benefit_tp, benefit_sp), dobs=born if status == _MFJ else born[:1],
-            aged=aged if status == _MFJ else (aged[0], alone and aged[1] is True and "spouse_box"),
-            facts=facts._replace(spouse_blind=alone and blind[1] and "spouse_box"),
+            aged=aged if status == _MFJ else (aged[0], aged[1] is True and box),
+            facts=facts._replace(spouse_blind=blind[1] and box), deduction_mode="open" if alone else None,
         )
 
     def _joint_after_first_year_choice() -> str:
@@ -7612,8 +7627,10 @@ def estimate_refund(
         f"you were a full-time student, {support}, and {parent}")
     ptc_alien = ("; or you are lawfully here without U.S. citizenship and cannot get Medicaid because of your immigration status"
                  if year < 2026 else "")
+    own_itemized = (f"${income.itemized_deductions:,} recorded" if income.itemized_deductions and 0 not in by_treaty else
+                    "none are recorded")
     open_notes = [
-        _OPEN_FACTS[f].format(ptc_alien=ptc_alien, by=f"${abs(by):,} {'lower' if by < 0 else 'higher'}", whom=whom, born=born_words,
+        _OPEN_FACTS[f].format(ptc_alien=ptc_alien, own_itemized=own_itemized, by=f"${abs(by):,} {'lower' if by < 0 else 'higher'}", whom=whom, born=born_words,
                               birth_year=year - 64, number=number, aotc_if=aotc_if, year=year) for f, by in open_facts.items()]
     # Rules that no figure here holds, with what they can bring; and whether a refund can still be claimed at all.
     year_pack = load_knowledge("federal", year, base_dir=knowledge_dir)

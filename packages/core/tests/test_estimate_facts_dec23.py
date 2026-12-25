@@ -354,6 +354,7 @@ def test_the_child_has_to_be_younger_than_a_filer():
 
 
 # ── C4: the earned income credit of separated spouses ────────────────────────
+NOTHING = IncomeSnapshot()   # a spouse without income, who itemizes nothing
 APART = dict(spouses_lived_apart_all_year=True)
 NOT_COUNTED = "The earned income credit is not counted on the married-filing-separately return here"
 
@@ -372,7 +373,7 @@ NOT_COUNTED = "The earned income credit is not counted on the married-filing-sep
 ])
 def test_separated_spouses_have_the_earned_income_credit_from_2021_on(year, wages, withheld, point, eic):
     est = _estimate(_filer("married_filing_separately", _child("2015-06-15", lived_with_you=True), spouse=_spouse(), **APART),
-                    year, wages=wages, federal_withholding=withheld)
+                    year, wages=wages, federal_withholding=withheld, spouse=NOTHING)
     assert _figures(est) == (point,) * 3 and _amount(est, "eitc") == -eic
     assert not _says(est, NOT_COUNTED)
 
@@ -384,7 +385,7 @@ def test_separated_spouses_have_the_earned_income_credit_from_2021_on(year, wage
 def test_a_separate_return_names_the_credit_it_would_have_after_a_separation(home, household):
     """The first household above, and one of the two answers missing: 500 + 1,272 = 1,772. The words name the 5,832."""
     est = _estimate(_filer("married_filing_separately", _child("2015-06-15", **home), spouse=_spouse(), **household), 2025,
-                    wages=25_000, federal_withholding=500)
+                    wages=25_000, federal_withholding=500, spouse=NOTHING)
     assert _figures(est) == (1_772,) * 3 and _amount(est, "eitc") == 0
     assert _says(est, NOT_COUNTED, "the estimate comes to a refund of about $5,832")
 
@@ -424,7 +425,7 @@ def test_a_head_of_household_with_a_nonresident_spouse_has_the_credit_as_a_separ
     (2025, "married_filing_jointly", {}, {"blind": True}, dict(wages=60_000, federal_withholding=5_000), 33_100, 2_246),
     # On a separate return the spouse's blindness counts only "if your spouse had no income, isn't filing a return, and
     # can't be claimed as a dependent" (p. 33, line 12d), and nobody said what the spouse has. The point: 15,750. The high
-    # end, one box of 1,600: taxable 42,650, tax 4,883. 117 back.
+    # end, one box of 1,600: taxable 42,650, tax 4,883. 117 back. The low end, the spouse itemizes: 60,000, tax 8,120.
     (2025, "married_filing_separately", {}, {"blind": True}, dict(wages=60_000, federal_withholding=5_000), 15_750, -75),
     # 2019 (Rev. Proc. 2018-57, 3.16): 12,200 + 1,650. Taxable 16,150, tax 970 + 12% x 6,475 = 1,747. 253 back.
     (2019, "single", {"blind": True}, None, dict(wages=30_000, federal_withholding=2_000), 13_850, 253),
@@ -435,10 +436,11 @@ def test_a_head_of_household_with_a_nonresident_spouse_has_the_credit_as_a_separ
 def test_blindness_raises_the_standard_deduction(year, status, me, spouse, income, deduction, refund):
     born = "2007-03-01" if "claimed_as_dependent" in me else "1980-07-07"
     est = _estimate(_filer(status, born=born, me=me, spouse=None if spouse is None else _spouse(**spouse)), year, **income)
-    box_open = status == "married_filing_separately"
-    assert _amount(est, "deduction") == -deduction and _figures(est) == (refund, refund, 117 if box_open else refund)
+    spouse_open = status == "married_filing_separately"
+    low, high = (-3_120, 117) if spouse_open else (refund, refund)
+    assert _amount(est, "deduction") == -deduction and _figures(est) == (low, refund, high)
     assert _says(est, "no additional amount for blindness") == (deduction == 15_750)
-    assert _says(est, "your spouse's age or blindness raises your standard deduction only if") == box_open
+    assert _says(est, "your spouse's age or blindness raises your standard deduction only if") == spouse_open
 
 
 # ── C6: the cash tips on a W-2 ───────────────────────────────────────────────
@@ -486,7 +488,8 @@ def test_the_tips_of_married_people_need_a_joint_return():
     for income in (dict(w2s=[own, theirs]), dict(w2s=[own], spouse=IncomeSnapshot(w2s=[theirs]))):
         est = _estimate(_filer("married_filing_jointly", spouse=_spouse()), 2026, **income)
         assert _figures(est) == (957, 957, 1_917) and _says(est, "$8,000", TIPS, "a refund of about $1,917")
-    est = _estimate(_filer("married_filing_separately", spouse=_spouse()), 2026, w2s=[_w2(40_000, 3_000, tp=8_000)])
+    est = _estimate(_filer("married_filing_separately", spouse=_spouse()), 2026, w2s=[_w2(40_000, 3_000, tp=8_000)],
+                    spouse=NOTHING)
     assert _figures(est) == (377,) * 3 and _says(est, TIPS, "a married couple has to file a joint return")
     assert not _says(est, TIPS, "the estimate comes to")
 
@@ -526,8 +529,9 @@ IN_FULL, TABLE_5 = "from tax year 2026 on no limit protects you", "up to the Tab
     (2026, "married_filing_separately", 40_000, 6_000, -4_623, [IN_FULL], [TABLE_5]),
 ])
 def test_advance_payments_are_repaid_as_the_year_has_it(year, status, wages, repaid, point, said, not_said):
-    spouse = _spouse() if status != "single" else None
-    est = _estimate(_living_in(_filer(status, spouse=spouse), year, "CA"), year, wages=wages, federal_withholding=4_000, **INSURED)
+    spouse, theirs = (_spouse(), dict(spouse=NOTHING)) if status != "single" else (None, {})
+    est = _estimate(_living_in(_filer(status, spouse=spouse), year, "CA"), year, wages=wages, federal_withholding=4_000, **INSURED,
+                    **theirs)
     assert _amount(est, "aptc_repayment") == repaid and _figures(est) == (point,) * 3
     assert all(_says(est, words) for words in said) and not any(_says(est, words) for words in not_said)
 
@@ -740,7 +744,7 @@ def test_separated_spouses_with_a_child_whose_studies_are_open():
     # the child also gives the separated filer the earned income credit of 4,060: 4,132.
     def ask(**known):
         est = _estimate(_filer("married_filing_separately", _child("2005-06-15", lived_with_you=True, **known), spouse=_spouse(),
-                               spouses_lived_apart_all_year=True), 2025, wages=25_000, federal_withholding=500)
+                               spouses_lived_apart_all_year=True), 2025, wages=25_000, federal_withholding=500, spouse=NOTHING)
         assert not _says(est, "The exception for separated spouses")   # that they are is recorded
         return _figures(est), _says(est, "full_time_student or permanently_disabled", "$4,132")
     assert ask() == ((72, 72, 4_132), True)
@@ -763,7 +767,7 @@ def test_the_line_on_a_childs_ssn_names_only_the_credits_that_it_brings():
     # Married, separate returns, 2025: no earned income credit (IRC 32(d)(1)). Wages 60,000, 5,000 withheld: 44,250 taxable,
     # tax 5,075, less 500: 425 back; with the SSN less 2,200: 2,125.
     est = _estimate(_filer("married_filing_separately", _child("2015-06-15", ssn=None, **CITIZEN), spouse=_spouse()), 2025,
-                    wages=60_000, federal_withholding=5_000)
+                    wages=60_000, federal_withholding=5_000, spouse=NOTHING)
     assert _figures(est) == (425, 425, 2_125)
     line, = _changes(est, "has_ssn")
     assert "up to $1,700 more" in line and "$2,125" in line and "earned income credit" not in line
@@ -772,7 +776,7 @@ def test_the_line_on_a_childs_ssn_names_only_the_credits_that_it_brings():
     # 32(d)(2)(B)) brings the credit too. Wages 25,000, 500 withheld: 928 of tax, less 500: 72 back. With the SSN the tax is
     # gone, 1,272 of the child tax credit refunded, and 4,060 of the earned income credit: 5,832.
     est = _estimate(_filer("married_filing_separately", _child("2015-06-15", ssn=None, lived_with_you=True), spouse=_spouse(),
-                           spouses_lived_apart_all_year=True), 2025, wages=25_000, federal_withholding=500)
+                           spouses_lived_apart_all_year=True), 2025, wages=25_000, federal_withholding=500, spouse=NOTHING)
     assert _figures(est) == (72, 72, 5_832)
     line, = _changes(est, "has_ssn")
     assert "The earned income credit counts a child only" in line and "$5,832" in line

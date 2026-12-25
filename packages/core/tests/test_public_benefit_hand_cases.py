@@ -106,9 +106,11 @@ def _income(case: dict) -> IncomeSnapshot:
     me, *spouse = own
     if "itemized_deductions" in answers:       # "state income tax 500 (Schedule A (Form 1040-NR))"
         me["itemized_deductions"] = int(re.search(r"\d+", answers["itemized_deductions"])[0])
+    if case["facts"]["filing_status"] == "married filing separately" and answers["spouse_itemizes_separately"] is False:
+        spouse = [{"wages": 1}]                # the other spouse files a return too, with the standard deduction
     valid = [not p["ssn"].startswith("none") for p in _filers(case)]
     return IncomeSnapshot(**me, estimated_payments=answers["estimated_tax_paid"], education_ssn_taxpayer=valid[0],
-                          education_ssn_spouse=valid[1] if spouse else None, spouse=spouse[0] if spouse else None)
+                          education_ssn_spouse=valid[1] if valid[1:] else None, spouse=IncomeSnapshot(**spouse[0]) if spouse else None)
 
 
 def _person(facts: dict, fact: Fact | None, year: int) -> dict[str, Any]:

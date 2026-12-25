@@ -130,7 +130,8 @@ def test_p018_a_recorded_6013g_election_on_a_confirmed_mfs_status_taxes_the_depo
     assert state.election and not state.implied and state.kind == "g"   # a nonresident all year + a citizen
     assert state.own_classification == "nonresident"                    # the facts, without the election
     est = estimate_refund(profile, YEAR, IncomeSnapshot(**_TP_INCOME))
-    assert est.low == est.high == est.point                             # one confirmed status
+    assert est.high == est.point                                        # one confirmed status
+    assert est.low == _nonresident_return(40_000, 900, 3_000, MFS)      # no standard deduction if the spouse itemizes
     assert _deposit_line(est) is None
     labels = _labels(est)
     assert labels["Total income"] == 40_900                             # the $900 is IN income

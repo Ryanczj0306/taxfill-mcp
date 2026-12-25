@@ -85,9 +85,10 @@ def test_a_couple_under_its_threshold_is_not_told_that_it_owes_additional_medica
 
 def test_only_a_deduction_that_counts_is_named_as_not_checked():
     # 2026, separate return: tips bring no deduction (IRC 224(f)), the interest on the car loan does. 50,000 - 16,100 - 3,000 =
-    # 30,900, row 30,900-30,950: 1,240 + 12% x 18,525 = 3,463. 4,000 withheld.
+    # 30,900, row 30,900-30,950: 1,240 + 12% x 18,525 = 3,463. 4,000 withheld. The spouse has no income and no deductions.
     income = dict(wages=50_000, federal_withholding=4_000, qualified_tips=5_000, car_loan_interest=3_000)
-    separate = _estimate(_filer("married_filing_separately", spouse=_spouse(), spouses_lived_apart_all_year=False), 2026, **income)
+    separate = _estimate(_filer("married_filing_separately", spouse=_spouse(), spouses_lived_apart_all_year=False), 2026,
+                         spouse=IncomeSnapshot(), **income)
     assert _figures(separate) == (537,) * 3
     assert _says(separate, "Not checked: that the car was new") and not _says(separate, "tipped occupations")
     # The joint return deducts both: 50,000 - 32,200 - 8,000 = 9,800, tax 983.
@@ -99,7 +100,8 @@ def test_only_a_deduction_that_counts_is_named_as_not_checked():
 @pytest.mark.parametrize("year, status, income, gift, refund", [
     # 2020, above the AGI: 18,000 - 250 - 12,400 = 5,350, tax 538.
     (2020, "single", dict(wages=18_000, federal_withholding=700, charitable_cash_nonitemizer=250), -250, 162),
-    # At most $150 on a separate return: 40,000 - 150 - 12,400 = 27,450: 987.50 + 12% x 17,600 = 3,099.50, so 3,100.
+    # At most $150 on a separate return: 40,000 - 150 - 12,400 = 27,450: 987.50 + 12% x 17,600 = 3,099.50, so 3,100. If the
+    # spouse itemizes, only the gift is left, and it still counts for somebody who itemizes nothing: 39,850, tax 4,588.
     (2020, "married_filing_separately", dict(wages=40_000, federal_withholding=4_000, charitable_cash_nonitemizer=300), -150, 900),
     # At most $300 on a joint return: 60,000 - 300 - 24,800 = 34,900: 1,975 + 12% x 15,175 = 3,796.
     (2020, "married_filing_jointly", dict(wages=60_000, federal_withholding=5_000, charitable_cash_nonitemizer=800), -300, 1_204),
@@ -117,7 +119,7 @@ def test_only_a_deduction_that_counts_is_named_as_not_checked():
 def test_cash_gifts_count_without_itemizing_in_2020_and_2021(year, status, income, gift, refund):
     spouse = _spouse() if status.startswith("married") else None
     est = _estimate(_filer(status, spouse=spouse, spouses_lived_apart_all_year=False), year, **income)
-    assert _figures(est) == (refund,) * 3
+    assert _figures(est) == (-588 if status == "married_filing_separately" else refund, refund, refund)
     assert _amount(est, "nonitemizer_charitable_deduction") == gift
     assert _says(est, "cash gifts", "public charity" if gift else "itemizing is better here")
     assert not _says(est, "ignored for") and not _says(est, "2026")
@@ -263,7 +265,8 @@ def test_separated_spouses_have_the_small_credit_with_such_a_child(status, year,
     # IRC 32(d)(2)(B) asks for a qualifying child at home, not for its number; Instructions for Form 1040 (2025), p. 41, Step 3,
     # questions 3 to 6.
     child = _child(f"{year - 10}-05-05", ssn=False, lived_with_you=True)
-    est = _estimate(_filer(status, child, spouse=_spouse(), spouses_lived_apart_all_year=True), year, wages=8_000)
+    spouse = dict(spouse=IncomeSnapshot()) if status == "married_filing_separately" else {}   # and no itemized deductions
+    est = _estimate(_filer(status, child, spouse=_spouse(), spouses_lived_apart_all_year=True), year, wages=8_000, **spouse)
     assert _figures(est) == (credit,) * 3 and _says(est, "without a joint return only because", "IRC 32(d)(2)(B)")
     # Not recorded where the child lived: the credit stays, and the answer asks.
     child = _child(f"{year - 10}-05-05", ssn=False)
@@ -472,9 +475,10 @@ def test_who_chose_a_separate_return_hears_of_the_head_of_household_figure(nonre
     # Head of household: 36,375, 4,025, less 2,200: 4,175.
     child = _child("2018-05-05", lived_with_you=True)
     couple = dict(spouse=_f2_spouse(2025)) if nonresident_spouse else dict(spouse=_spouse(), spouses_lived_apart_all_year=True)
+    # If the spouse itemizes: 60,000, tax 8,120, less 2,200: 80.
     income = dict(wages=60_000, federal_withholding=6_000)
     est = _estimate(_filer("married_filing_separately", child, **couple), 2025, **income)
-    assert _figures(est) == (3_125,) * 3 and _says(est, words, "$4,175", "household.filing_status")
+    assert _figures(est) == (80, 3_125, 3_125) and _says(est, words, "$4,175", "household.filing_status")
     for other in (_filer("married_filing_separately", child, spouse=_spouse()),
                   _filer("married_filing_separately", child, hoh_qualifying_person=False, **couple)):
         assert not _says(_estimate(other, 2025, **income), "you can file as head of household")
@@ -873,3 +877,57 @@ def test_a_couple_with_a_student_from_india_keeps_both_standard_deductions():
     # The spouse of a student is no student.
     assert _figures(_estimate(_filer("married_filing_separately", spouse=_student_spouse("F-2")), 2025,
                               spouse=IncomeSnapshot(**student), **citizen)) == (360,) * 3
+
+
+# ── a separate return and the other spouse's itemized deductions (IRC 63(c)(6)(A)) ──
+ITEMIZES = "You cannot take it if your spouse itemizes deductions on a separate return"
+
+
+@pytest.mark.parametrize("year, itemized, figures", [
+    # Instructions for Form 1040 (2025), Married Filing Separately: "You also can't take the standard deduction if your spouse
+    # itemizes deductions." Wages 60,000, 6,000 withheld. 2025: 44,250, tax 5,075; without it 60,000, tax 5,578.50 + 22% x
+    # 11,550 = 8,119.50, so 8,120.
+    (2025, None, (-2_120, 925, 925)),
+    # Own itemized deductions of 9,000 then count: 51,000, tax 6,140. With 17,000 it makes no difference.
+    (2025, 9_000, (-140, 925, 925)), (2025, 17_000, (1_075,) * 3),
+    # 2019: 47,800, 4,543 + 22% x 8,350 = 6,380; 60,000: 9,064. 2024: 45,400: 5,219; 60,000: 5,426 + 22% x 12,875 = 8,259.
+    (2019, None, (-3_064, -380, -380)), (2024, None, (-2_259, 781, 781)),
+    # 2026: 43,900, 1,240 + 12% x 31,525 = 5,023; 60,000: 5,800 + 22% x 9,625 = 7,918.
+    (2026, None, (-1_918, 977, 977)),
+])
+def test_the_range_of_a_separate_return_holds_a_spouse_who_itemizes(year, itemized, figures):
+    income = dict(wages=60_000, federal_withholding=6_000) | ({} if itemized is None else dict(itemized_deductions=itemized))
+    couple = _filer("married_filing_separately", spouse=_spouse())
+    est = _past(couple, year, today=date(year + 1, 3, 1), **income)
+    assert _figures(est) == figures
+    lower = figures[1] - figures[0]
+    assert _says(est, ITEMIZES, f"${lower:,} lower", "$9,000 recorded" if itemized else "none are recorded") == bool(lower)
+    # A spouse without income and deductions settles it.
+    told = _past(couple, year, today=date(year + 1, 3, 1), spouse=IncomeSnapshot(), **income)
+    assert _figures(told) == (figures[1],) * 3 and not _says(told, ITEMIZES)
+
+
+def test_only_a_separate_return_asks_what_the_spouse_deducts():
+    child, income = _child("2015-05-05", lived_with_you=True), dict(wages=60_000, federal_withholding=6_000)
+    for profile in (_filer("single"), _filer("married_filing_jointly", spouse=_spouse()), _filer(None, spouse=_spouse()),
+                    # Pub. 501: head of household "allows you to choose the standard deduction even if your spouse chooses to itemize".
+                    _filer("head_of_household", child, spouse=_spouse(), spouses_lived_apart_all_year=True)):
+        assert not _says(_estimate(profile, 2025, **income), ITEMIZES)
+    # The deduction of a student from India needs it too: 15,000 without it, tax 1,565; 1,000 withheld.
+    mine = nonresident("India", spouse=_spouse().model_dump(mode="json", exclude_none=True))
+    est = _estimate(mine, 2025, wages=15_000, federal_withholding=1_000, itemized_deductions=15_750)
+    assert _figures(est) == (-565, 1_000, 1_000) and _says(est, ITEMIZES, "none are recorded", "$1,565 lower")
+    # The spouse itemizes 40,000 of 90,000, 9,000 withheld: 50,000, tax 5,920. The student has nothing left to deduct.
+    theirs = IncomeSnapshot(wages=90_000, federal_withholding=9_000, itemized_deductions=40_000)
+    est = _estimate(mine, 2025, wages=15_000, federal_withholding=1_000, itemized_deductions=15_750, spouse=theirs)
+    assert est.point == 3_080 - 565
+
+
+def test_a_cash_gift_of_2026_counts_beside_a_spouse_who_itemizes():
+    # IRC 170(p) asks only that one does not elect to itemize. 60,000 - 1,000 = 59,000: 5,800 + 22% x 8,625 = 7,698, 6,000
+    # withheld: -1,698. The spouse: 150,000 - 40,000 = 110,000: 17,966 + 24% x 4,300 = 18,998, and 0.9% of the pay above 125,000,
+    # 225; 28,000 withheld: 8,777. With two standard deductions 5,736 more tax on the one and 2,795 less on the other.
+    est = _estimate(_filer("married_filing_separately", spouse=_spouse()), 2026, wages=60_000, federal_withholding=6_000,
+                    charitable_cash_nonitemizer=1_000,
+                    spouse=IncomeSnapshot(wages=150_000, federal_withholding=28_000, itemized_deductions=40_000))
+    assert _figures(est) == (7_079,) * 3 and _amount(est, "nonitemizer_charitable_deduction") == -1_000

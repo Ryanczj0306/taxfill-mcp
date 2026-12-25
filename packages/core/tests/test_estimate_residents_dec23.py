@@ -251,11 +251,12 @@ def test_two_open_facts_together_count_for_both_ends():
     # Taxed benefits raise the tax, and as earned income the refunded child credit too. The point, 2,500 taxed: 28,352, tax 3,167;
     # of 8,800 the credit refunds 15% x (39,502 - 2,500) = 5,550, with 500 withheld 6,050. The spouse earned nothing, 5,000 taxed:
     # tax 3,467, the 5,333 left, 5,833. Only 3,000 received, 500 taxed: tax 2,927, 15% x 35,002 = 5,250, 5,750. Both, 3,000 taxed:
-    # tax 3,227, the 5,573 left, 6,073.
+    # tax 3,227, the 5,573 left, 6,073. If the spouse itemizes there is no standard deduction. The lowest is that with a spouse who
+    # earned nothing: 46,602, tax 5,357, the 3,443 left, 3,943.
     children = [_child(born) for born in ("2025-06-15", "2015-06-15", "2015-06-15", "2024-06-15")]
     est = estimate_refund(_filer("married_filing_separately", *children, spouse=_spouse()), 2025,
                           _with_care(37_002, 500, 5_000, 3_000, dividends=4_600))
-    assert (est.low, est.point, est.high) == (5_750, 6_050, 6_073)
+    assert (est.low, est.point, est.high) == (3_943, 6_050, 6_073)
     for alone in ("$217 lower", "$300 lower"):
         assert any(alone in line for line in est.what_would_change_it)
 
@@ -515,9 +516,10 @@ def test_the_spouse_s_age_on_a_separate_return_and_for_a_head_of_household():
     # Own box 15,750 + 1,600: 42,650, tax 4,883. With the box of a spouse without income: 41,050, tax 4,691.
     assert figures(SEPARATE, "1955-03-01", spouse=IncomeSnapshot(wages=1))[1] == (1_117,) * 3
     assert figures(SEPARATE, "1955-03-01", spouse=IncomeSnapshot())[1] == (1_309,) * 3
-    # The spouse's amounts are not told: 44,250, tax 5,075, and one box at the high end.
+    # The spouse's amounts are not told: 44,250, tax 5,075; one box at the high end, and at the low end no standard deduction,
+    # because the spouse itemizes: 60,000, tax 8,120.
     est, range_ = figures(SEPARATE, "1990-06-01")
-    assert range_ == (925, 925, 1_117) and any("$192 higher" in line and "income.spouse" in line for line in est.what_would_change_it)
+    assert range_ == (-2_120, 925, 1_117) and any("$192 higher" in line and "income.spouse" in line for line in est.what_would_change_it)
     # Head of household, one child: 60,000 - 23,625 = 36,375, tax 4,025 less 2,200, whatever the spouse's age.
     assert figures(HOH, "1990-06-01", CHILD)[1] == (4_175,) * 3
     # The filer's own: 23,625 + 2,000 + 6,000 leaves 28,375, tax 3,065 less 2,200.
