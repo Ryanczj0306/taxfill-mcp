@@ -315,7 +315,7 @@ def test_a_schedule_behind_a_schedule(monkeypatch):
     assert asked_for(run(filed(**as_computed(given, l12e=15750)), given)) == set()
     assert asked_for(run(filed(**as_computed(given, l12e=22000)), given)) == {"sched_a"}
     # A sale that was forgotten. Line 16 is not blank, but only its rates come from Schedule D.
-    given = common.facts(common.w2("50000", "5000"), common.sale(5000), sales_adjustments=False)
+    given = common.facts(common.w2("50000", "5000"), common.sale(5000), sales_adjustments=False, sold_employer_stock=False)
     done = compute_return(given)
     assert {"sched_d"} == {r.form for r in done.forms["f1040"]["16"].source.inputs} - {"f1040"}
     assert asked_for(run(filed(**as_computed_lines(done, l7a=0)), given)) == set()
@@ -407,7 +407,7 @@ def test_no_consequence_is_called_unexplained():
     seen = set()
     for documents, said in (
             ([lone, common.w2("40000", "2000", "spouse")], couple), ([common.w2("45000", "2000"), common.w2("600000", "90000", "spouse")], couple),
-            ([common.w2("50000"), common.sale(-5000), common.sale(9000)], {"sales_adjustments": False})):
+            ([common.w2("50000"), common.sale(-5000), common.sale(9000)], {"sales_adjustments": False, "sold_employer_stock": False})):
         given = common.facts(*documents, **said)
         done = compute_return(given.model_copy(update={"documents": given.documents[:-1]}))
         main, *_ = parts = {form: amounts for form in done.forms if form in READABLE_FORMS

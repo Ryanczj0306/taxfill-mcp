@@ -23,7 +23,7 @@ W2 = {"1": "68000", "2": "6800"}
 # What an ordinary person answers to the calculator's questions, once each is asked.
 ORDINARY = {
     "any_w2": True, "blind": False, "claimed_as_dependent": False, "other_items": [], "worked_outside_us": False,
-    "interest_adjustments": False, "dividend_adjustments": False, "foreign_trust": False,
+    "interest_adjustments": False, "dividend_adjustments": False, "foreign_trust": False, "loan_in_own_name": True,
     "interest_from_bank_deposits": True, "main_home_in_us": True, "ssn_valid_for_work": True,
     "charity_not_cash": "0", "treaty_exemption": "do_not_claim", "community_property_state": False,
     "first_year_choice_last_year": False, "nonresident_period_wages": "0", "nonresident_period_withholding": "0",
@@ -74,7 +74,7 @@ class Checkup(Answers):
 
     # ── the parts ────────────────────────────────────────────────────────────
     def household(self, **more: Any) -> None:
-        for question, value in {"name": NAME, "birth_date": "1995-03-01", "marital_status": "unmarried", "dependents": [], "home_for_relative": False,
+        for question, value in {"name": NAME, "birth_date": "1995-03-01", "marital_status": "unmarried", "dependents": [],
                                 "marketplace_insurance": False, "foreign_accounts": False, "itemizable_items": "none",
                                 "estimated_payments": "none", "extension": "none",
                                 "prior_year_overpayment_applied": "none", **more}.items():
@@ -156,7 +156,7 @@ TWO_NONRESIDENTS = {
 # An answer to every question of the questionnaire that a page can link to.
 FITTING = {
     "us_status": "citizen", "green_card_since": "2015-01-01", "citizenship": "CN", "visa_periods": H1B, "first_entry": "2023-08-15",
-    "presence": HERE, "marital_status": "unmarried", "spouse_death_year": 2024, "home_for_child": False, "home_for_relative": False,
+    "presence": HERE, "marital_status": "unmarried", "spouse_death_year": 2024,
     "dependents": [], "child_care": False, "birth_date": "1990-05-05", "marketplace_insurance": False, "foreign_accounts": False,
     "itemizable_items": "none", "estimated_payments": "none", "extension": "none", "prior_year_overpayment_applied": "none",
     "filed_forms": {"2022": "not_filed", "2023": "not_filed", "2024": "not_filed"}}

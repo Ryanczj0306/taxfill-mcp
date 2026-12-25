@@ -95,6 +95,8 @@ export const checkup: Record<keyof typeof english, string> = {
   "problem.income_code_not_covered":
     "{document_id}第 1 格的收入代码（Income code）是 {income_code}，TaxFill 不计算这种收入。",
   "problem.item_not_covered": "你说这一年有这种情况：{item}。TaxFill 目前还不计算它，所以不显示数字，以免漏掉这一项。",
+  "problem.property_sale_not_covered":
+    "你卖过房子、土地或其他财产。对美国税务居民来说，国外的房产赚了钱也要算；自己住过的房子，赚的钱可能部分或全部免税。TaxFill 目前还不计算这一项，所以不显示数字。",
   "problem.year_not_covered": "TaxFill 在这里不计算 {year} 年的报税表。",
   "problem.year_not_over": "{year} 年还没有结束，数字还可能变化。",
   "problem.residency_not_settled":
@@ -106,17 +108,15 @@ export const checkup: Record<keyof typeof english, string> = {
   "problem.left_before_year_end":
     "你在美国的时间似乎到{last_day}就结束了。税务居民身份也可能在那时结束，这一年就要分成两段。TaxFill 不计算这种情况，可以请专业报税人士帮忙。",
   "problem.section_6013_election_not_covered": "按这里填的内容，你们夫妻选择了把非税务居民的一方当作税务居民（税法第 6013 条）。TaxFill 不计算作了这个选择的报税表。",
-  "problem.joint_statement_unknown": "还不知道你们合报时有没有附上签名的声明。夫妻中有一位不是全年都是税务居民时，合报需要这份声明。缺少这个回答，就算不出数字。",
+  "problem.joint_statement_unknown": "还不知道你们这次或以前合报时有没有附上签名的声明。夫妻中有一位不是全年都是税务居民时，合报需要这份声明。缺少这个回答，就算不出数字。",
   "problem.filing_status_not_covered":
     "报税身份是“{filing_status}”时，TaxFill 不计算这份报税表。非税务居民只支持单身（Single）和夫妻分报（Married filing separately）。",
   "problem.dependents_not_covered":
-    "TaxFill 在这种报税表上不计算受抚养人（Dependent）。对非税务居民来说，主要是来自加拿大、墨西哥、韩国和印度的人才会用到。",
+    "TaxFill 在这种报税表上不计算受抚养人（Dependent）。对非税务居民来说，主要是家在加拿大、墨西哥、韩国或印度的人才会用到。",
   "problem.dependents_of_a_dependent_not_covered":
     "别人可以把你报成受抚养人，所以你自己不能再列受抚养人。请再看一下这两个回答。",
   "problem.claimed_as_dependent_not_covered":
     "非税务居民如果能被别人报成受抚养人，会有专门的规则，TaxFill 不计算这种情况。",
-  "problem.dependent_cannot_be_claimed":
-    "你说{person}不能算你的受抚养人。请把这个人从名单里删除，报税表就不会把他算进去。",
   "problem.age_65_not_covered": "65 岁或以上的人，在这种报税表上有一项额外的扣除，TaxFill 不计算它。",
   "problem.unlisted_child_not_covered":
     "有孩子和你同住，但没有列在名单里。这可能影响你的报税身份，TaxFill 不计算这种情况。",
@@ -125,7 +125,7 @@ export const checkup: Record<keyof typeof english, string> = {
   "problem.spouse_not_resident_all_year":
     "你的配偶不是全年都是税务居民。这种情况下合报需要作一项特别的选择，TaxFill 不计算。",
   "problem.community_property_not_covered":
-    "在夫妻共同财产州（Community property state），双方可能要各自申报对方工资的一半。TaxFill 不计算这种拆分。",
+    "在夫妻共同财产州（Community property state），夫妻或登记的同居伴侣可能要各自申报对方工资的一半。TaxFill 不计算这种拆分。",
   "problem.itemizing_may_be_larger":
     "你填的支出加起来可能比标准扣除更多。TaxFill 还不能确定，所以不显示数字。请填写这些支出的金额。",
   "problem.itemized_deductions_not_covered": "按这些金额，TaxFill 算不出分项扣除（Itemized deductions，Schedule A）。",
@@ -264,9 +264,25 @@ export const checkup: Record<keyof typeof english, string> = {
     "从 2026 年起，要有可以用来工作的社会安全号（Social Security number）才能用教育抵免。按你的回答没有这样的号码，所以这里是 0。夫妻合报时，有一位有就够了。",
   "note.student_needs_a_work_number":
     "从 2026 年起，受抚养人本人要有可以用来工作的社会安全号，学费才能带来抵免。按你的回答，{person}没有这样的号码，所以没有算进来。",
+  "note.school_not_eligible": "{person}的学费没有算进来，因为按你的回答，那所学校的学生不能申请美国联邦助学金。",
+  "note.student_needs_a_number": "{person}的学费没有算进来。教育抵免要求学生本人有美国的报税号码，而按你的回答没有。",
   "note.education_credits_not_for_a_dependent":
     "有人把你报成了受抚养人，所以你不能用教育抵免。报你的那个人可能可以用。",
   "note.education_credits_not_on_separate_return": "夫妻分报时不能用教育抵免。",
+  "note.care_credit_needs_a_joint_return":
+    "照护抵免（Child and dependent care credit）只给未婚的人和合报的夫妻。你的配偶是非税务居民，这可能让你可以用“户主”身份，但不能让你用这项抵免，所以没有算进来。",
+  "note.care_costs_left_out":
+    "你付的照护费在这里没有带来抵免。只有照护未满 13 岁的受抚养子女，或者和你同住、生活不能自理的人才算，而且不能是付给你的配偶、孩子的另一位家长、你自己未满 19 岁的孩子，或者你可以报成受抚养人的人的钱。",
+  "note.education_credits_need_a_joint_return": "你的配偶是非税务居民，你们又没有合报，所以你不能用教育抵免。",
+  "note.deductions_need_a_joint_return":
+    "小费、加班费和 65 岁以上的扣除在这里是 0。已婚的人只有合报才能用，用“户主”身份也不行。",
+  "note.credits_need_a_tax_number":
+    "子女和其他受抚养人的抵免没有算进来，因为按你的回答，{person}没有美国的报税号码，也没有按时申请。",
+  "note.not_a_dependent": "按你的回答，{person}这一年不算你的受抚养人，所以没有列进去。决定这一点的回答是：{question}。",
+  "note.claim_stays_with_you":
+    "你回答说不能由你来报{person}，但这里仍然把{person}算作你的受抚养人：{person}有半年以上和你同住，你没有签 Form 8332，按你的回答，也没有别人比你更优先。如果别人也报了{person}，国税局（IRS）可能会要求你们双方提供证明。",
+  "note.form_2120_needed":
+    "{person}由你们几个人一起供养，所以报税时要附上 Form 2120，写明其他几个人是谁。他们签过字的声明要自己留好。TaxFill 不生成这张表。{person}不能让你用“户主”（Head of household）身份。",
   "note.fbar_due":
     "你在美国以外的账户合计超过了 1 万美元。需要另外在网上提交海外账户报告 FBAR（FinCEN Form 114）。报税表上也要写是哪个国家（Schedule B 第 7b 行）。",
   "note.form_8938_not_checked":
@@ -287,6 +303,17 @@ export const checkup: Record<keyof typeof english, string> = {
     "教育抵免还需要在 Form 8863 第 22 行填写学校的名称、地址和税号（EIN），Form 1098-T 上都有。",
   "note.spouse_must_itemize_too": "这里的数字用的是夫妻分报加分项扣除。这样你的配偶也必须用分项扣除，不能用标准扣除。",
   "note.student_loan_interest_not_for_a_dependent": "有人把你报成了受抚养人，所以你不能扣除学生贷款利息。",
+  "note.student_loan_of_another":
+    "不在你名下的学生贷款，利息没有算进来。负责还贷款的那个人也许可以扣除，就像是自己付的一样。",
+  "note.espp_purchase_not_taxed":
+    "通过员工购股计划（ESPP）买股票，买的时候还不用交税。请保存 Form 3922，以后卖出时会用到。",
+  "note.foreign_tax_credit_not_for_nonresident": "股息在国外已交的税（第 7 格）没有算进来。非税务居民不能用这项抵免。",
+  "note.roth_ira_changes_nothing":
+    "存进 Roth IRA 的钱不能扣除，所以数字不变。收入高的人能存的数额会减少，甚至不能存。TaxFill 不检查这个上限。",
+  "note.form_3520_due":
+    "从美国以外的人那里收到的赠与或遗产在这里不用交税，但一年超过 10 万美元时，要用 Form 3520 申报。这份表要单独寄出，截止日期和报税表相同。不申报的罚款最高可达金额的 25%。",
+  "note.state_refund_not_taxed": "州所得税的退税没有算进收入，因为那一年你没有用分项扣除。",
+  "note.foreign_income_not_taxed_here": "你在美国以外的收入没有算进来。非税务居民的这类收入一般不用在美国交税。",
   "note.student_loan_interest_not_on_separate_return": "夫妻分报时不能扣除学生贷款利息。",
   "note.student_loan_interest_not_allowed":
     "你税表上的学生贷款利息在这里没有扣除，因为这份报税表不允许。非税务居民要有美国的工资才能扣除，已婚的人则不能扣除。",
@@ -312,7 +339,7 @@ export const checkup: Record<keyof typeof english, string> = {
   "note.treaty_statement_for_w2_wages":
     "协定免税的这部分工资，在 W-2 上仍然算作要交税。请附一份说明，写明协定条款和金额。",
   "note.treaty_student_work_is_your_position":
-    "这里的数字把 OPT 期间的工作当作税收协定里的学生工作。协定和国税局第 901 号出版物（Publication 901）都没有明确这样说。这是你自己的立场，请保存能支持它的材料，国税局可能有不同看法。",
+    "这里的数字把 OPT 期间的你当作税收协定里的学生。协定和国税局的出版物都没有明确说可以这样算。这是你自己的立场，请保存能支持它的材料，国税局可能有不同看法。",
   "note.state_tax_on_exempt_wages_left_out":
     "协定免税的那部分工资所交的州税，没有算进扣除，按 W-2 第 16 格的比例分摊。怎样分摊只是对规则的一种理解，所以这是你自己的立场。",
   "note.voluntary_plan_not_deducted":

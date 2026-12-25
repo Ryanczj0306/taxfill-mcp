@@ -34,6 +34,7 @@ def _read_the_law_once(monkeypatch):
 ANSWERS = {
     "birth_date": date(2000, 3, 1), "other_items": [], "marketplace_insurance": False, "itemizable_items": "none",
     "estimated_payments": "none", "extension": "no", "prior_year_overpayment_applied": "none", "worked_outside_us": False,
+    "sold_employer_stock": False,
 }
 STUDENT = [{"status": "F-1", "start": "2023-08-15", "end": None}]
 
@@ -61,7 +62,8 @@ def facts(country, *documents, residency=None, status="single", dependents=(), *
     said = {k: v for k, v in {**ANSWERS, **answers}.items() if v is not None}
     return ReturnFacts(
         year=2025, form="1040-NR", filing_status=status, residency=residency or person(country), documents=list(documents),
-        dependents=list(dependents), answers={f"taxpayer.{k}": v for k, v in said.items()})
+        dependents=list(dependents), answers={f"taxpayer.{k}": v for k, v in said.items()} | {
+            f"{d.id}.loan_in_own_name": True for d in documents if d.kind == "1098-E"})
 
 
 def amounts(done, form="f1040nr"):
@@ -444,10 +446,10 @@ def test_the_open_items_of_schedule_oi_are_the_listed_ones():
 def test_what_a_nonresident_cannot_deduct_is_said():
     done = compute_return(facts(
         "Brazil", w2(b1="30000", b2="2000"), itemizable_items="mortgage", itemized_amounts={"mortgage_interest": Decimal("9000")},
-        dependents=[Dependent(name="A")]))
+        dependents=[Dependent(name="A")], home_country="other"))
     assert "12" not in amounts(done)
     assert {"deductions_not_allowed_for_nonresident", "dependents_not_allowed_for_nonresident"} <= noted(done)
-    assert "dependents_not_covered" in codes(facts("Mexico", w2(b1="30000", b2="2000"), dependents=[Dependent(name="A")]))
+    assert "dependents_not_covered" in codes(facts("Mexico", w2(b1="30000", b2="2000"), dependents=[Dependent(name="A")], home_country="mexico"))
 
 
 def test_social_security_taken_from_a_student():
@@ -459,7 +461,7 @@ def test_social_security_taken_from_a_student():
     ({"status": "married_filing_jointly"}, "filing_status_not_covered"), ({"status": "head_of_household"}, "filing_status_not_covered"),
     ({"birth_date": date(1955, 1, 1)}, "age_65_not_covered"), ({"worked_outside_us": True}, "answer_not_covered"),
     ({"other_items": ["taxable_scholarship"]}, "item_not_covered"), ({"first_year_choice_last_year": True}, "answer_not_covered"),
-    ({"itemizable_items": "x", "itemized_amounts": {"state_local_tax": Decimal(5)}}, "item_not_covered"),
+    ({"itemizable_items": "x", "itemized_amounts": {"other": Decimal(5)}}, "item_not_covered"),
     ({"itemizable_items": "x", "charity_not_cash": Decimal(0), "itemized_amounts": {"charity": Decimal(6001)}}, "charity_limit_not_covered"),
     ({"itemizable_items": "x", "charity_not_cash": Decimal(5), "itemized_amounts": {"charity": Decimal(5)}}, "item_not_covered"),
 ])

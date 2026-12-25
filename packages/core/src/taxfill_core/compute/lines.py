@@ -39,6 +39,7 @@ LINES: dict[str, dict[str, tuple[str | None, ...]]] = {
         **_BOTH,
         "gifts": (None, "12f"),            # gifts of money without itemizing
         "schedule_1a": ("13b", "13a"),
+        "business_income": ("13a", "13b"),  # Form 8995
         "child_credit_income": ("11a", "11b"),  # the line Schedule 8812 line 1 names; both are the adjusted gross income
     },
     "f1040nr": {

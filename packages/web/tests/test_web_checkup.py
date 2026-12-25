@@ -204,7 +204,7 @@ def test_no_incomplete_answer_set_gives_a_figure(tmp_path):
     assert tried == 2 * (2 ** len(STAYS) - 1)
 
 
-@pytest.mark.parametrize("missing", ["us_status", "birth_date", "marital_status", "dependents", "home_for_relative"])
+@pytest.mark.parametrize("missing", ["us_status", "birth_date", "marital_status", "dependents"])
 def test_an_open_answer_of_a_citizen_gives_no_figure(tmp_path, missing):
     story = gate(tmp_path / "ws")
     story.say(missing, state="clear")
@@ -308,11 +308,12 @@ def test_only_a_question_that_is_shown_takes_an_answer(tmp_path):
 def test_a_question_about_a_dependent_is_asked_here_and_nowhere_else(story):
     """The list of dependents is complete; only the calculator's own questions about the child are open."""
     story.say("us_status", "citizen")
-    story.household(dependents=[{"name": "Robin Example", "relationship": "child", "born": "2015-02-03", "has_ssn": True, "us_status": "yes"}])
+    story.household(dependents=[{"name": "Robin Example", "relationship": "child", "born": "2015-02-03", "has_ssn": True, "us_status": "us"}])
     story.document(W2)
     page = story.get("return-questions")
-    assert {q["id"] for q in page["questions"] if q["person"] == "dependent_1"} >= {"can_be_claimed", "lived_with_you"}
+    assert {q["id"] for q in page["questions"] if q["person"] == "dependent_1"} == {"lived_with_you"}  # and what follows from it later
     assert not [e for e in page["elsewhere"] if e.get("question") == "dependents"]
+    page = story.settle(**WITH_KID)
     assert [e["question"] for e in page["elsewhere"]] == ["child_care"]         # this one is the questionnaire's
 
 
@@ -338,7 +339,7 @@ def test_a_married_person_is_asked_for_the_status(story):
     story.document(W2)
     q = next(q for q in story.get("return-questions")["questions"] if q["id"] == "filing_status")
     assert (q["state"], q["value"], q["options"]) == (
-        "open", None, ["married_filing_jointly", "married_filing_separately", "head_of_household"])
+        "open", None, ["married_filing_jointly", "married_filing_separately"])
     assert story.answer("filing_status", "married_filing_jointly").status_code == 200
     # Only now the spouse's birth date matters, and the questionnaire asks for it.
     assert {"spouse"} == {e["person"] for e in story.get("return-questions")["elsewhere"]}
@@ -352,9 +353,9 @@ def test_a_married_person_is_asked_for_the_status(story):
 # ── every way to a question ──────────────────────────────────────────────────
 STUDENT = [{"status": "F-1", "activity": "student", "start": "2021-08-15", "end": "2023-05-31"},
            {"status": "F-1", "activity": "opt", "start": "2023-06-01", "end": "2025-08-14"}]
-KID = {"name": "Robin Example", "relationship": "child", "born": "2015-02-03", "has_ssn": True, "us_status": "yes"}
+KID = {"name": "Robin Example", "relationship": "child", "born": "2015-02-03", "has_ssn": True, "us_status": "us"}
 SEPARATE = {"filing_status": "married_filing_separately", "married_at_year_end": True, "spouse_itemizes": False}
-WITH_KID = {"can_be_claimed": True, "lived_with_you": True, "lived_with_you_in_us": True, "credits_disallowed_before": False}
+WITH_KID = {"can_be_claimed": True, "paid_home_cost": True, "ssn_valid_for_work": True, "lived_with_you": True, "lived_with_you_in_us": True, "credits_disallowed_before": False}
 # What each person says first, and what they answer to the calculator. Everything else is answered only where a link leads.
 PEOPLE = {
     "a citizen": ({"us_status": "citizen"}, {}),
@@ -374,8 +375,8 @@ PEOPLE = {
 # What each of them has to be asked, and once had no question on the page, or the wrong one.
 ONCE_WITHOUT_A_PAGE = {
     "a spouse abroad without income": "spouse.birth_date", "widowed in the year": "spouse.birth_date",
-    "a green card after years as a student": "taxpayer.citizenship",
-    "widowed before, with a child": "taxpayer.home_for_relative", "a student": "taxpayer.first_entry"}
+    "a green card after years as a student": "taxpayer.citizenship", "widowed before, with a child": "taxpayer.child_care",
+    "a student": "taxpayer.first_entry"}
 
 
 @pytest.mark.parametrize("who", PEOPLE)
@@ -398,6 +399,14 @@ def test_a_link_to_a_question_leads_to_a_question(tmp_path, who):
     assert view["computed"] is not None, view["problems"]
 
 
+def test_a_married_person_is_asked_about_both(tmp_path):
+    """Accounts abroad and tax already paid of either spouse go on a joint return."""
+    for marital, variant in (("married", "couple"), ("unmarried", None)):
+        story = begin(tmp_path / marital, {"us_status": "citizen", "marital_status": marital})
+        for question in ("foreign_accounts", "estimated_payments", "extension"):
+            assert story.question(question).get("variant") == variant
+
+
 def test_nobody_is_asked_for_a_citizenship_that_decides_nothing(tmp_path):
     for first in ({"us_status": "citizen"}, {"us_status": "green_card", "green_card_since": "2015-01-01"}):
         assert begin(tmp_path / first["us_status"], first).question("citizenship") is None
@@ -410,11 +419,18 @@ def test_answers_about_a_dependent_go_with_the_list(tmp_path):
     kept["return_answers"]["dependent_1.full_time_student"] = True
     path.write_text(json.dumps(kept), encoding="utf-8")
     story.read()
-    story.say("home_for_relative", True)
+    story.say("other_filers", False)
     assert "dependent_1.full_time_student" in json.loads(path.read_text(encoding="utf-8"))["return_answers"]
-    story.say("dependents", [{"name": "Mira", "relationship": "child", "born": "2015-05-05", "has_ssn": True}])
+    mira = {"relationship": "child", "born": "2015-05-05", "has_ssn": True}
+    story.say("dependents", [{"name": "Mira"} | mira])
     after = json.loads(path.read_text(encoding="utf-8"))["return_answers"]
     assert "dependent_1.full_time_student" not in after and "taxpayer.blind" in after
+    kept = json.loads(path.read_text(encoding="utf-8"))
+    kept["return_answers"]["dependent_1.full_time_student"] = True
+    path.write_text(json.dumps(kept), encoding="utf-8")
+    story.read()
+    story.say("dependents", [{"name": "Myra"} | mira])  # a letter put right: the same child
+    assert "dependent_1.full_time_student" in json.loads(path.read_text(encoding="utf-8"))["return_answers"]
 
 
 def test_joint_figures_beside_the_return_of_one_spouse(tmp_path):

@@ -573,7 +573,7 @@ def test_dividends_taxed_like_wages():
     assert causes(head)["f1040.16"] == [("filing_status_differs", {"filed": "head_of_household", "expected": "single"})]
     # A gain of 5,000 on shares held for years counts the same way: 78,250, middle 78,275: 5,578.50 + 22% x 29,800 = 12,134.50
     # -> 12,135. With 5,000 at 15%: 73,250, middle 73,275: 5,578.50 + 22% x 24,800 = 11,034.50 -> 11,035, and 750: 11,785.
-    given = common.facts(common.w2("89000", "12500"), common.sale(5000), sales_adjustments=False)
+    given = common.facts(common.w2("89000", "12500"), common.sale(5000), sales_adjustments=False, sold_employer_stock=False)
     gain = run(sent_with(given, f1040={"16": 12135}), given)
     assert causes(gain)["f1040.16"] == [("preferential_rates_not_used", {"expected": 11785, "kinds": ["long_term_gain"]})]
 
@@ -628,6 +628,7 @@ def test_a_child_tax_credit_below_what_the_child_gives():
 def test_a_child_tax_credit_for_several():
     # Two children and a parent: 4,400 + 500. The return has 2 x 2,000 + 500.
     given = family(common.child(), common.child(born=date(2017, 2, 2)), common.child(born=date(1955, 1, 9), relationship="parent"))
+    given.answers |= {"dependent_3.income_under_limit": True, "dependent_3.paid_most_support": True}
     assert common.some(compute_return(given), "f1040", "19") == (4900,)
     (code, params), = causes(run(sent_with(given, "sched_8812", status="mfj", f1040={"19": 4500}), given))["f1040.19"]
     assert code == "child_credit_lower" and params["used"] == 2000 and (params["children"], params["others"]) == (2, 1)

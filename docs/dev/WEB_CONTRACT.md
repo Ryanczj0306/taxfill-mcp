@@ -219,7 +219,7 @@ Interview = {"revision": "...", "year": 2025,
   "steps": [{"id": "status" | "presence" | "household" | "states" | "documents" | "earlier", "state": "todo" | "started" | "done"}],
   "questions": [Question], "conclusion": Conclusion, "handled_later": ["tax_id", "address", "bank_account", ...]}
 Question = {"id": "visa_periods", "person": "taxpayer" | "spouse", "step": "status", "control": Control,
-  "state": "open" | "answered" | "unknown", "value": ... or null, "needed": bool, "fixed"?: true, "variant"?: "code_w",
+  "state": "open" | "answered" | "unknown", "value": ... or null, "needed": bool, "fixed"?: true, "variant"?: "couple",
   "options"?: [code], "min"?, "max"?, "years"?: [2025, 2024, 2023], "optional_years"?: [2026],
   "activities"?: {"F-1": [code]}, "computed"?: {...}, "notes"?: [{"code", "params"}]}
 Conclusion = {"status": "resident" | "nonresident" | "dual_status" | "undetermined", "return_form": "1040" | "1040-NR"
@@ -239,8 +239,7 @@ dependents, somebody else files, a year's form not known), although the engine g
 make pointless is not in the list; its stored answer is kept and comes back when it matters again. "I don't know" on a
 list (visa periods, trips, states, dependents) sets the rows aside in `interview.json`, and `clear` brings them back.
 
-`variant` asks the same question in other words, `q.<id>.prompt.<variant>`: `hsa_coverage` has `code_w` when an entered
-W-2 shows code W. The page adds `running` to `marital_status` itself while `year_running`.
+`variant` asks the same question in other words, `q.<id>.prompt.<variant>`. The page adds `running` to `marital_status` itself while `year_running`.
 
 | Control | Value |
 |---|---|
@@ -248,7 +247,7 @@ W-2 shows code W. The page adds `running` to `marital_status` itself while `year
 | `visa_periods` | `[{"status": "F-1", "activity": "student" or null, "start": date, "end": date or null}]` |
 | `presence` | `{"trips": [{"left": date, "returned": date or null}], "no_trips": bool, "day_counts": {"2024": 300}}`; `computed`: `{"2025": {"days": 351 or null, "first_day": date or null, "source": "trips", "stated", "recorded", "before_entry" or null, "from_trips": 351 or null, "through": date or null}}` |
 | `state_periods` | `{"lived": [{"state", "start", "end"}], "worked": [{"state", "start", "end", "remote", "employer_state"}], "no_us_home": bool, "no_us_work": bool}` |
-| `dependents` | `[{"name", "relationship", "born", "has_ssn", "us_status"}]`, `[]` for none |
+| `dependents` | `[{"name", "relationship", "born", "has_ssn", "us_status"}]`, `[]` for none; `us_status` is `us`, `canada_mexico`, `no` or null. An old yes that did not say which reads as null, with the note `us_status_split` (`row`) |
 | `filed_forms` | `{"2024": "1040" or "1040-NR" or "dual_status" or "1040_with_6013_election" or "not_filed" or "unknown"}` |
 
 Presence: from the first entry onward a person is in the US except for the trips. The day of leaving and the day of
@@ -276,7 +275,7 @@ shows an id it does not know with a general text.
 |---|---|
 | `status` | `us_status` (choice: `citizen`, `green_card`, `neither`), `green_card_since`, `citizenship` (taxpayer; also with a green card that came during or after a time on a visa, when a treaty can still matter), `ever_in_us` (spouse, yes_no), `visa_periods` |
 | `presence` | `first_entry` (date), `presence`, `first_day_present` (date, when the trips do not settle it and whenever the conclusion names it as missing) |
-| `household` | `name`, `birth_date`, `marital_status` (choice: `married`, `unmarried`, `widowed`), `lived_apart`, `spouse_death_year`, `home_for_child`, `home_for_relative`, `dependents`, `child_care`, `other_filers`; for the spouse `name`, `birth_date` (where the calculator can need it: a joint return, a separate return with a spouse without income, a spouse who died in the year), then the `status` and `presence` questions in their own steps |
+| `household` | `name`, `birth_date`, `marital_status` (choice: `married`, `unmarried`, `widowed`), `lived_apart`, `spouse_death_year`, `dependents`, `child_care`, `other_filers`; for the spouse `name`, `birth_date` (where the calculator can need it: a joint return, a separate return with a spouse without income, a spouse who died in the year), then the `status` and `presence` questions in their own steps |
 | `states` | `state_periods` |
 | `documents` | `marketplace_insurance`, `foreign_accounts` (yes_no), and the text questions of deductions and payments (`itemizable_items`, `estimated_payments`, `extension`, ...) that the documents raise; the word "none" is an answer |
 | `earlier` | `filed_forms` |
@@ -295,8 +294,7 @@ shows an id it does not know with a general text.
 - Saying again what is stored changes nothing, provenance included. A changed row keeps the fields not asked about.
 - A tax year still running is counted up to today at every read, without saving; `optional_years` is the year after the
   tax year, for the First-Year Choice. The page shows it as an optional row, and the choice's text links to it.
-- An entered document answers for itself: `w2_box14`, `hsa_coverage` and `dividend_boxes` are not asked when every such
-  document is typed in, except `hsa_coverage` when one shows code W, for the months and who was covered. For this an
+- An entered document answers for itself: `w2_box14` and `hsa_coverage` are not asked when every such document is typed in. For this an
   empty box is read as empty on the paper, the one exception to "an empty box is not entered".
 - The `visa_periods` note `starts_after_first_entry` (`period`, `here_from`, `visa_from`) says that the list begins
   after the first entry.
@@ -430,9 +428,9 @@ Checkup:       year, form_check, document_checks [DocumentCheck], arithmetic [Ar
                not_compared [NotCompared(form, line, code)], fica, deadlines [Deadline], totals,
                computed ComputedReturn|None (with lines 36 and 38 as filed), problems [Problem],
                unable [Unable(code, params)], residency
-FormCheck:     code, filed, expected, residency, conditions [code], filed_status, expected_status, statement (the filed
-               return needed the signed statement of section 6013), test_met_on (no return with the First-Year Choice
-               before this day), joint_choice_until (beside `joint_return_without_statement`), education_credit (the
+FormCheck:     code, filed, expected, residency, conditions [code], filed_status, expected_status, status_answers
+               [question key] (what keeps out the status on the return), statement (the filed return needed the signed
+               statement of section 6013), test_met_on (no return with the First-Year Choice before this day), joint_choice_until (beside `joint_return_without_statement`), education_credit (the
                amount beside `education_credit_not_open`), problems, citations
 DocumentCheck: check, code, params, lines, boxes, not_entered, as_filed, documents, difference, hints [Hint(code, params)],
                confirm, citations
@@ -517,7 +515,7 @@ Rules
   `pay_without_w2_not_covered`: TaxFill does not guess that a paper is missing. In a year in `ESTIMATE_YEARS` nobody may have
   the form yet, so `any_job` stands in its place; "yes" is `pay_paper_missing {year}`, a Form W-2 or the latest pay stub.
   Within reach only: `ssn_valid_for_work`, `main_home_in_us` (read from the state periods when they settle it),
-  `eic_child_of_another`, `eic_disallowed_before`, `full_time_student`, `treaty_exemption`, `student_arrival_in_time`,
+  `eic_child_of_another`, `eic_other_has_to_file`, `eic_disallowed_before`, `full_time_student`, `treaty_exemption`, `student_arrival_in_time`,
   `taught_or_researched` (H-1B or O-1, from a country whose treaty can exempt the pay of a teacher or researcher).
 - Problem params hold ids, years, positions, codes and the row kind of the profile, never a typed amount or answer.
 - `PROBLEM_CODES` and `NOTE_CODES` (`compute/codes.py`) list every code; `test_compute_codes.py` holds them to the source and
@@ -532,7 +530,7 @@ Rules
   `residency_not_settled`, `year_not_covered`, `year_not_over`, `left_before_year_end`, `section_6013_election_not_covered`,
   `residency_not_covered`, `filing_status_not_covered`, `dependents_not_covered`, `claimed_as_dependent_not_covered`,
   `document_owner_not_covered`, `w2_code_not_covered`, `box_14_not_covered`, `negative_amount`, `excess_deferral_possible`,
-  `item_not_covered {item}`, `itemizing_may_be_larger`, `savers_credit_may_be_due`, `eic_after_disallowance_not_covered`,
+  `item_not_covered {item}`, `property_sale_not_covered` (a home or land, in place of the general reason), `itemizing_may_be_larger`, `savers_credit_may_be_due`, `eic_after_disallowance_not_covered`,
   `treaty_claim_not_covered` (a claim that no scope works, on Form 1040 or 1040-NR), `treaty_exempt_pay_not_settled {about}`
   (below), `internal_check_failed {form, relation}`. `CHECKUP_PROBLEMS` in `checkup.py` has one more,
   `joint_statement_unknown`.
@@ -563,6 +561,7 @@ Rules
   file one for more than a refund of withheld or estimated tax? Then there is no earned income credit without a child (a joint
   return is not asked) and no dependents: `dependents_of_a_dependent_not_covered`. With "no" both are open, as printed
   (i1040gi pp. 18, 19 and 42), and the deduction stays limited. Notes: `student_loan_interest_not_for_a_dependent`,
+  `student_loan_of_another` (after a no to `loan_in_own_name`, asked of each Form 1098-E with a deduction),
   `education_credits_not_for_a_dependent`. A nonresident who needs the answer still refuses
   (`claimed_as_dependent_not_covered`), and so does investment income over $2,700 taxed at a parent's rate.
 - `resident_w2` leaves these to later scopes and refuses them: itemizing that could be larger, the saver's credit, tips,
@@ -612,7 +611,7 @@ Rules
 - More problem codes: `alternative_minimum_tax_not_covered`, `care_benefits_on_separate_return_not_covered`,
   `care_benefits_over_limit_not_covered {person}`, `care_for_unlisted_person_not_covered`, `child_elsewhere_not_covered
   {person}`, `child_unearned_income_tax_not_covered`, `community_property_not_covered`,
-  `credit_after_disallowance_not_covered`, `dependent_cannot_be_claimed {person}`, `dividend_adjustments_not_covered`,
+  `credit_after_disallowance_not_covered`, `dividend_adjustments_not_covered`,
   `foreign_account_income_not_covered`, `foreign_trust_not_covered`, `gifts_of_property_not_covered`,
   `gifts_over_limit_not_covered`, `interest_adjustments_not_covered`, `itemized_deductions_not_covered`,
   `mortgage_interest_limit_not_covered`, `negative_amount {document_id, box}`, `nondividend_over_basis_not_covered`,
@@ -620,10 +619,33 @@ Rules
   `sales_not_covered {documents}`, `schedule_b_not_covered`, `separated_spouse_care_not_covered`,
   `spouse_not_resident_all_year`, `student_or_disabled_spouse_not_covered {person}`, `tips_beyond_box_7_not_covered
   {person}`, `tips_over_wage_base_not_covered {person}`, `too_many_payers_not_covered`, `unlisted_child_not_covered`.
-- More note codes: `capital_loss_left_for_next_year {short_term, long_term}`, `care_provider_needed`,
+- **Ticked items that do not stop**: `state_tax_refund` (or Form 1099-G box 2) asks `itemized_refund_year`, and a no leaves it out
+  with the note `state_refund_not_taxed`. `roth_ira_contribution` and `gift_from_abroad` bring the notes
+  `roth_ira_changes_nothing` and `form_3520_due` (the last on Form 1040 only). On Form 1040-NR `foreign_income` asks
+  `foreign_pay_for_us_work`, and a no brings `foreign_income_not_taxed_here`. `registered_partner` stops with
+  `community_property_not_covered`.
+- **Overtime and tips on Form 1040-NR** are worked on Schedule 1-A as on Form 1040. Beside pay that a treaty exempts they refuse.
+- **Papers that only inform**: Form 3922 passes with the note `espp_purchase_not_taxed`, and Form 5498 with the value of the account
+  and Roth money (box 10) alone. Box 7 of a nonresident's Form 1099-DIV passes with `foreign_tax_credit_not_for_nonresident`.
+- **Employer stock**: with sales, `sold_employer_stock`, and after a yes `stock_pay_not_in_cost` of each Form 1099-B, kept under
+  `"<document id>.stock_pay_not_in_cost"`: the pay on Form W-2 that box 1e leaves out. An answer in words that another program
+  stored in `employer_stock_sales` settles the first.
+- **People on the list** (`compute/people.py`): each is a qualifying child, a qualifying relative or no dependent, by the tests of
+  the Instructions for Form 1040 (2025), pp. 17-21. The tests are asked one by one, and only of those whom they can concern. Who
+  fails one is left out with the note `not_a_dependent {person, question}`; the rows of the form number the rest, so row 1 of
+  the form can be `dependent_2`. After a no to `can_be_claimed` about an own child at home come `released_to_other_parent` and
+  `who_comes_first` ("other_parent_first", "relative_first", "neither"): with "neither" the child still counts, with the note
+  `claim_stays_with_you {person}`. A no to `paid_most_support` brings `multiple_support` (Form 2120): a yes makes the person a
+  dependent who never counts for Head of household, with the note `form_2120_needed {person}`. The status Head of household and Qualifying surviving spouse follow from the same people and
+  `paid_home_cost`. The two old profile answers about a home count as the whole test only in a profile that the questionnaire
+  did not write.
+- **Head of household beside a nonresident spouse** is still married for tips, overtime, seniors, care and education.
+- More note codes: `capital_loss_left_for_next_year {short_term, long_term}`, `care_costs_left_out`, `care_credit_needs_a_joint_return`,
+  `care_provider_needed`, `credits_need_a_tax_number {person}`, `deductions_need_a_joint_return`,
+  `education_credits_need_a_joint_return`, `eic_spouse_was_nonresident`, `not_a_dependent {person, question}`,
   `care_statement_needed`, `child_credit_income_too_high`, `dependents_statement_needed`,
-  `education_credits_income_too_high`, `education_credits_not_on_separate_return`,
-  `eic_spouse_was_nonresident`, `fbar_due`, `form_8938_not_checked`,
+  `education_credits_income_too_high`, `education_credits_not_on_separate_return`, `school_not_eligible {person}`,
+  `student_needs_a_number {person}`, `fbar_due`, `form_8938_not_checked`,
   `niit_state_tax_not_deducted`, `sales_tax_not_considered`, `schedule_eic_needed`, `scholarship_more_than_tuition
   {document_id}`, `school_details_needed`, `spouse_must_itemize_too`, `student_loan_interest_not_on_separate_return`,
   `tips_and_overtime_not_on_separate_return`, `treaty_green_card_not_checked`, `vehicle_number_needed`.
@@ -1248,7 +1270,12 @@ would read is a link, and 409 `answers_damaged` when the answers or `meta.json` 
   Amounts about a document that was deleted are dropped with it.
 - `ReturnQuestion`: `{id, person, control: "yes_no" | "money" | "choice" | "items" | "amounts" | "date", options, state: "open" |
   "unknown" | "answered", value, needed, optional, documents, year?, treaty?: {country, citations}, problem?:
-  "facts_contradict" | "answer_not_readable", note?: "joint_return_needs_choice" | "joint_return_not_open" | "used_on_return"}`. `person` is sent
+  "facts_contradict" | "answer_not_readable", note?: "joint_return_needs_choice" | "joint_return_not_open" |
+  "head_of_household_not_open" | "used_on_return", variant?: "until_death" | "joint" | "own_child" | "other_child" |
+  "elsewhere" | "relative",
+  amount?}`. `variant` is another wording (`until_death`: `resident_all_year` and `blind` of a spouse who died in the year; `joint`: what a
+  joint return counts for both; the last four: the rule that says who can list a dependent, for `can_be_claimed`;
+  `own_child` also with `lived_all_year` of a surviving spouse's child), `amount` what the question compares with (`income_under_limit`). `person` is sent
   back as it is: a person, `dependent_N`, a document id, or
   two ids joined by "+". Needed ones first, in the calculator's order; what was answered stays, to be changed.
 - `optional`: the return is worked without an answer, and a note of the calculator says what that leaves out. Such a question
@@ -1275,7 +1302,8 @@ would read is a link, and 409 `answers_damaged` when the answers or `meta.json` 
   the return, or not looked at. The two are never the same.
 - Return questions are what `compute_return` still asks (`question_open`, `question_unknown`), one round after another,
   rendered from `all_questions()`. A question that belongs to the questionnaire or a document links there (`elsewhere`).
-  "I don't know" is an answer. `dependent_N` answers are cleared when the list of dependents changes.
+  "I don't know" is an answer. `dependent_N` answers stay with the person when the list of dependents changes: they move with the
+  place, stay when a name or a date is put right, and go with somebody who is taken off the list or replaced.
 - Elections and treaty claims are asked in neutral words with both outcomes explained; nothing is preselected.
 
 ### CheckupView

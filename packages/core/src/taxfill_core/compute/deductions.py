@@ -15,10 +15,9 @@ from taxfill_core import calc
 from taxfill_core.compute import lines, w2
 from taxfill_core.compute.common import SEPARATE, Work
 from taxfill_core.compute.engine import money
-from taxfill_core.compute.household import can_be_claimed, claimed_elsewhere, considered_age, filer_ssn
+from taxfill_core.compute.household import can_be_claimed, claimed_elsewhere, considered_age, filer_ssn, reached, still_married
 from taxfill_core.compute.investments import Sales
 from taxfill_core.compute.shared import (
-    born_65,
     boxes,
     check_box14_state,
     no_state_tax,
@@ -29,9 +28,10 @@ from taxfill_core.compute.shared import (
     state_tax_boxes,
 )
 from taxfill_core.compute.sheet import Sheet, answer, box, line
+from taxfill_core.qbi import qbi_deduction
 from taxfill_core.schedule_a import salt_limit, work_schedule_a
 
-__all__ = ["adjustments", "alternative_minimum_tax", "child_rule", "deduction", "income_tax", "itemized_limit_box",
+__all__ = ["adjustments", "alternative_minimum_tax", "business_income", "child_rule", "deduction", "income_tax", "itemized_limit_box",
            "schedule_1a", "tentative_minimum_tax"]
 
 
@@ -51,6 +51,10 @@ def adjustments(w: Work) -> None:
     if paid:
         magi = s.amount("f1040", "9") - s.amount(one, "18")
         done = calc.student_loan_interest_deduction(sum(paid.values()), magi, w.status, w.year)
+        if done.deduction and not claimed_elsewhere(w):  # "You are legally obligated to pay interest": Pub. 970 (2025), p. 33
+            if len(own := {k: a for k, a in paid.items() if w.need("loan_in_own_name", k[0]) is not False}) < len(paid):
+                w.note("student_loan_of_another")
+                paid, done = own, calc.student_loan_interest_deduction(sum(own.values()), magi, w.status, w.year)
         if done.deduction and claimed_elsewhere(w):
             s.blank(one, ["21"], [answer(f"{p}.claimed_on_another_return") for p in can_be_claimed(w)],
                     [w.cite("student_loan_interest")])
@@ -61,7 +65,7 @@ def adjustments(w: Work) -> None:
                 found = s.forms[one]["21"].source
                 s.put(one, "21", done.deduction, "law", "student_loan_phaseout",
                       [*found.inputs, line("f1040", "9")], found.citations)
-        elif w.status == SEPARATE:
+        elif w.status == SEPARATE and paid:
             w.note("student_loan_interest_not_on_separate_return")
     if s.amount(one, "18") or s.amount(one, "21"):
         s.derive(one, "26")
@@ -79,7 +83,7 @@ def _age_boxes(w: Work) -> list[str]:
             counted.append("spouse")
     for person in counted:
         who = "you" if person == "taxpayer" else "spouse"
-        if born_65(w.year, w.says("birth_date", person)):
+        if reached(w, person, 65):
             w.s.tick_born_65(who)
         if w.says("blind", person):
             w.s.tick("f1040", f"12d.{who}_blind")
@@ -95,7 +99,7 @@ def deduction(w: Work, items: dict[str, Decimal], w2s: list[Any]) -> None:
     for person in claimed:
         s.tick(f, f"12a.{'you' if person == 'taxpayer' else 'spouse'}_dependent")
     counted = _age_boxes(w)
-    old = sum(born_65(w.year, w.says("birth_date", p)) for p in counted)
+    old = sum(reached(w, p, 65) for p in counted)
     blind = sum(bool(w.says("blind", p)) for p in counted)
     standard, cited = standard_deduction(w.year, w.status, old, blind, claimed=bool(claimed), earned=s.amount(f, "1z"))
     if forced:
@@ -273,20 +277,22 @@ def itemized_limit_box(w: Work) -> None:
 # ── Schedule 1-A ─────────────────────────────────────────────────────────────
 def schedule_1a(w: Work, w2s: list[Any]) -> None:
     """Tips and overtime on a Form W-2, car loan interest, and the deduction for people 65 or older. None but the car
-    loan is open to a separate return, and each needs a Social Security number valid for work."""
+    loan is open to a separate return, and each needs a Social Security number valid for work. Form 1040-NR has tips and
+    overtime alone (its instructions (2025), p. 34 and Part IV); the caller lets no other item through."""
     s, a = w.s, "sched_1a"
-    together = w.status != SEPARATE
     coded = s.prints(a, "16a.iii")  # a line for each employer, with what stands in box 12 of its Form W-2: from 2026 on
     tipped = {p: [d for d in w2s if d.owner == p and money(d, "7")] for p in w.people}
     tips, overtime = _coded_pay(w, w2s) if coded else _told_pay(w, w2s, tipped)
     car = w.dollars("car_loan_interest")
-    if w.ticked("car_loan_interest"):
+    if w.ticked("car_loan_interest") and w.form == "f1040":
         car = w.need("car_loan_interest") or Decimal(0)
     if not coded:
         _check_told_pay(w, w2s, tipped, tips, overtime)
-    seniors = [p for p in w.people if born_65(w.year, w.says("birth_date", p))]
-    if not together:
-        if tips or overtime:
+    seniors = [p for p in w.people if reached(w, p, 65)]
+    if (tips or overtime or seniors) and still_married(w):  # Parts II, III and V: a married person files jointly
+        if w.status != SEPARATE:
+            w.note("deductions_need_a_joint_return")
+        elif tips or overtime:
             w.note("tips_and_overtime_not_on_separate_return")
         tips, overtime, seniors = {}, {}, []
     if tips or overtime or seniors:
@@ -295,16 +301,16 @@ def schedule_1a(w: Work, w2s: list[Any]) -> None:
         seniors = [p for p in seniors if valid[p]]
     if not (tips or overtime or car or seniors):
         return
-    magi = s.amount("f1040", "11b")
+    magi = s.amount(w.form, "11b")
     done = calc.schedule_1a_deductions(
         magi, w.status, w.year, qualified_tips=sum(tips.values(), Decimal(0)), car_loan_interest=car,
         qualified_overtime=sum(overtime.values(), Decimal(0)), seniors_qualifying=len(seniors))
     if not done.total_deduction:
-        s.blank(a, ["*"], [line("f1040", "11b")])
+        s.blank(a, ["*"], [line(w.form, "11b")])
         return
     parts, rule = {p.part: p for p in done.parts if p.deduction}, w.law.tax.obbba_schedule_1a
     employers: list[str] = []
-    s.copy(a, "1", "f1040", "11b")
+    s.copy(a, "1", w.form, "11b")
     s.derive(a, "3")
     if "II" in parts:
         if coded:
@@ -339,7 +345,7 @@ def schedule_1a(w: Work, w2s: list[Any]) -> None:
             s.blank(a, last, [line(a, "3")])
     if s.derive(a, "total") != done.total_deduction:
         raise ValueError("Schedule 1-A: schedule_1a_deductions and the printed steps differ")
-    s.copy("f1040", "schedule_1a", a, "total")
+    s.copy(w.form, "schedule_1a", a, "total")
 
 
 # 2025: the W-2 has no amount of its own for either deduction, so the person gives both.
@@ -492,6 +498,42 @@ def _steps(s: Sheet, a: str, part: Any, about: str, rule: Any, citation: Any) ->
     s.put(a, cut, steps * each, "calculation", "multiply", [line(a, thousands)], [citation])
     s.put(a, left, max(0, s.amount(a, capped) - steps * each), "calculation", "subtract_not_below_zero",
           [line(a, capped), line(a, cut)])
+
+
+# ── Form 8995 ────────────────────────────────────────────────────────────────
+def business_income(w: Work, found: Sales) -> None:
+    """20% of the dividends of real estate funds, Form 1099-DIV box 5, for an income up to the form's threshold. Nothing else
+    that Form 8995 takes is covered. A fund that holds a few such shares prints some dollars here."""
+    s, f, form = w.s, "f1040", "f8995"
+    paid = {k: a for k, a in boxes(w.docs("1099-DIV"), "5").items() if a}
+    if not paid:
+        return
+    off = [n for n in ("12e", "gifts", "schedule_1a") if s.prints(f, n) and s.amount(f, n)]
+    income = max(0, s.amount(f, "11b") - sum(s.amount(f, n) for n in off))
+    gains = {"schedule_d_long_term": s.amount("sched_d", "15"), "schedule_d_net": s.amount("sched_d", "16")} if found.done else {
+        "net_capital_gain": s.amount(f, "7a")}
+    try:
+        done = qbi_deduction(income, w.status, w.year, qualified_reit_dividends=sum(paid.values()),
+                             qualified_dividends=s.amount(f, "3a"), **gains)
+    except ValueError:  # above the threshold: Form 8995-A. And a year without the figures of the form
+        for document_id, name in paid:
+            w.refuse("box_not_covered", document_id=document_id, document_kind="1099-DIV", box=name)
+        return
+    if not done.deduction:
+        s.blank(form, ["*"], [box(*key) for key in paid])
+        return
+    w.add(form, "6", paid, citations=done.citations)
+    for name in ("8", "9", "10"):
+        s.derive(form, name)
+    s.put(form, "11", income, "calculation", "subtract_not_below_zero", [line(f, "11b"), *(line(f, n) for n in off)], done.citations)
+    gain = ([line("sched_d", "15"), line("sched_d", "16")] if found.done else [line(f, "7a")]) if found.net_capital_gain else []
+    s.put(form, "12", s.amount(f, "3a") + found.net_capital_gain, "calculation", "add",
+          [*([line(f, "3a")] if s.amount(f, "3a") else []), *gain], done.citations)
+    for name in ("13", "14", "15"):
+        s.derive(form, name)
+    if s.amount(form, "15") != done.deduction:
+        raise ValueError("Form 8995: qbi_deduction and the printed lines differ")
+    s.copy(f, "business_income", form, "15")
 
 
 # ── the tax ──────────────────────────────────────────────────────────────────

@@ -26,9 +26,10 @@ OTHER_ITEMS = (
     "digital_assets", "rental_or_royalty", "partnership_estate_or_trust", "unemployment", "state_tax_refund",
     "social_security", "retirement_distribution", "disability_pension", "taxable_scholarship", "gambling_or_prizes",
     "alimony", "cancelled_debt", "foreign_income", "inmate_wages", "clergy_or_church_wages", "medicaid_waiver_payments",
-    "other_income", "capital_loss_carryover",
+    "property_sale", "registered_partner", "gift_from_abroad", "other_income", "capital_loss_carryover",
     # deductions
     "overtime_pay", "tip_income", "car_loan_interest", "student_loan_interest", "educator_expenses", "ira_contribution",
+    "roth_ira_contribution",
     "hsa_contribution", "military_or_performer_expenses", "casualty_or_disaster_loss",
     # credits and other taxes
     "education_costs", "adoption", "home_energy", "clean_vehicle", "foreign_tax_paid", "retirement_savings_distribution",
@@ -44,7 +45,7 @@ ABOUT_PAIRS = frozenset({SAME_PAPER, SAME_JOB})
 # Asked about a pay stub that stands in for a Form W-2. paystubs.py reads them before there is a scope.
 ABOUT_PAYSTUBS = frozenset({SAME_JOB, "job_goes_on", "job_last_day", "pay_frequency", "usual_gross_pay", "last_pay_day"})
 # These and the questions about one document, whose key has its id: "<id>.student_wages_on_w2".
-ABOUT_DOCUMENTS = ABOUT_PAIRS | ABOUT_PAYSTUBS | {"student_wages_on_w2"}
+ABOUT_DOCUMENTS = ABOUT_PAIRS | ABOUT_PAYSTUBS | {"student_wages_on_w2", "stock_pay_not_in_cost", "loan_in_own_name"}
 
 Control = Literal["yes_no", "date", "words", "money", "choice", "items", "amounts"]
 
@@ -75,7 +76,7 @@ QUESTIONS: tuple[Question, ...] = (
     # In words. "none" is the neutral answer (is_none).
     *(_known(name, "words") for name in (
         "itemizable_items", "estimated_payments", "extension", "prior_year_overpayment_applied", "w2_box14",
-        "hsa_coverage", "ira_basis", "employer_stock_sales", "dividend_boxes")),
+        "hsa_coverage")),
     # From the profile's retirement_contributions, which the questionnaire does not ask.
     *(_known(name, "money", (0,)) for name in ("traditional_ira", "roth_ira", "hsa")),
     Question("any_w2", "yes_no", (True, False)),  # only when no Form W-2 is entered: is one missing, or was there none?
@@ -97,7 +98,16 @@ QUESTIONS: tuple[Question, ...] = (
     # The status on the day the return is filed, on the forms from 2026 on. facts.py answers what the profile settles.
     Question("citizen_or_work_authorized", "yes_no", (True, False), without="work_authorization_not_answered"),
     Question("citizen_or_qualified_alien", "yes_no", (True, False)),  # either spouse on a joint return: Schedule 3-A line 8
+    # Employer stock among the sales, and of one Form 1099-B the pay on Form W-2 that box 1e leaves out; the person is its id.
+    Question("sold_employer_stock", "yes_no", (True, False)),
+    Question("stock_pay_not_in_cost", "money", (Decimal("0.00"),)),
+    # Beside a refund of state income tax: the return of the year that tax was for had itemized deductions.
+    Question("itemized_refund_year", "yes_no", (True, False)),
+    Question("foreign_pay_for_us_work", "yes_no", (True, False)),  # of a nonresident, beside income from outside the U.S.
+    Question("loan_in_own_name", "yes_no", (True, False)),  # of one Form 1098-E: the filer has to pay the loan back
     Question("eic_child_of_another", "yes_no", (True, False)),
+    # After a yes: that person has to file, or files for more than a refund of withheld or estimated tax. Else it is a no.
+    Question("eic_other_has_to_file", "yes_no", (True, False)),
     Question("eic_disallowed_before", "yes_no", (True, False)),
     Question("full_time_student", "yes_no", (True, False)),
     Question("treaty_exemption", "choice", ("do_not_claim",), ("claim", "do_not_claim"), without="treaty_not_claimed"),

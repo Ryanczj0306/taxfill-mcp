@@ -104,7 +104,7 @@ export const filed: Record<keyof typeof english, string> = {
   "history.adjusted_help": "请照着国税局的信或你的 Form 1040-X 填写。对比时用的是全年应交税款和已交税款合计。找不到的就留空。",
   "history.spouse_filed_help": "配偶单独报的税算，你们一起报的也算。",
   "history.spouse_filed_short": "配偶报过税",
-  "history.joint_statement_short": "合报时附了签名的声明",
+  "history.joint_statement_short": "这次或以前合报时附了签名的声明",
   "history.fica": "{document}上的社会安全税和医疗保险税",
   "history.fica_help": "这两种税（合称 FICA）由雇主从工资里预扣。F-1 学生很多时候不用交，所以要看预扣了多少、雇主已经退了多少。",
   "history.fica_repaid_help": "问过雇主但没有退还，就填 0。",
@@ -140,6 +140,8 @@ export const filed: Record<keyof typeof english, string> = {
   "questions.note.joint_return_not_open": "这里没有“夫妻合报”。按你的回答，到年底时你们两位都不是美国公民，也不是税务居民，这样的夫妻一般不能合报。",
   "questions.note.joint_return_needs_choice":
     "你们当中有一位不是全年都是税务居民。这种情况下，要双方签字作一项选择（税法第 6013 条）才能合报，而且两个人在全世界的收入都要算进来。TaxFill 不计算这种报税表。",
+  "questions.note.head_of_household_not_open":
+    "“户主（Head of household）”不在这个列表里。它要求：税法上算未婚，家里一半以上的开支由你承担，并且有一个符合条件的孩子或近亲。按你的回答，其中有一项不满足。",
   "questions.none_help": "之后如果你改了回答或文件，可能会出现新的问题。",
   "questions.with_unknown": "计算需要的问题里，有的你选了“我不知道”",
   "questions.unknown_help": "选了“我不知道”的问题，计算时没有可用的答案，所以暂时没有新的数字。其他检查仍然可以做，查清楚以后随时可以回来填。",
@@ -151,6 +153,8 @@ export const filed: Record<keyof typeof english, string> = {
   "questions.all_answered": "这里的问题都回答了",
   "questions.open": "还有 {count} 个问题没有回答",
   "questions.open_one": "还有 1 个问题没有回答",
+  "questions.added": "改了回答以后，多了 {count} 个问题",
+  "questions.added_one": "改了回答以后，多了 1 个问题",
   "questions.before": "之前回答过的 {count} 个问题",
   "questions.before_one": "之前回答过的 1 个问题",
   "return.filed.start": "输入报税表",

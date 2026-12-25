@@ -897,6 +897,20 @@
      "label": "Net investment income tax for individuals",
      "first": true
     }
+   ],
+   "f8995": [
+    {
+     "form": "f8995",
+     "line": "6",
+     "label": "Qualified REIT dividends and publicly traded partnership",
+     "first": false
+    },
+    {
+     "form": "f8995",
+     "line": "15",
+     "label": "Qualified business income deduction",
+     "first": true
+    }
    ]
   },
   "count_lines": {
@@ -1976,6 +1990,20 @@
      "form": "f8960",
      "line": "17",
      "label": "Net investment income tax for individuals",
+     "first": true
+    }
+   ],
+   "f8995": [
+    {
+     "form": "f8995",
+     "line": "6",
+     "label": "Qualified REIT dividends and publicly traded partnership",
+     "first": false
+    },
+    {
+     "form": "f8995",
+     "line": "15",
+     "label": "Qualified business income deduction",
      "first": true
     }
    ]
@@ -3184,6 +3212,9 @@
      "inmate_wages",
      "clergy_or_church_wages",
      "medicaid_waiver_payments",
+     "property_sale",
+     "registered_partner",
+     "gift_from_abroad",
      "other_income",
      "capital_loss_carryover",
      "overtime_pay",
@@ -3192,6 +3223,7 @@
      "student_loan_interest",
      "educator_expenses",
      "ira_contribution",
+     "roth_ira_contribution",
      "hsa_contribution",
      "military_or_performer_expenses",
      "casualty_or_disaster_loss",
@@ -3372,6 +3404,9 @@
      "inmate_wages",
      "clergy_or_church_wages",
      "medicaid_waiver_payments",
+     "property_sale",
+     "registered_partner",
+     "gift_from_abroad",
      "other_income",
      "capital_loss_carryover",
      "overtime_pay",
@@ -3380,6 +3415,7 @@
      "student_loan_interest",
      "educator_expenses",
      "ira_contribution",
+     "roth_ira_contribution",
      "hsa_contribution",
      "military_or_performer_expenses",
      "casualty_or_disaster_loss",
@@ -3507,6 +3543,9 @@
      "inmate_wages",
      "clergy_or_church_wages",
      "medicaid_waiver_payments",
+     "property_sale",
+     "registered_partner",
+     "gift_from_abroad",
      "other_income",
      "capital_loss_carryover",
      "overtime_pay",
@@ -3515,6 +3554,7 @@
      "student_loan_interest",
      "educator_expenses",
      "ira_contribution",
+     "roth_ira_contribution",
      "hsa_contribution",
      "military_or_performer_expenses",
      "casualty_or_disaster_loss",
@@ -3604,6 +3644,7 @@
    "conditions": [],
    "filed_status": "single",
    "expected_status": "single",
+   "status_answers": [],
    "statement": false,
    "test_met_on": null,
    "choice_closed": null,
@@ -4360,6 +4401,7 @@
    "conditions": [],
    "filed_status": "single",
    "expected_status": "single",
+   "status_answers": [],
    "statement": false,
    "test_met_on": null,
    "choice_closed": null,
@@ -4893,6 +4935,7 @@
    "conditions": [],
    "filed_status": "single",
    "expected_status": null,
+   "status_answers": [],
    "statement": false,
    "test_met_on": null,
    "choice_closed": null,
@@ -5240,6 +5283,7 @@
    "conditions": [],
    "filed_status": "single",
    "expected_status": "single",
+   "status_answers": [],
    "statement": false,
    "test_met_on": null,
    "choice_closed": null,
@@ -6028,6 +6072,7 @@
    ],
    "filed_status": "single",
    "expected_status": "single",
+   "status_answers": [],
    "statement": false,
    "test_met_on": null,
    "choice_closed": null,
@@ -6642,6 +6687,7 @@
    ],
    "filed_status": "single",
    "expected_status": "single",
+   "status_answers": [],
    "statement": false,
    "test_met_on": null,
    "choice_closed": null,
@@ -7271,6 +7317,7 @@
    ],
    "filed_status": "single",
    "expected_status": "single",
+   "status_answers": [],
    "statement": false,
    "test_met_on": null,
    "choice_closed": null,
@@ -8813,8 +8860,7 @@
     "control": "choice",
     "options": [
      "married_filing_jointly",
-     "married_filing_separately",
-     "head_of_household"
+     "married_filing_separately"
     ],
     "state": "open",
     "value": null,
@@ -8847,6 +8893,129 @@
     "params": {
      "question": "dependents",
      "person": "taxpayer"
+    },
+    "kind": "missing"
+   }
+  ]
+ },
+ "questions_family": {
+  "revision": "0000000000000000000000000000000000000000000000000000000000000001",
+  "questions": [
+   {
+    "id": "can_be_claimed",
+    "person": "dependent_1",
+    "control": "yes_no",
+    "options": [],
+    "state": "open",
+    "value": null,
+    "needed": true,
+    "optional": false,
+    "documents": [],
+    "variant": "own_child"
+   },
+   {
+    "id": "income_under_limit",
+    "person": "dependent_2",
+    "control": "yes_no",
+    "options": [],
+    "state": "open",
+    "value": null,
+    "needed": true,
+    "optional": false,
+    "documents": [],
+    "amount": "5200.00"
+   },
+   {
+    "id": "income_under_limit",
+    "person": "dependent_3",
+    "control": "yes_no",
+    "options": [],
+    "state": "open",
+    "value": null,
+    "needed": true,
+    "optional": false,
+    "documents": [],
+    "amount": "5200.00"
+   },
+   {
+    "id": "lived_with_you",
+    "person": "dependent_1",
+    "control": "yes_no",
+    "options": [],
+    "state": "answered",
+    "value": true,
+    "needed": false,
+    "optional": false,
+    "documents": []
+   },
+   {
+    "id": "lived_with_you",
+    "person": "dependent_2",
+    "control": "yes_no",
+    "options": [],
+    "state": "answered",
+    "value": true,
+    "needed": false,
+    "optional": false,
+    "documents": []
+   },
+   {
+    "id": "full_time_student",
+    "person": "dependent_2",
+    "control": "yes_no",
+    "options": [],
+    "state": "answered",
+    "value": false,
+    "needed": false,
+    "optional": false,
+    "documents": []
+   },
+   {
+    "id": "permanently_disabled",
+    "person": "dependent_2",
+    "control": "yes_no",
+    "options": [],
+    "state": "answered",
+    "value": false,
+    "needed": false,
+    "optional": false,
+    "documents": []
+   },
+   {
+    "id": "lived_with_you",
+    "person": "dependent_3",
+    "control": "yes_no",
+    "options": [],
+    "state": "answered",
+    "value": true,
+    "needed": false,
+    "optional": false,
+    "documents": []
+   }
+  ],
+  "elsewhere": [],
+  "problems": [
+   {
+    "code": "question_open",
+    "params": {
+     "question": "can_be_claimed",
+     "person": "dependent_1"
+    },
+    "kind": "missing"
+   },
+   {
+    "code": "question_open",
+    "params": {
+     "question": "income_under_limit",
+     "person": "dependent_2"
+    },
+    "kind": "missing"
+   },
+   {
+    "code": "question_open",
+    "params": {
+     "question": "income_under_limit",
+     "person": "dependent_3"
     },
     "kind": "missing"
    }
@@ -8914,6 +9083,9 @@
      "inmate_wages",
      "clergy_or_church_wages",
      "medicaid_waiver_payments",
+     "property_sale",
+     "registered_partner",
+     "gift_from_abroad",
      "other_income",
      "capital_loss_carryover",
      "overtime_pay",
@@ -8922,6 +9094,7 @@
      "student_loan_interest",
      "educator_expenses",
      "ira_contribution",
+     "roth_ira_contribution",
      "hsa_contribution",
      "military_or_performer_expenses",
      "casualty_or_disaster_loss",
@@ -9048,6 +9221,7 @@
    "conditions": [],
    "filed_status": "married_filing_jointly",
    "expected_status": null,
+   "status_answers": [],
    "statement": true,
    "test_met_on": null,
    "choice_closed": null,
@@ -9337,6 +9511,7 @@
    ],
    "filed_status": "married_filing_jointly",
    "expected_status": "married_filing_separately",
+   "status_answers": [],
    "statement": false,
    "test_met_on": null,
    "choice_closed": null,
@@ -10026,6 +10201,7 @@
    "conditions": [],
    "filed_status": "single",
    "expected_status": "single",
+   "status_answers": [],
    "statement": false,
    "test_met_on": null,
    "choice_closed": null,
@@ -11444,6 +11620,7 @@
    "conditions": [],
    "filed_status": "single",
    "expected_status": "single",
+   "status_answers": [],
    "statement": false,
    "test_met_on": null,
    "choice_closed": null,
@@ -12691,6 +12868,7 @@
    "conditions": [],
    "filed_status": "single",
    "expected_status": "single",
+   "status_answers": [],
    "statement": false,
    "test_met_on": null,
    "choice_closed": null,
@@ -13727,6 +13905,7 @@
    "conditions": [],
    "filed_status": "single",
    "expected_status": "single",
+   "status_answers": [],
    "statement": false,
    "test_met_on": null,
    "choice_closed": null,
@@ -14861,6 +15040,7 @@
    "conditions": [],
    "filed_status": "single",
    "expected_status": "single",
+   "status_answers": [],
    "statement": false,
    "test_met_on": null,
    "choice_closed": null,
@@ -15951,6 +16131,7 @@
    "conditions": [],
    "filed_status": "single",
    "expected_status": "single",
+   "status_answers": [],
    "statement": false,
    "test_met_on": null,
    "choice_closed": null,
@@ -17218,6 +17399,7 @@
    "conditions": [],
    "filed_status": "married_filing_jointly",
    "expected_status": "married_filing_jointly",
+   "status_answers": [],
    "statement": false,
    "test_met_on": null,
    "choice_closed": null,
@@ -19005,6 +19187,7 @@
    ],
    "filed_status": "single",
    "expected_status": "single",
+   "status_answers": [],
    "statement": false,
    "test_met_on": null,
    "choice_closed": null,
@@ -19574,6 +19757,7 @@
    "conditions": [],
    "filed_status": null,
    "expected_status": null,
+   "status_answers": [],
    "statement": false,
    "test_met_on": null,
    "choice_closed": null,
@@ -19739,14 +19923,6 @@
      "person": "taxpayer"
     },
     "kind": "missing"
-   },
-   {
-    "code": "question_open",
-    "params": {
-     "question": "dependents",
-     "person": "taxpayer"
-    },
-    "kind": "missing"
    }
   ],
   "computed": null,
@@ -19830,6 +20006,7 @@
    "conditions": [],
    "filed_status": "single",
    "expected_status": "single",
+   "status_answers": [],
    "statement": false,
    "test_met_on": null,
    "choice_closed": null,
@@ -20989,6 +21166,7 @@
    "conditions": [],
    "filed_status": "single",
    "expected_status": "single",
+   "status_answers": [],
    "statement": false,
    "test_met_on": null,
    "choice_closed": null,
@@ -22131,6 +22309,7 @@
    "conditions": [],
    "filed_status": "single",
    "expected_status": "single",
+   "status_answers": [],
    "statement": false,
    "test_met_on": null,
    "choice_closed": null,
@@ -22692,6 +22871,7 @@
    "conditions": [],
    "filed_status": "single",
    "expected_status": "single",
+   "status_answers": [],
    "statement": false,
    "test_met_on": null,
    "choice_closed": null,
@@ -23569,6 +23749,7 @@
    "conditions": [],
    "filed_status": "single",
    "expected_status": "single",
+   "status_answers": [],
    "statement": false,
    "test_met_on": null,
    "choice_closed": null,
@@ -24632,6 +24813,7 @@
    "conditions": [],
    "filed_status": "single",
    "expected_status": "single",
+   "status_answers": [],
    "statement": false,
    "test_met_on": null,
    "choice_closed": null,
@@ -25634,6 +25816,9 @@
    ],
    "filed_status": "single",
    "expected_status": "married_filing_separately",
+   "status_answers": [
+    "taxpayer.marital_status"
+   ],
    "statement": false,
    "test_met_on": null,
    "choice_closed": null,
@@ -26566,6 +26751,9 @@
    ],
    "filed_status": "married_filing_separately",
    "expected_status": "married_filing_jointly",
+   "status_answers": [
+    "taxpayer.filing_status"
+   ],
    "statement": false,
    "test_met_on": null,
    "choice_closed": null,
