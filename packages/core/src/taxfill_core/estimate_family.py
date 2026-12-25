@@ -256,7 +256,9 @@ def kept_home(profile: Profile, year: int) -> bool | None:
     parents = [m for m in members if _word(m.row) in _PARENTS and _keeps([m])]
     if paid and _keeps([m for m in members if m.row.lived_with_you]) or any(m.row.paid_home_cost for m in parents):
         return True
-    return False if paid is False and not parents else None
+    # The own home of a father or mother (Test 1, p. 14) is another one than yours only for one who did not live with you.
+    elsewhere = any(m.row.lived_with_you is not True and m.row.paid_home_cost is not False for m in parents)
+    return False if paid is False and not elsewhere else None
 
 
 def spouses_home(profile: Profile, year: int) -> bool | None:

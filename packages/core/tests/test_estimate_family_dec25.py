@@ -211,13 +211,24 @@ def test_the_cost_of_the_home_and_the_people_in_it_make_a_head_of_household():
         est = _of(person, paid_home_cost=True)
         assert (est.point, est.filing_status_used) == (point, HOH)
         est = _of(person, paid_home_cost=False)
-        assert est.filing_status_used == "single" and (est.high == est.point) == (person.relationship == "child")
+        assert est.filing_status_used == "single" and est.high == est.point
     # The home of a mother who lives elsewhere.
     est = _of(_person("mother", lived_with_you=False, paid_home_cost=True, **SUPPORTED))
     assert (est.point, est.filing_status_used) == (2_475, HOH)
     # Without a word on where the child lived the status stays open.
     est = _of(_kid(lived_with_you=None), paid_home_cost=True)
     assert (est.point, est.high) == (3_125, 4_175)
+
+
+@pytest.mark.parametrize("lived, own_home, high", [
+    # p. 14. Test 2: more than half the cost of "a home in which you lived", which is a no here. Test 1: of the home that was the
+    # parent's "for all of 2025". For a mother who lives with the filer that is the same home; "your parent didn't have to live with
+    # you" is for the other mother, whose own home counts.
+    (True, None, 1_425), (True, False, 1_425), (False, None, 2_475), (False, False, 1_425), (None, None, 2_475), (None, False, 1_425),
+])
+def test_a_mother_and_a_home_the_filer_did_not_pay_for(lived, own_home, high):
+    est = _of(_person("mother", lived_with_you=lived, paid_home_cost=own_home, **SUPPORTED), paid_home_cost=False)
+    assert _figures(est) == (1_425, 1_425, high) and est.filing_status_used == "single"
 
 
 def test_one_yes_does_not_make_a_head_of_household_against_the_people_listed():

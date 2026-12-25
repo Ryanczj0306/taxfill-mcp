@@ -438,10 +438,12 @@ person checks, signs and files.
   - *Head of household from the facts.* The cost of the home (`household.paid_home_cost`) with a child recorded in it makes the
     status: 3,125 back, now 4,175. The one yes in `hoh_qualifying_person` stays the whole test, unless everybody listed is
     recorded in a way that rules it out: a child who lived with the other parent, 4,175 back, now 3,125, and the first note says so.
+    A father or mother in your home, whose cost you did not pay for the most part, no longer leaves the status in the range: 1,425 to
+    2,475 back, now 1,425. Their own home counts only when they lived elsewhere (Instructions for Form 1040 (2025), p. 14, Tests 1 and 2).
   - *A partner's child* (`relationship`: "partner's child", "child of partner", or "other", which means no relative) is a member of the
     household and no child of yours: the 500, no child tax credit, no earned income credit. A child of 5: 3,125 back, now 1,425; with
     30,000 of pay and 1,000 withheld 4,986, now 25 (Instructions for Form 1040 (2025), p. 17, Step 1, and p. 19, Step 4). A word that
-    does not settle it, like "ward" or "other_relative", no longer counts silently as a child: the range holds both.
+    does not settle it, like "ward" or "great-niece", no longer counts silently as a child: the range holds both.
   - *A qualifying surviving spouse* needs a child they can claim, or could but for the child's income or joint return. A child whom the
     other parent claims by Form 8332, or who pays most of their own support, no longer puts that status into the range: up to 3,054
     back, now up to 1,975 and 925; a status you confirmed stays, with a note first (Instructions for Form 1040 (2025), p. 15, item 2;
