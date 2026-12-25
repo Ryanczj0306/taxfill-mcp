@@ -405,6 +405,10 @@ KEY_LINES: Mapping[str, tuple[KeyLine, ...]] = {
         ("8", "Total investment income", True),
         ("17", "Net investment income tax for individuals", True),
     ),
+    "f8995": _keys(
+        ("6", "Qualified REIT dividends and publicly traded partnership", False),
+        ("15", "Qualified business income deduction", True),
+    ),
     "f8843": (),
 }
 
@@ -416,6 +420,7 @@ PARENTHESES_LINES: Mapping[str, frozenset[str]] = {
     "sched_1": frozenset({"8a", "8d", "8s"}),
     "sched_d": frozenset({"6", "14", "21"}),
     "sched_nec": frozenset({"17f"}),
+    "f8995": frozenset({"3", "7", "16", "17"}),
 }
 
 # Boxes among the money lines that hold a count, of children or of steps of $1,000, and no dollars.
@@ -605,7 +610,7 @@ class _Page:
 _DASHES = str.maketrans({c: "-" for c in "‐‑‒–—―−\xad"})
 _FORM_RE = re.compile(r"form([0-9]{3,5}(?:-[a-z]{1,3}){0,2})\((?:rev\.[^()]{0,12}?)?(20[0-9]{2})\)")
 _SCHEDULE_RE = re.compile(r"schedule(1-a|3-a|[0-9]{4}|nec|oi|se|eic|[0-9a-z])\(form1040(-nr)?\)\(?(20[0-9]{2})\)?")
-_FORMS = {"1040": "f1040", "1040-nr": "f1040nr", "8949": "f8949", "8959": "f8959", "8960": "f8960", "8843": "f8843"}
+_FORMS = {"1040": "f1040", "1040-nr": "f1040nr", "8949": "f8949", "8959": "f8959", "8960": "f8960", "8995": "f8995", "8843": "f8843"}
 _SCHEDULES = {
     ("1", False): "sched_1", ("1-a", False): "sched_1a", ("2", False): "sched_2", ("3", False): "sched_3",
     ("a", False): "sched_a", ("a", True): "sched_a_nr", ("b", False): "sched_b", ("d", False): "sched_d",

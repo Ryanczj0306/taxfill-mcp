@@ -66,7 +66,6 @@ from taxfill_core.extract import DOC_SPECS
 from taxfill_core.file_and_pay import _plus_years, _refund_window_anchor, _refund_window_expiry
 from taxfill_core.form_1040x import form_1040x
 from taxfill_core.form_1040x_nr import amend_1040nr
-from taxfill_core.intake import _married_for_year  # private in core: who counts as married for the year
 from taxfill_core.knowledge import Citation
 from taxfill_core.presence import counted_to
 from taxfill_core.read_return import COUNT_LINES, KEY_LINES, PARENTHESES_LINES, FiledForm, FiledReturn
@@ -505,6 +504,8 @@ class CheckupFacts(_Model):
     choice_sent: residence.FirstYearChoice | None = Field(
         default=None, description="What the return that was sent did about it; None: not known, or no such choice.")
     offered: list[str] = Field(default_factory=list, description="As in FactsResult.")
+    open_statuses: list[str] = Field(default_factory=list, description="``statuses`` of FactsResult.")
+    status_rests_on: dict[str, list[str]] = Field(default_factory=dict, description="As in FactsResult.")
 
 
 class TaxPayment(_Model):
@@ -589,6 +590,8 @@ class FormCheck(_Model):
     conditions: list[str] = Field(default_factory=list)
     filed_status: FilingStatus | None = None
     expected_status: FilingStatus | None = Field(default=None, description="None: the facts are not complete.")
+    status_answers: list[str] = Field(
+        default_factory=list, description="With other_filing_status: the answers that keep out the status on the return.")
     problems: list[Problem] = Field(default_factory=list)
     statement: bool = Field(default=False, description="Whether the section 6013 statement was with the return decides here.")
     test_met_on: date | None = Field(default=None, description="No return with the First-Year Choice before this day.")
@@ -816,7 +819,8 @@ def known_facts(ws: Workspace, *, today: date | None = None) -> CheckupFacts:
     with ws.locked():
         result = facts_from_workspace(ws, today=today, sent=_sent(ws))
         out = CheckupFacts(year=ws.year, facts=result.facts, problems=result.problems, offered=result.offered,
-                           choice_sent=result.first_year_choice)
+                           open_statuses=result.statuses, choice_sent=result.first_year_choice,
+                           status_rests_on=result.status_rests_on)
         if any(p.code in ("year_not_covered", "year_not_over") for p in result.problems):
             return out
         profile = Profile.model_validate(ws.load_profile() or {})
@@ -826,7 +830,7 @@ def known_facts(ws: Workspace, *, today: date | None = None) -> CheckupFacts:
         out.spouse_us_person = residence.spouse_us_person(profile, interview, ws.year)
         out.choice_continues = residence.choice_continues(profile, interview, ws.year, out.residency)
         marital = profile.household.marital_status if profile.household is not None else None
-        out.married = _married_for_year(profile, ws.year) if answered(marital) else None
+        out.married = residence.married_for_year(profile, ws.year) if answered(marital) else None
         said = (interview.get("return_answers") or {}).get(CHOICE)
         out.first_year_choice = residence.choice_left(said if said in ("make", "do_not_make") else None, out.choice_sent)
         try:
@@ -1005,7 +1009,7 @@ class _Rule(BaseModel):
 # What a schedule is for, where its name does not say so: the line that brings the amount on.
 _ABOUT = {("sched_1", "21"): "student_loan_interest", ("sched_3", "11"): "excess_social_security",
           ("f8959", "7"): "additional_medicare_tax", ("f8960", "17"): "net_investment_income_tax",
-          ("sched_8812", "27"): "additional_child_tax_credit", ("sched_3", "3"): "education_credit",
+          ("f8995", "15"): "business_income_deduction", ("sched_8812", "27"): "additional_child_tax_credit", ("sched_3", "3"): "education_credit",
           ("f8863", "8"): "refundable_education_credit"}
 _STATE_TAX = {("sched_a", "5e"): "5d", ("sched_a_nr", "1b"): "1a"}  # after the year's limit, and before it
 _TREATY, _RATES, _INDIA = "taxpayer.treaty_exemption", "taxpayer.treaty_investment_rates", "taxpayer.treaty_standard_deduction"
@@ -1876,6 +1880,7 @@ def _form_check(filed: FiledReturn, lines: _Filed, facts: CheckupFacts, history:
     code = ("filed_form_unknown" if form is None else "other_form" if form != expected else
             "dual_status_statement" if status == "dual_status" else "same_form")
     return FormCheck(code=code, filed=form, expected=expected, residency=status, filed_status=was, expected_status=is_,
+                     status_answers=facts.status_rests_on.get(was or "", []) if "other_filing_status" in conditions else [],
                      conditions=conditions, statement=joint == "needs_choice", citations=cites, education_credit=credit or None,
                      joint_choice_until=claim_until if joint == "needs_choice" else None,
                      choice_closed=Hint(code=closed[0], params=closed[1]) if closed is not None else None,

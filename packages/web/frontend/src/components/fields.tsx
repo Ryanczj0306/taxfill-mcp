@@ -166,17 +166,20 @@ export function Choices({
   options,
   onPick,
   labelledBy,
+  describedBy,
   inline = false,
 }: {
   value: string | null;
   options: { value: string; text: string; hint?: string }[];
   onPick: (value: string) => void;
   labelledBy?: string;
+  /** The help and the problem of the question. */
+  describedBy?: string;
   inline?: boolean;
 }) {
   const name = useId();
   return (
-    <div role="radiogroup" aria-labelledby={labelledBy} className={cn("gap-2", inline ? "flex flex-wrap" : "grid")}>
+    <div role="radiogroup" aria-labelledby={labelledBy} aria-describedby={describedBy} className={cn("gap-2", inline ? "flex flex-wrap" : "grid")}>
       {options.map((option) => (
         <label
           key={option.value}

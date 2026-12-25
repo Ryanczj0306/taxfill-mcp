@@ -464,6 +464,16 @@ def test_what_cannot_be_shown_is_marked_and_not_overwritten(client, root):
     answers.say("dependents", [{**kid, "has_ssn": True}, {"name": "New", "relationship": "child"}])
     rows = stored(root)["household"]["dependents"]
     assert (rows[0]["relationship"], rows[0]["has_ssn"], len(rows)) == ("cousin", True, 2)
+    # A yes from when the question held two in one is asked again, and the page can say why.
+    assert answers.question("dependents")["notes"] == []
+    profile = stored(root)
+    profile["household"]["dependents"][0] |= {"is_us_citizen_national_or_resident": True}
+    write(root, profile)
+    answers.read()
+    q = answers.question("dependents")
+    assert q["notes"] == [{"code": "us_status_split", "params": {"row": 0}}] and q["value"][0]["us_status"] is None
+    answers.say("dependents", [{**q["value"][0], "us_status": "us"}, q["value"][1]])
+    assert answers.question("dependents")["notes"] == []
 
 
 # ── the codes ────────────────────────────────────────────────────────────────

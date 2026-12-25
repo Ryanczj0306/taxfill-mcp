@@ -19,7 +19,7 @@ from taxfill_core.calc import eitc
 from taxfill_core.compute_return import compute_return
 
 NOBODY_SAID = "main_home_not_answered"
-SOLD = {"sales_adjustments": False, "eic_child_of_another": False, "eic_disallowed_before": False, "main_home_in_us": True,
+SOLD = {"sales_adjustments": False, "sold_employer_stock": False, "eic_child_of_another": False, "eic_disallowed_before": False, "main_home_in_us": True,
         "citizen_or_qualified_alien": True}
 
 

@@ -100,7 +100,8 @@ export const conclusion = {
     "In one of these years only part of the time was on a student or scholar visa. Only the days outside that part count.",
   "reason.student_limit_reached":
     "Five calendar years as a student have been used up, so later student days count like any others. There is an exception for someone who can show the IRS that they do not intend to live in the US permanently and that they kept the rules of the visa. TaxFill does not decide this.",
-  "reason.scholar_limit_reached": "The years a teacher, scholar or trainee can leave out have been used up, so the later days count.",
+  "reason.scholar_limit_reached":
+    "The years a teacher, scholar or trainee can leave out have been used up, so the later days count. There is an exception when an employer outside the US paid all of the salary, in this year and in the years left out. TaxFill does not check it, so read Form 8843 if this fits you.",
   "reason.exempt_year_without_days": "A year with a student or scholar visa but no days in the US does not use up one of the years that can be left out.",
   "reason.exempt_time_after_start": "The status changed during {year} after residency had already begun. That does not end it.",
 
@@ -182,6 +183,7 @@ export const conclusion = {
   "code.stated_differs_from_trips": "For {year}, the trips give {from_trips} days and your own count is {stated}. Your count is used.",
   "code.stated_counts_future_days": "Your count for {year} includes days that are still to come.",
   "code.first_day_unknown": "The first day in the US in {year} cannot be worked out from these answers.",
+  "code.us_status_split": "This question was split in two. Please choose again.",
   "code.recorded_elsewhere": "The days for {year} were recorded by another program and are kept. Enter your own count to replace them.",
   "code.periods_overlap": "Periods {period} and {other} overlap. Only one status can apply on a day.",
   "code.open_period_not_last": "Period {period} has no last day, but period {other} starts later.",

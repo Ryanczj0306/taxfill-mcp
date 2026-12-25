@@ -72,8 +72,8 @@ export class FakeReturn {
     if (["citizenship", "visa_periods", "first_entry", "presence"].includes(q.id)) return us === "neither";
     if (q.id === "ever_in_us") return us === "neither";
     if (q.id === "green_card_since") return us === "green_card";
-    if (["spouse_death_year", "home_for_child"].includes(q.id)) return this.value("taxpayer.marital_status") === "widowed";
-    if (["home_for_relative", "other_filers"].includes(q.id)) return this.value("taxpayer.marital_status") === "unmarried";
+    if (q.id === "spouse_death_year") return this.value("taxpayer.marital_status") === "widowed";
+    if (q.id === "other_filers") return this.value("taxpayer.marital_status") === "unmarried";
     if (q.id === "lived_apart") return this.value("taxpayer.marital_status") === "married";
     if (q.id === "child_care") return ((this.value("taxpayer.dependents") as unknown[] | undefined) ?? []).length > 0;
     if (q.step === "documents") return ["marketplace_insurance", "foreign_accounts", "w2_box14"].includes(q.id);
@@ -201,7 +201,7 @@ export function studentReturn(year = 2025): FakeReturn {
   put("marital_status", "married");
   put("state_periods", { lived: [{ state: "CA", start: `${year}-01-01`, end: `${year}-12-31` }], worked: [], no_us_home: false, no_us_work: true });
   put("filed_forms", { [year - 1]: "1040-NR" });
-  put("dependents", [{ name: "Robin Example", relationship: "child", born: "2024-02-03", has_ssn: true, us_status: "yes" }]);
+  put("dependents", [{ name: "Robin Example", relationship: "child", born: "2024-02-03", has_ssn: true, us_status: "us" }]);
   fake.handle("POST", "/documents", {
     kind: "W-2", owner: "taxpayer", payer: "Example LLC",
     boxes: { "1": "68000.00", "2": "6800.00", "3": "68000.00", "4": "6800.00", "13_retirement": true, "12a": "D 5000.00" },

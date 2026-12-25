@@ -1,0 +1,610 @@
+"""Who is on the list, and what follows for the status, the credits and the tax. Invented people, from the workspace to the return.
+
+Each figure was worked by hand from the tables below; the brackets are those of Rev. Proc. 2024-40 (2025, with the higher
+standard deduction of Pub. L. 119-21) and Rev. Proc. 2025-32 (2026).
+
+                       2025                                      2026
+  standard deduction   single 15,750, head 23,625, joint 31,500   16,100, 24,150, 32,200
+  single, separate     10% to 11,925, 12% to 48,475, then 22%     10% to 12,400, 12% to 50,400, then 22%
+  head of household    10% to 17,000, 12% to 64,850               10% to 17,700, 12% to 67,450
+  joint                10% to 23,850, 12% to 96,950               10% to 24,800, 12% to 100,800
+"""
+from datetime import date
+
+import pytest
+
+from hand_cases import ORDINARY
+from taxfill_core import calc
+from taxfill_core.compute import engine, people
+from taxfill_core.compute_return import compute_return, facts_from_workspace
+from taxfill_core.entered_documents import create_document
+from taxfill_core.return_answers import return_questions
+from taxfill_core.workspace import Workspace
+from test_compute_facts import TOLD, a, alien, plain
+
+DAY = {2025: date(2026, 4, 1), 2026: date(2027, 2, 1)}
+MEXICO, HERE = "canada_mexico", "us"
+QUICK = {**ORDINARY, "lived_with_you": True, "can_be_claimed": True, "blind": False, "citizen_or_work_authorized": True, "citizen_or_qualified_alien": True, "has_itin_or_atin": True,
+         "full_time_student": False, "permanently_disabled": False, "income_under_limit": True, "paid_most_support": True, "multiple_support": False,
+         "released_to_other_parent": False, "who_comes_first": "neither", "separated_from_spouse": False, "apart_last_six_months": False,
+         "resident_all_year": True, "unlisted_child": False, "lived_with_you_in_us": True, "placed_by_agency": True}
+
+
+@pytest.fixture(autouse=True)
+def _read_the_law_once(monkeypatch):
+    monkeypatch.setattr(calc, "_load_federal", lambda *a, **k: engine.law(next(x for x in a if isinstance(x, int))))
+
+
+def row(relationship, born, us=HERE, ssn=True, name="K"):
+    return {"name": name, "relationship": relationship, "dob": born, "has_ssn": ssn, "provenance": TOLD,
+            "is_us_citizen_national_or_resident": us != "no", "only_resident_of_canada_or_mexico": us == MEXICO}
+
+
+def person(*rows, year=2025, wages=70000, withheld=6000, marital="unmarried", born="1990-03-01", status=None, spouse=None,
+           visa=False, says=None, w2=None, more=(), **household):
+    """The files of one person. ``spouse``: "citizen", "abroad" (never in the US) or "open"."""
+    profile, interview = plain()
+    profile["identity"]["dob"] = a(born)
+    if year != 2025:
+        profile["deductions_and_payments"][str(year)] = profile["deductions_and_payments"].pop("2025")
+    if visa:
+        alien(profile, interview, [("H-1B", "employment", "2021-10-01", None)])
+    profile["household"] = {"marital_status": a(marital), "dependents": list(rows), **{k: a(v) for k, v in household.items()}}
+    if status:
+        profile["household"]["filing_status"] = a(status)
+    if spouse in ("citizen", "abroad"):
+        profile["household"]["spouse"] = {"us_person": a(spouse == "citizen")}
+        interview["us_status"]["spouse"] = "citizen" if spouse == "citizen" else "neither"
+        if spouse == "abroad":
+            interview["ever_in_us"] = {"spouse": False}
+    if spouse_born := household.get("spouse_born"):
+        del profile["household"]["spouse_born"]
+        profile["household"].setdefault("spouse", {})["dob"] = a(spouse_born)
+    interview["no_dependents"] = not rows
+    if not rows:
+        del profile["household"]["dependents"]
+    interview["return_answers"] |= dict(says or {})
+    boxes = {"1": f"{wages}.00", "2": f"{withheld}.00", **(w2 or {})}
+    return profile, interview, year, [("W-2", boxes), *more]
+
+
+def answered(tmp_path, given, stop=()):
+    """The result once every question that comes up has an ordinary answer, and the keys that were asked."""
+    profile, interview, year, documents = given
+    ws = Workspace.open(tmp_path, year)
+    ws.save_answers(profile=profile, interview=interview, expected_revision=None)
+    for kind, boxes in documents:
+        create_document(ws, kind=kind, payer="Example Systems", boxes=boxes)
+    seen = []
+    while True:
+        result = facts_from_workspace(ws, today=DAY[year])
+        open_ = [(p.params["person"], p.params["question"]) for p in result.problems if p.code == "question_open"]
+        open_ = [q for q in open_ if q[1] not in stop]
+        if not open_:
+            return result, seen, ws
+        for who, question in open_:
+            seen.append(f"{who}.{question}")
+            if question == "child_care":
+                interview["child_care"] = False
+                profile["income_documents"].append({"kind": "dependent care statement", "status": "not_applicable", "provenance": TOLD})
+            else:
+                interview["return_answers"][f"{who}.{question}"] = QUICK[question]
+        ws.save_answers(profile=profile, interview=interview, expected_revision=ws.answers_revision())
+
+
+def worked(tmp_path, given):
+    result, seen, _ = answered(tmp_path, given)
+    assert result.problems == [], result.problems
+    done = compute_return(result.facts)
+    out = done.outcome
+    return done, {"refund": out.amount, "owed": -out.amount, "even": 0}[out.kind], seen
+
+
+def notes(done):
+    return {n.code for n in done.notes}
+
+
+def both(first, second):
+    return pytest.mark.parametrize("year,back", [(2025, first), (2026, second)])
+
+
+# ── head of household comes from the people on the list ──────────────────────
+@both(-15, 264)
+def test_a_mother_abroad_makes_no_head_of_household(tmp_path, year, back):
+    # 98,000 single: 82,250 -> 5,578.50 + 22% x 33,775 = 13,009; the table's row 82,250-82,300 gives 13,015. 2026: 81,900 ->
+    # 5,800 + 22% x 31,500 = 12,730, row 12,736. The old yes to "a home for a relative" was to a part of the test.
+    mother = row("parent", "1958-04-04", "no", False)
+    done, got, seen = worked(tmp_path, person(mother, year=year, wages=98000, withheld=13000, hoh_qualifying_person=True))
+    assert (done.filing_status, got) == ("single", back)
+    assert not {q for q in seen if q.startswith("dependent_") or "home_cost" in q}
+
+
+@both(-355, -76)
+def test_a_brother_in_his_own_flat_is_a_dependent_and_no_home(tmp_path, year, back):
+    # 70,000: 54,250 -> 6,855 by the table; less 500. 2026: 53,900 -> 5,800 + 770 = 6,570, row 6,576; less 500.
+    done, got, seen = worked(tmp_path, person(row("sibling", "1995-04-04"), year=year, says={"dependent_1.lived_with_you": False}))
+    assert (done.filing_status, got) == ("single", back) and "taxpayer.paid_home_cost" not in seen
+
+
+@both(-855, -576)
+def test_a_partner_who_moved_in_during_the_year(tmp_path, year, back):
+    done, got, _ = worked(tmp_path, person(row("other", "1992-04-04"), year=year, says={"dependent_1.lived_all_year": False}))
+    assert (done.filing_status, got) == ("single", back)
+    assert ("not_a_dependent", {"person": "dependent_1", "question": "lived_all_year"}) in [(n.code, n.params) for n in done.notes]
+
+
+@both(145, 424)
+def test_a_partner_who_lived_there_all_year_opens_no_status(tmp_path, year, back):
+    # "Related" to nobody (Pub. 501, Table 4, footnote 3): the credit of 500 and Single. 6,500 less 6,355.
+    done, got, _ = worked(tmp_path, person(row("other", "1992-04-04"), year=year, withheld=6500))
+    assert (done.filing_status, got) == ("single", back)
+
+
+@both(1475, 1549)
+def test_a_parent_counts_in_a_home_of_their_own(tmp_path, year, back):
+    # 60,000 as head: 36,375 -> 1,700 + 12% x 19,375 = 4,025. 2026: 35,850 -> 1,770 + 12% x 18,150 = 3,948, row 3,951.
+    # A home in Mexico makes her a dependent and brings no credit (Schedule 8812 instructions, p. 1).
+    mother = row("parent", "1955-04-04", MEXICO, False)
+    said = {"dependent_1.lived_with_you": False, "dependent_1.paid_home_cost": True}
+    done, got, _ = worked(tmp_path, person(mother, year=year, wages=60000, withheld=5500, says=said))
+    assert (done.filing_status, got) == ("head_of_household", back) and "sched_8812" not in done.forms
+
+
+@both(425, 477)
+def test_a_parent_in_mexico_without_a_home_that_was_paid_for(tmp_path, year, back):
+    mother = row("parent", "1955-04-04", MEXICO, False)
+    said = {"dependent_1.lived_with_you": False, "dependent_1.paid_home_cost": False}
+    done, got, _ = worked(tmp_path, person(mother, year=year, wages=60000, withheld=5500, says=said))
+    assert (done.filing_status, got) == ("single", back) and "sched_8812" not in done.forms
+
+
+@both(-855, -576)
+def test_three_who_fail_one_test_each(tmp_path, year, back):
+    # A son of 22 and a mother with 9,000 each, a married daughter of 20 with a joint return.
+    said = {"dependent_1.income_under_limit": False, "dependent_2.income_under_limit": False,
+            "dependent_3.full_time_student": True, "dependent_3.joint_return": True}
+    rows = [row("child", f"{year - 22}-04-04"), row("parent", "1955-04-04"), row("child", f"{year - 20}-04-04")]
+    done, got, _ = worked(tmp_path, person(*rows, year=year, born="1975-03-01", says=said))
+    assert (done.filing_status, got) == ("single", back)
+    assert [n.params["question"] for n in done.notes if n.code == "not_a_dependent"] == [
+        "income_under_limit", "income_under_limit", "joint_return"]
+
+
+@both(945, 1021)
+@pytest.mark.parametrize("lives_here", [True, False])
+def test_a_mother_whom_brothers_and_sisters_support_together(tmp_path, year, back, lives_here):
+    # A dependent by Form 2120, for 500, and no home for the status (Instructions for Form 1040 (2025), p. 14, Test 1 and Test 2,
+    # 1c). 64,000 single: 48,250 -> 1,192.50 + 12% x 36,325 = 5,551.50, row 5,555; 5,055. 2026: 47,900 -> 1,240 + 12% x 35,500 =
+    # 5,500, row 5,503; 5,003. 6,000 withheld (2026: 6,024).
+    said = {"dependent_1.paid_most_support": False, "dependent_1.multiple_support": True, "dependent_1.lived_with_you": lives_here}
+    given = person(row("parent", "1950-01-02"), year=year, wages=64000, withheld=6000 if year == 2025 else 6024, says=said)
+    done, got, seen = worked(tmp_path, given)
+    assert (done.filing_status, got) == ("single", back) and "form_2120_needed" in notes(done)
+    assert not {q for q in seen if "home_cost" in q}
+
+
+@both(445, 521)
+def test_support_that_is_shared_without_a_paper(tmp_path, year, back):
+    given = person(row("parent", "1950-01-02"), year=year, wages=64000, withheld=6000 if year == 2025 else 6024, says={
+        "dependent_1.paid_most_support": False})
+    done, got, _ = worked(tmp_path, given)
+    assert (done.filing_status, got) == ("single", back)
+    assert ("not_a_dependent", {"person": "dependent_1", "question": "paid_most_support"}) in [(n.code, n.params) for n in done.notes]
+
+
+def test_a_young_child_at_home_brings_few_questions(tmp_path):
+    _, _, seen = worked(tmp_path, person(row("child", "2015-05-05"), wages=98000))
+    assert [q for q in seen if q.startswith("dependent_") or "home_cost" in q] == [
+        "dependent_1.lived_with_you", "dependent_1.can_be_claimed", "taxpayer.paid_home_cost", "dependent_1.ssn_valid_for_work"]
+    assert "taxpayer.ssn_valid_for_work" in seen and "taxpayer.has_itin_or_atin" not in seen
+
+
+def test_another_tax_number_is_asked_about_after_a_no(tmp_path):
+    # Any number will do for these credits (Instructions for Schedule 8812 (2025), p. 1), so only who has none for work is asked.
+    given = person(row("child", "2015-05-05"), marital="married", spouse="citizen", spouse_born="1980-11-20",
+                   status="married_filing_jointly", says={"spouse.ssn_valid_for_work": False})
+    _, _, seen = worked(tmp_path, given)
+    assert "spouse.has_itin_or_atin" in seen and "taxpayer.has_itin_or_atin" not in seen
+
+
+def test_a_person_without_a_family_is_asked_nothing_about_one(tmp_path):
+    _, _, seen = worked(tmp_path, person(wages=98000))
+    assert not {q for q in seen if q.partition(".")[2] in {
+        "paid_home_cost", "apart_last_six_months", "spouse_died_on", "resident_all_year", "married_at_year_end", "unlisted_child"}}
+
+
+# ── a child's number, a foster child, a child of the other parent ────────────
+@both(562, 612)
+def test_a_child_whose_number_came_too_late(tmp_path, year, back):
+    # 38,000 as head: 14,375 -> 1,438 less 500 = 938. 2026: 13,850 -> 1,388 less 500 = 888. No earned income credit either:
+    # it falls to the one without children, whose limit is far below.
+    said = {"dependent_1.ssn_valid_for_work": False}
+    given = person(row("child", f"{year - 7}-04-04"), year=year, wages=38000, withheld=1500, says=said)
+    done, got, _ = worked(tmp_path, given)
+    assert (done.filing_status, got) == ("head_of_household", back) and "27a" not in done.forms["f1040"]
+
+
+@both(65, 117)
+def test_a_foster_child_nobody_placed(tmp_path, year, back):
+    # 38,000 single: 22,250 -> 1,192.50 + 12% x 10,325 = 2,431.50, row 2,435; less 500. 2026: 21,900 -> 2,380, row 2,383.
+    said = {"dependent_1.placed_by_agency": False}
+    given = person(row("foster_child", f"{year - 8}-04-04"), year=year, wages=38000, withheld=2000, says=said)
+    done, got, _ = worked(tmp_path, given)
+    assert (done.filing_status, got) == ("single", back) and "27a" not in done.forms["f1040"]
+
+
+@both(4721, 4960)
+def test_a_child_the_other_parent_claims_by_form_8332(tmp_path, year, back):
+    # 25,000 as head: 1,375 -> 138. 2026: 850 -> 86. No credit for the child on line 19, and the earned income credit stays:
+    # 4,328 - 15.98% x (25,025 - 23,350) = 4,060 (the table), 2026: 4,427 less 15.98% x (25,025 - 23,890) = 4,246.
+    said = {"dependent_1.can_be_claimed": False, "dependent_1.released_to_other_parent": True}
+    given = person(row("child", f"{year - 5}-04-04"), year=year, wages=25000, withheld=800, says=said)
+    done, got, _ = worked(tmp_path, given)
+    assert (done.filing_status, got) == ("head_of_household", back) and "19" not in done.forms["f1040"]
+    assert not [b for b in done.boxes["f1040"] if b.startswith("dependent_")]
+
+
+@both(-855, -576)
+def test_a_child_somebody_else_claims_by_right(tmp_path, year, back):
+    said = {"dependent_1.can_be_claimed": False, "dependent_1.who_comes_first": "other_parent_first"}
+    done, got, _ = worked(tmp_path, person(row("child", f"{year - 5}-04-04"), year=year, says=said))
+    assert (done.filing_status, got) == ("single", back)
+
+
+@both(3135, 3209)
+def test_a_father_who_lists_the_child_without_a_signature(tmp_path, year, back):
+    # Instructions for Form 1040 (2025), p. 20: without Form 8332 the child stays with the parent at home. 52,000 as head:
+    # 28,375 -> 1,700 + 12% x 11,375 = 3,065, less 2,200. 2026: 27,850 -> 1,770 + 12% x 10,150 = 2,988, row 2,991.
+    given = person(row("child", f"{year - 10}-04-04"), year=year, wages=52000, withheld=4000, says={"dependent_1.can_be_claimed": False})
+    done, got, seen = worked(tmp_path, given)
+    assert (done.filing_status, got) == ("head_of_household", back) and "claim_stays_with_you" in notes(done)
+    assert seen.index("dependent_1.released_to_other_parent") < seen.index("dependent_1.who_comes_first")
+
+
+@both(-115, -63)
+@pytest.mark.parametrize("why", ["other_parent_first", "relative_first"])
+def test_a_child_at_home_who_goes_to_somebody_else(tmp_path, year, back, why):
+    # 52,000 single: 36,250 -> 1,192.50 + 12% x 24,325 = 4,111.50, row 4,115. 2026: 35,900 -> 1,240 + 2,820 = 4,060, row 4,063.
+    said = {"dependent_1.can_be_claimed": False, "dependent_1.who_comes_first": why}
+    given = person(row("child", f"{year - 10}-04-04"), year=year, wages=52000, withheld=4000, says=said)
+    done, got, _ = worked(tmp_path, given)
+    assert (done.filing_status, got) == ("single", back) and "claim_stays_with_you" not in notes(done)
+
+
+def claim_words(tmp_path, *rows, **more):
+    _, _, ws = answered(tmp_path, person(*rows, **more))
+    return [w for _, w in sorted((q.person, q.variant) for q in return_questions(ws, today=DAY[2025]).questions if q.id == "can_be_claimed")]
+
+
+def test_each_rule_about_the_claim_has_its_own_words(tmp_path):
+    # Pp. 19-21: the tie between a parent and others, Form 8332, and "a qualifying child of any taxpayer" are three rules. A
+    # stepparent alone is no "parent" there; on a joint return the other spouse is one.
+    kid = "2015-04-04"
+    assert claim_words(tmp_path / "a", row("child", kid), row("grandchild", kid), row("parent", "1950-04-04"), row("stepchild", kid)) == [
+        "own_child", "other_child", "relative", "other_child"]
+    assert claim_words(tmp_path / "b", row("stepchild", kid), marital="married", spouse="citizen", spouse_born="1980-11-20",
+                       status="married_filing_jointly") == ["own_child"]
+    assert claim_words(tmp_path / "c", row("child", kid), says={"dependent_1.lived_with_you": False, "dependent_1.can_be_claimed": False}) == ["elsewhere"]
+
+
+@both(1275, 1349)
+def test_a_number_that_is_not_for_work_is_enough_for_500(tmp_path, year, back):
+    # 70,000 as head: 46,375 -> 5,225 less 500 = 4,725. 2026: 45,850 -> 1,770 + 12% x 28,150 = 5,148, row 5,151; 4,651.
+    said = {"dependent_1.full_time_student": True}
+    done, got, seen = worked(tmp_path, person(row("child", f"{year - 19}-04-04", ssn=False), year=year, says=said))
+    assert got == back and "dependent_1.has_itin_or_atin" in seen
+
+
+# ── married, and unmarried for one thing only ────────────────────────────────
+@both(-15, 264)
+def test_a_wife_abroad_and_nobody_else(tmp_path, year, back):
+    given = person(year=year, wages=98000, withheld=13000, marital="married", spouse="abroad", status="married_filing_separately", visa=True,
+                   says={"taxpayer.spouse_no_income_not_filing": False})
+    done, got, seen = worked(tmp_path, given)
+    assert (done.filing_status, got) == ("married_filing_separately", back)
+    # Pay for work is the worker's own beside a nonresident spouse (IRC 879(a)(1)): the state does not matter.
+    assert "taxpayer.community_property_state" not in seen
+
+
+def test_head_of_household_goes_when_a_part_fails(tmp_path):
+    given = person(row("child", "2015-05-05"), marital="married", spouse="citizen", status="head_of_household")
+    result, _, ws = answered(tmp_path, given, stop=("filing_status",))
+    assert [(p.code, p.params["question"]) for p in result.problems] == [("question_open", "filing_status")]
+    asked = next(q for q in return_questions(ws, today=DAY[2025]).questions if q.id == "filing_status")
+    assert asked.options == ["married_filing_jointly", "married_filing_separately"] and asked.note == "head_of_household_not_open"
+
+
+@pytest.mark.parametrize(("says", "status", "answers"), [
+    ({"taxpayer.paid_home_cost": False}, "head_of_household", ["taxpayer.paid_home_cost"]),
+    ({"dependent_1.lived_with_you": False, "dependent_1.can_be_claimed": False}, "head_of_household", ["dependent_1.lived_with_you"]),
+    ({}, "single", ["dependent_1.lived_with_you", "taxpayer.paid_home_cost"]),
+    ({}, "married_filing_jointly", ["taxpayer.marital_status"]),
+    ({}, "qualifying_surviving_spouse", ["taxpayer.marital_status"]),
+])
+def test_the_answers_that_keep_a_filing_status_out(tmp_path, says, status, answers):
+    result, *_ = answered(tmp_path, person(row("child", "2015-05-05"), says=says))
+    assert set(answers) <= set(result.status_rests_on[status])
+    if len(answers) == 1:
+        assert result.status_rests_on[status] == answers
+
+
+def test_without_anybody_on_the_list_the_list_keeps_head_of_household_out(tmp_path):
+    result, *_ = answered(tmp_path, person())
+    assert result.status_rests_on["head_of_household"] == ["taxpayer.dependents"]
+
+
+@both(1975, 2049)
+def test_a_nonresident_spouse_leaves_somebody_married_for_the_rest(tmp_path, year, back):
+    # 70,000 as head: 5,225 - 2,200 = 3,025; 2026: 5,151 - 2,200 = 2,951. No overtime deduction, no care or education credit.
+    said = {"taxpayer.other_items": ["overtime_pay", "education_costs"], "taxpayer.qualified_overtime": 4000,
+            "taxpayer.apart_last_six_months": False}
+    given = person(row("child", f"{year - 6}-04-04"), year=year, withheld=5000, marital="married", spouse="abroad", visa=True,
+                   status="head_of_household", says=said, w2={"12a": "TT 4000.00"} if year == 2026 else None)
+    given[0]["income_documents"].append({"kind": "dependent care statement", "status": "missing", "provenance": TOLD})
+    done, got, _ = worked(tmp_path, given)
+    assert (done.filing_status, got) == ("head_of_household", back)
+    assert {"deductions_need_a_joint_return", "care_credit_needs_a_joint_return", "education_credits_need_a_joint_return"} <= notes(done)
+
+
+@both(2415, 2495)
+def test_a_senior_with_a_husband_abroad(tmp_path, year, back):
+    # 60,000 at 67, with a grandchild: 23,625 + 2,000 leaves 34,375 -> 1,700 + 12% x 17,375 = 3,785, less 2,200. 2026: 24,150 +
+    # 2,050 leaves 33,800 -> 1,770 + 12% x 16,100 = 3,702, row 3,705, less 2,200. Nothing of the 6,000 for seniors: six months
+    # apart make somebody unmarried only for an own child.
+    given = person(row("grandchild", f"{year - 9}-04-04"), year=year, wages=60000, withheld=4000, marital="married", spouse="abroad",
+                   status="head_of_household", born=f"{year - 67}-02-02")
+    done, got, seen = worked(tmp_path, given)
+    assert got == back
+    assert "taxpayer.apart_last_six_months" not in seen and "deductions_need_a_joint_return" in notes(done)
+
+
+@both(1762, 1812)
+def test_the_box_on_line_27c_beside_a_nonresident_spouse_in_the_home(tmp_path, year, back):
+    # Married and not apart: no credit without a joint return (IRC 32(d)). The spouse's residency brings the box (p. 44).
+    # 38,000 as head: 1,438 (2026: 1,388), all of it taken by the child tax credit of 2,200. Line 28 pays the 762 (812) left.
+    given = person(row("child", f"{year - 6}-04-04"), year=year, wages=38000, withheld=1000, marital="married", spouse="abroad",
+                   status="head_of_household")
+    done, got, _ = worked(tmp_path, given)
+    assert got == back and "27c" in done.boxes["f1040"] and "27a" not in done.forms["f1040"]
+
+
+@both(-1855, -1576)
+def test_the_visa_rows_of_the_spouse_come_before_an_old_yes(tmp_path, year, back):
+    # "Resident all year" was said of a wife who was never here: no joint return without the choice.
+    given = person(year=year, withheld=5000, marital="married", spouse="abroad", spouse_born="1992-01-05", visa=True, status="married_filing_jointly",
+                   says={"spouse.resident_all_year": True})
+    result, _, _ = answered(tmp_path / "joint", given)
+    assert "spouse_not_resident_all_year" in {p.code for p in result.problems}
+    given = person(year=year, withheld=5000, marital="married", spouse="abroad", visa=True, status="married_filing_separately")
+    assert worked(tmp_path / "apart", given)[1] == back
+
+
+# ── a death ──────────────────────────────────────────────────────────────────
+@both(2766, 2875)
+@pytest.mark.parametrize("day,older", [("05-05", False), ("11-19", True)])
+def test_a_wife_who_died_before_65(tmp_path, year, back, day, older):
+    # He is 67. Born November 20, she reached 65 on the 19th. 2025: 31,500 + 1,600, less 6,000: 30,900 -> 3,234 (2,385 +
+    # 12% x 7,050 = 3,231). 2026: 32,200 + 1,650, less 6,000: 30,150 -> 2,480 + 642 = 3,122, row 3,125.
+    # At 65 another 1,600 and 6,000: 23,300 -> 2,330 (row 2,333). 2026: 1,650 and 6,000: 22,500 -> 2,250 (row 2,253).
+    given = person(year=year, marital="widowed", spouse_death_year=year, spouse_born=f"{year - 65}-11-20", born=f"{year - 67}-02-02",
+                   status="married_filing_jointly", says={"taxpayer.spouse_died_on": f"{year}-{day}"})
+    _, got, _ = worked(tmp_path, given)
+    assert got == (back if not older else {2025: 3667, 2026: 3747}[year])
+
+
+def test_a_couple_is_asked_in_words_that_fit(tmp_path):
+    # Blind "as of the time of such death": IRC 63(f)(2). A joint return ends most claims by a parent (Pub. 501 (2025), Joint
+    # Return Test), so the help about living with a parent is not the one for a couple.
+    given = person(marital="widowed", spouse_death_year=2025, spouse_born="1970-11-20", status="married_filing_jointly")
+    _, _, ws = answered(tmp_path, given)
+    words = {q.key: q.variant for q in return_questions(ws, today=DAY[2025]).questions}
+    assert (words["spouse.blind"], words["taxpayer.blind"]) == ("until_death", None)
+    assert words["spouse.claimed_as_dependent"] == words["taxpayer.claimed_as_dependent"] == "joint"
+
+
+def test_the_day_is_asked_only_where_an_age_hangs_on_it(tmp_path):
+    given = person(marital="widowed", spouse_death_year=2025, spouse_born="1970-11-20", status="married_filing_jointly")
+    assert "taxpayer.spouse_died_on" not in worked(tmp_path, given)[2]
+
+
+@both(949, 964)
+def test_the_age_for_the_earned_income_credit_at_the_death(tmp_path, year, back):
+    # He is 67, she died at 64: together they still have an age between 25 and 65 (Pub. 596, Rule 11, Example 1). 15,000 of
+    # wages: the joint column without children. 2025: 649 + 300. 2026: 664 + 300.
+    given = person(year=year, wages=15000, withheld=300, marital="widowed", spouse_death_year=year, spouse_born=f"{year - 65}-11-20",
+                   born=f"{year - 67}-02-02", status="married_filing_jointly", says={"taxpayer.spouse_died_on": f"{year}-08-08"})
+    assert worked(tmp_path, given)[1] == back
+
+
+@both(654, 757)
+def test_a_spouse_who_died_after_the_year_was_married_in_it(tmp_path, year, back):
+    # 80,000 joint: 48,500 -> 2,385 + 12% x 24,650 = 5,343, row 5,346. 2026: 47,800 -> 2,480 + 2,760 = 5,240, row 5,243.
+    given = person(year=year, wages=80000, marital="widowed", spouse_death_year=year + 1, spouse_born="1980-11-20", status="married_filing_jointly")
+    assert worked(tmp_path, given)[1] == back
+
+
+@both(1775, 1849)
+def test_a_widower_with_a_grandchild_is_no_surviving_spouse(tmp_path, year, back):
+    # 80,000 as head: 56,375 -> 1,700 + 12% x 39,375 = 6,425 - 2,200 = 4,225. 2026: 55,850 -> 6,348, row 6,351; 4,151.
+    given = person(row("grandchild", f"{year - 8}-04-04"), year=year, wages=80000, marital="widowed", spouse_death_year=year - 1,
+                   maintained_home_for_dependent_child=True)
+    done, got, _ = worked(tmp_path, given)
+    assert (done.filing_status, got) == ("head_of_household", back)
+
+
+@both(-3055, -2776)
+def test_a_widower_alone(tmp_path, year, back):
+    given = person(year=year, wages=80000, marital="widowed", spouse_death_year=year - 1, maintained_home_for_dependent_child=True)
+    done, got, _ = worked(tmp_path, given)
+    assert (done.filing_status, got) == ("single", back)
+
+
+@both(2854, 2957)
+def test_a_widower_with_a_child_at_home(tmp_path, year, back):
+    # 5,346 - 2,200 = 3,146, and 5,243 - 2,200 = 3,043.
+    given = person(row("stepchild", f"{year - 8}-04-04"), year=year, wages=80000, marital="widowed", spouse_death_year=year - 2)
+    done, got, _ = worked(tmp_path, given)
+    assert (done.filing_status, got) == ("qualifying_surviving_spouse", back)
+
+
+@both(2774, 2857)
+def test_a_widow_with_a_baby_of_the_year(tmp_path, year, back):
+    # "A child is considered to have lived with you for all of 2025 if the child was born ... in 2025" (p. 15). 64,000 with the
+    # rates of a couple: 32,500 -> 2,385 + 12% x 8,650 = 3,423, row 3,426, less 2,200. 2026: 31,800 -> 2,480 + 840 = 3,320, row
+    # 3,323, less 2,200. The question gives this status as its reason, not that of a person who is no relative.
+    given = person(row("child", f"{year}-01-20"), year=year, wages=64000, withheld=4000 if year == 2025 else 3980, marital="widowed",
+                   spouse_death_year=year - 1)
+    done, got, _ = worked(tmp_path / "a", given)
+    assert (done.filing_status, got) == ("qualifying_surviving_spouse", back)
+    _, _, ws = answered(tmp_path / "b", given)
+    assert [q.variant for q in return_questions(ws, today=DAY[year]).questions if q.id == "lived_all_year"] == ["own_child"]
+
+
+# ── what another program wrote, and what the questionnaire once asked ─────────
+def test_a_home_that_another_program_recorded_keeps_its_meaning(tmp_path):
+    # The stored field is the whole test in its description. 70,000 as head with a mother: 5,225 less 500.
+    profile, interview, year, documents = person(row("parent", "1955-04-04"), hoh_qualifying_person=True)
+    interview = {k: v for k, v in interview.items() if k not in {"us_status", "no_dependents", "presence"}}
+    ws = Workspace.open(tmp_path, year)
+    ws.save_answers(profile=profile, interview=interview, expected_revision=None)
+    for kind, boxes in documents:
+        create_document(ws, kind=kind, payer="Example Systems", boxes=boxes)
+    result = facts_from_workspace(ws, today=DAY[year])
+    assert "paid_home_cost" not in {p.params.get("question") for p in result.problems} and result.statuses == ["head_of_household"]
+
+
+def test_an_old_yes_to_two_questions_in_one_is_asked_again(tmp_path):
+    # "Citizen or resident, or lives in Canada or Mexico" was one question. Only the first of the two brings a credit.
+    old = {k: v for k, v in row("child", "2015-05-05").items() if k != "only_resident_of_canada_or_mexico"}
+    result, _, _ = answered(tmp_path, person(old), stop=("us_status",))
+    open_ = [p.params for p in compute_return(result.facts).problems] if result.facts else [p.params for p in result.problems]
+    assert {"question": "us_status", "person": "dependent_1"} in open_
+
+
+def test_the_income_limits_are_the_years_own():
+    # Rev. Proc. 2024-40 sec. 2.24 and Rev. Proc. 2025-32 sec. 4.23.
+    assert people.income_limit(2025) == 5200
+    kept = engine.law(2026).model_dump()["credits"]["qualifying_relative"]["gross_income_less_than"]
+    assert people.income_limit(2026) == kept == 5300
+
+
+# ── school costs ─────────────────────────────────────────────────────────────
+SCHOOL = {"taxpayer.other_items": ["education_costs"], "taxpayer.half_time_toward_degree": False, "taxpayer.aotc_claimed_four_years": False,
+          "taxpayer.finished_four_years": False, "taxpayer.drug_felony": False}
+FIRST_YEARS = {**SCHOOL, "taxpayer.half_time_toward_degree": True}
+
+
+@both(3500, 3500)
+def test_a_term_that_begins_after_new_year(tmp_path, year, back):
+    # 30,000: 14,250 -> 1,475 (2026: 13,900 -> 1,423). 4,000 of tuition: 2,500, of it 1,000 on line 29 and 1,500 against the
+    # tax, which is less. All 2,500 withheld and the 1,000 come back.
+    said = {**FIRST_YEARS, "taxpayer.education_expenses": 4000}
+    assert worked(tmp_path, person(year=year, wages=30000, withheld=2500, born=f"{year - 26}-03-01", says=said))[1] == back
+
+
+@both(1525, 1577)
+def test_books_from_a_shop_count_for_one_credit_only(tmp_path, year, back):
+    # 60,000 single: 44,250 -> 5,075 (2026: 43,900 -> 5,023). 20% of 8,000 of tuition; the 800 of books are not asked for.
+    given = person(year=year, wages=60000, withheld=5000, says={**SCHOOL, "taxpayer.education_expenses": 8000})
+    _, got, seen = worked(tmp_path, given)
+    assert got == back and "taxpayer.education_books" not in seen
+
+
+def test_books_from_a_shop_count_in_the_first_four_years(tmp_path):
+    # 2,000 + 25% x (2,000 + 800 - 2,000) = 2,200.
+    said = {**FIRST_YEARS, "taxpayer.education_expenses": 2000, "taxpayer.education_books": 800}
+    done, _, _ = worked(tmp_path, person(says=said))
+    assert (done.forms["f8863"]["27"].amount, done.forms["f8863"]["30"].amount) == (2800, 2200)
+
+
+@both(-75, -23)
+def test_a_course_of_a_company(tmp_path, year, back):
+    said = {**SCHOOL, "taxpayer.education_expenses": 4000, "taxpayer.eligible_school": False}
+    done, got, _ = worked(tmp_path, person(year=year, wages=60000, withheld=5000, says=said))
+    assert got == back and "school_not_eligible" in notes(done) and "f8863" not in done.forms
+
+
+@both(1475, 1549)
+def test_a_daughter_at_a_school_abroad(tmp_path, year, back):
+    # As head, 4,025 (3,951), less 500 for her: 5,000 withheld.
+    said = {"taxpayer.other_items": ["education_costs"], "taxpayer.education_expenses": 0, "dependent_1.education_expenses": 6000,
+            "dependent_1.full_time_student": True, "dependent_1.eligible_school": False}
+    given = person(row("child", f"{year - 20}-04-04"), year=year, wages=60000, withheld=5000, says=said)
+    assert worked(tmp_path, given)[1] == back
+
+
+@both(-46, 57)
+def test_a_student_without_any_number(tmp_path, year, back):
+    # 90,000 joint: 58,500 -> 6,543, row 6,546. 2026: 57,800 -> 2,480 + 3,960 = 6,440, row 6,443.
+    said = {"taxpayer.other_items": ["education_costs"], "taxpayer.education_expenses": 0, "spouse.education_expenses": 0,
+            "dependent_1.education_expenses": 12000, "dependent_1.full_time_student": True, "dependent_1.has_itin_or_atin": False,
+            "dependent_1.half_time_toward_degree": True, "dependent_1.aotc_claimed_four_years": False,
+            "dependent_1.finished_four_years": False, "dependent_1.drug_felony": False}
+    given = person(row("child", f"{year - 19}-04-04", ssn=False), year=year, wages=90000, withheld=6500, marital="married",
+                   spouse="citizen", spouse_born="1980-11-20", status="married_filing_jointly", says=said)
+    done, got, _ = worked(tmp_path, given)
+    assert got == back and notes(done) & {"student_needs_a_number", "student_needs_a_work_number"}
+
+
+# ── the earned income credit of somebody who lives with a parent ─────────────
+@both(6328, 6427)
+def test_a_young_mother_whose_own_mother_files_nothing(tmp_path, year, back):
+    # 15,000 of wages: the credit's most, 4,328 (4,427), and 1,700 of the child tax credit: 15% x 12,500 = 1,875 is more.
+    # With the 300 withheld.
+    given = person(row("child", f"{year - 2}-04-04"), year=year, wages=15000, withheld=300, born=f"{year - 22}-03-01", says={
+        "taxpayer.eic_child_of_another": True, "taxpayer.eic_other_has_to_file": False, "taxpayer.full_time_student": True,
+        "taxpayer.paid_home_cost": False})
+    assert worked(tmp_path, given)[1] == back
+    given[1]["return_answers"]["taxpayer.eic_other_has_to_file"] = True
+    done, got, _ = worked(tmp_path / "files", given)
+    assert got == 2000 and "27c" in done.boxes["f1040"]
+
+
+# ── the day the return is filed ──────────────────────────────────────────────
+@pytest.mark.parametrize("card,back", [("2027-01-10", 10591), ("2027-03-10", 900)])
+def test_the_green_card_of_a_spouse_after_new_year(tmp_path, card, back):
+    # 36,000 joint: 3,800 -> 380 of tax, taken by the child tax credit. Line 28: 1,700 for each child, 3,400. The earned income
+    # credit for two: 7,316 less 21.06% x (36,025 - 31,160) = 6,291. With the 900 withheld. Filed on February 1, 2027.
+    given = person(row("child", "2018-04-04"), row("child", "2020-04-04"), year=2026, wages=36000, withheld=900, visa=True,
+                   marital="married", spouse="abroad", spouse_born="1991-05-05", status="married_filing_jointly", says={
+                       "spouse.resident_all_year": True, "taxpayer.citizen_or_qualified_alien": False})
+    given[1]["us_status"]["spouse"] = "green_card"
+    given[1]["green_card_since"] = {"spouse": card}
+    given[1].pop("ever_in_us")
+    assert worked(tmp_path, given)[1] == back
+
+
+# ── care ─────────────────────────────────────────────────────────────────────
+def with_care(*rows, cost, **more):
+    given = person(*rows, **more)
+    given[0]["income_documents"].append({"kind": "dependent care statement", "status": "missing", "provenance": TOLD})
+    given[1]["return_answers"] |= {f"dependent_{i}.care_expenses": cost for i in range(1, len(rows) + 1)}
+    return given
+
+
+@both(3675, 3749)
+def test_care_by_an_own_daughter_of_17(tmp_path, year, back):
+    # 60,000 as head: 4,025 (3,951), less 2,200 for the son. Nothing for the care: 1,825 (1,751), with 5,500 withheld.
+    given = with_care(row("child", f"{year - 4}-04-04"), cost=6000, year=year, wages=60000, withheld=5500,
+                      says={"dependent_1.care_paid_to_family": 6000})
+    done, got, _ = worked(tmp_path, given)
+    assert got == back and "f2441" not in done.forms
+
+
+@both(425, 477)
+def test_care_of_a_partners_child(tmp_path, year, back):
+    # The child is a qualifying relative: 500, and for the care only if unable to look after itself. The partner's own income
+    # is not on this return. 5,075 - 500 (5,023 - 500) with 5,000 withheld.
+    given = with_care(row("other", f"{year - 5}-04-04"), cost=5000, year=year, wages=60000, withheld=5000,
+                      says={"dependent_1.unable_to_care_for_self": False})
+    result, _, _ = answered(tmp_path, given)
+    done = compute_return(result.facts) if not result.problems else None
+    assert done is not None and done.outcome.amount == back and done.outcome.kind == "refund" and "f2441" not in done.forms
+
+
+@both(1375, 1899)
+def test_care_of_a_child_the_other_parent_claims(tmp_path, year, back):
+    # 70,000 as head: 5,225, less 20% of 3,000 = 600: 4,625. 2026: 5,151 less 35% x 3,000 = 1,050: 4,101.
+    said = {"dependent_1.can_be_claimed": False, "dependent_1.released_to_other_parent": True}
+    given = with_care(row("child", f"{year - 5}-04-04"), cost=5000, year=year, says=said)
+    assert worked(tmp_path, given)[1] == back

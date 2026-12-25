@@ -18,7 +18,7 @@ from pydantic import ValidationError
 from taxfill_core.entered_documents import entered_boxes
 from taxfill_core.intake import _deductions_payments_questions, intake_checklist
 from taxfill_core.presence import PresenceError, PresenceNote, PresenceResult, count_presence, stays_onward
-from taxfill_core.return_answers import without_dependents
+from taxfill_core.return_answers import follow_dependents
 from taxfill_core.schemas.profile import Profile
 from taxfill_core.workspace import Workspace, WorkspaceConflictError, WorkspaceVersionError
 from taxfill_web.conclusion import household_conclusion
@@ -27,6 +27,7 @@ from taxfill_web.questions import (
     ACTIVITIES,
     BY_KEY,
     LATER,
+    OF_BOTH,
     QUESTIONS,
     STATED,
     STEPS,
@@ -37,13 +38,14 @@ from taxfill_web.questions import (
     Question,
     at,
     counted_years,
+    dependent_notes,
     engine_id,
     following_year,
-    fourth_year,
     form_years,
+    fourth_year,
     married,
+    may_file_jointly,
     period_notes,
-    reports_hsa,
     us_status,
     years_for,
 )
@@ -195,7 +197,7 @@ def _equal(a: Any, b: Any) -> bool:
     return json.dumps(a, sort_keys=True) == json.dumps(b, sort_keys=True)
 
 
-def _children(profile: dict[str, Any]) -> list[tuple[Any, Any]]:
+def _children(profile: dict[str, Any]) -> list[tuple[str | None, Any]]:
     """Who is where in the list of dependents. The calculator's answers name them by place ("dependent_1")."""
     return [(row.get("name"), row.get("dob")) for row in (profile.get("household") or {}).get("dependents") or ()]
 
@@ -238,8 +240,8 @@ def answer(ws: Workspace, today: date, *, question: str, person: str, state: str
     except ValidationError:  # the schema refuses what this module let through: say where, never what
         raise ApiError(422, "invalid_request", fields=["body.value"]) from None
     extra = f.extra.model_dump(mode="json")
-    if _children(f.profile) != _children(before):
-        extra = without_dependents(extra)
+    if (listed := _children(f.profile)) != (listed_before := _children(before)):
+        extra = follow_dependents(extra, listed_before, listed)
     try:
         saved = ws.save_answers(
             profile=f.profile if f.profile != before else None, interview=extra,
@@ -353,8 +355,10 @@ def _question(
     if q.control == "visa_periods":
         out["activities"] = ACTIVITIES
         out["notes"] = period_notes(value or [], f.value(*at(p, "immigration", "first_us_entry")))
-    if q.id == "hsa_coverage" and reports_hsa(f):
-        out["variant"] = "code_w"
+    if q.control == "dependents":
+        out["notes"] = dependent_notes(f)
+    if q.id in OF_BOTH and may_file_jointly(f):
+        out["variant"] = "couple"
     if q.control == "filed_forms":
         out["years"] = form_years(f)
     if q.control == "presence":

@@ -541,6 +541,31 @@ export const lines = {
   // from 2026 on
   "line.f8959.pay_and_railroad": "Total Additional Medicare Tax on pay",
 
+  // f8995
+  "line.f8995.1.i.c": "Business 1: qualified business income or loss",
+  "line.f8995.1.ii.c": "Business 2: qualified business income or loss",
+  "line.f8995.1.iii.c": "Business 3: qualified business income or loss",
+  "line.f8995.1.iv.c": "Business 4: qualified business income or loss",
+  "line.f8995.1.v.c": "Business 5: qualified business income or loss",
+  "line.f8995.2": "Total qualified business income or loss",
+  "line.f8995.3": "Business loss carried from last year",
+  "line.f8995.4": "Business income after last year’s loss",
+  "line.f8995.5": "20% of the business income",
+  "line.f8995.6": "Dividends of real estate funds (Form 1099-DIV, box 5) and income of traded partnerships",
+  "line.f8995.7": "Loss of this kind carried from last year",
+  "line.f8995.8": "Total of these dividends and this income",
+  "line.f8995.9": "20% of that total",
+  "line.f8995.10": "Deduction before the income limit",
+  "line.f8995.11": "Taxable income before this deduction",
+  "line.f8995.12": "Net capital gain and qualified dividends",
+  "line.f8995.13": "Taxable income without them",
+  "line.f8995.14": "Income limit, 20%",
+  "line.f8995.15": "Qualified business income deduction",
+  "line.f8995.16": "Business loss carried to next year",
+  "line.f8995.17": "Loss from line 8 carried to next year",
+  "line.f8995.before_minimum": "Deduction after the income limit",
+  "line.f8995.minimum": "Smallest deduction for an active business",
+
   // f8960
   "line.f8960.1": "Taxable interest",
   "line.f8960.2": "Ordinary dividends",

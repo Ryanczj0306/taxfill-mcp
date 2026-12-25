@@ -115,7 +115,7 @@ def test_no_earned_income_credit_without_a_child():
     done = compute_return(facts(paid, **CLAIMED, claimant_has_to_file=False, **NUMBERS, **EIC))
     assert some(done, "f1040", "12e", "27a", "34") == (9450, 649, 749)
     # Someone who could be a qualifying child stops at question 5, and is not asked question 6.
-    done = compute_return(facts(paid, **CLAIMED, **NUMBERS, **{**EIC, "eic_child_of_another": True}))
+    done = compute_return(facts(paid, **CLAIMED, **NUMBERS, **{**EIC, "eic_child_of_another": True, "eic_other_has_to_file": True}))
     assert "27a" not in amounts(done) and "27c" in done.boxes["f1040"]
     # The same in the wider scope: 9,000 and 100 of interest, still on the flat part. 9,100 - 9,450 leaves no tax.
     bank = form("1099-INT", b1="100")

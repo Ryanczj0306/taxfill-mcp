@@ -37,14 +37,17 @@ PLAIN = {"other_items": [], "marketplace_insurance": False, "foreign_accounts": 
          "estimated_payments": "none", "extension": "no", "prior_year_overpayment_applied": "none", "child_care": False}
 NUMBERS = {"ssn_valid_for_work": True, "spouse.ssn_valid_for_work": True, "credits_disallowed_before": False}
 EIC = {"eic_disallowed_before": False, "eic_child_of_another": False, "main_home_in_us": True}
-HOME = {"can_be_claimed": True, "lived_with_you": True}
+HOME = {"can_be_claimed": True, "lived_with_you": True, "ssn_valid_for_work": True, "supports_self": False,
+        "joint_return": False}
 NO_HELP = {"care_benefits_carried_in": D(0), "care_benefits_not_used": D(0)}
-AOTC = {"half_time_toward_degree": True, "aotc_claimed_four_years": False, "finished_four_years": False, "drug_felony": False}
+AOTC = {"half_time_toward_degree": True, "aotc_claimed_four_years": False, "finished_four_years": False, "drug_felony": False,
+        "eligible_school": True, "education_books": D(0)}
 SEPARATE = {"spouse_itemizes": False, "community_property_state": False, "spouse_no_income_not_filing": False}
 
 
 def child(born=date(2015, 5, 5), **more):
-    return Dependent(**{"name": "K", "relationship": "child", "born": born, "has_ssn": True, "us_status": True, **more})
+    return Dependent(**{"name": "K", "relationship": "child", "born": born, "has_ssn": True, "us_status": True,
+                        "only_canada_or_mexico": False, **more})
 
 
 def w2(wages, withheld="0", owner="taxpayer", **more):
@@ -81,7 +84,8 @@ def facts(*documents, status="single", kids=(), unknown=(), **answers):
         year=2025, form="1040", filing_status=status, residency=Residency(status="resident", citizen=True),
         documents=[FactDocument(id=f"d{i}", kind=k, owner=o, payer=f"Payer {i}", boxes=b)
                    for i, (k, o, b) in enumerate(documents)],
-        dependents=list(kids), answers={k: v for k, v in said.items() if v is not None}, unknown=list(unknown))
+        dependents=list(kids), answers={k: v for k, v in said.items() if v is not None} | {
+            f"d{i}.loan_in_own_name": True for i, (k, *_) in enumerate(documents) if k == "1098-E"}, unknown=list(unknown))
 
 
 def amounts(done, name="f1040"):
@@ -180,7 +184,7 @@ def test_the_head_of_a_household_with_two_dependents():
     done = compute_return(facts(
         w2("30000", "1000"), status=HEAD, kids=[child(), mother], married_at_year_end=False, **NUMBERS, **EIC,
         **of("dependent_1", **HOME, lived_with_you_in_us=True),
-        **of("dependent_2", can_be_claimed=True, lived_with_you=False, has_itin_or_atin=True)))
+        **of("dependent_2", can_be_claimed=True, lived_with_you=False, has_itin_or_atin=True, income_under_limit=True, paid_most_support=True)))
     assert some(done, "f1040", "12e", "16", "19", "22", "27a", "28", "34") == (23625, 638, 638, 0, 3261, 1700, 5961)
     assert some(done, "sched_8812", "5", "7", "8", "14", "16a", "16b", "20", "27") == (
         2200, 500, 2700, 638, 2062, 1700, 4125, 1700)
@@ -229,7 +233,7 @@ def test_a_foreign_account_brings_schedule_b_at_any_amount():
 def test_a_loss_over_the_limit():
     # -13,000 with a basis the broker did not report: Form 8949 box E. 3,000 is deducted, 10,000 is left. Taxable 90,000 -
     # 3,000 - 15,750 = 71,250; middle 71,275: 5,578.50 + 22% x 22,800 = 10,594.50 -> 10,595.
-    done = compute_return(facts(w2("90000", "9000"), sale(-13000, reported=False), sales_adjustments=False))
+    done = compute_return(facts(w2("90000", "9000"), sale(-13000, reported=False), sales_adjustments=False, sold_employer_stock=False))
     assert some(done, "f8949", "long_term.2.d", "long_term.2.e", "long_term.2.h") == (7000, 20000, -13000)
     assert done.boxes["f8949"] == ["long_term.box.e"]
     assert some(done, "sched_d", "9.h", "15", "16", "21") == (-13000, -13000, -13000, 3000)
@@ -241,7 +245,7 @@ def test_a_loss_over_the_limit():
 def test_a_gain_against_last_years_loss():
     # Long 9,000 on line 8a, short -2,000 carried in: net capital gain 7,000. Taxable 68,000 + 7,000 - 15,750 = 59,250. On
     # 52,250: 6,415. 7,000 x 15% = 1,050. 7,465.
-    given = {"other_items": ["capital_loss_carryover"], "capital_loss_carryover_short": D(2000), "sales_adjustments": False}
+    given = {"other_items": ["capital_loss_carryover"], "capital_loss_carryover_short": D(2000), "sales_adjustments": False, "sold_employer_stock": False}
     done = compute_return(facts(w2("68000", "6800"), sale(9000), **given, capital_loss_carryover_long=D(0)))
     assert some(done, "sched_d", "6", "7", "8a.h", "15", "16") == (2000, -2000, 9000, 9000, 7000)
     assert some(done, "f1040", "7a", "15", "16") == (7000, 59250, 7465) and "f8949" not in done.forms
@@ -255,21 +259,21 @@ def test_losses_of_both_terms_are_carried_over():
     # 26,800 = 11,474.50 -> 11,475. 13,125.
     both = {"capital_loss_carryover_short": D(1000), "capital_loss_carryover_long": D(8000)}
     given = [w2("91000", "14000"), sale(20000)]
-    said = {"other_items": ["capital_loss_carryover"], "sales_adjustments": False}
+    said = {"other_items": ["capital_loss_carryover"], "sales_adjustments": False, "sold_employer_stock": False}
     done = compute_return(facts(*given, **said, **both))
     assert some(done, "sched_d", "6", "7", "14", "15", "16") == (1000, -1000, 8000, 12000, 11000)
     assert some(done, "f1040", "7a", "15", "16") == (11000, 86250, 13125)
     for name, amount in both.items():  # the second is still asked for when the first has an amount, or is all there is
         other = ("taxpayer", next(x for x in both if x != name))
         assert asked(facts(*given, **said, **{name: amount})) == {other}
-        assert asked(facts(*given, sales_adjustments=False, **{name: amount})) == {other}
+        assert asked(facts(*given, sales_adjustments=False, sold_employer_stock=False, **{name: amount})) == {other}
     assert codes(facts(*given, **said, **dict.fromkeys(both, D(0)))) == {"facts_contradict"}
 
 
 def test_the_printed_letter_and_the_term():
     # Form 8949: A and B are short-term, D and E long-term. The letter won over the ticked box and moved the tax.
     letter = lambda said, **kw: facts(  # noqa: E731
-        w2("50000"), sale(5000, **kw, applicable_8949_checkbox=said), sales_adjustments=False)
+        w2("50000"), sale(5000, **kw, applicable_8949_checkbox=said), sales_adjustments=False, sold_employer_stock=False)
     for said, kw in (("A", {"long": True}), ("E", {"long": False})):
         assert "facts_contradict" in codes(letter(said, **kw))
     dates_only = letter("A")
@@ -287,7 +291,7 @@ def test_code_x_is_box_b_or_e_by_the_dates():
         return kind, owner, {k: v for k, v in boxes.items() if k not in ("2_long_term", "2_short_term", *(["12"] if long else []))}
 
     def given(document):
-        return facts(w2("50000"), document, sales_adjustments=False)
+        return facts(w2("50000"), document, sales_adjustments=False, sold_employer_stock=False)
 
     for long, box_ in ((True, "long_term.box.e"), (False, "short_term.box.b")):
         done = compute_return(given(unknown(long)))
@@ -304,7 +308,7 @@ def test_code_x_is_box_b_or_e_by_the_dates():
 
 def test_a_wash_sale_goes_on_form_8949():
     # -8,000 with 500 disallowed: -7,500, short term, box A, Schedule D line 1b.
-    done = compute_return(facts(w2("90000", "9000"), sale(-8000, long=False, **{"1g": "500"}), sales_adjustments=False))
+    done = compute_return(facts(w2("90000", "9000"), sale(-8000, long=False, **{"1g": "500"}), sales_adjustments=False, sold_employer_stock=False))
     assert some(done, "sched_d", "1b.g", "1b.h", "7") == (500, -7500, -7500) and done.boxes["f8949"] == ["short_term.box.a"]
 
 
@@ -425,7 +429,7 @@ def test_three_children_and_the_earned_income_credit():
 def test_part_two_b_can_be_the_larger():
     # Wages 4,000: 15% x 1,500 = 225, and 248 + 58 = 306 of Social Security and Medicare tax. The spouse has no number
     # valid for work: no EIC, box 27c; the child tax credit needs only one of the two (Schedule 8812 instructions, p. 1).
-    given = facts(w2("4000"), status=JOINT, kids=[child()] * 3, **{**NUMBERS, "spouse.ssn_valid_for_work": False},
+    given = facts(w2("4000"), status=JOINT, kids=[child()] * 3, **{**NUMBERS, "spouse.ssn_valid_for_work": False, "spouse.has_itin_or_atin": True},
                   **of("each", 3, **HOME, lived_with_you_in_us=True))
     done = compute_return(given)
     assert some(done, "sched_8812", "19", "20", "21", "25", "26", "27") == (1500, 225, 306, 306, 306, 306)
@@ -450,7 +454,7 @@ def test_which_credit_a_child_brings(born, number, credit):
 # ── care ─────────────────────────────────────────────────────────────────────
 def care(*w2s, kids=1, cost=4000, **more):
     return facts(*w2s, status=JOINT, kids=[child()] * kids, child_care=True, **{
-        **NUMBERS, **of("each", kids, **HOME, care_expenses=D(cost)), **more})
+        **NUMBERS, **of("each", kids, **HOME, care_expenses=D(cost), care_paid_to_family=D(0)), **more})
 
 
 def test_care_without_benefits():
@@ -499,7 +503,8 @@ def test_education_credits():
     student = child(date(2005, 5, 5))
     given = facts(w2("150000", "15000"), status=JOINT, kids=[student, student], other_items=["education_costs"], **NUMBERS,
                   **{"education_expenses": D(0), "spouse.education_expenses": D(3000), "spouse.half_time_toward_degree": True,
-                     "spouse.aotc_claimed_four_years": False, "spouse.finished_four_years": True, "spouse.drug_felony": False},
+                     "spouse.aotc_claimed_four_years": False, "spouse.finished_four_years": True, "spouse.drug_felony": False,
+                     "spouse.eligible_school": True},
                   **of("each", 2, **HOME, **AOTC, full_time_student=True, education_expenses=D(4000)))
     given.answers["dependent_1.education_expenses"] = D(3000)
     done = compute_return(given)
@@ -513,7 +518,7 @@ def test_education_credits():
 def test_no_line_about_a_student_is_printed_without_an_answer():
     # Form 8863: "No—Stop!" stands at line 24, but line 23 comes before it and is printed too. After the line that stops,
     # nothing is asked: the form skips to line 31.
-    said = {"other_items": ["education_costs"], "education_expenses": D(4000), **NUMBERS}
+    said = {"other_items": ["education_costs"], "education_expenses": D(4000), "eligible_school": True, "education_books": D(0), **NUMBERS}
     lines = [("aotc_claimed_four_years", True), ("half_time_toward_degree", False), ("finished_four_years", True),
              ("drug_felony", True)]
     assert asked(facts(w2("85000", "9000"), **said)) == {("taxpayer", name) for name, _ in lines}
@@ -561,7 +566,8 @@ def test_the_lower_of_two_columns():
 
 
 def test_a_separate_return_and_the_earned_income_credit():
-    kid = {"kids": [child()], **of("each", 1, **HOME, lived_with_you_in_us=True), **NUMBERS, **EIC, **SEPARATE}
+    kid = {"kids": [child()], **of("each", 1, **HOME, lived_with_you_in_us=True), **NUMBERS, **EIC, **SEPARATE,
+           "spouse.resident_all_year": True}
     apart = compute_return(facts(w2("20000", "0"), status=APART, separated_from_spouse=True, **kid))
     assert amounts(apart)["27a"] == 4328 and "mfs_hoh_lived_apart" in apart.boxes["f1040"]  # the flat part, one child
     together = compute_return(facts(w2("20000", "0"), status=APART, separated_from_spouse=False, **kid))
@@ -602,7 +608,7 @@ NEW = {"citizen_or_work_authorized": True, "citizen_or_qualified_alien": True}
     ([w2("12000")], {**NO_NUMBER, "birth_date": date(1955, 3, 1)}, True),
     ([w2("10000")], {**NUMBERS, **EIC, "main_home_in_us": False}, True),
     ([w2("10000")], {**NUMBERS, **EIC, **YOUNG, "main_home_in_us": False}, False),      # the age comes before the home
-    ([w2("10000")], {**NUMBERS, **EIC, "eic_child_of_another": True}, True),
+    ([w2("10000")], {**NUMBERS, **EIC, "eic_child_of_another": True, "eic_other_has_to_file": True}, True),
     ([w2("10000")], {**NUMBERS, **EIC, **DEPENDENT}, False),
     ([w2("10000")], {**NUMBERS, **EIC, **DEPENDENT, "main_home_in_us": False}, True),
     ([w2("0")], {**NUMBERS, **EIC}, True),
@@ -699,7 +705,6 @@ def test_the_savers_credit():
     ({"spouse.resident_all_year": False}, "spouse_not_resident_all_year"),
     ({"other_items": ["gambling_or_prizes"]}, "item_not_covered"),
     ({"marketplace_insurance": True}, "answer_not_covered"),
-    ({"dependent_1.can_be_claimed": False}, "dependent_cannot_be_claimed"),
     ({"dependent_1.lived_with_you": False}, "child_elsewhere_not_covered"),
     ({"credits_disallowed_before": True}, "credit_after_disallowance_not_covered"),
 ])
@@ -711,14 +716,14 @@ def test_answers_that_refuse(change, code):
 @pytest.mark.parametrize("document,code", [
     (form("1099-INT", b1="10", b6="301"), "foreign_tax_credit_not_covered"),
     (form("1099-DIV", b1a="10", b7="301"), "foreign_tax_credit_not_covered"),
-    (form("1099-DIV", b1a="10", b5="1"), "box_not_covered"), (form("1099-INT", b1="-10"), "negative_amount"),
+    (form("1099-DIV", b1a="10", b2b="1"), "box_not_covered"), (form("1099-INT", b1="-10"), "negative_amount"),
     (form("1099-DIV", b1a="-10"), "negative_amount"), (form("1099-DIV", b1a="10", b1b="11"), "facts_contradict"),
     (form("1099-R", b1="10"), "document_kind_not_covered"), (form("1099-INT"), "document_box_missing"),
     (sale(100, **{"1c": "01/05/2024"}), "sale_in_another_year"), (sale(100, **{"1b": "spring"}), "box_not_readable"),
     (sale(100, **{"7": True}), "box_not_covered"),
 ])
 def test_documents_that_refuse(document, code):
-    assert codes(facts(w2("68000", "6800"), document, **BANK, sales_adjustments=False)) == {code}
+    assert codes(facts(w2("68000", "6800"), document, **BANK, sales_adjustments=False, sold_employer_stock=False)) == {code}
 
 
 @pytest.mark.parametrize("question", ["spouse.birth_date", "spouse.blind", "spouse.resident_all_year", "taxpayer.child_care",
@@ -736,7 +741,7 @@ def test_an_open_or_unknown_answer_never_gives_a_figure(question):
 def test_every_figure_says_where_it_came_from():
     given = care(w2("90000", "9000", b10="5000", b17="6000"), w2("60000", "6000", "spouse"), form("1099-INT", b1="1600"),
                  form("1099-DIV", b1a="50", b1b="40"), sale(-500, reported=False), form("1098-E", b1="100"), kids=2, **BANK,
-                 **NO_HELP, sales_adjustments=False, foreign_trust=False)
+                 **NO_HELP, sales_adjustments=False, sold_employer_stock=False, foreign_trust=False)
     done = compute_return(given)
     assert {"sched_1", "sched_3", "sched_b", "sched_d", "f8949", "f2441", "sched_8812"} <= set(done.forms)
     documents = {d.id: d for d in given.documents}
@@ -765,3 +770,33 @@ def test_answers_about_a_dependent(tmp_path):
     found = facts_from_workspace(ws, today=date(2026, 12, 22)).problems
     unreadable = [p.params for p in found if p.code == "answer_not_readable"]
     assert [p["person"] for p in unreadable] == ["dependent_2"]  # there is one dependent
+
+
+# ── employer stock ───────────────────────────────────────────────────────────
+def vested(reported=False, **said):
+    """Shares worth 20,000 that vested as pay, sold the same day; the broker prints a cost of 0."""
+    letter = "A" if reported else "B"
+    paper = ("1099-B", "taxpayer", {"1a": "100 sh EXMP", "1b": "05/05/2025", "1c": "05/05/2025", "1d": "20000", "1e": "0",
+                                    "applicable_8949_checkbox": letter})
+    given = facts(w2("110000", "15000"), paper, sales_adjustments=False, sold_employer_stock=True, foreign_trust=False, **NUMBERS, **said)
+    given.answers["d1.stock_pay_not_in_cost"] = D(20000)
+    return given
+
+
+def test_the_pay_in_employer_stock_is_a_cost():
+    # 110,000 - 15,750 = 94,250: 5,578.50 + 22% x (94,275 - 48,475) = 15,654.50, 15,655. Nothing is gained on the sale.
+    done = compute_return(vested())
+    assert amounts(done, "f8949")["short_term.1.row01.e"] == 20000 and not amounts(done, "f8949").get("short_term.1.row01.g")
+    assert some(done, "f1040", "16", "37") == (15655, 655) and not amounts(done).get("7a")
+    # A cost that the IRS has too stays in column (e) and is adjusted in column (g).
+    done = compute_return(vested(reported=True))
+    found = amounts(done, "f8949")
+    assert (found.get("short_term.1.row01.e", 0), found["short_term.1.row01.g"]) == (0, -20000) and some(done, "f1040", "37") == (655,)
+
+
+def test_the_pay_in_employer_stock_is_asked_for():
+    given = vested()
+    del given.answers["d1.stock_pay_not_in_cost"]
+    assert asked(given) == {("d1", "stock_pay_not_in_cost")}
+    del given.answers["taxpayer.sold_employer_stock"]
+    assert asked(given) == {("taxpayer", "sold_employer_stock")}

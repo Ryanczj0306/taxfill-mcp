@@ -92,7 +92,8 @@ def _check(check: Check) -> None:
         if said:
             check.refuse("answer_not_covered", question=question, person=ME)
     for item in check.need("other_items") or ():
-        check.refuse("item_not_covered", item=item)
+        shared.refuse_item(check, item)
+    shared.check_state_refund(check)
     shared.check_payments(check)
     shared.check_box14_told(check, documents)
     resident_treaty.check_treaty(check, worked=False)
@@ -129,7 +130,7 @@ def _check_credits(check: Check, documents: list[FactDocument], born: date) -> N
     if eic or _born_65(facts, born):
         valid = check.need("ssn_valid_for_work")
         if eic and valid is not False and shared.eic_age(facts.year, born):
-            home, child = check.need("main_home_in_us"), check.need("eic_child_of_another")
+            home, child = check.need("main_home_in_us"), shared.child_of_another(check)
             if home is not False and child is not True:
                 # Step 4, question 6 (p. 42): household.dependent_taxpayer has the rule and its exception.
                 claimed = _says(facts, "claimed_as_dependent") and check.need("claimant_has_to_file") is not False
@@ -204,6 +205,7 @@ def _compute(facts: ReturnFacts) -> ComputedReturn:
         notes.append(Note(code="underpayment_penalty_not_figured"))  # line 38
     if told := resident_treaty.treaty_note(facts):
         notes.append(Note(code=told))
+    notes += shared.item_notes(facts)
     return ComputedReturn(
         year=facts.year, form="1040", filing_status=STATUS, scope_id=SCOPE.id, forms=s.forms, boxes=s.boxes,
         not_due=s.not_due, notes=notes, outcome=outcome)
@@ -235,6 +237,8 @@ def _credits(s: Sheet, facts: ReturnFacts, documents: list[FactDocument], notes:
     elif _eic_income(facts) and aged:
         keys = ("ssn_valid_for_work", "main_home_in_us", "eic_child_of_another")
         home, child = _says(facts, "main_home_in_us"), _says(facts, "eic_child_of_another")
+        if child:
+            child, keys = _says(facts, "eic_other_has_to_file"), (*keys, "eic_other_has_to_file")
         claimed = _says(facts, "claimed_as_dependent") and _says(facts, "claimant_has_to_file")
         if home and not child and claimed:
             s.blank(f, ["27a"], [*income, *(answer(f"{ME}.{k}") for k in ("claimed_as_dependent", "claimant_has_to_file"))])
@@ -264,8 +268,8 @@ SCOPE = Scope(
     answers=frozenset({
         "any_job", "any_w2", "birth_date", "blind", "claimed_as_dependent", "claimed_on_another_return", "claimant_has_to_file", "other_items",
         "marketplace_insurance", "foreign_accounts",
-        "itemizable_items", "itemized_amounts", *shared.PAYMENTS, *shared.PAYMENTS.values(), "w2_box14", "ssn_valid_for_work",
-        "main_home_in_us", "eic_child_of_another", "eic_disallowed_before", "full_time_student", "citizen_or_work_authorized",
+        "itemized_refund_year", "itemizable_items", "itemized_amounts", *shared.PAYMENTS, *shared.PAYMENTS.values(), "w2_box14", "ssn_valid_for_work",
+        "main_home_in_us", "eic_child_of_another", "eic_other_has_to_file", "eic_disallowed_before", "full_time_student", "citizen_or_work_authorized",
         "citizen_or_qualified_alien", *resident_treaty.ANSWERS,
     }),
     questions=resident_treaty.QUESTIONS,

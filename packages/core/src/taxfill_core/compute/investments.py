@@ -13,7 +13,7 @@ from taxfill_core import calc
 from taxfill_core.compute.common import Work
 from taxfill_core.compute.engine import money
 from taxfill_core.compute.models import FactDocument
-from taxfill_core.compute.shared import boxes, foreign_accounts, read_day, sale_day
+from taxfill_core.compute.shared import boxes, foreign_accounts, read_day, sale_day, stock_pay
 from taxfill_core.compute.sheet import answer, box, line
 from taxfill_core.form_8949 import _term_from_dates, form_8949  # private: one count of "more than 1 year"
 from taxfill_core.schedule_b import schedule_b
@@ -23,8 +23,7 @@ __all__ = ["DOCUMENTS", "Sales", "carryover_note", "form_8960", "interest_and_di
 
 DOCUMENTS = {
     "1099-INT": frozenset({"payer_name", "1", "2", "3", "4", "6", "8"}),
-    # 5 (Form 8995) refuses.
-    "1099-DIV": frozenset({"payer_name", "1a", "1b", "2a", "3", "4", "7", "12"}),
+    "1099-DIV": frozenset({"payer_name", "1a", "1b", "2a", "3", "4", "5", "7", "12"}),
     # 1f, 2_ordinary, 3_collectibles, 3_qof, 7 and 13 each need a rule that is not here.
     "1099-B": frozenset({
         "applicable_8949_checkbox", "1a", "1b", "1c", "1d", "1e", "1g", "2_short_term", "2_long_term", "4", "5",
@@ -192,6 +191,7 @@ def _transactions(w: Work, sold: list[FactDocument]) -> dict[str, Any] | None:
     if sold and w.need("sales_adjustments"):
         w.refuse("sales_adjustments_not_covered")
     before = len(w.check.problems)
+    pay = stock_pay(w.check, sold)
     rows: list[dict[str, Any]] = []
     totals: dict[str, list[FactDocument]] = {}
     for d in sold:
@@ -204,7 +204,7 @@ def _transactions(w: Work, sold: list[FactDocument]) -> dict[str, Any] | None:
         day_sold = sale_day(w.check, d)
         # A broker's total of many sales: Schedule D lines 1a and 8a take one when the basis was reported and nothing is
         # adjusted (Instructions for Form 8949 (2025), Exception 1). It has no single date.
-        if reported and len(terms) == 1 and not money(d, "1g") and (not d.boxes.get("1c") or day_sold == "VARIOUS"):
+        if reported and len(terms) == 1 and not money(d, "1g") and not pay.get(d.id) and (not d.boxes.get("1c") or day_sold == "VARIOUS"):
             totals.setdefault("1a" if terms == ["short"] else "8a", []).append(d)
             continue
         acquired = read_day(d.boxes.get("1b"))
@@ -217,13 +217,17 @@ def _transactions(w: Work, sold: list[FactDocument]) -> dict[str, Any] | None:
             w.check.need_box(d, "2_long_term")
         if not d.boxes.get("1a"):
             w.check.need_box(d, "1a")
-        wash = money(d, "1g")
+        wash, more = money(d, "1g"), pay.get(d.id) or Decimal(0)
+        # Code B: a basis the IRS did not get is corrected in column (e), "and enter -0- in column (g)"; one it did get stays
+        # there and is adjusted in column (g) (Instructions for Form 8949 (2025), p. 8).
+        cost = (money(d, "1e") or Decimal(0)) + (0 if reported else more)
+        adjusted = [{"code": "B", "amount": str(-more if reported else Decimal(0))}] if more else []
         rows.append({
             "id": d.id, "source": d.id, "description": str(d.boxes.get("1a") or d.id), "date_acquired": acquired,
-            "date_sold": day_sold, "proceeds": str(money(d, "1d")), "cost_basis": str(money(d, "1e")),
+            "date_sold": day_sold, "proceeds": str(money(d, "1d")), "cost_basis": str(cost),
             "reported_on": "1099-B", "basis_reported_to_irs": bool(reported),
             "reported_term": terms[0] if terms else None, "term": terms[0] if terms and acquired == "VARIOUS" else None,
-            "adjustments": [{"code": "W", "amount": str(wash)}] if wash else []})
+            "adjustments": [*adjusted, *([{"code": "W", "amount": str(wash)}] if wash else [])]})
     if len(w.check.problems) > before or any(money(d, b) is None for d in sold for b in ("1d", "1e")):
         return None
     out: dict[str, Any] = {"form_8949_pages": None, "direct": {}}
@@ -299,7 +303,9 @@ def _form_8949(w: Work, done: Any) -> None:
             found = re.fullmatch(r"(short|long)_term\.1\.row([0-9]+)\.([deg])", name)
             if found:
                 document = rows["I" if found[1] == "short" else "II"][int(found[2]) - 1]
-                s.put(form, name, value, "document", "sum_boxes", [box(document, columns[found[3]])], [done.citation])
+                told = [answer(f"{document}.stock_pay_not_in_cost")] if found[3] != "d" and (
+                    w.says("stock_pay_not_in_cost", document)) else []
+                s.put(form, name, value, "document", "sum_boxes", [box(document, columns[found[3]]), *told], [done.citation])
             elif s.derive(form, name) != value:
                 raise ValueError(f"Form 8949 {name}: form_8949 and the printed arithmetic differ")
     w.pages = {}

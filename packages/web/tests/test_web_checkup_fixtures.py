@@ -155,6 +155,20 @@ def questions_filing_status(root: Path) -> dict:
     return begin(root, ABROAD).get("return-questions")
 
 
+def questions_family(root: Path) -> dict:
+    """A son of ten, a grown son and a mother: whose child or relative each one is, and the income a relative stays under."""
+    story = Checkup(root)
+    story.say("us_status", "citizen")
+    here = {"has_ssn": True, "us_status": "us"}
+    story.household(birth_date="1975-03-01", child_care=False, dependents=[
+        {**here, "name": "Leo", "relationship": "child", "born": "2015-05-05"},
+        {**here, "name": "Marco", "relationship": "child", "born": "2003-05-05"},
+        {**here, "name": "Rosa", "relationship": "parent", "born": "1950-01-02"}])
+    story.document(W2)
+    return story.settle(lived_with_you=True, full_time_student=False, permanently_disabled=False, paid_home_cost=True,
+                        can_be_claimed=None, income_under_limit=None, credits_disallowed_before=False, unlisted_child=False)
+
+
 def questions_without_w2(root: Path) -> dict:
     """No document says what the person was paid. Is a Form W-2 missing, or was there none?"""
     story = Checkup(root)
@@ -248,7 +262,7 @@ def checkup_children(root: Path) -> dict:
     """Two children on Schedule 8812, one of them without a Social Security number, and a Form 1098-E nobody used.
     118,000 - 31,500 = 86,500, tax 9,906, less 2 x 2,200."""
     story = Checkup(root)
-    child = {"relationship": "child", "us_status": "yes"}
+    child = {"relationship": "child", "us_status": "us"}
     story.say("us_status", "citizen")
     story.say("marital_status", "married")
     story.say("dependents", [{**child, "name": "Tara Example", "born": "2021-03-03", "has_ssn": True},
@@ -484,7 +498,7 @@ STORIES = (
     filed_empty, filed, import_preview, lines_refused, questions_round, questions_elsewhere, questions_first_year_choice,
     questions_answered, checkup_differences, checkup_none, checkup_residency_open, checkup_to_confirm, checkup_wrong_form,
     checkup_fica_found, checkup_first_year_choice, amendment, amendment_missing, amendment_other_form, amendment_back_to_1040,
-    questions_filing_status, questions_without_w2, checkup_statement_unknown, checkup_two_nonresidents,
+    questions_filing_status, questions_family, questions_without_w2, checkup_statement_unknown, checkup_two_nonresidents,
     amendment_two_nonresidents, checkup_owed, amendment_owed, checkup_changed_by_irs, amendment_already_changed, checkup_claim_over,
     amendment_claim_over, checkup_claim_may_be_late, amendment_claim_may_be_late, checkup_split_year,
     checkup_nonresident_investments, checkup_children, checkup_fica_repaid,
@@ -557,6 +571,7 @@ def test_the_fixtures_show_what_their_names_say():
     assert saved["checkup_residency_open"]["form_check"]["code"] == "residency_not_settled"
     assert saved["checkup_wrong_form"]["form_check"]["code"] == "other_form"
     assert saved["checkup_fica_found"]["fica"]["amount"] == "5202.00"
+    assert [q["amount"] for q in saved["questions_family"]["questions"] if q["id"] == "income_under_limit"] == ["5200.00", "5200.00"]
     assert saved["amendment"]["result"] and saved["amendment_missing"]["missing"]
     # Both directions of a changed form go through amend_1040nr. Back on Form 1040: 6,800 + 2,640 paid - 6,415 tax = 3,025.
     there, back = saved["amendment_other_form"], saved["amendment_back_to_1040"]

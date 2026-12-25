@@ -606,6 +606,90 @@ person checks, signs and files.
   *Separated parents whose spouse was a nonresident* keep the credit, which the law gives by the filer's own residency. A note
   now says that the steps in the instructions name the spouse too, and what follows from them.
   What to do: look at line 27c again if you filled in a Form 1040 from this program and one of these is you.
+- **Family: the web app now asks for the whole official test of a filing status, a dependent and a credit.** Until 2026-12-25 some
+  questions named only a part of it, so an honest answer could lead to a wrong tax on a 2025 return or in the 2026 estimate:
+  - *Head of household* came from a yes to "a home for a child or relative". It now follows from the people on the list: who
+    lived with you, who paid for the home, and who can be claimed. With a mother abroad, a brother in his own flat or a partner,
+    the status is Single: with $98,000 of wages in 2025 a tax of $13,015, about $1,900 more than was shown.
+  - *A widowed person* got the rates of a couple with a dependent who is not their child. Only a child or stepchild opens that status.
+  - *A dependent* who only lives in Canada or Mexico brought the credit of $500. It is for citizens, nationals and tax residents.
+    Own income, support, a joint return, and the placement of a foster child are now asked where they can matter.
+  - *A child's Social Security number* that came after the due date, or that is not valid for work, brought the child tax credit
+    and the earned income credit (EIC).
+  - *Who can list a child* goes by rules, not by who listed the child first. A mother whose former husband lists their son without
+    her signed Form 8332 keeps the claim ($3,250 on $52,000 of wages), and so does a grandmother whose daughter does not list the
+    grandchild and has less income.
+  - *A parent whom several people support* under a signed agreement (Form 2120) is a dependent and brings $500, but never Head of
+    household ($1,050 on $64,000 of wages). This is a question of its own now.
+  - *A birth, an adoption or a death in the year*: the time at home counts from then or until then, and the questions say so. A
+    widow who had a baby in January 2025 could lose the rates of a couple ($1,079 on $64,000 of wages).
+  - *A typing mistake in the list of dependents:* putting one letter of a name right deleted the answers about everybody on
+    the list. They now stay with the person, and go only with somebody who leaves the list or is replaced.
+  - *A dependent's citizenship or tax residency* was named on the results page by the words for the person's own visa status.
+    It now goes by its own name with its own reason, the link leads to the list, and an answer from before the question was
+    split says that it has to be chosen again.
+  - *Questions that a changed answer brings* stood at the end of the page without a word. The changed card now says so and leads
+    there. The help and the problem of a question with choices are read out by a screen reader.
+  - *Another filing status than on the return* came with no reason. The results now name the answers it rests on, each with the
+    way to it, because one wrong answer about a child is enough for a wrong suggestion.
+  - *Married to a nonresident, and head of household:* the deductions for tips, overtime and seniors, and the credits for care,
+    education and low income, were given although the law still sees a married person.
+  - *A spouse who died before turning 65* counted as 65, by the year of birth alone. The day is now asked for when it decides.
+  - *A spouse who died after the end of the year* made somebody single who was married for the whole year.
+
+  What to do: open the check again. It works everything out anew and asks what is missing. Somebody without a family is asked
+  nothing more, with one exception: a student or another person who counts as somebody's child for the EIC is asked whether that
+  person has to file a return, because the credit hangs on it, and can then be asked whether the IRS ever turned it down. A profile that an AI agent wrote keeps its answers: there `hoh_qualifying_person` was always the whole test.
+- **More questions of the web app that named a part of the rule.** The same check of a 2025 return and estimate for 2026:
+  - *School costs.* Tuition that parents or others paid counts as paid by the student, but the question asked only what "you"
+    paid: a student with $30,000 of wages and $25,000 of tuition paid from abroad lost $1,475. A term that begins by March of
+    the next year counts for the American opportunity credit. Books bought in a shop do not count for the lifetime learning
+    credit. No credit comes from a school outside the US student aid program or, for 2025, for a student without a tax number.
+  - *Living with a parent who files nothing* no longer costs the earned income credit (EIC). A mother of 22 with $15,000 of
+    wages and a small child, living with her own mother, lost $4,328 in 2025.
+  - *A spouse's green card that came after New Year* opens the refunded credits of a joint 2026 return that is filed after it.
+    The page held them back, $9,691 for a couple with $36,000 of wages and two children.
+  - *Dependents of a nonresident* went by the passport. The rule goes by the country where the home is: a Mexican citizen who
+    lived in Spain gets no child tax credit ($2,200), a Chinese citizen with a home in Canada does.
+  - *Child care by family* brought the care credit. What is paid to the spouse, the child's other parent, an own child under
+    19 or a dependent does not count, and a partner's child who is no qualifying child does not either.
+  - *On a joint return* the questions about accounts abroad, other income and costs, and tax already paid said only "you". They
+    name the spouse now. A couple whose wife had an account abroad or sent in $1,500 of estimated tax could leave it out.
+  - *Shares from an employer* (RSUs, ESPP, options) were taxed twice when Form 1099-B prints a cost of 0: $6,000 for a student on
+    OPT who sold $20,000 of vested shares. The pay on Form W-2 is asked for now and counts as cost. For residents, who were
+    turned away, the return is worked out with code B on Form 8949.
+  - *A home, land or other property that was sold*, also abroad, has an option of its own among the other items and stops with
+    its own reason. Until now nothing named it, and a gain could stay out of the return without a word.
+  - *State income tax paid beside the W-2*, such as with last year's state return, counts for a nonresident too, and the words
+    name it: it is easily missed ($132 on $600). A state tax refund is not taken off.
+  - *Two states on one W-2*: the page says to add up the two amounts. It said to keep the second for later, and its tax was
+    lost ($440 on $2,000 of tax). If you typed in such a W-2, add the second state to boxes 16 and 17.
+  - *Overtime for 2025*: the question names the hours above 40 in a week. Extra pay under state law or company rules does not
+    count, and of double time only half of the extra part does. If you gave more than that, change your answer.
+  - *Student loan interest*: a Form 1098-E of a loan that somebody else has to pay back brings no deduction. Now it is asked;
+    it was $550 too little tax on $2,500 of interest.
+  - *The signed statement of a couple with a nonresident spouse* goes only with the first joint return. The check of a sent
+    return asked whether this return had it, and an honest no made it work out a separate return, $7,724 more in one example.
+  - *No stop where nothing changes*: a state tax refund for a year without itemized deductions, money put into a Roth IRA, and for
+    a nonresident income from abroad and the interest on a car loan of 2025. Each has a note.
+  - *New among the other items*: large gifts from people abroad, which need Form 3520, and a registered domestic partner in
+    California, Nevada or Washington, where half of the pay of both can count.
+  - *Overtime and tips of a nonresident* are worked out on Schedule 1-A. They stopped the return.
+  - *Forms 3922 and 5498* (shares bought through a plan at work, a Roth IRA) and foreign tax on a nonresident's dividends no longer
+    stop the return: they change nothing on it.
+  - *The standard deduction under the India treaty during OPT*: whether that work is a student's is not settled. The question and a
+    note say so now.
+  - *Words that left out a part of the test*: Hong Kong is not covered by the treaty with China; a loan for a new car counts only when
+    the car secures it; a full-time student is not one of an online-only school; a scholar paid only from abroad can have more years
+    without counting days; boxes 2b to 2d of Form 1099-DIV need an adjustment.
+  - *Box 5 of Form 1099-DIV*, common with index funds, is worked out on Form 8995 for 2025. It stopped the return.
+  - *Smaller words*: gifts to one person do not count; a payment marked for an extension is a request for more time; a CP2000 only
+    proposes a change; a scholarship is not a student's own money when parents ask whether they can claim them.
+  - *Questions that no figure used* are gone: the months of an HSA plan, the basis of an IRA, and boxes 5 and 7 in words.
+
+  What to do: open the check again and answer what is new. If you gave overtime, a Form 1098-E, a Form 1099-B with shares from an
+  employer or a W-2 with two states, look at those answers once more. An answer "none of these" about other items stays as it
+  was, so look at that list again if you sold a home, got a large gift from abroad or have a registered domestic partner.
 
 ### Not in this release
 

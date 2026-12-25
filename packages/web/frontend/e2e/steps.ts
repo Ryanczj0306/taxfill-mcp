@@ -71,7 +71,6 @@ export function steps(page: Page, words: Words) {
       await region("name").getByRole("textbox").fill(name);
       await region("birth_date").locator("input").fill(born);
       await pick("marital_status", t("q.marital_status.option.unmarried"));
-      await pick("home_for_relative", t("no"));
       await pick("dependents", t("no"));
       await pick("other_filers", t("no"));
     },

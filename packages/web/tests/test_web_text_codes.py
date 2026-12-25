@@ -40,7 +40,8 @@ def codes() -> dict:
         "presence_exceptions": list(presence.PRESENCE_EXCEPTIONS),
         "notes": sorted({*presence.NOTE_CODES, *presence.PROBLEM_CODES, *entered_documents.PROBLEM_CODES,
                          "recorded_elsewhere",
-                         *re.findall(r'"code": "(\w+)"', inspect.getsource(questions.period_notes))}),
+                         *re.findall(r'"code": "(\w+)"', inspect.getsource(questions.period_notes)
+                                      + inspect.getsource(questions.dependent_notes))}),
         "errors": sorted({*re.findall(r'ApiError\(\s*\d+,\s*"(\w+)"', source), *errors._HTTP_CODES.values(),
                           *re.findall(r'error_response\(\s*\d+,\s*"(\w+)"', source)}),
         "checks": list(entered_documents.CHECK_CODES),
