@@ -291,6 +291,10 @@ export const returnCheck = {
   "diff.child_credit_used": "The return seems to use {used} for a child.",
   "diff.state_tax_on_exempt_wages":
     "The state tax on the return, {state_tax}, also covers the pay that the treaty leaves untaxed. TaxFill counts only the part for the pay that is taxed: {expected}. The official instructions do not say how to divide it. This is one reading of them, and so your own position.",
+  "diff.not_state_tax":
+    "The state tax on the return includes {amount} that is not state income tax: {kinds}. It is in box {boxes} of {documents} and cannot be deducted.",
+  "diff.wa_cares_deducted":
+    "The state tax on the return includes {amount} for WA Cares. The IRS publications do not say whether that counts as state tax, so TaxFill leaves it out. Deducting it is your own position.",
   "diff.treaty_rate_not_claimed":
     "The return uses a lower tax rate from a treaty. The figures here use {usual}%, because that rate is not claimed in your answers.",
   "diff.treaty_rate_not_covered":
@@ -422,7 +426,7 @@ export const returnCheck = {
   "total.note.irs_sent_too_much":
     "The IRS sent you {amount} more than your return asked for. Pay it back. The IRS usually asks for interest only from the day it demands the money.",
   "total.note.only_a_reading":
-    "The whole difference comes from how the state tax is divided, and the official instructions do not say how. So it does not show that you owe anything. It is a matter of judgment.",
+    "The whole difference comes from a question about state tax that the official instructions leave open. So it does not show that you owe anything. It is a matter of judgment.",
   "total.connection.received": "You already received {amount}.",
   "total.connection.used_for_debt": "{amount} of your refund went to another debt.",
   "total.connection.on_its_way": "Your refund of {amount} has not arrived yet.",
@@ -553,7 +557,7 @@ export const returnCheck = {
   "amend.extension_payment_differs":
     "Your return shows {on_return} paid with the extension, and by your answers it was {expected}. The IRS may already have counted that payment, so TaxFill makes no draft for it. Your account on irs.gov shows it. On Form 1040-X it belongs on line 16.",
   "amend.only_a_reading":
-    "The whole difference comes from how the state tax is divided, and the official instructions do not say how. So TaxFill makes no draft for it.",
+    "The whole difference comes from a question about state tax that the official instructions leave open. So TaxFill makes no draft for it.",
 
   // Lines on the page
   "line.place": "{form}, line {line}",

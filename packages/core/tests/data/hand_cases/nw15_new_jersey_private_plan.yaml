@@ -1,0 +1,78 @@
+id: nw15_new_jersey_private_plan
+scope: nonresident_wages
+story: F-1 graduate on OPT in New Jersey, single, no treaty. The employer has a private disability plan, and its number stands
+  in box 14. The contributions to the state's unemployment and family leave funds are state income tax, that to the
+  private plan is not.
+facts:
+  tax_year: 2025
+  filing_status: single
+  people:
+  - name: Livia
+    born: '1998-10-03'
+    citizen_and_resident_of: Brazil
+    visa_timeline:
+    - F-1 from 2021-08-15 through 2025-12-31
+    days_in_us:
+      '2025': 365
+    blind: false
+    exempt_days_2025: 365
+    days_counted_2025: 0
+  documents:
+  - form: W-2
+    for: Livia
+    box_1: 80000
+    box_2: 12000
+    box_14: 'UI/WF/SWF 184.02; DI 184.00; DI P.P. # 1234567890; FLI 264.00'
+    box_15: NJ
+    box_17: 2900
+  answers:
+    digital_assets: false
+    estimated_tax_paid: 0
+    green_card: false
+    took_steps_for_green_card: false
+    other_income: none
+expected:
+  form: 1040-NR
+  lines:
+    1a: 80000
+    1z: 80000
+    '9': 80000
+    11a: 80000
+    11b: 80000
+    '12': 3348
+    '14': 3348
+    '15': 76652
+    '16': 11783
+    '18': 11783
+    '22': 11783
+    '24': 11783
+    25a: 12000
+    25d: 12000
+    '33': 12000
+    '34': 217
+    35a: 217
+  schedule_a_1040nr:
+    1a: 3348
+    1b: 3348
+    '8': 3348
+  refund: 217
+working:
+- 'Box 14 as New Jersey''s Division of Taxation prints it (M-6025, June 2025): UI/WF/SWF, DI, FLI, and a private plan''s number,
+  "to be entered only by employers who have an approved contributory Private Disability Plan"'
+- 'UI/WF/SWF 184.02 = .425% of the first 43,300. FLI 264.00 = .33% of 80,000. DI 184.00 = .23% of 80,000, here for the private
+  plan'
+- '"Mandatory contributions" to the New Jersey state unemployment fund and to "state family leave programs, such as the New
+  Jersey Family Leave Insurance (FLI) program" are state income tax (Instructions for Schedule A (2025), line 5a)'
+- '"Employee contributions to private or voluntary disability plans aren''t deductible" (Pub. 17 (2025) p. 97)'
+- 'Schedule A (Form 1040-NR) line 1a: 2,900 + 184.02 + 264.00 = 3,348.02 -> 3,348; lines 1b and 8 = 3,348 -> line 12'
+- 'Line 15: 80,000 - 3,348 = 76,652'
+- 'Line 16: Tax Table, row at least 76,650 but less than 76,700, column Single = 11,783 (i1040gi 2025, Tax Table pp. 68-79)'
+- 'Line 34: 12,000 - 11,783 = 217 refund'
+refuse: []
+doubts:
+- Worked by the one who wrote this part, from the texts quoted here and before the calculator ran.
+- No text of the IRS names the workforce funds (WF and SWF). They are a tenth of the first row, 18.40 at most in 2025, and
+  count as a compulsory percentage of the wages does (Rev. Rul. 2025-4, p. 10).
+must_not_be:
+- Schedule A line 1a = 3,532 (with the private plan)
+- line 34 = 261

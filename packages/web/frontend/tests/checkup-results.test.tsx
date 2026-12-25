@@ -592,6 +592,28 @@ test("a box that the paper may leave blank has a sentence that never says to ent
   }
 });
 
+test("what is no state income tax is named with its paper, its box and what it is", () => {
+  const documents: CheckupView["documents"] = [{ id: "d_1", kind: "W-2", payer: "Example LLC", owner: "taxpayer" }];
+  const at = { document_id: "d_1", box: "14a" };
+  const deducted = { code: "not_state_tax", params: { amount: "532", documents: ["d_1"], boxes: ["14a", "19"], kinds: ["voluntary_plan", "flat_local_tax"] }, caused_by: [] };
+  const expected = {
+    en: [/^Box 14 of W-2 from Example LLC shows \$480 for a voluntary or private insurance plan/, /^Box 15 of W-2 from Example LLC is empty here\. The state decides/,
+      /includes \$532 .+: a voluntary or private insurance plan, a flat local tax for having a job there\. It is in box 14, 19 of W-2 from Example LLC/],
+    zh: [/^W-2（Example LLC）的第 14 格有 \$480 交给了自愿或私人的保险计划/, /^W-2（Example LLC）的第 15 格在这里是空的。.+要看是哪个州/,
+      /有 \$532 不算州所得税：自愿或私人的保险计划、在当地工作就要交的固定金额的地方税。它写在 ?W-2（Example LLC）的第 14、19 格/],
+  };
+  for (const language of ["en", "zh"] as const) {
+    const words = makeWords(say(language), language, { id: "r_1", year: 2025, documents });
+    const said = [
+      words.say("note", { code: "voluntary_plan_not_deducted", params: { ...at, amount: "480" } }),
+      words.say("problem", { code: "document_box_missing", params: { ...at, box: "15_state" } }),
+      words.reason(deducted, { form: "sched_a", line: "5a" }),
+    ];
+    said.forEach((text, i) => expect(text).toMatch(expected[language][i]!));
+    expect(said[1]).not.toMatch(/enter 0|填 0/);
+  }
+});
+
 test("a sentence names a box by the number that the paper of the return's year prints", () => {
   // The list has today's numbers: box 14 of a 2025 Form W-2 is 14a from 2026 on.
   let compared = 0;

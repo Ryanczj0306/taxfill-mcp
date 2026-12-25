@@ -244,6 +244,10 @@ export const returnCheck: Record<keyof typeof english, string> = {
   "diff.child_credit_used": "报税表上好像是按每个孩子 {used} 算的。",
   "diff.state_tax_on_exempt_wages":
     "报税表上的州税 {state_tax}，也包括了按协定免税的那部分工资。TaxFill 只算应税工资的那部分：{expected}。官方没有写明怎么分，这只是一种理解，也就是你自己的立场。",
+  "diff.not_state_tax":
+    "报税表上的州税里，有 {amount} 不算州所得税：{kinds}。它写在{documents}的第 {boxes} 格，不能扣除。",
+  "diff.wa_cares_deducted":
+    "报税表上的州税里，有 {amount} 是 WA Cares 的保费。国税局的出版物没有说明它算不算州税，所以 TaxFill 没有算进去。扣除它是你自己的立场。",
   "diff.treaty_rate_not_claimed": "报税表用了税收协定的较低税率。这里按 {usual}% 计算，因为你的回答里没有申请这项税率。",
   "diff.treaty_rate_not_covered":
     "报税表用了税收协定的较低税率。TaxFill 没有收录这项税率，所以这里按 {usual}% 计算。这并不表示报税表上的申请有错。",
@@ -338,7 +342,7 @@ export const returnCheck: Record<keyof typeof english, string> = {
     "你申请延期时付的 {amount}，在付款里又填了一次，这里只算一次。如果真的付了两次，irs.gov 的个人账户里会有两笔。",
   "total.note.irs_sent_too_much":
     "国税局多退给你 {amount}，超出了报税表上要求的退税。这笔钱要退回去。利息一般从国税局来信要这笔钱的那天起才算。",
-  "total.note.only_a_reading": "差别全部来自州税怎么分，而官方没有写明怎么分。所以这不能说明你欠税，只是理解不同。",
+  "total.note.only_a_reading": "差别全部来自州税怎么算，而这一点官方没有写明。所以这不能说明你欠税，只是理解不同。",
   "total.connection.received": "你已经收到 {amount} 的退税。",
   "total.connection.used_for_debt": "你的退税中有 {amount} 被用来抵了别的欠款。",
   "total.connection.on_its_way": "{amount} 的退税还没有收到。",
@@ -441,7 +445,7 @@ export const returnCheck: Record<keyof typeof english, string> = {
   "amend.treaty_claim_left_out": "你的报税表申请了税收协定，而新的数字没有用协定。按新的数字更正，就等于放弃这项申请，所以 TaxFill 不生成草稿。可以请专业报税人士看看这项申请。",
   "amend.extension_payment_differs":
     "你的报税表上，申请延期时付的是 {on_return}，而按你的回答是 {expected}。国税局可能已经算上了这笔钱，所以 TaxFill 不为它生成草稿。可以在 irs.gov 的个人账户里查看。在 Form 1040-X 上，它写在第 16 行。",
-  "amend.only_a_reading": "差别全部来自州税怎么分，而官方没有写明怎么分，所以 TaxFill 不为它生成草稿。",
+  "amend.only_a_reading": "差别全部来自州税怎么算，而这一点官方没有写明，所以 TaxFill 不为它生成草稿。",
 
   // Lines on the page
   "line.place": "{form} 第 {line} 行",

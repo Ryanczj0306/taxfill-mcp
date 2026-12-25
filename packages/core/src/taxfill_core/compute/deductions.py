@@ -14,7 +14,16 @@ from taxfill_core.compute.common import SEPARATE, Work
 from taxfill_core.compute.engine import money
 from taxfill_core.compute.household import can_be_claimed, claimed_elsewhere, considered_age, filer_ssn
 from taxfill_core.compute.investments import Sales
-from taxfill_core.compute.shared import born_65, boxes, senior_deduction, standard_deduction
+from taxfill_core.compute.shared import (
+    born_65,
+    boxes,
+    check_box14_state,
+    no_state_tax,
+    no_state_tax_notes,
+    senior_deduction,
+    standard_deduction,
+    state_tax_boxes,
+)
 from taxfill_core.compute.sheet import Sheet, answer, line
 from taxfill_core.schedule_a import salt_limit, schedule_a_deductions
 
@@ -98,11 +107,10 @@ def deduction(w: Work, items: dict[str, Decimal], w2s: list[Any]) -> None:
 
 def _itemize(w: Work, items: dict[str, Decimal], w2s: list[Any], standard: int, forced: bool) -> bool:
     s, f, form = w.s, "f1040", "sched_a"
-    withheld = boxes(w2s, "17", "19")
-    programs = w2.box14_state_taxes(w2s)
+    withheld = state_tax_boxes(w2s)
     agi = s.amount(f, "11b")
     state = {"itemized_amounts": items.get("state_local_tax", Decimal(0))}
-    local = sum(withheld.values(), Decimal(0)) + programs + state["itemized_amounts"]
+    local = sum(withheld.values(), Decimal(0)) + state["itemized_amounts"]
     gifts = items.get("charity", Decimal(0))
     other = items.get("other", Decimal(0))
     given: dict[str, Any] = {
@@ -120,9 +128,13 @@ def _itemize(w: Work, items: dict[str, Decimal], w2s: list[Any], standard: int, 
     except ValueError:
         w.refuse("itemized_deductions_not_covered")
         return False
-    if done.itemized_total + gifts + other <= standard:
+    reach = done.itemized_total + gifts + other
+    if reach + sum(amount for *_, amount in no_state_tax(w2s)) > standard:
+        w.notes += no_state_tax_notes(w2s)
+    if reach <= standard:
         return False
     # Schedule A may be the larger one: now what it depends on.
+    check_box14_state(w.check, w2s)
     if other:
         w.refuse("other_itemized_not_covered")
     if items.get("mortgage_interest") and w.need("mortgage_fully_deductible") is False:
@@ -151,8 +163,7 @@ def _itemize(w: Work, items: dict[str, Decimal], w2s: list[Any], standard: int, 
         if isinstance(amount, bool) or not isinstance(amount, int):
             continue
         if name == "5a":
-            w.add(form, "5a", {**withheld, **({(d.id, "14a"): a for d in w2s if (a := w2.box14_state_taxes([d]))})},
-                  {"taxpayer.itemized_amounts": state["itemized_amounts"]}, [done.citation])
+            w.add(form, "5a", withheld, {"taxpayer.itemized_amounts": state["itemized_amounts"]}, [done.citation])
         elif name == "2":
             s.copy(form, "2", f, "11b")
         elif name == "5e":  # the year's limit decides, whether or not it cuts anything off

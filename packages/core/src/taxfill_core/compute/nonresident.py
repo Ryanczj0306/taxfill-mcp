@@ -340,7 +340,9 @@ def _agi(facts: ReturnFacts) -> int:
 
 # ── state tax ────────────────────────────────────────────────────────────────
 def _state_boxes(facts: ReturnFacts) -> dict[tuple[str, str], Decimal]:
-    """State and local income tax withheld in the year, state disability and leave programs included."""
+    """State and local income tax withheld in the year. Line 1a of Schedule A (Form 1040-NR) names no fund. A contribution to a
+    state's fund belongs there as box 17 does: it is a payment "of State income tax" (Rev. Rul. 2025-4, holding 1), allocated to
+    the wages it is taken from (26 CFR 1.861-8(e)(6)(i))."""
     return shared.state_tax_boxes(_of(facts, "W-2"))
 
 
@@ -488,6 +490,7 @@ def check(c: Check, *, investments: bool) -> None:
             c.refuse("item_not_covered", item=item)
     shared.check_payments(c)
     shared.check_box14_told(c, documents)
+    shared.check_box14_state(c, documents)
     if documents and worked_abroad(c):
         c.refuse("answer_not_covered", question="worked_outside_us", person=ME)
     for d in _of(facts, "1098-E"):
@@ -839,6 +842,7 @@ def _deductions(s: Sheet, facts: ReturnFacts, notes: list[Note]) -> None:
                   [standard.citation, source(facts.year, "nonresident_india")])
             return
         notes.append(Note(code="itemized_larger_than_standard"))
+    notes += shared.no_state_tax_notes(_of(facts, "W-2"))
     if itemized:
         s.copy(F, "12", SA, "8")
 

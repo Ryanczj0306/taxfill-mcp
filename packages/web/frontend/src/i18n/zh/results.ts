@@ -285,6 +285,9 @@ export const results: Record<keyof typeof en, string> = {
   "head.treaty_amount_differs": "按你的回答，税收协定可以免税的金额是 {expected}，报税表上是另一个数字。",
   "head.state_tax_on_exempt_wages":
     "报税表扣除了 {state_tax} 的州税，而 TaxFill 只算应税工资的那部分，{expected}。怎么分，官方没有写明。",
+  "head.not_state_tax": "你的报税表把 {amount} 当作州所得税扣除，但这笔钱其实是：{kinds}。",
+  "head.wa_cares_deducted":
+    "你的报税表扣除了 {amount} 的 WA Cares 保费。TaxFill 没有扣除，因为国税局的出版物没有说明它算不算州税。",
   "head.treaty_rate_not_claimed":
     "你的报税表对{kind}用了 {percent}% 的协定税率。你还没有在这里说明要不要申请它，所以这些数字用的是 {usual}%。",
   "head.treaty_rate_not_claimed_some":
@@ -308,6 +311,8 @@ export const results: Record<keyof typeof en, string> = {
   "head.check": "{check}：报税表上是 {was}，你的文件上是 {now}。",
   "head.kind.qualified_dividends": "合格股息",
   "head.kind.long_term_gain": "持有超过一年的投资的收益",
+  "head.kind.voluntary_plan": "自愿或私人的保险计划",
+  "head.kind.flat_local_tax": "在当地工作就要交的固定金额的地方税",
   "head.kind.dividends": "股息",
   "head.kind.interest": "利息",
   "head.kind.royalties": "版税",

@@ -47,6 +47,8 @@ FROM_VARIABLES = {
     "line_left_out": ["about", "boxes", "documents", "form", "line", "questions"],
     **dict.fromkeys(("child_credit_lower", "child_credit_higher", "additional_child_credit_differs"),
                     ["children", "expected", "on_return", "persons", "used"]),
+    **dict.fromkeys(("voluntary_plan_not_deducted", "flat_local_tax_not_deducted", "wa_cares_not_deducted"), ["amount", "box", "document_id"]),
+    **dict.fromkeys(("not_state_tax", "wa_cares_deducted"), ["amount", "boxes", "documents"]),
     "treaty_not_claimed": ["questions"], "fbar_not_decided": ["questions"], "work_visa": ["statuses"],
     "payment_interest_unknown": ["amount"],  # those of the note about the same payment
     "days_in_a_row": ["days", "needed"], "days_to_year_end": ["days", "needed", "window"],

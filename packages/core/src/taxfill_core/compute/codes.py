@@ -37,8 +37,8 @@ NOTE_CODES = frozenset({
     "dependents_not_allowed_for_nonresident", "dependents_statement_needed", "dual_status_paper_only",
     "dual_status_statement_withholding", "education_credit_not_open", "education_credits_income_too_high",
     "education_credits_not_for_a_dependent", "education_credits_not_on_separate_return", "fbar_due", "fbar_not_decided",
-    "first_year_choice_available", "first_year_choice_closed", "first_year_choice_statement_needed", "foreign_tax_credit_not_claimed",
-    "foreign_tax_over_the_tax_is_lost", "form_8843_goes_with_it", "form_8938_not_checked",
+    "first_year_choice_available", "first_year_choice_closed", "first_year_choice_statement_needed", "flat_local_tax_not_deducted",
+    "foreign_tax_credit_not_claimed", "foreign_tax_over_the_tax_is_lost", "form_8843_goes_with_it", "form_8938_not_checked",
     "gains_not_from_us_sources", "gains_not_taxed_under_183_days", "interest_not_taxed",
     "itemized_larger_than_standard", "niit_state_tax_not_deducted", "no_net_gain",
     "one_employer_withheld_too_much_social_security", "payer_form_depends_on_status", "payer_form_fits_now",
@@ -50,5 +50,5 @@ NOTE_CODES = frozenset({
     "treaty_exemption_not_claimed", "treaty_green_card_not_checked", "treaty_not_checked", "treaty_not_claimed", "treaty_rates_not_claimed",
     "treaty_statement_for_w2_wages", "treaty_student_work_is_your_position", "treaty_teacher_not_checked",
     "underpayment_penalty_not_figured",
-    "vehicle_number_needed",
+    "vehicle_number_needed", "voluntary_plan_not_deducted", "wa_cares_not_deducted",
 })

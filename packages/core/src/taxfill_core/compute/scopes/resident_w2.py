@@ -103,7 +103,8 @@ def _check(check: Check) -> None:
 def _check_itemizing(check: Check, documents: list[FactDocument], born: date, items: dict[str, Decimal]) -> None:
     """Refuse when Schedule A could beat the standard deduction. The total here is the most it could be."""
     tax = law(check.facts.year).tax
-    local = sum((money(d, b) or Decimal(0) for d in documents for b in ("17", "19")), w2.box14_state_taxes(documents))
+    # With what is no state tax: where that alone would decide, resident_common says why it does not.
+    local = sum(shared.state_tax_boxes(documents).values(), sum(a for *_, a in shared.no_state_tax(documents)))
     local += sum(items.get(k, Decimal(0)) for k in ("state_local_tax", "real_estate_tax", "personal_property_tax"))
     medical = items.get("medical", Decimal(0)) - tax.schedule_a.medical_agi_floor_rate * _wages(check.facts)
     most = min(local, Decimal(tax.salt_cap["cap"])) + max(medical, Decimal(0)) + sum(

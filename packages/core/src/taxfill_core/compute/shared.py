@@ -20,10 +20,10 @@ from taxfill_core.form_8959 import form_8959
 from taxfill_core.knowledge import Citation, list_treaty_countries, load_treaty, normalize_treaty_country
 
 __all__ = [
-    "NO_FIGURES", "PAYMENTS", "SAME_DOCUMENT", "ask_for_w2", "born_65", "boxes", "check_box14_told", "check_documents", "check_payments",
-    "check_paystubs", "check_savers_credit", "check_words", "eic_age", "eic_in_reach", "entered", "excess_social_security", "foreign_accounts",
-    "refund_or_owed", "sale_day", "senior_deduction", "standard_deduction", "state_tax_boxes", "student_time",
-    "taxes_on_wages",
+    "NO_FIGURES", "PAYMENTS", "SAME_DOCUMENT", "ask_for_w2", "born_65", "boxes", "check_box14_state", "check_box14_told", "check_documents",
+    "check_payments", "check_paystubs", "check_savers_credit", "check_words", "eic_age", "eic_in_reach", "entered", "excess_social_security",
+    "foreign_accounts", "no_state_tax", "no_state_tax_notes", "refund_or_owed", "sale_day", "senior_deduction", "standard_deduction",
+    "state_tax_boxes", "student_time", "taxes_on_wages",
 ]
 
 ME = "taxpayer"
@@ -287,6 +287,17 @@ def check_box14_told(check: Check, documents: list[FactDocument]) -> None:
                 check.need_box(d, "14a")
 
 
+def check_box14_state(check: Check, documents: list[FactDocument]) -> None:
+    """Asked only where state tax is deducted: the same letters are a state's fund here and a private plan there. A row of
+    another state than the one in box 15 has to say so itself ("NJ DI")."""
+    for d in documents:
+        if any(kind == w2.UNCLEAR for _, kind, _ in w2.state_rows(d)):
+            if d.boxes.get("15_state"):
+                check.refuse("box_14_not_covered", document_id=d.id, box="14a")
+            else:
+                check.need_box(d, "15_state")
+
+
 # ── lines ────────────────────────────────────────────────────────────────────
 def entered(s: Sheet, facts: ReturnFacts, form: str, name: str, questions: tuple[str, ...]) -> None:
     found = {f"{ME}.{q}": amount for q in questions if (amount := _says(facts, q))}
@@ -296,9 +307,26 @@ def entered(s: Sheet, facts: ReturnFacts, form: str, name: str, questions: tuple
 
 
 def state_tax_boxes(documents: list[FactDocument]) -> dict[tuple[str, str], Decimal]:
-    """State and local income tax withheld in the year, state disability and leave programs included."""
-    out = {**boxes(documents, "17", "19"), **{(d.id, "14a"): w2.box14_state_taxes([d]) for d in documents}}
-    return {key: amount for key, amount in out.items() if amount}
+    """State and local income tax withheld in the year, the funds of a state for disability, leave and unemployment included."""
+    out: dict[tuple[str, str], Decimal] = {}
+    for d in documents:
+        for name, kind, amount in w2.state_rows(d):
+            if kind in (w2.FUND, w2.UNCLEAR):
+                out[d.id, name] = out.get((d.id, name), Decimal(0)) + amount
+    return out
+
+
+_NO_STATE_TAX = {w2.PLAN: "voluntary_plan_not_deducted", w2.FLAT: "flat_local_tax_not_deducted", w2.WA_CARES: "wa_cares_not_deducted"}
+
+
+def no_state_tax(documents: list[FactDocument]) -> list[tuple[str, FactDocument, str, Decimal]]:
+    """(kind, document, box, amount) of what looks like state income tax on a Form W-2 and is not deducted as one."""
+    return [(kind, d, name, amount) for d in documents for name, kind, amount in w2.state_rows(d) if kind in _NO_STATE_TAX]
+
+
+def no_state_tax_notes(documents: list[FactDocument]) -> list[Note]:
+    return [Note(code=_NO_STATE_TAX[kind], params={"document_id": d.id, "box": name, "amount": calc.irs_round(amount)})
+            for kind, d, name, amount in no_state_tax(documents)]
 
 
 def _additional_medicare(facts: ReturnFacts, documents: list[FactDocument]) -> Any:

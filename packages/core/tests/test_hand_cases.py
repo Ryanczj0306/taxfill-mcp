@@ -1,5 +1,5 @@
-"""The calculator against returns worked by hand by someone who had not seen it (ADR-0003, verification rule). Four of them,
-rt01 to rt04, are by the one who wrote that part (hand_cases.py).
+"""The calculator against returns worked by hand by someone who had not seen it (ADR-0003, verification rule). Nine of them,
+rt01 to rt04, nw14 to nw17 and rc20, are by the one who wrote that part (hand_cases.py).
 
 Every line of every form is compared, both ways: a line only the calculator fills must be zero, and one that is "blank" in
 the key must not be there. A case outside the calculator's scopes must refuse with the codes its file names, never give a
@@ -181,7 +181,7 @@ def test_a_refusal_has_fitting_codes_and_no_figure(id_, tmp_path):
 
 
 def test_no_case_is_left_out():
-    assert len(CASES) == 85
+    assert len(CASES) == 90
     assert {i for i in REFUSED if CASES[i]["expected"] is not None} == OUTSIDE
     assert all(CASES[i]["expected"] for i in COMPUTED)
     assert {CASES[i]["scope"] for i in COMPUTED} == {s.id for s in scopes()}

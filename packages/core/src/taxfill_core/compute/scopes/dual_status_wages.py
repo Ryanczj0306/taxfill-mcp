@@ -126,6 +126,7 @@ def _check(c: Check) -> None:
             c.refuse("item_not_covered", item=item)
     shared.check_payments(c)
     shared.check_box14_told(c, documents)
+    shared.check_box14_state(c, documents)
     if _says(facts, "extension_paid"):
         c.refuse("answer_not_covered", question="extension_paid", person=ME)
     for item, amount in (check_words(c, "itemizable_items", "itemized_amounts") or {}).items():
@@ -406,7 +407,7 @@ def _compute(facts: ReturnFacts) -> ComputedReturn:
     s, state, found = resident.s, _state_boxes(facts), _received(facts)
     cited = done.citations
     entries: dict[str, dict[str, str]] = {}
-    notes = [Note(code="dual_status_paper_only")]
+    notes = [Note(code="dual_status_paper_only"), *shared.no_state_tax_notes(documents)]
 
     # the return: the whole year
     s.add_boxes(R, "1a", boxes(documents, "1"))

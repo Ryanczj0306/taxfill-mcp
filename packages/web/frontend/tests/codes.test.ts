@@ -99,7 +99,7 @@ test("Form 1042-S asks for box 10, the credit of the return, after box 7a", () =
 
 test("the sentence for one box names a form and a box of the list", () => {
   const own = Object.keys(en).filter((key) => key.startsWith("problem.")).map((key) => key.split(".").slice(2)).filter((rest) => rest.length === 2);
-  expect(own).toHaveLength(6);
+  expect(own).toHaveLength(7);
   for (const [kind, box] of own) expect(kinds.find((k) => k.kind === kind)?.boxes.map((b) => b.key), `${kind} ${box}`).toContain(box);
 });
 

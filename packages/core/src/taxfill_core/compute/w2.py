@@ -14,8 +14,8 @@ from taxfill_core.compute.models import FactDocument
 from taxfill_core.w2_codes import parse_box12
 
 __all__ = [
-    "BOXES", "DEFERRALS", "OVERTIME", "UNCOLLECTED", "box12", "box14_labels", "box14_state_taxes", "by_employer",
-    "check_w2s", "medicare_rows", "same_name",
+    "BOXES", "DEFERRALS", "FLAT", "FUND", "OVERTIME", "PLAN", "UNCLEAR", "UNCOLLECTED", "WA_CARES", "box12", "box14_labels",
+    "by_employer", "check_w2s", "medicare_rows", "same_name", "state_rows",
 ]
 
 # The boxes with a rule here or without an effect on the federal return (13_retirement matters to an IRA deduction,
@@ -38,13 +38,43 @@ DEFERRALS = _ONE_LIMIT | _GOVERNMENT
 # (SIMPLE plans) has a lower limit ("$16,500 if you have only SIMPLE plans", p. 24) that knowledge/ does not carry.
 _NO_ENTRY = frozenset({"C", "J", "L", "P", "V", "Y", "DD", "FF", "GG", "HH"})
 
-# Box 14 has no fixed labels. State programs count as state income tax if the person itemizes (Instructions for Schedule
-# A (2025), line 5a). Any other label could be a deduction (overtime, tips) or another tax (railroad), so it refuses.
-_STATE_PROGRAMS = frozenset({
-    "SDI", "CASDI", "VPDI", "CAVPDI", "VDI", "NYSDI", "NJSDI", "TDI", "RITDI", "RISDI", "NJTDI", "DI", "NJDI", "FLI", "NJFLI",
-    "PFL", "NYPFL", "CAPFL", "PFML", "MAPFML", "WAPFML", "CTPFML", "CTPL", "PML", "WAPML", "WAPFL", "SUI", "NJSUI", "WF",
-    "SWF", "WFSWF", "NJWFSWF", "UIWFSWF", "UIHCWD", "NJUIHCWD", "LST",
-})
+# Box 14 has no fixed labels. What stands there for a state or a town is one of these; any other label could be a deduction
+# (overtime, tips) or another tax (railroad), so it refuses.
+# FUND: state income tax if the person itemizes. "Mandatory contributions" to the funds that the Instructions for Schedule A
+# (2025), line 5a, and Pub. 17 (2025), p. 97, name, and those a state's law on paid family and medical leave takes from the pay
+# (Rev. Rul. 2025-4, holding 1).
+# PLAN: none. "Employee contributions to private or voluntary disability plans aren't deductible" (Pub. 17, same page).
+# FLAT: none. A fixed amount for having a job in a place could only be a miscellaneous deduction, and "you can't claim them as a
+# deduction for taxes elsewhere on your return" (Pub. 529 (2017), p. 5, Occupational Taxes); that kind ended with 2017.
+# WA_CARES: Washington's insurance for long-term care. No text of the IRS says what it is, so it is left out and said.
+# UNCLEAR: the label needs the state. Counted, as the most it can be, until shared.check_box14_state has settled it.
+FUND, PLAN, FLAT, WA_CARES, UNCLEAR = "fund", "voluntary_plan", "flat_local_tax", "wa_cares", "unclear"
+
+
+def _in(funds: str, plans: str = "") -> dict[str, str]:
+    return {**dict.fromkeys(funds.split(), FUND), **dict.fromkeys(plans.split(), PLAN)}
+
+
+# By the state in front of the name, or in box 15 ("*": the same with any other state). Hawaii has no fund ("does not assess a
+# disability tax (SDI)", its labor department): the employer buys the insurance. New York's comes from insurers too, but there
+# the IRS names the fund, and "state family leave programs" in general. New Hampshire's leave insurance is voluntary (RSA
+# 21-I:99). WF and SWF (New Jersey) and STT (Oregon's statewide transit tax) stand in no list of the IRS. They pass its test for
+# an income tax, a compulsory percentage of the wages (Rev. Rul. 2025-4, p. 10).
+_PROGRAMS = {
+    **dict.fromkeys(("SDI", "DI", "TDI"), _in("CA NJ NY RI", "HI")), "DBL": _in("NY"),
+    **dict.fromkeys(("PFL", "PFML", "PFMLI", "PML"), _in("CA CO CT DE MA ME MN NJ NY OR RI WA", "NH")),
+    **dict.fromkeys(("SUI", "UI", "UC"), _in("AK CA NJ PA")), **dict.fromkeys(("WF", "SWF"), _in("NJ")),
+    **dict.fromkeys(("FLI", "FAMLI"), _in("*", "NH")), **dict.fromkeys(("UIWFSWF", "WFSWF", "UIHCWD", "STT"), _in("*")),
+}
+_STATES = sorted({state for where in _PROGRAMS.values() for state in where} - {"*"})
+_PROGRAM = re.compile(rf"({'|'.join(_STATES)}|NYS)?({'|'.join(_PROGRAMS)})")
+_ONE_MEANING = {
+    **dict.fromkeys(("CTPL", "DEPL", "MNPL", "ORPL"), FUND),  # "PL" alone can be pay for a leave
+    **dict.fromkeys(("VPDI", "CAVPDI", "VDI", "CAVDI"), PLAN), **dict.fromkeys(("PALST", "HEADTAX"), FLAT),
+    **dict.fromkeys(("WACARES", "WACARESFUND", "WACARESLTC", "WALTC", "WALTSS", "LTSS"), WA_CARES),
+}
+# A word of the name, and the states where it stands for such a tax ("": in any). OPT is also stock options.
+_FLAT_WORDS = {"LST": "", "EMST": "", "OPT": "CO PA", "CSF": "WV"}
 _NO_EFFECT = frozenset({
     "RSU", "RSUS", "UNION", "UNIONDUES", "DUES", "S125", "SEC125", "SECTION125", "CAFE125", "CAF125", "125", "MEDICAL",
     "DENTAL", "VISION", "HEALTH", "414H", "IRC414H", "NY414H", "GTL", "PARKING", "TRANSIT", "COMMUTER",
@@ -57,6 +87,11 @@ OVERTIME = frozenset({
     "QUALIFIEDOT", "QUALIFIEDOVERTIMECOMPENSATION",
 })
 _BOX14 = re.compile(r"(.+?)[\s:=$\-]+([0-9][0-9,]*(?:\.[0-9]{1,2})?)")
+# "DI P.P. # XXXXXXXXXX": the number of a private plan and no amount, "to be entered only by employers who have an approved
+# contributory Private Disability Plan" (New Jersey Division of Taxation, M-6025). What New Jersey's row "DI" has goes to that
+# plan, whatever the row is called.
+_PLAN_NUMBER = re.compile(r"(?:NJ\W*)?T?(DI|FLI)\W*P\W*P\W*(?:NO\b\W*)?[\w\-/]*", re.IGNORECASE)
+_PRIVATE = {"DI": ("DI", "SDI", "TDI"), "FLI": ("FLI",)}
 
 
 def box12(document: FactDocument) -> list[tuple[str, str, Decimal | None]]:
@@ -69,26 +104,60 @@ def box12(document: FactDocument) -> list[tuple[str, str, Decimal | None]]:
     return out
 
 
-def _box14(document: FactDocument) -> list[tuple[str, Decimal]] | None:
-    """(label, amount) rows, or None when the box cannot be read. Rows are separated by ; or a line break, or by a comma
-    before a letter."""
+def _label(name: str) -> str:
+    return re.sub(r"[^0-9A-Z]", "", name.upper())
+
+
+def _state(document: FactDocument) -> str:
+    return str(document.boxes.get("15_state") or "")
+
+
+def _kind(name: str, state: str) -> str | None:
+    """What a label of box 14, or the name of a place in box 20, stands for in this state. None: nothing of a state's."""
+    words = {state, *re.findall(r"[A-Z]+", name.upper())}
+    if any(not where or words & set(where.split()) for word, where in _FLAT_WORDS.items() if word in words):
+        return FLAT
+    label = _label(name)
+    if found := _PROGRAM.fullmatch(label):
+        where = _PROGRAMS[found[2]]
+        return where.get(found[1][:2], where.get("*")) if found[1] else where.get(state, where.get("*", UNCLEAR))
+    return _ONE_MEANING.get(label)
+
+
+def _box14(document: FactDocument) -> list[tuple[str, str | None, Decimal]] | None:
+    """(label, kind, amount) rows, or None when the box cannot be read. Rows are separated by ; or a line break, by a comma
+    before a letter, or by a space after cents."""
     raw = document.boxes.get("14a")
-    rows = [r.strip() for r in re.split(r"[;\n]|,(?=\s*[A-Za-z])", raw) if r.strip()] if isinstance(raw, str) else []
+    split = r"[;\n]|,(?=\s*[A-Za-z])|(?<=\.[0-9]{2})\s+(?=[A-Za-z])"
+    rows = [r.strip() for r in re.split(split, raw) if r.strip()] if isinstance(raw, str) else []
+    numbers = {row: _PRIVATE[found[1].upper()] for row in rows if (found := _PLAN_NUMBER.fullmatch(row))}
     out = []
     for row in rows:
+        if row in numbers:
+            continue
         found = _BOX14.fullmatch(row)
         if found is None:
             return None
-        out.append((re.sub(r"[^0-9A-Z]", "", found[1].upper()), Decimal(found[2].replace(",", ""))))
+        label = _label(found[1])
+        private = any(label.removeprefix("NJ") in names for names in numbers.values())
+        out.append((label, PLAN if private else _kind(found[1], _state(document)), Decimal(found[2].replace(",", ""))))
     return out
 
 
 def box14_labels(document: FactDocument) -> set[str]:
-    return {label for label, _ in _box14(document) or ()}
+    return {label for label, _, _ in _box14(document) or ()}
 
 
-def box14_state_taxes(documents: list[FactDocument]) -> Decimal:
-    return sum((a for d in documents for label, a in _box14(d) or () if label in _STATE_PROGRAMS), Decimal(0))
+def state_rows(document: FactDocument) -> list[tuple[str, str, Decimal]]:
+    """(box, kind, amount) of all that the form shows for a state or a town. Box 19 goes by the name in box 20. In two states it
+    can only be a fixed amount. Colorado: "No new ... local district income tax shall be imposed" (its constitution, article X,
+    20(8)(a)). West Virginia: its Tax Division lists sales and business taxes and fees of the cities (TSD-100), no income tax;
+    Morgantown takes $3 a week."""
+    state = _state(document)
+    town = _kind(str(document.boxes.get("20") or ""), state) or (FLAT if state in ("CO", "WV") else FUND)
+    rows = [("17", FUND, money(document, "17")), ("19", FUND if town == UNCLEAR else town, money(document, "19")),
+            *(("14a", kind, amount) for _, kind, amount in _box14(document) or () if kind is not None)]
+    return [(box, kind, amount) for box, kind, amount in rows if amount]
 
 
 def same_name(payer: str) -> str:
@@ -138,7 +207,7 @@ def check_w2s(
         rows = _box14(d)
         if rows is None:
             check.add("missing", "box_not_readable", document_id=d.id, box="14a")
-        elif any(label not in _STATE_PROGRAMS | _NO_EFFECT | also for label, _ in rows):
+        elif any(kind is None and label not in _NO_EFFECT | also for label, kind, _ in rows):
             check.refuse("box_14_not_covered", document_id=d.id, box="14a")
     _check_deferrals(check, deferred, born)
     _check_social_security(check, documents)
