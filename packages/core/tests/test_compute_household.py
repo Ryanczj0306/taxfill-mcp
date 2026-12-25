@@ -772,6 +772,27 @@ def test_care_for_a_young_child_in_a_home_somebody_else_pays_for(tmp_path, year,
     assert "care_credit_needs_a_joint_return" in notes(done) and "f2441" not in done.forms
 
 
+@both(-1620, -1418)
+def test_a_separate_return_names_the_law_after_six_months_apart(tmp_path, year, back):
+    # By IRC 7703(b) with 152(d)(3) they are not married for 63(c)(6)(A) and (g) or 221(e)(3), and 2(b)(3)(B)(ii) closes Head of
+    # household. Line 12b and Schedule 1, line 21, go by the box Married filing separately, and so do the figures: 60,000 ->
+    # 1,192.50 + 4,386 + 22% x 11,550 = 8,120, less 500. 2026: 1,240 + 4,560 + 22% x 9,625 = 7,918, less 500. 6,000 withheld.
+    code, separate = "unmarried_by_law_on_separate_return", "married_filing_separately"
+    theirs = {**SEVERAL, "taxpayer.spouse_itemizes": True}
+    done, got, _ = worked(tmp_path / "itemizes", grown_child(year, spouse="citizen", says=theirs, status=separate))
+    assert (done.filing_status, got, done.forms["f1040"]["12e"].amount) == (separate, back, 0) and told(done, code) == [{}]
+    loan = "1098-E", {"1": "2000.00"}
+    done, *_ = worked(tmp_path / "loan", grown_child(year, loan, spouse="citizen", says=SEVERAL, status=separate))
+    assert {code, "student_loan_interest_not_on_separate_return"} <= notes(done)
+    # Not where nothing hangs on it, where the home was not theirs to pay, or where Head of household is open.
+    nephew = [row("niece_or_nephew", "2016-05-05")]
+    for name, given in (("nothing", {"says": SEVERAL}), ("cost", {"says": {**theirs, "taxpayer.paid_home_cost": False}}),
+                        ("together", {"says": {**theirs, "taxpayer.apart_last_six_months": False}}),
+                        ("nephew", {"says": theirs, "people": nephew}), ("alone", {"says": {"taxpayer.spouse_itemizes": True}})):
+        done, *_ = worked(tmp_path / name, grown_child(year, spouse="citizen", status=separate, **given))
+        assert not told(done, code), name
+
+
 ALONE = {"taxpayer.spouse_no_income_not_filing": True, "spouse.claimed_as_dependent": False}
 
 

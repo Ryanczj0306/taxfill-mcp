@@ -15,7 +15,7 @@ from taxfill_core.compute.common import SEPARATE, Work
 from taxfill_core.compute.models import Dependent
 
 __all__ = ["Member", "can_be_claimed", "check_filers", "claimed_elsewhere", "considered_age", "couple", "dependent_taxpayer", "dependents",
-           "filer_ssn", "reached", "still_married", "tick_dependents",
+           "filer_ssn", "note_the_law", "reached", "still_married", "tick_dependents",
            "why_married", "without_spouse"]
 
 _CHILDREN = people.OWN_CHILD | {"grandchild", "sibling", "niece_or_nephew"}
@@ -107,6 +107,15 @@ def still_married(w: Work) -> bool:
         w.home_child and w.need("apart_last_six_months") and w.need("paid_home_cost"))
 
 
+def note_the_law(w: Work) -> None:
+    """After six months apart a child whom several support makes the filer unmarried by IRC 7703(b) with 152(d)(3), and opens no
+    Head of household (2(b)(3)(B)(ii)). No box of the form is for them: "Single" does not name them, and on a separate return the
+    instructions leave out the standard deduction and loan interest by the box alone (Form 1040 (2025), pp. 33 and 98). The figures
+    follow the form. Called where one of these rules takes something away."""
+    if w.status == SEPARATE and w.shared_child and w.need("apart_last_six_months") and w.need("paid_home_cost"):
+        w.note("unmarried_by_law_on_separate_return")
+
+
 def why_married(answers: Mapping[str, Any]) -> list[str]:
     """The answers behind ``still_married``: the cost of the home where only that is missing."""
     if answers.get("taxpayer.apart_last_six_months") and answers.get("taxpayer.paid_home_cost") is False:
@@ -167,6 +176,8 @@ def dependents(w: Work) -> list[Member]:
     out += [_member(w, p, 0) for p in seen
             if p.dependent is False and p.qualifying and p.lived and not p.taken and p.row.born and p.row.born.year <= w.year]
     w.home_child = bool(people.own_child_at_home(seen)) and w.says("paid_home_cost") is not False
+    w.shared_child = not w.facts.spouse_died_in_year and people.keeps_home_for(seen, w.says) is False and any(
+        p.shared and p.dependent and p.lived and p.relation in people.OWN_CHILD for p in seen)
     if not any(m.credit for m in out) and not any(m.age < 17 and m.qualifying and m.has_ssn and m.dependent for m in out):
         return out
     if w.need("credits_disallowed_before"):

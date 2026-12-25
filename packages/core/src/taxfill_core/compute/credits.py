@@ -15,7 +15,9 @@ from taxfill_core import calc
 from taxfill_core.compute.common import SEPARATE, Work
 from taxfill_core.compute.deductions import child_rule
 from taxfill_core.compute.engine import money
-from taxfill_core.compute.household import Member, can_be_claimed, claimed_elsewhere, dependent_taxpayer, filer_ssn, reached, still_married
+from taxfill_core.compute.household import (
+    Member, can_be_claimed, claimed_elsewhere, dependent_taxpayer, filer_ssn, note_the_law, reached, still_married,
+)
 from taxfill_core.compute.shared import boxes, check_savers_credit, child_of_another, eic_age, eic_in_reach, eic_income_below_limit
 from taxfill_core.compute.sheet import Sheet, answer, box, line
 
@@ -259,6 +261,7 @@ def education(w: Work, members: list[Member]) -> None:
     if not (w.ticked("education_costs") or forms or any(w.dollars("education_expenses", p) for p in students)):
         return
     if w.status == SEPARATE:
+        note_the_law(w)
         return w.note("education_credits_not_on_separate_return")
     # "You, or your spouse, were a nonresident alien for any part of 2025 and the nonresident alien did not elect to be treated
     # as a resident alien": Instructions for Form 1040 (2025), p. 115. Only a joint return makes that choice.

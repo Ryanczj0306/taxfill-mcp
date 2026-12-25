@@ -16,7 +16,8 @@ from taxfill_core.compute import lines, w2
 from taxfill_core.compute.common import SEPARATE, Work
 from taxfill_core.compute.engine import money
 from taxfill_core.compute.household import (
-    can_be_claimed, claimed_elsewhere, considered_age, filer_ssn, reached, still_married, why_married, without_spouse,
+    can_be_claimed, claimed_elsewhere, considered_age, filer_ssn, note_the_law, reached, still_married, why_married,
+    without_spouse,
 )
 from taxfill_core.compute.investments import Sales
 from taxfill_core.compute.shared import (
@@ -77,6 +78,7 @@ def adjustments(w: Work) -> None:
                       [*found.inputs, line("f1040", "9")], found.citations)
         elif w.status == SEPARATE and paid:
             w.note("student_loan_interest_not_on_separate_return")
+            note_the_law(w)
     if s.amount(one, "18") or s.amount(one, "21"):
         s.derive(one, "26")
         s.copy("f1040", "10", one, "26")
@@ -144,6 +146,8 @@ def deduction(w: Work, items: dict[str, Decimal], w2s: list[Any]) -> None:
         standard += (reached(w, "spouse", 65) + bool(w.says("blind", "spouse"))) * extra.married
     if forced:
         s.tick(f, "12b")
+    if forced or reached(w, "taxpayer", 65) or w.says("blind"):  # 63(f)(3) has more for somebody unmarried
+        note_the_law(w)
     itemized = _itemize(w, items, w2s, 0 if forced else standard, forced)
     if w.status != SEPARATE and printed > max(s.amount(f, "12e"), 0 if forced else standard):
         w.note("standard_deduction_while_married" if forced else "age_amount_while_married", amount=printed)
@@ -358,6 +362,7 @@ def schedule_1a(w: Work, w2s: list[Any]) -> None:
             w.note("deductions_need_a_joint_return")
         elif tips or overtime:
             w.note("tips_and_overtime_not_on_separate_return")
+        note_the_law(w)
         tips, overtime, seniors = {}, {}, []
     if tips or overtime or seniors:
         valid = filer_ssn(w)
@@ -478,6 +483,7 @@ def _coded_pay(w: Work, w2s: list[Any]) -> tuple[dict[str, Decimal], dict[str, D
     if w.status == SEPARATE:
         if any(with_code[code] or shown or w.ticked(item) for code, (item, shown, *_) in signs.items()):
             w.note("tips_and_overtime_not_on_separate_return")
+            note_the_law(w)
         return {}, {}
     to_come = any(d.projected for d in w2s)  # a pay stub shows no such code
     for code, (item, shown, left_out, later) in signs.items():

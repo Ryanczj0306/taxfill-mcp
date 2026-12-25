@@ -282,6 +282,8 @@ export const checkup: Record<keyof typeof english, string> = {
     "小费、加班费和 65 岁以上的扣除在这里是 0。已婚的人只有合报才能用，用“户主”身份也不行。",
   "note.student_loan_interest_needs_a_joint_return":
     "学生贷款利息在这里没有扣除。法律规定，已婚的人只有合报才能扣除，用“户主”身份也不行。表格说明只提到夫妻分报不能扣除，单看这句话，可以扣除 {amount}。",
+  "note.unmarried_by_law_on_separate_return":
+    "在某些规则下，法律把你当作未婚：最后六个月你和配偶分开住，而且孩子住的家一半以上的开支由你承担。但报税表上没有对应的选项。这个孩子由你们几个人一起供养，所以你不能用“户主”（Head of household）身份。表格说明只看你勾选的“夫妻分报”（Married filing separately），这里的数字也照这样算。按法律，即使配偶用分项扣除，你也可以有标准扣除，还可以用夫妻分报时不能用的一些扣除和抵免，比如学生贷款利息。想用其中任何一项，请先问专业报税人员。",
   "note.capital_loss_limit_while_married":
     "你已婚，又没有和配偶合报，所以卖出投资的亏损，每年最多只能抵减 $1,500 的其他收入。Schedule D 上只写了夫妻分报适用这个上限，单看这句话，你今年可以用 {amount}。没用完的部分留到下一年。",
   "note.itemized_limits_while_married":

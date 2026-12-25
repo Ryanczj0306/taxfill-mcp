@@ -736,6 +736,9 @@ person checks, signs and files.
     student (IRC 7703(b)(1); Instructions for Form 1040 (2025), p. 15). With $60,000 of wages and a child of 30 without income, Head of
     household was not offered beside a citizen spouse: $2,475 back for 2025 instead of $1,425 on a separate return. Beside a
     nonresident spouse who itemizes the standard deduction was 0, and $363 were owed.
+  - *A separate return after six months apart, with a child whom several people support:* the law counts this person as unmarried (IRC 7703(b)
+    and 152(d)(3)), but Head of household is closed to them and the form has no box. The figures follow the form: no standard deduction
+    when the spouse itemizes, and no student loan interest. A note now says what the law gives.
   - *Who paid for the own home* is asked before six months apart count (IRC 7703(b)(2)), also where Head of household comes from a parent in
     the parent's own home. This is about a child at home whom several people support by a written agreement. With $60,000 of wages and a
     spouse who itemizes the page took a yes for granted: $2,975 back for 2025, and $137 after a no.

@@ -57,7 +57,7 @@ NOTE_CODES = frozenset({
     "tips_by_employer_needed", "tips_not_on_the_w2", "tips_on_the_w2_to_come", "tips_occupation_not_listed",
     "treaty_exemption_not_claimed", "treaty_green_card_not_checked", "treaty_not_checked", "treaty_not_claimed", "treaty_rates_not_claimed",
     "treaty_statement_for_w2_wages", "treaty_student_work_is_your_position", "treaty_teacher_not_checked",
-    "underpayment_penalty_not_figured",
+    "underpayment_penalty_not_figured", "unmarried_by_law_on_separate_return",
     "vehicle_number_needed", "voluntary_plan_not_deducted", "wa_cares_not_deducted", "work_authorization_not_answered",
     "year_not_over_yet",
 })
