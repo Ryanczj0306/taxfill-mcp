@@ -354,6 +354,8 @@ export const results = {
   "head.not_state_tax": "Your return deducts {amount} as state income tax. It was for something else: {kinds}.",
   "head.wa_cares_deducted":
     "Your return deducts {amount} for WA Cares. TaxFill does not, because the IRS publications do not say whether it counts as state tax.",
+  "head.new_york_insurance_deducted":
+    "Your return deducts {amount} for New York’s disability or family leave insurance. TaxFill does not, because the W-2 does not say whether the insurer is the state’s own.",
   "head.treaty_rate_not_claimed":
     "Your return uses the treaty rate of {percent}% for {kind}. You have not said here yet whether you claim it, so these figures use {usual}%.",
   "head.treaty_rate_not_claimed_some":

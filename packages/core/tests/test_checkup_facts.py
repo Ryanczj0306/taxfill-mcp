@@ -890,6 +890,29 @@ def test_wa_cares_is_a_reading():
     assert [m.code for m in draft.missing] == ["only_a_reading"] and draft.result is None
 
 
+def test_new_yorks_insurance_is_open():
+    # 40,000 - 1,000 = 39,000: 4,445. The return deducted 385.73 more: 1,386, 38,614, middle 38,625: 1,192.50 + 12% x 26,700 =
+    # 4,396.50 -> 4,397. The form does not name the insurer, so nobody can say that the 48 are owed.
+    paid = dict(b1="40000", b2="4500", b14a="NYSDI 31.20; NYPFL 354.53", b15_state="NY", b17="1000")
+    given = abroad.facts("Brazil", w2(**paid))
+    whole = {"1a": 1386, "1b": 1386, "8": 1386}
+    sent = sent_with(given, sched_a_nr=whole, f1040nr={
+        "12": 1386, "14": 1386, "15": 38614, **dict.fromkeys(("16", "18", "22", "24"), 4397), "34": 103, "35a": 103})
+    history = FilingHistory(filed_on=date(2026, 4, 1), refund_received=103, irs_changed=False, amended_before=False, payments=[])
+    found = run(sent, given, history)
+    assert causes(found) == {"sched_a_nr.1a": [(
+        "new_york_insurance_deducted", {"amount": 386, "documents": ["w0"], "boxes": ["14a"]})]}
+    assert [n.code for n in found.totals.notes] == ["only_a_reading"] and money(found)[2] == -48
+    draft = amendment_draft(found, sent, history)
+    assert [m.code for m in draft.missing] == ["only_a_reading"] and draft.result is None
+    # Only the part for disability on it: 31.
+    part = sent_with(given, sched_a_nr={"1a": 1031, "1b": 1031, "8": 1031}, f1040nr={"12": 1031})
+    assert causes(run(part, given))["sched_a_nr.1a"] == [(
+        "new_york_insurance_deducted", {"amount": 31, "documents": ["w0"], "boxes": ["14a"]})]
+    # With the insurer's name the return is right.
+    assert run(sent, abroad.facts("Brazil", w2(**paid | {"b14a": paid["b14a"] + "; NYSIF"})), history).line_diffs == []
+
+
 def test_a_plan_beside_the_share_of_a_treaty():
     # 5,000 of 30,000 is exempt: 750 of the 900 in box 17 count. The return deducted all of it, and the 360 for the plan.
     given = abroad.facts("China", w2(b1="30000", b2="2000", b14a="VPDI 360.00", b16="30000", b17="900"), **abroad.CHINA)

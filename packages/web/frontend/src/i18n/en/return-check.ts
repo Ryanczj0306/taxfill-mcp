@@ -295,6 +295,8 @@ export const returnCheck = {
     "The state tax on the return includes {amount} that is not state income tax: {kinds}. It is in box {boxes} of {documents} and cannot be deducted.",
   "diff.wa_cares_deducted":
     "The state tax on the return includes {amount} for WA Cares. The IRS publications do not say whether that counts as state tax, so TaxFill leaves it out. Deducting it is your own position.",
+  "diff.new_york_insurance_deducted":
+    "The state tax on the return includes {amount} for New York’s disability or family leave insurance. It counts for certain only if the insurer is the state’s own, the New York State Insurance Fund (NYSIF). The W-2 does not say who the insurer is, so TaxFill leaves it out. If it is NYSIF, add “; NYSIF” at the end of box 14 here, and this difference goes away. With a private insurer, the IRS does not allow the disability part. It has not said whether the family leave part counts.",
   "diff.treaty_rate_not_claimed":
     "The return uses a lower tax rate from a treaty. The figures here use {usual}%, because that rate is not claimed in your answers.",
   "diff.treaty_rate_not_covered":
@@ -426,7 +428,7 @@ export const returnCheck = {
   "total.note.irs_sent_too_much":
     "The IRS sent you {amount} more than your return asked for. Pay it back. The IRS usually asks for interest only from the day it demands the money.",
   "total.note.only_a_reading":
-    "The whole difference comes from a question about state tax that the official instructions leave open. So it does not show that you owe anything. It is a matter of judgment.",
+    "The whole difference comes from a question about state tax that neither the official instructions nor your papers settle. So it does not show that you owe anything.",
   "total.connection.received": "You already received {amount}.",
   "total.connection.used_for_debt": "{amount} of your refund went to another debt.",
   "total.connection.on_its_way": "Your refund of {amount} has not arrived yet.",
@@ -557,7 +559,7 @@ export const returnCheck = {
   "amend.extension_payment_differs":
     "Your return shows {on_return} paid with the extension, and by your answers it was {expected}. The IRS may already have counted that payment, so TaxFill makes no draft for it. Your account on irs.gov shows it. On Form 1040-X it belongs on line 16.",
   "amend.only_a_reading":
-    "The whole difference comes from a question about state tax that the official instructions leave open. So TaxFill makes no draft for it.",
+    "The whole difference comes from a question about state tax that neither the official instructions nor your papers settle. So TaxFill makes no draft for it.",
 
   // Lines on the page
   "line.place": "{form}, line {line}",

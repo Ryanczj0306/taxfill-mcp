@@ -544,8 +544,9 @@ def test_2a_box_14_a_states_fund_counts_on_both_schedules_and_a_private_plan_on_
     for profile in (resident, nonresident):
         box14 = _dp_text(intake_checklist(profile, tax_year=YEAR), "w2_box14")
         assert "VPDI in California" in box14 and "LST in Pennsylvania" in box14 and "are not state income tax" in box14
+        assert "NYSDI and NYPFL are state income tax for certain only when the insurer is the state's own, NYSIF" in box14
     for text in (_ITEMS_TO_COLLECT[0], IncomeSnapshot.model_fields["other_state_local_taxes"].description):
-        assert "VPDI" in text and "LST" in text
+        assert "VPDI" in text and "LST" in text and "NYSIF" in text
 
 
 def test_2a_a_dual_status_year_takes_the_resident_items_for_the_period_of_residence():

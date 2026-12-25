@@ -290,9 +290,11 @@ export const checkup = {
   "note.state_tax_on_exempt_wages_left_out":
     "State tax on pay that the treaty makes exempt was left out of the deductions, in proportion to box 16. How to share it out is one reading of the rules, and so your own position.",
   "note.voluntary_plan_not_deducted":
-    "Box {box} of {document_id} shows {amount} for a voluntary or private insurance plan, such as VPDI in California. It is not deducted, because IRS Publication 17, chapter 11, does not allow that.",
+    "Box {box} of {document_id} shows {amount} for a voluntary or private insurance plan, such as VPDI in California or TDI in Hawaii. It is not deducted, because IRS Publication 17, chapter 11, does not allow that.",
   "note.flat_local_tax_not_deducted":
     "Box {box} of {document_id} shows {amount} of a flat local tax for having a job there, such as LST in Pennsylvania. It is not deducted, because it does not depend on what you earn. So it is not an income tax.",
+  "note.new_york_insurance_not_deducted":
+    "Box {box} of {document_id} shows {amount} for New York’s disability or family leave insurance. It is not deducted, because the W-2 does not say who the insurer is. It counts as state tax for certain only if the insurer is the state’s own, the New York State Insurance Fund (NYSIF). A notice at your workplace names the insurer, and your employer can tell you. If it is NYSIF, add “; NYSIF” at the end of box 14 here.",
   "note.wa_cares_not_deducted":
     "Box {box} of {document_id} shows {amount} for WA Cares. It is not deducted, because the IRS publications do not say whether it counts as state tax. Deducting it would be your own position.",
   "note.treaty_rates_not_claimed":

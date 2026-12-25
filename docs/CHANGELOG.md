@@ -434,17 +434,22 @@ person checks, signs and files.
     came out $242 too high.
   - *A flat local tax for having a job there* is not an income tax: LST in Pennsylvania ($52 a year), and in box 19 a head
     tax in Colorado or a city's weekly fee in West Virginia ($69 a year in Denver, $156 in Morgantown).
-  - *No figures at all* came with labels it did not know. These work now, and count: NYS PFL and DBL in New York, UI and FLI
-    beside a private plan's "P.P. #" in New Jersey, FAMLI in Colorado, the leave programs of Oregon, Delaware and Maine,
-    Oregon's transit tax (STT), and UC, PA SUI and AK SUI for the unemployment funds of Pennsylvania and Alaska.
+  - *New York's insurance for disability and family leave* (NYSDI, NYPFL; $385.73 at most in 2025, about $85 of tax at 22%)
+    was always deducted. It is state income tax when the insurer is the state's own, NYSIF. Contributions to a private plan for
+    disability "are not 'taxes'" (Rev. Rul. 81-192, on New York's law), and for family leave the IRS has not said what they are.
+    Form W-2 does not name the insurer, so the amount is left out, and the page says how to add it with NYSIF.
+  - *No figures at all* came with labels it did not know. These work now, and count: UI and FLI beside a private plan's
+    "P.P. #" in New Jersey, FAMLI in Colorado, the leave programs of Oregon, Delaware and Maine, Oregon's transit tax (STT),
+    and UC, PA SUI and AK SUI for the unemployment funds of Pennsylvania and Alaska. NYS PFL and DBL are read as New York's.
   - *WA Cares:* no IRS publication says whether it counts, so it is left out and the page says so.
 
   Where the same letters stand for something else in another state, box 15 decides, and it is asked for when it is empty. So
   is box 20 beside an amount in box 19 in California, which can be SDI or VPDI.
   What to do: if your Form W-2 has one of these, open the check again. It works everything out anew, and names such an
   amount if the return you sent deducted it. In `estimate_refund`, leave such a plan or flat tax out of
-  `other_state_local_taxes`; its description says so now. `intake_checklist` tells nonresidents too that a contribution to a
-  state's disability or leave fund counts on Schedule A (Form 1040-NR).
+  `other_state_local_taxes`, and New York's insurance unless the insurer is NYSIF; its description says so now.
+  `intake_checklist` tells nonresidents too that a contribution to a state's disability or leave fund counts on Schedule A
+  (Form 1040-NR).
 
 ### Not in this release
 

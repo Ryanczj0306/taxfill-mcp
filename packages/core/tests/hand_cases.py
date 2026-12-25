@@ -1,8 +1,8 @@
 """The hand-worked returns of ``data/hand_cases/``, put into a workspace the way the app does it.
 
 They were worked from the official 2025 forms and instructions by someone who had not seen the calculator (ADR-0003);
-rt01 to rt04, about residents with a treaty, and nw14 to nw17 and rc20, about box 14 of Form W-2, by the one who wrote that part,
-from the texts they quote (their ``doubts`` say what a second person has confirmed).
+rt01 to rt04, about residents with a treaty, and nw14 to nw18 and rc20, about box 14 of Form W-2, by the one who wrote or
+reviewed that part, from the texts they quote (their ``doubts`` say what a second person has confirmed).
 Their facts are in plain words. This module turns each fact into the profile, the questionnaire's answers and entered
 documents, and stops on a word it does not know, so that no fact is left out unseen. What the calculator asks and the
 case does not mention is answered from ``ORDINARY`` once it is asked, and only then."""

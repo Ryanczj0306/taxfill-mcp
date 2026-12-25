@@ -145,7 +145,7 @@ export const documents = {
   "box.W-2.3.hint": "It can be empty. Copy what is printed.",
   "box.W-2.12a.hint": "Letters and an amount, for example D and 5,000.00.",
   "box.W-2.14a.hint":
-    "Copy each label and amount, with a semicolon between them. In New Jersey, also write “DI P.P. #” or “FLI P.P. #” if it is printed there, and FLI from beside box 17.",
+    "Copy each label and amount, with a semicolon between them. In New Jersey, write UI/WF/SWF, DI and FLI here, even if they are printed beside boxes 17 to 20. If a number follows “DI P.P. #” or “FLI P.P. #”, write that label too, without the number.",
   "box.W-2.15_state.hint":
     "Only one state line fits here. If the paper has two, copy the first and keep the second for later. Do not add another W-2 for it: the wages would count twice.",
   "box.1042-S.1.hint": "Two digits, for example 16 for a scholarship.",

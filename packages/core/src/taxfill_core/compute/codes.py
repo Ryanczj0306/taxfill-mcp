@@ -40,7 +40,7 @@ NOTE_CODES = frozenset({
     "first_year_choice_available", "first_year_choice_closed", "first_year_choice_statement_needed", "flat_local_tax_not_deducted",
     "foreign_tax_credit_not_claimed", "foreign_tax_over_the_tax_is_lost", "form_8843_goes_with_it", "form_8938_not_checked",
     "gains_not_from_us_sources", "gains_not_taxed_under_183_days", "interest_not_taxed",
-    "itemized_larger_than_standard", "niit_state_tax_not_deducted", "no_net_gain",
+    "itemized_larger_than_standard", "new_york_insurance_not_deducted", "niit_state_tax_not_deducted", "no_net_gain",
     "one_employer_withheld_too_much_social_security", "payer_form_depends_on_status", "payer_form_fits_now",
     "payer_treated_as_us_person", "sales_tax_not_considered",
     "schedule_eic_needed", "schedule_oi_open", "scholarship_above_tuition", "scholarship_more_than_tuition", "school_details_needed",

@@ -220,6 +220,11 @@
    "gains_not_taxed_under_183_days": [],
    "interest_not_taxed": [],
    "itemized_larger_than_standard": [],
+   "new_york_insurance_not_deducted": [
+    "amount",
+    "box",
+    "document_id"
+   ],
    "niit_state_tax_not_deducted": [],
    "no_net_gain": [],
    "one_employer_withheld_too_much_social_security": [
@@ -415,6 +420,11 @@
    "net_investment_income_tax_missing": [
     "amount",
     "threshold"
+   ],
+   "new_york_insurance_deducted": [
+    "amount",
+    "boxes",
+    "documents"
    ],
    "no_standard_deduction_nonresident": [],
    "no_standard_deduction_split_year": [],

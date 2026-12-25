@@ -259,9 +259,11 @@ export const checkup: Record<keyof typeof english, string> = {
   "note.state_tax_on_exempt_wages_left_out":
     "协定免税的那部分工资所交的州税，没有算进扣除，按 W-2 第 16 格的比例分摊。怎样分摊只是对规则的一种理解，所以这是你自己的立场。",
   "note.voluntary_plan_not_deducted":
-    "{document_id}的第 {box} 格有 {amount} 交给了自愿或私人的保险计划，比如加州的 VPDI。按国税局第 17 号出版物（Publication 17）第 11 章，这种钱不能扣除，所以没有算进去。",
+    "{document_id}的第 {box} 格有 {amount} 交给了自愿或私人的保险计划，比如加州的 VPDI 或夏威夷的 TDI。按国税局第 17 号出版物（Publication 17）第 11 章，这种钱不能扣除，所以没有算进去。",
   "note.flat_local_tax_not_deducted":
     "{document_id}的第 {box} 格有 {amount} 是在当地工作就要交的固定金额的地方税，比如宾州的 LST。它和收入多少无关，不算所得税，所以没有扣除。",
+  "note.new_york_insurance_not_deducted":
+    "{document_id}的第 {box} 格有 {amount} 是纽约州残障保险或带薪家事假保险的钱。W-2 上没有写由谁承保，所以没有扣除。只有由州政府自己的保险机构 New York State Insurance Fund（NYSIF）承保时，它才确定算州税。工作场所张贴的保险通知上有承保方的名称，也可以问雇主。如果是 NYSIF，请在这里的第 14 格末尾加上“; NYSIF”。",
   "note.wa_cares_not_deducted":
     "{document_id}的第 {box} 格有 {amount} 是 WA Cares 的保费。国税局的出版物没有说明它算不算州税，所以没有扣除。如果要扣除，那是你自己的立场。",
   "note.treaty_rates_not_claimed":

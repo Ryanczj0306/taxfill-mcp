@@ -1694,7 +1694,8 @@ def _deductions_payments_questions(profile: Profile, out: list[IntakeQuestion], 
                 f"leave contribution in W-2 {box14}, local income tax, state estimated payments made during {yr}); gifts "
                 f"to U.S. charities")
     not_counted = ("A voluntary or private plan (VPDI in California) and a flat local tax (LST in Pennsylvania) are "
-                   "not state income tax.")
+                   "not state income tax. New York's NYSDI and NYPFL are state income tax for certain only when the "
+                   "insurer is the state's own, NYSIF.")
     priced_as_itemized = ("estimate_refund deducts nothing on this return unless itemized_deductions (the itemized "
                           "total) is given; W-2 box 17 and other_state_local_taxes are recorded, not deducted.")
     if schedule == "1040":

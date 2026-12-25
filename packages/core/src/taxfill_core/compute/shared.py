@@ -319,7 +319,8 @@ def state_tax_boxes(documents: list[FactDocument]) -> dict[tuple[str, str], Deci
     return out
 
 
-_NO_STATE_TAX = {w2.PLAN: "voluntary_plan_not_deducted", w2.FLAT: "flat_local_tax_not_deducted", w2.WA_CARES: "wa_cares_not_deducted"}
+_NO_STATE_TAX = {w2.PLAN: "voluntary_plan_not_deducted", w2.FLAT: "flat_local_tax_not_deducted", w2.WA_CARES: "wa_cares_not_deducted",
+                 w2.NEW_YORK: "new_york_insurance_not_deducted"}
 
 
 def no_state_tax(documents: list[FactDocument]) -> list[tuple[str, FactDocument, str, Decimal]]:
@@ -328,8 +329,12 @@ def no_state_tax(documents: list[FactDocument]) -> list[tuple[str, FactDocument,
 
 
 def no_state_tax_notes(documents: list[FactDocument]) -> list[Note]:
-    return [Note(code=_NO_STATE_TAX[kind], params={"document_id": d.id, "box": name, "amount": calc.irs_round(amount)})
-            for kind, d, name, amount in no_state_tax(documents)]
+    """One for each kind in a box: two rows of New York's insurance are one thing to read."""
+    found: dict[tuple[str, str, str], Decimal] = {}
+    for kind, d, name, amount in no_state_tax(documents):
+        found[kind, d.id, name] = found.get((kind, d.id, name), Decimal(0)) + amount
+    return [Note(code=_NO_STATE_TAX[kind], params={"document_id": id_, "box": name, "amount": calc.irs_round(amount)})
+            for (kind, id_, name), amount in found.items()]
 
 
 def _additional_medicare(facts: ReturnFacts, documents: list[FactDocument]) -> Any:

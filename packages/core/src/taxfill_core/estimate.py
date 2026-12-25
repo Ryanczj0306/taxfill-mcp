@@ -598,8 +598,9 @@ class IncomeSnapshot(BaseModel):
         description=(
             "JW2a: state and local taxes paid in the year that are NOT in the W-2s' box 17, as printed (cents "
             "kept): W-2 box 19 local income tax, a mandatory state disability or family leave contribution in box "
-            "14 (not a voluntary or private plan such as VPDI, nor a flat local tax such as LST), state estimated "
-            "payments, real estate tax, the value-based part of a yearly vehicle fee — and box "
+            "14 (not a voluntary or private plan such as VPDI, nor a flat local tax such as LST; New York's NYSDI "
+            "and NYPFL only when the insurer is the state's own, NYSIF), state estimated payments, real estate "
+            "tax, the value-based part of a yearly vehicle fee — and box "
             "17 itself when no w2s are given. Never priced on its own: with no itemized_deductions, the estimate "
             "weighs box 17 plus this figure, after the year's limit (tax.salt_cap), against the standard "
             "deduction. Leave it out of itemized_deductions' place: when you know the whole Schedule A total, "
@@ -3849,11 +3850,12 @@ _SALT_CLOSE_SHARE = Decimal("0.5")
 # taxes were based on value alone and were imposed on a yearly basis ... You can deduct only the part of the fee
 # that was based on the car's value." Line 3 of the form: "Multiply line 2 by 7.5% (0.075)". Lines 5b, 8a, 11.
 # Pub. 17 (2025), p. 97, read 2026-12-24: "Employee contributions to private or voluntary disability plans aren't
-# deductible." A flat occupational tax: compute/w2.py.
+# deductible." A flat occupational tax, and New York's insurers: compute/w2.py.
 _ITEMS_TO_COLLECT: tuple[str, ...] = (
     "other state and local taxes: a mandatory state disability or family leave contribution (often W-2 box 14, "
     "box 14a from 2026; the Schedule A instructions for state and local income taxes list the funds that count; a "
-    "voluntary or private plan such as California's VPDI and a flat local tax such as Pennsylvania's LST do not), "
+    "voluntary or private plan such as California's VPDI and a flat local tax such as Pennsylvania's LST do not, and "
+    "New York's NYSDI and NYPFL do for certain only when the insurer is the state's own, NYSIF), "
     "local income tax (W-2 box 19), state estimated payments made during the year (by payment date, including a "
     "prior-year state refund applied to the year), and the value-based part of a yearly vehicle licence or "
     "registration fee",
