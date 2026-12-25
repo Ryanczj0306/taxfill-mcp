@@ -13,7 +13,7 @@ export const returnQuestions: Record<keyof typeof english, string> = {
   "q.claimed_as_dependent.prompt": "{year} 年，别人（比如父母）能不能把你报成受抚养人（Dependent）？",
   "q.claimed_as_dependent.prompt.spouse": "{year} 年，别人能不能把你的配偶报成受抚养人（Dependent）？",
   "q.claimed_as_dependent.help":
-    "受抚养人就是靠别人供养的人。这里问的是“能不能”，就算对方没有这么报也算。常见的情况是：父母在美国报税，并且负担了学生一半以上的开销。",
+    "受抚养人就是靠别人供养的人。这里问的是“能不能”，就算对方没有这么报也算。常见的情况是：父母在美国报税，孩子不到 19 岁，或者不到 24 岁而且是全日制学生，和父母住在一起，自己负担的开销不超过一半。在外地上学的时间也算和父母同住。",
   "q.claimed_as_dependent.why": "能被别人报成受抚养人的人，标准扣除可能更少，有些抵免也不能用。",
   "q.claimed_on_another_return.name": "别人有没有真的这样报",
   "q.claimed_on_another_return.prompt": "有没有人真的在 {year} 年的报税表上把你列为受抚养人？",
@@ -45,7 +45,7 @@ export const returnQuestions: Record<keyof typeof english, string> = {
     "{year} 年里，你的配偶有没有至少五个月（每个月只要有一部分时间就算）是全日制学生？",
   "q.full_time_student.prompt.dependent":
     "{year} 年里，{name}有没有至少五个月（每个月只要有一部分时间就算）是全日制学生？",
-  "q.full_time_student.help": "怎样算全日制由学校规定。这几个月不需要连续。",
+  "q.full_time_student.help": "怎样算全日制由学校规定。这几个月不需要连续。只在网上授课的学校、函授学校和在职培训不算。",
   "q.full_time_student.why": "有些抵免，以及针对年轻人的特别税务规则，要看这一点。",
   "q.main_home_in_us.name": "主要住处",
   "q.main_home_in_us.prompt": "{year} 年有没有一半以上的时间，你的主要住处在美国？",
@@ -388,7 +388,8 @@ export const returnQuestions: Record<keyof typeof english, string> = {
   "q.qualified_overtime.why": "其中一部分可以在 Schedule 1-A 上扣除。",
   "q.car_loan_interest.name": "车贷利息",
   "q.car_loan_interest.prompt": "{year} 年，你为购买在美国组装的新车付了多少贷款利息？",
-  "q.car_loan_interest.help": "贷款必须是 2024 年以后开始的，车必须是自己用的。租车（Lease）不算。从 2026 年起，利息满 600 美元的，贷款机构会寄 Form 1098-VLI，上面有这个数字。没有就填 0。",
+  "q.car_loan_interest.help":
+    "贷款必须是 2024 年以后开始的，车必须是自己用的。租车（Lease）不算。从 2026 年起，利息满 600 美元的，贷款机构会寄 Form 1098-VLI，上面有这个数字。没有就填 0。贷款要用这辆车作抵押，一般的车贷都是这样。个人信用贷款和信用卡不算。",
   "q.car_loan_interest.why": "其中一部分可以在 Schedule 1-A 上扣除。表上还要填车辆识别号（VIN）。",
   "q.traditional_ira.name": "存进传统 IRA 的钱",
   "q.traditional_ira.prompt": "你为 {year} 年往传统 IRA（Traditional IRA）里存了多少钱？",
@@ -412,8 +413,8 @@ export const returnQuestions: Record<keyof typeof english, string> = {
   "q.dividend_adjustments.name": "股息的特殊情况",
   "q.dividend_adjustments.prompt": "你的股息里，有没有需要调整的情况？",
   "q.dividend_adjustments.help":
-    "比如：其中一部分属于别人；或者在分红日前后，股票只持有了大约 60 天或更短。如果只是比较长期地持有股票或基金，选“否”。",
-  "q.dividend_adjustments.why": "这时 Form 1099-DIV 第 1b 格的数字可能偏高，而 TaxFill 看不出高了多少。",
+    "比如：其中一部分属于别人；在分红日前后，股票只持有了大约 60 天或更短；或者 Form 1099-DIV 的第 2b、2c 或 2d 格有金额。如果只是比较长期地持有股票或基金，这几格也是空的，选“否”。",
+  "q.dividend_adjustments.why": "这时股息要交的税可能不同，而 TaxFill 看不出差多少。",
   "q.nondividend_over_basis.name": "超过买入成本的分配",
   "q.nondividend_over_basis.prompt": "Form 1099-DIV 第 3 格的钱，历年加起来有没有超过你买这些股票的成本？",
   "q.nondividend_over_basis.help": "第 3 格相当于退回一部分本金，在成本全部退回之前不用交税。",
@@ -611,12 +612,12 @@ export const returnQuestions: Record<keyof typeof english, string> = {
   "q.treaty_exemption.option.do_not_claim.hint":
     "全部按一般规则交税，不需要证明什么。在规定的期限内，以后仍然可以通过更正申报再提出。",
   "treaty_when.CN.student":
-    "学生或培训人员一般要同时满足：来美国前是中国的税务居民；来美国只为上学或培训；学业或培训还没有结束。每年最多 5000 美元的工作收入免税，政府、学校或其他免税机构给的奖学金也免税。",
+    "学生或培训人员一般要同时满足：来美国前是中国的税务居民；来美国只为上学或培训；学业或培训还没有结束。每年最多 5000 美元的工作收入免税，政府、学校或其他免税机构给的奖学金也免税。这里的中国不包括香港：这份协定不适用于香港。",
   "treaty_when.KR.student":
     "学生或培训人员一般要同时满足：来美国时是韩国的税务居民；来美国主要是为了上学或培训；从入境那一年算起，今年还在前五个纳税年度内。每年最多 2000 美元的工作收入免税，政府、学校或非营利机构给的奖学金也免税。",
   "treaty_when.CA.pay": "一般要同时满足：按协定的定义，你现在仍然是加拿大的税务居民；这一年在美国工作的全部收入不超过 1 万美元。",
   "treaty_when.CN.teacher":
-    "教学或研究人员一般要同时满足：来美国前是中国的税务居民；来美国主要是为了在大学、学校或研究机构教书、讲课或做研究；这样的停留加起来不超过三年。主要为私人利益做的研究不算。",
+    "教学或研究人员一般要同时满足：来美国前是中国的税务居民；来美国主要是为了在大学、学校或研究机构教书、讲课或做研究；这样的停留加起来不超过三年。主要为私人利益做的研究不算。这里的中国不包括香港：这份协定不适用于香港。",
   "treaty_when.IN.teacher":
     "教学或研究人员一般要同时满足：来美国前是印度的税务居民；来美国的时间不超过两年，目的是在大学、学院或其他受认可的学校教书或做研究；两年还没有满。如果停留超过两年，整段时间的免税都会失效。主要为私人利益做的研究不算。",
   "treaty_when.KR.teacher":
@@ -635,7 +636,7 @@ export const returnQuestions: Record<keyof typeof english, string> = {
   "q.treaty_investment_rates.name": "投资收入的协定税率",
   "q.treaty_investment_rates.prompt": "你想不想按你的国家的税收协定税率，为股息、利息或版税交税？",
   "q.treaty_investment_rates.help":
-    "没有协定时，非税务居民的税率是 30%，许多协定规定的税率更低。它适用于协定意义上属于那个国家居民的人。",
+    "没有协定时，非税务居民的税率是 30%，许多协定规定的税率更低。它适用于协定意义上属于那个国家居民的人。中美协定不适用于香港居民。",
   "q.treaty_investment_rates.why": "税收协定要由你提出才会适用。TaxFill 不替你选。",
   "q.treaty_investment_rates.option.claim": "申请协定税率",
   "q.treaty_investment_rates.option.claim.hint":

@@ -13,7 +13,7 @@ export const returnQuestions = {
   "q.claimed_as_dependent.prompt": "Can someone else, such as a parent, claim you as a dependent for {year}?",
   "q.claimed_as_dependent.prompt.spouse": "Can someone else claim your spouse as a dependent for {year}?",
   "q.claimed_as_dependent.help":
-    "A dependent is someone another person supports. It matters whether they can, even if they did not do it. Often this is a parent who files a US return and pays more than half of a student’s costs.",
+    "A dependent is someone another person supports. It matters whether they can, even if they did not do it. Often this is a parent who files a US return, for a child under 19, or under 24 and a full-time student, who lives with them and does not pay more than half of the own costs. Time away at school counts as living with them.",
   "q.claimed_as_dependent.why":
     "The standard deduction can be smaller for someone who can be claimed, and some credits are not allowed.",
   "q.claimed_on_another_return.name": "Whether someone did claim you",
@@ -50,7 +50,8 @@ export const returnQuestions = {
     "Was your spouse a full-time student during some part of at least five months of {year}?",
   "q.full_time_student.prompt.dependent":
     "Was {name} a full-time student during some part of at least five months of {year}?",
-  "q.full_time_student.help": "The school decides what full time means. The months do not have to be in a row.",
+  "q.full_time_student.help":
+    "The school decides what full time means. The months do not have to be in a row. A school that teaches only online, a correspondence school and on-the-job training do not count.",
   "q.full_time_student.why": "Some credits and special tax rules for young people depend on it.",
   "q.main_home_in_us.name": "Main home",
   "q.main_home_in_us.prompt": "Was your main home in the US for more than half of {year}?",
@@ -449,7 +450,7 @@ export const returnQuestions = {
   "q.car_loan_interest.prompt":
     "How much interest did you pay in {year} on a loan for a new car that was assembled in the US?",
   "q.car_loan_interest.help":
-    "The loan must have started after 2024, and the car must be for personal use. A lease does not count. From 2026 on, the lender sends Form 1098-VLI with the interest if it was $600 or more. Enter 0 if there was none.",
+    "The loan must have started after 2024, and the car must be for personal use. A lease does not count. From 2026 on, the lender sends Form 1098-VLI with the interest if it was $600 or more. Enter 0 if there was none. The car itself must secure the loan, as with a usual car loan. A personal loan or a credit card does not count.",
   "q.car_loan_interest.why":
     "Part of it can be deducted on Schedule 1-A. The form also asks for the vehicle number (VIN).",
   "q.traditional_ira.name": "Money put into a traditional IRA",
@@ -475,8 +476,8 @@ export const returnQuestions = {
   "q.dividend_adjustments.name": "Special cases of dividends",
   "q.dividend_adjustments.prompt": "Does any of your dividends need an adjustment?",
   "q.dividend_adjustments.help":
-    "For example: some of it belongs to someone else, or you held shares for about 60 days or less around the dividend. If you simply held shares or funds for longer, the answer is no.",
-  "q.dividend_adjustments.why": "Box 1b of Form 1099-DIV can then be too high, and TaxFill cannot tell by how much.",
+    "For example: some of it belongs to someone else, you held shares for about 60 days or less around the dividend, or box 2b, 2c or 2d of Form 1099-DIV has an amount. If you simply held shares or funds for longer and those boxes are empty, the answer is no.",
+  "q.dividend_adjustments.why": "The tax on the dividends can then be different, and TaxFill cannot tell by how much.",
   "q.nondividend_over_basis.name": "Payments above what the shares cost",
   "q.nondividend_over_basis.prompt":
     "Have the payments in box 3 of Form 1099-DIV, over the years, come to more than the shares cost you?",
@@ -715,13 +716,13 @@ export const returnQuestions = {
   // treaty. Korea: Art. 20 and 21(1), as Pub. 901 (Rev. September 2024) has them, pp. 26 and 35. India: Art. 22, and
   // Pub. 901, p. 26. Canada: Art. XV(2)(a), and Pub. 901, p. 6.
   "treaty_when.CN.student":
-    "For a student or trainee, usually all of these: you were a tax resident of China just before you came; you are here only to study or train; your studies or training are not finished. It covers up to $5,000 of pay a year, and scholarships from a government, a school or another tax-exempt organization.",
+    "For a student or trainee, usually all of these: you were a tax resident of China just before you came; you are here only to study or train; your studies or training are not finished. It covers up to $5,000 of pay a year, and scholarships from a government, a school or another tax-exempt organization. Hong Kong does not count as China here: the treaty does not cover it.",
   "treaty_when.KR.student":
     "For a student or trainee, usually all of these: you were a tax resident of South Korea when you arrived; you are here mainly to study or train; this is one of your first five tax years here, counting the one you arrived in. It covers up to $2,000 of pay a year, and scholarships from a government, a school or a nonprofit organization.",
   "treaty_when.CA.pay":
     "Usually both of these: you are still a tax resident of Canada, as the treaty means the word; all your pay for work in the US came to no more than $10,000 in the year.",
   "treaty_when.CN.teacher":
-    "For teaching or research, usually all of these: you were a tax resident of China just before you came; you are here mainly to teach, lecture or do research at a university, a school or a research institute; all such stays together are no longer than three years. Research mainly for someone’s private benefit does not count.",
+    "For teaching or research, usually all of these: you were a tax resident of China just before you came; you are here mainly to teach, lecture or do research at a university, a school or a research institute; all such stays together are no longer than three years. Research mainly for someone’s private benefit does not count. Hong Kong does not count as China here: the treaty does not cover it.",
   "treaty_when.IN.teacher":
     "For teaching or research, usually all of these: you were a tax resident of India just before you came; you came for no more than two years, to teach or do research at a university, college or other recognized school; the two years are not over. If the stay becomes longer than two years, the exemption is lost for all of it. Research mainly for someone’s private benefit does not count.",
   "treaty_when.KR.teacher":
@@ -743,7 +744,7 @@ export const returnQuestions = {
   "q.treaty_investment_rates.prompt":
     "Do you want to claim your country’s treaty rate on dividends, interest or royalties?",
   "q.treaty_investment_rates.help":
-    "Without a treaty the rate for a nonresident is 30%. Many treaties have a lower one. It is for residents of that country, as the treaty means the word.",
+    "Without a treaty the rate for a nonresident is 30%. Many treaties have a lower one. It is for residents of that country, as the treaty means the word. The treaty with China does not cover residents of Hong Kong.",
   "q.treaty_investment_rates.why": "A treaty is used only when you claim it. TaxFill does not choose for you.",
   "q.treaty_investment_rates.option.claim": "Claim the treaty rate",
   "q.treaty_investment_rates.option.claim.hint":

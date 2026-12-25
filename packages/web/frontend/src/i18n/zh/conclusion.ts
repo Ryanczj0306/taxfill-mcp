@@ -96,7 +96,8 @@ export const conclusion: Record<keyof typeof english, string> = {
   "reason.part_year_exempt": "其中有一年，只有一部分时间是学生或学者身份。只有这段时间以外的日子要计入。",
   "reason.student_limit_reached":
     "作为学生的五个日历年已经用完，之后的日子和别人一样要计入。有一个例外：能向国税局证明不打算长期住在美国，并且一直遵守签证规定的人，仍然可以不计入。TaxFill 不判断这一点。",
-  "reason.scholar_limit_reached": "教师、学者或培训人员可以不计入的年数已经用完，之后的日子要计入。",
+  "reason.scholar_limit_reached":
+    "教师、学者或培训人员可以不计入的年数已经用完，之后的日子要计入。有一个例外：今年和之前不计入的年份里，全部工资都由美国以外的雇主支付。TaxFill 不检查这个例外，如果符合你的情况，请看 Form 8843 的说明。",
   "reason.exempt_year_without_days": "某一年虽然有学生或学者签证，但没有在美国待过，这一年不会占用可以不计入的年数。",
   "reason.exempt_time_after_start": "{year} 年当中签证身份变了，但那时税务居民身份已经开始，不会因此中断。",
 
