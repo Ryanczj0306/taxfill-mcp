@@ -469,3 +469,23 @@ def test_jf8_federal_effective_law_changes_never_share_a_citation():
         sources = [((e.get("citation") or {}).get("source") or "").strip() for e in entries]
         offenders += [f"{path.name}: {s[:60]}" for s in set(sources) if s and sources.count(s) > 1]
     assert not offenders, offenders
+
+
+def test_a_pack_is_parsed_once_and_never_shared(tmp_path, monkeypatch):
+    # An estimate loads the federal pack for every reading of its range; the parsing took nearly all of its time.
+    from taxfill_core import knowledge  # noqa: PLC0415
+
+    (tmp_path / "federal").mkdir()
+    file = tmp_path / "federal" / "2023.yaml"
+    text = FEDERAL_2023.read_text(encoding="utf-8")
+    file.write_text(text, encoding="utf-8")
+    parsed, real = [], yaml.safe_load
+    monkeypatch.setattr(knowledge.yaml, "safe_load", lambda stream: parsed.append(1) or real(stream))
+    first, second = (load_knowledge("federal", 2023, base_dir=tmp_path) for _ in range(2))
+    assert len(parsed) == 1 and first == second
+    # What one caller does to its pack no other caller sees.
+    first.credits.child_tax_credit["per_qualifying_child"] = 1
+    assert load_knowledge("federal", 2023, base_dir=tmp_path).credits.child_tax_credit["per_qualifying_child"] == 2_000
+    # A file that changed is read again.
+    file.write_text(text.replace("per_qualifying_child: 2000", "per_qualifying_child: 12000", 1), encoding="utf-8")
+    assert load_knowledge("federal", 2023, base_dir=tmp_path).credits.child_tax_credit["per_qualifying_child"] == 12_000
