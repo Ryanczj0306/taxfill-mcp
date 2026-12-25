@@ -11,7 +11,7 @@ is invented. A phase starts only after the gate of the phase before it has passe
 | P3a | Checkup: right form, W-2 match, FICA, deadlines | **passed 2026-12-23** |
 | P3b | Checkup: exact recompute, one return type at a time | **passed 2026-12-23** |
 | P3c | Checkup: reasons, sources, amendment drafts | **passed 2026-12-23** |
-| P4 | Form review with highlights, confirmation, export | core in progress |
+| P4 | Form review with highlights, confirmation, export | built; its gate is running |
 | P5 | Clean install, Mac app | not started |
 | State | TY2026 VA, NJ, AZ resident returns, planning-only | **passed 2026-12-22**, merged |
 | Federal 2026 | Remaining finals; check at the start of each phase | waiting on the IRS |
@@ -76,3 +76,15 @@ is invented. A phase starts only after the gate of the phase before it has passe
   Safari itself, a real screen reader, zoom and print, scanned PDFs.
 - **2026-12-23, federal 2026:** Form 4868's final posted, and its pack is on it (rehearsal only, like the year). The
   other seven forms of the 2026-12-22 list still answer 404.
+- **2026-12-23, on GitHub:** the branch is pushed and merged into `main` after its tests are green there: five jobs, among
+  them the first runs on Linux. What did not hold there was repaired before the merge.
+- **2026-12-23 and 24, corrected in the tools and the app, each with its official source:** who is paid the refunded part of the
+  credits of 2026 (T.D. 10064, 91 FR 85190) and who may take the EIC and the child tax credit, in `estimate_refund`; the last row
+  of the EIC Table for 2019 to 2026; the cents of a couple's excess Social Security tax; the box about the main home; itemized
+  deductions beside a negative income; last days that a weekend, a notice or two months abroad move; two checks between forms
+  that failed a correct Schedule A.
+- **2026-12-24, the return calculator works 2026 as an estimate,** also from a pay stub before the Form W-2 comes. 32 people were
+  worked by hand from the 2026 forms and drafts first. Three independent checks; their findings are fixed. TY2026 stays
+  planning-only: Schedule A, Schedule A (Form 1040-NR), Schedule 3-A, Form 8949 and the instructions are still drafts.
+- **2026-12-24, P4 built and joined:** the forms of a 2025 return, new or amended, beside the explanation of every amount;
+  confirmation item by item; the export; the steps after it. Seven stories run in both languages in Chromium and WebKit.
