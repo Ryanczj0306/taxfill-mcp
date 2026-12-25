@@ -291,7 +291,7 @@ export const checkup: Record<keyof typeof english, string> = {
   "note.age_amount_while_married":
     "标准扣除里因年满 65 岁或失明而增加的部分，这里用的是已婚者的较低金额，因为你的报税身份虽然是“户主”，法律在这一点上仍把你当作已婚。表格说明里的对照表给所有“户主”都用较高的金额。按那张表，标准扣除是 {amount}。",
   "note.spouse_age_as_head_of_household":
-    "你的标准扣除多了一些，因为你的配偶年满 65 岁或失明，没有收入，也不是任何人的受抚养人。只要没有和配偶合报，法律就允许这样算，国税局第 501 号出版物（Publication 501）也这样写。但 Form 1040 的说明写着，用“户主”身份的人不要勾选配偶的方框。单看这句话，标准扣除是 {amount}。",
+    "你的标准扣除多了一些，因为你的配偶年满 65 岁或失明，没有收入，也不是任何人的受抚养人。只要没有和配偶合报，法律就允许这样算，国税局第 501 号出版物（Publication 501）也这样写。但 Form 1040 的说明写着，用“户主”身份的人不要勾选配偶的方框。单看这句话，标准扣除是 {amount}。国税局可能会就这些方框来信询问，或去掉多出的部分。",
   "note.medicare_tax_limit_while_married":
     "附加医疗保险税（Additional Medicare Tax，Form 8959）在这里从 $125,000 的工资开始算，因为对这项税来说，法律仍把你当作已婚而没有合报的人。表上给“户主”写的是 $200,000。按那个数，税会少 {amount}。",
   "note.investment_tax_limit_while_married":
