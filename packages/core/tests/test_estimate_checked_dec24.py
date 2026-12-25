@@ -13,7 +13,7 @@ from test_estimate_nonresidents_dec23 import arrival, in_us, nonresident, period
 
 from taxfill_core import residency
 from taxfill_core.estimate import IncomeSnapshot, RetirementDistribution, W2Facts, estimate_refund
-from taxfill_core.schemas.profile import Dependent, Spouse
+from taxfill_core.schemas.profile import Dependent, Immigration, ResidencyFacts, Spouse, VisaPeriod
 
 
 def _w2(pay, withheld=0, *, box6=None, box5=None, employer="Mill"):
@@ -1267,3 +1267,17 @@ def test_the_american_opportunity_credit_names_its_conditions():
     est = _estimate(couple, 2025, wages=60_000, federal_withholding=6_000,
                     spouse=IncomeSnapshot(wages=20_000, federal_withholding=0, aotc_qualified_expenses=[4_000]))
     assert est.point == 3_154 and _says(est, "first four years of college", "a refund of about $654")
+
+
+# ── a child without a number in the family of somebody on a visa ─────────────
+def test_a_home_with_a_visa_holder_does_not_make_a_child_a_resident():
+    # Head of household, 60,000 of pay, 6,000 withheld: 36,375 at 4,025, 1,975 back, and 500 for a child without a number. The
+    # parent is a resident in H-1B status; the child may be here in F-2 or J-2 status, whose days do not count (7701(b)(5)).
+    kid, income = _child("2015-05-05", ssn=False, lived_with_you=True), dict(wages=60_000, federal_withholding=6_000)
+    on_visa = _filer("head_of_household", kid, me={"us_person": False}).model_copy(update={
+        "immigration": Immigration(visa_timeline=[VisaPeriod(status="H-1B", start=date(2020, 3, 1), provenance=US)]),
+        "residency_facts": ResidencyFacts(days_in_us={y: _ans(350) for y in (2023, 2024, 2025)})})
+    est = _estimate(on_visa, 2025, **income)
+    assert _figures(est) == (1_975, 2_475, 2_475) and _says(est, "neither a U.S. citizen, national nor resident", "about $1,975")
+    # At home with a U.S. citizen the days of the year make a resident of the child.
+    assert _figures(_estimate(_filer("head_of_household", kid), 2025, **income)) == (2_475,) * 3

@@ -266,9 +266,11 @@ class FilerView:
     def maybe_foreign(self) -> tuple[int, ...]:
         """The places of the dependents who may be neither a U.S. citizen, national nor resident (IRC 152(b)(3)): it is not
         recorded, and nothing else speaks for it. A Social Security number valid for work does, and so does a home with you for
-        more than half of the year, which makes a resident (7701(b)(3))."""
-        return tuple(i for i, d in enumerate(self.dependents)
-                     if d.is_us_citizen_national_or_resident is None and not d.has_ssn and not d.lived_with_you)
+        more than half of the year, which makes a resident (7701(b)(3)); but a home alone not in the family of somebody recorded as
+        no U.S. person, where a child in F-2 or J-2 status is a nonresident for years (7701(b)(5))."""
+        visitors = any(_value(p, "us_person") is False for p in self.people)
+        return tuple(i for i, d in enumerate(self.dependents) if d.is_us_citizen_national_or_resident is None
+                     and not d.has_ssn and (visitors or not d.lived_with_you))
 
     @property
     def care_persons(self) -> int | None:
