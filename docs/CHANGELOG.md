@@ -560,6 +560,8 @@ person checks, signs and files.
     name it: it is easily missed ($132 on $600). A state tax refund is not taken off.
   - *Two states on one W-2*: the page says to add up the two amounts. It said to keep the second for later, and its tax was
     lost ($440 on $2,000 of tax). If you typed in such a W-2, add the second state to boxes 16 and 17.
+  - *Overtime for 2025*: the question names the hours above 40 in a week. Extra pay under state law or company rules does not
+    count, and of double time only half of the extra part does. If you gave more than that, change your answer.
   - *Unlisted end of the questions entry*
 
 ### Not in this release

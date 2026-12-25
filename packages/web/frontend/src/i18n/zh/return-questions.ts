@@ -359,10 +359,10 @@ export const returnQuestions: Record<keyof typeof english, string> = {
     "只算通常会收小费的工作，而且只算 W-2 上写明的小费：第 7 格，从 2026 年起是第 12 格代码 TP。商家自动加在账单上的服务费不算。没有就填 0。",
   "q.qualified_tips.why": "其中一部分可以在 Schedule 1-A 上扣除。",
   "q.qualified_overtime.name": "加班费多出来的部分",
-  "q.qualified_overtime.prompt": "{year} 年加班时，你比正常时薪多拿了多少钱？",
-  "q.qualified_overtime.prompt.spouse": "{year} 年加班时，你的配偶比正常时薪多拿了多少钱？",
+  "q.qualified_overtime.prompt": "{year} 年一周工作超过 40 小时的那部分，你比正常时薪多拿了多少钱？",
+  "q.qualified_overtime.prompt.spouse": "{year} 年一周工作超过 40 小时的那部分，你的配偶比正常时薪多拿了多少钱？",
   "q.qualified_overtime.help":
-    "只算联邦法律要求多付的那“半倍”，不是全部加班费。比如平时每小时 20 美元、加班每小时 30 美元，就只算 10 美元。工资单或雇主的说明上可能有。没有就填 0。",
+    "只算一倍半工资里多付的那“半倍”，不是全部加班费。比如平时每小时 20 美元、加班每小时 30 美元，就只算 10 美元。如果是双倍工资，多出来的部分只算一半。只因为州法律或公司规定才多付的钱不算，比如一天超过 8 小时，或者周末、节假日加班。联邦加班规定是否适用于你，可以问雇主。没有就填 0。",
   "q.qualified_overtime.why": "其中一部分可以在 Schedule 1-A 上扣除。",
   "q.car_loan_interest.name": "车贷利息",
   "q.car_loan_interest.prompt": "{year} 年，你为购买在美国组装的新车付了多少贷款利息？",

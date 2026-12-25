@@ -409,11 +409,12 @@ export const returnQuestions = {
     "Count only tips in a job that usually gets tips, and only what the W-2 shows as tips: box 7, and from 2026 on box 12 with code TP. Leave out a service charge the business adds to the bill. Enter 0 if there were none.",
   "q.qualified_tips.why": "Part of these tips can be deducted on Schedule 1-A.",
   "q.qualified_overtime.name": "The extra part of overtime pay",
-  "q.qualified_overtime.prompt": "How much extra did you get for overtime in {year}, above your normal hourly rate?",
+  "q.qualified_overtime.prompt":
+    "How much extra did you get for the hours above 40 in a week in {year}, on top of your normal hourly rate?",
   "q.qualified_overtime.prompt.spouse":
-    "How much extra did your spouse get for overtime in {year}, above the normal hourly rate?",
+    "How much extra did your spouse get for the hours above 40 in a week in {year}, on top of the normal hourly rate?",
   "q.qualified_overtime.help":
-    "Count only the extra half of time-and-a-half that federal law requires, not the whole overtime pay. If you got $30 an hour in place of $20, count $10. A pay stub or a note from the employer can show it. Enter 0 if there was none.",
+    "Count only the extra half of time-and-a-half, not the whole overtime pay: if you got $30 an hour in place of $20, count $10. With double time, count half of the extra part. Leave out extra pay that only state law or company rules give, such as for more than 8 hours in a day, or for weekends and holidays. Your employer can tell you whether the federal overtime rule covers you. Enter 0 if there was none.",
   "q.qualified_overtime.why": "Part of it can be deducted on Schedule 1-A.",
   "q.car_loan_interest.name": "Interest on a car loan",
   "q.car_loan_interest.prompt":
