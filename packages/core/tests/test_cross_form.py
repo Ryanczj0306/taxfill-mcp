@@ -148,6 +148,19 @@ def test_schedule_e_with_rentals_alone_ends_on_line_26(year):
 
 
 @pytest.mark.parametrize("year", YEARS)
+def test_a_wrong_line_41_is_explained_in_words(year):
+    """"Combine lines 26, 32, 37, 39, and 40": 5,000 and 2,000 are 7,000."""
+    def result(line_41):
+        values = {"26": 5000, "32": 2000, **line_41}
+        (check,) = [c for c in verify_relations(_pack("sched_e", year), values) if c.relation.startswith("41 ==")]
+        return check
+
+    assert result({"41": 7000}).status == "PASS"
+    for wrong in (result({"41": 5000}), result({})):
+        assert wrong.status == "FAIL" and "line 41 is the sum of lines 26, 32, 37, 39 and 40; " in wrong.detail
+
+
+@pytest.mark.parametrize("year", YEARS)
 @pytest.mark.parametrize(("line", "theirs", "row"), [("4", "2b", "interest_1.amount"), ("6", "3b", "dividend_1.amount")])
 def test_schedule_b_for_a_foreign_account_can_leave_a_small_amount_out(year, line, theirs, row):
     """"You had over $1,500 of taxable interest or ordinary dividends" asks for the part; 900 does not."""

@@ -1452,6 +1452,17 @@ def _operands_on_disk(pack: FormPack, relation: str, fields: Mapping[str, str]) 
     return read
 
 
+def _in_words(equation: str) -> str:
+    """What a total with a condition says. Schedule E, line 41 is written "41 == (26 + 32 + ...) * min(1.0, max(41, -41, ...))",
+    because the grammar has no "if": the factor is 0 when all lines after it are blank, and 1 otherwise. A failure is never about
+    the factor, so it names the sum alone."""
+    found = re.fullmatch(r"\s*(\w+) == \(([\w +]+)\) \* min\(1\.0, max\(.*", equation)
+    if not found:
+        return ""
+    *lines, last = found[2].split(" + ")
+    return f"line {found[1]} is the sum of lines {', '.join(lines)} and {last}; "
+
+
 def _check_relation(
     relation: str,
     values: Mapping[str, float | int | Decimal],
@@ -1592,7 +1603,7 @@ def _check_relation(
         blank_as_zero=blanks,
         detail=(
             f"relation '{relation}' failed: left side = {lhs_dollars}, right side = "
-            f"{rhs_dollars} (difference {lhs_dollars - rhs_dollars:+d}){blank_note} — {remedy}{guard_note}"
+            f"{rhs_dollars} (difference {lhs_dollars - rhs_dollars:+d}){blank_note} — {_in_words(equation)}{remedy}{guard_note}"
         ),
     )
 
