@@ -3331,7 +3331,7 @@
  },
  "2023/sched_a": {
   "acroform_root": "topmostSubform[0]",
-  "cross_form": ["2 == f1040.11", "17 == f1040.12"],
+  "cross_form": [],
   "draft_created": null,
   "form": "Schedule A (Form 1040)",
   "form_key": "sched_a",
@@ -6768,7 +6768,7 @@
  },
  "2024/sched_a": {
   "acroform_root": "topmostSubform[0]",
-  "cross_form": ["2 == f1040.11", "17 == f1040.12"],
+  "cross_form": [],
   "draft_created": null,
   "form": "Schedule A (Form 1040)",
   "form_key": "sched_a",
@@ -14573,7 +14573,7 @@
  },
  "2026/sched_a": {
   "acroform_root": "form1[0]",
-  "cross_form": ["2 == f1040.11b", "18 == f1040.12e"],
+  "cross_form": [],
   "draft_created": "12/9/26",
   "form": "Schedule A (Form 1040)",
   "form_key": "sched_a",
