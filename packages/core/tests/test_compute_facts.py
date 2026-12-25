@@ -358,7 +358,7 @@ def test_on_what_terms_a_couple_can_file_jointly(save, mine, theirs, terms):
 @pytest.mark.parametrize("theirs, status, before, known", [
     ("never here", "married_filing_separately", None, False),
     (WORKER, "married_filing_separately", None, True), ("citizen", "married_filing_separately", None, True),
-    ("never here", "married_filing_separately", {"2024": "1040_with_6013_election"}, None),     # still treated as a resident
+    ("never here", "married_filing_separately", {"2024": "1040_with_6013_election"}, True),     # still treated as a resident
 ])
 def test_a_separate_return_knows_of_a_spouse_who_was_no_resident(save, theirs, status, before, known):
     profile, interview = couple("citizen", theirs, before)

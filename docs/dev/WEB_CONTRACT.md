@@ -815,7 +815,7 @@ Rules
   it: with line 11b below the limit, a filer without a number valid for work has it whatever the age, the status or the
   investment income, and so has somebody without earned income who passes every step before Worksheet A. A spouse who was a
   nonresident for a part of the year (`spouse.resident_all_year`, on a separate or head of household return filled from what is
-  known, never asked) ticks it where there is no credit anyway. A separated spouse with a child keeps the credit, which the law
+  known, never asked; yes while the choice of an earlier joint return goes on) ticks it where there is no credit anyway. A separated spouse with a child keeps the credit, which the law
   gives by the filer's own residency (IRC 32(c)(1)(D)), with the note `eic_spouse_was_nonresident`: the instructions name the
   spouse too.
 - **Tips and overtime** count as Form W-2 box 12 shows them (and box 14b, which is read too), each employer on a line of its own

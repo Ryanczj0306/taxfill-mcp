@@ -391,6 +391,51 @@ def told(done, code):
     return [n.params for n in done.notes if n.code == code]
 
 
+def after_a_joint_choice(year, *rows, says=None, status="head_of_household", spouse="abroad"):
+    """Last year's joint return treated the spouse, who is no resident, as one."""
+    given = person(*rows, year=year, wages=80000, withheld=8000, marital="married", spouse=spouse, status=status, says=says)
+    given[0]["prior_filings"] = {"return_forms": {str(year - 1): a("1040_with_6013_election")}}
+    return given
+
+
+@both(1145, 1424)
+@pytest.mark.parametrize("kind", ["child", "parent"])
+def test_an_earlier_choice_to_treat_the_spouse_as_a_resident_closes_head_of_household(tmp_path, year, back, kind):
+    # "You are considered married if you choose to treat your spouse as a resident alien": Pub. 501 (2025), p. 9. The choice "remains
+    # in effect in subsequent years until terminated": Instructions for Form 1040 (2025), p. 13. Separate: 64,250 -> 1,192.50 +
+    # 4,386 + 22% x 15,800 = 9,055 with the row's middle. 2026: 63,900 -> 1,240 + 4,560 + 22% x 13,525 = 8,776. Less 2,200, or 500.
+    rows = [row("child", f"{year - 5}-04-04") if kind == "child" else row("parent", "1950-04-04")]
+    result, _, ws = answered(tmp_path / "head", after_a_joint_choice(year, *rows), stop=("filing_status",))
+    assert result.statuses == ["married_filing_jointly", "married_filing_separately"]
+    assert [p.params["question"] for p in result.problems] == ["filing_status"]
+    asked = next(q for q in return_questions(ws, today=DAY[year]).questions if q.id == "filing_status")
+    assert asked.options == result.statuses and asked.note == "head_of_household_not_open"
+    # The spouse's own residency opens nothing here, so it is not named as a reason.
+    assert result.status_rests_on["head_of_household"] == (
+        ["taxpayer.apart_last_six_months"] if kind == "child" else ["taxpayer.dependents"])
+    done, got, _ = worked(tmp_path / "separate", after_a_joint_choice(year, *rows, status="married_filing_separately"))
+    assert (done.filing_status, got) == ("married_filing_separately", back if kind == "child" else back - 1700)
+
+
+@both(6025, 6099)
+@pytest.mark.parametrize("spouse", ["abroad", "open"])
+def test_school_costs_after_an_earlier_choice_and_six_months_apart(tmp_path, year, back, spouse):
+    # 56,375 as head: 1,700 + 12% x 39,400 = 6,425 with the row's middle. 2026: 55,850 -> 1,770 + 12% x 38,175 = 6,351. Less 2,200
+    # and 1,350; 900 are paid out. No credit only where the nonresident "didn't elect to be treated as a resident alien":
+    # Instructions for Form 8863 (2025), p. 3.
+    says = {**APART, "taxpayer.other_items": ["education_costs"], "taxpayer.education_expenses": 3000,
+            "taxpayer.aotc_claimed_four_years": False, "taxpayer.half_time_toward_degree": True, "taxpayer.finished_four_years": False,
+            "taxpayer.drug_felony": False, "dependent_1.education_expenses": 0}
+    if spouse == "open":  # nothing but the answer says it, and the answer is no
+        says["spouse.resident_all_year"] = False
+    given = after_a_joint_choice(year, row("child", f"{year - 5}-04-04"), says=says, spouse=spouse)
+    result, _, ws = answered(tmp_path, given, stop=("resident_all_year",))
+    assert result.problems == []
+    assert not [q.key for q in return_questions(ws, today=DAY[year]).questions if q.needed]
+    done = compute_return(result.facts)
+    assert (done.filing_status, done.outcome.kind, done.outcome.amount) == ("head_of_household", "refund", back)
+
+
 @both(4175, 4249)
 def test_student_loan_interest_beside_a_nonresident_spouse(tmp_path, year, back):
     # 60,000 as head: 36,375 -> 1,700 + 12% x 19,375 = 4,025, less 2,200. 2026: 35,850 -> 1,770 + 12% x 18,150 = 3,948, row 3,951.

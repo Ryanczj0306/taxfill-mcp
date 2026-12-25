@@ -634,6 +634,10 @@ person checks, signs and files.
     way to it, because one wrong answer about a child is enough for a wrong suggestion.
   - *Married to a nonresident, and head of household:* the deductions for tips, overtime and seniors, and the credits for care,
     education and low income, were given although the law still sees a married person.
+  - *An earlier choice to treat a nonresident spouse as a resident* goes on until it is ended, also on separate returns. The spouse
+    is a resident then, so Head of household needs six months apart and an own child at home. It was offered without that: with
+    $80,000 of wages and one child $3,775 back in 2025 instead of $1,145 as Married filing separately. For parents who did live
+    apart and had school costs, the question about the spouse's residency came back after every answer. Now there is a figure.
   - *A spouse who died before turning 65* counted as 65, by the year of birth alone. The day is now asked for when it decides.
   - *A spouse who died after the end of the year* made somebody single who was married for the whole year.
 
