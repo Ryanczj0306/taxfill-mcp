@@ -16,7 +16,7 @@ from taxfill_core.compute.w2 import same_name
 from taxfill_core.schemas.profile import Dependent, Household, Profile
 
 __all__ = ["Member", "apart_with_a_child", "can_be_a_child", "counted_birth", "death_year", "dependents_of", "family", "is_foster_child",
-           "is_housemate", "is_own_child", "kept_home", "lived_apart", "makes_a_surviving_spouse", "open_questions", "opens_head", "spouses_home", "untold"]
+           "is_housemate", "is_own_child", "kept_home", "lived_apart", "open_questions", "opens_head", "spouses_home", "untold"]
 
 
 def _words(*words: str) -> frozenset[str]:
@@ -102,11 +102,6 @@ def is_foster_child(d: Dependent) -> bool:
     return _word(d) in _FOSTER
 
 
-def makes_a_surviving_spouse(d: Dependent) -> bool:
-    """A son, a daughter or a stepchild who can have lived in the home all year, as far as the record tells."""
-    return is_own_child(d) and not is_foster_child(d) and d.lived_all_year is not False and not _taken(d)
-
-
 def _taken(d: Dependent, *, joint: bool = False) -> bool:
     """Somebody else claims this person, and by right. Of your own child alone two more answers count: the other parent has them by
     Form 8332, which is another matter, or nobody comes first. The second is a parent's: a stepparent alone comes after the
@@ -141,6 +136,18 @@ class Member:
     @property
     def taken(self) -> bool:
         return _taken(self.row, joint=self.joint)
+
+    @property
+    def makes_a_surviving_spouse(self) -> bool:
+        """A son, a daughter or a stepchild who can have lived in the home all year, as far as the record tells, and "whom you can
+        claim as a dependent or could claim as a dependent except that" the child had too much income or files a joint return
+        (Instructions for Form 1040 (2025), p. 15, item 2; IRC 2(a)(1)(B)). Not one released by Form 8332, nor one who pays most
+        of their own support."""
+        d, why = self.row, self.seen.why.rpartition(".")[2]
+        if not is_own_child(d) or is_foster_child(d) or False in (d.lived_with_you, d.lived_all_year) or self.unborn:
+            return False
+        but_for = why == "joint_return" or why == "income_under_limit" and (d.paid_most_support is not False or bool(d.multiple_support))
+        return self.dependent or but_for and not self.taken and not d.released_to_other_parent
 
     @property
     def of_credit_age(self) -> bool:
@@ -229,11 +236,13 @@ def _keeps(members: Iterable[Member], *, own_child: bool = False) -> bool:
     return bool(people.keeps_home_for([m.seen for m in members if m.seen.key in rows], ask, own_child=own_child))
 
 
-def opens_head(profile: Profile, year: int, *, own_child: bool = False) -> bool | None:
+def opens_head(profile: Profile, year: int, *, own_child: bool = False, other_than_spouses_child: bool = False) -> bool | None:
     """Whether somebody listed opens head of household for you (Instructions for Form 1040 (2025), pp. 14-15). None: nobody is
-    listed. ``own_child``: for a married person who lived apart from the spouse."""
+    listed. ``own_child``: for a married person who lived apart from the spouse. ``other_than_spouses_child``: without the
+    children who open the status of a qualifying surviving spouse."""
     members = family(profile, year)
-    return _keeps(members, own_child=own_child) if members else None
+    counted = [m for m in members if not (other_than_spouses_child and m.makes_a_surviving_spouse)]
+    return _keeps(counted, own_child=own_child) if members else None
 
 
 def kept_home(profile: Profile, year: int) -> bool | None:
@@ -252,13 +261,16 @@ def kept_home(profile: Profile, year: int) -> bool | None:
 
 def spouses_home(profile: Profile, year: int) -> bool | None:
     """The same for a qualifying surviving spouse: maintained_home_for_dependent_child, or the cost of the home with a child of
-    yours who is recorded as living there all year."""
+    yours who is recorded as living there all year. False also where nobody listed can be that child."""
     household = profile.household
     said, paid = _value(household, "maintained_home_for_dependent_child"), _value(household, "paid_home_cost")
-    if said is not None or household is None or paid is None:
+    if said is not None or household is None:
         return said
-    return paid and (any(m.row.lived_with_you and m.row.lived_all_year and makes_a_surviving_spouse(m.row) and (
-        m.dependent or m.seen.why.endswith((".income_under_limit", ".joint_return"))) for m in family(profile, year)) or None)
+    members = family(profile, year)
+    children = [m.row for m in members if m.makes_a_surviving_spouse]
+    if paid is False or members and not children:
+        return False
+    return paid and any(d.lived_with_you and d.lived_all_year for d in children) or None
 
 
 # ── the spouse ───────────────────────────────────────────────────────────────

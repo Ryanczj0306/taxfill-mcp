@@ -39,11 +39,11 @@ from taxfill_core.calc import (
 from taxfill_core.estimate_family import (
     apart_with_a_child,
     death_year,
+    family,
     is_housemate,
     is_own_child,
     kept_home,
     lived_apart,
-    makes_a_surviving_spouse,
     open_questions,
     opens_head,
     spouses_home,
@@ -973,7 +973,12 @@ def _household_questions(
                           disambiguation="The year of death itself is normally a joint-return year; the surviving-"
                                          "spouse status applies to the next two tax years."))
         married_still = died is not None and tax_year is not None and died >= tax_year
-        if not married_still and spouses_home(profile, tax_year or 0) is None:
+        # Whether the home of a dependent child was kept up, and else whether the people listed make a head of household.
+        child_home = spouses_home(profile, tax_year) if tax_year is not None else (
+            hh.maintained_home_for_dependent_child.value if _has(hh.maintained_home_for_dependent_child) else None)
+        heads = opens_head(profile, tax_year, other_than_spouses_child=child_home is False) if tax_year is not None else None
+        head = kept_home(profile, tax_year) if tax_year is not None else None
+        if not married_still and child_home is None:
             out.append(_q("household.maintained_home_for_dependent_child", "household",
                           "Did you pay more than half the cost of keeping up a home that was the main home of your "
                           "dependent child all year?",
@@ -982,10 +987,15 @@ def _household_questions(
                           disambiguation="If yes (and your spouse died within the prior two tax years), you may file "
                                          "as a qualifying surviving spouse (the lower married-filing-jointly tax); "
                                          "after an earlier death, as head of household. If no, you file as single."))
+        elif not married_still and died is not None and not child_home and heads and head is None and not _has(hh.paid_home_cost) and (
+                not _has(hh.filing_status) and not nonresident_path):
+            out.append(_q("household.paid_home_cost", "household",
+                          f"Did you pay more than half the cost of keeping up your home in {tax_year}?",
+                          "With somebody in your home who depends on you it can make you head of household.", "household.paid_home_cost"))
         elif died is not None and not _has(hh.filing_status):
             # Both QSS facts answered -> confirm the filing status so the interview can
             # actually complete (ready_to_fill requires household.filing_status).
-            maintained = not married_still and bool(spouses_home(profile, tax_year or 0))
+            maintained = not married_still and bool(child_home)
             if married_still and died > tax_year:
                 suggestion = (f"your spouse died after the end of {tax_year}, so you were married for {tax_year} — normally "
                               "married filing jointly")
@@ -993,10 +1003,10 @@ def _household_questions(
                 suggestion = ("your spouse died during the tax year, which is normally still a joint-return year "
                               "— married filing jointly")
             elif maintained and (tax_year is None or died in (tax_year - 1, tax_year - 2)) and (
-                    not hh.dependents or any(map(makes_a_surviving_spouse, hh.dependents))):   # no foster child
+                    not hh.dependents or any(m.makes_a_surviving_spouse for m in family(profile, tax_year or died + 1))):   # no foster child
                 suggestion = ("you likely qualify as a qualifying surviving spouse (taxed at the "
                               "married-filing-jointly rates)")
-            elif maintained and not nonresident_path and classification != "dual_status_candidate":
+            elif (maintained and heads is not False or head and heads) and not nonresident_path and classification != "dual_status_candidate":
                 suggestion = "you likely file as head of household"
             else:
                 suggestion = "you likely file as single"

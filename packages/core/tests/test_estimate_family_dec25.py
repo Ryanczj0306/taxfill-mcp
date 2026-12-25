@@ -275,6 +275,48 @@ def test_six_months_apart_are_enough():
     assert _says(est, "You can file as head of household without your spouse", "$4,175")
 
 
+QSS = "qualifying_surviving_spouse"
+WIDOWED = dict(marital_status="widowed", spouse_death_year=2024)
+
+
+@pytest.mark.parametrize("child, household, figures, status", [
+    # p. 15, item 2: a child "whom you can claim as a dependent or could claim as a dependent except that" the child had too much
+    # income or a joint return, or the filer is somebody's dependent. Form 8332 and own support are not on the list (IRC 2(a)(1)(B)).
+    (_kid("2008-05-05", released_to_other_parent=True), {}, (925, 1_975, 1_975), HOH),
+    (_kid("2008-05-05", supports_self=True), {}, (925,) * 3, "single"),
+    # Nor is the support in "except that ... the child had gross income": 30 years old, too much income, supported by others.
+    (_kid("1995-05-05", income_under_limit=False, paid_most_support=False), {}, (925,) * 3, "single"),
+    # The two exceptions: as that status 28,500 at 2,946, and no credit.
+    (_kid("1995-05-05", income_under_limit=False, paid_most_support=True), {}, (925, 3_054, 3_054), QSS),
+    (_kid("2006-05-05", full_time_student=True, joint_return=True), {}, (925, 3_054, 3_054), QSS),
+    (_kid(), {}, (3_125, 5_254, 5_254), QSS),
+    # The one yes to the home of a dependent child does not make a dependent of one who is none.
+    (_kid("2008-05-05", supports_self=True), dict(paid_home_cost=None, maintained_home_for_dependent_child=True), (925,) * 3, "single"),
+    (_kid("2008-05-05", released_to_other_parent=True), dict(paid_home_cost=None, maintained_home_for_dependent_child=True),
+     (925, 1_975, 1_975), HOH),
+    # A no to it leaves head of household to a child who is no dependent only for Form 8332.
+    (_kid("2008-05-05", released_to_other_parent=True), dict(paid_home_cost=None, maintained_home_for_dependent_child=False),
+     (925, 925, 1_975), "single"),
+    (_kid(), dict(paid_home_cost=None, maintained_home_for_dependent_child=False), (3_125,) * 3, "single"),
+])
+def test_which_child_makes_a_qualifying_surviving_spouse(child, household, figures, status):
+    facts = {k: v for k, v in (WIDOWED | dict(paid_home_cost=True) | household).items() if v is not None}
+    est = _of(child.model_copy(update={"lived_all_year": True}), **facts)
+    assert _figures(est) == figures and est.filing_status_used == status
+    assert _says(est, "you are a qualifying surviving spouse") is False
+
+
+@pytest.mark.parametrize("facts, fits", [
+    (dict(released_to_other_parent=True), "$1,975 as head of household"), (dict(supports_self=True), "$925 as single"),
+])
+def test_a_confirmed_surviving_spouse_whose_child_opens_no_such_status(facts, fits):
+    est = _of(_kid("2008-05-05", lived_all_year=True, **facts), status=QSS, paid_home_cost=True, **WIDOWED)
+    assert est.point == 3_054 and est.assumptions[0].startswith("CHECK YOUR FILING STATUS") and fits in est.assumptions[0]
+    assert "a child or stepchild who opens this status" in est.assumptions[0] and "maintained_home" not in est.assumptions[0]
+    est = _of(_kid("2008-05-05"), status=QSS, paid_home_cost=False, **WIDOWED)
+    assert "household.paid_home_cost" in est.assumptions[0] and "maintained_home" not in est.assumptions[0]
+
+
 # ── the filer as somebody else's child or dependent ──────────────────────────
 def test_a_young_parent_whose_own_parents_need_not_file():
     # 22 years old, a child of 2, 14,000 of pay, 500 withheld. No tax. 1,700 of the child tax credit and 4,328 of the EIC.

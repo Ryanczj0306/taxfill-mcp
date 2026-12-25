@@ -442,6 +442,10 @@ person checks, signs and files.
     household and no child of yours: the 500, no child tax credit, no earned income credit. A child of 5: 3,125 back, now 1,425; with
     30,000 of pay and 1,000 withheld 4,986, now 25 (Instructions for Form 1040 (2025), p. 17, Step 1, and p. 19, Step 4). A word that
     does not settle it, like "ward" or "other_relative", no longer counts silently as a child: the range holds both.
+  - *A qualifying surviving spouse* needs a child they can claim, or could but for the child's income or joint return. A child whom the
+    other parent claims by Form 8332, or who pays most of their own support, no longer puts that status into the range: up to 3,054
+    back, now up to 1,975 and 925; a status you confirmed stays, with a note first (Instructions for Form 1040 (2025), p. 15, item 2;
+    IRC 2(a)(1)(B)). `intake_checklist` asks such a person for the cost of their home instead.
   - *A stepchild on the joint return of a widowed person* counts as the child of one of the two, also for the year of the death: where
     somebody else listed the child without a right, 3,054 back, now 5,254 (Instructions for Form 1040 (2025), pp. 13 and 21).
   - *A spouse who died after the end of the year* leaves you married for it: 925 back, now 3,054 on a joint return (Instructions

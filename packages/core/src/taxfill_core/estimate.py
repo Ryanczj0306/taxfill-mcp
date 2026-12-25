@@ -122,9 +122,9 @@ from taxfill_core.estimate_family import (
     family,
     is_foster_child,
     is_housemate,
+    is_own_child,
     kept_home,
     lived_apart,
-    makes_a_surviving_spouse,
     opens_head,
     spouses_home,
 )
@@ -1892,8 +1892,9 @@ def _candidate_statuses(
         # headline when both are recorded. In a later year that home makes a head of household (IRC 2(b)). A year of
         # death that is not recorded leaves the joint return open too, which belongs to the year of the death.
         died, child_home = death_year(hh), spouses_home(profile, year)
-        # Only a son, a daughter or a stepchild opens that status; a home for a foster child makes a head of household.
-        able = any(m.row.lived_with_you is not False and makes_a_surviving_spouse(m.row) for m in family(profile, year)) or bool(child_home) and not hh.dependents
+        # Only a son, a daughter or a stepchild opens that status; a home for a foster child, or for one whom the other parent
+        # claims by Form 8332, makes a head of household.
+        able = any(m.makes_a_surviving_spouse for m in family(profile, year)) or bool(child_home) and not hh.dependents
         if able and child_home and _qss_window_open(hh, year):
             return ["qualifying_surviving_spouse", "single"], True
         if able and child_home is not False and (died is None or _qss_window_open(hh, year)):
@@ -1901,9 +1902,9 @@ def _candidate_statuses(
         if died is None and not restricted:
             more.append("married_filing_jointly")
         if child_home and kept is None:
-            kept = True
+            kept = opens_head(profile, year) is not False
         elif child_home is False:
-            home_for = any(not can_be_a_child(m.row) for m in family(profile, year)) and home_for
+            home_for = bool(opens_head(profile, year, other_than_spouses_child=True))
     # Unmarried. Head of household is offered only as the PRIMARY (headline) when the
     # qualifying-person test is confirmed True; otherwise single is the conservative
     # headline but HoH stays in the candidate list (with a dependent) so the range
@@ -5398,8 +5399,14 @@ def _status_conflict(profile: Profile, year: int) -> str | None:
         return (f"your spouse died in {died} (household.spouse_death_year), and the status is for the two years after the year of "
                 "the death")
     if home is False:
-        return "you recorded that you kept up no home for a dependent child (household.maintained_home_for_dependent_child)"
-    if listed and not any(makes_a_surviving_spouse(d) and d.lived_with_you is not False for d in listed):
+        if household.maintained_home_for_dependent_child is not None:
+            return "you recorded that you kept up no home for a dependent child (household.maintained_home_for_dependent_child)"
+        if getattr(household.paid_home_cost, "value", None) is False:
+            return "you recorded that you did not pay more than half the cost of your home (household.paid_home_cost)"
+    if listed and not any(m.makes_a_surviving_spouse for m in family(profile, year)):
+        if any(is_own_child(d) and not is_foster_child(d) and d.lived_with_you is not False for d in listed):
+            return (f"{nobody} a child or stepchild who opens this status: one who lived there all year and whom you can claim as a "
+                    "dependent, or could if the child had less income or filed no joint return")
         return f"{nobody} your child or stepchild" + (
             ", and a foster child does not open this status" if any(map(is_foster_child, listed)) else "")
     return None

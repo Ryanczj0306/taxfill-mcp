@@ -102,6 +102,23 @@ def test_a_spouse_who_died():
         assert not {"household.spouse_died_on", "household.spouse_death_year"} & set(_asked(other, ""))
 
 
+def test_a_widowed_person_whose_child_opens_no_status_of_a_surviving_spouse():
+    # p. 15, item 2: a child by Form 8332 with the other parent opens head of household only, and one who supports themself nothing.
+    def widowed(facts, **household):
+        child = _child("2008-05-05", **HOME, lived_all_year=True, **facts)
+        return _filer(None, child, spouse=_spouse(), marital_status="widowed", spouse_death_year=2024, **household)
+    home, released, alone = "household.maintained_home_for_dependent_child", dict(can_be_claimed=False, released_to_other_parent=True), dict(supports_self=True)
+    assert home in _asked(widowed({}), "") and home not in _asked(widowed(released), "") + _asked(widowed(alone), "")
+    assert "household.paid_home_cost" in _asked(widowed(released), "") and "household.paid_home_cost" not in _asked(widowed(alone), "")
+
+    def said(profile):
+        return _question(profile, "household.filing_status").prompt
+    assert "file as head of household" in said(widowed(released, paid_home_cost=True))
+    assert "file as single" in said(widowed(released, paid_home_cost=False)) and "file as single" in said(widowed(alone))
+    assert "file as single" in said(widowed(alone, maintained_home_for_dependent_child=True))
+    assert "as a qualifying surviving spouse" in said(widowed({}, paid_home_cost=True))
+
+
 def test_spouses_who_may_have_lived_apart():
     def asked(status=None, *people, **facts):
         ids = _asked(_filer(status, *people, spouse=_spouse(), **facts), "household.")
