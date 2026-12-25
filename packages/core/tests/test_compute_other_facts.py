@@ -118,3 +118,25 @@ def test_income_from_abroad_of_a_nonresident():
 def test_a_car_loan_of_a_nonresident():
     done = compute_return(on_opt(other_items=["car_loan_interest"]))
     assert done.outcome.amount == 720 and "deductions_not_allowed_for_nonresident" in noted(done)
+
+
+# ── overtime and tips of a nonresident ───────────────────────────────────────
+def test_overtime_and_tips_of_a_nonresident():
+    # Schedule A 3,000 and overtime 3,000: 84,000. 5,578.50 + 22% x (84,025 - 48,475) = 13,399.50.
+    state = {"15_state": "CA", "16": "90000", "17": "3000"}
+    given = on_opt(state=state, other_items=["overtime_pay"])
+    assert abroad.codes(given) == {"qualified_overtime"}
+    given.answers["taxpayer.qualified_overtime"] = D(3000)
+    assert abroad.codes(given) == {"ssn_valid_for_work"}
+    given.answers["taxpayer.ssn_valid_for_work"] = True
+    done = compute_return(given)
+    assert (amounts(done, "f1040nr")["13c"], amounts(done, "sched_1a")["38"], done.outcome.kind, done.outcome.amount) == (
+        3000, 3000, "refund", 600)
+    given.answers["taxpayer.ssn_valid_for_work"] = False
+    assert compute_return(given).outcome.amount == 60
+    # Tips of 2,000 in box 7: 90,000 - 2,000 = 88,000 without a state's tax. 5,578.50 + 22% x (88,025 - 48,475) = 14,279.50.
+    done = compute_return(on_opt(state={"7": "2000"}, qualified_tips=D(2000), ssn_valid_for_work=True))
+    assert (amounts(done, "sched_1a")["13"], done.outcome.amount) == (2000, 280)
+    # A treaty exempts a part of the pay, and nobody can say which hours it was for.
+    pay = abroad.w2(b1="24000", b2="1900")
+    assert codes(abroad.facts("China", pay, treaty_exemption="claim", other_items=["overtime_pay"])) == {"item_not_covered"}

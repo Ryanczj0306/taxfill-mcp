@@ -623,6 +623,7 @@ Rules
   `roth_ira_changes_nothing` and `form_3520_due` (the last on Form 1040 only). On Form 1040-NR `foreign_income` asks
   `foreign_pay_for_us_work`, and a no brings `foreign_income_not_taxed_here`. `registered_partner` stops with
   `community_property_not_covered`.
+- **Overtime and tips on Form 1040-NR** are worked on Schedule 1-A as on Form 1040. Beside pay that a treaty exempts they refuse.
 - **Employer stock**: with sales, `sold_employer_stock`, and after a yes `stock_pay_not_in_cost` of each Form 1099-B, kept under
   `"<document id>.stock_pay_not_in_cost"`: the pay on Form W-2 that box 1e leaves out. An answer in words that another program
   stored in `employer_stock_sales` settles the first.

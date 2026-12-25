@@ -276,13 +276,14 @@ def itemized_limit_box(w: Work) -> None:
 # ── Schedule 1-A ─────────────────────────────────────────────────────────────
 def schedule_1a(w: Work, w2s: list[Any]) -> None:
     """Tips and overtime on a Form W-2, car loan interest, and the deduction for people 65 or older. None but the car
-    loan is open to a separate return, and each needs a Social Security number valid for work."""
+    loan is open to a separate return, and each needs a Social Security number valid for work. Form 1040-NR has tips and
+    overtime alone (its instructions (2025), p. 34 and Part IV); the caller lets no other item through."""
     s, a = w.s, "sched_1a"
     coded = s.prints(a, "16a.iii")  # a line for each employer, with what stands in box 12 of its Form W-2: from 2026 on
     tipped = {p: [d for d in w2s if d.owner == p and money(d, "7")] for p in w.people}
     tips, overtime = _coded_pay(w, w2s) if coded else _told_pay(w, w2s, tipped)
     car = w.dollars("car_loan_interest")
-    if w.ticked("car_loan_interest"):
+    if w.ticked("car_loan_interest") and w.form == "f1040":
         car = w.need("car_loan_interest") or Decimal(0)
     if not coded:
         _check_told_pay(w, w2s, tipped, tips, overtime)
@@ -299,16 +300,16 @@ def schedule_1a(w: Work, w2s: list[Any]) -> None:
         seniors = [p for p in seniors if valid[p]]
     if not (tips or overtime or car or seniors):
         return
-    magi = s.amount("f1040", "11b")
+    magi = s.amount(w.form, "11b")
     done = calc.schedule_1a_deductions(
         magi, w.status, w.year, qualified_tips=sum(tips.values(), Decimal(0)), car_loan_interest=car,
         qualified_overtime=sum(overtime.values(), Decimal(0)), seniors_qualifying=len(seniors))
     if not done.total_deduction:
-        s.blank(a, ["*"], [line("f1040", "11b")])
+        s.blank(a, ["*"], [line(w.form, "11b")])
         return
     parts, rule = {p.part: p for p in done.parts if p.deduction}, w.law.tax.obbba_schedule_1a
     employers: list[str] = []
-    s.copy(a, "1", "f1040", "11b")
+    s.copy(a, "1", w.form, "11b")
     s.derive(a, "3")
     if "II" in parts:
         if coded:
@@ -343,7 +344,7 @@ def schedule_1a(w: Work, w2s: list[Any]) -> None:
             s.blank(a, last, [line(a, "3")])
     if s.derive(a, "total") != done.total_deduction:
         raise ValueError("Schedule 1-A: schedule_1a_deductions and the printed steps differ")
-    s.copy("f1040", "schedule_1a", a, "total")
+    s.copy(w.form, "schedule_1a", a, "total")
 
 
 # 2025: the W-2 has no amount of its own for either deduction, so the person gives both.

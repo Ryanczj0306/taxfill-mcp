@@ -53,7 +53,7 @@ from typing import Any
 from pydantic import BaseModel, ConfigDict
 
 from taxfill_core import calc
-from taxfill_core.compute import common, credits, household, shared, w2
+from taxfill_core.compute import common, credits, deductions, household, shared, w2
 from taxfill_core.compute.engine import ANY_BOX, Check, block, law, money, source
 from taxfill_core.compute.lines import printed
 from taxfill_core.compute.models import ComputedReturn, FactDocument, Note, Outcome, Problem, Ref, ReturnFacts
@@ -85,7 +85,7 @@ _COLUMNS = {Decimal("0.10"): "a", Decimal("0.15"): "b", Decimal("0.30"): "c"}
 
 _SLIP = frozenset({"1", "2", "3a", "3b", "4a", "7a", "10", "13b"})
 WAGE_DOCUMENTS: dict[str, frozenset[str] | None] = {
-    "W-2": w2.BOXES, "1042-S": _SLIP, "1098-E": frozenset({"lender_name", "1"}), "1095-B": ANY_BOX, "1095-C": ANY_BOX,
+    "W-2": w2.BOXES | {"7", "14b"}, "1042-S": _SLIP, "1098-E": frozenset({"lender_name", "1"}), "1095-B": ANY_BOX, "1095-C": ANY_BOX,
     "paystub": ANY_BOX, "1098-T": ANY_BOX, "1099-G": frozenset({"payer_name", "2"}),
 }
 # What a nonresident, for all of the year or a part, tells about school in vain.
@@ -137,7 +137,7 @@ ANSWERS = frozenset({
     "itemizable_items", "itemized_amounts", *PAYMENTS, *PAYMENTS.values(), "w2_box14", "full_time_student",
     "treaty_exemption", *(q.id for q in QUESTIONS), "student_arrival_in_time", "ssn_valid_for_work", "main_home_in_us", "eic_child_of_another", "eic_other_has_to_file",
     "eic_disallowed_before", "citizen_or_work_authorized", "citizen_or_qualified_alien", *_OF_THE_CHOICE, *SCHOOL_ANSWERS,
-    "itemized_refund_year", "foreign_pay_for_us_work", "loan_in_own_name", "sold_employer_stock", "stock_pay_not_in_cost",
+    "qualified_overtime", "qualified_tips", "itemized_refund_year", "foreign_pay_for_us_work", "loan_in_own_name", "sold_employer_stock", "stock_pay_not_in_cost",
 })
 
 
@@ -553,7 +553,7 @@ def check(c: Check, *, investments: bool) -> None:
             shared.ask_for_w2(c)
     shared.check_documents(c, unused=(SCHOOL_FORM,))
     shared.check_paystubs(c)
-    w2.check_w2s(c, documents, born)
+    w2.check_w2s(c, documents, born, w2.OVERTIME, frozenset({"TT", "TP"}))  # overtime and tips, for Schedule 1-A
     if c.need("marketplace_insurance"):
         c.refuse("answer_not_covered", question="marketplace_insurance", person=ME)
     for item in c.need("other_items") or ():
@@ -563,7 +563,7 @@ def check(c: Check, *, investments: bool) -> None:
         elif item == "foreign_income":  # pay for work in the U.S. counts, whoever paid it
             if c.need("foreign_pay_for_us_work"):
                 c.refuse("item_not_covered", item=item)
-        elif item != SCHOOL_COSTS and not (item == "car_loan_interest" and facts.year == 2025):
+        elif item not in (SCHOOL_COSTS, "overtime_pay", "tip_income") and not (item == "car_loan_interest" and facts.year == 2025):
             shared.refuse_item(c, item)  # Instructions for Form 1040-NR (2025), Part IV: no deduction for car loan interest
     shared.check_state_refund(c)
     shared.check_payments(c)
@@ -770,6 +770,15 @@ def _check_sales(c: Check) -> None:
         c.refuse("too_many_sales")  # line 16 has five rows
 
 
+def _schedule_1a(facts: ReturnFacts, documents: list[FactDocument]) -> str:
+    """The item, overtime or tips, that can bring Schedule 1-A, whose own questions come up only when it is worked."""
+    ticked = _says(facts, "other_items") or ()
+    if "overtime_pay" in ticked or any(w2.box14_labels(d) & w2.OVERTIME or w2.box12_amounts([d], frozenset({"TT"})) for d in documents):
+        return "overtime_pay"
+    return "tip_income" if "tip_income" in ticked or any(
+        money(d, "7") or w2.box12_amounts([d], frozenset({"TP"})) for d in documents) else ""
+
+
 def _check_figures(c: Check, items: dict[str, Decimal]) -> None:
     facts, documents = c.facts, _of(c.facts, "W-2")
     agi, status = _agi(facts), facts.filing_status
@@ -798,7 +807,10 @@ def _check_figures(c: Check, items: dict[str, Decimal]) -> None:
                 c.refuse("charity_limit_not_covered")
     if agi > 0:
         shared.check_savers_credit(c, documents, ME, agi)
-    if _claims_dependents(facts) and not c.problems:
+    extra = _schedule_1a(facts, documents)
+    if extra and _exempt_wages(facts).total:  # whether the exempt pay is the pay with the overtime cannot be told
+        c.refuse("item_not_covered", item=extra)
+    if (_claims_dependents(facts) or extra) and not c.problems:
         _fill(_work(facts, c))  # what Schedule 3-A asks depends on the amounts
 
 
@@ -873,6 +885,7 @@ def _fill(w: common.Work) -> Outcome:
         for name in ("11a", "11b"):
             s.derive(F, name)
         _deductions(s, facts, notes)
+        deductions.schedule_1a(w, documents)
         for name in ("14", "15"):
             s.derive(F, name)
         tax = calc.tax_from_taxable_income(s.amount(F, "15"), facts.filing_status, facts.year)

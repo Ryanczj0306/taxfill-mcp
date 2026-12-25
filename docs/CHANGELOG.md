@@ -570,6 +570,7 @@ person checks, signs and files.
     a nonresident income from abroad and the interest on a car loan of 2025. Each has a note.
   - *New among the other items*: large gifts from people abroad, which need Form 3520, and a registered domestic partner in
     California, Nevada or Washington, where half of the pay of both can count.
+  - *Overtime and tips of a nonresident* are worked out on Schedule 1-A. They stopped the return.
   - *Unlisted end of the questions entry*
 
 ### Not in this release

@@ -393,3 +393,10 @@ def test_the_operation_still_takes_2025_only():
     assert any("irs-dft/i1040nr--dft.pdf" in c.url for c in done.citations)
     with pytest.raises(ValueError, match="does not settle a 2026 dual-status year"):
         work_dual_status(2026, "arrival", **{**given, "residency": {**given["residency"], "target_year": 2025}})
+
+
+def test_overtime_in_box_12_of_a_nonresident():
+    # Code TT 900: 90,000 - 900 = 89,100. Single, 2026: 5,800 + 22% x (89,125 - 50,400) = 14,319.50. It stopped the return.
+    pay = w2(b1="90000", b2="14000", b12a="TT 900.00")
+    done = compute_return(facts("Brazil", pay, ssn_valid_for_work=True))
+    assert (amounts(done)["13a"], amounts(done)["16"], done.outcome.amount) == (900, 14320, 320)
