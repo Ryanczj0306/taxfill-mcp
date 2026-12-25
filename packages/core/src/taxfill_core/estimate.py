@@ -1727,7 +1727,7 @@ def _qss_window_open(hh, year: int | None) -> bool:
 
 def _candidate_statuses(
     profile: Profile, classification: str | None = None, year: int | None = None, *, no_joint: bool = False,
-    election_candidate: bool = False, nra_spouse_hoh: bool = False, spouse_settled_nra: bool = False,
+    election_candidate: bool = False, nra_spouse_hoh: bool = False, spouse_read_nra: bool = False,
     single_apart: bool = False, own_open: bool = False,
 ) -> tuple[list[str], bool]:
     """Return (ordered candidate statuses, status_assumed). Primary (headline) is first.
@@ -1748,9 +1748,9 @@ def _candidate_statuses(
     ``no_joint`` (P-018): the §6013(g)/(h) election is recorded as DECLINED and the
     no-election facts put a nonresident in the couple, so there is no joint return
     (Pub 519 FAQ: "Generally, you cannot file as married filing jointly if either
-    spouse was a nonresident alien at any time during the tax year"): MFS is the
-    primary, and a citizen or resident filer keeps head of household as a candidate
-    on the same qualifying-person test as below — Pub 501, Considered Unmarried.
+    spouse was a nonresident alien at any time during the tax year"). The candidates and their
+    order are those of ``nra_spouse_hoh`` (below) without the joint return: declining the
+    choice is what head of household beside a nonresident spouse asks for.
 
     ``election_candidate`` (JF5b part 3b, P-018): a married NONRESIDENT or dual-status
     filer with no election answer, no decline and the election not ruled out (IRC
@@ -1768,9 +1768,9 @@ def _candidate_statuses(
     nonresident spouse as a resident alien." It exists only if the couple does not elect. IRC 6013(a)(1): "no joint return
     shall be made if either the husband or wife at any time during the taxable year is a nonresident alien", so the joint
     return can need a choice nobody recorded. It comes last, behind the return that needs none: married filing separately, or
-    head of household where the person who opens it is recorded and the spouse was a nonresident for sure
-    (``spouse_settled_nra``: for all or part of the year) or lived apart. ``own_open``: the same for a filer whose own
-    residency the record leaves open.
+    head of household where the person who opens it is recorded and the spouse was a nonresident for sure for all or part of the
+    year, or is read as one because the choice was declined (``spouse_read_nra``), or lived apart. ``own_open``: the same for a
+    filer whose own residency the record leaves open.
 
     ``single_apart``: a nonresident who may file as single although married (estimate_nra.single_while_married) and of whom the
     profile speaks of living apart or of the home. The headline where all of it is recorded.
@@ -1812,7 +1812,7 @@ def _candidate_statuses(
             hoh = kept_home or (home_for and kept_home is not False)
             apart = ["married_filing_separately", *(["head_of_household"] if hoh else [])]
             joint = [] if no_joint else ["married_filing_jointly"]
-            head = kept_home and not no_joint and not own_open and (spouse_settled_nra or apart_with_a_child(profile))
+            head = kept_home and not own_open and (spouse_read_nra or apart_with_a_child(profile))
             return [*(apart[::-1] if head else apart), *joint], True
         hoh = ["head_of_household"] if hh is not None and _can_be_head(profile, year, False) else []
         if own_open:
@@ -6730,8 +6730,15 @@ def estimate_refund(
     single_apart = (
         married and not election and classification in ("nonresident", "dual_status_candidate")
         and _can_be_head(profile, year, False) and single_while_married(profile, year, split_year=dual))
+    spouse_direction = _spouse_nra_direction(profile, year) if married and not election else None
     # The spouse's own facts settle a nonresident for all or part of the year.
-    spouse_settled_nra = nra_hoh_candidate and _spouse_own_classification(profile, year) is not None
+    spouse_settled_nra = spouse_direction is not None and _spouse_own_classification(profile, year) is not None
+    # A recorded decline rests on a nonresident in the couple: where that is not you, it is your spouse.
+    taxpayer_not_nra = own_classification == "resident" or (
+        _us_person_for_year(profile, year) is True
+        and own_classification not in ("nonresident", "dual_status_candidate")
+    )
+    spouse_nra_assumed = state.no_joint and spouse_direction == "conditional" and taxpayer_not_nra
     # A filer the residency gate covers whose answer cannot be computed (tp_gated_unknown, below).
     tp_us_for_year = _us_person_for_year(profile, year)
     tp_gated_unknown = residency_result is None and not election and (
@@ -6744,7 +6751,7 @@ def estimate_refund(
     joint_by_choice = nra_hoh_candidate or own_open and married and _confirmed_status(profile) is None
     statuses, status_assumed = _candidate_statuses(
         profile, classification, year, no_joint=state.no_joint, election_candidate=election_candidate,
-        nra_spouse_hoh=nra_hoh_candidate, spouse_settled_nra=spouse_settled_nra, single_apart=single_apart,
+        nra_spouse_hoh=nra_hoh_candidate, spouse_read_nra=spouse_settled_nra or spouse_nra_assumed, single_apart=single_apart,
         own_open=own_open,
     )
     if state.joint_blocked:
@@ -6775,12 +6782,6 @@ def estimate_refund(
     # (spouse_nra_assumed), every candidate prices the spouse on that one reading, and
     # the range prices the resident one. Under the election both spouses are residents,
     # so the direction is moot.
-    spouse_direction = _spouse_nra_direction(profile, year) if married and not election else None
-    taxpayer_not_nra = own_classification == "resident" or (
-        _us_person_for_year(profile, year) is True
-        and own_classification not in ("nonresident", "dual_status_candidate")
-    )
-    spouse_nra_assumed = state.no_joint and spouse_direction == "conditional" and taxpayer_not_nra
     spouse_dual_status = spouse_direction == "conditional" and _spouse_own_classification(profile, year) == (
         "dual_status_candidate")
     spouse_nra_reading = spouse_direction == "nonresident" or spouse_nra_assumed
@@ -7531,7 +7532,7 @@ def estimate_refund(
         fitting, _ = _candidate_statuses(
             open_status, classification, year, no_joint=state.no_joint,
             nra_spouse_hoh=_spouse_nra_direction(profile, year) is not None,
-            spouse_settled_nra=_spouse_own_classification(profile, year) is not None, own_open=own_open)
+            spouse_read_nra=spouse_settled_nra or spouse_nra_assumed, own_open=own_open)
         conflict_note = _conflict_note(primary, conflict, year, {
             s: _point_outcome(s, record=False) for s in fitting
             if s != primary and (s != _MFJ or _married_for_year(profile, year))})

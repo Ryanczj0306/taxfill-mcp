@@ -329,6 +329,11 @@ person checks, signs and files.
     6013(a)(1), (g)). The same where the residency of the spouse, or your own, is open: the sentence says that a joint return
     needs no choice if both of you were residents all year, and what settles it. A spouse recorded only as no U.S. person, same
     pay: 3,054 back, now 925, in a range from 2,120 owed (if the spouse itemizes) to 3,054 back.
+  - *Married to a nonresident, the choice declined.* Without the choice a citizen or resident with a home for a child is head of
+    household, and that is now the estimate; the separate return is the low end. It is also the estimate where the spouse's
+    residency is not recorded, because the declined choice already counts the spouse as a nonresident. 60,000 of pay, 6,000
+    withheld, a child of 7: 3,125 back, now 4,175; 90,000 of pay, 9,000 withheld: 55 owed, now 3,422 back (IRC 2(b)(2)(B)). A
+    status you confirmed stays.
   - *Residency.* A stay of fewer than 31 days in the year, or too few days in three years, settles a nonresident year without any
     visa history. A J-1 student is read as a student. J-1, J-2 or Q-1 without a word on the program is settled in the first two
     calendar years, in which no day counts, for a student, a teacher or a trainee: from Spain, J-1 since August
