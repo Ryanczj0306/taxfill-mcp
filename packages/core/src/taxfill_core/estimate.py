@@ -5133,13 +5133,23 @@ def _ssn_missing(income: "IncomeSnapshot", status: str) -> tuple[bool, bool]:
     return any(people), all(people)
 
 
-def _widowed_note(profile: Profile, year: int, priced: dict[str, BottomLineResult]) -> str | None:
-    """Which figures of a widowed person hang on the year of the death and on the home of the child, and the two fields."""
+def _widowed_note(
+    profile: Profile, year: int, priced: dict[str, BottomLineResult], *, by_choice: bool, split: bool,
+) -> str | None:
+    """Which figures of a widowed person hang on the year of the death and on the home of the child, and the fields that settle
+    them. ``by_choice``: one of the couple is or may be a nonresident, so the joint return has a note of its own. ``split``: your
+    spouse's amounts are entered."""
     household = profile.household
     if household is None or _confirmed_status(profile) is not None or _marital(profile) != "widowed":
         return None
     kept = "you paid more than half the cost of keeping up the home where your dependent child lived all year"
     joint, surviving = (_phrase(priced[s].bottom) if s in priced else None for s in (_MFJ, "qualifying_surviving_spouse"))
+    died = household.spouse_death_year.value if household.spouse_death_year is not None else None
+    if died == year:   # a married person's year (IRC 6013(a)(2), 7703(a)(1))
+        return None if joint is None or by_choice else (
+            f"Your spouse died in {year}, so you can still file a joint return for {year} if you did not marry again before the end "
+            f"of the year, with your spouse's income up to the death too. {'It' if split else 'On your income alone it'} comes to {joint}. A separate "
+            f"return for {year} comes to {_phrase(priced[_MFS].bottom)}. Record household.filing_status to settle it.")
     if joint is not None:
         return (
             f"The year in which your spouse died is not recorded (household.spouse_death_year). Your filing status for {year} "
@@ -5147,9 +5157,10 @@ def _widowed_note(profile: Profile, year: int, priced: dict[str, BottomLineResul
             f"on your income alone it comes to {joint}."
             + (f" If it was {year - 1} or {year - 2} and {kept}, you are a qualifying surviving spouse: {surviving}."
                if surviving else "")
-            + " Both only if you did not marry again. The other figures are for a death in an earlier year.")
+            + f" {'Both' if surviving else 'That is'} only if you did not marry again. The other figures are for a death in an earlier year.")
     if surviving is not None and household.maintained_home_for_dependent_child is None:
-        return (f"If {kept} (household.maintained_home_for_dependent_child), and you did not marry again, you are a qualifying "
+        when = "" if died is not None else f"your spouse died in {year - 1} or {year - 2} (household.spouse_death_year), "
+        return (f"If {when}{kept} (household.maintained_home_for_dependent_child), and you did not marry again, you are a qualifying "
                 f"surviving spouse for {year}: {surviving}.")
     return None
 
@@ -7419,7 +7430,9 @@ def estimate_refund(
             "resident." + (f" A nonresident files Form 1040-NR: the estimate then comes to {_phrase(abroad)}." if abroad != point
                            else ""))
         assumptions.append(citizen_note)
-    widowed_note = _widowed_note(profile, year, priced)
+    widowed_note = _widowed_note(
+        profile, year, priced, by_choice=election or election_candidate or spouse_direction is not None,
+        split=spouse_split)
     # A married filer who can be head of household, and has recorded no status (then it is in the range) or a separate return.
     head_note: str | None = None
     if married and not election and not nonresident and not dual and _can_be_head(profile, year, hoh_spouse_nra):
