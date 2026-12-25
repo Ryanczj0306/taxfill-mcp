@@ -302,6 +302,8 @@ person checks, signs and files.
     categories with a Part IV each, and only one of the credits on Schedule 3, is a failure: the other credit is lost.
   - Two federal returns of one year in one filing, as of spouses who file apart: each goes with the schedules whose form_key has
     the same ending ('f1040_2', 'sched_1_2'). What the keys do not settle is skipped.
+  - The name and number on a Schedule C or SE of a joint return can be those of either spouse. The identity check wanted one
+    name and one number on all forms, and failed every couple with a Schedule SE for the second spouse.
   - A part that stays empty: Part II of Form 2441 when the employer's benefits used up the costs; line 41 of a Schedule E with
     rentals only, where line 26 goes to Schedule 1 (`verify_form` no longer asks for it on the schedule alone, TY2023-2026); a
     part of Schedule B with no more than $1,500.

@@ -1167,3 +1167,47 @@ def test_the_limit_on_state_taxes_of_a_separate_return_goes_down(year, income, l
     separate return then has half of the rest."""
     forms = {"f1040nr": {"filing_status.married_filing_separately": True, **_agi(year, income)}, "sched_a_nr": {"1a": 30_000, "1b": 20_000}}
     assert _check(year, forms, "sched_a_nr", "sched_a_nr.1b ==").rhs == limit
+
+
+# ---------------------------------------------------------------------------
+# The names and numbers of two spouses
+# ---------------------------------------------------------------------------
+
+
+def _names(year: int, status: str, forms: dict[str, tuple[str, str]]) -> dict[str, str]:
+    """Alex Muster and Kim Beispiel. The identity results of a Form 1040 with these forms beside it, by field."""
+    main = _item(year, "f1040", {
+        f"filing_status.{status}": True, "name.first": "Alex T.", "name.last": "Muster", "identifying_number": "999-88-0001",
+        "spouse.first_name": "Kim", "spouse.last_name": "Beispiel", "spouse.identifying_number": "999-88-0002"})
+    others = [_item(year, key, {"name": name, "identifying_number": number}) for key, (name, number) in forms.items()]
+    return {check.field: check.status for check in verify_filing([main, *others], rehearsal=year == 2026).identity}
+
+
+@pytest.mark.parametrize("year", YEARS)
+@pytest.mark.parametrize("form", ["sched_se", "sched_c"])
+def test_the_schedules_of_two_spouses_have_their_own_names(year, form):
+    """"Show the name of the spouse with self-employment income on Schedule SE" (Joint Returns); "Name of proprietor"."""
+    both = ("Alex Muster & Kim Beispiel", "999-88-0001")
+    alex, kim = ("Alex T. Muster", "999-88-0001"), ("Kim Beispiel", "999-88-0002")
+
+    def result(status="mfj", **forms):
+        found = _names(year, status, {"sched_2": both, **forms})
+        return found["name"], found["identifying_number"]
+
+    assert result(**{form: alex, f"{form}__2": kim}) == ("PASS", "PASS")
+    assert result(**{form: kim}) == ("PASS", "PASS")
+    # A number of nobody on the return, and the name of the other spouse.
+    assert result(**{form: ("Kim Beispiel", "999-88-0003")}) == ("FAIL", "FAIL")
+    assert result(**{form: ("Alex Muster", "999-88-0002")}) == ("FAIL", "PASS")
+    # A person who does not file jointly has no form of the other one.
+    assert result("mfs", **{form: kim})[1] == "FAIL"
+    # Schedule 2 belongs to both, so its number is the first one.
+    assert _names(year, "mfj", {"sched_2": ("Alex Muster & Kim Beispiel", "999-88-0002")})["identifying_number"] == "FAIL"
+
+
+def test_two_federal_returns_are_of_two_persons():
+    items = [_item(2025, "f1040", {"name.first": first, "name.last": "Muster", "identifying_number": number}).model_copy(
+        update={"form_key": key}) for key, first, number in (("f1040", "Alex", "999-88-0001"), ("f1040_2", "Kim", "999-88-0002"))]
+    found = {check.field: check for check in verify_filing(items).identity}
+    assert found["identifying_number"].status == "SKIPPED"
+    assert "Verify each federal return in a call of its own" in found["identifying_number"].detail

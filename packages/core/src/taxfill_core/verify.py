@@ -2628,13 +2628,19 @@ def _filing_status(item: FilingItem, fields: Mapping[str, str]) -> str | None:
     return selected[0] if len(selected) == 1 else None
 
 
+def _several_returns_of_a_year(items: Sequence[FilingItem]) -> bool:
+    """Two Forms 1040 of one year, as of two spouses who file apart. A Form 1040 beside a Form 1040-NR can be one person's year with
+    two residencies."""
+    mains = [(i.pack.tax_year, _form_code(i.pack)) for i in items if _form_code(i.pack) in (_F1040_CODE, _F1040NR_CODE)]
+    return len(set(mains)) < len(mains)
+
+
 def _of_one_of_several(
     check: CrossFormCheck, returns: list[list[FilingItem]] | None, items: Sequence[FilingItem],
 ) -> CrossFormCheck:
     """A failure in a filing with several federal returns of one year is none: 'f8949_2' is the second page of one person or
     the form of the other one, and the keys do not tell which."""
-    mains = [(i.pack.tax_year, _form_code(i.pack)) for i in items if _form_code(i.pack) in (_F1040_CODE, _F1040NR_CODE)]
-    if check.status != FAIL or returns is not None and len(set(mains)) == len(mains):
+    if check.status != FAIL or returns is not None and not _several_returns_of_a_year(items):
         return check
     return check.model_copy(update={"status": SKIPPED, "detail": (
         f"{check.form_key}: not checked, because this filing has several federal returns and the form_keys do not tell for sure "
@@ -3185,6 +3191,43 @@ def _first_and_initial(value: str) -> tuple[str, str]:
     return " ".join(words), ""
 
 
+def _forms_of_one_spouse(items: Sequence[FilingItem], fields_by_key: Mapping[str, Mapping[str, str]]) -> set[tuple[str, str]]:
+    """The (form_key, line) of the name and number on the Schedules C and SE of a joint return that are those of one spouse.
+
+    "Show the name of the spouse with self-employment income on Schedule SE. If both spouses have self-employment income, each must
+    file a separate Schedule SE" (its instructions, 2023-2026); Schedule C asks for the "Name of proprietor". The other forms
+    carry both names and the first number, so these are held against the persons on Form 1040: the number has to be that of one of
+    them, and the name has to have the first and last name of the same one."""
+    returns = [item for item in items if _form_code(item.pack) == _F1040_CODE]
+    if len(returns) != 1:
+        return set()
+
+    def text(item: FilingItem, line: str) -> str:
+        field = next((f for f in item.pack.fields if f.line == line), None)
+        return (_lookup_raw(item.pack, field, fields_by_key[item.form_key]) or "").strip() if field else ""
+
+    main = returns[0]
+    joint = next((f for f in main.pack.fields if f.line == "filing_status.mfj"), None)
+    if joint is None or not _checkbox_member_selected(main.pack, joint, fields_by_key[main.form_key]):
+        return set()
+    persons = [(text(main, number).replace("-", "").replace(" ", ""), text(main, first), text(main, last)) for number, first, last in (
+        ("identifying_number", "name.first", "name.last"),
+        ("spouse.identifying_number", "spouse.first_name", "spouse.last_name"))]
+    found: set[tuple[str, str]] = set()
+    for item in items:
+        if item.pack.tax_year != main.pack.tax_year or item.pack.form not in ("Schedule C (Form 1040)", "Schedule SE (Form 1040)"):
+            continue
+        digits = text(item, "identifying_number").replace("-", "").replace(" ", "")
+        person = next((p for p in persons if digits and p[0] == digits), None)
+        if person is None:
+            continue
+        found.add((item.form_key, "identifying_number"))
+        words = [part.casefold().replace(".", " ").replace(",", " ").split() for part in (*person[1:], text(item, "name"))]
+        if words[0] and words[1] and {words[0][0], *words[1]} <= set(words[2]):
+            found.add((item.form_key, "name"))
+    return found
+
+
 def _identity_checks(
     items: Sequence[FilingItem],
     fields_by_key: Mapping[str, Mapping[str, str]],
@@ -3197,7 +3240,9 @@ def _identity_checks(
                 identity_names.append(name)
 
     checks: list[IdentityCheck] = []
+    one_spouse = _forms_of_one_spouse(items, fields_by_key)
     for name in identity_names:
+        of_a_spouse: dict[str, str] = {}
         values_by_form: dict[str, str] = {}
         initials_by_form: dict[str, str] = {}  # JW2c: the separate middle initial, for packs that map one
         units_by_form: dict[str, str] = {}  # JW2c: the separate unit box(es) beside a street line
@@ -3252,7 +3297,15 @@ def _identity_checks(
                 # here (Phase K JK27, found by the journey-2 golden). A filled value is still compared.
                 blank_by_rule.append(item.form_key)
                 continue
+            if (item.form_key, name) in one_spouse:
+                of_a_spouse[item.form_key] = value
+                continue
             values_by_form[item.form_key] = value
+        if of_a_spouse and not values_by_form:
+            checks.append(IdentityCheck(
+                field=name, status=PASS, values=of_a_spouse,
+                detail=f"identity field '{name}': {', '.join(of_a_spouse)} name(s) one of the two persons on Form 1040"))
+            continue
         if not values_by_form and blank_by_rule:
             checks.append(
                 IdentityCheck(
@@ -5058,7 +5111,12 @@ def verify_filing(
     cross_form_checks.extend(_amended_return_checks(filing_items, fields_by_key, values_by_key))
     # P-045: the 2025 'Other' entry line — dual-status labels, and "Amended" on a paper 1040-X's corrected 1040-NR.
     cross_form_checks.extend(_other_entry_checks(filing_items, fields_by_key))
-    identity_checks = _identity_checks(filing_items, fields_by_key)
+    identity_checks = [
+        check.model_copy(update={"status": SKIPPED, "detail": (
+            f"this filing has several federal returns of one year, which can be those of two persons. Verify each federal return "
+            f"in a call of its own. Read as one person: {check.detail}")})
+        if check.status == FAIL and len(set(check.values.values())) > 1 and _several_returns_of_a_year(filing_items) else check
+        for check in _identity_checks(filing_items, fields_by_key)]
     if confirmed_current_address is not None:
         identity_checks.extend(
             _confirmed_address_checks(
