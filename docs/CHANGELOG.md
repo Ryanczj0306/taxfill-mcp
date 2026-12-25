@@ -710,6 +710,11 @@ person checks, signs and files.
   child, $5,375 before). Who paid for nobody else was told that the person is not on the list. Now the return is worked out with a
   note: $4,175 back, or $3,575 with $5,000 of the employer's care benefits in box 10, all of them taxed.
   What to do: open the check again if it stopped there.
+- **A foster child or a grandchild makes nobody a qualifying surviving spouse.** The law wants a son, daughter or stepchild (IRC
+  2(a)(1)(B)(i); Pub. 501 (2025), p. 11). The web app asks for that already. In a profile that an AI agent wrote, a yes to
+  `maintained_home_for_dependent_child` was enough. The return calculator now looks at the list of dependents too. With $60,000 of
+  wages and a foster child: head of household, $4,175 back instead of $5,254.
+  What to do: check the filing status of a 2024 or 2025 return if this is you.
 
 ### Not in this release
 

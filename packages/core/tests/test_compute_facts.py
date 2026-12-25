@@ -288,6 +288,20 @@ def test_nobody_who_was_a_nonresident_is_head_of_household(household, joint, res
     assert allowed_statuses(profile, 2025, joint) == resident and allowed_statuses(profile, 2025, joint, True) == abroad
 
 
+@pytest.mark.parametrize("relationship,status", [
+    ("child", "qualifying_surviving_spouse"), ("stepchild", "qualifying_surviving_spouse"), ("Daughter", "qualifying_surviving_spouse"),
+    ("foster_child", "head_of_household"), ("grandchild", "head_of_household"),
+])
+def test_a_yes_about_the_home_of_a_foster_child_makes_no_surviving_spouse(relationship, status):
+    # "A child or stepchild (not a foster child)": Pub. 501 (2025), p. 11; IRC 2(a)(1)(B)(i). Another program wrote this profile.
+    profile = Profile.model_validate({**plain()[0], "household": {
+        "marital_status": a("widowed"), "spouse_death_year": a(2024), "maintained_home_for_dependent_child": a(True),
+        "dependents": [{**ROW, "relationship": relationship, "dob": "2016-05-05"}]}})
+    said = {"dependent_1.lived_with_you": True, "dependent_1.placed_by_agency": True, "dependent_1.can_be_claimed": True,
+            "taxpayer.paid_home_cost": True}
+    assert allowed_statuses(profile, 2025, answers=said) == (status,)
+
+
 def test_a_nonresidents_status_needs_no_answer_about_a_home(save):
     profile, interview = plain()
     alien(profile, interview, [("F-1", "student", "2022-08-15", None)], entry="2022-08-15")

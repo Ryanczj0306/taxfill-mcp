@@ -446,6 +446,9 @@ def allowed_statuses(
     # Pub 501 (2025): a surviving spouse for the two years after the year of death, with a dependent child at home.
     if marital == "widowed" and year - 2 <= _of_household(profile, "spouse_death_year") < year:
         kept = _of_household(profile, "maintained_home_for_dependent_child") if told else None
+        if kept and listed and not any(
+                people.may_be_child(answers.get(f"dependent_{i}.relation") or d.relationship) for i, d in enumerate(listed, 1)):
+            kept = None  # the yes was about somebody else on the list
         if kept is None:
             kept = people.surviving_child(look(), ask)
         if kept is None:
