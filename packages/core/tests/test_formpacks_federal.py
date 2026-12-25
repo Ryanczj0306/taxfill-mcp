@@ -1975,7 +1975,7 @@ def test_jt5c_the_8843_and_schedule_a_nr_drafts():
     assert {pf.line for pf in old.fields if pf.line.startswith("7.")} == {f"7.{y}" for y in range(2019, 2025)}
     sa = _fed_pack(2026, "sched_a_nr")
     assert draft_created(sa) == "5/18/26"
-    assert "1b == min(1a, 40400)" in sa.relations            # the draft's "$40,400" (2025: $40,000)
+    assert "1b == min(1b, 1a, 40400)" in sa.relations        # the draft's "$40,400" (2025: $40,000)
 
 
 def test_the_2025_schedule_c_27a_27b_keys_follow_the_printed_rows():

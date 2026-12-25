@@ -308,7 +308,10 @@ person checks, signs and files.
   - Schedule A (Form 1040), TY2023-2026: line 2 is held against the adjusted gross income when it is filled in. A total that
     is not the deduction on Form 1040 gives a note and no failure; it is right for somebody who took the standard deduction
     and attaches the schedule to a California return.
-  - Schedule A (Form 1040-NR), line 1b, is held against the limit of the filing status and the income.
+  - Schedule A (Form 1040-NR), line 1b, is held against the limit of the filing status and the income. The form's own check knew
+    the largest limit only ($10,000, in TY2025 $40,000, in the TY2026 draft $40,400) and failed every married person with a
+    separate return who took half of it, which is right. If you raised line 1b because of it, put it back. `verify_form` on the
+    schedule alone now refuses only more than the largest limit.
   - What cannot be checked is listed as skipped, with the reason and what to compare by hand.
 - **Corrected: the federal income on a state return, in `verify_filing`.** For TY2023-2026 the check held it against Form 1040
   even when the state wants another amount, and asked you to put that amount on the state form. If you followed it, look at the

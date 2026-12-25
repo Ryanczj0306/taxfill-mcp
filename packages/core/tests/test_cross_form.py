@@ -16,6 +16,7 @@ from taxfill_core.cross_form import of_two_returns, usual_key
 from taxfill_core.discovery import load_form_pack
 from taxfill_core.schemas.formpack import load_pack
 from taxfill_core.verify import FilingItem, qualified_field_name, verify_filing
+from taxfill_core.verify import relations as verify_relations
 
 FORMPACKS = Path(__file__).resolve().parents[3] / "formpacks"
 YEARS = (2023, 2024, 2025, 2026)
@@ -422,6 +423,19 @@ def test_the_limit_on_state_taxes_without_a_filing_status(year):
     assert result(60_000, whole) == result(60_000, half) == "SKIPPED"
     assert result(60_000, whole + 1) == result(60_000, half + 1) == "FAIL"
     assert (result(4000, 4000), result(4000, 3000)) == ("PASS", "FAIL")
+
+
+@pytest.mark.parametrize(("year", "limit"), [(2023, 10_000), (2024, 10_000), (2025, 40_000), (2026, 40_400)])
+def test_the_schedule_alone_only_knows_the_largest_limit_on_state_taxes(year, limit):
+    """A married person who files a separate return may take half of it, and the schedule does not say who that is."""
+    pack = _pack("sched_a_nr", year)
+
+    def result(paid, taken):
+        (check,) = [c for c in verify_relations(pack, {"1a": paid, "1b": taken}) if c.relation.startswith("1b ==")]
+        return check.status
+
+    assert result(60_000, limit) == result(60_000, limit // 2) == result(4000, 4000) == "PASS"
+    assert result(60_000, limit + 1) == result(4000, 5000) == "FAIL"
 
 
 def test_one_limit_on_state_taxes_for_both_parts_of_the_year():
