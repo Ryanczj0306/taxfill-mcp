@@ -42,7 +42,7 @@ from itertools import groupby
 from typing import Any, Literal, NamedTuple
 
 from taxfill_core import calc, residency
-from taxfill_core.checkup import AmendmentDraft, _Filed  # _Filed: private in core, how a filed line is read
+from taxfill_core.checkup import AmendmentDraft, _Filed, _relation  # private in core: a filed line, and the sum it prints
 from taxfill_core.compute import nonresident
 from taxfill_core.compute.common import RELATIONS
 from taxfill_core.compute.engine import money
@@ -576,6 +576,8 @@ _REASONS = {
     "2b 3b 25b": "I received another Form 1099 after I filed my return.",
     "19 28": "I forgot to claim the child tax credit or the credit for other dependents.",
 }
+_NO_TREATY = ("I did not claim the exemption under article {articles} of the income tax treaty between the United States and "
+              "{treaty} on my original return.")
 _TREATY_NAMES = {"china": "the People's Republic of China", "korea": "the Republic of Korea"}
 # Form 8233, line 14: for a student the statements of Pub. 519 (2025), App. A (pp. 80 and 82), told of a year that is over;
 # for Canada its Art. XV(2)(a).
@@ -1223,9 +1225,24 @@ class _Builder:
             if sum(found.values()) == value:
                 return CellSource(kind="filed" if before else "calculation", op="add" if len(found) > 1 else "copy",
                                   inputs=[Ref(form=form, line=name) for form, name in found or places[:1]])
+            if number not in _X_STEPS:
+                return self.not_typed(places, value)
         op, *reads = _X_STEPS[number]
         dot = f".{column}" if column else ""
         return self.step("subtract" if value < 0 else op, *(f"{n}{dot}" for n in reads))
+
+    def not_typed(self, places: list[tuple[str, str]], value: int) -> CellSource:
+        """An amount of column A whose own line nobody gave: the draft had it from the printed arithmetic, as line 18 of Form
+        1040 from line 16. Its parts are named where they add up to it, and the line itself where it follows some other way."""
+        parts = []
+        for form, line in places:
+            rule = _relation(form, self.year, line) if self.was(form, line) is None else None
+            parts += [(form, name) for name in rule[2]] if rule else [(form, line)]
+        parts = [place for place in parts if self.was(*place)]
+        if sum(self.was(*place) for place in parts) != value:
+            parts = places
+        return CellSource(kind="filed", op="add" if len(parts) > 1 else "copy",
+                          inputs=[Ref(form=form, line=line) for form, line in parts])
 
     def line_of(self, role: str) -> tuple[str, str | None]:
         """"sched3.fuel_tax_credit": the pack, and its line in this year."""
@@ -1295,8 +1312,7 @@ class _Builder:
         out = [_NEW_STATUS] if self.new_status() else []
         if self.is_now(NR, "1k") and not self.was(NR, "1k"):
             articles = [text for line, text in self.entries[OI].items() if line.endswith(".article")]
-            out.append(f"I did not claim the exemption under article {' and '.join(articles)} of the income tax treaty "
-                       f"between the United States and {self.treaty_with()} on my original return.")
+            out.append(_NO_TREATY.format(articles=" and ".join(articles), treaty=self.treaty_with()))
         return out + [text for lines, text in _REASONS.items()
                       if any((self.is_now(self.main, n) or 0) > (self.was(self.main, n) or 0) for n in lines.split())]
 

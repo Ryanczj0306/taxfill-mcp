@@ -466,11 +466,10 @@ def _compared(kept: CheckedCell | None, value: bool | int | str, now: Mapping[Re
     return CellState(state="changed", before=kept.value, changes=changes)
 
 
-def review(packet: Packet, checks: Iterable[PaperCheck], stored: Review, *, acknowledged: Collection[str] = ()) -> Reviewed:
+def review(packet: Packet, checks: Iterable[PaperCheck], stored: Review) -> Reviewed:
     """The state of every cell, how far the person is, and why the paper is still stamped.
 
-    ``checks`` are those of this packet (``Typeset.checks``); what could not be checked proves nothing. ``acknowledged``:
-    codes of ``by_hand`` entries the person has just said they will do, besides those that are stored. An open question that
+    ``checks`` are those of this packet (``Typeset.checks``); what could not be checked proves nothing. An open question that
     may be left empty is no reason for a stamp. Raises ValueError for a packet without the facts its cells rest on."""
     checks, cells = list(checks), _Cells(packet)
     failed, proofs = cells.failed(checks), cells.proofs(checks)
@@ -496,8 +495,7 @@ def review(packet: Packet, checks: Iterable[PaperCheck], stored: Review, *, ackn
         "check_failed": any(check.status == "FAIL" for check in checks),
         "not_checked": any(state in ("open", "changed", "waits") for state in states),
         "question_open": any(q.state == "open" and not q.optional for q in packet.questions),
-        "by_hand_open": any(entry.needed and entry.code not in acknowledged and entry.model_dump(mode="json") not in said
-                            for entry in packet.by_hand),
+        "by_hand_open": any(entry.needed and entry.model_dump(mode="json") not in said for entry in packet.by_hand),
     }
     return Reviewed(
         states={sheet.key: {line: found[sheet.key, line] for line in sheet.cells} for sheet in packet.sheets} | {

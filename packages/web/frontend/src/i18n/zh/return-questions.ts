@@ -172,7 +172,7 @@ export const returnQuestions: Record<keyof typeof english, string> = {
   "q.other_items.option.state_tax_refund": "州所得税的退税",
   "q.other_items.option.social_security": "美国社会安全福利金",
   "q.other_items.option.retirement_distribution": "从退休账户、IRA、养老金或年金里取钱",
-  "q.other_items.option.disability_pension": "残障养老金",
+  "q.other_items.option.disability_pension": "残疾养老金",
   "q.other_items.option.taxable_scholarship": "用来付房租、伙食等生活费的奖学金或津贴",
   "q.other_items.option.taxable_scholarship.hint": "用来付学费和必需书本的部分，一般不用交税。",
   "q.other_items.option.gambling_or_prizes": "赌博赢钱、奖品或奖金",
@@ -519,7 +519,7 @@ export const returnQuestions: Record<keyof typeof english, string> = {
   "q.any_w2.name": "{year} 年的 W-2 表",
   "q.any_w2.prompt": "你有没有收到 {year} 年的 W-2 表？",
   "q.any_w2.help": "雇主会在第二年一月寄出，上面写着全年的工资。按税收协定免税的工资，以及很多奖学金，写在 Form 1042-S 上。",
-  "q.any_w2.why": "TaxFill 根据 W-2 上的工资计算非税务居民的报税表。没有 W-2 时，仍然可以做其他检查。",
+  "q.any_w2.why": "TaxFill 根据 W-2 上的工资计算非税务居民的报税表。没有 W-2 就算不出数字。",
 
   // The year split in two
   "q.nonresident_period_wages.name": "成为税务居民之前的工资",

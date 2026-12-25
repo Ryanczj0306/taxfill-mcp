@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { useI18n, type MessageKey } from "@/i18n";
 import type { Citation } from "@/lib/api";
 import { safeUrl } from "@/lib/format";
-import { backPath, hasStayed, Link, type Back } from "@/lib/router";
+import { backPage, backPath, hasStayed, Link, type Back } from "@/lib/router";
 import { errorText } from "@/lib/text";
 
 export function PageHeader({ title, intro, aside }: { title: string; intro?: string; aside?: ReactNode }) {
@@ -58,9 +58,24 @@ export function LoadingText() {
 }
 
 // Official titles can run to a paragraph. The part before the first bracket or colon names the document.
-function shortTitle(title: string): string {
+export function shortTitle(title: string): string {
   const cut = title.length > 70 ? [...title.matchAll(/,? \(|: /g)].find((m) => m.index > 20)?.index : undefined;
   return title.slice(0, cut);
+}
+
+/** A page on the internet, in a tab of its own. */
+export function OutsideLink({ url, children }: { url: string; children: ReactNode }) {
+  const { t } = useI18n();
+  return (
+    <a href={url} target="_blank" rel="noreferrer noopener" className="inline-flex py-1 text-accent underline underline-offset-2 hover:text-accent-hover">
+      {/* One child: the number of a list then stands beside its first line. */}
+      <span>
+        {children}
+        <ExternalLink aria-hidden="true" className="ml-1 inline size-3.5" />
+        <span className="sr-only"> {t("common.new_tab")}</span>
+      </span>
+    </a>
+  );
 }
 
 export function Sources({ citations }: { citations: Citation[] | null | undefined }) {
@@ -76,16 +91,9 @@ export function Sources({ citations }: { citations: Citation[] | null | undefine
       <ul>
         {links.map((c) => (
           <li key={c.url + c.title}>
-            <a
-              href={c.url}
-              target="_blank"
-              rel="noreferrer noopener"
-              className="inline-block py-1 text-accent underline underline-offset-2 hover:text-accent-hover"
-            >
+            <OutsideLink url={c.url}>
               <span lang="en" className="wrap-anywhere">{shortTitle(c.title)}</span>
-              <ExternalLink aria-hidden="true" className="ml-1 inline size-3.5" />
-              <span className="sr-only"> {t("common.new_tab")}</span>
-            </a>
+            </OutsideLink>
           </li>
         ))}
       </ul>
@@ -115,10 +123,13 @@ export function ArrowText({ children }: { children: ReactNode }) {
   );
 }
 
-const BACK_NAME: Record<Back, MessageKey> = {
+const BACK_NAME: Record<ReturnType<typeof backPage>, MessageKey> = {
   questions: "checkup.part.questions",
   results: "checkup.part.results",
   draft: "amendment.title",
+  calculation: "nav.calculation",
+  forms: "nav.forms",
+  export: "nav.export",
 };
 /** The link above a page's heading. With `back` it leads to the page that sent the person here for one thing. */
 export function UpLink({ id, back, to, children }: { id: string; back?: Back; to: string; children: ReactNode }) {
@@ -129,7 +140,7 @@ export function UpLink({ id, back, to, children }: { id: string; back?: Back; to
       className="mb-4 inline-flex items-center gap-1.5 py-1 text-small text-accent underline-offset-4 hover:underline"
     >
       <ArrowLeft aria-hidden="true" className="size-4" />
-      {back ? t("way.back", { place: t(BACK_NAME[back]) }) : children}
+      {back ? t("way.back", { place: t(BACK_NAME[backPage(back)]) }) : children}
     </Link>
   );
 }
@@ -140,7 +151,7 @@ export function useWay(id: string, back: Back | undefined) {
   const { t } = useI18n();
   return (to: string, part: MessageKey): Way =>
     back
-      ? { to: backPath(id, back), text: t("way.back", { place: t(BACK_NAME[back]) }), back: true }
+      ? { to: backPath(id, back), text: t("way.back", { place: t(BACK_NAME[backPage(back)]) }), back: true }
       : { to, text: t("interview.next", { title: t(part) }) };
 }
 export function WayText({ way }: { way: Way }) {

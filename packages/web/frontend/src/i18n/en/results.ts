@@ -195,7 +195,6 @@ export const results = {
   "results.line.number": "line {line}",
 
   // The amendment draft
-  "amendment.back": "Back to the results",
   "amendment.none": "TaxFill cannot make this draft",
   "amendment.busy": "Working out the draft…",
   "amendment.failed": "The draft could not be made",
@@ -230,10 +229,9 @@ export const results = {
     "One question is still open: whether you claim the tax treaty. This draft does not use it, and a claim would change the amounts.",
   "amendment.steps": "If you decide to amend, in this order",
   "amendment.step.check": "Check the new figures against your papers and your copy of the return.",
-  "amendment.step.fill":
-    "Fill in Form 1040-X from irs.gov with the amounts below, explain the change in your own words, and sign it.",
-  "amendment.step.fill_new":
-    "Fill in page 1 of Form 1040-X, without amounts, and a whole new {form} with the amounts below. Explain the change in your own words, and sign.",
+  "amendment.step.fill": "Open the forms: TaxFill fills in Form 1040-X with these amounts. Explain the change in your own words, look at every place, print it, and sign it.",
+  "amendment.step.fill_new": "Open the forms: TaxFill fills in page 1 of Form 1040-X, without amounts, and a whole new {form} with the amounts below. Explain the change in your own words, look at every place, print it, and sign it.",
+  "amendment.to_forms": "Open the forms for amending",
   "amendment.step.both_sign": "On a joint return, both of you sign.",
   "amendment.step.attach":
     "Attach a completed {form} with the new figures, every form or schedule that is new or changes, and the papers behind the change.",

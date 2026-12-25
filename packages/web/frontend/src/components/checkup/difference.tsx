@@ -13,8 +13,10 @@ const DEPTH = 12;
 /** From this step back, a phone has no room left to move the next one in. */
 const FLAT = 3;
 
-type Computed = Map<string, { amount: string; source: Source | null }>;
-const linesOf = (view: CheckupView): Computed =>
+/** The figures of a checkup or of a new return. */
+type Figures = Pick<CheckupView, "computed">;
+export type Computed = Map<string, { amount: string; source: Source | null }>;
+export const linesOf = (view: Figures): Computed =>
   new Map(
     Object.entries(view.computed?.forms ?? {}).flatMap(([form, lines]) =>
       lines.map(({ line, amount, source }) => [`${form}.${line}`, { amount, source }] as const),
@@ -22,7 +24,7 @@ const linesOf = (view: CheckupView): Computed =>
   );
 /** The step of a line that is 0 only because nobody has said yet whether the treaty is claimed. */
 const WAITING = "waiting";
-const stepOf = (source: Source, { reasons }: LineDiff): Source =>
+export const stepOf = (source: Source, { reasons }: LineDiff): Source =>
   source.op === "not_due" && reasons.some((r) => r.params.answered === false) ? { ...source, op: WAITING } : source;
 
 /** Where differences start, each with the lines that differ only because of it. `others` follow from several of them. */
@@ -38,7 +40,7 @@ export function byCause(diffs: LineDiff[]): { roots: { diff: LineDiff; followers
 }
 
 /** The documents and answers a line rests on, and the first sources met on the way to them. */
-function behind(diff: LineDiff, computed: Computed, view: CheckupView) {
+export function behind(diff: LineDiff, computed: Computed, view: CheckupView) {
   const leaves = new Map<string, Ref>();
   const seen = new Set<string>();
   let citations = diff.source?.citations ?? [];
@@ -172,7 +174,7 @@ function Details({ diff, small, ...shared }: Shared & { diff: LineDiff; small: b
 type Walk = { words: Words; computed: Computed; depth: number };
 
 /** One step, and under each line it takes the step that made that line. */
-function Step({ words, computed, source, depth }: Walk & { source: Source }) {
+export function Step({ words, computed, source, depth }: Walk & { source: Source }) {
   const lines = source.inputs.filter((ref) => ref.line);
   const leaves = source.inputs.filter((ref) => !ref.line);
   return (
@@ -214,7 +216,7 @@ function StepLine({ words, computed, at, depth }: Walk & { at: Ref }) {
 }
 
 /** Every line of the new figures, each with its steps: for a return on another form there are no lines to compare. */
-export function AllLines({ words, view }: { words: Words; view: CheckupView }) {
+export function AllLines({ words, view }: { words: Words; view: Figures }) {
   const computed = useMemo(() => linesOf(view), [view]);
   return (
     <div className="space-y-5 rounded-xl bg-sunken p-4 text-small sm:p-5">

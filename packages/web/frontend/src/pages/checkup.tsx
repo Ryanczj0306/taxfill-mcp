@@ -14,6 +14,7 @@ import { draftsIn } from "@/lib/document-drafts";
 import { filedDrafts, historyDrafts } from "@/lib/filed";
 import { interviewStore, keyOf as keyOfAnswer, useInterview } from "@/lib/interview-store";
 import { afterSaving, returnQuestionStore } from "@/lib/return-questions";
+import { reportPath } from "@/lib/router";
 import { BackToReturn } from "@/pages/interview";
 
 const loadResults = afterSaving(api.checkup);
@@ -115,12 +116,13 @@ function Results({ id, view, words, line }: { id: string; view: CheckupView; wor
           {view.checked.length > 0 && fold("checkup-checked", "results.checked.title", result.checked, <Checked {...both} />)}
         </div>
       </div>
+      {view.filed && <GoLink go={{ to: reportPath(id), text: t("report.open") }} />}
     </div>
   );
 }
 
 /** What was typed on another page and has not reached the server: the results below know nothing of it. */
-function Unsaved({ words, id }: { words: Words; id: string }) {
+export function Unsaved({ words, id }: { words: Words; id: string }) {
   const [answer] = interviewStore(id).stuck();
   const pages = [
     answer !== undefined && words.questionLink(keyOfAnswer(answer)),

@@ -4,12 +4,12 @@ import { useApp, useReturns } from "@/app-context";
 import { ArrowText, ErrorNote, LoadingText, PageHeader, UpLink } from "@/components/common";
 import { CreateReturnDialog, DeleteReturnDialog, ReturnButton, useCreateReturn } from "@/components/return-dialogs";
 import { EstimateBadge, ReturnList, ReturnListSkeleton } from "@/components/return-list";
-import { canCheck, checkupYear } from "@/components/only-checkup";
+import { checkupYear, hasFigures } from "@/components/only-checkup";
 import { ReturnProgress } from "@/components/return-overview";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardTitle } from "@/components/ui/card";
-import { useI18n, type MessageKey } from "@/i18n";
+import { useI18n } from "@/i18n";
 import type { ReturnRow } from "@/lib/api";
 import { formatDate } from "@/lib/format";
 import { Link, navigate } from "@/lib/router";
@@ -88,14 +88,14 @@ export function ReturnPage({ id }: { id: string }) {
   );
 }
 
-/** The way to the checkup of a year, behind the sentence that says what it is for. */
-function ToCheckup({ year, why }: { year: number; why: MessageKey }) {
+/** The way to the checkup, for somebody who has filed already. */
+function ToCheckup({ year }: { year: number }) {
   const { t } = useI18n();
   const creating = useCreateReturn();
   return (
     <div className="text-small">
       <p className="flex flex-wrap items-center gap-x-1">
-        <span className="text-muted">{t(why, { year })}</span>
+        <span className="text-muted">{t("return.already_filed", { year })}</span>
         <ReturnButton year={year} kind="checkup" creating={creating} variant="ghost" className="-ml-2 px-2 text-accent">
           {() => <ArrowText>{t("kind.checkup", { year })}</ArrowText>}
         </ReturnButton>
@@ -110,10 +110,7 @@ function ReturnDetail({ row }: { row: ReturnRow }) {
   const { app } = useApp();
   const [deleting, setDeleting] = useState(false);
   const estimate = app.years.some((y) => y.year === row.year && y.status === "planning_only");
-  const checkup = canCheck(app, row);
   const latest = checkupYear(app);
-  // Amended in the checkup of that year: this record has nothing more to come.
-  const elsewhere = row.kind === "amend" && canCheck(app, { kind: "checkup", year: row.year });
   return (
     <>
       <UpLink id={row.id} to="/returns">
@@ -143,23 +140,10 @@ function ReturnDetail({ row }: { row: ReturnRow }) {
           </dl>
           <EstimateBadge year={row.year} />
         </div>
-        {estimate && <Alert>{t("return.estimate")}</Alert>}
-        {row.kind === "new" && latest !== undefined && <ToCheckup year={latest} why="return.already_filed" />}
-        {elsewhere && <ToCheckup year={row.year} why="home.amend.use_checkup" />}
-        <ReturnProgress id={row.id} checkup={checkup} />
-        {checkup ? (
-          <p className="text-small text-muted">{t("checkup.draft")}</p>
-        ) : (
-          <>
-            {!elsewhere && (
-              <Card className="space-y-2 bg-transparent">
-                <CardTitle>{t("return.later")}</CardTitle>
-                <p className="text-muted">{t(`return.later.${row.kind}`)}</p>
-              </Card>
-            )}
-            <p className="text-small text-muted">{t("return.none_yet")}</p>
-          </>
-        )}
+        {estimate && <Alert>{t("return.estimate", { year: row.year })}</Alert>}
+        {row.kind === "new" && latest !== undefined && <ToCheckup year={latest} />}
+        <ReturnProgress row={row} />
+        <p className="text-small text-muted">{t(hasFigures(app, row) ? "checkup.draft" : "return.none_yet")}</p>
       </div>
       <DeleteReturnDialog
         row={deleting ? row : undefined}

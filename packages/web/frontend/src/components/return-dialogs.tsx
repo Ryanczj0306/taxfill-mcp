@@ -2,21 +2,23 @@ import { useEffect, useId, useState, type ComponentProps, type FormEvent, type R
 import { useApp } from "@/app-context";
 import { BulletList, ErrorNote } from "@/components/common";
 import { Field, Select } from "@/components/fields";
+import { forgetPictures } from "@/components/forms/picture";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { useI18n } from "@/i18n";
 import { api, ApiError, type ReturnKind, type ReturnRow, type YearInfo } from "@/lib/api";
 import { forgetDrafts } from "@/lib/drafts";
 import { forgetInterviews } from "@/lib/interview-store";
+import { forgetPaper } from "@/lib/paper-questions";
 import { forgetReturnQuestions } from "@/lib/return-questions";
 import { Link, navigate, returnPath } from "@/lib/router";
 import { returnTitle } from "@/lib/text";
 
 const KINDS = ["new", "checkup", "amend"] as const;
 
-/** A year with estimates only has no filed return, so there is nothing to check or amend. */
+/** The years with something to do here. One with estimates only has no filed return, so there is nothing to check or amend. */
 export function yearsFor(kind: ReturnKind, years: YearInfo[]): YearInfo[] {
-  return years.filter((y) => kind === "new" || y.status === "filing").sort((a, b) => b.year - a.year);
+  return years.filter((y) => (kind === "new" ? y.goal || y.status === "planning_only" : y.checkup === true)).sort((a, b) => b.year - a.year);
 }
 
 export function useCreateReturn() {
@@ -105,17 +107,14 @@ function CreateForm({ initialKind, onClose }: { initialKind: ReturnKind; onClose
   const { create, busy, error } = useCreateReturn();
   const years = yearsFor(kind, app.years);
   const year = years.some((y) => y.year === picked) ? picked : years[0]?.year;
-  const checkable = years.find((y) => y.year === year)?.checkup === true;
-  // The draft of Form 1040-X comes out of the checkup, so such a year is amended there.
-  const instead = kind === "amend" && checkable;
-  const named = { year: year ?? "" };
-  const started = returns.rows?.find((row) => row.year === year && row.kind === "checkup");
+  const started = (of: ReturnKind) => returns.rows?.find((row) => row.year === year && row.kind === of);
+  // A checkup can make the amended return too: nobody has to type the same return again.
+  const same = started(kind);
+  const there = same ?? (kind === "amend" ? started("checkup") : undefined);
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    if (year === undefined || busy) return;
-    if (instead && started) navigate(returnPath(started.id));
-    else void create(year, instead ? "checkup" : kind);
+    if (year !== undefined && !busy) void create(year, kind);
   };
   return (
     <form onSubmit={submit} className="space-y-5">
@@ -143,11 +142,7 @@ function CreateForm({ initialKind, onClose }: { initialKind: ReturnKind; onClose
             </label>
           ))}
         </div>
-        {instead ? (
-          <p className="mt-2 text-small">{t("home.amend.use_checkup", named)}</p>
-        ) : (
-          !(kind === "checkup" && checkable) && <p className="mt-2 text-fine text-muted">{t("home.not_built")}</p>
-        )}
+        {kind === "amend" && <p className="mt-2 text-small">{t("create.amend_ready")}</p>}
       </fieldset>
       <Field label={t("create.year")} hint={t("create.year_hint")}>
         {(ids) => (
@@ -160,13 +155,22 @@ function CreateForm({ initialKind, onClose }: { initialKind: ReturnKind; onClose
           </Select>
         )}
       </Field>
+      {years.length < app.years.length && <p className="text-fine text-muted">{t("create.years_only", { years: years.map((y) => y.year).join(t("list.separator")) })}</p>}
+      {there && (
+        <div className="rounded-xl bg-accent-soft px-4 py-3 text-small">
+          <p>{t(same ? "create.there" : "create.there_checkup", { title: returnTitle(t, there) })}</p>
+          <Link to={returnPath(there.id)} className="inline-block py-2 text-accent underline underline-offset-4">
+            {t("create.open", { title: returnTitle(t, there) })}
+          </Link>
+        </div>
+      )}
       {error !== undefined && <ErrorNote error={error} />}
       <div className="flex flex-wrap justify-end gap-3">
         <Button variant="outline" onClick={onClose}>
           {t("common.cancel")}
         </Button>
         <Button type="submit" disabled={busy || year === undefined}>
-          {t(busy ? "create.busy" : instead ? "create.open_checkup" : "create.submit", named)}
+          {t(busy ? "create.busy" : there ? "create.another" : "create.submit")}
         </Button>
       </div>
     </form>
@@ -210,6 +214,8 @@ export function DeleteReturnDialog({
       // Not before: a page of this return that is still open would read its answers once more.
       forgetInterviews(row.id);
       forgetReturnQuestions(row.id);
+      forgetPaper(row.id);
+      forgetPictures();
       onClose();
       onDeleted();
       announce(t("returns.deleted", { title: returnTitle(t, row) }));

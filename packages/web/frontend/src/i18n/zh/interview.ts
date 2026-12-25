@@ -12,7 +12,7 @@ export const interview: Record<keyof typeof english, string> = {
   "interview.answer_now": "现在回答",
   "interview.back": "上一步",
   "interview.next": "下一步：{title}",
-  "way.back": "回到“{place}”",
+  "way.back": "返回“{place}”",
   "interview.go_anyway": "先不保存这些，继续",
   "interview.load_failed": "没能加载你的回答",
   "interview.save.auto": "回答会自动保存",

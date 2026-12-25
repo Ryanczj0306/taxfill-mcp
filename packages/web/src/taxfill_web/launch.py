@@ -30,8 +30,9 @@ class Server(uvicorn.Server):
         ))
 
     async def shutdown(self, sockets: list[socket.socket] | None = None) -> None:
-        """Ctrl+C also ends a file that is being read and a form that is being downloaded."""
-        for work in (self.config.app.state.reading, self.config.app.state.downloading):
+        """Ctrl+C also ends a file that is being read, a form that is being downloaded and forms that are typeset."""
+        state = self.config.app.state
+        for work in (state.reading, state.downloading, state.printing):
             work.stop()
         await super().shutdown(sockets)
 

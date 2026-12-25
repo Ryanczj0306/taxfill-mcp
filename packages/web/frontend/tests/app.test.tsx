@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, test, vi } from "vitest";
 import { App } from "../src/app";
 import { en } from "../src/i18n/en";
+import { translate, type MessageKey, type Params } from "../src/i18n";
 import { zh } from "../src/i18n/zh";
 import type { ReturnRow } from "../src/lib/api";
 import { openSession } from "../src/lib/session";
@@ -36,9 +37,9 @@ beforeEach(() => {
         version: "0.1.0",
         workspace: "~/taxfill-workspace",
         years: [
-          { year: 2026, status: "planning_only" },
-          { year: 2025, status: "filing" },
-          { year: 2024, status: "filing" },
+          { year: 2026, status: "planning_only", checkup: false, goal: null },
+          { year: 2025, status: "filing", checkup: true, goal: "file" },
+          { year: 2024, status: "filing", checkup: false, goal: null },
         ],
       },
     }),
@@ -63,6 +64,7 @@ beforeEach(() => {
   });
 });
 
+const say = (key: MessageKey, params?: Params) => translate("en", key, params);
 const go = (hash: string) => {
   window.location.hash = hash;
 };
@@ -151,15 +153,35 @@ test("the 2026 card creates an estimate-only return and opens it", async () => {
   const title = await heading("2026 return");
   expect(calls.find((c) => c.route === "POST /api/returns")?.body).toEqual({ year: 2026, kind: "new" });
   expect(screen.getByText(en["badge.estimate"])).toBeVisible();
-  expect(screen.getByText(en["return.estimate"])).toBeVisible();
+  expect(screen.getByText(say("return.estimate", { year: 2026 }))).toBeVisible();
   await waitFor(() => expect(title).toHaveFocus());
 });
 
-test("each card, and the create dialog, says what is not built before anything is created", async () => {
+const years = (list: object[]) => {
+  routes["GET /api/app"] = () => ({ body: { version: "0.1.0", workspace: "~/w", years: list } });
+};
+const titles = () => screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent);
+
+test("home has a card for each thing to start, and says before the start what has no figures yet", async () => {
   await open();
-  expect(await screen.findAllByText(en["home.not_built"])).toHaveLength(3);
-  await userEvent.click(screen.getByRole("button", { name: en["home.choose_year"] }));
-  expect(within(screen.getByRole("dialog")).getByText(en["home.not_built"])).toBeVisible();
+  await screen.findByRole("button", { name: "Start: 2025 return" });
+  expect(titles()).toEqual([en["home.practice.title"], "2025 return", "2025 checkup", en["home.amend.title"], "2026 return", en["home.recent"]]);
+  expect(screen.getByText(say("home.new.no_figures", { year: 2026 }))).toBeVisible();
+  expect(screen.getAllByText(en["home.new.ready"])).toHaveLength(1);
+  expect(screen.getByText(en["home.checkup.ready"])).toBeVisible();
+  expect(screen.getByText(en["home.amend.ready"])).toBeVisible();
+});
+
+test("a year that can be estimated comes first, marked as an estimate", async () => {
+  years([
+    { year: 2026, status: "planning_only", checkup: false, goal: "estimate" },
+    { year: 2025, status: "filing", checkup: true, goal: "file" },
+  ]);
+  await open();
+  await screen.findByRole("button", { name: "Start: 2026 return" });
+  expect(titles().slice(1, 5)).toEqual(["2026 return", "2025 checkup", en["home.amend.title"], "2025 return"]);
+  expect(screen.getAllByText(en["badge.estimate"])).toHaveLength(1);
+  expect(screen.queryByText(say("home.new.no_figures", { year: 2026 }))).toBeNull();
 });
 
 test("a card with a return already started goes back to it", async () => {
@@ -169,79 +191,39 @@ test("a card with a return already started goes back to it", async () => {
   expect(link).toHaveAttribute("href", "#/returns/r_1");
 });
 
-/** 2025 can be checked here, as on the real server. */
-const canCheck = () => {
-  routes["GET /api/app"] = () => ({
-    body: {
-      version: "0.1.0",
-      workspace: "~/w",
-      years: [
-        { year: 2026, status: "planning_only", checkup: false },
-        { year: 2025, status: "filing", checkup: true },
-        { year: 2024, status: "filing", checkup: false },
-      ],
-    },
-  });
-};
-test("the checkup card says what to have ready, once a checkup is built", async () => {
+test("amending makes a return of its own, and says when a checkup already holds the return that was sent", async () => {
   await open();
-  await screen.findAllByText(en["home.not_built"]);
-  expect(screen.queryByText(en["home.checkup.ready"])).toBeNull();
-  canCheck();
-  await act(async () => go("#/settings"));
-  cleanup();
-  await open();
-  expect(await screen.findByText(en["home.checkup.ready"])).toBeVisible();
-  // The card of the 2026 return alone: 2025 is amended through the checkup, and its card says so.
-  expect(screen.getAllByText(en["home.not_built"])).toHaveLength(1);
-  expect(screen.getByText(USE_CHECKUP)).toBeVisible();
-});
-
-const USE_CHECKUP = "To amend 2025, use the 2025 checkup. It makes a draft of Form 1040-X.";
-test("amending a year that can be checked leads to its checkup, a new one or the one there is", async () => {
-  canCheck();
-  const amend = async () => {
+  const dialog = async () => {
     await userEvent.click(await screen.findByRole("button", { name: en["home.choose_year"] }));
     return within(screen.getByRole("dialog"));
   };
-  await open();
-  const dialog = await amend();
-  expect(dialog.getByText(USE_CHECKUP)).toBeVisible();
-  // A year without a checkup is still gathered as an amendment.
-  await userEvent.selectOptions(dialog.getByRole("combobox"), "2024");
-  expect(dialog.queryByText(USE_CHECKUP)).toBeNull();
-  expect(dialog.getByRole("button", { name: en["create.submit"] })).toBeEnabled();
-  await userEvent.selectOptions(dialog.getByRole("combobox"), "2025");
-  await userEvent.click(dialog.getByRole("button", { name: "Go to the 2025 checkup" }));
-  await heading("2025 checkup");
-  const made = () => calls.filter((c) => c.route === "POST /api/returns").map((c) => c.body);
-  expect(made()).toEqual([{ year: 2025, kind: "checkup" }]);
-  // Now there is one: the same way leads to it.
-  await act(async () => go("#/"));
-  await userEvent.click((await amend()).getByRole("button", { name: "Go to the 2025 checkup" }));
-  await heading("2025 checkup");
-  expect(window.location.hash).toBe("#/returns/r_new");
-  expect(made()).toHaveLength(1);
-});
-
-test("an amendment of such a year that was started before leads to the checkup too", async () => {
-  canCheck();
-  rows = [row({ id: "r_5", kind: "amend", return_id: "amend-1" }), row({ id: "r_4", year: 2024, kind: "amend", return_id: "amend-1" })];
-  await open("#/returns/r_5");
-  expect(await screen.findByText(USE_CHECKUP)).toBeVisible();
-  expect(screen.getByRole("button", { name: "2025 checkup" })).toBeEnabled();
-  expect(screen.queryByText(en["return.later.amend"])).toBeNull();
-  await act(async () => go("#/returns/r_4"));
-  expect(await screen.findByText(en["return.later.amend"])).toBeVisible();
-  expect(screen.queryByText(USE_CHECKUP)).toBeNull();
+  let shown = await dialog();
+  expect(shown.getByRole("radio", { name: /Amend a filed return/ })).toBeChecked();
+  expect(shown.getByRole("radio", { name: /Amend a filed return/ })).toHaveFocus();
+  expect(shown.getByText(en["create.amend_ready"])).toBeVisible();
+  // Only a year that can be worked out again, and the others by their names.
+  expect(shown.getAllByRole("option").map((o) => o.textContent)).toEqual(["2025"]);
+  expect(shown.getByText(say("create.years_only", { years: "2025" }))).toBeVisible();
+  await userEvent.click(shown.getByRole("button", { name: en["create.submit"] }));
+  await heading("2025 amendment");
+  expect(calls.find((c) => c.route === "POST /api/returns")?.body).toEqual({ year: 2025, kind: "amend" });
+  cleanup();
+  rows = [row()];
+  await open("#/");
+  shown = await dialog();
+  expect(shown.getByText(say("create.there_checkup", { title: "2025 checkup" }))).toBeVisible();
+  expect(shown.getByRole("link", { name: "Open “2025 checkup”" })).toHaveAttribute("href", "#/returns/r_1");
+  expect(shown.getByRole("button", { name: en["create.another"] })).toBeEnabled();
 });
 
 test("the practice run and a 2026 return lead on to one's own checkup, a new one or the one there is", async () => {
+  const real = routes["GET /api/app"]!;
+  years([{ year: 2025, status: "filing", checkup: false, goal: null }]);
   await open("#/practice/4");
   // Not built: the last step leads home.
   expect(await screen.findByRole("link", { name: en["common.back_home"] })).toHaveAttribute("href", "#/");
   cleanup();
-  canCheck();
+  routes["GET /api/app"] = real;
   rows = [row({ id: "r_9", year: 2026, kind: "new", return_id: "default" })];
   await open("#/returns/r_9");
   expect(await screen.findByText("Already filed for 2025 and want it checked?")).toBeVisible();
@@ -253,18 +235,6 @@ test("the practice run and a 2026 return lead on to one's own checkup, a new one
   expect(await screen.findByRole("link", { name: "Check my own 2025 return" })).toHaveAttribute("href", "#/returns/r_new");
   await act(async () => go("#/returns/r_9"));
   expect(await screen.findByRole("link", { name: "2025 checkup" })).toHaveAttribute("href", "#/returns/r_new");
-});
-
-test("the amendment card asks for a year and offers only years that were filed", async () => {
-  await open();
-  await userEvent.click(screen.getByRole("button", { name: en["home.choose_year"] }));
-  const dialog = screen.getByRole("dialog");
-  expect(within(dialog).getByRole("radio", { name: /Amend a filed return/ })).toBeChecked();
-  expect(within(dialog).getByRole("radio", { name: /Amend a filed return/ })).toHaveFocus();
-  expect(within(dialog).getAllByRole("option").map((o) => o.textContent)).toEqual(["2025", "2024"]);
-  await userEvent.selectOptions(within(dialog).getByRole("combobox"), "2024");
-  await userEvent.click(within(dialog).getByRole("button", { name: en["create.submit"] }));
-  await heading("2024 amendment");
 });
 
 test("a refused create keeps the dialog and explains", async () => {

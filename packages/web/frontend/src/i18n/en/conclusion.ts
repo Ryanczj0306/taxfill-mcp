@@ -20,7 +20,7 @@ export const conclusion = {
   "conclusion.choice_continues.body":
     "An earlier return was filed with the choice to treat both spouses as tax residents (section 6013). That choice goes on in later years until it is ended or suspended, so {year} can be a year as a resident for both. TaxFill does not cover a return with that choice, so it names no form.",
   "conclusion.missing": "What is still needed",
-  "conclusion.missing_record": "Good to add, for a complete record",
+  "conclusion.missing_record": "Still open",
   "conclusion.missing_year": "{name} ({years})",
   "conclusion.spouse_fact": "Your spouse: {name}",
   "conclusion.why": "Why",
@@ -58,8 +58,8 @@ export const conclusion = {
   "limits.spouse": "It does not prepare a spouse’s own split-year return.",
   "limits.other": "Something else in these answers is outside what it covers.",
   "limits.checkup.title": "What comes next",
-  "limits.checkup.body":
-    "The checkup can work out a simple split year, such as one with pay on Forms W-2, and compare it with the return you filed. If something in your situation is outside of that, the results say so. TaxFill does not make the forms or an amendment for a split year. For those, ask a tax professional, or see chapter 6 of Publication 519.",
+  "limits.checkup.body": "TaxFill can work out a simple split year, such as one with pay on Forms W-2, and compare it with the return you filed. If something in your situation is outside of that, the results say so. It does not make an amended return for a split year. For that, ask a tax professional, or see chapter 6 of Publication 519.",
+  "limits.new.body": "TaxFill can work out a simple split year, such as one with pay on Forms W-2, and fill in the forms for both parts. Enter your documents and answer the questions after them. If something in your situation is outside of that, the calculation says so.",
 
   "choice.title": "Choices that may be open to you",
   "choice.yours": "TaxFill explains these and never makes one for you. Nothing is selected.",
@@ -150,16 +150,16 @@ export const conclusion = {
   "reason.not_settled_other": "Something is not settled that this page has no words for. See the official sources.",
 
   "later.title": "What comes later",
-  "later.intro": "These are left out on purpose for now, so there is no need to look for them:",
-  "later.tax_id": "Your Social Security number or ITIN. It is asked when a form is filled, not before.",
-  "later.address": "Your mailing address. It is asked when a form is filled.",
-  "later.bank_account": "A bank account for a refund. You will be able to skip it.",
-  "later.filing_status": "Your filing status, such as Single or Married filing jointly. You choose it once you can compare the amounts.",
+  "later.intro": "These are left out here on purpose, so there is no need to look for them:",
+  "later.tax_id": "Your Social Security number or ITIN. You enter it just before printing, and TaxFill does not keep it.",
+  "later.address": "Your mailing address. You enter it just before printing, and TaxFill does not keep it.",
+  "later.bank_account": "A bank account for a refund. You enter it just before printing, if you want one on the form.",
+  "later.filing_status": "Your filing status, such as Single or Married filing jointly. You choose it when the tax is worked out.",
   "later.section_6013_election": "Whether to treat a nonresident spouse as a resident. This is a choice only the two of you can make.",
-  "later.bank_interest": "What kind of interest you had. It is asked together with the calculation.",
+  "later.bank_interest": "What kind of interest you had. It is asked when the tax is worked out.",
   "later.retirement_savings": "How you split your retirement savings. It belongs to the 2026 estimate.",
   "later.last_year_figures": "A few figures from last year’s return. They belong to the 2026 estimate.",
-  "later.other": "A detail that is needed only when a form is filled.",
+  "later.other": "A detail that is needed only when the tax is worked out or a form is filled.",
 
   "code.other": "Something here needs another look. Code: {code}",
   "code.bad_date": "One of these dates cannot be read.",

@@ -1,0 +1,262 @@
+import { useId, type ReactNode } from "react";
+import { Sources } from "@/components/common";
+import { Amounts, GoLink, LINK, Trio } from "@/components/checkup/parts";
+import type { Ref } from "@/components/checkup/types";
+import { Alert } from "@/components/ui/alert";
+import { keyOr, type MessageKey } from "@/i18n";
+import type { Cell, CellValue, Change, Checked } from "@/lib/forms";
+import { formatMoney, isZero } from "@/lib/format";
+import { checkupPath, Link } from "@/lib/router";
+import { cn } from "@/lib/utils";
+import type { Fact, Facts } from "./facts";
+import { addressOf, leavesOf, PART_II, waitsFor } from "./order";
+
+/** Places named before "and N more". */
+const MANY = 6;
+
+export function Part({ title, children, className }: { title: string; children: ReactNode; className?: string }) {
+  const id = useId();
+  return (
+    <section aria-labelledby={id} className={cn("space-y-1.5", className)}>
+      <h2 id={id} className="font-semibold">
+        {title}
+      </h2>
+      {children}
+    </section>
+  );
+}
+
+/** What a place rests on, one to a row with its amount. A name leads to where it can be looked at or corrected. */
+function FactList({ facts, total, more }: { facts: Fact[]; total?: { name: string; value: string }; more?: string }) {
+  return (
+    <dl className="text-small">
+      {facts.map(({ key, name, value, to }) => (
+        <div key={key} className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-4 border-b border-line last:border-b-0">
+          <dt className="min-w-0">
+            {to ? (
+              <Link to={to} className={cn(LINK, "font-normal")}>
+                {name}
+              </Link>
+            ) : (
+              <span className="block py-2.5">{name}</span>
+            )}
+          </dt>
+          <dd className="max-w-[14rem] text-right tabular-nums wrap-anywhere">{value}</dd>
+        </div>
+      ))}
+      {more && (
+        <div className="py-2 text-muted">
+          <dt>{more}</dt>
+        </div>
+      )}
+      {total && (
+        <div className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-4 border-t border-field py-2 font-semibold">
+          <dt>{total.name}</dt>
+          <dd className="text-right tabular-nums">{total.value}</dd>
+        </div>
+      )}
+    </dl>
+  );
+}
+
+/** The notes that are about one place. All of them stand on the page of all forms too. */
+const NOTES_AT: Record<string, string[]> = {
+  digital_assets_in_figures: ["f1040.digital_assets.yes", "f1040nr.digital_assets.yes"],
+  green_card_without_steps: ["f8843.13.no", "sched_oi.c.no"],
+  treaty_residence_differs: ["sched_oi.b"],
+  expatriation_rules: ["sched_oi.d1.yes", "sched_oi.d2.yes"],
+  itemized_larger_than_standard: ["f1040nr.12"],
+  deductions_not_allowed_for_nonresident: ["f1040nr.12", "sched_a_nr.8"],
+  state_tax_on_exempt_wages_left_out: ["sched_a_nr.1a"],
+  underpayment_penalty_not_figured: ["f1040.37", "f1040nr.37"],
+  capital_loss_left_for_next_year: ["f1040.7a", "f1040nr.7a", "sched_d.21"],
+  child_credit_income_too_high: ["f1040.19"],
+  foreign_tax_credit_not_claimed: ["f1040.20"],
+  schedules_not_changed: ["f1040x.1"],
+};
+const notesAt = (f: Facts, sheet: string, cells: Cell[]) =>
+  f.view.notes.filter(({ code }) => cells.some(({ line }) => NOTES_AT[code]?.includes(addressOf(sheet, line))));
+
+export function Notes({ f, sheet, cells }: { f: Facts; sheet: string; cells: Cell[] }) {
+  const notes = notesAt(f, sheet, cells);
+  if (notes.length === 0) return null;
+  return (
+    <Part title={f.t("forms.notes.here")}>
+      {notes.map((note) => (
+        <p key={note.code}>{f.packetNote(note)}</p>
+      ))}
+    </Part>
+  );
+}
+
+/** What stood there when it was confirmed, and what is another now. */
+export function Changed({ f, kind, now, item }: { f: Facts; kind?: Cell["kind"]; now?: CellValue; item: Checked }) {
+  const { t } = f;
+  if (item.state !== "changed") return null;
+  const before = item.before ?? undefined;
+  const differs = before !== undefined && now !== undefined && String(before) !== String(now);
+  const said = ({ ref, how, before: was, now: is }: Change) => {
+    const what = f.fact(ref, { filed: ref.filed }).name;
+    const [from, to] = [f.plain(was), f.plain(is)];
+    if (how === "added") return t("forms.changed.added", { what });
+    if (how === "removed") return t("forms.changed.removed", { what });
+    return from && to ? t("forms.changed.value", { what, before: from, now: to }) : t("forms.changed.plain", { what });
+  };
+  return (
+    <Alert>
+      <h2 className="font-semibold">{t("forms.changed.title")}</h2>
+      {differs && kind && now !== undefined ? (
+        <Amounts
+          className="max-w-[22rem]"
+          rows={[
+            { label: t("forms.changed.was"), value: f.show(kind, before) },
+            { label: t("forms.changed.now"), value: f.show(kind, now) },
+          ]}
+        />
+      ) : (
+        <p>{t(before === undefined ? "forms.changed.unknown" : kind === "amount" || kind === "count" ? "forms.changed.only" : "forms.changed.words")}</p>
+      )}
+      {(item.changes ?? []).length > 0 && (
+        <>
+          <p className="mt-2 font-medium">{t("forms.changed.why")}</p>
+          <ul>
+            {[...new Set(item.changes!.map(said))].map((text) => (
+              <li key={text}>{text}</li>
+            ))}
+          </ul>
+        </>
+      )}
+    </Alert>
+  );
+}
+
+/** What does not fit, with the places it is about. */
+export function Failed({ f, sheet, cells }: { f: Facts; sheet: string; cells: Cell[] }) {
+  const { t } = f;
+  const failed = cells.filter(({ state }) => state === "failed");
+  if (failed.length === 0) return null;
+  const checks = f.view.checks.filter((check) => check.status === "FAIL" && check.form === sheet && check.lines.some((line) => failed.some((cell) => cell.line === line)));
+  return (
+    <Alert tone="error">
+      <h2 className="font-semibold">{t("forms.failed.here")}</h2>
+      {[...new Set(checks.map(f.check))].map((text) => (
+        <p key={text}>{text}</p>
+      ))}
+      <p className="mt-2">{t("forms.failed.what")}</p>
+      <p className="mt-2">{t("forms.failed.engine")}</p>
+    </Alert>
+  );
+}
+
+const AS_ENTERED = new Set(["", "sum_boxes", "entered", "period_share", "count"]);
+/** The question behind the button "Matches", by what the amount rests on. */
+export function askAbout({ source }: Cell): MessageKey {
+  // Something worked out of a box or an answer, such as pay less the part that a treaty exempts, stands on no paper.
+  if (AS_ENTERED.has(source.op) && source.kind === "document") return "forms.ask.document";
+  if (AS_ENTERED.has(source.op) && source.kind === "answer") return "forms.ask.answer";
+  if (source.kind === "filed") return "forms.ask.filed";
+  if (source.kind === "scope") return "forms.ask.law";
+  return source.inputs.length > 0 ? "forms.ask.worked" : "forms.ask.law";
+}
+
+/** Where one place comes from: boxes and answers with a link to each, or the lines it is worked out from, with their amounts. */
+export function Origin({ f, sheet, cell }: { f: Facts; sheet: string; cell: Cell }) {
+  const { t } = f;
+  const { source, kind, value } = cell;
+  if (source.kind === "scope") return <p>{t(keyOr(`scope.${source.code}`, "op.other"), { year: f.year })}</p>;
+  const filed = source.kind === "filed";
+  const blank = (ref: Ref) => ref.line !== undefined && !filed && !f.view.cells[ref.form ?? ""]?.some(({ line }) => line === ref.line);
+  const zero = source.inputs.filter(blank);
+  // A line that only copies a blank one still names it.
+  const facts = source.inputs.filter((ref) => zero.length === source.inputs.length || !blank(ref)).map((ref) => f.fact(ref, { sheet, filed }));
+  // Beside "copied from another line", a sum would be a second answer to the same question.
+  const relation = source.op === "copy" ? undefined : f.view.checks.find((check) => check.relation && check.form === sheet && check.part === "relations" && check.relation.startsWith(`${cell.line} == `))?.relation;
+  const cents = source.kind === "document" && facts.some(({ value: held }) => held && /\.(?!00)\d\d$/.test(held));
+  const amount = kind === "amount" || kind === "count";
+  return (
+    <>
+      {/* A single box is not added up. */}
+      {source.op && !(source.op === "sum_boxes" && facts.length === 1) && <p>{t(f.step(source.op))}</p>}
+      {filed && !source.op && <p>{t("op.as_filed")}</p>}
+      {facts.length > 0 && (
+        <FactList facts={facts} total={amount && (facts.length > 1 || cents) ? { name: t("forms.how.result"), value: f.show(kind, value) } : undefined} />
+      )}
+      {amount && zero.length > 0 && facts.length > zero.length - 1 && zero.length < source.inputs.length && <p className="text-small text-muted">{t("forms.how.zero")}</p>}
+      {cents && <p className="text-small text-muted">{t("forms.how.whole")}</p>}
+      {relation && <p className="text-small text-muted">{t("forms.how.printed", { relation: f.relation(relation, sheet) })}</p>}
+    </>
+  );
+}
+
+/** One amount: what it is, what stands there, where it comes from, and what to do about it. The heading is the page's. */
+export function Explain({ f, sheet, cell }: { f: Facts; sheet: string; cell: Cell }) {
+  const { t } = f;
+  // Without the part that a treaty exempts, or for a part of the year, a line is less than its sentence says.
+  const about = ["wages_less_treaty_exemption", "period_share"].includes(cell.source.op) ? undefined : f.about(sheet, cell.line);
+  const waits = cell.state === "waits" ? waitsFor(f.view, cell).map((ref) => f.fact(ref, { sheet })) : [];
+  const { filed, source } = cell;
+  return (
+    <div className="space-y-6">
+      <Failed f={f} sheet={sheet} cells={[cell]} />
+      <Changed f={f} kind={cell.kind} now={cell.value} item={cell} />
+      {about && <p>{t(about)}</p>}
+      {waits.length > 0 && (
+        <Part title={t("forms.waits.title")}>
+          <p>{t("forms.waits.body")}</p>
+          <FactList facts={waits.slice(0, MANY)} more={waits.length > MANY ? t("results.lines.more", { count: waits.length - MANY }) : undefined} />
+        </Part>
+      )}
+      {cell.state === "follows" && <p>{t("forms.follows.body")}</p>}
+      <Part title={t(source.kind === "calculation" || source.kind === "law" ? "forms.how.title" : cell.kind === "text" ? "forms.from.words" : "forms.from.title")}>
+        <Origin f={f} sheet={sheet} cell={cell} />
+      </Part>
+      <Notes f={f} sheet={sheet} cells={[cell]} />
+      {filed && (
+        <Part title={t("forms.filed.title")}>
+          <Trio
+            cells={[
+              { label: t("forms.filed.was"), value: formatMoney(filed.as_filed) },
+              { label: t("forms.filed.now"), value: formatMoney(String(cell.value)) },
+              ...(filed.difference === null ? [] : [{ label: t("forms.filed.difference"), value: formatMoney(filed.difference, { sign: true }) }]),
+            ]}
+          />
+          {filed.difference === null ? (
+            <p className="text-small text-muted">{t("forms.filed.none")}</p>
+          ) : (
+            !isZero(filed.difference) && <GoLink go={{ to: checkupPath(f.id, addressOf(sheet, cell.line)), text: t("forms.filed.why") }} />
+          )}
+        </Part>
+      )}
+      <Sources citations={source.citations} />
+      {source.citations.length === 0 && source.kind === "calculation" && <p className="text-fine text-muted">{t("results.steps.printed")}</p>}
+    </div>
+  );
+}
+
+/** After "Not right": everything that was entered and that this place rests on, however far back. */
+export function WhereToCorrect({ f, sheet, cells, onGo }: { f: Facts; sheet: string; cells: Cell[]; onGo: () => void }) {
+  const { t } = f;
+  const facts = [...new Map(cells.flatMap((cell) => leavesOf(f.view, cell)).map((leaf) => [JSON.stringify(leaf), leaf])).values()];
+  const filed = facts.filter((leaf) => leaf.filed).map(({ ref }) => f.fact(ref, { filed: true }));
+  const part2 = sheet === PART_II.sheet && cells.some(({ line }) => line === PART_II.line);
+  const entered = facts.filter((leaf) => !leaf.filed && leaf.ref.question !== PART_II.line).map(({ ref }) => f.fact(ref));
+  return (
+    // The person leaves for the page of the fact: this place is remembered for the way back.
+    <div onClick={(event) => (event.target as HTMLElement).closest("a") && onGo()} className="space-y-2 rounded-xl border border-accent bg-accent-soft p-4 text-small">
+      {part2 && <p>{t("forms.wrong.part2")}</p>}
+      {entered.length > 0 && (
+        <>
+          <p>{t("forms.wrong.body")}</p>
+          <FactList facts={entered} />
+        </>
+      )}
+      {filed.length > 0 && (
+        <>
+          <p>{t("forms.wrong.filed")}</p>
+          <FactList facts={filed} />
+        </>
+      )}
+      {entered.length + filed.length === 0 && !part2 && <p>{t("forms.wrong.none")}</p>}
+    </div>
+  );
+}

@@ -6,7 +6,7 @@ English · [简体中文](README.zh-CN.md)
 
 ![Status: pre-release](https://img.shields.io/badge/status-pre--release-orange)
 ![CI](https://github.com/Ryanczj0306/taxfill-mcp/actions/workflows/ci.yml/badge.svg)
-![Tests: 21,755 passing](https://img.shields.io/badge/tests-21%2C755%20passing-brightgreen)
+![Tests: 21,861 passing](https://img.shields.io/badge/tests-21%2C861%20passing-brightgreen)
 ![License: MIT](https://img.shields.io/badge/license-MIT-green)
 
 > [!WARNING]
@@ -111,12 +111,13 @@ by `which uv`. More: [troubleshooting](docs/USER_GUIDE.md#troubleshooting).
 
 `taxfill web` is a local app in Chinese and English, in this checkout only and not released. So far it
 asks about your visa, days in the U.S. and household in plain questions, says which federal form that points to and why
-(or which fact is missing), and keeps the figures you copy from a W-2, 1099 and other tax papers. It also checks a 2025
+(or which fact is missing), and keeps the figures you copy from a W-2, 1099 and other tax papers. Where its rules cover
+your facts, it fills in the forms of a 2025 federal return and explains every amount beside the page, for you to check one
+by one; then it makes a PDF that you sign and mail yourself, or a draft marked as not checked. It also checks a 2025
 federal return you have already filed. You type in its main lines, or the app reads the PDF your tax program saved; it
-compares them with your papers, works out the tax again where its rules cover your facts, gives reasons and sources, and
-drafts an amendment for you to read. There is also a practice run on a made-up person. It does not prepare a return or
-make a form to send yet, and it leaves out state tax. It answers only on your own computer (127.0.0.1). How to build and start it:
-[user guide](docs/USER_GUIDE.md#the-web-app-taxfill-web).
+compares them with your papers, works out the tax again, gives reasons and sources, and fills in an amended return for
+you to check. There is also a practice run on a made-up person. It leaves out state tax and sends nothing. It answers only
+on your own computer (127.0.0.1). How to build and start it: [user guide](docs/USER_GUIDE.md#the-web-app-taxfill-web).
 
 ## How a session works
 

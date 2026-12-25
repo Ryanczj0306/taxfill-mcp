@@ -4,12 +4,15 @@ The TaxFill app in your browser, in Chinese and English, for people with no AI c
 no account, no cloud, no telemetry, no e-file. Everything it produces is a review draft; you review, sign and file.
 
 TaxFill's only outbound traffic is downloading blank forms from the tax agencies' own sites (or an exact, digest-checked
-Internet Archive copy when a state site blocks scripts). The app needs one only to read a printed PDF, and asks you first.
+Internet Archive copy when a state site blocks scripts). The app needs them to fill in the forms and to read a printed PDF,
+and asks you first.
 
 > **What this version does.** Creating and deleting returns, questions about your status and days in the U.S. with the
 > residency answer, its reasons and sources, typing in the boxes of your tax papers, a checkup of a 2025 federal return
-> you have already filed (typed in, or read from its PDF) with a draft of the amendment, and a practice run on a made-up
-> person. It does not prepare a return or make a form to send, and it leaves out state tax.
+> you have already filed (typed in, or read from its PDF), and a practice run on a made-up person. Where its rules cover
+> your facts, it fills in the forms of a 2025 federal return, new or amended, and explains every amount beside the page.
+> You check them one by one. Then it makes a PDF to sign and mail; before that, every page says that it is not checked. It
+> leaves out state tax.
 
 ## Run it
 
@@ -49,11 +52,16 @@ MCP server.
 |---|---|
 | `<year>/`, `<year>/returns/<id>/` | the returns, in the layout of `taxfill_core.workspace` |
 | `profile.json` in a return | your answers: name, birth date, visa history, days, household. The CLI and the MCP server read the year's own return |
-| `interview.json` in a return | what the profile has no field for: trips, "I don't know" |
+| `interview.json` in a return | what the profile has no field for: trips, "I don't know", what only the paper asks (such as the country of your passport) |
 | `filed.json` in a return | the amounts and ticked boxes of the return you filed, and what happened since: payments, refund, IRS letters. The PDF itself is not kept |
 | `documents/entered/` in a return | the box figures you typed. No SSN, TIN or EIN |
+| `review.json` in a return | what you confirmed on the forms, with the amounts it rested on; your own text for Form 1040-X; what you will write by hand; when a PDF was made |
 | `<year>/web.sqlite3` | interface state: which kind each return is. No name, SSN, bank number or amount |
 | `.web-settings.json` | the language |
+
+What you type for a PDF (SSN or ITIN, address, phone, e-mail, bank account) goes into that PDF and is stored nowhere else.
+While the PDF is made, its pages lie in a folder of the return that only you can read; they are overwritten and removed at
+once, and after a crash at the next start.
 
 The light or dark choice is a cookie in your browser (`taxfill_theme`), because the app's port changes at each start.
 

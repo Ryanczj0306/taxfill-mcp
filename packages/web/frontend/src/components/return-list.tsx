@@ -30,12 +30,12 @@ export function ReturnListSkeleton() {
 export function ReturnList({
   rows,
   canDelete = false,
-  pathOf = returnPath,
+  pathOf = ({ id }) => returnPath(id),
 }: {
   rows: ReturnRow[];
   canDelete?: boolean;
   /** Where a row leads: the return itself, unless the page asks for one of its parts. */
-  pathOf?: (id: string) => string;
+  pathOf?: (row: ReturnRow) => string;
 }) {
   const { t, locale } = useI18n();
   const [target, setTarget] = useState<ReturnRow>();
@@ -48,7 +48,7 @@ export function ReturnList({
             return (
               <li key={row.id} className="flex items-center gap-1 pr-2">
                 <Link
-                  to={pathOf(row.id)}
+                  to={pathOf(row)}
                   className="group flex min-w-0 flex-1 items-center gap-3 px-4 py-3.5 -outline-offset-2 hover:bg-sunken sm:px-5"
                 >
                   <span className="min-w-0 flex-1">

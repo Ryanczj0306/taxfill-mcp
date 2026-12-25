@@ -1346,4 +1346,20 @@ def test_only_declared_codes_come_out(monkeypatch):
     seen = run(filed(**as_computed(facts(), l9=1, l16=2, l36=5)), facts(), FilingHistory(filed_on=date(2026, 9, 1)))
     assert unable(seen) <= module.UNABLE_CODES and {d.code for d in seen.deadlines} <= module.DEADLINE_CODES
     assert seen.totals.code is None or seen.totals.code in module.TOTAL_CODES
-    assert seen.model_validate_json(seen.model_dump_json()) == seen
+    assert seen.model_validate_json(seen.model_dump_json()) == seen.model_copy(update={"facts": None})
+
+
+def test_the_facts_behind_the_new_figures_come_along_and_are_in_no_dump():
+    given = facts()
+    found = run(filed(l1a=68000), given)
+    assert found.facts == given and "facts" not in found.model_dump() and "1995" not in found.model_dump_json() + repr(found)
+    assert run(filed(l1a=1), CheckupFacts(year=2025, residency=Residency(status="resident"))).facts is None
+    # A choice that the return that was sent did not make: its forms are put together from what the figures say.
+    who = split.person("Brazil", [{"status": "H-1B", "start": "2025-08-01", "end": None}], (0, 0, 153), (("2025-08-01", "2025-12-31"),),
+                       following_year_days=300, prior_year_resident=False)
+    chosen = split.facts(split.w2(b1="60000", b2="6000"), who=who, first_year_choice="make", first_year_choice_last_year=False,
+                         **{**split.ORDINARY, **split.part(wages=0, withholding=0)})
+    assert run(filed(l1a=60000), chosen, FilingHistory(filed_on=date(2026, 7, 1))).facts == chosen
+    late = run(filed("single", "1040-NR", l1a=60000), chosen, FilingHistory(filed_on=date(2026, 3, 20)))
+    assert late.computed is None or late.facts != chosen and compute_return(late.facts).forms.keys() == late.computed.forms.keys()
+    assert late.computed is not None and late.computed.form == "1040-NR"

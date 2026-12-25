@@ -729,8 +729,7 @@ export const returnCheck = {
   "results.unable.title": "What could not be checked",
   "results.unable.intro": "These parts are open. A difference could still be there.",
   "amendment.title": "Draft of an amendment",
-  "amendment.intro":
-    "A draft to read, not a form to send. It shows what an amended return (Form 1040-X) would say with these figures.",
+  "amendment.intro": "A draft to read first. It shows what an amended return (Form 1040-X) would say with these figures. The forms to print come after it.",
   "amendment.decision":
     "Whether to amend is your decision. Ask a tax professional if the amount or your status is in doubt.",
   "amendment.decision.refund":

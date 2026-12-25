@@ -15,9 +15,11 @@ from collections.abc import Iterator
 from datetime import datetime
 from pathlib import Path
 
+from taxfill_core.compute import years
 from taxfill_core.compute.years import RETURN_YEARS
 from taxfill_core.datadir import knowledge_dir
 from taxfill_core.knowledge import provisional_marker
+from taxfill_core.packet_pdf import clear_work
 from taxfill_core.workspace import (
     DEFAULT_RETURN,
     WEB_STATE_NAME,
@@ -29,6 +31,15 @@ from taxfill_web.errors import ApiError
 from taxfill_web.store import KINDS, YearStore, make_root
 
 _YEAR = re.compile(r"(19|20)[0-9]{2}|2100")
+ESTIMATE_YEARS: tuple[int, ...] = getattr(years, "ESTIMATE_YEARS", ())  # the calculator may not know such a year yet
+WORK_FOLDER = ".work"  # in a return's folder, for as long as its forms are typeset
+
+
+def goals(kind: str, year: int) -> tuple[str, ...]:
+    """What the forms of a return can be for, the usual one first. None: nothing is worked out for that year."""
+    if kind == "new":
+        return ("file",) if year in RETURN_YEARS else ("estimate",) if year in ESTIMATE_YEARS else ()
+    return () if year not in RETURN_YEARS else ("amend", "compare") if kind == "amend" else ("compare", "amend")
 
 
 def _meta(ws: Workspace) -> dict:
@@ -98,10 +109,11 @@ class Library:
 
     def supported_years(self) -> list[dict]:
         if self._years is None:
-            years = sorted((int(p.stem) for p in (knowledge_dir() / "federal").glob("[0-9][0-9][0-9][0-9].yaml")),
+            found = sorted((int(p.stem) for p in (knowledge_dir() / "federal").glob("[0-9][0-9][0-9][0-9].yaml")),
                            reverse=True)
             self._years = [{"year": y, "status": "filing" if provisional_marker("federal", y) is None
-                            else "planning_only", "checkup": y in RETURN_YEARS} for y in years]
+                            else "planning_only", "checkup": y in RETURN_YEARS,
+                            "goal": next(iter(goals("new", y)), None)} for y in found]
         return self._years
 
     # ── reading ──────────────────────────────────────────────────────────────
@@ -127,6 +139,21 @@ class Library:
                     rows.append((ws, self._row(ws, kinds)))
         return rows
 
+    def each(self) -> list[tuple[Workspace, dict]]:
+        """The returns with their rows, the last changed first. The caller takes the lock of each year."""
+        def order(found: tuple[Workspace, dict]) -> tuple[float, int]:
+            updated = _when(found[1]["updated"])
+            return (updated.timestamp() if updated else 0.0, found[1]["year"])
+
+        return sorted(self._found(), key=order, reverse=True)
+
+    def clear_work(self) -> None:
+        """What a killed export left in a return's work folder: forms with the person's details."""
+        with contextlib.suppress(OSError):
+            for ws, _ in self._found():
+                with contextlib.suppress(OSError, ValueError):  # one that is no work folder stays as it is
+                    clear_work(ws.root / WORK_FOLDER)
+
     def _row(self, ws: Workspace, kinds: dict[tuple[str, str], str]) -> dict:
         meta = _meta(ws)
         created = str(meta.get("created", ""))
@@ -144,11 +171,7 @@ class Library:
         }
 
     def rows(self) -> list[dict]:
-        def order(row: dict) -> tuple[float, int]:
-            updated = _when(row["updated"])
-            return (updated.timestamp() if updated else 0.0, row["year"])
-
-        return sorted((row for _, row in self._found()), key=order, reverse=True)
+        return [row for _, row in self.each()]
 
     # ── writing ──────────────────────────────────────────────────────────────
     def create(self, year: int, kind: str) -> dict:
@@ -157,6 +180,8 @@ class Library:
             raise ApiError(422, "year_not_supported")
         if status == "planning_only" and kind != "new":  # nothing has been filed for it yet
             raise ApiError(422, "kind_not_available")
+        if kind == "amend" and year not in RETURN_YEARS:  # its forms could never be made
+            raise ApiError(422, "year_not_supported")
         with self._writing:
             make_root(self.root)
             default = Workspace(self.root, year)

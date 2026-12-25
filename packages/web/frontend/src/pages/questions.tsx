@@ -4,7 +4,7 @@ import { useApp } from "@/app-context";
 import { SaidList } from "@/components/checkup/parts";
 import type { Problem } from "@/components/checkup/types";
 import { makeWords, problemList, type Said, type Words } from "@/components/checkup/words";
-import { ArrowText, ErrorNote, LoadingText, PageHeader, useAfterDraw, useGoTo } from "@/components/common";
+import { ArrowText, ErrorNote, LoadingText, PageHeader, useAfterDraw, useGoTo, useWay, WayText } from "@/components/common";
 import { questionAnchor } from "@/components/interview/question-card";
 import { ReturnQuestionCard, sayQuestion } from "@/components/return-questions/card";
 import { Alert } from "@/components/ui/alert";
@@ -12,10 +12,11 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { keyOr, useI18n } from "@/i18n";
+import { useIsCheckup } from "@/components/only-checkup";
 import { api, type Elsewhere, type Interview, type ReturnQuestion, type ReturnQuestions, type TaxDocument } from "@/lib/api";
 import { keyOf, useStore, type SheetState } from "@/lib/interview-store";
 import { aboutHowMany, heldBack, openQuestions, returnQuestionStore, saveLists, unknownAnswers } from "@/lib/return-questions";
-import { checkupPath, documentsPath, identityPath, navigate, questionsPath, withBack } from "@/lib/router";
+import { checkupPath, documentsPath, figuresPath, identityPath, navigate, questionsPath, withBack, type Back } from "@/lib/router";
 import type { T } from "@/lib/text";
 import { BackToReturn, SaveState } from "@/pages/interview";
 
@@ -24,34 +25,37 @@ type About = { interview?: Interview; documents?: TaxDocument[]; filingStatus?: 
 
 /** What the calculator still asks, round after round. An answer is saved at once and can bring new questions.
  *  `question` is "taxpayer.treaty_exemption": the one a link leads to. */
-export function QuestionsPage({ id, question }: { id: string; question?: string }) {
+export function QuestionsPage({ id, question, back }: { id: string; question?: string; back?: Back }) {
   const { t, locale } = useI18n();
   const { returns } = useApp();
   const store = returnQuestionStore(id);
   const state = useStore(store);
   const [about, setAbout] = useState<About>();
+  const checkup = useIsCheckup(id);
+  const listed = returns.rows !== undefined || returns.error !== undefined;
   useEffect(() => {
+    if (!listed) return;
     let current = true;
     const orNothing = () => undefined;
     // For the names of people and papers in the questions, and for what is on the return: the page works without them.
-    void Promise.all([api.interview(id).catch(orNothing), api.documents(id).catch(orNothing), api.filed(id).catch(orNothing)]).then(
+    void Promise.all([api.interview(id).catch(orNothing), api.documents(id).catch(orNothing), checkup ? api.filed(id).catch(orNothing) : undefined]).then(
       ([interview, list, record]) =>
         current && setAbout({ interview, documents: list?.documents, filingStatus: record?.filed?.filing_status ?? undefined }),
     );
     return () => {
       current = false;
     };
-  }, [id]);
+  }, [id, listed, checkup]);
   const year = about?.interview?.year ?? returns.rows?.find((row) => row.id === id)?.year;
   const words = useMemo(
-    () => about && year !== undefined && makeWords(t, locale, { id, year, documents: about.documents ?? [], interview: about.interview }),
+    () => about && year !== undefined && makeWords(t, locale, { id, year, documents: about.documents ?? [], interview: about.interview, back: "questions" }),
     [locale, id, year, about],
   );
   return (
     <>
-      <BackToReturn id={id} />
+      <BackToReturn id={id} back={back} />
       {state.sheet && about && words ? (
-        <Round id={id} asked={question} sheet={state.sheet} state={state} words={words} about={about} />
+        <Round id={id} back={back} asked={question} sheet={state.sheet} state={state} words={words} about={about} />
       ) : (
         <>
           <PageHeader title={t("checkup.part.questions")} />
@@ -72,6 +76,7 @@ export function QuestionsPage({ id, question }: { id: string; question?: string 
 
 function Round({
   id,
+  back,
   asked: target,
   sheet,
   state,
@@ -79,6 +84,7 @@ function Round({
   about,
 }: {
   id: string;
+  back?: Back;
   asked?: string;
   sheet: ReturnQuestions;
   state: SheetState<ReturnQuestions>;
@@ -87,6 +93,9 @@ function Round({
 }) {
   const { t } = useI18n();
   const { announce } = useApp();
+  const checkup = useIsCheckup(id);
+  const next = useWay(id, back);
+  const way = checkup ? next(checkupPath(id), "checkup.part.results") : next(figuresPath(id), "nav.calculation");
   const store = returnQuestionStore(id);
   const [stopped, setStopped] = useState(false);
   /** The answers given before. */
@@ -167,7 +176,7 @@ function Round({
     // What was saved just now can have brought new questions: the results would only send the person back for them.
     const added = openQuestions(store.get().sheet ?? sheet).find((q) => !known.includes(keyOf(q)));
     if (added) after(() => document.getElementById(questionAnchor(keyOf(added)))?.focus());
-    else navigate(checkupPath(id));
+    else navigate(way.to);
   };
 
   return (
@@ -249,9 +258,7 @@ function Round({
         {below.length > 0 && <div className="space-y-4">{below.map(card)}</div>}
         <div className="flex border-t border-line pt-6">
           <Button className="ml-auto" onClick={() => void goOn()}>
-            <ArrowText>
-              {stopped && stuck.length > 0 ? t("interview.go_anyway") : t("interview.next", { title: t("checkup.part.results") })}
-            </ArrowText>
+            {stopped && stuck.length > 0 ? <ArrowText>{t("interview.go_anyway")}</ArrowText> : <WayText way={way} />}
           </Button>
         </div>
       </div>

@@ -10,10 +10,12 @@ from taxfill_core.checkup import AmendmentDraft, Checkup, CheckupFacts, amendmen
 from taxfill_core.filed_return import FiledRecord, as_filed, load_filed_return
 from taxfill_core.return_answers import ReturnAnswerError, return_questions, save_return_answer
 from taxfill_core.schemas.profile import Profile
+from taxfill_core.workspace import Workspace
 from taxfill_web import checkup_view as view
 from taxfill_web.errors import ApiError
 from taxfill_web.interview import load
 from taxfill_web.routes.filed import now, opened
+from taxfill_web.store import KINDS
 
 router = APIRouter()
 
@@ -27,23 +29,28 @@ class ReturnAnswerIn(BaseModel):
     revision: str
 
 
+def _sent(request: Request, ws: Workspace) -> bool:
+    """Whether the return is behind the person. A new one still leaves its choices open."""
+    return request.app.state.library.kind(ws) != "new"
+
+
 @router.get("/api/returns/{row_id}/return-questions")
 def get_questions(row_id: str, request: Request) -> dict:
     today = request.app.state.today()
-    with opened(request, row_id) as ws:
+    with opened(request, row_id, KINDS) as ws:
         load(ws, today)  # damaged answers are said as everywhere
-        return view.questions(return_questions(ws, today=today))
+        return view.questions(return_questions(ws, today=today, sent=_sent(request, ws)))
 
 
 @router.put("/api/returns/{row_id}/return-answers")
 def put_return_answer(row_id: str, body: ReturnAnswerIn, request: Request) -> dict:
     today = request.app.state.today()
-    with opened(request, row_id) as ws:
+    with opened(request, row_id, KINDS) as ws:
         load(ws, today)
         try:
             return view.questions(save_return_answer(
                 ws, question=body.question, person=body.person, state=body.state, value=body.value,
-                revision=body.revision, today=today, now=now()))
+                revision=body.revision, today=today, now=now(), sent=_sent(request, ws)))
         except ReturnAnswerError as exc:
             if exc.code == "question_not_available":
                 raise ApiError(422, "question_not_available") from None

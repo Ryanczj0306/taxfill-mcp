@@ -19,7 +19,7 @@ _HTTP_CODES = {400: "bad_request", 404: "not_found", 405: "method_not_allowed", 
 class ApiError(Exception):
     """A refusal a route chose: a stable code the page translates, and safe parameters."""
 
-    def __init__(self, status: int, code: str, **params: object) -> None:
+    def __init__(self, status: int, code: str, /, **params: object) -> None:
         super().__init__(code)
         self.status, self.code, self.params = status, code, params
 

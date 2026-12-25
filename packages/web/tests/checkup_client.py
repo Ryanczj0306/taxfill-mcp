@@ -23,9 +23,10 @@ W2 = {"1": "68000", "2": "6800"}
 # What an ordinary person answers to the calculator's questions, once each is asked.
 ORDINARY = {
     "any_w2": True, "blind": False, "claimed_as_dependent": False, "other_items": [], "worked_outside_us": False,
-    "interest_adjustments": False, "dividend_adjustments": False, "foreign_trust": False,
+    "interest_adjustments": False, "dividend_adjustments": False, "sales_adjustments": False, "foreign_trust": False,
     "interest_from_bank_deposits": True, "main_home_in_us": True, "ssn_valid_for_work": True,
-    "charity_not_cash": "0", "treaty_exemption": "do_not_claim", "community_property_state": False,
+    "charity_not_cash": "0", "foreign_tax_credit": "claim", "foreign_tax_creditable": True,
+    "foreign_income_all_on_us_forms": True, "foreign_shares_held_16_days": True, "treaty_exemption": "do_not_claim", "community_property_state": False,
     "first_year_choice_last_year": False, "nonresident_period_wages": "0", "nonresident_period_withholding": "0",
     "nonresident_period_state_tax": "0", "married_at_year_end": False, "eic_child_of_another": False, "eic_disallowed_before": False,
 }
@@ -46,10 +47,10 @@ def typed(lines: dict[str, str], form: str = "f1040") -> dict[str, dict[str, Any
 
 
 class Checkup(Answers):
-    def __init__(self, root: Path, client=None) -> None:
+    def __init__(self, root: Path, client=None, kind: str = "checkup") -> None:
         self.root = root
         client = client or client_for(root, today=lambda: TODAY)
-        made = client.post("/api/returns", json={"year": 2025, "kind": "checkup"}, headers=WRITE)
+        made = client.post("/api/returns", json={"year": 2025, "kind": kind}, headers=WRITE)
         assert made.status_code == 201, made.text
         super().__init__(client, row_id=made.json()["id"])
 
@@ -174,11 +175,11 @@ def begin(root: Path, first: dict[str, Any]) -> Checkup:
     return story
 
 
-def with_a_w2_left_out(root: Path) -> Checkup:
+def with_a_w2_left_out(root: Path, client=None) -> Checkup:
     """As filed: 61,000 - 15,750 = 45,250, tax 5,195, 7,300 withheld, 2,105 back. With the forgotten Form W-2: 99,500 -
     15,750 = 83,750, tax 13,345, 11,400 withheld. That is 1,945 too little, and with the 2,105 that came by mistake a bill
     of 4,050."""
-    story = Checkup(root)
+    story = Checkup(root, client)
     story.say("us_status", "citizen")
     story.household()
     story.document({"1": "61000", "2": "7300"})

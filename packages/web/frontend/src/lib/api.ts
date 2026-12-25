@@ -3,8 +3,9 @@ import type { AmendmentView, CheckupView, LineRef, Problem } from "@/components/
 // The shapes in docs/dev/WEB_CONTRACT.md. The client sends ids and codes only, never a path.
 export type ReturnKind = "new" | "checkup" | "amend";
 export type Language = "zh" | "en";
-/** `checkup`: a return filed for this year can be worked out again and compared. */
-export type YearInfo = { year: number; status: "filing" | "planning_only"; checkup?: boolean };
+/** `checkup`: a return filed for this year can be worked out again and compared. `goal`: what the forms of a new return of
+ *  this year are for. Null: its figures are not worked out. */
+export type YearInfo = { year: number; status: "filing" | "planning_only"; checkup?: boolean; goal?: "file" | "estimate" | null };
 export type AppInfo = { version: string; years: YearInfo[]; workspace: string };
 export type ReturnRow = {
   id: string;
@@ -286,7 +287,8 @@ const answers = (headers: Record<string, string>) =>
     () => false,
   );
 
-async function request<T>(method: string, path: string, body?: unknown, signal?: AbortSignal): Promise<T> {
+/** The answer as it comes, for a picture or a file. Every refusal is an ApiError. */
+export async function send(method: string, path: string, body?: unknown, signal?: AbortSignal): Promise<Response> {
   const key = readKey();
   const session: Record<string, string> = key === null ? {} : { "X-TaxFill-Key": key };
   const headers = { ...session };
@@ -319,6 +321,11 @@ async function request<T>(method: string, path: string, body?: unknown, signal?:
     const code = typeof error?.code === "string" ? error.code : "unknown";
     throw new ApiError(code, response.status, error?.params ?? {});
   }
+  return response;
+}
+
+export async function request<T>(method: string, path: string, body?: unknown, signal?: AbortSignal): Promise<T> {
+  const response = await send(method, path, body, signal);
   if (response.status === 204) return undefined as T;
   try {
     return (await response.json()) as T;
@@ -327,7 +334,7 @@ async function request<T>(method: string, path: string, body?: unknown, signal?:
   }
 }
 
-const at = (id: string) => `/api/returns/${encodeURIComponent(id)}`;
+export const at = (id: string) => `/api/returns/${encodeURIComponent(id)}`;
 
 export const api = {
   session: async (token: string) => saveKey((await request<{ key: string }>("POST", "/api/session", { token })).key),

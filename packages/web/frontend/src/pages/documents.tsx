@@ -4,7 +4,7 @@ import { useApp } from "@/app-context";
 import { ErrorNote, LoadingText, PageHeader, UpLink, useAfterDraw, useWay, WayLink } from "@/components/common";
 import { DocumentForm, draftFrom, isChanged, OtherVersion } from "@/components/documents/document-form";
 import { More } from "@/components/fields";
-import { useIsCheckup } from "@/components/only-checkup";
+import { useIsCheckup, useIsPrepared } from "@/components/only-checkup";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -18,7 +18,7 @@ import { draftOf, draftsIn, dropDraft, keepDraft, newDraft, type FormDraft } fro
 import { formatMoney, safeUrl } from "@/lib/format";
 import { hasStudent, isMarried } from "@/lib/interview";
 import { checklist, kindForYear } from "@/lib/paper";
-import { documentsPath, filedPath, Link, navigate, withBack, type Back } from "@/lib/router";
+import { documentsPath, filedPath, questionsPath, Link, navigate, withBack, type Back } from "@/lib/router";
 import { sentences } from "@/lib/text";
 import { BackToReturn } from "@/pages/interview";
 
@@ -172,6 +172,7 @@ function DocumentsList({
   const [target, setTarget] = useState<TaxDocument>();
   const [, redraw] = useState(0);
   const checkup = useIsCheckup(id);
+  const prepared = useIsPrepared(id);
   const { documents } = list;
   const drafts = draftsIn(id);
   const begun = kinds.filter(({ kind }) => drafts.includes(newDraft(kind)));
@@ -296,9 +297,9 @@ function DocumentsList({
           </section>
         )}
         <Checklist to={to} list={list} kinds={kinds} student={student} year={year} />
-        {(checkup || back) && documents.length > 0 && (
+        {(checkup || prepared || back) && documents.length > 0 && (
           <p>
-            <WayLink way={way(filedPath(id), "checkup.part.filed")} />
+            <WayLink way={prepared ? way(questionsPath(id), "checkup.part.questions") : way(filedPath(id), "checkup.part.filed")} />
           </p>
         )}
       </div>

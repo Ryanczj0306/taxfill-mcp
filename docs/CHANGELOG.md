@@ -364,6 +364,13 @@ person checks, signs and files.
   sources, or the fact that is missing; and typed-in W-2, 1042-S, 1099 and other boxes with arithmetic checks. In core:
   `presence` (trips to days in the U.S.), `entered_documents`, and `Workspace.save_answers`. The CLI and the MCP tools
   read a year's own return as the app saved it, and the reverse.
+- **The web app fills in the forms of a 2025 federal return.** Where its rules cover the facts, it shows every page as it
+  will be printed, beside an explanation of each amount with its source, in Chinese and English. The person confirms the
+  amounts one by one; when something behind one changes, exactly the places that rest on it ask again. It exports a PDF to
+  sign and mail, or a draft with "DRAFT - NOT CHECKED - DO NOT FILE" on every page, and lists the steps: sign, put
+  together, pay, mail. An amended return works the same way: Form 1040-X with the corrected return behind it. The SSN,
+  address and bank account are typed for that file and stored nowhere. In core: `packet` (which forms, and every cell with
+  its source), `packet_pdf` (the checked file), `return_review` (what was confirmed), `paper_questions`, `filing_steps`.
 - **The web app checks a 2025 federal return that was already filed.** The person types in its main lines, or the app
   reads the PDF a tax program saved, in memory and without keeping it. It compares them with the documents, works out the
   tax again where its rules cover the facts and otherwise says why there is no figure, gives reasons and IRS sources, and
@@ -371,8 +378,8 @@ person checks, signs and files.
 
 ### Not in this release
 
-- **The web app does not prepare a return yet.** It works out figures for the 2025 checkup only, and it makes no form to
-  send.
+- **The web app covers 2025 federal returns, as far as its calculator does.** For another situation it says why and gives no
+  figure; for 2026 it takes answers and documents only. No state return, no e-file.
 - **No company returns.** Forms 1065, 1120, 1120-S and 5472 are not supported.
 - **No dual-status return beyond the TY2025 wage-only case.** `calc` `dual_status_return` prepares one kind: TY2025,
   U.S.-source W-2 wages only, single or married filing separately, itemized deductions, no credits or dependents. Any

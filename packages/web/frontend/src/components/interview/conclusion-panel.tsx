@@ -1,7 +1,7 @@
 import { ArrowRight, CircleAlert, CircleCheck, CircleDashed, Split } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { BulletList, Sources } from "@/components/common";
-import { useIsCheckup } from "@/components/only-checkup";
+import { useIsCheckup, useIsPrepared } from "@/components/only-checkup";
 import { keyOr, useI18n } from "@/i18n";
 import { api, type Conclusion, type FiledRecord, type Interview, type Question } from "@/lib/api";
 import { CHOICES, outcomeOf, type Outcome } from "@/lib/conclusion";
@@ -125,8 +125,9 @@ export function ConclusionBody({
   short?: boolean;
 }) {
   const { t } = useI18n();
-  // There, a split year is worked out and compared, and no form is filled.
+  // With figures, a split year is worked out here.
   const checkup = useIsCheckup(id);
+  const prepared = useIsPrepared(id);
   const { conclusion, year } = interview;
   const outcome = outcomeOf(conclusion);
   const reasons = conclusion.reason_codes.filter((code) => !(code in CHOICES));
@@ -163,10 +164,10 @@ export function ConclusionBody({
       {!short && <DayCount conclusion={conclusion} year={year} soFar={isCounting(interview)} />}
       {!short &&
         outcome === "dual_status" &&
-        (checkup ? (
+        (checkup || prepared ? (
           <div>
             <p className="mb-1.5 font-semibold">{t("limits.checkup.title")}</p>
-            <p>{t("limits.checkup.body")}</p>
+            <p>{t(checkup ? "limits.checkup.body" : "limits.new.body")}</p>
           </div>
         ) : (
           conclusion.limits && <Limits limits={conclusion.limits} />

@@ -69,7 +69,7 @@ def test_app_info(client, root, monkeypatch, tmp_path):
 
 
 def test_the_provisional_year_is_planning_only(client, planning_year):
-    assert {"year": planning_year, "status": "planning_only", "checkup": False} in client.get("/api/app").json()["years"]
+    assert {"year": planning_year, "status": "planning_only", "checkup": False, "goal": None} in client.get("/api/app").json()["years"]
     for kind in ("checkup", "amend"):
         response = client.post("/api/returns", json={"year": planning_year, "kind": kind}, headers=WRITE)
         assert response.status_code == 422 and code(response) == "kind_not_available"
@@ -100,12 +100,12 @@ def test_create_takes_the_default_return_only_for_a_new_one(client, root):
     assert create(client)["return_id"] == "default"
     assert create(client)["return_id"] == "new-1"
     assert create(client, kind="checkup")["return_id"] == "checkup-2"
-    assert create(client, 2023, "amend")["return_id"] == "amend-1"
+    assert create(client, 2025, "amend")["return_id"] == "amend-1"
     listed = rows(client)
     assert {k: r["kind"] for k, r in listed.items()} == {
         (2025, "checkup-1"): "checkup", (2025, "default"): "new", (2025, "new-1"): "new",
-        (2025, "checkup-2"): "checkup", (2023, "amend-1"): "amend"}
-    assert Workspace(root, 2025).return_ids() == ["default", "checkup-1", "checkup-2", "new-1"]
+        (2025, "checkup-2"): "checkup", (2025, "amend-1"): "amend"}
+    assert Workspace(root, 2025).return_ids() == ["default", "amend-1", "checkup-1", "checkup-2", "new-1"]
     row = listed[2025, "default"]
     assert set(row) == {"id", "year", "return_id", "kind", "stage", "documents", "updated"} and row["stage"] == "empty"
     assert row["documents"] == 0

@@ -75,13 +75,17 @@ export function steps(page: Page, words: Words) {
       await pick("dependents", t("no"));
       await pick("other_filers", t("no"));
     },
-    /** Lived and worked all of 2025 in one state. */
-    async oneState(state: string) {
+    /** Lived and worked in one state, all of 2025 or from a day in it. */
+    async oneState(state: string, from?: string) {
       for (const part of ["states.lived", "states.worked"] as const) {
         const places = page.getByRole("region", { name: t(part), exact: true });
         await places.getByRole("button", { name: t("states.add") }).click();
         await places.getByLabel(t("states.state"), { exact: true }).selectOption(state);
-        await places.getByRole("button", { name: t("states.all_year", { year: 2025 }) }).click();
+        if (from === undefined) await places.getByRole("button", { name: t("states.all_year", { year: 2025 }) }).click();
+        else {
+          await places.getByLabel(t("states.from"), { exact: true }).fill(from);
+          await places.getByLabel(t("states.to"), { exact: true }).fill("2025-12-31");
+        }
       }
     },
     /** No health plan from the Marketplace, no such costs or payments. */
@@ -109,6 +113,38 @@ export function steps(page: Page, words: Words) {
       await page.getByRole("link", { name: /^W-2/ }).first().click();
       await page.getByLabel(t("doc.payer.W-2")).fill(employer);
       for (const [number, amount] of Object.entries(boxes)) await box(number).fill(amount);
+    },
+    /** The same W-2, saved. */
+    async saveW2(employer: string, boxes: Record<string, string>) {
+      await this.w2(employer, boxes);
+      const mine = page.getByRole("radio", { name: t("doc.owner.taxpayer"), exact: true });
+      if (await mine.count()) await mine.check(); // asked of a couple
+      await page.getByRole("button", { name: t("doc.save") }).click();
+      await expect(page.getByText(t("doc.saved.none"))).toBeVisible();
+    },
+    /** Round after round until no question is open: what `answers` has for one, else no, none of these, or `text`. */
+    async answerAll(answers: Record<string, string>, text = "0") {
+      const cards = page.locator("main section[aria-labelledby$='-prompt']");
+      const done = t("questions.answered");
+      const said = (key: string) => t(key as MessageKey, { year: 2025, next: 2026 }).split(/\{\w+\}/).sort((a, b) => b.length - a.length)[0]!; // without the names in it
+      await expect(cards.first()).toBeVisible();
+      for (let i = 0; i < 40; i++) {
+        const card = cards.filter({ hasNotText: done }).filter({ hasNotText: t("questions.can_skip") }).first();
+        if ((await card.count()) === 0) return;
+        const name = (await card.getByRole("heading", { level: 3 }).textContent())!;
+        const answer = Object.entries(answers).find(([key]) => name.includes(said(key)))?.[1];
+        const choice = card.getByRole("radio", { name: answer ?? t("no"), exact: answer === undefined });
+        const fields = card.getByRole("textbox");
+        const list = card.getByRole("button", { name: t("questions.save_list") });
+        if (answer !== "none" && (await choice.count())) await choice.first().check();
+        else if (answer !== "none" && (await card.getByRole("combobox").count())) await card.getByRole("combobox").first().selectOption(answer!);
+        else if (answer !== "none" && (await fields.count())) for (const field of await fields.all()) await field.fill(answer ?? text);
+        else await card.getByRole("checkbox", answer && answer !== "none" ? { name: answer } : {}).first().check();
+        if (await list.count()) await list.click();
+        else await page.keyboard.press("Tab");
+        await saved();
+        await expect(cards.filter({ has: page.getByRole("heading", { level: 3, name, exact: true }) }).first()).toContainText(done);
+      }
     },
   };
 }

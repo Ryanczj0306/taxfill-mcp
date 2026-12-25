@@ -170,8 +170,8 @@ scenario.
 A local app in your browser, in Chinese and English, for people with no AI assistant. It is in development and not
 released: it runs from a source checkout only. So far it has:
 
-- a start page with four cards: a 2026 return and amending an earlier return (questions and documents only, no figures
-  yet), a 2025 checkup, and a practice run;
+- a start page with a practice run and four cards: a 2025 return, a 2025 checkup, amending an earlier return, and a 2026
+  return (questions and documents only, no figures yet);
 - creating and deleting returns, in the same workspace the CLI and your agent use;
 - questions about your status, visa history, days in the U.S., household, states and earlier returns. Answers save as you
   go, "I don't know" is an answer, and you can stop at any time and go on later;
@@ -184,11 +184,17 @@ released: it runs from a source checkout only. So far it has:
   tax program saved (not a scan or a photo). It compares them with your papers, works out the tax again where its rules
   cover your facts and otherwise says why there is no figure, gives reasons and IRS sources, and drafts what an amended
   return (Form 1040-X) would say;
+- the forms of a 2025 return, new or amended, where those rules cover your facts: each page as it will be printed, and
+  beside it what every amount is and where it comes from. You confirm the amounts one by one, and when something behind one
+  changes, it asks again for exactly the places that rest on it;
+- a PDF of these forms to sign and mail. Your SSN or ITIN, address and bank account are typed for this file and stored
+  nowhere. While something is not looked at or not answered, each page says "DRAFT - NOT CHECKED - DO NOT FILE". A list
+  of steps goes with it: sign, put together, pay, where to mail it and by when;
 - the practice run: a made-up person whose filed return is compared, line by line, with their W-2, each line opening to
   its source. It saves nothing.
 
-It does **not** prepare a return or make a form to send yet, and it leaves out state tax. Every result is a draft for you
-to check.
+It leaves out state tax and sends nothing. Where its rules do not cover your situation, it says so and gives no figure.
+Every result is a draft for you to check.
 
 Your agent and the CLI see the answers and the list of documents of a year's own return ("Prepare a return"), and the
 app shows what they saved. A checkup or an amendment is seen by the app only. The box figures you type stay in files
@@ -203,9 +209,10 @@ uv run taxfill web                 # --no-browser only prints the address
 
 The command opens an address that works once; run it again for a new one, and press Ctrl+C to stop. `--root` chooses
 another workspace, as for the other commands. The app answers only on 127.0.0.1, with no option to change that, and
-sends nothing about you anywhere. Its only download is an official blank from irs.gov, which it needs to read a printed
-PDF and asks you about first. Deleting a return overwrites and removes only that return's files; `taxfill purge <year>`
-removes the year, the app's own notes about it included. What protects it: [SECURITY.md](../.github/SECURITY.md).
+sends nothing about you anywhere. Its only downloads are official blank forms from irs.gov, which it needs to fill in the
+forms and to read a printed PDF, and asks you about first. Deleting a return overwrites and removes only that return's
+files; `taxfill purge <year>` removes the year, the app's own notes about it included. What protects it:
+[SECURITY.md](../.github/SECURITY.md).
 
 ## How a session works
 

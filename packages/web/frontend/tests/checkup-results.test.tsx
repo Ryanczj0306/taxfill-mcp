@@ -176,9 +176,9 @@ test("every next step has words, and those with a page of TaxFill lead to it", a
     read_draft: "#/returns/r_1/checkup/amend",
     check_payments: "#/returns/r_1/filed/history?back=results",
     check_repayment: "#/returns/r_1/filed/history?back=results",
-    check_extension_payment: "#/returns/r_1/questions/taxpayer.extension_paid",
+    check_extension_payment: "#/returns/r_1/questions/taxpayer.extension_paid?back=results",
     check_residency: "#/returns/r_1/identity?back=results",
-    check_fbar: "#/returns/r_1/questions/taxpayer.foreign_accounts_over_10000",
+    check_fbar: "#/returns/r_1/questions/taxpayer.foreign_accounts_over_10000?back=results",
     answer_irs: null, file_fbar: null, pay_balance: null, wait_for_refund: null, ask_professional: null, keep_papers: null,
   });
   expect(way.confirm_lines).toMatch(/filed\/lines/);
@@ -512,7 +512,7 @@ test("a change of form shows the new return and what would have to be paid", asy
   expect(screen.getByText("Here the form itself changes, from Form 1040 to Form 1040-NR.")).toBeVisible();
   expect(screen.getByRole("heading", { name: "$2,865 would have to be paid, plus interest" })).toBeVisible();
   const steps = within(section("amendment.steps")).getAllByRole("listitem");
-  expect(steps[1]).toHaveTextContent("Fill in page 1 of Form 1040-X, without amounts, and a whole new Form 1040-NR");
+  expect(steps[1]).toHaveTextContent("TaxFill fills in page 1 of Form 1040-X, without amounts, and a whole new Form 1040-NR");
   expect(steps[3]).toHaveTextContent("Pay the $2,865 with it");
   expect(section("amendment.settlement.title")).toHaveTextContent("Tax to pay now$2,865");
   // Form 1040 has no line for the tax of Schedule NEC: that is not a blank line of the filed return.
@@ -1070,7 +1070,7 @@ test.each(LANGUAGES)("a return whose treaty claim nobody has decided about gets 
   expect(first()).not.toHaveTextContent(/1,100/);
   for (const side of ["recomputed", "without_treaty", "with_treaty"] as const) expect(first()).not.toHaveTextContent(t(`results.first.${side}`));
   expect(next(language).map((li) => li.querySelector("p")!.textContent)).toEqual([t("results.next.treaty_used")]);
-  expect(linkIn(next(language)[0]!)).toBe("#/returns/r_1/questions/taxpayer.treaty_exemption");
+  expect(linkIn(next(language)[0]!)).toBe("#/returns/r_1/questions/taxpayer.treaty_exemption?back=results");
 });
 
 test("each open question comes with what it decides, and only the first ones", async () => {
@@ -1263,9 +1263,9 @@ test.each([[false, "results.lines.not_used_yet"], [true, "op.not_due"]] as const
 });
 
 test.each([
-  ["first_year_choice_not_recorded", {}, "#/returns/r_1/questions/taxpayer.first_year_choice"],
+  ["first_year_choice_not_recorded", {}, "#/returns/r_1/questions/taxpayer.first_year_choice?back=draft"],
   ["first_year_choice_day_unknown", {}, "#/returns/r_1/identity?back=draft"],
-  ["treaty_not_claimed", { questions: ["taxpayer.treaty_exemption"] }, "#/returns/r_1/questions/taxpayer.treaty_exemption"],
+  ["treaty_not_claimed", { questions: ["taxpayer.treaty_exemption"] }, "#/returns/r_1/questions/taxpayer.treaty_exemption?back=draft"],
 ] as const)("an open answer that could make the draft void stands first, with the way to it: %s", async (code, params, to) => {
   await draft({ ...drafts.amendment!, open: [{ code, params: { ...params } }] });
   const said = screen.getByText(en(`amendment.still_open.${code}`));

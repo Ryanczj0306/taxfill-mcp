@@ -159,14 +159,12 @@ export const filed = {
     "One of you was not a tax resident for all of the year. Filing together then needs a choice that both sign (section 6013), and the income of both from the whole world counts. TaxFill does not work out such a return.",
   "questions.none_help": "A question can appear later, when you change an answer or a document.",
   "questions.with_unknown": "You answered “I don’t know” to a question the calculation needs",
-  "questions.unknown_help":
-    "Where you answered “I don’t know”, the calculation has no answer to use, so there are no new figures yet. The other checks still work, and you can come back once you have found out.",
+  "questions.unknown_help": "Where you answered “I don’t know”, the calculation has no answer to use, so there are no figures yet. You can come back once you have found out.",
   "questions.new": "New questions have been added below.",
   "questions.elsewhere_help": "The calculation needs these too. Each link leads to the place.",
   "questions.place.named": "Go to “{question}”",
   "questions.place.document": "Go to this document",
-  "questions.not_covered":
-    "This version does not cover something in your situation, so there will be no new calculation. The other checks still work.",
+  "questions.not_covered": "Your situation has something this version does not work out, so there will be no figures. The next page says what you can still do.",
   "questions.all_answered": "All questions here are answered",
   "questions.open": "{count} questions are open",
   "questions.open_one": "1 question is open",
@@ -202,8 +200,9 @@ export const filed = {
     "What differs between the return, your documents and your answers, and what could not be checked.",
   "return.next.results.action": "See the results",
   "pick.calculation.title": "Calculation: which return?",
-  "pick.calculation.intro": "The figures are worked out for a 2025 checkup. Other returns are not covered yet.",
-  "pick.calculation.none.title": "Start a 2025 checkup first",
-  "pick.calculation.none.body":
-    "The figures are worked out for a 2025 checkup only: your filed return beside what your documents give.",
+  "pick.calculation.intro": "The figures are worked out for some years only. The returns of other years are not in this list.",
+  "pick.calculation.none.title": "Create a return first",
+  "pick.calculation.none.body": "The figures come from the answers and documents of one return. None of your returns is of a year that TaxFill can work out.",
+  "figures.not_here.body": "TaxFill does not work out the figures of this year.",
+  "figures.not_here.new": "This page belongs to a return that you are preparing. A checkup has its figures under Results.",
 } as const;

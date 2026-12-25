@@ -62,7 +62,7 @@ from taxfill_core.file_and_pay import (
 from taxfill_core.knowledge import Citation
 from taxfill_core.packet_models import STAMP_REASONS, Packet, Sheet, StampReason
 
-__all__ = ["STEP_CODES", "STEP_VALUES", "FilingSteps", "Step", "filing_steps"]
+__all__ = ["STEP_CODES", "STEP_VALUES", "FilingSteps", "Step", "filing_steps", "return_due"]
 
 # Each code with its parameters, all of them always there. Dates are ISO strings, amounts whole dollars.
 STEP_CODES: dict[str, tuple[str, ...]] = {
@@ -308,9 +308,7 @@ def filing_steps(packet: Packet, *, stamp: Sequence[StampReason], outcome: Outco
         raise ValueError("a packet without a return")
     main, statement = by_role["return"], by_role.get("statement")
     history = FilingHistory(filed_on=filed_on, extended=bool(extended), payments=payments)
-    form = "1040-NR" if main.pack == "f1040nr" else "1040"
-    due, extended_due, *others = _deadlines(_Lines(main, statement), form, history, FicaCheck(), packet.year, today,
-                                            _Unables())
+    due, extended_due, *others = _dates_of(main, statement, history, packet.year, today)
     case = _Case(packet=packet, lead=by_role.get("amended_return", main), main=main, statement=statement, outcome=outcome,
                  state=(state or "").strip(), foreign=foreign, paid_online=paid_online, deposit=deposit, extended=extended,
                  today=today, due=due, extended_due=extended_due,
@@ -319,6 +317,17 @@ def filing_steps(packet: Packet, *, stamp: Sequence[StampReason], outcome: Outco
         return FilingSteps(mail=[_step("finish_first", reasons=list(stamp))], dates=list(_dates(case)))
     return FilingSteps(sign=list(_sign(case)), assemble=list(_assemble(case)), pay=list(_pay(case)), mail=list(_mail(case)),
                        keep=list(_keep(case)), dates=list(_dates(case)))
+
+
+def return_due(packet: Packet, today: date) -> Deadline:
+    """The day by which the return and its tax are due, of an estimate too."""
+    by_role = {sheet.role: sheet for sheet in packet.sheets}
+    return _dates_of(by_role["return"], by_role.get("statement"), FilingHistory(), packet.year, today)[0]
+
+
+def _dates_of(main: Sheet, statement: Sheet | None, history: FilingHistory, year: int, today: date) -> list[Deadline]:
+    form = "1040-NR" if main.pack == "f1040nr" else "1040"
+    return _deadlines(_Lines(main, statement), form, history, FicaCheck(), year, today, _Unables())
 
 
 # ── sign ─────────────────────────────────────────────────────────────────────

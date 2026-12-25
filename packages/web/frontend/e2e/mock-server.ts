@@ -16,7 +16,7 @@ const CSP =
 type Row = { id: string; year: number; return_id: string; kind: string; stage: string; documents: number; updated: string | null };
 
 /** The contract's routes in memory, with its headers and its refusals. Synthetic data only. */
-export async function startMock({ rows = [] as Row[], language = null as string | null, returns = {} as Record<string, FakeReturn> } = {}) {
+export async function startMock({ rows = [] as Row[], language = null as string | null, returns = {} as Record<string, FakeReturn>, history = [] as unknown[] } = {}) {
   const token = "mock-token_1";
   let tokenUsed = false;
   let made = 0;
@@ -67,8 +67,8 @@ export async function startMock({ rows = [] as Row[], language = null as string 
         version: "0.1.0",
         workspace: "~/taxfill-workspace",
         years: [
-          { year: 2026, status: "planning_only", checkup: false },
-          ...[2025, 2024, 2023].map((year) => ({ year, status: "filing", checkup: year === 2025 })),
+          { year: 2026, status: "planning_only", checkup: false, goal: "estimate" },
+          ...[2025, 2024, 2023].map((year) => ({ year, status: "filing", checkup: year === 2025, goal: year === 2025 ? "file" : null })),
         ],
       });
     if (route === "GET /api/settings") return send(200, { language });
@@ -93,13 +93,14 @@ export async function startMock({ rows = [] as Row[], language = null as string 
       rows = [row, ...rows];
       return send(201, row);
     }
+    if (route === "GET /api/history") return send(200, history);
     if (route === "POST /api/blanks") return send(204);
     if (route === "GET /api/document-kinds") return send(200, backend.document_kinds);
     const inside = /^\/api\/returns\/([^/]+)(\/.+)$/.exec(path);
     const owner = rows.find((r) => r.id === inside?.[1]);
     if (inside && owner) {
       const reply = (returns[owner.id] ??= new FakeReturn(owner.year)).handle(request.method!, inside[2]!, body);
-      return reply ? send(reply.status, reply.body) : refuse(404, "not_found");
+      return reply ? send(reply.status, reply.body, reply.headers, reply.type) : refuse(404, "not_found");
     }
     if (request.method === "DELETE") {
       const id = path.split("/").pop();

@@ -116,7 +116,7 @@ test("from the results to the cause, to the draft, and back", async ({ page }) =
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(en["amendment.title"]);
   await page.getByRole("button", { name: en["amendment.action"] }).click();
   await expect(page.getByRole("heading", { name: "A refund of $600 would be claimed" })).toBeVisible();
-  await page.getByRole("link", { name: en["amendment.back"] }).click();
+  await page.locator("main").getByRole("link", { name: en["checkup.part.results"], exact: true }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(en["checkup.part.results"]);
   expect(problems).toEqual([]);
   await mock.stop();

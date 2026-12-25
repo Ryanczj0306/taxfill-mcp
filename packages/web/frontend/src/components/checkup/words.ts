@@ -5,6 +5,7 @@ import { statusName } from "@/lib/describe";
 import { formatCount, formatDate, formatMoney } from "@/lib/format";
 import { isMain, lineNumber } from "@/lib/filed";
 import { type Back, checkupPath, documentsPath, filedPath, identityPath, linesPath, questionsPath, withBack } from "@/lib/router";
+import { countryName } from "@/lib/places";
 import { questionText, sentences, type T } from "@/lib/text";
 import type { CheckupView, Direction, LineRef, Problem, Reason, Ref } from "./types";
 
@@ -14,7 +15,7 @@ type Known = { id: string; year: number; documents: CheckupView["documents"]; in
 type Place = "filed" | "lines" | "history" | "questions" | "documents" | "identity" | "results";
 
 const list = (value: unknown): unknown[] => (Array.isArray(value) ? value : [value]);
-const DATES = new Set(["last_day", "counted_from", "test_met_on", "paid_on", "filed_on", "due", "joint_choice_until", "date"]);
+const DATES = new Set(["last_day", "counted_from", "test_met_on", "paid_on", "filed_on", "due", "joint_choice_until", "date", "since"]);
 const MONEY = new Set(["amount", "limit", "short_term", "long_term", "expected", "amount_limit", "refund", "paid", "owed",
   "before", "after", "old", "full", "threshold", "over", "cut", "lowest", "standard", "itemized", "each", "on_return", "child_amount",
   "other_amount", "used", "education_credit", "bill", "state_tax", "wages", "state_wages"]);
@@ -168,9 +169,14 @@ export function makeWords(t: T, locale: string, { id, year, documents, interview
       .replace(/min\(([^()]+)\)/g, (_, among: string) => t("results.steps.smaller", { of: among }));
     const floor = /^max\(0, (.+)\)$/.exec(sum)?.[1];
     if (floor) sum = t("results.steps.floor", { sum: floor });
-    return `${left} = ${sum}`.replaceAll(" - ", " \u2212 ").replaceAll(" * ", " \u00d7 ");
+    const said = `${left} = ${sum}`.replaceAll(" - ", " \u2212 ").replaceAll(" * ", " \u00d7 ");
+    // Form 1040-X has three columns, and a line without one is the third.
+    if (!/\.(original|net_change)\b/.test(said)) return said;
+    return said.replace(/\b([1-9]\d?[ab]?)(\.original|\.net_change)?(?![\w.%]|,\d)/g, (_, line: string, side?: string) => `${line}(${side === ".original" ? "A" : side ? "B" : "C"})`);
   };
 
+  /** The question whose list has this item: what else there was in the year, or the amounts to itemize. */
+  const listOf = (item: unknown) => (keyOr(`q.other_items.option.${String(item)}`, "form.other") === "form.other" ? "itemized_amounts" : "other_items");
   /** "treaty_1.months_claimed" and "k.alt_method" are items inside one that has a letter on the form. */
   const openItem = (item: unknown) => {
     const [first, ...rest] = String(item).split(".");
@@ -238,7 +244,7 @@ export function makeWords(t: T, locale: string, { id, year, documents, interview
         if (/^-?\d/.test(String(value))) return money(String(value));
         return names((kind) => t(keyOr(`treaty_income.${String(kind)}`, "form.other")));
       case "item":
-        return t(keyOr(`q.other_items.option.${String(value)}`, keyOr(`q.itemized_amounts.option.${String(value)}`, "doccheck.name.other")));
+        return t(keyOr(`q.${listOf(value)}.option.${String(value)}`, "doccheck.name.other"));
       case "items":
         return several(list(value).map(openItem));
       case "periods":
@@ -247,6 +253,9 @@ export function makeWords(t: T, locale: string, { id, year, documents, interview
         return relation(value, all.form);
       case "difference":
         return size(String(value));
+      case "treaty":
+      case "residence":
+        return countryName(locale, value);
     }
     if (DATES.has(param)) return day(value);
     if (MONEY.has(param)) return money(String(value));
@@ -269,6 +278,9 @@ export function makeWords(t: T, locale: string, { id, year, documents, interview
     const key = keyOr(`${area}.${note.code}`, area === "problem" ? keyOr(`code.${note.code}`, other) : other);
     return key === other ? t(other, { code: note.code }) : fill(key, { ...beside, ...note.params });
   };
+  /** A note about the forms: one of the paper's own, or one that came with the figures. A few of those have other words here,
+   *  because the usual ones point to parts of the checkup or ask for what the forms have. */
+  const packetNote = (note: Note) => say(keyOr(`packet_note.${note.code}`, "code.other") === "code.other" ? "note" : "packet_note", note, { year });
   /** Why the line `at` differs. `alone`: there is no other reason beside it. */
   const reason = (r: Reason, at: LineRef, alone = true): string => {
     if (r.code === "follows") return t(r.params.checked === false ? "diff.follows.unchecked" : alone ? "diff.follows" : "diff.follows.too");
@@ -293,7 +305,7 @@ export function makeWords(t: T, locale: string, { id, year, documents, interview
     filed: from(filedPath(id)),
     lines: from(filedPath(id, "lines")),
     history: from(filedPath(id, "history")),
-    questions: questionsPath(id),
+    questions: from(questionsPath(id)),
     documents: from(documentsPath(id)),
     identity: from(identityPath(id)),
     results: checkupPath(id),
@@ -314,12 +326,13 @@ export function makeWords(t: T, locale: string, { id, year, documents, interview
     const { id: name, owner } = split(key, who);
     const asked = interview?.questions.find((q) => q.id === name && q.person === owner);
     const at = `${owner}.${name}`;
-    return { to: asked ? from(identityPath(id, asked.step, at)) : questionsPath(id, at), text: t("questions.place.named", { question: question(at) }) };
+    return { to: from(asked ? identityPath(id, asked.step, at) : questionsPath(id, at)), text: t("questions.place.named", { question: question(at) }) };
   };
   /** Where the person can settle a problem of the calculator. */
   const problemLink = ({ code, params }: Pick<Problem, "code" | "params">) => {
     if (code.startsWith("residency")) return link("identity");
     if (code === "joint_statement_unknown") return link("history");
+    if (code === "item_not_covered") return questionLink(listOf(params.item)); // it may have been ticked by mistake
     if (params.question !== undefined || params.questions !== undefined)
       return questionLink(list(params.question ?? params.questions)[0], typeof params.person === "string" ? params.person : undefined);
     if (typeof params.document_id === "string") return link("documents", from(documentsPath(id, params.document_id)));
@@ -329,7 +342,7 @@ export function makeWords(t: T, locale: string, { id, year, documents, interview
 
   return {
     t, id, locale, year, join, several, money, amount, size, day, span, status, person, paper, paperBox, payer, question, why, form, place, spot, short, name, number, some, places,
-    relation, sentences, fill, say, reason, link, linesLink, questionLink, problemLink, paperPath: (doc: string) => from(documentsPath(id, doc)),
+    relation, sentences, fill, say, packetNote, reason, link, linesLink, questionLink, problemLink, paperPath: (doc: string) => from(documentsPath(id, doc)),
     step: (op: string) => keyOr(`op.${op}`, "op.other"),
     visa: (value: string) => statusName(t, value),
     checkName: (check: string) => t(keyOr(`doccheck.name.${check}`, "doccheck.name.other")),

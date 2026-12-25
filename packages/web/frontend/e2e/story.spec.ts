@@ -53,7 +53,7 @@ for (const [language, words, locale] of LANGUAGES) {
       // A refused request can be written down after the page has said that the server is gone, so look only now.
       expect(problems.filter((text) => !REFUSED.test(text))).toEqual([]);
       problems.length = 0;
-      await page.getByRole("main").getByRole("link", { name: title }).click();
+      await page.getByRole("main").getByRole("listitem").getByRole("link", { name: title }).first().click();
       await expect(h1(page)).toHaveText(title);
       await expect(page.locator("main")).toContainText(t("return.next.go_on.body", { step: t("step.presence") }));
       await page.getByRole("link", { name: t("return.next.go_on.action") }).click();
@@ -90,7 +90,7 @@ for (const [language, words, locale] of LANGUAGES) {
       app = await open(folder, servers);
       // The page before was still reading its list again when the server went.
       problems.length = 0;
-      await page.getByRole("main").getByRole("link", { name: title }).click();
+      await page.getByRole("main").getByRole("listitem").getByRole("link", { name: title }).first().click();
       await page.getByRole("link", { name: t("return.documents.open") }).click();
       await expect(page.getByText(t("doc.title", { kind: "W-2", payer: "Example LLC" })).first()).toBeVisible();
       await page.getByRole("link", { name: t("doc.add"), exact: true }).click();
@@ -100,7 +100,7 @@ for (const [language, words, locale] of LANGUAGES) {
       await page.getByRole("button", { name: t("doc.save") }).click();
       await expect(page.getByText(t("doc.saved.none"))).toBeVisible();
 
-      // The papers raise questions of their own; "none" is an answer. Then the return says there is nothing left to do.
+      // The papers raise questions of their own; "none" is an answer. Then the return leads on to its own questions.
       await page.locator("form").getByRole("link", { name: t("doc.back_to_list") }).click();
       await page.getByRole("link", { name: title }).click();
       await page.getByRole("link", { name: t("return.next.go_on.action") }).click();
@@ -111,7 +111,7 @@ for (const [language, words, locale] of LANGUAGES) {
         await saved();
       }
       await page.getByRole("link", { name: title }).click();
-      await expect(page.getByRole("heading", { name: t("return.next.done.title") })).toBeVisible();
+      await expect(page.getByRole("heading", { level: 2, name: t("return.next.questions.title") })).toBeVisible();
       await expect(main).toContainText(t("return.documents.count", { n: 2 }));
       await expect(main).toContainText(t("return.identity.steps", { done: 6, total: 6 }));
 

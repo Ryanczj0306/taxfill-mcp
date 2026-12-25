@@ -685,6 +685,10 @@ class Checkup(_Model):
     totals: Totals
     with_treaty: WithTreaty | None = Field(default=None, description="None too while a claim takes answers nobody has given.")
     computed: ComputedReturn | None = Field(default=None, description="With lines 36 and 38 as filed.")
+    facts: ReturnFacts | None = Field(
+        default=None, exclude=True, repr=False,
+        description="What ``computed`` was worked out from, for ``packet``: without a First-Year Choice that the return that "
+                    "was sent did not make. In no dump.")
     problems: list[Problem] = Field(default_factory=list, description="Why there is no recomputation.")
     unable: list[Unable] = Field(default_factory=list)
     residency: Residency | None = None
@@ -2744,6 +2748,7 @@ def checkup(filed: FiledReturn, facts: ReturnFacts | CheckupFacts, history: Fili
             (d.date for d in dates if d.code in ("refund_claim", "refund_claim_payment")), default=None)), document_checks=checks,
         arithmetic=arithmetic, arithmetic_checked=checked, line_diffs=diffs, not_compared=not_compared, fica=fica,
         deadlines=deadlines, totals=totals, with_treaty=with_treaty, computed=computed,
+        facts=given.facts if computed is not None else None,
         problems=problems if computed is None else [], unable=list(unable), residency=given.residency)
 
 

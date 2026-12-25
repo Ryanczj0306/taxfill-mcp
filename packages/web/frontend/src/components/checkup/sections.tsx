@@ -18,7 +18,7 @@ type Props = { words: Words; view: CheckupView };
 export const FICA = "checkup-fica";
 const UNABLE = "checkup-unable";
 export const LINES = "checkup-lines";
-const DOCUMENTS = "checkup-documents";
+export const DOCUMENTS = "checkup-documents";
 /** How many more differences the first card says in a sentence, and conditions about the form. */
 const MORE = 2;
 

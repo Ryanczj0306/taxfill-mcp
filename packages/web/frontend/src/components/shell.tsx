@@ -3,11 +3,13 @@ import {
   FileText,
   FileCheck,
   Files,
+  FileStack,
   History,
   ListChecks,
   House,
   Lock,
   Menu,
+  Printer,
   MessageCircleQuestion,
   Settings,
   UserRound,
@@ -17,30 +19,43 @@ import {
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useApp } from "@/app-context";
 import { ErrorNote, useFocusHeading } from "@/components/common";
-import { canCheck } from "@/components/only-checkup";
+import { canCheck, canPrepare } from "@/components/only-checkup";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { useI18n, type MessageKey } from "@/i18n";
 import type { Language } from "@/lib/api";
-import { checkupPath, documentsPath, filedPath, identityPath, Link, questionsPath, type Route } from "@/lib/router";
+import {
+  checkupPath, documentsPath, exportPath, figuresPath, filedPath, formsPath, identityPath, Link, questionsPath, type Route,
+} from "@/lib/router";
 import { cn } from "@/lib/utils";
 
-type Item = { to: string; page: Route["page"]; text: MessageKey; icon: LucideIcon; soon?: boolean };
+type Item = { to: string; page: Route["page"]; text: MessageKey; icon: LucideIcon };
 const ITEMS: Item[] = [
   { to: "/", page: "home", text: "nav.home", icon: House },
   { to: "/returns", page: "returns", text: "nav.returns", icon: Files },
   { to: "/documents", page: "documents", text: "nav.documents", icon: FileText },
   { to: "/identity", page: "identity", text: "nav.identity", icon: UserRound },
   { to: "/calculation", page: "calculation", text: "nav.calculation", icon: Calculator },
-  { to: "/history", page: "history", text: "nav.history", icon: History, soon: true },
+  { to: "/history", page: "history", text: "nav.history", icon: History },
   { to: "/settings", page: "settings", text: "nav.settings", icon: Settings },
 ];
 
+const paperItems = (id: string): Item[] => [
+  { to: formsPath(id), page: "forms", text: "nav.forms", icon: FileStack },
+  { to: exportPath(id), page: "export", text: "nav.export", icon: Printer },
+];
 /** What a checkup has in place of Calculation while the menu is inside it. */
 const checkupItems = (id: string): Item[] => [
   { to: filedPath(id), page: "filed", text: "checkup.part.filed", icon: FileCheck },
   { to: questionsPath(id), page: "questions", text: "checkup.part.questions", icon: MessageCircleQuestion },
   { to: checkupPath(id), page: "checkup", text: "checkup.part.results", icon: ListChecks },
+  ...paperItems(id),
+];
+/** And what a new return has there. */
+const newItems = (id: string): Item[] => [
+  { to: questionsPath(id), page: "questions", text: "checkup.part.questions", icon: MessageCircleQuestion },
+  { to: figuresPath(id), page: "figures", text: "nav.calculation", icon: Calculator },
+  ...paperItems(id),
 ];
 
 /** The same drawing as icon.svg, inline: the "has stopped" screen cannot load a file. */
@@ -69,16 +84,18 @@ function NavList({ route, onPick }: { route: Route; onPick?: () => void }) {
   const { app, returns } = useApp();
   // Inside a return the menu stays with it: Identity and Documents are that return's, and a checkup has its own parts.
   const id = "id" in route ? route.id : undefined;
-  const inside: Partial<Record<Route["page"], Route["page"]>> = { return: "returns", interview: "identity", papers: "documents", amend: "checkup" };
+  const inside: Partial<Record<Route["page"], Route["page"]>> = { return: "returns", interview: "identity", papers: "documents", amend: "checkup",
+    report: "checkup", paper: "forms", steps: "export" };
   const current = inside[route.page] ?? route.page;
   const own = (page: Route["page"], to: string) =>
     id === undefined ? to : page === "identity" ? identityPath(id) : page === "documents" ? documentsPath(id) : to;
   const row = returns.rows?.find((r) => r.id === id);
-  const items = ITEMS.flatMap((item) => (item.page === "calculation" && row && canCheck(app, row) ? checkupItems(row.id) : [item]));
+  const parts = row && (canCheck(app, row) ? checkupItems(row.id) : canPrepare(app, row) ? newItems(row.id) : undefined);
+  const items = ITEMS.flatMap((item) => (item.page === "calculation" && parts ? parts : [item]));
   return (
     <nav aria-label={t("nav.label")}>
       <ul className="space-y-0.5">
-        {items.map(({ to, page, text, icon: Icon, soon }) => (
+        {items.map(({ to, page, text, icon: Icon }) => (
           <li key={page}>
             <Link
               to={own(page, to)}
@@ -91,7 +108,6 @@ function NavList({ route, onPick }: { route: Route; onPick?: () => void }) {
             >
               <Icon aria-hidden="true" className={cn("size-[1.125rem] shrink-0", current !== page && "text-muted")} />
               <span className="flex-1">{t(text)}</span>
-              {soon && <span className="text-fine font-normal text-muted">{t("nav.soon")}</span>}
             </Link>
           </li>
         ))}

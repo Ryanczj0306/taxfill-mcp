@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { ArrowText, ErrorNote, LoadingText, PageHeader } from "@/components/common";
-import { canCheck, checkupYear } from "@/components/only-checkup";
+import { checkupYear } from "@/components/only-checkup";
 import { CreateReturnDialog, ReturnButton, useCreateReturn } from "@/components/return-dialogs";
 import { ReturnList, ReturnListSkeleton } from "@/components/return-list";
 import { Badge } from "@/components/ui/badge";
@@ -31,32 +31,18 @@ function PracticePicture() {
   );
 }
 
-function StartCard({
-  title,
-  body,
-  ready,
-  badge,
-  later = false,
-  action,
-}: {
-  title: string;
-  body: string;
-  /** What to have at hand. */
-  ready?: string;
-  badge?: string;
-  /** The figures of this kind of return are not worked out yet. */
-  later?: boolean;
-  action: ReactNode;
-}) {
-  const { t } = useI18n();
+function StartCard({ title, badge, texts, action }: { title: string; badge?: string; /** What it is, and what to have at hand. */ texts: string[]; action: ReactNode }) {
   return (
     <Card className="flex flex-col items-start gap-3">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <CardTitle>{title}</CardTitle>
         {badge && <Badge>{badge}</Badge>}
       </div>
-      <p className="text-small text-muted">{body}</p>
-      {(later || ready) && <p className="text-small">{later ? t("home.not_built") : ready}</p>}
+      {texts.map((text, i) => (
+        <p key={text} className={i === 0 ? "text-small text-muted" : "text-small"}>
+          {text}
+        </p>
+      ))}
       <div className="mt-auto pt-2">{action}</div>
     </Card>
   );
@@ -68,19 +54,35 @@ export function HomePage() {
   const { rows, error, reload } = useReturns();
   const creating = useCreateReturn();
   const [choosing, setChoosing] = useState(false);
-  const amendable = checkupYear(app);
-
-  const start = (year: number, kind: ReturnKind, title: string) => (
-    <ReturnButton
-      year={year}
-      kind={kind}
-      creating={creating}
-      variant="outline"
-      label={(there) => t(there ? "home.continue_label" : "home.start_label", { title })}
-    >
-      {(there) => t(there ? "home.continue" : "home.start")}
-    </ReturnButton>
-  );
+  const latest = checkupYear(app);
+  // What can be worked out comes first. A year that is only open for the questions says so.
+  const years = app.years.filter((y) => y.goal || y.status === "planning_only").sort((a, b) => Number(!a.goal) - Number(!b.goal) || b.year - a.year);
+  const start = (year: number, kind: ReturnKind) => {
+    const title = t(`kind.${kind}`, { year });
+    return (
+      <ReturnButton
+        year={year}
+        kind={kind}
+        creating={creating}
+        variant="outline"
+        label={(there) => t(there ? "home.continue_label" : "home.start_label", { title })}
+      >
+        {(there) => t(there ? "home.continue" : "home.start")}
+      </ReturnButton>
+    );
+  };
+  const cards = years.map(({ year, goal }) => (
+    <StartCard
+      key={year}
+      title={t("kind.new", { year })}
+      badge={goal === "estimate" ? t("badge.estimate") : undefined}
+      texts={[
+        t(goal === "file" ? "home.new.body" : "home.new.body_ahead", { year, next: year + 1 }),
+        t(goal === "file" ? "home.new.ready" : goal ? "home.new.estimate" : "home.new.no_figures", { year }),
+      ]}
+      action={start(year, "new")}
+    />
+  ));
 
   return (
     <>
@@ -90,8 +92,8 @@ export function HomePage() {
           <ErrorNote error={creating.error} />
         </div>
       )}
-      <div className="grid gap-4 md:grid-cols-3">
-        <section className="grid items-center gap-6 rounded-2xl bg-accent-soft p-6 sm:grid-cols-[minmax(0,1fr)_auto] sm:p-8 md:col-span-3">
+      <div className="grid gap-4 md:grid-cols-2">
+        <section className="grid items-center gap-6 rounded-2xl bg-accent-soft p-6 sm:grid-cols-[minmax(0,1fr)_auto] sm:p-8 md:col-span-2">
           <div className="max-w-[34rem]">
             <h2 className="text-heading font-semibold">{t("home.practice.title")}</h2>
             <p className="mt-2">{t("home.practice.body")}</p>
@@ -105,31 +107,26 @@ export function HomePage() {
             <PracticePicture />
           </div>
         </section>
-        <StartCard
-          title={t("home.new.title")}
-          badge={t("badge.estimate")}
-          later
-          body={t("home.new.body")}
-          action={start(2026, "new", t("home.new.title"))}
-        />
-        <StartCard
-          title={t("home.checkup.title")}
-          later={!canCheck(app, { kind: "checkup", year: 2025 })}
-          body={t("home.checkup.body")}
-          ready={t("home.checkup.ready")}
-          action={start(2025, "checkup", t("home.checkup.title"))}
-        />
-        <StartCard
-          title={t("home.amend.title")}
-          later={amendable === undefined}
-          body={t("home.amend.body")}
-          ready={t("home.amend.use_checkup", { year: amendable ?? "" })}
-          action={
-            <Button variant="outline" aria-haspopup="dialog" onClick={() => setChoosing(true)}>
-              {t("home.choose_year")}
-            </Button>
-          }
-        />
+        {cards.slice(0, 1)}
+        {latest !== undefined && (
+          <>
+            <StartCard
+              title={t("kind.checkup", { year: latest })}
+              texts={[t("home.checkup.body", { year: latest }), t("home.checkup.ready")]}
+              action={start(latest, "checkup")}
+            />
+            <StartCard
+              title={t("home.amend.title")}
+              texts={[t("home.amend.body"), t("home.amend.ready")]}
+              action={
+                <Button variant="outline" aria-haspopup="dialog" onClick={() => setChoosing(true)}>
+                  {t("home.choose_year")}
+                </Button>
+              }
+            />
+          </>
+        )}
+        {cards.slice(1)}
       </div>
       <CreateReturnDialog open={choosing} onClose={() => setChoosing(false)} initialKind="amend" />
 

@@ -264,7 +264,7 @@ export const checkup: Record<keyof typeof english, string> = {
   "note.first_year_choice_available":
     "你可能可以作“首年选择”（First-Year Choice），把这一年的最后一段时间按税务居民处理。这里的数字没有用这个选择，由你决定。",
   "note.first_year_choice_statement_needed":
-    "“首年选择”（First-Year Choice）需要在报税表后附一份签名的声明。TaxFill 目前还不生成它，国税局第 519 号出版物（Publication 519）列出了要写的内容。",
+    "“首年选择”（First-Year Choice）需要在报税表后附一份签名的声明。国税局第 519 号出版物（Publication 519）列出了要写的内容。",
   "note.dual_status_paper_only":
     "分成两段的年度只能寄纸质报税表：Form 1040 顶部写上“Dual-Status Return”，后面附上写有“Dual-Status Statement”的 Form 1040-NR。",
   "note.dual_status_statement_withholding":

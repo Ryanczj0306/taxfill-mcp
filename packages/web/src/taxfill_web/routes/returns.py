@@ -28,4 +28,6 @@ def create_return(body: ReturnIn, request: Request) -> dict:
 @router.delete("/api/returns/{row_id}", status_code=204)
 def delete_return(row_id: str, request: Request) -> Response:
     request.app.state.library.delete(row_id)
+    request.app.state.packets.forget(row_id)
+    request.app.state.history.forget(row_id)
     return Response(status_code=204)

@@ -6,7 +6,7 @@ export const results: Record<keyof typeof en, string> = {
   "results.more": "{list}，另外还有 {count} 项",
   "results.paper": "{kind}（{payer}）",
   "results.box": "{document}第 {box} 格",
-  "results.load_failed": "结果没能加载出来",
+  "results.load_failed": "没能加载结果",
 
   "results.unsaved": "你在别的页面填的内容还没有保存，所以这里没有计算在内。",
 
@@ -170,7 +170,6 @@ export const results: Record<keyof typeof en, string> = {
   "results.line": "{name}（{line}）",
   "results.line.number": "第 {line} 行",
 
-  "amendment.back": "返回结果",
   "amendment.none": "TaxFill 做不了这份草稿",
   "amendment.busy": "正在计算草稿……",
   "amendment.failed": "没能生成草稿",
@@ -204,8 +203,9 @@ export const results: Record<keyof typeof en, string> = {
     "还有一个问题没有确定：你要不要申请税收协定。这份草稿没有用协定，申请的话金额会变。",
   "amendment.steps": "如果决定更正，按这个顺序",
   "amendment.step.check": "把新的数字和你的文件、手上的报税表对一遍。",
-  "amendment.step.fill": "从 irs.gov 下载 Form 1040-X，填上下面的金额，用自己的话说明为什么更正，然后签名。",
-  "amendment.step.fill_new": "填写 Form 1040-X 第 1 页（不填金额），再用下面的金额填一份全新的 {form}。用自己的话说明为什么更正，然后签名。",
+  "amendment.step.fill": "打开报税表：TaxFill 会用这些金额填好 Form 1040-X。用自己的话说明为什么更正，逐处看过以后打印，再签名。",
+  "amendment.step.fill_new": "打开报税表：TaxFill 会填好 Form 1040-X 第 1 页（不填金额），再用下面的金额填好一份全新的 {form}。用自己的话说明为什么更正，逐处看过以后打印，再签名。",
+  "amendment.to_forms": "打开更正用的报税表",
   "amendment.step.both_sign": "夫妻合报要两个人都签。",
   "amendment.step.attach": "附上按新数字填好的 {form}、每一张新增或有变化的附表，以及能说明这次更正的文件。",
   "amendment.step.these": "按这些数字，要附上的有：{forms}。",
@@ -213,7 +213,7 @@ export const results: Record<keyof typeof en, string> = {
   "amendment.step.pay": "一起补交 {amount}，也可以提前在 irs.gov/payments 上付。利息由国税局计算并通知你。",
   "amendment.step.wait": "然后等待：国税局说处理可能要 16 周。可以在 irs.gov/wmar 查看进度。",
   "amendment.step.state": "再看看州的报税表。联邦的数字变了，州的往往也要更正。",
-  "amendment.step.state_named": "再看看州的报税表（{states}）。联邦的数字变了，州的往往也要更正。",
+  "amendment.step.state_named": "再看看州的报税表：{states}。联邦的数字变了，州的往往也要更正。",
   "amendment.step.attach_new": "附上所需的每一张附表，以及能说明这次更正的文件。",
   "amendment.step.pay_by": "在{date}之前付清 {amount}，比如在 irs.gov/payments 上付。晚付的部分，国税局会加收利息。",
   "amendment.nothing": "按这些数字，没有需要更正的内容",

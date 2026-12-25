@@ -307,12 +307,12 @@ def test_the_boxes_that_hold_a_count_are_named(root):
         assert all(fields[line].type == "money" for line in lines), form
 
 
-def test_only_a_2025_checkup_has_these_routes(root):
+def test_a_new_return_has_only_the_questions_of_these_routes(root):
     client = client_for(root, today=lambda: TODAY)
     new = client.post("/api/returns", json={"year": 2025, "kind": "new"}, headers=WRITE).json()["id"]
-    for path in ("filed", "return-questions", "checkup"):
+    for path in ("filed", "checkup", "return-questions"):
         r = client.get(f"/api/returns/{new}/{path}")
-        assert (r.status_code, code(r)) == (422, "kind_not_available")
+        assert r.status_code == 200 if path == "return-questions" else (r.status_code, code(r)) == (422, "kind_not_available")
         assert client.get(f"/api/returns/r_nope/{path}").status_code == 404
     assert client.post(f"/api/returns/{new}/filed/import", files={"file": ("a", b"%PDF")}, headers=WRITE).status_code == 422
 

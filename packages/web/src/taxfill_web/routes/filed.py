@@ -25,27 +25,31 @@ from taxfill_core.filed_return import (
     save_history,
 )
 from taxfill_core.line_boxes import federal_pack
+from taxfill_core.packet import CELL_RULES
 from taxfill_core.read_return import READABLE_FORMS, FiledReturn, read_return
 from taxfill_core.workspace import Workspace, WorkspaceConflictError, WorkspaceVersionError
 from taxfill_web import checkup_view as view
 from taxfill_web.errors import ApiError
 from taxfill_web.interview import readable
+from taxfill_web.library import goals
 from taxfill_web.security import MAX_PDF_MB, MAX_UPLOAD
 from taxfill_web.work import in_thread
 
 router = APIRouter()
+CHECKED_KINDS = ("checkup", "amend")  # those with a filed return
 DOWNLOAD_TIMEOUT = 10.0  # seconds without a byte from the IRS, for each of a few tries
 
 
 @contextlib.contextmanager
-def opened(request: Request, row_id: str) -> Iterator[Workspace]:
-    """A checkup under its year's lock, and core's refusals as this app's errors. ``problems`` has every reason, the code
-    is the first."""
+def opened(request: Request, row_id: str, kinds: tuple[str, ...] = CHECKED_KINDS) -> Iterator[Workspace]:
+    """A return of one of ``kinds`` under its year's lock, and core's refusals as this app's errors. ``problems`` has every
+    reason, the code is the first."""
     library = request.app.state.library
     with library.opened(row_id) as ws:
-        if library.kind(ws) != "checkup":
+        kind = library.kind(ws)
+        if kind not in kinds:
             raise ApiError(422, "kind_not_available")
-        if ws.year not in RETURN_YEARS:
+        if not goals(kind, ws.year):
             raise ApiError(422, "year_not_supported")
         with readable(ws):
             pass
@@ -94,6 +98,7 @@ class HistoryIn(BaseModel):
 class BlanksIn(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
     forms: list[str]
+    year: int = RETURN_YEARS[-1]  # that of the return: each year has blanks of its own
 
 
 def _shown(ws: Workspace, record: FiledRecord, request: Request) -> dict:
@@ -175,9 +180,12 @@ async def import_filed(row_id: str, request: Request) -> dict:
 @router.post("/api/blanks", status_code=204)
 async def get_blanks(body: BlanksIn, request: Request) -> Response:
     """Download official IRS blanks. The page asks the person first; this is the app's only request to another computer."""
-    if not body.forms or not set(body.forms) <= set(READABLE_FORMS):
+    of_packets = CELL_RULES.get(body.year, {})
+    if not (of_packets or body.year in RETURN_YEARS):
+        raise ApiError(422, "year_not_supported")
+    if not body.forms or not {*body.forms} <= {*READABLE_FORMS, *of_packets}:
         raise ApiError(422, "invalid_request", fields=["body.forms"])
-    packs = [(form, federal_pack(form, RETURN_YEARS[-1])) for form in dict.fromkeys(body.forms)]
+    packs = [(form, federal_pack(form, body.year)) for form in dict.fromkeys(body.forms)]
 
     async def download() -> None:
         for _, pack in packs:

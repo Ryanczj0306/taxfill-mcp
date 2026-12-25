@@ -490,6 +490,17 @@ test("what belongs to another page links to its question, once, with the years",
   expect(asked.nextElementSibling).toBe(buttons[0]);
 });
 
+test("a question opened from another page leads back there, at the top and at the end", async () => {
+  fake.checkup.sheet = structuredClone(ROUTES.questions_answered);
+  const { id, person } = ROUTES.questions_answered.questions[1]!;
+  await open(`/returns/r_1/questions/${person}.${id}?back=results`);
+  const back = say("way.back", { place: say("checkup.part.results") });
+  await waitFor(() => expect(document.getElementById(`question-${person}.${id}`)).toHaveFocus());
+  expect(screen.getByRole("link", { name: back })).toHaveAttribute("href", "#/returns/r_1/checkup");
+  await userEvent.click(screen.getByRole("button", { name: back }));
+  await waitFor(() => expect(window.location.hash).toBe("#/returns/r_1/checkup"));
+});
+
 test("a problem outside this version is said, and does not hide the questions", async () => {
   fake.checkup.sheet.problems.push({ code: "spouse_is_dependent", params: {}, kind: "out_of_scope" });
   await open();

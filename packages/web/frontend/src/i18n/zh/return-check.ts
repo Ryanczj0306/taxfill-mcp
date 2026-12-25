@@ -324,7 +324,7 @@ export const returnCheck: Record<keyof typeof english, string> = {
   "total.note.bill_includes_payments":
     "信上或 Form 1040-X 上的金额，还算进了你和报税表一起付的 {paid}，所以不等于全年应交税款减去已交税款。TaxFill 对比的是全年应交税款和已交税款。",
   "total.note.bill_not_explained": "你填的更改后需要补交或多交的金额，和这里的其他数字对不上。它可能包括利息或罚款。请对照信件或表格，再核对一下它、全年应交税款和已交税款。",
-  "total.note.refund_not_arrived": "{amount} 的退税还没有收到。“还没有结清”的金额里，没有把它当作已经收到。",
+  "total.note.refund_not_arrived": "{amount} 的退税还没有收到。计算还有多少没有结清时，没有把它当作已经收到。",
   "total.note.claim_time_passed": "按一般规则，申请退回这笔钱的期限已经过了。",
   "total.note.claim_limited": "按一般规则，现在最多只能再申请退回 {limit}，其余部分的期限已经过了。",
   "total.note.payment_may_hold_interest": "你付的钱比税款大约多 {amount}，多出的可能是利息或罚款。在你说明之前，这里不把它算作可以退回的钱。",
@@ -601,7 +601,7 @@ export const returnCheck: Record<keyof typeof english, string> = {
   "results.unable.title": "没能检查的内容",
   "results.unable.intro": "下面这些还不清楚，仍然可能有差别。",
   "amendment.title": "更正草稿",
-  "amendment.intro": "这是给你看的草稿，不是可以寄出的表格。它说明按这些数字，更正申报（Form 1040-X）会写什么。",
+  "amendment.intro": "这是先给你看的草稿。它说明按这些数字，更正申报（Form 1040-X）会写什么。要打印的表格在后面。",
   "amendment.decision": "要不要更正，由你决定。如果对金额或身份有疑问，请咨询专业报税人士。",
   "amendment.decision.refund": "要不要申请退回这笔钱，由你决定。申请有最后期限，见结果页面的“日期”。如果对金额或身份有疑问，请咨询专业报税人士。",
   "amendment.decision.owed": "国税局第 17 号出版物（Publication 17）说，发现漏报了收入，或者用了不该用的扣除或抵免，就应该更正报税表。没有把握时，请咨询专业报税人士。",

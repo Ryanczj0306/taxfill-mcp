@@ -351,7 +351,7 @@ function Result({ id, interview, stuck }: { id: string; interview: Interview; st
           </Link>
         </Button>
       </Card>
-      {/* No form is filled in a checkup, and what the calculator still needs has its own page there. */}
+      {/* A checkup needs no personal details, and what the calculator still asks has its own page there. */}
       {!checkup && interview.handled_later.length > 0 && (
         <Card className="space-y-3 bg-transparent">
           <CardTitle>{t("later.title")}</CardTitle>

@@ -3,8 +3,9 @@ import type {
 } from "../src/lib/api";
 import backend from "./backend.fixture.json" with { type: "json" };
 import { FakeFiled } from "./fake-filed";
+import { FakePaper } from "./fake-paper";
 
-export type Reply = { status: number; body?: unknown };
+export type Reply = { status: number; body?: unknown; headers?: Record<string, string>; type?: string };
 type Stored = { state: "answered" | "unknown"; value: unknown };
 const refuse = (status: number, code: string, params: object = {}): Reply => ({ status, body: { error: { code, params } } });
 
@@ -20,6 +21,8 @@ export class FakeReturn {
   documents: TaxDocument[] = [];
   /** The parts only a checkup has. */
   checkup = new FakeFiled();
+  /** The figures of a new return, and the paper. */
+  paper = new FakePaper();
   /** Lay something over the conclusion, to look at one the rules above never reach. */
   conclusion: Partial<Interview["conclusion"]> = {};
   /** The days so far in the year after, which the server sends once that year has begun. */
@@ -41,7 +44,7 @@ export class FakeReturn {
       return { status: 200, body: { documents: this.documents, required: this.required() } };
     if (rest === "/documents") return this.save(undefined, body as TaxDocument);
     const found = this.documents.find((d) => rest === `/documents/${d.id}`);
-    if (!found) return this.checkup.handle(method, rest, body);
+    if (!found) return this.paper.handle(method, rest, body) ?? this.checkup.handle(method, rest, body);
     if (method === "DELETE") {
       this.documents = this.documents.filter((d) => d !== found);
       return { status: 204 };

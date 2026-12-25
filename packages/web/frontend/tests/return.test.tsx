@@ -54,7 +54,7 @@ test("the overview names one next step, which moves on with the work", async () 
   const action = async (name: string) => expect((await screen.findAllByRole("link", { name }))[0]).toBeVisible();
   await action(en["return.next.identity.action"]);
   expect(screen.getByText(en["return.identity.todo"])).toBeVisible();
-  expect(screen.getByText(en["return.calculation.body"])).toBeVisible();
+  expect(screen.getByText("TaxFill has no figures for 2025 in this version. No amount on this page is a result.")).toBeVisible();
 
   fake.write("taxpayer.us_status", "citizen");
   go("/returns");

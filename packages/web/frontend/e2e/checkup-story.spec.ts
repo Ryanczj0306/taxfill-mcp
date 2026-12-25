@@ -80,7 +80,7 @@ function checkup(page: Page, words: (typeof LANGUAGES)[number][1]) {
       return region;
     },
     async start() {
-      await page.getByRole("button", { name: t("home.start_label", { title: t("home.checkup.title") }) }).click();
+      await page.getByRole("button", { name: t("home.start_label", { title: t("kind.checkup", { year: 2025 }) }) }).click();
       await expect(h1(page)).toHaveText(title);
       await page.getByRole("link", { name: t("return.next.identity.action") }).click();
       await expect(h1(page)).toHaveText(t("step.status"));

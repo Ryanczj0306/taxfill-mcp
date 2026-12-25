@@ -2176,6 +2176,22 @@ def test_form_1040x_of_withholding_that_was_left_out():
     assert asked(given) == {WHY, "taxpayer.main_home_in_us", "taxpayer.digital_assets"}  # and for no three dollars again
 
 
+def test_a_sum_that_nobody_typed_on_form_1040x():
+    """Who types the main lines of the filed return leaves sums out, and the draft has them from the printed arithmetic. The
+    source names what was typed, or the line itself where the amount follows from the lines below it."""
+    given, _, told = withholding()
+    typed = {"11a": 68000, "12e": 15750, "15": 52250, "16": 6415, "17": 0, "21": 0, "23": 0, "24": 6415, "25a": 6200, "25b": 0,
+             "25c": 0, "33": 6200, "37": 215}
+    whole = amounts(packet("withholding"), "f1040x")
+    for left_out, added, line, at in (("25d", {}, "12.original", "25a"), ("25d", {}, "6.original", "16"),
+                                      ("16", {"22": 6415, "25d": 6200}, "6.original", "18")):
+        lines = {f"l{n}": amount for n, amount in {**typed, **added}.items() if n != left_out}
+        made = amended(given, filed_before.filed(whole=False, **lines), told)
+        assert amounts(made, "f1040x") == whole
+        source = made.sheet("f1040x").cells[line].source
+        assert (source.kind, source.op, [(ref.form, ref.line) for ref in source.inputs]) == ("filed", "copy", [("f1040", at)])
+
+
 @pytest.mark.parametrize("name", ON_1040X)
 def test_every_figure_of_form_1040x_is_what_its_source_says(name):
     _, _, done, arguments = material(name)

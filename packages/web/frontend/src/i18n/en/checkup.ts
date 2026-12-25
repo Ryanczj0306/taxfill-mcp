@@ -297,7 +297,7 @@ export const checkup = {
   "note.first_year_choice_available":
     "You may be able to make the First-Year Choice, to be treated as a tax resident for the last part of the year. The figures do not use it. It is your decision.",
   "note.first_year_choice_statement_needed":
-    "The First-Year Choice needs a signed statement attached to the return. TaxFill does not write it yet. IRS Publication 519 lists what it has to say.",
+    "The First-Year Choice needs a signed statement attached to the return. IRS Publication 519 lists what it has to say.",
   "note.dual_status_paper_only":
     "A return for a split year goes by paper: Form 1040 with “Dual-Status Return” written across the top, and Form 1040-NR marked “Dual-Status Statement” behind it.",
   "note.dual_status_statement_withholding":

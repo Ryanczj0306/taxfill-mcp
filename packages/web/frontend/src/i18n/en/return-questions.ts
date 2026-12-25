@@ -602,8 +602,7 @@ export const returnQuestions = {
   "q.any_w2.prompt": "Did you get a Form W-2 for {year}?",
   "q.any_w2.help":
     "An employer sends it in January for the pay of the year before. Pay that a tax treaty makes exempt, and many scholarships, come on Form 1042-S instead.",
-  "q.any_w2.why":
-    "TaxFill works out a nonresident’s return from the pay on Forms W-2. Without one it can still do the other checks.",
+  "q.any_w2.why": "TaxFill works out a nonresident’s return from the pay on Forms W-2. Without one there are no figures.",
 
   // The year split in two
   "q.nonresident_period_wages.name": "Pay before you became a tax resident",

@@ -1100,7 +1100,7 @@ test("for another kind of return these pages say they are not part of it", async
   expect(screen.getAllByRole("link", { name: say("nav.calculation") })[0]).toHaveAttribute("href", "#/calculation");
 });
 
-test("the overview has five parts and leads on from one to the next", async () => {
+test("the overview has six parts and leads on from one to the next", async () => {
   answerAll();
   const next = async (key: MessageKey, change: () => void) => {
     change();
@@ -1111,9 +1111,8 @@ test("the overview has five parts and leads on from one to the next", async () =
   };
   await open("/returns/r_1");
   await screen.findByRole("heading", { level: 2, name: say("return.next.filed.title") });
-  for (const key of ["nav.identity", "nav.documents", "checkup.part.filed", "checkup.part.questions", "checkup.part.results"] as const)
+  for (const key of ["nav.identity", "nav.documents", "checkup.part.filed", "checkup.part.questions", "checkup.part.results", "nav.forms"] as const)
     expect(screen.getByRole("heading", { level: 3, name: say(key) })).toBeVisible();
-  expect(screen.queryByText(say("return.later"))).toBeNull();
   const menu = within(screen.getAllByRole("navigation", { name: say("nav.label") })[0]!);
   expect(menu.queryByRole("link", { name: say("nav.calculation") })).toBeNull();
   expect(menu.getByRole("link", { name: say("checkup.part.results") })).toHaveAttribute("href", "#/returns/r_1/checkup");

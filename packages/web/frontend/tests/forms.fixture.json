@@ -1,0 +1,1657 @@
+{
+ "forms": {
+  "f1040": {
+   "cells": [
+    "special_processing.deceased",
+    "special_processing.spouse_deceased_month",
+    "special_processing.spouse_deceased_day",
+    "special_processing.spouse_deceased_year",
+    "special_processing.other",
+    "special_processing.other_text",
+    "spouse.identifying_number",
+    "main_home_in_us",
+    "presidential_campaign.you",
+    "presidential_campaign.spouse",
+    "filing_status.single",
+    "filing_status.mfj",
+    "filing_status.mfs",
+    "filing_status.hoh",
+    "filing_status.qss",
+    "digital_assets.yes",
+    "digital_assets.no",
+    "dependents.more_than_four",
+    "dependent_1.relationship",
+    "dependent_2.relationship",
+    "dependent_3.relationship",
+    "dependent_4.relationship",
+    "dependent_1.lived_with_you",
+    "dependent_1.lived_with_you_in_us",
+    "dependent_2.lived_with_you",
+    "dependent_2.lived_with_you_in_us",
+    "dependent_3.lived_with_you",
+    "dependent_3.lived_with_you_in_us",
+    "dependent_4.lived_with_you",
+    "dependent_4.lived_with_you_in_us",
+    "dependent_1.full_time_student",
+    "dependent_1.permanently_disabled",
+    "dependent_2.full_time_student",
+    "dependent_2.permanently_disabled",
+    "dependent_3.full_time_student",
+    "dependent_3.permanently_disabled",
+    "dependent_4.full_time_student",
+    "dependent_4.permanently_disabled",
+    "dependent_1.child_tax_credit",
+    "dependent_1.credit_for_other_dependents",
+    "dependent_2.child_tax_credit",
+    "dependent_2.credit_for_other_dependents",
+    "dependent_3.child_tax_credit",
+    "dependent_3.credit_for_other_dependents",
+    "dependent_4.child_tax_credit",
+    "dependent_4.credit_for_other_dependents",
+    "mfs_hoh_lived_apart",
+    "7b.schedule_d_not_required",
+    "12a.you_dependent",
+    "12a.spouse_dependent",
+    "12b",
+    "12c",
+    "12d.you_born_before_jan_2_1961",
+    "12d.you_blind",
+    "12d.spouse_born_before_jan_2_1961",
+    "12d.spouse_blind",
+    "27c"
+   ],
+   "pen": [
+    "filing_status.hoh_qss_child_name",
+    "26.former_spouse_ssn"
+   ]
+  },
+  "f1040nr": {
+   "cells": [
+    "special_processing.other",
+    "special_processing.other_text",
+    "filing_status.single",
+    "filing_status.married_filing_separately",
+    "digital_assets.yes",
+    "digital_assets.no"
+   ],
+   "pen": []
+  },
+  "f1040x": {
+   "cells": [
+    "amended_year",
+    "spouse.identifying_number",
+    "filing_status.single",
+    "filing_status.mfj",
+    "filing_status.mfs",
+    "filing_status.hoh",
+    "filing_status.qss",
+    "6.method",
+    "15.schedule_8812",
+    "15.form_2439",
+    "15.form_4136",
+    "15.form_8863",
+    "15.form_8962",
+    "15.other",
+    "15.other_specify",
+    "dependents.more_than_four",
+    "dependent_1.relationship",
+    "dependent_2.relationship",
+    "dependent_3.relationship",
+    "dependent_4.relationship",
+    "dependent_1.lived_with_you",
+    "dependent_1.lived_with_you_in_us",
+    "dependent_2.lived_with_you",
+    "dependent_2.lived_with_you_in_us",
+    "dependent_3.lived_with_you",
+    "dependent_3.lived_with_you_in_us",
+    "dependent_4.lived_with_you",
+    "dependent_4.lived_with_you_in_us",
+    "dependent_1.full_time_student",
+    "dependent_1.permanently_disabled",
+    "dependent_2.full_time_student",
+    "dependent_2.permanently_disabled",
+    "dependent_3.full_time_student",
+    "dependent_3.permanently_disabled",
+    "dependent_4.full_time_student",
+    "dependent_4.permanently_disabled",
+    "dependent_1.child_tax_credit",
+    "dependent_1.credit_for_other_dependents",
+    "dependent_2.child_tax_credit",
+    "dependent_2.credit_for_other_dependents",
+    "dependent_3.child_tax_credit",
+    "dependent_3.credit_for_other_dependents",
+    "dependent_4.child_tax_credit",
+    "dependent_4.credit_for_other_dependents",
+    "mfs_hoh_lived_apart",
+    "explanation",
+    "1.original",
+    "1.net_change",
+    "1",
+    "2.original",
+    "2.net_change",
+    "2",
+    "3.original",
+    "3.net_change",
+    "3",
+    "4a.original",
+    "4a.net_change",
+    "4a",
+    "4b.original",
+    "4b.net_change",
+    "4b",
+    "5.original",
+    "5.net_change",
+    "5",
+    "6.original",
+    "6.net_change",
+    "6",
+    "7.original",
+    "7.net_change",
+    "7",
+    "8.original",
+    "8.net_change",
+    "8",
+    "10.original",
+    "10.net_change",
+    "10",
+    "11.original",
+    "11.net_change",
+    "11",
+    "12.original",
+    "12.net_change",
+    "12",
+    "13.original",
+    "13.net_change",
+    "13",
+    "14.original",
+    "14.net_change",
+    "14",
+    "15.original",
+    "15.net_change",
+    "15",
+    "16",
+    "17",
+    "18",
+    "19",
+    "20",
+    "21",
+    "22",
+    "23",
+    "25.original",
+    "25.net_change",
+    "25",
+    "27.original",
+    "27.net_change",
+    "27"
+   ],
+   "pen": [
+    "filing_status.spouse_or_qualifying_person_name"
+   ]
+  },
+  "sched_1": {
+   "cells": [
+    "8z.type"
+   ],
+   "pen": []
+  },
+  "sched_1a": {
+   "cells": [],
+   "pen": [
+    "22a.i"
+   ]
+  },
+  "sched_2": {
+   "cells": [],
+   "pen": []
+  },
+  "sched_3": {
+   "cells": [],
+   "pen": []
+  },
+  "sched_a": {
+   "cells": [],
+   "pen": []
+  },
+  "sched_a_nr": {
+   "cells": [],
+   "pen": []
+  },
+  "sched_b": {
+   "cells": [
+    "interest_1.payer",
+    "interest_2.payer",
+    "interest_3.payer",
+    "interest_4.payer",
+    "interest_5.payer",
+    "interest_6.payer",
+    "interest_7.payer",
+    "interest_8.payer",
+    "interest_9.payer",
+    "interest_10.payer",
+    "interest_11.payer",
+    "interest_12.payer",
+    "interest_13.payer",
+    "interest_14.payer",
+    "dividend_1.payer",
+    "dividend_2.payer",
+    "dividend_3.payer",
+    "dividend_4.payer",
+    "dividend_5.payer",
+    "dividend_6.payer",
+    "dividend_7.payer",
+    "dividend_8.payer",
+    "dividend_9.payer",
+    "dividend_10.payer",
+    "dividend_11.payer",
+    "dividend_12.payer",
+    "dividend_13.payer",
+    "dividend_14.payer",
+    "dividend_15.payer",
+    "7a.yes",
+    "7a.no",
+    "7a.fincen.yes",
+    "7a.fincen.no",
+    "7b",
+    "7b.continued",
+    "8.no"
+   ],
+   "pen": []
+  },
+  "sched_d": {
+   "cells": [
+    "qof.no",
+    "17.yes",
+    "17.no",
+    "20.yes",
+    "20.no",
+    "22.yes",
+    "22.no"
+   ],
+   "pen": []
+  },
+  "sched_nec": {
+   "cells": [
+    "d.rate",
+    "e.rate",
+    "16.row1.a",
+    "16.row1.b",
+    "16.row1.c",
+    "16.row2.a",
+    "16.row2.b",
+    "16.row2.c",
+    "16.row3.a",
+    "16.row3.b",
+    "16.row3.c",
+    "16.row4.a",
+    "16.row4.b",
+    "16.row4.c",
+    "16.row5.a",
+    "16.row5.b",
+    "16.row5.c"
+   ],
+   "pen": []
+  },
+  "sched_oi": {
+   "cells": [
+    "a",
+    "b",
+    "c.yes",
+    "c.no",
+    "d1.yes",
+    "d1.no",
+    "d2.yes",
+    "d2.no",
+    "e",
+    "f.yes",
+    "f.no",
+    "f.details",
+    "g.canada",
+    "g.mexico",
+    "g.visit_1.entered",
+    "g.visit_1.departed",
+    "g.visit_2.entered",
+    "g.visit_2.departed",
+    "g.visit_3.entered",
+    "g.visit_3.departed",
+    "g.visit_4.entered",
+    "g.visit_4.departed",
+    "g.visit_5.entered",
+    "g.visit_5.departed",
+    "g.visit_6.entered",
+    "g.visit_6.departed",
+    "g.visit_7.entered",
+    "g.visit_7.departed",
+    "g.visit_8.entered",
+    "g.visit_8.departed",
+    "h.2023",
+    "h.2024",
+    "h.2025",
+    "i.yes",
+    "i.no",
+    "i.details",
+    "j.no",
+    "k.yes",
+    "k.no",
+    "k.alt_method.no",
+    "treaty_1.country",
+    "treaty_1.article",
+    "treaty_1.months_claimed",
+    "treaty_2.country",
+    "treaty_2.article",
+    "treaty_2.months_claimed",
+    "treaty_3.country",
+    "treaty_3.article",
+    "treaty_3.months_claimed",
+    "l2.yes",
+    "l2.no",
+    "l3.yes",
+    "l3.no",
+    "treaty_1.exempt_amount",
+    "treaty_2.exempt_amount",
+    "treaty_3.exempt_amount",
+    "1e"
+   ],
+   "pen": []
+  },
+  "sched_8812": {
+   "cells": [
+    "12.yes",
+    "19.no",
+    "19.yes",
+    "20.next.no",
+    "20.next.yes"
+   ],
+   "pen": []
+  },
+  "f2441": {
+   "cells": [
+    "qualifying_persons.more_than_three",
+    "qualifying_person_1.disabled",
+    "qualifying_person_2.disabled",
+    "qualifying_person_3.disabled",
+    "8",
+    "22.no"
+   ],
+   "pen": [
+    "care_providers.more_than_three",
+    "care_provider_1.name",
+    "care_provider_1.address",
+    "care_provider_1.tin",
+    "care_provider_1.household_employee.yes",
+    "care_provider_1.household_employee.no",
+    "care_provider_2.name",
+    "care_provider_2.address",
+    "care_provider_2.tin",
+    "care_provider_2.household_employee.yes",
+    "care_provider_2.household_employee.no",
+    "care_provider_3.name",
+    "care_provider_3.address",
+    "care_provider_3.tin",
+    "care_provider_3.household_employee.yes",
+    "care_provider_3.household_employee.no"
+   ]
+  },
+  "f8863": {
+   "cells": [
+    "6.units",
+    "6.decimal",
+    "7.box",
+    "17.units",
+    "17.decimal",
+    "22a.name",
+    "22a.address",
+    "22a.q2.yes",
+    "22a.q2.no",
+    "22a.q3.yes",
+    "22a.q3.no",
+    "22b.name",
+    "22b.address",
+    "22b.q2.yes",
+    "22b.q2.no",
+    "22b.q3.yes",
+    "22b.q3.no",
+    "23.yes",
+    "23.no",
+    "24.yes",
+    "24.no",
+    "25.yes",
+    "25.no",
+    "26.yes",
+    "26.no"
+   ],
+   "pen": [
+    "22a.ein.1",
+    "22a.ein.2",
+    "22a.ein.3",
+    "22a.ein.4",
+    "22a.ein.5",
+    "22a.ein.6",
+    "22a.ein.7",
+    "22a.ein.8",
+    "22a.ein.9",
+    "22b.ein.1",
+    "22b.ein.2",
+    "22b.ein.3",
+    "22b.ein.4",
+    "22b.ein.5",
+    "22b.ein.6",
+    "22b.ein.7",
+    "22b.ein.8",
+    "22b.ein.9"
+   ]
+  },
+  "f8949": {
+   "cells": [
+    "short_term.box.a",
+    "short_term.box.b",
+    "short_term.1.row01.a",
+    "short_term.1.row01.b",
+    "short_term.1.row01.c",
+    "short_term.1.row01.f",
+    "short_term.1.row02.a",
+    "short_term.1.row02.b",
+    "short_term.1.row02.c",
+    "short_term.1.row02.f",
+    "short_term.1.row03.a",
+    "short_term.1.row03.b",
+    "short_term.1.row03.c",
+    "short_term.1.row03.f",
+    "short_term.1.row04.a",
+    "short_term.1.row04.b",
+    "short_term.1.row04.c",
+    "short_term.1.row04.f",
+    "short_term.1.row05.a",
+    "short_term.1.row05.b",
+    "short_term.1.row05.c",
+    "short_term.1.row05.f",
+    "short_term.1.row06.a",
+    "short_term.1.row06.b",
+    "short_term.1.row06.c",
+    "short_term.1.row06.f",
+    "short_term.1.row07.a",
+    "short_term.1.row07.b",
+    "short_term.1.row07.c",
+    "short_term.1.row07.f",
+    "short_term.1.row08.a",
+    "short_term.1.row08.b",
+    "short_term.1.row08.c",
+    "short_term.1.row08.f",
+    "short_term.1.row09.a",
+    "short_term.1.row09.b",
+    "short_term.1.row09.c",
+    "short_term.1.row09.f",
+    "short_term.1.row10.a",
+    "short_term.1.row10.b",
+    "short_term.1.row10.c",
+    "short_term.1.row10.f",
+    "short_term.1.row11.a",
+    "short_term.1.row11.b",
+    "short_term.1.row11.c",
+    "short_term.1.row11.f",
+    "long_term.box.d",
+    "long_term.box.e",
+    "long_term.1.row01.a",
+    "long_term.1.row01.b",
+    "long_term.1.row01.c",
+    "long_term.1.row01.f",
+    "long_term.1.row02.a",
+    "long_term.1.row02.b",
+    "long_term.1.row02.c",
+    "long_term.1.row02.f",
+    "long_term.1.row03.a",
+    "long_term.1.row03.b",
+    "long_term.1.row03.c",
+    "long_term.1.row03.f",
+    "long_term.1.row04.a",
+    "long_term.1.row04.b",
+    "long_term.1.row04.c",
+    "long_term.1.row04.f",
+    "long_term.1.row05.a",
+    "long_term.1.row05.b",
+    "long_term.1.row05.c",
+    "long_term.1.row05.f",
+    "long_term.1.row06.a",
+    "long_term.1.row06.b",
+    "long_term.1.row06.c",
+    "long_term.1.row06.f",
+    "long_term.1.row07.a",
+    "long_term.1.row07.b",
+    "long_term.1.row07.c",
+    "long_term.1.row07.f",
+    "long_term.1.row08.a",
+    "long_term.1.row08.b",
+    "long_term.1.row08.c",
+    "long_term.1.row08.f",
+    "long_term.1.row09.a",
+    "long_term.1.row09.b",
+    "long_term.1.row09.c",
+    "long_term.1.row09.f",
+    "long_term.1.row10.a",
+    "long_term.1.row10.b",
+    "long_term.1.row10.c",
+    "long_term.1.row10.f",
+    "long_term.1.row11.a",
+    "long_term.1.row11.b",
+    "long_term.1.row11.c",
+    "long_term.1.row11.f"
+   ],
+   "pen": []
+  },
+  "f8959": {
+   "cells": [],
+   "pen": []
+  },
+  "f8960": {
+   "cells": [],
+   "pen": []
+  },
+  "f8843": {
+   "cells": [
+    "1a",
+    "1b",
+    "2",
+    "3a",
+    "4a.2025",
+    "4a.2024",
+    "4a.2023",
+    "4b",
+    "5",
+    "6",
+    "7.2019",
+    "7.2020",
+    "7.2021",
+    "7.2022",
+    "7.2023",
+    "7.2024",
+    "8.yes",
+    "8.no",
+    "9",
+    "10",
+    "11.2019",
+    "11.2020",
+    "11.2021",
+    "11.2022",
+    "11.2023",
+    "11.2024",
+    "12.yes",
+    "12.no",
+    "13.yes",
+    "13.no",
+    "14"
+   ],
+   "pen": [
+    "3b"
+   ]
+  }
+ },
+ "personal": [
+  "address.apt",
+  "address.city",
+  "address.foreign_country",
+  "address.foreign_postal",
+  "address.foreign_province",
+  "address.state",
+  "address.street",
+  "address.zip",
+  "bank.account",
+  "bank.kind",
+  "bank.routing",
+  "dependent_1.first",
+  "dependent_1.last",
+  "dependent_1.tax_id",
+  "email",
+  "home_address",
+  "phone",
+  "spouse.first",
+  "spouse.ip_pin",
+  "spouse.last",
+  "spouse.occupation",
+  "spouse.tax_id",
+  "taxpayer.first",
+  "taxpayer.ip_pin",
+  "taxpayer.last",
+  "taxpayer.occupation",
+  "taxpayer.tax_id"
+ ],
+ "paper_questions": [
+  {
+   "id": "digital_assets",
+   "control": "yes_no",
+   "options": [],
+   "optional": false,
+   "params": [
+    "year"
+   ],
+   "columns": []
+  },
+  {
+   "id": "main_home_in_us",
+   "control": "yes_no",
+   "options": [],
+   "optional": false,
+   "params": [
+    "year"
+   ],
+   "columns": []
+  },
+  {
+   "id": "presidential_fund",
+   "control": "yes_no",
+   "options": [],
+   "optional": true,
+   "params": [
+    "year"
+   ],
+   "columns": []
+  },
+  {
+   "id": "separated_from_spouse",
+   "control": "yes_no",
+   "options": [],
+   "optional": false,
+   "params": [
+    "year"
+   ],
+   "columns": []
+  },
+  {
+   "id": "spouse_has_tax_id",
+   "control": "yes_no",
+   "options": [],
+   "optional": false,
+   "params": [
+    "year"
+   ],
+   "columns": []
+  },
+  {
+   "id": "spouse_died_on",
+   "control": "date",
+   "options": [],
+   "optional": false,
+   "params": [
+    "year",
+    "died"
+   ],
+   "columns": []
+  },
+  {
+   "id": "relationship_word",
+   "control": "text",
+   "options": [],
+   "optional": false,
+   "params": [
+    "year"
+   ],
+   "columns": []
+  },
+  {
+   "id": "full_time_student",
+   "control": "yes_no",
+   "options": [],
+   "optional": true,
+   "params": [
+    "year"
+   ],
+   "columns": []
+  },
+  {
+   "id": "permanently_disabled",
+   "control": "yes_no",
+   "options": [],
+   "optional": true,
+   "params": [
+    "year"
+   ],
+   "columns": []
+  },
+  {
+   "id": "foreign_account_countries",
+   "control": "rows",
+   "options": [],
+   "optional": false,
+   "params": [
+    "year"
+   ],
+   "columns": [
+    {
+     "id": "country",
+     "control": "country",
+     "options": [],
+     "optional": false
+    }
+   ]
+  },
+  {
+   "id": "schools",
+   "control": "rows",
+   "options": [],
+   "optional": false,
+   "params": [
+    "year",
+    "payers"
+   ],
+   "columns": [
+    {
+     "id": "name",
+     "control": "text",
+     "options": [],
+     "optional": false
+    },
+    {
+     "id": "address",
+     "control": "text",
+     "options": [],
+     "optional": false
+    },
+    {
+     "id": "form_1098t",
+     "control": "yes_no",
+     "options": [],
+     "optional": false
+    },
+    {
+     "id": "form_1098t_before",
+     "control": "yes_no",
+     "options": [],
+     "optional": false
+    }
+   ]
+  },
+  {
+   "id": "other_citizenships",
+   "control": "rows",
+   "options": [
+    "none"
+   ],
+   "optional": true,
+   "params": [
+    "year",
+    "country"
+   ],
+   "columns": [
+    {
+     "id": "country",
+     "control": "country",
+     "options": [],
+     "optional": false
+    }
+   ]
+  },
+  {
+   "id": "tax_residence",
+   "control": "country",
+   "options": [],
+   "optional": false,
+   "params": [
+    "year"
+   ],
+   "columns": []
+  },
+  {
+   "id": "green_card_applied",
+   "control": "yes_no",
+   "options": [],
+   "optional": false,
+   "params": [
+    "year"
+   ],
+   "columns": []
+  },
+  {
+   "id": "us_citizen_before",
+   "control": "yes_no",
+   "options": [],
+   "optional": false,
+   "params": [
+    "year"
+   ],
+   "columns": []
+  },
+  {
+   "id": "green_card_before",
+   "control": "yes_no",
+   "options": [],
+   "optional": false,
+   "params": [
+    "year"
+   ],
+   "columns": []
+  },
+  {
+   "id": "visa_on_last_day",
+   "control": "text",
+   "options": [
+    "Present in U.S.-No U.S. immigration status",
+    "Not present in U.S.-No U.S. immigration status"
+   ],
+   "optional": false,
+   "params": [
+    "year"
+   ],
+   "columns": []
+  },
+  {
+   "id": "visa_changes",
+   "control": "rows",
+   "options": [
+    "none"
+   ],
+   "optional": false,
+   "params": [
+    "year"
+   ],
+   "columns": [
+    {
+     "id": "before",
+     "control": "text",
+     "options": [],
+     "optional": false
+    },
+    {
+     "id": "after",
+     "control": "text",
+     "options": [],
+     "optional": false
+    },
+    {
+     "id": "on",
+     "control": "date",
+     "options": [],
+     "optional": false
+    }
+   ]
+  },
+  {
+   "id": "visits",
+   "control": "rows",
+   "options": [],
+   "optional": false,
+   "params": [
+    "year"
+   ],
+   "columns": [
+    {
+     "id": "entered",
+     "control": "date",
+     "options": [],
+     "optional": false
+    },
+    {
+     "id": "departed",
+     "control": "date",
+     "options": [],
+     "optional": true
+    }
+   ]
+  },
+  {
+   "id": "regular_commuter",
+   "control": "yes_no",
+   "options": [],
+   "optional": true,
+   "params": [
+    "year",
+    "country"
+   ],
+   "columns": []
+  },
+  {
+   "id": "days_present",
+   "control": "rows",
+   "options": [],
+   "optional": false,
+   "params": [
+    "year",
+    "years"
+   ],
+   "columns": [
+    {
+     "id": "year",
+     "control": "number",
+     "options": [],
+     "optional": false
+    },
+    {
+     "id": "days",
+     "control": "number",
+     "options": [],
+     "optional": false
+    }
+   ]
+  },
+  {
+   "id": "last_return",
+   "control": "rows",
+   "options": [
+    "none"
+   ],
+   "optional": false,
+   "params": [
+    "year"
+   ],
+   "columns": [
+    {
+     "id": "year",
+     "control": "number",
+     "options": [],
+     "optional": false
+    },
+    {
+     "id": "form",
+     "control": "choice",
+     "options": [
+      "1040",
+      "1040-SR",
+      "1040-NR",
+      "1040-NR-EZ",
+      "1040-A",
+      "1040-EZ"
+     ],
+     "optional": false
+    }
+   ]
+  },
+  {
+   "id": "treaty_months_claimed",
+   "control": "rows",
+   "options": [],
+   "optional": false,
+   "params": [
+    "year",
+    "articles"
+   ],
+   "columns": [
+    {
+     "id": "article",
+     "control": "text",
+     "options": [],
+     "optional": false
+    },
+    {
+     "id": "months",
+     "control": "number",
+     "options": [],
+     "optional": false
+    }
+   ]
+  },
+  {
+   "id": "treaty_taxed_abroad",
+   "control": "yes_no",
+   "options": [],
+   "optional": false,
+   "params": [
+    "year"
+   ],
+   "columns": []
+  },
+  {
+   "id": "treaty_competent_authority",
+   "control": "yes_no",
+   "options": [],
+   "optional": false,
+   "params": [
+    "year"
+   ],
+   "columns": []
+  },
+  {
+   "id": "last_entry",
+   "control": "rows",
+   "options": [],
+   "optional": false,
+   "params": [
+    "year"
+   ],
+   "columns": [
+    {
+     "id": "visa",
+     "control": "text",
+     "options": [],
+     "optional": false
+    },
+    {
+     "id": "entered",
+     "control": "date",
+     "options": [],
+     "optional": false
+    }
+   ]
+  },
+  {
+   "id": "passport_country",
+   "control": "country",
+   "options": [],
+   "optional": false,
+   "params": [
+    "year"
+   ],
+   "columns": []
+  },
+  {
+   "id": "days_excluded",
+   "control": "number",
+   "options": [],
+   "optional": false,
+   "params": [
+    "year",
+    "between",
+    "spans"
+   ],
+   "columns": []
+  },
+  {
+   "id": "school",
+   "control": "rows",
+   "options": [],
+   "optional": false,
+   "params": [
+    "year",
+    "family"
+   ],
+   "columns": [
+    {
+     "id": "name",
+     "control": "text",
+     "options": [],
+     "optional": false
+    },
+    {
+     "id": "address",
+     "control": "text",
+     "options": [],
+     "optional": false
+    },
+    {
+     "id": "phone",
+     "control": "text",
+     "options": [],
+     "optional": false
+    }
+   ]
+  },
+  {
+   "id": "program_director",
+   "control": "rows",
+   "options": [],
+   "optional": false,
+   "params": [
+    "year",
+    "family"
+   ],
+   "columns": [
+    {
+     "id": "name",
+     "control": "text",
+     "options": [],
+     "optional": false
+    },
+    {
+     "id": "address",
+     "control": "text",
+     "options": [],
+     "optional": false
+    },
+    {
+     "id": "phone",
+     "control": "text",
+     "options": [],
+     "optional": false
+    }
+   ]
+  },
+  {
+   "id": "teaching_institution",
+   "control": "rows",
+   "options": [],
+   "optional": false,
+   "params": [
+    "year",
+    "family"
+   ],
+   "columns": [
+    {
+     "id": "name",
+     "control": "text",
+     "options": [],
+     "optional": false
+    },
+    {
+     "id": "address",
+     "control": "text",
+     "options": [],
+     "optional": false
+    },
+    {
+     "id": "phone",
+     "control": "text",
+     "options": [],
+     "optional": false
+    }
+   ]
+  },
+  {
+   "id": "green_card_steps",
+   "control": "yes_no",
+   "options": [],
+   "optional": false,
+   "params": [
+    "year"
+   ],
+   "columns": []
+  },
+  {
+   "id": "green_card_steps_explained",
+   "control": "text",
+   "options": [],
+   "optional": false,
+   "params": [
+    "year"
+   ],
+   "columns": []
+  },
+  {
+   "id": "arrived_to_study_on",
+   "control": "date",
+   "options": [],
+   "optional": false,
+   "params": [
+    "year"
+   ],
+   "columns": []
+  },
+  {
+   "id": "treaty_claimed_before",
+   "control": "yes_no",
+   "options": [],
+   "optional": false,
+   "params": [
+    "year"
+   ],
+   "columns": []
+  },
+  {
+   "id": "services_described",
+   "control": "text",
+   "options": [],
+   "optional": false,
+   "params": [
+    "year"
+   ],
+   "columns": []
+  },
+  {
+   "id": "dependents_changed",
+   "control": "yes_no",
+   "options": [],
+   "optional": false,
+   "params": [
+    "year"
+   ],
+   "columns": []
+  },
+  {
+   "id": "change_reason",
+   "control": "text",
+   "options": [],
+   "optional": false,
+   "params": [
+    "year"
+   ],
+   "columns": []
+  }
+ ],
+ "reasons": [
+  "Changing the filing status",
+  "I did not claim the exemption under article {articles} of the income tax treaty between the United States and {treaty} on my original return.",
+  "I received another Form W-2 after I filed my return.",
+  "I received another Form 1099 after I filed my return.",
+  "I forgot to claim the child tax credit or the credit for other dependents."
+ ],
+ "by_hand": {
+  "care_persons_statement": [
+   "count"
+  ],
+  "care_providers": [],
+  "competent_authority_letter": [],
+  "dependent_counts": [],
+  "dependents_statement": [
+   "count"
+  ],
+  "exempt_years_statement": [
+   "lines"
+  ],
+  "former_spouse_number": [],
+  "india_standard_deduction": [],
+  "not_on_document": [],
+  "not_printed": [],
+  "paper_question": [
+   "questions"
+  ],
+  "passport_number": [],
+  "qualifying_child_name": [],
+  "schedule_eic": [
+   "sequence"
+  ],
+  "school_ein": [],
+  "signature": [
+   "page",
+   "people"
+  ],
+  "spouse_without_number": [],
+  "statement_details": [],
+  "surviving_spouse": [],
+  "vehicle_number": [],
+  "withholding_beside_25d": [
+   "amount"
+  ]
+ },
+ "statements": {
+  "deductions_by_period": [],
+  "explanation": [],
+  "first_year_choice": [
+   "year"
+  ],
+  "foreign_accounts": [
+   "count"
+  ],
+  "status_changes": [
+   "count"
+  ],
+  "treaty_rates": [
+   "country"
+  ],
+  "treaty_wages": [
+   "article",
+   "country"
+  ],
+  "visa_types": [
+   "line"
+  ],
+  "visits": [
+   "count"
+  ]
+ },
+ "packet_notes": {
+  "digital_assets_in_figures": [],
+  "expatriation_rules": [],
+  "green_card_without_steps": [
+   "since"
+  ],
+  "schedules_not_changed": [
+   "forms"
+  ],
+  "treaty_residence_differs": [
+   "residence",
+   "treaty"
+  ]
+ },
+ "scope": [
+  "amended_return",
+  "not_a_trust",
+  "on_schedule_oi",
+  "tax_year",
+  "work_only_in_us"
+ ],
+ "calculator_notes": [
+  "capital_loss_left_for_next_year",
+  "child_credit_income_too_high",
+  "closer_connection_not_considered",
+  "deductions_not_allowed_for_nonresident",
+  "dependents_not_allowed_for_nonresident",
+  "dual_status_paper_only",
+  "education_credit_not_open",
+  "education_credits_income_too_high",
+  "education_credits_not_for_a_dependent",
+  "education_credits_not_on_separate_return",
+  "fbar_due",
+  "fbar_not_decided",
+  "first_year_choice_available",
+  "first_year_choice_closed",
+  "foreign_tax_credit_not_claimed",
+  "foreign_tax_over_the_tax_is_lost",
+  "form_8938_not_checked",
+  "gains_not_from_us_sources",
+  "gains_not_taxed_under_183_days",
+  "interest_not_taxed",
+  "itemized_larger_than_standard",
+  "niit_state_tax_not_deducted",
+  "no_net_gain",
+  "one_employer_withheld_too_much_social_security",
+  "payer_form_depends_on_status",
+  "payer_form_fits_now",
+  "payer_treated_as_us_person",
+  "sales_tax_not_considered",
+  "scholarship_above_tuition",
+  "scholarship_more_than_tuition",
+  "social_security_withheld_while_exempt",
+  "spouse_must_itemize_too",
+  "state_tax_on_exempt_wages_left_out",
+  "student_loan_interest_not_allowed",
+  "student_loan_interest_not_for_a_dependent",
+  "student_loan_interest_not_on_separate_return",
+  "tips_and_overtime_not_on_separate_return",
+  "treaty_exemption_not_claimed",
+  "treaty_green_card_not_checked",
+  "treaty_not_checked",
+  "treaty_not_claimed",
+  "treaty_rates_not_claimed",
+  "treaty_student_work_is_your_position",
+  "treaty_teacher_not_checked",
+  "underpayment_penalty_not_figured"
+ ],
+ "stamp": [
+  "estimate",
+  "comparison",
+  "check_failed",
+  "not_checked",
+  "question_open",
+  "by_hand_open"
+ ],
+ "checks": {
+  "part": [
+   "assertions",
+   "relations",
+   "clipping",
+   "checkboxes",
+   "identity",
+   "cross_form",
+   "read_back"
+  ],
+  "status": [
+   "PASS",
+   "FAIL",
+   "SKIPPED"
+  ]
+ },
+ "sources": [
+  "document",
+  "calculation",
+  "law",
+  "answer",
+  "filed",
+  "scope"
+ ],
+ "states": [
+  "open",
+  "checked",
+  "changed",
+  "follows",
+  "waits",
+  "failed"
+ ],
+ "steps": {
+  "print_one_side": [],
+  "sign_by_hand": [
+   "form",
+   "page",
+   "people"
+  ],
+  "cannot_sign": [
+   "who"
+  ],
+  "leave_unsigned": [
+   "forms"
+  ],
+  "updated_return_signature": [
+   "form"
+  ],
+  "sign_statement": [
+   "statement",
+   "people"
+  ],
+  "ip_pin": [
+   "year"
+  ],
+  "mark_top": [
+   "form",
+   "words"
+  ],
+  "stack": [
+   "sheets",
+   "by_hand",
+   "statements"
+  ],
+  "attach_income_forms": [
+   "form",
+   "front",
+   "if_withheld",
+   "only_changes"
+  ],
+  "enclose_payment": [],
+  "no_staples_in_corner": [
+   "forms"
+  ],
+  "leave_out": [
+   "what"
+  ],
+  "pay_online": [
+   "amount",
+   "ways",
+   "url"
+  ],
+  "pay_by_check": [
+   "amount",
+   "payee",
+   "note"
+  ],
+  "voucher": [
+   "year",
+   "url"
+  ],
+  "no_us_bank": [
+   "url"
+  ],
+  "cannot_pay_all": [
+   "url"
+  ],
+  "late_charges": [
+   "since",
+   "filing_percent",
+   "payment_percent",
+   "most_percent",
+   "minimum",
+   "minimum_after_days"
+  ],
+  "amended_charges": [
+   "since",
+   "payment_percent",
+   "most_percent",
+   "days"
+  ],
+  "refund_deposit": [],
+  "refund_no_account": [
+   "days",
+   "weeks"
+  ],
+  "refund_by_check": [],
+  "nothing_to_pay": [],
+  "wait_for_first_refund": [],
+  "mail_to": [
+   "address",
+   "with_payment",
+   "post_only",
+   "mailed_in"
+  ],
+  "look_up_address": [
+   "why",
+   "url"
+  ],
+  "notice_address": [],
+  "with_form_w7": [
+   "address"
+  ],
+  "envelope": [
+   "amended"
+  ],
+  "proof_of_mailing": [
+   "foreign"
+  ],
+  "private_delivery": [
+   "center",
+   "url"
+  ],
+  "state_return": [
+   "amended",
+   "url"
+  ],
+  "efile_possible": [
+   "form"
+  ],
+  "paper_only": [
+   "why"
+  ],
+  "not_for_filing": [
+   "goal"
+  ],
+  "finish_first": [
+   "reasons"
+  ],
+  "keep_copy": [
+   "what",
+   "years",
+   "years_from_payment"
+  ],
+  "follow_refund": [
+   "weeks",
+   "most_months",
+   "url"
+  ],
+  "follow_amendment": [
+   "weeks",
+   "usual_weeks",
+   "most_weeks",
+   "url"
+  ],
+  "return_due": [
+   "date",
+   "passed",
+   "no_wages"
+  ],
+  "extended_due": [
+   "date",
+   "passed",
+   "ask_by"
+  ],
+  "abroad_extension": [
+   "date",
+   "passed",
+   "later"
+  ],
+  "refund_claim": [
+   "date",
+   "passed",
+   "counted_from",
+   "if_on_time"
+  ],
+  "refund_claim_prepaid": [
+   "date",
+   "passed",
+   "unless_extended"
+  ],
+  "refund_claim_payment": [
+   "date",
+   "passed",
+   "counted_from",
+   "amount"
+  ],
+  "deductions_last_day": [
+   "date",
+   "passed"
+  ]
+ },
+ "step_values": {
+  "people": [
+   "taxpayer",
+   "spouse"
+  ],
+  "who": [
+   "spouse",
+   "child"
+  ],
+  "leave_out.what": [
+   "correspondence",
+   "first_return",
+   "state_return"
+  ],
+  "keep_copy.what": [
+   "return",
+   "documents",
+   "mailing_receipt",
+   "payment_proof"
+  ],
+  "ways": [
+   "irs_account",
+   "direct_pay",
+   "card_or_wallet",
+   "cash"
+  ],
+  "look_up_address.why": [
+   "state",
+   "later_year",
+   "territory"
+  ],
+  "paper_only.why": [
+   "dual_status",
+   "too_old"
+  ],
+  "goal": [
+   "compare",
+   "estimate"
+  ],
+  "reasons": [
+   "check_failed",
+   "not_checked",
+   "question_open",
+   "by_hand_open"
+  ]
+ },
+ "events": {
+  "made": [],
+  "changed": [],
+  "checked": [
+   "items"
+  ],
+  "exported": [
+   "goal",
+   "stamp",
+   "sheets"
+  ],
+  "sent": [],
+  "paid": [
+   "amount",
+   "interest",
+   "kind"
+  ]
+ },
+ "amounts": [
+  "as_filed",
+  "irs_adjusted",
+  "recomputed",
+  "paid",
+  "interest",
+  "refund_received",
+  "refund_offset"
+ ],
+ "errors": [
+  "blank_needed",
+  "by_hand_not_there",
+  "cell_failed",
+  "cell_not_there",
+  "does_not_fit",
+  "fill_refused",
+  "goal_not_available",
+  "looks_like_tax_id",
+  "not_printable",
+  "nothing_to_export",
+  "question_not_available",
+  "read_back_failed",
+  "review_damaged",
+  "sheet_not_found",
+  "stamp_failed",
+  "too_busy",
+  "too_long",
+  "year_not_supported"
+ ]
+}

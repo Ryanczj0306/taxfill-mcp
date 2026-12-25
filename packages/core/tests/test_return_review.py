@@ -944,7 +944,8 @@ def test_why_the_paper_is_stamped(look, change, reasons):
     stored = look(packet, checks)
     changed = packet.model_copy(update=change)
     assert review(changed, checks, stored).stamp == reasons
-    assert review(changed, checks, stored, acknowledged=["signature"]).stamp == [r for r in reasons if r != "by_hand_open"]
+    said = stored.model_copy(update={"by_hand": [SIGN]})
+    assert review(changed, checks, said).stamp == [r for r in reasons if r != "by_hand_open"]
     failed = PaperCheck(part="read_back", form="f1040", lines=["1a"], status="FAIL")
     assert review(changed, [*checks, failed], Review()).stamp == [
         r for r in STAMP_REASONS if r in (*reasons, "check_failed", "not_checked")]

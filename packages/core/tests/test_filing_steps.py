@@ -17,7 +17,7 @@ from taxfill_core.compute.models import Outcome
 from taxfill_core.compute.years import RETURN_YEARS
 from taxfill_core.compute_return import compute_return
 from taxfill_core.file_and_pay import FilingManifestItem, file_and_pay
-from taxfill_core.filing_steps import STEP_CODES, STEP_VALUES, FilingSteps, filing_steps
+from taxfill_core.filing_steps import STEP_CODES, STEP_VALUES, FilingSteps, filing_steps, return_due
 from taxfill_core.knowledge import Citation, Provisional
 from taxfill_core.packet import build_packet
 from taxfill_core.packet_models import ByHand, Cell, CellAt, CellSource, Packet, PaperAnswers, Sheet, Statement
@@ -429,6 +429,15 @@ def test_the_due_date_counts_to_its_end(day, passed):
     assert one(done, "return_due").params == {"date": "2026-04-15", "passed": passed, "no_wages": False}
     assert ("notice_address" in codes(done)) is passed  # a past due return may answer a letter, an amended one at any time
     assert "notice_address" in codes(steps(AMENDED, today=date(2026, 4, day)))
+
+
+def test_the_due_date_alone_is_that_of_the_steps():
+    # April 15, and June 15 for a nonresident without wages (Instructions for Form 1040-NR, p. 12).
+    for what, day in ((SINGLE, date(2026, 4, 15)), (NONRESIDENT, date(2026, 4, 15)), (NO_WAGES, date(2026, 6, 15))):
+        assert [(d.code, d.date, d.passed) for d in (return_due(what, today) for today in (day, LATE))] == [
+            ("return_due", day, False), ("return_due", day, True)]
+    # An estimate has no steps, but its day all the same.
+    assert return_due(packet(sheet("f1040", "return", W2), goal="estimate"), SEASON).date == date(2026, 4, 15)
 
 
 @pytest.mark.parametrize("name, given, expected", [

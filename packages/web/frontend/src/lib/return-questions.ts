@@ -2,6 +2,7 @@ import { api, type Interview, type ReturnQuestion, type ReturnQuestions } from "
 import { isMarried } from "@/lib/interview";
 import { AnswerStore, interviewStore, keyOf } from "@/lib/interview-store";
 import { printMoney, readMoney } from "@/lib/money";
+import { paperSettled } from "@/lib/paper-questions";
 
 /** A list to tick, or amounts beside a list: it is one answer, so it is sent as a whole and not tick by tick. `done`: with
  *  its button, or with the one that leads on. */
@@ -89,10 +90,10 @@ async function afterInterview(id: string): Promise<ReturnQuestions> {
   await interviewStore(id).settled();
   return api.returnQuestions(id);
 }
-/** The same for whatever is worked out from both. */
+/** The same for whatever is worked out from them, or shows what the paper was told. */
 export function afterSaving<T>(load: (id: string) => Promise<T>) {
   return async (id: string): Promise<T> => {
-    await Promise.all([interviewStore(id).settled(), returnQuestionStore(id).settled()]);
+    await Promise.all([interviewStore(id).settled(), returnQuestionStore(id).settled(), paperSettled(id)]);
     return load(id);
   };
 }

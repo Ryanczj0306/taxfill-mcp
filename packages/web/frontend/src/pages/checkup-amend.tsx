@@ -12,7 +12,7 @@ import { api, type Note } from "@/lib/api";
 import { lineNumber, saveBlank } from "@/lib/filed";
 import { isZero } from "@/lib/format";
 import { afterSaving } from "@/lib/return-questions";
-import { checkupPath, Link } from "@/lib/router";
+import { checkupPath, formsPath, Link } from "@/lib/router";
 import { cn } from "@/lib/utils";
 
 const DRAFT = "amendment-draft";
@@ -45,7 +45,7 @@ export function AmendmentPage({ id }: { id: string }) {
   return (
     <>
       <UpLink id={id} to={checkupPath(id)}>
-        {t("amendment.back")}
+        {t("checkup.part.results")}
       </UpLink>
       <PageHeader title={t("amendment.title")} intro={t("amendment.intro")} />
       <div className="space-y-10">
@@ -127,6 +127,7 @@ function Draft({ words, draft, again, busy }: DraftProps & { again: () => Promis
         <>
           <Section id="amendment-steps" title={t("amendment.steps")}>
             <Steps items={steps(words, draft).map((text) => ({ key: text, text }))} />
+            <GoLink go={{ to: formsPath(words.id, undefined, "amend"), text: t("amendment.to_forms") }} />
           </Section>
           {"columns" in result ? <Form1040X words={words} result={result} /> : <NewReturn words={words} result={result} />}
           {draft.attach.filter(({ lines }) => lines.length > 0).map(({ form: schedule, lines }) => (

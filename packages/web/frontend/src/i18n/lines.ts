@@ -18,16 +18,32 @@ export const formKey = (form: string) => MAIN[form] ?? form.replace(COPIES, "$1"
 export function lineName(form: string, line: string): LineName | undefined {
   const own = formKey(form);
   const find = (name: string) => {
-    const key = keyOr(`line.${own}.${name}`, "line.other");
+    // What the main forms share has one name for all of them.
+    const key = keyOr(`line.${own}.${name}`, keyOr(`line.any.${name}`, "line.other"));
     return key === "line.other" ? undefined : key;
   };
   const whole = find(line);
   if (whole) return { name: whole, params: {} };
 
-  // "interest_3.amount", "treaty_1.exempt_amount", "care_provider_2.amount_paid"
-  const listed = /^([a-z_]+)_(\d+)\.\w+$/.exec(line);
-  const entry = listed && find(listed[1]!);
+  // One of a pair of boxes is named by what is asked and the answer it stands for: "c.no", "care_provider_2.household_employee.yes"
+  const answer = /^(.+)\.(yes|no)$/.exec(line);
+  const asked = answer && lineName(form, `${answer[1]}.ask`);
+  if (asked) return { ...asked, column: answer[2] === "yes" ? "yes" : "no" };
+
+  // "h.2025"
+  const year = /^(.+)\.(20\d\d)$/.exec(line);
+  const days = year && find(`${year[1]}.year`);
+  if (days) return { name: days, params: { n: Number(year[2]) } };
+
+  // "treaty_1.country" by its own name, "interest_3.amount" by that of the entry, "22a.ein.4"
+  const listed = /^([a-z_.]+)_(\d+)\.([\w.]+)$/.exec(line) ?? /^(22[ab]\.ein)\.(\d)()$/.exec(line);
+  const entry = listed && (find(`${listed[1]}.${listed[3]}`) ?? find(listed[1]!));
   if (entry) return { name: entry, params: { n: Number(listed[2]) } };
+
+  // "12.net_change": the columns A and B of Form 1040-X
+  const [, of, side] = /^(\d+[ab]?)\.(original|net_change)$/.exec(line) ?? [];
+  const row = own === "f1040x" && of !== undefined && find(of);
+  if (row) return { name: row, column: side === "original" ? "column.f1040x.original" : "column.f1040x.net_change", params: {} };
 
   if (!TABLES.has(own)) return undefined;
   const cell = /^(.+?)(?:\.row(\d+))?\.?([a-h])$/.exec(line);

@@ -6,18 +6,25 @@ import { browserLanguage, LanguageProvider, localeOf, useI18n } from "@/i18n";
 import { api, setLostHandler, type Language } from "@/lib/api";
 import { parseRoute, useHash, type Route } from "@/lib/router";
 import { openSession, type Boot } from "@/lib/session";
+import { CalculationPage } from "@/pages/calculation";
 import { CheckupPage } from "@/pages/checkup";
 import { AmendmentPage } from "@/pages/checkup-amend";
 import { DocumentsPage } from "@/pages/documents";
 import { FiledPage } from "@/pages/filed";
+import { ExportPage } from "@/pages/export";
+import { StepsPage } from "@/pages/export-steps";
+import { FormsPage } from "@/pages/forms";
+import { HistoryPage } from "@/pages/history";
 import { HomePage } from "@/pages/home";
 import { InterviewPage } from "@/pages/interview";
+import { PaperPage } from "@/pages/paper";
 import { PickReturnPage } from "@/pages/pick";
 import { PracticePage } from "@/pages/practice";
 import { QuestionsPage } from "@/pages/questions";
+import { ReportPage } from "@/pages/report";
 import { ReturnPage, ReturnsPage } from "@/pages/returns";
 import { SettingsPage } from "@/pages/settings";
-import { MissingPage, SoonPage } from "@/pages/simple";
+import { MissingPage } from "@/pages/simple";
 import { LostScreen, StartingScreen } from "@/pages/start";
 
 /** `opening` starts before React does, because a token works only once. */
@@ -114,7 +121,7 @@ function Page({ route }: { route: Route }) {
       );
     case "questions":
       return (
-        <OnlyCheckup id={route.id} title={t("checkup.part.questions")}>
+        <OnlyCheckup id={route.id} title={t("checkup.part.questions")} of="figures">
           <QuestionsPage key={route.id} {...route} />
         </OnlyCheckup>
       );
@@ -130,12 +137,49 @@ function Page({ route }: { route: Route }) {
           <AmendmentPage key={route.id} id={route.id} />
         </OnlyCheckup>
       );
+    case "figures":
+      return (
+        <OnlyCheckup id={route.id} title={t("nav.calculation")} of="new">
+          <CalculationPage key={route.id} id={route.id} />
+        </OnlyCheckup>
+      );
+    // A page of another goal is another one: its forms are others.
+    case "forms":
+      return (
+        <OnlyCheckup id={route.id} title={t("nav.forms")} of="figures">
+          <FormsPage key={`${route.id} ${route.goal}`} {...route} />
+        </OnlyCheckup>
+      );
+    case "paper":
+      return (
+        <OnlyCheckup id={route.id} title={t("nav.forms")} of="figures">
+          <PaperPage key={`${route.id} ${route.goal}`} {...route} />
+        </OnlyCheckup>
+      );
+    case "export":
+      return (
+        <OnlyCheckup id={route.id} title={t("nav.export")} of="figures">
+          <ExportPage key={`${route.id} ${route.goal}`} {...route} />
+        </OnlyCheckup>
+      );
+    case "steps":
+      return (
+        <OnlyCheckup id={route.id} title={t("nav.export")} of="figures">
+          <StepsPage key={`${route.id} ${route.goal}`} {...route} />
+        </OnlyCheckup>
+      );
+    case "report":
+      return (
+        <OnlyCheckup id={route.id} title={t("checkup.part.results")}>
+          <ReportPage key={route.id} id={route.id} />
+        </OnlyCheckup>
+      );
     case "documents":
     case "identity":
     case "calculation":
       return <PickReturnPage key={route.page} area={route.page} />;
     case "history":
-      return <SoonPage />;
+      return <HistoryPage />;
     case "missing":
       return <MissingPage />;
   }

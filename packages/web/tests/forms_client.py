@@ -1,0 +1,154 @@
+"""The forms over HTTP, the way the page does it. All people and numbers are invented."""
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Any
+
+from checkup_client import GATE, SENT, W2, Checkup
+
+SSN, ACCOUNT, STREET, PHONE, EMAIL = "999-88-4586", "0099417722", "77 Quagmire Row", "555-0142", "quillon@example.com"
+PERSONAL = {
+    "people": {"taxpayer": {"first": "Quillon", "last": "Zyzzyva", "tax_id": SSN, "occupation": "Beekeeper", "ip_pin": ""}},
+    "address": {"street": STREET, "city": "Springfield", "state": "IL", "zip": "62704"}, "phone": PHONE, "email": EMAIL,
+    "bank": {"routing": "123456780", "account": ACCOUNT, "kind": "checking"}}
+# What must not be found anywhere afterwards. The name stands in the questionnaire, where the person typed it.
+SECRETS = (SSN, SSN.replace("-", ""), ACCOUNT, STREET, PHONE, EMAIL, "Beekeeper", "123456780")
+# An ordinary answer to each question of the paper.
+ORDINARY: dict[str, Any] = {
+    "digital_assets": False, "main_home_in_us": True, "separated_from_spouse": False, "spouse_has_tax_id": True,
+    "spouse_died_on": "2025-05-05", "relationship_word": "Cousin", "full_time_student": False, "permanently_disabled": False,
+    "foreign_account_countries": [{"country": "CN"}],
+    "schools": [{"name": "Example University", "address": "1 College Way, Springfield, IL 62704", "form_1098t": True, "form_1098t_before": False}],
+    "tax_residence": "CN", "green_card_applied": False, "us_citizen_before": False, "green_card_before": False,
+    "visa_on_last_day": "F-1", "visa_changes": [], "visits": [{"entered": "2023-08-15"}], "last_return": [],
+    "treaty_taxed_abroad": False, "treaty_competent_authority": False, "last_entry": [{"visa": "F-1", "entered": "2023-08-15"}],
+    "passport_country": "CN", "green_card_steps": False, "arrived_to_study_on": "2023-08-15", "treaty_claimed_before": False,
+    "school": [{"name": "Example University", "address": "1 College Way, Springfield, IL 62704", "phone": "555-0100"}],
+    "program_director": [{"name": "Pat Example", "address": "1 College Way, Springfield, IL 62704", "phone": "555-0101"}],
+    "services_described": "Teaching assistant in a laboratory course", "dependents_changed": False,
+    "change_reason": "I copied the wrong amount of tax withheld.", "treaty_months_claimed": [{"article": "20", "months": 24}],
+}
+
+
+class Forms(Checkup):
+    """``kind`` "new" by default. ``goal`` None is that of the kind."""
+
+    def __init__(self, root: Path, client=None, kind: str = "new") -> None:
+        super().__init__(root, client, kind)
+
+    def forms(self, goal: str | None = None) -> dict:
+        return self.get(f"forms{f'?goal={goal}' if goal else ''}")
+
+    def picture(self, view: dict, sheet: str, page: int = 1, **query: Any):
+        query = {"goal": view["goal"], "figures": view["figures"], **query}
+        return self.client.get(f"{self.url}/forms/{sheet}/{page}", params=query)
+
+    def mark(self, view: dict, items: list[dict], checked: bool = True, **more: Any):
+        return self.send("PUT", "forms/checked", {
+            "goal": view["goal"], "items": items, "checked": checked, "revision": view["revision"], **more})
+
+    def reply(self, question: str, value: Any = None, *, person: str = "taxpayer", state: str = "answered", goal: str | None = None,
+              revision: str | None = None):
+        revision = revision or self.get(f"paper-questions{f'?goal={goal}' if goal else ''}")["revision"]
+        return self.send("PUT", "paper-answers", {
+            "question": question, "person": person, "state": state, "goal": goal, "revision": revision,
+            **({"value": value} if state == "answered" else {})})
+
+    def answer_the_paper(self, goal: str | None = None, **said: Any) -> dict:
+        page, asked = self.get(f"paper-questions{f'?goal={goal}' if goal else ''}"), []
+        while left := [q for q in page["questions"] if q["state"] == "open" and not q["optional"]]:
+            q = left[0]
+            assert q["id"] not in asked[-1:], f"the answer to {q['id']} does not fit"
+            asked.append(q["id"])
+            response = self.reply(q["id"], {**ORDINARY, **said}[q["id"]], person=q["person"], goal=goal, revision=page["revision"])
+            assert response.status_code == 200, (q, response.text)
+            page = response.json()
+        return page
+
+    def check_all(self, goal: str | None = None) -> dict:
+        view = self.forms(goal)
+        response = self.mark(view, items(view))
+        assert response.status_code == 200, response.text
+        return response.json()
+
+    def export(self, view: dict, personal: Any = PERSONAL, acknowledged: list[str] | None = None, **more: Any):
+        codes = [entry["code"] for entry in view["by_hand"]] if acknowledged is None else acknowledged
+        return self.send("POST", "export", {
+            "goal": view["goal"], "personal": personal, "acknowledged": codes, "revision": view["revision"], **more})
+
+    def steps(self, goal: str, **more: Any):
+        return self.send("POST", "filing-steps", {
+            "goal": goal, "state": "IL", "foreign": False, "paid_online": False, "deposit": True, **more})
+
+
+def items(view: dict, *states: str) -> list[dict]:
+    """What is to be looked at, statements as a whole."""
+    states = states or ("open", "changed")
+    return [{"sheet": sheet, "line": cell["line"]} for sheet, cells in view["cells"].items() for cell in cells
+            if cell["state"] in states] + [
+        {"sheet": code, "line": "text"} for code in dict.fromkeys(p["code"] for p in view["statements"] if p["state"] in states)]
+
+
+def working(root: Path, client=None, *, boxes: dict[str, Any] = W2) -> Forms:
+    """A citizen with one Form W-2: Form 1040 alone."""
+    story = Forms(root, client)
+    story.say("us_status", "citizen")
+    story.household()
+    story.document(boxes)
+    story.finish()
+    return story
+
+
+def investing(root: Path, client=None) -> Forms:
+    """Eight sheets: wages of two jobs over 200,000, interest and dividends, and a sale."""
+    story = Forms(root, client)
+    story.say("us_status", "citizen")
+    story.household()
+    story.document({"1": "150000", "2": "30000", "3": "150000", "4": "9300", "5": "150000", "6": "2175"})
+    story.document({"1": "90000", "2": "15000", "3": "90000", "4": "5580", "5": "90000", "6": "1305"}, payer="Second Example")
+    story.document({"1": "4000"}, "1099-INT", payer="Example Bank")
+    story.document({"1a": "2600", "1b": "2000", "7": "40"}, "1099-DIV", payer="Example Fund")
+    story.document({"1a": "10 sh Example", "1b": "01/05/2023", "1c": "03/04/2025", "1d": "9000", "1e": "7000", "2_long_term": True, "12": False},
+                   "1099-B", payer="Example Broker")
+    story.finish()
+    return story
+
+
+def student(root: Path, client=None) -> Forms:
+    """On F-1 since 2023: Form 1040-NR with Schedule OI and Form 8843."""
+    story = Forms(root, client)
+    story.stay("F-1", "2023-08-15", "student", country="BR")
+    story.household()
+    story.document({"1": "24000", "2": "2600", "17": "700"})
+    story.finish()
+    return story
+
+
+def filed_wrong(root: Path, kind: str = "checkup", client=None) -> Forms:
+    """The gate story: 6,200 on the return and 6,800 on the Form W-2, so 385 back in place of 215 owed."""
+    story = Forms(root, client, kind)
+    story.say("us_status", "citizen")
+    story.household()
+    story.document(W2)
+    # The lines that an amended return needs are typed as empty, not left out: ``typed`` does that.
+    story.file(GATE)
+    story.history(**{**SENT, "payments": [{"kind": "with_return", "amount": "215", "paid_on": "2026-04-10"}]})
+    story.finish()
+    return story
+
+
+def treaty_student(root: Path, client=None) -> Forms:
+    """From China, on F-1 until September and then on H-1B, with the days known as totals alone. The paper asks for the most
+    here: every control but none twice for the same reason."""
+    story = Forms(root, client)
+    story.household()
+    story.say("us_status", "neither")
+    story.say("citizenship", "CN")
+    story.say("visa_periods", [{"status": "B-1/B-2", "activity": None, "start": "2019-07-10", "end": "2019-08-01"},
+                               {"status": "F-1", "activity": "student", "start": "2022-08-15", "end": "2025-09-30"},
+                               {"status": "H-1B", "activity": None, "start": "2025-10-01", "end": None}])
+    story.say("first_entry", "2019-07-10")
+    story.say("presence", {"trips": [], "no_trips": False, "day_counts": {"2025": 340, "2024": 350, "2023": 350, "2022": 130}})
+    story.document({"1": "52000", "2": "5200", "16": "52000", "17": "1800"})
+    story.settle(treaty_exemption="claim", wages_while_student="52000", student_arrival_in_time=True)
+    return story
