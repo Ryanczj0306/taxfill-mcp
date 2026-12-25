@@ -4795,6 +4795,34 @@ def _payroll_tax(people: tuple[IncomeSnapshot, ...]) -> int:
                           Decimal(sum(p.ss_withheld_by_employer) + sum(p.medicare_tax_withheld)) for p in people), Decimal(0)))
 
 
+def _box_missing(person: IncomeSnapshot, box: str, total: str) -> bool:
+    """Pay is recorded, and this box of a Form W-2, or the ``total`` that stands for it, was never given."""
+    if person.w2s:
+        return any(w.box1 and box not in w.model_fields_set for w in person.w2s)
+    return person.wages > 0 and total not in person.model_fields_set
+
+
+def _withholding_missing(person: IncomeSnapshot) -> bool:
+    """Pay without box 2 of its Form W-2, and no larger total that tells the tax withheld."""
+    return _box_missing(person, "box2", "federal_withholding") and (
+        not person.w2s or person.federal_withholding <= _whole(w.box2 for w in person.w2s))
+
+
+def _payroll_tax_words(person: IncomeSnapshot) -> tuple[str, str]:
+    """The social security and Medicare tax taken from this person's pay, with its boxes on Form W-2, and what a claim for all
+    of it brings. Two blanks when nothing was taken."""
+    ss, medicare = bool(person.ss_withheld_by_employer), bool(person.medicare_tax_withheld)
+    if not (ss or medicare):
+        return "", ""
+    total = f"${_payroll_tax((person,)):,}"
+    taken = (f"{total} of Social Security and Medicare tax (W-2 boxes 4 and 6)" if ss and medicare else
+             f"{total} of Social Security tax (W-2 box 4)" if ss else f"{total} of Medicare tax (W-2 box 6)")
+    more = ("the box-6 Medicare tax" if ss and not medicare and _box_missing(person, "box6", "medicare_tax_withheld") else
+            "the box-4 Social Security tax" if medicare and not ss and _box_missing(person, "box4", "ss_withheld_by_employer") else "")
+    return taken, (f"AT LEAST the {total} PLUS {more} withheld, which is not recorded: add box 4 + box 6 from each W-2 for the "
+                   "actual claim amount." if more else f"the {total}.")
+
+
 def _after_the_itemized_limit(rule: Any, itemized: int, agi: int, status: str) -> int:
     """The itemized deductions after IRC 68 (from 2026), as the Itemized Deduction Worksheet of Schedule A works it; Schedule A
     (Form 1040-NR) has the same one. Its line 3 also takes the Schedule 1-A and business income deductions off the AGI: at
@@ -8327,8 +8355,8 @@ def estimate_refund(
     fica_change = (
         fica_status_change(profile.immigration.visa_timeline, year) if profile.immigration is not None else None
     )
-    if fica_nonresident and sum(income.ss_withheld_by_employer) > 0 and _exempt_category_in_year(profile.immigration):
-        ss_total = sum(income.ss_withheld_by_employer)
+    fica_taken, fica_claim = _payroll_tax_words(income)
+    if fica_nonresident and fica_taken and _exempt_category_in_year(profile.immigration):
         venue = (
             "Form 1040" if election else
             "1040-NR, nor on the joint Form 1040 of the married-filing-jointly candidate if you make the "
@@ -8338,22 +8366,18 @@ def estimate_refund(
                 if tp_contradiction is not None or tp_flip_reason is not None or tp_unsettled else "")
         if fica_change is not None:
             nra_fica_msg = (
-                lead + f"${ss_total:,} of Social Security tax (W-2 box 4) "
+                lead + f"{fica_taken} "
                 + _before_the_change(fica_change, "your", f"NOT on the {venue}")
                 + (f" {residency.SECTION_6013_FICA}" if election else "")
             )
         else:
             nra_fica_msg = (
-                lead + f"${ss_total:,} of Social Security tax (W-2 box 4) was "
+                lead + f"{fica_taken} was "
                 f"withheld, but exempt F/J students and scholars are generally FICA-EXEMPT (IRC "
                 f"3121(b)(19)): Social Security/Medicare withheld in error is recovered from the "
                 f"EMPLOYER first, otherwise with Form 843 + Form 8316 — a separate claim, NOT on the "
                 + venue
-                + ". This estimate does not include it. The claim "
-                f"would recover AT LEAST the "
-                f"${ss_total:,} of box-4 Social Security tax PLUS the box-6 Medicare tax withheld — "
-                f"Medicare withholding is not tracked in this snapshot, so add box 4 + box 6 from each "
-                f"W-2 for the actual claim amount."
+                + f". This estimate does not include it. The claim would recover {fica_claim}"
                 + (f" {residency.SECTION_6013_FICA}" if election else "")
             )
         assumptions.append(nra_fica_msg)
@@ -8361,15 +8385,15 @@ def estimate_refund(
     # spouse's own no-election classification (the election never reaches FICA).
     sp_fica = profile.household.spouse if profile.household is not None else None
     spouse_fica_class = _spouse_own_classification(profile, year) if sp_fica is not None else None
+    spouse_taken, spouse_claim = _payroll_tax_words(income.spouse) if spouse_split else ("", "")
     if (
-        spouse_split and sp_fica is not None and sum(income.spouse.ss_withheld_by_employer) > 0
+        spouse_taken and sp_fica is not None
         and spouse_fica_class in ("nonresident", "dual_status_candidate")
         and _exempt_category_in_year(sp_fica.immigration)
     ):
-        spouse_ss = sum(income.spouse.ss_withheld_by_employer)
         spouse_change = fica_status_change(sp_fica.immigration.visa_timeline, year)
         spouse_dual_year = spouse_fica_class == "dual_status_candidate"
-        spouse_fica_msg = f"Your spouse's ${spouse_ss:,} of Social Security tax (W-2 box 4) " + (
+        spouse_fica_msg = f"Your spouse's {spouse_taken} " + (
             _before_the_change(spouse_change, "your spouse's", "not on any return here") if spouse_change is not None else
             "was withheld, but a nonresident alien in F, J, M or Q status is generally FICA-EXEMPT (IRC 3121(b)(19))"
             + (" for the nonresident part of a dual-status year" if spouse_dual_year else "")
@@ -8378,8 +8402,7 @@ def estimate_refund(
             "does not include it; the claim would recover "
             + ("only what was withheld for work before the residency began (box 4 + box 6): after it the tax is owed "
                "(Pub 519 (2025) p. 61)." if spouse_dual_year else
-               "AT LEAST that box-4 tax PLUS the box-6 Medicare tax withheld — add box 4 + box 6 from each of the "
-               "spouse's W-2s.")
+               spouse_claim)
         ) + (f" {residency.SECTION_6013_FICA}" if election or election_figures else "")
         assumptions.append(spouse_fica_msg)
     niit_on_a_figure = any(ln.slot == "niit" and ln.amount for r in outcomes.values() for ln in r.lines)
@@ -8567,7 +8590,7 @@ def estimate_refund(
             prior_year_check_note = check
             fj = profile.immigration is not None and any(
                 p.status.strip().upper().startswith(("F", "J")) for p in profile.immigration.visa_timeline)
-            if sum(income.ss_withheld_by_employer) > 0 and fj:
+            if fica_taken and fj:
                 assumptions.append(
                     "If the CHECK THE PRIOR-YEAR RETURN note's reading (b) holds (the prior-year return was on the "
                     f"wrong form), the F/J part of {year} is a nonresident period, and wages there as an F/J exempt "

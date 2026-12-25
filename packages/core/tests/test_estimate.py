@@ -1736,7 +1736,7 @@ def test_g6_fica_note_names_the_concrete_claim_amount_and_medicare_gap():
     )
     note = next(a for a in est.assumptions if "Form 843" in a)
     assert "AT LEAST" in note and "$1,616" in note              # the box-4 sum
-    assert "box-6 Medicare tax" in note and "not tracked" in note
+    assert "box-6 Medicare tax" in note and "not recorded" in note
     assert "box 4 + box 6" in note                              # the actual claim amount
     assert any("box 4 + box 6" in c for c in est.what_would_change_it)
 

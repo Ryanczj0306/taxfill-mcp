@@ -1166,3 +1166,26 @@ def test_who_is_asked_for_box_1b():
     # A nonresident's dividends have one flat rate, and income without a tax has nothing to win.
     assert not _says(_estimate(nonresident("Brazil"), 2025, wages=20_000, dividends=1_000), BOX_1B)
     assert not _says(_estimate(_filer("single"), 2025, wages=9_000, dividends=500), BOX_1B)
+
+
+# ── what a student exempt from Social Security tax can claim back ────────────
+@pytest.mark.parametrize("boxes, taken, claim", [
+    # 10,000 at 6.2% and at 1.45%.
+    ({"box4": 620, "box6": 145}, "$765 of Social Security and Medicare tax (W-2 boxes 4 and 6)", "would recover the $765."),
+    ({"box4": 0, "box6": 145}, "$145 of Medicare tax (W-2 box 6)", "would recover the $145."),
+    ({"box4": 620, "box6": 0}, "$620 of Social Security tax (W-2 box 4)", "would recover the $620."),
+    ({"box4": 620}, "$620 of Social Security tax (W-2 box 4)", "AT LEAST the $620 PLUS the box-6 Medicare tax"),
+    ({"box6": 145}, "$145 of Medicare tax (W-2 box 6)", "AT LEAST the $145 PLUS the box-4 Social Security tax"),
+])
+def test_the_claim_for_tax_withheld_by_mistake_counts_box_6(boxes, taken, claim):
+    form = W2Facts(employer="College", box1=10_000, box2=900, box3=10_000, box5=10_000, **boxes)
+    assert _says(_estimate(nonresident("Brazil"), 2025, w2s=[form]), taken, "Form 843", claim)
+    # The same for a spouse who is the student. 60,000 of pay of a citizen beside it.
+    couple = _filer("married_filing_separately", spouse=_spouse().model_copy(update={
+        "us_person": _ans(False), **{k: getattr(nonresident("Brazil"), k) for k in ("immigration", "residency_facts")}}))
+    assert _says(_estimate(couple, 2025, wages=60_000, spouse=IncomeSnapshot(w2s=[form])), f"Your spouse's {taken}", claim)
+
+
+def test_a_student_from_whom_nothing_was_withheld_has_no_claim():
+    form = W2Facts(employer="College", box1=10_000, box2=900, box3=0, box4=0, box5=0, box6=0)
+    assert not _says(_estimate(nonresident("Brazil"), 2025, w2s=[form]), "Form 843")

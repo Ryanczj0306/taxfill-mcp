@@ -822,7 +822,7 @@ F1_DAYS = in_us(y2023=140, y2024=366, y2025=365)
      ["but only for the F-1 part of 2025", "after your spouse's change to H-1B on 2025-05-01 is OWED",
       "only the F-1-period part of box 4 + box 6 can have been withheld in error"], ["AT LEAST"]),
     # A student all year: 4,836.00 and 1,131.00 come back, 5,967.
-    (F1, F1_DAYS, ["would recover AT LEAST that box-4 tax PLUS the box-6 Medicare tax"], ["is OWED", "tax is owed"]),
+    (F1, F1_DAYS, ["would recover AT LEAST the $4,836 PLUS the box-6 Medicare tax withheld, which is not recorded"], ["is OWED", "tax is owed"]),
     # A researcher who was here in 2019 and 2020 and came back in May 2025: two exempt years of the last six are used up, so the
     # residence began in May, before any of the pay.
     (periods(("J-1 research scholar", "2019-01-10", "2020-12-20"), ("J-1 research scholar", "2025-05-01", None)),
