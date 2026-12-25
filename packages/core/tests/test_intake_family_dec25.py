@@ -9,6 +9,7 @@ import pytest
 from test_estimate_checked_dec25 import _alien, _days, _stay
 from test_estimate_facts_dec23 import SUPPORTED, _child, _filer, _spouse
 
+from taxfill_core.estimate import IncomeSnapshot, estimate_refund
 from taxfill_core.intake import intake_checklist
 
 HOME = {"lived_with_you": True}
@@ -156,3 +157,27 @@ def test_the_words_about_accounts_care_and_state_tax():
     # Instructions for Schedule A (2025), line 5a: "State and local income taxes paid in 2025 for a prior year".
     assert "with a state return for 2024 or an earlier year" in _question(couple, "deductions_and_payments.itemizable_items").prompt
     assert "marked as an extension payment" in _question(couple, "deductions_and_payments.extension").prompt
+
+
+def test_a_child_who_pays_their_own_support_and_whom_somebody_else_claims():
+    # The earned income credit leaves out who pays for the child (IRC 32(c)(3)(A)), so the child of 17 is no dependent and still
+    # brings it, unless somebody else has the claim by right: that hangs on the two answers.
+    def child(**facts):
+        return _filer("single", _child("2008-05-05", **HOME, supports_self=True, **facts))
+    released, first = "released_to_other_parent", "who_comes_first"
+    assert _asked(child()) == [] and _asked(child(can_be_claimed=True)) == []
+    assert _asked(child(can_be_claimed=False)) == [released]
+    why = _question(child(can_be_claimed=False), f"household.dependents[0].{released}").why
+    assert "earned income credit" in why and "head of household" not in why
+    assert _asked(child(can_be_claimed=False, released_to_other_parent=False)) == [first]
+    assert _asked(child(can_be_claimed=False, released_to_other_parent=True)) == []
+    # Not of a grandchild: Form 8332 is a matter of the parents.
+    grandchild = child(can_be_claimed=False)
+    grandchild.household.dependents[0].relationship = "grandchild"
+    assert _asked(grandchild) == []
+    # The credit that hangs on it: 20,000 of wages, one child, 2025: the maximum of 4,328 (Rev. Proc. 2024-40, 4.06), with 1,000
+    # withheld less the tax of 10% on 4,250, by the table 428: 4,900 back, and 572 without it.
+    income = IncomeSnapshot(wages=20_000, federal_withholding=1_000)
+    assert estimate_refund(child(can_be_claimed=False, released_to_other_parent=True), 2025, income).point == 4_900
+    assert estimate_refund(child(can_be_claimed=False, released_to_other_parent=False, who_comes_first="other_parent_first"),
+                           2025, income).point == 572

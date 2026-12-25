@@ -746,6 +746,7 @@ def _dependent_test_questions(
         if "released_to_other_parent" in open_:
             out.append(_q(f"household.dependents[{i}].released_to_other_parent", "household",
                           f"Do you let the other parent list {name} for {tax_year}, with Form 8332 or a similar signed statement?",
+                          "The earned income credit then stays with you." if dep.supports_self else
                           "The child tax credit is then theirs; head of household and the earned income credit stay with you.",
                           f"household.dependents[{i}].released_to_other_parent"))
         elif "who_comes_first" in open_:

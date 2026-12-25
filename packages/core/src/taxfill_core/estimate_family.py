@@ -211,7 +211,14 @@ def open_questions(profile: Profile, year: int) -> list[list[str]]:
     for i, d in enumerate(household.dependents if household is not None else []):
         asked: list[str] = []
         if d.dob is not None and d.dob.year <= year and not untold(d):
-            _look(i, d, year, *_filers(profile, year), asked)
+            seen = _look(i, d, year, *_filers(profile, year), asked)
+            # A child who pays most of their own support is no dependent, and the look ends there. The earned income credit
+            # does not mind who pays (IRC 32(c)(3)(A)), only whether somebody else claims the child by right.
+            if seen.seen.why.endswith(".supports_self") and is_own_child(d) and not is_foster_child(d) and d.can_be_claimed is False:
+                if d.released_to_other_parent is None:
+                    asked.append("released_to_other_parent")
+                elif seen.taken and d.who_comes_first is None:
+                    asked.append("who_comes_first")
         elif d.dob is not None and d.dob.year <= year and d.lived_with_you is None:
             asked.append("lived_with_you")
         out.append(asked)

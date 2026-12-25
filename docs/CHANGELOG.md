@@ -986,6 +986,9 @@ person checks, signs and files.
     a sentence has the $3,775 for a choice that ended. Six months apart with an own child at home still open the status. If you
     confirmed head of household all the same, the first sentence says what does not fit. `intake_checklist` asks and says the same.
   - *A choice recorded beside head of household* after six months apart is no longer passed over: the spouse counts as a resident.
+  - *A child of 16 or older who pays most of their own support* and whom somebody else lists: `intake_checklist` now asks whether
+    you let the other parent list the child, and if not, who comes first. The earned income credit hangs on it (with $20,000 of
+    wages in 2025: $4,900 back or $572), because it does not mind who pays for the child (IRC 32(c)(3)(A)).
   What to do: if this is you, ask for the estimate again.
 - **The checkup of a return that was sent gives the right reason for a deduction.** It said that itemized deductions "come to more"
   also where they are less, for example $6,000 against a standard deduction of $23,625 that is not open because the spouse itemizes
