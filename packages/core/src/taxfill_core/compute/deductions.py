@@ -579,9 +579,12 @@ def income_tax(w: Work, found: Sales) -> None:
 
 
 # ── Form 6251 ────────────────────────────────────────────────────────────────
-def tentative_minimum_tax(rule: Any, rates: Any, status: str, income: int, preferential: int, ordinary: int) -> int:
+def tentative_minimum_tax(
+    rule: Any, rates: Any, status: str, income: int, preferential: int, ordinary: int, *, brackets: str | None = None,
+) -> int:
     """Form 6251 (2025) lines 4 to 9 without a foreign tax credit. ``income`` is line 4 before the addition for separate
-    returns, ``preferential`` and ``ordinary`` lines 4 and 5 of the Qualified Dividends and Capital Gain Tax Worksheet."""
+    returns, ``preferential`` and ``ordinary`` lines 4 and 5 of the Qualified Dividends and Capital Gain Tax Worksheet.
+    ``brackets``: the status whose rates a gain has (lines 19 and 25), where it is not ``status``."""
     separate, gains = status == SEPARATE, rule["capital_gain_rates"]
 
     def share(amount: int, rate: Any) -> int:
@@ -601,10 +604,11 @@ def tentative_minimum_tax(rule: Any, rates: Any, status: str, income: int, prefe
     if not base or not preferential:
         return flat(base)
     rest = base - min(base, preferential)                                       # 17
-    zero = max(0, rates.max_zero_rate_amount[status] - ordinary)                # 21
+    brackets = brackets or status
+    zero = max(0, rates.max_zero_rate_amount[brackets] - ordinary)              # 21
     held = min(base, preferential)                                              # 22
     at_0 = min(zero, held)                                                      # 23
-    room = max(0, rates.max_15_percent_rate_amount[status] - zero - ordinary)   # 29
+    room = max(0, rates.max_15_percent_rate_amount[brackets] - zero - ordinary)  # 29
     at_15 = min(held - at_0, room)                                              # 30
     at_20 = held - at_0 - at_15                                                 # 33
     return min(flat(rest) + share(at_15, gains["middle"]) + share(at_20, gains["top"]), flat(base))
@@ -617,7 +621,14 @@ def alternative_minimum_tax(w: Work, found: Sales) -> None:
     back = s.amount("sched_a", "7") if "sched_a" in s.forms else s.amount(f, "12e")
     preferential = s.amount(f, "3a") + found.net_capital_gain
     ordinary = max(0, s.amount(f, "15") - preferential)
-    least = tentative_minimum_tax(w.law.credits.alternative_minimum_tax, w.law.tax.capital_gains_brackets, w.status,
-                                  s.amount(f, "11b") - kept + back, preferential, ordinary)
-    if least > s.amount(f, "16"):
+
+    def more(status: str) -> bool:
+        return tentative_minimum_tax(
+            w.law.credits.alternative_minimum_tax, w.law.tax.capital_gains_brackets, status, s.amount(f, "11b") - kept + back,
+            preferential, ordinary, brackets=w.status) > s.amount(f, "16")
+
+    # "50 percent ... in the case of a married individual who files a separate return", with "marital status ... determined under
+    # section 7703": IRC 55(d)(1) for the exemption, 55(b)(1)(C) for the 28% rate. The rates on a gain stay those of section 1(h)
+    # (55(b)(3)). Form 6251 lists the larger exemption for every head of household.
+    if more(w.status) or w.status == "head_of_household" and more(SEPARATE) and still_married(w):
         w.refuse("alternative_minimum_tax_not_covered")

@@ -710,10 +710,14 @@ person checks, signs and files.
     (2025), p. 101). With $60,000 of wages and a loss of $5,000 the refund was $180 too high ($4,535, now $4,355), as the
     estimate had it. The other $3,500 go on to the next year.
   - *Additional Medicare Tax* (Form 8959) starts at $125,000 of pay beside a nonresident spouse in the home, not at $200,000 (IRC
-    3101(b)(2)(B)). With $190,000 of wages $585 were missing. Boxes 5 and 6 of Form W-2 are asked for from there on.
+    3101(b)(2)(B)). With $150,000 of wages $225 were missing. Boxes 5 and 6 of Form W-2 are asked for from there on.
   - *Net investment income tax* (Form 8960) starts at an income of $125,000 for the same people (26 CFR 1.1411-2(a)(2)(iii)(A); the
-    form's instructions, line 14). With $150,000 of wages and $20,000 of interest $760 were missing, and $225 on Form 8959. After
+    form's instructions, line 14). With $130,000 of wages and $20,000 of interest $760 were missing, and $45 on Form 8959. After
     six months apart with an own child it stays at $200,000, and a note names the other limit.
+  - *The alternative minimum tax* (Form 6251) has half of a couple's exemption for them, $68,500 for 2025 and $70,100 for 2026, and not
+    the $88,100 and $90,100 that the form lists for every head of household (IRC 55(b)(1)(C) and 55(d)(1)). TaxFill does not work
+    out this tax. It gave a figure without a word, and now it stops and says why: with one child and the standard deduction from
+    about $163,000 of wages for 2025 and $161,000 for 2026. On $190,000 of wages the tax is $591 more for 2025 and $583 for 2026.
   What to do: open the check again. If your case is here, look at the line that is named, also on a return you have sent.
 - **Child care for a child who is no citizen, national or tax resident no longer stops the return.** Such costs bring no credit, and
   since the check of the family questions they are not counted ($4,775 back on $60,000 of wages with $3,000 of care for another

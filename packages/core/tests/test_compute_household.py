@@ -471,24 +471,55 @@ def test_a_small_loss_of_a_married_person_and_a_loss_of_somebody_unmarried(tmp_p
     assert not told(done, "capital_loss_limit_while_married")
 
 
-@both(-19423, -18976)
+@both(-9463, -9016)
 def test_medicare_tax_beside_a_nonresident_spouse(tmp_path, year, back):
-    # 190,000 as head. 2025: 166,375 -> 1,700 + 5,742 + 22% x 38,500 + 24% x 63,025 = 31,038. 2026: 165,850 -> 1,770 + 5,970 +
-    # 22% x 38,250 + 24% x 60,150 = 30,591. Less 2,200, and 0.9% of the 65,000 above 125,000 = 585: IRC 3101(b)(2)(B), "a married
+    # 150,000 as head. 2025: 126,375 -> 1,700 + 5,742 + 22% x 38,500 + 24% x 23,025 = 21,438. 2026: 125,850 -> 1,770 + 5,970 +
+    # 22% x 38,250 + 24% x 20,150 = 20,991. Less 2,200, and 0.9% of the 25,000 above 125,000 = 225: IRC 3101(b)(2)(B), "a married
     # taxpayer (as defined in section 7703) filing a separate return". The chart in the instructions has 200,000 and no tax.
-    pay = {"wages": 190000, "withheld": 10000, "w2": {"5": "190000.00", "6": "2755.00"}}
+    pay = {"wages": 150000, "withheld": 10000, "w2": {"5": "150000.00", "6": "2175.00"}}
     done, got, _ = worked(tmp_path / "home", head_beside_a_spouse_abroad(year, **pay))
     assert (done.filing_status, got, done.forms["f8959"]["5"].amount) == ("head_of_household", back, 125000)
-    assert told(done, "medicare_tax_limit_while_married") == [{"amount": 585}]
+    assert told(done, "medicare_tax_limit_while_married") == [{"amount": 225}]
     done, got, _ = worked(tmp_path / "apart", head_beside_a_spouse_abroad(year, **pay, says=APART))
-    assert got == back + 585 and "f8959" not in done.forms and not told(done, "medicare_tax_limit_while_married")
+    assert got == back + 225 and "f8959" not in done.forms and not told(done, "medicare_tax_limit_while_married")
 
 
 def test_medicare_tax_over_both_limits(tmp_path):
-    # 230,000: 0.9% of 105,000 = 945, and of 30,000 = 270.
-    pay = {"wages": 230000, "withheld": 60000, "w2": {"5": "230000.00", "6": "3605.00"}}
+    # 400,000: 0.9% of 275,000 = 2,475, and of 200,000 = 1,800.
+    pay = {"wages": 400000, "withheld": 120000, "w2": {"5": "400000.00", "6": "7600.00"}}
     done, *_ = worked(tmp_path, head_beside_a_spouse_abroad(2025, **pay))
-    assert done.forms["f8959"]["18"].amount == 945 and told(done, "medicare_tax_limit_while_married") == [{"amount": 675}]
+    assert done.forms["f8959"]["18"].amount == 2475 and told(done, "medicare_tax_limit_while_married") == [{"amount": 675}]
+
+
+def alternative(tmp_path, year, wages, **given):
+    pay = {"wages": wages, "withheld": 10000, "w2": {"5": f"{wages}.00", "6": f"{wages * 0.0145:.2f}"}}
+    result, *_ = answered(tmp_path, head_beside_a_spouse_abroad(year, **pay, **given))
+    return [p.code for p in result.problems if p.code == "alternative_minimum_tax_not_covered"]
+
+
+@pytest.mark.parametrize("year,under,over", [(2025, 162000, 163000), (2026, 160000, 161000)])
+def test_the_alternative_minimum_tax_beside_a_nonresident_spouse(tmp_path, year, under, over):
+    # The exemption is 50 percent of a couple's "in the case of a married individual who files a separate return", and "marital
+    # status shall be determined under section 7703": IRC 55(d)(1). Form 6251 lists 88,100 for every head of household.
+    # 2025: 162,000 - 68,500 = 93,500 x 26% = 24,310, and 138,375 as head are 15,912 + 24% x 35,025 = 24,318. 1,000 more add 260
+    # and 240: 24,570 and 24,558. 2026: 160,000 - 70,100 = 89,900 x 26% = 23,374, and 135,850 are 16,155 + 24% x 30,150 = 23,391;
+    # then 23,634 and 23,631.
+    assert not alternative(tmp_path / "under", year, under)
+    assert alternative(tmp_path / "over", year, over)
+    assert not alternative(tmp_path / "apart", year, over, says=APART)
+    assert not alternative(tmp_path / "citizen", year, over, says=APART, spouse="citizen")
+
+
+@pytest.mark.parametrize("year,wages,tax", [(2025, 123625, 60175), (2026, 124150, 59901)])
+def test_a_gain_keeps_the_brackets_of_a_head_of_household_in_the_alternative_tax(tmp_path, year, wages, tax):
+    # Both taxes take the rates on a gain from section 1(h) (IRC 55(b)(3)), so 15% goes up to 566,700 (579,600), not to the
+    # 300,000 (306,850) of a separate return. 100,000 beside a gain of 300,000. 2025: 1,700 + 5,742 + 22% x 35,150 = 15,175, and
+    # 45,000. The other tax: 26% x (423,625 - 68,500 - 300,000) = 14,333, and 45,000. 2026: 1,770 + 5,970 + 22% x 32,550 = 14,901;
+    # 26% x (424,150 - 70,100 - 300,000) = 14,053.
+    sale = "1099-B", {"1a": "100 XYZ", "1b": f"{year - 1}-01-05", "1c": f"{year}-06-05", "1d": "310000.00", "1e": "10000.00",
+                      "2_long_term": True, "12": True}
+    result, *_ = answered(tmp_path, head_beside_a_spouse_abroad(year, sale, wages=wages))
+    assert result.problems == [] and compute_return(result.facts).forms["f1040"]["16"].amount == tax
 
 
 def test_box_5_is_asked_for_above_the_lower_limit(tmp_path):
@@ -496,19 +527,18 @@ def test_box_5_is_asked_for_above_the_lower_limit(tmp_path):
     assert {p.params["box"] for p in result.problems if p.code == "document_box_missing"} >= {"5", "6"}
 
 
-@both(-15023, -14576)
+@both(-10043, -9596)
 def test_investment_tax_beside_a_nonresident_spouse(tmp_path, year, back):
-    # 150,000 and 20,000 of interest. 2025: 146,375 -> 1,700 + 5,742 + 8,470 + 24% x 43,025 = 26,238. 2026: 145,850 -> 1,770 +
-    # 5,970 + 8,415 + 24% x 40,150 = 25,791. Less 2,200; 0.9% of 25,000 = 225; 3.8% of 20,000 = 760, with the 125,000 of 26 CFR
-    # 1.1411-2(a)(2)(iii)(A) and of the instructions for Form 8960 (2025), line 14.
-    pay = {"wages": 150000, "withheld": 10000, "w2": {"5": "150000.00", "6": "2175.00"}}
+    # 130,000 and 20,000 of interest: 21,438 less 2,200, and in 2026 20,991 less 2,200, as above. 0.9% of 5,000 = 45; 3.8% of
+    # 20,000 = 760, with the 125,000 of 26 CFR 1.1411-2(a)(2)(iii)(A) and of the instructions for Form 8960 (2025), line 14.
+    pay = {"wages": 130000, "withheld": 10000, "w2": {"5": "130000.00", "6": "1885.00"}}
     interest = "1099-INT", {"1": "20000.00"}
     done, got, _ = worked(tmp_path / "home", head_beside_a_spouse_abroad(year, interest, **pay))
     assert (got, done.forms["f8960"]["14"].amount, done.forms["f8960"]["17"].amount) == (back, 125000, 760)
     assert told(done, "investment_tax_limit_while_married") == [{"amount": 760}]
     # Apart from July on: IRC 1411(b)(2) asks for "a married taxpayer (as defined in section 7703)". The note has the other words.
     done, got, _ = worked(tmp_path / "apart", head_beside_a_spouse_abroad(year, interest, **pay, says=APART))
-    assert got == back + 985 and "f8960" not in done.forms
+    assert got == back + 805 and "f8960" not in done.forms
     assert told(done, "investment_tax_limit_after_living_apart") == [{"amount": 760}]
     done, *_ = worked(tmp_path / "citizen", head_beside_a_spouse_abroad(year, interest, **pay, says=APART, spouse="citizen"))
     assert not told(done, "investment_tax_limit_after_living_apart")

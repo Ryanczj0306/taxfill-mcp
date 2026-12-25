@@ -647,6 +647,8 @@ Rules
   `medicare_tax_limit_while_married {amount}`, the tax more than with the $200,000 the form lists. Form 8960 has the same limit for them (26 CFR 1.1411-2(a)(2)(iii)(A)):
   `investment_tax_limit_while_married {amount}`. After six months apart with an own child it is $200,000, and beside a
   nonresident spouse `investment_tax_limit_after_living_apart {amount}` has the tax more by the words of the instructions.
+- **Form 6251 is tested for them with the exemption and the 28% rate of a separate return** too (IRC 55(b)(1)(C) and (d)(1)), and with
+  the rates of a head of household on a gain. Where that adds tax it is `alternative_minimum_tax_not_covered`.
 - More note codes: `capital_loss_left_for_next_year {short_term, long_term}`, `care_costs_left_out`, `care_credit_needs_a_joint_return`,
   `care_provider_needed`, `credits_need_a_tax_number {person}`, `deductions_need_a_joint_return`,
   `education_credits_need_a_joint_return`, `eic_spouse_was_nonresident`, `not_a_dependent {person, question}`,
