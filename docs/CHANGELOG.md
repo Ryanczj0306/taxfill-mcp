@@ -449,6 +449,15 @@ person checks, signs and files.
     whose students can get federal student aid, also when others paid it; care not paid to close family; pay in shares as part
     of their cost; overtime only as the extra half for hours above 40 a week. For the treaty deduction of students from
     India: nobody has settled whether work on OPT after the degree counts.
+- **Corrected: `intake_checklist` asks the parts of the family tests it took for granted.** Until 2026-12-25 it asked of a person
+  listed only the birth date and the number. It now asks what the official test needs, and only of whom it can concern: the relationship,
+  the home, the U.S. status of a person without a number, Form 8332, income, support and Form 2120 of a relative, a student or disabled
+  child. A filer under 24 is asked whether somebody can claim them (until now never), a
+  married parent whether the spouse lived elsewhere for the last six months, a widowed person the day of the death where it decides
+  about age 65, a nonresident with dependents the country of their home. Head of household is not offered when nobody listed can open it; a
+  spouse who died after the year leaves the filer married for it. The questions on foreign accounts name the spouse too, those on
+  state tax the tax paid with an earlier year's return (Instructions for Schedule A (2025), line 5a). What to do: call it again for a
+  profile with dependents and answer what is new.
 - **Corrected: `compare_scenarios` with `income_overrides` on the first scenario.** The attribution walked from the income
   without them, which gave steps for changes that were none, or an error instead of an answer.
 - **The finals watch reads the knowledge pack.** `scripts/check_finals.py` stops re-alerting a publication whose

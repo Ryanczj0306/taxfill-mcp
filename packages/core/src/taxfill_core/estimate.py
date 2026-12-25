@@ -5310,7 +5310,12 @@ def _widowed_note(
         return None
     kept = "you paid more than half the cost of keeping up the home where your dependent child lived all year"
     joint, surviving = (_phrase(priced[s].bottom) if s in priced else None for s in (_MFJ, "qualifying_surviving_spouse"))
-    died = household.spouse_death_year.value if household.spouse_death_year is not None else None
+    died = death_year(household)
+    if died is not None and died > year:   # married at the end of the year (IRC 7703(a)(1))
+        return None if joint is None or by_choice else (
+            f"Your spouse died in {died}, so you were still married for {year}. A joint return for {year}, with your spouse's income of the "
+            f"whole year too, is still possible. {'It' if split else 'On your income alone it'} comes to {joint}. A separate return "
+            f"comes to {_phrase(priced[_MFS].bottom)}. Record household.filing_status to settle it.")
     if died == year:   # a married person's year (IRC 6013(a)(2), 7703(a)(1))
         return None if joint is None or by_choice else (
             f"Your spouse died in {year}, so you can still file a joint return for {year} if you did not marry again before the end "
@@ -5324,7 +5329,7 @@ def _widowed_note(
             + (f" If it was {year - 1} or {year - 2} and {kept}, you are a qualifying surviving spouse: {surviving}."
                if surviving else "")
             + f" {'Both' if surviving else 'That is'} only if you did not marry again. The other figures are for a death in an earlier year.")
-    if surviving is not None and household.maintained_home_for_dependent_child is None:
+    if surviving is not None and spouses_home(profile, year) is None:
         when = "" if died is not None else f"your spouse died in {year - 1} or {year - 2} (household.spouse_death_year), "
         return (f"If {when}{kept} (household.maintained_home_for_dependent_child), and you did not marry again, you are a qualifying "
                 f"surviving spouse for {year}: {surviving}.")

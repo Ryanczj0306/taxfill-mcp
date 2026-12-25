@@ -16,7 +16,7 @@ from taxfill_core.compute.w2 import same_name
 from taxfill_core.schemas.profile import Dependent, Household, Profile
 
 __all__ = ["Member", "apart_with_a_child", "can_be_a_child", "counted_birth", "death_year", "dependents_of", "family", "is_foster_child",
-           "is_housemate", "is_own_child", "kept_home", "lived_apart", "makes_a_surviving_spouse", "opens_head", "spouses_home", "untold"]
+           "is_housemate", "is_own_child", "kept_home", "lived_apart", "makes_a_surviving_spouse", "open_questions", "opens_head", "spouses_home", "untold"]
 
 
 def _words(*words: str) -> frozenset[str]:
@@ -141,7 +141,7 @@ class Member:
         return self.seen.elsewhere and self.dependent and self.row.can_be_claimed is None
 
 
-def _look(place: int, d: Dependent, year: int, filers: list[date]) -> Member:
+def _look(place: int, d: Dependent, year: int, filers: list[date], asked: list[str] | None = None) -> Member:
     relation = next((name for words, name in _AS if _word(d) in words), "child")
     child = relation in ("child", "stepchild", "foster_child", "sibling", "niece_or_nephew", "grandchild")
     row = Row(name=d.name, relationship=relation, us_status=d.is_us_citizen_national_or_resident is not False,
@@ -149,6 +149,8 @@ def _look(place: int, d: Dependent, year: int, filers: list[date]) -> Member:
 
     def ask(question: str, _person: str) -> Any:
         said = getattr(d, question)
+        if said is None and asked is not None:
+            asked.append(question)
         if question == "can_be_claimed" and said is None and d.released_to_other_parent:
             return False
         return _LIKELY.get(question, False) if said is None else said
@@ -163,6 +165,21 @@ def family(profile: Profile, year: int) -> list[Member]:
         return []
     filers = [born for p in (profile.identity, household.spouse) if (born := _value(p, "dob")) is not None]
     return [_look(i, d, year, filers) for i, d in enumerate(household.dependents)]
+
+
+def open_questions(profile: Profile, year: int) -> list[list[str]]:
+    """For everybody listed, the parts of the test that the look asks and nobody recorded, in its order. A person without a birth
+    date has none yet, one without a clear relationship only the home: those two say which part comes next."""
+    household, out = profile.household, []
+    for i, d in enumerate(household.dependents if household is not None else []):
+        asked: list[str] = []
+        if d.dob is not None and d.dob.year <= year and not untold(d):
+            filers = [born for p in (profile.identity, household.spouse) if (born := _value(p, "dob")) is not None]
+            _look(i, d, year, filers, asked)
+        elif d.dob is not None and d.dob.year <= year and d.lived_with_you is None:
+            asked.append("lived_with_you")
+        out.append(asked)
+    return out
 
 
 def dependents_of(profile: Profile, year: int) -> list[Dependent]:

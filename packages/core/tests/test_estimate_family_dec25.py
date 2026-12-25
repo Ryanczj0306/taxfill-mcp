@@ -144,6 +144,7 @@ def test_a_spouse_who_died_after_the_year_leaves_you_married_for_it(death):
     # p. 12: "if your spouse died in 2026 before filing a return for 2025, you can file a joint return for 2025". 28,500 at 2,946.
     est = _estimate(_filer(None, spouse=_spouse(), marital_status="widowed", **death), 2025, **AT_WORK)
     assert (est.point, est.filing_status_used) == (3_054, "married_filing_jointly")
+    assert _says(est, "Your spouse died in 2026, so you were still married for 2025", "$3,054")
     est = _estimate(_filer("single", spouse=_spouse(), marital_status="widowed", **death), 2025, **AT_WORK)
     assert _says(est, "CHECK YOUR FILING STATUS", "died in 2026", "married for 2025", "$3,054")
 

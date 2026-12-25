@@ -36,7 +36,17 @@ from taxfill_core.calc import (
     fica_principal_status,
     fica_status_change,
 )
-from taxfill_core.estimate_family import death_year, makes_a_surviving_spouse
+from taxfill_core.estimate_family import (
+    apart_with_a_child,
+    death_year,
+    is_own_child,
+    kept_home,
+    lived_apart,
+    makes_a_surviving_spouse,
+    open_questions,
+    opens_head,
+    spouses_home,
+)
 from taxfill_core.knowledge import form_line
 from taxfill_core.schemas.profile import Answer, Profile
 from taxfill_core.worksheet import intake_worksheet
@@ -453,6 +463,46 @@ def _exempt_category_years_from(imm, tax_year: int) -> set[int]:
 # ── section handlers: each appends the questions still needed ─────────────────
 
 
+def _claim_to_filer_questions(profile: Profile, tax_year: int | None, out: list[IntakeQuestion]) -> None:
+    """Whether the filer is somebody else's dependent or child: asked of who is young enough for a parent to claim (IRC 152(c)(3))."""
+    ident = profile.identity
+    if ident is None or not _has(ident.dob) or tax_year is None or tax_year - ident.dob.value.year >= 24 or (
+            _married_for_year(profile, tax_year)):
+        return
+    if not _has(ident.claimed_as_dependent):
+        out.append(_q("identity.claimed_as_dependent", "identity",
+                      f"Can someone else, such as a parent, claim you as a dependent for {tax_year}?",
+                      "It lowers your standard deduction and ends some credits, whether that person claims you or not.",
+                      "identity.claimed_as_dependent"))
+    elif ident.claimed_as_dependent.value:
+        if not _has(ident.claimed_on_another_return):
+            out.append(_q("identity.claimed_on_another_return", "identity",
+                          f"Did someone actually list you as a dependent on a {tax_year} return?",
+                          "The education credits and the student loan interest go only to somebody who was not listed.",
+                          "identity.claimed_on_another_return", disambiguation="Ask the person who could have done it."))
+        if not _has(ident.claimant_has_to_file) and not (_has(ident.claimed_on_another_return)
+                                                         and ident.claimed_on_another_return.value):
+            out.append(_q("identity.claimant_has_to_file", "identity",
+                          f"Does the person who can claim you have to file a {tax_year} tax return, or do they file one for another "
+                          "reason than to get withheld or estimated tax back?",
+                          "If not, you are not treated as a dependent for the credits (IRC 152(b)(1)).",
+                          "identity.claimant_has_to_file"))
+    if profile.household is not None and profile.household.dependents:
+        if not _has(ident.eic_child_of_another):
+            out.append(_q("identity.eic_child_of_another", "identity",
+                          f"Did you live for more than half of {tax_year} with a parent, grandparent, brother, sister, aunt or uncle, "
+                          "while you were under 19, or a full-time student under 24?",
+                          "Somebody who counts as another person's child has no earned income credit (IRC 32(c)(1)(B)).",
+                          "identity.eic_child_of_another",
+                          disambiguation="Answer yes only if you were also younger than that person. Permanently and totally "
+                                         "disabled: yes at any age."))
+        elif ident.eic_child_of_another.value and not _has(ident.eic_other_has_to_file):
+            out.append(_q("identity.eic_other_has_to_file", "identity",
+                          f"Does the person whose child you count as have to file a {tax_year} tax return?",
+                          "If that person need not file, and does not or only to get withheld tax back, you can still take the "
+                          "earned income credit.", "identity.eic_other_has_to_file"))
+
+
 def _identity_questions(profile: Profile, out: list[IntakeQuestion]) -> None:
     ident = profile.identity
     if ident is None or not _has(ident.name):
@@ -568,6 +618,122 @@ def _residency_questions(profile: Profile, out: list[IntakeQuestion], tax_year: 
     if rf is None or not _has(rf.home_country_address):
         out.append(_q("residency.home_country_address", "residency", "What is your home-country address?",
                       "Nonresident returns and some treaty claims require it.", "residency_facts.home_country_address"))
+
+
+def _dependent_test_questions(
+    profile: Profile, tax_year: int | None, married: bool, nonresident_path: bool, out: list[IntakeQuestion],
+) -> None:
+    """The rest of the official test of who is a dependent and for what (Instructions for Form 1040 (2025), pp. 14-21). Each part
+    is asked only of the people for whom the return calculator's own look at them reaches it."""
+    hh = profile.household
+    if hh is None or not hh.dependents or tax_year is None:
+        return
+    if nonresident_path and (profile.residency_facts is None or not _has(profile.residency_facts.home_country)):
+        out.append(_q("residency.home_country", "residency",
+                      "In which country is your home when you are not in the U.S. for school or work?",
+                      "On Form 1040-NR only residents of some countries can list dependents.", "residency_facts.home_country",
+                      disambiguation="canada, mexico, korea, india or other: the country where you lived before you came, not the "
+                                     "one of your passport."))
+    couple = married and not lived_apart(profile)
+    for i, (dep, open_) in enumerate(zip(hh.dependents, open_questions(profile, tax_year), strict=True)):
+        name = dep.name
+        if dep.relationship is None:
+            out.append(_q(f"household.dependents[{i}].relationship", "household", f"How is {name} related to you?",
+                          "Some credits are only for children and close relatives.", f"household.dependents[{i}].relationship"))
+        if dep.is_us_citizen_national_or_resident is None and dep.has_ssn is False:
+            out.append(_q(f"household.dependents[{i}].is_us_citizen_national_or_resident", "household",
+                          f"Was {name} a U.S. citizen, U.S. national or resident alien in {tax_year}, or did they live in Canada or Mexico?",
+                          "Nobody else can be a dependent, and somebody who only lives in Canada or Mexico brings no credit.",
+                          f"household.dependents[{i}].is_us_citizen_national_or_resident",
+                          disambiguation="Only a resident of Canada or Mexico: answer true here and in only_resident_of_canada_or_mexico."))
+        if "lived_with_you" in open_:
+            out.append(_q(f"household.dependents[{i}].lived_with_you", "household",
+                          f"Did {name} live with you for more than half of {tax_year}?",
+                          "Most credits for a child need it, and head of household.", f"household.dependents[{i}].lived_with_you",
+                          disambiguation="Time away at school, in hospital or on vacation counts as time at home. For someone who "
+                                         "was born, adopted or died in the year only the time from then or until then counts."))
+            continue   # the rest hangs on it
+        if "placed_by_agency" in open_:
+            out.append(_q(f"household.dependents[{i}].placed_by_agency", "household",
+                          f"Was {name} placed with you by an agency or by a court?",
+                          "Only then a foster child counts like your own child.", f"household.dependents[{i}].placed_by_agency"))
+        if "full_time_student" in open_:
+            out.append(_q(f"household.dependents[{i}].full_time_student", "household",
+                          f"Was {name} a full-time student during some part of at least five months of {tax_year}?",
+                          "From 19 to 23 only a student counts as your child for the credits.",
+                          f"household.dependents[{i}].full_time_student"))
+        elif "permanently_disabled" in open_:
+            out.append(_q(f"household.dependents[{i}].permanently_disabled", "household",
+                          f"Is {name} permanently and totally disabled?",
+                          "Then a child counts at any age.", f"household.dependents[{i}].permanently_disabled"))
+        if "supports_self" in open_:
+            out.append(_q(f"household.dependents[{i}].supports_self", "household",
+                          f"Did {name} pay for more than half of their own support in {tax_year}?",
+                          "Someone who does is not your dependent as a child.", f"household.dependents[{i}].supports_self",
+                          disambiguation="A scholarship does not count as money the child paid."))
+        if "joint_return" in open_:
+            out.append(_q(f"household.dependents[{i}].joint_return", "household",
+                          f"Does {name} file a joint return with a husband or wife for {tax_year}?",
+                          "Someone who does is usually not a dependent.", f"household.dependents[{i}].joint_return",
+                          disambiguation="Answer no if the couple files only to get withheld or estimated tax back."))
+        if "lived_all_year" in open_:
+            out.append(_q(f"household.dependents[{i}].lived_all_year", "household",
+                          f"Did {name} live in your home for all of {tax_year}?",
+                          "A person who is no close relative is a dependent only then.", f"household.dependents[{i}].lived_all_year"))
+        if "income_under_limit" in open_:
+            out.append(_q(f"household.dependents[{i}].income_under_limit", "household",
+                          f"Was {name}'s own taxable income in {tax_year} under the limit for a dependent (2025: $5,200; 2026: $5,300)?",
+                          "Apart from your qualifying child, a dependent has to have less than that.",
+                          f"household.dependents[{i}].income_under_limit"))
+        if "paid_most_support" in open_:
+            out.append(_q(f"household.dependents[{i}].paid_most_support", "household",
+                          f"Did you pay for more than half of {name}'s support in {tax_year}?",
+                          "Apart from your qualifying child, a dependent is somebody whom you mostly support.",
+                          f"household.dependents[{i}].paid_most_support"))
+        if "multiple_support" in open_:
+            out.append(_q(f"household.dependents[{i}].multiple_support", "household",
+                          f"Did several of you together pay for more than half of {name}'s support, nobody alone, you more than 10%, "
+                          f"and do the others sign that you claim {name}?",
+                          "Then you can claim the person with Form 2120, for the $500 credit.",
+                          f"household.dependents[{i}].multiple_support"))
+        if "can_be_claimed" in open_ and not (couple and dep.lived_with_you and is_own_child(dep)):
+            out.append(_q(f"household.dependents[{i}].can_be_claimed", "household",
+                          f"Can you be the one who lists {name} as a dependent for {tax_year}?",
+                          "Only one return can list the same person, and rules decide which.", f"household.dependents[{i}].can_be_claimed",
+                          disambiguation=(
+                              f"Yes if the parent with whom {name} lived signed Form 8332 for you, otherwise usually no."
+                              if dep.lived_with_you is False and is_own_child(dep) else
+                              "Who listed the person first decides nothing. Answer no if you signed Form 8332 for the other parent, if "
+                              "the other parent lists the child too and the child lived longer with them (after the same time: their "
+                              "AGI is higher), if you leave the child to a relative in your home with a higher AGI, or, for somebody "
+                              "else's child, if a parent claims the child.")))
+        if "released_to_other_parent" in open_:
+            out.append(_q(f"household.dependents[{i}].released_to_other_parent", "household",
+                          f"Do you let the other parent list {name} for {tax_year}, with Form 8332 or a similar signed statement?",
+                          "The child tax credit is then theirs; head of household and the earned income credit stay with you.",
+                          f"household.dependents[{i}].released_to_other_parent"))
+        elif "who_comes_first" in open_:
+            out.append(_q(f"household.dependents[{i}].who_comes_first", "household",
+                          f"Why can someone else list {name} for {tax_year}?",
+                          "Without one of two reasons the child stays yours, even if somebody else listed the child.",
+                          f"household.dependents[{i}].who_comes_first",
+                          disambiguation="other_parent_first: the other parent lists the child too, and the child lived longer with them, "
+                                         "or the same time and their AGI is higher. relative_first: you leave the child to a relative "
+                                         "in your home with a higher AGI. neither: no such reason."))
+    # Married, and perhaps without a joint return: the last six months and the home open head of household and the EIC.
+    if (married and _married_for_year(profile, tax_year) and _marital(profile) == "married" and not nonresident_path
+            and _confirmed_status(profile) in (None, "married_filing_separately", "head_of_household")
+            and apart_with_a_child(profile, tax_year) is None and lived_apart(profile) is None):
+        out.append(_q("household.apart_last_six_months", "household",
+                      f"Did you and your spouse live in different homes for all of the last six months of {tax_year}?",
+                      "With a child at home you can then file as head of household without your spouse, and have the earned income "
+                      "credit on a separate return (IRC 7703(b), 32(d)).", "household.apart_last_six_months",
+                      disambiguation="Time away for illness, school, work or military service does not count as living apart."))
+    elif married and not nonresident_path and lived_apart(profile) and apart_with_a_child(profile, tax_year) and (
+            kept_home(profile, tax_year) is None):
+        out.append(_q("household.paid_home_cost", "household",
+                      f"Did you pay more than half the cost of keeping up your home in {tax_year}?",
+                      "It is the last part of the test for head of household without your spouse.", "household.paid_home_cost"))
 
 
 def _household_questions(
@@ -783,14 +949,22 @@ def _household_questions(
             _section_6013_fact_question(profile, out, tax_year)
         # Qualifying-surviving-spouse routing: a recent widow(er) with a dependent child
         # may file as a qualifying surviving spouse — symmetric to the HOH routed question.
-        if not _has(hh.spouse_death_year):
+        died = death_year(hh)
+        born = hh.spouse.dob.value if hh.spouse is not None and _has(hh.spouse.dob) else None
+        if died is not None and died == tax_year and not _has(hh.spouse_died_on) and born is not None and (
+                born.year == died - 65 or born == date(died - 64, 1, 1)):
+            out.append(_q("household.spouse_died_on", "household", "On which day did your spouse die?",
+                          "Your spouse would have reached 65 in that year, and the higher standard deduction needs that they did "
+                          "before they died.", "household.spouse_died_on"))
+        if died is None:
             out.append(_q("household.spouse_death_year", "household",
                           "In what year did your spouse die?",
                           "Qualifying surviving spouse is available for the two tax years AFTER the year of death.",
                           "household.spouse_death_year",
                           disambiguation="The year of death itself is normally a joint-return year; the surviving-"
                                          "spouse status applies to the next two tax years."))
-        if not _has(hh.maintained_home_for_dependent_child):
+        married_still = died is not None and tax_year is not None and died >= tax_year
+        if not married_still and spouses_home(profile, tax_year or 0) is None:
             out.append(_q("household.maintained_home_for_dependent_child", "household",
                           "Did you pay more than half the cost of keeping up a home that was the main home of your "
                           "dependent child all year?",
@@ -799,15 +973,17 @@ def _household_questions(
                           disambiguation="If yes (and your spouse died within the prior two tax years), you may file "
                                          "as a qualifying surviving spouse (the lower married-filing-jointly tax); "
                                          "after an earlier death, as head of household. If no, you file as single."))
-        elif _has(hh.spouse_death_year) and not _has(hh.filing_status):
+        elif died is not None and not _has(hh.filing_status):
             # Both QSS facts answered -> confirm the filing status so the interview can
             # actually complete (ready_to_fill requires household.filing_status).
-            death_year = hh.spouse_death_year.value
-            maintained = bool(hh.maintained_home_for_dependent_child.value)
-            if tax_year is not None and death_year == tax_year:
+            maintained = not married_still and bool(spouses_home(profile, tax_year or 0))
+            if married_still and died > tax_year:
+                suggestion = (f"your spouse died after the end of {tax_year}, so you were married for {tax_year} — normally "
+                              "married filing jointly")
+            elif married_still:
                 suggestion = ("your spouse died during the tax year, which is normally still a joint-return year "
                               "— married filing jointly")
-            elif maintained and (tax_year is None or death_year in (tax_year - 1, tax_year - 2)) and (
+            elif maintained and (tax_year is None or died in (tax_year - 1, tax_year - 2)) and (
                     not hh.dependents or any(map(makes_a_surviving_spouse, hh.dependents))):   # no foster child
                 suggestion = ("you likely qualify as a qualifying surviving spouse (taxed at the "
                               "married-filing-jointly rates)")
@@ -832,7 +1008,12 @@ def _household_questions(
         # agrees with the gating note: Form 1040-NR has no head-of-household box, so do
         # NOT recommend head of household on the nonresident path.
         dual_year = classification == "dual_status_candidate"
-        if not _has(hh.hoh_qualifying_person):
+        # The whole test in one answer, or the cost of the home with the people listed. Nobody listed who can open it: settled.
+        head = kept_home(profile, tax_year) if tax_year is not None else (
+            hh.hoh_qualifying_person.value if _has(hh.hoh_qualifying_person) else None)
+        if head is None and tax_year is not None and opens_head(profile, tax_year) is False:
+            head = False
+        if head is None:
             if dual_year:
                 # JF1b.12: a dual-status year bars head of household too (Pub 519 ch. 6).
                 prompt = ("Did you support a qualifying person (e.g. a child or relative) who lived with you, and "
@@ -853,10 +1034,13 @@ def _household_questions(
                           "qualifying surviving spouse.")
             else:
                 has_dependents = bool(hh.dependents)
-                prompt = ("Did you pay more than half the cost of keeping up a home for a qualifying person (e.g. "
-                          "your child)?" if has_dependents else
+                prompt = ("Did you pay more than half the cost of keeping up a home for a qualifying person: your home, where a "
+                          "dependent of yours lived with you for more than half of the year, or the own home of your father or "
+                          "mother?" if has_dependents else
                           "Do you support a qualifying person (e.g. a child or relative) who lived with you?")
-                disamb = ("If yes, you likely file head of household (lower tax than single); if no, single. A "
+                disamb = ("If yes, you likely file head of household (lower tax than single); if no, single. The person is your "
+                          "child, also one whom the other parent claims by Form 8332, or a relative who is your dependent; a "
+                          "friend, a cousin or somebody whose support several of you share does not count. A "
                           "recent widow(er) with a dependent child may instead qualify as a surviving spouse.")
             out.append(_q("household.hoh_qualifying_person", "household", prompt,
                           ("An unmarried taxpayer with a qualifying person may file head of household (lower tax "
@@ -867,7 +1051,7 @@ def _household_questions(
         elif not _has(hh.filing_status):
             # The HOH fact is in: confirm the derived filing status so the unmarried
             # path can actually reach ready_to_fill through the interview alone.
-            hoh_fact = bool(hh.hoh_qualifying_person.value)
+            hoh_fact = bool(head)
             if is_nonresident or dual_year:
                 prompt = ("Please confirm your filing status: as an unmarried nonresident alien you file as "
                           "single (Form 1040-NR has no head-of-household box)." if is_nonresident else
@@ -952,7 +1136,8 @@ def _household_questions(
                                      "the credit computes from the calc op dependent_care_credit "
                                      "(expenses + how many qualifying persons). If no, add the entry "
                                      "with status 'not_applicable' so the answer is recorded and the "
-                                     "interview stops asking."))
+                                     "interview stops asking. Pay to your spouse, the child's other parent, your own child "
+                                     "under 19 or a dependent of yours does not count (IRC 21(e)(6))."))
 
     # Per-dependent follow-ups: a name-only dependent cannot be evaluated for the
     # CTC/ODC/EITC (the estimator EXCLUDES dependents with no DOB), so ask until
@@ -972,6 +1157,8 @@ def _household_questions(
                           f"household.dependents[{i}].has_ssn",
                           disambiguation="Answer yes for an SSN that is valid for employment (most SSNs are); "
                                          "answer no if the dependent has an ITIN or ATIN instead of an SSN."))
+
+    _dependent_test_questions(profile, tax_year, married, nonresident_path, out)
 
     # ── H2: other taxpayers in the household (e.g. an unmarried couple) ──
     # Asked only for UNMARRIED filers (a spouse already has a full model) and
@@ -1444,7 +1631,7 @@ def _income_document_questions(profile: Profile, out: list[IntakeQuestion], tax_
     if not any(_mentions_foreign_account(d.kind) for d in profile.income_documents):
         yr = str(tax_year) if tax_year is not None else "the tax year"
         out.append(_q("income_documents.foreign_accounts", "income_documents",
-                      f"At any point during {yr}, did you have any bank, brokerage, retirement or "
+                      f"At any point during {yr}, did you{' or your spouse' if _married_for_year(profile, tax_year) else ''} have any bank, brokerage, retirement or "
                       f"other financial account OUTSIDE the United States — including one you only "
                       f"have signing authority over, and including an account back home you barely "
                       f"use? What was the HIGHEST balance each one reached, in its own currency?",
@@ -1694,7 +1881,8 @@ def _deductions_payments_questions(profile: Profile, out: list[IntakeQuestion], 
     # A contribution to a state's fund is state income tax on that line 1a too: "employee payments of State income tax"
     # (Rev. Rul. 2025-4, holding 1). What of box 14 is none: compute/w2.py.
     nr_items = (f"state or local income tax beyond the state income tax withheld on a W-2 (a state disability or family "
-                f"leave contribution in W-2 {box14}, local income tax, state estimated payments made during {yr}); gifts "
+                f"leave contribution in W-2 {box14}, local income tax, tax paid during {yr} with a state return for an earlier "
+                f"year, state estimated payments made during {yr}); gifts "
                 f"to U.S. charities")
     not_counted = ("A voluntary or private plan (VPDI in California) and a flat local tax (LST in Pennsylvania) are "
                    "not state income tax. New York's NYSDI and NYPFL are state income tax for certain only when the "
@@ -1704,7 +1892,8 @@ def _deductions_payments_questions(profile: Profile, out: list[IntakeQuestion], 
     if schedule == "1040":
         ask("itemizable_items",
             f"For {yr}, did you pay any of these, and how much: state or local taxes beyond the state income tax "
-            f"withheld on a W-2 (a state disability or family leave amount in W-2 {box14}, local income tax, state "
+            f"withheld on a W-2 (a state disability or family leave amount in W-2 {box14}, local income tax, tax paid during "
+            f"{yr} with a state return for {prior} or an earlier year, state "
             f"estimated payments made during {yr} — by payment date, including a state refund from {prior} applied to "
             f"{yr} — the value-based part of a yearly vehicle licence fee); real estate tax; home mortgage interest; "
             f"gifts to charity; large medical or dental costs?",
@@ -1743,7 +1932,7 @@ def _deductions_payments_questions(profile: Profile, out: list[IntakeQuestion], 
         "payments line), never in federal_withholding.")
     ask("extension",
         f"Did you file an extension for {yr} (federal Form 4868, or a state extension), and did you pay anything "
-        f"with it?",
+        f"with it, or online marked as an extension payment?",
         "An amount paid with an extension request is a payment on the return (Schedule 3); the extension gives "
         "more time to file, not to pay.",
         "A federal amount paid with Form 4868 goes in estimate_refund's estimated_payments.")
@@ -1781,7 +1970,8 @@ def _deductions_payments_questions(profile: Profile, out: list[IntakeQuestion], 
             "Is any sale on a Form 1099-B employer stock — from RSUs, an employee stock purchase plan (ESPP) or "
             "stock options? If so, which sales, and do you have Form 3922 (ESPP) or Form 3921 (incentive stock "
             "option) and the vesting or purchase records?",
-            "The basis of employer stock depends on facts the 1099-B may not carry (income already on the W-2, "
+            "What Form W-2 taxed as pay for the shares is part of their cost, and box 1e of the form often leaves it out: without it "
+            "the same money is taxed twice. The basis of employer stock depends on facts the 1099-B may not carry (income already on the W-2, "
             "the Form 3922 / 3921 dates and prices), so it is checked before the gain is reported on Form 8949.")
     if any(_mentions_1099div(k) for k in kinds):
         ask("dividend_boxes",
@@ -2729,6 +2919,7 @@ def intake_checklist(profile: Profile | None = None, *, tax_year: int | None = N
     notes: list[str] = []
 
     _identity_questions(profile, out)
+    _claim_to_filer_questions(profile, tax_year, out)
     _immigration_questions(profile, out, notes, tax_year)
     _residency_questions(profile, out, tax_year)
     _household_questions(profile, out, notes, tax_year)
