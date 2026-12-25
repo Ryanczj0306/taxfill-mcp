@@ -2548,6 +2548,13 @@ def _timeline_problem_in_words(problem: str, *, spouse: bool = False) -> str:
     if "is ambiguous for the exempt-individual rules" in problem:
         letter = status[:1].upper()
         paper = " (box 4 of Form DS-2019 says which)" if letter == "J" else ""
+        kind = re.match(r"([jq])-?([123])(?!\d)", status.strip().lower())
+        family = {"j2": "J-1", "q3": "Q-2"}.get("".join(kind.groups())) if kind is not None else None
+        if family is not None:   # the husband, wife or child of the exchange visitor, whose program decides (Pub 519 ch. 1)
+            own = f"{letter}-{kind.group(2)}"
+            return (f"whether the {family} holder through whom {'the spouse has' if spouse else 'you have'} {own} status was a "
+                    f"student or a teacher, researcher or trainee{paper}, in {whose} {own} status itself, for example "
+                    f"'{own} student' or '{own} researcher' {field},")
         return (f"whether {whose} {status} status was that of a student or of a teacher, researcher or trainee{paper}, in the "
                 f"status itself, for example '{letter}-1 student' or '{letter}-1 researcher' {field},")
     if "names a WORK AUTHORIZATION" in problem:

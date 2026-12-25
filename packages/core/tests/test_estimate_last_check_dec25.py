@@ -5,7 +5,7 @@ instructions of its year. The Tax Table prints the tax at the middle of each row
 from __future__ import annotations
 
 import pytest
-from test_estimate_checked_dec25 import _alien_spouse, _days, _stay
+from test_estimate_checked_dec25 import NO_TREATY, _alien, _alien_spouse, _days, _stay
 from test_estimate_facts_dec23 import _amount, _ans, _child, _estimate, _figures, _filer, _says, _spouse
 
 from taxfill_core.estimate import IncomeSnapshot
@@ -165,3 +165,30 @@ def test_a_deferral_takes_up_the_wage_base_of_a_profit():
         est = _estimate(_filer("single"), 2025, w2s=[form | more], self_employment_net=50_000)
         assert _amount(est, "se_tax") == 2_901
         assert _says(est, "box 1 stood in for them, with the deferrals of box 12") == (not more)
+
+
+# ── the family of an exchange visitor is asked about the visitor's program ───
+@pytest.mark.parametrize("bare, holder, own", [("J-2", "J-1", "J-2"), ("j2 dependent", "J-1", "J-2"), ("Q-3", "Q-2", "Q-3")])
+def test_a_family_member_is_not_asked_for_a_status_they_never_had(bare, holder, own):
+    # Pub. 519 (2025), Teachers and trainees: "Also included are immediate family members of exempt teachers and trainees." In the
+    # third calendar year a teacher's days count: 14,250 at 1,475, of 2,000 withheld. A student's do not: 30,000 at 3,365.
+    income, days = dict(wages=30_000, federal_withholding=2_000, **NO_TREATY), _days(y2023=139, y2024=366, y2025=365)
+
+    def of(status):
+        return _estimate(_alien("Japan", _stay(status, "2023-08-15"), days=days), 2025, **income)
+
+    est = of(bare)
+    assert (est.low, est.high) == (-1_365, 525)
+    asked = f"whether the {holder} holder through whom you have {own} status was a student or a teacher, researcher or trainee"
+    assert _says(est, asked, f"'{own} student' or '{own} researcher'") and not _says(est, "'J-1 student'")
+    assert _says(est, "DS-2019") == (own == "J-2")
+    # Both examples are read, and settle the year.
+    assert _figures(of(f"{own} researcher")) == (525,) * 3 and _figures(of(f"{own} student")) == (-1_365,) * 3
+
+
+def test_the_same_for_a_spouse_and_the_exchange_visitor_is_asked_as_before():
+    days = dict(y2023=139, y2024=366, y2025=365)
+    est = _estimate(_choice(None, _alien_spouse(_stay("J-2", "2023-08-15"), days=_days(**days))), 2025, wages=60_000)
+    assert _says(est, "whether the J-1 holder through whom the spouse has J-2 status was a student", "in the spouse's J-2 status")
+    est = _estimate(_choice(None, _alien_spouse(_stay("J-1", "2023-08-15"), days=_days(**days))), 2025, wages=60_000)
+    assert _says(est, "whether the spouse's J-1 status was that of a student", "'J-1 student' or 'J-1 researcher'")

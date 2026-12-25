@@ -338,10 +338,12 @@ person checks, signs and files.
     visa history. A J-1 student is read as a student. J-1, J-2 or Q-1 without a word on the program is settled in the first two
     calendar years, in which no day counts, for a student, a teacher or a trainee: from Spain, J-1 since August
     2024, 60,000 of pay, 6,000 withheld: 925 back, now 2,120 owed. From China the range also holds pay that the treaty leaves
-    untaxed for a researcher. From the third year on it stays open (IRC 7701(b)(5)). A status that the tool cannot read, and a year without one, are named. A
-    count of days that is missing is in the range where it matters: in H-1B status since 2020, 60,000 of pay, the days of 2025 not
-    recorded: 2,120 owed, now 2,120 owed to 925 back. Whoever recorded a foreign citizenship and did not say whether they
-    are a U.S. person sees both results. 30,000 of pay: 1,525 back, now 365 owed to 1,525 back (IRC 7701(b)).
+    untaxed for a researcher. From the third year on it stays open (IRC 7701(b)(5)); somebody in J-2 or Q-3 status is asked
+    about the program of the person whose family they are, with examples of their own status. A status that the tool cannot
+    read, and a year without one, are named. A count of days that is missing is in the range where it matters: in H-1B status
+    since 2020, 60,000 of pay, the days of 2025 not recorded: 2,120 owed, now 2,120 owed to 925 back. Whoever recorded a foreign
+    citizenship and did not say whether they are a U.S. person sees both results. 30,000 of pay: 1,525 back, now 365 owed to
+    1,525 back (IRC 7701(b)).
   - *Head of household.* A widowed parent can be one from the third year after the death (60,000 of pay, a child of 13: 1,125 back,
     now 2,175), and so can a married parent who lives apart with a child (it is in the range now). Without a nonresident
     spouse in the home, the credits treat such a parent as unmarried: 60,000 of pay, 5,000 of overtime: 4,775 back, as before (IRC
@@ -385,7 +387,7 @@ person checks, signs and files.
     limit of the Additional Medicare Tax. A joint return, 140,000 and 130,000 in box 1, 23,500 each in a 401(k), 44,000 withheld:
     1,066 back, now 463. One person, jobs of 110,000 and 95,000, 20,000 and 3,000 in a 401(k), 36,900 withheld: 1,367 owed, now
     1,619. If boxes 3 and 7 show less than box 1, that result is in the range too. With a profit of 50,000 beside such a job
-    (140,000 in box 1, 23,500 in a 401(k), boxes 3 and 7 not given) the self-employment tax is lower: 5,815, now 2,901 (IRC
+    (140,000 in box 1, 23,500 in a 401(k), boxes 3 and 7 not given) the self-employment tax is lower: 7,065, now 2,901 (IRC
     3121(v)(1)(A)).
   - *Premium tax credit.* Alaska and Hawaii have their own poverty line: 2026, Alaska, 70,000 of pay: 3,576 owed, now 1,952 back.
     Below the poverty line the range holds the result without the credit. For 2026 the answer no longer promises a limit on what
