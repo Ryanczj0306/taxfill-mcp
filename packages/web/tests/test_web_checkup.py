@@ -205,7 +205,7 @@ def test_an_open_answer_of_a_citizen_gives_no_figure(tmp_path, missing):
     story.say(missing, state="clear")
     view = story.get("checkup")
     assert_no_figure(view)
-    assert "385" not in json.dumps(view)
+    assert "385" not in re.sub(r"[0-9a-f]{16,}", "", json.dumps(view))  # an id of a document can have these digits by chance
     assert view["summary"]["income_tax"] != "none_found"
 
 
