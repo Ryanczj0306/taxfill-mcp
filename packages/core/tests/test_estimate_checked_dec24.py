@@ -9,8 +9,9 @@ from datetime import date
 
 import pytest
 from test_estimate_facts_dec23 import US, _amount, _child, _estimate, _figures, _filer, _living_in, _says, _spouse
-from test_estimate_nonresidents_dec23 import nonresident
+from test_estimate_nonresidents_dec23 import arrival, in_us, nonresident, periods
 
+from taxfill_core import residency
 from taxfill_core.estimate import IncomeSnapshot, W2Facts, estimate_refund
 from taxfill_core.schemas.profile import Dependent, Spouse
 
@@ -477,3 +478,114 @@ def test_who_chose_a_separate_return_hears_of_the_head_of_household_figure(nonre
     for other in (_filer("married_filing_separately", child, spouse=_spouse()),
                   _filer("married_filing_separately", child, hoh_qualifying_person=False, **couple)):
         assert not _says(_estimate(other, 2025, **income), "you can file as head of household")
+
+
+# ── days in the U.S. that are not recorded ───────────────────────────────────
+# IRC 7701(b)(3)(A): at least 31 days in the year, and 183 with a third of the days of the year before and a sixth of those of
+# the year before that. 300 days in each of them are 150, so 33 days of the year itself are enough.
+@pytest.mark.parametrize("year, as_nonresident, as_resident", [
+    # Wages 60,000, 6,000 withheld. 2025, Form 1040-NR: 5,578.50 + 22% x 11,550 = 8,119.50, so 8,120. Form 1040: 44,250:
+    # 1,192.50 + 12% x 32,350 = 5,074.50, so 5,075.
+    (2025, -2_120, 925),
+    # 2022: 4,807.50 + 22% x 18,250 = 8,822.50, so 8,823. 47,050: 4,807.50 + 22% x 5,300 = 5,973.50, so 5,974.
+    (2022, -2_823, 26),
+    # 2019: 4,543 + 22% x 20,550 = 9,064. 47,800: 4,543 + 22% x 8,350 = 6,380.
+    (2019, -3_064, -380),
+])
+def test_a_missing_count_of_the_year_itself_leaves_both_returns_open(year, as_nonresident, as_resident):
+    worker = periods(("H-1B", f"{year - 5}-01-01", None))
+    before = {f"y{year - 1}": 300, f"y{year - 2}": 300}
+    pay = IncomeSnapshot(wages=60_000, federal_withholding=6_000)
+    est = estimate_refund(arrival(worker, in_us(**before)), year, pay)
+    assert _figures(est) == (as_nonresident, as_resident, as_resident)
+    assert (est.federal_return, est.residency_definitive) == ("undetermined", None)
+    assert _says(est, "either a Form 1040 (resident alien) or a Form 1040-NR (nonresident alien) year.",
+                 f"Record your days in the U.S. in {year} (residency_facts.days_in_us) to settle it.")
+    for days, right in ((32, as_nonresident), (33, as_resident)):
+        known = estimate_refund(arrival(worker, in_us(**before, **{f"y{year}": days})), year, pay)
+        assert known.point == right
+    # Without any count a third return is open: somebody who came back during the year has a dual-status year.
+    est = estimate_refund(arrival(worker, in_us()), year, pay)
+    assert _figures(est) == (as_nonresident, as_resident, as_resident) and _says(est, "a dual-status year (single: ")
+
+
+def test_the_residency_tool_asks_for_the_count_of_the_year_when_it_can_matter():
+    worker = [{"status": "H-1B", "start": "2020-01-01"}]
+    with pytest.raises(ValueError, match="days_by_year has no entry for 2025"):
+        residency.classify(worker, {2023: 300, 2024: 300}, 2025)
+    # 22 days from December 10 are under 31, and 153 from August 1 under 183: no count changes the answer.
+    for start in ("2025-12-10", "2025-08-01"):
+        answer = residency.classify([{"status": "H-1B", "start": start}], {2024: 0}, 2025)
+        assert (answer.classification, answer.definitive) == ("nonresident", True)
+        assert answer.reasons[0].startswith("No count for 2025 was given, and none is needed")
+
+
+def _since_2022(*rows):
+    return {**periods(*rows), "first_us_entry": {"value": "2022-08-15", "provenance": US}}
+
+
+WITH_INTEREST = IncomeSnapshot(wages=60_000, federal_withholding=6_000, interest=2_000, bank_deposit_interest=2_000)
+
+
+def test_a_count_that_cannot_change_the_answer_is_not_waited_for():
+    # A student's days do not count (IRC 7701(b)(5)(D)), so those of 2024 change nothing: 211 days from June 4 are over 183, and
+    # 2025 is a dual-status year. 62,000 without a standard deduction: 5,578.50 + 22% x 13,550 = 8,559.50, so 8,560. The figure
+    # was a full year's resident: 46,250, 5,315.
+    worker = _since_2022(("F-1", "2022-08-15", "2025-06-03"), ("H-1B", "2025-06-04", None))
+    for days in (in_us(y2022=139, y2023=365, y2025=365), in_us(y2022=139, y2023=365, y2024=366, y2025=365), in_us(y2022=139, y2023=365, y2024=0, y2025=365)):
+        est = estimate_refund(arrival(worker, days), 2025, WITH_INTEREST)
+        assert _figures(est) == (-2_560,) * 3
+        assert (est.federal_return, est.residency_definitive) == ("dual_status", True)
+    # 240 days in all of 2025, up to 211 of them after June 3: over or under 183, so Form 1040-NR, 8,120, is open too.
+    for days in (in_us(y2022=139, y2023=365, y2024=366, y2025=240), in_us(y2025=240)):
+        est = estimate_refund(arrival(worker, days), 2025, WITH_INTEREST)
+        assert _figures(est) == (-2_560, -2_560, -2_120) and est.residency_definitive is False
+        assert _says(est, "RESIDENCY NOT SETTLED", "The point prices a dual-status year; the range ALSO prices the same inputs as a "
+                     "full-year NONRESIDENT (Form 1040-NR rules; single: -$2,120")
+    # A student in the fourth calendar year is a nonresident on any day count (section 7701(b)(5)(E)(ii)), and so is somebody
+    # whose work visa began on October 1: at most 92 days count. The bank interest is free (section 871(i)): 8,120.
+    for status in (_since_2022(("F-1", "2022-08-15", None)),
+                   _since_2022(("F-1", "2022-08-15", "2025-09-30"), ("H-1B", "2025-10-01", None))):
+        est = estimate_refund(arrival(status, in_us(y2022=139, y2023=365, y2024=366)), 2025, WITH_INTEREST)
+        assert _figures(est) == (-2_120,) * 3
+        assert (est.federal_return, est.residency_definitive) == ("1040-NR", True)
+        assert not _says(est, "RESIDENCY NOT")
+
+
+def test_an_arrival_in_the_year_is_never_priced_as_a_full_years_resident():
+    # 2025, H-1B from March 23, the days not recorded: a dual-status year, 8,560, or with too few days Form 1040-NR, 8,120.
+    # Not a refund of 685, the figure of somebody who was here all year.
+    est = estimate_refund(arrival(periods(("H-1B", "2025-03-23", None)), in_us(y2023=0, y2024=0)), 2025, WITH_INTEREST)
+    assert _figures(est) == (-2_560, -2_560, -2_120)
+    assert (est.federal_return, est.residency_definitive) == ("undetermined", None)
+    assert _says(est, "either a dual-status or a Form 1040-NR (nonresident alien) year. The point prices a dual-status year",
+                 "Form 1040-NR rules (single: -$2,120", "Record your days in the U.S. in 2025")
+
+
+def test_a_spouse_whose_days_of_the_year_are_missing():
+    # The citizen: 925. The spouse, wages 30,000, bank interest 2,000, 2,500 withheld. Resident: 16,250, 1,715. Form 1040-NR:
+    # 30,000, 3,365. A dual-status year: 32,000, 3,605.
+    income = IncomeSnapshot(wages=60_000, federal_withholding=6_000, spouse=IncomeSnapshot(
+        wages=30_000, federal_withholding=2_500, interest=2_000, bank_deposit_interest=2_000))
+    def ask(start, **days):
+        return estimate_refund(arrival(periods(("H-1B", start, None)), in_us(**days), married=True), 2025, income)
+    years = ask("2020-01-01", y2023=300, y2024=300)
+    assert _figures(years) == (925 - 865, 925 + 785, 925 + 785)
+    assert _says(years, "The spouse's own residency is not settled", "Record the spouse's days in the U.S. in 2025")
+    came = ask("2025-06-01", y2024=0)
+    assert _figures(came) == (925 - 1_105, 925 - 1_105, 925 - 865)
+    assert _says(came, "right if your spouse was here on too few days. Record the spouse's days in the U.S. in 2025")
+    nothing = ask("2020-01-01")
+    assert _figures(nothing) == (925 - 1_105, 925 + 785, 925 + 785)
+    assert _says(nothing, "or -$180 with a dual-status year of your spouse")
+
+
+def test_two_students_have_no_joint_return_with_or_without_the_days_of_the_year():
+    # IRC 6013(g)(3): the choice of a joint return needs a citizen or resident. Both are nonresidents on any count of 2025.
+    f2 = {"us_person": False, "immigration": periods(("F-2", "2023-08-14", None))}
+    for days in (in_us(y2023=140, y2024=365), in_us(y2023=140, y2024=365, y2025=365)):
+        couple = nonresident("Brazil", days=days["days_in_us"].get("2025", {}).get("value"), spouse={
+            **f2, "us_person": {"value": False, "provenance": US}, "residency_facts": days})
+        couple.household.filing_status = None
+        est = estimate_refund(couple, 2025, IncomeSnapshot(wages=60_000, federal_withholding=6_000))
+        assert _figures(est) == (-2_120,) * 3 and "neither" in est.residency_caveat

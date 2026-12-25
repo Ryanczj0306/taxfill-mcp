@@ -186,9 +186,9 @@ def test_tr2_a_green_card_after_the_year_is_a_visa_filers_year_in_every_surface(
     """P-043, TR-2. Pub 519 (2025) ch. 1, Green Card Test: "You are a resident for tax purposes if you are a lawful
     permanent resident of the United States at any time during calendar year 2025" — a card that starts in 2026
     is not one in 2025, so the raw us_person answer never prices a settled Form 1040: the estimate is undetermined
-    and bracketed on Form 1040-NR rules, as intake gates it."""
-    timeline = [vp("F-1", "2021-08-15", None, "student")]
-    p = profile(timeline, {YEAR: 365}, us_person=True, lpr_start="2026-02-01")
+    and bracketed on Form 1040-NR rules, as intake gates it. (A student since 2020: 2025 is the sixth calendar year, or
+    the fifth after a year without a day, IRC 7701(b)(5)(E)(ii).)"""
+    p = profile([vp("F-1", "2020-08-15", None, "student")], {YEAR: 365}, us_person=True, lpr_start="2026-02-01")
     est = estimate_refund(p, YEAR, INCOME)
     assert (est.federal_return, est.residency_definitive) == ("undetermined", None)
     assert est.low < est.high
@@ -196,8 +196,9 @@ def test_tr2_a_green_card_after_the_year_is_a_visa_filers_year_in_every_surface(
     assert "Form 1040" not in est.roadmap.returns_and_forms
     cl = intake_checklist(p, tax_year=YEAR)
     assert residency_blockers(cl) == ["residency.undetermined"]
-    assert days_question_years(cl) == [2021, 2022, 2023, 2024]
+    assert days_question_years(cl) == [2020, 2021, 2022, 2023, 2024]
     # On complete facts all surfaces agree: 2025 is the 5th exempt F-1 year — nonresident, Form 1040-NR.
+    timeline = [vp("F-1", "2021-08-15", None, "student")]
     p_full = profile(timeline, full(2021), us_person=True, lpr_start="2026-02-01")
     est_full = estimate_refund(p_full, YEAR, INCOME)
     assert (est_full.federal_return, est_full.residency_definitive) == ("1040-NR", True)
@@ -408,9 +409,9 @@ _GATED = {
         timeline=[vp("F-1", "2023-08-15", "2025-05-31", "student")], days={YEAR: 365}, us_person=True,
         lpr_start="2025-06-01"),
     "TR-2 green card 2026, no days": dict(
-        timeline=[vp("F-1", "2021-08-15", None, "student")], us_person=True, lpr_start="2026-02-01"),
+        timeline=[vp("F-1", "2020-08-15", None, "student")], us_person=True, lpr_start="2026-02-01"),
     "TR-2 green card 2026, days 2025 only": dict(
-        timeline=[vp("F-1", "2021-08-15", None, "student")], days={YEAR: 365}, us_person=True,
+        timeline=[vp("F-1", "2020-08-15", None, "student")], days={YEAR: 365}, us_person=True,
         lpr_start="2026-02-01"),
     "U.S. person with visa history, no green-card date": dict(
         timeline=[vp("F-1", "2020-08-24", None, "student")], days={2023: 330, 2024: 330, YEAR: 330},

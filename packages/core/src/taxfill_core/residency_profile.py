@@ -4,7 +4,9 @@ JR1 (P-043) gated readiness on a residency answer that is not settled. The revie
 surfaces reading the same profile differently: intake applied the gate to a green card that starts after the year
 but not to one that starts inside it, the estimate fell back to the raw ``us_person`` answer, and intake settled a
 recount from I-94 counts that the estimate still called open. Every rule that decides those questions lives here
-now, so ``intake_checklist`` is ready exactly when ``estimate_refund`` is definitive for the same profile:
+now, so ``intake_checklist`` is ready exactly when ``estimate_refund`` is definitive for the same profile — but for day
+counts that are missing and cannot change the answer (:func:`open_counts`): the estimate does without them, the intake
+asks for them, since the forms report them:
 
 * :func:`lpr_view` — whether the person was a lawful permanent resident in the year. ``identity.us_person`` True is a
   citizen or green-card holder, and a recorded green-card start (``lpr_start``) AFTER the year means the person
@@ -22,10 +24,12 @@ now, so ``intake_checklist`` is ready exactly when ``estimate_refund`` is defini
 
 from __future__ import annotations
 
+from bisect import bisect_left
 from datetime import date
-from typing import Any
+from typing import Any, NamedTuple
 
 from taxfill_core import residency
+from taxfill_core.schemas.profile import Answer, Provenance, ResidencyFacts
 
 __all__ = [
     "answered",
@@ -39,6 +43,8 @@ __all__ = [
     "left_in_year",
     "lpr_view",
     "missing_day_counts",
+    "most_day_counts",
+    "open_counts",
     "prior_year_form",
     "prior_year_resident",
     "settled_nonresident",
@@ -233,6 +239,62 @@ def missing_day_counts(imm: Any, rf: Any, year: int) -> list[int]:
     return sorted(needed - set(days_by_year(rf)))
 
 
+def _first_day(imm: Any, rf: Any, year: int) -> date | None:
+    """The first day in the country that is recorded for ``year``: the year's own, or the first of all."""
+    own = rf.first_day_present.get(year) if rf is not None else None
+    entry = imm.first_us_entry
+    return own.value if answered(own) else entry.value if answered(entry) else None
+
+
+def most_day_counts(imm: Any, rf: Any, year: int) -> dict[int, int]:
+    """The recorded day counts, and for each that is missing (:func:`missing_day_counts`) the most days that the recorded
+    statuses leave room for."""
+    return days_by_year(rf) | {
+        y: residency.most_days(imm.visa_timeline, y, _first_day(imm, rf, y)) for y in missing_day_counts(imm, rf, year)}
+
+
+class OpenCounts(NamedTuple):
+    """What day counts that are missing leave open (:func:`open_counts`)."""
+
+    answers: list[residency.ClassificationResult]  # classify's, the first with the most days
+    possible: frozenset[str]                       # every classification that the missing counts allow
+
+
+def open_counts(imm: Any, rf: Any, year: int, **facts: Any) -> OpenCounts | None:
+    """classify's answers where it lacks nothing but day counts, or None where none is missing or it still has no answer
+    with them. ``facts`` are :func:`classify_person`'s.
+
+    More days only push towards residency (IRC 7701(b)(3)(A); an exempt year without a day is not used up), so every
+    answer lies between the most days that the recorded statuses leave room for and none at all. The third reading is a
+    dual-status year where the counts allow one: somebody who came just after January 1, and was here before that on as
+    many days as leave the year before a nonresident's."""
+    missing = missing_day_counts(imm, rf, year) if imm is not None and imm.visa_timeline else []
+    if not missing:
+        return None
+    most = {y: n for y, n in most_day_counts(imm, rf, year).items() if y in missing}
+    fewest = {y: int(rf is not None and answered(rf.first_day_present.get(y))) for y in missing}
+    rf = ResidencyFacts() if rf is None else rf
+
+    def classified(counts: dict[int, int], of: int = year, **more: Any) -> residency.ClassificationResult | None:
+        given = {y: Answer(value=n, provenance=Provenance.user_stated()) for y, n in counts.items()}
+        return classify_person(imm, rf.model_copy(update={"days_in_us": {**rf.days_in_us, **given}}), of, **more)
+
+    def resident_before(days: int) -> bool:
+        before = classified(late | {last: days}, year - 1, person=facts.get("person"))
+        return before is None or before.classification != "nonresident"
+
+    late = most | ({year: max(most[year] - 1, fewest[year])} if year in most else {})
+    if last := next((y for y in (year - 1, year - 2) if y in most), None):
+        late[last] = max(bisect_left(range(most[last] + 1), True, key=resident_before) - 1, fewest[last])
+    answers = [classified(counts, **facts) for counts in (most, fewest, late)]
+    if None in answers:
+        return None
+    possible = {r.classification for r in answers}
+    if any(r.classification == "resident" and "residency.first_day_present" in r.open_questions for r in answers):
+        possible.add("dual_status_candidate")
+    return OpenCounts(answers, frozenset(possible))
+
+
 def unrecorded(imm: Any, rf: Any, year: int) -> list[str]:
     """The intake questions on the facts classify needs for ``year`` and does not find. Without a visa timeline: that, and the
     days of the three years the substantial presence test counts (IRC 7701(b)(3)(A)(ii))."""
@@ -248,21 +310,24 @@ def settled_nonresident(imm: Any, rf: Any, year: int, *, person: Any = None) -> 
 
     IRC 7701(b)(1)(A): an alien is a resident "if (and only if)" by a green card, the substantial presence test or the
     first-year election, and each of the last two needs 31 days of presence ((3)(A)(i); (4)(A)(iv)(I)) — so a recorded
-    count under 31 settles it whatever the other years hold. A higher one does where classify's own answer for the year
-    asks for nothing more and that year's First-Year Choice was closed."""
+    count under 31 settles it whatever the other years hold. A higher one, or one that is missing in a year of the visa
+    timeline, does where classify's own answer for the year asks for nothing more and that year's First-Year Choice was
+    closed."""
     days, card = days_by_year(rf).get(year), getattr(person, "lpr_start", None)
     if lpr_view(person, year)[0] or (answered(card) and card.value.year <= year):
         return False, []
-    if days is None:
+    if days is None and (imm is None or not residency.most_days(imm.visa_timeline, year)):
         return False, [f"residency.days_in_us.{year}"]
-    if days < 31:
+    if days is not None and days < 31:
         return True, []
     own = classify_person(imm, rf, year, person=person)
-    if own is None:
-        return False, [f"residency.days_in_us.{y}" for y in missing_day_counts(imm, rf, year)]
-    choice_open = own.first_year_choice is not None and own.first_year_choice.available
-    settled = own.classification == "nonresident" and own.definitive and not own.open_questions and not choice_open
-    return settled, list(own.open_questions)
+    opened = open_counts(imm, rf, year, person=person) if own is None else None
+    answers = [own] if own is not None else opened.answers if opened is not None else []
+    settled = bool(answers) and all(
+        a.classification == "nonresident" and a.definitive and not a.open_questions
+        and not (a.first_year_choice is not None and a.first_year_choice.available) for a in answers)
+    return settled, list(own.open_questions) if own is not None else [
+        f"residency.days_in_us.{y}" for y in missing_day_counts(imm, rf, year) if not settled]
 
 
 def first_year_choice(

@@ -1180,6 +1180,12 @@ def _union_ordinals(periods: Iterable[_Period], year: int) -> set[int]:
     return covered
 
 
+def most_days(visa_periods: Iterable[Any], year: int, first_day: date | None = None) -> int:
+    """The most days of ``year`` that the declared periods leave room for, none of them before ``first_day``."""
+    days = _union_ordinals(_normalize_periods(visa_periods), year)
+    return len(days) if first_day is None else sum(day >= first_day.toordinal() for day in days)
+
+
 def _clipped_span(period: _Period, year: int) -> str:
     year_start, year_end = date(year, 1, 1), date(year, 12, 31)
     start = max(period.start, year_start)
@@ -1913,7 +1919,9 @@ def classify(
     lookback year (target-1 / target-2) that a declared period covers but
     ``days_by_year`` lacks is counted as 0 WITH an explicit warning — made
     prominent when a nonresident answer could flip to resident on the real
-    counts. Supply all three lookback years (0 is a valid answer).
+    counts. The target year itself is never counted as 0: the call is
+    rejected with instructions, unless no count of it could meet the test.
+    Supply all three years (0 is a valid answer).
 
     ``section_6013_election=True`` applies the §6013(g)/(h) election (P-018):
     the couple are "treated for income tax purposes as residents for your
@@ -2310,6 +2318,22 @@ def _classify(
     # JR1 review, round 2: the years a recount could still raise — the tax year itself included (it can be the
     # partially exempt year) — so a non-definitive answer always names the counts to recount.
     open_years = [y for y in (year, year - 1, year - 2) if adjusted.get(y, 0) < _max_countable(y)]
+
+    # The days of the tax year decide both parts of the test (IRC 7701(b)(3)(A)): without a count of them there is no
+    # answer, unless no count could change it.
+    covering = [p for p in periods if _ordinals_in_year(p, year)]
+    if year not in days and covering and not is_lawful_permanent_resident:
+        if not recount_cannot_meet:
+            raise ValueError(
+                f"days_by_year has no entry for {year}, but the visa timeline has a period ({_statuses(covering)}) in "
+                f"{year} and the substantial presence test turns on the days of {year} first; add {year} to "
+                f"days_by_year with the days present that year (0 is a valid answer for a year spent entirely outside "
+                f"the US)"
+            )
+        reasons.append(
+            f"No count for {year} was given, and none is needed: even with a stay on every day of {year} that the "
+            f"recorded periods cover, the substantial presence test is not met."
+        )
 
     # The prior year's residency on the facts themselves (JR1): read when the recorded fact is unknown.
     lpr_in_year = lpr_date is not None and lpr_date.year == year
@@ -3296,10 +3320,6 @@ def certain_nonresident(
     if prior_year_resident is True:
         return False
     try:
-        # A missing CURRENT-year count is counted as 0 by classify with no flip test, so it is
-        # never certain (the 31-day prong would "fail" on a count nobody recorded).
-        if target_year not in _normalize_days(days_by_year):
-            return False
         result = classify(visa_periods, days_by_year, target_year, first_us_entry=first_us_entry,
                           documented_days=documented_days)
     except (ValueError, AssertionError):
