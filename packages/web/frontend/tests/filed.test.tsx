@@ -730,11 +730,11 @@ test.each(LANGUAGES)("more time is asked about only behind a return that was sen
     "href", "https://www.irs.gov/newsroom/tax-relief-in-disaster-situations");
   expect(screen.getByRole("link", { name: /Notice 2025-53/ })).toBeVisible();
   await clean();
-  // With Form 4868 the last day is October 15, and the two months add nothing to it.
+  // With Form 4868 the last day is October 15. The two months add nothing to it, and what the IRS gives beyond it does.
   await pick("history.extended", "yes");
   expect(moreTime(lang)).toEqual([]);
   sentOn("2026-10-16");
-  expect(moreTime(lang)).toEqual(["history.disaster"]);
+  expect(moreTime(lang)).toEqual(["history.abroad", "history.disaster"]);
   expect(document.body).toHaveTextContent(say("history.disaster_help", { last: formatDate("2026-10-15", lang) }));
 });
 

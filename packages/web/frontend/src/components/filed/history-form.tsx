@@ -82,11 +82,12 @@ export function HistoryForm({ id, year, record, onRecord, reload, back }: HalfPr
   const askWhy =
     Boolean(received) &&
     (wanted || (expected.length === 0 ? draft.refund_difference !== "" : expected.every((amount) => !isZero(subtract(received!, amount!) ?? "0"))));
-  // Whoever sent the return by its last day, or had asked for more time, needs no other reason for a later one. An answer that
-  // is there stays, so it can be taken back.
+  // Whoever sent the return by its last day needs no other reason for a later one. With Form 4868 somebody abroad can have had
+  // more time still. An answer that is there stays, so it can be taken back.
   const { due, due_abroad, due_extended } = record;
-  const askAbroad = draft.abroad !== null || (due_abroad !== null && draft.filed_on > due && !draft.extended);
-  const askDisaster = draft.disaster !== null || draft.filed_on > (draft.extended ? due_extended : due);
+  const without = draft.extended ? due_extended : due;
+  const askAbroad = draft.abroad !== null || (due_abroad !== null && draft.filed_on > without);
+  const askDisaster = draft.disaster !== null || draft.filed_on > without;
   const last = draft.extended ? due_extended : (draft.abroad && due_abroad) || due;
   // Nothing on this page shows what was typed about a document that is gone, so it cannot stand in the way either.
   const known = view && new Set(view.documents.map((d) => d.id));

@@ -989,9 +989,11 @@ Rules
   nor the months abroad move it.
 - **What is open is read each way.** `date` is the day by what is known, which is the earliest: the one to act by. `later` names
   what would make it a later day, and until when (`LATER_CODES`): `nonresident` (residency is open), `wages` (lines 1a and 25a are
-  not known), `extension`, `abroad` and `disaster` (not answered), `abroad_residency` (lived abroad, and residency is open), and what
-  no official text settles: `other_form` (a nonresident without wages sent Form 1040), `abroad_left` (a resident by days alone, who
-  may have been none any more in April), `disaster_payment` (whether a notice is about the tax as well) and `weekend` (whether the
+  not known), `extension`, `abroad` and `disaster` (not answered), `abroad_residency` (lived abroad, and residency is open),
+  `abroad_letter` and `form_2350` (what the IRS can have given a citizen or resident abroad beyond these: two more months by letter
+  after Form 4868, and Form 2350, whose approval names the day; Pub. 54, ch. 1; only behind a return sent later than the other
+  extensions reach), and what no official text settles: `other_form` (a nonresident without wages sent Form 1040), `abroad_left`
+  (a resident by days alone, who may have been none any more in April), `disaster_payment` (whether a notice is about the tax as well) and `weekend` (whether the
   end of the look-back moves to the next working day). `together`: more than one of them, where that is later still. `passed` means
   over in every reading, `unsure` over by `date` and not in every one. **Late, too late or lost is said only with `passed`.**
   `extension_unknown`, `abroad_unknown` and `disaster_unknown` in `unable` are there only for a return that was sent after its last
@@ -1140,8 +1142,8 @@ Two addresses are for a page that needs one thing from another (`lib/router.tsx`
 - The second main form of a split year cannot be added: TaxFill does not compare the statement, and it says so.
 - The history asks for the share of a W-2's Social Security and Medicare tax only where the results need it, and names the
   dates of that share: a person reads it off pay stubs.
-- It asks about more time only behind a return that was sent after its last day (`due`, `due_extended`): whether the person lived
-  and worked abroad, unless `due_abroad` is null or there was Form 4868, and whether the IRS gave the place more time because of a
+- It asks about more time only behind a return that was sent after its last day (`due`, or `due_extended` with Form 4868): whether
+  the person lived and worked abroad, unless `due_abroad` is null, and whether the IRS gave the place more time because of a
   disaster, with the day of the notice and a link to the IRS list. An answer that is there stays in sight, and one about living
   abroad that does not count says so.
 - It asks "Did your joint return have the signed statement?" (`joint_statement`) when `form_check.statement` says that the

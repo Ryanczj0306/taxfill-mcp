@@ -264,6 +264,8 @@ LATER_CODES = frozenset({       # Deadline.later: what is not known, or no text 
     "abroad_residency",         # lived abroad, and whether the person was a resident is open
     "abroad_left",              # lived abroad and was a resident by days alone: whether that still counts in April of the
                                 # next year, after leaving for good, no text says
+    "abroad_letter",            # Form 4868, and two more months that the IRS was asked for by letter from abroad
+    "form_2350",                # the longer extension for people abroad. Later.until is None: its approval names the day
     "disaster",                 # the IRS gave the place more time. Later.until is None: its notice names the day
     "disaster_payment",         # that notice can be about the return alone, or about the tax due on April 15 as well
     "weekend",                  # the end of the three years for tax withheld or prepaid falls on one. IRC 7503 moves it, and
@@ -425,6 +427,11 @@ _CITE_ABROAD = Citation(
            'and substantial sense, are outside the United States and Puerto Rico", with a statement attached to the return ((a)(5) '
            'and (b)); IRS Pub. 54 (12-2025), ch. 1, p. 6: "If you file a joint return, either you or your spouse can qualify"',
     url="https://www.ecfr.gov/current/title-26/section-1.6081-5")
+_CITE_ABROAD_LONGER = Citation(
+    source='IRS Pub. 54 (12-2025), ch. 1, p. 6: "In addition to the 6-month extension, taxpayers who are out of the country can '
+           'request a discretionary 2-month additional extension of time to file their income tax return (to December 15 for '
+           'calendar-year taxpayers)", by letter, and "Extension of time to meet residency tests", with Form 2350; IRC 6081(a)',
+    url="https://www.irs.gov/pub/irs-prior/p54--2025.pdf")
 # IRC 7508A(f) is for claims made after December 26, 2025, which is every claim still to come. Before, a postponement did not
 # move the look-back (26 CFR 301.7508A-1(b)(4)) but for 2019 and 2020 (Notice 2023-21, which _refund_window_anchor has).
 _CITE_DISASTER = Citation(
@@ -677,7 +684,7 @@ class FicaCheck(_Model):
 
 class Later(_Model):
     why: str = Field(description="One of LATER_CODES.")
-    until: date | None = Field(default=None, description="The day then. None: with disaster, whose day only its notice names.")
+    until: date | None = Field(default=None, description="The day then. None: only a paper of the IRS names it (_UNDATED).")
 
 
 class Deadline(_Model):
@@ -2237,7 +2244,7 @@ def first_payment_day(year: int) -> date:
 
 def postponed_days(year: int) -> tuple[date, date]:
     """The first and the last day that a notice about a disaster can have given for the return of ``year``: after April 15, and
-    "a period of up to 1 year" (IRC 7508A(a)) after the last day of all, December 15 with Form 4868."""
+    "a period of up to 1 year" (IRC 7508A(a)) after December 15, the last day that Form 4868 or a letter from abroad gives."""
     return date(year + 1, 4, 16), date(year + 2, 12, 31)
 
 
@@ -2247,10 +2254,16 @@ class _Reading(NamedTuple):
     june: bool = False              # a nonresident without wages under withholding: IRC 6072(c)
     abroad: bool = False            # two more months to file: 26 CFR 1.6081-5(a)(5)
     extended: bool = False          # six more months with Form 4868: 26 CFR 1.6081-4
+    letter: bool = False            # and two more by letter from abroad: Pub. 54 (12-2025), p. 6
+    form_2350: bool = False         # abroad, and more time to meet a test for the foreign earned income exclusion
     disaster: bool = False          # more time by a notice of the IRS: IRC 7508A
     postponed: date | None = None   # the day it named. None: not known, so the most that the law allows
     paid_later: bool = False        # the notice was about the tax due on the 15th as well
     weekend: bool = False           # IRC 7503 also moves the end of the three years for tax withheld and prepaid
+
+
+# Only a paper that the person has names the day: Later.until is None.
+_UNDATED = frozenset({"disaster", "form_2350"})
 
 
 class _Days(NamedTuple):
@@ -2281,6 +2294,11 @@ def _days_of(r: _Reading, year: int) -> _Days:
     last = extended if r.extended else due
     # Two times that run together are not added: IRM 25.6.1.5, "do not count the same days twice".
     reach = max([paid, *([june] if r.abroad else []), *([six_months] if r.extended else [])])
+    if r.letter or r.form_2350:
+        # Form 2350 (2025), p. 3: "up to 90 days after the end of the year following the year you moved" is the most.
+        longer = date(year + 2, 3, 31) if r.form_2350 else date(year + 1, 12, 15)
+        last = extended = max(extended, calc._roll_7503(longer))
+        reach = max(reach, longer)
     interest = paid
     if r.disaster:
         new = r.postponed or _after(last, 1)
@@ -2343,7 +2361,14 @@ class _Calendar:
         if history.extended is None:
             open_["extension"] = {"extended": True}
         self.two_months = _two_months(filed, given, history)
-        # Form 4868 runs from April 15 as well, so with it the two months add nothing.
+        # Form 4868 runs from April 15 as well, so with it the two months add nothing. What the IRS gives beyond the two matters
+        # to a return that came after them.
+        if history.abroad is not False and self.two_months != "no":
+            on, sure = self.filed_on or self.today, _Reading(**known)
+            if history.extended is not False and on > _days_of(sure._replace(extended=True), self.year).last:
+                open_["abroad_letter"] = {"extended": True, "letter": True}
+            if on > _days_of(sure._replace(abroad=True), self.year).last:
+                open_["form_2350"] = {"form_2350": True}
         if history.abroad is not False and not history.extended and self.two_months != "no":
             if history.abroad is None:
                 open_["abroad"] = {"abroad": True}
@@ -2367,10 +2392,13 @@ class _Calendar:
     def _say_what_is_open(self) -> None:
         history, say = self.history, self.gaps.say
         if self.late:
-            for why, code in (("extension", "extension_unknown"), ("abroad", "abroad_unknown"), ("disaster", "disaster_unknown")):
-                if why in self.open:
-                    say(code)
-            readings = [self.known, *(self._with(why) for why in self.open if why != "disaster")]
+            if "extension" in self.open:
+                say("extension_unknown")
+            if history.abroad is None and self.open.keys() & {"abroad", "abroad_letter", "form_2350"}:
+                say("abroad_unknown")
+            if "disaster" in self.open:
+                say("disaster_unknown")
+            readings = [self.known, *(self._with(why) for why in self.open if why not in _UNDATED)]
             for day in sorted({_days_of(r, self.year).last for r in readings}):
                 if day < self.filed_on <= day + _ACCEPTED_AFTER:
                     say("filed_just_after_due", filed_on=self.filed_on.isoformat(), due=day.isoformat())
@@ -2417,11 +2445,15 @@ class _Calendar:
     # ── the days ──
     def _later(self, day: Callable[[_Reading], date]) -> list[Later]:
         first = day(self.known)
-        out = sorted((Later(why=why, until=None if why == "disaster" else then) for why in self.open
+        out = sorted((Later(why=why, until=None if why in _UNDATED else then) for why in self.open
                       if (then := day(self._with(why))) > first), key=lambda item: item.until or date.max)
-        named = [item.until for item in out if item.until is not None]
-        both = day(self._with(*(why for why in self.open if why != "disaster")))
-        return [*out, Later(why="together", until=both)] if len(named) > 1 and both > max(named) else out
+        def together(*without: str) -> date | None:
+            named = [item.until for item in out if item.until is not None and item.why not in without]
+            both = day(self._with(*(why for why in self.open if why not in _UNDATED and why not in without)))
+            return both if len(named) > 1 and both > max(named) else None
+        # The letter goes to December 15, and so does Form 4868 of a nonresident without wages, who has no such letter.
+        both = together() or together("abroad_letter")
+        return [*out, Later(why="together", until=both)] if both is not None else out
 
     def deadlines(self, fica: FicaCheck, on_1099: bool) -> list[Deadline]:
         """Every day. :func:`_that_concern` keeps those that matter to this person. ``on_1099``: tax was withheld on a Form 1099,
@@ -2439,7 +2471,8 @@ class _Calendar:
             whys = {item.why for item in later}
             more = [cite for cite, about in (
                 (_CITE_JUNE, {"nonresident", "wages", "other_form"}), (_CITE_ABROAD, {"abroad", "abroad_residency", "abroad_left"}),
-                (_CITE_DISASTER, {"disaster", "disaster_payment"}), (_CITE_WEEKEND, {"weekend"})) if about & whys]
+                (_CITE_ABROAD_LONGER, {"abroad_letter", "form_2350"}), (_CITE_DISASTER, {"disaster", "disaster_payment"}),
+                (_CITE_WEEKEND, {"weekend"})) if about & whys]
             out.append(Deadline(code=code, date=day(self.known), passed=passed, unsure=not passed and on > last(self.known),
                                 later=later, params=params, amount_limit=limit, citations=[*cites, *more]))
 

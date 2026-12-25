@@ -910,8 +910,9 @@ const dayOf = (code: string, language: Language = "en") =>
 
 test.each([
   ["en", "This day has passed, but see below", ["Jun 15, 2026: When the return was due, you were a US citizen", "Oct 15, 2026: You had asked for more time to file",
-    "The IRS gave the place where you live more time because of a disaster."]],
-  ["zh", "已经过了，但请看下面", ["2026年6月15日：报税截止那天，你是美国公民", "2026年10月15日：在报税截止那天之前", "国税局因为灾害给了你所在的地方更多时间。"]],
+    "You were a US citizen or tax resident abroad, and the IRS approved your Form 2350", "The IRS gave the place where you live more time because of a disaster."]],
+  ["zh", "已经过了，但请看下面", ["2026年6月15日：报税截止那天，你是美国公民", "2026年10月15日：在报税截止那天之前",
+    "你是住在国外的美国公民或税务居民，而且国税局批准了你的 Form 2350", "国税局因为灾害给了你所在的地方更多时间。"]],
 ] as const)("a day that something open can still move names it with its own day, and is not called over, in %s", async (language, badge, points) => {
   await results(fixture.checkup_claim_may_be_late!, language);
   const due = dayOf("return_due", language);

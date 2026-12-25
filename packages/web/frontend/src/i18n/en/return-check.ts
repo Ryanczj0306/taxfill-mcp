@@ -421,6 +421,10 @@ export const returnCheck = {
     "You were a US citizen or tax resident, so living abroad gave you two more months.",
   "deadline.later.abroad_left":
     "You still counted as a US tax resident when the return was due. No official text says whether that holds for somebody who had left the US for good by then.",
+  "deadline.later.abroad_letter":
+    "You were a US citizen or tax resident, lived and worked abroad, had asked for more time with Form 4868, and before that time was over asked the IRS by letter for two more months. The IRS answers such a letter only when it says no.",
+  "deadline.later.form_2350":
+    "You were a US citizen or tax resident abroad, and the IRS approved your Form 2350, which gives more time. How much later the day is depends on that approval.",
   "deadline.later.disaster":
     "The IRS gave the place where you live more time because of a disaster. How much later the day is depends on its notice.",
   "deadline.later.disaster_payment": "The notice about the disaster also gives more time to pay the tax.",
@@ -530,7 +534,7 @@ export const returnCheck = {
   "unable.extension_unknown":
     "It is not known whether you had an extension. The dates here count without one. With one, the return may have been on time, and some days for a refund are later.",
   "unable.abroad_unknown":
-    "It is not known whether you lived and worked outside the United States when the return was due. US citizens and tax residents then had two more months to send it.",
+    "It is not known whether you lived and worked outside the United States when the return was due. US citizens and tax residents then had two more months to send it, and could ask for still more.",
   "unable.abroad_not_counted":
     "You said that you lived and worked outside the United States when the return was due. The two more months for that are for US citizens and tax residents. By your answers you were a nonresident, so the dates here stay the same.",
   "unable.disaster_unknown":
@@ -662,7 +666,7 @@ export const returnCheck = {
   "history.extended": "Did you ask for more time to file (Form 4868)?",
   "history.abroad": "Were you living and working outside the United States on {due}?",
   "history.abroad_help":
-    "This means that your home and your main place of work were both outside the United States and Puerto Rico, or that you were on military duty there. A trip does not count. US citizens and tax residents then had two more months to send the return, with a statement attached that explains this. For a joint return it is enough if this is true for one of you.",
+    "This means that your home and your main place of work were both outside the United States and Puerto Rico, or that you were on military duty there. A trip does not count. US citizens and tax residents then had two more months to send the return, with a statement attached that explains this, and could ask for still more time. For a joint return it is enough if this is true for one of you.",
   "history.abroad_not_counted":
     "The two more months are only for US citizens and tax residents. By your answers you were a nonresident, so this answer does not change any date.",
   "history.disaster": "Did the IRS give people where you live more time for the {year} return, because of a disaster?",

@@ -338,6 +338,9 @@ export const returnCheck: Record<keyof typeof english, string> = {
   "deadline.later.abroad": "报税截止那天，你是美国公民或税务居民，而且在美国和波多黎各以外生活和工作。",
   "deadline.later.abroad_residency": "你是美国公民或税务居民，所以住在国外可以晚两个月。",
   "deadline.later.abroad_left": "报税截止那天，你仍然算美国税务居民。那时已经离开美国、不再回来的人算不算，官方没有说明。",
+  "deadline.later.abroad_letter":
+    "你是美国公民或税务居民，在国外生活和工作，用 Form 4868 申请过延期，并且在延期结束之前写信向国税局申请再延两个月。国税局只有在不同意时才会回信。",
+  "deadline.later.form_2350": "你是住在国外的美国公民或税务居民，而且国税局批准了你的 Form 2350（一种更长的延期）。会晚多少，要看批准的日期。",
   "deadline.later.disaster": "国税局因为灾害给了你所在的地方更多时间。会晚多少，要看它的通知。",
   "deadline.later.disaster_payment": "那份灾害通知也让人晚一些交税款。",
   "deadline.later.weekend": "这一天是周末或节假日，下一个工作日也还算。国税局只对晚交的报税表这样说明，没有提到更正申报。",
@@ -416,7 +419,7 @@ export const returnCheck: Record<keyof typeof english, string> = {
     "提交日期和这个年度对不上。它必须在税务年度的 12 月 31 日之后，而且不能是将来的日期。",
   "unable.filed_just_after_due": "你填的日期是{filed_on}，刚过{due}。如果这是国税局接受电子报税表的日期，请查一下发送的那天：是否按时，看的是发送日期。",
   "unable.extension_unknown": "不知道你有没有申请过延期。这里的日期按没有延期计算。有延期的话，报税表可能是按时交的，有些申请退税的期限也会更晚。",
-  "unable.abroad_unknown": "不知道报税截止那天你是不是在美国以外生活和工作。如果是，美国公民和税务居民可以晚两个月提交报税表。",
+  "unable.abroad_unknown": "不知道报税截止那天你是不是在美国以外生活和工作。如果是，美国公民和税务居民可以晚两个月提交报税表，还可以申请更多时间。",
   "unable.abroad_not_counted": "你回答说，报税截止那天你在美国以外生活和工作。因此可以晚两个月的，只有美国公民和税务居民。按你的回答，你是非税务居民，所以这里的日期不变。",
   "unable.disaster_unknown": "不知道国税局有没有因为灾害给你所在的地方更多时间，或者给到哪天。有的话，报税表可能是按时交的，这里的其他日期也可能更晚。",
   "unable.due_date_depends_on_wages": "非税务居民哪天该交报税表，要看有没有需要预扣美国所得税的工资。这里不知道第 1a 行和第 25a 行。",
@@ -525,7 +528,7 @@ export const returnCheck: Record<keyof typeof english, string> = {
   "history.filed_on_help": "网上报税填发送的那天：报税软件的确认信息里有“电子邮戳”（Electronic postmark）日期，它可能比国税局接受的日期早几天。纸质的填寄出的那天。",
   "history.extended": "你有没有申请过延期报税（Form 4868）？",
   "history.abroad": "{due}那天，你是不是在美国以外生活和工作？",
-  "history.abroad_help": "指住处和主要工作地点都在美国和波多黎各以外，或者在那里服兵役。只是出国旅行不算。美国公民和税务居民这样可以晚两个月提交报税表，并要附上一份说明。夫妻合报的，有一方符合就可以。",
+  "history.abroad_help": "指住处和主要工作地点都在美国和波多黎各以外，或者在那里服兵役。只是出国旅行不算。美国公民和税务居民这样可以晚两个月提交报税表，并要附上一份说明，还可以申请更多时间。夫妻合报的，有一方符合就可以。",
   "history.abroad_not_counted": "可以晚两个月的，只有美国公民和税务居民。按你的回答，你是非税务居民，所以这个回答不会改变任何日期。",
   "history.disaster": "因为灾害，国税局有没有让你所在的地方晚一些交 {year} 年的报税表？",
   "history.disaster_help":

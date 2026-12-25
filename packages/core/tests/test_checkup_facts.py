@@ -152,12 +152,14 @@ def test_the_choice_on_a_late_return():
     made = given.model_copy(update={"answers": {**given.answers, "taxpayer.first_year_choice": "make"}})
     no = given.model_copy(update={"answers": {**given.answers, "taxpayer.first_year_choice": "do_not_make"}})
 
-    def late(who, day, extended, disaster=False):
-        found = run(filed(l1a=102000), who, FilingHistory(filed_on=day, extended=extended, disaster=disaster))
+    def late(who, day, extended, disaster=False, abroad=False):
+        found = run(filed(l1a=102000), who, FilingHistory(filed_on=day, extended=extended, disaster=disaster, abroad=abroad))
         return [(u.code, u.params["due"]) for u in found.unable if u.code.startswith("first_year_choice_")]
     assert late(made, date(2026, 10, 15), True) == late(made, None, False) == late(no, date(2026, 11, 30), False) == []
     assert late(made, date(2026, 11, 30), True) == [("first_year_choice_late", "2026-10-15")]
     assert late(made, date(2026, 11, 30), False) == [("first_year_choice_late", "2026-04-15")]
+    # Somebody who lived abroad can have had more time than that.
+    assert late(made, date(2026, 11, 30), True, abroad=None) == [("first_year_choice_may_be_late", "2026-10-15")]
     # Late by April 15, and in time if there was an extension until October 15 or, in some places, more time for a disaster.
     assert late(made, date(2026, 9, 30), None) == [("first_year_choice_may_be_late", "2026-04-15")]
     assert late(made, date(2026, 11, 30), None) == [("first_year_choice_late", "2026-04-15")]

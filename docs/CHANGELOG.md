@@ -534,7 +534,8 @@ person checks, signs and files.
   - *People who live abroad.* Citizens and tax residents who lived and worked abroad had until June 15, 2026. The page never asked,
     and called a return sent after April 15 late. On a joint return it is enough that one of the two qualifies, whoever is entered
     first. Whether somebody on a visa who had left for good by then still had the two months, no official text says: both days are
-    shown.
+    shown. The IRS can give people abroad more time still, until December 15, 2026 after a letter or until the day on an approved
+    Form 2350. A return sent after the other days is therefore not called late for certain, and the page names both.
   - *A question without an answer*, such as the one about an extension (Form 4868), counted as "no", and an open residency as
     "resident".
   - *Places where the IRS gave more time after a disaster*, such as parts of Michigan (until November 2, 2026) and of Washington

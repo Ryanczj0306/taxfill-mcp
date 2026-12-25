@@ -7,7 +7,10 @@ p. 6; IRM 20.2.5.5, 25.6.1.5 and 25.6.1.8.5. All people are invented.
 The return for 2025 was due on Wednesday, April 15, 2026, with Form 4868 on October 15. For somebody abroad, and for a nonresident
 without wages under withholding, June 15 stands in place of April 15; the six months of that nonresident end on December 15.
 Three years later: April 15, 2029 is a Sunday and April 16 Emancipation Day, so April 17; June 15, 2029 a Friday; October 15 a
-Monday; December 15 a Saturday, so December 17."""
+Monday; December 15 a Saturday, so December 17.
+
+Somebody abroad could get still more time: to December 15, 2026 by letter after Form 4868, or to the day on an approved Form 2350
+(Pub. 54 (12-2025), p. 6), at the most March 31, 2027 (Form 2350 (2025), p. 3)."""
 import itertools
 from datetime import date
 
@@ -84,7 +87,8 @@ TABLE = [
         (True, "2026-11-20", LATE, "2026-10-15", "2029-11-20", "2029-10-15"),
     )],
     # A citizen or a green card holder who lived and worked abroad: June 15, and October 15 with Form 4868. The two months are
-    # an extension, so an early return still counts as sent on April 15, and the look-back is two months longer.
+    # an extension, so an early return still counts as sent on April 15, and the look-back is two months longer. Late means here:
+    # late but for a letter or Form 2350.
     *[(who, "1040", wages, True, *row) for who, wages in ((CITIZEN, True), (IMMIGRANT, True), (CITIZEN, False)) for row in (
         (False, "2026-03-10", IN, "2026-06-15", "2029-04-17", None),
         (False, "2026-05-20", IN, "2026-06-15", "2029-05-21", None),
@@ -116,24 +120,29 @@ def test_the_days_of_a_return_for_2025(who, form, wages, abroad, extended, sent,
     result = checked(who, sent, form, wages, abroad=abroad, extended=extended, disaster=False)
     found = dates(result)
     code = "filed_on_time" if verdict == IN else "extended_due" if extended else "return_due"
-    assert found[code] == (last, "over", {})
+    # The IRS can have given somebody abroad more time than these.
+    more = abroad and who is not AWAY and verdict == LATE
+    assert found[code] == ((last, "over for some", {**({"abroad_letter": "2026-12-15"} if extended else {}), "form_2350": None})
+                           if more else (last, "over", {}))
     if verdict == IN:
         assert not found.keys() & {"return_due", "extended_due"}
     else:
         assert "filed_on_time" not in found
     assert found["refund_claim"] == (claim, "open", {})
     # The three years from the last day itself end on a weekend in April and in December: that day, and the next working day.
-    weekend = {"2029-04-15": {"weekend": "2029-04-17"}, "2029-12-15": {"weekend": "2029-12-17"}}
-    assert found.get("refund_claim_prepaid") == (withheld and (withheld, "open", weekend.get(withheld, {})))
+    later = {"2029-04-15": {"weekend": "2029-04-17"}, "2029-12-15": {"weekend": "2029-12-17"}}.get(withheld, {})
+    if more:    # in time with it, so the tax withheld would be in reach as long as the claim itself
+        later = {**({"abroad_letter": claim} if extended else {}), "form_2350": None}
+    assert found.get("refund_claim_prepaid") == (withheld and (withheld, "open", later))
 
 
 def test_each_day_is_worked_out_for_every_reading_that_is_left():
     """Residency, Form 4868, the two months, a disaster and the wrong form, each known or open: the day shown is the earliest of
     all readings, it is called over only when it is over in each of them, and every later one is named."""
-    def by_hand(sent, june, extended, abroad, disaster):
+    def by_hand(sent, june, extended, abroad, disaster, letter=False):
         """The last day in time, the last for a claim, and the last for tax withheld on a Form 1042-S."""
         first = "2026-06-15" if june or abroad else "2026-04-15"
-        last = max(first, disaster or "", ("2026-12-15" if june else "2026-10-15") if extended else "")
+        last = max(first, disaster or "", ("2026-12-15" if june or letter else "2026-10-15") if extended else "")
         claim = max(sent, "2026-06-15" if june else "2026-04-15").replace("2026", "2029")
         rolled = {"2029-04-15": "2029-04-17", "2029-05-20": "2029-05-21", "2029-10-20": "2029-10-22"}.get(claim, claim)
         return last, rolled, rolled if sent <= last else min(rolled, last.replace("2026", "2029"))
@@ -149,14 +158,21 @@ def test_each_day_is_worked_out_for_every_reading_that_is_left():
             two_months = (False,) if who is AWAY or abroad is False else (True,) if abroad and who is CITIZEN else (False, True)
             left = [by_hand(sent, j, e, a and not j, notice if disaster else None)
                     for j in june for e in ((extended,) if extended is not None else (False, True)) for a in two_months]
+            # Abroad, with Form 4868 and a letter; and with Form 2350, which gives enough for each of these days of sending.
+            lived_abroad = True in two_months
+            if lived_abroad and extended is not False and sent > "2026-10-15":
+                left.append(by_hand(sent, False, True, True, notice if disaster else None, letter=True))
+            form_2350 = lived_abroad and sent > ("2026-10-15" if extended else "2026-06-15")
             found, case = dates(result), (form, sent, extended, abroad, disaster)
             in_time = [sent <= last for last, _, _ in left]
             assert ("filed_on_time" in found) is all(in_time), case
             if not all(in_time):
                 day, state, later = found["extended_due" if extended else "return_due"]
                 assert day == min(last for last, _, _ in left), case
-                assert state == ("over for some" if any(in_time) else "over"), case
-                assert not any(in_time) or max(filter(None, later.values())) == max(last for last, _, _ in left), case
+                assert state == ("over for some" if any(in_time) or form_2350 else "over"), case
+                assert ("form_2350" in later) is form_2350, case
+                if state != "over":
+                    assert max([day, *filter(None, later.values())]) == max(last for last, _, _ in left), case
             day, state, later = found["refund_claim"]
             assert (day, max([day, *later.values()])) == (min(c for _, c, _ in left), max(c for _, c, _ in left)), case
             day = found.get("refund_claim_prepaid", found["refund_claim"])[0]
@@ -202,9 +218,10 @@ def test_somebody_whose_residency_is_not_settled():
     assert found["refund_claim_prepaid"] == (
         "2029-04-15", "open", {"abroad_residency": "2029-05-21", "weekend": "2029-04-17"})
     # In August it was late either way, and the tax withheld is in reach until June 15 only for a resident.
+    # But a resident can have had Form 2350.
     found = dates(checked(OPEN, "2026-08-03", extended=False, abroad=True, disaster=False))
-    assert found["return_due"] == ("2026-04-15", "over", {})
-    assert found["refund_claim_prepaid"][2] == {"abroad_residency": "2029-06-15", "weekend": "2029-04-17"}
+    assert found["return_due"] == ("2026-04-15", "over for some", {"abroad_residency": "2026-06-15", "form_2350": None})
+    assert found["refund_claim_prepaid"][2] == {"abroad_residency": "2029-06-15", "weekend": "2029-04-17", "form_2350": None}
 
 
 def test_an_extension_that_nobody_was_asked_about():
@@ -320,9 +337,67 @@ def test_a_resident_by_days_who_lives_abroad():
     more in April, and no text says which day decides."""
     found = dates(checked(RESIDENT, "2026-05-20", extended=False, abroad=True, disaster=False))
     assert found["return_due"] == ("2026-04-15", "over for some", {"abroad_left": "2026-06-15"})
+    # In August it was late with the two months as well, but for Form 2350.
     found = dates(checked(RESIDENT, "2026-08-03", extended=False, abroad=True, disaster=False))
-    assert found["return_due"] == ("2026-04-15", "over", {})
-    assert found["refund_claim_prepaid"] == ("2029-04-15", "open", {"abroad_left": "2029-06-15", "weekend": "2029-04-17"})
+    assert found["return_due"] == ("2026-04-15", "over for some", {"abroad_left": "2026-06-15", "form_2350": None})
+    assert found["refund_claim_prepaid"] == (
+        "2029-04-15", "open", {"abroad_left": "2029-06-15", "weekend": "2029-04-17", "form_2350": None})
+
+
+def test_more_time_from_abroad_than_form_4868_gives():
+    """Pub. 54 (12-2025) p. 6: with Form 4868, "taxpayers who are out of the country can request a discretionary 2-month additional
+    extension of time" by letter, to December 15, and the IRS answers only when it denies it. IRC 6511(b)(2)(A) adds "the period of
+    any extension" to the look-back, so with the letter the claim reaches the tax withheld as long as it is in time itself."""
+    asked = dict(extended=True, abroad=True, disaster=False)
+    # December 1, 2029 is a Saturday.
+    result = checked(CITIZEN, "2026-12-01", **asked)
+    assert dates(result)["extended_due"] == ("2026-10-15", "over for some", {"abroad_letter": "2026-12-15", "form_2350": None})
+    assert dates(result)["refund_claim"] == ("2029-12-03", "open", {})
+    assert dates(result)["refund_claim_prepaid"] == ("2029-10-15", "open", {"abroad_letter": "2029-12-03", "form_2350": None})
+    # The last day of the letter, and the days behind it, when it may be the day the IRS accepted the return.
+    assert dates(checked(CITIZEN, "2026-12-15", **asked))["extended_due"][2]["abroad_letter"] == "2026-12-15"
+    assert "filed_just_after_due" in unable(checked(CITIZEN, "2026-12-17", **asked))
+    # Sent on December 18: late with the letter too. December 15, 2029 is a Saturday.
+    after = dates(checked(CITIZEN, "2026-12-18", **asked))
+    assert after["extended_due"][:2] == ("2026-10-15", "over for some")
+    assert after["refund_claim_prepaid"][2] == {"abroad_letter": "2029-12-15", "form_2350": None}
+    # Without Form 4868 there is no such letter, and Form 2350 is left. It gives March 31, 2027 at the most.
+    alone = dates(checked(CITIZEN, "2026-12-01", extended=False, abroad=True, disaster=False))
+    assert alone["return_due"] == ("2026-06-15", "over for some", {"form_2350": None})
+    for sent, state in (("2027-03-31", "over for some"), ("2027-04-01", "over")):
+        assert dates(checked(CITIZEN, sent, today=date(2027, 5, 3), **asked))["extended_due"][1] == state, sent
+    # Sent by October 15 none of this matters, and it is not for a nonresident or for somebody who lived in the United States.
+    assert dates(checked(CITIZEN, "2026-10-15", **asked)) == {
+        "filed_on_time": ("2026-10-15", "over", {}), "refund_claim": ("2029-10-15", "open", {})}
+    assert dates(checked(AWAY, "2026-12-01", **asked))["extended_due"] == ("2026-10-15", "over", {})
+    assert dates(checked(CITIZEN, "2026-12-01", **{**asked, "abroad": False}))["extended_due"] == ("2026-10-15", "over", {})
+    # Nobody has said where the person lived: that is asked, also with Form 4868.
+    unsaid = checked(CITIZEN, "2026-12-01", extended=True, disaster=False)
+    assert "abroad_unknown" in unable(unsaid) and dates(unsaid)["extended_due"] == dates(result)["extended_due"]
+    # Residency and Form 4868 are open: a nonresident without wages has December 15 with that form, and no letter.
+    both = dates(checked(OPEN, "2026-12-01", "1040-NR", False, abroad=True, disaster=False))["return_due"]
+    assert both == ("2026-04-15", "over for some", {
+        "nonresident": "2026-06-15", "abroad_residency": "2026-06-15", "extension": "2026-10-15", "abroad_letter": "2026-12-15",
+        "form_2350": None, "together": "2026-12-15"})
+    # Without a day of sending, it is today that counts.
+    assert dates(checked(CITIZEN, None, today=date(2026, 12, 1), **asked))["extended_due"][1] == "over for some"
+
+
+def test_a_claim_of_somebody_abroad_is_not_called_lost():
+    """600 of tax withheld was left out of a return sent on December 1, 2026. After October 15, 2029 they are out of reach with Form
+    4868 alone, and in reach until December 3 with the letter."""
+    given = facts()
+    given = given.model_copy(update={"residency": CITIZEN})
+    wrong = filed(**as_computed(given, l25a=6200, l25d=6200, l33=6200, l34=0, l35a=0, l37=215))
+    history = FilingHistory(**PLAIN, extended=True, abroad=True, disaster=False, filed_on=date(2026, 12, 1), payments=[])
+    for today, said, direction in (("2029-10-15", [], "claim"), ("2029-10-16", [("claim_may_be_late", {})], "claim"),
+                                   ("2029-12-03", [("claim_may_be_late", {})], "claim"),
+                                   ("2029-12-04", [("claim_time_passed", {})], None)):
+        result = run(wrong, given, history, on(today))
+        assert (notes(result), result.totals.direction) == (said, direction), today
+    # In the United States they are lost on October 16.
+    here = run(wrong, given, history.model_copy(update={"abroad": False}), date(2029, 10, 16))
+    assert (notes(here), here.totals.direction) == ([("claim_time_passed", {})], None)
 
 
 # ── a disaster ───────────────────────────────────────────────────────────────
@@ -522,10 +597,11 @@ def test_a_payment_in_reach_for_the_two_months_as_well():
     # 90 paid on May 4, 2026, and the return sent on August 3. A claim on June 20, 2029 reaches back to June 20, 2026, and with
     # the two months to April 20 (IRC 6511(b)(2)(A)).
     paid = [TaxPayment(kind="after_filing", amount=90, paid_on=date(2026, 5, 4))]
-    for abroad, back in ((False, 0), (True, 90)):
+    # Abroad it can be more: with Form 2350 the claim reaches everything.
+    for abroad, back, most in ((False, 0, 0), (True, 90, None)):
         sent, history = filed(l1a=100), FilingHistory(filed_on=date(2026, 8, 3), extended=False, abroad=abroad, disaster=False, payments=paid)
         calendar = _Calendar(sent, _Filed(sent, 2025), CheckupFacts(year=2025, residency=CITIZEN), history, 2025, date(2029, 6, 20))
-        assert calendar.claimable(calendar.known, None) == calendar.claimable(calendar.latest, None) == back
+        assert (calendar.claimable(calendar.known, None), calendar.claimable(calendar.latest, None)) == (back, most)
 
 
 # ── what the page about the return asks ──────────────────────────────────────

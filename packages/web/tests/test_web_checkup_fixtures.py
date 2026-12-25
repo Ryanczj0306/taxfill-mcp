@@ -580,9 +580,9 @@ def test_the_fixtures_show_what_their_names_say():
         "notes", []))} == {"claim_time_passed"}
     # 600 too much. The 215 paid with the return can come back until August 20, 2029, the rest only with more time.
     late = {d["code"]: (d["date"], d["passed"], d["unsure"], [x["why"] for x in d["later"]]) for d in saved["checkup_claim_may_be_late"]["deadlines"]}
-    assert late == {"return_due": ("2026-04-15", False, True, ["abroad", "extension", "disaster"]),
+    assert late == {"return_due": ("2026-04-15", False, True, ["abroad", "extension", "form_2350", "disaster"]),
                     "refund_claim": ("2029-08-20", False, False, []),
-                    "refund_claim_prepaid": ("2029-04-15", False, True, ["weekend", "abroad", "extension", "disaster"])}
+                    "refund_claim_prepaid": ("2029-04-15", False, True, ["weekend", "abroad", "extension", "form_2350", "disaster"])}
     assert [[n["code"] for n in notes] for notes in (
         saved["checkup_claim_may_be_late"]["totals"]["notes"], saved["amendment_claim_may_be_late"]["notes"])] == [["claim_may_be_late"]] * 2
     assert saved["amendment_claim_may_be_late"]["result"]["bottom_line"] == "600.00"

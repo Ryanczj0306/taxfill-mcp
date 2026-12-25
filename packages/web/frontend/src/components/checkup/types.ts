@@ -88,7 +88,7 @@ export type Deadline = Note & {
   passed: boolean;
   /** Over by the day shown, and not if one of `later` is true. */
   unsure: boolean;
-  /** What would make it a later day. Without `until` the notice of the IRS names it. */
+  /** What would make it a later day. Without `until` a paper of the IRS names it. */
   later: { why: string; until: string | null }[];
   amount_limit: string | null;
   citations: Citation[];
