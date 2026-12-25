@@ -36,6 +36,7 @@ from taxfill_core.calc import (
     fica_principal_status,
     fica_status_change,
 )
+from taxfill_core.filer_facts import makes_a_surviving_spouse
 from taxfill_core.knowledge import form_line
 from taxfill_core.schemas.profile import Answer, Profile
 from taxfill_core.worksheet import intake_worksheet
@@ -809,7 +810,8 @@ def _household_questions(
             if tax_year is not None and death_year == tax_year:
                 suggestion = ("your spouse died during the tax year, which is normally still a joint-return year "
                               "— married filing jointly")
-            elif maintained and (tax_year is None or death_year in (tax_year - 1, tax_year - 2)):
+            elif maintained and (tax_year is None or death_year in (tax_year - 1, tax_year - 2)) and (
+                    not hh.dependents or any(map(makes_a_surviving_spouse, hh.dependents))):   # no foster child
                 suggestion = ("you likely qualify as a qualifying surviving spouse (taxed at the "
                               "married-filing-jointly rates)")
             elif maintained and not nonresident_path and classification != "dual_status_candidate":
@@ -822,7 +824,7 @@ def _household_questions(
                           "brackets, standard deduction, and credit eligibility.",
                           "household.filing_status",
                           disambiguation="Qualifying surviving spouse requires a spouse death in one of the two "
-                                         "prior tax years AND keeping up the main home of your dependent child; "
+                                         "prior tax years AND keeping up the main home of your dependent child or stepchild, not of a foster child; "
                                          "otherwise an unmarried filer files single (or head of household with a "
                                          "qualifying person)."))
         if nonresident_path:

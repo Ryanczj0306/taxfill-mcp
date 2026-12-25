@@ -127,8 +127,9 @@ from taxfill_core.filer_facts import (
     homes,
     idle,
     is_housemate,
-    is_own_child,
+    is_foster_child,
     lives_elsewhere,
+    makes_a_surviving_spouse,
     net_unearned,
     poverty_line_of,
     tax_at_the_parents_rate,
@@ -1789,9 +1790,11 @@ def _candidate_statuses(
         # death that is not recorded leaves the joint return open too, which belongs to the year of the death.
         died, child_home = (a.value if a is not None else None
                             for a in (hh.spouse_death_year, hh.maintained_home_for_dependent_child))
-        if child_home and _qss_window_open(hh, year):
+        # Only a son, a daughter or a stepchild opens that status; a home for a foster child makes a head of household.
+        able = any(map(makes_a_surviving_spouse, at_home)) or bool(child_home) and not hh.dependents
+        if able and child_home and _qss_window_open(hh, year):
             return ["qualifying_surviving_spouse", "single"], True
-        if (died is None or _qss_window_open(hh, year)) and (child_home or child_home is None and child_listed):
+        if able and child_home is not False and (died is None or _qss_window_open(hh, year)):
             more.append("qualifying_surviving_spouse")
         if died is None and not restricted:
             more.append("married_filing_jointly")
@@ -5211,8 +5214,9 @@ def _status_conflict(profile: Profile, year: int) -> str | None:
                 "the death")
     if home is False:
         return "you recorded that you kept up no home for a dependent child (household.maintained_home_for_dependent_child)"
-    if listed and not any(is_own_child(d) and not lives_elsewhere(d, year) for d in listed):
-        return f"{nobody} your child"
+    if listed and not any(makes_a_surviving_spouse(d) and not lives_elsewhere(d, year) for d in listed):
+        return f"{nobody} your child or stepchild" + (
+            ", and a foster child does not open this status" if any(map(is_foster_child, listed)) else "")
     return None
 
 

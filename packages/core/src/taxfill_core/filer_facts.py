@@ -32,8 +32,8 @@ from taxfill_core.compute.w2 import same_name
 from taxfill_core.schemas.profile import Dependent, Profile
 
 __all__ = ["CLAIMABLE", "CLAIMED", "LIMITED", "NOBODY", "FilerFacts", "FilerView", "can_be_a_child", "dependent_deduction",
-           "dependents_of", "homes", "idle", "is_housemate", "is_own_child", "lives_elsewhere", "net_unearned", "poverty_line_of",
-           "tax_at_the_parents_rate"]
+           "dependents_of", "homes", "idle", "is_foster_child", "is_housemate", "is_own_child", "lives_elsewhere",
+           "makes_a_surviving_spouse", "net_unearned", "poverty_line_of", "tax_at_the_parents_rate"]
 
 # How far somebody else's claim to the filer reaches; each step holds the one before it.
 NOBODY, LIMITED, CLAIMABLE, CLAIMED = range(4)
@@ -57,6 +57,10 @@ _HOUSEMATES = frozenset(map(same_name, (
 _KIN = frozenset(map(same_name, (
     "sibling", "brother", "sister", "half-brother", "half-sister", "stepbrother", "stepsister", "nephew", "niece", "grandchild",
     "grandson", "granddaughter", "great-grandchild", "great-grandson", "great-granddaughter")))
+
+# A child for every rule here but one: the qualifying surviving spouse needs "a son, stepson, daughter, or stepdaughter" (IRC
+# 2(a)(1)(B)(i); Instructions for Form 1040: "a child or stepchild (not a foster child)").
+_FOSTER = frozenset(map(same_name, ("foster", "foster child", "foster son", "foster daughter")))
 
 
 # Nothing recorded, or a word that leaves open whether it is one of those people.
@@ -155,6 +159,15 @@ def untold(d: Dependent) -> bool:
 def is_own_child(d: Dependent) -> bool:
     """A son, a daughter, a stepchild or a foster child, as far as the recorded relationship tells (IRC 152(f)(1))."""
     return can_be_a_child(d) and same_name(d.relationship or "") not in _KIN
+
+
+def is_foster_child(d: Dependent) -> bool:
+    return same_name(d.relationship or "") in _FOSTER
+
+
+def makes_a_surviving_spouse(d: Dependent) -> bool:
+    """A son, a daughter or a stepchild, as far as the recorded relationship tells."""
+    return is_own_child(d) and not is_foster_child(d)
 
 
 def dependents_of(profile: Profile) -> list[Dependent]:
