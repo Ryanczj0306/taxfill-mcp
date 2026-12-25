@@ -19,7 +19,7 @@ from test_checkup import (  # noqa: F401 - the fixture works by being imported
     w2,
 )
 from test_compute_facts import TOLD, W2, a, alien, plain
-from test_compute_household import ALONE, APART, answered, head_beside_a_spouse_abroad, itemizing
+from test_compute_household import ALONE, APART, answered, head_beside_a_spouse_abroad, itemizing, person
 
 from hand_cases import TODAY
 from taxfill_core import residency
@@ -45,7 +45,7 @@ def money(result):
 # ── head of household beside a nonresident spouse ────────────────────────────
 def married_head(tmp_path, taxes=0, mortgage=0, **given):
     given = head_beside_a_spouse_abroad(2025, **given)
-    return answered(tmp_path, itemizing(given, mortgage, taxes) if taxes else given)[0].facts
+    return answered(tmp_path, itemizing(given, mortgage, taxes) if taxes or mortgage else given)[0].facts
 
 
 def test_state_taxes_over_half_of_the_limit_on_a_return_that_was_sent(tmp_path):
@@ -76,6 +76,31 @@ def test_the_standard_deduction_beside_a_nonresident_spouse_on_a_return_that_was
             ("answers_differ", {"questions": questions})], name
     apart = married_head(tmp_path / "apart", wages=60000, says={"taxpayer.blind": True, **APART})
     assert compute_return(apart).forms["f1040"]["12e"].amount == 25625
+
+
+def test_itemized_deductions_below_the_standard_deduction_of_the_return(tmp_path):
+    # "Come to more" is said only of more. A spouse who itemizes leaves no standard deduction (IRC 63(c)(6)(A) and (g)), so 6,000 of
+    # own costs count; by the married amount for blindness (63(f)(3)) 25,225 are less than 25,400, and the chart has 25,625.
+    itemizes, blind = {"taxpayer.spouse_itemizes": True}, {"taxpayer.blind": True}
+    separate = person(wages=60000, marital="married", spouse="abroad", status="married_filing_separately",
+                      says={**itemizes, "taxpayer.spouse_no_income_not_filing": False})
+    alone = common.facts(common.w2("60000", "7000"), itemizable_items="yes", mortgage_fully_deductible=True,
+                         itemized_amounts={"mortgage_interest": D(17000)})
+    for name, given, status, sent, right, code, params in (
+            ("head", married_head(tmp_path / "head", 0, 6000, wages=60000, says=itemizes), "hoh", 23625, 6000,
+             "answers_differ", {"questions": ["taxpayer.spouse_itemizes"]}),
+            ("separate", answered(tmp_path / "separate", itemizing(separate, 6000))[0].facts, "mfs", 15750, 6000,
+             "answers_differ", {"questions": ["taxpayer.spouse_itemizes"]}),
+            ("blind", married_head(tmp_path / "blind", 0, 25400, wages=60000, says=blind), "hoh", 25625, 25400,
+             "answers_differ", {"questions": ["taxpayer.marital_status", "taxpayer.apart_last_six_months"]}),
+            ("more", married_head(tmp_path / "more", 0, 25700, wages=60000, says=blind), "hoh", 25625, 25700,
+             "itemized_deduction_larger", {"standard": 25625, "expected": 25700}),
+            ("a box too many", alone, "single", 17750, 17000, "answers_differ", {"questions": ["taxpayer.birth_date", "taxpayer.blind"]}),
+            ("another status", alone, "hoh", 23625, 17000, "filing_status_differs", {"filed": "head_of_household", "expected": "single"})):
+        lines = {f"l{n}": x.amount for n, x in compute_return(given).forms["f1040"].items()}
+        assert lines["l12e"] == right, name
+        found = run(filed(status=status, **{**lines, "l12e": sent, "l14": sent, "l15": 60000 - sent}), given)
+        assert [(r.code, r.params) for d in found.line_diffs if d.line == "12e" for r in d.reasons] == [(code, params)], name
 
 
 # ── the First-Year Choice of a return that was sent ──────────────────────────

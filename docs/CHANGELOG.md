@@ -739,6 +739,9 @@ person checks, signs and files.
   - *Child care after six months apart* counts for any person whose care brings the credit, for example a grandchild, also beside a
     nonresident spouse (IRC 21(e)(4)). It wanted an own child: $600 more back with $60,000 of wages and $3,000 of care for 2025.
   What to do: open the check again. If your case is here, look at the line that is named, also on a return you have sent.
+- **The checkup of a return that was sent gives the right reason for a deduction.** It said that itemized deductions "come to more"
+  also where they are less, for example $6,000 against a standard deduction of $23,625 that is not open because the spouse itemizes
+  (IRC 63(c)(6)(A)). It now names the answer or the filing status behind the difference. The figures were right.
 - **Child care for a child who is no citizen, national or tax resident no longer stops the return.** Such costs bring no credit, and
   since the check of the family questions they are not counted ($4,775 back on $60,000 of wages with $3,000 of care for another
   child, $5,375 before). Who paid for nobody else was told that the person is not on the list. Now the return is worked out with a

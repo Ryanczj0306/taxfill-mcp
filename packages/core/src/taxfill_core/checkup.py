@@ -1641,10 +1641,19 @@ class _Trace:
         year, amount = self.computed.year, self.amount(node)
         attached, expected = self.filed.get("sched_a", "17"), self.right(node)
         mine = self.computed.filing_status
+        claimed = [f"{p}.claimed_as_dependent" for p, box in (("taxpayer", "12a.you_dependent"), ("spouse", "12a.spouse_dependent"))
+                   if box in self.computed.boxes.get("f1040", ())]
         if self.line(node).source.op == "itemized_deductions":
-            if amount in _deductions(self.status or mine, year):
+            if amount not in _deductions(self.status or mine, year):
+                return Reason(code="amount_differs", params={"op": "itemized_deductions"})
+            if amount < expected:
                 return Reason(code="itemized_deduction_larger", params={"standard": amount, "expected": expected})
-            return Reason(code="amount_differs", params={"op": "itemized_deductions"})
+            if self.status not in (None, mine):
+                return self._status_reason()
+            # The standard deduction of the return is not open, or not as high: why comes first, and not the size.
+            people = ("taxpayer", "spouse") if mine == _JOINT else ("taxpayer",)
+            return self._while_married(amount) or Reason(code="answers_differ", params={
+                "questions": claimed or [f"{p}.{q}" for p in people for q in ("birth_date", "blind")]})
         if node == ("f1040nr", "12") and amount not in _standard_amounts(year):
             return Reason(code="treaty_standard_deduction_not_used", params={"itemized": amount, "expected": expected})
         if attached and attached == amount:
@@ -1652,17 +1661,22 @@ class _Trace:
                 amount < expected) else Reason(code="itemized_on_return")
         if self.status not in (None, mine) and amount in _deductions(self.status, year):
             return self._status_reason()
-        boxes = set(self.computed.boxes.get("f1040", ()))
-        if "12b" in boxes:  # nothing, because the spouse itemizes
-            return Reason(code="answers_differ", params={"questions": ["taxpayer.spouse_itemizes"]})
-        if any(n.code == "age_amount_while_married" and n.params["amount"] == amount for n in self.computed.notes):
-            return Reason(code="answers_differ", params={"questions": ["taxpayer.marital_status", "taxpayer.apart_last_six_months"]})
-        if any(n.code == "spouse_age_as_head_of_household" and n.params["amount"] == amount for n in self.computed.notes):
-            return Reason(code="answers_differ", params={"questions": ["taxpayer.spouse_no_income_not_filing"]})
-        claimed = {"12a.you_dependent", "12a.spouse_dependent"} & boxes
+        if (told := self._while_married(amount)) is not None:
+            return told
         if amount in _deductions(mine, year) and not claimed:
             return Reason(code="age_or_blindness", params={"expected": self.right(node)})
         return Reason(code="standard_deduction_differs", params={"expected": self.right(node)})
+
+    def _while_married(self, amount: int) -> Reason | None:
+        """The answer about the spouse that leaves another standard deduction than the one on the return, or none."""
+        noted = {n.code for n in self.computed.notes if n.params.get("amount") == amount}
+        for there, questions in (
+                ("12b" in self.computed.boxes.get("f1040", ()), ["taxpayer.spouse_itemizes"]),
+                ("age_amount_while_married" in noted, ["taxpayer.marital_status", "taxpayer.apart_last_six_months"]),
+                ("spouse_age_as_head_of_household" in noted, ["taxpayer.spouse_no_income_not_filing"])):
+            if there:
+                return Reason(code="answers_differ", params={"questions": questions})
+        return None
 
     def undecided(self, diffs: list[LineDiff]) -> str | None:
         """Why nobody can say that the difference is owed, as one of TOTAL_NOTES."""
