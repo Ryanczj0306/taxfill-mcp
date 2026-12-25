@@ -5223,7 +5223,7 @@ def test_jf7_the_senior_deduction_comes_from_the_profiles_birth_date_and_ssn():
         return Profile(identity=Identity(dob=_ans(dob), tax_id=_ans(tax_id) if tax_id else None))
     senior = estimate_refund(who(date(1958, 3, 1), "123-45-6789"), 2025, _s1a())
     assert _slot(senior, "schedule_1a_deductions") == -6_000                     # Part V, MAGI under $75,000
-    for profile in (who(date(1958, 3, 1), "912-34-5678"),                        # an ITIN: no SSN
+    for profile in (who(date(1958, 3, 1), "999-88-5678"),                        # an ITIN: no SSN
                     who(date(1961, 1, 2), "123-45-6789")):                       # not 65 by the end of 2025
         assert _slot(estimate_refund(profile, 2025, _s1a()), "schedule_1a_deductions") is None
     assert _slot(estimate_refund(who(date(1961, 1, 1), "123-45-6789"), 2025, _s1a()), "schedule_1a_deductions") == -6_000

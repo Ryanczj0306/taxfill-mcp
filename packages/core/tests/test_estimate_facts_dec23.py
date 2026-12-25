@@ -472,7 +472,7 @@ def test_tips_on_a_w2_are_named_and_not_deducted_unasked(year, w2, amount, point
 
 @pytest.mark.parametrize("year, tax_id, w2", [
     (2024, "123-45-6789", _w2(48_000, 4_000, box7=18_000)),  # no such deduction before 2025
-    (2026, "912-70-1234", _w2(40_000, 3_000, tp=8_000)),  # an ITIN: IRC 224(e)
+    (2026, "999-88-1234", _w2(40_000, 3_000, tp=8_000)),  # an ITIN: IRC 224(e)
     (2026, "123-45-6789", _w2(40_000, 3_000, tp=8_000, codes=["000"])),  # box 14b: an occupation that is not on the list
     (2026, "123-45-6789", _w2(12_000, 300, tp=3_000)),  # no tax to save
 ])
