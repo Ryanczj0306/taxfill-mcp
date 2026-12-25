@@ -623,6 +623,9 @@ person checks, signs and files.
     household ($1,050 on $64,000 of wages). This is a question of its own now.
   - *A birth, an adoption or a death in the year*: the time at home counts from then or until then, and the questions say so. A
     widow who had a baby in January 2025 could lose the rates of a couple ($1,079 on $64,000 of wages).
+  - *A foster child, or a child to be adopted, who was placed with you in the year:* the time counts from that day too. The words
+    named only an adoption, so the honest answer for a foster child placed in September was no: with $45,000 of wages $275 to pay
+    instead of $3,839 back in 2025. If this is you, answer the question about living with you again.
   - *A typing mistake in the list of dependents:* putting one letter of a name right deleted the answers about everybody on
     the list. They now stay with the person, and go only with somebody who leaves the list or is replaced.
   - *A dependent's citizenship or tax residency* was named on the results page by the words for the person's own visa status.
