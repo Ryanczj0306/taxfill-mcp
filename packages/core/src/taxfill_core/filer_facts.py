@@ -503,8 +503,10 @@ class FilerView:
         without = price(self._with_no_child(facts, status)).bottom
         if without != point.bottom:
             who = "a dependent" if len(self.maybe_no_child) == 1 else f"{len(self.maybe_no_child)} dependents"
+            words = " and ".join(dict.fromkeys(f'"{d.relationship}"' for i in self.maybe_no_child if (d := self.dependents[i]).relationship))
             notes.append(
-                f"What {who} is to you is not recorded (household.dependents, relationship). This estimate counts a child, "
+                f"What {who} is to you is not recorded (household.dependents, relationship)"
+                + f": {words} does not settle it" * bool(words) + ". This estimate counts a child, "
                 "stepchild, foster child, brother, sister or a descendant of one. Anybody else brings no child tax credit and no "
                 f"earned income credit (IRC 152(c)(2)). Then the estimate comes to {say(without)}. {_HELD}"
                 .replace("dependents is to", "dependents are to"))
@@ -598,6 +600,13 @@ class FilerView:
             notes.append(
                 "Support shared under Form 2120 brings you the $500 credit for other dependents, and never head of household "
                 "(Pub. 501). The signed statements of the others belong to your papers, and the form to the return.")
+        if any(m.dependent and is_housemate(m.row) and m.row.can_be_claimed is None and 0 <= _age(m.row, self.year) < 24
+               for m in self.members):
+            notes.append(
+                "A young person in your home who is no relative for this test, like a partner's child, is your dependent only if they are not "
+                "the qualifying child of another taxpayer (IRC 152(d)(1)(D)). A parent in the same home counts as one, unless that "
+                "parent need not file a return and files none, or only to get withheld tax back. This estimate takes it that nobody "
+                "has that claim. If somebody does, record can_be_claimed false (household.dependents).")
         if any(m.dependent and m.row.only_resident_of_canada_or_mexico for m in self.members):
             notes.append(
                 "A dependent who is no U.S. citizen, national or resident and only lives in Canada or Mexico brings neither the "

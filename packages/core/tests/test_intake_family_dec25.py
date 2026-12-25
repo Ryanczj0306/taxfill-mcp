@@ -41,12 +41,26 @@ def _question(profile, id_, year=2025):
     ("1950-05-05", "mother", MINE | {"income_under_limit": True, "paid_most_support": False}, ["multiple_support"]),
     ("1950-05-05", "mother", MINE | {"income_under_limit": False}, []), ("1950-05-05", "mother", MINE | SUPPORTED, []),
     ("1990-05-05", "friend", MINE | SUPPORTED, ["lived_all_year"]),
+    ("2020-05-05", "partner's child", HOME, ["lived_all_year", "income_under_limit", "paid_most_support", "can_be_claimed"]),
+    ("2020-05-05", "other", MINE | SUPPORTED, ["lived_all_year"]),
+    # A word that does not tell is asked again, and the rest follows from the answer.
+    ("2020-05-05", "relative", HOME, ["relationship"]), ("2020-05-05", "ward", {}, ["relationship", "lived_with_you"]),
 ])
 def test_each_person_is_asked_what_their_place_in_the_test_needs(born, relationship, facts, asked):
     child = _child(born, **facts).model_copy(update={"relationship": relationship})
     assert _asked(_filer("single", child)) == asked
     # Without a tax year no age is known, and nothing of it is asked.
     assert set(_asked(_filer("single", child), year=None)) <= {"has_ssn", "dob"}
+
+
+def test_the_question_of_the_relationship_names_the_words_to_use():
+    asked = _question(_filer("single", _child("2020-05-05").model_copy(update={"relationship": None})), "household.dependents[0].relationship")
+    assert all(word in asked.disambiguation for word in ("stepchild", "partner's child", "aunt", "other"))
+    asked = _question(_filer("single", _child("2020-05-05").model_copy(update={"relationship": "ward"})), "household.dependents[0].relationship")
+    assert "\"ward\"" in asked.prompt
+    # Of a partner's child: whether a parent has the claim (p. 19, Step 4).
+    child = _child("2020-05-05", **HOME, lived_all_year=True, **SUPPORTED).model_copy(update={"relationship": "partner's child"})
+    assert "qualifying child of another" in _question(_filer("single", child), "household.dependents[0].can_be_claimed").disambiguation
 
 
 def test_a_couple_is_not_asked_whether_the_child_in_their_home_is_theirs_to_claim():

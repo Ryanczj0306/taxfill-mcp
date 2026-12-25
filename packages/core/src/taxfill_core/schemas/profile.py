@@ -378,9 +378,10 @@ class Dependent(BaseModel):
         default=None,
         description=(
             "To the filer, in a word: child, stepchild, foster_child, grandchild, sibling, niece, nephew, parent, "
-            "grandparent, aunt, uncle, cousin, friend, partner, roommate, other_relative, other. The refund estimate "
-            "gives a parent, grandparent, aunt, uncle or in-law the credit for other dependents only, and a cousin, "
-            "friend, partner or roommate too, as a member of the household; other words decide nothing."
+            "grandparent, aunt, uncle, cousin, friend, partner, partner's child, roommate, other (no relative). The refund "
+            "estimate gives a parent, grandparent, aunt, uncle or in-law the credit for other dependents only, and a cousin, "
+            "friend, partner, partner's child, roommate or other too, as a member of the household; a stepchild is the child "
+            "of a husband or wife. Any other word, like other_relative, leaves it open, and the range holds both."
         ),
     )
     dob: date | None = None

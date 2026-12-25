@@ -39,6 +39,7 @@ from taxfill_core.calc import (
 from taxfill_core.estimate_family import (
     apart_with_a_child,
     death_year,
+    is_housemate,
     is_own_child,
     kept_home,
     lived_apart,
@@ -46,6 +47,7 @@ from taxfill_core.estimate_family import (
     open_questions,
     opens_head,
     spouses_home,
+    untold,
 )
 from taxfill_core.knowledge import form_line
 from taxfill_core.schemas.profile import Answer, Profile
@@ -637,9 +639,13 @@ def _dependent_test_questions(
     couple = married and not lived_apart(profile)
     for i, (dep, open_) in enumerate(zip(hh.dependents, open_questions(profile, tax_year), strict=True)):
         name = dep.name
-        if dep.relationship is None:
-            out.append(_q(f"household.dependents[{i}].relationship", "household", f"How is {name} related to you?",
-                          "Some credits are only for children and close relatives.", f"household.dependents[{i}].relationship"))
+        if untold(dep):
+            out.append(_q(f"household.dependents[{i}].relationship", "household",
+                          f"How is {name} related to you?" + (f" \"{dep.relationship}\" does not settle it." if dep.relationship else ""),
+                          "Some credits are only for children and close relatives.", f"household.dependents[{i}].relationship",
+                          disambiguation="One of these words: child (also adopted), stepchild (of your husband or wife), foster_child, "
+                                         "grandchild, sibling, niece, nephew, parent, grandparent, aunt, uncle, cousin, friend, "
+                                         "partner, partner's child, or other for somebody who is no relative."))
         if dep.is_us_citizen_national_or_resident is None and dep.has_ssn is False:
             out.append(_q(f"household.dependents[{i}].is_us_citizen_national_or_resident", "household",
                           f"Was {name} a U.S. citizen, U.S. national or resident alien in {tax_year}, or did they live in Canada or Mexico?",
@@ -703,6 +709,9 @@ def _dependent_test_questions(
                           disambiguation=(
                               f"Yes if the parent with whom {name} lived signed Form 8332 for you, otherwise usually no."
                               if dep.lived_with_you is False and is_own_child(dep) else
+                              "Answer no if they are the qualifying child of another person who has to file a return, of a parent in "
+                              "the same home for example, or if somebody else claims them."
+                              if is_housemate(dep) else
                               "Who listed the person first decides nothing. Answer no if you signed Form 8332 for the other parent, if "
                               "the other parent lists the child too and the child lived longer with them (after the same time: their "
                               "AGI is higher), if you leave the child to a relative in your home with a higher AGI, or, for somebody "

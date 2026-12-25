@@ -23,33 +23,47 @@ def _words(*words: str) -> frozenset[str]:
     return frozenset(map(same_name, words))
 
 
+def _of(owners: Iterable[str], people: Iterable[str]) -> frozenset[str]:
+    """Somebody else's people: "partner's child", "child of partner", "child of my partner"."""
+    people = tuple(people)
+    return _words(*(text for a in owners for b in people for text in (f"{a}'s {b}", f"{b} of {a}", f"{b} of my {a}")))
+
+
 # The recorded relationship, one word by itself (same_name takes out spaces and signs), as the look names it. A parent, a
 # grandparent, an aunt, an uncle or an in-law cannot be a qualifying child (IRC 152(c)(2): a child, a brother or sister, or a
 # descendant of one), so they bring the credit for other dependents only. Such a relative may live elsewhere (152(d)(2)(C), (D),
-# (F), (G)); the housemates are dependents only as members of the household (152(d)(2)(H)). A word that is not here decides nothing.
+# (F), (G)); the housemates are dependents only as members of the household (152(d)(2)(H)). So is a partner's child, who is no
+# child, stepchild or relative of the filer (Instructions for Form 1040 (2025), p. 17, Step 1, and p. 19, Step 4), and "other",
+# as the return calculator takes it. A word that is not here decides nothing (untold).
+_CHILD_WORDS = ("child", "son", "daughter", "kid", "baby")
+_SPOUSES = ("spouse", "wife", "husband")
 _PARENTS = _words("parent", "mother", "father", "mom", "mum", "dad", "stepparent", "stepmother", "stepfather")
 _GRANDPARENTS = _words("grandparent", "grandmother", "grandfather", "grandma", "grandpa", "great-grandparent", "great-grandmother",
                        "great-grandfather")
 _AUNTS = _words("aunt", "uncle", "parent-in-law", "mother-in-law", "father-in-law", "son-in-law", "daughter-in-law", "brother-in-law",
-                "sister-in-law", "aunt_uncle_or_in_law")
+                "sister-in-law", "aunt_uncle_or_in_law") | _of(_SPOUSES, ("mother", "father", "parent", "brother", "sister"))
 _RELATIVES = _PARENTS | _GRANDPARENTS | _AUNTS
-_HOUSEMATES = _words("cousin", "friend", "partner", "unmarried partner", "domestic partner", "life partner", "girlfriend", "boyfriend",
-                     "fiance", "fiancee", "fiancé", "significant other", "roommate", "housemate", "flatmate", "foster parent",
-                     "distant_relative")
+_MATES = ("cousin", "friend", "partner", "unmarried partner", "domestic partner", "life partner", "girlfriend", "boyfriend", "fiance",
+          "fiancee", "fiancé", "significant other", "roommate", "housemate", "flatmate")
+_HOUSEMATES = _words(*_MATES, "foster parent", "distant_relative", "other", "not related", "unrelated", "no relation", "godchild", "godson",
+                     "goddaughter") | _of(_MATES, (*_CHILD_WORDS, "mother", "father", "parent", "brother", "sister"))
 # Of those who can be a qualifying child, who is no son or daughter: IRC 7703(b)(1) asks for a child of 152(f)(1).
-_SIBLINGS = _words("sibling", "brother", "sister", "half-brother", "half-sister", "stepbrother", "stepsister")
+_SIBLINGS = _words("sibling", "brother", "sister", "half-brother", "half-sister", "half-sibling", "stepbrother", "stepsister",
+                   "stepsibling")
 _NIECES = _words("nephew", "niece", "niece_or_nephew")
-_GRANDCHILDREN = _words("grandchild", "grandson", "granddaughter", "great-grandchild", "great-grandson", "great-granddaughter")
+_GRANDCHILDREN = _words("grandchild", "grandson", "granddaughter", "grandkid", "great-grandchild", "great-grandson",
+                        "great-granddaughter")
 _KIN = _SIBLINGS | _NIECES | _GRANDCHILDREN
 # A child for every rule here but one: the qualifying surviving spouse needs "a son, stepson, daughter, or stepdaughter" (IRC
 # 2(a)(1)(B)(i); Instructions for Form 1040: "a child or stepchild (not a foster child)").
 _FOSTER = _words("foster", "foster child", "foster son", "foster daughter")
-_STEP = _words("stepchild", "stepson", "stepdaughter")
-# Nothing recorded, or a word that leaves open whether it is one of those people.
-_UNTOLD = _words("", "other", "relative", "other relative")
+_STEP = _words("stepchild", "stepson", "stepdaughter") | _of(_SPOUSES, _CHILD_WORDS)
+_CHILDREN = _words(*_CHILD_WORDS, *(f"{how} {what}" for how in ("adopted", "adoptive", "biological", "natural", "own", "newborn")
+                                    for what in _CHILD_WORDS))
 _AS = ((_PARENTS, "parent"), (_GRANDPARENTS, "grandparent"), (_AUNTS, "aunt_uncle_or_in_law"), (_HOUSEMATES, "distant_relative"),
        (_SIBLINGS, "sibling"), (_NIECES, "niece_or_nephew"), (_GRANDCHILDREN, "grandchild"), (_FOSTER, "foster_child"),
-       (_STEP, "stepchild"))
+       (_STEP, "stepchild"), (_CHILDREN, "child"))
+_TOLD = frozenset().union(*(words for words, _ in _AS))
 
 # The answer to a question of the look that nobody recorded. The others are "no": no student, no Form 8332, no joint return.
 _LIKELY = {"lived_with_you": True, "placed_by_agency": True, "lived_all_year": True, "income_under_limit": True,
@@ -61,7 +75,7 @@ def _value(holder: Any, field: str) -> Any:
 
 
 def _word(d: Dependent) -> str:
-    return same_name(d.relationship or "")
+    return same_name((d.relationship or "").strip().casefold().removeprefix("my "))
 
 
 def is_housemate(d: Dependent) -> bool:
@@ -75,8 +89,8 @@ def can_be_a_child(d: Dependent) -> bool:
 
 
 def untold(d: Dependent) -> bool:
-    """What the person is to the filer is not recorded."""
-    return _word(d) in _UNTOLD
+    """What the person is to the filer is not recorded, or in a word that leaves it open, like "relative"."""
+    return _word(d) not in _TOLD
 
 
 def is_own_child(d: Dependent) -> bool:

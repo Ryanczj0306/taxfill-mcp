@@ -436,6 +436,10 @@ person checks, signs and files.
   - *Head of household from the facts.* The cost of the home (`household.paid_home_cost`) with a child recorded in it makes the
     status: 3,125 back, now 4,175. The one yes in `hoh_qualifying_person` stays the whole test, unless everybody listed is
     recorded in a way that rules it out: a child who lived with the other parent, 4,175 back, now 3,125, and the first note says so.
+  - *A partner's child* (`relationship`: "partner's child", "child of partner", or "other", which means no relative) is a member of the
+    household and no child of yours: the 500, no child tax credit, no earned income credit. A child of 5: 3,125 back, now 1,425; with
+    30,000 of pay and 1,000 withheld 4,986, now 25 (Instructions for Form 1040 (2025), p. 17, Step 1, and p. 19, Step 4). A word that
+    does not settle it, like "ward" or "other_relative", no longer counts silently as a child: the range holds both.
   - *A stepchild on the joint return of a widowed person* counts as the child of one of the two, also for the year of the death: where
     somebody else listed the child without a right, 3,054 back, now 5,254 (Instructions for Form 1040 (2025), pp. 13 and 21).
   - *A spouse who died after the end of the year* leaves you married for it: 925 back, now 3,054 on a joint return (Instructions
@@ -463,7 +467,8 @@ person checks, signs and files.
   child. A filer under 24 is asked whether somebody can claim them (until now never), a
   married parent whether the spouse lived elsewhere for the last six months, a widowed person the day of the death where it decides
   about age 65, a nonresident with dependents the country of their home. Head of household is not offered when nobody listed can open it; a
-  spouse who died after the year leaves the filer married for it. The questions on foreign accounts name the spouse too, those on
+  spouse who died after the year leaves the filer married for it. The question on the relationship names the words to
+  use and comes again after a word that does not settle it; a partner's child is asked for like a friend. The questions on foreign accounts name the spouse too, those on
   state tax the tax paid with an earlier year's return (Instructions for Schedule A (2025), line 5a). What to do: call it again for a
   profile with dependents and answer what is new.
 - **Corrected: `compare_scenarios` with `income_overrides` on the first scenario.** The attribution walked from the income

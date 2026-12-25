@@ -116,6 +116,42 @@ def test_a_stepchild_on_the_joint_return_of_a_widowed_person(household):
     assert _estimate(separate, 2025, **AT_WORK).high == 925
 
 
+@pytest.mark.parametrize("what", ["partner's child", "child of partner", "Child of my partner", "girlfriend's son", "friend's daughter",
+                                  "godchild", "other", "not related"])
+def test_the_child_of_a_partner_is_a_member_of_the_household_only(what):
+    # "Son, daughter, stepchild, foster child, brother, sister, ... or a descendant of any of them" (p. 17, Step 1): no such child,
+    # so "any other person ... who lived with you all year" (p. 19, Step 4): 500, no child tax credit, no head of household.
+    child = _person(what, "2020-05-05", lived_all_year=True, **SUPPORTED)
+    assert _figures(_of(child)) == (1_425,) * 3
+    # 30,000 of pay, 1,000 withheld: 14,250 at 1,475 less 500, and no earned income credit.
+    assert _figures(_estimate(_filer("single", child), 2025, wages=30_000, federal_withholding=1_000)) == (25,) * 3
+    assert _figures(_of(child.model_copy(update={"lived_all_year": False}))) == (925,) * 3
+
+
+@pytest.mark.parametrize("what, single", [
+    ("son", 3_125), ("Daughter", 3_125), ("my son", 3_125), ("adopted child", 3_125), ("step-daughter", 3_125), ("wife's son", 3_125),
+    ("child of my husband", 3_125), ("grandkid", 3_125), ("half sister", 3_125),
+])
+def test_the_words_for_a_child_of_the_line_settle_it(what, single):
+    assert _figures(_of(_person(what, "2015-05-05"), status="single")) == (single,) * 3
+
+
+@pytest.mark.parametrize("what", ["other_relative", "relative", "ward", "great-niece", None])
+def test_a_word_that_leaves_it_open_is_no_child_by_itself(what):
+    # With 500 instead of 2,200 the result is 1,425, and the sentence asks for a word that tells.
+    est = _of(_person(what, "2015-05-05"), status="single")
+    assert _figures(est) == (1_425, 3_125, 3_125) and _says(est, "household.dependents, relationship", "$1,425")
+    assert _says(est, "does not settle it") == (what is not None)
+
+
+def test_the_child_of_a_partner_who_has_to_file_is_not_yours():
+    # IRC 152(d)(1)(D), p. 19: "Who wasn't a qualifying child (see Step 1) of any taxpayer". The answer says so while it is open.
+    child = _person("partner's child", "2020-05-05", lived_all_year=True, **SUPPORTED)
+    assert _says(_of(child), "the qualifying child of another taxpayer", "can_be_claimed")
+    taken = _of(child.model_copy(update={"can_be_claimed": False}))
+    assert _figures(taken) == (925,) * 3 and not _says(taken, "the qualifying child of another taxpayer")
+
+
 def test_a_relative_whose_income_and_support_nobody_recorded_is_open():
     # The person counts, and the range holds the result without them.
     for person in (_person("mother"), _kid("1998-05-05")):
