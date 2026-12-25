@@ -1078,3 +1078,92 @@ def test_a_state_line_in_a_year_with_two_residencies(year, returned):
         assert (result("ny", "it201", "19", 60_500), result("ny", "it201", "19", 61_000)) == ("PASS", "FAIL")
     elif year == 2025:
         assert result("ny", "it201", "19", 60_500) == "SKIPPED"
+
+
+# ---------------------------------------------------------------------------
+# Whole filings, each worked by hand on the forms: what fails, and nothing else
+# ---------------------------------------------------------------------------
+
+
+def _property(line_5: int, *schedules: dict[str, object]) -> dict[str, dict[str, object]]:
+    return {"f1040": {"8": line_5}, "sched_1": {"5": line_5, "10": line_5}} | {
+        f"sched_e{f'__{number}' if number > 1 else ''}": lines for number, lines in enumerate(schedules, 1)}
+
+
+def _foreign_tax(credit: int, *forms: dict[str, object]) -> dict[str, dict[str, object]]:
+    return {"f1040": {"20": credit}, "sched_3": {"1": credit, "8": credit}} | {
+        f"f1116{f'__{number}' if number > 1 else ''}": lines for number, lines in enumerate(forms, 1)}
+
+
+# Three businesses of two spouses: 40,000 - 5,000 + 12,000 = 47,000. Self-employment tax of 35,000 is 4,945.41 and of 12,000 is
+# 1,695.55, together 6,640.96; the halves are 2,472.71 and 847.78.
+_BUSINESSES = {
+    "sched_1": {"3": 47_000, "10": 47_000, "15": 3321, "26": 3321}, "sched_2": {"4": 6640, "21": 6640},
+    "f1040": {"8": 47_000, "10": 3321, "23": 6640}, "sched_c": {"31": 40_000}, "sched_c__2": {"31": -5000},
+    "sched_c__3": {"31": 12_000}, "sched_se": {"12": 4945, "13": 2473}, "sched_se__2": {"12": 1696, "13": 848}}
+# Three students: 2,000 of the American opportunity credit is refundable, and 3,000 + 800 is not.
+_STUDENTS = {"f1040": {"20": 3800, "29": 2000}, "sched_3": {"3": 3800, "8": 3800}, "f8863": {"8": 2000, "19": 3800, "30": 2500},
+             "f8863__2": {"30": 2500}, "f8863__3": {"31": 4000}}
+# Benefits of 7,500 for one child: 5,000 are excluded, and 2,500 are income on line 1e.
+_BENEFITS = {"f1040": {**_agi(2025, 102_500), "1e": 2500},
+             "f2441": {"12": 7500, "15": 7500, "21": 5000, "25": 5000, "26": 2500, "27": 3000, "28": 5000}}
+_CREDIT_3A = {"f1040": {"24a": 1000, "27a": 3000, "31": 200, "32a": 3200}, "sched_3": {"9": 200, "15": 200},
+              "sched_3a": {"1a": 3200, "1b": 200, "2": 3000, "3": 1000, "5": 1000, "6": 2000}}
+
+FILINGS: dict[str, tuple[int, dict[str, dict[str, object]], set[tuple[str, str]]]] = {
+    "three businesses, one with a loss, and two Schedules SE": (2025, _BUSINESSES, set()),
+    "the third business is forgotten": (
+        2025, {**_BUSINESSES, "sched_1": {**_BUSINESSES["sched_1"], "3": 35_000}},
+        {("sched_c", "31"), ("sched_c__2", "31"), ("sched_c__3", "31")}),
+    "a rental loss": (2024, _property(-8000, {"25": -8000, "26": -8000}), set()),
+    "the income of an estate beside rentals that come to nothing": (2024, _property(1200, {"26": 0, "37": 1200, "41": 1200}), set()),
+    "a rental and a partnership that cancel each other": (2024, _property(0, {"26": 5000, "32": -5000, "41": 0}), set()),
+    "a rent paid in crops alone (Form 4835)": (2025, _property(3000, {"40": 3000, "41": 3000}), set()),
+    # "use the same Schedule E on which you entered the combined totals for Part I"
+    "seven rentals and an S corporation, all totals on the third schedule": (
+        2025, _property(7500, {"21.a": 3000}, {"21.a": 500}, {"26": 9000, "32": -1500, "41": 7500}), set()),
+    "the totals of Part I and of Part II on two schedules": (
+        2025, _property(7000, {"26": 5000}, {"32": 2000, "41": 7000}), {("sched_e", "41")}),
+    "three Forms 1116 with the summary on the third": (
+        2023, _foreign_tax(1000, {"24": 300}, {"24": 200}, {"24": 500, "27": 300, "28": 200, "30": 500, "35": 1000}), set()),
+    "only one of two foreign tax credits is carried": (
+        2025, _foreign_tax(1200, {"24": 1200, "27": 300, "28": 1200, "35": 1500}, {"24": 300}), {("f1116", "35")}),
+    "three students": (2024, _STUDENTS, set()),
+    "the two credits for students exchanged": (
+        2024, {**_STUDENTS, "f1040": {"20": 2000, "29": 3800}, "sched_3": {"3": 2000, "8": 2000}}, {("f8863", "8"), ("f8863", "19")}),
+    "benefits for child care above the limit": (2025, _BENEFITS, set()),
+    "the taxable benefits are not on Form 1040": (2025, {**_BENEFITS, "f1040": _agi(2025, 100_000)}, {("f2441", "26")}),
+    "Schedule B with interest alone": (2025, {"f1040": {"2b": 2000, "3b": 900}, "sched_b": {"2": 2000, "4": 2000}}, set()),
+    "interest and dividends exchanged": (
+        2024, {"f1040": {"2b": 700, "3b": 2000}, "sched_b": {"2": 2000, "4": 2000, "6": 700}}, {("sched_b", "4"), ("sched_b", "6")}),
+    # "If you file Schedule B, include this amount on line 5" (Instructions for Form 8814)
+    "a child's dividends on Form 1040 and not on Schedule B": (2025, {"f1040": {"3b": 2500}, "sched_b": {"6": 2000}}, {("sched_b", "6")}),
+    "two children on Schedule 8812": (
+        2024, {"f1040": {"11": 60_000, "19": 3080, "28": 920}, "sched_8812": {"1": 60_000, "14": 3080, "27": 920}}, set()),
+    "both parts of Form 8959": (
+        2026, {"f1040": {"23": 550}, "sched_2": {"11": 100, "15": 100, "17b": 450, "17d": 450, "20": 450, "21": 550},
+               "f8959": {"7": 450, "12": 450, "18": 100}}, set()),
+    "Schedule 3-A": (2026, _CREDIT_3A, set()),
+    "Schedule 3-A begins with the wrong line": (
+        2026, {**_CREDIT_3A, "sched_3a": {**_CREDIT_3A["sched_3a"], "1a": 3000}}, {("sched_3a", "1a")}),
+}
+
+
+@pytest.mark.parametrize("name", FILINGS)
+def test_a_filing_worked_by_hand(name):
+    year, forms, wrong = FILINGS[name]
+    checks = _checks([_item(year, key, lines) for key, lines in forms.items()])
+    assert {(c.form_key, c.relation.partition(" ==")[0]) for c in checks if c.status == "FAIL"} == wrong
+
+
+@pytest.mark.parametrize(("year", "income", "limit"), [
+    # 2025: 40,000 - 30% x 50,000 = 25,000, and half of it; 40,000 - 30% x 10,000 = 37,000, and half of it.
+    (2025, 300_000, 12_500), (2025, 260_000, 18_500),
+    # 2026: 40,400 - 30% x (300,000 - 252,500) = 26,150, and half of it.
+    (2026, 300_000, 13_075),
+])
+def test_the_limit_on_state_taxes_of_a_separate_return_goes_down(year, income, limit):
+    """The worksheet in the instructions for Schedule A (2025) takes the 30% off the whole amount, and a married person who files a
+    separate return then has half of the rest."""
+    forms = {"f1040nr": {"filing_status.married_filing_separately": True, **_agi(year, income)}, "sched_a_nr": {"1a": 30_000, "1b": 20_000}}
+    assert _check(year, forms, "sched_a_nr", "sched_a_nr.1b ==").rhs == limit
