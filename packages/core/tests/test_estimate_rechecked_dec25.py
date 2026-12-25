@@ -124,7 +124,7 @@ def test_what_box_6_tells_of_a_pay_above_200_000_is_in_the_range():
 def test_box_6_can_also_show_more_additional_medicare_tax():
     # Two jobs of 150,000 with 20,000 each in a 401(k): 284,250 at 57,231 + 35% x 33,725 = 69,035, of 70,000 withheld; 2 x 10,540
     # less 10,918.20 of Social Security tax back. On box 1 0.9% x 100,000 = 900, on the pay behind box 6 0.9% x 140,000 = 1,260.
-    forms = [_job(employer=name, box1=150_000, box2=35_000, box3=170_000, box4=10_540, box6=2_465) for name in ("One Co", "Two Co")]
+    forms = [_job(employer=name, box1=150_000, box2=35_000, box4=10_540, box6=2_465) for name in ("One Co", "Two Co")]
     est = _estimate(_filer("single"), 2025, w2s=forms)
     assert _figures(est) == (9_867, 10_227, 10_227) and _says(est, "is given without box 5", "$360 lower")
     assert _figures(_estimate(_filer("single"), 2025, w2s=[f | dict(box5=170_000) for f in forms])) == (9_867,) * 3

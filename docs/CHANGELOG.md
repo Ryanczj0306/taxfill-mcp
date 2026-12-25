@@ -379,6 +379,14 @@ person checks, signs and files.
     now 1,681 owed to 79 back (2023). No box 2 at all is said.
   - *Medicare tax.* What an employer withheld above 1.45% is credited in 2019 to 2022 too: 2019, one job of 230,000, 3,694 owed, now
     3,424. A few cents in box 6 are no longer taken for it.
+  - *Pay that went into a retirement plan before income tax.* Box 1 of Form W-2 leaves it out, but Medicare and Social Security
+    tax are owed on it. Where box 5 is not given, it is now counted from box 12 (codes D, E, F, G and S), or from boxes 3 and 7
+    where they show more, and the answer still asks for box 5. This concerns couples and people with several jobs above the
+    limit of the Additional Medicare Tax. A joint return, 140,000 and 130,000 in box 1, 23,500 each in a 401(k), 44,000 withheld:
+    1,066 back, now 463. One person, jobs of 110,000 and 95,000, 20,000 and 3,000 in a 401(k), 36,900 withheld: 1,367 owed, now
+    1,619. If boxes 3 and 7 show less than box 1, that result is in the range too. With a profit of 50,000 beside such a job
+    (140,000 in box 1, 23,500 in a 401(k), boxes 3 and 7 not given) the self-employment tax is lower: 5,815, now 2,901 (IRC
+    3121(v)(1)(A)).
   - *Premium tax credit.* Alaska and Hawaii have their own poverty line: 2026, Alaska, 70,000 of pay: 3,576 owed, now 1,952 back.
     Below the poverty line the range holds the result without the credit. For 2026 the answer no longer promises a limit on what
     goes back, because there is none (P.L. 119-21, sec. 71305).

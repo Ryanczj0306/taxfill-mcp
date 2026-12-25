@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import pytest
 from test_estimate_checked_dec25 import _alien_spouse, _days, _stay
-from test_estimate_facts_dec23 import _ans, _child, _estimate, _filer, _says
+from test_estimate_facts_dec23 import _amount, _ans, _child, _estimate, _figures, _filer, _says, _spouse
 
 from taxfill_core.estimate import IncomeSnapshot
 from taxfill_core.schemas.profile import ResidencyFacts
@@ -65,3 +65,103 @@ def test_after_a_decline_a_spouse_of_unknown_residency_is_the_nonresident_for_yo
 def test_without_the_home_or_with_a_confirmed_separate_return_that_return_stays(facts, status):
     est = _estimate(_choice(False, _abroad(), **facts), 2025, wages=60_000, federal_withholding=6_000)
     assert (est.point, est.filing_status_used) == (3_125, status)
+
+
+# ── a Form W-2 without box 5: what its other boxes show ──────────────────────
+def _w2(employer, box1, box2, deferred=0, code="D", **boxes):
+    return dict(employer=employer, box1=box1, box2=box2, **boxes) | (
+        {"box12": [dict(code=code, amount=deferred)]} if deferred else {})
+
+
+def _joint():
+    return _filer("married_filing_jointly", spouse=_spouse(), marital_status="married")
+
+
+ASKS = "nter box 5 of every form (w2s)"
+
+
+@pytest.mark.parametrize("deferred, boxes, tax", [
+    # Medicare wages are 163,500 and 153,500: 0.9% x (317,000 - 250,000) = 603. Box 12 shows it, or box 3, or both.
+    (23_500, (dict(box3=163_500), dict(box3=153_500)), 603), (23_500, ({}, {}), 603),
+    (0, (dict(box3=163_500), dict(box3=153_500)), 603), (23_500, (dict(box5=163_500), dict(box5=153_500)), 603),
+    # Nothing shows more than box 1: 0.9% x 20,000.
+    (0, ({}, {}), 180),
+])
+def test_the_medicare_wages_of_a_couple_include_what_went_into_a_401k(deferred, boxes, tax):
+    # Instructions for Form 8959 (2025), line 1 (box 5 of all forms, both spouses); IRC 3121(v)(1)(A). 2025: 238,500 at 35,302 +
+    # 24% x 31,800 = 42,934, of 44,000 withheld.
+    mine, theirs = (_w2(name, pay, 22_000, deferred, **more) for name, pay, more in zip(
+        ("First Test Co", "Second Test Co"), (140_000, 130_000), boxes))
+    est = _estimate(_joint(), 2025, w2s=[mine], spouse=IncomeSnapshot(w2s=[theirs]))
+    assert est.point == 44_000 - 42_934 - tax == -_amount(est, "additional_medicare_tax") + 1_066
+    assert _says(est, ASKS) == ("box5" not in boxes[0])
+    assert _says(est, "the pay that the other boxes show") == (tax == 603 and "box5" not in boxes[0])
+
+
+def test_one_form_of_a_couple_with_a_deferral_in_2024():
+    # 240,800 at 34,337 + 24% x 39,750 = 43,877, of 45,000 withheld. 0.9% x (150,000 + 130,000 - 250,000) = 270.
+    mine = _w2("First Test Co", 140_000, 23_000, 10_000, box3=150_000, box4=9_300)
+    theirs = _w2("Second Test Co", 130_000, 22_000, box3=130_000, box4=8_060, box5=130_000, box6=1_885)
+    est = _estimate(_joint(), 2024, w2s=[mine], spouse=IncomeSnapshot(w2s=[theirs]))
+    assert est.point == 853 and _amount(est, "additional_medicare_tax") == 270 and _says(est, ASKS)
+
+
+@pytest.mark.parametrize("code, tax", [
+    *((code, 225) for code in ("D", "E", "F", "G", "S", "d")),   # 0.9% x (225,000 - 200,000)
+    *((code, 45) for code in ("AA", "BB", "EE", "H", "W", "DD")),   # in box 1 already, or no pay for either tax
+])
+def test_two_jobs_of_one_person_and_every_code_of_a_deferral(code, tax):
+    # 189,250 at 17,651 + 24% x 85,900 = 38,267, of 36,900 withheld. The 6.2% of both jobs comes back at the high end only.
+    forms = [_w2("First Test Co", 110_000, 19_800, 20_000, code), _w2("Second Test Co", 95_000, 17_100)]
+    est = _estimate(_filer("single"), 2025, w2s=forms)
+    assert est.low == est.point == 36_900 - 38_267 - tax and _amount(est, "additional_medicare_tax") == tax
+
+
+def test_a_deferral_above_200_000_at_one_employer_adds_no_tax():
+    # 194,250 at 17,651 + 24% x 90,900 = 39,467, of 40,000 withheld: 533 back, because the employer withholds what is owed above
+    # 200,000. Without boxes 5 and 6 only box 1 is counted there, 0.9% x 10,000 = 90, and the high end has the usual box 6.
+    form = _w2("First Test Co", 210_000, 40_000, 23_000)
+    est = _estimate(_filer("single"), 2025, w2s=[form])
+    assert _figures(est) == (443, 443, 533) and _says(est, ASKS, "the employer itself withholds")
+    assert _figures(_estimate(_filer("single"), 2025, w2s=[form | dict(box5=233_000, box6=3_675.50)])) == (533,) * 3
+    # A couple: 208,500 at 35,302 + 24% x 1,800 = 35,734, of 43,200 withheld. Owed 0.9% x 13,000 = 117, withheld 0.9% x 63,000 = 567.
+    est = _estimate(_joint(), 2025, w2s=[_w2("First Test Co", 240_000, 43_200, 23_000)], spouse=IncomeSnapshot())
+    assert (est.point, est.high) == (7_466, 7_466 + 450)
+
+
+def test_boxes_3_and_7_that_show_less_are_in_the_range():
+    # 234,250 at 40,199 + 32% x 36,950 = 52,023, of 55,000 withheld. On box 1 0.9% x 50,000 = 450, on boxes 3 and 7 0.9% x 30,000.
+    forms = [_w2("Test Co", 150_000, 33_000, box3=130_000, box7=10_000), _w2("Test Co", 100_000, 22_000, box3=90_000)]
+    est = _estimate(_filer("single"), 2025, w2s=forms)
+    assert _figures(est) == (2_527, 2_527, 2_707) and _says(est, "Boxes 3 and 7 of a Form W-2 show less pay", "$180 higher")
+    # At the wage base of 176,100 they say nothing about the pay above it, and with box 5 there is nothing to ask.
+    est = _estimate(_filer("single"), 2025, w2s=[_w2("Test Co", 210_000, 40_000, box3=176_100, box4=10_918.20)])
+    assert not _says(est, "show less pay")
+    est = _estimate(_filer("single"), 2025, w2s=[f | dict(box5=f["box1"]) for f in forms])
+    assert _figures(est) == (2_527,) * 3 and not _says(est, "show less pay")
+
+
+def test_the_totals_without_forms():
+    # 205,000 of pay as above; boxes 3 and 7 together show 225,000, so box 5 is no less.
+    pay = dict(wages=205_000, federal_withholding=36_900)
+    assert _amount(_estimate(_filer("single"), 2025, **pay, ss_wages=225_000), "additional_medicare_tax") == 225
+    assert _amount(_estimate(_filer("single"), 2025, **pay), "additional_medicare_tax") == 45
+    # Of a couple each has their own stand-in: 140,000 + 153,500 = 293,500.
+    joint = IncomeSnapshot(wages=140_000, spouse=IncomeSnapshot(wages=130_000, ss_wages=153_500)).combined_with_spouse()
+    assert joint.medicare_pay == 293_500
+    # A total typed with box 1 in place of the missing box is taken as before.
+    forms = [_w2("Test Co", 110_000, 19_800, 20_000)]
+    for total in (110_000, 130_000):
+        snap = IncomeSnapshot(w2s=forms, medicare_wages=total, ss_wages=total)
+        assert (snap.medicare_wages, snap.ss_wages) == (130_000, 130_000)
+    with pytest.raises(ValueError, match="disagree"):
+        IncomeSnapshot(w2s=forms, medicare_wages=120_000)
+
+
+def test_a_deferral_takes_up_the_wage_base_of_a_profit():
+    # Social Security wages 140,000 + 23,500. 12.4% x (176,100 - 163,500) = 1,562.40, and 2.9% x 46,175 = 1,339.08.
+    form = _w2("Test Co", 140_000, 25_000, 23_500)
+    for more in ({}, dict(box3=163_500, box5=163_500)):
+        est = _estimate(_filer("single"), 2025, w2s=[form | more], self_employment_net=50_000)
+        assert _amount(est, "se_tax") == 2_901
+        assert _says(est, "box 1 stood in for them, with the deferrals of box 12") == (not more)
