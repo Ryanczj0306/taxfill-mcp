@@ -989,6 +989,9 @@ person checks, signs and files.
   - *A child of 16 or older who pays most of their own support* and whom somebody else lists: `intake_checklist` now asks whether
     you let the other parent list the child, and if not, who comes first. The earned income credit hangs on it (with $20,000 of
     wages in 2025: $4,900 back or $572), because it does not mind who pays for the child (IRC 32(c)(3)(A)).
+  - *Child care after six months apart* brings the credit also where the child at home is a grandchild or another person whose care
+    counts, on the return of a head of household beside a nonresident spouse and on a separate one: IRC 21(e)(4) wants the home of
+    "a qualifying individual", not of an own child. With $60,000 of wages and $3,000 of care $4,775 back in 2025, before $4,175.
   What to do: if this is you, ask for the estimate again.
 - **The checkup of a return that was sent gives the right reason for a deduction.** It said that itemized deductions "come to more"
   also where they are less, for example $6,000 against a standard deduction of $23,625 that is not open because the spouse itemizes

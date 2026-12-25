@@ -310,17 +310,29 @@ class FilerView:
         21(e)(5)), or who is no dependent for want of U.S. status (21(b)(1)(A), 152(b)(3)). Then the count of the others who
         can be one: under 13 for a part of the year, disabled, or a relative who may be."""
         year = self.year
-        able = [m.row for m in self.members if (m.dependent or m.released) and m.row.lived_with_you is not False]
+        able = [m.row for m in self.members if self._at_home(m)]
         if not any(0 <= _age(d, year) <= 13 and can_be_a_child(d) and not any(d is one for one in able) for d in self.listed):
             return None
-        return sum(bool(d.permanently_disabled) or _age(d, year) <= 13 or not can_be_a_child(d) for d in able)
+        return sum(self._needs_care(m) for m in self.members)
+
+    @staticmethod
+    def _at_home(m: Member) -> bool:
+        return (m.dependent or m.released) and m.row.lived_with_you is not False
+
+    def _needs_care(self, m: Member) -> bool:
+        """Under 13 for a part of the year, disabled, or a relative who may be."""
+        return self._at_home(m) and (
+            bool(m.row.permanently_disabled) or _age(m.row, self.year) <= 13 or not can_be_a_child(m.row))
 
     @property
     def _care_alone(self) -> bool | None:
-        """IRC 21(e)(4), Form 2441: a married person's separate return has the child care credit, and the full limit for an
-        employer's care benefits, after living apart from the spouse for the last six months of the year with a child in a home
-        that the filer paid more than half for. None: only the last of it, or the child's home, is not recorded."""
+        """IRC 21(e)(4), Form 2441: a married person's return without the spouse has the child care credit, and the full limit for
+        an employer's care benefits, after living apart from the spouse for the last six months of the year in a home that the
+        filer paid more than half for and that was also the home of "a qualifying individual". That is anybody whose care brings the
+        credit, a grandchild too, and not only an own child as in 7703(b). None: only the cost, or that home, is not recorded."""
         child, kept = apart_with_a_child(self.profile, self.year), kept_home(self.profile, self.year)
+        if child is not True and (homes_ := {m.row.lived_with_you for m in self.members if self._needs_care(m)}):
+            child = True if True in homes_ else None
         if child is False or kept is False or lived_apart(self.profile) is not True:
             return False
         return True if child and kept else None
@@ -358,7 +370,8 @@ class FilerView:
         return facts._replace(
             eic_children=counted.count(True), unnumbered_child=any(at_home) and not any(counted),
             child_ssns=ssns and any(d.has_ssn is None for d in self.dependents), apart=apart_with_a_child(self.profile, self.year),
-            care_alone=status == "married_filing_separately" and self._care_alone,
+            care_alone=(self._care_alone if status == "married_filing_separately" else
+                        status == "head_of_household" and self._care_alone is True),
             separated=apart and any(on and d.lived_with_you for d, on in zip(self.listed, at_home)))
 
     def _somebody_elses_child(self, claim: int) -> bool:

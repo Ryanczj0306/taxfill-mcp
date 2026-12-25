@@ -295,3 +295,45 @@ def test_a_spouse_who_died_after_the_year_counts_for_a_dual_status_return_too(di
     profile = _filer("single", spouse=_spouse(), marital_status="widowed", spouse_death_year=died)
     failed = " ".join(profile_scope(profile, 2025).failed)
     assert ("filing status single while married" in failed) == married
+
+
+@pytest.mark.parametrize("year, point", [
+    # Head of household by the nonresident spouse, with a grandchild of 8 at home, six months apart. IRC 21(e)(4) wants the home of
+    # "a qualifying individual", not of an own child as 7703(b) does. 2025: 60,000 less 23,625, tax 4,025, less 2,200; the credit
+    # is 20% of 3,000 = 600 (IRC 21(a)(2), over $43,000): 6,000 - 1,225 = 4,775, and 4,175 without it.
+    (2025, 4_775),
+    # 2026: 60,000 less 24,150 = 35,850, by the middle of the table step 1,770 + 12% x 18,175 = 3,951, less 2,200. The credit is 50%,
+    # less one for each $2,000 over 15,000 but at least 35% (P.L. 119-21, section 70405): 1,050. 6,000 - 1,751 + 1,050 = 5,299.
+    (2026, 5_299),
+])
+def test_care_for_a_grandchild_after_six_months_apart(year, point):
+    def back(care=3_000, **facts):
+        grandchild = _kid(year, 8).model_copy(update={"relationship": "grandchild"})
+        return _estimate(_head(year, grandchild, **facts), year, **AT_WORK, dependent_care_expenses=care,
+                         dependent_care_persons=1).point
+    without = back(0, **APART)
+    assert back(**APART) - without == (600 if year == 2025 else 1_050)
+    assert back(**APART) == point
+    assert back(**TOGETHER) == without   # still married: a joint return only
+    # The same on a separate return beside a citizen spouse (no own child at home, so no head of household).
+    assert back(**APART, status="married_filing_separately", spouse=_spouse()) - back(
+        0, **APART, status="married_filing_separately", spouse=_spouse()) == (600 if year == 2025 else 1_050)
+
+
+@pytest.mark.parametrize("year, head, separate", [
+    # A dependent child of 30 after six months apart, beside a citizen spouse: IRC 7703(b)(1) says "a child", of any age, and p. 15
+    # of the Instructions for Form 1040 (2025) "You can claim this child as your dependent". 2025: 4,025 less 500: 2,475.
+    # Separate: 60,000 less 15,750 = 44,250, 1,192.50 + 12% x 32,350 = 5,075 by the table, less 500: 1,425.
+    (2025, 2_475, 1_425),
+    # 2026: 3,951 less 500: 2,549. Separate: 60,000 less 16,100 = 43,900, 1,240 + 12% x 31,525 = 5,023, less 500: 1,477.
+    (2026, 2_549, 1_477),
+])
+def test_a_grown_dependent_child_opens_head_of_household_after_six_months_apart(year, head, separate):
+    grown = _kid(year, 30, permanently_disabled=False, income_under_limit=True, paid_most_support=True)
+    for spouse in (_spouse(), _abroad()):
+        est = _estimate(_head(year, grown, status=None, spouse=spouse, **APART), year, **AT_WORK)
+        found = {c.status: c.bottom_line for c in est.comparison.candidates}
+        assert (found[HOH], found["married_filing_separately"]) == (head, separate)
+    # Together with a citizen spouse the status is closed.
+    est = _estimate(_head(year, grown, status=None, spouse=_spouse(), **TOGETHER), year, **AT_WORK)
+    assert HOH not in {c.status for c in est.comparison.candidates}
