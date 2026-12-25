@@ -639,7 +639,8 @@ Rules
   dependent who never counts for Head of household, with the note `form_2120_needed {person}`. The status Head of household and Qualifying surviving spouse follow from the same people and
   `paid_home_cost`. The two old profile answers about a home count as the whole test only in a profile that the questionnaire
   did not write.
-- **Head of household beside a nonresident spouse** is still married for tips, overtime, seniors, care and education.
+- **Head of household beside a nonresident spouse** is still married for tips, overtime, seniors, care and education,
+  and for student loan interest: `student_loan_interest_needs_a_joint_return {amount}`, what the instructions' words would leave.
 - More note codes: `capital_loss_left_for_next_year {short_term, long_term}`, `care_costs_left_out`, `care_credit_needs_a_joint_return`,
   `care_provider_needed`, `credits_need_a_tax_number {person}`, `deductions_need_a_joint_return`,
   `education_credits_need_a_joint_return`, `eic_spouse_was_nonresident`, `not_a_dependent {person, question}`,

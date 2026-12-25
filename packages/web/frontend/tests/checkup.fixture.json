@@ -318,6 +318,9 @@
    "spouse_must_itemize_too": [],
    "state_refund_not_taxed": [],
    "state_tax_on_exempt_wages_left_out": [],
+   "student_loan_interest_needs_a_joint_return": [
+    "amount"
+   ],
    "student_loan_interest_not_allowed": [],
    "student_loan_interest_not_for_a_dependent": [],
    "student_loan_interest_not_on_separate_return": [],

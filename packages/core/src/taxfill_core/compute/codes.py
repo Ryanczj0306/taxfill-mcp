@@ -51,7 +51,7 @@ NOTE_CODES = frozenset({
     "payer_treated_as_us_person", "projected_from_paystub", "sales_tax_not_considered",
     "schedule_eic_needed", "schedule_oi_open", "scholarship_above_tuition", "scholarship_more_than_tuition", "school_details_needed",
     "social_security_withheld_while_exempt", "spouse_must_itemize_too", "state_tax_on_exempt_wages_left_out",
-    "student_loan_interest_not_allowed", "student_loan_interest_not_for_a_dependent",
+    "student_loan_interest_not_allowed", "student_loan_interest_needs_a_joint_return", "student_loan_interest_not_for_a_dependent",
     "student_loan_interest_not_on_separate_return", "student_loan_of_another", "espp_purchase_not_taxed", "foreign_tax_credit_not_for_nonresident",
     "roth_ira_changes_nothing", "form_3520_due", "state_refund_not_taxed", "foreign_income_not_taxed_here", "school_not_eligible", "student_needs_a_number", "student_needs_a_work_number", "tips_and_overtime_not_on_separate_return",
     "tips_by_employer_needed", "tips_not_on_the_w2", "tips_on_the_w2_to_come", "tips_occupation_not_listed",

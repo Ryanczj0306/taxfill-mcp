@@ -59,6 +59,13 @@ def adjustments(w: Work) -> None:
             s.blank(one, ["21"], [answer(f"{p}.claimed_on_another_return") for p in can_be_claimed(w)],
                     [w.cite("student_loan_interest")])
             w.note("student_loan_interest_not_for_a_dependent")
+        elif done.deduction and still_married(w):
+            # "If a taxpayer is married as of the close of a taxable year, he or she is entitled to a deduction under this section
+            # only if the taxpayer and the taxpayer's spouse file a joint return": 26 CFR 1.221-1(b)(3), by IRC 7703 (221(e)(2)
+            # and (3)). The instructions refuse it to "married filing separately" alone (p. 98).
+            s.blank(one, ["21"], [answer("taxpayer.marital_status"), answer("taxpayer.apart_last_six_months")],
+                    [w.cite("student_loan_interest")])
+            w.note("student_loan_interest_needs_a_joint_return", amount=done.deduction)
         elif done.deduction:
             w.add(one, "21", paid, citations=[done.citation, w.cite("student_loan_interest")])
             if s.amount(one, "21") != done.deduction:  # over $2,500, or phased out

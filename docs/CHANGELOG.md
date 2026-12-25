@@ -690,6 +690,13 @@ person checks, signs and files.
   What to do: open the check again and answer what is new. If you gave overtime, a Form 1098-E, a Form 1099-B with shares from an
   employer or a W-2 with two states, look at those answers once more. An answer "none of these" about other items stays as it
   was, so look at that list again if you sold a home, got a large gift from abroad or have a registered domestic partner.
+- **A married person who files as head of household: what the law still counts as married.** A spouse who was a nonresident opens
+  the filing status and nothing more (Pub. 501 (2025), p. 8). For tips, overtime, seniors, care and education the return calculator
+  already knew this. These parts are new. Where the words on a form say something else, a note names that reading and its amount:
+  - *Student loan interest* (Schedule 1, line 21) needs a joint return (IRC 221(e)(2); 26 CFR 1.221-1(b)(3)). With $60,000 of wages, a
+    child and $2,000 of interest the refund was $240 too high ($4,415, now $4,175). Nothing changes after six months apart with an
+    own child at home.
+  What to do: open the check again. If your case is here, look at the line that is named, also on a return you have sent.
 
 ### Not in this release
 

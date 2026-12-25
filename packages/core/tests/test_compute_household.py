@@ -346,6 +346,32 @@ def test_a_nonresident_spouse_leaves_somebody_married_for_the_rest(tmp_path, yea
     assert {"deductions_need_a_joint_return", "care_credit_needs_a_joint_return", "education_credits_need_a_joint_return"} <= notes(done)
 
 
+def head_beside_a_spouse_abroad(year, *more, says=None, spouse="abroad", kid=True, **given):
+    kids = [row("child", f"{year - 9}-05-05")] if kid else [row("grandchild", f"{year - 9}-05-05")]
+    return person(*kids, year=year, marital="married", spouse=spouse, status="head_of_household", more=more, says=says, **given)
+
+
+APART = {"taxpayer.apart_last_six_months": True, "taxpayer.separated_from_spouse": True}
+
+
+def told(done, code):
+    return [n.params for n in done.notes if n.code == code]
+
+
+@both(4175, 4249)
+def test_student_loan_interest_beside_a_nonresident_spouse(tmp_path, year, back):
+    # 60,000 as head: 36,375 -> 1,700 + 12% x 19,375 = 4,025, less 2,200. 2026: 35,850 -> 1,770 + 12% x 18,150 = 3,948, row 3,951.
+    # "Married as of the close of a taxable year ... only if the taxpayer and the taxpayer's spouse file a joint return":
+    # 26 CFR 1.221-1(b)(3); IRC 221(e)(2) and (3). The 2,000 are what the words of the instructions would leave.
+    loan = "1098-E", {"1": "2000.00"}
+    done, got, _ = worked(tmp_path / "home", head_beside_a_spouse_abroad(year, loan, wages=60000))
+    assert (done.filing_status, got) == ("head_of_household", back) and "21" not in done.forms.get("sched_1", {})
+    assert told(done, "student_loan_interest_needs_a_joint_return") == [{"amount": 2000}]
+    # Six months apart with the own child: not married under IRC 7703(b). 12% of 2,000 more.
+    done, got, _ = worked(tmp_path / "apart", head_beside_a_spouse_abroad(year, loan, wages=60000, says=APART))
+    assert got == back + 240 and not told(done, "student_loan_interest_needs_a_joint_return")
+
+
 @both(2415, 2495)
 def test_a_senior_with_a_husband_abroad(tmp_path, year, back):
     # 60,000 at 67, with a grandchild: 23,625 + 2,000 leaves 34,375 -> 1,700 + 12% x 17,375 = 3,785, less 2,200. 2026: 24,150 +
