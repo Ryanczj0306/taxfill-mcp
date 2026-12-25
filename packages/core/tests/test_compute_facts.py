@@ -227,18 +227,24 @@ def test_a_green_card_counts_from_its_first_day(save):
     assert on_the_filing_day(save, profile, interview) == (True, True, True)
 
 
+ROW = {"name": "K", "relationship": "child", "dob": "2015-05-05", "has_ssn": True, "provenance": TOLD,
+       "is_us_citizen_national_or_resident": True, "only_resident_of_canada_or_mexico": False}
+
+
 # ── filing status ────────────────────────────────────────────────────────────
 @pytest.mark.parametrize("household,status,open_", [
-    ({"marital_status": a("unmarried")}, None, "home_for_relative"),
-    ({"marital_status": a("unmarried"), "hoh_qualifying_person": a(True)}, "head_of_household", None),
+    ({"marital_status": a("unmarried")}, "single", None),  # nobody on the list: nothing to ask
+    # The questionnaire's yes from before 2026-12-25 was to a part of the test. With nobody on the list it opens nothing.
+    ({"marital_status": a("unmarried"), "hoh_qualifying_person": a(True)}, "single", None),
     ({"marital_status": a("unmarried"), "hoh_qualifying_person": a(True), "filing_status": a("single")}, "single", None),
     ({"marital_status": a("married")}, None, "filing_status"),
     ({"marital_status": a("married"), "filing_status": a("married_filing_separately")}, "married_filing_separately", None),
     ({"marital_status": a("widowed")}, None, "spouse_death_year"),
     ({"marital_status": a("widowed"), "spouse_death_year": a(2025)}, None, "filing_status"),  # married for the whole year
-    ({"marital_status": a("widowed"), "spouse_death_year": a(2023)}, None, "home_for_child"),
+    ({"marital_status": a("widowed"), "spouse_death_year": a(2026)}, None, "filing_status"),  # i1040 (2025), p. 12
+    ({"marital_status": a("widowed"), "spouse_death_year": a(2023)}, "single", None),
     ({"marital_status": a("widowed"), "spouse_death_year": a(2023), "maintained_home_for_dependent_child": a(True)},
-     "qualifying_surviving_spouse", None),
+     "single", None),
     ({"marital_status": a("widowed"), "spouse_death_year": a(2022)}, "single", None),  # the two years are over
     ({"marital_status": a("unmarried"), "hoh_qualifying_person": a(False), "filing_status": a("married_filing_jointly")},
      None, None),
@@ -259,10 +265,11 @@ def test_filing_status(save, household, status, open_, only_resident_w2):
 
 @pytest.mark.parametrize("household, joint, resident, abroad", [
     # Pub. 519 (2025) p. 37: "You cannot file as head of household if you are a nonresident alien at any time during the tax year."
-    ({"marital_status": a("unmarried")}, None, "home_for_relative", ("single",)),
+    ({"marital_status": a("unmarried")}, None, ("single",), ("single",)),
     ({"marital_status": a("unmarried"), "hoh_qualifying_person": a(True)}, None, ("head_of_household",), ("single",)),
-    ({"marital_status": a("married")}, "not_open", ("married_filing_separately", "head_of_household"), ("married_filing_separately",)),
-    ({"marital_status": a("married")}, "needs_choice", ("married_filing_jointly", "married_filing_separately", "head_of_household"),
+    ({"marital_status": a("married")}, "not_open", ("married_filing_separately",), ("married_filing_separately",)),
+    ({"marital_status": a("married"), "dependents": [ROW]}, "needs_choice",
+     ("married_filing_jointly", "married_filing_separately", "head_of_household"),
      ("married_filing_jointly", "married_filing_separately")),
     # Form 1040-NR has a box for a qualifying surviving spouse.
     ({"marital_status": a("widowed"), "spouse_death_year": a(2023), "maintained_home_for_dependent_child": a(True)}, None,
@@ -281,7 +288,7 @@ def test_a_nonresidents_status_needs_no_answer_about_a_home(save):
             "marital_status": a("unmarried"), "hoh_qualifying_person": a(True), "filing_status": a("head_of_household")}):
         profile["household"] = household
         result = save(profile, interview, W2)
-        assert not {"home_for_relative", "filing_status"} & open_questions(result)
+        assert not {"paid_home_cost", "filing_status"} & open_questions(result)
         assert "facts_contradict" not in {p.code for p in result.problems}
 
 

@@ -222,20 +222,6 @@
    "options": []
   },
   {
-   "id": "home_for_child",
-   "person": "taxpayer",
-   "step": "household",
-   "control": "yes_no",
-   "options": []
-  },
-  {
-   "id": "home_for_relative",
-   "person": "taxpayer",
-   "step": "household",
-   "control": "yes_no",
-   "options": []
-  },
-  {
    "id": "dependents",
    "person": "taxpayer",
    "step": "household",

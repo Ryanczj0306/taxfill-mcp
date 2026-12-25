@@ -240,7 +240,7 @@ def checkup_children(root: Path) -> dict:
     """Two children on Schedule 8812, one of them without a Social Security number, and a Form 1098-E nobody used.
     118,000 - 31,500 = 86,500, tax 9,906, less 2 x 2,200."""
     story = Checkup(root)
-    child = {"relationship": "child", "us_status": "yes"}
+    child = {"relationship": "child", "us_status": "us"}
     story.say("us_status", "citizen")
     story.say("marital_status", "married")
     story.say("dependents", [{**child, "name": "Tara Example", "born": "2021-03-03", "has_ssn": True},

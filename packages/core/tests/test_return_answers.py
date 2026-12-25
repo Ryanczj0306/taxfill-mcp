@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import pytest
-from test_compute_facts import FAMILY, STUDENT, alien, couple, plain
+from test_compute_facts import FAMILY, ROW, STUDENT, alien, couple, plain
 
 from hand_cases import TODAY, load, settle
 from taxfill_core.checkup import checkup_facts
@@ -84,7 +84,7 @@ def test_a_married_person_chooses_the_filing_status_and_nothing_is_chosen_before
     _, _, ws = settle(load("rf01_missing_filing_status"), tmp_path)
     q = shown(ws)["taxpayer.filing_status"]
     assert (q.state, q.value, q.needed) == ("open", None, True)
-    assert q.options == ["married_filing_jointly", "married_filing_separately", "head_of_household"]
+    assert q.options == ["married_filing_jointly", "married_filing_separately"]  # nobody on the list to keep a home for
     say(ws, "filing_status", "married_filing_separately")
     kept = ws.load_profile()["household"]["filing_status"]
     assert kept == {"value": "married_filing_separately", "provenance": {"kind": "user_stated"}}
@@ -104,7 +104,7 @@ STATUSES = ["married_filing_jointly", "married_filing_separately", "head_of_hous
     (STUDENT, "citizen", STATUSES[:2], "joint_return_needs_choice"),
 ])
 def test_the_filing_status_question_says_what_a_joint_return_takes(tmp_path, mine, theirs, offered, note):
-    profile, interview = couple(mine, theirs)
+    profile, interview = couple(mine, theirs, dependents=[ROW])
     ws = Workspace.open(tmp_path, 2025)
     ws.save_answers(profile=profile, interview=interview, expected_revision=None)
     create_document(ws, kind="W-2", payer="Example Systems", boxes={"1": "68000.00", "2": "6800.00"})

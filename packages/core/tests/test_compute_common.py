@@ -37,14 +37,16 @@ PLAIN = {"other_items": [], "marketplace_insurance": False, "foreign_accounts": 
          "estimated_payments": "none", "extension": "no", "prior_year_overpayment_applied": "none", "child_care": False}
 NUMBERS = {"ssn_valid_for_work": True, "spouse.ssn_valid_for_work": True, "credits_disallowed_before": False}
 EIC = {"eic_disallowed_before": False, "eic_child_of_another": False, "main_home_in_us": True}
-HOME = {"can_be_claimed": True, "lived_with_you": True}
+HOME = {"can_be_claimed": True, "lived_with_you": True, "ssn_valid_for_work": True, "supports_self": False,
+        "joint_return": False}
 NO_HELP = {"care_benefits_carried_in": D(0), "care_benefits_not_used": D(0)}
 AOTC = {"half_time_toward_degree": True, "aotc_claimed_four_years": False, "finished_four_years": False, "drug_felony": False}
 SEPARATE = {"spouse_itemizes": False, "community_property_state": False, "spouse_no_income_not_filing": False}
 
 
 def child(born=date(2015, 5, 5), **more):
-    return Dependent(**{"name": "K", "relationship": "child", "born": born, "has_ssn": True, "us_status": True, **more})
+    return Dependent(**{"name": "K", "relationship": "child", "born": born, "has_ssn": True, "us_status": True,
+                        "only_canada_or_mexico": False, **more})
 
 
 def w2(wages, withheld="0", owner="taxpayer", **more):
@@ -180,7 +182,7 @@ def test_the_head_of_a_household_with_two_dependents():
     done = compute_return(facts(
         w2("30000", "1000"), status=HEAD, kids=[child(), mother], married_at_year_end=False, **NUMBERS, **EIC,
         **of("dependent_1", **HOME, lived_with_you_in_us=True),
-        **of("dependent_2", can_be_claimed=True, lived_with_you=False, has_itin_or_atin=True)))
+        **of("dependent_2", can_be_claimed=True, lived_with_you=False, has_itin_or_atin=True, income_under_limit=True, paid_most_support=True)))
     assert some(done, "f1040", "12e", "16", "19", "22", "27a", "28", "34") == (23625, 638, 638, 0, 3261, 1700, 5961)
     assert some(done, "sched_8812", "5", "7", "8", "14", "16a", "16b", "20", "27") == (
         2200, 500, 2700, 638, 2062, 1700, 4125, 1700)
@@ -407,7 +409,7 @@ def test_three_children_and_the_earned_income_credit():
 def test_part_two_b_can_be_the_larger():
     # Wages 4,000: 15% x 1,500 = 225, and 248 + 58 = 306 of Social Security and Medicare tax. The spouse has no number
     # valid for work: no EIC, box 27c; the child tax credit needs only one of the two (Schedule 8812 instructions, p. 1).
-    given = facts(w2("4000"), status=JOINT, kids=[child()] * 3, **{**NUMBERS, "spouse.ssn_valid_for_work": False},
+    given = facts(w2("4000"), status=JOINT, kids=[child()] * 3, **{**NUMBERS, "spouse.ssn_valid_for_work": False, "spouse.has_itin_or_atin": True},
                   **of("each", 3, **HOME, lived_with_you_in_us=True))
     done = compute_return(given)
     assert some(done, "sched_8812", "19", "20", "21", "25", "26", "27") == (1500, 225, 306, 306, 306, 306)
@@ -527,7 +529,8 @@ def test_the_lower_of_two_columns():
 
 
 def test_a_separate_return_and_the_earned_income_credit():
-    kid = {"kids": [child()], **of("each", 1, **HOME, lived_with_you_in_us=True), **NUMBERS, **EIC, **SEPARATE}
+    kid = {"kids": [child()], **of("each", 1, **HOME, lived_with_you_in_us=True), **NUMBERS, **EIC, **SEPARATE,
+           "spouse.resident_all_year": True}
     apart = compute_return(facts(w2("20000", "0"), status=APART, separated_from_spouse=True, **kid))
     assert amounts(apart)["27a"] == 4328 and "mfs_hoh_lived_apart" in apart.boxes["f1040"]  # the flat part, one child
     together = compute_return(facts(w2("20000", "0"), status=APART, separated_from_spouse=False, **kid))
@@ -582,7 +585,6 @@ def test_the_savers_credit():
     ({"spouse.resident_all_year": False}, "spouse_not_resident_all_year"),
     ({"other_items": ["gambling_or_prizes"]}, "item_not_covered"),
     ({"marketplace_insurance": True}, "answer_not_covered"),
-    ({"dependent_1.can_be_claimed": False}, "dependent_cannot_be_claimed"),
     ({"dependent_1.lived_with_you": False}, "child_elsewhere_not_covered"),
     ({"credits_disallowed_before": True}, "credit_after_disallowance_not_covered"),
 ])

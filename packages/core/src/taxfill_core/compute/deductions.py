@@ -15,10 +15,9 @@ from taxfill_core import calc
 from taxfill_core.compute import lines, w2
 from taxfill_core.compute.common import SEPARATE, Work
 from taxfill_core.compute.engine import money
-from taxfill_core.compute.household import can_be_claimed, claimed_elsewhere, considered_age, filer_ssn
+from taxfill_core.compute.household import can_be_claimed, claimed_elsewhere, considered_age, filer_ssn, reached, still_married
 from taxfill_core.compute.investments import Sales
 from taxfill_core.compute.shared import (
-    born_65,
     boxes,
     check_box14_state,
     no_state_tax,
@@ -79,7 +78,7 @@ def _age_boxes(w: Work) -> list[str]:
             counted.append("spouse")
     for person in counted:
         who = "you" if person == "taxpayer" else "spouse"
-        if born_65(w.year, w.says("birth_date", person)):
+        if reached(w, person, 65):
             w.s.tick_born_65(who)
         if w.says("blind", person):
             w.s.tick("f1040", f"12d.{who}_blind")
@@ -95,7 +94,7 @@ def deduction(w: Work, items: dict[str, Decimal], w2s: list[Any]) -> None:
     for person in claimed:
         s.tick(f, f"12a.{'you' if person == 'taxpayer' else 'spouse'}_dependent")
     counted = _age_boxes(w)
-    old = sum(born_65(w.year, w.says("birth_date", p)) for p in counted)
+    old = sum(reached(w, p, 65) for p in counted)
     blind = sum(bool(w.says("blind", p)) for p in counted)
     standard, cited = standard_deduction(w.year, w.status, old, blind, claimed=bool(claimed), earned=s.amount(f, "1z"))
     if forced:
@@ -275,7 +274,6 @@ def schedule_1a(w: Work, w2s: list[Any]) -> None:
     """Tips and overtime on a Form W-2, car loan interest, and the deduction for people 65 or older. None but the car
     loan is open to a separate return, and each needs a Social Security number valid for work."""
     s, a = w.s, "sched_1a"
-    together = w.status != SEPARATE
     coded = s.prints(a, "16a.iii")  # a line for each employer, with what stands in box 12 of its Form W-2: from 2026 on
     tipped = {p: [d for d in w2s if d.owner == p and money(d, "7")] for p in w.people}
     tips, overtime = _coded_pay(w, w2s) if coded else _told_pay(w, w2s, tipped)
@@ -284,9 +282,11 @@ def schedule_1a(w: Work, w2s: list[Any]) -> None:
         car = w.need("car_loan_interest") or Decimal(0)
     if not coded:
         _check_told_pay(w, w2s, tipped, tips, overtime)
-    seniors = [p for p in w.people if born_65(w.year, w.says("birth_date", p))]
-    if not together:
-        if tips or overtime:
+    seniors = [p for p in w.people if reached(w, p, 65)]
+    if (tips or overtime or seniors) and still_married(w):  # Parts II, III and V: a married person files jointly
+        if w.status != SEPARATE:
+            w.note("deductions_need_a_joint_return")
+        elif tips or overtime:
             w.note("tips_and_overtime_not_on_separate_return")
         tips, overtime, seniors = {}, {}, []
     if tips or overtime or seniors:

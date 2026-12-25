@@ -188,7 +188,7 @@ def test_the_additional_child_tax_credit_leaves_the_exempt_pay_out():
     kids = [child(name=n) for n in "ABC"]
     done = compute_return(of_a(
         resident("F-1"), w2("31000", "1900"), status=JOINT, kids=kids, **of("each", 3, **HOME, lived_with_you_in_us=True),
-        **{**NUMBERS, "spouse.ssn_valid_for_work": False}, **CLAIM))
+        **{**NUMBERS, "spouse.ssn_valid_for_work": False, "spouse.has_itin_or_atin": True}, **CLAIM))
     assert some(done, "sched_8812", "16b", "18a", "19", "20", "27") == (5100, 26000, 23500, 3525, 3525)
     assert some(done, "f1040", "16", "28", "34") == (0, 3525, 5425)
 

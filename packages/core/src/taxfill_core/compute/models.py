@@ -64,7 +64,10 @@ class Dependent(_Model):
     relationship: str | None = None
     born: date | None = None
     has_ssn: bool | None = None
-    us_status: bool | None = Field(default=None, description="A U.S. citizen, national or resident.")
+    us_status: bool | None = Field(default=None, description="A U.S. citizen, national or resident, or a resident of Canada or "
+                                                             "Mexico.")
+    only_canada_or_mexico: bool | None = Field(default=None, description="``us_status`` rests on the home in Canada or Mexico "
+                                                                         "alone: a dependent who brings no credit.")
 
 
 class Residency(_Model):
@@ -101,6 +104,7 @@ class ReturnFacts(_Model):
     answers: dict[str, Any] = Field(default_factory=dict)
     unknown: list[str] = Field(default_factory=list)
     notes: list["Note"] = Field(default_factory=list, description="Carried into the computed return.")
+    spouse_died_in_year: bool = False
 
 
 class FactsResult(_Model):
@@ -112,6 +116,7 @@ class FactsResult(_Model):
     offered: list[str] = Field(default_factory=list, description="Keys of questions that may stay open: the return is worked "
                                                                  "without an answer, and a note says what that leaves out.")
     first_year_choice: str | None = Field(default=None, description="residence.FirstYearChoice, for a return that was sent.")
+    statuses: list[str] = Field(default_factory=list, description="The filing statuses the answers so far leave open.")
 
 
 # ── the return ───────────────────────────────────────────────────────────────

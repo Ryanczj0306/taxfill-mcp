@@ -114,6 +114,8 @@ export const returnQuestions = {
   // The couple
   "q.resident_all_year.name": "Your spouse’s tax residency",
   "q.resident_all_year.prompt": "Was your spouse a US citizen or a US tax resident for all of {year}?",
+  "q.resident_all_year.prompt.until_death":
+    "Was your spouse a US citizen or a US tax resident from the start of {year} until the day of death?",
   "q.resident_all_year.help":
     "A tax resident is someone who files like a citizen: a green-card holder, or someone with enough days in the US. If your spouse came, left or changed status during the year, the answer may be no.",
   "q.resident_all_year.why":
@@ -143,13 +145,81 @@ export const returnQuestions = {
   "q.separated_from_spouse.prompt":
     "Did you live apart from your spouse for all of the last six months of {year}, or were you legally separated and apart at the end of the year?",
   "q.separated_from_spouse.why": "Someone who files separately can take some credits only when living apart.",
+  "q.apart_last_six_months.name": "The last six months of the year",
+  "q.apart_last_six_months.prompt":
+    "Was your spouse’s home somewhere else than yours for all of the last six months of {year}?",
+  "q.apart_last_six_months.help":
+    "Answer no if your spouse was only away for a time, for example for work, school, illness or a trip, and was going to come back.",
+  "q.apart_last_six_months.why":
+    "A married parent can count as unmarried for some rules when the spouse did not live in the home.",
+  "q.paid_home_cost.name": "Cost of the home",
+  "q.paid_home_cost.prompt": "Did you pay more than half the cost of keeping up your home in {year}?",
+  "q.paid_home_cost.prompt.dependent":
+    "Did you pay more than half the cost of {name}’s own main home for all of {year}?",
+  "q.paid_home_cost.help":
+    "Count rent or mortgage interest, property tax, insurance, repairs, utilities and food eaten at home. Money from public aid counts as paid by others. Clothing, school, medical care and vacations do not count.",
+  "q.paid_home_cost.help.dependent":
+    "This can also be a home for the elderly. Count rent or mortgage interest, property tax, insurance, repairs, utilities and food eaten there.",
+  "q.paid_home_cost.why":
+    "It decides whether you can use the filing status Head of household or, after the death of a spouse, Qualifying surviving spouse.",
+  "q.spouse_died_on.name": "The day your spouse died",
+  "q.spouse_died_on.prompt": "On which day did your spouse die?",
+  "q.spouse_died_on.help":
+    "Your spouse’s birthday was in the same year. An age counts only if it was reached before the death.",
+  "q.spouse_died_on.why": "Some deductions and credits begin at a certain age.",
+  "q.joint_return_was_open.name": "The year your spouse died",
+  "q.joint_return_was_open.prompt": "Could you have filed a joint return with your spouse for the year of the death?",
+  "q.joint_return_was_open.help":
+    "It does not matter whether you did. The answer is usually yes if you were both US citizens or tax residents for all of that year up to the death, and you did not marry again in it.",
+  "q.joint_return_was_open.why": "The filing status Qualifying surviving spouse needs it.",
 
   // People who depend on you
   "q.can_be_claimed.name": "Whether you can claim someone",
-  "q.can_be_claimed.prompt": "Can you list {name} as your dependent for {year}?",
+  "q.can_be_claimed.prompt": "Can you be the one who lists {name} as a dependent for {year}?",
   "q.can_be_claimed.help":
-    "The main tests: you paid more than half of what {name} costs (for a child who lived with you, it is enough that the child did not pay more than half); {name} is a US citizen or resident, or lives in Canada or Mexico; and nobody else lists {name}. “Who Qualifies as Your Dependent” in the instructions for Form 1040 has all of them.",
-  "q.can_be_claimed.why": "Only a person who meets the tests can bring a credit.",
+    "Answer no if someone else lists {name}, or comes before you. A parent comes before other people. Between two parents, it is the one with whom the child lived longer. Citizenship, income and support do not matter here: where they count, they are asked separately.",
+  "q.can_be_claimed.why": "Only one return can list the same person.",
+  "q.relation.option.aunt_uncle_or_in_law": "Aunt, uncle, stepparent or in-law",
+  "q.relation.option.aunt_uncle_or_in_law.hint": "In-laws are parents, children, brothers and sisters by marriage",
+  "q.relation.option.distant_relative": "Cousin or another relative",
+  "q.lived_all_year.name": "Living with you all year",
+  "q.lived_all_year.prompt": "Did {name} live in your home for all of {year}?",
+  "q.lived_all_year.help":
+    "Time away at school, in hospital or on vacation counts as time at home. Someone who moved in or out during the year did not live there all year.",
+  "q.lived_all_year.why":
+    "A person who is not a close relative can be a dependent only after living with you for the whole year.",
+  "q.placed_by_agency.name": "How the foster child came to you",
+  "q.placed_by_agency.prompt": "Was {name} placed with you by an agency or by a court?",
+  "q.placed_by_agency.help":
+    "A child whom the parents left in your care on their own does not count as a foster child for taxes.",
+  "q.placed_by_agency.why": "Only a foster child who was placed with you counts like your own child.",
+  "q.supports_self.name": "Who pays for the child",
+  "q.supports_self.prompt": "Did {name} pay for more than half of their own support in {year}?",
+  "q.supports_self.help":
+    "Support is food, housing, clothing, school, medical care and the like. A scholarship does not count as money the child paid.",
+  "q.supports_self.why": "Someone who pays most of their own way is not a qualifying child.",
+  "q.joint_return.name": "A joint return with a spouse",
+  "q.joint_return.prompt": "Does {name} file a joint return with a husband or wife for {year}?",
+  "q.joint_return.help":
+    "Answer no for someone who is not married. Also answer no if the couple files only to get withheld tax back, and neither of them would owe tax on a separate return.",
+  "q.joint_return.why": "Someone who files a joint return is usually not a dependent.",
+  "q.income_under_limit.name": "Own income under the limit",
+  "q.income_under_limit.prompt": "Was {name}’s own income in {year} less than {limit}?",
+  "q.income_under_limit.help":
+    "Count all income that is not free of tax, such as pay, interest, rent and the taxable part of a pension. Social Security benefits often do not count.",
+  "q.income_under_limit.why": "Apart from your own qualifying child, a dependent must have less income than this.",
+  "q.paid_most_support.name": "Who pays for the person",
+  "q.paid_most_support.prompt": "Did you pay for more than half of {name}’s support in {year}?",
+  "q.paid_most_support.help":
+    "Support is food, housing, clothing, medical care and the like. What {name} paid counts too, and so does help from others and from the state. If several of you share the support and nobody pays more than half, answer yes only if the others agree in writing that you list this person (Form 2120).",
+  "q.paid_most_support.why": "Apart from your own qualifying child, a dependent is someone whom you mostly support.",
+  "q.released_to_other_parent.name": "Agreement with the other parent",
+  "q.released_to_other_parent.prompt":
+    "Do you let the other parent list {name} for {year}, with Form 8332 or a similar signed statement?",
+  "q.released_to_other_parent.help":
+    "This is for parents who are divorced or separated, or who lived apart for the last six months of the year.",
+  "q.released_to_other_parent.why":
+    "You then lose the child tax credit, but the child can still count for your filing status and for other credits.",
   "q.relation.name": "Relationship",
   "q.relation.prompt": "How is {name} related to you?",
   "q.relation.why": "Some credits are only for children and close relatives.",
@@ -162,7 +232,6 @@ export const returnQuestions = {
   "q.relation.option.niece_or_nephew": "Child of a brother or sister",
   "q.relation.option.parent": "Parent",
   "q.relation.option.grandparent": "Grandparent",
-  "q.relation.option.other_relative": "Another relative",
   "q.relation.option.other": "Not related",
   "q.lived_with_you.name": "Living with you",
   "q.lived_with_you.prompt": "Did {name} live with you for more than half of {year}?",
@@ -178,12 +247,16 @@ export const returnQuestions = {
   "q.permanently_disabled.help":
     "It means being unable to do any substantial work, with a doctor’s view that this has lasted or will last at least a year, or can lead to death.",
   "q.permanently_disabled.why": "Age limits for a child do not apply then.",
-  "q.has_itin_or_atin.name": "Tax number of a dependent",
+  "q.has_itin_or_atin.name": "US tax number",
   "q.has_itin_or_atin.prompt":
-    "Does {name} have an ITIN or ATIN, or was one applied for by the due date of the {year} return?",
+    "Do you have a US tax number of any kind, or did you apply for one by the due date of the {year} return?",
+  "q.has_itin_or_atin.prompt.spouse":
+    "Does your spouse have a US tax number of any kind, or was one applied for by the due date of the {year} return?",
+  "q.has_itin_or_atin.prompt.dependent":
+    "Does {name} have a US tax number of any kind, or was one applied for by the due date of the {year} return?",
   "q.has_itin_or_atin.help":
-    "An ITIN is a tax number for people who cannot get a Social Security number. An ATIN is for a child being adopted. Do not enter the number itself.",
-  "q.has_itin_or_atin.why": "Without a number there is no credit for the person.",
+    "A Social Security number counts here even if it is not valid for work. So does an ITIN, the tax number for people who cannot get a Social Security number, and for a child being adopted an ATIN. Do not enter the number itself.",
+  "q.has_itin_or_atin.why": "Without a number, some credits are lost.",
   "q.unlisted_child.name": "A child who is not on your list",
   "q.unlisted_child.prompt":
     "Did a child live with you for more than half of {year} who is not on your list of dependents?",

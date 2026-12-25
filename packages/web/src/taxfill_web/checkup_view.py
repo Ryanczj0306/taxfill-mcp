@@ -180,8 +180,8 @@ def preview(read: FiledReturn) -> dict[str, Any]:
 
 # ── the questions ────────────────────────────────────────────────────────────
 def _question(q: ReturnQuestion) -> dict[str, Any]:
-    out = q.model_dump(mode="json", exclude={"treaty", "year", "problem", "note"})
-    for name in ("year", "problem", "note"):
+    out = q.model_dump(mode="json", exclude={"treaty", "year", "problem", "note", "variant", "amount"})
+    for name in ("year", "problem", "note", "variant", "amount"):
         if getattr(q, name) is not None:
             out[name] = getattr(q, name)
     if q.treaty is not None:

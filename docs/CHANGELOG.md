@@ -519,6 +519,23 @@ person checks, signs and files.
   `other_state_local_taxes`, and New York's insurance unless the insurer is NYSIF; its description says so now.
   `intake_checklist` tells nonresidents too that a contribution to a state's disability or leave fund counts on Schedule A
   (Form 1040-NR).
+- **Family: the web app now asks for the whole official test of a filing status, a dependent and a credit.** Until 2026-12-25 some
+  questions named only a part of it, so an honest answer could lead to a wrong tax on a 2025 return or in the 2026 estimate:
+  - *Head of household* came from a yes to "a home for a child or relative". It now follows from the people on the list: who
+    lived with you, who paid for the home, and who can be claimed. With a mother abroad, a brother in his own flat or a partner,
+    the status is Single: with $98,000 of wages in 2025 a tax of $13,015, about $1,900 more than was shown.
+  - *A widowed person* got the rates of a couple with a dependent who is not their child. Only a child or stepchild opens that status.
+  - *A dependent* who only lives in Canada or Mexico brought the credit of $500. It is for citizens, nationals and tax residents.
+    Own income, support, a joint return, and the placement of a foster child are now asked where they can matter.
+  - *A child's Social Security number* that came after the due date, or that is not valid for work, brought the child tax credit
+    and the earned income credit (EIC).
+  - *Married to a nonresident, and head of household:* the deductions for tips, overtime and seniors, and the credits for care,
+    education and low income, were given although the law still sees a married person.
+  - *A spouse who died before turning 65* counted as 65, by the year of birth alone. The day is now asked for when it decides.
+  - *A spouse who died after the end of the year* made somebody single who was married for the whole year.
+
+  What to do: open the check again. It works everything out anew and asks what is missing. Somebody without a family is asked
+  nothing more. A profile that an AI agent wrote keeps its answers: there `hoh_qualifying_person` was always the whole test.
 
 ### Not in this release
 

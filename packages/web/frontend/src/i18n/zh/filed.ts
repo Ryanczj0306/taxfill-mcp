@@ -139,6 +139,8 @@ export const filed: Record<keyof typeof english, string> = {
   "questions.note.joint_return_not_open": "这里没有“夫妻合报”。按你的回答，到年底时你们两位都不是美国公民，也不是税务居民，这样的夫妻一般不能合报。",
   "questions.note.joint_return_needs_choice":
     "你们当中有一位不是全年都是税务居民。这种情况下，要双方签字作一项选择（税法第 6013 条）才能合报，而且两个人在全世界的收入都要算进来。TaxFill 不计算这种报税表。",
+  "questions.note.head_of_household_not_open":
+    "“户主（Head of household）”不在这个列表里。它要求：税法上算未婚，家里一半以上的开支由你承担，并且有一个符合条件的孩子或近亲。按你的回答，其中有一项不满足。",
   "questions.none_help": "之后如果你改了回答或文件，可能会出现新的问题。",
   "questions.with_unknown": "计算需要的问题里，有的你选了“我不知道”",
   "questions.unknown_help": "选了“我不知道”的问题，计算时没有可用的答案，所以暂时没有新的数字。其他检查仍然可以做，查清楚以后随时可以回来填。",

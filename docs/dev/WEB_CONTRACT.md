@@ -248,7 +248,7 @@ W-2 shows code W. The page adds `running` to `marital_status` itself while `year
 | `visa_periods` | `[{"status": "F-1", "activity": "student" or null, "start": date, "end": date or null}]` |
 | `presence` | `{"trips": [{"left": date, "returned": date or null}], "no_trips": bool, "day_counts": {"2024": 300}}`; `computed`: `{"2025": {"days": 351 or null, "first_day": date or null, "source": "trips", "stated", "recorded", "before_entry" or null, "from_trips": 351 or null, "through": date or null}}` |
 | `state_periods` | `{"lived": [{"state", "start", "end"}], "worked": [{"state", "start", "end", "remote", "employer_state"}], "no_us_home": bool, "no_us_work": bool}` |
-| `dependents` | `[{"name", "relationship", "born", "has_ssn", "us_status"}]`, `[]` for none |
+| `dependents` | `[{"name", "relationship", "born", "has_ssn", "us_status"}]`, `[]` for none; `us_status` is `us`, `canada_mexico`, `no` or null. An old yes that did not say which reads as null |
 | `filed_forms` | `{"2024": "1040" or "1040-NR" or "dual_status" or "1040_with_6013_election" or "not_filed" or "unknown"}` |
 
 Presence: from the first entry onward a person is in the US except for the trips. The day of leaving and the day of
@@ -276,7 +276,7 @@ shows an id it does not know with a general text.
 |---|---|
 | `status` | `us_status` (choice: `citizen`, `green_card`, `neither`), `green_card_since`, `citizenship` (taxpayer; also with a green card that came during or after a time on a visa, when a treaty can still matter), `ever_in_us` (spouse, yes_no), `visa_periods` |
 | `presence` | `first_entry` (date), `presence`, `first_day_present` (date, when the trips do not settle it and whenever the conclusion names it as missing) |
-| `household` | `name`, `birth_date`, `marital_status` (choice: `married`, `unmarried`, `widowed`), `lived_apart`, `spouse_death_year`, `home_for_child`, `home_for_relative`, `dependents`, `child_care`, `other_filers`; for the spouse `name`, `birth_date` (where the calculator can need it: a joint return, a separate return with a spouse without income, a spouse who died in the year), then the `status` and `presence` questions in their own steps |
+| `household` | `name`, `birth_date`, `marital_status` (choice: `married`, `unmarried`, `widowed`), `lived_apart`, `spouse_death_year`, `dependents`, `child_care`, `other_filers`; for the spouse `name`, `birth_date` (where the calculator can need it: a joint return, a separate return with a spouse without income, a spouse who died in the year), then the `status` and `presence` questions in their own steps |
 | `states` | `state_periods` |
 | `documents` | `marketplace_insurance`, `foreign_accounts` (yes_no), and the text questions of deductions and payments (`itemizable_items`, `estimated_payments`, `extension`, ...) that the documents raise; the word "none" is an answer |
 | `earlier` | `filed_forms` |
@@ -609,7 +609,7 @@ Rules
 - More problem codes: `alternative_minimum_tax_not_covered`, `care_benefits_on_separate_return_not_covered`,
   `care_benefits_over_limit_not_covered {person}`, `care_for_unlisted_person_not_covered`, `child_elsewhere_not_covered
   {person}`, `child_unearned_income_tax_not_covered`, `community_property_not_covered`,
-  `credit_after_disallowance_not_covered`, `dependent_cannot_be_claimed {person}`, `dividend_adjustments_not_covered`,
+  `credit_after_disallowance_not_covered`, `dividend_adjustments_not_covered`,
   `foreign_account_income_not_covered`, `foreign_trust_not_covered`, `gifts_of_property_not_covered`,
   `gifts_over_limit_not_covered`, `interest_adjustments_not_covered`, `itemized_deductions_not_covered`,
   `mortgage_interest_limit_not_covered`, `negative_amount {document_id, box}`, `nondividend_over_basis_not_covered`,
@@ -617,7 +617,16 @@ Rules
   `sales_not_covered {documents}`, `schedule_b_not_covered`, `separated_spouse_care_not_covered`,
   `spouse_not_resident_all_year`, `student_or_disabled_spouse_not_covered {person}`, `tips_beyond_box_7_not_covered
   {person}`, `tips_over_wage_base_not_covered {person}`, `too_many_payers_not_covered`, `unlisted_child_not_covered`.
-- More note codes: `capital_loss_left_for_next_year {short_term, long_term}`, `care_provider_needed`,
+- **People on the list** (`compute/people.py`): each is a qualifying child, a qualifying relative or no dependent, by the tests of
+  the Instructions for Form 1040 (2025), pp. 17-21. The tests are asked one by one, and only of those whom they can concern. Who
+  fails one is left out with the note `not_a_dependent {person, question}`; the rows of the form number the rest, so row 1 of
+  the form can be `dependent_2`. The status Head of household and Qualifying surviving spouse follow from the same people and
+  `paid_home_cost`. The two old profile answers about a home count as the whole test only in a profile that the questionnaire
+  did not write.
+- **Head of household beside a nonresident spouse** is still married for tips, overtime, seniors, care and education.
+- More note codes: `capital_loss_left_for_next_year {short_term, long_term}`, `care_credit_needs_a_joint_return`,
+  `care_provider_needed`, `credits_need_a_tax_number {person}`, `deductions_need_a_joint_return`,
+  `education_credits_need_a_joint_return`, `eic_spouse_was_nonresident`, `not_a_dependent {person, question}`,
   `care_statement_needed`, `child_credit_income_too_high`, `dependents_statement_needed`,
   `education_credits_income_too_high`, `education_credits_not_on_separate_return`, `fbar_due`, `form_8938_not_checked`,
   `niit_state_tax_not_deducted`, `sales_tax_not_considered`, `schedule_eic_needed`, `scholarship_more_than_tuition
@@ -1203,7 +1212,9 @@ would read is a link, and 409 `answers_damaged` when the answers or `meta.json` 
   `body.history.payments.N.paid_on`. Amounts about a document that was deleted are dropped with it.
 - `ReturnQuestion`: `{id, person, control: "yes_no" | "money" | "choice" | "items" | "amounts" | "date", options, state: "open" |
   "unknown" | "answered", value, needed, optional, documents, year?, treaty?: {country, citations}, problem?:
-  "facts_contradict" | "answer_not_readable", note?: "joint_return_needs_choice" | "joint_return_not_open" | "used_on_return"}`. `person` is sent
+  "facts_contradict" | "answer_not_readable", note?: "joint_return_needs_choice" | "joint_return_not_open" |
+  "head_of_household_not_open" | "used_on_return", variant?: "until_death", amount?}`. `variant` is another wording
+  (`resident_all_year` of a spouse who died in the year), `amount` what the question compares with (`income_under_limit`). `person` is sent
   back as it is: a person, `dependent_N`, a document id, or
   two ids joined by "+". Needed ones first, in the calculator's order; what was answered stays, to be changed.
 - `optional`: the return is worked without an answer, and a note of the calculator says what that leaves out. Such a question

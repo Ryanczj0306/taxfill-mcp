@@ -95,7 +95,7 @@ test("a joint return with a spouse who was never here is offered, with what it t
     await open();
     const status = within(await card("q.filing_status.prompt"));
     expect(status.getByText(say("questions.note.joint_return_needs_choice"))).toBeVisible();
-    expect(status.getAllByRole("radio")).toHaveLength(3);
+    expect(status.getAllByRole("radio")).toHaveLength(2);
     expect(status.queryByRole("radio", { checked: true })).toBeNull();
     cleanup();
     forgetReturnQuestions();
@@ -410,7 +410,7 @@ test("the filing status on the return is named among the options, and not picked
     const status = within(await card("q.filing_status.prompt"));
     const options = status.getAllByRole("radio");
     const same = say("questions.same_as_filed", { name: say("q.filing_status.option.married_filing_separately") });
-    expect(options.map((radio) => radio.closest("label")!.textContent!.startsWith(same))).toEqual([false, true, false]);
+    expect(options.map((radio) => radio.closest("label")!.textContent!.startsWith(same))).toEqual([false, true]);
     for (const radio of options) expect(radio).not.toBeChecked();
     cleanup();
     forgetReturnQuestions();
@@ -603,7 +603,7 @@ test("every question the calculator can ask has complete words for each kind of 
     const words = makeWords(t as never, lang, { id: "r_1", year: 2025, documents: [{ id: "d_1", kind: "W-2", payer: "Example LLC", owner: "taxpayer" }, { id: "d_2", kind: "W-2", payer: "Sample Inc", owner: "taxpayer" }] });
     for (const id of ids)
       for (const person of ["taxpayer", "spouse", "dependent_1", "d_1"]) {
-        const { prompt, say: part } = sayQuestion(t as never, words, question({ id, person, year: 2025, documents: ["d_1", "d_2"] }));
+        const { prompt, say: part } = sayQuestion(t as never, words, question({ id, person, year: 2025, documents: ["d_1", "d_2"], amount: "5200.00" }));
         for (const text of [prompt, part("help"), part("why")]) expect(text ?? "", `${lang} ${id} ${person}`).not.toMatch(/\{\w+\}/);
         expect(prompt).not.toBe(t("q.other.prompt", { id }));
       }

@@ -127,8 +127,6 @@ export const checkup = {
     "Someone can claim you as a dependent, so you cannot list dependents yourself. Look at both answers again.",
   "problem.claimed_as_dependent_not_covered":
     "A nonresident who someone else can claim as a dependent has a rule of their own, and TaxFill does not work it out.",
-  "problem.dependent_cannot_be_claimed":
-    "You said that {person} cannot be your dependent. Take this person off the list of dependents, so that the return does not count them.",
   "problem.age_65_not_covered":
     "For someone aged 65 or older, this kind of return has an extra deduction that TaxFill does not work out.",
   "problem.unlisted_child_not_covered":
@@ -294,6 +292,18 @@ export const checkup = {
     "Someone claims you as a dependent, so you cannot take the education credits. The person who claims you may be able to.",
   "note.education_credits_not_on_separate_return":
     "Education credits are not allowed on a separate return of a married person.",
+  "note.care_credit_needs_a_joint_return":
+    "The child care credit is only for unmarried people and for couples on a joint return. Your spouse was a nonresident. That can open the filing status Head of household, but not this credit, so it is left out.",
+  "note.education_credits_need_a_joint_return":
+    "The education credits are not open to you, because your spouse was a nonresident and you do not file a joint return.",
+  "note.deductions_need_a_joint_return":
+    "The deductions for tips, overtime and people aged 65 or older are 0 here. A married person gets them only on a joint return, and Head of household does not change that.",
+  "note.eic_spouse_was_nonresident":
+    "The earned income credit (EIC) is left out, because your spouse was a nonresident and you do not file a joint return.",
+  "note.credits_need_a_tax_number":
+    "The credits for children and other dependents are left out, because by your answers {person} has no US tax number and did not apply for one in time.",
+  "note.not_a_dependent":
+    "By your answers, {person} is not your dependent this year and is left out of that list. The answer that decides it: {question}.",
   "note.fbar_due":
     "Your accounts outside the US came to more than $10,000. Send the FBAR (FinCEN Form 114) online, separately from the return. The return also asks for the country (Schedule B, line 7b).",
   "note.form_8938_not_checked":

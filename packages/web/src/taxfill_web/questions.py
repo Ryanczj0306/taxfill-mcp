@@ -463,6 +463,7 @@ def _write_first_day(f: Facts, p: Person, value: Any) -> None:
 
 
 # ── household ────────────────────────────────────────────────────────────────
+US_OF_DEPENDENT = ("us", "canada_mexico", "no")
 RELATIONSHIPS = ("child", "stepchild", "foster_child", "grandchild", "sibling", "parent", "grandparent", "other_relative",
                  "other")
 
@@ -472,7 +473,7 @@ def married(f: Facts) -> bool:
 
 
 def _died_in_year(f: Facts) -> bool:
-    return f.value("household", "marital_status") == "widowed" and f.value("household", "spouse_death_year") == f.year
+    return f.value("household", "marital_status") == "widowed" and (f.value("household", "spouse_death_year") or 0) >= f.year
 
 
 def _spouse_age(f: Facts, p: Person) -> bool:
@@ -485,17 +486,12 @@ def _spouse_age(f: Facts, p: Person) -> bool:
             or told.get("taxpayer.spouse_no_income_not_filing") is True or bool(f.value(*at(p, "identity", "dob"))))
 
 
-def _home_for_relative(f: Facts, p: Person) -> bool:
-    """Head of household is open to the unmarried, and with a dependent also to someone widowed before the year."""
-    marital = f.value("household", "marital_status")
-    return marital == "unmarried" or (
-        marital == "widowed" and not _died_in_year(f) and bool(f.get("household", "dependents")))
-
-
 def _shown_dependent(row: Mapping[str, Any]) -> dict[str, Any]:
-    us = row.get("is_us_citizen_national_or_resident")
+    us, only = row.get("is_us_citizen_national_or_resident"), row.get("only_resident_of_canada_or_mexico")
+    # Yes without the second fact is an answer to the question as it was: both in one. It is open again.
     return {"name": row.get("name"), "relationship": row.get("relationship"), "born": row.get("dob"),
-            "has_ssn": row.get("has_ssn"), "us_status": None if us is None else "yes" if us else "no"}
+            "has_ssn": row.get("has_ssn"),
+            "us_status": "no" if us is False else None if us is None or only is None else "canada_mexico" if only else "us"}
 
 
 def _read_dependents(f: Facts, p: Person) -> Any:
@@ -513,13 +509,18 @@ def _write_dependents(f: Facts, p: Person, value: Any) -> None:
         relationship, us = row.get("relationship"), row.get("us_status")
         if relationship is not None and relationship not in (*RELATIONSHIPS, *(r.get("relationship") for r in stored)):
             raise invalid(i, "relationship")
-        if us not in (None, "yes", "no"):
+        if us not in (None, *US_OF_DEPENDENT):
             raise invalid(i, "us_status")
+        name = _read_text(row.get("name"), i, "name")
+        # The answer from when both were one question is kept as it is until the question is answered again.
+        before = us is None and any(r.get("name") == name and _shown_dependent(r)["us_status"] is None
+                                    and r.get("is_us_citizen_national_or_resident") for r in stored)
         new.append({
-            "name": _read_text(row.get("name"), i, "name"), "relationship": relationship,
+            "name": name, "relationship": relationship,
             "dob": None if row.get("born") is None else _read_date(row["born"], i, "born", high=f.today),
             "has_ssn": None if row.get("has_ssn") is None else _read_bool(row["has_ssn"], i, "has_ssn"),
-            "is_us_citizen_national_or_resident": None if us is None else us == "yes",
+            "is_us_citizen_national_or_resident": True if before else None if us is None else us != "no",
+            "only_resident_of_canada_or_mexico": None if us in (None, "no") else us == "canada_mexico",
         })
     f.put(("household", "dependents"), _merge_rows(stored, new, ("name",)))
 
@@ -879,9 +880,6 @@ def _build() -> tuple[Question, ...]:
         asked_yes,
         Question("spouse_death_year", own, "household", "integer", *_leaf("household", "spouse_death_year", read=_death_year),
                  ("household.spouse_death_year",), _marital("widowed"), limits=lambda f: (f.year - 100, f.today.year)),
-        _yes("home_for_child", "household", "maintained_home_for_dependent_child",
-             "household.maintained_home_for_dependent_child", _marital("widowed")),
-        _yes("home_for_relative", "household", "hoh_qualifying_person", "household.hoh_qualifying_person", _home_for_relative),
         Question("dependents", own, "household", "dependents", _read_dependents, _write_dependents,
                  ("household.dependents", "household.dependents[].dob", "household.dependents[].has_ssn"),
                  _marital(*marital), RELATIONSHIPS,
@@ -925,6 +923,8 @@ LATER: dict[str, tuple[str, str]] = {
 }
 # Shown elsewhere than as a question: the documents page, or the conclusion itself.
 SHOWN_ELSEWHERE: dict[str, str] = {
+    "household.hoh_qualifying_person": "the calculator asks each part of the test, of whom it can concern",
+    "household.maintained_home_for_dependent_child": "the same",
     "income_documents.inventory": "the documents page",
     "residency.facts_check": "conclusion: reason codes and `missing`",
     "residency.dual_status_handoff": "conclusion: `limits`",

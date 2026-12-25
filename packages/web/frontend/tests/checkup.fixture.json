@@ -37,9 +37,6 @@
    "claimed_as_dependent_not_covered": [],
    "community_property_not_covered": [],
    "credit_after_disallowance_not_covered": [],
-   "dependent_cannot_be_claimed": [
-    "person"
-   ],
    "dependents_not_covered": [],
    "dependents_of_a_dependent_not_covered": [],
    "dividend_adjustments_not_covered": [],
@@ -207,10 +204,15 @@
     "long_term",
     "short_term"
    ],
+   "care_credit_needs_a_joint_return": [],
    "care_provider_needed": [],
    "care_statement_needed": [],
    "child_credit_income_too_high": [],
    "closer_connection_not_considered": [],
+   "credits_need_a_tax_number": [
+    "person"
+   ],
+   "deductions_need_a_joint_return": [],
    "deductions_not_allowed_for_nonresident": [],
    "dependents_not_allowed_for_nonresident": [],
    "dependents_statement_needed": [],
@@ -223,9 +225,11 @@
    ],
    "education_credit_not_open": [],
    "education_credits_income_too_high": [],
+   "education_credits_need_a_joint_return": [],
    "education_credits_need_a_work_number": [],
    "education_credits_not_for_a_dependent": [],
    "education_credits_not_on_separate_return": [],
+   "eic_spouse_was_nonresident": [],
    "employer_number_needed": [
     "form",
     "lines"
@@ -267,6 +271,10 @@
    ],
    "niit_state_tax_not_deducted": [],
    "no_net_gain": [],
+   "not_a_dependent": [
+    "person",
+    "question"
+   ],
    "one_employer_withheld_too_much_social_security": [
     "document_id"
    ],
@@ -1082,6 +1090,12 @@
    "stored": true
   },
   {
+   "id": "apart_last_six_months",
+   "control": "yes_no",
+   "options": [],
+   "stored": true
+  },
+  {
    "id": "birth_date",
    "control": "date",
    "options": [],
@@ -1382,6 +1396,12 @@
    "stored": false
   },
   {
+   "id": "income_under_limit",
+   "control": "yes_no",
+   "options": [],
+   "stored": true
+  },
+  {
    "id": "interest_adjustments",
    "control": "yes_no",
    "options": [],
@@ -1432,8 +1452,26 @@
    "stored": true
   },
   {
+   "id": "joint_return",
+   "control": "yes_no",
+   "options": [],
+   "stored": true
+  },
+  {
+   "id": "joint_return_was_open",
+   "control": "yes_no",
+   "options": [],
+   "stored": true
+  },
+  {
    "id": "last_pay_day",
    "control": "date",
+   "options": [],
+   "stored": true
+  },
+  {
+   "id": "lived_all_year",
+   "control": "yes_no",
    "options": [],
    "stored": true
   },
@@ -1585,6 +1623,18 @@
    "stored": true
   },
   {
+   "id": "paid_home_cost",
+   "control": "yes_no",
+   "options": [],
+   "stored": true
+  },
+  {
+   "id": "paid_most_support",
+   "control": "yes_no",
+   "options": [],
+   "stored": true
+  },
+  {
    "id": "parent_alive",
    "control": "yes_no",
    "options": [],
@@ -1605,6 +1655,12 @@
   },
   {
    "id": "permanently_disabled",
+   "control": "yes_no",
+   "options": [],
+   "stored": true
+  },
+  {
+   "id": "placed_by_agency",
    "control": "yes_no",
    "options": [],
    "stored": true
@@ -1639,9 +1695,16 @@
     "niece_or_nephew",
     "parent",
     "grandparent",
-    "other_relative",
+    "aunt_uncle_or_in_law",
+    "distant_relative",
     "other"
    ],
+   "stored": true
+  },
+  {
+   "id": "released_to_other_parent",
+   "control": "yes_no",
+   "options": [],
    "stored": true
   },
   {
@@ -1695,6 +1758,12 @@
    "stored": true
   },
   {
+   "id": "spouse_died_on",
+   "control": "date",
+   "options": [],
+   "stored": true
+  },
+  {
    "id": "spouse_itemizes",
    "control": "yes_no",
    "options": [],
@@ -1721,6 +1790,12 @@
   {
    "id": "student_wages_on_w2",
    "control": "money",
+   "options": [],
+   "stored": true
+  },
+  {
+   "id": "supports_self",
+   "control": "yes_no",
    "options": [],
    "stored": true
   },
@@ -4126,6 +4201,7 @@
   "documents"
  ],
  "question_notes": [
+  "head_of_household_not_open",
   "joint_return_needs_choice",
   "joint_return_not_open",
   "used_on_return"

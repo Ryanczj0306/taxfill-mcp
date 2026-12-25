@@ -61,7 +61,6 @@ from taxfill_core.extract import DOC_SPECS
 from taxfill_core.file_and_pay import _plus_years, _refund_window_anchor, _refund_window_expiry
 from taxfill_core.form_1040x import form_1040x
 from taxfill_core.form_1040x_nr import amend_1040nr
-from taxfill_core.intake import _married_for_year  # private in core: who counts as married for the year
 from taxfill_core.knowledge import Citation
 from taxfill_core.presence import counted_to
 from taxfill_core.read_return import COUNT_LINES, KEY_LINES, PARENTHESES_LINES, FiledForm, FiledReturn
@@ -448,6 +447,7 @@ class CheckupFacts(_Model):
     choice_sent: residence.FirstYearChoice | None = Field(
         default=None, description="What the return that was sent did about it; None: not known, or no such choice.")
     offered: list[str] = Field(default_factory=list, description="As in FactsResult.")
+    open_statuses: list[str] = Field(default_factory=list, description="``statuses`` of FactsResult.")
 
 
 class TaxPayment(_Model):
@@ -747,7 +747,7 @@ def known_facts(ws: Workspace, *, today: date | None = None) -> CheckupFacts:
     with ws.locked():
         result = facts_from_workspace(ws, today=today, sent=_sent(ws))
         out = CheckupFacts(year=ws.year, facts=result.facts, problems=result.problems, offered=result.offered,
-                           choice_sent=result.first_year_choice)
+                           open_statuses=result.statuses, choice_sent=result.first_year_choice)
         if any(p.code in ("year_not_covered", "year_not_over") for p in result.problems):
             return out
         profile = Profile.model_validate(ws.load_profile() or {})
@@ -756,7 +756,7 @@ def known_facts(ws: Workspace, *, today: date | None = None) -> CheckupFacts:
         out.spouse = residence.spouse_residency(profile, interview, ws.year)
         out.choice_continues = residence.choice_continues(profile, interview, ws.year, out.residency)
         marital = profile.household.marital_status if profile.household is not None else None
-        out.married = _married_for_year(profile, ws.year) if answered(marital) else None
+        out.married = residence.married_for_year(profile, ws.year) if answered(marital) else None
         said = (interview.get("return_answers") or {}).get(CHOICE)
         out.first_year_choice = residence.choice_left(said if said in ("make", "do_not_make") else None, out.choice_sent)
         try:

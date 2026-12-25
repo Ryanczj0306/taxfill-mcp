@@ -22,9 +22,10 @@ __all__ = ["ANSWERS", "JOINT", "QUESTIONS", "RELATIONS", "SEPARATE", "Work"]
 JOINT = "married_filing_jointly"
 SEPARATE = "married_filing_separately"
 
-# The relationships the questionnaire offers, and the one it cannot tell apart: a child of a brother or sister.
+# The relationships the questionnaire offers, and those it cannot tell apart. "Another relative" is two: an aunt, uncle,
+# stepparent or in-law need not live with the filer, a cousin has to all year (Instructions for Form 1040 (2025), p. 19).
 RELATIONS = ("child", "stepchild", "foster_child", "grandchild", "sibling", "niece_or_nephew", "parent", "grandparent",
-             "other_relative", "other")
+             "aunt_uncle_or_in_law", "distant_relative", "other")
 
 _ANY = (True, False)
 _NOTHING = (Decimal("0.00"),)
@@ -38,7 +39,12 @@ def _q(id_: str, neutral: tuple[Any, ...] = _ANY, **more: str) -> Question:
 # the dependents. A neutral answer changes no return that does not ask.
 QUESTIONS: tuple[Question, ...] = (
     # the couple
-    _q("resident_all_year", (True,)),           # spouse: a U.S. citizen or resident for all of the year
+    _q("resident_all_year"),                    # spouse: a U.S. citizen or resident for all of the year
+    Question("spouse_died_on", "date"),         # in the tax year, where an age hangs on the day
+    _q("apart_last_six_months"),                # the spouse was not in the home from July to December
+    # keeping up a home
+    _q("paid_home_cost"),                       # more than half; dependent: of a parent's own home, all year
+    _q("joint_return_was_open"),                # in the year the spouse died
     _q("married_at_year_end"),                  # head of household
     _q("spouse_itemizes", (False,)),            # separate returns
     _q("community_property_state", (False,)),   # lived in one while married, on a return without the spouse
@@ -49,8 +55,15 @@ QUESTIONS: tuple[Question, ...] = (
     Question("relation", "choice", RELATIONS, RELATIONS),
     _q("lived_with_you"),                       # more than half the year; school and illness count as home
     _q("lived_with_you_in_us"),
+    _q("lived_all_year"),
+    _q("placed_by_agency"),                     # a foster child, by an agency or a court
+    _q("supports_self"),                        # paid more than half of the own support
+    _q("joint_return"),                         # files one, and not only for a refund of withheld tax
+    _q("income_under_limit"),
+    _q("paid_most_support"),
+    _q("released_to_other_parent"),             # Form 8332, or the like
     _q("permanently_disabled"),
-    _q("has_itin_or_atin"),
+    _q("has_itin_or_atin"),                     # any number for taxes by the due date; also of a filer
     _q("unlisted_child", (False,)),             # a child who lived there and is not among the dependents
     _q("credits_disallowed_before", (False,)),  # child tax credit or American opportunity credit: Form 8862
     # interest, dividends, sales
@@ -105,6 +118,7 @@ class Work:
         self.year = facts.year
         self.form = "f1040" if facts.form == "1040" else "f1040nr"  # the return itself, for a part that both forms have
         self.status = facts.filing_status
+        self.home_child = False  # an own child at home, dependent or released: household.dependents
         self.joint = facts.filing_status == JOINT
         self.people: tuple[str, ...] = ("taxpayer", "spouse") if self.joint else ("taxpayer",)
         self.law = law(facts.year)

@@ -15,7 +15,7 @@ from taxfill_core import calc
 from taxfill_core.compute.common import SEPARATE, Work
 from taxfill_core.compute.deductions import child_rule
 from taxfill_core.compute.engine import money
-from taxfill_core.compute.household import Member, can_be_claimed, claimed_elsewhere, dependent_taxpayer, filer_ssn
+from taxfill_core.compute.household import Member, can_be_claimed, claimed_elsewhere, dependent_taxpayer, filer_ssn, reached, still_married
 from taxfill_core.compute.shared import boxes, check_savers_credit, eic_age, eic_in_reach
 from taxfill_core.compute.sheet import Sheet, answer, box, line
 
@@ -90,10 +90,18 @@ def care_benefits(w: Work, members: list[Member], w2s: list[Any]) -> Care:
         if paid and w.need("separated_from_spouse"):
             w.refuse("separated_spouse_care_not_covered")
         return care
+    if still_married(w):  # head of household by a nonresident spouse alone: married for this credit
+        if received:
+            w.refuse("care_benefits_on_separate_return_not_covered")
+        w.note("care_credit_needs_a_joint_return")
+        return care
     for m in members:
         # "Under age 13" on the day of the care: a child who turned 13 in the year counts until then.
         young = m.age < 13 or m.age == 13 and (m.born.month, m.born.day) != (1, 1)
-        if m.lived_with_you and (young or w.need("unable_to_care_for_self", m.person)):
+        # "Your qualifying child who is your dependent and who was under age 13", or whom the other parent claims by Form 8332;
+        # at any other age or as another relative only somebody unable to care for themselves (Instructions for Form 2441, p. 1).
+        if m.lived_with_you and (m.dependent or m.released) and (
+                young and m.qualifying or w.need("unable_to_care_for_self", m.person)):
             care.people.append(m)
             care.cost[m.person] = w.need("care_expenses", m.person) or Decimal(0)
     if paid and not any(care.cost.values()) and all(w.says("care_expenses", m.person) is not None for m in care.people):
@@ -229,12 +237,17 @@ def care_credit(w: Work, care: Care, w2s: list[Any]) -> None:
 def education(w: Work, members: list[Member]) -> None:
     """Both education credits: the nonrefundable part on Schedule 3 line 3, the refundable part on Form 1040 line 29."""
     s, form = w.s, "f8863"
+    members = [m for m in members if m.dependent]
     students = [*w.people, *(m.person for m in members)]
     forms = w.docs("1098-T")
     if not (w.ticked("education_costs") or forms or any(w.dollars("education_expenses", p) for p in students)):
         return
     if w.status == SEPARATE:
         return w.note("education_credits_not_on_separate_return")
+    # "You, or your spouse, were a nonresident alien for any part of 2025 and the nonresident alien did not elect to be treated
+    # as a resident alien": Instructions for Form 1040 (2025), p. 115. Only a joint return makes that choice.
+    if not w.joint and w.says("married_at_year_end") and w.need("resident_all_year", "spouse") is False:
+        return _no_education(w, [answer("spouse.resident_all_year")], "education_credits_need_a_joint_return")
     rule = w.law.tax.education_credits
     status = "married_filing_jointly" if w.joint else "other"
     magi, span = s.amount("f1040", "11a"), getattr(rule.aotc.phaseout, status)
@@ -370,12 +383,16 @@ def savers_credit(w: Work, w2s: list[Any]) -> None:
 def child_credit(w: Work, members: list[Member]) -> None:
     """Part I: the child tax credit and the credit for other dependents, on line 19 of Form 1040 or 1040-NR."""
     s, form = w.s, "sched_8812"
+    # Everybody on the list, also who is no dependent: the answer that says so keeps them out of both counts.
+    left_out = [n for n in w.notes if n.code == "not_a_dependent"]
+    outside = [answer(f"{n.params['person']}.{n.params['question']}") for n in left_out]
+    members = [m for m in members if m.dependent]
     children = sum(m.credit == "child_tax_credit" for m in members)
     others = sum(m.credit == "credit_for_other_dependents" for m in members)
     # What keeps a person out of each count, so that a return that counts them can be told why.
-    not_a_child = [answer(q) for q in dict.fromkeys(m.decided_by for m in members if m.decided_by)]
-    nothing = [answer(m.decided_by if m.decided_by.endswith(".us_status") else f"{m.person}.has_itin_or_atin")
-               for m in members if m.credit is None and m.decided_by]
+    not_a_child = [*(answer(q) for q in dict.fromkeys(m.decided_by for m in members if m.decided_by)), *outside]
+    nothing = [*(answer(m.decided_by if m.decided_by.endswith((".us_status", ".has_itin_or_atin")) else f"{m.person}.has_itin_or_atin")
+                 for m in members if m.credit is None and m.decided_by), *outside]
     if not children:
         s.blank(form, ["4"], not_a_child)
     if not others:
@@ -489,6 +506,14 @@ def _boxes(documents: list[Any], *names: str) -> list[Any]:
 
 
 # ── earned income credit ─────────────────────────────────────────────────────
+def _eic_age(w: Work, person: str) -> bool:
+    """At least 25 and under 65 at the end of the year, or at the time of death: 25 on the day before the birthday, 65 on the
+    birthday itself (Pub. 596 (2025), Rule 11)."""
+    if person == "spouse" and w.facts.spouse_died_in_year:
+        return reached(w, person, 25) and not reached(w, person, 65, day_before=False)
+    return eic_age(w.year, w.says("birth_date", person))
+
+
 def earned_income_credit(w: Work, members: list[Member], married: bool) -> dict[str, bool]:
     """Form 1040 line 27a or the box on 27c, by the steps of the instructions. Returns who lived here with the filer."""
     s, f = w.s, "f1040"
@@ -510,9 +535,12 @@ def earned_income_credit(w: Work, members: list[Member], married: bool) -> dict[
 
     possible = [m for m in members if m.qualifying]
     if not within(sum(m.has_ssn for m in possible)):
-        return none(*(f"{m.person}.lived_with_you" for m in members))
+        return none(*(m.decided_by if not m.dependent else f"{m.person}.lived_with_you" for m in members),
+                    *(f"{n.params['person']}.{n.params['question']}" for n in w.notes if n.code == "not_a_dependent"))
     in_us = {m.person: bool(w.need("lived_with_you_in_us", m.person)) for m in possible}
     children = [m for m in possible if in_us[m.person]]
+    for m in children:  # "a valid SSN ... issued on or before the due date of your 2025 return (including extensions)", p. 41
+        m.has_ssn = m.has_ssn and w.need("ssn_valid_for_work", m.person) is not False
     count = sum(m.has_ssn for m in children)
     if not children and w.status in ("head_of_household", "qualifying_surviving_spouse") and w.need("unlisted_child"):
         w.refuse("unlisted_child_not_covered")
@@ -521,7 +549,7 @@ def earned_income_credit(w: Work, members: list[Member], married: bool) -> dict[
     if not children:  # Step 4: a separate return, or an age outside its range, needs no other answer
         if married and not w.joint:
             return in_us
-        if not any(eic_age(w.year, w.says("birth_date", p)) for p in w.people):
+        if not any(_eic_age(w, p) for p in w.people):
             return none(*(f"{p}.birth_date" for p in w.people))
     # Step 1, question 2
     if not all(filer_ssn(w).values()):
@@ -530,7 +558,13 @@ def earned_income_credit(w: Work, members: list[Member], married: bool) -> dict[
     apart = False
     if children:  # Step 3, questions 2 to 6
         if married and not w.joint:
-            apart = bool(w.need("separated_from_spouse"))
+            # Step 1, question 4 (p. 41): no credit with a spouse who was a nonresident, unless they file jointly, and the box on
+            # line 27c. Pub. 596 (2025), Rule 4, and IRC 32(c)(1)(D) name the filer alone; the line's own instructions decide.
+            if w.need("resident_all_year", "spouse") is False:
+                s.tick(f, "27c")
+                w.note("eic_spouse_was_nonresident")
+                return none("spouse.resident_all_year")
+            apart = bool(w.says("apart_last_six_months") or w.need("separated_from_spouse"))
             if not apart:
                 return none("taxpayer.separated_from_spouse")
         if not w.joint and w.need("eic_child_of_another"):

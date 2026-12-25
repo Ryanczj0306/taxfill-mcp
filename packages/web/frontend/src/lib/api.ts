@@ -228,6 +228,10 @@ export type ReturnQuestion = {
   problem?: "facts_contradict" | "answer_not_readable";
   /** Why a choice that people look for is not among the options. */
   note?: string;
+  /** Another wording of the same question: `prompt.<variant>`. */
+  variant?: string;
+  /** The amount that the question compares with. */
+  amount?: string;
 };
 export type Elsewhere =
   | { place: "questionnaire"; code: string; step: StepId; question: string; person: Person; year?: number }

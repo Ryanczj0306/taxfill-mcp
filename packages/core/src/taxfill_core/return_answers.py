@@ -21,14 +21,12 @@ from typing import Any, Literal, get_args
 from pydantic import BaseModel, ConfigDict, Field
 
 from taxfill_core.checkup import CheckupFacts, claims_on, known_facts
-from taxfill_core.compute import residence
-from taxfill_core.compute.facts import allowed_statuses
+from taxfill_core.compute import people, residence
 from taxfill_core.compute.models import FilingStatus, Problem
 from taxfill_core.compute.questions import ABOUT_DOCUMENTS, ABOUT_PAIRS, Question, read_answer
 from taxfill_core.compute.years import RETURN_YEARS
 from taxfill_core.compute_return import all_questions
 from taxfill_core.filed_return import FiledReturnError, as_filed, load_filed_return
-from taxfill_core.intake import _married_for_year  # private in core: who counts as married for the year
 from taxfill_core.knowledge import Citation, list_treaty_countries, load_treaty, normalize_treaty_country
 from taxfill_core.schemas.profile import Profile
 from taxfill_core.workspace import Workspace, WorkspaceConflictError, WorkspaceVersionError
@@ -82,9 +80,12 @@ class ReturnQuestion(_Model):
                                                       "offers, or something that changes no tax.")
     problem: Literal["facts_contradict", "answer_not_readable"] | None = Field(
         default=None, description="Why an answer that is there has to be looked at again.")
-    note: Literal["joint_return_needs_choice", "joint_return_not_open", "used_on_return"] | None = Field(
+    note: Literal["joint_return_needs_choice", "joint_return_not_open", "head_of_household_not_open", "used_on_return"] | None = Field(
         default=None, description="The first two: what the couple's residency means for the options of the filing status. The "
-                                  "third: the return that was sent uses this treaty claim.")
+                                  "third: it was the status, and the answers about the home no longer fit. The last: the return "
+                                  "that was sent uses this treaty claim.")
+    variant: Literal["until_death"] | None = Field(default=None, description="Other words: the spouse died in the year.")
+    amount: int | None = Field(default=None, description="The dollars the question names: the year's income limit.")
     documents: list[str] = Field(default_factory=list, description="The documents it is about.")
     year: int | None = None
     treaty: TreatyOffer | None = None
@@ -151,11 +152,17 @@ class _Asked:
         self.given: CheckupFacts = known_facts(ws, today=today)
         self.stored: dict[str, Any] = dict(self.interview.get("return_answers") or {})
         joint = residence.joint_return(self.given.residency, self.given.spouse, self.given.first_year_choice)
-        residency = self.given.residency
-        allowed = allowed_statuses(self.profile, self.year, joint, residency is not None and residency.status != "resident")
-        self.statuses = [] if isinstance(allowed, str) else list(allowed)  # what is offered as the filing status
+        self.statuses = list(self.given.open_statuses)  # what is offered as the filing status
         self.claimed = _claims_sent(ws) if sent else frozenset()
         self.joint: Any = {"needs_choice": "joint_return_needs_choice", "not_open": "joint_return_not_open"}.get(joint or "")
+        household = self.profile.household
+        status = household.filing_status if household is not None else None
+        if self.statuses and "head_of_household" not in self.statuses and status is not None and status.value == "head_of_household" and (
+                residence.married_for_year(self.profile, self.year)):
+            self.joint = "head_of_household_not_open"
+        self.widowed_now = bool(
+            household is not None and household.marital_status is not None and household.marital_status.value == "widowed"
+            and household.spouse_death_year is not None and household.spouse_death_year.value == self.year)
         self.unknown: list[str] = list(self.interview.get("unknown") or [])
         self.documents = set(ws.entered_ids())
         self.found: dict[str, ReturnQuestion] = {}
@@ -167,7 +174,7 @@ class _Asked:
             named = person.split("+")
             return len(named) == (2 if id_ in ABOUT_PAIRS else 1) and set(named) <= self.documents
         household = self.profile.household
-        people = {"taxpayer"} | ({"spouse"} if _married_for_year(self.profile, self.year) else set()) | {
+        people = {"taxpayer"} | ({"spouse"} if residence.married_for_year(self.profile, self.year) else set()) | {
             f"dependent_{i + 1}" for i in range(len(household.dependents) if household is not None else 0)}
         return person in people
 
@@ -198,7 +205,9 @@ class _Asked:
             value=value, needed=needed and state != "unknown", treaty=self.treaty() if question.id in _TREATY else None,
             documents=person.split("+") if question.id in ABOUT_DOCUMENTS else [],
             note=more.pop("note", None) or (
-                self.joint if question is FILING_STATUS and _married_for_year(self.profile, self.year) else None),
+                self.joint if question is FILING_STATUS and residence.married_for_year(self.profile, self.year) else None),
+            variant="until_death" if question.id == "resident_all_year" and self.widowed_now else None,
+            amount=people.income_limit(self.year) if question.id == "income_under_limit" else None,
             year=more.pop("year", None) or (self.arrival_year() if question.id == _ARRIVAL else None),
             **{**({} if readable else {"problem": "answer_not_readable"}), **more})
 
@@ -223,6 +232,9 @@ class _Asked:
             offered.add(f"taxpayer.{CHOICE}")
         # Form 1040-NR cannot make the choice, so there is nothing to ask, and an older answer has no effect.
         closed = {f"taxpayer.{CHOICE}"} if self.given.choice_sent == "closed" else set()
+        # The spouse's visa rows settle it: an answer from before they were there has no effect either.
+        if residence.spouse_residency(self.profile, {**self.interview, "return_answers": {}}, self.year) is not None:
+            closed.add("spouse.resident_all_year")
         for key in (*self.given.offered, f"taxpayer.{CHOICE}", *self.stored, *self.unknown):
             person, _, id_ = key.partition(".")
             if id_ in known and key not in closed and (key in offered or key in self.stored or key in self.unknown):
@@ -232,7 +244,7 @@ class _Asked:
                         for more in _WITH_DEDUCTION:
                             self.add(known[more], person, needed=False)
                 self.add(known[id_], person, needed=False, optional=key in offered or id_ == CHOICE)
-        if _married_for_year(self.profile, self.year) and self.value("taxpayer.filing_status", FILING_STATUS)[0]:
+        if residence.married_for_year(self.profile, self.year) and self.value("taxpayer.filing_status", FILING_STATUS)[0]:
             self.add(FILING_STATUS, "taxpayer", needed=False)
 
     def _treaty_file(self) -> Any:

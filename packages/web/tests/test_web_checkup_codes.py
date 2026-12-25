@@ -195,7 +195,7 @@ def test_the_searches_above_still_find_something():
     assert found["unable"]["income_code_not_compared"] == ["document_id", "income_code"]
     assert found["read"]["page_missing"] == ["form", "page"]
     assert {"net_payments_kept", "further_refund"} <= set(codes()["settlement"])
-    assert codes()["question_notes"] == ["joint_return_needs_choice", "joint_return_not_open", "used_on_return"]
+    assert codes()["question_notes"] == ["head_of_household_not_open", "joint_return_needs_choice", "joint_return_not_open", "used_on_return"]
     assert {"earned_income_credit", "student_loan_interest"} <= set(codes()["about"])
 
 

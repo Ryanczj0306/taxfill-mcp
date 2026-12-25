@@ -32,9 +32,11 @@ export function sayQuestion(t: T, words: Words, q: ReturnQuestion) {
     ...(q.year !== undefined && { from_year: q.year }),
     ...(q.documents[0] !== undefined && { document: words.paper(q.documents[0]) }),
     ...(q.documents[1] !== undefined && { other: words.paper(q.documents[1]) }),
+    ...(q.amount !== undefined && { limit: formatMoney(q.amount) }),
   };
   const keyFor = (part: string): MessageKey | undefined => {
-    const key = keyOr(`q.${q.id}.${part}${whose}`, keyOr(`q.${q.id}.${part}`, "q.other.prompt"));
+    const usual = keyOr(`q.${q.id}.${part}${whose}`, keyOr(`q.${q.id}.${part}`, "q.other.prompt"));
+    const key = q.variant ? keyOr(`q.${q.id}.${part}.${q.variant}`, usual) : usual;
     return key === "q.other.prompt" ? undefined : key;
   };
   const say = (part: string): string | undefined => {

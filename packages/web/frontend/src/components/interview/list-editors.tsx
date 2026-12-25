@@ -259,8 +259,9 @@ export function DependentsEditor({ question, draft, onChange, showProblems, labe
     field: "relationship" | "has_ssn" | "us_status",
     options: readonly string[],
     name: (code: string) => string,
+    hint?: string,
   ) => (
-    <Field label={t(`dependents.${field}`)}>
+    <Field label={t(`dependents.${field}`)} hint={hint}>
       {(ids) => (
         <Select value={draft.rows[at]![field]} onChange={(event) => set(at, { [field]: event.target.value }, true)} {...ids}>
           <option value="">{t("dependents.not_sure")}</option>
@@ -329,7 +330,7 @@ export function DependentsEditor({ question, draft, onChange, showProblems, labe
                       />
                       {pick(at, "has_ssn", ["yes", "no"], (code) => t(code as "yes"))}
                       <div className="sm:col-span-2">
-                        {pick(at, "us_status", ["yes", "no"], (code) => t(code as "yes"))}
+                        {pick(at, "us_status", ["us", "canada_mexico", "no"], (code) => t(`dependents.us_status.${code as "us"}`), t("dependents.us_status.help"))}
                       </div>
                     </div>
                   </RowCard>

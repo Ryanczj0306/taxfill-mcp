@@ -115,8 +115,6 @@ export const checkup: Record<keyof typeof english, string> = {
     "别人可以把你报成受抚养人，所以你自己不能再列受抚养人。请再看一下这两个回答。",
   "problem.claimed_as_dependent_not_covered":
     "非税务居民如果能被别人报成受抚养人，会有专门的规则，TaxFill 不计算这种情况。",
-  "problem.dependent_cannot_be_claimed":
-    "你说{person}不能算你的受抚养人。请把这个人从名单里删除，报税表就不会把他算进去。",
   "problem.age_65_not_covered": "65 岁或以上的人，在这种报税表上有一项额外的扣除，TaxFill 不计算它。",
   "problem.unlisted_child_not_covered":
     "有孩子和你同住，但没有列在名单里。这可能影响你的报税身份，TaxFill 不计算这种情况。",
@@ -267,6 +265,15 @@ export const checkup: Record<keyof typeof english, string> = {
   "note.education_credits_not_for_a_dependent":
     "有人把你报成了受抚养人，所以你不能用教育抵免。报你的那个人可能可以用。",
   "note.education_credits_not_on_separate_return": "夫妻分报时不能用教育抵免。",
+  "note.care_credit_needs_a_joint_return":
+    "托儿费用的抵免只给未婚的人和合报的夫妻。你的配偶是非税务居民，这可能让你可以用“户主”身份，但不能让你用这项抵免，所以没有算进来。",
+  "note.education_credits_need_a_joint_return": "你的配偶是非税务居民，你们又没有合报，所以你不能用教育抵免。",
+  "note.deductions_need_a_joint_return":
+    "小费、加班费和 65 岁以上的扣除在这里是 0。已婚的人只有合报才能用，用“户主”身份也不行。",
+  "note.eic_spouse_was_nonresident": "你的配偶是非税务居民，你们又没有合报，所以没有计算低收入工作者抵免（EIC）。",
+  "note.credits_need_a_tax_number":
+    "子女和其他受抚养人的抵免没有算进来，因为按你的回答，{person}没有美国的报税号码，也没有按时申请。",
+  "note.not_a_dependent": "按你的回答，{person}这一年不算你的受抚养人，所以没有列进去。决定这一点的回答是：{question}。",
   "note.fbar_due":
     "你在美国以外的账户合计超过了 1 万美元。需要另外在网上提交海外账户报告 FBAR（FinCEN Form 114）。报税表上也要写是哪个国家（Schedule B 第 7b 行）。",
   "note.form_8938_not_checked":

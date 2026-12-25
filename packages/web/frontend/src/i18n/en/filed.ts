@@ -157,6 +157,8 @@ export const filed = {
     "“Married filing jointly” is not on this list. By your answers, neither of you was a US citizen or a tax resident at the end of the year, and such a couple generally cannot file together.",
   "questions.note.joint_return_needs_choice":
     "One of you was not a tax resident for all of the year. Filing together then needs a choice that both sign (section 6013), and the income of both from the whole world counts. TaxFill does not work out such a return.",
+  "questions.note.head_of_household_not_open":
+    "“Head of household” is not on this list. It needs someone who counts as unmarried, who paid more than half the cost of a home, and a child or close relative who counts for it. By your answers, one of these is missing.",
   "questions.none_help": "A question can appear later, when you change an answer or a document.",
   "questions.with_unknown": "You answered “I don’t know” to a question the calculation needs",
   "questions.unknown_help":

@@ -208,10 +208,11 @@ def commuter(country, **said):
     """A nurse who comes over the bridge to work: such days do not count. Her daughter is a U.S. citizen."""
     given = facts(country, w2(b1="15000", b2="1100", b3="15000", b4="930", b5="15000", b6="217.50", b17="500"),
                   residency=Residency(status="nonresident", country=country, statuses_in_year=["TN"]),
-                  dependents=[Dependent(name="Zoe", relationship="child", born=date(2019, 8, 5), has_ssn=True, us_status=True)],
+                  dependents=[Dependent(name="Zoe", relationship="child", born=date(2019, 8, 5), has_ssn=True, us_status=True,
+                                        only_canada_or_mexico=False)],
                   claimed_as_dependent=False, ssn_valid_for_work=True, credits_disallowed_before=False, **said)
     return given.model_copy(update={"answers": {
-        **given.answers, "dependent_1.can_be_claimed": True, "dependent_1.lived_with_you": True}})
+        **given.answers, "dependent_1.can_be_claimed": True, "dependent_1.ssn_valid_for_work": True, "dependent_1.lived_with_you": True}})
 
 
 @pytest.mark.parametrize("country", ["Canada", "Mexico"])
