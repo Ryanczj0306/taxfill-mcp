@@ -992,6 +992,9 @@ person checks, signs and files.
   - *Child care after six months apart* brings the credit also where the child at home is a grandchild or another person whose care
     counts, on the return of a head of household beside a nonresident spouse and on a separate one: IRC 21(e)(4) wants the home of
     "a qualifying individual", not of an own child. With $60,000 of wages and $3,000 of care $4,775 back in 2025, before $4,175.
+  - *The earned income credit after six months apart beside a nonresident spouse* needs a child under 19, a student under 24 or a
+    disabled one at home from 2021 on (IRC 32(d)(2)). With a grown child only, the estimate gave the small credit of a person
+    without a child: with $5,000 of wages in 2025 $384 too much.
   What to do: if this is you, ask for the estimate again.
 - **The checkup of a return that was sent gives the right reason for a deduction.** It said that itemized deductions "come to more"
   also where they are less, for example $6,000 against a standard deduction of $23,625 that is not open because the spouse itemizes

@@ -337,3 +337,14 @@ def test_a_grown_dependent_child_opens_head_of_household_after_six_months_apart(
     # Together with a citizen spouse the status is closed.
     est = _estimate(_head(year, grown, status=None, spouse=_spouse(), **TOGETHER), year, **AT_WORK)
     assert HOH not in {c.status for c in est.comparison.candidates}
+
+
+@pytest.mark.parametrize("year", [2025, 2026])
+def test_a_grown_child_at_home_brings_no_earned_income_credit_without_a_child(year):
+    # IRC 32(d)(2): "marital status shall be determined under section 7703(a)", so not by 7703(b), and the rule for a separated
+    # spouse wants "a qualifying child", which a child of 30 who is not disabled is not. Beside a nonresident spouse the estimate
+    # gave the credit of a person without a child, 7.65% of the pay. The refund is the 100 withheld.
+    grown = _kid(year, 30, permanently_disabled=False, income_under_limit=True, paid_most_support=True)
+    for spouse in (_abroad(), _spouse()):
+        est = _estimate(_head(year, grown, spouse=spouse, **APART), year, wages=5_000, federal_withholding=100)
+        assert _figures(est) == (100,) * 3

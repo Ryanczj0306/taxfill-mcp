@@ -5757,7 +5757,9 @@ def _price(
     if nra_spouse and facts.apart is None:
         open_facts.add("apart_7703")
     if nra_spouse and (facts.apart or "apart_7703" in other_way):
-        married_7703 = married_for_eitc = False
+        married_7703 = False
+        # IRC 32(d)(2) goes by 7703(a) since 2021, and its own rule for a separated spouse wants a qualifying child.
+        married_for_eitc = married_for_eitc and year >= 2021 and not facts.has_child(year)
     # JF1b.10: a married individual's SEPARATE return — married filing separately, or a
     # head of household still married under IRC 7703 (the nonresident-spouse route).
     separate = mfs or married_7703
