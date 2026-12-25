@@ -582,7 +582,10 @@ person checks, signs and files.
   - *Smaller words*: gifts to one person do not count; a payment marked for an extension is a request for more time; a CP2000 only
     proposes a change; a scholarship is not a student's own money when parents ask whether they can claim them.
   - *Questions that no figure used* are gone: the months of an HSA plan, the basis of an IRA, and boxes 5 and 7 in words.
-  - *Unlisted end of the questions entry*
+
+  What to do: open the check again and answer what is new. If you gave overtime, a Form 1098-E, a Form 1099-B with shares from an
+  employer or a W-2 with two states, look at those answers once more. An answer "none of these" about other items stays as it
+  was, so look at that list again if you sold a home, got a large gift from abroad or have a registered domestic partner.
 
 ### Not in this release
 
