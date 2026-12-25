@@ -702,14 +702,17 @@ def test_estimated_payments_are_asked_for_with_self_employment_tax_and_not_twice
     assert not _changes(_estimate(_filer("single"), 2025, wages=40_000), "estimated payments")
 
 
+CITIZEN = {"is_us_citizen_national_or_resident": True}   # without a number and a home it would be an open question
+
+
 @pytest.mark.parametrize("child, me, figures, said", [
     # 2025, head of household, wages 25,000, 500 withheld: taxable 1,375, tax 139 (row 1,375-1,400), taken by the 500 credit.
     # With an SSN the child of 10 brings 2,200, of it 1,700 refunded, and 4,060 of the earned income credit: 6,260 back.
-    (_child("2015-06-15", ssn=None), {}, (500, 500, 6_260), ("ONLY because SSN status was not confirmed", "$6,260")),
+    (_child("2015-06-15", ssn=None, **CITIZEN), {}, (500, 500, 6_260), ("ONLY because SSN status was not confirmed", "$6,260")),
     # At 17 there is no child tax credit, but the earned income credit: 500 + 4,060.
-    (_child("2008-06-15", ssn=None), {}, (500, 500, 4_560), ("The earned income credit counts a child only", "$4,560")),
+    (_child("2008-06-15", ssn=None, **CITIZEN), {}, (500, 500, 4_560), ("The earned income credit counts a child only", "$4,560")),
     # A filer with an ITIN gets neither (IRC 24(h)(7) from 2025, 32(m)): the child's number changes nothing, no line.
-    (_child("2015-06-15", ssn=None), {"tax_id": "900-70-0000"}, (500, 500, 500), None),
+    (_child("2015-06-15", ssn=None, **CITIZEN), {"tax_id": "900-70-0000"}, (500, 500, 500), None),
 ])
 def test_a_childs_missing_ssn_is_priced_and_said_only_where_it_matters(child, me, figures, said):
     est = _estimate(_filer("head_of_household", child, born="1990-06-01", me=me), 2025, wages=25_000, federal_withholding=500)
@@ -722,7 +725,7 @@ def test_a_childs_missing_ssn_is_priced_and_said_only_where_it_matters(child, me
 def test_a_grown_dependent_without_a_recorded_ssn():
     # Wages 25,000, 500 withheld, as above: 500 back, and 4,560 with the earned income credit for one child.
     def ask(**known):
-        est = _estimate(_filer("head_of_household", _child("2005-06-15", ssn=None, **known)), 2025,
+        est = _estimate(_filer("head_of_household", _child("2005-06-15", ssn=None, **CITIZEN, **known)), 2025,
                         wages=25_000, federal_withholding=500)
         assert _figures(est) == (500, 500, 4_560)
         return [a for a in est.assumptions if "$4,560" in a]
@@ -751,7 +754,7 @@ def test_the_line_on_a_childs_ssn_names_only_the_credits_that_it_brings():
     # is open to a filer who is nobody's qualifying child (IRC 32(c)(1)(B)): row 5,000-5,050, 34% of 5,025 = 1,709. Without the
     # number it is the credit without a child, 7.65% of 5,025 = 384 (Instructions for Form 1040 (2025), p. 41, Step 3 question
     # 6). With 100 withheld: 484, and 1,809 with the SSN. High, if the brother need not file: also 15% x 2,500 = 375, 2,184.
-    est = _estimate(_filer("single", _child("2024-06-15", ssn=None), born="1990-06-01", me={"claimed_as_dependent": True}),
+    est = _estimate(_filer("single", _child("2024-06-15", ssn=None, **CITIZEN), born="1990-06-01", me={"claimed_as_dependent": True}),
                     2025, wages=5_000, federal_withholding=100)
     assert _figures(est) == (484, 484, 2_184)
     line, = _changes(est, "has_ssn")
@@ -759,7 +762,7 @@ def test_the_line_on_a_childs_ssn_names_only_the_credits_that_it_brings():
 
     # Married, separate returns, 2025: no earned income credit (IRC 32(d)(1)). Wages 60,000, 5,000 withheld: 44,250 taxable,
     # tax 5,075, less 500: 425 back; with the SSN less 2,200: 2,125.
-    est = _estimate(_filer("married_filing_separately", _child("2015-06-15", ssn=None), spouse=_spouse()), 2025,
+    est = _estimate(_filer("married_filing_separately", _child("2015-06-15", ssn=None, **CITIZEN), spouse=_spouse()), 2025,
                     wages=60_000, federal_withholding=5_000)
     assert _figures(est) == (425, 425, 2_125)
     line, = _changes(est, "has_ssn")
@@ -776,7 +779,7 @@ def test_the_line_on_a_childs_ssn_names_only_the_credits_that_it_brings():
 
     # 2021, under 6: 3,600 instead of 500 (IRC 24(i)). Head of household, wages 60,000, 5,000 withheld: 60,000 - 18,800 =
     # 41,200 taxable, tax 1,420 + 12% of (41,225 - 14,200) = 4,663. Back: 5,000 - 4,163 = 837, or 5,000 + 3,600 - 4,663.
-    est = _estimate(_filer("head_of_household", _child("2018-06-15", ssn=None)), 2021, wages=60_000, federal_withholding=5_000)
+    est = _estimate(_filer("head_of_household", _child("2018-06-15", ssn=None, **CITIZEN)), 2021, wages=60_000, federal_withholding=5_000)
     assert _figures(est) == (837, 837, 3_937)
     line, = _changes(est, "has_ssn")
     assert "Child Tax Credit of $3,600 instead (up to $3,100 more" in line and "$3,937" in line

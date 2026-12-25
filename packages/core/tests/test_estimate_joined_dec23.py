@@ -54,7 +54,8 @@ def test_a_business_loss_and_a_child_of_twenty_who_studies():
     ("mother", False, (1_025,) * 3), ("mother", None, (1_025,) * 3),
 ])
 def test_where_a_dependent_lived_is_read_with_the_relationship(relationship, lived, figures):
-    est = _estimate(_filer("single", _relation(relationship, lived_with_you=lived)), 2025, wages=30_000, federal_withholding=2_000)
+    person = _relation(relationship, lived_with_you=lived, is_us_citizen_national_or_resident=True)
+    est = _estimate(_filer("single", person), 2025, wages=30_000, federal_withholding=2_000)
     assert _figures(est) == figures
     assert not _says(est, "8332") and not _says(est, "children under 19 only")
 

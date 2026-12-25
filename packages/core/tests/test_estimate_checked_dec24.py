@@ -788,3 +788,33 @@ def test_advance_child_tax_credit_payments_above_the_credit_are_owed(pay, credit
     two = _past(_filer("married_filing_jointly", _child("2012-02-02"), _child("2017-02-02"), spouse=_spouse()), 2021, wages=90_000)
     assert _says(two, "Letter 6419", "up to $3,300 for the children")
     assert not _says(_past(_filer("head_of_household", _child("2002-02-02")), 2021, wages=50_000), "Letter 6419")
+
+
+# ── a dependent who may be no U.S. citizen, national or resident ─────────────
+def _relative(relationship="child", born="2015-05-05", ssn=None, lived=None, us=None):
+    return Dependent(name="Lee", relationship=relationship, dob=born and date.fromisoformat(born), has_ssn=ssn, lived_with_you=lived,
+                     is_us_citizen_national_or_resident=us, provenance=US)
+
+
+@pytest.mark.parametrize("person, figures", [
+    # Head of household, 60,000 of pay, 6,000 withheld: 36,375 taxable, tax 1,700 + 12% x 19,375 = 4,025, so 1,975 back.
+    # The credit for other dependents is 500, the child tax credit 2,200.
+    (_relative(ssn=False), (1_975, 2_475, 2_475)),
+    (_relative(), (1_975, 2_475, 4_175)),
+    (_relative("parent", None, ssn=False, lived=False), (1_975, 2_475, 2_475)),
+    # What is recorded of the person settles it: the answer itself, a number valid for work, a home with the filer.
+    (_relative(ssn=False, us=True), (2_475,) * 3), (_relative(ssn=False, us=False), (1_975,) * 3),
+    (_relative(ssn=True), (4_175,) * 3), (_relative(ssn=False, lived=True), (2_475,) * 3),
+])
+def test_a_dependent_whose_status_is_open_is_in_the_range_both_ways(person, figures):
+    est = _estimate(_filer("head_of_household", person), 2025, wages=60_000, federal_withholding=6_000)
+    assert _figures(est) == figures
+    assert _says(est, "neither a U.S. citizen, national nor resident", "is_us_citizen_national_or_resident", "$1,975") == (
+        figures[0] == 1_975 != figures[1])
+
+
+def test_two_parents_abroad_bring_no_credit():
+    # 2019, a couple with 90,000, 6,000 withheld: 65,600 taxable, tax 7,487 (1,940 + 12% x 46,225 = 7,487), 1,000 of credit.
+    parents = [_relative("mother", "1950-05-05", ssn=False, lived=False), _relative("father", "1949-05-05", ssn=False, lived=False)]
+    est = _estimate(_filer("married_filing_jointly", *parents, spouse=_spouse()), 2019, wages=90_000, federal_withholding=6_000)
+    assert _figures(est) == (-1_487, -487, -487) and _says(est, "For 2 dependents that is not recorded", "$1,487")

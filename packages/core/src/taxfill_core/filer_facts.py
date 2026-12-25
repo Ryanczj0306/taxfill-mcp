@@ -261,6 +261,14 @@ class FilerView:
         return tuple(i for i, d in enumerate(self.dependents) if lives_elsewhere(d, self.year))
 
     @property
+    def maybe_foreign(self) -> tuple[int, ...]:
+        """The places of the dependents who may be neither a U.S. citizen, national nor resident (IRC 152(b)(3)): it is not
+        recorded, and nothing else speaks for it. A Social Security number valid for work does, and so does a home with you for
+        more than half of the year, which makes a resident (7701(b)(3))."""
+        return tuple(i for i, d in enumerate(self.dependents)
+                     if d.is_us_citizen_national_or_resident is None and not d.has_ssn and not d.lived_with_you)
+
+    @property
     def care_persons(self) -> int | None:
         """Form 2441, where a young child is listed who is no qualifying person: one who lived with the other parent (IRC
         21(e)(5)), or who is no dependent for want of U.S. status (21(b)(1)(A), 152(b)(3)). Then the count of the others who
@@ -341,7 +349,7 @@ class FilerView:
         """The other readings of your return of ``status``, whose result is ``point``: all that the profile leaves open
         answered the worse way, and all of it the better way. (Spouses who lived apart are left to separated_note.)"""
         facts = self.facts(status)
-        worse = facts._replace(left_out=self.away, wrong_age="eitc" in _amounts(point) and not facts.has_child(self.year) and (
+        worse = facts._replace(left_out=(*self.away, *self.maybe_foreign), wrong_age="eitc" in _amounts(point) and not facts.has_child(self.year) and (
             self.year == 2021 or any(_value(p, "dob") is None for p in self.people[:2 if status == _JOINT else 1])))
         if self._care_shared(facts):
             worse = worse._replace(care_persons=0)
@@ -391,6 +399,13 @@ class FilerView:
                 text.append("The credit for a child who lived with the other parent is yours only if that parent signs Form "
                             f"8332 for {year} (IRC 152(e)). Without the form the estimate comes to {say(without)}. {_HELD}")
             notes += [" ".join(text)] * bool(text)
+        without = price(facts._replace(left_out=self.maybe_foreign)).bottom
+        if without != point.bottom:
+            who = "a dependent" if len(self.maybe_foreign) == 1 else f"{len(self.maybe_foreign)} dependents"
+            notes.append(
+                "Somebody who is neither a U.S. citizen, national nor resident, a parent or a child who lives abroad for example, "
+                f"brings you no credit (IRC 152(b)(3)). For {who} that is not recorded (household.dependents, "
+                f"is_us_citizen_national_or_resident). If it is so, the estimate comes to {say(without)}. {_HELD}")
         shared = self._care_shared(facts)
         without_care = price(facts._replace(care_persons=0 if shared else None)).bottom
         if facts.care_persons is not None and without_care != point.bottom:

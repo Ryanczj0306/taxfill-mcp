@@ -329,7 +329,7 @@ def test_a_cousin_is_no_qualifying_child_and_counts_only_in_the_household():
 @pytest.mark.parametrize("relationship", ["Mother", "step-father", "grandparent", "aunt", "mother in law"])
 def test_a_relative_who_cannot_be_a_child_needs_no_date_of_birth(relationship):
     # The credit for other dependents asks for no age. 60,000 as above: 925 + 500. Was 925 with "no date of birth on file".
-    est = estimate_refund(_filer("single", _relative(relationship, born=None)), 2025, IncomeSnapshot(
+    est = estimate_refund(_filer("single", _relative(relationship, born=None, us=True)), 2025, IncomeSnapshot(
         wages=60_000, federal_withholding=6_000))
     assert (est.low, est.point, est.high) == (1_425,) * 3
     assert not _says(est, "date of birth on file") and not _says(est, "children under 19 only")
@@ -662,7 +662,7 @@ def test_the_limit_on_itemized_deductions_of_a_nonresident():
 ])
 def test_the_credits_also_pay_the_repayment_of_advance_premium_credit(year, wages, refund):
     income = IncomeSnapshot(wages=wages, federal_withholding=1_000, aca_premiums=6_000, aca_slcsp=6_000, aca_aptc=7_500)
-    est = estimate_refund(_filer(HOH, _relative("mother")), year, income)
+    est = estimate_refund(_filer(HOH, _relative("mother", us=True)), year, income)
     assert (_amount(est, "aptc_repayment"), _amount(est, "ctc_odc_nonrefundable")) == (750, -500)
     assert (est.low, est.point, est.high) == (refund,) * 3
 
