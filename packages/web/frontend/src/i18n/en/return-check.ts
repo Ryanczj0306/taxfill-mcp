@@ -249,6 +249,10 @@ export const returnCheck = {
   "diff.age_or_blindness":
     "The standard deduction seems to count age 65 or blindness differently. By your answers it is {expected}.",
   "diff.itemized_on_return": "The return itemizes deductions. The figures here use the standard deduction.",
+  "diff.itemized_over_state_tax_limit":
+    "The return itemizes more state and local tax than counts. The limit here is {limit}. With it, itemized deductions come to {itemized}, and the standard deduction is larger: {expected}.",
+  "diff.itemized_over_state_tax_limit.half":
+    "Someone married who files without the spouse gets half the limit, also as Head of household.",
   "diff.standard_deduction_differs": "The standard deduction for this filing status comes to {expected}.",
   "diff.no_standard_deduction_split_year":
     "In a split year there is no standard deduction. Only itemized deductions count, such as state income tax. IRS Publication 519, chapter 6, says so.",
@@ -282,7 +286,7 @@ export const returnCheck = {
     "The return stops the deduction for state and local tax at {old}, the limit of earlier years. For this return it is {limit}.",
   "diff.state_tax_limit_reduced":
     "The limit for state and local tax is {full}, and a high income lowers it. Your income of {income} is {over} above {threshold}. {percent}% of that is {cut}, so the limit here is {limit}. It never falls below {lowest}.",
-  "diff.state_tax_limit_reduced.half": "On a separate return, half of the reduced limit counts.",
+  "diff.state_tax_limit_reduced.half": "Someone married who files without the spouse gets half of the reduced limit, also as Head of household.",
   "diff.treaty_amount_differs":
     "By your answers, the treaty leaves {expected} of your pay untaxed. The return has another amount.",
   "diff.treaty_amount_not_claimed":

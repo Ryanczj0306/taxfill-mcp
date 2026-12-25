@@ -15,9 +15,10 @@ from taxfill_core import calc
 from taxfill_core.compute import lines, w2
 from taxfill_core.compute.common import SEPARATE, Work
 from taxfill_core.compute.engine import money
-from taxfill_core.compute.household import can_be_claimed, claimed_elsewhere, considered_age, filer_ssn, reached, still_married
+from taxfill_core.compute.household import can_be_claimed, claimed_elsewhere, considered_age, filer_ssn, reached, still_married, without_spouse
 from taxfill_core.compute.investments import Sales
 from taxfill_core.compute.shared import (
+    born_65,
     boxes,
     check_box14_state,
     no_state_tax,
@@ -59,6 +60,13 @@ def adjustments(w: Work) -> None:
             s.blank(one, ["21"], [answer(f"{p}.claimed_on_another_return") for p in can_be_claimed(w)],
                     [w.cite("student_loan_interest")])
             w.note("student_loan_interest_not_for_a_dependent")
+        elif done.deduction and still_married(w):
+            # "If a taxpayer is married as of the close of a taxable year, he or she is entitled to a deduction under this section
+            # only if the taxpayer and the taxpayer's spouse file a joint return": 26 CFR 1.221-1(b)(3), by IRC 7703 (221(e)(2)
+            # and (3)). The instructions refuse it to "married filing separately" alone (p. 98).
+            s.blank(one, ["21"], [answer("taxpayer.marital_status"), answer("taxpayer.apart_last_six_months")],
+                    [w.cite("student_loan_interest")])
+            w.note("student_loan_interest_needs_a_joint_return", amount=done.deduction)
         elif done.deduction:
             w.add(one, "21", paid, citations=[done.citation, w.cite("student_loan_interest")])
             if s.amount(one, "21") != done.deduction:  # over $2,500, or phased out
@@ -73,14 +81,31 @@ def adjustments(w: Work) -> None:
 
 
 # ── line 12 ──────────────────────────────────────────────────────────────────
-def _age_boxes(w: Work) -> list[str]:
+def _spouse_counts(w: Work, forced: bool) -> bool:
+    """The spouse's age and blindness on a return without the spouse: "if ... an additional exemption is allowable to the
+    taxpayer for such spouse under section 151(b)", so with no gross income and as nobody's dependent (IRC 63(f)(1)(B) and
+    (2)(B)). Pub. 501 (2025), p. 23, has it for "a separate return", which "includes a return claiming ... head of household"
+    (p. 8). The instructions, p. 33, tell a head of household to check no box for the spouse. Who counts as unmarried after
+    living apart has no spouse in this section (63(g)). Nothing is asked where nothing can hang on it."""
+    if w.status != SEPARATE:
+        born, blind = w.says("birth_date", "spouse"), w.says("blind", "spouse")
+        young = born is not None and not born_65(w.year, born) and blind is False
+        if forced or young or not without_spouse(w) or w.home_child and w.says("apart_last_six_months"):
+            return False
+    if not w.need("spouse_no_income_not_filing"):
+        return False
+    w.need("birth_date", "spouse")
+    w.need("blind", "spouse")
+    if w.need("claimed_as_dependent", "spouse") is not False:
+        return False
+    return w.status == SEPARATE or bool(reached(w, "spouse", 65) or w.says("blind", "spouse")) and still_married(w)
+
+
+def _age_boxes(w: Work, forced: bool) -> list[str]:
     """Whose age and blindness count, with the boxes of line 12d ticked."""
     counted = list(w.people)
-    if w.status == SEPARATE and w.need("spouse_no_income_not_filing"):
-        w.need("birth_date", "spouse")
-        w.need("blind", "spouse")
-        if w.need("claimed_as_dependent", "spouse") is False:
-            counted.append("spouse")
+    if not w.joint and _spouse_counts(w, forced):
+        counted.append("spouse")
     for person in counted:
         who = "you" if person == "taxpayer" else "spouse"
         if reached(w, person, 65):
@@ -94,22 +119,41 @@ def deduction(w: Work, items: dict[str, Decimal], w2s: list[Any]) -> None:
     """Form 1040 line 12e: the standard deduction, or Schedule A when it is larger or when a spouse itemizes. Without Schedule
     A gifts of money count too from 2026 on, on line 12f."""
     s, f = w.s, "f1040"
-    forced = w.status == SEPARATE and bool(w.need("spouse_itemizes"))
+    # Zero for "a married individual filing a separate return where either spouse itemizes deductions", with "marital status ...
+    # determined under section 7703": IRC 63(c)(6)(A) and (g). Line 12b names married filing separately alone. Whether the couple
+    # lived apart is asked only after a yes.
+    apart = w.home_child and w.says("apart_last_six_months")
+    forced = without_spouse(w) and (w.status == SEPARATE or not apart) and bool(w.need("spouse_itemizes")) and still_married(w)
     claimed = can_be_claimed(w)
     for person in claimed:
         s.tick(f, f"12a.{'you' if person == 'taxpayer' else 'spouse'}_dependent")
-    counted = _age_boxes(w)
-    old = sum(reached(w, p, 65) for p in counted)
-    blind = sum(bool(w.says("blind", p)) for p in counted)
+    counted = _age_boxes(w, forced)
+    beside = w.status != SEPARATE and not w.joint and "spouse" in counted  # a head of household's: no chart has it
+    old, blind = (sum(bool(x) for x in found) for found in zip(*(
+        (reached(w, p, 65), w.says("blind", p)) for p in (w.people if beside else counted))))
     standard, cited = standard_deduction(w.year, w.status, old, blind, claimed=bool(claimed), earned=s.amount(f, "1z"))
+    printed, extra = standard, w.law.tax.standard_deduction.additional_aged_or_blind
+    if (old or blind) and w.status != SEPARATE and still_married(w):
+        # The higher amount for age and blindness is for somebody "who is not married and is not a surviving spouse", again by
+        # section 7703: IRC 63(f)(3) and (g). The charts have it for every head of household.
+        standard -= (old + blind) * (extra.unmarried - extra.married)
+    if beside:
+        standard += (reached(w, "spouse", 65) + bool(w.says("blind", "spouse"))) * extra.married
     if forced:
         s.tick(f, "12b")
-    if _itemize(w, items, w2s, 0 if forced else standard, forced):
+    itemized = _itemize(w, items, w2s, 0 if forced else standard, forced)
+    if w.status != SEPARATE and printed > max(s.amount(f, "12e"), 0 if forced else standard):
+        w.note("standard_deduction_while_married" if forced else "age_amount_while_married", amount=printed)
+    if itemized:
         return
+    if beside:
+        w.note("spouse_age_as_head_of_household", amount=printed)
     if forced:
         s.put(f, "12e", 0, "law", "standard_deduction", [answer("taxpayer.spouse_itemizes")], [w.cite("deduction_line")])
     else:
         read = [answer(f"{p}.{q}") for p in counted for q in ("birth_date", "blind")]
+        if printed != standard:
+            read.append(answer("taxpayer.marital_status"))
         if claimed:
             read = [line(f, "1z"), *(answer(f"{p}.claimed_as_dependent") for p in claimed), *read]
         s.put(f, "12e", standard, "law", "standard_deduction", read, [*cited, w.cite("deduction_line")])
@@ -157,6 +201,18 @@ def _itemize(w: Work, items: dict[str, Decimal], w2s: list[Any], standard: int, 
         "mortgage_interest_1098": items.get("mortgage_interest", 0), "acquisition_debt_within_limit": True,
         "mortgage_all_for_home": True,
     }
+    # "Half the applicable limitation amount in the case of a married individual filing a separate return": IRC 164(b)(6), and
+    # 163(h)(3)(E) for mortgage insurance. Neither refers to section 7703, so living apart changes nothing. Schedule A and its
+    # instructions say "if married filing separately", so a note has what their words would leave.
+    halved = w.status != SEPARATE and without_spouse(w)
+    if halved:
+        given["married_without_spouse"] = True
+
+    def by_the_words(beside: Decimal = Decimal(0)) -> int:
+        printed = work_schedule_a(
+            w.law, agi, w.status, standard_deduction_amount=standard, **{**given, "married_without_spouse": False})
+        return calc.irs_round(printed.itemized_total + beside)
+
     if agi < 0:
         most = sum(items.values(), local - state["itemized_amounts"])
         if most <= standard:
@@ -189,13 +245,16 @@ def _itemize(w: Work, items: dict[str, Decimal], w2s: list[Any], standard: int, 
     if most + sum(amount for *_, amount in no_state_tax(w2s)) > needed:
         w.notes += no_state_tax_notes(w2s)
     if most <= needed:
+        if halved and (printed := by_the_words(left)) > needed:
+            w.note("itemized_limits_while_married", amount=printed)
         return False
     # Schedule A may be the larger one: now what it depends on.
     check_box14_state(w.check, w2s)
     if other:
         w.refuse("other_itemized_not_covered")
     if items.get("mortgage_interest") and w.need("mortgage_fully_deductible") is False:
-        w.refuse("mortgage_interest_limit_not_covered")  # Pub 936's worksheet
+        # Pub 936's worksheet. Half the limit here as well (IRC 163(h)(3)(B)(ii) and (F)), by the law and not by the words.
+        w.refuse("mortgage_interest_limit_while_married" if halved else "mortgage_interest_limit_not_covered")
     if gifts:
         not_cash = w.need("charity_not_cash") or Decimal(0)
         if not_cash > gifts:
@@ -208,6 +267,8 @@ def _itemize(w: Work, items: dict[str, Decimal], w2s: list[Any], standard: int, 
             return False
         given |= {"gifts_cash": gifts - not_cash, "gifts_noncash": not_cash}
         done = work_schedule_a(w.law, agi, w.status, standard_deduction_amount=standard, **given)
+    if halved and (printed := by_the_words()) > max(done.itemized_total, standard):
+        w.note("itemized_limits_while_married", amount=printed)
     if done.itemized_total <= standard:
         return False
     if w.exempt and local:
@@ -224,7 +285,7 @@ def _itemize(w: Work, items: dict[str, Decimal], w2s: list[Any], standard: int, 
         elif name == "2":
             s.copy(form, "2", f, "11b")
         elif name == "5e":  # the year's limit decides, whether or not it cuts anything off
-            lowered = salt_limit(w.law.tax.salt_cap, agi, w.status)[1]
+            lowered = salt_limit(w.law.tax.salt_cap, agi, SEPARATE if halved else w.status)[1]
             s.put(form, name, amount, "law", "state_tax_limit_reduced" if lowered else "smaller_of",
                   [line(form, "5d"), line(f, "11b")], done.citations)
         elif name in entered:
@@ -572,9 +633,12 @@ def income_tax(w: Work, found: Sales) -> None:
 
 
 # ── Form 6251 ────────────────────────────────────────────────────────────────
-def tentative_minimum_tax(rule: Any, rates: Any, status: str, income: int, preferential: int, ordinary: int) -> int:
+def tentative_minimum_tax(
+    rule: Any, rates: Any, status: str, income: int, preferential: int, ordinary: int, *, brackets: str | None = None,
+) -> int:
     """Form 6251 (2025) lines 4 to 9 without a foreign tax credit. ``income`` is line 4 before the addition for separate
-    returns, ``preferential`` and ``ordinary`` lines 4 and 5 of the Qualified Dividends and Capital Gain Tax Worksheet."""
+    returns, ``preferential`` and ``ordinary`` lines 4 and 5 of the Qualified Dividends and Capital Gain Tax Worksheet.
+    ``brackets``: the status whose rates a gain has (lines 19 and 25), where it is not ``status``."""
     separate, gains = status == SEPARATE, rule["capital_gain_rates"]
 
     def share(amount: int, rate: Any) -> int:
@@ -594,10 +658,11 @@ def tentative_minimum_tax(rule: Any, rates: Any, status: str, income: int, prefe
     if not base or not preferential:
         return flat(base)
     rest = base - min(base, preferential)                                       # 17
-    zero = max(0, rates.max_zero_rate_amount[status] - ordinary)                # 21
+    brackets = brackets or status
+    zero = max(0, rates.max_zero_rate_amount[brackets] - ordinary)              # 21
     held = min(base, preferential)                                              # 22
     at_0 = min(zero, held)                                                      # 23
-    room = max(0, rates.max_15_percent_rate_amount[status] - zero - ordinary)   # 29
+    room = max(0, rates.max_15_percent_rate_amount[brackets] - zero - ordinary)  # 29
     at_15 = min(held - at_0, room)                                              # 30
     at_20 = held - at_0 - at_15                                                 # 33
     return min(flat(rest) + share(at_15, gains["middle"]) + share(at_20, gains["top"]), flat(base))
@@ -610,7 +675,17 @@ def alternative_minimum_tax(w: Work, found: Sales) -> None:
     back = s.amount("sched_a", "7") if "sched_a" in s.forms else s.amount(f, "12e")
     preferential = s.amount(f, "3a") + found.net_capital_gain
     ordinary = max(0, s.amount(f, "15") - preferential)
-    least = tentative_minimum_tax(w.law.credits.alternative_minimum_tax, w.law.tax.capital_gains_brackets, w.status,
-                                  s.amount(f, "11b") - kept + back, preferential, ordinary)
-    if least > s.amount(f, "16"):
+
+    def more(status: str) -> bool:
+        return tentative_minimum_tax(
+            w.law.credits.alternative_minimum_tax, w.law.tax.capital_gains_brackets, status, s.amount(f, "11b") - kept + back,
+            preferential, ordinary, brackets=w.status) > s.amount(f, "16")
+
+    # "50 percent ... in the case of a married individual who files a separate return", with "marital status ... determined under
+    # section 7703": IRC 55(d)(1) for the exemption, 55(b)(1)(C) for the 28% rate. The rates on a gain stay those of section 1(h)
+    # (55(b)(3)). Form 6251 lists the larger exemption for every head of household.
+    if more(w.status):
         w.refuse("alternative_minimum_tax_not_covered")
+    elif w.status == "head_of_household" and more(SEPARATE) and still_married(w):
+        listed = w.law.credits.alternative_minimum_tax["exemption"]
+        w.refuse("alternative_minimum_tax_while_married", exemption=listed[SEPARATE], amount=listed[w.status])

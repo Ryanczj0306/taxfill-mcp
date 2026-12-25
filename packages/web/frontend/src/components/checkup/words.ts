@@ -15,7 +15,7 @@ type Place = "filed" | "lines" | "history" | "questions" | "documents" | "identi
 
 const list = (value: unknown): unknown[] => (Array.isArray(value) ? value : [value]);
 const DATES = new Set(["last_day", "counted_from", "test_met_on", "paid_on", "filed_on", "due", "joint_choice_until", "until", "date"]);
-const MONEY = new Set(["amount", "limit", "short_term", "long_term", "expected", "amount_limit", "refund", "paid", "owed",
+const MONEY = new Set(["amount", "limit", "short_term", "long_term", "expected", "amount_limit", "exemption", "refund", "paid", "owed",
   "before", "after", "old", "full", "threshold", "over", "cut", "lowest", "standard", "itemized", "each", "on_return", "child_amount",
   "other_amount", "used", "education_credit", "bill", "state_tax", "wages", "state_wages"]);
 /** Names in a sentence before "and N more". */
@@ -306,6 +306,7 @@ export function makeWords(t: T, locale: string, { id, year, documents, interview
       ...(from ? [t("results.lines.origin", { source: from })] : []),
       ...(r.code.startsWith("child_credit_") && r.params.used != null ? [fill("diff.child_credit_used", r.params)] : []),
       ...(r.code === "state_tax_limit_reduced" && r.params.half ? [t("diff.state_tax_limit_reduced.half")] : []),
+      ...(r.code === "itemized_over_state_tax_limit" && r.params.half ? [t("diff.itemized_over_state_tax_limit.half")] : []),
       ...(r.code === "state_tax_on_exempt_wages" && r.params.wages != null && r.params.state_wages != null ? [fill("results.lines.state_tax_sum", r.params)] : []),
       ...(r.params.seems ? [t("diff.seems")] : []),
     ]);

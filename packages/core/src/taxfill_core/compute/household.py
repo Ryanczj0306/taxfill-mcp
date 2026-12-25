@@ -13,7 +13,8 @@ from taxfill_core.compute.common import SEPARATE, Work
 from taxfill_core.compute.models import Dependent
 
 __all__ = ["Member", "can_be_claimed", "check_filers", "claimed_elsewhere", "considered_age", "couple", "dependent_taxpayer", "dependents",
-           "filer_ssn", "reached", "still_married", "tick_dependents"]
+           "filer_ssn", "reached", "still_married", "tick_dependents",
+           "without_spouse"]
 
 _CHILDREN = people.OWN_CHILD | {"grandchild", "sibling", "niece_or_nephew"}
 
@@ -94,12 +95,20 @@ def couple(w: Work) -> bool:
 def still_married(w: Work) -> bool:
     """Married for the deductions and credits that want a joint return, although no such return is filed. A nonresident
     spouse makes somebody "unmarried for head of household purposes" alone: Pub. 501 (2025), p. 8. For the others only IRC
-    7703(b) does: apart for the last six months, with an own child in the home. Asked once something hangs on it."""
+    7703(b) does: apart for the last six months, with an own child in the home (people.own_child_at_home). Asked once something hangs on it."""
     if w.joint:
         return False
     if w.status != "head_of_household":
         return w.status == SEPARATE
     return bool(w.says("married_at_year_end")) and not (w.home_child and w.need("apart_last_six_months"))
+
+
+def without_spouse(w: Work) -> bool:
+    """A married person's return without the spouse, for a rule that does not refer to IRC 7703, so that living apart changes
+    nothing. "A separate return includes a return claiming married filing separately, single, or head of household filing
+    status", and "you may be considered unmarried for the purpose of using head of household status but not for other
+    purposes": Pub. 501 (2025), p. 8."""
+    return w.status == SEPARATE or w.status == "head_of_household" and bool(w.says("married_at_year_end"))
 
 
 def reached(w: Work, person: str, age: int, *, day_before: bool = True) -> bool:
@@ -146,7 +155,7 @@ def dependents(w: Work) -> list[Member]:
             w.note("not_a_dependent", person=p.key, question=p.why.partition(".")[2])
     out += [_member(w, p, 0) for p in seen
             if p.dependent is False and p.qualifying and p.lived and not p.taken and p.row.born and p.row.born.year <= w.year]
-    w.home_child = any(p.qualifying and p.lived and p.relation in people.OWN_CHILD and (p.dependent or p.released) for p in seen)
+    w.home_child = bool(people.own_child_at_home(seen)) and w.says("paid_home_cost") is not False
     if not any(m.credit for m in out) and not any(m.age < 17 and m.qualifying and m.has_ssn and m.dependent for m in out):
         return out
     if w.need("credits_disallowed_before"):

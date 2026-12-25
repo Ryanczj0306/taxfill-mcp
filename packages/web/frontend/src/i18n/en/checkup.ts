@@ -147,6 +147,8 @@ export const checkup = {
     "You entered an amount under “Another deductible cost”. TaxFill cannot tell which rule applies to it. Set it to 0 to see the figures without it.",
   "problem.mortgage_interest_limit_not_covered":
     "Only part of the mortgage interest can be deducted. The worksheet for that is in IRS Publication 936, and TaxFill does not work it out.",
+  "problem.mortgage_interest_limit_while_married":
+    "By your answer, only part of the mortgage interest can be deducted. The worksheet for that is in IRS Publication 936, and TaxFill does not work it out. The limit here is $375,000 of debt, or $500,000 for a loan from before December 16, 2017, because you are married and file without your spouse. Publication 936 and the instructions for Schedule A name these limits only for Married filing separately. Going by those words alone, the limits would be $750,000 and $1,000,000. All of the interest could then count if your debt is below that and the whole loan was used for the home.",
   "problem.gifts_of_property_not_covered":
     "Gifts of things worth more than $500 need Form 8283, which TaxFill does not cover.",
   "problem.gifts_over_limit_not_covered":
@@ -171,6 +173,8 @@ export const checkup = {
     "{amount} of your credits is more than the income tax on this return. The IRS pays that part only if you, or your spouse on a joint return, are a US citizen, a US national or a “qualified alien”, such as a green card holder. TaxFill shows no figure until that is settled.",
   "problem.alternative_minimum_tax_not_covered":
     "Another way of figuring tax, the Alternative minimum tax (Form 6251), may apply. TaxFill does not work it out.",
+  "problem.alternative_minimum_tax_while_married":
+    "Another way of figuring tax, the Alternative minimum tax (Form 6251), may apply. TaxFill does not work it out. For this tax the law still sees you as married and filing without your spouse, although your filing status is Head of household. So the income free of this tax, called the exemption, is at most {exemption}. Form 6251 lists {amount} for Head of household. Going by those words alone, the form may show no tax.",
   "problem.child_unearned_income_tax_not_covered":
     "Because of your age and your interest or dividends, part of the tax may follow your parents’ rate (Form 8615). TaxFill does not work that out.",
   "problem.interest_adjustments_not_covered": "Your interest needs an adjustment that TaxFill does not work out.",
@@ -306,6 +310,24 @@ export const checkup = {
     "The education credits are not open to you, because your spouse was a nonresident and you do not file a joint return.",
   "note.deductions_need_a_joint_return":
     "The deductions for tips, overtime and people aged 65 or older are 0 here. A married person gets them only on a joint return, and Head of household does not change that.",
+  "note.student_loan_interest_needs_a_joint_return":
+    "Student loan interest is not deducted here. The law gives this deduction to a married person only on a joint return, and Head of household does not change that. The form’s instructions name only Married filing separately. Going by those words alone, {amount} could be deducted.",
+  "note.capital_loss_limit_while_married":
+    "You are married and file without your spouse, so a loss from sales lowers your other income by at most $1,500 a year. Schedule D names this limit only for Married filing separately. Going by those words alone, you could use {amount} this year. What is not used goes on to next year.",
+  "note.itemized_limits_while_married":
+    "You are married and file without your spouse, so two limits among the itemized deductions are half as high: the one for state and local taxes and, from 2026 on, the income from which mortgage insurance counts less. The instructions for Schedule A name these limits only for Married filing separately. Going by those words alone, your itemized deductions could be up to {amount}.",
+  "note.standard_deduction_while_married":
+    "There is no standard deduction here, because your spouse itemizes. For this rule the law still sees you as married and filing without your spouse, although your filing status is Head of household. The form names the rule only for Married filing separately. Going by those words alone, the standard deduction would be {amount}.",
+  "note.age_amount_while_married":
+    "The part of the standard deduction for age 65 or blindness is the lower one for married people here, because the law still sees you as married although your filing status is Head of household. The chart in the form’s instructions has the higher part for every Head of household. By that chart the standard deduction would be {amount}.",
+  "note.spouse_age_as_head_of_household":
+    "Your standard deduction is larger because your spouse is 65 or older or blind, had no income and is nobody’s dependent. The law allows this on any return without the spouse, and IRS Publication 501 says so too. The instructions for Form 1040 say not to check the boxes for the spouse as Head of household. Going by those words, the standard deduction would be {amount}. The IRS may ask about these boxes or take the extra amount off.",
+  "note.medicare_tax_limit_while_married":
+    "The Additional Medicare Tax (Form 8959) starts at $125,000 of pay here, because for this tax the law still sees you as married and filing without your spouse. The form itself lists $200,000 for Head of household. With that limit the tax would be {amount} lower.",
+  "note.investment_tax_limit_while_married":
+    "The Net investment income tax (Form 8960) starts at an income of $125,000 here. Its instructions say that somebody married to a nonresident counts as Married filing separately for this tax. With the $200,000 that they list for Head of household, the tax would be {amount} lower.",
+  "note.investment_tax_limit_after_living_apart":
+    "The Net investment income tax (Form 8960) starts at an income of $200,000 here, because the law sees you as unmarried after six months apart with your child at home. The form’s instructions name $125,000 for anybody married to a nonresident and say nothing about living apart. With that limit the tax would be {amount} higher.",
   "note.credits_need_a_tax_number":
     "The credits for children and other dependents are left out, because by your answers {person} has no US tax number and did not apply for one in time.",
   "note.not_a_dependent":

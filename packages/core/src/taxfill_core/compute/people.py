@@ -14,7 +14,8 @@ from typing import Any
 
 from taxfill_core.compute.models import Dependent
 
-__all__ = ["CLAIMS", "FIRST", "OWN_CHILD", "Ask", "Person", "income_limit", "keeps_home_for", "look", "surviving_child"]
+__all__ = ["CLAIMS", "FIRST", "OWN_CHILD", "Ask", "Person", "income_limit", "keeps_home_for", "look", "may_be_child",
+           "own_child_at_home", "surviving_child"]
 
 Ask = Callable[[str, str], Any]  # (question, person): the answer, or None while it is open
 
@@ -173,22 +174,48 @@ def look(year: int, key: str, row: Dependent, filers: Sequence[date], ask: Ask, 
     return no("can_be_claimed")
 
 
-def keeps_home_for(people: Iterable[Person], ask: Ask, *, own_child: bool = False) -> bool | None:
+def may_be_child(relationship: str | None) -> bool:
+    """Whether these words, which another program may have chosen, can mean "a child or stepchild (not a foster child)": Pub. 501
+    (2025), Qualifying Surviving Spouse, p. 11. IRC 2(a)(1)(B)(i) says "a son, stepson, daughter, or stepdaughter", without the
+    foster child of 152(f)(1)."""
+    words = (relationship or "").strip().casefold().replace(" ", "_")
+    return words in ("child", "stepchild") or words not in _LINES and "foster" not in words and "grand" not in words
+
+
+def own_child_at_home(people: Iterable[Person]) -> bool | None:
+    """Whether a child of the filer at home can make them unmarried after six months apart: "a child (within the meaning of
+    section 152(f)(1)) with respect to whom such individual is entitled to a deduction ... under section 151 (or would be so
+    entitled but for section 152(e))", IRC 7703(b)(1). That is any dependent child, stepchild or foster child, a grown one
+    and one supported by several too, and a child the other parent claims by Form 8332. "You can claim this child as your
+    dependent": Instructions for Form 1040 (2025), p. 15."""
+    open_ = False
+    for p in people:
+        if p.lived and p.relation in OWN_CHILD and (p.dependent or p.released):
+            return True
+        open_ = open_ or p.dependent is None and p.lived is not False and (p.relation is None or p.relation in OWN_CHILD)
+    return None if open_ else False
+
+
+def keeps_home_for(people: Sequence[Person], ask: Ask, *, own_child: bool = False) -> bool | None:
     """Whether the household is kept up for one of them: Head of household, Test 1 or 2 (p. 14). ``own_child``: a married
-    person who lived apart needs a child, stepchild or foster child who can be claimed or was released (p. 15)."""
+    person who lived apart needs a child of their own at home, and more than half of the cost, to count as unmarried (p. 15)."""
+    if own_child:
+        unmarried = own_child_at_home(people) and ask("paid_home_cost", "taxpayer")
+        if not unmarried:
+            return unmarried
     open_ = False
     at_home, parents = False, []
     for p in people:
-        if p.shared or own_child and p.relation is not None and p.relation not in OWN_CHILD:
+        if p.shared:
             continue  # "any person you claimed as a dependent under a multiple support agreement": p. 14, Tests 1 and 2
         if p.relation is None:
             open_ = open_ or p.row.born is None or p.dependent is None or p.qualifying is None
             continue
-        if p.qualifying and p.lived and (p.dependent or p.released or p.row.us_status is False and not own_child):
+        if p.qualifying and p.lived and (p.dependent or p.released or p.row.us_status is False):
             at_home = True
-        elif p.dependent and p.relation in _RELATED and p.lived and not own_child:
+        elif p.dependent and p.relation in _RELATED and p.lived:
             at_home = True
-        elif p.dependent and p.relation in _PARENTS and not own_child:
+        elif p.dependent and p.relation in _PARENTS:
             parents.append(p)
         elif p.dependent is None:
             open_ = True

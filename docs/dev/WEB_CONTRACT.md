@@ -639,7 +639,30 @@ Rules
   dependent who never counts for Head of household, with the note `form_2120_needed {person}`. The status Head of household and Qualifying surviving spouse follow from the same people and
   `paid_home_cost`. The two old profile answers about a home count as the whole test only in a profile that the questionnaire
   did not write.
-- **Head of household beside a nonresident spouse** is still married for tips, overtime, seniors, care and education.
+- **Six months apart** make somebody unmarried with any own child at home who is a dependent, a grown one too, or whom the other
+  parent claims by Form 8332 (IRC 7703(b)(1)); for the credit for care with anybody whose care counts (IRC 21(e)(4)).
+- **Head of household beside a nonresident spouse** is still married for tips, overtime, seniors, care and education,
+  and for student loan interest: `student_loan_interest_needs_a_joint_return {amount}`, what the instructions' words would leave.
+- **A married head of household deducts at most $1,500 of a capital loss**, also after living apart (IRC 1211(b)(1); Pub. 550
+  (2025), p. 101): `capital_loss_limit_while_married {amount}`, what the words of Schedule D line 21 would allow.
+- **Beside a nonresident spouse in the home a head of household has no standard deduction when the spouse itemizes** (IRC 63(c)(6)(A)
+  and (g)): `spouse_itemizes` is asked, line 12b is checked, and `standard_deduction_while_married {amount}` has the deduction by
+  the words of the form. What age and blindness add is the amount of somebody married (63(f)(3) and (g)):
+  `age_amount_while_married {amount}` has the standard deduction by the chart of the instructions. The spouse's age and blindness
+  count when the spouse had no income and is nobody's dependent (63(f)(1)(B) and (2)(B), 151(b)): `spouse_no_income_not_filing` is
+  asked, and `spouse_age_as_head_of_household {amount}` has the deduction by the words of the instructions, which leave them out.
+- **A married head of household has the limits of a separate return on Schedule A**, also after living apart: half the amount for
+  state and local taxes (IRC 164(b)(6)) and, from 2026 on, half the income for mortgage insurance (163(h)(3)(E)).
+  `mortgage_interest_limit_while_married` stops in place of `mortgage_interest_limit_not_covered`: the limits of debt are half as well
+  (163(h)(3)(B)(ii) and (F)), which the forms say of married filing separately alone.
+  `itemized_limits_while_married {amount}`: the itemized deductions by the words of the instructions, where they would be more.
+- **Beside a nonresident spouse in the home a head of household has the limit of $125,000** on Form 8959 (IRC 3101(b)(2)(B)):
+  `medicare_tax_limit_while_married {amount}`, the tax more than with the $200,000 the form lists. Form 8960 has the same limit for them (26 CFR 1.1411-2(a)(2)(iii)(A)):
+  `investment_tax_limit_while_married {amount}`. After six months apart with an own child it is $200,000, and beside a
+  nonresident spouse `investment_tax_limit_after_living_apart {amount}` has the tax more by the words of the instructions.
+- **Form 6251 is tested for them with the exemption and the 28% rate of a separate return** too (IRC 55(b)(1)(C) and (d)(1)), and with
+  the rates of a head of household on a gain. Where only that adds tax it is
+  `alternative_minimum_tax_while_married {exemption, amount}`: the exemption of the law, and the one Form 6251 lists.
 - More note codes: `capital_loss_left_for_next_year {short_term, long_term}`, `care_costs_left_out`, `care_credit_needs_a_joint_return`,
   `care_provider_needed`, `credits_need_a_tax_number {person}`, `deductions_need_a_joint_return`,
   `education_credits_need_a_joint_return`, `eic_spouse_was_nonresident`, `not_a_dependent {person, question}`,
@@ -808,7 +831,7 @@ Rules
   it: with line 11b below the limit, a filer without a number valid for work has it whatever the age, the status or the
   investment income, and so has somebody without earned income who passes every step before Worksheet A. A spouse who was a
   nonresident for a part of the year (`spouse.resident_all_year`, on a separate or head of household return filled from what is
-  known, never asked) ticks it where there is no credit anyway. A separated spouse with a child keeps the credit, which the law
+  known, never asked; yes while the choice of an earlier joint return goes on) ticks it where there is no credit anyway. A separated spouse with a child keeps the credit, which the law
   gives by the filer's own residency (IRC 32(c)(1)(D)), with the note `eic_spouse_was_nonresident`: the instructions name the
   spouse too.
 - **Tips and overtime** count as Form W-2 box 12 shows them (and box 14b, which is read too), each employer on a line of its own
@@ -931,7 +954,8 @@ Rules
   | Code | Params |
   |---|---|
   | `state_tax_limit`, `state_tax_limit_old` | `limit`; the second also `old`, the limit of the years before that the return used |
-  | `state_tax_limit_reduced` | `limit` = `full` less `cut`; `cut` = `percent` of `over`, and `over` = `income` less `threshold`; never below `lowest`; `half`: a separate return, half of it |
+  | `state_tax_limit_reduced` | `limit` = `full` less `cut`; `cut` = `percent` of `over`, and `over` = `income` less `threshold`; never below `lowest`; `half`: a married person without a joint return, half of it |
+  | `itemized_over_state_tax_limit` | `limit`; `itemized`: what the return itemizes with that limit; `expected`: the standard deduction, which is larger; `half`: the limit of a married person without a joint return |
   | `standard_deduction_larger`; `itemized_deduction_larger` | `itemized`; `standard`: what the return has, and `expected` |
   | `preferential_rates_not_used` | `expected`, `kinds` (`qualified_dividends`, `long_term_gain`) |
   | `senior_deduction_not_used` | `amount`, `each`, `people`, `questions` (the birth dates) |
@@ -1527,8 +1551,8 @@ the stored file cannot be read; it can still be deleted.
   | `amount`, `limit`, `short_term`, `long_term`, `refund`, `paid`, `owed`, `before`, `after`, `difference` (without its sign), the other `expected` | money; `last_day`, `counted_from`, `test_met_on`, `paid_on`, `filed_on`, `due`, `joint_choice_until`, `until` are dates |
   | `statuses`; `about`; `kinds`; `because` | names of visas; `about.<x>`; `head.kind.<kind>`; `results.fica.because.<x>` |
   | `check`; `kind` of `treaty_rate_not_claimed` and `treaty_rate_not_covered` | `doccheck.name.<check>`; `treaty_income.<kind>` |
-  | `seems`, `half`, `used` of the child credit | a sentence more after the reason: `diff.seems`, `diff.state_tax_limit_reduced.half`, `diff.child_credit_used`. `answered` picks one of two headlines |
-  | `old`, `full`, `cut`, `over`, `threshold`, `lowest`, `standard`, `itemized`, `each`, `on_return`, `child_amount`, `other_amount`, `used`, `bill`, `state_tax`, `wages`, `state_wages`; `income` of `state_tax_limit_reduced` | money as well. `percent`, `usual`, `children`, `others`, `people`, `days`, `needed`, `window` are numbers. The list is `_MONEY` in `checkup_view.py`; a test puts every param into one kind |
+  | `seems`, `half`, `used` of the child credit | a sentence more after the reason: `diff.seems`, `diff.state_tax_limit_reduced.half`, `diff.itemized_over_state_tax_limit.half`, `diff.child_credit_used`. `answered` picks one of two headlines |
+  | `old`, `exemption`, `full`, `cut`, `over`, `threshold`, `lowest`, `standard`, `itemized`, `each`, `on_return`, `child_amount`, `other_amount`, `used`, `bill`, `state_tax`, `wages`, `state_wages`; `income` of `state_tax_limit_reduced` | money as well. `percent`, `usual`, `children`, `others`, `people`, `days`, `needed`, `window` are numbers. The list is `_MONEY` in `checkup_view.py`; a test puts every param into one kind |
   | the amount of a line in `count_lines` | a whole number, without a dollar sign, where it is shown and where it is typed |
   | `year` of `student_arrival_in_time` | `from_year` |
 

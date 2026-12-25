@@ -842,6 +842,9 @@ person checks, signs and files.
     household ($1,050 on $64,000 of wages). This is a question of its own now.
   - *A birth, an adoption or a death in the year*: the time at home counts from then or until then, and the questions say so. A
     widow who had a baby in January 2025 could lose the rates of a couple ($1,079 on $64,000 of wages).
+  - *A foster child, or a child to be adopted, who was placed with you in the year:* the time counts from that day too. The words
+    named only an adoption, so the honest answer for a foster child placed in September was no: with $45,000 of wages $275 to pay
+    instead of $3,839 back in 2025. If this is you, answer the question about living with you again.
   - *A typing mistake in the list of dependents:* putting one letter of a name right deleted the answers about everybody on
     the list. They now stay with the person, and go only with somebody who leaves the list or is replaced.
   - *A dependent's citizenship or tax residency* was named on the results page by the words for the person's own visa status.
@@ -852,9 +855,16 @@ person checks, signs and files.
   - *Another filing status than on the return* came with no reason. The results now name the answers it rests on, each with the
     way to it, because one wrong answer about a child is enough for a wrong suggestion.
   - *Married to a nonresident, and head of household:* the deductions for tips, overtime and seniors, and the credits for care,
-    education and low income, were given although the law still sees a married person.
+    education and low income, were given although the law still sees a married person. After six months apart with an own child at
+    home the deductions and the credits for care and low income stay (IRC 21(e)(4), 32(d)(2) and 7703(b)). On $32,000 of wages with
+    one child the earned income credit is $2,942 for 2025, and beside a spouse in the same home there is none.
+  - *An earlier choice to treat a nonresident spouse as a resident* goes on until it is ended, also on separate returns. The spouse
+    is a resident then, so Head of household needs six months apart and an own child at home. It was offered without that: with
+    $80,000 of wages and one child $3,775 back in 2025 instead of $1,145 as Married filing separately. For parents who did live
+    apart and had school costs, the question about the spouse's residency came back after every answer. Now there is a figure.
   - *A spouse who died before turning 65* counted as 65, by the year of birth alone. The day is now asked for when it decides.
-  - *A spouse who died after the end of the year* made somebody single who was married for the whole year.
+  - *A spouse who died after the end of the year* made somebody single who was married for the whole year. The citizenship of that
+    spouse counts too, for the two more months that people abroad have to file.
 
   What to do: open the check again. It works everything out anew and asks what is missing. Somebody without a family is asked
   nothing more, with one exception: a student or another person who counts as somebody's child for the EIC is asked whether that
@@ -909,6 +919,61 @@ person checks, signs and files.
   What to do: open the check again and answer what is new. If you gave overtime, a Form 1098-E, a Form 1099-B with shares from an
   employer or a W-2 with two states, look at those answers once more. An answer "none of these" about other items stays as it
   was, so look at that list again if you sold a home, got a large gift from abroad or have a registered domestic partner.
+- **A married person who files as head of household: what the law still counts as married.** A spouse who was a nonresident opens
+  the filing status and nothing more (Pub. 501 (2025), p. 8). For tips, overtime, seniors, care and education the return calculator
+  already knew this. These parts are new. Where the words on a form say something else, a note names that reading and its amount:
+  - *Student loan interest* (Schedule 1, line 21) needs a joint return (IRC 221(e)(2); 26 CFR 1.221-1(b)(3)). With $60,000 of wages, a
+    child and $2,000 of interest the refund was $240 too high ($4,415, now $4,175). Nothing changes after six months apart with an
+    own child at home.
+  - *A loss from sales* lowers other income by $1,500 at most (Schedule D, line 21), also after living apart (IRC 1211(b)(1); Pub. 550
+    (2025), p. 101). With $60,000 of wages and a loss of $5,000 the refund was $180 too high ($4,535, now $4,355), as the
+    estimate had it. The other $3,500 go on to the next year.
+  - *State and local taxes* on Schedule A count up to half the limit, $20,000 for 2025 and $20,200 for 2026, also after living apart
+    (IRC 164(b)(6)). With $150,000 of wages and $28,000 of property tax the refund was $1,050 too high ($6,587, now $5,537). From
+    2026 on mortgage insurance is cut from an income of $50,000 (IRC 163(h)(3)(E)). The question about a mortgage names the limit
+    of $375,000 for these people too, and says like the message after a no that Publication 936 names it for separate returns alone.
+  - *The standard deduction* is zero when the spouse itemizes on an own return, for example with Form 1040-NR (IRC 63(c)(6)(A) and (g)).
+    The page asks about it now. With $60,000 of wages and one child $1,337 come back for 2025 instead of $4,175. Nothing changes
+    after six months apart with an own child at home.
+  - *Age 65 and blindness* add $1,600 each for 2025 and $1,650 for 2026, the amount of married people, not $2,000 and $2,050 (IRC
+    63(f)(3) and (g)). The chart of the instructions has the higher amount for every head of household, so a note names it. It was
+    $48 too much back on $70,000 of wages.
+  - *A spouse who is 65 or older or blind*, had no income from the United States and is nobody's dependent adds $1,600 each for 2025 and
+    $1,650 for 2026 (IRC 63(f)(1)(B) and (2)(B) with 151(b) and 872(a); Pub. 501 (2025), pp. 8 and 23). The page asks about it, as it
+    did for a separate return. With $60,000 of wages, one child and a spouse of 70 the refund for 2025 is $4,367, not $4,175. The
+    instructions for Form 1040 (2025), p. 33, say not to check these boxes as head of household, so a note has the amount without them.
+  - *Additional Medicare Tax* (Form 8959) starts at $125,000 of pay beside a nonresident spouse in the home, not at $200,000 (IRC
+    3101(b)(2)(B)). With $150,000 of wages $225 were missing. Boxes 5 and 6 of Form W-2 are asked for from there on.
+  - *Net investment income tax* (Form 8960) starts at an income of $125,000 for the same people (26 CFR 1.1411-2(a)(2)(iii)(A); the
+    form's instructions, line 14). With $130,000 of wages and $20,000 of interest $760 were missing, and $45 on Form 8959. After
+    six months apart with an own child it stays at $200,000, and a note names the other limit.
+  - *The alternative minimum tax* (Form 6251) has half of a couple's exemption for them, $68,500 for 2025 and $70,100 for 2026, and not
+    the $88,100 and $90,100 that the form lists for every head of household (IRC 55(b)(1)(C) and 55(d)(1)). TaxFill does not work
+    out this tax. It gave a figure without a word. Now it stops and names both exemptions: with one child and the standard deduction from
+    about $163,000 of wages for 2025 and $161,000 for 2026. On $190,000 of wages the tax is $591 more for 2025 and $583 for 2026.
+  - *Six months apart with a grown child:* any own child at home who is a dependent makes somebody unmarried, not only one under 19 or a
+    student (IRC 7703(b)(1); Instructions for Form 1040 (2025), p. 15). With $60,000 of wages and a child of 30 without income, Head of
+    household was not offered beside a citizen spouse: $2,475 back for 2025 instead of $1,425 on a separate return. Beside a
+    nonresident spouse who itemizes the standard deduction was 0, and $363 were owed.
+  - *Child care after six months apart* counts for any person whose care brings the credit, for example a grandchild, also beside a
+    nonresident spouse (IRC 21(e)(4)). It wanted an own child: $600 more back with $60,000 of wages and $3,000 of care for 2025.
+  What to do: open the check again. If your case is here, look at the line that is named, also on a return you have sent.
+- **The checkup of a return that was sent gives the right reason for a deduction.** It said that itemized deductions "come to more"
+  also where they are less, for example $6,000 against a standard deduction of $23,625 that is not open because the spouse itemizes
+  (IRC 63(c)(6)(A)). It now names the answer or the filing status behind the difference. The figures were right.
+  Where a return itemizes more state and local tax than counts, and the standard deduction is larger with the limit, the limit is named:
+  $28,000 of property tax and $90,000 of wages of a married head of household, for example. Before, a smaller deduction seemed to
+  take the place of a larger one without a cause. The sentence about half of the limit names married heads of household too.
+- **Child care for a child who is no citizen, national or tax resident no longer stops the return.** Such costs bring no credit, and
+  since the check of the family questions they are not counted ($4,775 back on $60,000 of wages with $3,000 of care for another
+  child, $5,375 before). Who paid for nobody else was told that the person is not on the list. Now the return is worked out with a
+  note: $4,175 back, or $3,575 with $5,000 of the employer's care benefits in box 10, all of them taxed.
+  What to do: open the check again if it stopped there.
+- **A foster child or a grandchild makes nobody a qualifying surviving spouse.** The law wants a son, daughter or stepchild (IRC
+  2(a)(1)(B)(i); Pub. 501 (2025), p. 11). The web app asks for that already. In a profile that an AI agent wrote, a yes to
+  `maintained_home_for_dependent_child` was enough. The return calculator now looks at the list of dependents too. With $60,000 of
+  wages and a foster child: head of household, $4,175 back instead of $5,254.
+  What to do: check the filing status of a 2024 or 2025 return if this is you.
 
 ### Not in this release
 

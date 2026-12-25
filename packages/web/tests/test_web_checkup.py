@@ -360,6 +360,9 @@ WITH_KID = {"can_be_claimed": True, "paid_home_cost": True, "ssn_valid_for_work"
 PEOPLE = {
     "a citizen": ({"us_status": "citizen"}, {}),
     "a spouse abroad without income": (ABROAD, {**SEPARATE, "spouse_no_income_not_filing": True}),
+    "a head of household with a spouse abroad without income": (
+        {**ABROAD, "dependents": [KID]},
+        {**SEPARATE, **WITH_KID, "filing_status": "head_of_household", "spouse_no_income_not_filing": True, "apart_last_six_months": False}),
     "a green card after years as a student": (
         {"us_status": "green_card", "green_card_since": "2025-08-15", "visa_periods": STUDENT, "first_entry": "2021-08-15",
          "presence": HERE}, {}),
@@ -374,7 +377,8 @@ PEOPLE = {
 }
 # What each of them has to be asked, and once had no question on the page, or the wrong one.
 ONCE_WITHOUT_A_PAGE = {
-    "a spouse abroad without income": "spouse.birth_date", "widowed in the year": "spouse.birth_date",
+    "a spouse abroad without income": "spouse.birth_date",
+    "a head of household with a spouse abroad without income": "spouse.birth_date", "widowed in the year": "spouse.birth_date",
     "a green card after years as a student": "taxpayer.citizenship", "widowed before, with a child": "taxpayer.child_care",
     "a student": "taxpayer.first_entry"}
 

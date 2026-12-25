@@ -150,7 +150,7 @@ REASON_CODES = frozenset({
     "state_tax_limit",          # params: limit; Schedule A line 5e (Form 1040-NR: 1b) is the smaller of the line before and that
     "state_tax_limit_old",      # params: limit, old; the return has the limit of the years up to 2024
     "state_tax_limit_reduced",  # params: limit = full - percent of (income - threshold), not below lowest, and with half
-                                # (a separate return) half of that; also over = income - threshold and cut = percent of it
+                                # (a married person without a joint return) half of that; also over = income - threshold and cut = percent of it
     "no_standard_deduction_split_year",
     "no_standard_deduction_nonresident",
     "arithmetic",               # params: expected, relation; the return's own lines do not add up to it
@@ -164,6 +164,7 @@ REASON_CODES = frozenset({
     "tax_lookup_differs",       # params: expected
     "age_or_blindness",         # the standard deduction with another number of those boxes; params: expected
     "itemized_on_return",
+    "itemized_over_state_tax_limit",    # params: limit, itemized (with the limit), expected (the standard deduction), and half
     "standard_deduction_larger",    # params: itemized, expected; the return itemizes less than the standard deduction
     "itemized_deduction_larger",    # params: standard, expected; the other way round
     "standard_deduction_differs",
@@ -1108,8 +1109,14 @@ class _Trace:
             return _Rule(kind="opaque", inputs=inputs, work=left)
         return _Rule(kind="opaque", inputs=inputs)
 
+    def _limit_status(self) -> str:
+        """A married head of household has the limit of a separate return for state taxes: IRC 164(b)(6)."""
+        status = self.computed.filing_status
+        married = status == "head_of_household" and self.facts.answers.get("taxpayer.married_at_year_end")
+        return "married_filing_separately" if married else status
+
     def _state_tax_limit(self, income: int) -> int:
-        return salt_limit(law(self.computed.year).tax.salt_cap, income, self.computed.filing_status)[0]
+        return salt_limit(law(self.computed.year).tax.salt_cap, income, self._limit_status())[0]
 
     def _tax(self, on: Mapping[_Node, int], status: str, *, ordinary: bool = False) -> int:
         """Line 16. ``ordinary``: without the lower rates for qualified dividends and long-term gains."""
@@ -1230,11 +1237,11 @@ class _Trace:
 
     def _limit_cause(self, amount: int, paid: int, income: int) -> Reason:
         """State tax on Schedule A against the smaller of what was paid and the limit: IRC 164(b)(6) and (7)."""
-        block, mine = law(self.computed.year).tax.salt_cap, self.computed.filing_status
+        block, mine = law(self.computed.year).tax.salt_cap, self._limit_status()
         half = mine == "married_filing_separately"
         limit, lowered, _ = salt_limit(block, income, mine)
         old = law(self.computed.year - 1).tax.salt_cap["cap_mfs" if half else "cap"]
-        if self.status not in (None, mine) and amount == min(paid, salt_limit(block, income, self.status)[0]):
+        if self.status not in (None, self.computed.filing_status) and amount == min(paid, salt_limit(block, income, self.status)[0]):
             return self._status_reason()
         if amount == min(paid, old):
             return Reason(code="state_tax_limit_old", params={"limit": limit, "old": old})
@@ -1635,21 +1642,66 @@ class _Trace:
         year, amount = self.computed.year, self.amount(node)
         attached, expected = self.filed.get("sched_a", "17"), self.right(node)
         mine = self.computed.filing_status
+        claimed = [f"{p}.claimed_as_dependent" for p, box in (("taxpayer", "12a.you_dependent"), ("spouse", "12a.spouse_dependent"))
+                   if box in self.computed.boxes.get("f1040", ())]
         if self.line(node).source.op == "itemized_deductions":
-            if amount in _deductions(self.status or mine, year):
+            if amount not in _deductions(self.status or mine, year):
+                return Reason(code="amount_differs", params={"op": "itemized_deductions"})
+            if amount < expected:
                 return Reason(code="itemized_deduction_larger", params={"standard": amount, "expected": expected})
-            return Reason(code="amount_differs", params={"op": "itemized_deductions"})
+            if self.status not in (None, mine):
+                return self._status_reason()
+            # The standard deduction of the return is not open, or not as high: why comes first, and not the size.
+            people = ("taxpayer", "spouse") if mine == _JOINT else ("taxpayer",)
+            return self._while_married(amount) or Reason(code="answers_differ", params={
+                "questions": claimed or [f"{p}.{q}" for p in people for q in ("birth_date", "blind")]})
         if node == ("f1040nr", "12") and amount not in _standard_amounts(year):
             return Reason(code="treaty_standard_deduction_not_used", params={"itemized": amount, "expected": expected})
+        if self.status in (None, mine) and (limited := self._over_state_tax_limit(amount, expected)) is not None:
+            return limited
         if attached and attached == amount:
             return Reason(code="standard_deduction_larger", params={"itemized": amount, "expected": expected}) if (
                 amount < expected) else Reason(code="itemized_on_return")
         if self.status not in (None, mine) and amount in _deductions(self.status, year):
             return self._status_reason()
-        claimed = {"12a.you_dependent", "12a.spouse_dependent"} & set(self.computed.boxes.get("f1040", ()))
+        if (told := self._while_married(amount)) is not None:
+            return told
         if amount in _deductions(mine, year) and not claimed:
             return Reason(code="age_or_blindness", params={"expected": self.right(node)})
         return Reason(code="standard_deduction_differs", params={"expected": self.right(node)})
+
+    def _over_state_tax_limit(self, amount: int, expected: int) -> Reason | None:
+        """The return itemizes more state and local tax than counts (IRC 164(b)(6)), and without that the standard deduction is
+        larger. Where Schedule A was not entered, the amount has to be the one the answers give without the half limit."""
+        if self.main != "f1040":
+            return None
+        attached, used = self.filed.get("sched_a", "17"), self.filed.get("sched_a", "5e")
+        income, status = self.amount(("f1040", "11b")), self._limit_status()
+        if "sched_a" not in self.filed.forms and any(
+                n.code == "itemized_limits_while_married" and n.params["amount"] == amount for n in self.computed.notes):
+            told = self.facts.answers.get("taxpayer.itemized_amounts") or {}
+            paid = sum((told.get(k, 0) for k in ("state_local_tax", "real_estate_tax", "personal_property_tax")), Decimal(0))
+            paid += sum(state_tax_boxes([d for d in self.facts.documents if d.kind == "W-2"]).values(), Decimal(0))
+            used = min(irs_round(paid), salt_limit(law(self.computed.year).tax.salt_cap, income, self.computed.filing_status)[0])
+        elif attached != amount or used is None:
+            return None
+        limit = self._state_tax_limit(income)
+        itemized = amount - (used - limit)
+        if used <= limit or not itemized < expected < amount:
+            return None
+        return Reason(code="itemized_over_state_tax_limit", params={
+            "limit": limit, "itemized": itemized, "expected": expected, "half": status == "married_filing_separately"})
+
+    def _while_married(self, amount: int) -> Reason | None:
+        """The answer about the spouse that leaves another standard deduction than the one on the return, or none."""
+        noted = {n.code for n in self.computed.notes if n.params.get("amount") == amount}
+        for there, questions in (
+                ("12b" in self.computed.boxes.get("f1040", ()), ["taxpayer.spouse_itemizes"]),
+                ("age_amount_while_married" in noted, ["taxpayer.marital_status", "taxpayer.apart_last_six_months"]),
+                ("spouse_age_as_head_of_household" in noted, ["taxpayer.spouse_no_income_not_filing"])):
+            if there:
+                return Reason(code="answers_differ", params={"questions": questions})
+        return None
 
     def undecided(self, diffs: list[LineDiff]) -> str | None:
         """Why nobody can say that the difference is owed, as one of TOTAL_NOTES."""
@@ -3279,6 +3331,8 @@ _WHY = {
     "state_tax_limit": "The limit for state and local taxes is {limit}.",
     "state_tax_limit_reduced": "The limit for state and local taxes is {limit}.",
     "state_tax_limit_old": "The limit for state and local taxes is {limit}, not {old} as on the original return.",
+    "itemized_over_state_tax_limit": "The limit for state and local taxes is {limit}. With it my itemized deductions are "
+                                     "{itemized}, and the standard deduction of {expected} is larger.",
     "standard_deduction_larger": "The standard deduction of {expected} is larger than the itemized deductions of {itemized} on "
                                  "the original return.",
     "itemized_deduction_larger": "My itemized deductions of {expected} are larger than the standard deduction of {standard} on "

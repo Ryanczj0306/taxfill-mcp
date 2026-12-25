@@ -3,6 +3,10 @@
   "problem": {
    "age_65_not_covered": [],
    "alternative_minimum_tax_not_covered": [],
+   "alternative_minimum_tax_while_married": [
+    "amount",
+    "exemption"
+   ],
    "answer_not_covered": [
     "person",
     "question"
@@ -103,6 +107,7 @@
     "last_day"
    ],
    "mortgage_interest_limit_not_covered": [],
+   "mortgage_interest_limit_while_married": [],
    "negative_amount": [
     "box",
     "document_id"
@@ -201,9 +206,15 @@
    ]
   },
   "note": {
+   "age_amount_while_married": [
+    "amount"
+   ],
    "capital_loss_left_for_next_year": [
     "long_term",
     "short_term"
+   ],
+   "capital_loss_limit_while_married": [
+    "amount"
    ],
    "care_costs_left_out": [],
    "care_credit_needs_a_joint_return": [],
@@ -271,8 +282,20 @@
    "gains_not_taxed_under_183_days": [],
    "gifts_without_itemizing": [],
    "interest_not_taxed": [],
+   "investment_tax_limit_after_living_apart": [
+    "amount"
+   ],
+   "investment_tax_limit_while_married": [
+    "amount"
+   ],
    "itemized_larger_than_standard": [],
+   "itemized_limits_while_married": [
+    "amount"
+   ],
    "main_home_not_answered": [],
+   "medicare_tax_limit_while_married": [
+    "amount"
+   ],
    "new_york_insurance_not_deducted": [
     "amount",
     "box",
@@ -315,9 +338,18 @@
     "person"
    ],
    "social_security_withheld_while_exempt": [],
+   "spouse_age_as_head_of_household": [
+    "amount"
+   ],
    "spouse_must_itemize_too": [],
+   "standard_deduction_while_married": [
+    "amount"
+   ],
    "state_refund_not_taxed": [],
    "state_tax_on_exempt_wages_left_out": [],
+   "student_loan_interest_needs_a_joint_return": [
+    "amount"
+   ],
    "student_loan_interest_not_allowed": [],
    "student_loan_interest_not_for_a_dependent": [],
    "student_loan_interest_not_on_separate_return": [],
@@ -491,6 +523,12 @@
     "standard"
    ],
    "itemized_on_return": [],
+   "itemized_over_state_tax_limit": [
+    "expected",
+    "half",
+    "itemized",
+    "limit"
+   ],
    "line_left_out": [
     "about",
     "amount",

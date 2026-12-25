@@ -133,6 +133,8 @@ export const checkup: Record<keyof typeof english, string> = {
     "你在“其他可以扣除的支出”里填了金额，TaxFill 不知道该用哪条规则。改成 0，就可以看到不含这一项的数字。",
   "problem.mortgage_interest_limit_not_covered":
     "房贷利息只有一部分可以扣除。计算用的工作表在国税局第 936 号出版物（Publication 936）里，TaxFill 不计算。",
+  "problem.mortgage_interest_limit_while_married":
+    "按你的回答，房贷利息只有一部分可以扣除。计算用的工作表在国税局第 936 号出版物（Publication 936）里，TaxFill 不计算。你已婚，又没有和配偶合报，所以这里的贷款限额是 37.5 万美元，2017 年 12 月 16 日以前的贷款是 50 万美元。第 936 号出版物和 Schedule A 的说明只写了夫妻分报适用这些限额，单看这句话，限额是 75 万美元和 100 万美元。如果你的贷款没有超过这个数，又全部用在房子上，利息就可以全部扣除。",
   "problem.gifts_of_property_not_covered": "捐出的物品超过 500 美元，需要填 Form 8283，TaxFill 不支持这张表。",
   "problem.gifts_over_limit_not_covered": "你的捐款相对收入来说比较多，可能有上限，TaxFill 不计算这种情况。",
   "problem.charity_limit_not_covered": "你的捐款超过了收入的 20%，可能有上限。对非税务居民，TaxFill 不计算这种情况。",
@@ -154,6 +156,8 @@ export const checkup: Record<keyof typeof english, string> = {
     "你的抵免中有 {amount} 超过了这份报税表上的所得税。只有你（合报时你的配偶也可以）是美国公民、美国国民或“合格外国人”（Qualified alien，例如绿卡持有人），国税局才会付这部分。先确定这一点，TaxFill 才显示数字。",
   "problem.alternative_minimum_tax_not_covered":
     "可能还要按另一种方法算税，叫替代性最低税（Alternative minimum tax，Form 6251）。TaxFill 不计算它。",
+  "problem.alternative_minimum_tax_while_married":
+    "可能还要按另一种方法算税，叫替代性最低税（Alternative minimum tax，Form 6251）。TaxFill 不计算它。你的报税身份是“户主”，但对这项税来说，法律仍把你当作已婚而没有合报的人，所以免税额（Exemption）最多是 {exemption}。Form 6251 上给“户主”写的是 {amount}，单看这个数，表上可能算不出税。",
   "problem.child_unearned_income_tax_not_covered":
     "因为你的年龄，以及利息或股息的金额，一部分税可能要按父母的税率计算（Form 8615）。TaxFill 不计算这种情况。",
   "problem.interest_adjustments_not_covered": "你的利息需要调整，TaxFill 不计算这种调整。",
@@ -276,6 +280,24 @@ export const checkup: Record<keyof typeof english, string> = {
   "note.education_credits_need_a_joint_return": "你的配偶是非税务居民，你们又没有合报，所以你不能用教育抵免。",
   "note.deductions_need_a_joint_return":
     "小费、加班费和 65 岁以上的扣除在这里是 0。已婚的人只有合报才能用，用“户主”身份也不行。",
+  "note.student_loan_interest_needs_a_joint_return":
+    "学生贷款利息在这里没有扣除。法律规定，已婚的人只有合报才能扣除，用“户主”身份也不行。表格说明只提到夫妻分报不能扣除，单看这句话，可以扣除 {amount}。",
+  "note.capital_loss_limit_while_married":
+    "你已婚，又没有和配偶合报，所以卖出投资的亏损，每年最多只能抵减 $1,500 的其他收入。Schedule D 上只写了夫妻分报适用这个上限，单看这句话，你今年可以用 {amount}。没用完的部分留到下一年。",
+  "note.itemized_limits_while_married":
+    "你已婚，又没有和配偶合报，所以分项扣除里有两个限额只有一半：一个是州税和地方税的上限，另一个从 2026 年起适用，是房贷保险费开始减少扣除的收入线。Schedule A 的说明只写了夫妻分报适用这些限额，单看这句话，你的分项扣除最多可以到 {amount}。",
+  "note.standard_deduction_while_married":
+    "这里没有标准扣除，因为你的配偶用的是分项扣除。你的报税身份是“户主”，但在这条规则上，法律仍把你当作已婚而没有合报的人。表上只写了夫妻分报适用这条规则，单看这句话，标准扣除是 {amount}。",
+  "note.age_amount_while_married":
+    "标准扣除里因年满 65 岁或失明而增加的部分，这里用的是已婚者的较低金额，因为你的报税身份虽然是“户主”，法律在这一点上仍把你当作已婚。表格说明里的对照表给所有“户主”都用较高的金额。按那张表，标准扣除是 {amount}。",
+  "note.spouse_age_as_head_of_household":
+    "你的标准扣除多了一些，因为你的配偶年满 65 岁或失明，没有收入，也不是任何人的受抚养人。只要没有和配偶合报，法律就允许这样算，国税局第 501 号出版物（Publication 501）也这样写。但 Form 1040 的说明写着，用“户主”身份的人不要勾选配偶的方框。单看这句话，标准扣除是 {amount}。国税局可能会就这些方框来信询问，或去掉多出的部分。",
+  "note.medicare_tax_limit_while_married":
+    "附加医疗保险税（Additional Medicare Tax，Form 8959）在这里从 $125,000 的工资开始算，因为对这项税来说，法律仍把你当作已婚而没有合报的人。表上给“户主”写的是 $200,000。按那个数，税会少 {amount}。",
+  "note.investment_tax_limit_while_married":
+    "净投资收入税（Net investment income tax，Form 8960）在这里从 $125,000 的收入开始算。表格说明写明，配偶是非税务居民的人，在这项税上按夫妻分报算。如果按说明里“户主”的 $200,000，税会少 {amount}。",
+  "note.investment_tax_limit_after_living_apart":
+    "净投资收入税（Net investment income tax，Form 8960）在这里从 $200,000 的收入开始算，因为你和配偶分开住了六个月以上，孩子又和你同住，法律把你当作未婚。表格说明给配偶是非税务居民的人写的是 $125,000，没有提到分开住的情况。按那个数，税会多 {amount}。",
   "note.credits_need_a_tax_number":
     "子女和其他受抚养人的抵免没有算进来，因为按你的回答，{person}没有美国的报税号码，也没有按时申请。",
   "note.not_a_dependent": "按你的回答，{person}这一年不算你的受抚养人，所以没有列进去。决定这一点的回答是：{question}。",

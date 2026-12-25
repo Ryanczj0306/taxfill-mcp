@@ -331,6 +331,8 @@ export const results = {
   "head.age_or_blindness":
     "The standard deduction seems to count age 65 or blindness differently: {was} on your return, {expected} by your answers.",
   "head.itemized_on_return": "Your return itemizes deductions of {was}. The figures here use {now}.",
+  "head.itemized_over_state_tax_limit":
+    "Your return itemizes {was}. By the limit of {limit} for state and local tax, that comes to {itemized}, and the standard deduction is larger: {now}.",
   "head.standard_deduction_larger": "Your return itemizes {itemized}. The standard deduction is larger: {expected}.",
   "head.itemized_deduction_larger":
     "Your return takes the standard deduction of {standard}. Itemized deductions come to more: {expected}.",

@@ -439,7 +439,7 @@ def no_state_tax_notes(documents: list[FactDocument]) -> list[Note]:
             for (kind, id_, name), amount in found.items()]
 
 
-def _additional_medicare(facts: ReturnFacts, documents: list[FactDocument]) -> Any:
+def _additional_medicare(facts: ReturnFacts, documents: list[FactDocument], status: str) -> Any:
     """Form 8959's result, or None when there is no form to file.
 
     Instructions for Form 8959 (2025), Who Must File, p. 1: box 5 of one Form W-2 over $200,000, or the total over the
@@ -447,7 +447,7 @@ def _additional_medicare(facts: ReturnFacts, documents: list[FactDocument]) -> A
     lines 19 and 21 are each rounded, and their rounding alone is no withholding to claim."""
     if not documents:
         return None
-    done = form_8959(facts.filing_status, facts.year, w2s=w2.medicare_rows(documents))
+    done = form_8959(status, facts.year, w2s=w2.medicare_rows(documents))
     if not done.file_required:
         return None
     rule = law(facts.year).tax.additional_medicare_tax
@@ -459,10 +459,10 @@ def _additional_medicare(facts: ReturnFacts, documents: list[FactDocument]) -> A
     return done if withheld - total * rule.regular_medicare_withholding_rate > 1 else None
 
 
-def taxes_on_wages(s: Sheet, facts: ReturnFacts, documents: list[FactDocument]) -> int:
+def taxes_on_wages(s: Sheet, facts: ReturnFacts, documents: list[FactDocument], status: str | None = None) -> int:
     """Additional Medicare Tax and uncollected Social Security and Medicare tax, on Schedule 2. Returns Form 8959 line 24,
-    the withholding it moves to line 25c."""
-    done = _additional_medicare(facts, documents)
+    the withholding it moves to line 25c. ``status``: whose threshold counts, where it is not that of the filing status."""
+    done = _additional_medicare(facts, documents, status or facts.filing_status)
     if done is not None:
         _write_8959(s, documents, done)
         if s.amount("f8959", "for_schedule_2"):

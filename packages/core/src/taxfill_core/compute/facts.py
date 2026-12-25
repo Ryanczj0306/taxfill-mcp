@@ -31,6 +31,7 @@ __all__ = ["allowed_statuses", "facts_from_workspace", "likely_lines", "people_o
 
 CHOICE = "taxpayer.first_year_choice"
 HOUSEHOLD = "head_of_household"
+SPOUSE_RESIDENT = "spouse.resident_all_year"
 
 # Rows of the document inventory that are really a yes or no: "missing" is yes, "not_applicable" is no.
 _MARKERS = {
@@ -113,19 +114,24 @@ def facts_from_workspace(
     choice = residence.choice_sent(residency, answers.get(CHOICE), *(sent or (None, None)))
     joint = residence.joint_return(
         residency, residence.spouse_residency(profile, interview, year), residence.choice_left(answers.get(CHOICE), choice))
+    # The choice of an earlier joint return makes the spouse a resident on every later return, also on one of the filer's own:
+    # Instructions for Form 1040 (2025), p. 13; Pub. 501 (2025), p. 9: "You are considered married if you choose to treat your
+    # spouse as a resident alien". A joint return under such a choice is not worked on, so there the spouse's own residency stays.
+    continues = residence.choice_continues(profile, interview, year, residency)
+    alone = {**answers, SPOUSE_RESIDENT: True} if continues else answers
     status, more = _filing_status(profile, interview, year, joint, residency is not None and residency.status != "resident",
-                                  answers, unknown)
+                                  alone, unknown)
     problems += more
     dependents = _dependents(profile, interview, problems)
     if status is not None and printed("f1040", "credits_held_back", year):  # the forms from 2026 on
         answers |= _on_the_filing_day(profile, interview, status, year, today)
         unknown = [k for k in unknown if k not in answers]
-    if status in ("married_filing_separately", "head_of_household") and residence.choice_continues(profile, interview, year, residency):
-        answers.pop("spouse.resident_all_year", None)  # a choice made for an earlier joint return still makes the spouse a resident
+    if continues and status in ("married_filing_separately", HOUSEHOLD):
+        answers[SPOUSE_RESIDENT] = True
     left = allowed_statuses(profile, year, joint, residency is not None and residency.status != "resident",
-                            interview=interview, answers=answers)
+                            interview=interview, answers=alone)
     statuses = list(left) if isinstance(left, tuple) else []
-    rests_on = status_rests_on(profile, interview, year, joint, residency is not None and residency.status != "resident", answers)
+    rests_on = status_rests_on(profile, interview, year, joint, residency is not None and residency.status != "resident", alone)
     if residency is None or open_ or status is None or damaged:  # without every document no scope can be judged
         return FactsResult(problems=_unique(problems), first_year_choice=choice, statuses=statuses, status_rests_on=rests_on)
     facts = ReturnFacts(
@@ -265,7 +271,7 @@ def _answers(
         if residency_profile.answered(spouse.tax_id) and spouse.tax_id.value.strip().startswith("9"):
             out["spouse.ssn_valid_for_work"] = False
     if (found := residence.spouse_residency(profile, interview, year)) is not None:  # by the visa rows, before what was said
-        out["spouse.resident_all_year"] = found == "resident"
+        out[SPOUSE_RESIDENT] = found == "resident"
     if (stock := out.pop("taxpayer.employer_stock_sales", None)) is not None:  # in words: which sales, or "none"
         out.setdefault("taxpayer.sold_employer_stock", not is_none(stock))
     unknown = [k for k in unknown if k != "taxpayer.employer_stock_sales"]
@@ -446,6 +452,9 @@ def allowed_statuses(
     # Pub 501 (2025): a surviving spouse for the two years after the year of death, with a dependent child at home.
     if marital == "widowed" and year - 2 <= _of_household(profile, "spouse_death_year") < year:
         kept = _of_household(profile, "maintained_home_for_dependent_child") if told else None
+        if kept and listed and not any(
+                people.may_be_child(answers.get(f"dependent_{i}.relation") or d.relationship) for i, d in enumerate(listed, 1)):
+            kept = None  # the yes was about somebody else on the list
         if kept is None:
             kept = people.surviving_child(look(), ask)
         if kept is None:
@@ -535,15 +544,16 @@ def _married_household(profile: Profile, interview: Mapping[str, Any], year: int
     """Whether a married person is head of household: with a spouse who was a nonresident at any time in the year, for the
     same people as the unmarried; else after living apart for the last six months, for an own child. Instructions for Form
     1040 (2025), pp. 14-15. The status is never open to somebody whose spouse, a resident, died in the year."""
-    listed, spouse = _listed(profile), residence.spouse_residency(profile, interview, year)
+    listed = _listed(profile)
     if not listed:
         return False
-    if spouse is None:
-        said = ask("resident_all_year", "spouse")
-        if said is None:
-            return None
-        spouse = "resident" if said else "nonresident"
-    if spouse != "resident":
+    if SPOUSE_RESIDENT in answers:  # by the visa rows, by an earlier choice, or as it was answered
+        resident = answers[SPOUSE_RESIDENT]
+    elif (found := residence.spouse_residency(profile, interview, year)) is not None:
+        resident = found == "resident"
+    elif (resident := ask("resident_all_year", "spouse")) is None:
+        return None
+    if not resident:
         return people.keeps_home_for(_look(listed, year, answers, ask), ask)
     if _of_household(profile, "marital_status") == "widowed" and _of_household(profile, "spouse_death_year") == year:
         return False

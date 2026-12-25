@@ -30,7 +30,7 @@ const EXTRA: Record<string, RegExp> = {
   deadline: /\.(passed|unsure|ahead)$|^interest_from\.disaster$/,
   // the sentence of one box of one form, and of a box without a number, as on a pay stub
   problem: /^(document_box_missing|box_not_readable)\.[^.]+\.\w+$|\.(named|current|ytd)$/,
-  diff: /^(other|follows\.(unchecked|too)|age_or_blindness\.hint|child_credit_used|state_tax_limit_reduced\.half|seems)$/,
+  diff: /^(other|follows\.(unchecked|too)|age_or_blindness\.hint|child_credit_used|(state_tax_limit_reduced|itemized_over_state_tax_limit)\.half|seems)$/,
 };
 
 test.each(Object.keys(codes))("every code of %s has a text that uses only what is sent with it", (area) => {
@@ -111,10 +111,29 @@ test("each rule about who can list a person has its own help, and none lets the 
     }
 });
 
-test("time at home is counted from a birth and until a death", () => {
+test("where the law and the words of a form differ for a married head of household, a stop names both", () => {
+  // IRC 55(d)(1) against Form 6251, line 5, and 163(h)(3)(B)(ii) and (F) against Schedule A, line 8, and Pub. 936.
+  for (const [catalog, half, whole] of [[texts, "$375,000", "$750,000"], [chinese, "37.5 万", "75 万"]] as const) {
+    for (const key of ["problem.mortgage_interest_limit_while_married", "q.mortgage_fully_deductible.help"])
+      for (const said of [half, whole, "936", "Schedule A"]) expect(catalog[key], key).toContain(said);
+    for (const said of ["{exemption}", "{amount}", "Form 6251"]) expect(catalog["problem.alternative_minimum_tax_while_married"]).toContain(said);
+  }
+});
+
+test("half of a limit is also for a head of household who is married", () => {
+  // "A separate return includes a return claiming married filing separately, single, or head of household": Pub. 501 (2025), p. 8.
+  for (const code of ["state_tax_limit_reduced", "itemized_over_state_tax_limit"]) {
+    expect(texts[`diff.${code}.half`], code).toMatch(/married.*Head of household/);
+    expect(chinese[`diff.${code}.half`], code).toMatch(/已婚.*户主/);
+  }
+});
+
+test("time at home is counted from a birth or a placement and until a death", () => {
+  // "or if the person was an eligible foster child placed with you during 2025 ... more than half the time since the person was
+  // adopted or placed with you": Instructions for Form 1040 (2025), p. 21, and pp. 15 and 43.
   for (const id of ["lived_with_you", "lived_with_you_in_us", "lived_all_year"]) {
-    expect(texts[`q.${id}.help`], id).toMatch(/born, adopted or died/);
-    expect(chinese[`q.${id}.help`], id).toMatch(/出生、被收养或去世/);
+    expect(texts[`q.${id}.help`], id).toMatch(/born, adopted or died in \{year\}, or was placed with you in \{year\} as a foster child or for adoption/);
+    expect(chinese[`q.${id}.help`], id).toMatch(/出生、被收养或去世的，或者是在 \{year\} 年作为寄养子女或待收养的孩子安置到你家/);
   }
   expect(texts["q.paid_home_cost.help.dependent"]).toMatch(/died/);
   expect(texts["q.lived_all_year.why.own_child"]).toMatch(/Qualifying surviving spouse/);
