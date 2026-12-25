@@ -85,7 +85,9 @@ QUESTIONS: tuple[Question, ...] = (
     _q("earned_over_half_support"),
     _q("parent_alive"),
     # school
-    Question("education_expenses", "money", _NOTHING),  # after scholarships and other tax-free help
+    Question("education_expenses", "money", _NOTHING),  # to the school, whoever paid; after scholarships and tax-free help
+    Question("education_books", "money", _NOTHING),     # bought elsewhere: counts for the American opportunity credit alone
+    _q("eligible_school"),                      # its students can get U.S. federal student aid
     _q("aotc_claimed_four_years"),
     _q("half_time_toward_degree"),
     _q("finished_four_years"),

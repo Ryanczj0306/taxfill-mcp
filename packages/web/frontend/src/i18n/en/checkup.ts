@@ -288,6 +288,10 @@ export const checkup = {
     "From 2026 on, the education credits need a Social Security number that is valid for work. By your answers there is none, so they are 0 here. On a joint return the number of one spouse is enough.",
   "note.student_needs_a_work_number":
     "From 2026 on, the school costs of a dependent bring a credit only when the dependent has a Social Security number that is valid for work. By your answers {person} has none, so these costs are left out.",
+  "note.school_not_eligible":
+    "The school costs of {person} are left out, because by your answer students of that school cannot get US federal student aid.",
+  "note.student_needs_a_number":
+    "The school costs of {person} are left out. An education credit needs a US tax number of the student, and by your answers there is none.",
   "note.education_credits_not_for_a_dependent":
     "Someone claims you as a dependent, so you cannot take the education credits. The person who claims you may be able to.",
   "note.education_credits_not_on_separate_return":

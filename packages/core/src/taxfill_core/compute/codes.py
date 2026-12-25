@@ -52,7 +52,7 @@ NOTE_CODES = frozenset({
     "schedule_eic_needed", "schedule_oi_open", "scholarship_above_tuition", "scholarship_more_than_tuition", "school_details_needed",
     "social_security_withheld_while_exempt", "spouse_must_itemize_too", "state_tax_on_exempt_wages_left_out",
     "student_loan_interest_not_allowed", "student_loan_interest_not_for_a_dependent",
-    "student_loan_interest_not_on_separate_return", "student_needs_a_work_number", "tips_and_overtime_not_on_separate_return",
+    "student_loan_interest_not_on_separate_return", "school_not_eligible", "student_needs_a_number", "student_needs_a_work_number", "tips_and_overtime_not_on_separate_return",
     "tips_by_employer_needed", "tips_not_on_the_w2", "tips_on_the_w2_to_come", "tips_occupation_not_listed",
     "treaty_exemption_not_claimed", "treaty_green_card_not_checked", "treaty_not_checked", "treaty_not_claimed", "treaty_rates_not_claimed",
     "treaty_statement_for_w2_wages", "treaty_student_work_is_your_position", "treaty_teacher_not_checked",

@@ -536,6 +536,12 @@ person checks, signs and files.
 
   What to do: open the check again. It works everything out anew and asks what is missing. Somebody without a family is asked
   nothing more. A profile that an AI agent wrote keeps its answers: there `hoh_qualifying_person` was always the whole test.
+- **More questions of the web app that named a part of the rule.** The same check of a 2025 return and estimate for 2026:
+  - *School costs.* Tuition that parents or others paid counts as paid by the student, but the question asked only what "you"
+    paid: a student with $30,000 of wages and $25,000 of tuition paid from abroad lost $1,475. A term that begins by March of
+    the next year counts for the American opportunity credit. Books bought in a shop do not count for the lifetime learning
+    credit. No credit comes from a school outside the US student aid program or, for 2025, for a student without a tax number.
+  - *Unlisted end of the questions entry*
 
 ### Not in this release
 

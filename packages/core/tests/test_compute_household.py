@@ -376,3 +376,61 @@ def test_the_income_limits_are_the_years_own():
     assert people.income_limit(2025) == 5200
     kept = engine.law(2026).model_dump()["credits"]["qualifying_relative"]["gross_income_less_than"]
     assert people.income_limit(2026) == kept == 5300
+
+
+# ── school costs ─────────────────────────────────────────────────────────────
+SCHOOL = {"taxpayer.other_items": ["education_costs"], "taxpayer.half_time_toward_degree": False, "taxpayer.aotc_claimed_four_years": False,
+          "taxpayer.finished_four_years": False, "taxpayer.drug_felony": False}
+FIRST_YEARS = {**SCHOOL, "taxpayer.half_time_toward_degree": True}
+
+
+@both(3500, 3500)
+def test_a_term_that_begins_after_new_year(tmp_path, year, back):
+    # 30,000: 14,250 -> 1,475 (2026: 13,900 -> 1,423). 4,000 of tuition: 2,500, of it 1,000 on line 29 and 1,500 against the
+    # tax, which is less. All 2,500 withheld and the 1,000 come back.
+    said = {**FIRST_YEARS, "taxpayer.education_expenses": 4000}
+    assert worked(tmp_path, person(year=year, wages=30000, withheld=2500, born=f"{year - 26}-03-01", says=said))[1] == back
+
+
+@both(1525, 1577)
+def test_books_from_a_shop_count_for_one_credit_only(tmp_path, year, back):
+    # 60,000 single: 44,250 -> 5,075 (2026: 43,900 -> 5,023). 20% of 8,000 of tuition; the 800 of books are not asked for.
+    given = person(year=year, wages=60000, withheld=5000, says={**SCHOOL, "taxpayer.education_expenses": 8000})
+    _, got, seen = worked(tmp_path, given)
+    assert got == back and "taxpayer.education_books" not in seen
+
+
+def test_books_from_a_shop_count_in_the_first_four_years(tmp_path):
+    # 2,000 + 25% x (2,000 + 800 - 2,000) = 2,200.
+    said = {**FIRST_YEARS, "taxpayer.education_expenses": 2000, "taxpayer.education_books": 800}
+    done, _, _ = worked(tmp_path, person(says=said))
+    assert (done.forms["f8863"]["27"].amount, done.forms["f8863"]["30"].amount) == (2800, 2200)
+
+
+@both(-75, -23)
+def test_a_course_of_a_company(tmp_path, year, back):
+    said = {**SCHOOL, "taxpayer.education_expenses": 4000, "taxpayer.eligible_school": False}
+    done, got, _ = worked(tmp_path, person(year=year, wages=60000, withheld=5000, says=said))
+    assert got == back and "school_not_eligible" in notes(done) and "f8863" not in done.forms
+
+
+@both(1475, 1549)
+def test_a_daughter_at_a_school_abroad(tmp_path, year, back):
+    # As head, 4,025 (3,951), less 500 for her: 5,000 withheld.
+    said = {"taxpayer.other_items": ["education_costs"], "taxpayer.education_expenses": 0, "dependent_1.education_expenses": 6000,
+            "dependent_1.full_time_student": True, "dependent_1.eligible_school": False}
+    given = person(row("child", f"{year - 20}-04-04"), year=year, wages=60000, withheld=5000, says=said)
+    assert worked(tmp_path, given)[1] == back
+
+
+@both(-46, 57)
+def test_a_student_without_any_number(tmp_path, year, back):
+    # 90,000 joint: 58,500 -> 6,543, row 6,546. 2026: 57,800 -> 2,480 + 3,960 = 6,440, row 6,443.
+    said = {"taxpayer.other_items": ["education_costs"], "taxpayer.education_expenses": 0, "spouse.education_expenses": 0,
+            "dependent_1.education_expenses": 12000, "dependent_1.full_time_student": True, "dependent_1.has_itin_or_atin": False,
+            "dependent_1.half_time_toward_degree": True, "dependent_1.aotc_claimed_four_years": False,
+            "dependent_1.finished_four_years": False, "dependent_1.drug_felony": False}
+    given = person(row("child", f"{year - 19}-04-04", ssn=False), year=year, wages=90000, withheld=6500, marital="married",
+                   spouse="citizen", spouse_born="1980-11-20", status="married_filing_jointly", says=said)
+    done, got, _ = worked(tmp_path, given)
+    assert got == back and notes(done) & {"student_needs_a_number", "student_needs_a_work_number"}

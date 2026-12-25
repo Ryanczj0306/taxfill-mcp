@@ -435,13 +435,31 @@ export const returnQuestions: Record<keyof typeof english, string> = {
   "q.parent_alive.why": "只有这样，才适用按父母税率交税的规则。",
 
   // School
-  "q.education_expenses.name": "自己付的学费",
-  "q.education_expenses.prompt": "{year} 年，扣掉奖学金以后，你付了多少学费和学校要求的费用？",
-  "q.education_expenses.prompt.spouse": "{year} 年，扣掉奖学金以后，为你的配偶付了多少学费和学校要求的费用？",
-  "q.education_expenses.prompt.dependent": "{year} 年，扣掉奖学金以后，为{name}付了多少学费和学校要求的费用？",
+  "q.education_expenses.name": "学费",
+  "q.education_expenses.prompt":
+    "{year} 年，扣掉奖学金以后，你的学费和学校规定必交的费用一共付了多少？你自己付的和别人替你付的都算。",
+  "q.education_expenses.prompt.spouse":
+    "{year} 年，扣掉奖学金以后，你配偶的学费和学校规定必交的费用一共付了多少？不管是谁付的都算。",
+  "q.education_expenses.prompt.dependent":
+    "{year} 年，扣掉奖学金以后，{name}的学费和学校规定必交的费用一共付了多少？不管是谁付的都算。",
   "q.education_expenses.help":
-    "用贷款付的学费也算。要减去奖学金和其他免税的资助。不包括住宿、伙食、交通和保险。Form 1098-T 可以参考，但可能和你实际付的不一样。如果减完没有剩，就填 0。",
+    "父母或别人替学生付的、用贷款付的都算。书本和用品只有必须向学校购买的才算在这里。要减去奖学金和其他免税的资助。不包括住宿、伙食、交通和保险。Form 1098-T 可以参考，但可能和实际付的不一样。如果减完没有剩，就填 0。",
   "q.education_expenses.why": "其中一部分可以变成教育抵免（Education credit）。",
+  "q.education_books.name": "书本和用品",
+  "q.education_books.prompt": "{year} 年，为你上课必需的书本和用品，在学校以外的地方一共花了多少钱？",
+  "q.education_books.prompt.spouse": "{year} 年，为你配偶上课必需的书本和用品，在学校以外的地方一共花了多少钱？",
+  "q.education_books.prompt.dependent": "{year} 年，为{name}上课必需的书本和用品，在学校以外的地方一共花了多少钱？",
+  "q.education_books.help": "电脑只有上课必须用时才算。没有就填 0。",
+  "q.education_books.why": "美国机会抵免（American opportunity credit）不管在哪里买的都算。",
+  "q.eligible_school.name": "学校的类型",
+  "q.eligible_school.prompt": "你的学校，是不是学生可以申请美国联邦助学金（Federal student aid）的大学或职业学校？",
+  "q.eligible_school.prompt.spouse":
+    "你配偶的学校，是不是学生可以申请美国联邦助学金（Federal student aid）的大学或职业学校？",
+  "q.eligible_school.prompt.dependent":
+    "{name}的学校，是不是学生可以申请美国联邦助学金（Federal student aid）的大学或职业学校？",
+  "q.eligible_school.help":
+    "看的是学校，不是学生本人能不能申请。美国经过认证的大学几乎都是，国外也有一些学校是。卖课程的公司通常不是。收到学校发的 Form 1098-T，一般就说明是。",
+  "q.eligible_school.why": "只有这类学校的费用才能带来教育抵免。",
   "q.aotc_claimed_four_years.name": "大学抵免用过几年",
   "q.aotc_claimed_four_years.prompt": "以前是不是已经有四年，为你用过美国机会抵免（American opportunity credit）？",
   "q.aotc_claimed_four_years.prompt.spouse":
@@ -452,11 +470,11 @@ export const returnQuestions: Record<keyof typeof english, string> = {
   "q.aotc_claimed_four_years.why": "每个学生最多只能用四年。",
   "q.half_time_toward_degree.name": "攻读学位",
   "q.half_time_toward_degree.prompt":
-    "{year} 年开始的学期里，你有没有至少一个学期是以半日制或以上的课量攻读学位或证书？",
+    "你有没有以半日制或以上的课量攻读学位或证书，至少一个学期？学期要在 {year} 年开始，或者在 {next} 年 3 月底以前开始而且 {year} 年就付了学费。",
   "q.half_time_toward_degree.prompt.spouse":
-    "{year} 年开始的学期里，你的配偶有没有至少一个学期是以半日制或以上的课量攻读学位或证书？",
+    "你的配偶有没有以半日制或以上的课量攻读学位或证书，至少一个学期？学期要在 {year} 年开始，或者在 {next} 年 3 月底以前开始而且 {year} 年就付了学费。",
   "q.half_time_toward_degree.prompt.dependent":
-    "{year} 年开始的学期里，{name}有没有至少一个学期是以半日制或以上的课量攻读学位或证书？",
+    "{name}有没有以半日制或以上的课量攻读学位或证书，至少一个学期？学期要在 {year} 年开始，或者在 {next} 年 3 月底以前开始而且 {year} 年就付了学费。",
   "q.half_time_toward_degree.help": "如果是半日制或以上，Form 1098-T 的第 8 格会打勾。",
   "q.half_time_toward_degree.why": "美国机会抵免要求这一点，另一项终身学习抵免（Lifetime learning credit）不要求。",
   "q.finished_four_years.name": "大学前四年",

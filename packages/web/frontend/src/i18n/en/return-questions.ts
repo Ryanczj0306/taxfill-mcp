@@ -502,16 +502,35 @@ export const returnQuestions = {
   "q.parent_alive.why": "The rule about the parents’ tax rate applies only then.",
 
   // School
-  "q.education_expenses.name": "What you paid for school",
+  "q.education_expenses.name": "Tuition and fees",
   "q.education_expenses.prompt":
-    "How much did you pay for tuition and required school costs in {year}, after scholarships?",
+    "How much was paid to the school for your tuition and required fees in {year}, by you or by anyone else, after scholarships?",
   "q.education_expenses.prompt.spouse":
-    "How much was paid for your spouse’s tuition and required school costs in {year}, after scholarships?",
+    "How much was paid to the school for your spouse’s tuition and required fees in {year}, by anyone, after scholarships?",
   "q.education_expenses.prompt.dependent":
-    "How much was paid for {name}’s tuition and required school costs in {year}, after scholarships?",
+    "How much was paid to the school for {name}’s tuition and required fees in {year}, by anyone, after scholarships?",
   "q.education_expenses.help":
-    "Include tuition paid with a loan. Take off scholarships and other tax-free help. Leave out room, food, travel and insurance. Form 1098-T is a start, but it can differ from what you paid. Enter 0 if nothing is left.",
+    "Count what parents or others paid for the student, and what was paid with a loan. Count books and materials only if they had to be bought from the school. Take off scholarships and other tax-free help. Leave out room, food, travel and insurance. Form 1098-T is a start, but it can differ from what was paid. Enter 0 if nothing is left.",
   "q.education_expenses.why": "Part of it can come back as an education credit.",
+  "q.education_books.name": "Books and materials",
+  "q.education_books.prompt":
+    "How much was paid in {year} for books and materials that your courses needed, bought elsewhere than from the school?",
+  "q.education_books.prompt.spouse":
+    "How much was paid in {year} for books and materials that your spouse’s courses needed, bought elsewhere than from the school?",
+  "q.education_books.prompt.dependent":
+    "How much was paid in {year} for books and materials that {name}’s courses needed, bought elsewhere than from the school?",
+  "q.education_books.help": "A computer counts only if the courses needed it. Enter 0 if there was nothing.",
+  "q.education_books.why": "The American opportunity credit counts them wherever they were bought.",
+  "q.eligible_school.name": "Kind of school",
+  "q.eligible_school.prompt":
+    "Is your school a college, university or vocational school whose students can get US federal student aid?",
+  "q.eligible_school.prompt.spouse":
+    "Is your spouse’s school a college, university or vocational school whose students can get US federal student aid?",
+  "q.eligible_school.prompt.dependent":
+    "Is {name}’s school a college, university or vocational school whose students can get US federal student aid?",
+  "q.eligible_school.help":
+    "What counts is the school, not whether the student may get the aid. Nearly every accredited US college is one, and some schools abroad. Companies that sell courses usually are not. A Form 1098-T from the school is a good sign.",
+  "q.eligible_school.why": "Only the costs of such a school bring an education credit.",
   "q.aotc_claimed_four_years.name": "Years the college credit was used",
   "q.aotc_claimed_four_years.prompt":
     "Has the American opportunity credit already been used for you in four earlier years?",
@@ -524,11 +543,11 @@ export const returnQuestions = {
   "q.aotc_claimed_four_years.why": "This credit is for four years at most for each student.",
   "q.half_time_toward_degree.name": "Studying for a degree",
   "q.half_time_toward_degree.prompt":
-    "Were you studying for a degree or certificate at least half-time, for at least one term that began in {year}?",
+    "Were you studying for a degree or certificate at least half-time, for at least one term that began in {year}, or that begins by March {next} and was paid for in {year}?",
   "q.half_time_toward_degree.prompt.spouse":
-    "Was your spouse studying for a degree or certificate at least half-time, for at least one term that began in {year}?",
+    "Was your spouse studying for a degree or certificate at least half-time, for at least one term that began in {year}, or that begins by March {next} and was paid for in {year}?",
   "q.half_time_toward_degree.prompt.dependent":
-    "Was {name} studying for a degree or certificate at least half-time, for at least one term that began in {year}?",
+    "Was {name} studying for a degree or certificate at least half-time, for at least one term that began in {year}, or that begins by March {next} and was paid for in {year}?",
   "q.half_time_toward_degree.help": "Box 8 of Form 1098-T is ticked for at least half-time.",
   "q.half_time_toward_degree.why":
     "The American opportunity credit needs it. The other credit, the Lifetime learning credit, does not.",

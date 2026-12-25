@@ -262,6 +262,8 @@ export const checkup: Record<keyof typeof english, string> = {
     "从 2026 年起，要有可以用来工作的社会安全号（Social Security number）才能用教育抵免。按你的回答没有这样的号码，所以这里是 0。夫妻合报时，有一位有就够了。",
   "note.student_needs_a_work_number":
     "从 2026 年起，受抚养人本人要有可以用来工作的社会安全号，学费才能带来抵免。按你的回答，{person}没有这样的号码，所以没有算进来。",
+  "note.school_not_eligible": "{person}的学费没有算进来，因为按你的回答，那所学校的学生不能申请美国联邦助学金。",
+  "note.student_needs_a_number": "{person}的学费没有算进来。教育抵免要求学生本人有美国的报税号码，而按你的回答没有。",
   "note.education_credits_not_for_a_dependent":
     "有人把你报成了受抚养人，所以你不能用教育抵免。报你的那个人可能可以用。",
   "note.education_credits_not_on_separate_return": "夫妻分报时不能用教育抵免。",

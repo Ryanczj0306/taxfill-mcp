@@ -69,7 +69,7 @@ ORDINARY = {
     "community_property_state": False, "spouse_no_income_not_filing": False, "credits_disallowed_before": False,
     "interest_adjustments": False, "dividend_adjustments": False, "sales_adjustments": False, "foreign_trust": False,
     "married_at_year_end": False, "charity_not_cash": 0, "charity_not_public": 0, "mortgage_insurance_premiums": 0,
-    "child_care": False, "claimed_as_dependent": False,
+    "child_care": False, "claimed_as_dependent": False, "education_books": 0, "eligible_school": True,
     "interest_from_bank_deposits": True, "main_home_in_us": True, "spouse_itemizes": False, "treaty_exemption": "do_not_claim",
     "first_year_choice_last_year": False, "earned_over_half_support": True, "full_time_student": False,
     "foreign_tax_credit": "claim", "foreign_tax_creditable": True, "claimed_on_another_return": True,

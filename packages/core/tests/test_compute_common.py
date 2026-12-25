@@ -40,7 +40,8 @@ EIC = {"eic_disallowed_before": False, "eic_child_of_another": False, "main_home
 HOME = {"can_be_claimed": True, "lived_with_you": True, "ssn_valid_for_work": True, "supports_self": False,
         "joint_return": False}
 NO_HELP = {"care_benefits_carried_in": D(0), "care_benefits_not_used": D(0)}
-AOTC = {"half_time_toward_degree": True, "aotc_claimed_four_years": False, "finished_four_years": False, "drug_felony": False}
+AOTC = {"half_time_toward_degree": True, "aotc_claimed_four_years": False, "finished_four_years": False, "drug_felony": False,
+        "eligible_school": True, "education_books": D(0)}
 SEPARATE = {"spouse_itemizes": False, "community_property_state": False, "spouse_no_income_not_filing": False}
 
 
@@ -483,7 +484,8 @@ def test_education_credits():
     student = child(date(2005, 5, 5))
     given = facts(w2("150000", "15000"), status=JOINT, kids=[student, student], other_items=["education_costs"], **NUMBERS,
                   **{"education_expenses": D(0), "spouse.education_expenses": D(3000), "spouse.half_time_toward_degree": True,
-                     "spouse.aotc_claimed_four_years": False, "spouse.finished_four_years": True, "spouse.drug_felony": False},
+                     "spouse.aotc_claimed_four_years": False, "spouse.finished_four_years": True, "spouse.drug_felony": False,
+                     "spouse.eligible_school": True},
                   **of("each", 2, **HOME, **AOTC, full_time_student=True, education_expenses=D(4000)))
     given.answers["dependent_1.education_expenses"] = D(3000)
     done = compute_return(given)

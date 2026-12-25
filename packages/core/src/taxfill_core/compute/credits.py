@@ -267,6 +267,12 @@ def education(w: Work, members: list[Member]) -> None:
         spent = w.need("education_expenses", person)
         if not spent:
             continue
+        # "An eligible educational institution is generally any accredited public, nonprofit, or proprietary (private) college,
+        # university, vocational school ... eligible to participate in a student aid program": Instructions for Form 8863
+        # (2025), p. 6. Only such a school sends Form 1098-T.
+        if not any(d.owner == person for d in forms) and w.need("eligible_school", person) is False:
+            w.note("school_not_eligible", person=person)
+            continue
         if rule.ssn_requirement:  # from 2026 on: one filer's number, and that of a student who is a dependent
             if not any(filer_ssn(w).values()):
                 return _no_education(w, [answer(f"{p}.ssn_valid_for_work") for p in w.people],
@@ -274,9 +280,15 @@ def education(w: Work, members: list[Member]) -> None:
             if any(m.person == person and not m.has_ssn for m in members):
                 w.note("student_needs_a_work_number", person=person)
                 continue
+        # "You can't claim any education credit for a student without a number for taxes": IRC 25A(g)(1); p. 3 of 2025.
+        elif any(m.person == person and not m.has_ssn for m in members) and w.need("has_itin_or_atin", person) is False:
+            w.note("student_needs_a_number", person=person)
+            continue
         # Lines 23 to 26: one wrong answer leaves the lifetime learning credit.
         first = w.need("half_time_toward_degree", person) is not False and not any([
             w.need("aotc_claimed_four_years", person), w.need("finished_four_years", person), w.need("drug_felony", person)])
+        if first:  # books count wherever they were bought; for the other credit only what had to be paid to the school (p. 4)
+            spent += w.need("education_books", person) or Decimal(0)
         (aotc if first else lifetime).append((person, spent))
     if not aotc and not lifetime:
         return None
@@ -286,6 +298,8 @@ def education(w: Work, members: list[Member]) -> None:
     for i, (person, spent) in enumerate([*aotc, *lifetime]):
         page = form if i == 0 else f"{form}_{i + 1}"  # Part III, one copy for each student
         told, dollars = [answer(f"{person}.education_expenses")], calc.irs_round(spent)
+        if (person, spent) in aotc and w.dollars("education_books", person):
+            told.append(answer(f"{person}.education_books"))
         if (person, spent) in aotc:
             for name in ("23.no", "24.yes", "25.no", "26.no"):
                 s.tick(page, name)

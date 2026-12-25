@@ -298,12 +298,18 @@
     "document_id"
    ],
    "school_details_needed": [],
+   "school_not_eligible": [
+    "person"
+   ],
    "social_security_withheld_while_exempt": [],
    "spouse_must_itemize_too": [],
    "state_tax_on_exempt_wages_left_out": [],
    "student_loan_interest_not_allowed": [],
    "student_loan_interest_not_for_a_dependent": [],
    "student_loan_interest_not_on_separate_return": [],
+   "student_needs_a_number": [
+    "person"
+   ],
    "student_needs_a_work_number": [
     "person"
    ],
@@ -1240,6 +1246,12 @@
    "stored": true
   },
   {
+   "id": "education_books",
+   "control": "money",
+   "options": [],
+   "stored": true
+  },
+  {
    "id": "education_expenses",
    "control": "money",
    "options": [],
@@ -1253,6 +1265,12 @@
   },
   {
    "id": "eic_disallowed_before",
+   "control": "yes_no",
+   "options": [],
+   "stored": true
+  },
+  {
+   "id": "eligible_school",
    "control": "yes_no",
    "options": [],
    "stored": true
