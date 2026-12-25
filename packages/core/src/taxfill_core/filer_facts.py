@@ -7,10 +7,10 @@ in words with its amount.
 Somebody else can claim the filer. Being claimable and being claimed do not do the same (read 2026-12-23):
 
 * Claimable: the standard deduction of the worksheet for dependents (IRC 63(c)(5); Instructions for Form 1040 (2025),
-  p. 35) and no premium tax credit (IRC 36B(d)(1); Instructions for Form 8962 (2025), Who Can Take the PTC).
+  p. 35) and no premium tax credit (IRC 36B(c)(1)(D); Instructions for Form 8962 (2025), Who Can Take the PTC).
 * Claimable by a person who has to file: also no dependents of one's own (IRC 152(b)(1); pp. 18-19) and no earned income
   credit without a child (IRC 32(c)(1)(A)(ii)(III); p. 42).
-* Claimed: also no education credit and no student loan interest deduction (IRC 25A(g)(3), 221(c); pp. 115 and 99).
+* Claimed: also no education credit and no student loan interest deduction (IRC 25A(g)(3), 221(c); pp. 115 and 98).
 
 The children. One counts for the earned income credit who lived with the filer for more than half of the year and is under
 19, or under 24 and a full-time student, or permanently and totally disabled (IRC 32(c)(3)(A), 152(c)(1)(B), (3); p. 41;
@@ -75,6 +75,7 @@ class FilerFacts(NamedTuple):
     child_ssns: bool = False  # every dependent for whom that is not recorded has a Social Security number valid for work
     home: str | None = None  # whose federal poverty line the premium tax credit takes: alaska, hawaii, other; None: no home recorded
     apart: bool | None = False  # a child at home and the spouse not: unmarried wherever section 7703 decides; None: not recorded
+    care_alone: bool | None = False  # unmarried for Form 2441 on a separate return; None: open whether the filer paid for the home
     immigrant: bool = False  # recorded as no U.S. citizen: below the poverty line the premium tax credit had an exception
     care_persons: int | None = None  # how many qualifying persons for care the profile leaves; None: it speaks against nobody
     past: str = ""  # a rule of past_years taken as if it applied in full, to see what it can bring
@@ -284,6 +285,17 @@ class FilerView:
         return sum(d.lived_with_you is not False and (bool(d.permanently_disabled) or _age(d, year) <= 13 or not can_be_a_child(d))
                    for d in self.dependents)
 
+    @property
+    def _care_alone(self) -> bool | None:
+        """IRC 21(e)(4), Form 2441: a married person's separate return has the child care credit, and the full limit for an
+        employer's care benefits, after living apart from the spouse for the last six months of the year with a child in a home
+        that the filer paid more than half for. None: only the last of it, or the child's home, is not recorded."""
+        household = self.profile.household
+        child, kept = apart_with_a_child(self.profile), _value(household, "hoh_qualifying_person")
+        if child is False or kept is False or _value(household, "spouses_lived_apart_all_year") is not True:
+            return False
+        return True if child and kept else None
+
     def _care_shared(self, facts: FilerFacts) -> bool:
         """The recorded cost of care was also for a child who does not count, and nobody said how much of it."""
         return 0 < (facts.care_persons or 0) < self.income.dependent_care_persons
@@ -316,6 +328,7 @@ class FilerView:
         return facts._replace(
             eic_children=counted.count(True), unnumbered_child=any(at_home) and not any(counted),
             child_ssns=ssns and any(d.has_ssn is None for d in self.dependents), apart=apart_with_a_child(self.profile),
+            care_alone=status == "married_filing_separately" and self._care_alone,
             separated=apart and any(on and d.lived_with_you for d, on in zip(self.listed, at_home)))
 
     def _tips(self, status: str) -> int:

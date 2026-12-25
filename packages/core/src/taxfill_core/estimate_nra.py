@@ -1,8 +1,8 @@
 """What Form 1040-NR allows and taxes in its own way, read off the profile for the estimate.
 
-* Dependents. "With respect to an individual (other than an individual who is a citizen or resident of the United States)
-  ... only one exemption shall be allowed under section 151 unless the taxpayer is a resident of a contiguous country or is
-  a national of the United States" (IRC 873(b)(3)), and the child tax credit needs that deduction (24(a)). Treaties add
+* Dependents. A nonresident alien has "the deduction for personal exemptions allowed by section 151, except that only one
+  exemption shall be allowed under section 151 unless the taxpayer is a resident of a contiguous country or is a national of
+  the United States" (IRC 873(b)(3)), and the child tax credit needs that deduction (24(a)). Treaties add
   residents of South Korea and, by Article 21(2), students and business apprentices from India (Pub. 519 ch. 5, Residents
   of South Korea; Students and business apprentices from India). The Instructions for Form 1040-NR say so on lines 19 and
   28 of every year from 2019 to the draft for 2026: "No other persons filing Form 1040-NR can claim the child tax credit or
@@ -271,8 +271,9 @@ def _benefits_tax(benefits: int, how: Benefits) -> int:
     return irs_round(how.rate * irs_round(how.part * benefits))
 
 
-def benefits_note(profile: Profile, person: int, benefits: int) -> str:
-    """The tax on a nonresident's social security benefits in words, with what settles it."""
+def benefits_note(profile: Profile, person: int, benefits: int, *, counted: bool = True) -> str:
+    """The tax on a nonresident's social security benefits in words, with what settles it. ``counted``: Form 1040-NR is the
+    estimate, and not only the other reading of a residency that is not settled, which has one figure in the range."""
     how, _low, high = _benefits(profile, person)
     lead = f"{_whose(person)} social security benefits of ${benefits:,} are"
     exempt = f"residents of {', '.join(_BENEFITS_EXEMPT[:-1])} and the {_BENEFITS_EXEMPT[-1]}"
@@ -289,9 +290,10 @@ def benefits_note(profile: Profile, person: int, benefits: int) -> str:
         text += f" {_taken(profile)}"
         if high != how:
             text += (" From India only benefits for work for a government body in the United States are exempt, for someone "
-                     "who is a resident and a national of India: the high end leaves the tax out.")
+                     "who is a resident and a national of India" + (": the high end leaves the tax out." if counted else "."))
         return text
-    return f"{text} The high end leaves the tax out: {_record_country(person)}."
+    lead = "The high end leaves the tax out: " if counted else ""
+    return f"{text} {lead}{_record_country(person) if counted else _record_country(person).capitalize()}."
 
 
 def _invested(income: IncomeSnapshot) -> dict[str, int]:
@@ -331,8 +333,11 @@ def _rates(profile: Profile, year: int, person: int, knowledge_dir) -> dict[str,
         "gains": (gains, gains, Decimal(0) if open_gains else gains)}
 
 
-def investment_notes(profile: Profile, year: int, person: int, income: IncomeSnapshot, knowledge_dir) -> list[str]:
-    """How a nonresident's investments are taxed, in words: an entry a kind, each with what settles it."""
+def investment_notes(
+    profile: Profile, year: int, person: int, income: IncomeSnapshot, knowledge_dir, *, counted: bool = True,
+) -> list[str]:
+    """How a nonresident's investments are taxed, in words: an entry a kind, each with what settles it. ``counted`` as in
+    benefits_note."""
     country, name, days = _country(profile, person), country_name(profile), _days(profile, person, year)
     treaty, rates, amounts = _treaty(country, knowledge_dir), _rates(profile, year, person, knowledge_dir), _invested(income)
     whose, present = _whose(person), f"{'your spouse was' if person else 'you were'} in the United States on"
@@ -362,13 +367,15 @@ def investment_notes(profile: Profile, year: int, person: int, income: IncomeSna
         point, _low, high = rates["dividends"]
         notes.append(
             taxed("dividends", f"dividends of ${amounts['dividends']:,} are") + by_treaty("dividends")
-            + (f" The high end has {_percent(high)}." if high != point else "")
+            + ((f" The high end has {_percent(high)}." if counted else f" The lowest such rate is {_percent(high)}.")
+               if high != point else "")
             + " Dividends of foreign companies, and what a fund reports as interest-related dividends, are not taxed.")
     if amounts["interest"]:
         notes.append(
             taxed("interest", f"interest of ${amounts['interest']:,} that is not recorded as bank interest is")
             + by_treaty("interest")
-            + (" The high end leaves the tax out, because most of such interest is free of it: on a bank deposit (record it in "
+            + ((" The high end leaves the tax out, because most of such interest is free of it: on" if counted else
+                " Most of such interest is free of the tax: on") + " a bank deposit (record it in "
                "bank_deposit_interest), and on most bonds and U.S. Treasury securities when the payer has a Form W-8BEN (IRC "
                "871(h))." if rates["interest"][0] else ""))
     net = income.capital_gain_long + income.capital_gain_short
@@ -382,13 +389,13 @@ def investment_notes(profile: Profile, year: int, person: int, income: IncomeSna
                     f"(IRC 871(a)(2)).")
         elif days is None:
             text = (f"{taxed('gains', sold)} if {present} {GAIN_DAYS} days or more of {year}, and not at all if on fewer (IRC "
-                    f"871(a)(2)). The high end leaves the tax out: record "
+                    f"871(a)(2)). {'The high end leaves the tax out: record' if counted else 'Record'} "
                     f"{'household.spouse.' if person else ''}residency_facts.days_in_us.")
         else:
             text = f"{taxed('gains', sold)}: {present} {days} days of {year}, {GAIN_DAYS} or more (IRC 871(a)(2))." + (
-                f" The tax treaty with {name} leaves most gains to that country ({treaty.capital_gains.article}), so the high "
-                f"end leaves the tax out.{said_once()}" if treaty is not None and treaty.capital_gains.rate == 0 else
-                f" Some tax treaties end this tax, so the high end leaves it out: {_record_country(person)}."
+                f" The tax treaty with {name} leaves most gains to that country ({treaty.capital_gains.article})"
+                f"{', so the high end leaves the tax out' if counted else ''}.{said_once()}" if treaty is not None and treaty.capital_gains.rate == 0 else
+                f" Some tax treaties end this tax{', so the high end leaves it out' if counted else ''}: {_record_country(person)}."
                 if country is None else said_once() if treaty is None else "")
         if rates["gains"][0]:
             text += (" They are not taxed either when the main place of work (the tax home, IRC 865(g)) is outside the United "

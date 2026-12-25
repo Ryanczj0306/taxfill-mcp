@@ -62,7 +62,7 @@ def test_where_a_dependent_lived_is_read_with_the_relationship(relationship, liv
 
 def test_an_education_credit_pays_the_advance_premium_credit_of_a_student_somebody_can_claim():
     # 16,200 + 450 is over 15,750, the most: taxable 450, tax 46. No premium credit for a person somebody can claim (IRC
-    # 36B(d)(1)): the advance payments come back, at 107% of the poverty line at most 375. Form 8863: 2,500, of it 1,000
+    # 36B(c)(1)(D)): the advance payments come back, at 107% of the poverty line at most 375. Form 8863: 2,500, of it 1,000
     # refunded, and the other 1,500 pay 46 + 375. 100 + 1,000. On the return of one who is claimed: 100 - 46, no credit, and
     # the insurance is settled on the other return.
     est = _estimate(_filer("single", born="2003-06-01", me={"claimed_as_dependent": True}), 2025, wages=16_200,

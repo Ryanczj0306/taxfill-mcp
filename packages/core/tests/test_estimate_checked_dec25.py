@@ -8,7 +8,7 @@ from __future__ import annotations
 from datetime import date
 
 import pytest
-from test_estimate_facts_dec23 import US, _ans, _child, _estimate, _figures, _filer, _says, _spouse
+from test_estimate_facts_dec23 import US, _amount, _ans, _child, _estimate, _figures, _filer, _says, _spouse
 
 from taxfill_core.estimate import IncomeSnapshot, W2Facts
 from taxfill_core.estimate_nra import single_while_married
@@ -25,9 +25,10 @@ def _days(**counts):
     return ResidencyFacts(days_in_us={int(y[1:]): _ans(n) for y, n in counts.items()})
 
 
-def _alien(country="China", *stays, days=None, status="single", children=(), spouse=None, me=(), **household):
+def _alien(country="China", *stays, days=None, status="single", children=(), spouse=None, me=(), born="1996-01-01",
+           **household):
     """Somebody who is neither a citizen nor a green card holder, with an SSN, born in 1996."""
-    profile = _filer(status, *children, born="1996-01-01", spouse=spouse, **household,
+    profile = _filer(status, *children, born=born, spouse=spouse, **household,
                      me={"us_person": False, "citizenship_country": country, "qualified_alien_status": "none_of_these"} | dict(me))
     return profile.model_copy(update={"immigration": Immigration(visa_timeline=list(stays)) if stays else None,
                                       "residency_facts": days})
@@ -124,12 +125,13 @@ def test_a_spouse_who_may_be_a_resident_leaves_the_joint_return_first():
 # ── married, on Form 1040-NR, and single by the instructions ─────────────────
 @pytest.mark.parametrize("country, more, statuses, figures", [
     # Instructions for Form 1040-NR (2025), p. 17. 60,000 of pay, 4,000 of it an overtime premium, 7,000 withheld, 3,000 paid for
-    # the care of one child. Separately: no overtime deduction and no care credit; 60,000 at 5,578.50 + 22% x 11,550 = 8,120 less
+    # the care of one child. Separately: no overtime deduction; 60,000 at 5,578.50 + 22% x 11,550 = 8,120 less
     # 2,200 for the child: 1,080 back. As single: 56,000 at 7,240, less 2,200 and 20% of 3,000: 2,560 back.
     ("Canada", {}, ("married_filing_separately", "single"), (1_080, 1_080, 2_560)),
-    ("Canada", dict(hoh_qualifying_person=True), ("single", "married_filing_separately"), (1_080, 2_560, 2_560)),
-    # Not for a resident of Brazil, who has no credit for the child either: 1,120 to pay.
-    ("Brazil", {}, None, (-1_120,) * 3),
+    ("Canada", dict(hoh_qualifying_person=True), ("single", "married_filing_separately"), (1_680, 2_560, 2_560)),
+    # (With the home paid for, the separate return has the 600 for the care too: 1,680.)
+    # Not for a resident of Brazil, who has no credit for the child either: 1,120 to pay, or 520 with the 600.
+    ("Brazil", {}, None, (-1_120, -1_120, -520)),
 ])
 def test_a_married_nonresident_who_lives_apart_with_a_child_can_be_single(country, more, statuses, figures):
     spouse = _alien_spouse(_stay("F-2", "2023-08-20"), days=_days(y2023=134, y2024=366, y2025=365), tax_id="123-45-6780")
@@ -198,3 +200,55 @@ def test_a_teachers_exempt_pay_is_held_to_the_article_for_teachers():
     assert _says(_estimate(late, 2025, **income), "seems to be over", "February 10, 2021")
     student = _alien("China", _stay("F-1", "2024-02-10"), days=_days(y2023=0, y2024=325, y2025=365))
     assert _says(_estimate(student, 2025, **income), "EXCEEDS the china student-wage limit")
+
+
+# ── child care on the separate return of somebody who lives apart ────────────
+@pytest.mark.parametrize("care, point, high", [
+    # 50,000 of pay, 4,000 withheld, a child of 7 at home, apart all year: 34,250 at 3,875 less 2,200, and an earned income credit of
+    # 65 (row 50,000-50,050) as separated spouses: 2,390 back. Care of 3,000: 20% of it, if you paid for more than half of the home.
+    (dict(dependent_care_expenses=3_000, dependent_care_persons=1), 2_390, 2_990),
+    # Benefits of 5,000 from the employer for care of 5,000: 2,500 is taxed (36,750 at 4,175) and the earned income credit is
+    # over: 2,025. As an unmarried person all 5,000 stay untaxed: 2,390. The cost beyond them is nothing, so no credit.
+    (dict(dependent_care_benefits=5_000, dependent_care_expenses=5_000, dependent_care_persons=1), 2_025, 2_390),
+])
+def test_form_2441_treats_a_parent_who_lives_apart_as_unmarried(care, point, high):
+    # IRC 21(e)(4); Instructions for Form 2441 (2025), Married Persons Filing Separately.
+    kid = _child("2018-05-05", lived_with_you=True)
+    income = dict(wages=50_000, federal_withholding=4_000, spouse=IncomeSnapshot(wages=30_000, federal_withholding=1_605), **care)
+    # The spouse: 14,250 at 1,472 (row 14,250-14,300: 1,192.50 + 12% x 2,350 = 1,474.50, so 1,475), 130 back.
+    apart = dict(spouse=_spouse(), spouses_lived_apart_all_year=True)
+    est = _estimate(_filer("married_filing_separately", kid, **apart), 2025, **income)
+    assert (est.point, est.high) == (point + 130, high + 130) and _says(est, "Form 2441", "household.hoh_qualifying_person")
+    est = _estimate(_filer("married_filing_separately", kid, hoh_qualifying_person=True, **apart), 2025, **income)
+    assert est.point == high + 130 and not _says(est, "more than half of what the home cost")
+    est = _estimate(_filer("married_filing_separately", kid, hoh_qualifying_person=False, **apart), 2025, **income)
+    assert (est.point, est.high) == (point + 130,) * 2
+
+
+def test_no_child_care_credit_is_explained_by_the_benefits_that_cover_the_cost():
+    income = dict(wages=60_000, federal_withholding=5_000, dependent_care_benefits=3_000, dependent_care_expenses=2_000,
+                  dependent_care_persons=1)
+    est = _estimate(_filer("single", _child("2018-05-05", lived_with_you=True)), 2025, **income)
+    assert _says(est, "already covered, untaxed, all of the cost that can count") and not _says(est, "expense-cap limitations")
+
+
+# ── Schedule 1-A of a nonresident ────────────────────────────────────────────
+def test_a_nonresident_does_not_deduct_the_interest_on_a_car_loan():
+    # Instructions for Form 1040-NR (2025), p. 34: "Generally, nonresident aliens are not eligible". 61,000 at 5,578.50 + 22% x
+    # 12,550 = 8,339.50, so 8,340; 8,500 withheld. With 2,000 of it off the income it was 7,900.
+    me = _alien("Brazil", _stay("F-1", "2022-08-20"), days=F5)
+    income = dict(wages=61_000, federal_withholding=8_500, car_loan_interest=2_000, **NO_TREATY)
+    est = _estimate(me, 2025, **income)
+    assert _figures(est) == (160,) * 3 and _says(est, "car loan is not deducted on Form 1040-NR")
+    # The draft for 2026 sends nonresidents to the rules for everybody: 59,000 at 1,240 + 12% x 38,000 + 22% x 8,625 = 7,697.50,
+    # so 7,698 and 802 back; 61,000 at 8,137.50, so 8,138 and 362 back.
+    me.residency_facts.days_in_us[2026] = _ans(365)
+    est = _estimate(me, 2026, **income)
+    assert _figures(est) == (362, 802, 802) and _says(est, "The draft for 2026 no longer says so")
+
+
+def test_no_schedule_1_a_where_nothing_is_connected_with_a_us_business():
+    # Never here, 70 years old, 12,000 of social security, 30% of 85% withheld: Schedule NEC alone.
+    me = _alien("Philippines", days=_days(y2025=0), born="1955-03-03")
+    est = _estimate(me, 2025, social_security_benefits=12_000, federal_withholding=3_060)
+    assert _figures(est) == (0, 0, 0) and _amount(est, "schedule_1a_deductions") == 0 and not _says(est, "Schedule 1-A")

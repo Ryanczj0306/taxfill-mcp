@@ -413,6 +413,12 @@ def _care_received(person: "IncomeSnapshot", plan_limit: int) -> int:
     return min(own, _whole(min(w.box10, Decimal(plan_limit)) for w in person.w2s)) if person.w2s else own
 
 
+def _care_cap(pack_tax: Any, persons: int) -> int:
+    """The most that the cost of care counts for the credit (Form 2441 line 3 or 27)."""
+    cap = pack_tax.dependent_care.expense_cap
+    return cap.one_qualifying_person if persons == 1 else cap.two_or_more_qualifying_persons
+
+
 def _care_exclusion(received: int, limit: int, costs: int, earned: list[int]) -> _Care:
     """Form 2441 lines 15 to 26: "the smallest of" the benefits, the care costs, each spouse's earned income and the limit
     stays out of income, and the rest is taxed."""
@@ -3811,6 +3817,14 @@ _OPEN_FACTS = {
         "What your employers paid for dependent care (W-2 box 10) stays untaxed only up to what the care cost, and no cost is "
         "recorded. This estimate takes it that the care cost at least as much; if there was no such cost, the result is {by}. "
         "Record the cost of the year (dependent_care_expenses) and for how many people it was (dependent_care_persons).",
+    "car_loan_1040nr":
+        "The interest on your car loan is deducted here. For 2025 the instructions for Form 1040-NR said that nonresidents "
+        "generally cannot deduct it. The draft for {year} no longer says so. If you cannot, the result is {by}.",
+    "care_apart":
+        "A separate return has no credit for child care, and less of an employer's care benefits stays untaxed. You lived apart "
+        "from your spouse all year, so both change if your child lived in your home for more than half of {year} and you paid more "
+        "than half of what the home cost (Form 2441, Married Persons Filing Separately). Then the result is {by}. Record it "
+        "(household.hoh_qualifying_person, and lived_with_you of the child).",
     "care_unused":
         "If you did not receive the part of the dependent care benefits (W-2 box 10) that is above the care cost, because it "
         "was forfeited or is kept for next year, that part is not income and the result is {by}: record only what you received "
@@ -5490,6 +5504,11 @@ def _price(
 
     # Dependent care benefits (W-2 box 10), Form 2441 Part III: what may not stay out of income goes on Form 1040 line 1e.
     # A pack without the year's limit leaves them all out, and the caller names it.
+    care_apart = facts.care_alone is True   # Form 2441 as an unmarried person's, though on a separate return
+    if mfs and facts.care_alone is None and (income.dependent_care_expenses > 0 or income.dependent_care_benefits > 0):
+        open_facts.add("care_apart")
+        care_apart = "care_apart" in other_way
+    care_separate = separate and not care_apart
     care = _Care()
     in_care: list[int] = []  # each person's benefits
     if pack_tax.dependent_care is not None:
@@ -5498,12 +5517,12 @@ def _price(
     if received := sum(in_care):
         costs = income.dependent_care_expenses
         earners = list(own_earned)
-        if separate and other is not None:
+        if care_separate and other is not None:
             costs += other.dependent_care_expenses
             other_se = other.self_employment_net
             earners.append(_earned_income(other, 0 if other_se < 400 or not other_owes_se_tax else se_tax(
                 other_se, year, knowledge_dir, w2_ss_wages=other.wages).deduction_half))
-        elif separate or status == _MFJ and len(people) == 1:  # nobody recorded what the spouse earned
+        elif care_separate or status == _MFJ and len(people) == 1:  # nobody recorded what the spouse earned
             open_facts.add("care_earners")
             if "care_earners" in other_way:
                 earners.append(0)
@@ -5516,7 +5535,7 @@ def _price(
             open_facts.add("care_unused")
             if "care_unused" in other_way:
                 received = costs
-        care = _care_exclusion(received, rule.exclusion_max_mfs if separate else rule.exclusion_max, costs, earners)
+        care = _care_exclusion(received, rule.exclusion_max_mfs if care_separate else rule.exclusion_max, costs, earners)
         citations.append(pack_tax.dependent_care.citation)
     if care.taxed:
         base += care.taxed
@@ -5708,14 +5727,25 @@ def _price(
     senior = [old and ssn is not False if said is None else said
               for old, ssn, said in zip(is_65, numbers, (income.senior_taxpayer, income.senior_spouse))]
     seniors = sum(senior if status == _MFJ else senior[:1])
-    if (_schedule_1a_engaged(income, seniors) or facts.tips) and pack_tax.obbba_schedule_1a is not None:
+    car_loan = income.car_loan_interest
+    if nonresident and car_loan and pack_tax.obbba_schedule_1a is not None:
+        if year == 2025:   # "Generally, nonresident aliens are not eligible" (Instructions for Form 1040-NR (2025), p. 34)
+            car_loan = 0
+            if notes is not None:
+                notes.add("car_loan_1040nr")
+        else:   # the draft for 2026 sends nonresidents to the rules for everybody
+            open_facts.add("car_loan_1040nr")
+            car_loan = 0 if "car_loan_1040nr" in other_way else car_loan
+    # A Form 1040-NR with nothing connected with a U.S. business has no income these deductions could lower.
+    if (_schedule_1a_engaged(income, seniors) or facts.tips) and pack_tax.obbba_schedule_1a is not None and not (
+            nonresident and agi <= 0):
         tips, overtime, said = income.qualified_tips, income.qualified_overtime_premium, set()
         if not separate:  # a married person's separate return forfeits them, with a number or without
             tips, overtime, said = _tips_and_overtime(people, status, "tips_overtime_earner" in other_way)
         open_facts.update(said & _OPEN_FACTS.keys())
         s1a = schedule_1a_deductions(
             magi=agi, filing_status=sep_status, year=year, qualified_tips=tips + facts.tips, qualified_overtime=overtime,
-            car_loan_interest=income.car_loan_interest, seniors_qualifying=seniors, knowledge_dir=knowledge_dir,
+            car_loan_interest=car_loan, seniors_qualifying=seniors, knowledge_dir=knowledge_dir,
         )
         sched1a_total = s1a.total_deduction
         citations.append(s1a.citation)
@@ -5802,7 +5832,7 @@ def _price(
     # the tax that the credits below pay: Schedule 2 Part I -> Form 1040 line 18 "Add lines 16 and 17" (2019: line 12b).
     net_ptc = 0
     ptc_repayment = 0
-    # A filer somebody can claim gets no credit (IRC 36B(d)(1)); on the return of one who is claimed there is no Form 8962.
+    # A filer somebody can claim gets no credit (IRC 36B(c)(1)(D)); on the return of one who is claimed there is no Form 8962.
     premiums, slcsp = (0, 0) if facts.claim else (income.aca_premiums, income.aca_slcsp)
     if (premiums > 0 or slcsp > 0 or income.aca_aptc > 0) and facts.claim < CLAIMED and pack_tax.ptc is not None:
         household_income = max(0, agi + (income.social_security_benefits - taxable_ss))
@@ -5932,8 +5962,8 @@ def _price(
         and facts.claim < CLAIMABLE
         and pack_tax.dependent_care is not None
     ):
-        if separate:
-            if notes is not None:
+        if care_separate:
+            if notes is not None and "care_apart" not in open_facts:
                 notes.add("m7703_dependent_care" if married_7703 else "dependent_care_mfs")
         else:
             if status == _MFJ:
@@ -5955,7 +5985,7 @@ def _price(
                 dc_earned,
                 spouse_earned_income=dc_spouse_earned,
                 agi=max(0, agi),
-                filing_status=status,
+                filing_status="single" if care_apart else status,
                 year=year,
                 employer_benefits=care.untaxed,   # W-2 box 10: line 28 takes lines 24 and 25
                 knowledge_dir=knowledge_dir,
@@ -5982,6 +6012,8 @@ def _price(
                 # Credit computed to $0 — disclose WHY instead of dropping the inputs.
                 if dc_spouse_earned is not None and min(dc_earned, dc_spouse_earned) <= 0:
                     notes.add("dependent_care_spouse_no_earned")
+                elif care.untaxed and care.untaxed >= min(income.dependent_care_expenses, _care_cap(pack_tax, care_persons)):
+                    notes.add("dependent_care_covered")
                 else:
                     notes.add("dependent_care_zero")
 
@@ -7540,8 +7572,9 @@ def estimate_refund(
     # Every Form 1040-NR in the range, as the other reading of a residency that is not settled too: (person, amounts).
     nra_people = ([(0, income)] if nra_figure else []) + (
         [(1, income.spouse)] if spouse_nra_return or (spouse_nra_alternative is not None and not spouse_dual_point) else [])
+    on_1040nr = (nonresident, spouse_nra_return)   # at the point, not only in another reading of the range
     for person, snap in nra_people:
-        assumptions.extend(investment_notes(profile, year, person, snap, knowledge_dir))
+        assumptions.extend(investment_notes(profile, year, person, snap, knowledge_dir, counted=on_1040nr[person]))
     assumptions.extend(self_employment_notes(
         own_residency, nonresidents, [income, *([income.spouse] if spouse_split else [])],
         on_1040nr={person for person, _ in nra_people}, election=election, joint=_MFJ in statuses))
@@ -7735,7 +7768,7 @@ def estimate_refund(
             "cannot see, that a LOW taxable income consumes less of the loss than it deducts and so "
             "leaves a LARGER carryover than 'loss minus $3,000'."
         )
-    assumptions.extend(benefits_note(profile, person, snap.social_security_benefits)
+    assumptions.extend(benefits_note(profile, person, snap.social_security_benefits, counted=on_1040nr[person])
                        for person, snap in nra_people if snap.social_security_benefits)
     if "ss_worksheet" in notes:
         assumptions.append(
@@ -8038,8 +8071,9 @@ def estimate_refund(
     if "dependent_care_mfs" in notes:
         assumptions.append(
             "The dependent-care credit is $0 on the married-filing-separately candidate — MFS filers "
-            "are generally INELIGIBLE (Form 2441); the narrow treated-as-unmarried exception (lived "
-            "apart the last 6 months + kept up the qualifying person's main home) is not modeled."
+            "are generally INELIGIBLE (Form 2441). The exception: you lived apart from your spouse for the last six months of "
+            "the year, and the child lived for more than half of it in a home for which you paid more than half "
+            "(household.spouses_lived_apart_all_year, household.hoh_qualifying_person)."
         )
     for whose, care in zip(("", "On your spouse's separate return, "), outcomes[primary].care):
         if care.taxed:
@@ -8153,6 +8187,10 @@ def estimate_refund(
             f"number valid for work, issued by the due date of the return (IRC 224(e) and 225(d)). The recorded tax ID is not "
             f"one; an ITIN never is."
         )
+    if "car_loan_1040nr" in notes:
+        assumptions.append(
+            f"The interest on a car loan is not deducted on Form 1040-NR: nonresidents generally cannot (Instructions for Form "
+            f"1040-NR ({year}), Schedule 1-A, Part IV).")
     s1a_view = income.combined_with_spouse()
     if _schedule_1a_engaged(s1a_view, bool(s1a_view.senior_taxpayer or s1a_view.senior_spouse or senior_years and True in aged)):
         s1a_pack = load_knowledge("federal", year, base_dir=knowledge_dir)
@@ -8189,6 +8227,10 @@ def estimate_refund(
                 f"The Schedule 1-A deductions (tips, overtime, car-loan interest, senior) exist for taxable years "
                 f"2025-2028 only (P.L. 119-21), so none is taken for {year}."
             )
+    if "dependent_care_covered" in notes:
+        assumptions.append(
+            "There is no credit for the cost of care here: your employer's care benefits (W-2 box 10) already covered, untaxed, all "
+            "of the cost that can count (Form 2441, Part III).")
     if "dependent_care_zero" in notes:
         assumptions.append(
             "The dependent-care expenses you supplied produced a $0 Form 2441 credit under the "

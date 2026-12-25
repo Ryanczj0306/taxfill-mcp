@@ -268,7 +268,7 @@ person checks, signs and files.
     longer gets it at the high end of the range.
   - *A filer whom somebody can claim* (`identity.claimed_as_dependent`, also the spouse's) has the smaller standard
     deduction, no EIC and no credits for dependents. Age 19, wages 6,000, interest 1,100, 180 withheld: 180, now 114
-    (IRC 63(c)(5), 32(c)(1)(A)(ii)(III), 152(b)(1), 36B(d)(1)).
+    (IRC 63(c)(5), 32(c)(1)(A)(ii)(III), 152(b)(1), 36B(c)(1)(D)).
   - *Where a child lived and studied* (`household.dependents[]`: `lived_with_you`, `full_time_student`,
     `permanently_disabled`). A child who lives with the other parent brings no EIC: wages 30,000, 1,000 withheld, 4,986,
     now 1,725, and 475 owed without Form 8332. A student under 24 does: head of household, wages 25,000, 500 withheld:
