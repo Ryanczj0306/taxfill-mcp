@@ -4315,7 +4315,7 @@ def test_p018_niit_default_the_nonresident_taxpayer_with_a_spouse_snapshot():
     elected = niit(30_000, 270_000, _MFJ_, 2023).niit
     assert elected > 0 and niit(0, 0, _MFS_, 2023).niit == 0
     assert _niit_line(est) == 0
-    assert est.low == est.high == est.point
+    assert est.low == est.point == est.high - 360           # 0.9% x 40,000, if the employer withheld it (box 6, not given)
     note = _niit_note(est)
     assert "Your spouse — the U.S. citizen or resident spouse — owes $0" in note and "and you $0" in note
     assert "the second election is NOT available this year" in note

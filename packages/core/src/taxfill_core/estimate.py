@@ -312,7 +312,7 @@ class W2Facts(BaseModel):
     """One Form W-2 as read (JT4a) — the boxes the estimator prices. Give ``IncomeSnapshot.w2s`` and the
     aggregates (wages, ss_wages, medicare_wages, the per-employer box 4 / box 6 lists, the box 10 benefits,
     the box 12 TT overtime) are derived from them; an aggregate given as well must agree, or the snapshot is
-    refused."""
+    refused. A box that is blank on the form is 0: give it. Of the boxes 3 to 6, one that is left out counts as not recorded."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -336,6 +336,16 @@ class W2Facts(BaseModel):
         description="State income tax withheld — the total of the form's box 17 lines (JW2a). It is never added to "
                     "federal_withholding; the estimate weighs it against the standard deduction.",
     )
+
+    @property
+    def ss_pay(self) -> Decimal:
+        """The pay with Social Security tax, boxes 3 and 7. Box 1 stands in when neither was given."""
+        return self.box3 + self.box7 if self.model_fields_set & {"box3", "box7"} else self.box1
+
+    @property
+    def medicare_pay(self) -> Decimal:
+        """The pay with Medicare tax, box 5. Box 1 stands in when it was not given."""
+        return self.box5 if "box5" in self.model_fields_set else self.box1
 
     def coded(self, *codes: str) -> int:
         """The box 12 total for the given codes, in whole dollars (cents added first, then rounded)."""
@@ -422,13 +432,60 @@ def _same_total(given: Any, per_form: Any) -> bool:
 def _w2_aggregates(w2s: list[W2Facts]) -> dict[str, Any]:
     return {
         "wages": _whole(w.box1 for w in w2s),
-        "ss_wages": _whole(w.box3 + w.box7 for w in w2s),
-        "medicare_wages": _whole(w.box5 for w in w2s),
+        "ss_wages": _whole(w.ss_pay for w in w2s),
+        "medicare_wages": _whole(w.medicare_pay for w in w2s),
         # One entry per form, each its own printed amount rounded: _employers puts the forms of one employer together.
         "ss_withheld_by_employer": [r for w in w2s if (r := irs_round(w.box4))],
         "medicare_tax_withheld": [r for w in w2s if (r := irs_round(w.box6))],
         "dependent_care_benefits": _whole(w.box10 for w in w2s),
     }
+
+
+def _box1_stands_in(person: "IncomeSnapshot", total: str, *boxes: str) -> bool:
+    """Pay without these boxes of Form W-2, or without the ``total`` that has them."""
+    if person.w2s:
+        return any(w.box1 and not w.model_fields_set & {*boxes} for w in person.w2s)
+    return person.wages > 0 and getattr(person, total) is None
+
+
+def _with_usual_withholding(person: "IncomeSnapshot", pack_tax: Any, children: int) -> "IncomeSnapshot":
+    """This person with every box 4 and box 6 of Form W-2 that was not given at what the law takes from the pay: 6.2% up to the
+    wage base, 1.45%, and 0.9% of what one employer paid above $200,000 (IRC 3101, 3102(f)); wages without forms count as one
+    employer's. The same object if no box is missing, or if none can matter: at a pay up to the wage base nothing comes back,
+    and only the child tax credit of three or more children rests on the tax."""
+    ess, addmed = pack_tax.employee_social_security, pack_tax.additional_medicare_tax
+    if ess is None or addmed is None or addmed.regular_medicare_withholding_rate is None:
+        return person
+    given = {"box3": person.ss_wages, "box4": sum(person.ss_withheld_by_employer) or None, "box5": person.medicare_wages,
+             "box6": sum(person.medicare_tax_withheld) or None}
+    forms = person.w2s or [W2Facts(box1=person.wages, **{box: v for box, v in given.items() if v is not None})]
+    if children < 3 and max(sum(w.ss_pay for w in forms), sum(w.medicare_pay for w in forms)) <= ess.ss_wage_base:
+        return person
+    missing = [{box: tax for box, tax in (
+        ("box4", ess.rate * min(w.ss_pay, ess.ss_wage_base)),
+        ("box6", addmed.regular_medicare_withholding_rate * w.medicare_pay
+         + addmed.rate * max(Decimal(0), w.medicare_pay - (addmed.single_w2_filing_trigger or 0))),
+    ) if tax and box not in w.model_fields_set} for w in forms]
+    if not any(missing):
+        return person
+    forms = [w.model_copy(update=boxes) for w, boxes in zip(forms, missing)]
+    totals = _w2_aggregates(forms)
+    taxes = {k: totals[k] for k in ("ss_withheld_by_employer", "medicare_tax_withheld") if person.w2s or not getattr(person, k)}
+    return person.model_copy(update=taxes | {"medicare_wages": totals["medicare_wages"], "w2s": forms if person.w2s else []})
+
+
+def _w2_tax_words(people: list["IncomeSnapshot"], ess: Any, *, couple_in_one: bool) -> tuple[str, str]:
+    """Why the missing boxes 4 and 6 matter, and what their usual amounts take for granted (_OPEN_FACTS, "w2_taxes")."""
+    usual = "your employers took the usual amounts"
+    over = next((p for p in people if ess is not None
+                 and max(p.wages, p.ss_wages or 0, p.medicare_wages or 0) > ess.ss_wage_base), None)
+    if over is None:
+        return "With three or more children the refunded part of the child tax credit can rest on it.", usual
+    if not over.w2s:
+        usual = "one employer gave you all this pay and took the usual amounts"
+    elif len(over.w2s) > 1 and (couple_in_one or not all(w.employer.strip() for w in over.w2s)):
+        usual += " and the forms are from different employers of one person"
+    return "What was taken above the limits of the year comes back with the return.", usual
 
 
 def _foreign_tax_paid(snap: "IncomeSnapshot") -> int:
@@ -3573,7 +3630,7 @@ def _addmed_box_note(
     given, or when box 1 stood in and box 1 plus the year's 402(g) deferral limit reaches the lowest threshold priced — a
     deferrer's box 5 can cross it while box 1 does not, and the loss would otherwise be silent."""
     people = [income, *([income.spouse] if income.spouse is not None else [])]
-    standin = [p for p in people if p.medicare_wages is None and p.wages > 0]
+    standin = [p for p in people if _box1_stands_in(p, "medicare_wages", "box5")]
     box6_given = any(p.medicare_tax_withheld for p in people)
     pack = load_knowledge("federal", year, base_dir=knowledge_dir)
     params = pack.tax.additional_medicare_tax
@@ -3597,7 +3654,8 @@ def _addmed_box_note(
             " for you" if standin[0] is income else " for your spouse"))
         text += (
             f" Box 1 wages stood in for box 5{who}: box 5 keeps the 401(k)/403(b) deferrals box 1 leaves out, and "
-            "an exempt F/J student's box 5 is $0, so enter medicare_wages (W-2 box 5)."
+            "an exempt F/J student's box 5 is $0, so enter "
+            + ("box 5 of every form (w2s)." if standin[0].w2s else "medicare_wages (W-2 box 5).")
         )
         if reach:
             text += (
@@ -3608,11 +3666,6 @@ def _addmed_box_note(
         text += (
             " The Additional Medicare Tax your employers withheld — W-2 box 6 above \"your regular Medicare tax "
             "withholding on Medicare wages\" (1.45% of box 5) — is credited with your federal withholding."
-        )
-    elif not box6_given and taxed:
-        text += (
-            " If an employer withheld extra Medicare tax (W-2 box 6 above 1.45% of box 5), enter each employer's "
-            "box 6 in medicare_tax_withheld — not in federal_withholding."
         )
     return text
 
@@ -3665,6 +3718,9 @@ _OPEN_FACTS = {
         "No home is recorded for {year}, so the premium tax credit takes the federal poverty line of the 48 states and DC. "
         "Alaska and Hawaii have a higher one: with a home in Alaska the result is {by}. Record where you lived "
         "(state_footprint).",
+    "w2_taxes":
+        "The Social Security and Medicare tax taken from your pay (W-2 boxes 4 and 6) is not recorded, or not for every form. "
+        "{w2_why} If {w2_if}, the result is {by}. Enter boxes 3 to 6 of every form (w2s).",
     "employer_names":
         "The credit for too much Social Security tax takes every Form W-2 without an employer's name as another employer. "
         "Only different employers can bring this credit: if one employer gave you several of these forms, the result is {by}. "
@@ -3716,10 +3772,6 @@ _OPEN_FACTS = {
         "You entered foreign tax, and this estimate counts no credit for it. If all of it was taken from interest and dividends "
         "that Forms 1099 report to you, and you meet the other conditions that the Form 1040 instructions list for "
         "Schedule 3, the foreign tax credit needs no Form 1116 and the result is {by}.",
-    "payroll_tax":
-        "With three or more children the refunded part of the child tax credit can also rest on the Social Security and Medicare "
-        "tax taken from your pay. That tax (W-2 boxes 4 and 6) is not recorded, so this estimate uses 15% of the earned income "
-        "over $2,500. If the usual 7.65% was taken, the result is {by}. Give the Forms W-2 (w2s).",
     "spouse_died":
         "Your spouse died in the year of the 65th birthday. A person counts as 65 from the day before that birthday on. This "
         "estimate takes it that your spouse died earlier; if not, the result is {by}.",
@@ -4724,25 +4776,10 @@ def _eitc_amount(cfg: dict, status: str, agi: int, earned: int, n_qc: int) -> in
     return irs_round(max(Decimal(0), credit))
 
 
-def _payroll_tax(people: tuple[IncomeSnapshot, ...], pack_tax: Any, fill_in: bool) -> tuple[int, bool]:
-    """The social security and Medicare tax withheld from these people's pay (W-2 boxes 4 and 6, Schedule 8812 line 21), and
-    whether somebody's boxes are not given. ``fill_in``: such a box counts as what the law asks of the pay (IRC 3101)."""
-    total, missing = Decimal(0), False
-    ess = pack_tax.employee_social_security
-    for person in people:
-        if person.w2s:
-            total += sum(w.box4 + w.box6 for w in person.w2s)
-            continue
-        total += sum(person.ss_withheld_by_employer) + sum(person.medicare_tax_withheld)
-        ss_pay, medicare_pay = (person.wages if box is None else box for box in (person.ss_wages, person.medicare_wages))
-        for given, tax in (
-            (person.ss_withheld_by_employer, ess.rate * min(ss_pay, ess.ss_wage_base)),
-            (person.medicare_tax_withheld, pack_tax.se_tax.medicare_rate / 2 * medicare_pay),
-        ):
-            if tax and not given:
-                missing = True
-                total += tax if fill_in else 0
-    return irs_round(total), missing
+def _payroll_tax(people: tuple[IncomeSnapshot, ...]) -> int:
+    """The social security and Medicare tax withheld from these people's pay (W-2 boxes 4 and 6, Schedule 8812 line 21)."""
+    return irs_round(sum((sum(w.box4 + w.box6 for w in p.w2s) if p.w2s else
+                          Decimal(sum(p.ss_withheld_by_employer) + sum(p.medicare_tax_withheld)) for p in people), Decimal(0)))
 
 
 def _after_the_itemized_limit(rule: Any, itemized: int, agi: int, status: str) -> int:
@@ -5290,6 +5327,11 @@ def _price(
     # SE wage base; without a split the snapshot is one person's amounts.
     se_citation = None
     people = people or (income,)
+    usual = tuple(_with_usual_withholding(person, pack_tax, len(deps)) for person in people)
+    if any(filled is not person for filled, person in zip(usual, people)):
+        open_facts.add("w2_taxes")
+        if "w2_taxes" in other_way:
+            people = usual
     se_profit = 0  # Form 8959, the line for self-employment income: only the profits that owe the tax, no loss
     own_earned: list[int] = []  # each person's earned income, a loss included
     for i, person in enumerate(people):
@@ -5297,7 +5339,7 @@ def _price(
         if person.self_employment_net >= 400 and i not in reading.no_se_tax:
             # Schedule SE: the W-2 social security wages (boxes 3 + 7) consume the wage base first;
             # box 1 stands in only when the box is not given — disclosed (JF3, P-019).
-            if person.ss_wages is None and person.wages and notes is not None:
+            if notes is not None and _box1_stands_in(person, "ss_wages", "box3", "box7"):
                 notes.add("se_box1_standin")
             se = se_tax(person.self_employment_net, year, knowledge_dir,
                         w2_ss_wages=person.wages if person.ss_wages is None else person.ss_wages)
@@ -5997,7 +6039,7 @@ def _price(
             # "include cents when adding the amounts and round off only the total" (Instructions for Form 1040)
             box6 = sum(w.box6 for p in gave_box6 for w in p.w2s) + sum(
                 sum(p.medicare_tax_withheld) for p in gave_box6 if not p.w2s)
-            box5 = sum(w.box5 for p in gave_box6 for w in p.w2s) + sum(p.medicare_wages for p in gave_box6 if not p.w2s)
+            box5 = sum(w.medicare_pay for p in gave_box6 for w in p.w2s) + sum(p.medicare_wages for p in gave_box6 if not p.w2s)
             # Form 8959 Part V line by line, as calc op form_8959 fills it: line 19 (box 6) and line 20 (box 5) are
             # whole dollars, line 21 is the rate times line 20 rounded, line 22 the difference, never below zero.
             regular = irs_round(Decimal(irs_round(Decimal(box5))) * rate)
@@ -6006,7 +6048,8 @@ def _price(
             # threshold) claims only what an employer withheld on top. The rounding of lines 19 and 21 alone is no such tax.
             rule = pack_tax.additional_medicare_tax
             trigger = rule.single_w2_filing_trigger if rule is not None else None
-            needs_8959 = needs_8959 or trigger is not None and any(w.box5 > trigger for p in gave_box6 for w in p.w2s)
+            needs_8959 = needs_8959 or trigger is not None and any(
+                w.medicare_pay > trigger for p in gave_box6 for w in p.w2s)
             if not needs_8959 and Decimal(box6) - Decimal(box5) * rate <= 1:
                 addmed_withheld = 0
             if addmed_withheld:
@@ -6116,11 +6159,8 @@ def _price(
     # may rest on the payroll tax and half of the self-employment tax, less the EITC and the excess credit, if that is more.
     # Additional Medicare Tax as the instructions' worksheet for line 21 takes it. Tier 1 railroad tax is not modeled.
     if len(qc_ages) >= 3 and actc < actc_room and pack_tax.employee_social_security is not None:
-        withheld, boxes_open = _payroll_tax(people, pack_tax, "payroll_tax" in other_way)
-        if boxes_open:
-            open_facts.add("payroll_tax")
         addmed_part = addmed_wage - addmed_withheld + irs_round(Decimal(addmed_amount - addmed_wage) / 2)
-        actc = min(actc_room, max(actc, withheld + addmed_part + half_se - eitc - xss_credit))
+        actc = min(actc_room, max(actc, _payroll_tax(people) + addmed_part + half_se - eitc - xss_credit))
     if actc:
         payments += actc
         comp.insert(actc_at, _line(
@@ -7627,13 +7667,15 @@ def estimate_refund(
         f"you were a full-time student, {support}, and {parent}")
     ptc_alien = ("; or you are lawfully here without U.S. citizenship and cannot get Medicaid because of your immigration status"
                  if year < 2026 else "")
+    year_pack = load_knowledge("federal", year, base_dir=knowledge_dir)
     own_itemized = (f"${income.itemized_deductions:,} recorded" if income.itemized_deductions and 0 not in by_treaty else
                     "none are recorded")
+    w2_why, w2_if = _w2_tax_words(joint_snapshots, year_pack.tax.employee_social_security,
+                                  couple_in_one=joint_shown and not spouse_split)
     open_notes = [
-        _OPEN_FACTS[f].format(ptc_alien=ptc_alien, own_itemized=own_itemized, by=f"${abs(by):,} {'lower' if by < 0 else 'higher'}", whom=whom, born=born_words,
+        _OPEN_FACTS[f].format(ptc_alien=ptc_alien, own_itemized=own_itemized, w2_if=w2_if, w2_why=w2_why, by=f"${abs(by):,} {'lower' if by < 0 else 'higher'}", whom=whom, born=born_words,
                               birth_year=year - 64, number=number, aotc_if=aotc_if, year=year) for f, by in open_facts.items()]
     # Rules that no figure here holds, with what they can bring; and whether a refund can still be claimed at all.
-    year_pack = load_knowledge("federal", year, base_dir=knowledge_dir)
     past_notes = past_years.notes(
         year, view.facts(primary), outcomes[primary], partial(_with_facts, primary),
         0 if nonresident else sum(snap.other_income for snap in joint_snapshots),

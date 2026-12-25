@@ -242,7 +242,7 @@ def test_1c_the_limit_is_the_packs_block_applied_as_the_schedule_a_worksheet_app
 
 def test_1c_the_phase_down_limits_the_itemized_outcome_in_the_range():
     profile = _filer(_doc("W-2"))
-    rich = {"box1": 600_000, "box2": 170_000, "box17": 60_000}
+    rich = {"box1": 600_000, "box2": 170_000, "box5": 600_000, "box6": 12_300, "box17": 60_000}
     est = estimate_refund(profile, YEAR, IncomeSnapshot(w2s=[rich]))
     cmp = est.itemizing_comparison
     # AGI 600,000 is 100,000 over the 500,000 threshold: 40,000 less 30,000 leaves the 10,000 floor.

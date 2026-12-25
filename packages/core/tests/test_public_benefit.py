@@ -531,7 +531,7 @@ def test_p023_the_liability_leaves_out_the_section_b_wage_tax():
     addmed = _amount(est, "additional_medicare_tax")
     assert addmed == 270                                   # 0.9% x (230,000 - 200,000)
     assert _held(est) == _benefit(est, section_b=addmed) == _SINGLE_REFUNDED
-    assert _figures(est) == (1_500 - 270,) * 3
+    assert _figures(est) == (1_500 - 270, 1_500 - 270, 1_500)   # 1,500 if the employer withheld the 270 (box 6, not given)
     # Nothing of the credits pays a tax here, and the answer says why there still is one.
     note = _schedule_3a_note(est)
     assert "pays your own tax" not in note and "cannot pay the Additional Medicare Tax on wages" in note

@@ -931,3 +931,63 @@ def test_a_cash_gift_of_2026_counts_beside_a_spouse_who_itemizes():
                     charitable_cash_nonitemizer=1_000,
                     spouse=IncomeSnapshot(wages=150_000, federal_withholding=28_000, itemized_deductions=40_000))
     assert _figures(est) == (7_079,) * 3 and _amount(est, "nonitemizer_charitable_deduction") == -1_000
+
+
+# ── boxes 3 to 6 that a Form W-2 was given without ───────────────────────────
+BOXES = "(W-2 boxes 4 and 6) is not recorded, or not for every form"
+
+
+def _two_jobs(boxes=False, names=("First Test Co", "Second Test Co")):
+    """150,000 and 90,000 with 45,000 of income tax withheld; with ``boxes`` also the 6.2% and 1.45%."""
+    return [dict(employer=name, box1=pay, box2=held) | (dict(box3=pay, box4=pay * 0.062, box5=pay, box6=pay * 0.0145) if boxes else {})
+            for name, pay, held in zip(names, (150_000, 90_000), (30_000, 15_000))]
+
+
+@pytest.mark.parametrize("year, low, high", [
+    # 2025: 224,250, tax 40,199 + 32% x 26,950 = 48,823. Additional Medicare Tax, 0.9% x 40,000 = 360. The two employers took 9,300
+    # and 5,580, 3,961.80 more than the 10,918.20 of the year (Schedule 3 line 11).
+    (2025, 45_000 - 48_823 - 360, -221),
+    # 2019: 227,800, tax 46,628.50 + 35% x 23,700 = 54,923.50. 8,239.80 from the first employer, 5,580 too much from the second.
+    (2019, 45_000 - 54_924 - 360, -4_704),
+])
+def test_missing_boxes_of_a_form_are_no_zeros(year, low, high):
+    est = _past(_filer("single"), year, today=date(year + 1, 3, 1), w2s=_two_jobs())
+    assert _figures(est) == (low, low, high) and _amount(est, "additional_medicare_tax") == 360
+    assert _says(est, BOXES, "If your employers took the usual amounts, the result is", f"${high - low:,} higher")
+    assert _says(est, "Box 1 wages stood in for box 5", "box 5 of every form")
+    # With the boxes there is one figure, and nothing to ask.
+    if year == 2025:
+        est = _estimate(_filer("single"), year, w2s=_two_jobs(boxes=True))
+        assert _figures(est) == (high,) * 3 and not _says(est, BOXES)
+    # From one employer nothing comes back.
+    est = _past(_filer("single"), year, today=date(year + 1, 3, 1), w2s=_two_jobs(names=("One Test Co",) * 2))
+    assert _figures(est) == (low,) * 3 and not _says(est, BOXES)
+
+
+def test_the_medicare_tax_of_a_high_pay_may_be_withheld():
+    # IRC 3102(f): the employer takes 0.9% of what it pays above 200,000. 240,000 with 50,000 withheld: 48,823 and 360.
+    form = dict(box1=240_000, box2=50_000)
+    est = _estimate(_filer("single"), 2025, w2s=[form])
+    assert _figures(est) == (817, 817, 1_177) and _says(est, BOXES, "$360 higher")
+    est = _estimate(_filer("single"), 2025, wages=240_000, federal_withholding=50_000)
+    assert _figures(est) == (817, 817, 1_177) and _says(est, BOXES, "one employer gave you all this pay", "$360 higher")
+    full = form | dict(box3=176_100, box4=10_918.20, box5=240_000, box6=3_840)
+    assert _figures(_estimate(_filer("single"), 2025, w2s=[full])) == (1_177,) * 3
+
+
+def test_box_6_without_box_5_is_no_refund():
+    # Form 8959 credits what is above 1.45% of box 5. 60,000 with 870 in box 6: 44,250, tax 5,075, 925 back. It was 1,795.
+    est = _estimate(_filer("single"), 2025, w2s=[dict(box1=60_000, box2=6_000, box6=870)])
+    assert _figures(est) == (925,) * 3
+
+
+def test_box_1_takes_up_the_wage_base_of_a_profit():
+    # Pay 150,000, profit 50,000. Social Security tax on 176,100 - 150,000 = 26,100: 3,236.40; Medicare 2.9% x 46,175 = 1,339.08.
+    form = dict(box1=150_000, box2=30_000)
+    est = _estimate(_filer("single"), 2025, w2s=[form], self_employment_net=50_000)
+    assert _amount(est, "se_tax") == 4_575 and _says(est, "box 1 wages stood in for them")
+
+
+def test_the_forms_of_a_couple_may_be_one_person_s():
+    est = _estimate(_filer("married_filing_jointly", spouse=_spouse()), 2025, w2s=_two_jobs())
+    assert est.high == est.point + 3_962 and _says(est, BOXES, "from different employers of one person", "$3,962 higher")

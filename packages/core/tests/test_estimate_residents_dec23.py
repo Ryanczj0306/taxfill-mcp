@@ -560,7 +560,8 @@ def test_a_date_of_birth_that_is_not_recorded_leaves_both_figures_open():
 def test_the_state_tax_comparison_quotes_the_standard_deduction_of_the_return():
     # 2026, single, 250,000, state tax 17,000. At 67: 16,100 + 2,050 = 18,150, more than the state tax (the senior deduction is
     # phased out at 175,000). 231,850: 41,024 + 32% x 30,075 = 50,648. Under 65: 233,900, tax 51,304; itemized 17,000: 51,016.
-    income = IncomeSnapshot(w2s=[W2Facts(box1=250_000, box2=50_000, box17=17_000)])
+    # Box 6: 1.45% of the pay, and 0.9% above 200,000, the Additional Medicare Tax of 450 to the dollar.
+    income = IncomeSnapshot(w2s=[W2Facts(box1=250_000, box2=50_000, box5=250_000, box6=4_075, box17=17_000)])
     old, young = (estimate_refund(_filer(born=born, tax_id=SSN), 2026, income) for born in ("1959-03-01", "1990-06-01"))
     assert (old.low, old.point, old.high) == (-648,) * 3 and old.itemizing_comparison.standard_deduction == 18_150
     assert (young.point, young.high) == (-1_304, -1_016) and young.itemizing_comparison.standard_deduction == 16_100
@@ -620,7 +621,8 @@ def test_each_spouse_needs_the_number_for_the_senior_deduction():
 def test_itemized_deductions_are_cut_from_2026_over_the_amount_of_the_status(year, status, wages, itemized, deduction, owed):
     couple = {"spouse": _spouse()} if status == JOINT else {}
     est = estimate_refund(_filer(status, **couple), year, IncomeSnapshot(wages=wages, itemized_deductions=itemized))
-    assert -_amount(est, "deduction") == deduction and est.low == est.point == est.high
+    # Box 6 is not given: the high end takes it that one employer withheld 0.9% of the pay above 200,000.
+    assert -_amount(est, "deduction") == deduction and est.low == est.point == est.high - round(0.009 * (wages - 200_000))
     if owed:
         assert est.point == -owed
     cut = itemized - deduction if deduction != 16_100 else 0
@@ -709,8 +711,10 @@ def test_payroll_tax_can_carry_the_refunded_child_credit_of_three_children(year,
     est = estimate_refund(three, year, IncomeSnapshot(wages=4_000, interest=interest))
     assert (est.low, est.point, est.high) == (225, 225, 306)
     assert _says(est, "Social Security and Medicare tax taken from your pay") and _says(est, "the result is $81 higher")
-    # A form that shows no such tax is an answer.
+    # Nor on a form that was given without them. A form that shows no such tax is an answer.
     est = estimate_refund(three, year, IncomeSnapshot(w2s=[W2Facts(box1=4_000)], interest=interest))
+    assert (est.low, est.point, est.high) == (225, 225, 306)
+    est = estimate_refund(three, year, IncomeSnapshot(w2s=[W2Facts(box1=4_000, box4=0, box6=0)], interest=interest))
     assert (est.low, est.point, est.high) == (225,) * 3
 
 
