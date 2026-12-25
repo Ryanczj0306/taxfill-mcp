@@ -205,6 +205,9 @@
     "long_term",
     "short_term"
    ],
+   "capital_loss_limit_while_married": [
+    "amount"
+   ],
    "care_costs_left_out": [],
    "care_credit_needs_a_joint_return": [],
    "care_provider_needed": [],

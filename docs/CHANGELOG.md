@@ -696,6 +696,9 @@ person checks, signs and files.
   - *Student loan interest* (Schedule 1, line 21) needs a joint return (IRC 221(e)(2); 26 CFR 1.221-1(b)(3)). With $60,000 of wages, a
     child and $2,000 of interest the refund was $240 too high ($4,415, now $4,175). Nothing changes after six months apart with an
     own child at home.
+  - *A loss from sales* lowers other income by $1,500 at most (Schedule D, line 21), also after living apart (IRC 1211(b)(1); Pub. 550
+    (2025), p. 101). With $60,000 of wages and a loss of $5,000 the refund was $180 too high ($4,535, now $4,355), as the
+    estimate had it. The other $3,500 go on to the next year.
   What to do: open the check again. If your case is here, look at the line that is named, also on a return you have sent.
 
 ### Not in this release

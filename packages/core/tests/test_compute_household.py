@@ -354,6 +354,11 @@ def head_beside_a_spouse_abroad(year, *more, says=None, spouse="abroad", kid=Tru
 APART = {"taxpayer.apart_last_six_months": True, "taxpayer.separated_from_spouse": True}
 
 
+def lost(year, dollars=5000):
+    return "1099-B", {"1a": "100 XYZ", "1b": f"{year - 1}-01-05", "1c": f"{year}-06-05", "1d": "5000.00", "1e": f"{5000 + dollars}.00",
+                      "2_long_term": True, "12": True}
+
+
 def told(done, code):
     return [n.params for n in done.notes if n.code == code]
 
@@ -370,6 +375,26 @@ def test_student_loan_interest_beside_a_nonresident_spouse(tmp_path, year, back)
     # Six months apart with the own child: not married under IRC 7703(b). 12% of 2,000 more.
     done, got, _ = worked(tmp_path / "apart", head_beside_a_spouse_abroad(year, loan, wages=60000, says=APART))
     assert got == back + 240 and not told(done, "student_loan_interest_needs_a_joint_return")
+
+
+@both(4355, 4429)
+@pytest.mark.parametrize("says,spouse", [({}, "abroad"), (APART, "abroad"), (APART, "citizen")])
+def test_a_capital_loss_of_a_married_head_of_household(tmp_path, year, back, says, spouse):
+    # "$3,000 ($1,500 if you are married and file a separate return)": Pub. 550 (2025), p. 101; IRC 1211(b)(1), which does not
+    # refer to section 7703. 58,500: 34,875 -> 1,700 + 12% x 17,875 = 3,845. 2026: 34,350 -> 1,770 + 1,998 = 3,768, row 3,771.
+    done, got, _ = worked(tmp_path, head_beside_a_spouse_abroad(year, lost(year), wages=60000, says=says, spouse=spouse))
+    assert (done.filing_status, got, done.forms["f1040"]["7a"].amount) == ("head_of_household", back, -1500)
+    assert done.forms["sched_d"]["21"].amount in (1500, -1500)
+    assert told(done, "capital_loss_limit_while_married") == [{"amount": 3000}]
+    assert told(done, "capital_loss_left_for_next_year") == [{"short_term": 0, "long_term": 3500}]
+
+
+def test_a_small_loss_of_a_married_person_and_a_loss_of_somebody_unmarried(tmp_path):
+    done, *_ = worked(tmp_path / "small", head_beside_a_spouse_abroad(2025, lost(2025, 1500), wages=60000))
+    assert done.forms["f1040"]["7a"].amount == -1500 and not told(done, "capital_loss_limit_while_married")
+    done, *_ = worked(tmp_path / "alone", person(row("child", "2016-05-05"), wages=60000, more=[lost(2025)]))
+    assert done.filing_status == "head_of_household" and done.forms["f1040"]["7a"].amount == -3000
+    assert not told(done, "capital_loss_limit_while_married")
 
 
 @both(2415, 2495)

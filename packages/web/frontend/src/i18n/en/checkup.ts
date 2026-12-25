@@ -308,6 +308,8 @@ export const checkup = {
     "The deductions for tips, overtime and people aged 65 or older are 0 here. A married person gets them only on a joint return, and Head of household does not change that.",
   "note.student_loan_interest_needs_a_joint_return":
     "Student loan interest is not deducted here. The law gives this deduction to a married person only on a joint return, and Head of household does not change that. The form’s instructions name only Married filing separately. Going by those words alone, {amount} could be deducted.",
+  "note.capital_loss_limit_while_married":
+    "You are married and file without your spouse, so a loss from sales lowers your other income by at most $1,500 a year. Schedule D names this limit only for Married filing separately. Going by those words alone, you could use {amount} this year. What is not used goes on to next year.",
   "note.credits_need_a_tax_number":
     "The credits for children and other dependents are left out, because by your answers {person} has no US tax number and did not apply for one in time.",
   "note.not_a_dependent":

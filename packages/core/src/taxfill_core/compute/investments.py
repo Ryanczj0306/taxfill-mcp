@@ -10,8 +10,9 @@ from decimal import Decimal
 from typing import Any
 
 from taxfill_core import calc
-from taxfill_core.compute.common import Work
+from taxfill_core.compute.common import SEPARATE, Work
 from taxfill_core.compute.engine import money
+from taxfill_core.compute.household import without_spouse
 from taxfill_core.compute.models import FactDocument
 from taxfill_core.compute.shared import boxes, foreign_accounts, read_day, sale_day, stock_pay
 from taxfill_core.compute.sheet import answer, box, line
@@ -171,7 +172,7 @@ def sales(w: Work) -> Sales:
     if given is None:
         return Sales(None, 0)
     given |= {
-        "year": w.year, "filing_status": w.status, "qof_disposed": False, "form_4952_filed": False,
+        "year": w.year, "filing_status": SEPARATE if without_spouse(w) else w.status, "qof_disposed": False, "form_4952_filed": False,
         "has_qualified_dividends": bool(s.amount(f, "3a")),
         "capital_gain_distributions": [{"amount": str(a), "source": d} for (d, _), a in distributed.items()] or None,
         "carryover": {"short_term": str(carried[_CARRYOVER[0]]), "long_term": str(carried[_CARRYOVER[1]]),
@@ -183,6 +184,13 @@ def sales(w: Work) -> Sales:
         w.refuse("sales_not_covered", documents=[d.id for d in sold])
         return Sales(None, 0)
     _schedule_d(w, done, distributed)
+    if given["filing_status"] != w.status:
+        # "$3,000 ($1,500 if you are married and file a separate return)": Pub. 550 (2025), p. 101; IRC 1211(b)(1); 26 CFR
+        # 1.1211-1(b)(7)(i), "a husband or a wife who files a separate return". The face of line 21 says "if married filing
+        # separately", so the note has what its words would allow.
+        printed = schedule_d(**{**given, "filing_status": w.status}).destinations["f1040.capital_gain"]
+        if printed != done.destinations["f1040.capital_gain"]:
+            w.note("capital_loss_limit_while_married", amount=-printed)
     return Sales(done, 0, given)
 
 
