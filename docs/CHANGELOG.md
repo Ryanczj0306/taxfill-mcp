@@ -400,8 +400,9 @@ person checks, signs and files.
   - *Separate returns.* The range holds the case that your spouse itemizes: 60,000 of pay, 925 back, now 2,120 owed to 925 back (IRC
     63(c)(6)(A)).
   - *Young people with investment income in 2019* (Form 8615): the rates of estates and trusts apply unless the parents' rate is
-    chosen. 6,000 of interest at 16: nothing owed, now 493 to 658 owed. A person without a recorded birth date hears what a
-    parent's claim would change.
+    chosen. 6,000 of interest at 16, recorded as somebody whom a parent can claim: nothing owed, now 493 to 658 owed. Where that
+    is not recorded, the estimate stays at nothing owed and the range goes to 658 owed. A person without a recorded birth date
+    hears what a parent's claim would change.
   - *Named, not in the figure, and only to the people it concerns:* for 2020 and 2021 a stimulus payment that never came, the choice to
     use the income of 2019, and unemployment pay of 2020 that is not taxed; Social Security paid for an earlier year; the last day to
     claim a refund; blindness that is not recorded; the ITIN a dependent without a Social Security number needs; the
