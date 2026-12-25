@@ -1,0 +1,110 @@
+id: cs03_espp_sold_after_two_months_discount_on_the_w2
+scope: employer_stock_resident
+story: Single; 100 shares from an employee stock purchase plan (section 423), bought at 42.50 on June 30 when they were worth 60.00, sold two months later. The discount of 17.50 a share is in box 1 of the Form W-2 (not in boxes 3 and 5). The broker reported the price paid as cost.
+facts:
+  tax_year: 2025
+  filing_status: single
+  people:
+  - name: Nadia
+    born: '1997-10-11'
+    status: U.S. citizen, in the U.S. all of 2025
+    ssn: valid for work, issued before the due date
+    blind: false
+  residency: U.S. citizen
+  documents:
+  - form: W-2
+    for: Nadia
+    box_1: 71750
+    box_2: 7600
+    box_3: 70000
+    box_4: 4340.0
+    box_5: 70000
+    box_6: 1015.0
+    box_14: {ESPP DISQ: 1750}
+  - form: '3922'
+    for: Nadia
+    box_1: '2025-01-02'
+    box_2: '2025-06-30'
+    box_3: 50.0
+    box_4: 60.0
+    box_5: 42.5
+    box_6: 100
+    box_7: '2025-06-30'
+    box_8: 42.5
+  - form: 1099-B
+    issuer: Sample Brokerage LLC (fictional)
+    box_1a: 100 sh. Exemplar Robotics Inc. (fictional)
+    box_1b: '2025-06-30'
+    box_1c: '2025-08-29'
+    box_1d: 6390
+    box_1e: 4250
+    term: short
+    box_5_noncovered: false
+    basis_reported_to_irs: true
+    box_1g: null
+  - form: supplement to the 1099-B (not sent to the IRS)
+    rows:
+    - {plan: ESPP, granted: '2025-01-02', bought: '2025-06-30', sold: '2025-08-29', shares: 100, proceeds: 6390, reported_cost: 4250, pay_on_the_W-2: 1750, adjusted_cost: 6000}
+    note: 100 x 64.00 = 6,400 less a fee of 10.00 = 6,390, already in box 1d
+  answers:
+    can_be_claimed_as_dependent: false
+    digital_assets: false
+    foreign_accounts: false
+    estimated_tax_paid: 0
+    other_income: none
+    itemize: standard deduction is larger
+    return_already_sent: false
+expected:
+  form: '1040'
+  lines:
+    1a: 71750
+    1z: 71750
+    7a: 390
+    '9': 72140
+    11a: 72140
+    11b: 72140
+    12e: 15750
+    '14': 15750
+    '15': 56390
+    '16': 7317
+    '18': 7317
+    '22': 7317
+    '24': 7317
+    25a: 7600
+    25d: 7600
+    '33': 7600
+    '34': 283
+    35a: 283
+  form_8949:
+    box: A
+    1(a): 100 sh. Exemplar Robotics Inc.
+    1(b): 06/30/2025
+    1(c): 08/29/2025
+    1(d): 6390
+    1(e): 4250
+    1(f): B
+    1(g): -1750
+    1(h): 390
+    2(d): 6390
+    2(e): 4250
+    2(g): -1750
+    2(h): 390
+  schedule_d: {1b(d): 6390, 1b(e): 4250, 1b(g): -1750, 1b(h): 390, '7': 390, '16': 390, '17': 'No', '22': 'No'}
+  schedule_1: {8k: null}
+  refund: 283
+working:
+- 'Sold within 2 years after the grant (01/02/2025) and within 1 year after the purchase: too early. Pay = (60.00 - 42.50) x 100 = 1,750 (Form 3922 box 4 minus box 5, times box 6; Pub. 525 p. 13)'
+- 'Right cost: 4,250 paid + 1,750 pay = 6,000'
+- 'Box 12 checked -> box A; (e) 4,250 as reported; code B; (g) 4,250 - 6,000 = -1,750; (h) 6,390 - 4,250 - 1,750 = 390 -> Schedule D line 1b'
+- 'The 1,750 is already in box 1 of the W-2 (71,750 - 70,000 of box 5): nothing on Schedule 1 line 8k'
+- '71,750 + 390 = 72,140; - 15,750 = 56,390'
+- 'Line 16: Tax Table, row at least 56,350 but less than 56,400, column Single = 7,317 (i1040gi 2025, p. 74)'
+- 'Schedule D line 17: line 15 is blank, so not both gains -> No; line 22: no qualified dividends -> No; Tax Table'
+rules_used: [R01, R04, R10, R13, R17, R19, R24, R38, R39, R42]
+refuse: []
+doubts: []
+must_not_be:
+- line 7a = 2140 (the discount taxed twice; tax 7,702, 385 too high)
+- Schedule 1 line 8k = 1750 (it is in box 1 already)
+- cost = 5000 (value on the grant date) or pay = 750 (the rule for shares sold after the holding periods)
+- Form 8919 or social security tax on the discount (not social security wages, Pub. 15-B p. 12)

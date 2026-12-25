@@ -1,0 +1,123 @@
+id: cs09_f1_employee_nonresident_all_year_rsu_sold
+scope: employer_stock_nonresident
+story: Single, F-1 student from Brazil on practical training (OPT) with a U.S. employer, nonresident alien all of 2025, 340 days in the U.S. 120 RSU shares vested on March 14 at 70.00 (pay, in box 1 of the W-2) and were sold on September 19 at 78.00. The broker shows cost 0.00. Form 1040-NR with Schedule NEC; no Form 8949, no Schedule D.
+facts:
+  tax_year: 2025
+  filing_status: single
+  people:
+  - name: Rafael
+    born: '1999-02-11'
+    status: citizen and tax resident of Brazil, F-1 student since 2022-08-15 (first entry), OPT with a U.S. employer in Seattle since 2024-07-01
+    ssn: valid for work, issued before the due date
+    blind: false
+  residency: nonresident alien all of 2025 (days as a student do not count for the substantial presence test before the sixth calendar year)
+  documents:
+  - form: W-2
+    for: Rafael
+    box_1: 98400
+    box_2: 17500
+    box_3: null
+    box_4: null
+    box_5: null
+    box_6: null
+    box_14: {RSU: 8400}
+    note: no social security and Medicare tax (F-1, nonresident); State of Washington, no state income tax
+  - form: 1099-B
+    issuer: Sample Brokerage LLC (fictional)
+    box_1a: 120 sh. Exemplar Robotics Inc. (fictional U.S. corporation)
+    box_1b: '2025-03-14'
+    box_1c: '2025-09-19'
+    box_1d: 9360
+    box_1e: 0
+    term: short
+    box_5_noncovered: true
+    basis_reported_to_irs: false
+    box_1g: null
+  - form: supplement to the 1099-B (not sent to the IRS)
+    rows:
+    - {plan: RSU, granted: '2024-07-01', vested: '2025-03-14', sold: '2025-09-19', shares: 120, value_per_share_on_vest_day: 70.0, taxed_as_pay: 8400, proceeds: 9360, reported_cost: 0, adjusted_cost: 8400}
+  answers:
+    can_be_claimed_as_dependent: false
+    digital_assets: false
+    days_in_the_us_2025: 340
+    tax_home: Seattle, United States
+    worked_outside_the_us_between_grant_and_vesting: false
+    treaty_with_the_country_of_residence: none (Brazil is not in the list of income tax treaties on irs.gov, page of 15-Dec-2026)
+    estimated_tax_paid: 0
+    other_income: none
+    itemized_deductions: 0
+    return_already_sent: false
+expected:
+  form: 1040-NR
+  lines:
+    1a: 98400
+    1z: 98400
+    7a: null
+    '9': 98400
+    11a: 98400
+    11b: 98400
+    '12': 0
+    '14': 0
+    '15': 98400
+    '16': 16568
+    '18': 16568
+    '22': 16568
+    23a: 288
+    23d: 288
+    '24': 16856
+    25a: 17500
+    25d: 17500
+    '33': 17500
+    '34': 644
+    35a: 644
+  schedule_nec:
+    16(a): 120 sh. Exemplar Robotics Inc. (RSU), see attached statement
+    16(b): 03/14/2025
+    16(c): 09/19/2025
+    16(d): 9360
+    16(e): 8400
+    16(f): null
+    16(g): 960
+    17(g): 960
+    '18': 960
+    9(c): 960
+    13(c): 960
+    14(c): 288
+    '15': 288
+  form_8949: null
+  schedule_d: null
+  attached_statement: >-
+    Statement to Schedule NEC (Form 1040-NR), line 16. The 120 shares were delivered under restricted stock units of my employer on 03/14/2025.
+    Their value on that day, 120 x 70.00 = 8,400.00, was taxed as wages and is included in box 1 of my Form W-2 for 2025.
+    My cost under section 83 and Regulations section 1.83-4(b)(1) is therefore 8,400.00. Form 1099-B shows 0.00 because the broker may not add
+    the amount taxed as pay (Regulations section 1.6045-1(d)(6)(ii)(A)) and did not report a cost to the IRS (box 12 is not checked).
+    Sales price 9,360.00 - cost 8,400.00 = gain 960.00.
+  refund: 644
+  if_the_shares_had_been_granted_before_he_came_to_the_US:
+    facts: >-
+      other person, same papers and same 340 days: J-1 trainee who first came to the United States on 2024-07-01 (days as a trainee do not count for the substantial presence test in 2024 and 2025, section 7701(b)(5)), nonresident alien all of 2025;
+      granted 2023-03-14 by the same group while he worked for it abroad; 523 working days (Monday to Friday, 03/14/2023 to 03/13/2025) from grant to vesting, 184 of them in the United States (from 07/01/2024); box 1 of the W-2 contains the whole 8,400
+    us_source_pay: 2955.26
+    foreign_source_pay: 5444.74
+    line_1a: 98400 - 8400 + 2955 = 92955
+    cost_of_the_shares: open, depends on whether the part for the work abroad was taxed anywhere (section 83(c)(4)); refuse, see R54
+working:
+- 'Not effectively connected: he is in a U.S. business only by his own services (Pub. 519 p. 27; 26 CFR 1.864-4(c)(6)(i)) -> Schedule NEC, not line 7a, Schedule D or Form 8949 (i1040nr 2025, p. 20)'
+- 'Tax home in the United States -> the gain has its source in the United States (section 865(g); Pub. 519 p. 20)'
+- '340 days in the country, 183 or more -> net gain is taxed at 30% (section 871(a)(2); i1040nr p. 44). Every calendar day of presence counts here, also the days as a student (26 CFR 1.871-7(d)(3))'
+- 'Right cost 120 x 70.00 = 8,400 (in box 1); gain 9,360 - 8,400 = 960; 960 x 30% = 288'
+- 'Wages for work in the United States: 98,400 on line 1a; no standard deduction (section 63(c)(6)(B)); no itemized deductions'
+- 'Line 16: Tax Table, row at least 98,400 but less than 98,450, column Single = 16,568 (i1040gi 2025, p. 79)'
+- '16,568 + 288 = 16,856'
+- 'Variant: a trainee is an exempt individual unless he was one in 2 of the 6 calendar years before (section 7701(b)(5)(E)(i)); before 2025 only 2024 counts, so he is still a nonresident in 2025'
+- 'Variant: 8,400 x 184/523 = 2,955.26 (26 CFR 1.861-4(b)(2)(ii)(F))'
+rules_used: [R01, R02, R13, R46, R47, R48, R49, R51, R52, R53, R54, R55]
+refuse: []
+doubts:
+- 'Schedule NEC has no code column; the difference to the Form 1099-B is explained on an attached statement, see D08.'
+- 'That shares of the own employer have no "direct economic relationship" to the services is a reading, see D12.'
+must_not_be:
+- 16(e) = 0 and 14(c) = 2808 (8,400 taxed as wages and again at 30%; 2,520 too much)
+- the gain left out (183 days are reached)
+- the gain on line 7a, on Schedule D or taxed at 0/15%
+- line 12 = 15750 (no standard deduction for a nonresident who is not a student from India)

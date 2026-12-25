@@ -1,0 +1,145 @@
+id: cs08_forty_lots_four_totals_adjusted_cost_in_the_supplement
+scope: employer_stock_resident
+story: Single, H-1B; 40 lots from an employee stock purchase plan and from RSU, sold on five days. The Form 1099-B of the broker has four sections with one total each; its supplement lists the adjusted cost of every lot. Four rows on Form 8949 with code BM and an attached statement of all 40 lots.
+facts:
+  tax_year: 2025
+  filing_status: single
+  people:
+  - name: Ji-woo
+    born: '1993-04-17'
+    status: H-1B since 2021-10-01, in the U.S. all of 2025
+    ssn: valid for work, issued before the due date
+    blind: false
+  residency: resident alien all of 2025 (substantial presence test)
+  documents:
+  - form: W-2
+    for: Ji-woo
+    box_1: 130000
+    box_2: 24000
+    box_3: 126175
+    box_4: 7822.85
+    box_5: 126175
+    box_6: 1829.54
+    box_14: {RSU: 9492, ESPP DISQ: 2535, ESPP QUAL: 1290}
+  - form: 1099-B (statement with sections; the broker prints the total of every section)
+    issuer: Sample Brokerage LLC (fictional)
+    box_1a: Exemplar Robotics Inc. (fictional)
+    sections:
+    - {heading: 'short-term, cost reported to the IRS', 8949_box: A, lots: 10, box_1d: 13980, box_1e: 9265, basis_reported_to_irs: true, box_1g: null}
+    - {heading: 'short-term, cost not reported to the IRS', 8949_box: B, lots: 10, box_1d: 11184, box_1e: 0, basis_reported_to_irs: false, box_1g: null}
+    - {heading: 'long-term, cost reported to the IRS', 8949_box: D, lots: 10, box_1d: 13980, box_1e: 7140, basis_reported_to_irs: true, box_1g: null}
+    - {heading: 'long-term, cost not reported to the IRS', 8949_box: E, lots: 10, box_1d: 11184, box_1e: 0, basis_reported_to_irs: false, box_1g: null}
+  - form: supplement to the 1099-B (not sent to the IRS)
+    totals_of_the_adjusted_cost: {A: 11800, B: 9492, D: 8430, E: 7860}
+    row_is: [lot, 8949_box, plan, acquired, sold, shares, proceeds, reported_cost, adjusted_cost]
+    rows:
+    - [1, A, ESPP, '2024-12-31', '2025-08-20', 20, 1320.00, 884.00, 1120.00]
+    - [2, A, ESPP, '2024-12-31', '2025-09-17', 20, 1350.00, 884.00, 1120.00]
+    - [3, A, ESPP, '2024-12-31', '2025-10-15', 20, 1380.00, 884.00, 1120.00]
+    - [4, A, ESPP, '2024-12-31', '2025-11-12', 20, 1440.00, 884.00, 1120.00]
+    - [5, A, ESPP, '2024-12-31', '2025-12-10', 20, 1500.00, 884.00, 1120.00]
+    - [6, A, ESPP, '2025-06-30', '2025-08-20', 20, 1320.00, 969.00, 1240.00]
+    - [7, A, ESPP, '2025-06-30', '2025-09-17', 20, 1350.00, 969.00, 1240.00]
+    - [8, A, ESPP, '2025-06-30', '2025-10-15', 20, 1380.00, 969.00, 1240.00]
+    - [9, A, ESPP, '2025-06-30', '2025-11-12', 20, 1440.00, 969.00, 1240.00]
+    - [10, A, ESPP, '2025-06-30', '2025-12-10', 20, 1500.00, 969.00, 1240.00]
+    - [11, B, RSU, '2025-02-14', '2025-08-20', 16, 1056.00, 0.00, 932.00]
+    - [12, B, RSU, '2025-02-14', '2025-09-17', 16, 1080.00, 0.00, 932.00]
+    - [13, B, RSU, '2025-02-14', '2025-10-15', 16, 1104.00, 0.00, 932.00]
+    - [14, B, RSU, '2025-02-14', '2025-11-12', 16, 1152.00, 0.00, 932.00]
+    - [15, B, RSU, '2025-02-14', '2025-12-10', 16, 1200.00, 0.00, 932.00]
+    - [16, B, RSU, '2025-05-15', '2025-08-20', 16, 1056.00, 0.00, 966.40]
+    - [17, B, RSU, '2025-05-15', '2025-09-17', 16, 1080.00, 0.00, 966.40]
+    - [18, B, RSU, '2025-05-15', '2025-10-15', 16, 1104.00, 0.00, 966.40]
+    - [19, B, RSU, '2025-05-15', '2025-11-12', 16, 1152.00, 0.00, 966.40]
+    - [20, B, RSU, '2025-05-15', '2025-12-10', 16, 1200.00, 0.00, 966.40]
+    - [21, D, ESPP, '2023-06-30', '2025-08-20', 20, 1320.00, 680.00, 800.00]
+    - [22, D, ESPP, '2023-06-30', '2025-09-17', 20, 1350.00, 680.00, 800.00]
+    - [23, D, ESPP, '2023-06-30', '2025-10-15', 20, 1380.00, 680.00, 800.00]
+    - [24, D, ESPP, '2023-06-30', '2025-11-12', 20, 1440.00, 680.00, 800.00]
+    - [25, D, ESPP, '2023-06-30', '2025-12-10', 20, 1500.00, 680.00, 800.00]
+    - [26, D, ESPP, '2023-12-29', '2025-08-20', 20, 1320.00, 748.00, 886.00]
+    - [27, D, ESPP, '2023-12-29', '2025-09-17', 20, 1350.00, 748.00, 886.00]
+    - [28, D, ESPP, '2023-12-29', '2025-10-15', 20, 1380.00, 748.00, 886.00]
+    - [29, D, ESPP, '2023-12-29', '2025-11-12', 20, 1440.00, 748.00, 886.00]
+    - [30, D, ESPP, '2023-12-29', '2025-12-10', 20, 1500.00, 748.00, 886.00]
+    - [31, E, RSU, '2024-02-15', '2025-08-20', 16, 1056.00, 0.00, 776.00]
+    - [32, E, RSU, '2024-02-15', '2025-09-17', 16, 1080.00, 0.00, 776.00]
+    - [33, E, RSU, '2024-02-15', '2025-10-15', 16, 1104.00, 0.00, 776.00]
+    - [34, E, RSU, '2024-02-15', '2025-11-12', 16, 1152.00, 0.00, 776.00]
+    - [35, E, RSU, '2024-02-15', '2025-12-10', 16, 1200.00, 0.00, 776.00]
+    - [36, E, RSU, '2024-05-15', '2025-08-20', 16, 1056.00, 0.00, 796.00]
+    - [37, E, RSU, '2024-05-15', '2025-09-17', 16, 1080.00, 0.00, 796.00]
+    - [38, E, RSU, '2024-05-15', '2025-10-15', 16, 1104.00, 0.00, 796.00]
+    - [39, E, RSU, '2024-05-15', '2025-11-12', 16, 1152.00, 0.00, 796.00]
+    - [40, E, RSU, '2024-05-15', '2025-12-10', 16, 1200.00, 0.00, 796.00]
+    how_the_adjusted_cost_is_made_up:
+    - 'ESPP bought 2024-12-31 (grant 2024-07-01) at 44.20, value 56.00: sold too early, pay 11.80 a share'
+    - 'ESPP bought 2025-06-30 (grant 2025-01-02) at 48.45, value 62.00: sold too early, pay 13.55 a share'
+    - 'ESPP bought 2023-06-30 (grant 2023-01-03, value then 40.00) at 34.00: holding periods kept, pay 6.00 a share'
+    - 'ESPP bought 2023-12-29 (grant 2023-07-03, value then 46.00, price as if exercised then 39.10) at 37.40: holding periods kept, pay 6.90 a share'
+    - 'RSU vested 2025-02-14 at 58.25 and 2025-05-15 at 60.40 (pay of 2025), 2024-02-15 at 48.50 and 2024-05-15 at 49.75 (pay of 2024)'
+  answers:
+    can_be_claimed_as_dependent: false
+    digital_assets: false
+    foreign_accounts: false
+    estimated_tax_paid: 0
+    other_income: none
+    itemize: standard deduction is larger
+    return_already_sent: false
+expected:
+  form: '1040'
+  lines:
+    1a: 130000
+    1z: 130000
+    7a: 12746
+    '9': 142746
+    11a: 142746
+    11b: 142746
+    12e: 15750
+    '14': 15750
+    '15': 126996
+    '16': 22527
+    '18': 22527
+    '22': 22527
+    '24': 22527
+    25a: 24000
+    25d: 24000
+    '33': 24000
+    '34': 1473
+    35a: 1473
+  form_8949:
+  - {box: A, 1(a): 'Sample Brokerage LLC, see attached statement', 1(b): null, 1(c): null, 1(d): 13980, 1(e): 9265, 1(f): BM, 1(g): -2535, 1(h): 2180, 2(d): 13980, 2(e): 9265, 2(g): -2535, 2(h): 2180}
+  - {box: B, 1(a): 'Sample Brokerage LLC, see attached statement', 1(b): null, 1(c): null, 1(d): 11184, 1(e): 9492, 1(f): BM, 1(g): 0, 1(h): 1692, 2(d): 11184, 2(e): 9492, 2(g): 0, 2(h): 1692}
+  - {box: D, 1(a): 'Sample Brokerage LLC, see attached statement', 1(b): null, 1(c): null, 1(d): 13980, 1(e): 7140, 1(f): BM, 1(g): -1290, 1(h): 5550, 2(d): 13980, 2(e): 7140, 2(g): -1290, 2(h): 5550}
+  - {box: E, 1(a): 'Sample Brokerage LLC, see attached statement', 1(b): null, 1(c): null, 1(d): 11184, 1(e): 7860, 1(f): BM, 1(g): 0, 1(h): 3324, 2(d): 11184, 2(e): 7860, 2(g): 0, 2(h): 3324}
+  attached_statement:
+    one_line_for_each_of: 40
+    columns: [(a) description with number of shares, (b) date acquired, (c) date sold, (d) proceeds, (e) cost, (f) code B, (g) adjustment, (h) gain]
+    boxes_A_and_D: (e) = reported cost, (g) = reported cost - adjusted cost
+    boxes_B_and_E: (e) = adjusted cost, (g) = 0
+    totals: the four rows above
+  schedule_d: {1b(d): 13980, 1b(e): 9265, 1b(g): -2535, 1b(h): 2180, 2(d): 11184, 2(e): 9492, 2(g): 0, 2(h): 1692, '7': 3872, 8b(d): 13980, 8b(e): 7140, 8b(g): -1290, 8b(h): 5550, 9(d): 11184, 9(e): 7860, 9(g): 0, 9(h): 3324, '15': 8874, '16': 12746, '17': 'Yes', '20': 'Yes'}
+  qualified_dividends_and_capital_gain_tax_worksheet: {'1': 126996, '2': 0, '3': 8874, '4': 8874, '5': 118122, '6': 48350, '7': 48350, '8': 48350, '9': 0, '10': 8874, '11': 0, '12': 8874, '13': 533400, '14': 126996, '15': 118122, '16': 8874, '17': 8874, '18': 1331.1, '19': 8874, '20': 0, '21': 0, '22': 21196.28, '23': 22527.38, '24': 23326.04, '25': 22527.38}
+  refund: 1473
+working:
+- 'Every lot has its right cost in the supplement. Pay that stands in box 1 of the W-2 of 2025: 9,492 (RSU of 2025) + 2,535 + 1,290 (ESPP, sold in 2025) = 13,317 = box 14; box 1 - box 5 = 3,825 = the two ESPP amounts'
+- 'Box A: (g) = 9,265 - 11,800 = -2,535; (h) = 13,980 - 9,265 - 2,535 = 2,180'
+- 'Box B: (e) = 9,492; (h) = 11,184 - 9,492 = 1,692'
+- 'Box D: (g) = 7,140 - 8,430 = -1,290; (h) = 5,550. Box E: (h) = 11,184 - 7,860 = 3,324'
+- 'Exception 2 (i8949 2025, p. 4): four rows, name of the broker + "see attached statement", (b) and (c) empty, code M together with B in alphabetical order: BM'
+- 'Lines 1a and 8a of Schedule D are closed although boxes A and D were reported: the cost needs an adjustment (i1040sd 2025, p. 11, Example 3)'
+- 'Every lot has a gain, so no wash sale question arises although shares vested and were bought during the year'
+- '130,000 + 12,746 = 142,746; - 15,750 = 126,996'
+- 'Worksheet line 22: 118,122 x 24% = 28,349.28 - 7,153 = 21,196.28 (Tax Computation Worksheet 2025, Section A, i1040gi p. 80); + 1,331.10 = 22,527.38 -> 22,527'
+- 'If the return is sent electronically with totals only, Form 8453 with the statement goes to the IRS by mail (i8949 2025, p. 5)'
+rules_used: [R01, R02, R04, R05, R10, R13, R14, R15, R16, R17, R19, R20, R25, R26, R27, R29, R38, R39, R44]
+refuse: []
+doubts:
+- 'Whether the pages of the broker may serve as the statement: only if they have the columns of Form 8949 with code and adjustment (i8949 p. 4 "all the same information ... in a similar format"); the program prints its own list, see D09.'
+must_not_be:
+- line 7a = 33923 (unadjusted totals; 21,177 taxed twice)
+- Schedule D lines 1a = 13980/9265 and 8a = 13980/7140
+- code MB, "B, M" or M without B
+- four rows without the list of the 40 lots ("available upon request")
+- box B or E with (e) = 0 and (g) = -9492 / -7860 (for a cost that was not reported the right cost stands in (e))

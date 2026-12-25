@@ -1,0 +1,111 @@
+id: cs12_estimate_for_2026_shares_sold_to_cover_the_tax_and_an_empty_box_1e
+scope: employer_stock_2026
+story: Single, H-1B; estimate for 2026. 100 RSU shares vested on March 16, 2026 at 150.00; the broker sold 38 of them the same day at 151.00 to pay the withheld tax, 62 are kept. In May he sold 40 older RSU shares (vested in December 2024 at 110.00). Box 1e of the Form 1099-B is empty for both sales (box 5 checked).
+facts:
+  tax_year: 2026
+  filing_status: single
+  people:
+  - name: Daniel
+    born: '1991-08-14'
+    status: H-1B since 2019-10-01, in the U.S. all of 2026
+    ssn: valid for work, issued before the due date
+    blind: false
+  residency: resident alien all of 2026 (substantial presence test)
+  documents:
+  - form: W-2
+    for: Daniel
+    box_1: 98000
+    box_2: 13500
+    box_3: 98000
+    box_4: 6076.0
+    box_5: 98000
+    box_6: 1421.0
+    box_14a: {RSU: 15000}
+  - form: 1099-B
+    issuer: Sample Brokerage LLC (fictional)
+    box_1a: 38 sh. Exemplar Robotics Inc. (fictional)
+    box_1b: '2026-03-16'
+    box_1c: '2026-03-16'
+    box_1d: 5738
+    box_1e: null
+    term: short
+    box_5_noncovered: true
+    basis_reported_to_irs: false
+    box_1g: null
+  - form: 1099-B
+    issuer: Sample Brokerage LLC (fictional)
+    box_1a: 40 sh. Exemplar Robotics Inc. (fictional)
+    box_1b: '2024-12-10'
+    box_1c: '2026-05-20'
+    box_1d: 6400
+    box_1e: null
+    term: long
+    box_5_noncovered: true
+    basis_reported_to_irs: false
+    box_1g: null
+  - form: supplement to the 1099-B (not sent to the IRS)
+    rows:
+    - {plan: RSU, granted: '2024-03-16', vested: '2026-03-16', sold: '2026-03-16', shares: 38, reason: sold to pay the withheld tax, value_per_share_on_vest_day: 150.0, taxed_as_pay: 5700, proceeds: 5738, reported_cost: null, adjusted_cost: 5700}
+    - {plan: RSU, granted: '2022-12-10', vested: '2024-12-10', sold: '2026-05-20', shares: 40, value_per_share_on_vest_day: 110.0, taxed_as_pay_in_2024: 4400, proceeds: 6400, reported_cost: null, adjusted_cost: 4400}
+    note: both sales without a fee
+  answers:
+    can_be_claimed_as_dependent: false
+    digital_assets: false
+    foreign_accounts: false
+    estimated_tax_paid: 0
+    other_income: none
+    itemize: standard deduction is larger
+    cash_gifts_to_charity: 0
+expected:
+  form: '1040 (2026)'
+  lines:
+    1a: 98000
+    1z: 98000
+    7a: 2038
+    '9': 100038
+    11a: 100038
+    11b: 100038
+    12e: 16100
+    12f: null
+    '14': 16100
+    '15': 83938
+    '16': 13036
+    '18': 13036
+    '22': 13036
+    24a: 13036
+    24c: 13036
+    25a: 13500
+    25d: 13500
+    '33': 13500
+    '34': 464
+    35a: 464
+  form_8949:
+  - {box: B, 1(a): 38 sh. Exemplar Robotics Inc., 1(b): 03/16/2026, 1(c): 03/16/2026, 1(d): 5738, 1(e): 5700, 1(f): null, 1(g): null, 1(h): 38, 2(d): 5738, 2(e): 5700, 2(g): 0, 2(h): 38}
+  - {box: E, 1(a): 40 sh. Exemplar Robotics Inc., 1(b): 12/10/2024, 1(c): 05/20/2026, 1(d): 6400, 1(e): 4400, 1(f): null, 1(g): null, 1(h): 2000, 2(d): 6400, 2(e): 4400, 2(g): 0, 2(h): 2000}
+  schedule_d: {2(d): 5738, 2(e): 5700, 2(h): 38, '7': 38, 9(d): 6400, 9(e): 4400, 9(h): 2000, '15': 2000, '16': 2038, '17': 'Yes', '20': 'Yes'}
+  qualified_dividends_and_capital_gain_tax_worksheet: {'1': 83938, '2': 0, '3': 2000, '4': 2000, '5': 81938, '6': 49450, '7': 49450, '8': 49450, '9': 0, '10': 2000, '11': 0, '12': 2000, '13': 545500, '14': 83938, '15': 81938, '16': 2000, '17': 2000, '18': 300, '19': 2000, '20': 0, '21': 0, '22': 12736, '23': 13036, '24': 13176, '25': 13036}
+  the_62_kept_shares: {cost: 9300, cost_per_share: 150.0, held_from: '2026-03-17'}
+  refund: 464
+  same_vesting_but_the_employer_keeps_38_shares_back:
+    form_1099_b: none for the 38 shares
+    form_8949: no row for the 38 shares
+    lines: {1a: 98000, 7a: 2000}
+    note: 'the pay stays 15,000 for all 100 shares; box 2 of the W-2 contains the tax either way'
+working:
+- 'Pay: 100 x 150.00 = 15,000 in box 1, also for the 38 shares sold for the tax. The tax that was paid with the money is in box 2.'
+- 'The 38 shares were his own and were sold for him: an own sale, cost 38 x 150.00 = 5,700, gain 38, short-term'
+- 'The 40 older shares: cost 40 x 110.00 = 4,400 (pay of 2024), held from 12/11/2024 to 05/20/2026 -> long-term, gain 2,000'
+- 'Box 1e empty and box 5 checked -> box B / E, right cost in (e), columns (f) and (g) empty: nothing shown, nothing to correct (i8949 2025, p. 7)'
+- '98,000 + 2,038 = 100,038; - 16,100 (standard deduction 2026, printed on Form 1040 (2026)) = 83,938'
+- 'Worksheet line 22: Tax Table 2026, row 81,900-81,950, Single = 12,736; line 24: row 83,900-83,950 = 13,176 (Publication 1040 (2026), p. 11); limits 49,450 and 545,500 (Rev. Proc. 2025-32, sec. 4.03)'
+rules_used: [R01, R02, R10, R14, R17, R21, R36, R37, R44, R67]
+refuse: []
+doubts:
+- 'For 2026 there is no edition of the Instructions for Form 8949 yet and Form 8949 (2026) is a draft: read like 2025, see D13.'
+- 'Had the 38 shares been sold a little below 150.00 while the 62 shares stayed, the small loss would raise the question of a wash sale inside one lot, see D07.'
+must_not_be:
+- the 5,738 left out because "it only went to the tax office"
+- line 1a = 92300 (the shares sold for the tax taken out of the pay)
+- (e) = 0 because box 1e is empty (line 7a = 12138)
+- code B with an amount in (g)
+- the amounts of 2025 (15,750; 48,350)

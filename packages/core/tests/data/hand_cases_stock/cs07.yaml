@@ -1,0 +1,114 @@
+id: cs07_loss_with_a_wash_sale_because_more_shares_vested
+scope: employer_stock_resident
+story: Single, H-1B; 60 RSU shares that vested in February at 100.00 are sold on May 30 at 80.00. On May 15, within the 30 days before the sale, 40 more shares of the same company vested and are kept. The loss on 40 of the 60 shares is not allowed now; it goes into the cost of the 40 new shares. The broker shows cost 0.00, reports no cost to the IRS and shows no wash sale.
+facts:
+  tax_year: 2025
+  filing_status: single
+  people:
+  - name: Hana
+    born: '1995-06-23'
+    status: H-1B since 2022-10-01, in the U.S. all of 2025
+    ssn: valid for work, issued before the due date
+    blind: false
+  residency: resident alien all of 2025 (substantial presence test)
+  documents:
+  - form: W-2
+    for: Hana
+    box_1: 98000
+    box_2: 13800
+    box_3: 98000
+    box_4: 6076.0
+    box_5: 98000
+    box_6: 1421.0
+    box_14: {RSU: 9280}
+  - form: 1099-B
+    issuer: Sample Brokerage LLC (fictional)
+    box_1a: 60 sh. Exemplar Robotics Inc. (fictional)
+    box_1b: '2025-02-14'
+    box_1c: '2025-05-30'
+    box_1d: 4800
+    box_1e: 0
+    term: short
+    box_5_noncovered: true
+    basis_reported_to_irs: false
+    box_1g: null
+  - form: supplement to the 1099-B (not sent to the IRS)
+    rows:
+    - {plan: RSU, granted: '2023-02-14', vested: '2025-02-14', sold: '2025-05-30', shares: 60, value_per_share_on_vest_day: 100.0, taxed_as_pay: 6000, proceeds: 4800, reported_cost: 0, adjusted_cost: 6000}
+    note: sold without a fee
+  - form: list of vestings (stock plan account)
+    rows:
+    - {plan: RSU, granted: '2023-02-14', vested: '2025-02-14', shares: 60, value_per_share_on_vest_day: 100.0, taxed_as_pay: 6000, sold: '2025-05-30'}
+    - {plan: RSU, granted: '2024-05-15', vested: '2025-05-15', shares: 40, value_per_share_on_vest_day: 82.0, taxed_as_pay: 3280, sold: null}
+  answers:
+    can_be_claimed_as_dependent: false
+    digital_assets: false
+    foreign_accounts: false
+    other_shares_of_the_same_company_received_or_bought_30_days_before_or_after: 40 shares on 2025-05-15 (vesting), still held on 2025-12-31; none in another account, none by a spouse
+    estimated_tax_paid: 0
+    other_income: none
+    itemize: standard deduction is larger
+    return_already_sent: false
+expected:
+  form: '1040'
+  lines:
+    1a: 98000
+    1z: 98000
+    7a: -400
+    '9': 97600
+    11a: 97600
+    11b: 97600
+    12e: 15750
+    '14': 15750
+    '15': 81850
+    '16': 12927
+    '18': 12927
+    '22': 12927
+    '24': 12927
+    25a: 13800
+    25d: 13800
+    '33': 13800
+    '34': 873
+    35a: 873
+  form_8949:
+    box: B
+    1(a): 60 sh. Exemplar Robotics Inc.
+    1(b): 02/14/2025
+    1(c): 05/30/2025
+    1(d): 4800
+    1(e): 6000
+    1(f): BW
+    1(g): 800
+    1(h): -400
+    2(d): 4800
+    2(e): 6000
+    2(g): 800
+    2(h): -400
+  schedule_d: {2(d): 4800, 2(e): 6000, 2(g): 800, 2(h): -400, '7': -400, '16': -400, '21': -400, '22': 'No'}
+  the_40_new_shares:
+    cost: 4080
+    cost_per_share: 102.0
+    days_added_to_the_holding_period: 105
+    counted_as_held_from: '2025-01-31'
+  refund: 873
+  same_papers_but_box_12_checked:
+    form_8949: {box: A, 1(d): 4800, 1(e): 0, 1(f): BW, 1(g): -5200, 1(h): -400}
+    schedule_d: {1b(d): 4800, 1b(e): 0, 1b(g): -5200, 1b(h): -400}
+working:
+- 'First the right cost: 60 x 100.00 taxed as pay = 6,000. Real loss: 4,800 - 6,000 = -1,200. With the printed cost of 0.00 there would be no loss and the wash sale would stay unseen.'
+- 'Window: 04/30/2025 to 06/29/2025 (30 days before and after 05/30/2025). In it: 40 shares vested on 05/15/2025 (Pub. 550 p. 86-87, Example 2: a bonus award counts). The 60 sold shares themselves vested outside the window.'
+- 'Not allowed: 1,200 x 40/60 = 800; allowed now: 400'
+- 'Box B: right cost in (e), code B alone would give -0- in (g); code W adds +800 -> BW, net 800; (h) = 4,800 - 6,000 + 800 = -400 -> Schedule D line 2'
+- 'Box 12 checked instead: (e) 0 as reported; (g) = -6,000 + 800 = -5,200; same -400'
+- 'New shares: 3,280 + 800 = 4,080; the 105 days from 02/15 to 05/30/2025 are added to their holding period'
+- '98,000 - 400 = 97,600; - 15,750 = 81,850; Tax Table, row at least 81,850 but less than 81,900, column Single = 12,927 (i1040gi 2025, p. 77)'
+rules_used: [R01, R02, R10, R14, R17, R20, R25, R30, R31, R32, R33, R34]
+refuse: []
+doubts:
+- 'What counts as the day the new RSU shares were acquired: the vesting (used here) or already the grant, see D06.'
+must_not_be:
+- line 7a = -1200 (wash sale forgotten because the broker shows none)
+- line 7a = 4800 (cost 0 taken over)
+- line 7a = 0 (the whole loss disallowed although only 40 of 60 shares were replaced)
+- code WB, "B, W" or two rows for the same sale
+- cost of the 40 new shares = 3280 in a later year (the 800 would be lost)

@@ -1,0 +1,121 @@
+id: cs01_rsu_sold_on_the_vest_day_cost_zero
+scope: employer_stock_resident
+story: Single, H-1B; 100 RSU shares vest and are sold on the same day; the broker prints cost 0.00 and does not report a cost to the IRS (box 5 checked, box 12 not checked). The value was taxed as pay on the Form W-2.
+facts:
+  tax_year: 2025
+  filing_status: single
+  people:
+  - name: Lin
+    born: '1994-03-02'
+    status: H-1B since 2023-10-01, in the U.S. all of 2025
+    ssn: valid for work, issued before the due date
+    blind: false
+  residency: resident alien all of 2025 (substantial presence test), taxed like a citizen
+  documents:
+  - form: W-2
+    for: Lin
+    box_1: 96000
+    box_2: 14900
+    box_3: 96000
+    box_4: 5952.0
+    box_5: 96000
+    box_6: 1392.0
+    box_14: {RSU: 12000}
+  - form: 1099-B
+    issuer: Sample Brokerage LLC (fictional)
+    box_1a: 100 sh. Exemplar Robotics Inc. (fictional)
+    box_1b: '2025-05-15'
+    box_1c: '2025-05-15'
+    box_1d: 11975
+    box_1e: 0
+    term: short
+    box_5_noncovered: true
+    basis_reported_to_irs: false
+    box_1g: null
+  - form: supplement to the 1099-B (not sent to the IRS)
+    rows:
+    - {plan: RSU, granted: '2023-11-15', vested: '2025-05-15', sold: '2025-05-15', shares: 100, value_per_share_on_vest_day: 120.0, proceeds: 11975, reported_cost: 0, adjusted_cost: 12000}
+    note: 100 x 119.80 = 11,980 less a fee of 5.00 = 11,975, already in box 1d
+  answers:
+    can_be_claimed_as_dependent: false
+    digital_assets: false
+    foreign_accounts: false
+    other_shares_of_the_same_company_received_or_bought_30_days_before_or_after: false
+    estimated_tax_paid: 0
+    other_income: none
+    itemize: standard deduction is larger
+    return_already_sent: false
+expected:
+  form: '1040'
+  lines:
+    1a: 96000
+    1z: 96000
+    7a: -25
+    '9': 95975
+    11a: 95975
+    11b: 95975
+    12e: 15750
+    '14': 15750
+    '15': 80225
+    '16': 12564
+    '18': 12564
+    '22': 12564
+    '24': 12564
+    25a: 14900
+    25d: 14900
+    '33': 14900
+    '34': 2336
+    35a: 2336
+  form_8949:
+    box: B
+    1(a): 100 sh. Exemplar Robotics Inc.
+    1(b): 05/15/2025
+    1(c): 05/15/2025
+    1(d): 11975
+    1(e): 12000
+    1(f): B
+    1(g): 0
+    1(h): -25
+    2(d): 11975
+    2(e): 12000
+    2(g): 0
+    2(h): -25
+  schedule_d: {2(d): 11975, 2(e): 12000, 2(g): 0, 2(h): -25, '7': -25, '16': -25, '21': -25, '22': 'No'}
+  refund: 2336
+  if_the_return_was_already_sent_with_cost_0:
+    original_return: {line_7a: 11975, line_9: 107975, line_15: 92225, line_16: 15204, line_24: 15204, line_25d: 14900, line_37: 304}
+    form_1040x:
+      '1': [107975, -12000, 95975]
+      '2': [15750, 0, 15750]
+      '3': [92225, -12000, 80225]
+      '5': [92225, -12000, 80225]
+      '6': [15204, -2640, 12564]
+      method_on_line_6: Table
+      '8': [15204, -2640, 12564]
+      '11': [15204, -2640, 12564]
+      '12': [14900, 0, 14900]
+      '16': 304
+      '17': 15204
+      '18': 0
+      '19': 15204
+      '21': 2640
+      '22': 2640
+    attach: [corrected Form 1040, new Schedule D, new Form 8949, explanation of the cost]
+working:
+- 'Right cost: 100 shares x 120.00 taxed as pay (in box 1 of the W-2; box 14 shows it once more) + 0 paid = 12,000'
+- 'Box 12 not checked -> box B; cost shown (0.00) is wrong and was not reported -> right cost in (e), code B, -0- in (g) (i8949 2025, p. 8, row B)'
+- '11,975 - 12,000 + 0 = -25 -> Schedule D line 2 -> 7 -> 16 -> 21 -> Form 1040 line 7a'
+- 'Sold on the day of vesting: held not more than 1 year -> short-term, Part I'
+- '96,000 - 25 = 95,975; - 15,750 = 80,225'
+- 'Line 16: Tax Table, row at least 80,200 but less than 80,250, column Single = 12,564 (i1040gi 2025, p. 77)'
+- 'Wrong return with cost 0: 96,000 + 11,975 - 15,750 = 92,225; row 92,200-92,250 = 15,204 (p. 78); 12,000 taxed twice cost 2,640'
+rules_used: [R01, R02, R10, R13, R14, R17, R20, R24, R38, R39, R58, R60, R63, R69]
+refuse: []
+doubts:
+- 'The value per share that the employer taxed (120.00) differs from the price of the sale (119.80); the cost is the amount that was taxed, see D05.'
+- 'Whether an explanation of the cost must be attached (i8949 p. 6, "If you don''t use the actual cost"): attached to be careful, see D02.'
+must_not_be:
+- line 7a = 11975 (cost 0 taken over; 12,000 taxed as pay and again as gain)
+- Schedule D line 1a or Form 8949 box A (the cost was not reported to the IRS)
+- column (g) = -12000 together with column (e) = 12000 (the cost counted twice)
+- line 1a = 84000 (the pay is not taken out of the wages)

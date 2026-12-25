@@ -1,0 +1,104 @@
+id: cs05_nonqualified_option_exercised_and_sold_on_one_day
+scope: employer_stock_resident
+story: Single; a nonqualified option for 500 shares is exercised at 12.00 and all shares are sold on the same day at 40.00 (cashless exercise). The spread of 14,000 is on the Form W-2 (box 1 and box 12 code V). The broker reported only the exercise price as cost.
+facts:
+  tax_year: 2025
+  filing_status: single
+  people:
+  - name: Grace
+    born: '1986-09-30'
+    status: U.S. citizen, in the U.S. all of 2025
+    ssn: valid for work, issued before the due date
+    blind: false
+  residency: U.S. citizen
+  documents:
+  - form: W-2
+    for: Grace
+    box_1: 118000
+    box_2: 19000
+    box_3: 118000
+    box_4: 7316.0
+    box_5: 118000
+    box_6: 1711.0
+    box_12: {V: 14000}
+  - form: 1099-B
+    issuer: Sample Brokerage LLC (fictional)
+    box_1a: 500 sh. Exemplar Robotics Inc. (fictional)
+    box_1b: '2025-10-07'
+    box_1c: '2025-10-07'
+    box_1d: 19950
+    box_1e: 6000
+    term: short
+    box_5_noncovered: false
+    basis_reported_to_irs: true
+    box_1g: null
+  - form: supplement to the 1099-B (not sent to the IRS)
+    rows:
+    - {plan: NQSO, granted: '2021-10-01', exercised: '2025-10-07', sold: '2025-10-07', shares: 500, exercise_price: 12.0, value_per_share_on_exercise_day: 40.0, taxed_as_pay: 14000, proceeds: 19950, reported_cost: 6000, adjusted_cost: 20000}
+    note: 500 x 40.00 = 20,000 less commission and fees of 50.00 = 19,950, already in box 1d
+  answers:
+    can_be_claimed_as_dependent: false
+    digital_assets: false
+    foreign_accounts: false
+    other_shares_of_the_same_company_received_or_bought_30_days_before_or_after: false
+    estimated_tax_paid: 0
+    other_income: none
+    itemize: standard deduction is larger
+    return_already_sent: false
+expected:
+  form: '1040'
+  lines:
+    1a: 118000
+    1z: 118000
+    7a: -50
+    '9': 117950
+    11a: 117950
+    11b: 117950
+    12e: 15750
+    '14': 15750
+    '15': 102200
+    '16': 17398
+    '18': 17398
+    '22': 17398
+    '24': 17398
+    25a: 19000
+    25d: 19000
+    '33': 19000
+    '34': 1602
+    35a: 1602
+  form_8949:
+    box: A
+    1(a): 500 sh. Exemplar Robotics Inc.
+    1(b): 10/07/2025
+    1(c): 10/07/2025
+    1(d): 19950
+    1(e): 6000
+    1(f): B
+    1(g): -14000
+    1(h): -50
+    2(d): 19950
+    2(e): 6000
+    2(g): -14000
+    2(h): -50
+  schedule_d: {1b(d): 19950, 1b(e): 6000, 1b(g): -14000, 1b(h): -50, '7': -50, '16': -50, '21': -50, '22': 'No'}
+  schedule_1: {8k: null}
+  refund: 1602
+  same_sale_without_a_form_1099_b:
+    form_8949: {box: C, 1(d): 19950, 1(e): 20000, 1(f): null, 1(g): null, 1(h): -50}
+    schedule_d: {3(d): 19950, 3(e): 20000, 3(h): -50}
+working:
+- 'Right cost: 500 x 12.00 = 6,000 paid + 14,000 taxed as pay (code V) = 20,000 (Pub. 525 p. 11)'
+- '(g) = 6,000 - 20,000 = -14,000; (h) = 19,950 - 6,000 - 14,000 = -50: only the fees remain, a short-term loss (same result as Example 2 of Rev. Proc. 2002-50, sec. 5.02)'
+- 'Code V only repeats a part of box 1: line 1a = 118,000, nothing is added'
+- '118,000 - 50 = 117,950; - 15,750 = 102,200'
+- 'Line 16: Tax Computation Worksheet 2025, Section A: 102,200 x 22% = 22,484 - 5,086 = 17,398 (i1040gi p. 80)'
+- 'The broker need not send a Form 1099-B for such a same-day sale (i1099b p. 4, Rev. Proc. 2002-50); then the loss is reported in box C'
+rules_used: [R01, R07, R10, R13, R17, R19, R22, R24, R38, R39]
+refuse: []
+doubts:
+- 'The fees are taken from the proceeds that the broker reports (box 1d is net). No code E.'
+must_not_be:
+- line 7a = 13950 (the spread taxed twice; tax 20,735, 3,337 too high)
+- line 1a = 132000 (code V added to box 1)
+- code E or a second subtraction of the 50.00
+- line 7a = 0 with the fees left out

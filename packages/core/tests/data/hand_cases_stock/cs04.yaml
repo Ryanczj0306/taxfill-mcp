@@ -1,0 +1,110 @@
+id: cs04_espp_sold_after_the_holding_periods_discount_not_on_the_w2
+scope: employer_stock_resident
+story: Single; 150 shares from an employee stock purchase plan of a former employer, sold more than 2 years after the grant and more than 1 year after the purchase. The price had fallen between grant and purchase, so the price paid (30.60) is lower than the price counted on the grant date (34.00). Nobody put the discount on a Form W-2.
+facts:
+  tax_year: 2025
+  filing_status: single
+  people:
+  - name: Tomas
+    born: '1990-05-27'
+    status: lawful permanent resident, in the U.S. all of 2025
+    ssn: valid for work, issued before the due date
+    blind: false
+  residency: resident alien (green card) all of 2025
+  documents:
+  - form: W-2
+    for: Tomas
+    note: from the new employer; the former employer sent no W-2 for 2025
+    box_1: 62010
+    box_2: 5900
+    box_3: 62010
+    box_4: 3844.62
+    box_5: 62010
+    box_6: 899.15
+  - form: '3922'
+    for: Tomas
+    box_1: '2023-01-03'
+    box_2: '2023-06-30'
+    box_3: 40.0
+    box_4: 36.0
+    box_5: 30.6
+    box_6: 150
+    box_7: '2023-06-30'
+    box_8: 34.0
+  - form: 1099-B
+    issuer: Sample Brokerage LLC (fictional)
+    box_1a: 150 sh. Exemplar Robotics Inc. (fictional)
+    box_1b: '2023-06-30'
+    box_1c: '2025-02-20'
+    box_1d: 8700
+    box_1e: 4590
+    term: long
+    box_5_noncovered: false
+    basis_reported_to_irs: true
+    box_1g: null
+  answers:
+    can_be_claimed_as_dependent: false
+    digital_assets: false
+    foreign_accounts: false
+    discount_is_in_box_1_of_a_W-2: false
+    estimated_tax_paid: 0
+    other_income: none
+    itemize: standard deduction is larger
+    return_already_sent: false
+expected:
+  form: '1040'
+  lines:
+    1a: 62010
+    1z: 62010
+    7a: 3210
+    '8': 900
+    '9': 66120
+    11a: 66120
+    11b: 66120
+    12e: 15750
+    '14': 15750
+    '15': 50370
+    '16': 5726
+    '18': 5726
+    '22': 5726
+    '24': 5726
+    25a: 5900
+    25d: 5900
+    '33': 5900
+    '34': 174
+    35a: 174
+  schedule_1: {8k: 900, '9': 900, '10': 900}
+  form_8949:
+    box: D
+    1(a): 150 sh. Exemplar Robotics Inc.
+    1(b): 06/30/2023
+    1(c): 02/20/2025
+    1(d): 8700
+    1(e): 4590
+    1(f): B
+    1(g): -900
+    1(h): 3210
+    2(d): 8700
+    2(e): 4590
+    2(g): -900
+    2(h): 3210
+  schedule_d: {8b(d): 8700, 8b(e): 4590, 8b(g): -900, 8b(h): 3210, '15': 3210, '16': 3210, '17': 'Yes', '20': 'Yes'}
+  qualified_dividends_and_capital_gain_tax_worksheet: {'1': 50370, '2': 0, '3': 3210, '4': 3210, '5': 47160, '6': 48350, '7': 48350, '8': 47160, '9': 1190, '10': 3210, '11': 1190, '12': 2020, '13': 533400, '14': 50370, '15': 48350, '16': 2020, '17': 2020, '18': 303, '19': 3210, '20': 0, '21': 0, '22': 5423, '23': 5726, '24': 5997, '25': 5726}
+  refund: 174
+working:
+- 'Holding periods: 2 years after the grant end on 01/03/2025, 1 year after the purchase on 06/30/2024; sold 02/20/2025 -> both kept'
+- 'Pay = the smaller of (a) value at the grant - price as if exercised at the grant: 40.00 - 34.00 = 6.00 (Form 3922 box 3 minus box 8) and (b) value at the sale - price paid: 58.00 - 30.60 = 27.40 (8,700/150 minus box 5) -> 6.00 x 150 = 900 (Pub. 525 p. 13)'
+- 'Right cost: 4,590 paid + 900 pay = 5,490; gain 8,700 - 5,490 = 3,210, long-term'
+- 'Box 12 checked -> box D; (e) 4,590; code B; (g) -900 -> Schedule D line 8b'
+- 'Pay is not on a W-2 -> Schedule 1 line 8k = 900 -> line 9 -> line 10 -> Form 1040 line 8'
+- '62,010 + 3,210 + 900 = 66,120; - 15,750 = 50,370'
+- 'Worksheet line 22: Tax Table row 47,150-47,200, Single = 5,423 (i1040gi 2025, p. 73); line 24: row 50,350-50,400 = 5,997 (p. 74)'
+rules_used: [R01, R05, R10, R13, R17, R19, R40, R44]
+refuse: []
+doubts:
+- 'The line for the pay: Schedule 1 line 8k (Pub. 525 p. 12, i1040gi p. 91), see D04. The former employer should have reported it in box 1 (Pub. 15-B p. 13): the person is told to ask for a Form W-2 first.'
+must_not_be:
+- line 7a = 4110 and no line 8k (the pay of 900 declared as gain; tax 5,618, 108 too low)
+- line 7a = 4110 and line 8k = 900 (900 taxed twice)
+- line 8k = 1410 (value at the grant minus the price really paid) or 810 (value at the purchase minus the price paid, the rule for a sale that is too early)
+- Schedule D line 8a used

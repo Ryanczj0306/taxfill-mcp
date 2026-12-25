@@ -1,0 +1,110 @@
+id: cs02_rsu_held_14_months_cost_reported_too_low
+scope: employer_stock_resident
+story: Married, joint; 200 RSU shares vested in February 2024 (the plan charged the par value of 0.01 a share) and were sold 14 months later at a gain. The broker reported a cost of 2.00 to the IRS (box 12 checked). Dividends on the shares after vesting are on a Form 1099-DIV.
+facts:
+  tax_year: 2025
+  filing_status: married_filing_jointly
+  people:
+  - name: Arun
+    born: '1989-07-19'
+    status: H-1B since 2020-10-01, in the U.S. all of 2025
+    ssn: valid for work, issued before the due date
+    blind: false
+  - name: Meera
+    born: '1991-01-08'
+    status: H-4 since 2020-10-01, in the U.S. all of 2025, no income
+    ssn: ITIN, issued before the due date
+    blind: false
+  residency: both resident aliens all of 2025 (substantial presence test)
+  documents:
+  - form: W-2
+    for: Arun
+    box_1: 142000
+    box_2: 15300
+    box_3: 142000
+    box_4: 8804.0
+    box_5: 142000
+    box_6: 2059.0
+  - form: 1099-DIV
+    box_1a: 320
+    box_1b: 320
+  - form: 1099-B
+    issuer: Sample Brokerage LLC (fictional)
+    box_1a: 200 sh. Exemplar Robotics Inc. (fictional)
+    box_1b: '2024-02-20'
+    box_1c: '2025-04-22'
+    box_1d: 21400
+    box_1e: 2
+    term: long
+    box_5_noncovered: false
+    basis_reported_to_irs: true
+    box_1g: null
+  - form: supplement to the 1099-B (not sent to the IRS)
+    rows:
+    - {plan: RSU, granted: '2022-02-20', vested: '2024-02-20', sold: '2025-04-22', shares: 200, value_per_share_on_vest_day: 85.0, paid_per_share: 0.01, taxed_as_pay_on_the_2024_W-2: 16998, proceeds: 21400, reported_cost: 2, adjusted_cost: 17000}
+  answers:
+    can_be_claimed_as_dependent: false
+    digital_assets: false
+    foreign_accounts: false
+    estimated_tax_paid: 0
+    other_income: none
+    itemize: standard deduction is larger
+    return_already_sent: false
+expected:
+  form: '1040'
+  lines:
+    1a: 142000
+    1z: 142000
+    3a: 320
+    3b: 320
+    7a: 4400
+    '9': 146720
+    11a: 146720
+    11b: 146720
+    12e: 31500
+    '14': 31500
+    '15': 115220
+    '16': 14846
+    '18': 14846
+    '22': 14846
+    '24': 14846
+    25a: 15300
+    25d: 15300
+    '33': 15300
+    '34': 454
+    35a: 454
+  form_8949:
+    box: D
+    1(a): 200 sh. Exemplar Robotics Inc.
+    1(b): 02/20/2024
+    1(c): 04/22/2025
+    1(d): 21400
+    1(e): 2
+    1(f): B
+    1(g): -16998
+    1(h): 4400
+    2(d): 21400
+    2(e): 2
+    2(g): -16998
+    2(h): 4400
+  schedule_d: {8b(d): 21400, 8b(e): 2, 8b(g): -16998, 8b(h): 4400, '15': 4400, '16': 4400, '17': 'Yes', '20': 'Yes'}
+  qualified_dividends_and_capital_gain_tax_worksheet: {'1': 115220, '2': 320, '3': 4400, '4': 4720, '5': 110500, '6': 96700, '7': 96700, '8': 96700, '9': 0, '10': 4720, '11': 0, '12': 4720, '13': 600050, '14': 115220, '15': 110500, '16': 4720, '17': 4720, '18': 708, '19': 4720, '20': 0, '21': 0, '22': 14138, '23': 14846, '24': 15176.4, '25': 14846}
+  refund: 454
+working:
+- 'Right cost: 2.00 paid + 16,998.00 taxed as pay in 2024 = 17,000.00 (200 x 85.00)'
+- 'Box 12 checked -> box D; (e) stays 2 as reported; code B; (g) = 2 - 17,000 = -16,998 (i8949 2025, p. 8 row B and p. 11 worksheet)'
+- '21,400 - 2 - 16,998 = 4,400 -> Schedule D line 8b (not 8a: an adjustment is needed)'
+- 'Holding period: counted from 02/21/2024, sold 04/22/2025, more than 1 year -> long-term'
+- '142,000 + 320 + 4,400 = 146,720; - 31,500 = 115,220'
+- 'Worksheet line 22: 110,500 x 22% = 24,310 - 10,172 = 14,138 (Tax Computation Worksheet 2025, Section B, i1040gi p. 80); line 24: 115,220 x 22% = 25,348.40 - 10,172 = 15,176.40'
+- 'The pay of the vesting was income of 2024 and stands on the W-2 of 2024; nothing of it belongs on the 2025 return except the cost'
+rules_used: [R01, R02, R10, R13, R16, R17, R19, R26, R39, R44]
+refuse: []
+doubts:
+- 'None that changes a figure. A plan that charges the par value: "any amount paid" + "any amount includible" (26 CFR 1.83-4(b)(1)).'
+must_not_be:
+- line 7a = 21398 (reported cost taken over; tax 2,549.70 too high)
+- column (e) = 17000 with box D and (g) = 0 (the reported cost must stay in column (e) when box 12 is checked)
+- Schedule D line 8a used
+- cost = 16998 (the 2.00 paid forgotten) or 17002 (counted twice)
+- line 1a raised by 16998 in 2025

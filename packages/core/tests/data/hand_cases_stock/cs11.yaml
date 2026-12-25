@@ -1,0 +1,132 @@
+id: cs11_rsu_and_ordinary_shares_and_a_loss_carried_over
+scope: employer_stock_resident
+story: Single, U.S. citizen; RSU shares sold (cost 0.00 not reported to the IRS), ordinary shares sold with a right cost reported to the IRS (one short-term loss, one long-term gain), a capital loss carried over from 2024 and qualified dividends. The year ends with a loss; 3,000 is deducted and 2,000 goes on to 2026.
+facts:
+  tax_year: 2025
+  filing_status: single
+  people:
+  - name: Olivia
+    born: '1984-11-20'
+    status: U.S. citizen, in the U.S. all of 2025
+    ssn: valid for work, issued before the due date
+    blind: false
+  residency: U.S. citizen
+  documents:
+  - form: W-2
+    for: Olivia
+    box_1: 105000
+    box_2: 15000
+    box_3: 105000
+    box_4: 6510.0
+    box_5: 105000
+    box_6: 1522.5
+    box_14: {RSU: 4500}
+  - form: 1099-DIV
+    box_1a: 240
+    box_1b: 240
+  - form: 1099-B
+    issuer: Sample Brokerage LLC (fictional)
+    box_1a: 50 sh. Exemplar Robotics Inc. (fictional)
+    box_1b: '2025-02-21'
+    box_1c: '2025-06-12'
+    box_1d: 4800
+    box_1e: 0
+    term: short
+    box_5_noncovered: true
+    basis_reported_to_irs: false
+    box_1g: null
+  - form: 1099-B
+    issuer: Sample Brokerage LLC (fictional)
+    box_1a: 100 sh. Specimen Foods Corp. (fictional), bought with own money
+    box_1b: '2025-03-04'
+    box_1c: '2025-07-15'
+    box_1d: 2500
+    box_1e: 2900
+    term: short
+    box_5_noncovered: false
+    basis_reported_to_irs: true
+    box_1g: null
+  - form: 1099-B
+    issuer: Sample Brokerage LLC (fictional)
+    box_1a: 80 sh. Specimen Energy Corp. (fictional), bought with own money
+    box_1b: '2021-05-10'
+    box_1c: '2025-08-05'
+    box_1d: 9000
+    box_1e: 4600
+    term: long
+    box_5_noncovered: false
+    basis_reported_to_irs: true
+    box_1g: null
+  - form: supplement to the 1099-B (not sent to the IRS)
+    rows:
+    - {plan: RSU, granted: '2024-02-21', vested: '2025-02-21', sold: '2025-06-12', shares: 50, value_per_share_on_vest_day: 90.0, taxed_as_pay: 4500, proceeds: 4800, reported_cost: 0, adjusted_cost: 4500}
+  - form: return of 2024
+    form_1040_line_15: 70000
+    schedule_d: {'7': -4500, '15': -7800, '16': -12300, '21': -3000}
+  answers:
+    can_be_claimed_as_dependent: false
+    digital_assets: false
+    foreign_accounts: false
+    other_shares_of_the_same_companies_received_or_bought_30_days_before_or_after: false
+    estimated_tax_paid: 0
+    other_income: none
+    itemize: standard deduction is larger
+    return_already_sent: false
+expected:
+  form: '1040'
+  lines:
+    1a: 105000
+    1z: 105000
+    3a: 240
+    3b: 240
+    7a: -3000
+    '9': 102240
+    11a: 102240
+    11b: 102240
+    12e: 15750
+    '14': 15750
+    '15': 86490
+    '16': 13931
+    '18': 13931
+    '22': 13931
+    '24': 13931
+    25a: 15000
+    25d: 15000
+    '33': 15000
+    '34': 1069
+    35a: 1069
+  capital_loss_carryover_worksheet_2024_to_2025: {'1': 70000, '2': 3000, '3': 73000, '4': 3000, '5': 4500, '6': 0, '7': 3000, '8': 1500, '9': 7800, '10': 0, '11': 0, '12': 0, '13': 7800}
+  form_8949:
+    box: B
+    1(a): 50 sh. Exemplar Robotics Inc.
+    1(b): 02/21/2025
+    1(c): 06/12/2025
+    1(d): 4800
+    1(e): 4500
+    1(f): B
+    1(g): 0
+    1(h): 300
+    2(d): 4800
+    2(e): 4500
+    2(g): 0
+    2(h): 300
+  schedule_d: {1a(d): 2500, 1a(e): 2900, 1a(h): -400, 2(d): 4800, 2(e): 4500, 2(g): 0, 2(h): 300, '6': -1500, '7': -1600, 8a(d): 9000, 8a(e): 4600, 8a(h): 4400, '14': -7800, '15': -3400, '16': -5000, '21': -3000, '22': 'Yes'}
+  qualified_dividends_and_capital_gain_tax_worksheet: {'1': 86490, '2': 240, '3': 0, '4': 240, '5': 86250, '6': 48350, '7': 48350, '8': 48350, '9': 0, '10': 240, '11': 0, '12': 240, '13': 533400, '14': 86490, '15': 86250, '16': 240, '17': 240, '18': 36, '19': 240, '20': 0, '21': 0, '22': 13895, '23': 13931, '24': 13939, '25': 13931}
+  capital_loss_carryover_to_2026: {short_term: 0, long_term: 2000}
+  refund: 1069
+working:
+- 'RSU: cost 50 x 90.00 = 4,500 (in box 1); box B, code B, (g) 0; gain 300 -> Schedule D line 2'
+- 'The two ordinary sales have a right cost that was reported and no adjustment: together on lines 1a and 8a without Form 8949 (Exception 1). Only the RSU sale needs Form 8949.'
+- 'Carryover from 2024: short-term 4,500 - 3,000 = 1,500 -> line 6; long-term 7,800 -> line 14 (worksheet, i1040sd 2025, p. 10)'
+- 'Short: -400 + 300 - 1,500 = -1,600. Long: 4,400 - 7,800 = -3,400. Together -5,000 -> -3,000 on line 21'
+- '105,000 + 240 - 3,000 = 102,240; - 15,750 = 86,490'
+- 'Worksheet line 3: lines 15 and 16 are losses -> 0. Line 22: Tax Table row 86,250-86,300, Single = 13,895; line 24: row 86,450-86,500 = 13,939 (i1040gi 2025, p. 78)'
+- 'To 2026 (worksheet 2025 to 2026, draft i1040sd 2026, p. 10): 4 = 3,000; 5 = 1,600; 8 = 0; 9 = 3,400; 11 = 1,400; 13 = 2,000 long-term'
+rules_used: [R01, R02, R10, R14, R17, R20, R26, R35, R39, R44, R64]
+refuse: []
+doubts: []
+must_not_be:
+- line 7a = -500 and nothing carried to 2026 (cost 0: the false gain of 4,800 eats up 4,500 of old losses without a sound; the tax of 2025 rises by 550 and 2,000 of loss for later years are gone)
+- the RSU sale on line 1a
+- carryover to 2026 = 5000 or 2000 short-term
+- the carryover put on line 13 or taken twice
