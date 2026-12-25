@@ -321,9 +321,14 @@ person checks, signs and files.
   - *Married to a nonresident, no choice recorded.* A joint return with a nonresident exists only when both spouses choose it, so
     it is no longer the estimate. The estimate is the return without it, and the joint result is the high end. Citizen with
     a spouse who came on an F-2 visa, 60,000 of pay, 6,000 withheld: 3,054 back, now 925 back, and 3,054 only with the choice (IRC
-    6013(a)(1), (g)).
+    6013(a)(1), (g)). The same where the residency of the spouse, or your own, is open: the sentence says that a joint return
+    needs no choice if both of you were residents all year, and what settles it. A spouse recorded only as no U.S. person, same
+    pay: 3,054 back, now 925, in a range from 2,120 owed (if the spouse itemizes) to 3,054 back.
   - *Residency.* A stay of fewer than 31 days in the year, or too few days in three years, settles a nonresident year without any
-    visa history. A J-1 student is read as a student. A status that the tool cannot read, and a year without one, are named. A
+    visa history. A J-1 student is read as a student. J-1, J-2 or Q-1 without a word on the program is settled in the first two
+    calendar years, in which no day counts, for a student, a teacher or a trainee: from Spain, J-1 since August
+    2024, 60,000 of pay, 6,000 withheld: 925 back, now 2,120 owed. From China the range also holds pay that the treaty leaves
+    untaxed for a researcher. From the third year on it stays open (IRC 7701(b)(5)). A status that the tool cannot read, and a year without one, are named. A
     count of days that is missing is in the range where it matters: in H-1B status since 2020, 60,000 of pay, the days of 2025 not
     recorded: 2,120 owed, now 2,120 owed to 925 back. Whoever recorded a foreign citizenship and did not say whether they
     are a U.S. person sees both results. 30,000 of pay: 1,525 back, now 365 owed to 1,525 back (IRC 7701(b)).
@@ -334,12 +339,18 @@ person checks, signs and files.
   - *Married, living apart, Form 1040-NR.* A resident of Canada, Mexico or South Korea, a U.S. national and a student from India who
     lives apart with a child can file as single. It is in the range, and the estimate when everything is recorded.
   - *A confirmed filing status that the record speaks against* is named first, with the result of the status that fits. Single, but
-    recorded as married, 50,000 of pay: 875 owed, and now also "1,147 back as married filing jointly".
+    recorded as married, 50,000 of pay: 875 owed, and now also "1,147 back as married filing jointly". Qualifying surviving
+    spouse with only a foster child: 5,254 back, and now also 4,175 as head of household (IRC 2(a)(1)(B)(i)).
+  - *Widowed in the tax year itself.* With the year recorded, the answer no longer says that it is missing. It says that a joint
+    return for that year is possible if you did not marry again, and what a separate one gives (IRC 6013(a)(2)).
   - *The earned income credit.* A child without a Social Security number opens the small credit at every age from 2021 on: a parent
     of 70, 8,000 of pay: 0, now 614 back. A child who is no U.S. citizen, national or resident can count: 30,000 of pay, 362 back,
     now 3,623. The answer says when investment income is what ends the credit (IRC 32(c), Pub. L. 117-2, sec. 9622).
-  - *Who the dependents are.* If nobody recorded what a dependent is to you, or whether a dependent without a number is a U.S.
-    citizen, national or resident, the range holds both answers. A child of 12 whose relationship is not recorded, 14,000 of pay:
+  - *Who the dependents are.* If nobody recorded what a dependent is to you, the range holds both answers. If nobody recorded
+    whether a dependent is a U.S. citizen, national or resident, the dependent counts. Where the dependent has a Social Security
+    number, or lived with you and nobody on the return is recorded as no U.S. person, a sentence names the result without that:
+    a child of 10 with a number, 60,000 of pay as head of household: 4,175 back, and 1,975 if not. Otherwise the range holds
+    both. A child of 12 whose relationship is not recorded, 14,000 of pay:
     7,428 back, now 1,789 to 7,428 (IRC 152(b)(3), (c)(2)).
   - *Child care.* The cost counts only for a dependent child who lived with you: a child of 5 with the other parent, 3,000 of care:
     1,525 to 3,725 back, now 925 to 3,125. A married parent who lives apart, with a home for the child, has the credit and
@@ -350,7 +361,9 @@ person checks, signs and files.
     India is in the range: 15,000 of pay, 565 owed, now 565 owed to 1,000 back. So is pay that a tax treaty can leave untaxed when
     nothing is recorded about it: a student from China, 15,000 of pay: 565 owed, now 565 to 3 owed.
   - *Forms W-2 and 1099 with a box missing.* No box 4 or 6: the usual tax is in the range (jobs of 150,000 and 90,000: 3,823 owed, now
-    4,183 to 221 owed). Box 6 without box 5 is no credit. Dividends without box 1b: 10,000 of them, 855 owed, now 855 owed to 40
+    4,183 to 221 owed). Box 6 without box 5 gives no credit for tax withheld in excess: 60,000 in box 1, 80,000 in
+    box 3, 1,160 in box 6: 1,215 back, now 925. Where box 6 stands for more than 200,000 from one employer, the credit is the high
+    end of the range (IRC 3102(f)(1)). Dividends without box 1b: 10,000 of them, 855 owed, now 855 owed to 40
     back. A Form 1095-A with an empty column: 1,325 back, now 1,325 to 8,525. Money from a Roth IRA with box 2a blank: 1,681 owed,
     now 1,681 owed to 79 back (2023). No box 2 at all is said.
   - *Medicare tax.* What an employer withheld above 1.45% is credited in 2019 to 2022 too: 2019, one job of 230,000, 3,694 owed, now
