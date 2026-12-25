@@ -7227,6 +7227,12 @@ def estimate_refund(
             "Standard deduction assumed (no itemizing"
             + (f", with the additional amount for {' and for '.join(counted)}" if counted else "")
             + (", no additional amount for blindness" if "blindness" not in counted else "") + ").")
+    elif not nonresident and not dual:
+        used = next(line for line in composition if line.slot == "deduction")
+        if used.label.startswith("Less: standard deduction") and 0 < income.itemized_deductions <= -used.amount:
+            assumptions.append(f"This estimate takes the standard deduction of ${-used.amount:,}, because it is not less than the "
+                               f"itemized deductions of ${income.itemized_deductions:,} you entered.")
+        assumptions.extend(view.blind_note(primary, outcomes[primary], partial(_with_facts, primary), _phrase))
     for s in dict.fromkeys([primary, *([_MFJ] if _MFJ in priced else [])]):
         assumptions.extend(view.notes(s, outcomes[s], partial(_with_facts, s), _phrase))
     if salt_comparison is not None:

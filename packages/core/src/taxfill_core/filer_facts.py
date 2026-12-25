@@ -372,6 +372,18 @@ class FilerView:
         """One sentence for each open fact that moves the figure of ``status``. ``price`` is that return on other facts."""
         return [*self._about_you(status, point, price, say), *self._about_the_children(status, point, price, say)]
 
+    def blind_note(self, status: str, point: Any, price: Callable[[FilerFacts], Any], say: Callable[[int], str]) -> list[str]:
+        """What blindness would bring where itemized deductions were entered and nobody recorded it."""
+        facts = self.facts(status)
+        names = ("you are", "identity.blind"), ("your spouse is", "household.spouse.blind")
+        open_ = [name for name, p in zip(names, self.people[:2 if status == _JOINT else 1]) if p is not None and _value(p, "blind") is None]
+        moved = price(facts._replace(blind=facts.blind + len(open_))).bottom if open_ else point.bottom
+        if moved == point.bottom:
+            return []
+        who = "you and your spouse are both" if len(open_) == 2 else open_[0][0]
+        return [f"Blindness raises the standard deduction, and it is not recorded ({', '.join(field for _, field in open_)}). If {who} "
+                f"blind, the estimate comes to {say(moved)}."]
+
     def _about_the_children(self, status: str, point: Any, price: Callable, say: Callable[[int], str]) -> list[str]:
         facts, year, notes = self.facts(status), self.year, []
         counted, eic = self._eic(status), -_amounts(point).get("eitc", 0)

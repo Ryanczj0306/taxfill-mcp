@@ -1189,3 +1189,27 @@ def test_the_claim_for_tax_withheld_by_mistake_counts_box_6(boxes, taken, claim)
 def test_a_student_from_whom_nothing_was_withheld_has_no_claim():
     form = W2Facts(employer="College", box1=10_000, box2=900, box3=0, box4=0, box5=0, box6=0)
     assert not _says(_estimate(nonresident("Brazil"), 2025, w2s=[form]), "Form 843")
+
+
+# ── itemized deductions entered, and nobody said whether the filer is blind ──
+def test_blindness_is_named_beside_itemized_deductions_too():
+    # Single, 60,000 of pay: 44,250 at 5,075. Blind, the deduction is 15,750 + 2,000: 42,250 at 4,835, 1,165 back.
+    income = dict(wages=60_000, federal_withholding=6_000)
+    low = _estimate(_filer("single"), 2025, itemized_deductions=9_000, **income)
+    assert _figures(low) == (925,) * 3
+    assert _says(low, "takes the standard deduction of $15,750", "itemized deductions of $9,000 you entered")
+    assert _says(low, "identity.blind", "a refund of about $1,165")
+    # 17,000 itemized is more than 15,750 and less than 17,750: 43,000 at 4,925.
+    high = _estimate(_filer("single"), 2025, itemized_deductions=17_000, **income)
+    assert _figures(high) == (1_075,) * 3 and not _says(high, "takes the standard deduction of")
+    assert _says(high, "identity.blind", "a refund of about $1,165")
+    # 20,000 is more in any case, and an answer ends the question.
+    assert not _says(_estimate(_filer("single"), 2025, itemized_deductions=20_000, **income), "Blindness")
+    assert not _says(_estimate(_filer("single", me={"blind": False}), 2025, itemized_deductions=9_000, **income), "Blindness")
+
+
+def test_the_blindness_of_a_spouse_beside_itemized_deductions():
+    # Joint, 90,000: 58,500, row 58,500-58,550: 2,385 + 12% of 34,675 = 6,546. A blind spouse adds 1,600: 56,900, 6,354.
+    couple = _filer("married_filing_jointly", me={"blind": False}, spouse=_spouse())
+    est = _estimate(couple, 2025, wages=90_000, federal_withholding=9_000, itemized_deductions=9_000)
+    assert _figures(est) == (2_454,) * 3 and _says(est, "If your spouse is blind", "a refund of about $2,646")
