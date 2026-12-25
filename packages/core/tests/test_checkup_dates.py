@@ -186,6 +186,58 @@ def test_each_day_is_worked_out_for_every_reading_that_is_left():
 
 
 # ── the people, one by one ───────────────────────────────────────────────────
+HAWAII, JULY_8 = "2026-07-08", dict(extended=False, abroad=False, disaster=True, disaster_until="2026-07-08")     # HI-2026-01
+LOOK_BACK = {"weekend": "2029-04-17"}
+
+
+@pytest.mark.parametrize("who, sent, more, expected", [
+    # The day after. April 16, 2029 is Emancipation Day; June 16, 2029 a Saturday.
+    (RESIDENT, "2026-04-16", NO, {"return_due": ("2026-04-15", "over", {}), "refund_claim": ("2029-04-17", "open", {}),
+                                  "refund_claim_prepaid": ("2029-04-15", "open", LOOK_BACK)}),
+    (RESIDENT, "2026-06-16", NO, {"return_due": ("2026-04-15", "over", {}), "refund_claim": ("2029-06-18", "open", {})}),
+    (RESIDENT, "2026-10-16", {**NO, "extended": True}, {
+        "extended_due": ("2026-10-15", "over", {}), "refund_claim": ("2029-10-16", "open", {}),
+        "refund_claim_prepaid": ("2029-10-15", "open", {})}),
+    # Nobody answered anything.
+    (RESIDENT, "2026-05-20", {}, {
+        "return_due": ("2026-04-15", "over for some", {"abroad": "2026-06-15", "extension": "2026-10-15", "disaster": None}),
+        "refund_claim_prepaid": ("2029-04-15", "open", {**LOOK_BACK, "abroad": "2029-05-21", "extension": "2029-05-21", "disaster": None})}),
+    (RESIDENT, "2026-12-15", {}, {"return_due": ("2026-04-15", "over for some", {
+        "abroad": "2026-06-15", "extension": "2026-10-15", "abroad_letter": "2026-12-15", "form_2350": None, "disaster": None})}),
+    # A green card holder abroad with Form 4868, a day after it; on H-1B, gone before April 15, without it.
+    (IMMIGRANT, "2026-10-16", {**NO, "extended": True, "abroad": True}, {
+        "extended_due": ("2026-10-15", "over for some", {"abroad_letter": "2026-12-15", "form_2350": None}),
+        "refund_claim_prepaid": ("2029-10-15", "open", {"abroad_letter": "2029-10-16", "form_2350": None})}),
+    (RESIDENT, "2026-10-15", {**NO, "abroad": True}, {
+        "return_due": ("2026-04-15", "over for some", {"abroad_left": "2026-06-15", "form_2350": None}),
+        "refund_claim_prepaid": ("2029-04-15", "open", {**LOOK_BACK, "abroad_left": "2029-06-15", "form_2350": None})}),
+    # A nonresident without wages, a day late; with backup withholding of 600, in time without and with Form 4868.
+    (AWAY, "2026-06-16", {**NO, "form": "1040-NR", "wages": False}, {
+        "return_due": ("2026-06-15", "over", {}), "refund_claim": ("2029-06-18", "open", {}),
+        "refund_claim_prepaid": ("2029-06-15", "open", {})}),
+    (AWAY, "2026-06-15", {**NO, "form": "1040-NR", "wages": False, "lines": {"l25b": 600}}, {
+        "filed_on_time": ("2026-06-15", "over", {}), "refund_claim": ("2029-06-15", "open", {}),
+        "refund_claim_1099": ("2029-04-15", "open", LOOK_BACK)}),
+    (AWAY, "2026-12-15", {**NO, "extended": True, "form": "1040-NR", "wages": False, "lines": {"l25b": 600}}, {
+        "filed_on_time": ("2026-12-15", "over", {}), "refund_claim": ("2029-12-17", "open", {}),
+        "refund_claim_1099": ("2029-10-15", "open", {})}),
+    # A couple that chose to be residents for the year (IRC 6013(g)): April, without wages too.
+    (AWAY, "2026-05-20", {**NO, "wages": False, "status": "mfj", "spouse": "resident", "spouse_us_person": True, "joint_statement": True},
+     {"return_due": ("2026-04-15", "over", {})}),
+    # Hawaii. July 1 and July 8, 2029 are Sundays.
+    (RESIDENT, "2026-07-01", JULY_8, {"filed_on_time": (HAWAII, "over", {}), "refund_claim": ("2029-07-02", "open", {})}),
+    (RESIDENT, "2026-10-15", JULY_8, {"return_due": (HAWAII, "over", {}), "refund_claim": ("2029-10-15", "open", {}),
+                                      "refund_claim_prepaid": ("2029-07-08", "open", {"weekend": "2029-07-09"})}),
+    # A notice that ends before the day the person has anyway.
+    (AWAY, "2026-06-10", {**JULY_8, "disaster_until": "2026-05-01", "form": "1040-NR", "wages": False},
+     {"filed_on_time": ("2026-06-15", "over", {}), "refund_claim": ("2029-06-15", "open", {})}),
+])
+def test_people_worked_by_hand(who, sent, more, expected):
+    found = dates(checked(who, sent, **more))
+    assert {code: found.get(code) for code in expected} == expected
+    assert found.keys() <= {*expected, "return_due", "extended_due", "refund_claim", "refund_claim_prepaid"}
+
+
 def test_the_day_in_june_goes_with_the_person_and_not_with_the_form():
     # Lines 1a and 25a decide for a nonresident. While they are not known, the day is April 15 and can be June 15.
     unknown = checked(AWAY, "2026-05-20", "1040-NR", lines={"l1a": None, "l25a": None}, **NO)

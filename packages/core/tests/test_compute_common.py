@@ -543,6 +543,8 @@ WAS_AWAY = {"spouse.resident_all_year": False}
 KID = {"kids": [child()], **of("each", 1, **HOME, lived_with_you_in_us=True)}
 YOUNG = {"birth_date": date(2003, 3, 1)}
 INTEREST = {"interest_adjustments": False, "foreign_trust": False}
+DEPENDENT = {"claimed_as_dependent": True, "claimant_has_to_file": True}
+BOTH_HERE = {"spouse.main_home_in_us": True}
 NEW = {"citizen_or_work_authorized": True, "citizen_or_qualified_alien": True}
 
 
@@ -561,12 +563,41 @@ NEW = {"citizen_or_work_authorized": True, "citizen_or_qualified_alien": True}
     # Married, one child, not apart from the spouse for the last six months.
     ([w2("30000")], {**NUMBERS, "status": APART, **SEPARATE, **KID, "separated_from_spouse": False}, False),
     ([w2("30000")], {**NUMBERS, "status": APART, **SEPARATE, **KID, "separated_from_spouse": False, **WAS_AWAY}, True),
+    # One person alone, 40 unless it says otherwise.
+    ([w2("40000")], {**NUMBERS, **EIC}, False),
+    ([w2("19104")], NO_NUMBER, False),
+    ([w2("12000")], {**NO_NUMBER, "birth_date": date(1955, 3, 1)}, True),
+    ([w2("10000")], {**NUMBERS, **EIC, "main_home_in_us": False}, True),
+    ([w2("10000")], {**NUMBERS, **EIC, **YOUNG, "main_home_in_us": False}, False),      # the age comes before the home
+    ([w2("10000")], {**NUMBERS, **EIC, "eic_child_of_another": True}, True),
+    ([w2("10000")], {**NUMBERS, **EIC, **DEPENDENT}, False),
+    ([w2("10000")], {**NUMBERS, **EIC, **DEPENDENT, "main_home_in_us": False}, True),
+    ([w2("0")], {**NUMBERS, **EIC}, True),
+    # Interest and nothing earned.
+    ([form("1099-INT", b1="5000")], {**NUMBERS, **EIC, **INTEREST, **DEPENDENT}, False),
+    ([form("1099-INT", b1="5000")], {**NUMBERS, **EIC, **INTEREST, "main_home_in_us": False}, True),
+    ([form("1099-INT", b1="12500")], {**NUMBERS, **EIC, **INTEREST}, False),
+    ([form("1099-INT", b1="12500")], {**NO_NUMBER, **EIC, **INTEREST}, True),
+    ([form("1099-INT", b1="12500")], {**NUMBERS, **INTEREST, "status": APART, **SEPARATE, **WAS_AWAY}, True),
+    # A couple. The limit without a child is 26,214.
+    ([w2("26214")], {**NUMBERS, **EIC, **BOTH_HERE, "status": JOINT, "spouse.ssn_valid_for_work": False}, False),
+    ([w2("20000")], {**NUMBERS, **EIC, **BOTH_HERE, **YOUNG, "status": JOINT, "spouse.birth_date": date(2003, 5, 1)}, False),
+    ([w2("20000")], {**NUMBERS, **EIC, "status": JOINT, "spouse.main_home_in_us": False}, True),
+    # The head of a household: a child without a number brings no credit and no box, a child and nothing earned the box.
+    ([w2("25000")], {**NUMBERS, **EIC, **KID, "kids": [child(has_ssn=False)], "dependent_1.has_itin_or_atin": True, "status": HEAD,
+                     "married_at_year_end": False, "unlisted_child": False}, False),
+    ([form("1099-INT", b1="5000")], {**NUMBERS, **EIC, **INTEREST, **KID, "status": HEAD, "married_at_year_end": False}, True),
 ])
 def test_the_box_on_line_27c_in_the_order_of_the_instructions(papers, said, box):
     given = facts(*papers, **said)
     done = compute_return(given)
     assert ("27c" in done.boxes["f1040"]) is box and "27a" not in amounts(done)
     assert done.boxes["f1040"].count("27c") <= 1
+
+
+def test_a_small_wage_brings_the_credit_and_no_box():
+    done = compute_return(facts(w2("10000"), **NUMBERS, **EIC))
+    assert amounts(done)["27a"] == 649 and "27c" not in done.boxes["f1040"]     # the largest without a child
 
 
 @pytest.mark.parametrize("wages, box", [("15000", True), ("19539", True), ("19540", False)])
