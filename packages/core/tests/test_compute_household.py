@@ -196,6 +196,15 @@ def test_a_young_child_at_home_brings_few_questions(tmp_path):
     _, _, seen = worked(tmp_path, person(row("child", "2015-05-05"), wages=98000))
     assert [q for q in seen if q.startswith("dependent_") or "home_cost" in q] == [
         "dependent_1.lived_with_you", "dependent_1.can_be_claimed", "taxpayer.paid_home_cost", "dependent_1.ssn_valid_for_work"]
+    assert "taxpayer.ssn_valid_for_work" in seen and "taxpayer.has_itin_or_atin" not in seen
+
+
+def test_another_tax_number_is_asked_about_after_a_no(tmp_path):
+    # Any number will do for these credits (Instructions for Schedule 8812 (2025), p. 1), so only who has none for work is asked.
+    given = person(row("child", "2015-05-05"), marital="married", spouse="citizen", spouse_born="1980-11-20",
+                   status="married_filing_jointly", says={"spouse.ssn_valid_for_work": False})
+    _, _, seen = worked(tmp_path, given)
+    assert "spouse.has_itin_or_atin" in seen and "taxpayer.has_itin_or_atin" not in seen
 
 
 def test_a_person_without_a_family_is_asked_nothing_about_one(tmp_path):

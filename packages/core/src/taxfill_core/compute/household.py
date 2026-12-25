@@ -158,8 +158,8 @@ def dependents(w: Work) -> list[Member]:
                 m.credit, m.decided_by = "credit_for_other_dependents", "taxpayer.ssn_valid_for_work"
     # "If you, or your spouse if filing jointly, don't have an SSN or ITIN issued on or before the due date of your 2025 return
     # (including extensions), you can't claim either credit": Step 3, question 1, and Step 5, question 1, pp. 18-19.
-    for p, works in filer_ssn(w).items():
-        if not works and w.need("has_itin_or_atin", p) is False:
+    for p in w.people:  # any number does, so it is asked of nobody with a Social Security number, and not while that is open
+        if w.need("ssn_valid_for_work", p) is False and w.need("has_itin_or_atin", p) is False:
             for m in out:
                 m.credit, m.decided_by = None, f"{p}.has_itin_or_atin"
             w.note("credits_need_a_tax_number", person=p)
@@ -195,7 +195,7 @@ def _member(w: Work, p: people.Person, row: int) -> Member:
             m.has_ssn = w.need("ssn_valid_for_work", person) is not False
         if m.qualifying and age < 17 and m.has_ssn:
             m.credit = "child_tax_credit"
-        elif d.has_ssn and m.has_ssn or w.need("has_itin_or_atin", person):
+        elif d.has_ssn and m.has_ssn or d.has_ssn is not None and w.need("has_itin_or_atin", person):
             m.credit = "credit_for_other_dependents"
     if m.credit != "child_tax_credit":
         m.decided_by = f"{person}." + (
