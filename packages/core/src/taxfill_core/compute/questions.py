@@ -98,6 +98,8 @@ QUESTIONS: tuple[Question, ...] = (
     Question("citizen_or_work_authorized", "yes_no", (True, False), without="work_authorization_not_answered"),
     Question("citizen_or_qualified_alien", "yes_no", (True, False)),  # either spouse on a joint return: Schedule 3-A line 8
     Question("eic_child_of_another", "yes_no", (True, False)),
+    # After a yes: that person has to file, or files for more than a refund of withheld or estimated tax. Else it is a no.
+    Question("eic_other_has_to_file", "yes_no", (True, False)),
     Question("eic_disallowed_before", "yes_no", (True, False)),
     Question("full_time_student", "yes_no", (True, False)),
     Question("treaty_exemption", "choice", ("do_not_claim",), ("claim", "do_not_claim"), without="treaty_not_claimed"),

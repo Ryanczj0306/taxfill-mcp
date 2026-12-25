@@ -514,7 +514,7 @@ Rules
   `pay_without_w2_not_covered`: TaxFill does not guess that a paper is missing. In a year in `ESTIMATE_YEARS` nobody may have
   the form yet, so `any_job` stands in its place; "yes" is `pay_paper_missing {year}`, a Form W-2 or the latest pay stub.
   Within reach only: `ssn_valid_for_work`, `main_home_in_us` (read from the state periods when they settle it),
-  `eic_child_of_another`, `eic_disallowed_before`, `full_time_student`, `treaty_exemption`, `student_arrival_in_time`,
+  `eic_child_of_another`, `eic_other_has_to_file`, `eic_disallowed_before`, `full_time_student`, `treaty_exemption`, `student_arrival_in_time`,
   `taught_or_researched` (H-1B or O-1, from a country whose treaty can exempt the pay of a teacher or researcher).
 - Problem params hold ids, years, positions, codes and the row kind of the profile, never a typed amount or answer.
 - `PROBLEM_CODES` and `NOTE_CODES` (`compute/codes.py`) list every code; `test_compute_codes.py` holds them to the source and

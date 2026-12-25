@@ -16,7 +16,7 @@ from taxfill_core.compute.common import SEPARATE, Work
 from taxfill_core.compute.deductions import child_rule
 from taxfill_core.compute.engine import money
 from taxfill_core.compute.household import Member, can_be_claimed, claimed_elsewhere, dependent_taxpayer, filer_ssn, reached, still_married
-from taxfill_core.compute.shared import boxes, check_savers_credit, eic_age, eic_in_reach
+from taxfill_core.compute.shared import boxes, check_savers_credit, child_of_another, eic_age, eic_in_reach
 from taxfill_core.compute.sheet import Sheet, answer, box, line
 
 __all__ = ["Care", "additional_child_credit", "care_benefits", "care_credit", "child_credit", "earned_income_credit",
@@ -581,14 +581,15 @@ def earned_income_credit(w: Work, members: list[Member], married: bool) -> dict[
             apart = bool(w.says("apart_last_six_months") or w.need("separated_from_spouse"))
             if not apart:
                 return none("taxpayer.separated_from_spouse")
-        if not w.joint and w.need("eic_child_of_another"):
+        if not w.joint and child_of_another(w.check):
             s.tick(f, "27c")
-            return none("taxpayer.eic_child_of_another")
+            return none("taxpayer.eic_child_of_another", "taxpayer.eic_other_has_to_file")
     else:  # Step 4
         home = [w.need("main_home_in_us", p) for p in w.people]
-        if False in home or not w.joint and w.need("eic_child_of_another"):
+        if False in home or not w.joint and child_of_another(w.check):
             s.tick(f, "27c")
-            return none(*(f"{p}.main_home_in_us" for p in w.people), *(() if w.joint else ("taxpayer.eic_child_of_another",)))
+            return none(*(f"{p}.main_home_in_us" for p in w.people),
+                        *(() if w.joint else ("taxpayer.eic_child_of_another", "taxpayer.eic_other_has_to_file")))
         # Question 6, which a joint return skips. The box on 27c is not for this answer.
         if not w.joint and can_be_claimed(w) and dependent_taxpayer(w):
             return none("taxpayer.claimed_as_dependent", "taxpayer.claimant_has_to_file")

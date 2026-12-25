@@ -195,7 +195,7 @@ def test_the_earned_income_credit_without_a_child():
 
 
 @pytest.mark.parametrize("change", [
-    {"ssn_valid_for_work": False}, {"main_home_in_us": False}, {"eic_child_of_another": True}])
+    {"ssn_valid_for_work": False}, {"main_home_in_us": False}, {"eic_child_of_another": True, "eic_other_has_to_file": True}])
 def test_line_27c_says_the_credit_is_not_for_them(change):
     done = compute_return(facts(("9000", "100"), **{**EIC, **change}))
     assert "27a" not in amounts(done) and "27c" in done.boxes["f1040"]

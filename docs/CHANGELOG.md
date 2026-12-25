@@ -541,6 +541,8 @@ person checks, signs and files.
     paid: a student with $30,000 of wages and $25,000 of tuition paid from abroad lost $1,475. A term that begins by March of
     the next year counts for the American opportunity credit. Books bought in a shop do not count for the lifetime learning
     credit. No credit comes from a school outside the US student aid program or, for 2025, for a student without a tax number.
+  - *Living with a parent who files nothing* no longer costs the earned income credit (EIC). A mother of 22 with $15,000 of
+    wages and a small child, living with her own mother, lost $4,328 in 2025.
   - *Unlisted end of the questions entry*
 
 ### Not in this release

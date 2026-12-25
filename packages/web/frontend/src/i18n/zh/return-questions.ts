@@ -71,6 +71,11 @@ export const returnQuestions: Record<keyof typeof english, string> = {
   "q.eic_child_of_another.help":
     "如果你比那个人年轻，{year} 年有一半以上的时间和对方一起住在美国，而且不满 19 岁（全日制学生不满 24 岁），就选“是”。其他情况一般选“否”。",
   "q.eic_child_of_another.why": "算作别人孩子的人，不能用这项抵免。",
+  "q.eic_other_has_to_file.name": "对方要不要报税",
+  "q.eic_other_has_to_file.prompt": "你算作谁的孩子，那个人 {year} 年必须报税吗？",
+  "q.eic_other_has_to_file.help":
+    "如果对方因为别的原因报了税，也选“是”。如果对方不需要报税，而且没有报，或者只是为了退回预扣或预缴的税才报，就选“否”。",
+  "q.eic_other_has_to_file.why": "如果对方不需要报税，你仍然可以用这项抵免。",
   "q.eic_disallowed_before.name": "以前被拒绝过低收入抵免",
   "q.eic_disallowed_before.prompt": "国税局（IRS）有没有减少或拒绝过你的低收入工作者抵免（EIC）？",
   "q.eic_disallowed_before.help": "如果只是报税表上算错了数，或者后来又重新获准用过这项抵免，就选“否”。",

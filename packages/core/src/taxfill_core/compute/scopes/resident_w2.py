@@ -129,7 +129,7 @@ def _check_credits(check: Check, documents: list[FactDocument], born: date) -> N
     if eic or _born_65(facts, born):
         valid = check.need("ssn_valid_for_work")
         if eic and valid is not False:
-            home, child = check.need("main_home_in_us"), check.need("eic_child_of_another")
+            home, child = check.need("main_home_in_us"), shared.child_of_another(check)
             if home is not False and child is not True:
                 # Step 4, question 6 (p. 42): household.dependent_taxpayer has the rule and its exception.
                 claimed = _says(facts, "claimed_as_dependent") and check.need("claimant_has_to_file") is not False
@@ -232,6 +232,8 @@ def _credits(s: Sheet, facts: ReturnFacts, documents: list[FactDocument], notes:
     if _eic_in_reach(facts, born):
         keys = ("ssn_valid_for_work", "main_home_in_us", "eic_child_of_another")
         valid, home, child = (_says(facts, k) for k in keys)
+        if child:
+            child, keys = _says(facts, "eic_other_has_to_file"), (*keys, "eic_other_has_to_file")
         claimed = _says(facts, "claimed_as_dependent") and _says(facts, "claimant_has_to_file")
         if valid and home and not child and claimed:
             s.blank(f, ["27a"], [*income, *(answer(f"{ME}.{k}") for k in ("claimed_as_dependent", "claimant_has_to_file"))])
@@ -262,7 +264,7 @@ SCOPE = Scope(
         "any_job", "any_w2", "birth_date", "blind", "claimed_as_dependent", "claimed_on_another_return", "claimant_has_to_file", "other_items",
         "marketplace_insurance", "foreign_accounts",
         "itemizable_items", "itemized_amounts", *shared.PAYMENTS, *shared.PAYMENTS.values(), "w2_box14", "ssn_valid_for_work",
-        "main_home_in_us", "eic_child_of_another", "eic_disallowed_before", "full_time_student", "citizen_or_work_authorized",
+        "main_home_in_us", "eic_child_of_another", "eic_other_has_to_file", "eic_disallowed_before", "full_time_student", "citizen_or_work_authorized",
         "citizen_or_qualified_alien", *resident_treaty.ANSWERS,
     }),
     questions=resident_treaty.QUESTIONS,

@@ -434,3 +434,17 @@ def test_a_student_without_any_number(tmp_path, year, back):
                    spouse="citizen", spouse_born="1980-11-20", status="married_filing_jointly", says=said)
     done, got, _ = worked(tmp_path, given)
     assert got == back and notes(done) & {"student_needs_a_number", "student_needs_a_work_number"}
+
+
+# ── the earned income credit of somebody who lives with a parent ─────────────
+@both(6328, 6427)
+def test_a_young_mother_whose_own_mother_files_nothing(tmp_path, year, back):
+    # 15,000 of wages: the credit's most, 4,328 (4,427), and 1,700 of the child tax credit: 15% x 12,500 = 1,875 is more.
+    # With the 300 withheld.
+    given = person(row("child", f"{year - 2}-04-04"), year=year, wages=15000, withheld=300, born=f"{year - 22}-03-01", says={
+        "taxpayer.eic_child_of_another": True, "taxpayer.eic_other_has_to_file": False, "taxpayer.full_time_student": True,
+        "taxpayer.paid_home_cost": False})
+    assert worked(tmp_path, given)[1] == back
+    given[1]["return_answers"]["taxpayer.eic_other_has_to_file"] = True
+    done, got, _ = worked(tmp_path / "files", given)
+    assert got == 2000 and "27c" in done.boxes["f1040"]

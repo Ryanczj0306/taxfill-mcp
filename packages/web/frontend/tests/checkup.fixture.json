@@ -1270,6 +1270,12 @@
    "stored": true
   },
   {
+   "id": "eic_other_has_to_file",
+   "control": "yes_no",
+   "options": [],
+   "stored": true
+  },
+  {
    "id": "eligible_school",
    "control": "yes_no",
    "options": [],

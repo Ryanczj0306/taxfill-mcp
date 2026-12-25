@@ -23,7 +23,7 @@ from taxfill_core.schedule_a import ScheduleAParams, _year_rules  # Private in c
 
 __all__ = [
     "NO_FIGURES", "PAYMENTS", "SAME_DOCUMENT", "ask_for_w2", "born_65", "boxes", "check_box14_state", "check_box14_told", "check_documents",
-    "check_payments", "check_paystubs", "check_savers_credit", "check_words", "eic_age", "eic_in_reach", "entered", "excess_social_security",
+    "check_payments", "check_paystubs", "check_savers_credit", "child_of_another", "check_words", "eic_age", "eic_in_reach", "entered", "excess_social_security",
     "foreign_accounts", "main_home_in_us", "no_state_tax", "no_state_tax_notes", "refund_or_owed", "refundable_credits", "sale_day",
     "schedule_a_figures", "senior_deduction", "standard_deduction", "state_tax_boxes", "student_time", "taxes_on_wages",
     "work_authorization",
@@ -182,6 +182,13 @@ def eic_age(year: int, born: date | None) -> bool:
     """The age a filer without a qualifying child needs: Step 4."""
     age = law(year).credits.earned_income_tax_credit["childless_age"]
     return born is not None and date.fromisoformat(age["born_after"]) < born < date.fromisoformat(age["born_before"])
+
+
+def child_of_another(check: Check) -> bool | None:
+    """Step 3 question 6 and Step 4 question 5 of the earned income credit, with "Check No if the other person isn't required to
+    file, and isn't filing" or files only for a refund of withheld or estimated tax (Instructions for Form 1040 (2025), p. 42)."""
+    child = check.need("eic_child_of_another")
+    return check.need("eic_other_has_to_file") if child else child
 
 
 def check_savers_credit(check: Check, documents: Iterable[FactDocument], person: str, agi: int) -> None:

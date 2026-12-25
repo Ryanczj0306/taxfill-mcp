@@ -80,6 +80,11 @@ export const returnQuestions = {
   "q.eic_child_of_another.help":
     "It is yes if you are younger than that person, lived with them in the US for more than half of {year}, and were under 19, or under 24 and a full-time student. Otherwise it is usually no.",
   "q.eic_child_of_another.why": "Someone who counts as another person’s child cannot take this credit.",
+  "q.eic_other_has_to_file.name": "Whether that person files",
+  "q.eic_other_has_to_file.prompt": "Does the person whose child you count as have to file a {year} tax return?",
+  "q.eic_other_has_to_file.help":
+    "Also answer yes if they file for another reason. Answer no if they need not file, and either do not file or file only to get back tax that was withheld or paid in advance.",
+  "q.eic_other_has_to_file.why": "If that person need not file, you can still take the credit.",
   "q.eic_disallowed_before.name": "Earned income credit turned down before",
   "q.eic_disallowed_before.prompt": "Has the IRS ever reduced or turned down your earned income credit (EIC)?",
   "q.eic_disallowed_before.help":
