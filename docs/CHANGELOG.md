@@ -543,6 +543,8 @@ person checks, signs and files.
     credit. No credit comes from a school outside the US student aid program or, for 2025, for a student without a tax number.
   - *Living with a parent who files nothing* no longer costs the earned income credit (EIC). A mother of 22 with $15,000 of
     wages and a small child, living with her own mother, lost $4,328 in 2025.
+  - *A spouse's green card that came after New Year* opens the refunded credits of a joint 2026 return that is filed after it.
+    The page held them back, $9,691 for a couple with $36,000 of wages and two children.
   - *Unlisted end of the questions entry*
 
 ### Not in this release

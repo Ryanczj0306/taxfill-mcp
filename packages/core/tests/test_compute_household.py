@@ -448,3 +448,17 @@ def test_a_young_mother_whose_own_mother_files_nothing(tmp_path, year, back):
     given[1]["return_answers"]["taxpayer.eic_other_has_to_file"] = True
     done, got, _ = worked(tmp_path / "files", given)
     assert got == 2000 and "27c" in done.boxes["f1040"]
+
+
+# ── the day the return is filed ──────────────────────────────────────────────
+@pytest.mark.parametrize("card,back", [("2027-01-10", 10591), ("2027-03-10", 900)])
+def test_the_green_card_of_a_spouse_after_new_year(tmp_path, card, back):
+    # 36,000 joint: 3,800 -> 380 of tax, taken by the child tax credit. Line 28: 1,700 for each child, 3,400. The earned income
+    # credit for two: 7,316 less 21.06% x (36,025 - 31,160) = 6,291. With the 900 withheld. Filed on February 1, 2027.
+    given = person(row("child", "2018-04-04"), row("child", "2020-04-04"), year=2026, wages=36000, withheld=900, visa=True,
+                   marital="married", spouse="abroad", spouse_born="1991-05-05", status="married_filing_jointly", says={
+                       "spouse.resident_all_year": True, "taxpayer.citizen_or_qualified_alien": False})
+    given[1]["us_status"]["spouse"] = "green_card"
+    given[1]["green_card_since"] = {"spouse": card}
+    given[1].pop("ever_in_us")
+    assert worked(tmp_path, given)[1] == back

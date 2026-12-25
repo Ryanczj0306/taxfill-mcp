@@ -118,7 +118,7 @@ def facts_from_workspace(
     problems += more
     dependents = _dependents(profile, interview, problems)
     if status is not None and printed("f1040", "credits_held_back", year):  # the forms from 2026 on
-        answers |= _on_the_filing_day(profile, status, year, today)
+        answers |= _on_the_filing_day(profile, interview, status, year, today)
         unknown = [k for k in unknown if k not in answers]
     left = allowed_statuses(profile, year, joint, residency is not None and residency.status != "resident",
                             interview=interview, answers=answers)
@@ -269,7 +269,7 @@ def _answers(
     return out, unknown
 
 
-def _on_the_filing_day(profile: Profile, status: str, year: int, today: date) -> dict[str, bool]:
+def _on_the_filing_day(profile: Profile, interview: Mapping[str, Any], status: str, year: int, today: date) -> dict[str, bool]:
     """What the profile settles of the two questions about the status on the day the return is filed. A citizen or green card
     holder may work. benefit_status.py reads who is a citizen, a national or a qualified alien; its other answers are open."""
     def card_or_citizen(person: Any) -> bool:
@@ -281,6 +281,14 @@ def _on_the_filing_day(profile: Profile, status: str, year: int, today: date) ->
     out = {f"{name}.citizen_or_work_authorized": True
            for name, person in (("taxpayer", profile.identity), ("spouse", spouse)) if card_or_citizen(person)}
     paid = {"qualified": True, "not_listed": False}.get(benefit_answer(status, *benefit_view(profile, year, today)))
+    # A spouse's card can have come after the year. The profile has no place for its day, the questionnaire has; one spouse is
+    # enough on a joint return (draft Instructions for Form 1040 (2026), Schedule 3-A).
+    if status == "married_filing_jointly" and (interview.get("us_status") or {}).get("spouse") in ("green_card", "citizen"):
+        since = (interview.get("green_card_since") or {}).get("spouse")
+        if since and str(since) <= max(today, date(year + 1, 1, 1)).isoformat():
+            paid = out["spouse.citizen_or_work_authorized"] = True
+        elif not since and not card_or_citizen(spouse):
+            paid = paid or None
     return out if paid is None else {**out, "taxpayer.citizen_or_qualified_alien": paid}
 
 
