@@ -1087,6 +1087,13 @@ def is_exempt_category_status(status: str) -> bool:
     )
 
 
+def category_not_recorded(status: str, sub_status: str | None = None) -> bool:
+    """A J or Q status without a word on what it was for: a student's, or a teacher's or trainee's (IRC 7701(b)(5)(C), (D))."""
+    normalized = " ".join(status.lower().split())
+    return bool(_JQ_STATUS_RE.match(normalized)) and sub_status != "student" and not any(
+        word in normalized for word in ("student", *_TEACHER_TRAINEE_KEYWORDS))
+
+
 def _categorize_status(status: str, *, index: int) -> ExemptCategory | None:
     """Map a visa status string to its exempt-individual category (None = days count normally)."""
     normalized = " ".join(status.lower().split())
@@ -1135,7 +1142,8 @@ def _pick(raw: Any, key: str) -> Any:
     return getattr(raw, key, None)
 
 
-def _normalize_periods(visa_periods: Any) -> list[_Period]:
+def _normalize_periods(visa_periods: Any, *, categories: bool = True) -> list[_Period]:
+    """The periods, checked. Without ``categories`` only their dates are wanted, and a status that has none is no error."""
     if isinstance(visa_periods, (str, bytes)) or not isinstance(visa_periods, Iterable):
         raise ValueError(
             f"visa_periods must be a list of periods shaped like "
@@ -1161,7 +1169,8 @@ def _normalize_periods(visa_periods: Any) -> list[_Period]:
         sub_status = _pick(raw, "sub_status")
         # A bare "J-1" with "student" recorded as what the person did is the 'J-1 student' the categories ask for.
         said = f"{status} student" if sub_status == "student" and _JQ_STATUS_RE.match(status.lower()) else status
-        out.append(_Period(status=status, start=start, end=end, category=_categorize_status(said, index=index),
+        out.append(_Period(status=status, start=start, end=end,
+                           category=_categorize_status(said, index=index) if categories else None,
                            sub_status=sub_status if isinstance(sub_status, str) else None))
     return out
 
@@ -1184,7 +1193,7 @@ def _union_ordinals(periods: Iterable[_Period], year: int) -> set[int]:
 
 def most_days(visa_periods: Iterable[Any], year: int, first_day: date | None = None) -> int:
     """The most days of ``year`` that the declared periods leave room for, none of them before ``first_day``."""
-    days = _union_ordinals(_normalize_periods(visa_periods), year)
+    days = _union_ordinals(_normalize_periods(visa_periods, categories=False), year)
     return len(days) if first_day is None else sum(day >= first_day.toordinal() for day in days)
 
 
@@ -3204,7 +3213,7 @@ def may_flip_reason(result: ClassificationResult) -> str | None:
 def missing_lookback_years(visa_periods: Iterable[Any], days_by_year: Mapping[Any, int], target_year: int) -> list[int]:
     """The preceding lookback years (target-1 / target-2) a declared period covers but
     ``days_by_year`` lacks — the years classify counts as 0 with a warning."""
-    periods = _normalize_periods(visa_periods)
+    periods = _normalize_periods(visa_periods, categories=False)
     days = _normalize_days(days_by_year)
     return sorted(
         y for y in (target_year - 1, target_year - 2)

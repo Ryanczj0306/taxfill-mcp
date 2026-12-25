@@ -2034,6 +2034,8 @@ def _classified(imm, rf, year: int, **facts):
     opened = residency_profile.open_counts(imm, rf, year, **facts) if result is None else None
     if opened is None:
         return result
+    if len({r.classification_without_election for r in opened.answers}) > 1:
+        return None   # under the election everybody is a resident, and the answer without it stays open
     if len(opened.possible) == 1:
         return next((r for r in opened.answers if not r.definitive), opened.answers[0])
     if "resident" in opened.possible:
@@ -4200,11 +4202,8 @@ def _gate_classification(
     has no such fact). The rule intake's gate shares (residency.certain_nonresident)."""
     if classification != "nonresident" or imm is None or not imm.visa_timeline:
         return classification
-    certain = residency.certain_nonresident(
-        imm.visa_timeline, residency_profile.most_day_counts(imm, rf, year), year, prior_year_resident=prior_year_resident,
-        first_us_entry=imm.first_us_entry.value if imm.first_us_entry is not None else None,
-        documented_days=residency_profile.documented_years(rf),
-    )
+    certain = residency_profile.certain_nonresident(
+        imm, rf, year, residency_profile.most_day_counts(imm, rf, year), prior_year_resident=prior_year_resident)
     return classification if certain else None
 
 

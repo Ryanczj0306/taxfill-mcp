@@ -40,7 +40,7 @@ from datetime import date
 from decimal import Decimal
 from typing import TYPE_CHECKING, Literal, NamedTuple
 
-from taxfill_core import residency_profile
+from taxfill_core import residency, residency_profile
 from taxfill_core.calc import fica_principal_status, irs_round
 from taxfill_core.compute.nonresident import InvestmentIncome, investment_rates
 from taxfill_core.knowledge import (
@@ -558,6 +558,17 @@ def exempt_pay(
                     f"years, for work at a university or another recognized institution ({_article(teacher.article)})."
                     + (" Whoever stays longer loses this for the whole time." if teacher.retroactive_loss else "")))
         years = year + 1 - min((p.start.year for p in _timeline(profile, person) if fica_principal_status(p.status)), default=year)
+        limit = student.compensation_limit if student is not None else None
+        # A J or Q status alone does not say whether it was a student's or a teacher's: the most either of them leaves untaxed.
+        untold = [p for p in studies if residency.category_not_recorded(p.status, p.sub_status)]
+        if untold and teacher is not None and income.wages > (limit or 0) and _within_the_teachers_years(untold, teacher, year):
+            return ExemptPay(income.wages, (
+                f"{by_treaty} the pay of a teacher or researcher who came from there is not taxed for up to {teacher.years} years, for "
+                f"work at a university or another recognized institution ({_article(teacher.article)})."
+                + (" Whoever stays longer loses this for the whole time." if teacher.retroactive_loss else "")
+                + (f" Of the pay of a student or trainee up to ${limit:,} a year is not taxed ({student.compensation_limit_ref})."
+                   if limit else "")
+                + f" Your {untold[0].status} status does not say which of them you were (immigration.visa_timeline)."))
         if (studies or studies_open) and student is not None and student.compensation_limit is not None and (
                 years <= (student.time_limit_taxable_years or years)):
             return ExemptPay(min(pay, student.compensation_limit), (

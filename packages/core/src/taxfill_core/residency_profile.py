@@ -26,6 +26,7 @@ from __future__ import annotations
 
 from bisect import bisect_left
 from datetime import date
+from itertools import product
 from typing import Any, NamedTuple
 
 from taxfill_core import residency
@@ -33,6 +34,7 @@ from taxfill_core.schemas.profile import Answer, Provenance, ResidencyFacts
 
 __all__ = [
     "answered",
+    "certain_nonresident",
     "classify_person",
     "days_by_year",
     "documented_years",
@@ -286,14 +288,52 @@ def _nonresident_whatever_the_status(imm: Any, rf: Any, year: int, **facts: Any)
     return OpenCounts([answer], frozenset({answer.classification})) if answer.classification == "nonresident" else None
 
 
+def _programs(imm: Any) -> list[Any]:
+    """The visa history once for every reading of its J and Q statuses of which nobody recorded whether they were a student's or a
+    teacher's, researcher's or trainee's; empty when there is none, or too many of them.
+
+    The days of a student do not count for five calendar years, those of the others in a year with fewer than two such years
+    among the six before it (IRC 7701(b)(5)(E)). So the first two calendar years are the same for all of them."""
+    periods = list(imm.visa_timeline) if imm is not None else []
+    bare = [i for i, p in enumerate(periods) if residency.category_not_recorded(p.status, p.sub_status)]
+    return [] if not 0 < len(bare) < 5 else [
+        imm.model_copy(update={"visa_timeline": [
+            p.model_copy(update={"status": f"{p.status} {program[i]}"}) if i in program else p for i, p in enumerate(periods)]})
+        for program in (dict(zip(bare, some)) for some in product(("student", "teacher"), repeat=len(bare)))]
+
+
+def _whatever_the_program(imm: Any, rf: Any, year: int, **facts: Any) -> OpenCounts | None:
+    """classify's answers on all of :func:`_programs`, where they are one and the same classification; or None."""
+    answers: list[residency.ClassificationResult] = []
+    possible: set[str] = set()
+    for read in _programs(imm):
+        own = classify_person(read, rf, year, **facts)
+        found = OpenCounts([own], frozenset({own.classification})) if own is not None else open_counts(read, rf, year, **facts)
+        if found is None:
+            return None
+        answers += found.answers
+        possible |= found.possible
+    return OpenCounts(answers, frozenset(possible)) if len(possible) == 1 else None
+
+
+def certain_nonresident(imm: Any, rf: Any, year: int, days: dict[int, int], *, prior_year_resident: bool | None = None) -> bool:
+    """:func:`residency.certain_nonresident` on one person's facts with these day counts, on every reading of the history."""
+    return all(residency.certain_nonresident(
+        read.visa_timeline, days, year, prior_year_resident=prior_year_resident,
+        first_us_entry=imm.first_us_entry.value if answered(imm.first_us_entry) else None,
+        documented_days=documented_years(rf)) for read in _programs(imm) or [imm])
+
+
 def open_counts(imm: Any, rf: Any, year: int, **facts: Any) -> OpenCounts | None:
-    """classify's answers where it lacks nothing but day counts, or where no status changes them
-    (:func:`_nonresident_whatever_the_status`), or None. ``facts`` are :func:`classify_person`'s.
+    """classify's answers where it lacks nothing but day counts, or where no status changes them (:func:`_whatever_the_program`,
+    :func:`_nonresident_whatever_the_status`), or None. ``facts`` are :func:`classify_person`'s.
 
     More days only push towards residency (IRC 7701(b)(3)(A); an exempt year without a day is not used up), so every
     answer lies between the most days that the recorded statuses leave room for and none at all. The third reading is a
     dual-status year where the counts allow one: somebody who came just after January 1, and was here before that on as
     many days as leave the year before a nonresident's."""
+    if (same := _whatever_the_program(imm, rf, year, **facts)) is not None:
+        return same
     missing = missing_day_counts(imm, rf, year) if imm is not None and imm.visa_timeline else []
     if not missing:
         return _nonresident_whatever_the_status(imm, rf, year, **facts)

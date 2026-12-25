@@ -287,11 +287,8 @@ def _certain_nonresident(imm, rf, tax_year: int | None, *, prior_year_resident: 
     if tax_year is None or imm is None or not imm.visa_timeline or rf is None or not rf.days_in_us:
         return False
     days = residency_profile.days_by_year(rf)
-    return bool(days) and residency.certain_nonresident(
-        imm.visa_timeline, days, tax_year, prior_year_resident=prior_year_resident,
-        first_us_entry=imm.first_us_entry.value if _has(imm.first_us_entry) else None,
-        documented_days=residency_profile.documented_years(rf),
-    )
+    return bool(days) and residency_profile.certain_nonresident(
+        imm, rf, tax_year, days, prior_year_resident=prior_year_resident)
 
 
 def _election_in_effect(profile: Profile, tax_year: int | None = None) -> bool:

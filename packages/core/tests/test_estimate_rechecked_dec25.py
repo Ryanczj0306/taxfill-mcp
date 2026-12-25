@@ -7,11 +7,12 @@ from __future__ import annotations
 from datetime import date
 
 import pytest
-from test_estimate_facts_dec23 import US, _amount, _child, _estimate, _figures, _filer, _says, _spouse
+from test_estimate_checked_dec25 import _alien, _alien_spouse, _days, _stay
+from test_estimate_facts_dec23 import US, _amount, _ans, _child, _estimate, _figures, _filer, _says, _spouse
 
-from taxfill_core.estimate import IncomeSnapshot
-from taxfill_core.intake import intake_checklist
-from taxfill_core.schemas.profile import Dependent
+from taxfill_core.estimate import IncomeSnapshot, _classify_residency
+from taxfill_core.intake import _election_unavailable, intake_checklist
+from taxfill_core.schemas.profile import Dependent, ResidencyFacts
 
 AT_WORK = dict(wages=60_000, federal_withholding=6_000)
 
@@ -168,3 +169,76 @@ def test_care_for_a_child_whose_status_is_open_is_in_the_range_both_ways():
     child = _child_of_10(ssn=False, lived=None)
     est = _estimate(_filer("head_of_household", child), 2025, **AT_WORK, dependent_care_expenses=3_000, dependent_care_persons=1)
     assert _figures(est) == (1_975, 3_075, 3_075) and _says(est, "For a dependent that is not recorded", "$1,975")
+
+
+# ── a J or Q status of which nobody said what it was for ─────────────────────
+NO_FICA = dict(box3=0, box4=0, box5=0, box6=0)
+
+
+@pytest.mark.parametrize("status", ["J-1", "J-2", "Q-1", "J-1 student", "J-1 researcher", "J-1 trainee"])
+@pytest.mark.parametrize("year, since, days, owed", [
+    # A student's days do not count for five calendar years, a teacher's or trainee's unless two of the six years before were such
+    # years (IRC 7701(b)(5)(E); Pub. 519 (2025), Teachers and trainees). So nobody is a resident in the first two calendar years.
+    # Form 1040-NR on 60,000, 6,000 withheld. 2025: 5,578.50 + 22% x 11,550 = 8,120. 2022: 4,807.50 + 22% x 18,250 = 8,823.
+    # 2024: 5,426 + 22% x 12,875 = 8,259.
+    (2025, "2024-08-15", dict(y2022=0, y2023=0, y2024=139, y2025=365), 2_120),
+    (2025, "2025-01-15", dict(y2023=0, y2024=0, y2025=182), 2_120),   # near 183 days, and none of them counts
+    (2025, "2024-08-15", dict(y2025=365), 2_120),   # the days of 2024 are not recorded: this input stopped the tool
+    (2025, "2024-08-15", {}, 2_120),
+    (2022, "2022-02-10", dict(y2020=0, y2021=0, y2022=325), 2_823),
+    (2024, "2023-09-01", dict(y2021=0, y2022=0, y2023=122, y2024=366), 2_259),
+])
+def test_the_first_two_years_are_a_nonresidents_whatever_the_program(status, year, since, days, owed):
+    est = _estimate(_alien("Spain", _stay(status, since), days=_days(**days)), year, w2s=[_job(**NO_FICA)])
+    assert _figures(est) == (-owed,) * 3 and est.federal_return == "1040-NR" and est.residency_definitive
+    assert not _says(est, "RESIDENCY")
+
+
+def test_from_the_third_year_on_the_program_decides():
+    # Since August 2023: 2025 is a student's third year, and a researcher's first that counts. 44,250 at 5,075: 925 back.
+    days = _days(y2022=0, y2023=139, y2024=366, y2025=365)
+    figures = [_figures(_estimate(_alien("Spain", _stay(status, "2023-08-15"), days=days), 2025, w2s=[_job(**NO_FICA)]))
+               for status in ("J-1 student", "J-1 researcher", "J-1")]
+    assert figures == [(-2_120,) * 3, (925,) * 3, (-2_120, 925, 925)]
+
+
+def test_two_programs_after_each_other():
+    # 2024 in one program, 2025 in another: still the first two calendar years.
+    stays = _stay("J-1", "2024-08-15", "2025-05-31"), _stay("Q-1", "2025-06-01")
+    est = _estimate(_alien("Spain", *stays, days=_days(y2023=0, y2024=139, y2025=365)), 2025, w2s=[_job(**NO_FICA)])
+    assert _figures(est) == (-2_120,) * 3
+
+
+@pytest.mark.parametrize("status, high", [("J-1", 6_000), ("J-1 researcher", 6_000), ("J-1 student", -1_020), ("J-2", -2_120)])
+def test_the_treaty_of_each_program_is_in_the_range(status, high):
+    # China: Art. 19 leaves all pay of a researcher untaxed for three years, Art. 20(c) 5,000 of a student's: 55,000 at 5,578.50 +
+    # 22% x 6,550 = 7,020. The spouse and children of a visitor have neither.
+    days = _days(y2022=0, y2023=0, y2024=139, y2025=365)
+    est = _estimate(_alien("China", _stay(status, "2024-08-15"), days=days), 2025, w2s=[_job(**NO_FICA)])
+    assert _figures(est) == (-2_120, -2_120, high)
+    assert _says(est, "Art. 19", "Art. 20(c)", "Your J-1 status does not say which of them you were") == (status == "J-1")
+
+
+def test_a_couple_of_two_such_visitors_has_no_joint_return():
+    # IRC 6013(g)(3): neither is a citizen or resident at any time in the year. Intake and estimate say the same.
+    days = _days(y2022=0, y2023=0, y2024=139, y2025=365)
+    couple = _alien("Spain", _stay("J-1", "2024-08-15"), days=days, status=None, spouse=_alien_spouse(_stay("J-2", "2024-08-15"), days=days))
+    est = _estimate(couple, 2025, w2s=[_job(**NO_FICA)])
+    assert _figures(est) == (-2_120,) * 3 and _says(est, "NEITHER spouse is a U.S. citizen or resident")
+    elected = couple.model_copy(update={"residency_facts": days.model_copy(update={"section_6013_election": _ans(True)})})
+    assert _election_unavailable(elected, 2025) and _figures(_estimate(elected, 2025, w2s=[_job(**NO_FICA)])) == (-2_120,) * 3
+
+
+def test_the_choice_of_a_joint_return_does_not_settle_the_program():
+    # Under the election both are residents, and the social security tax of a student still turns on the answer without it.
+    couple = _alien("Spain", _stay("J-1", "2023-08-15"), status="married_filing_jointly", spouse=_spouse(),
+                    days=ResidencyFacts(days_in_us=_days(y2022=0, y2023=139, y2024=366, y2025=365).days_in_us,
+                                        section_6013_election=_ans(True)))
+    assert _estimate(couple, 2025, **AT_WORK).point == 3_054
+    assert _classify_residency(couple, 2025).classification_without_election is None
+
+
+@pytest.mark.parametrize("status", ["OPT", "A-1", "J-1"])
+def test_a_status_that_cannot_be_read_and_no_days_leave_the_residency_open(status):
+    est = _estimate(_alien("Brazil", _stay(status, "2023-08-15")), 2025, w2s=[_job(**NO_FICA)])
+    assert (est.low, est.high) == (-2_120, 925) and _says(est, "RESIDENCY NOT DETERMINED")
