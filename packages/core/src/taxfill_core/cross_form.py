@@ -386,12 +386,43 @@ def _total_on_one_copy(filing: _Filing, form: _Form, rule: _Rule, other: _Form) 
 
 def _foreign_tax_credit(filing: _Filing, form: _Form, rule: _Rule, other: _Form) -> CrossFormCheck | None:
     mine, credit = irs_round(form.amount(rule.line)), irs_round(other.amount(rule.theirs))
-    kept = next((f for f in filing.copies(form) if irs_round(f.amount(rule.line)) == credit != 0), None)
-    if kept and mine not in (0, credit):
-        return _skip(form, rule.text, f"'{kept.key}' has the credit that is on Schedule 3. A second Form 1116 with Part IV is "
-                                      f"right only for the alternative minimum tax; compare its {mine} with Form 6251, line 8, "
-                                      f"yourself")
-    return _total_on_one_copy(filing, form, rule, other)
+    copies = filing.copies(form)
+    kept = next((f for f in copies if irs_round(f.amount(rule.line)) == credit != 0), None)
+    if not mine:
+        return _total_on_one_copy(filing, form, rule, other)
+    if kept is None:
+        check = _as_it_stands(form, rule, other)
+        if any(not f.blank(rule.line) for f in copies if f is not form):
+            check.detail += f". {_ONE_SUMMARY}"
+        return check
+    if kept is form:
+        return None
+    category, line = _category(form)
+    own = irs_round(kept.amount("24"))
+    if (category not in (None, _category(kept)[0]) and _category(kept)[0] and kept.blank(line) and own >= credit
+            and [_category(f)[0] for f in copies].count(category) == 1):
+        check = _hold(form, rule.text, Decimal(mine + credit), Decimal(credit),
+                      f"line {rule.line} of '{kept.key}' and of '{form.key}' together")
+        check.detail += (f". The two forms are for different categories of income, and line {line} of '{kept.key}' leaves the "
+                         f"credit of '{form.key}' out. {_ONE_SUMMARY}")
+        return check
+    if mine == credit:
+        return None
+    return _skip(form, rule.text, f"'{kept.key}' has the credit that is on Schedule 3. {_ONE_SUMMARY}. A second one with Part IV "
+                                  f"is right only for the alternative minimum tax; then compare its {mine} with Form 6251, "
+                                  f"line 8, yourself")
+
+
+_ONE_SUMMARY = "Part IV belongs on one Form 1116 only, the one with the largest line 24, and adds up the credits of all of them"
+# The box for the category of income, and the line of Part IV with its credit.
+_CATEGORIES = {"section_951a": "25", "foreign_branch": "26", "passive": "27", "general": "28", "section_901j": "29",
+               "resourced_by_treaty": "30", "lump_sum": "31"}
+
+
+def _category(form: _Form) -> tuple[str | None, str]:
+    """The one category that is ticked on a Form 1116, and its line in Part IV."""
+    ticked = [(name, line) for name, line in _CATEGORIES.items() if form.says(f"category.{name}")]
+    return ticked[0] if len(ticked) == 1 else (None, "")
 
 
 def _part_two_of_2441(filing: _Filing, form: _Form, rule: _Rule, other: _Form) -> CrossFormCheck | None:

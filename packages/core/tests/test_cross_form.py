@@ -213,6 +213,36 @@ def test_forms_1116_are_summed_up_on_one_of_them(year):
 
 
 @pytest.mark.parametrize("year", YEARS)
+def test_the_credit_of_another_category_is_not_lost(year):
+    """1,200 for general income and 300 for passive income, each with a Part IV of its own: the credit is 1,500."""
+    general, passive = {"category.general": True, "24": 1200}, {"category.passive": True, "24": 300}
+
+    def results(first, second, credit, *more):
+        forms = {"f1116": first, "f1116__2": second, "sched_3": {"1": credit}}
+        forms |= {f"f1116__{number}": lines for number, lines in enumerate(more, 3)}
+        return [_check(year, forms, key, "35 ==") for key in forms if key != "sched_3"]
+
+    apart = ({**general, "28": 1200, "32": 1200, "35": 1200}, {**passive, "27": 300, "32": 300, "35": 300})
+    larger, lost = results(*apart, 1200)
+    assert (larger.status, lost.status, lost.lhs, lost.rhs) == ("PASS", "FAIL", 1500, 1200)
+    assert "different categories" in lost.detail and "line 27 of 'f1116'" in lost.detail and "6251" not in lost.detail
+    # The same two forms with the smaller credit, or with the right credit and no summary.
+    assert [c.status for c in results(*apart, 300)] == ["FAIL", "PASS"]
+    unsummed = results(*apart, 1500)
+    assert [c.status for c in unsummed] == ["FAIL", "FAIL"] and "Part IV belongs on one Form 1116 only" in unsummed[0].detail
+    summary = {**general, "27": 300, "28": 1200, "32": 1500, "35": 1500}
+    assert [c.status for c in results(summary, passive, 1500)] == ["PASS", "SKIPPED"]
+    # Two equal credits do not hide each other.
+    equal = ({**general, "28": 1200, "35": 1200}, {**passive, "24": 1200, "27": 1200, "35": 1200})
+    assert [c.status for c in results(*equal, 1200)] == ["PASS", "FAIL"]
+    # The forms for the alternative minimum tax repeat the categories.
+    minimum_tax = ({**general, "24": 1100, "27": 280, "28": 1100, "35": 1380}, {**passive, "24": 280})
+    assert [c.status for c in results(summary, passive, 1500, *minimum_tax)] == ["PASS", "SKIPPED", "SKIPPED", "SKIPPED"]
+    alone = ({**general, "28": 1200, "35": 1200}, {**general, "28": 1100, "35": 1100})
+    assert [c.status for c in results(*alone, 1200)] == ["PASS", "SKIPPED"]
+
+
+@pytest.mark.parametrize("year", YEARS)
 def test_a_second_student_has_page_two_only(year):
     """Two students with 4,000 of costs each: 2 x 2,500 = 5,000, of which 40% (2,000) is refundable and 3,000 is not."""
     first = {"1": 5000, "7": 5000, "8": 2000, "9": 3000, "19": 3000, "30": 2500}
