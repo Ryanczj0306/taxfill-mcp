@@ -954,7 +954,7 @@ Rules
   | Code | Params |
   |---|---|
   | `state_tax_limit`, `state_tax_limit_old` | `limit`; the second also `old`, the limit of the years before that the return used |
-  | `state_tax_limit_reduced` | `limit` = `full` less `cut`; `cut` = `percent` of `over`, and `over` = `income` less `threshold`; never below `lowest`; `half`: a separate return, half of it |
+  | `state_tax_limit_reduced` | `limit` = `full` less `cut`; `cut` = `percent` of `over`, and `over` = `income` less `threshold`; never below `lowest`; `half`: a married person without a joint return, half of it |
   | `itemized_over_state_tax_limit` | `limit`; `itemized`: what the return itemizes with that limit; `expected`: the standard deduction, which is larger; `half`: the limit of a married person without a joint return |
   | `standard_deduction_larger`; `itemized_deduction_larger` | `itemized`; `standard`: what the return has, and `expected` |
   | `preferential_rates_not_used` | `expected`, `kinds` (`qualified_dividends`, `long_term_gain`) |

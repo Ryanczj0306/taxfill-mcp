@@ -744,7 +744,7 @@ person checks, signs and files.
   (IRC 63(c)(6)(A)). It now names the answer or the filing status behind the difference. The figures were right.
   Where a return itemizes more state and local tax than counts, and the standard deduction is larger with the limit, the limit is named:
   $28,000 of property tax and $90,000 of wages of a married head of household, for example. Before, a smaller deduction seemed to
-  take the place of a larger one without a cause.
+  take the place of a larger one without a cause. The sentence about half of the limit names married heads of household too.
 - **Child care for a child who is no citizen, national or tax resident no longer stops the return.** Such costs bring no credit, and
   since the check of the family questions they are not counted ($4,775 back on $60,000 of wages with $3,000 of care for another
   child, $5,375 before). Who paid for nobody else was told that the person is not on the list. Now the return is worked out with a

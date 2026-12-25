@@ -150,7 +150,7 @@ REASON_CODES = frozenset({
     "state_tax_limit",          # params: limit; Schedule A line 5e (Form 1040-NR: 1b) is the smaller of the line before and that
     "state_tax_limit_old",      # params: limit, old; the return has the limit of the years up to 2024
     "state_tax_limit_reduced",  # params: limit = full - percent of (income - threshold), not below lowest, and with half
-                                # (a separate return) half of that; also over = income - threshold and cut = percent of it
+                                # (a married person without a joint return) half of that; also over = income - threshold and cut = percent of it
     "no_standard_deduction_split_year",
     "no_standard_deduction_nonresident",
     "arithmetic",               # params: expected, relation; the return's own lines do not add up to it

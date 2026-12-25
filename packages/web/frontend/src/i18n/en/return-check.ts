@@ -286,7 +286,7 @@ export const returnCheck = {
     "The return stops the deduction for state and local tax at {old}, the limit of earlier years. For this return it is {limit}.",
   "diff.state_tax_limit_reduced":
     "The limit for state and local tax is {full}, and a high income lowers it. Your income of {income} is {over} above {threshold}. {percent}% of that is {cut}, so the limit here is {limit}. It never falls below {lowest}.",
-  "diff.state_tax_limit_reduced.half": "On a separate return, half of the reduced limit counts.",
+  "diff.state_tax_limit_reduced.half": "Someone married who files without the spouse gets half of the reduced limit, also as Head of household.",
   "diff.treaty_amount_differs":
     "By your answers, the treaty leaves {expected} of your pay untaxed. The return has another amount.",
   "diff.treaty_amount_not_claimed":

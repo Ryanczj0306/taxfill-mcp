@@ -120,6 +120,14 @@ test("where the law and the words of a form differ for a married head of househo
   }
 });
 
+test("half of a limit is also for a head of household who is married", () => {
+  // "A separate return includes a return claiming married filing separately, single, or head of household": Pub. 501 (2025), p. 8.
+  for (const code of ["state_tax_limit_reduced", "itemized_over_state_tax_limit"]) {
+    expect(texts[`diff.${code}.half`], code).toMatch(/married.*Head of household/);
+    expect(chinese[`diff.${code}.half`], code).toMatch(/已婚.*户主/);
+  }
+});
+
 test("time at home is counted from a birth or a placement and until a death", () => {
   // "or if the person was an eligible foster child placed with you during 2025 ... more than half the time since the person was
   // adopted or placed with you": Instructions for Form 1040 (2025), p. 21, and pp. 15 and 43.

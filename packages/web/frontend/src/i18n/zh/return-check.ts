@@ -243,7 +243,7 @@ export const returnCheck: Record<keyof typeof english, string> = {
   "diff.state_tax_limit_old": "报税表把州税和地方税的扣除算到 {old} 为止，那是以前的上限。这份报税表的上限是 {limit}。",
   "diff.state_tax_limit_reduced":
     "州税和地方税的扣除上限是 {full}，收入高时会降低。你的收入是 {income}，比 {threshold} 多 {over}。其中的 {percent}% 是 {cut}，所以这里的上限是 {limit}。它最低不会少于 {lowest}。",
-  "diff.state_tax_limit_reduced.half": "夫妻分报时，只能用降低后的上限的一半。",
+  "diff.state_tax_limit_reduced.half": "已婚而没有合报的人，只能用降低后的上限的一半，用“户主”身份的人也一样。",
   "diff.treaty_amount_differs": "按你的回答，税收协定可以让 {expected} 的工资免税。报税表上是另一个数字。",
   "diff.treaty_amount_not_claimed": "报税表按税收协定让 {amount} 免税。这里的数字没有用协定，因为你的回答里没有申请它。",
   "diff.treaty_amount_not_covered": "报税表按税收协定让 {amount} 免税。TaxFill 不计算这种申请，所以这里把它算作要交税。这并不表示报税表上的申请有错。",
