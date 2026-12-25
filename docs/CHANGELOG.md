@@ -330,9 +330,11 @@ person checks, signs and files.
     needs no choice if both of you were residents all year, and what settles it. A spouse recorded only as no U.S. person, same
     pay: 3,054 back, now 925, in a range from 2,120 owed (if the spouse itemizes) to 3,054 back.
   - *Married to a nonresident, the choice declined.* Without the choice a citizen or resident with a home for a child is head of
-    household, and that is now the estimate; the separate return is the low end. It is also the estimate where the spouse's
-    residency is not recorded, because the declined choice already counts the spouse as a nonresident, and where nobody recorded
-    your own status either (75,000 of pay, 7,000 withheld, a child: 1,245 back, now 3,375). 60,000 of pay, 6,000
+    household, and that is now the estimate; the separate return is the low end. It is also the estimate where the spouse is
+    recorded as no U.S. person and nothing more about their residency, because the declined choice already counts such a spouse as a
+    nonresident, and where nobody recorded your own status either (75,000 of pay, 7,000 withheld, a child: 1,245 back, now 3,375).
+    Where only the spouse's name is recorded, the joint return stays (4,454 back), and a sentence now says what a nonresident
+    spouse would change (Pub. 519 (2025), chapter 1). 60,000 of pay, 6,000
     withheld, a child of 7: 3,125 back, now 4,175; 90,000 of pay, 9,000 withheld: 55 owed, now 3,422 back (IRC 2(b)(2)(B)). A
     status you confirmed stays.
   - *A spouse without a recorded number.* The answer asks for the Social Security number or ITIN first. An ITIN (Form W-7) is only

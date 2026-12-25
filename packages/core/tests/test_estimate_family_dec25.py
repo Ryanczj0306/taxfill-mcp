@@ -12,7 +12,7 @@ from test_estimate_checked_dec25 import NO_TREATY, _alien, _days, _stay
 from test_estimate_facts_dec23 import SUPPORTED, US, _amount, _ans, _child, _estimate, _figures, _filer, _says, _spouse
 
 from taxfill_core.estimate import IncomeSnapshot
-from taxfill_core.schemas.profile import Dependent
+from taxfill_core.schemas.profile import Dependent, ResidencyFacts, Spouse
 
 AT_WORK = dict(wages=60_000, federal_withholding=6_000)
 HOME = {"lived_with_you": True, "is_us_citizen_national_or_resident": True}
@@ -269,6 +269,25 @@ def test_the_age_of_a_spouse_who_died_in_the_year(born, died, point):
     profile = _filer("married_filing_jointly", spouse=_spouse(born), marital_status="widowed", spouse_death_year=2025)
     est = _estimate(profile, 2025, **AT_WORK)
     assert (est.low, est.high) == ((3_054, 3_907) if born == "1960-12-20" else (3_907, 3_907))
+
+
+def test_a_declined_choice_beside_a_spouse_of_whom_only_the_name_is_recorded():
+    # Pub. 519 (2025), chapter 1, Nonresident Spouse Treated as a Resident: the choice is for a couple with a nonresident in it. The
+    # no alone does not make one, so the joint return stays: 75,000 - 31,500 = 43,500 (row 43,500-43,550) at 4,746 of 7,000, and
+    # 2,200. With a nonresident spouse there is none: 51,375 (row 51,350-51,400) at 5,825 as head of household.
+    def estimate(status=None, choice=False, **spouse):
+        profile = _filer(status, _kid(), spouse=Spouse(name=_ans("Sam Test"), **spouse), paid_home_cost=True)
+        facts = ResidencyFacts(section_6013_election=_ans(choice)) if choice is not None else None
+        return _estimate(profile.model_copy(update={"residency_facts": facts}), 2025, wages=75_000, federal_withholding=7_000)
+    for status in (None, "married_filing_jointly"):
+        est = estimate(status)
+        assert (est.point, est.filing_status_used) == (4_454, "married_filing_jointly")
+        other = "$3,375 as head of household" if status is None else "$1,245 as married filing separately"
+        assert _says(est, "section_6013_election", "household.spouse.us_person", other)
+    assert (estimate(us_person=_ans(False)).point, estimate(us_person=_ans(False)).filing_status_used) == (3_375, HOH)
+    # Nothing is open with a spouse recorded as a U.S. person, without the no, or on a separate return.
+    for est in (estimate(us_person=_ans(True)), estimate(choice=None), estimate("married_filing_separately")):
+        assert not _says(est, "Whether your spouse was one is not recorded")
 
 
 def test_six_months_apart_are_enough():

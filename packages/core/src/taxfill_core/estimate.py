@@ -149,7 +149,7 @@ from taxfill_core.knowledge import (
     provisional_marker,
 )
 from taxfill_core.schedule_a import salt_limit
-from taxfill_core.schemas.profile import Profile
+from taxfill_core.schemas.profile import Answer, Profile, Provenance, Spouse
 
 __all__ = [
     "IncomeSnapshot",
@@ -6823,6 +6823,7 @@ def estimate_refund(
         the composition for the primary status, assumptions, what-would-change-it,
         and the calc citations behind the numbers.
     """
+    entered = income  # as given: the steps below fill it in
     # Classify residency once and thread it into both status selection and the roadmap
     # (H1): a confirmed nonresident alien files 1040-NR, which cannot use MFJ/HOH.
     # P-018: the §6013(g)/(h) election is RESIDENCY — "you and your spouse are treated
@@ -7655,6 +7656,19 @@ def estimate_refund(
     widowed_note = _widowed_note(
         profile, year, priced, by_choice=election or election_candidate or spouse_direction is not None,
         split=spouse_split)
+    # The choice of a joint return with a nonresident spouse is declined, and nobody recorded that there is one.
+    declined_note: str | None = None
+    spouse = profile.household.spouse if profile.household is not None else None
+    if (married and state.declined and primary == _MFJ and not state.nonresident_in_couple
+            and (spouse is None or spouse.us_person is None) and _spouse_own_classification(profile, year) is None):
+        foreign = (spouse or Spouse()).model_copy(update={"us_person": Answer(value=False, provenance=Provenance.computed())})
+        other = estimate_refund(profile.model_copy(update={"household": profile.household.model_copy(update={"spouse": foreign})}),
+                                year, entered, knowledge_dir=knowledge_dir, today=today)
+        declined_note = (
+            "You recorded that you do not choose a joint return with a nonresident alien spouse (residency_facts.section_6013_election: "
+            "no). Whether your spouse was one is not recorded (household.spouse.us_person), and this estimate takes it that they were a "
+            "U.S. citizen or resident. If your spouse was a nonresident alien at any time in the year, there is no joint return without "
+            f"that choice (IRC 6013(a)(1)): the estimate then comes to {_phrase(other.point)} as {other.filing_status_used.replace('_', ' ')}.")
     # A married filer who can be head of household, and has recorded no status (then it is in the range) or a separate return.
     head_note: str | None = None
     if married and not election and not nonresident and not dual and _can_be_head(profile, year, hoh_spouse_nra):
@@ -7682,7 +7696,7 @@ def estimate_refund(
     if contradicted:
         conflict_note = _head_contradicted_note(year, primary, priced.get("head_of_household"))
     assumptions[:0] = [conflict_note] * (conflict_note is not None)
-    assumptions.extend(note for note in (unmarried_note, widowed_note, head_note) if note is not None)
+    assumptions.extend(note for note in (unmarried_note, widowed_note, declined_note, head_note) if note is not None)
     # Pay without a word on the tax that was taken from it is no pay without withholding.
     untold = [whose for whose, snap in (("your", income), ("your spouse's", income.spouse if spouse_split else None))
               if snap is not None and _withholding_missing(snap)]
@@ -9237,7 +9251,7 @@ def estimate_refund(
     if pending:
         kinds = ", ".join(sorted({d.kind for d in pending}))
         changes.append(f"You have unconfirmed or missing documents ({kinds}); what they show can change this estimate.")
-    changes.extend(note for note in (citizen_note, unmarried_note, widowed_note, head_note, aotc_note) if note is not None)
+    changes.extend(note for note in (citizen_note, unmarried_note, widowed_note, declined_note, head_note, aotc_note) if note is not None)
     figure = {s: {ln.slot: ln.amount for ln in outcomes[s].lines} for s in priced}
     own_claim = view.facts(primary).claim
     education = load_knowledge("federal", year, base_dir=knowledge_dir).tax.education_credits
