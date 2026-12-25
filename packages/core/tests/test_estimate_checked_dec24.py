@@ -635,3 +635,40 @@ def test_a_roth_payment_in_other_years_and_on_two_returns():
 def test_a_roth_payment_that_the_form_settles_is_not_open(item):
     est = _estimate(_filer("single"), 2025, wages=40_000, federal_withholding=3_000, retirement_distributions=[item])
     assert est.low == est.high and not _says(est, ROTH) and "Form 8606" not in _forms(est)
+
+
+# ── Marketplace insurance and an income below the poverty line ───────────────
+# Instructions for Form 8962, line 5: below 100% of the poverty line there is a credit if "The Marketplace estimated at the time
+# of enrollment that your household income would be at least 100%" and advance payments were made, or until 2025 for an "Alien
+# lawfully present in the United States" who is not eligible for Medicaid. Otherwise "you are not eligible to take the PTC".
+@pytest.mark.parametrize("year, wages, withheld, plan, with_credit, without", [
+    # 2026: 14,000 is 89% of 15,650. EIC 422. Credit: 7,200 less 2.1% of 14,000 = 6,906, so 1,906 besides the 5,000 paid in
+    # advance: 300 + 422 + 1,906. Without it all 5,000 go back: 300 + 422 - 5,000.
+    (2026, 14_000, 300, (7_000, 7_200, 5_000), 2_628, -4_278),
+    # 2025: EIC 389, the credit 7,000, so 2,000 more. Table 5, under 200%: no more than 375 goes back.
+    (2025, 14_000, 300, (7_000, 7_200, 5_000), 2_689, 314),
+    # 2024: 12,000 is 82% of 14,580. EIC 502. 100 + 502 + 3,000, or 100 + 502 - 375.
+    (2024, 12_000, 100, (6_000, 6_200, 3_000), 3_602, 227),
+])
+def test_below_the_poverty_line_the_range_holds_the_return_without_the_premium_credit(
+    year, wages, withheld, plan, with_credit, without,
+):
+    premiums, slcsp, advance = plan
+    est = _estimate(_filer("single"), year, wages=wages, federal_withholding=withheld, aca_premiums=premiums, aca_slcsp=slcsp,
+                    aca_aptc=advance)
+    assert _figures(est) == (without, with_credit, with_credit)
+    assert _says(est, "expected an income of at least 100%", f"the result is ${with_credit - without:,} lower")
+
+
+def test_below_the_poverty_line_somebody_without_citizenship_can_have_the_credit():
+    # No advance payments, 14,000 of wages, 300 withheld, EIC 389. The credit would be the whole 7,000.
+    plan = dict(wages=14_000, federal_withholding=300, aca_premiums=7_000, aca_slcsp=7_200)
+    card = {"lpr_start": date(2023, 3, 3)}
+    est = _estimate(_filer("single", me=card), 2025, **plan)
+    assert _figures(est) == (689, 689, 7_689) and _says(est, "cannot get Medicaid because of their immigration status", "$7,000 higher")
+    # A student on Form 1040-NR: 14,000, tax 1,192.50 + 12% x 2,100 = 1,444.50, so 1,445. 300 withheld.
+    est = estimate_refund(nonresident("Brazil"), 2025, IncomeSnapshot(**plan))
+    assert _figures(est) == (-1_145, -1_145, 5_855)
+    # The exception ended with 2025 (P.L. 119-21, sec. 71302), and it never was one for citizens. EIC of 2026: 422.
+    assert _figures(_estimate(_filer("single", me=card), 2026, **plan)) == (722,) * 3
+    assert _figures(_estimate(_filer("single"), 2025, **plan)) == (689,) * 3

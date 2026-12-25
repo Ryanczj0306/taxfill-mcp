@@ -984,20 +984,20 @@ def test_spouse_snapshot_without_confirmed_marriage_is_loudly_disclosed():
 
 
 def test_estimate_surfaces_below_100_fpl_ptc_caveats():
-    # Below-100%-FPL 1095-A filer, no APTC: no PTC line (the safe harbor cannot
+    # Below-100%-FPL 1095-A filer, no APTC: no PTC line (the estimated-income rule cannot
     # apply) and the eligibility caveat is an assumption, not buried in calc work.
     income = IncomeSnapshot(wages=13_000, aca_premiums=6_000, aca_slcsp=5_000, aca_aptc=0)
     est = estimate_refund(_single(), 2023, income)
     labels = _labels(est)
     assert "Less: net premium tax credit (Form 8962)" not in labels
-    assert any("below 100%" in a and "safe harbor" in a for a in est.assumptions)
-    # With APTC the credit is computed (safe-harbor assumption) and disclosed as such.
+    assert any("below 100%" in a and "no advance payments" in a for a in est.assumptions)
+    # With APTC the credit is computed (on the Marketplace's own estimate) and disclosed as such.
     income2 = IncomeSnapshot(wages=13_000, aca_premiums=6_000, aca_slcsp=5_000, aca_aptc=3_000)
     est2 = estimate_refund(_single(), 2023, income2)
     res = ptc_annual(13_000, 1, 6_000, 5_000, 3_000, filing_status="single", year=2023)
     assert res.net_ptc > 0
     assert _labels(est2)["Less: net premium tax credit (Form 8962)"] == -res.net_ptc
-    assert any("below 100%" in a and "safe harbor" in a for a in est2.assumptions)
+    assert any("below 100%" in a and "it expected an income of at least 100%" in a for a in est2.assumptions)
 
 
 # ---------------------------------------------------------------------------

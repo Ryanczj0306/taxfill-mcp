@@ -75,6 +75,7 @@ class FilerFacts(NamedTuple):
     child_ssns: bool = False  # every dependent for whom that is not recorded has a Social Security number valid for work
     home: str | None = None  # whose federal poverty line the premium tax credit takes: alaska, hawaii, other; None: no home recorded
     apart: bool | None = False  # a child at home and the spouse not: unmarried wherever section 7703 decides; None: not recorded
+    immigrant: bool = False  # recorded as no U.S. citizen: below the poverty line the premium tax credit had an exception
     care_persons: int | None = None  # how many qualifying persons for care the profile leaves; None: it speaks against nobody
 
     def has_child(self, year: int) -> bool:
@@ -290,7 +291,8 @@ class FilerView:
         filers = self.people if status == _JOINT else (self.people[spouse],)
         claimable = _value(self.people[spouse], "claimed_as_dependent") is True and status != _JOINT
         facts = FilerFacts(claim=CLAIMABLE if claimable else NOBODY, blind=sum(_value(p, "blind") is True for p in filers),
-                           home=poverty_line_of(homes(self.profile, self.year)), care_persons=self.care_persons)
+                           home=poverty_line_of(homes(self.profile, self.year)), care_persons=self.care_persons,
+                           immigrant=any(_value(p, "us_person") is False or _value(p, "lpr_start") for p in filers))
         if spouse or not self.listed:   # the dependents are on your return
             return facts
         counted, at_home = ([on or on is None and open_too for on in found]

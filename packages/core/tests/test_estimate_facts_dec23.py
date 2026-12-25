@@ -534,10 +534,11 @@ def test_advance_payments_are_repaid_as_the_year_has_it(year, status, wages, rep
 
 def test_an_income_below_the_poverty_line_names_the_exceptions_of_its_year():
     # Instructions for Form 8962: until 2025 an exception for lawfully present aliens, ended by P.L. 119-21, sec. 71302(b).
-    for year, words in ((2025, "no exception (safe harbor / lawfully-present immigrant)"), (2026, "ended with 2025")):
-        assert _says(_estimate(_filer("single"), year, wages=12_000, **INSURED), "below 100%", words)
+    for year in (2025, 2026):
+        est = _estimate(_filer("single"), year, wages=12_000, **INSURED)
+        assert _says(est, "below 100%", "at least 100%") and _says(est, "immigration status") == (year == 2025)
         est = _estimate(_filer("single"), year, wages=12_000, **INSURED | {"aca_aptc": 0})
-        assert _says(est, "below 100%", "is $0") and _says(est, "lawfully-present") == (year == 2025)
+        assert _says(est, "below 100%", "is $0") and _says(est, "immigration status") == (year == 2025)
 
 
 def test_a_year_without_the_figures_of_form_8962_says_so_of_itself_only():

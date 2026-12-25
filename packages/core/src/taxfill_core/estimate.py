@@ -3638,6 +3638,15 @@ def _overwithheld_notes(
 # A fact that nobody recorded and that moves the result: what this estimate takes for it, the effect of the other answer
 # ({by}), and the field that settles it. The keys are those of BottomLineResult.open_facts.
 _OPEN_FACTS = {
+    "ptc_expected":
+        "Your household income is below 100% of the federal poverty line. A premium tax credit then needs this: when the "
+        "Marketplace granted the advance payments, it expected an income of at least 100% of that line, and you had told it what "
+        "you knew{ptc_alien}. That is usual with advance payments, so this estimate counts the credit. If it is not so, the result "
+        "is {by}. The Marketplace's eligibility notice shows the income it expected.",
+    "ptc_immigrant":
+        "Your household income is below 100% of the federal poverty line, and you had no advance payments for your Marketplace "
+        "insurance. Then there is a premium tax credit only for people who are lawfully here without U.S. citizenship and cannot "
+        "get Medicaid because of their immigration status. This estimate counts none. If that is your case, the result is {by}.",
     "roth_basis":
         "Your Form 1099-R shows money from a Roth IRA and leaves open how much of it is taxed. This estimate taxes all of it. What "
         "you paid into Roth IRAs yourself comes out first and is not taxed (Form 8606, Part III). After age 59 1/2 nothing is "
@@ -5599,24 +5608,28 @@ def _price(
         household_size = 1 + (1 if status == _MFJ else 0) + (len(deps) if facts.claim < CLAIMABLE else 0)
         if facts.home is None:
             open_facts.add("home")
-        ptc_res = ptc_annual(
-            household_income,
-            household_size,
-            premiums,
-            slcsp,
-            income.aca_aptc,
-            filing_status=sep_status,
-            year=year,
-            state=facts.home or ("alaska" if "home" in other_way else "other"),
-            knowledge_dir=knowledge_dir,
-        )
+        form_8962 = partial(
+            ptc_annual, household_income, household_size, annual_aptc=income.aca_aptc, filing_status=sep_status, year=year,
+            state=facts.home or ("alaska" if "home" in other_way else "other"), knowledge_dir=knowledge_dir)
+        ptc_res = form_8962(annual_premiums=premiums, annual_slcsp=slcsp)
+        # Below 100% of the poverty line there is a credit only by an exception (Instructions for Form 8962, line 5): advance
+        # payments made on an expected income of at least 100%, or, until 2025, an immigrant's want of Medicaid.
+        below_line = ptc_res.fpl_pct < 100
+        if below_line and ptc_res.ptc:
+            open_facts.add("ptc_expected")
+            if "ptc_expected" in other_way:
+                ptc_res = form_8962(annual_premiums=0, annual_slcsp=0)
         if married_7703 and notes is not None:
             notes.add("m7703_ptc")
         citations.append(ptc_res.citation)
         net_ptc, ptc_repayment = ptc_res.net_ptc, ptc_res.repayment
-        if notes is not None and ptc_res.fpl_pct < 100:
-            # Below-100%-FPL applicable-taxpayer floor — surfaced as an assumption upstream.
-            notes.add("ptc_below_100_fpl_with_aptc" if income.aca_aptc > 0 else "ptc_below_100_fpl_no_aptc")
+        if below_line and not income.aca_aptc and sep_status != _MFS:
+            if facts.immigrant and year < 2026:
+                open_facts.add("ptc_immigrant")
+                if "ptc_immigrant" in other_way:
+                    net_ptc = max(0, min(irs_round(premiums), irs_round(slcsp) - ptc_res.contribution))
+            elif notes is not None:
+                notes.add("ptc_below_100_fpl_no_aptc")
         if notes is not None and ptc_repayment and not pack_tax.ptc.repayment_limitation:
             notes.add("aptc_repaid_in_full" if ptc_res.contribution is not None else "ptc_above_400_fpl")
         if ptc_repayment:
@@ -7563,8 +7576,10 @@ def estimate_refund(
         f"also a full-time student" if aotc_age is None else
         parent if aotc_age < 18 else f"{support} and {parent}" if aotc_age == 18 else
         f"you were a full-time student, {support}, and {parent}")
+    ptc_alien = ("; or you are lawfully here without U.S. citizenship and cannot get Medicaid because of your immigration status"
+                 if year < 2026 else "")
     open_notes = [
-        _OPEN_FACTS[f].format(by=f"${abs(by):,} {'lower' if by < 0 else 'higher'}", whom=whom, born=born_words,
+        _OPEN_FACTS[f].format(ptc_alien=ptc_alien, by=f"${abs(by):,} {'lower' if by < 0 else 'higher'}", whom=whom, born=born_words,
                               birth_year=year - 64, number=number, aotc_if=aotc_if, year=year) for f, by in open_facts.items()]
     assumptions.extend(open_notes)
     if income.spouse is not None and not spouse_split:
@@ -8076,18 +8091,10 @@ def estimate_refund(
         )
     if "ptc_below_100_fpl_no_aptc" in notes:
         assumptions.append(
-            "Household income is below 100% of the federal poverty line and no advance PTC was paid, "
-            "so the estimated-income safe harbor cannot apply — the premium tax credit is $0"
-            + (" (the lawfully-present-immigrant exception is not modeled)." if year < 2026 else ".")
-        )
-    if "ptc_below_100_fpl_with_aptc" in notes:
-        assumptions.append(
-            "Household income is below 100% of the federal poverty line: the premium tax credit was "
-            "still computed assuming the estimated-income safe harbor applies (APTC was paid based on "
-            "a projected income of at least 100% FPL); if "
-            + ("no exception (safe harbor / lawfully-present immigrant) applies" if year < 2026 else
-               "it does not apply (the exception for lawfully present immigrants ended with 2025, P.L. 119-21, sec. 71302)")
-            + ", the PTC is $0 and the APTC repayment could grow."
+            "Your household income is below 100% of the federal poverty line, and you had no advance payments for your Marketplace "
+            "insurance, so the premium tax credit is $0."
+            + (" There is one exception, which is not in this estimate: people who are lawfully here without U.S. citizenship "
+               "and cannot get Medicaid because of their immigration status have the credit." if year < 2026 else "")
         )
     if nonresident and (
         income.aotc_qualified_expenses
