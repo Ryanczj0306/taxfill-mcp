@@ -617,6 +617,9 @@ Rules
   `sales_not_covered {documents}`, `schedule_b_not_covered`, `separated_spouse_care_not_covered`,
   `spouse_not_resident_all_year`, `student_or_disabled_spouse_not_covered {person}`, `tips_beyond_box_7_not_covered
   {person}`, `tips_over_wage_base_not_covered {person}`, `too_many_payers_not_covered`, `unlisted_child_not_covered`.
+- **Employer stock**: with sales, `sold_employer_stock`, and after a yes `stock_pay_not_in_cost` of each Form 1099-B, kept under
+  `"<document id>.stock_pay_not_in_cost"`: the pay on Form W-2 that box 1e leaves out. An answer in words that another program
+  stored in `employer_stock_sales` settles the first.
 - **People on the list** (`compute/people.py`): each is a qualifying child, a qualifying relative or no dependent, by the tests of
   the Instructions for Form 1040 (2025), pp. 17-21. The tests are asked one by one, and only of those whom they can concern. Who
   fails one is left out with the note `not_a_dependent {person, question}`; the rows of the form number the rest, so row 1 of

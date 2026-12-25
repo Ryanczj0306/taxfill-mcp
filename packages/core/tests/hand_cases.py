@@ -67,7 +67,7 @@ _FIRST_FOUR_YEARS = {"american_opportunity_credit_claimed_before": "aotc_claimed
 ORDINARY = {
     "eic_child_of_another": False, "eic_disallowed_before": False, "ssn_valid_for_work": True, "worked_outside_us": False,
     "community_property_state": False, "spouse_no_income_not_filing": False, "credits_disallowed_before": False,
-    "interest_adjustments": False, "dividend_adjustments": False, "sales_adjustments": False, "foreign_trust": False,
+    "interest_adjustments": False, "dividend_adjustments": False, "sales_adjustments": False, "sold_employer_stock": False, "foreign_trust": False,
     "married_at_year_end": False, "charity_not_cash": 0, "charity_not_public": 0, "mortgage_insurance_premiums": 0,
     "child_care": False, "care_paid_to_family": 0, "eic_other_has_to_file": True, "claimed_as_dependent": False, "education_books": 0, "eligible_school": True,
     "interest_from_bank_deposits": True, "main_home_in_us": True, "spouse_itemizes": False, "treaty_exemption": "do_not_claim",

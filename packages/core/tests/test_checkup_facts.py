@@ -568,7 +568,7 @@ def test_dividends_taxed_like_wages():
     assert causes(head)["f1040.16"] == [("filing_status_differs", {"filed": "head_of_household", "expected": "single"})]
     # A gain of 5,000 on shares held for years counts the same way: 78,250, middle 78,275: 5,578.50 + 22% x 29,800 = 12,134.50
     # -> 12,135. With 5,000 at 15%: 73,250, middle 73,275: 5,578.50 + 22% x 24,800 = 11,034.50 -> 11,035, and 750: 11,785.
-    given = common.facts(common.w2("89000", "12500"), common.sale(5000), sales_adjustments=False)
+    given = common.facts(common.w2("89000", "12500"), common.sale(5000), sales_adjustments=False, sold_employer_stock=False)
     gain = run(sent_with(given, f1040={"16": 12135}), given)
     assert causes(gain)["f1040.16"] == [("preferential_rates_not_used", {"expected": 11785, "kinds": ["long_term_gain"]})]
 

@@ -137,6 +137,7 @@ ANSWERS = frozenset({
     "itemizable_items", "itemized_amounts", *PAYMENTS, *PAYMENTS.values(), "w2_box14", "full_time_student",
     "treaty_exemption", *(q.id for q in QUESTIONS), "student_arrival_in_time", "ssn_valid_for_work", "main_home_in_us", "eic_child_of_another", "eic_other_has_to_file",
     "eic_disallowed_before", "citizen_or_work_authorized", "citizen_or_qualified_alien", *_OF_THE_CHOICE, *SCHOOL_ANSWERS,
+    "sold_employer_stock", "stock_pay_not_in_cost",
 })
 
 
@@ -488,7 +489,10 @@ def _tax_free(facts: ReturnFacts, row: _Row) -> bool:
 
 
 def _sales(facts: ReturnFacts) -> list[tuple[FactDocument, int, int]]:
-    return [(d, calc.irs_round(money(d, "1d") or 0), calc.irs_round(money(d, "1e") or 0)) for d in _of(facts, "1099-B")]
+    pay = {d.id: facts.answers.get(f"{d.id}.stock_pay_not_in_cost") or 0 for d in _of(facts, "1099-B")
+           if _says(facts, "sold_employer_stock")}
+    return [(d, calc.irs_round(money(d, "1d") or 0), calc.irs_round((money(d, "1e") or 0) + pay.get(d.id, 0)))
+            for d in _of(facts, "1099-B")]
 
 
 def _long_presence(facts: ReturnFacts) -> bool:
@@ -742,6 +746,8 @@ def _check_sales(c: Check) -> None:
     missing = [(d, b) for d in sales for b in ("1d", "1e") if money(d, b) is None]
     for d, name in missing:
         c.need_box(d, name)
+    if not missing and _net_gain(facts) > 0:
+        shared.stock_pay(c, sales)
     if not missing and _net_gain(facts) > 0 and c.need("tax_home_in_us") and len(sales) > 5:
         c.refuse("too_many_sales")  # line 16 has five rows
 
@@ -1089,7 +1095,8 @@ def _gains(s: Sheet, facts: ReturnFacts, entries: dict[str, dict[str, str]]) -> 
     for i, (d, price, cost) in enumerate(_sales(facts), 1):
         row = f"16.row{i}"
         s.put(NEC, f"{row}.d", price, "document", "sum_boxes", [box(d.id, "1d")])
-        s.put(NEC, f"{row}.e", cost, "document", "sum_boxes", [box(d.id, "1e")])
+        told = [answer(f"{d.id}.stock_pay_not_in_cost")] if facts.answers.get(f"{d.id}.stock_pay_not_in_cost") else []
+        s.put(NEC, f"{row}.e", cost, "document", "sum_boxes", [box(d.id, "1e"), *told])
         if price != cost:
             column = "g" if price > cost else "f"
             s.put(NEC, f"{row}.{column}", abs(price - cost), "calculation", "subtract",

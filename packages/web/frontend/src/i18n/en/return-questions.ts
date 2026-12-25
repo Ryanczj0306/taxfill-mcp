@@ -453,9 +453,20 @@ export const returnQuestions = {
   "q.sales_adjustments.name": "Special cases of sales",
   "q.sales_adjustments.prompt": "Is there anything special about the investments you sold?",
   "q.sales_adjustments.help":
-    "Answer yes if the cost on Form 1099-B is wrong, if it is missing and you do not know what you paid, or if you sold employer stock (ESPP, RSU or options), something you were given or inherited, or collectibles. Answer yes too if you traded futures, options on an index or foreign currency contracts (boxes 8 to 11 of Form 1099-B). For ordinary shares and funds you bought yourself, the answer is no.",
+    "Answer yes if the cost on Form 1099-B is wrong, or if it is missing and you do not know what you paid. Also if you sold something you were given or inherited, or collectibles, or if you traded futures, options on an index or foreign currency contracts (boxes 8 to 11 of Form 1099-B). For ordinary shares and funds you bought yourself, and for employer stock, the answer is no: employer stock has a question of its own.",
   "q.sales_adjustments.why":
     "In these cases the gain on the form is often too high or is taxed by other rules, and it has to be worked out by hand.",
+  "q.sold_employer_stock.name": "Shares from the employer",
+  "q.sold_employer_stock.prompt":
+    "Were any of the shares you sold from an employer, such as RSUs, an ESPP or stock options?",
+  "q.sold_employer_stock.why":
+    "A part of their value was already taxed as pay. It counts as a cost, and Form 1099-B often leaves it out.",
+  "q.stock_pay_not_in_cost.name": "Pay that counts as cost",
+  "q.stock_pay_not_in_cost.prompt":
+    "How much of the value of the shares on {document} was taxed as pay on a W-2 and is not in the cost in box 1e?",
+  "q.stock_pay_not_in_cost.help":
+    "For RSUs it is the value of the shares on the day they became yours. For an ESPP or options it is the discount that the W-2 includes. The broker’s extra statement (supplemental information) usually shows it. Enter 0 if box 1e already has it, or if these shares were not from an employer.",
+  "q.stock_pay_not_in_cost.why": "Without it, the same money would be taxed twice.",
   "q.capital_loss_carryover_short.name": "Short-term loss from earlier years",
   "q.capital_loss_carryover_short.prompt":
     "How much short-term loss from selling investments did you carry from last year to {year}?",

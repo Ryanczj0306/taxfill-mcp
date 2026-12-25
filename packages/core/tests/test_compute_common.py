@@ -231,7 +231,7 @@ def test_a_foreign_account_brings_schedule_b_at_any_amount():
 def test_a_loss_over_the_limit():
     # -13,000 with a basis the broker did not report: Form 8949 box E. 3,000 is deducted, 10,000 is left. Taxable 90,000 -
     # 3,000 - 15,750 = 71,250; middle 71,275: 5,578.50 + 22% x 22,800 = 10,594.50 -> 10,595.
-    done = compute_return(facts(w2("90000", "9000"), sale(-13000, reported=False), sales_adjustments=False))
+    done = compute_return(facts(w2("90000", "9000"), sale(-13000, reported=False), sales_adjustments=False, sold_employer_stock=False))
     assert some(done, "f8949", "long_term.2.d", "long_term.2.e", "long_term.2.h") == (7000, 20000, -13000)
     assert done.boxes["f8949"] == ["long_term.box.e"]
     assert some(done, "sched_d", "9.h", "15", "16", "21") == (-13000, -13000, -13000, 3000)
@@ -243,7 +243,7 @@ def test_a_loss_over_the_limit():
 def test_a_gain_against_last_years_loss():
     # Long 9,000 on line 8a, short -2,000 carried in: net capital gain 7,000. Taxable 68,000 + 7,000 - 15,750 = 59,250. On
     # 52,250: 6,415. 7,000 x 15% = 1,050. 7,465.
-    given = {"other_items": ["capital_loss_carryover"], "capital_loss_carryover_short": D(2000), "sales_adjustments": False}
+    given = {"other_items": ["capital_loss_carryover"], "capital_loss_carryover_short": D(2000), "sales_adjustments": False, "sold_employer_stock": False}
     done = compute_return(facts(w2("68000", "6800"), sale(9000), **given, capital_loss_carryover_long=D(0)))
     assert some(done, "sched_d", "6", "7", "8a.h", "15", "16") == (2000, -2000, 9000, 9000, 7000)
     assert some(done, "f1040", "7a", "15", "16") == (7000, 59250, 7465) and "f8949" not in done.forms
@@ -254,7 +254,7 @@ def test_a_gain_against_last_years_loss():
 def test_the_printed_letter_and_the_term():
     # Form 8949: A and B are short-term, D and E long-term. The letter won over the ticked box and moved the tax.
     letter = lambda said, **kw: facts(  # noqa: E731
-        w2("50000"), sale(5000, **kw, applicable_8949_checkbox=said), sales_adjustments=False)
+        w2("50000"), sale(5000, **kw, applicable_8949_checkbox=said), sales_adjustments=False, sold_employer_stock=False)
     for said, kw in (("A", {"long": True}), ("E", {"long": False})):
         assert "facts_contradict" in codes(letter(said, **kw))
     dates_only = letter("A")
@@ -272,7 +272,7 @@ def test_code_x_is_box_b_or_e_by_the_dates():
         return kind, owner, {k: v for k, v in boxes.items() if k not in ("2_long_term", "2_short_term", *(["12"] if long else []))}
 
     def given(document):
-        return facts(w2("50000"), document, sales_adjustments=False)
+        return facts(w2("50000"), document, sales_adjustments=False, sold_employer_stock=False)
 
     for long, box_ in ((True, "long_term.box.e"), (False, "short_term.box.b")):
         done = compute_return(given(unknown(long)))
@@ -289,7 +289,7 @@ def test_code_x_is_box_b_or_e_by_the_dates():
 
 def test_a_wash_sale_goes_on_form_8949():
     # -8,000 with 500 disallowed: -7,500, short term, box A, Schedule D line 1b.
-    done = compute_return(facts(w2("90000", "9000"), sale(-8000, long=False, **{"1g": "500"}), sales_adjustments=False))
+    done = compute_return(facts(w2("90000", "9000"), sale(-8000, long=False, **{"1g": "500"}), sales_adjustments=False, sold_employer_stock=False))
     assert some(done, "sched_d", "1b.g", "1b.h", "7") == (500, -7500, -7500) and done.boxes["f8949"] == ["short_term.box.a"]
 
 
@@ -605,7 +605,7 @@ def test_answers_that_refuse(change, code):
     (sale(100, **{"7": True}), "box_not_covered"),
 ])
 def test_documents_that_refuse(document, code):
-    assert codes(facts(w2("68000", "6800"), document, **BANK, sales_adjustments=False)) == {code}
+    assert codes(facts(w2("68000", "6800"), document, **BANK, sales_adjustments=False, sold_employer_stock=False)) == {code}
 
 
 @pytest.mark.parametrize("question", ["spouse.birth_date", "spouse.blind", "spouse.resident_all_year", "taxpayer.child_care",
@@ -623,7 +623,7 @@ def test_an_open_or_unknown_answer_never_gives_a_figure(question):
 def test_every_figure_says_where_it_came_from():
     given = care(w2("90000", "9000", b10="5000", b17="6000"), w2("60000", "6000", "spouse"), form("1099-INT", b1="1600"),
                  form("1099-DIV", b1a="50", b1b="40"), sale(-500, reported=False), form("1098-E", b1="100"), kids=2, **BANK,
-                 **NO_HELP, sales_adjustments=False, foreign_trust=False)
+                 **NO_HELP, sales_adjustments=False, sold_employer_stock=False, foreign_trust=False)
     done = compute_return(given)
     assert {"sched_1", "sched_3", "sched_b", "sched_d", "f8949", "f2441", "sched_8812"} <= set(done.forms)
     documents = {d.id: d for d in given.documents}
@@ -652,3 +652,33 @@ def test_answers_about_a_dependent(tmp_path):
     found = facts_from_workspace(ws, today=date(2026, 12, 22)).problems
     unreadable = [p.params for p in found if p.code == "answer_not_readable"]
     assert [p["person"] for p in unreadable] == ["dependent_2"]  # there is one dependent
+
+
+# ── employer stock ───────────────────────────────────────────────────────────
+def vested(reported=False, **said):
+    """Shares worth 20,000 that vested as pay, sold the same day; the broker prints a cost of 0."""
+    letter = "A" if reported else "B"
+    paper = ("1099-B", "taxpayer", {"1a": "100 sh EXMP", "1b": "05/05/2025", "1c": "05/05/2025", "1d": "20000", "1e": "0",
+                                    "applicable_8949_checkbox": letter})
+    given = facts(w2("110000", "15000"), paper, sales_adjustments=False, sold_employer_stock=True, foreign_trust=False, **NUMBERS, **said)
+    given.answers["d1.stock_pay_not_in_cost"] = D(20000)
+    return given
+
+
+def test_the_pay_in_employer_stock_is_a_cost():
+    # 110,000 - 15,750 = 94,250: 5,578.50 + 22% x (94,275 - 48,475) = 15,654.50, 15,655. Nothing is gained on the sale.
+    done = compute_return(vested())
+    assert amounts(done, "f8949")["short_term.1.row01.e"] == 20000 and not amounts(done, "f8949").get("short_term.1.row01.g")
+    assert some(done, "f1040", "16", "37") == (15655, 655) and not amounts(done).get("7a")
+    # A cost that the IRS has too stays in column (e) and is adjusted in column (g).
+    done = compute_return(vested(reported=True))
+    found = amounts(done, "f8949")
+    assert (found.get("short_term.1.row01.e", 0), found["short_term.1.row01.g"]) == (0, -20000) and some(done, "f1040", "37") == (655,)
+
+
+def test_the_pay_in_employer_stock_is_asked_for():
+    given = vested()
+    del given.answers["d1.stock_pay_not_in_cost"]
+    assert asked(given) == {("d1", "stock_pay_not_in_cost")}
+    del given.answers["taxpayer.sold_employer_stock"]
+    assert asked(given) == {("taxpayer", "sold_employer_stock")}

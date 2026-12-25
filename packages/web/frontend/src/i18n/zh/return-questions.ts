@@ -396,8 +396,17 @@ export const returnQuestions: Record<keyof typeof english, string> = {
   "q.sales_adjustments.name": "卖出投资的特殊情况",
   "q.sales_adjustments.prompt": "你卖出的投资，有没有什么特殊情况？",
   "q.sales_adjustments.help":
-    "如果 Form 1099-B 上的成本有错，或者没写、你也不知道当初花了多少钱，或者卖的是雇主给的股票（ESPP、RSU 或期权）、别人赠送或继承的东西、收藏品，请选“是”。做过期货、指数期权或外汇合约交易（Form 1099-B 第 8 到 11 格），也选“是”。自己买的普通股票和基金，选“否”。",
+    "如果 Form 1099-B 上的成本有错，或者没写、你也不知道当初花了多少钱，或者卖的是别人赠送或继承的东西、收藏品，请选“是”。做过期货、指数期权或外汇合约交易（Form 1099-B 第 8 到 11 格），也选“是”。自己买的普通股票和基金，以及公司给的股票，选“否”：公司给的股票会另外问。",
   "q.sales_adjustments.why": "这些情况下，表上的收益常常偏高，或者要按别的规则计税，需要自己另外计算。",
+  "q.sold_employer_stock.name": "公司给的股票",
+  "q.sold_employer_stock.prompt": "你卖出的股票里，有没有公司给的，比如 RSU、ESPP 或股票期权？",
+  "q.sold_employer_stock.why": "这类股票的一部分价值已经当作工资交过税，可以算进成本，而 Form 1099-B 上常常没有写。",
+  "q.stock_pay_not_in_cost.name": "可以算进成本的工资",
+  "q.stock_pay_not_in_cost.prompt":
+    "{document} 上的股票，有多少价值已经在 W-2 上当作工资交了税，却没有算进第 1e 格的成本？",
+  "q.stock_pay_not_in_cost.help":
+    "RSU 是股票归你那天的价值；ESPP 或期权是 W-2 已经包括的折扣。券商的补充说明（Supplemental information）上一般有。如果第 1e 格已经包括了，或者这些股票不是公司给的，就填 0。",
+  "q.stock_pay_not_in_cost.why": "不算进去的话，同一笔钱会被征两次税。",
   "q.capital_loss_carryover_short.name": "以前年度的短期亏损",
   "q.capital_loss_carryover_short.prompt": "上一年有多少卖投资的短期亏损，结转到了 {year} 年？",
   "q.capital_loss_carryover_short.prompt.joint": "上一年你和配偶一共有多少卖投资的短期亏损，结转到了 {year} 年？",

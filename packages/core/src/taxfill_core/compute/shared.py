@@ -25,6 +25,7 @@ __all__ = [
     "NO_FIGURES", "PAYMENTS", "SAME_DOCUMENT", "ask_for_w2", "born_65", "boxes", "check_box14_state", "check_box14_told", "check_documents",
     "check_payments", "check_paystubs", "check_savers_credit", "child_of_another", "check_words", "eic_age", "eic_in_reach", "entered", "excess_social_security",
     "foreign_accounts", "main_home_in_us", "no_state_tax", "no_state_tax_notes", "refund_or_owed", "refundable_credits", "sale_day",
+    "stock_pay",
     "schedule_a_figures", "senior_deduction", "standard_deduction", "state_tax_boxes", "student_time", "taxes_on_wages",
     "work_authorization",
 ]
@@ -182,6 +183,15 @@ def eic_age(year: int, born: date | None) -> bool:
     """The age a filer without a qualifying child needs: Step 4."""
     age = law(year).credits.earned_income_tax_credit["childless_age"]
     return born is not None and date.fromisoformat(age["born_after"]) < born < date.fromisoformat(age["born_before"])
+
+
+def stock_pay(check: Check, documents: Iterable[FactDocument]) -> dict[str, Decimal]:
+    """Of each Form 1099-B: what the shares cost beside box 1e. "Your basis ... is the amount you paid for it plus the amount you
+    included in income as compensation" (Pub. 525 (2025), p. 14), and the broker often prints the first part alone, or 0."""
+    sold = list(documents)
+    if not sold or not check.need("sold_employer_stock"):
+        return {}
+    return {d.id: check.need("stock_pay_not_in_cost", d.id) or Decimal(0) for d in sold}
 
 
 def child_of_another(check: Check) -> bool | None:

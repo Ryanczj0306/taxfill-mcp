@@ -551,6 +551,9 @@ person checks, signs and files.
     19 or a dependent does not count, and a partner's child who is no qualifying child does not either.
   - *On a joint return* the questions about accounts abroad, other income and costs, and tax already paid said only "you". They
     name the spouse now. A couple whose wife had an account abroad or sent in $1,500 of estimated tax could leave it out.
+  - *Shares from an employer* (RSUs, ESPP, options) were taxed twice when Form 1099-B prints a cost of 0: $6,000 for a student on
+    OPT who sold $20,000 of vested shares. The pay on Form W-2 is asked for now and counts as cost. For residents, who were
+    turned away, the return is worked out with code B on Form 8949.
   - *Unlisted end of the questions entry*
 
 ### Not in this release

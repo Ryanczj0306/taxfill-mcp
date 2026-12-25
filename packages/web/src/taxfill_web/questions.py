@@ -23,7 +23,6 @@ from typing_extensions import TypedDict
 from taxfill_core.entered_documents import _plain, looks_like_tax_id
 from taxfill_core.intake import (
     _mentions_1095a,
-    _mentions_1099div,
     _mentions_dependent_care,
     _mentions_foreign_account,
     _mentions_w2,
@@ -605,7 +604,7 @@ MARKERS: dict[str, tuple[str, Callable[[str], bool]]] = {
     "child_care": ("dependent care provider statement", _mentions_dependent_care),
 }
 PAYMENTS = ("itemizable_items", "estimated_payments", "extension", "prior_year_overpayment_applied", "w2_box14",
-            "hsa_coverage", "ira_basis", "employer_stock_sales", "dividend_boxes")
+            "hsa_coverage")
 
 
 def _marker(name: str) -> tuple[Callable, Callable, Callable]:
@@ -676,7 +675,7 @@ def _paper_says(f: Facts, name: str) -> bool:
         return _on_paper(f, _mentions_w2) is not None
     if name == "hsa_coverage":
         return _on_paper(f, _mentions_w2) is not None and not reports_hsa(f)
-    return name == "dividend_boxes" and _on_paper(f, _mentions_1099div) is not None
+    return False
 
 
 # ── earlier years ────────────────────────────────────────────────────────────
@@ -934,6 +933,9 @@ SHOWN_ELSEWHERE: dict[str, str] = {
     "household.hoh_qualifying_person": "the calculator asks each part of the test, of whom it can concern",
     "household.maintained_home_for_dependent_child": "the same",
     "income_documents.inventory": "the documents page",
+    "deductions_and_payments.employer_stock_sales": "the calculator asks it where shares were sold, and then for the amount",
+    "deductions_and_payments.dividend_boxes": "the boxes are typed in with the form",
+    "deductions_and_payments.ira_basis": "no return with money from an IRA is worked out",
     "residency.facts_check": "conclusion: reason codes and `missing`",
     "residency.dual_status_handoff": "conclusion: `limits`",
     "residency.dual_status_return": "conclusion: `limits`",

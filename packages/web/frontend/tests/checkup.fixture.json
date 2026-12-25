@@ -1801,6 +1801,12 @@
    "stored": true
   },
   {
+   "id": "sold_employer_stock",
+   "control": "yes_no",
+   "options": [],
+   "stored": true
+  },
+  {
    "id": "spouse_died_on",
    "control": "date",
    "options": [],
@@ -1821,6 +1827,12 @@
   {
    "id": "ssn_valid_for_work",
    "control": "yes_no",
+   "options": [],
+   "stored": true
+  },
+  {
+   "id": "stock_pay_not_in_cost",
+   "control": "money",
    "options": [],
    "stored": true
   },

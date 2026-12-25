@@ -263,6 +263,9 @@ def _answers(
             out["spouse.ssn_valid_for_work"] = False
     if (found := residence.spouse_residency(profile, interview, year)) is not None:  # by the visa rows, before what was said
         out["spouse.resident_all_year"] = found == "resident"
+    if (stock := out.pop("taxpayer.employer_stock_sales", None)) is not None:  # in words: which sales, or "none"
+        out.setdefault("taxpayer.sold_employer_stock", not is_none(stock))
+    unknown = [k for k in unknown if k != "taxpayer.employer_stock_sales"]
     if profile.household is not None and residency_profile.answered(profile.household.marital_status):
         out["taxpayer.married_at_year_end"] = residence.married_for_year(profile, year)
     unknown = [k for k in dict.fromkeys(unknown) if k not in out]

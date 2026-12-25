@@ -34,6 +34,7 @@ def _read_the_law_once(monkeypatch):
 ANSWERS = {
     "birth_date": date(2000, 3, 1), "other_items": [], "marketplace_insurance": False, "itemizable_items": "none",
     "estimated_payments": "none", "extension": "no", "prior_year_overpayment_applied": "none", "worked_outside_us": False,
+    "sold_employer_stock": False,
 }
 STUDENT = [{"status": "F-1", "start": "2023-08-15", "end": None}]
 

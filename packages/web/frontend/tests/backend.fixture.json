@@ -386,33 +386,6 @@
    ]
   },
   {
-   "id": "ira_basis",
-   "person": "taxpayer",
-   "step": "documents",
-   "control": "text",
-   "options": [
-    "none"
-   ]
-  },
-  {
-   "id": "employer_stock_sales",
-   "person": "taxpayer",
-   "step": "documents",
-   "control": "text",
-   "options": [
-    "none"
-   ]
-  },
-  {
-   "id": "dividend_boxes",
-   "person": "taxpayer",
-   "step": "documents",
-   "control": "text",
-   "options": [
-    "none"
-   ]
-  },
-  {
    "id": "filed_forms",
    "person": "taxpayer",
    "step": "earlier",
