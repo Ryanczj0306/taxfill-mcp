@@ -322,7 +322,7 @@ person checks, signs and files.
   under 24, foreign tax up to 300 (600 joint), W-2s without an employer's name. The list of likely forms follows the lines
   of the figure, and sentences that do not concern the person are gone.
 - **Corrected after four more independent checks of `estimate_refund` (December 24 and 25, 2026).** "Back" is a refund and "owed"
-  a balance due, before and now; "A to B" is the range the answer gives. 2025 unless another year is named.
+  a balance due, before both rounds and now; "A to B" is the range the answer gives. 2025 unless another year is named.
   - *Married to a nonresident, no choice recorded.* A joint return with a nonresident exists only when both spouses choose it, so
     it is no longer the estimate. The estimate is the return without it, and the joint result is the high end. Citizen with
     a spouse who came on an F-2 visa, 60,000 of pay, 6,000 withheld: 3,054 back, now 925 back, and 3,054 only with the choice (IRC
@@ -339,7 +339,7 @@ person checks, signs and files.
     are a U.S. person sees both results. 30,000 of pay: 1,525 back, now 365 owed to 1,525 back (IRC 7701(b)).
   - *Head of household.* A widowed parent can be one from the third year after the death (60,000 of pay, a child of 13: 1,125 back,
     now 2,175), and so can a married parent who lives apart with a child (it is in the range now). Without a nonresident
-    spouse in the home, the credits treat such a parent as unmarried: 60,000 of pay, 5,000 of overtime: 4,175 back, now 4,775 (IRC
+    spouse in the home, the credits treat such a parent as unmarried: 60,000 of pay, 5,000 of overtime: 4,775 back, as before (IRC
     2(b), 2(c), 7703(b)).
   - *Married, living apart, Form 1040-NR.* A resident of Canada, Mexico or South Korea, a U.S. national and a student from India who
     lives apart with a child can file as single. It is in the range, and the estimate when everything is recorded.
@@ -349,8 +349,9 @@ person checks, signs and files.
   - *Widowed in the tax year itself.* With the year recorded, the answer no longer says that it is missing. It says that a joint
     return for that year is possible if you did not marry again, and what a separate one gives (IRC 6013(a)(2)).
   - *The earned income credit.* A child without a Social Security number opens the small credit at every age from 2021 on: a parent
-    of 70, 8,000 of pay: 0, now 614 back. A child who is no U.S. citizen, national or resident can count: 30,000 of pay, 362 back,
-    now 3,623. The answer says when investment income is what ends the credit (IRC 32(c), Pub. L. 117-2, sec. 9622).
+    of 70, 8,000 of pay: 0, now 614 back. A child with a number who is no U.S. citizen, national or resident counts for this credit
+    and no longer for the child tax credit: 30,000 of pay, 5,823 back, now 3,623. The answer says when investment
+    income is what ends the credit (IRC 32(c), 152(b)(3), Pub. L. 117-2, sec. 9622).
   - *Who the dependents are.* If nobody recorded what a dependent is to you, the range holds both answers. If nobody recorded
     whether a dependent is a U.S. citizen, national or resident, the dependent counts. Where the dependent has a Social Security
     number, or lived with you and nobody on the return is recorded as no U.S. person, a sentence names the result without that:
@@ -358,8 +359,8 @@ person checks, signs and files.
     both. A child of 12 whose relationship is not recorded, 14,000 of pay:
     7,428 back, now 1,789 to 7,428 (IRC 152(b)(3), (c)(2)).
   - *Child care.* The cost counts only for a dependent child who lived with you: a child of 5 with the other parent, 3,000 of care:
-    1,525 to 3,725 back, now 925 to 3,125. A married parent who lives apart, with a home for the child, has the credit and
-    the full limit for an employer's benefits on a separate return. 50,000 of pay, 5,000 of benefits: 2,025 back, now up to 2,390
+    3,725 back, now 925 to 3,125. A married parent who lives apart, with a home for the child, has the credit and
+    the full limit for an employer's benefits on a separate return. 50,000 of pay, 5,000 of benefits: 2,325 back, now 2,025 to 2,390
     (IRC 21(e)).
   - *Form 1040-NR.* No deduction for the interest on a car loan for 2025: 61,000 of pay, 2,000 of interest, 600 back, now 160. The
     draft instructions for 2026 no longer rule it out, so 2026 has both results. The standard deduction of a student from
@@ -367,7 +368,7 @@ person checks, signs and files.
     nothing is recorded about it: a student from China, 15,000 of pay: 565 owed, now 565 to 3 owed.
   - *Forms W-2 and 1099 with a box missing.* No box 4 or 6: the usual tax is in the range (jobs of 150,000 and 90,000: 3,823 owed, now
     4,183 to 221 owed). Box 6 without box 5 gives no credit for tax withheld in excess: 60,000 in box 1, 80,000 in
-    box 3, 1,160 in box 6: 1,215 back, now 925. Where box 6 stands for more than 200,000 from one employer, the credit is the high
+    box 3, 1,160 in box 6: 2,085 back, now 925. Where box 6 stands for more than 200,000 from one employer, the credit is the high
     end of the range (IRC 3102(f)(1)). Dividends without box 1b: 10,000 of them, 855 owed, now 855 owed to 40
     back. A Form 1095-A with an empty column: 1,325 back, now 1,325 to 8,525. Money from a Roth IRA with box 2a blank: 1,681 owed,
     now 1,681 owed to 79 back (2023). No box 2 at all is said.
@@ -382,7 +383,7 @@ person checks, signs and files.
   - *Separate returns.* The range holds the case that your spouse itemizes: 60,000 of pay, 925 back, now 2,120 owed to 925 back (IRC
     63(c)(6)(A)).
   - *Young people with investment income in 2019* (Form 8615): the rates of estates and trusts apply unless the parents' rate is
-    chosen. 6,000 of interest at 16: the low end was 1,517 owed and is 658 owed. A person without a recorded birth date hears what a
+    chosen. 6,000 of interest at 16: nothing owed, now 493 to 658 owed. A person without a recorded birth date hears what a
     parent's claim would change.
   - *Named, not in the figure, and only to the people it concerns:* for 2020 and 2021 a stimulus payment that never came, the choice to
     use the income of 2019, and unemployment pay of 2020 that is not taxed; Social Security paid for an earlier year; the last day to
