@@ -12,7 +12,7 @@ from test_estimate_facts_dec23 import US, _amount, _child, _estimate, _figures, 
 from test_estimate_nonresidents_dec23 import arrival, in_us, nonresident, periods
 
 from taxfill_core import residency
-from taxfill_core.estimate import IncomeSnapshot, W2Facts, estimate_refund
+from taxfill_core.estimate import IncomeSnapshot, RetirementDistribution, W2Facts, estimate_refund
 from taxfill_core.schemas.profile import Dependent, Spouse
 
 
@@ -589,3 +589,49 @@ def test_two_students_have_no_joint_return_with_or_without_the_days_of_the_year(
         couple.household.filing_status = None
         est = estimate_refund(couple, 2025, IncomeSnapshot(wages=60_000, federal_withholding=6_000))
         assert _figures(est) == (-2_120,) * 3 and "neither" in est.residency_caveat
+
+
+# ── money out of a Roth IRA ──────────────────────────────────────────────────
+# Instructions for Forms 1099-R and 5498, box 2a: "For a distribution from a Roth IRA, report the total distribution in box 1 and
+# leave box 2a blank", with code J or T. Form 8606, Part III: the owner's own contributions come out first (IRC 408A(d)(4)(B)).
+def _roth(gross, codes="J", **more):
+    return RetirementDistribution(gross=gross, codes=codes, **more)
+
+
+ROTH = "money from a Roth IRA and leaves open how much of it is taxed"
+
+
+@pytest.mark.parametrize("box_2a", [{}, {"taxable_not_determined": True}, {"taxable_amount": 8_000, "taxable_not_determined": True}])
+def test_a_roth_payment_is_taxed_somewhere_between_all_and_nothing(box_2a):
+    # 2023, wages 40,000, 3,000 withheld, 8,000 out of a Roth IRA before the age of 59 1/2. All taxed: 34,150, 3,881 and 10% of
+    # 8,000. Nothing taxed: 26,150, 2,921.
+    def ask(**more):
+        return _estimate(_filer("single"), 2023, wages=40_000, federal_withholding=3_000,
+                         retirement_distributions=[_roth(8_000, **more)])
+    est = ask(**box_2a)
+    assert _figures(est) == (-1_681, -1_681, 79)
+    assert _says(est, ROTH, "If nothing is taxed, the result is $1,760 higher", "taxable_override") and not _says(est, "Simplified Method")
+    assert "Form 8606" in _forms(est)
+    # 2,500 of it are more than the contributions: 28,650, 3,221 and 250.
+    est = ask(**box_2a, taxable_override=2_500)
+    assert _figures(est) == (-471,) * 3 and not _says(est, ROTH) and "Form 8606" in _forms(est)
+
+
+def test_a_roth_payment_in_other_years_and_on_two_returns():
+    # 2026, a joint return, code T (no additional tax): 67,800, 2,480 + 12% x 43,025 = 7,643, or 57,800, 6,443.
+    est = _estimate(_filer("married_filing_jointly", spouse=_spouse()), 2026, wages=90_000, federal_withholding=8_000,
+                    retirement_distributions=[_roth(10_000, "T")])
+    assert _figures(est) == (357, 357, 1_557) and _says(est, ROTH, "$1,200 higher")
+    # 2019, separate returns, the spouse's payment. The filer: 27,800, 3,145, so 355. The spouse: 22,800, 2,545 and 500, or
+    # 17,800, 1,945.
+    est = _estimate(_filer("married_filing_separately", spouse=_spouse()), 2019, wages=40_000, federal_withholding=3_500,
+                    spouse=IncomeSnapshot(wages=30_000, federal_withholding=2_500, retirement_distributions=[_roth(5_000)]))
+    assert _figures(est) == (355 - 545, 355 - 545, 355 + 555) and _says(est, ROTH, "$1,100 higher")
+
+
+@pytest.mark.parametrize("item", [
+    _roth(8_000, "Q"), _roth(8_000, rolled_over=8_000), _roth(7_300, "J8", taxable_amount=300),
+    _roth(8_000, "1", taxable_amount=8_000)])
+def test_a_roth_payment_that_the_form_settles_is_not_open(item):
+    est = _estimate(_filer("single"), 2025, wages=40_000, federal_withholding=3_000, retirement_distributions=[item])
+    assert est.low == est.high and not _says(est, ROTH) and "Form 8606" not in _forms(est)

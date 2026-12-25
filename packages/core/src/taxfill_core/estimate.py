@@ -251,6 +251,15 @@ class IraPoolFacts(BaseModel):
 _RETIREMENT_ZERO_CODES = {"N": "a recharacterization", "R": "a recharacterization", "Q": "a qualified Roth distribution"}
 
 
+def _from_roth(item: RetirementDistribution) -> bool:
+    """Money kept out of a Roth IRA that Form 8606 Part III settles. Instructions for Forms 1099-R and 5498 (2025), box 2a: the
+    payer uses code J or T for it (Q where it knows that nothing is taxed), and 8 or P besides J for a contribution returned."""
+    from taxfill_core.distribution_codes import parse_box7  # noqa: PLC0415
+
+    codes = set(parse_box7(item.codes))
+    return bool(codes & {"J", "T"}) and not codes & {"8", "P"} and item.gross > item.rolled_over
+
+
 def _retirement_taxable(item: RetirementDistribution) -> tuple[int, str | None]:
     """(taxable amount, the disclosure key or None) for one 1099-R, from its box 7 codes (JR3a)."""
     from taxfill_core.distribution_codes import parse_box7  # noqa: PLC0415
@@ -265,8 +274,9 @@ def _retirement_taxable(item: RetirementDistribution) -> tuple[int, str | None]:
     if item.taxable_amount is None:
         if set(codes) & {"G", "H"}:
             return 0, None
-        return max(0, item.gross - item.rolled_over), "blank_2a"
-    note = "ira_gross" if item.taxable_not_determined and item.ira_sep_simple else ("roth_j" if "J" in codes else None)
+        return max(0, item.gross - item.rolled_over), "roth_open" if _from_roth(item) else "blank_2a"
+    note = ("ira_gross" if item.taxable_not_determined and item.ira_sep_simple else
+            "roth_open" if item.taxable_not_determined and _from_roth(item) else "roth_j" if "J" in codes else None)
     return max(0, item.taxable_amount - item.rolled_over), note
 
 
@@ -3628,6 +3638,11 @@ def _overwithheld_notes(
 # A fact that nobody recorded and that moves the result: what this estimate takes for it, the effect of the other answer
 # ({by}), and the field that settles it. The keys are those of BottomLineResult.open_facts.
 _OPEN_FACTS = {
+    "roth_basis":
+        "Your Form 1099-R shows money from a Roth IRA and leaves open how much of it is taxed. This estimate taxes all of it. What "
+        "you paid into Roth IRAs yourself comes out first and is not taxed (Form 8606, Part III). After age 59 1/2 nothing is "
+        "taxed if your first payment into a Roth IRA was at least five years before. If nothing is taxed, the result is {by}. "
+        "Work out the taxed part on that form and record it (retirement_distributions: taxable_override).",
     "home":
         "No home is recorded for {year}, so the premium tax credit takes the federal poverty line of the 48 states and DC. "
         "Alaska and Hawaii have a higher one: with a home in Alaska the result is {by}. Record where you lived "
@@ -4336,7 +4351,8 @@ _ROADMAP_NOTE = (
 # "You, your employer, or someone else made contributions to your HSA." Instructions for Form 8606 (2025), Who Must
 # File: "You made nondeductible contributions to a traditional IRA for 2025", "You received distributions from a
 # traditional IRA in 2025 and your basis in these IRAs is more than zero", "You converted an amount from a
-# traditional IRA to a Roth IRA in 2025."
+# traditional IRA to a Roth IRA in 2025", and distributions from a Roth IRA "other than a rollover, recharacterization, or
+# return of certain contributions".
 def _likely_forms(
     income: IncomeSnapshot, year: int, lines: list[CompositionLine], itemizing: "ItemizingComparison | None",
 ) -> list[str]:
@@ -4380,10 +4396,12 @@ def _likely_forms(
         out.append(f"Likely: Form 8889 — W-2 box 12 code W shows ${hsa:,} of HSA contributions (one form per "
                    f"account holder).")
     converted = any(item.converted_to_roth for p in people for item in p.retirement_distributions)
+    from_roth = any(_from_roth(item) for p in people for item in p.retirement_distributions)
     basis = any(p.ira_pool is not None and (p.ira_pool.nondeductible_contributions_this_year
                                             or p.ira_pool.basis_carryforward) for p in people)
-    if converted or basis:
+    if converted or basis or from_roth:
         why = " and ".join(part for part, on in (
+            ("money came out of a Roth IRA", from_roth),
             ("a traditional IRA amount was converted to a Roth IRA", converted),
             ("nondeductible IRA contributions or basis were given", basis)) if on)
         out.append(f"Likely: Form 8606 — {why} (one form per person).")
@@ -5160,6 +5178,12 @@ def _price(
     open_facts: set[str] = set()
     citations: list[Citation] = []
     comp: list[CompositionLine] = []
+    if any(_retirement_taxable(item)[1] == "roth_open" for item in income.retirement_distributions):
+        open_facts.add("roth_basis")
+        if "roth_basis" in other_way:
+            income = income.model_copy(update={"retirement_distributions": [
+                item.model_copy(update={"taxable_override": 0}) if _retirement_taxable(item)[1] == "roth_open" else item
+                for item in income.retirement_distributions]})
     investment_tax = benefits_tax = 0
     # A nonresident is on a joint return only through the election (below).
     if (nonresident and status != _MFJ) or (dual_status and reading.as_nonresident):
