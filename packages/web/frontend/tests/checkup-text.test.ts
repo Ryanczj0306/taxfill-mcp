@@ -87,6 +87,15 @@ test("each rule about who can list a person has its own help, and none lets the 
     }
 });
 
+test("time at home is counted from a birth and until a death", () => {
+  for (const id of ["lived_with_you", "lived_with_you_in_us", "lived_all_year"]) {
+    expect(texts[`q.${id}.help`], id).toMatch(/born, adopted or died/);
+    expect(chinese[`q.${id}.help`], id).toMatch(/出生、被收养或去世/);
+  }
+  expect(texts["q.paid_home_cost.help.dependent"]).toMatch(/died/);
+  expect(texts["q.lived_all_year.why.own_child"]).toMatch(/Qualifying surviving spouse/);
+});
+
 const OF_A_PAY_STUB = ["job_goes_on", "job_last_day", "pay_frequency", "usual_gross_pay", "last_pay_day"];
 
 test("a question about a pay stub says which one", () => {

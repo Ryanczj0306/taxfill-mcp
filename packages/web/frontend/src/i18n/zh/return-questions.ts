@@ -139,7 +139,7 @@ export const returnQuestions: Record<keyof typeof english, string> = {
   "q.paid_home_cost.help":
     "开支包括房租或房贷利息、房产税、保险、维修、水电和在家吃饭的费用。政府补助的钱算别人出的。衣服、上学、看病和度假的费用不算。",
   "q.paid_home_cost.help.dependent":
-    "住在养老院也可以算。开支包括房租或房贷利息、房产税、保险、维修、水电和在那里吃饭的费用。",
+    "住在养老院也可以算。开支包括房租或房贷利息、房产税、保险、维修、水电和在那里吃饭的费用。如果{name}在 {year} 年去世，只算到那时为止。",
   "q.paid_home_cost.why":
     "它决定你能不能用“户主”（Head of household）这种报税身份；配偶去世后，还决定能不能用“符合条件的丧偶者”（Qualifying surviving spouse）。",
   "q.spouse_died_on.name": "配偶去世的日期",
@@ -171,8 +171,10 @@ export const returnQuestions: Record<keyof typeof english, string> = {
   "q.relation.option.distant_relative": "堂表亲或其他亲属",
   "q.lived_all_year.name": "全年和你同住",
   "q.lived_all_year.prompt": "{year} 年全年，{name}都住在你家吗？",
-  "q.lived_all_year.help": "在外上学、住院或度假的时间，都算住在家里。年中才搬来或搬走的，不算全年。",
+  "q.lived_all_year.help": "在外上学、住院或度假的时间，都算住在家里。如果{name}是在 {year} 年出生、被收养或去世的，只看从那时起或到那时为止的时间。其他人年中才搬来或搬走的，不算全年。",
   "q.lived_all_year.why": "不是近亲的人，要全年和你同住，才能算受抚养人。",
+  "q.lived_all_year.why.own_child":
+    "“符合条件的丧偶者”（Qualifying surviving spouse）这种报税身份可以用夫妻合报的税率，但要求孩子全年和你同住。",
   "q.placed_by_agency.name": "寄养的方式",
   "q.placed_by_agency.prompt": "{name}是由机构或法院安置到你家的吗？",
   "q.placed_by_agency.help": "如果只是孩子的父母自己托你照顾，报税时不算寄养子女。",
@@ -229,11 +231,12 @@ export const returnQuestions: Record<keyof typeof english, string> = {
   "q.relation.option.other": "没有亲属关系",
   "q.lived_with_you.name": "和你同住",
   "q.lived_with_you.prompt": "{year} 年有没有一半以上的时间，{name}和你住在一起？",
-  "q.lived_with_you.help": "在外上学、住院或度假的时间，都算住在家里。{year} 年出生或收养的孩子，从那时开始算。",
+  "q.lived_with_you.help": "在外上学、住院或度假的时间，都算住在家里。如果是在 {year} 年出生、被收养或去世的，只看从那时起或到那时为止的时间，超过这段时间的一半就可以。",
   "q.lived_with_you.why": "大多数和孩子有关的抵免都要求这一点。",
   "q.lived_with_you_in_us.name": "在美国和你同住",
   "q.lived_with_you_in_us.prompt": "{year} 年有没有一半以上的时间，{name}是在美国和你住在一起的？",
-  "q.lived_with_you_in_us.help": "只算 50 个州和华盛顿特区。",
+  "q.lived_with_you_in_us.help":
+    "只算 50 个州和华盛顿特区。如果孩子是在 {year} 年出生、被收养或去世的，只看从那时起或到那时为止的时间。",
   "q.lived_with_you_in_us.why": "低收入工作者抵免（EIC）只算在美国和你同住的孩子。",
   "q.permanently_disabled.name": "永久残疾",
   "q.permanently_disabled.prompt": "{year} 年，{name}是否属于永久且完全残疾？",

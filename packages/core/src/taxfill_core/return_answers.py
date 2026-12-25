@@ -93,7 +93,8 @@ class ReturnQuestion(_Model):
                                   "that was sent uses this treaty claim.")
     variant: Literal["until_death", "joint", "own_child", "other_child", "elsewhere", "relative"] | None = Field(
         default=None, description="Other words: the spouse died in the year, or a joint return counts what both spouses have. "
-                                  "The last four, of a dependent: which rule says who can list the person (people.CLAIMS).")
+                                  "The last four, of a dependent: which rule says who can list the person (people.CLAIMS); "
+                                  "own_child also where the home of a child decides about a surviving spouse.")
     amount: int | None = Field(default=None, description="The dollars the question names: the year's income limit.")
     documents: list[str] = Field(default_factory=list, description="The documents it is about.")
     year: int | None = None
@@ -228,8 +229,11 @@ class _Asked:
             return "until_death"
         if id_ in OF_BOTH and self.together:
             return "joint"
-        if id_ == "can_be_claimed":
-            return next((p.claim or None for p in self.listed if p.key == person), None)
+        found = next((p for p in self.listed if p.key == person), None)
+        if found is not None and id_ == "can_be_claimed":
+            return found.claim or None
+        if found is not None and id_ == "lived_all_year" and found.relation in ("child", "stepchild"):
+            return "own_child"  # asked for the status of a surviving spouse
         return None
 
     def _collect(self) -> None:

@@ -408,6 +408,19 @@ def test_a_widower_with_a_child_at_home(tmp_path, year, back):
     assert (done.filing_status, got) == ("qualifying_surviving_spouse", back)
 
 
+@both(2774, 2857)
+def test_a_widow_with_a_baby_of_the_year(tmp_path, year, back):
+    # "A child is considered to have lived with you for all of 2025 if the child was born ... in 2025" (p. 15). 64,000 with the
+    # rates of a couple: 32,500 -> 2,385 + 12% x 8,650 = 3,423, row 3,426, less 2,200. 2026: 31,800 -> 2,480 + 840 = 3,320, row
+    # 3,323, less 2,200. The question gives this status as its reason, not that of a person who is no relative.
+    given = person(row("child", f"{year}-01-20"), year=year, wages=64000, withheld=4000 if year == 2025 else 3980, marital="widowed",
+                   spouse_death_year=year - 1)
+    done, got, _ = worked(tmp_path / "a", given)
+    assert (done.filing_status, got) == ("qualifying_surviving_spouse", back)
+    _, _, ws = answered(tmp_path / "b", given)
+    assert [q.variant for q in return_questions(ws, today=DAY[year]).questions if q.id == "lived_all_year"] == ["own_child"]
+
+
 # ── what another program wrote, and what the questionnaire once asked ─────────
 def test_a_home_that_another_program_recorded_keeps_its_meaning(tmp_path):
     # The stored field is the whole test in its description. 70,000 as head with a mother: 5,225 less 500.

@@ -534,6 +534,8 @@ person checks, signs and files.
     grandchild and has less income.
   - *A parent whom several people support* under a signed agreement (Form 2120) is a dependent and brings $500, but never Head of
     household ($1,050 on $64,000 of wages). This is a question of its own now.
+  - *A birth, an adoption or a death in the year*: the time at home counts from then or until then, and the questions say so. A
+    widow who had a baby in January 2025 could lose the rates of a couple ($1,079 on $64,000 of wages).
   - *Married to a nonresident, and head of household:* the deductions for tips, overtime and seniors, and the credits for care,
     education and low income, were given although the law still sees a married person.
   - *A spouse who died before turning 65* counted as 65, by the year of birth alone. The day is now asked for when it decides.

@@ -165,7 +165,7 @@ export const returnQuestions = {
   "q.paid_home_cost.help":
     "Count rent or mortgage interest, property tax, insurance, repairs, utilities and food eaten at home. Money from public aid counts as paid by others. Clothing, school, medical care and vacations do not count.",
   "q.paid_home_cost.help.dependent":
-    "This can also be a home for the elderly. Count rent or mortgage interest, property tax, insurance, repairs, utilities and food eaten there.",
+    "This can also be a home for the elderly. Count rent or mortgage interest, property tax, insurance, repairs, utilities and food eaten there. If {name} died in {year}, count only the time until then.",
   "q.paid_home_cost.why":
     "It decides whether you can use the filing status Head of household or, after the death of a spouse, Qualifying surviving spouse.",
   "q.spouse_died_on.name": "The day your spouse died",
@@ -199,9 +199,11 @@ export const returnQuestions = {
   "q.lived_all_year.name": "Living with you all year",
   "q.lived_all_year.prompt": "Did {name} live in your home for all of {year}?",
   "q.lived_all_year.help":
-    "Time away at school, in hospital or on vacation counts as time at home. Someone who moved in or out during the year did not live there all year.",
+    "Time away at school, in hospital or on vacation counts as time at home. If {name} was born, adopted or died in {year}, count only the time from then or until then. Anybody else who moved in or out during the year did not live there all year.",
   "q.lived_all_year.why":
     "A person who is not a close relative can be a dependent only after living with you for the whole year.",
+  "q.lived_all_year.why.own_child":
+    "The filing status Qualifying surviving spouse, with the tax rates of a couple, needs a child who lived with you all year.",
   "q.placed_by_agency.name": "How the foster child came to you",
   "q.placed_by_agency.prompt": "Was {name} placed with you by an agency or by a court?",
   "q.placed_by_agency.help":
@@ -268,11 +270,12 @@ export const returnQuestions = {
   "q.lived_with_you.name": "Living with you",
   "q.lived_with_you.prompt": "Did {name} live with you for more than half of {year}?",
   "q.lived_with_you.help":
-    "Time away at school, in hospital or on vacation counts as time at home. For a child born or adopted in {year}, count the time since then.",
+    "Time away at school, in hospital or on vacation counts as time at home. For someone who was born, adopted or died in {year}, count only the time from then or until then: more than half of that time is enough.",
   "q.lived_with_you.why": "Most credits for a child need it.",
   "q.lived_with_you_in_us.name": "Living with you in the US",
   "q.lived_with_you_in_us.prompt": "Was the home where {name} lived with you in the US for more than half of {year}?",
-  "q.lived_with_you_in_us.help": "Count the 50 states and the District of Columbia.",
+  "q.lived_with_you_in_us.help":
+    "Count the 50 states and the District of Columbia. For a child who was born, adopted or died in {year}, count only the time from then or until then.",
   "q.lived_with_you_in_us.why": "The earned income credit (EIC) counts only children who lived with you in the US.",
   "q.permanently_disabled.name": "Permanent disability",
   "q.permanently_disabled.prompt": "Was {name} permanently and totally disabled in {year}?",
