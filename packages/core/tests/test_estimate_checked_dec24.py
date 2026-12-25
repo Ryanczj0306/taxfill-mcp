@@ -1103,3 +1103,34 @@ def test_who_is_told_to_look_up_a_treaty_that_has_no_file_here():
     assert _says(est, "no place for your spouse's country", words, "in income.spouse.treaty_exempt_income")
     assert not _says(_estimate(nonresident("Germany", visa="H-1B", days=40), 2025, **pay), words)
     assert not _says(_estimate(nonresident("Germany"), 2025, interest=100), words)
+
+
+# ── the limit on investment income of the earned income credit (Pub. 596, Rule 6) ──
+@pytest.mark.parametrize("year, pay, withheld, interest, with_credit, without", [
+    # Head of household, child of 10. 2025: 30,000 + 11,940 - 23,625 = 18,315, tax 1,859, all paid by the credit of 2,200, 341
+    # of it back; earned income credit at 41,925: 4,328 - 15.98% x 18,575 = 1,360. With 11,951 the tax is the same.
+    (2025, 30_000, 1_000, 11_940, 1_000 + 341 + 1_360, 1_000 + 341),
+    # 2019, limit 3,600: 23,600 - 18,350 = 5,250, tax 528; of 2,000 1,400 back; 3,526 - 15.98% x 4,595 = 2,792.
+    (2019, 20_000, 0, 3_600, 1_400 + 2_792, 1_400),
+])
+def test_investment_income_above_the_limit_ends_the_earned_income_credit_with_a_word(
+        year, pay, withheld, interest, with_credit, without):
+    parent = _filer("head_of_household", _child(f"{year - 10}-05-05"))
+    limit = {2019: 3_600, 2025: 11_950}[year]
+    said = (f"interest, dividends and net gains come to ${limit + 1:,}, and above ${limit:,} there is none for {year}",)
+    est = _past(parent, year, today=date(year + 1, 3, 1), wages=pay, federal_withholding=withheld, interest=interest)
+    assert _figures(est) == (with_credit,) * 3 and not _says(est, *said)
+    # Tax-exempt interest counts too, and nobody was asked for it.
+    assert _says(est, f"tax-exempt interest of more than ${limit - interest:,} (Form 1099-INT, box 8")
+    est = _past(parent, year, today=date(year + 1, 3, 1), wages=pay, federal_withholding=withheld, interest=limit + 1)
+    assert _figures(est) == (without,) * 3 and _says(est, *said) and not _says(est, "tax-exempt interest of more than")
+
+
+def test_the_limit_on_investment_income_is_named_only_where_it_takes_a_credit():
+    # A joint return adds up both spouses: 7,000 each is more than the 11,600 of 2024.
+    couple = _filer("married_filing_jointly", _child("2014-05-05"), spouse=_spouse())
+    est = _past(couple, 2024, today=date(2025, 3, 1), wages=20_000, interest=7_000, spouse=IncomeSnapshot(wages=10_000, interest=7_000))
+    assert _says(est, "come to $14,000, and above $11,600 there is none for 2024")
+    # Single without a child, 40 years, 35,000 in all: no credit with or without the limit.
+    est = _estimate(_filer("single"), 2025, wages=15_000, interest=20_000)
+    assert not _says(est, "No earned income credit") and not _says(est, "tax-exempt interest of more than")

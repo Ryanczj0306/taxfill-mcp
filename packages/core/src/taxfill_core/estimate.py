@@ -6152,29 +6152,28 @@ def _price(
         # Pub 596 Worksheet 1: investment income uses the NET capital gain (Form 1040
         # line 7, floored at 0) — the loss-limited `capital` figure — never the gross
         # positive short/long legs summed separately.
-        eitc_investment_income = income.interest + income.dividends + max(0, capital)
-        if eitc_investment_income <= int(eitc_cfg["investment_income_limit"]):
-            eitc = max(_eitc_amount(eitc_cfg, status, agi, amount, n_qc_eitc) for amount in pay)
-            # IRC 32(c)(1)(E) and 32(m): the filer's SSN and, on a joint return, the spouse's too.
-            no_ssn = _ssn_missing(income, status)[0]
-            of_age = own_child or _childless_age(eitc_cfg, year, dobs)
-            if notes is not None and eitc and (no_ssn or not of_age):
-                notes.add("eitc_no_ssn" if no_ssn else "eitc_age_open" if of_age is None else "eitc_age")
-            if no_ssn or of_age is False or (of_age is None and facts.wrong_age):
-                eitc = 0
-            if eitc and facts.unnumbered_child and not own_child:   # 2019 and 2020: IRC 32(c)(1)(F) and the instructions differ
-                open_facts.add("eic_child_ssn")
-                eitc *= "eic_child_ssn" not in other_way
-            if eitc:
-                payments += eitc
-                citations.append(Citation(**eitc_cfg["citation"]))
-                comp.append(
-                    _line("eitc",
-                        label=("Less: earned income tax credit (refundable, EIC Table)" if eitc_cfg.get("eic_table")
-                               else "Less: earned income tax credit (refundable, formula approximation)"),
-                        amount=-eitc,
-                    )
+        rich = income.interest + income.dividends + max(0, capital) > int(eitc_cfg["investment_income_limit"])
+        eitc = max(_eitc_amount(eitc_cfg, status, agi, amount, n_qc_eitc) for amount in pay)
+        # IRC 32(c)(1)(E) and 32(m): the filer's SSN and, on a joint return, the spouse's too.
+        no_ssn = _ssn_missing(income, status)[0]
+        of_age = own_child or _childless_age(eitc_cfg, year, dobs)
+        if notes is not None and eitc and (rich or no_ssn or not of_age):
+            notes.add("eitc_investments" if rich else "eitc_no_ssn" if no_ssn else "eitc_age_open" if of_age is None else "eitc_age")
+        if rich or no_ssn or of_age is False or (of_age is None and facts.wrong_age):
+            eitc = 0
+        if eitc and facts.unnumbered_child and not own_child:   # 2019 and 2020: IRC 32(c)(1)(F) and the instructions differ
+            open_facts.add("eic_child_ssn")
+            eitc *= "eic_child_ssn" not in other_way
+        if eitc:
+            payments += eitc
+            citations.append(Citation(**eitc_cfg["citation"]))
+            comp.append(
+                _line("eitc",
+                    label=("Less: earned income tax credit (refundable, EIC Table)" if eitc_cfg.get("eic_table")
+                           else "Less: earned income tax credit (refundable, formula approximation)"),
+                    amount=-eitc,
                 )
+            )
 
     # Schedule 8812 Part II-B (2019 and 2020: Part II), IRC 24(d)(1)(B)(ii): with three or more children the refundable part
     # may rest on the payroll tax and half of the self-employment tax, less the EITC and the excess credit, if that is more.
@@ -7791,6 +7790,17 @@ def estimate_refund(
     filers = {} if nonresident and spouse_claims else {"identity.tax_id": income.education_ssn_taxpayer}
     if joint_shown or not filers:
         filers["household.spouse.tax_id"] = income.education_ssn_spouse
+    eic_limit = int((getattr(year_pack.credits, "earned_income_tax_credit", None) or {}).get("investment_income_limit", 0))
+
+    def _investments(status: str) -> int:   # Pub. 596, Worksheet 1; tax-exempt interest belongs to it and has no field here
+        filers = joint_snapshots if status == _MFJ else [income]
+        return sum(p.interest + p.dividends for p in filers) + max(0, sum(p.capital_gain_long + p.capital_gain_short for p in filers))
+
+    if "eitc_investments" in notes and _investments(primary) > eic_limit:
+        assumptions.append(
+            f"No earned income credit: interest, dividends and net gains come to ${_investments(primary):,}, and above "
+            f"${eic_limit:,} there is none for {year} (IRS Publication 596, Rule 6)."
+        )
     if "eitc_no_ssn" in notes:
         own = income.education_ssn_taxpayer is False
         assumptions.append(
@@ -8636,6 +8646,7 @@ def estimate_refund(
         s != _MFS and (year == 2021 or figure[s]["income_tax"]) for s in priced) and any(   # 2021: refundable (IRC 21(g))
         d.dob is not None and 0 <= year - d.dob.year <= 13 and can_be_a_child(d) and not lives_elsewhere(d, year)
         for d in view.dependents)
+    with_eic = [s for s in priced if figure[s].get("eitc")]
     # An empty list of dependents means none once the status is confirmed (intake asks for both in this order).
     open_inputs = [text for is_open, text in (
         (status_assumed and not deps and own_claim < CLAIMABLE and (not nonresident or nra_dependents.answer != "no"),
@@ -8648,6 +8659,8 @@ def estimate_refund(
         (not _ruled_out(profile, "1095A") and not any(p.aca_premiums or p.aca_slcsp or p.aca_aptc for p in snapshots),
          "Form 1095-A amounts, if you had health insurance from the Marketplace"),
         ("eitc_age_open" in notes and blank, f"a date of birth for the earned income credit ({' and '.join(blank)})"),
+        (with_eic, f"tax-exempt interest of more than ${eic_limit - max(map(_investments, with_eic), default=0):,} (Form 1099-INT, "
+                   f"box 8; it has no field here): with investment income above ${eic_limit:,} there is no earned income credit"),
     ) if is_open]
     if open_inputs:
         changes.append(f"Your credits can change with these missing inputs: {'; '.join(open_inputs)}.")
