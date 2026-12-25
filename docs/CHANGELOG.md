@@ -293,10 +293,23 @@ person checks, signs and files.
 - **Form 1040 line 37 includes the estimated tax penalty.** The 2023-2026 Form 1040 and 1040-NR packs now check
   line 37 as the tax owed plus line 38, and the overpayment lines as the overpayment less line 38, as the Form 1040
   instructions direct; a return that added the penalty used to fail `verify_form`.
-- **Corrected: `verify_filing` no longer fails a correct Schedule A for TY2023, TY2024 and TY2026.** Two of its checks held
-  Schedule A against Form 1040: line 2 (which stays empty without medical costs) against the adjusted gross income, and the
-  total against the deduction (which differs in a year with two residencies, and when a filer who took the standard deduction
-  attaches a federal Schedule A to a California return). Both are gone, as in the TY2025 pack.
+- **Corrected: `verify_filing` failed correct returns when it held one form against another.** Its rules know where an amount
+  usually goes; they did not know the cases in which the forms themselves say something else, and the message then asked for
+  a right form to be filled in again. If you changed a form because of such a message, work it out again and verify the whole
+  filing once more. For TY2022-2026:
+  - Several copies of a form. The Schedules SE of two spouses and the Schedules C of several businesses are added up. Of
+    several Forms 1116, Forms 8863, Schedules B, E or 1-A, the copy with the totals is checked.
+  - A part that stays empty: Part II of Form 2441 when the employer's benefits used up the costs; line 41 of a Schedule E with
+    rentals only, where line 26 goes to Schedule 1; a part of Schedule B with no more than $1,500.
+  - A year with two residencies. The schedules are held against the return and not against the form that is only its
+    statement, and the deductions of both parts are added.
+  - Returns of two years in one filing: each goes with the schedules of its own year. Somebody with a Form 1040-NR is no
+    longer told to attach a Form 1040.
+  - Schedule A (Form 1040), TY2023-2026: line 2 is held against the adjusted gross income when it is filled in. A total that
+    is not the deduction on Form 1040 gives a note and no failure; it is right for somebody who took the standard deduction
+    and attaches the schedule to a California return.
+  - Schedule A (Form 1040-NR), line 1b, is held against the limit of the filing status and the income.
+  - What cannot be checked is listed as skipped, with the reason and what to compare by hand.
 - **A printed count is checked against its boxes (pitfall P-047).** `verify_form` and `verify_filing` read a form's
   printed math from the PDF for check boxes (ticked is 1) and typed numbers too, not for money lines only. The Delaware
   PIT-RES (2023-2025) and PIT-NON (2023) packs now compare "Enter number of boxes checked" with the 60-or-over boxes; a

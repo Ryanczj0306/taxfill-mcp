@@ -605,6 +605,8 @@ def verify_filing(items: list[dict], independent: dict[str, dict[str, float]] | 
     page-header mirrors (e.g. CA Form 540's Sides 2-6 name and SSN) are checked against that
     form's own lines, in the identity section under its form_key. An SSN line is compared by its
     9 digits (999-88-1234 on Schedule D matches 999881234 on Form 8949); other lines as on disk.
+    A further copy of a form (a second Schedule C, the spouse's Schedule SE) is its own item, 'sched_c_2':
+    their amounts are added. A SKIPPED cross_form check says why, and what to compare by hand.
 
     The cross_form section also carries the investment chain (P1-09b): Schedule D rows 1b, 2, 3, 8b,
     9 and 10 against the line 2 totals of EVERY Form 8949 item, grouped by the box checked on each

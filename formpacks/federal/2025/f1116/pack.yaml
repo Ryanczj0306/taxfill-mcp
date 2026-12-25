@@ -848,12 +848,8 @@ cross_form:
   # (Form 1116)", so the two lines are each other's definition. RE-DERIVED for
   # 2025 from both faces, because the Schedule 3 destination line is exactly the
   # kind of thing that moves in a renumbering year.
-  # CAVEAT, recorded rather than dodged: when a filer files MORE THAN ONE Form
-  # 1116, only the summarizing one has the Part IV that produces line 35, and
-  # verify_filing keys items by form_key, so a multi-category filing cannot
-  # currently present its second and third Form 1116 to the verifier at all.
-  # Reported as an open issue; for the single-category filing this pack is aimed
-  # at, the rule is exact.
+  # With more than one Form 1116 only the summarizing one (the one with Part IV) has a line 35. verify_filing holds
+  # that copy and skips the attached ones (taxfill_core.cross_form).
   - "35 == sched_3.1"
 
 # "Name" and "Identifying number as shown on page 1 of your tax return" — the

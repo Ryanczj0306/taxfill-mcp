@@ -89,7 +89,10 @@ dump wins over ``values``; no other check reads these lines as numbers.
 Cross-form grammar (``pack.cross_form``): ``<ref> == <ref>`` where each ref
 is either a local line id or ``<form_key>.<line>`` (split at the FIRST dot).
 ``form_key`` is the caller-assigned key of another :class:`FilingItem`
-passed to :func:`verify_filing`.
+passed to :func:`verify_filing`. A rule states the usual return; what the
+forms allow beside it (a part that stays blank, several copies of a form, the
+statement of a year with two residencies) is in :mod:`taxfill_core.cross_form`,
+which works all rules.
 
 Investment chain (P1-09b, :func:`_investment_checks`): engine checks no
 ``<ref> == <ref>`` rule can express, reported in the same cross_form
@@ -2428,98 +2431,6 @@ class FilingItem(BaseModel):
             return self.fields
         assert self.pdf_path is not None  # guaranteed by _check_disk_source
         return read_pdf_fields(self.pdf_path)
-
-
-class _MissingFormKey(Exception):
-    def __init__(self, key: str) -> None:
-        super().__init__(key)
-        self.key = key
-
-
-def _cross_form_check(
-    rule: str,
-    form_key: str,
-    values_by_key: Mapping[str, Mapping[str, float | int | Decimal]],
-) -> CrossFormCheck:
-    """One cross-form rule, evaluated over the disk-derived per-form values."""
-    sides = [side.strip() for side in rule.split("==")]
-    if len(sides) != 2 or not all(sides):
-        raise ValueError(
-            f"cross_form rule '{rule}' on form '{form_key}' must be "
-            f"'<ref> == <ref>' with exactly one '==', where each ref is a local line "
-            f"id or '<form_key>.<line>' — fix the rule in pack.yaml"
-        )
-    blanks: list[str] = []
-
-    def resolve(ref: str) -> Decimal:
-        if "." in ref:
-            key, line = ref.split(".", 1)
-            target = values_by_key.get(key)
-            if target is None:
-                raise _MissingFormKey(key)
-            value = target.get(line)
-            label = f"{key}.{line}"
-        else:
-            value = values_by_key[form_key].get(ref)
-            label = f"{form_key}.{ref}"
-        if value is None:
-            blanks.append(label)
-            return Decimal(0)
-        return Decimal(str(value))
-
-    try:
-        lhs, rhs = resolve(sides[0]), resolve(sides[1])
-    except _MissingFormKey as exc:
-        # A filing legitimately omits schedules it does not need; the rule is
-        # skipped (visibly), not failed. If the side that IS present carries a
-        # nonzero amount, warn: that amount usually must flow through the
-        # absent form, so the agent must confirm the schedule is not required.
-        caution = ""
-        for side in sides:
-            try:
-                present = resolve(side)
-            except _MissingFormKey:
-                continue
-            if present != 0:
-                caution = (
-                    f" — caution: '{side}' is {irs_round(present)} (nonzero); if that "
-                    f"amount flows through '{exc.key}', attach that form to the filing "
-                    f"and re-verify"
-                )
-        return CrossFormCheck(
-            form_key=form_key,
-            relation=rule,
-            status=SKIPPED,
-            detail=(
-                f"cross_form rule '{rule}' not checked: form_key '{exc.key}' is not part "
-                f"of this filing (normal when the schedule is not required){caution}"
-            ),
-        )
-    lhs_dollars, rhs_dollars = irs_round(lhs), irs_round(rhs)
-    blank_note = f"; blank-as-zero: {', '.join(blanks)}" if blanks else ""
-    if lhs_dollars == rhs_dollars:
-        return CrossFormCheck(
-            form_key=form_key,
-            relation=rule,
-            status=PASS,
-            lhs=lhs_dollars,
-            rhs=rhs_dollars,
-            blank_as_zero=blanks,
-            detail=f"{lhs_dollars} == {rhs_dollars} (whole dollars){blank_note}",
-        )
-    return CrossFormCheck(
-        form_key=form_key,
-        relation=rule,
-        status=FAIL,
-        lhs=lhs_dollars,
-        rhs=rhs_dollars,
-        blank_as_zero=blanks,
-        detail=(
-            f"cross_form rule '{rule}' failed on '{form_key}': left side = "
-            f"{lhs_dollars}, right side = {rhs_dollars}{blank_note} — the two forms "
-            f"disagree; recompute with calc, refill the wrong form, and re-verify"
-        ),
-    )
 
 
 # The returns a "fill in your address only if you are filing this form by itself and not with your (U.S.) tax return"
@@ -5018,6 +4929,8 @@ def verify_filing(
             light a filing built on projection-grade numbers while the
             single-form gate refused.
     """
+    from taxfill_core.cross_form import pack_rule_checks  # noqa: PLC0415 - it reads the models of this module
+
     filing_items = [item if isinstance(item, FilingItem) else FilingItem.model_validate(item) for item in items]
     if not filing_items:
         raise ValueError(
@@ -5110,9 +5023,7 @@ def verify_filing(
             for check in _f1040x_paper_checkboxes(  # TX1040X-2: the i1040x p. 2 paper procedure
                 item.pack, item_fields, checkbox_audit(item.pack, item_fields), paper_nr.get(item.form_key))
         )
-        cross_form_checks.extend(
-            _cross_form_check(rule, item.form_key, values_by_key) for rule in item.pack.cross_form
-        )
+    cross_form_checks.extend(pack_rule_checks(filing_items, fields_by_key, values_by_key))
     # P1-09b: Form 8949 -> Schedule D -> Form 1040, engine checks no '<ref> == <ref>' pack rule can express (every
     # Form 8949 page is its own item, and line 16 or line 21 feeds the 1040 by the sign of line 16).
     cross_form_checks.extend(_investment_checks(filing_items, fields_by_key, values_by_key))
