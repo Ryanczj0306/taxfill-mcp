@@ -91,7 +91,11 @@ jobs:
     # against both the mock server and the real `taxfill web`. The Python side runs in the `test` job, which needs no Node.
     if: github.event_name != 'schedule'
     runs-on: ubuntu-24.04
-    timeout-minutes: 70   # it takes about 23; GitHub's own limit is six hours
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit]   # a job each, because this runner has time for one page at a time
+    timeout-minutes: 70   # GitHub's own limit is six hours
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5.1.0
       - uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884  # v10.3.0
@@ -113,20 +117,22 @@ jobs:
           restore-keys: |
             blanks-v1-${{ hashFiles('formpacks/**/pack.yaml') }}-
             blanks-v1-
-      - name: The official 2025 Form 1040, from that cache or from irs.gov
-        # Three browser tests fill this form and read it back. A blank that is not there fails here; nothing is skipped.
+      - name: The official blank forms of 2025, from that cache or from irs.gov
+        # Browser tests fill them and read them back. A blank that is not there fails here; nothing is skipped.
         run: >-
-          uv run python -c "from taxfill_core.fetch import fetch_pack_blank as get;
-          from taxfill_core.line_boxes import federal_pack; print(get(federal_pack('f1040', 2025)))"
+          uv run python -c "from pathlib import Path; from taxfill_core.fetch import fetch_pack_blank as get;
+          from taxfill_core.line_boxes import federal_pack as pack;
+          [get(pack(p.parent.name, 2025)) for p in Path('formpacks/federal/2025').glob('*/pack.yaml')]"
       - name: Type check and build the page
         # npm ci installs exactly package-lock.json; .npmrc turns install scripts off.
         run: npm ci && npm run build
         working-directory: packages/web/frontend
       - name: Unit tests
+        if: matrix.browser == 'chromium'
         run: npm test
         working-directory: packages/web/frontend
       - name: Browser tests
-        run: npx playwright install --with-deps chromium webkit && npm run e2e
+        run: npx playwright install --with-deps ${{ matrix.browser }} && npm run e2e -- --project=${{ matrix.browser }}
         working-directory: packages/web/frontend
         env:
           TAXFILL_BLANKS_CACHE: ${{ github.workspace }}/.cache/blanks
